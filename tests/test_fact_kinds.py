@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+import timeutil
 from seams import patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -54,6 +55,16 @@ class FactKinds(unittest.TestCase):
                          ('preference', '2026-11-30'))
         with self.at(NOW):
             self.assertIn('- Is in Lisbon for a conference this week. (noted 2026-10-31, until 2026-11-30)', self.store.facts_text())
+
+    def test_a_fact_holds_through_its_last_day_where_the_owner_is(self):
+        self.addCleanup(setattr, timeutil, 'LOCAL_TZ', timeutil.LOCAL_TZ)
+        timeutil.set_timezone('America/Los_Angeles')
+        evening, after = '2026-11-07T03:00:00+00:00', '2026-11-07T09:00:00+00:00'  # Friday 6 November 19:00, Saturday 01:00
+        with self.at(evening):
+            self.store.remember_fact('Is in Lisbon until Friday.', 'owner-note', 'event', until='2026-11-06', quote='we stopped using them')
+            self.assertEqual((len(self.store.facts()), self.store.retire_expired()), (1, 0))
+        with self.at(after):
+            self.assertEqual((len(self.store.facts()), self.store.retire_expired()), (0, 1))
 
     def test_a_fact_past_its_end_leaves_the_prompts_and_the_condense_pass_retires_it_restorably(self):
         with self.at(NOW):

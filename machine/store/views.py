@@ -18,7 +18,8 @@ from machine.meetings import calendar_clashes
 from machine.busy_threads import part
 from machine import chat_files
 from machine.todos import clear_pace
-from machine.sending import doc_writes
+from machine.sending import doc_writes, unclear_send
+from machine.people import fact_links
 from machine.people import follow_ups
 from machine.people import linkedin_catch_up
 from machine.todos import gap_note
@@ -270,13 +271,20 @@ def chat_view(kind, m, body, occurred_at):
         name = str(m.get('channel_name') or '')
         dm = m.get('conversation_type') == 'dm' or name.startswith('DM ')
         out.update(chat=name[3:].strip() if dm and name.startswith('DM ') else ('#' + name if name else ''), dm=dm)
+        ts, thread = str(m.get('message_ts') or ''), str(m.get('thread_ts') or '')
+        # its own stamp, and a thread reply's first message by its stamp: replies show under it (chatThreadHTML)
+        # also sent to the channel (Slack's thread_broadcast); how many replies Slack says it has; deleted in Slack while
+        # its thread stayed (tombstone)
+        out.update({'slack_ts': ts} if ts else {}, **({'slack_thread': thread} if thread and thread != ts else {}),
+                   **({'slack_both': True} if m.get('subtype') == 'thread_broadcast' else {}),
+                   **({'slack_count': m['reply_count']} if m.get('reply_count') else {}), **({'slack_gone': True} if m.get('subtype') == 'tombstone' else {}))
     elif kind in ('intercom.conversation', 'fleet.intercom'):
         out['chat'] = message_view.intercom_customer(m) or m.get('from_name') or m.get('from') or ''
         turns = message_view.intercom_turns(m, body, occurred_at)
         if turns:
             out['turns'] = turns
     else:
-        out['chat'] = str(m.get('chat_name') or '')
+        out['chat'] = mail_senders.chat_said(m.get('chat_name'))
     out['chat'] = out['chat'][:200]
     return out
 
@@ -825,7 +833,8 @@ class ViewsStore(ConversationStore):
                                    **({'held_by':held} if r['status']=='blocked' and (r['error']==follow_ups.HELD or send_later.is_replied_line(r['error'])) and (held:=follow_ups.held_message(db,r['id'])) else {}),
                                    **({'url':link} if r['status']=='sent' and (link:=doc_writes.link_of(r['message_id'],*map(json.loads(r['payload'] or '{}').get,('provider','file_kind')))) else {}),  # a doc made, or a Sheet or Slides file edited: its link
                                    # Checked long enough without a trace: the owner may try again, and the card says so.
-                                   **({'error':'Last attempt unconfirmed: I found no sign of it going out. Check the conversation; if it isn’t there, try again.'}
+                                   **({'error':'I found no sign of that change in the calendar. Try again.' if json.loads(r['payload']).get('kind')=='calendar' else unclear_send.MAYBE if unclear_send.asked(r) else
+                                       'Last attempt unconfirmed: I found no sign of it going out. Check the conversation; if it isn’t there, try again.'}
                                       if state.get('retry_ok') else {}),
                                    # A merged fix can be undone for a day.
                                    **({'undo_until':(dt.datetime.fromisoformat(r['updated_at'])+UNDO_MERGE).isoformat()} if r['status']=='sent' and str(r['message_id']).startswith('merge:') else {})}
@@ -1223,8 +1232,13 @@ class ViewsStore(ConversationStore):
     def _learned(db, merged):
         """What was learned, newest first; a condensed one says how many notes it stands for (the owner can undo that)."""
         about = {}  # who each is about (fact_about), for About <name> with Not about them
-        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a CROSS JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL ORDER BY a.created_at,a.node_id'):  # CROSS: from the notes to their people, never through every person
-            about.setdefault(r['fact_id'], []).append({'id': r['node_id'], 'name': r['name']})
+        tied = db.execute('SELECT fact_id,node_id FROM fact_about WHERE removed_at IS NULL ORDER BY created_at,node_id').fetchall()
+        now_ids = fact_links.now_ids(db, {r['node_id'] for r in tied})  # one merged since, as who they are now
+        names = dict(db.execute('SELECT id,name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(set(now_ids.values()))),)).fetchall())
+        for r in tied:
+            node, them = now_ids.get(r['node_id']), about.setdefault(r['fact_id'], [])
+            if node in names and node not in [t['id'] for t in them]:
+                them.append({'id': node, 'name': names[node]})
         return [{**dict(r), 'merged': merged.get('fact:' + str(r['id']), 0), 'about': about.get(r['id'], [])} for r in
                 db.execute("SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,source,quote,kept_at,"
                            "CASE WHEN source LIKE 'history:%' THEN substr(decision_id,9,10) END said_on FROM facts WHERE removed_at IS NULL "

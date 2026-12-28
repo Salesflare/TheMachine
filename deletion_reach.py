@@ -68,6 +68,9 @@ def gone(db, kind, values, words=False, origins=None):
             continue
         if link.table in tables and link.column in _columns(db, link.table):
             found.append(link)
+    if kind == 'message' and 'note_pages' in tables:  # a page keeps rows of its own, in one JSON with its undo: a rule of its own, for every path
+        from machine.knowledge import page_gone
+        page_gone.gone(db, values)
     order = _children_first(db, sorted({link.table for link in found}))
     for link in sorted(found, key=lambda link: order.index(link.table)):
         keys = plain if link.form == '@' else _forms(values)

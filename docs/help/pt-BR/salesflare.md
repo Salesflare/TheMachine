@@ -1,7 +1,7 @@
 ---
 title: Salesflare CRM
 area: connections
-summary: Contas, contatos e oportunidades para saber quem importa. A leitura é feita com sua chave de API.
+summary: Contas, contatos e negócios para saber quem importa. A leitura é feita com sua chave de API.
 covers: connector:salesflare
 code: assistant.py, onboarding.py
 site: More sources, Connect, Remove
@@ -9,7 +9,7 @@ translated: 364dc0cd354a00f2
 ---
 ## O que a integração lê
 
-Suas contas, contatos e oportunidades no Salesflare, além do feed de cada conta: e-mails de colegas dos quais você não participou e reuniões com anotações.
+Suas contas, contatos e negócios no Salesflare, além do feed de cada conta: e-mails de colegas dos quais você não participou e reuniões com anotações.
 
 Na [Caixa de entrada](inbox.md), uma conversa de e-mail do Salesflare aparece com o nome do cliente e mostra o assunto, como no Gmail. Abra a conversa para ler o que foi enviado. Se o e-mail mais recente gerou uma tarefa marcada como feita ou como não necessária, a linha mantém esse link. Tarefas marcadas como **Parece feito** não aparecem na linha da Caixa de entrada.
 

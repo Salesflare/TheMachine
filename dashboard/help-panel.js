@@ -63,7 +63,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#toast [data-bug-rep
 // keeps its words). The thread is what people wrote, so the page's translation leaves it alone (translate="no").
 const helpMarkdown=v=>chatMarkdown(String(v||'').replace(TEXT_LINK,(m,label,url)=>url&&!HELP_SRC.test(url)?label:m));
 function helpRender(){const log=$('#help-log'),src=m=>(m.sources||[]).filter(s=>HELP_SRC.test(s.url));
- const shares=state.team_learnings?.network&&state.team_learnings?.help_topics!==false;  // Settings, Share what Help is asked
+ const shares=state.team_learnings?.network&&state.team_learnings?.help_topics!==false;  // Settings, Help improve The Machine
  log.innerHTML=(helpChat.length?'':'<p class="help-intro">Ask how anything in The Machine works. Answers come from the help pages, with links.</p>'+(shares?'<p class="help-intro help-topics">Only the topic of each question goes to The Machine team, never your words.</p>':''))+helpChat.map((m,i)=>m.role==='user'
   ?`<div class="chat-msg you"><div class="bubble" translate="no">${esc(m.text)}</div></div>`
   :m.busy?`<div class="chat-msg machine"><div class="bubble typing" role="status" aria-label="Looking it up…"><i></i><i></i><i></i></div></div>`

@@ -71,7 +71,7 @@ Voor een ChatGPT Business-abonnement is eerst één instelling nodig. Een global
 
 Zodra je bent ingelogd, is **Ook voor werk dat hij zelf doet** een tweede optie. Die staat uit totdat je hem inschakelt. Het gaat om beoordelingen, briefings en concepten die je Machine klaarmaakt. Ook de berichten hiervoor gaan naar OpenAI.
 
-Met **Gebruik beheren** open je de instellingen van ChatGPT. Daar zie je wat je apps hebben gebruikt en kun je voor elke app een limiet instellen. Als **Gebruiks limiet bereikt** verschijnt, wachten de antwoorden totdat ChatGPT weer ruimte heeft.
+Met **Gebruik beheren** open je de instellingen van ChatGPT. Daar zie je wat je apps hebben gebruikt en kun je voor elke app een limiet instellen. Als **Gebruikslimiet bereikt** verschijnt, wachten de antwoorden totdat ChatGPT weer ruimte heeft.
 
 Met **Uitloggen** beëindig je de login daar en op je computer. Je andere ChatGPT-login blijft ongewijzigd.
 

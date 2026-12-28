@@ -17,7 +17,7 @@ Le riunioni, con partecipanti, sale e note: quelle dell’ultima settimana e del
 
 Exchange Server è gestito dalla tua azienda. Microsoft 365 (Exchange Online) è il servizio cloud di Microsoft: scegli **Calendario Outlook**.
 
-Inserisci prima il tuo indirizzo. Se è associato a Microsoft 365, il modulo te lo segnala e al posto della password mostra **Accedi con Microsoft**. Si apre la schermata di accesso di Outlook Calendar, senza password. Se non viene rilevato entro pochi secondi o la tua azienda gestisce un proprio server, il modulo della password rimane.
+Inserisci prima il tuo indirizzo. Se è associato a Microsoft 365, il modulo te lo segnala e al posto della password mostra **Accedi con Microsoft**. Si apre la schermata di accesso di Calendario Outlook, senza password. Se non viene rilevato entro pochi secondi o la tua azienda gestisce un proprio server, il modulo della password rimane.
 
 ## Collegalo
 
@@ -25,7 +25,7 @@ Inserisci prima il tuo indirizzo. Se è associato a Microsoft 365, il modulo te 
 2. Inserisci l’indirizzo email di lavoro e la password di Windows.
 3. Premi **Collega**.
 
-Il server viene individuato dal tuo indirizzo (Autodiscover). Non viene trovato? Apri **Impostazioni del server** e inserisci il server che il team IT ti indica per Outlook, ad esempio `mail.example.com`. Se accedi con un nome diverso dal tuo indirizzo, inseriscilo in `DOMAIN\name` sotto **Nome utente**.
+Il server viene individuato dal tuo indirizzo (Autodiscover). Non viene trovato? Apri **Impostazioni del server** e inserisci il server che il team IT ti indica per Outlook, ad esempio `mail.example.com`. Se accedi con un nome diverso dal tuo indirizzo, inseriscilo come `DOMAIN\name` in **Nome utente**.
 
 L’accesso avviene tramite NTLM o Basic, solo su https.
 

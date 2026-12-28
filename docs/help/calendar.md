@@ -24,7 +24,7 @@ A plan made together is one promise, marked "With" and their name. A promise abo
 
 ## Agenda, week or month
 
-- **Agenda** lists each day. Scroll down for later days, or up (or **Show earlier days**) for earlier ones. It goes back to a week before you connected your calendar, and a line at the top says from which day. Once its [history](history.md) is in, it goes back about a year.
+- **Agenda** lists each day. Scroll down for later days, or up (or **Show earlier days**) for earlier ones. It goes back to a week before you connected your calendar, and a line at the top says from which day. Once its [history](history.md) is in, it goes back about a year. Your calendar is read 30 days ahead, so days after that say **Not read yet**.
 - **Week** shows a grid, Monday to Sunday. On a phone it shows three days.
 - **Month** shows the whole month. A computer shows up to three items a day; a phone shows dots, and a tap lists that day.
 
@@ -59,16 +59,22 @@ For a trip still ahead, your Machine says what is missing, like **No place to st
 - Each line says who the booking came from, like **From Example Tickets**, and opens that mail.
 - If a to-do came from the mail, like paying for the tickets, **Open the to-do** shows it.
 - A changed booking updates its line, and a canceled one goes. When every booking is canceled, the trip or event goes too.
-- A refund that is late has its own to-do. When it names the booking code of something on the trip, **Open the to-do** is on that line.
 - A booking for someone else, like a colleague's flight sent on to you, stays off your trips.
 
 ### Your next trip above your to-dos
+
+This is still being tested and is off. On a Machine you run yourself, `trip_line` in `config.json` turns it on.
 
 From a week before a trip until it ends, one line above your to-dos shows it: its dates, then tomorrow's or today's flight, train, bus or ferry with its time and seat. When a mail changes a time, the line says the new and the old one for two days.
 
 If some nights have a stay and others don't, the line comes two weeks ahead and counts them, like **1 night without a stay**. The Calendar's band shows that count too.
 
-Tap the line to open the trip. **×** hides it for that trip, on all your devices. It isn't a to-do and never sends a notification. On a Machine you run yourself, `trip_line` in `config.json` turns it on.
+With this line on, a trip's page also keeps up with what was canceled:
+
+- A canceled booking stays on the page, muted, as **Canceled: …**, while the rest of the trip goes on.
+- A [refund](promises.md#refunds) promised for a booking is on that booking's line: when it is expected, that it is late, or that it came in. A late one has one to-do, which names the trip. **Open the to-do** opens it.
+
+Tap the line to open the trip. **×** hides it for that trip, on all your devices. It isn't a to-do and never sends a notification.
 
 ### How bookings are read
 
@@ -106,7 +112,9 @@ A meeting opens with these details wherever you find it: on a timeline, in a mes
 
 ## Add or change an event
 
-Your own Google calendar can be changed from here. Outlook and other calendars only show. **New event** adds one (on a phone it's under **+** in the top bar): pick the calendar, a title and the time. Click an event without guests on that calendar to change it, or **Delete** it (tap twice).
+Your own Google calendar can be changed from here only when its sign-in may write. The ones The Machine sets up only read, so then you change events in Google Calendar itself. [Which sign-in may write](google-calendar.md#what-it-can-do). Outlook and other calendars only show.
+
+With a sign-in that may write, **New event** adds one (on a phone it's under **+** in the top bar): pick the calendar, a title and the time. Click an event without guests on that calendar to change it, or **Delete** it (tap twice).
 
 **Where** suggests places as you type: ones you used before and your organizations first, then addresses from [OpenStreetMap](https://www.openstreetmap.org), a free map. Only the words you type are sent to look them up. Pick one or keep your own text.
 
@@ -118,7 +126,21 @@ A to-do can offer a change too, like a pick-up to add. It shows exactly what cha
 
 No meetings yet? Without a calendar, **Connect your calendar** opens Connections: connect [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) or [another calendar](other-calendars.md).
 
+## School days
+
+When mail from a school, daycare, club or camp says there is no school, that it closes early, or that your child has a trip, a match or a performance, your Machine can note the day. It also reads such mail when your partner sends it on. From a week before, one line above your to-dos says it, like "School closed Fri, Jan 15". Your morning summary has the ones of today and tomorrow.
+
+One to-do comes when a closed day falls on one of your work days, or when the day needs something: pick them up earlier, bring, sign or pay. It comes two weeks before, never twice, and not when another to-do already came from that mail. For a closed day, **Add to calendar** adds it to your personal calendar. Nothing is added until you tap it.
+
+The same day in several mails is one line. When a later mail moves it or calls it off, the line follows, and a to-do you did nothing on closes by itself. If your Machine knows your child's class, from what you told it, it leaves out other classes. If it doesn't, the line names the class the mail names. It never guesses which child.
+
+Tap the line to read the mail. **×** hides it. It's always Personal: never on a Work page, and never shared with your team.
+
+This is still being tested and is off. On a Machine you run yourself, `school_days` in `config.json` turns it on. At most five mails a day are read, by the [model](model.md) you use for your work, or on Included AI by its larger one, until 80% of the month is used. On a small model it doesn't run.
+
 ## Plans from your chats
+
+This is still being tested and is off. On a Machine you run yourself, `chat_plans` in `config.json` turns it on.
 
 When you agree with someone in a chat to do something on a day, like "Saturday at 2 at ours" and "yes!", your Machine can make a to-do that offers it for your Google Calendar. It shows the day in words, like "Tuesday, January 12", beside the message it came from. **Add to calendar** adds it. Nothing is added until you tap it, nobody is invited, and it sends no notification.
 
@@ -128,7 +150,7 @@ Some words can mean two days: "in 8 days" is a week from today in German, French
 
 When nobody said how long, it takes an hour. Without a time, it's for the whole day.
 
-This is still being tested and is off. On a Machine you run yourself, `chat_plans` in `config.json` turns it on. It works while GPT-6.2 Sol reads your messages, or on [Included AI](model.md): the [models](model.md) that did well enough in our tests. On Included AI, a chat that may hold a plan is read once more. That counts toward your month, and stops once 80% of it is used.
+It works while GPT-6.2 Sol reads your messages, or on [Included AI](model.md): the [models](model.md) that did well enough in our tests. On Included AI, a chat that may hold a plan is read once more. That counts toward your month, and stops once 80% of it is used.
 
 ## Clashes with your other calendar
 
@@ -136,9 +158,11 @@ When a work meeting overlaps something in your personal calendar, or the other w
 
 An event that overlaps several is one to-do, about that event. A new overlap joins it while it's open. Once it's done or dismissed, only a meeting made or changed later brings it back.
 
-All-day, free and tentative events never count, and each clash comes up once. Google's working location, focus time and out of office don't count either. Neither does a block of your own that holds other meetings, like an office day: only the meetings in it can clash. A block with nobody else on it and no meetings in it, like a flight, still clashes with an event that has others on it.
+All-day, free and tentative events never count, and each clash comes up once, unless it goes away and comes back.
 
-A Work to-do only says there is a conflict, so your team never sees the personal event. Only you see what it clashes with: the first two, then how many more. A to-do you did nothing on closes by itself when its clash is on another to-do or wasn't one after all.
+Google's working location, focus time and out of office don't count either. Neither does a block of your own that holds other meetings, like an office day: only the meetings in it can clash. A block with nobody else on it and no meetings in it, like a flight, still clashes with an event that has others on it.
+
+A Work to-do only says there is a conflict, so your team never sees the personal event. Only you see what it clashes with: the first two, then how many more. A to-do you did nothing on closes by itself when you move, cancel or decline one of the two, when its clash is on another to-do, or when it wasn't one after all.
 
 ## Ready for your meetings
 
@@ -166,7 +190,7 @@ A work briefing reads no personal notes, and nothing from someone else's Machine
 
 It uses what is already on your Machine. For a first meeting with someone at a company, it also reads the home page of the company's website.
 
-It also does a short web search on their name and company. It uses your own ChatGPT or Claude sign-in, which takes a little of that plan. If you set up a search provider in OpenClaw, it uses that one. With an OpenAI API key or another model and no provider, nothing is searched. To keep only the sign-in search off, set `meeting_prep_signin_search` to `false` in `config.json`.
+It also does a short web search on their name and company. It uses your own ChatGPT or Claude sign-in, which takes a little of that plan. If you set up a search provider in OpenClaw, it uses that one. With Included AI, an OpenAI API key or another model and no provider, nothing is searched. To keep only the sign-in search off, set `meeting_prep_signin_search` to `false` in `config.json`.
 
 Only their public name, company name and website go to the search, never your messages. What it found comes with a link and is reused for 30 days. On ChatGPT the model names the link and nothing checks it: open it before you rely on what it says. The to-do's chat shows **Searched the web**.
 
@@ -176,7 +200,7 @@ A meeting that repeats gets one only when there is something since the last time
 
 A meeting with only your own team has a briefing only when earlier notes of the same series (or the same title, with one of them on it) leave a point for you: your own open step, a question to you, a decision still to take, or a promise you made. Steps only colleagues owe give none. It doesn't look up your colleagues, and it arrives on the meeting's own morning when it can.
 
-With nothing useful to say, there's no to-do. Personal and declined meetings get none. A meeting that moves keeps its one to-do, at the new time. A dismissed one doesn't come back, and a canceled meeting's closes by itself.
+With nothing useful to say, there's no to-do. Personal and declined meetings get none. A meeting that moves keeps its one to-do, at the new time. A dismissed one doesn't come back, and one you decline or that is canceled closes its to-do by itself.
 
 When an update changes what a briefing holds, open briefings for meetings still ahead are written again once, in the new form. Their title, sources and place in your list stay. One you changed, snoozed or closed stays as it is, and so does one for a meeting starting in the next few minutes.
 

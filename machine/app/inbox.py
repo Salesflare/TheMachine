@@ -51,7 +51,7 @@ from machine import reply_target
 from machine.app import handled_check
 from machine.owner_error import OwnerError
 from machine.sources.slack import slack_name_table, slack_named
-from machine.store import inbox_areas, inbox_state, list_refs, message_delivery, message_view, review_whys
+from machine.store import conversation, inbox_areas, inbox_state, list_refs, message_delivery, message_view, review_whys
 from machine.store.facts import suggestion_scope
 from machine.store.promises import who_named
 from machine.store.inbox_threads import (COLUMNS, EMAIL, KINDS, THREAD_IDS, THREAD_SQL,
@@ -702,8 +702,11 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=(), judged=None):
         if place:  # a group or channel is titled by its own name; who wrote the newest message leads its words
             what, by, who = unnamed(what, who), ('' if mine else who), place
         what = unnamed(what, who)
+        what = unnamed(what, by) if by and by != UNKNOWN_SENDER else what
+        if row['kind'] == 'slack.message' and conversation.slack_reply_to(meta) and meta.get('subtype') != 'thread_broadcast':
+            what = f"{i18n.t('In thread')} · {what}"  # the newest was said in a thread, not in the channel's flow
         if by and by != UNKNOWN_SENDER:
-            what = f'{by.split()[0]}: {unnamed(what, by)}'
+            what = f'{by.split()[0]}: {what}'
         # why: what keeps a reply here from it, the line under it opened read-only (in the owner's language)
         target, why = reply_target.answer(row['kind'], row['account_id'], meta, row['title'], mine, accounts)
         channel = reply_target.slack_channel(row['kind'], row['account_id'], meta, accounts)
@@ -743,6 +746,17 @@ class InboxApp:
         readable = set(browser_history.readable(self.config['accounts']))
         return [a for a in self.config['accounts'] if a['id'] in readable]
 
+    def _written_since(self, db, event, accounts):
+        """Whether someone else wrote in this message's conversation after it: Done must not close over words the owner
+        hasn't seen. Their own reply since is no reason to refuse: they just wrote it."""
+        anchor = db.execute(f'SELECT {COLUMNS} FROM events WHERE id=?', (event,)).fetchone()
+        field = check_now.thread_field(anchor['kind'], _meta(anchor))
+        own, slack = self.owner_emails(), getattr(self.store, 'owner_user_ids', ()) or ()
+        intercom, primary = intercom_admin_ids(accounts), own_addresses.mail_primaries(accounts)
+        return any(r['id'] != event and last_word(r['kind'], meta := _meta(r), r['title'])
+                   and not owner_wrote(r['kind'], meta, slack, own, intercom, primary=primary)
+                   for r in (_thread_query(db, anchor, field, (anchor['occurred_at'], event)) if field else ()))
+
     def inbox_change(self, name, args, owner_dashboard=False):
         """Owner dashboard only. One transaction for a conversation and every linked To-do."""
         if not owner_dashboard or not on(self.config):
@@ -763,7 +777,7 @@ class InboxApp:
             if choice == 'area':  # Move to Work or Personal: the owner's word on this conversation, kept (inbox_areas)
                 inbox_areas.move(db, thread, row, args.get('area'), stamp)
                 return {'area': args['area'], 'line': i18n.t('Moved to Work' if args['area'] == 'work' else 'Moved to Personal')}
-            if choice in ('times', 'done', 'snooze') and event != row['id']:
+            if choice in ('times', 'done', 'snooze') and event != row['id'] and self._written_since(db, event, accounts):
                 raise OwnerError(i18n.t('This conversation has changed.'))
             if choice == 'times':
                 todos = linked(db, row, todo_states.OPEN)

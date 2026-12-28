@@ -309,6 +309,31 @@ incremental lists (`machine/graph/lists.py`), so a new message counts at once an
 A connected AI and the prompts don't get any of this. Before it goes on for someone, `assistant raw graph_people_check`
 prints what the pages would say (50 pairs, and the roles that name an organization); it changes nothing.
 
+### One name, two people
+
+With `careful_names` on (off by default), a build looks at what speaks against it before one full name makes two addresses or chats one
+person (`machine/graph/by_name.py`): plain code, worked out again each build.
+
+- **Two people**: both addresses write in one conversation and stand on one mail there, at one company or at two. Someone who copies their
+  other address in, or is written to at both, doesn't answer themself. Also with a different birthday or LinkedIn profile on record, or another country when the name is
+  not a rare one among your contacts. They are not asked about either. Nor does a third address, or a phone number both write under
+  their mail, make them one.
+- **Can't tell**, so they stay two: a name that is common among your own contacts, with nothing else that agrees; or a rare one in two
+  countries. Also when both write in one conversation, but one of the two is a private address, or both are the same before the @: people go
+  on from their other address, and a company gets another website. How common a name is, is counted in your own contacts: how many share the first name and how many the last. No list of names is used.
+- **One person**: a rare name, as without the setting, or a common one and one thing more on both sides: the company their LinkedIn headline
+  names and the other writes from, a phone number, LinkedIn profile or birthday (their email signature says some of these), or a small project.
+  Another employer alone says little: people change jobs, and a company's website is often called otherwise than the company.
+
+You are asked about a name alone (Same person?, on People) only when one of the two is on an open to-do, and at most ten times in 30 days, your answers included.
+
+Who is one person already stays so, unless something says they are two. Then each gets their own back (`machine/graph/parted.py`):
+messages and projects by who is on them; a role, where they work, a relation or a fact by the message it came from. What came from no message
+goes to the only one there was at the time, and leaves both pages when both were there (the old value is kept). What you wrote or
+merged yourself stays.
+
+`assistant careful-names` counts, before you turn it on, how many people would come apart and why. It prints numbers only and changes nothing.
+
 ### The same one twice
 
 With `people_doubles` on (off by default), the Machine merges the same person or company by itself when it is certain, and asks about
@@ -322,7 +347,9 @@ the rest once (`machine/graph/doubles.py`): plain code, after each Graph build, 
   name or page. Ten questions at a time for people and ten for companies, only in the lists under People and Organizations. A
   question nobody answers in 30 days goes, and comes back only when there is another reason to think so.
 - **Undo** (Joined from, or Split off) keeps the two apart for good and puts everything back: messages, roles, relations, facts and projects,
-  also what came in after the merge. Each message says whose it was. What you wrote or picked yourself in between stays where you put it.
+  also what came in after the merge. Each message says whose it was. What you wrote or picked yourself in between stays where you put it,
+  and the numbers, addresses, notes and details you wrote on either page before the merge are theirs again (`machine/people/edits_apart.py`).
+  The same goes for a merge you made yourself, with this on or off.
 
 ### Who knows whom
 
@@ -336,8 +363,10 @@ model, nothing stored, read from the last year of the incremental lists.
 - **Who could introduce you**, on the page of someone you were never in touch with, and of an organization where you know nobody: people you
   are in touch with both ways on 3 days or more, and who were seen together with them (as above, on 3 days or more), or work at the same
   organization and had them on their mail to you on 2 days. Not for an address that is on most of someone's mail: an assistant's or an office's.
-- **First in touch: through a mail from Ann**: her mail was the first with this person on it. Not in the first 30 days of what was
-  read, where nobody can tell.
+- **First in touch: through a mail from Ann**: the first message of any kind with this person was her mail, to you both and at most 3 others, and within 30 days
+  you both wrote in its thread. You had written to Ann before, and she works somewhere else than this person. Not when she brought you more than 3 others within
+  a day, not for an invitation to a meeting, and not in the first 30 days of what was read, where nobody can tell.
+  `assistant raw first_through_counts` says for how many people it holds, in numbers only, also with it off.
 - **How they're related**: your own word always shows. What a review read in one message shows only when something else agrees: both are work
   contacts at one organization, seen together. The rest stays off the page, and what two people are to each other in private is yours to say.
 
@@ -1230,11 +1259,13 @@ there, the Machine counts where the messages it cites stood in each.
   300 MB more without it. A first `openclaw memory index` (below) took another 940 MB. Next to OpenClaw and a browser
   that is tight on 4 GB of RAM; 8 GB is comfortable. Give the unit its own `MemoryMax` and `MemorySwapMax=0`, so the
   kernel ends it alone when it grows too big and systemd restarts it.
-- Vectors are about 1 KB each at 256 dimensions (5 MB for 5,000 signals). Search keeps an 8-bit copy of them in memory
-  (about 27 MB per 100,000 vectors), scores them all in one pass of plain Python and reads exactly only the ones that
-  could still rank, so results are the same as comparing every stored vector: about 0.3 s over 80,000 vectors, where
-  reading each took 0.7 to 0.9 s. The copy follows added, removed and re-embedded vectors through a change log; past
-  20,000 vectors a background thread reads it first, while searches compare every vector as before.
+- Vectors are about 1 KB each at 256 dimensions (5 MB for 5,000 signals). Search keeps a small copy of them in memory
+  (about 20 MB per 100,000 vectors): two bits a value to score them all, in one pass of plain Python, and four bits a
+  value to put the best 2,000 in order. Only the few that lead are read from the database and compared exactly. With
+  600,000 vectors that takes about 0.15 s, and at least 99% of the best 20 are the ones that comparing every stored
+  vector finds. When a filter (an account, a kind, some days) leaves too few of them, the best among what it allows are
+  looked at. The copy follows added, removed and re-embedded vectors through a change log; past 20,000 vectors a
+  background thread reads it first, while searches compare every vector.
   A search that never lists history (the messages a to-do's start may name) scores only the signals and what came since,
   which stand first in that copy.
 
@@ -1256,9 +1287,9 @@ older ones the Machine looks for new messages again. How fast it goes depends on
 - **An open page** that asks for the list by itself is nobody asking.
 - **In the log:** `search by meaning fill messages=… minutes=… rests=…`, once an hour: how many came in, and the seconds
   it rested for each reason.
-- **Measured** (December 2026, 6 cores of a shared x86 server, a llama-server of its own, made-up messages, a few minutes each):
-  about 6,600 messages an hour with nobody there, about 700 while someone clicked every few seconds. Real messages, and the
-  program that comes with `meaning_search` on a small Arm server, haven't been measured at this pace.
+- **Measured** (December 2026, a shared x86 server, a llama-server of its own, made-up messages, a few minutes each): on 6 cores
+  4,600 to 6,400 messages an hour with nobody there and about 950 while someone clicked every few seconds; on 2 cores 2,400 and
+  700. Real messages, and the program that comes with `meaning_search` on a small Arm server, haven't been measured at this pace.
 
 ### OpenClaw's memory search on the same server
 
@@ -1514,6 +1545,25 @@ company, phone numbers, website, LinkedIn link and address (`machine/people/sign
 - **Cost:** each different signature is read once, up to 12 in a turn and 48 in a run, about 300 tokens each. A new mail
   compares fingerprints, by code. Not during a backup or in the fleet's busy hours. An answer that isn't as asked is tried three times.
 - **`signature_reads`** says who is next and holds the fingerprint read last, no text. Switched off, what signatures gave goes within some minutes to hours.
+
+### Automatic replies
+
+With `departures` on (off by default, and only with `detail_sources` on), the automatic reply someone's address sends can say that they left their
+organization (`machine/people/departures.py`).
+
+- **Whose:** the automatic replies of the last year from people in the Graph, told by their headers. Never a mailing, a shared inbox,
+  a delivery report or your own.
+- **Reading it:** the background model reads each different reply once, in any language: left, away, or something else. A holiday, a leave, another role or a new
+  address is not leaving. "Left" counts only with the sentence that says so, which code finds back in the reply, and when that sentence is
+  about the organization: "I no longer work on the Oak rollout" is not. Who to write to instead, and a last day, count only where they stand in it.
+- **What is kept:** that they left, with that message as its source. It goes again when they write from that address after it, when a newer automatic
+  reply says they are only away, and when the message is deleted. It never makes a to-do.
+- **Where it shows:** on their page under their name, on a draft to that address, in the send sheet, and in a reply to a message from before it ("Left Oak Ltd, last day 12 Dec · Write to Kim Doe
+  instead"). It never stops a send, and never changes who a draft goes to: you pick. Nothing shows for a mailbox at a mail provider.
+- **Not right** takes it away for that address, also when another reply says it.
+- **Cost:** about 200 tokens a reply, up to 8 in a turn and 48 in a run. An answer that isn't as asked is tried three times.
+- **How many there are:** `assistant raw departure_counts`, numbers only, also before you turn it on.
+- **How often it is right:** `evals/automatic-replies/README.md`.
 
 ### Where it shows
 
@@ -2643,8 +2693,7 @@ line on the weekly recap's page: "3 learnings to share, if you like".
 - An offer left unanswered doesn't hold the next one back (`due`): the next run carries over what it still holds
   (`not_shared_yet`) and its batch replaces the waiting one (`finish`, the batches in `carried`).
 
-**Send automatically.** On by default: Settings, Security, **Send learnings automatically**, or **Send automatically
-from now on** in the offer. Every choice is stored (`team_learning_prefs` key `auto`), so an owner who turned it off, or
+**Send automatically.** On by default, or **Send automatically from now on** in the offer. Every choice is stored (`team_learning_prefs` key `auto`), so an owner who turned it off, or
 turned off the offer, Never ask or Careful, stays off; only a Machine that never chose gets the default (`auto_chosen`).
 
 - A batch made while it is on goes as it is, through the same `final_items` check and sealing (`auto_send`), never with
@@ -2678,8 +2727,16 @@ votes and pick), and the Machine counts it as removed, so it isn't made again.
 - On the control plane they land sealed in the team's Learnings inbox, where a person reads them, groups similar ones
   and decides. Nothing changes the product by itself.
 
-Turn it off in Settings, Security: **Offer to share learnings**. It needs the Network: a Machine without it is never
-asked. What the Network sees: [The Machine Network](network.md#what-the-network-sees).
+**One switch.** Settings, Security, **Help improve The Machine** (`machine/learning/help_improve.py`) covers five kinds: learnings, sending
+them without asking, votes, Help topics and error reports. Its line: "Sends our team general tips, votes on tips, Help topics and
+error reports. Names, addresses, numbers and dates are taken out first, as well as it can. Never your messages, to-dos or drafts."
+Each is still kept and checked where it was, and the switch
+only writes them. Off turns all five off, and marks which were off or on Ask me first before (`no_<kind>`). On again
+leaves the marked ones as they were; the line under the switch names them, and **Turn all on** there turns on all. No
+update, restore or level turns any of them on: Standard leaves them as they are, and Careful turns learnings and Help
+topics off.
+
+It needs the Network: a Machine without it is never asked. What the Network sees: [The Machine Network](network.md#what-the-network-sees).
 
 ### Voting
 
@@ -2703,8 +2760,8 @@ example and area only; never its log or who sent it).
 - The control plane counts the votes per account without keeping the account, and ranks the learnings for the team,
   who pick what goes into the shipped defaults (AGENTS.md, a prompt, the docs) as a change a person makes.
 
-Settings, Security, **Vote on learnings from other Machines**: **On** (the default, it votes by itself), **Ask first**
-or **Off** (`team_learnings.vote_mode`). Under Ask first, a judged vote waits in one box under Learning, Shared, never a
+Voting is on (the default, it votes by itself), on Ask first, or off (`team_learnings.vote_mode`). Settings has no
+separate choice for it anymore; one made before stays. Under Ask first, a judged vote waits in one box under Learning, Shared, never a
 to-do of its own and never a notification. The owner sends or skips it (`learnings_votes_decide`); one left 14 days goes
 unsent. Off skips everything waiting.
 
@@ -2714,7 +2771,7 @@ Help (`machine/help/chat.py`) ends each answer with a TOPIC: line, a few generic
 `help_topics.py` keeps it only when it passes `team_learnings.strip` with every name the Machine knows, the use-case
 check and uses only words from the public help pages; else it keeps "other" for an unanswered question, or nothing.
 Once a day the finished days go to the control plane as counts per topic, without the account. Settings, Security,
-**Share what Help is asked** turns it off and deletes what waits.
+**Help improve The Machine** turns it off and deletes what waits.
 
 ## Error reports
 
@@ -2737,7 +2794,7 @@ moves the code keeps the same signature). At most 300 kept, a batch of 50 every 
 Before a batch goes, every name the Machine knows is taken out once more, and each message must pass a strict shape
 check (`error_feed.allowed`) or it never goes.
 
-Settings, Security, **Send error reports** turns it off: nothing is recorded or sent, and what waited is deleted.
+Settings, Security, **Help improve The Machine** turns it off: nothing is recorded or sent, and what waited is deleted.
 
 **Pacing.** Under the same switch, `machine/upkeep/pacing.py` counts how often background work has to pace (`model_budget.pause`): per
 stretch, when it started, the window (`5h` or `week`), the threshold, how long it lasted and how many distinct jobs
@@ -2873,7 +2930,8 @@ front of you.
   (`draft_on_screen`: on a to-do, in its chat or on Talk's card; in a browser or inside the desktop or phone app, which
   of those it cannot say), Talk live read the whole draft out (`draft_read_aloud`), or Siri on the iPhone app showed
   and said the whole draft before the owner confirmed it (`draft_on_siri`), or The Machine in Slack posted the whole
-  draft as the to-do's result (`draft_on_slack`; a yes written there sends only that text). Gemini on the Android app is not one:
+  draft as the to-do's result (`draft_on_slack`; a yes written there sends only that text), or the watch showed it to
+  its last line (`draft_on_watch`, `machine/app/wear_todo.py`; its Send, and a yes in the chat there, send only that text). Gemini on the Android app is not one:
   the app hands the draft to a model, which proves no reader, so no showing is kept. Sending a to-do to a page or a
   phone proves nothing about a reader and is not recorded. Everything else is unknown, never "not shown": a to-do's
   title and text on any surface, a next action that is not a message with recipients, a notification or digest in
@@ -3097,6 +3155,11 @@ What stays on purpose:
   deletes only the to-dos made from the company's sources alone.
 - After a deletion at the source, what was learned from the message (a role, where someone works, a note from your
   older mail) stays without the words it quoted, also in the kept old value it replaced (`machine/learning/source_quotes.py`).
+- A page of the Pages tab keeps the rows it read from messages, and what Undo brings back. When one of those messages
+  goes, on any path above or because a restored backup applies it, every row that rests on it goes, also from Undo and
+  from a page you removed (`machine/knowledge/page_gone.py`); the table is read again from what is left when you open
+  the page. A page made with queries of its own goes back to what you asked for, as its totals rest on all it read.
+  Delete permanently also takes out the rows that name the person, and their name out of your own words there.
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
   versions of USER.md and MEMORY.md, OpenClaw job records, kept result files; a session of our own agent engine goes

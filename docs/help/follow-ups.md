@@ -17,7 +17,7 @@ For one project, **Follow-ups…** in its **⋯** on the board or on its page. *
 ## Settings
 
 - Wait 3 to 7 days without a reply, by default. A follow-up is drafted after the shortest wait and goes out by the longest, even when your usage is tight.
-- **Only on work days**: nothing is drafted or sent on your days off (from **Settings** > **Notifications** > **Work hours**). What comes due then waits for your next work morning. On for Work, off for Personal.
+- **Only on work days**: nothing is drafted or sent on your days off (from **Settings** > **Notifications** > **Work hours**), on January 1, or on a public holiday from a holidays calendar you follow in Google Calendar. What comes due then waits for your next work morning. On for Work, off for Personal.
 - Follow up 1 to 3 times, by default. It always sends the minimum and drafts the rest. When it thinks you'd better stop, the draft says why ("The Machine would stop here: 9 unanswered emails since August") and isn't ticked: send it, skip it, or pick **Stop follow-ups here**. Never more than the maximum.
 - **Stages**: **All open stages**, so not the board's last stage or Stalled or declined. **Customize** turns stages on or off and gives a stage its own wait.
 - **Channels**: the connected ones that can send. A follow-up goes out on the same channel as the last message. **Switch channel if there’s no reply** tries the next allowed one.

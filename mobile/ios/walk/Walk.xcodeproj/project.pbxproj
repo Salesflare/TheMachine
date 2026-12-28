@@ -1,0 +1,45 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 54;
+	objects = {
+		5A0000000000000000000001 /* WalkTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkTest.swift; sourceTree = "<group>"; };
+		5A0000000000000000000002 /* WalkTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000001 /* WalkTest.swift */; };
+		5A0000000000000000000003 /* Walk.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Walk.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5A0000000000000000000004 = {isa = PBXGroup; children = (5A0000000000000000000001 /* WalkTest.swift */, 5A0000000000000000000005 /* Products */, ); sourceTree = "<group>"; };
+		5A0000000000000000000005 /* Products */ = {isa = PBXGroup; children = (5A0000000000000000000003 /* Walk.xctest */, ); name = Products; sourceTree = "<group>"; };
+		5A0000000000000000000006 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (5A0000000000000000000002 /* WalkTest.swift in Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
+		5A0000000000000000000007 /* Walk */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A0000000000000000000009;
+			buildPhases = (5A0000000000000000000006 /* Sources */, );
+			buildRules = ();
+			dependencies = ();
+			name = Walk;
+			productName = Walk;
+			productReference = 5A0000000000000000000003 /* Walk.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		5A0000000000000000000008 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {LastUpgradeCheck = 2600; };
+			buildConfigurationList = 5A000000000000000000000A;
+			compatibilityVersion = "Xcode 12.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = 5A0000000000000000000004;
+			productRefGroup = 5A0000000000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (5A0000000000000000000007 /* Walk */, );
+		};
+		5A0000000000000000000009 = {isa = XCConfigurationList; buildConfigurations = (5A000000000000000000000B /* Debug */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		5A000000000000000000000A = {isa = XCConfigurationList; buildConfigurations = (5A000000000000000000000C /* Debug */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		5A000000000000000000000B /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = computer.themachine.walk; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		5A000000000000000000000C /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ONLY_ACTIVE_ARCH = YES; SDKROOT = iphoneos; }; name = Debug; };
+	};
+	rootObject = 5A0000000000000000000008 /* Project object */;
+}

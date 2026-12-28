@@ -19,7 +19,7 @@ Fotos, mensagens de voz e arquivos aparecem identificados pelo tipo, como "Envio
 
 ## O que ela pode enviar
 
-Envie uma mensagem de texto em uma conversa existente pelo app Mensagens no Mac. Cada mensagem aguarda sua aprovação, com o mesmo prazo para cancelar que nos outros chats. Ela nunca inicia uma conversa nova nem envia reações Tapback.
+Enviar uma mensagem de texto em uma conversa existente, pelo app Mensagens no Mac. Cada mensagem aguarda sua aprovação, com o mesmo prazo para cancelar que nos outros chats. Ela nunca inicia uma conversa nova nem envia reações Tapback.
 
 Na primeira vez, o macOS pergunta se a The Machine pode controlar o app Mensagens. Selecione **OK**.
 

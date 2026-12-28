@@ -67,7 +67,7 @@ _BY_PART = {
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures review_given review_cut review_missed review_missed_counts first_pass first_look_ahead ahead_holds feedback_prompts
         recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls quotes_left tool_servers
         recurring_cards recurring_offers recurring_series routines routine_offers time_drain_times time_drain_mark offers offers_shown try_log try_state routine_runs routine_changes routine_asks openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam mail_spam_moved facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
-        follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
+        follow_up_changes follow_up_days_off follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
         runs run_attempts run_inputs run_turns runtime_items runtime_runs runtime_calls model_use run_imports prompt_parts result_files
         ref_suggestion_events ref_suggestion_accounts ref_analysis_events ref_card_use_events'''),
@@ -81,14 +81,14 @@ _BY_PART = {
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
         whatsapp_photo_prefs team_learning_prefs digest_interests subs_kept touch_people secondhand_searches'''),
     'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_doubles graph_history graph_history_events graph_imports graph_links graph_merges graph_names graph_offers
-        graph_org_asks graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
-        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt title_groups signature_reads owner_numbers person_edits person_facts detail_sources person_orgs
+        graph_org_asks graph_parted graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
+        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt title_groups signature_reads departure_reads owner_numbers person_edits person_facts detail_sources person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
         project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state doc_about_names doc_meaning doc_meaning_state doc_meaning_projects doc_off boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
         board_fits board_offers board_suggestions side_changes side_rule self_record_backups crm_fields crm_tags crm_values
         record_changes changes record_owners contact_photo_links contact_photo_runs reconnect_asks ms_photo_asks ms_photo_accounts telegram_photo_asks whatsapp_photo_asks mail_hidden
-        mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending admin_queue admin_state admin_papers admin_refs admin_buys admin_contracts admin_uses admin_said admin_lines section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
+        mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending school_mail admin_queue admin_state admin_papers admin_refs admin_buys admin_contracts admin_uses admin_said admin_lines section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
         memory_seed_pages memory_seed_state
         entities entity_identifiers entity_assertions entity_returns ref_board_backfill_ask_events ref_graph_unnamed_events'''),
     'skills': _names('skills skill_hints skill_task_decided skill_clusters learned_drafts help_topics'),
@@ -117,7 +117,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # needs for a while. `ephemeral`: phone notification lines, with a bound. Only the last two go by a clock, and a
 # regenerable cache; a kept table only after a period its owner set (OWNER_LIMIT, kept by default).
 # tests/test_export_complete.py checks each time prune in the code against these lists.
-REGENERABLE = _names('time_drain_times time_drain_mark meeting_prep_web opportunity_facts fleet_briefs graph_probable title_groups signature_reads') + list(list_refs.MIRRORS)
+REGENERABLE = _names('time_drain_times time_drain_mark meeting_prep_web opportunity_facts fleet_briefs graph_probable title_groups signature_reads departure_reads') + list(list_refs.MIRRORS)
 OPERATIONAL = _names('''activity_seen search_order_counts tool_servers ai_activity ai_asks ai_clients ai_codes ai_draft_reads ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox telegram_said digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
@@ -275,6 +275,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     graph_identifiers person:identifier person:node_id
     graph_links person:a person:b
     graph_doubles person:a person:b
+    graph_parted person:identifier person:was
     graph_merges person:a person:b
     graph_names person:node_id
     graph_nodes person:id
@@ -322,6 +323,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     person_edits person:identifier
     person_facts person:identifier message:event_id* account:account_id
     signature_reads person:identifier message:event_id*
+    departure_reads person:identifier message:event_id*
     detail_sources person:identifier person:ref message:event_id* account:account_id
     person_orgs person:identifier message:event_id- account:account_id
     person_photo_tries person:identifier
@@ -414,6 +416,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     admin_uses message:event_id
     trip_bookings message:event_id account:account_id
     trip_pending message:event_id account:account_id
+    school_mail message:event_id account:account_id
     whatsapp_photo_asks person:identifier
     whatsapp_media_left_out account:account_id
     whatsapp_pairs account:account_id
@@ -446,6 +449,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     quotes_left: ids and hashed fingerprints of messages that went, until what quotes them is cleared and no run that read them still goes on
     linkedin_sequences: the owner's LinkedIn sequences: their names, texts with placeholders, steps, limits and state
     linkedin_limits: the account-wide LinkedIn limits, numbers only
+    follow_up_days_off: the public holidays on the holidays calendars the owner follows, dates only
     ai_connections: a connected AI: the name the owner gave it, its level and a hashed key
     ai_event_seen: ids of to-do events an AI subscription has seen
     ai_event_subs: an AI's subscription: its address and hashed secrets

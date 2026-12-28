@@ -89,6 +89,8 @@ try{
   await box.locator('[data-goal-edit="1"]').click();
   await box.locator('[name=mode]').selectOption('finite');
   await box.locator('[name=limits]').fill('Weekday visits only.');
+  await page.evaluate(()=>render());  // news on the Machine meanwhile: what is typed stays
+  assert.equal(await box.locator('[name=limits]').inputValue(),'Weekday visits only.');
   await shot('edit');
   await box.locator('[type=submit]').click();
   await box.locator('#goal-1 [data-goal-op=pause]').waitFor();

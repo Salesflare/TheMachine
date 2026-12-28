@@ -4,7 +4,7 @@ The mail source reads a confirmation's structured data (machine/meetings/booking
 copies each mail's bookings into trip_bookings (sealed at rest, message_seal.DERIVED), from a cursor over events, so a
 round reads only new mail. A mail without structured data that looks like a booking (bookings.looks_booked) waits in
 trip_pending instead, for TripsApp.trip_extract_step to read with a small model call (bookings.extract_prompt), a few
-mails per call; what it finds goes into trip_bookings the same way (answered). Event tickets are kept there too, for
+mails per call; with `trip_line` on, mail the first pass's model calls a booking waits there too (named). What it finds goes into trip_bookings the same way (answered). Event tickets are kept there too, for
 machine/knowledge/event_notes.py. drafts() then builds the trips from all of them, and NotesApp.trip_notes_step hands those to
 note_pages.sync, which keeps the owner's own edits, moves and deletes on top.
 
@@ -26,6 +26,8 @@ How bookings become trips, in plain code:
 - Gaps, while the trip is still ahead or under way, and only when real (gaps): a night between the stays of a trip
   that has stays, and no ride, transfer, car or taxi between a flight and the stay, or the stay and the flight home.
 - A trip whose bookings were all canceled goes. One whose mail aged out of the mailbox stays.
+- With `trip_line` on, a canceled booking stays on a trip that goes on, as a line that says so (_canceled_on), and a refund promised for a
+  booking is said on its line: expected, late with its to-do, or in (refunds_on). The to-do names the trip (refund_trip).
 - What the line above the to-dos says (ahead, with `trip_line` on) is kept with the trip (_facts): its nights without a
   stay, its rides, and the time a later mail gave one instead of an earlier one.
 
@@ -44,7 +46,7 @@ from machine.meetings import bookings as bookings_mail
 from machine.routines import mail_cleanup
 from machine.store import trip_line
 import timeutil
-from machine import todo_areas
+from machine import todo_areas, todo_states
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS trip_bookings(event_id INTEGER PRIMARY KEY,account_id TEXT NOT NULL,occurred_at TEXT NOT NULL,rows TEXT NOT NULL);
@@ -120,6 +122,17 @@ def queue(db, event_id, account_id, occurred_at, text=None):
                (event_id, account_id, occurred_at, (text or '')[:bookings_mail.MAIL_CHARS * 2] or None))
 
 
+def named(db, event_ids):
+    """Mail the first pass's model calls a booking (machine/store/first_pass.py), in any language: it waits for the model as one that
+    looks like it by its words does (queue), unless its bookings are known. Returns how many are new."""
+    before = waiting(db)
+    for r in db.execute(_MAIL + 'deleted=0 AND kind IN (SELECT value FROM json_each(?)) AND id IN (SELECT value FROM json_each(?))',
+                        (json.dumps(list(mail_cleanup.MAIL_KINDS)), json.dumps(list(event_ids)))).fetchall():
+        if not _meta(r['metadata']).get('bookings'):
+            queue(db, r['id'], r['account_id'], r['occurred_at'])
+    return waiting(db) - before
+
+
 def _booked(r):
     """(its bookings, whether it looks like a booking without them): what one mail is to collect."""
     meta = _meta(r['metadata'])
@@ -172,14 +185,16 @@ def _subject(title):
     return ' '.join(bookings_mail.FORWARD.sub('', re.sub(r'^\s*(re|aw|sv)\s*:\s*', '', str(title or ''), flags=re.I)).casefold().split())
 
 
-def pending(db, limit):
+def pending(db, limit, skip=lambda event_id: False):
     """The mails waiting for the model, newest first (a trip ahead matters more than one in last year's history):
     [{id, account_id, occurred_at, title, sender, text}]. A copy of one already read or waiting (the same sender and
-    subject the same day, like a boarding pass per passenger) is passed, without a call."""
+    subject the same day, like a boarding pass per passenger) is passed, without a call. skip: left for later."""
     out, seen = [], set()
     rows = db.execute('SELECT p.event_id,p.account_id,p.occurred_at,p.text,e.title,e.body,e.metadata FROM trip_pending p '
                       'JOIN events e ON e.id=p.event_id WHERE p.done_at IS NULL ORDER BY p.occurred_at DESC LIMIT ?', (limit * 4,)).fetchall()
     for r in rows:
+        if skip(r['event_id']):
+            continue
         sender = str(_meta(r['metadata']).get('from') or '')
         same = (sender.casefold(), _subject(r['title']), r['occurred_at'][:10])
         if same in seen:
@@ -243,9 +258,9 @@ def _same(b):
 
 def bookings_now(db):
     """Every travel booking as the latest mail about it says, canceled ones out: [{..., event_id, account_id, seen}], by
-    start. Also the line keys that were canceled. A cancellation that names only a code takes out every booking of
-    that type under it."""
-    latest, canceled = {}, set()
+    start. Also the line keys that were canceled, and those bookings as last known, with the mail that canceled them. A
+    cancellation that names only a code takes out every booking of that type under it."""
+    latest, canceled, off = {}, set(), {}
     for r in db.execute('SELECT event_id,account_id,occurred_at,rows FROM trip_bookings ORDER BY occurred_at,event_id'):
         try:
             rows = json.loads(r['rows'])
@@ -256,7 +271,8 @@ def bookings_now(db):
                 continue
             if b.get('status') == 'canceled' and b.get('code') and not _at(b.get('start')):
                 for key in [k for k, x in latest.items() if x['type'] == b['type'] and x.get('code', '').upper() == b['code'].upper()]:
-                    canceled.add(_ident(latest.pop(key)))
+                    off[key] = {**latest.pop(key), 'event_id': r['event_id'], 'account_id': r['account_id']}
+                    canceled.add(_ident(off[key]))
                 continue
             if not _at(b.get('start')):
                 continue
@@ -264,6 +280,7 @@ def bookings_now(db):
             if b.get('status') == 'canceled':
                 old = latest.pop(key, None)
                 canceled.add(_ident(old or b))
+                off[key] = {'seen': r['occurred_at'], **(old or off.get(key) or b), 'event_id': r['event_id'], 'account_id': r['account_id']}
                 continue
             old = latest.get(key) or {}
             if b.get('others') and old and not old.get('others'):
@@ -276,6 +293,7 @@ def bookings_now(db):
             if old and old['start'][:10] != b['start'][:10]:
                 old = {}  # moved to another day: what the earlier mail said of times and seats no longer holds
             canceled.discard(_ident(b))
+            off.pop(key, None)
             latest[key] = {**{k: v for k, v in old.items() if k not in ('status', 'read', 'moved')}, **b}
     merged, index = {}, {}
     for n, b in enumerate(sorted(latest.values(), key=lambda b: b['seen'])):  # one booking from several mails: one line
@@ -287,7 +305,7 @@ def bookings_now(db):
         elif not (b.get('others') and not merged[at].get('others')):
             merged[at] = b if merged[at].get('others') else _merge(merged[at], b)
         index.update((k, at) for k in keys + _alike(merged[at]))
-    return sorted(merged.values(), key=lambda b: (b['start'], b['type'])), canceled
+    return sorted(merged.values(), key=lambda b: (b['start'], b['type'])), canceled, list(off.values())
 
 
 def _alike(b):
@@ -653,21 +671,81 @@ def ahead(db, current):
     return out
 
 
-def refund_todos(db, event_ids):
-    """{mail: to-do} for the bookings whose code a refund still being chased names (machine/todos/refunds.py)."""
+def _refunds(db):
+    """[(promise with its state, its refund, the mails that spoke of it)]: money back promised to the owner (machine/todos/refunds.py). state:
+    expected, late (its to-do is open) or in, which only the message that showed the money says; one the owner closed themselves is left out."""
     from machine.todos import refunds
-    owed = {}
-    for r in db.execute("SELECT refund,suggestion_id FROM promises WHERE status='carded' AND refund IS NOT NULL AND suggestion_id IS NOT NULL"):
-        code = refunds._plain((refunds.load(r['refund']) or {}).get('ref'))
-        if code:
-            owed[code] = r['suggestion_id']
-    found = {}
-    if owed:
-        for r in db.execute('SELECT event_id,rows FROM trip_bookings WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(event_ids)),)):
-            for b in json.loads(r['rows']):
-                if isinstance(b, dict) and (todo := owed.get(refunds._plain(b.get('code')))):
-                    found[r['event_id']] = todo
-    return found
+    out = []
+    for r in db.execute("SELECT p.id,p.event_id,p.due,p.status,p.suggestion_id,p.refund,s.status AS card FROM promises p LEFT JOIN suggestions s ON s.id=p.suggestion_id "
+                        "WHERE p.refund IS NOT NULL AND p.direction='theirs' AND p.status IN ('open','carded','kept')").fetchall():
+        refund = refunds.load(r['refund'])
+        if not refund:
+            continue
+        log = db.execute('SELECT kind,detail FROM promise_log WHERE promise_id=? ORDER BY id', (r['id'],)).fetchall()
+        if r['status'] == 'open':
+            state = 'expected'
+        elif r['status'] == 'carded' and r['card'] in todo_states.OPEN:
+            state = 'late'
+        elif r['status'] == 'carded':  # Store.bill_paid closed it on the message
+            state = 'in' if r['card'] == 'completed' and db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND id LIKE 'paid:%'", (r['suggestion_id'],)).fetchone() else ''
+        else:
+            state = 'in' if str(next((x['detail'] for x in reversed(log) if x['kind'] == 'kept'), '')).startswith('refund:') else ''
+        if state:
+            out.append(({**dict(r), 'state': state}, refund, {r['event_id'], *(int(x['detail']) for x in log if x['kind'] == 'source' and str(x['detail']).isdigit())}))
+    return out
+
+
+def _codes(db, event_ids):
+    """{mail: the booking codes in it}, as a refund's number is compared."""
+    from machine.todos import refunds
+    out = {}
+    for r in db.execute('SELECT event_id,rows FROM trip_bookings WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(event_ids)),)):
+        out[r['event_id']] = {refunds._plain(b.get('code')) for b in json.loads(r['rows']) if isinstance(b, dict)} - {''}
+    return out
+
+
+def refunds_on(db, found):
+    """{a line's id: {text, todo}} for a trip's lines (note_pages.page): each refund once, on the line of the booking it is for, a canceled
+    one first. It is for a booking when it came in the same mail, or names its code."""
+    from machine import locale_prefs
+    from machine.todos import refunds
+    owed, out = _refunds(db), {}
+    rows = sorted((x for x in found if x.get('event_id')), key=lambda x: not (x.get('data') or {}).get('canceled'))
+    codes = _codes(db, {x['event_id'] for x in rows}) if owed else {}
+    for p, refund, mails in owed:
+        ref = refunds._plain(refund.get('ref'))
+        line = next((x for x in rows if ref and ref in codes.get(x['event_id'], ())), None) or next((x for x in rows if x['event_id'] in mails), None)
+        if not line:
+            continue
+        money, day = refunds.money_text(refund), p['due'] and locale_prefs.day_text(dt.date.fromisoformat(p['due']))
+        text = (t('The {} refund came in', money) if p['state'] == 'in' else t('{} refund is late', money) if p['state'] == 'late' else
+                t('{} refund expected by {}', money, day) if day else '')
+        if text:
+            had = out.setdefault(line['id'], {'text': '', 'todo': None})
+            had['text'] += (' · ' if had['text'] else '') + text
+            had['todo'] = had['todo'] or (p['suggestion_id'] if p['state'] == 'late' else None)
+    return out
+
+
+def refund_trip(db, promise, lang=None):
+    """'Lisbon, Mar 18–21': the trip a refund is for, for its to-do; '' when it is for none. Also of a trip that was canceled whole."""
+    from machine import locale_prefs
+    from machine.todos import refunds
+    ref = refunds._plain((refunds.load(promise['refund']) or {}).get('ref'))
+    found, _, off = bookings_now(db)
+    def its(group):
+        return any(ref and refunds._plain(b.get('code')) == ref or b['event_id'] == promise['event_id'] for b in group)
+    groups = journeys(found)
+    group = next((g for g, gone in zip(groups, _canceled_on(off, groups, spans(groups))) if its(g + gone)), None)
+    alone = group is None and next((g for g in journeys(sorted((b for b in off if not b.get('others')), key=lambda b: (b['start'], b['type']))) if its(g)), None)
+    group = group or alone
+    if not group:
+        return ''
+    ids = json.dumps([b['event_id'] for b in group])
+    named = db.execute("SELECT p.owner_title FROM note_pages p JOIN note_page_lines l ON l.note_id=p.id WHERE p.kind='trip' AND p.removed_at IS NULL AND l.removed_at IS NULL "
+                       'AND p.owner_title IS NOT NULL AND l.event_id IN (SELECT value FROM json_each(?)) LIMIT 1', (ids,)).fetchone()
+    first, last = _at(min(b['start'] for b in group)).date(), max(_end(b) for b in group).date()
+    return (named[0] if named else _title(group)) + ', ' + (locale_prefs.span_text(first, last) if last > first else locale_prefs.day_text(first))
 
 
 def _area(accounts, account_id):
@@ -737,21 +815,39 @@ def _today():
     return timeutil.today().isoformat()
 
 
-def drafts(db, accounts, lang=None, today=None):
+def _canceled_on(off, groups, found_spans):
+    """The canceled bookings of each journey that goes on: under a code it still has, else in its days (within NEAR). One that would be
+    another's belongs to nobody: a trip whose bookings were all canceled is gone."""
+    out = [[] for _ in groups]
+    for b in off:
+        if b.get('others'):
+            continue
+        code, start, end = str(b.get('code') or '').upper(), _at(b['start']), _end(b)
+        at = next((n for n, g in enumerate(groups) if code and any(str(x.get('code') or '').upper() == code for x in g)), None)
+        if at is None:
+            at = next((n for n, (a, z) in enumerate(found_spans) if start <= z + NEAR and end >= a - NEAR), None)
+        if at is not None:
+            out[at].append(b)
+    return out
+
+
+def drafts(db, accounts, lang=None, today=None, canceled_too=False):
     """The trips as note_pages.sync drafts, and keep(key) for the trips no booking holds any more.
 
     A trip keeps the key of the note already made for it: the oldest trip note holding any of its bookings. Mail is
     read in the order it arrived on the Machine, not the order it was sent, so a journey's first booking can show up
     after its note was made (an older confirmation the history walk brings in later); a key from the bookings alone
     would then start a second note for the same journey. A machine-made trip note whose bookings all went to another
-    trip's note goes, unless the owner put something of theirs on it."""
-    found, canceled = bookings_now(db)
+    trip's note goes, unless the owner put something of theirs on it. canceled_too: a trip's canceled bookings stay on it, saying so."""
+    found, canceled, off = bookings_now(db)
     today = today or _today()
     (held, rank), taken, superseded = _kept(db), set(), set()
     groups = journeys(found)
     tickets = _tickets(db)
     out = []
-    for group, (first_at, last_at) in zip(groups, spans(groups)):
+    found_spans = spans(groups)
+    dropped = _canceled_on(off if canceled_too else [], groups, found_spans)
+    for group, (first_at, last_at), gone_ones in zip(groups, found_spans, dropped):
         first = min((b for b in group if not b.get('others')), key=lambda b: (b['seen'], b['start']))  # a new trip's key
         key = hashlib.sha256(_ident(first).encode()).hexdigest()[:20]
         mine = {hashlib.sha256(_ident(b).encode()).hexdigest()[:16] for b in group}
@@ -764,6 +860,9 @@ def drafts(db, accounts, lang=None, today=None):
         made = []
         for b in group + during:
             made += [{'key': k, 'at': at, 'text': text, 'event_id': b['event_id'], 'item': b['type']} for k, at, text in lines(b, lang)]
+        for b in gone_ones:
+            k, at, text = lines(b, lang)[0]
+            made.append({'key': k + '-off', 'at': at, 'text': t('Canceled: {}', text, lang=lang), 'event_id': b['event_id'], 'item': b['type'], 'data': {'canceled': 1}})
         ends = max((b.get('end') or b['start']) for b in group)[:10]
         if ends >= today:
             made += [{'key': k, 'at': at, 'text': text, 'item': 'gap', 'data': {'gap': 1, **({'until': until} if until else {})}}

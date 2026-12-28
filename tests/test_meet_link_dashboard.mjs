@@ -14,7 +14,7 @@ const SHOTS=process.env.SHOT_DIR||'',now=new Date().toISOString();
 const LINK='https://themachine.computer/t/'+'A'.repeat(22)+'#k='+'k'.repeat(43);
 const BODY='Hi Carol,\n\nHappy to meet next week.\n\n[Pick a time]('+LINK+')\n\nBest,\nSam';
 const FR='fr_'+'b'.repeat(16);
-let picked,setting;
+let picked,setting,bookState='booked';
 const cards=()=>[
  {id:'c1',title:'Reply to Carol about next week',body:'Carol asked to meet next week.',status:'prepared',scope:'work',created_at:now,event_ids:[1],
   next_actions:[{kind:'email',label:'Send',revision:'e00000000002',account_id:'work',to:['carol@three.example'],subject:'Re: Next week',body:BODY}],
@@ -32,7 +32,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/status')return res.end(JSON.stringify({suggestions:cards(),promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],connectors:[],fleet:{on:true,waiting:0}}));
  if(url.pathname.startsWith('/api/fleet'))return res.end(JSON.stringify(fleet()));
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
-  if(call.action==='meet_decide'&&call.args.choice==='book'){picked={...picked,state:'booked'};return res.end(JSON.stringify({state:'booked'}))}
+  if(call.action==='meet_decide'&&call.args.choice==='book'){picked={...picked,state:bookState==='booked'?'booked':'closed'};return res.end(JSON.stringify({state:bookState}))}
   if(call.action==='meet_setting'){setting={...setting,...call.args};return res.end(JSON.stringify(setting))}
   return res.end('{"ok":true}')}
  res.end(url.pathname==='/api/events'?'[]':'{}')});
@@ -67,6 +67,11 @@ try{
   await todo.locator('[data-meet-do="book"]').click();
   await page.locator('#toast',{hasText:'Booked. The invite is on its way.'}).waitFor();
   assert.deepEqual(calls.map(c=>[c.action,c.args]),[['meet_decide',{suggestion_id:'p1',choice:'book'}]]);
+  // A calendar that can only be read: an email with the time is ready, said so, and never "Waiting for them"
+  bookState='email';picked={...picked,state:'picked'};calls.length=0;await page.reload();
+  await todo.locator('[data-meet-do="book"]').click();
+  await page.locator('#toast',{hasText:'An email with the time is ready to send.'}).waitFor();
+  bookState='booked';
   // The footer setting, in the Network pane: on by default, and changed with the owner's own pick
   await navClick(page.locator('nav [data-tab="fleet"]'));await page.locator('[data-fleet-pane="network"]').click();
   const box=page.locator('.meet-setting');await box.waitFor();

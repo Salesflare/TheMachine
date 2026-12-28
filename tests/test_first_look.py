@@ -53,6 +53,16 @@ class FirstLook(unittest.TestCase):
         with self.later(minutes), self.store.connect() as db:
             return self.app.first_look(db)
 
+    def test_a_mailbox_with_nothing_from_the_week_says_so_once_it_is_read(self):
+        self.app.config['review_worker']['enabled'] = True
+        self.assertEqual(self.state(10)['why'], 'sources')  # nothing read yet
+        self.store.commit_page('work', {'mode': 'bootstrap'}, [])
+        self.assertEqual(self.state(10)['why'], 'mail')
+        self.store.commit_page('work', {'mode': 'incremental', 'backfilled_at': a.now()}, [])
+        self.assertEqual(self.state(10)['why'], 'quiet')
+        self.store.commit_page('work', {'mode': 'incremental', 'backfilled_at': a.now()}, [signal('m1')])
+        self.assertEqual(self.state(10)['state'], 'due')  # the first new one gets its first look
+
     def runs(self):
         with self.store.connect() as db: return [dict(r) for r in db.execute('SELECT * FROM review_runs ORDER BY started_at')]
 
@@ -87,17 +97,19 @@ class FirstLook(unittest.TestCase):
             self.assertEqual(calls, [False])
             self.assertEqual(self.state(10)['why'], 'model')  # the review worker's own round still reads it
             self.assertEqual(calls, [False, True])
+        import threading
         import time
-        reads = []
-        slow = patch.object(models, '_read_model_ready', side_effect=lambda *args: reads.append(1) or time.sleep(1.5) or False)
+        reads, go = [], threading.Event()
+        self.addCleanup(go.set)
+        slow = patch.object(models, '_read_model_ready', side_effect=lambda *args: reads.append(1) or go.wait(20) and False)
         with slow, patch_everywhere(a, 'main_model', return_value='claude-cli/claude-opus-5-5'), \
                 patch_everywhere(a, 'has_model', side_effect=HAS_MODEL):
             models._model_ready.clear()
             self.addCleanup(models._model_ready.clear)
             started = time.monotonic()
             self.assertEqual(self.app.review_live()['first_look']['why'], 'model')  # not read yet: still connecting
-            self.assertLess(time.monotonic() - started, 0.5)
-            for _ in range(20):  # read meanwhile, beside the request
+            self.assertLess(time.monotonic() - started, 10)  # the reading takes 20 s
+            for _ in range(400):  # read meanwhile, beside the request
                 if reads:
                     break
                 time.sleep(0.05)

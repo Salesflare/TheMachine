@@ -42,6 +42,7 @@ from machine.store import seal_all
 import portable
 from machine.chat_stores import telegram_store
 import timeutil
+from machine import openclaw_off
 from machine import own_place
 from machine.config import STAYS_HERE, proxy_key_path
 from machine.model_usage import node_bin
@@ -388,7 +389,23 @@ def network_identity(config):
     return bool(found and found.is_file())
 
 
-def reconnect(config, secrets):
+def ai_there(config, openclaw_home=None):
+    """(the model in use, the names of the tool servers), without any key: where each is written on this Machine."""
+    def read(path):
+        try:
+            found = json.loads(Path(path).expanduser().read_text(encoding='utf-8'))
+            return found if isinstance(found, dict) else {}
+        except (OSError, ValueError):
+            return {}
+    own = openclaw_off.ours(config) and (openclaw_off.ai(config) or {}).get('openclaw_config')
+    theirs = _openclaw_home(openclaw_home) / 'openclaw.json'
+    model = ((read(own or theirs).get('agents') or {}).get('defaults') or {}).get('model')
+    model = model.get('primary') if isinstance(model, dict) else model
+    servers = (read(own if openclaw_off.never(config) and own else theirs).get('mcp') or {}).get('servers')
+    return model if isinstance(model, str) else '', sorted(map(str, servers)) if isinstance(servers, dict) else []
+
+
+def reconnect(config, secrets, openclaw_home=None):
     """What has to be connected again after an import, in plain words."""
     out = []
     for account in config.get('accounts') or []:
@@ -400,7 +417,9 @@ def reconnect(config, secrets):
             out.append(f'{account["id"]}: sign in to Google again (hosted Google access does not move along)')
         elif not secrets and account.get('credential'):
             out.append(f'{account["id"]}: its {service} key or token')
-    out.append('your model: sign in to ChatGPT or your Claude plan again, or paste your API key')
+    model, servers = ai_there(config, openclaw_home)
+    out.append(f'your model{model and f" ({model})"}: sign in to ChatGPT or your Claude plan again, or paste your API key'
+               + (f'; then your tool servers: {", ".join(servers)}' if servers else ''))
     if not secrets:
         out.append('Telegram: your bot token (the people allowed to talk to it are kept)')
     if not secrets and network_identity(config):
@@ -578,7 +597,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
     manifest = {'format': FORMAT, 'created_at': now.isoformat(timespec='seconds'), 'source': source,
                 **_folders('data_dir', config_path.parent), **_folders('workspace_dir', _workspace(workspace)),
                 'includes_keys': secrets_too,
-                'telegram': telegram(openclaw_home), 'reconnect': reconnect(config, secrets_too), 'left_out': left_out,
+                'telegram': telegram(openclaw_home), 'reconnect': reconnect(config, secrets_too, openclaw_home), 'model': ai_there(config, openclaw_home)[0], 'left_out': left_out,
                 'network_identity': ('kept' if secrets_too else 'new') if network_identity(config) else None}
     out_dir = Path(out_dir)
     out_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -1415,6 +1434,8 @@ def _publish(unpacked, manifest, config, config_path, data, hosted_here, workspa
         config.pop(key, None)
         if key in hosted_here:
             config[key] = hosted_here[key]
+    if manifest.get('model') and openclaw_off.ours(config):
+        config['model_before'] = manifest['model']  # which one to start with once its owner signed in (machine/engine/own_ai.py)
     for name in HOSTED_ONLY:
         (config.get('credentials') or {}).pop(name, None)
         if name in (hosted_here.get('credentials') or {}):

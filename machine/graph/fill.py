@@ -6,8 +6,8 @@ ids still to read (as machine/store/mail_met.py has them). Recent messages go fi
 owner's, and that decides how all others count. Each piece is a short transaction of its own, so a stop at any moment
 loses nothing, and a message read twice only replaces its own rows. When what the rows depend on besides the messages
 changes (made_with), everything is to be read again, over the rows that are there: they say which addresses are the
-owner's. Someone deleted for good empties them (core.delete_person). The lists are used once nothing is
-left (ready); until then every build reads the messages."""
+owner's. Someone deleted for good empties them (core.delete_person); lists that turned out wrong are emptied a piece at a
+time too (empty_first). The lists are used once nothing is left (ready); until then every build reads the messages."""
 import collections
 import contextlib
 import hashlib
@@ -23,6 +23,8 @@ from machine.graph.identities import Rules
 LOG = logging.getLogger('personal-assistant')
 PIECE = 500  # messages in one transaction: about a tenth of a second
 END = 2 ** 62  # past every message id
+EMPTY_FIRST = -1  # graph_left.first, before every message id: the lists are to be emptied before anything is read
+OUT = 5000  # rows of the lists taken out in one transaction: less than a tenth of a second
 STEP_SECONDS = 5
 BREATH = 0.12  # between two pieces: a waiting writer looks again every 0.1 second at most (SQLite), so it gets its turn
 CHECK_SECONDS = 60  # of check_part, a day
@@ -74,6 +76,17 @@ def empty(db):
         db.execute('DELETE FROM graph_touched')
         db.execute('DELETE FROM graph_kept')
         db.execute('DELETE FROM graph_left')
+
+
+def empty_first(db):
+    """Lists that say something wrong: nobody reads them from here on, and the next steps empty them, then fill them again. In a
+    moment: a large store's lists are millions of rows, seconds in one transaction."""
+    lists.forget_state(db)
+    db.execute('INSERT OR REPLACE INTO graph_left(first,last) VALUES(?,0)', (EMPTY_FIRST,))
+
+
+def _emptying(db):
+    return db.execute('SELECT 1 FROM graph_left WHERE first=?', (EMPTY_FIRST,)).fetchone() is not None
 
 
 def owner_of(db, config, found):
@@ -167,7 +180,11 @@ def step(db, config, now, known=None):
     ensure(db)
     gone = _gone(db)
     if not _own_key(db) or lists.state(db).get('gone', gone) != gone:
-        empty(db)
+        empty_first(db)
+    if _emptying(db):
+        if lists.empty_some(db, OUT):
+            empty(db)  # and what was noted meanwhile: all is read again
+        return True
     it, wanted = known or _lists(db, config, now)
     state = lists.state(db)
     if state.get('with') != wanted:
@@ -209,7 +226,7 @@ def ready(db, config, now):
 def readable(db):
     """Whether what the lists say of one message can be read now, a build or not: it holds for every message in graph_message
     that isn't in graph_touched."""
-    return graph._table(db, 'graph_lists') and graph._table(db, 'graph_touched') and _own_key(db)
+    return graph._table(db, 'graph_lists') and graph._table(db, 'graph_touched') and _own_key(db) and not _emptying(db)
 
 
 def due(db, now):
@@ -244,7 +261,7 @@ def catch_up(connect, config, now, pieces=200):
     except sqlite3.IntegrityError:  # rows that contradict each other: made again from the messages
         LOG.error('graph lists made again reason=integrity')
         with connect() as db:
-            empty(db)
+            empty_first(db)
     return False
 
 
@@ -325,7 +342,7 @@ def check_changed(db, both, build):
 def _checked(db, differs, day, **more):
     with _piece(db):
         if differs:
-            empty(db)
+            empty_first(db)
         else:
             lists.set_state(db, {**lists.state(db), 'checked': day, **more})
 
@@ -333,13 +350,18 @@ def _checked(db, differs, day, **more):
 def check_part(db, config, now, day, seconds=CHECK_SECONDS):
     """For a Machine a whole build from the messages is too much for: some seconds of reading messages again and of adding
     people up again, each going on where the last day stopped. What the passes make of them (who is one person, the scores) is
-    not compared: only check and compare do that. What check gives; None when the lists are not up to date."""
+    not compared: only check and compare do that. It ends early once it has read everything there is. What check gives; None when
+    the lists are not up to date."""
     if not catch_up(on(db), config, now):
         return None
     end, at, differs = time.monotonic() + seconds, dict(lists.state(db).get('part') or {}), collections.Counter()
-    while time.monotonic() < end and not differs:
-        differs += _messages_again(db, config, now, at)
-        differs += _people_again(db, config, now, at)
+    start, ends, left = dict(at), collections.Counter(), {'message': _messages_again, 'person': _people_again}
+    while left and time.monotonic() < end and not differs:
+        for key, again in list(left.items()):
+            differs += again(db, config, now, at)
+            ends[key] += not at[key]  # at the end: on from the first
+            if ends[key] > 1 or ends[key] and at[key] >= start.get(key, 0):  # back where it began
+                del left[key]
         time.sleep(BREATH)
     _checked(db, differs, day, part=at)
     return dict(differs)

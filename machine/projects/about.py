@@ -91,10 +91,10 @@ def _facts(db, node):
     if not (_table(db, 'facts') and _table(db, 'fact_about')):
         return []
     has_end = graph._has_column(db, 'facts', 'valid_until')
-    current = "AND (f.valid_until IS NULL OR f.valid_until >= date('now'))" if has_end else ''
+    current = "AND (f.valid_until IS NULL OR f.valid_until >= ?)" if has_end else ''
     return [{**dict(r), 'text': accounts.masked(r['text'])} for r in db.execute(f"SELECT f.id,f.text,f.suggestion_id FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' {current} "
                       "AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND a.node_id=?) "
-                      'ORDER BY f.created_at DESC LIMIT 8', (node,)).fetchall()]
+                      'ORDER BY f.created_at DESC LIMIT 8', (*([timeutil.today().isoformat()] if has_end else []), node)).fetchall()]
 
 
 def _promises(db, event_ids):
@@ -122,9 +122,9 @@ def _state(db, row, full=False):
     return events, facts, promises, todos
 
 
-def due(db, current=None, limit=PER_PASS):
+def due(db, current=None, limit=PER_PASS, skip=lambda node: False):
     """The projects a pass describes now: [{'pid', 'node', 'basis', 'early'}], stage or outcome moves first. [] when the
-    day's DAY_CAP is used."""
+    day's DAY_CAP is used. skip: left out (their turns gave no answer)."""
     current = current or timeutil.clock()
     ensure(db)
     day = (current - dt.timedelta(days=1)).isoformat()
@@ -139,6 +139,8 @@ def due(db, current=None, limit=PER_PASS):
                       'ORDER BY coalesce(n.strength,0) DESC,p.id DESC LIMIT ?', (soon, CANDIDATES)).fetchall()
     early, picked = [], []
     for row in rows:
+        if skip('project:' + str(row['id'])):
+            continue
         events, facts, promises, todos = _state(db, row)
         if len(events) < MIN_SIGNALS and not facts and not todos:
             continue

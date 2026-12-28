@@ -42,7 +42,7 @@ Posponer o cambiar el nombre de la tarea, o convertirla en una rutina, tampoco m
 
 Para enviar, usa los botones de la tarea: el chat nunca envía un borrador en la misma respuesta en que lo redacta. Si pides un cambio que no afecta a nadie más, como limpiar un documento, se aplica de inmediato, sin pedirte un visto bueno adicional. Cualquier cosa que exceda lo que pediste espera tu visto bueno. Una tarea con más de un paso sigue abierta hasta que se completen todos.
 
-Si tu Machine ya respondió al mismo correo desde la misma cuenta y a las mismas personas, incluidos Cc y Bcc, **Ya respondió** indica cuándo. Abre el enlace para consultar la tarea anterior. Aún puedes enviar un seguimiento. Que solo coincida el asunto nunca hará que aparezca el aviso.
+Si tu Machine ya respondió al mismo correo desde la misma cuenta y a las mismas personas, incluidos Cc y Bcc, **Ya has respondido** indica cuándo. Abre el enlace para consultar la tarea anterior. Aún puedes enviar un seguimiento. Que solo coincida el asunto nunca hará que aparezca el aviso.
 
 Elige **Cancelar** junto a **Esperando para enviar** para detener un mensaje aprobado. Se conserva como borrador en la tarea. Elige **Editar** para volver a abrirlo. Cuando el mensaje muestre **Enviando…**, ya no podrás cancelarlo desde aquí.
 
@@ -52,9 +52,9 @@ En un ordenador, pulsa Intro o Ctrl+Intro (Cmd+Intro en un Mac) para enviar y Ma
 
 ## Si algo no está bien
 
-Dilo en el chat, por ejemplo: «No es el director ejecutivo» o «Ya no trabaja en la empresa». La Machine lo corrige en el origen: un cargo, una empresa, un título, la fase de un proyecto, el proyecto de la tarea o una regla que haya aprendido. El chat muestra qué ha cambiado, como «Corregido: el cargo de Sam es director de ventas, según su firma de correo», junto con **Deshacer**. Al deshacer, se restaura el valor anterior, a menos que haya cambiado desde entonces.
+Dilo en el chat, por ejemplo: «No es el director ejecutivo» o «Ya no trabaja en la empresa». The Machine lo corrige en el origen: un cargo, una empresa, un título, la etapa de un proyecto, el proyecto de la tarea o una regla que haya aprendido. El chat muestra qué ha cambiado, como «Corregido: el cargo de Sam es director de ventas, según su firma de correo», junto con **Deshacer**. Al deshacer, se restaura el valor anterior, a menos que haya cambiado desde entonces.
 
-Los demás borradores basados en el valor incorrecto se vuelven a redactar, de uno en uno. En sus chats aparece **Volviendo a redactar el borrador tras una corrección**. Los borradores que hayas editado o aprobado, y los que estén a punto de enviarse, no cambian. La respuesta indica cuántos hay de cada tipo.
+Los demás borradores basados en el valor incorrecto se vuelven a redactar, de uno en uno. En sus chats aparece **Rehaciendo el borrador tras una corrección**. Los borradores que hayas editado o aprobado, y los que estén a punto de enviarse, no cambian. La respuesta indica cuántos hay de cada tipo.
 
 En una página de GBrain, solo cambia la sección de The Machine. Lo que hayas escrito ahí se conserva. Si no puede determinar de dónde procede algo, lo aprende de tu nota en su lugar.
 

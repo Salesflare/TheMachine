@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {waitForAction} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Connections, a kind (here Other: the fixture gives no groups), one source: one short form like the account's setup page (onboarding.web_form), not a question at
@@ -78,14 +79,14 @@ try{
   await pane.getByRole('button',{name:'Connect'}).click();
   await pane.getByText('Sign in to LinkedIn on your Machine. This goes on by itself once you’re in.').waitFor();
   assert.deepEqual(started(),{name:'linkedin',form:true,answers:{},secret:'',scope:'work',company:'Acme'});
-  await page.waitForFunction(()=>true);await new Promise(r=>setTimeout(r,300));
+  await waitForAction(calls,'connect_site_signin');await new Promise(r=>setTimeout(r,300));
   assert.deepEqual(calls.filter(c=>c.action==='connect_site_signin').map(c=>c.args),[{site:'linkedin'}],'the sign-in opens by itself, once');
   const dialog=page.locator('#signin-dialog');await dialog.waitFor();
   assert.match(await dialog.innerText(),/LinkedIn/);
   if(shots)await page.screenshot({path:`${shots}/form-linkedin-signin-dialog-${tag}.png`});
   await page.keyboard.press('Escape');
   await shot(page,`form-linkedin-signin-${tag}`);
-  await pane.getByRole('button',{name:'Cancel'}).click();
+  await pane.getByRole('button',{name:'Back'}).click();
   // Trello: its board and key in one go, the key as a password; Personal sends no company
   await open(page,'trello');
   assert.equal(await pane.locator('input[name="secret"]').getAttribute('type'),'password');
@@ -106,7 +107,7 @@ try{
   assert.equal(await pane.getByRole('link',{name:'Open GitHub ↗'}).getAttribute('href'),'https://github.com/login/device');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   await shot(page,`form-github-code-${tag}`);
-  await pane.getByRole('button',{name:'Cancel'}).click();
+  await pane.getByRole('button',{name:'Back'}).click();
   // WhatsApp: personal to start with, the phone number, then the pairing code for Linked devices
   await open(page,'whatsapp');
   assert.equal(await pane.locator('input[name="scope"][value="personal"]').isChecked(),true);
@@ -121,7 +122,7 @@ try{
   assert.match(await pane.innerText(),/Link with phone number instead\. Enter this code:\s+K7PQ-2M9X/);
   assert.equal(await pane.getByRole('link',{name:'Open GitHub ↗'}).count(),0);
   await shot(page,`form-whatsapp-code-${tag}`);
-  await pane.getByRole('button',{name:'Cancel'}).click();
+  await pane.getByRole('button',{name:'Back'}).click();
   // Gmail: no Work or Personal before Google's consent; a gmail.com address is Personal, shown with Change once its card is there
   connectors=[];
   await open(page,'gmail');

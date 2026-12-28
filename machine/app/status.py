@@ -17,11 +17,12 @@ from machine.fleet import core as fleet
 from machine.graph import core as graph
 import i18n
 from machine import bot, busy_threads, feature_flags
-from machine.app import ai_signin, inbox, source_stopped, try_next
+from machine.app import ai_signin, inbox, silent_stops, source_stopped, try_next
 from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
 from machine.browser import browser_link
 from machine.cards import snooze_choices, snooze_due
+from machine.store.history import CONNECTOR_HISTORY
 from machine.store import reply_waits
 from machine.chat import chat_draft
 from machine.config import LOG, WORKSPACE
@@ -32,7 +33,7 @@ from machine.credentials import health as credentials_health, own_chatgpt
 from machine.app import review_status
 from machine.store.views import STATUS_NARROW, STATUS_QUIET, SYNC_TABLES, status_tables
 from machine.timing import aside, answering, phase, view_is
-from machine.sources.connectors import (connector_says, docs_files_offered, docs_offered, docs_provider, docs_unset, docs_write_offered,
+from machine.sources.connectors import (calendar_reads_only, connector_says, docs_files_offered, docs_offered, docs_provider, docs_unset, docs_write_offered,
                                         reconnect_help, SIGNIN_ONLY)
 from machine.text import clamp
 from machine import message_seal
@@ -233,8 +234,9 @@ def chatgpt_signin_item(config, manage):
 def oauth_signin_item(provider, manage, config=None):
     if provider == 'chatgpt' and config and own_chatgpt.asks(config):  # The Machine's own sign-in, in Settings
         return {'id': 'chatgpt-signed-out', 'text': ai_signin.signout_text(provider)[1], 'url': '#settings/model', 'action': 'Sign in again', 'sheet': 'own', 'stay': True}
+    here = not manage and openclaw_off.on(config)  # chosen and signed in to in Settings, Model
     return {'id': f'{provider}-signed-out', 'text': ai_signin.signout_text(provider)[1],
-            'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
+            'url': ai_signin.ai_step(manage) if manage else '#settings/model' if here else None, 'action': 'Sign in again' if manage or here else 'Run: openclaw models auth login',
             **({'sheet': provider} if manage and provider in ai_signin.SHEETS else {}), 'stay': True}
 
 
@@ -258,7 +260,7 @@ def needs_you(config, checked=None):
     # The main model can't run (no sign-in or key for its provider): nothing gets reviewed, the first look neither
     model = main_model(config)
     provider = model_check.oauth_signed_out(config, checked, model)
-    choose = openclaw_off.chooses_ai(config)  # in Settings (machine/app/own_ai.py), else on the host's setup page
+    choose = openclaw_off.chooses_ai(config) or not manage and openclaw_off.on(config)  # in Settings (machine/app/own_ai.py), else on the host's setup page
     if openclaw_off.ours(config) and not model:
         items.append({'id': 'no-ai', 'text': 'Choose your AI. Nothing gets checked until your Machine has one.', 'url': ai_signin.ai_step(manage) if manage else '#settings/model', 'action': 'Choose', 'stay': True})
     if config.get(openclaw_off.AI):  # its AI was taken over from OpenClaw, whose folder still holds the notes and skills
@@ -728,14 +730,23 @@ class StatusApp:
                 LOG.error('card name error=%s', type(error).__name__)
             connector.update(connector_says(account, connector.get('service', 'gmail')))
             connector.update(abilities.view(account) if account else {})
+            if account and calendar_reads_only(self.config, account):  # no switch for what it can't do; one that is off can go on again
+                connector.pop('acts', None)
+                connector['ability_labels'].pop(abilities.ACTIONS, None)
+                connector.update(abilities=[abilities.SIGNALS], ability_switches=[] if connector['signals'] else [abilities.SIGNALS])
             if 'browser_prepare' in connector:  # its one switch, with what it does (connect.py saves it)
                 connector.update(ability_switches=['browser_prepare'],
                                  ability_labels={'browser_prepare': i18n.t('Use it to prepare to-dos')},
                                  ability_note=i18n.t('After you agree in the extension, matching history goes to the AI preparing your to-dos.'))
             kind = docs_provider(self.config, account)
             connector.update(reconnect_help(account, manage, docs_offered(self.config, kind)))
-            if account and connector.get('error'):  # the sign-in a notice about it links to (#reconnect=)
-                connector['stop_ref'] = source_stopped.ref(account, connector['error'])
+            if account and account.get('service') in CONNECTOR_HISTORY and not connector.get('error'):  # connections or older messages not read for days
+                with self.store.connect() as db:
+                    off = silent_stops.reads_off(db, account, clock())
+                if off:
+                    connector['reads_off'] = silent_stops.reads_off_text(account, off)
+            if account and (connector.get('error') or connector.get('reads_off')):  # the sign-in or card a notice about it links to (#reconnect=)
+                connector['stop_ref'] = source_stopped.ref(account, connector.get('error') or '')
             if connector.get('error') == 'connector_code':  # an own connector whose code doesn't load: signing in again can't help, so no Reconnect
                 connector['code_note'] = i18n.t('This connector’s code needs an update: ask The Machine in chat to fix it.')
             if account and account.get('service') == 'notion' and isinstance(told.get('visible'), int):  # a pasted token sees only what is shared with it
@@ -834,6 +845,10 @@ class StatusApp:
             result['living_pages'] = True
         if self.admin_on():
             result['admin_page'] = True
+            try:  # what comes near among what they bought, one quiet line each (machine/admin/near.py)
+                result['near'] = self.admin_near(now())
+            except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
+                LOG.warning('near error=%s', type(error).__name__)
         if feature_flags.on(self.config, 'robot_at_work'):
             result['robot_at_work'] = True
         owner = self.owner_full_name()
@@ -872,6 +887,10 @@ class StatusApp:
             result['trips'] = self.trip_line_view()
         except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
             LOG.warning('trip line error=%s', type(error).__name__); result['trips'] = []
+        try:  # days without school and activities, lines beside the trips' (machine/app/school_days.py)
+            result['school'] = self.school_line_view()
+        except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
+            LOG.warning('school line error=%s', type(error).__name__); result['school'] = []
         busy_threads.part('fleet')
         result['team_learnings'] = self.learnings_view()
         result['rules_waiting'] = self.ai_rules_waiting()  # Learning, How to do things: a connected AI's rule, Approve or Dismiss

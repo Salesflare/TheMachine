@@ -81,6 +81,7 @@ never later than its own poll, and not after a rate limit or a security check. I
 When the service offers OAuth, the connector signs in with it. Nobody pastes a token or key, and nobody is sent to a developer console, an API explorer or an OAuth playground.
 
 - Reuse The Machine's own sign-ins instead of registering a new app: Google through the token broker ([`machine/sources/google_api.py`](../google_api.py), `transport: broker`), Microsoft through [`machine/sources/ms_graph.py`](../ms_graph.py), Zoom, Slack, Intercom and Stripe through the hosted account pages (`broker`, `account_page`), GitHub through `gh auth login`.
+- The sign-in comes back by itself to an https address: the dashboard's own (`machine/credentials/tool_sign_in.py`) or the hosted service's. Never `localhost`, also not as a fallback, and never an address to paste ([the rule](submitting-a-connector.md#2-signing-in), kept by `tests/test_sign_in_returns.py`).
 - Ask for the narrowest read-only scopes that do the job. For Google, prefer scopes that aren't restricted or sensitive (`drive.file` over `drive.readonly`), since restricted ones need a security assessment.
 - A scope or API call the shared sign-in doesn't allow yet: write the connector for it anyway, and name the scope and calls in the pull request; a maintainer adds them to that sign-in.
 - A token or key only when the service has no OAuth, or has OAuth but The Machine has no app for it yet. Say why in `SETUP['no_oauth']` and in the pull request. `tests/test_connectors.py` fails a connector for a known OAuth service that asks for a key or links a developer console without that reason.
@@ -242,6 +243,7 @@ Before you open the pull request, run the checks it would fail on, not only your
 ## Checklist
 
 - [ ] OAuth through The Machine's existing sign-ins when the service has it, with the narrowest scopes; a key only with `no_oauth` saying why.
+- [ ] The sign-in comes back by itself on a phone and on another computer, never to `localhost`.
 - [ ] Read-only credential for exactly this account, with the least access that works.
 - [ ] Stable `source_id`; `kind` listed in `KINDS`, its view in `VIEWS`, its app in `APP`, and a made-up message of it in `tests/test_message_view.py`.
 - [ ] The service has its row in `machine/services.py`, and no new hand-written list or map of services (`test_services.py`).

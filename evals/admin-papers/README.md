@@ -109,3 +109,95 @@ send as a PDF. Bar, set before: at most 3 in 100 purchases missed against asking
   number, and no order has a number in its subject. What is missed there is an order among many offers of a seller with no other order.
 - The mailbox is made up, and so is its mix. Its purchase mails were written before this question existed, its offers and newsletters for it. A real
   mailbox has senders nobody thought of here.
+
+## Vouchers, inspections, certificates and terms (2026-12-28, the fifth set)
+
+36 made-up mails in 12 languages: gift cards and store credit, inspections, certificates and permits, insurance and contracts that say "12 months, one month's
+notice", energy bills with the contracted power, and 8 near misses (discount codes, a friend's certificate, a course on offer, tickets). Frozen
+before the prompt knew any of it, then run once (Luna, $0.005):
+
+| papers found | amounts and days right | all fields | near misses kept | rows mixed |
+|---|---|---|---|---|
+| **27/28** | 69/71 | 159/166 | 0 of 8 | 0 |
+
+- The two wrong totals are how the set writes them ("5000", read as "5000.00").
+- The one lost never reached a model: a car test certificate whose number stands in groups of four. The plain rules count such a number since, so the set says nothing more about that.
+- A length of time counts when its number stands in the mail, or the words the model copied for it do ("twee maanden", "un mes"). What follows from it is worked out by plain code and says so.
+- The four older sets, asked again with this prompt: 40/40, 19/19, 22/22 and 71/71 papers, amounts and days 100%, 100%, 100% and 99.4%, no rows mixed.
+
+## The second look
+
+`second.py` runs `machine/admin/second.py` on the mailbox of thirteen months (`mailbox.py`, 59,744 messages, 14,638 of them handled) with the
+fifth set's 36 mails put in it as handled before vouchers, inspections, certificates and terms were known. Half of the rest got a later
+day in its text, as offers and newsletters have; without that only 39 subjects are left to ask about.
+
+| | |
+| --- | --- |
+| subjects asked about | 4,836 in 49 questions, 257,299 tokens |
+| mail read after a yes | 115, 37,804 tokens |
+| all together | 295,103 tokens (the most it may use: 500,000) |
+| of the 28 that add something | 24 found |
+| kept of mail that adds nothing | 0 |
+
+One run, made-up mail. The four it missed: a store credit and a green card for a car, and two bills with only their power or terms new.
+
+For it, the reader names a voucher, an inspection or a certificate in one field instead of two (`about`), which it had filled in wrongly in two of the
+answers. All five sets were read again: 28/28, 39/40, 19/19, 22/22 and 69/71 papers; amounts 97.2, 100, 100, 100 and 100%; no two purchases mixed.
+
+## One order, one row
+
+`same.py` (its header has the commands) checks `machine/admin/same.py`: marketplaces, sellers, payment services and parcel companies write about one order, and
+two like orders stay two. The bar: 95% of the orders on one row, no row that mixes two.
+
+| set | orders and look-alike pairs | one row before | plain code | with the question | mixed |
+| --- | --- | --- | --- | --- | --- |
+| `cases-same.json`, written by hand, 8 languages | 44 and 26 | 38.6% | 86.4% | 100% | 0 |
+| `cases-same-fresh.json`, written by hand, 11 languages | 22 and 12 | 40.9% | 90.9% | 95.5% | 0 |
+| `cases-same-written.json`, worded by a model, 8 languages | 40 and 25 | 42.5% | 82.5% | 95.0% | 0 |
+| `cases-same-last.json`, worded by a model, 8 languages | 40 and 25 | 40.0% | 70.0% | **95.0%** | 0 |
+
+- **Only the last row is a first run on mail the code had never seen.** It was frozen and scored once, and nothing was changed after it.
+- The three others are after changes made because of them. Their first runs: the second set 19 of 22 with one wrong join, the third 32 of 40 with none.
+- 38 of 40 is exactly the bar, and small sets are uncertain: one order more or less is 2.5%. The two written sets share their kinds of cases, so the last one tests new shops, things, words and mostly new languages, not new situations.
+- The two missed in the last set are faults of the set: the model that worded it named another thing in the marketplace's "delivered" notice than in the order (paint, then a hat). Staying apart is right there; the set is frozen, so the score stays as it is.
+- Known weak spot, from the third set: a marketplace's "delivered" notice with neither a number nor the thing's name, when more than one order fits. It stays a row of its own, and the page asks "Same order?".
+- The questions cost 5,800 to 20,800 tokens for a set. When the model isn't sure, the owner is asked: 1, 0, 11 and 6 pairs.
+
+## Did it arrive? (2026-12-28)
+
+`cases-came.json`: 28 orders in 12 languages, read on 2026-06-20. 12 came, 6 of them with no message that says so; 10 are really open (a delay, a
+pickup point, damage, two parcels of one company of which one came); 6 never are a parcel. `came.py` scores it. The bar: nothing that is open
+may leave On its way. This first set was written by the one who wrote the code and knew its rules, so it shows that they do what they are for, not how often real
+mail is like this. Frozen before the first run, read once by Luna (15,013 tokens in, 9,519 out), nothing in `machine/` changed for it.
+
+| code | came, and gone from On its way | open, and still there | never a parcel, and not there |
+|---|---|---|---|
+| before (`9bde917b`) | 4/12 | 10/10 | 4/6 |
+| after | 12/12 | 10/10 | 5/6 |
+
+The one left is a meal that comes that evening: it is there until the day is over. That a parcel probably came a week after its day (`ARRIVED_DAYS`)
+is a choice, not a measurement: one that is later than a week without a word from anyone leaves the list too early.
+
+### By someone who knew neither the rules nor the code
+
+Two more sets, `cases-came-blind.json` (66 orders, 22 languages) and `cases-came-blind2.json` (67, 24 languages), each frozen and read once by Luna on code
+committed before the set was opened. A parcel a week past its day now stands under Probably arrived, one press from On its way, instead of leaving. The bar:
+no open parcel marked as arrived, none gone from sight.
+
+| first run | really | on its way | probably arrived | marked as arrived | not shown |
+|---|---|---|---|---|---|
+| first set (`176f5352`) | open, 29 | 23 | 3 | **2** | **1** |
+| | came, 26 | 1 | 13 | 12 | 0 |
+| | never a parcel, 11 | 1 | 1 | 0 | 9 |
+| second set (`d8a52e90`) | open, 29 | 24 | 4 | 0 | **1** |
+| | came, 29 | 6 | 11 | 12 | 0 |
+| | never a parcel, 9 | 0 | 0 | 0 | 9 |
+
+- **The bar was missed both times**: by three, then, after changes made because of the first set, by one. The one in the second set was a parcel that never
+  came, went back to the shop and was to be sent again: "returned" counted as done. It was fixed after that run, with a test, and no third set was written. So
+  the code as it is now meets the bar only on sets it was changed for.
+- The first set's three: a delivery without a number was given to a parcel sent days later; one mail that names two parcels was read as one; a span of days
+  was not read as a day. The reader's question changed for the last two; the sets above it stayed at 40/40 and 71/71 papers.
+- The changed question has a price in `cases-came.json`, read again with it: still 12/12 came and 10/10 open, but 3 of the 6 that never are a parcel now
+  stand under On its way (the meal, a service visit, groceries for the next day), where it was 1. Not fixed.
+- The four open ones under Probably arrived in the second set can't be told from their mails, says the one who wrote them.

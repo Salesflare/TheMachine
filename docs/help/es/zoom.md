@@ -33,11 +33,11 @@ En una Machine alojada:
 2. Abre Zoom, elige trabajo o personal y pulsa **Conectar Zoom**.
 3. Inicia sesión en Zoom y autoriza a The Machine (creada por Salesflare).
 
-También puedes hacerlo desde el panel: ve a **Conexiones**, **Reuniones**, elige Zoom y pulsa **Inicia sesión con Zoom**. Al terminar, volverás al panel.
+También puedes hacerlo desde el panel: ve a **Conexiones**, **Reuniones**, elige Zoom y pulsa **Iniciar sesión con Zoom**. Al terminar, volverás al panel.
 
-En tu propio ordenador, una vez [vinculado a tu cuenta](friends.md#a-machine-on-your-own-computer), abre **Conexiones**, luego **Reuniones**, elige Zoom y pulsa **Inicia sesión con Zoom**.
+En tu propio ordenador, una vez [vinculado a tu cuenta](friends.md#a-machine-on-your-own-computer), abre **Conexiones**, luego **Reuniones**, elige Zoom y pulsa **Iniciar sesión con Zoom**.
 
-Si ya tienes una conexión de Maton, seguirá funcionando. Abre esa conexión y pulsa **Inicia sesión con Zoom**. Usa la misma cuenta de Zoom para conservar tu historial y tus ajustes.
+Si ya tienes una conexión de Maton, seguirá funcionando. Abre esa conexión y pulsa **Iniciar sesión con Zoom**. Usa la misma cuenta de Zoom para conservar tu historial y tus ajustes.
 
 ## Quitarla
 

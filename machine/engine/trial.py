@@ -46,7 +46,7 @@ WEB = 'api.openai.com'  # whose own web search a run may use (tools/search.py by
 SUBJECT = {'type': 'object', 'properties': {'about': {'type': 'string'}}, 'required': ['about']}
 TOOLS = [{'name': 'mail', 'description': 'Mail about a subject.', 'parameters': SUBJECT}, {'name': 'events', 'description': 'Calendar events with a person.', 'parameters': SUBJECT}]
 WHY = {
-    'size': 'It doesn’t say how much text it takes at once. Set contextWindow for this model in OpenClaw’s settings.',
+    'size': 'It doesn’t say how much text it takes at once. Set contextWindow for it where this model is set up.',
     'small': f'It takes less than {LEAST:,} tokens of text at once, and The Machine needs that much.',
     'forgets': f'It lost the start of a long text: the server takes less at once than its settings say. Give the model at least {LEAST:,} tokens of context.',
     'tools': 'It didn’t use the tools it was given and answer from what they said.',

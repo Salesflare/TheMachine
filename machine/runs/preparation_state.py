@@ -231,6 +231,11 @@ def start_over(db, job_id, stamp, decision_id=None):
     return again
 
 
+def limit_over(db):
+    """What waits for a usage limit goes on now: a run went through."""
+    db.execute("UPDATE preparations SET retry_at=NULL WHERE status='queued' AND error='usage_limited'")
+
+
 def wait_for_limit(db, job_id, stamp, seconds):
     """A start whose one turn met the plan's usage limit (machine/app/one_turn.py), if it is still wanted: nothing ran, so it
     starts again under a new job id after `seconds`, and the to-do says it waits for the limit."""
@@ -475,6 +480,10 @@ LOST_HOLD = ('An earlier save of this to-do was held for Slack and never reached
 def note_slack_resume(db, job_id, stamp):
     """The run's blocker waits for its Slack reads since stamp; None: it no longer does (resumed or given up)."""
     db.execute('UPDATE preparation_runs SET slack_resume_at=? WHERE job_id=?', (stamp, str(job_id)))
+
+
+# How the answer to a held save begins and ends (handled_check.hold_save): our engine ends the run on it (machine/engine/finish.py)
+HELD = ('Saved and held: it goes to the owner by itself once ', "Nothing is left for you: end your turn now. Don't wait, check or save it again.")
 
 
 def hold_save(db, job_id, kept, stamp):
@@ -744,6 +753,13 @@ def tool_result(db, args, stamp):
 # Reads that change nothing; left out of the history so a continuation reads only what matters.
 READ_ACTIONS = {'assistant_signals': {'status', 'events', 'preparation_history'},
                 'browser': {'status', 'snapshot', 'screenshot', 'tabs', 'console'}}
+# Calls that only look something up, for the short list of our own engine (looked). Any other one may have changed something, also one not
+# named here: a page opened in the owner's browser too, where a link can act for them.
+LOOKUPS = {'assistant_signals': {'related', 'graph', 'read_around', 'filter_messages', 'meeting_notes', 'mail_attachment', 'slack_read', 'correction_sources'},
+           'browser': {'pdf', 'profiles'}}
+# Two of them write too, by what they are given: a meeting's notes added, two people joined, a thread shared. Only with nothing but these it is a look
+READS_WITH = {'graph': {'query', 'node_id', 'event_ids', 'limit', 'events', 'lines', 'boards', 'board'}, 'meeting_notes': {'day', 'query', 'event_id', 'field', 'offset'}}
+LOOKUP_TOOLS = {'read', 'web_search', 'web_fetch', 'memory_search', 'memory_get', 'view_image'}
 PAGE = 24000
 HISTORY_ROOM = 60000  # of answer_size.FULL: a page as the agent gets it, with room for the instruction
 OTHER_PAGES = 'Each of other_pages is the offset of one more page. Ask for all of them now in one answer: one preparation_history call per offset, side by side.'
@@ -819,6 +835,21 @@ def summary(call):
             'params': short(params, 300), 'outcome': outcome, 'detail_complete': complete_details(call)}
 
 
+def looked(call):
+    """A call that only looked something up, and did: one line of what it was. None for any other, also one that failed or whose end isn't known."""
+    params = decoded(call['params'])
+    if call['error'] or call['finished_at'] is None or not isinstance(params, dict) or clipped(params):
+        return None
+    action = params.get('action') if call['tool'] in LOOKUPS else None
+    if action not in LOOKUPS.get(call['tool'], ()) and call['tool'] not in LOOKUP_TOOLS:
+        return None
+    given = {**params, **params['args']} if isinstance(params.get('args'), dict) else params  # some models put a part beside args
+    on = {k: v for k, v in given.items() if k not in ('action', 'args', 'suggestion_id', 'job_id', 'account_ids')}
+    if set(on) - READS_WITH.get(action, set(on)):
+        return None
+    return ' '.join(filter(None, (call['started_at'][:16], call['tool'], action, short(on, 160))))
+
+
 def look_now(db, job_id):
     """This run ended: whether it did is asked at the next look, not once its pause is over."""
     db.execute('UPDATE preparation_runs SET retry_at=NULL WHERE job_id=? AND finished_at IS NULL', (job_id,))
@@ -831,7 +862,16 @@ def page_end(text, offset):
     return end
 
 
-def history(db, job_id, offset=0, ref=None, *, mark=True):
+def ours(db, job_id):
+    """Whether our own engine has this run (machine/engine)."""
+    return db.execute('SELECT 1 FROM runtime_runs WHERE id=?', (job_id,)).fetchone() is not None
+
+
+LOOKED = ' A line of plain text is a call that only looked something up and changed nothing: look again if you need what it found.'
+
+
+def history(db, job_id, offset=0, ref=None, *, mark=True, brief=False):
+    """brief: for our own engine, what only looked something up in one line each. What may have changed something stays as it is."""
     run = db.execute('SELECT suggestion_id FROM preparation_runs WHERE job_id=?',(job_id,)).fetchone()
     if not run:
         raise ValueError('Unknown execution')
@@ -847,8 +887,8 @@ def history(db, job_id, offset=0, ref=None, *, mark=True):
         if not complete_details(selected):
             instruction += ' This call was clipped by the journal hook: the missing content is in the retained session transcript, not this detail reply. Check that transcript or the original app; never infer failure or repeat from a missing suffix.'
     else:
-        text = json.dumps([x for x in map(summary, calls) if x], ensure_ascii=False)
-        instruction = 'Earlier calls on this task, oldest first (known reads left out). Summaries are shortened: use preparation_history with a call_ref and offset 0, then its next_offset, for exact parameters and receipts when reconciling a call. "done" calls may have changed an app; "uncertain" ones may or may not have. Check the current state before repeating a write. Continue only unfinished work.'
+        text = json.dumps([brief and looked(call) or line for call in calls if (line := summary(call))], ensure_ascii=False)
+        instruction = 'Earlier calls on this task, oldest first (known reads left out). Summaries are shortened: use preparation_history with a call_ref and offset 0, then its next_offset, for exact parameters and receipts when reconciling a call. "done" calls may have changed an app; "uncertain" ones may or may not have. Check the current state before repeating a write. Continue only unfinished work.' + LOOKED * brief
     offset=max(0,int(offset)); end=page_end(text,offset)
     others=[]
     while not offset and (others[-1] if others else end)<len(text):  # the first page says where the others start, so they take one turn, not one each

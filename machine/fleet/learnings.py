@@ -13,7 +13,7 @@ What is read:
   Fleet. Only threads someone on the team wrote in (the team's own way of working shows there), each thread once.
 - a small batch: at most BATCH threads, MESSAGES messages each, CLIP characters each, newest first. Names the Machine
   knows, addresses, links, phone numbers, long numbers, amounts and dates are taken out before the turn sees them.
-- nothing when the owner turned learnings off (Settings, Security, Offer to share learnings; Careful turns it off), in a
+- nothing when the owner turned learnings off (Settings, Security, Help improve The Machine; Careful turns it off), in a
   Careful Fleet, or when the Team Graph isn't sharing.
 
 What is kept, checked by code after the turn (check):
@@ -91,7 +91,7 @@ def now():
 
 
 def on(db):
-    """The owner's switch: Settings, Security, Offer to share learnings (security_levels 'learnings'). Off: nothing is
+    """The owner's switch: Settings, Security, Help improve The Machine (security_levels 'learnings'). Off: nothing is
     read or made, and what this Machine shared is taken back on its next Team Graph round."""
     try:
         return security_levels.pref(db, 'learnings') == 'on'

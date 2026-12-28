@@ -426,7 +426,7 @@ def learnings(db, config=None):
     where += ["coalesce(valid_until,'')='' OR valid_until>=?"] if 'valid_until' in have else []
     where += ["coalesce(side,'')!='work'"] if 'side' in have and not work else []
     rows = db.execute('SELECT id,text FROM facts WHERE ' + ' AND '.join(f'({w})' for w in where) + ' ORDER BY id DESC',
-                      (now()[:10],) if 'valid_until' in have else ()).fetchall()
+                      (timeutil.today().isoformat(),) if 'valid_until' in have else ()).fetchall()
     about = {}
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='fact_about'").fetchone():
         for fact_id, node_id in db.execute('SELECT fact_id,node_id FROM fact_about WHERE removed_at IS NULL'):

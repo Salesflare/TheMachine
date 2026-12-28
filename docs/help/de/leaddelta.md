@@ -1,13 +1,13 @@
 ---
 title: LeadDelta
 area: connections
-summary: E-Mail-Adressen, Telefonnummern und Jobdaten deiner LinkedIn-Verbindungen werden bestehenden Kontakten zugeordnet. LeadDelta liest nur Daten.
+summary: E-Mail-Adressen, Telefonnummern und Jobdaten deiner LinkedIn-Verbindungen werden bestehenden Kontakten zugeordnet. Die Verbindung liest nur.
 covers: connector:leaddelta
 code: connectors/leaddelta.py, machine/people/leaddelta.py, onboarding.py
 site: Connect, More sources, Remove
 translated: cafb583f1093a78b
 ---
-## Was LeadDelta liest
+## Was gelesen wird
 
 Deine LinkedIn-Verbindungen, so wie LeadDelta sie speichert: Name, E-Mail-Adressen, Telefonnummer, Titel, Unternehmen und Standort. Die gesamte Liste wird etwa einmal täglich eingelesen.
 
@@ -15,11 +15,11 @@ Die Daten werden bestehenden Personen in deinem [Graph](graph.md) hinzugefügt. 
 
 Wenn sich Titel oder Unternehmen einer Person ändern, wird das einmal auf ihrer Seite angezeigt, so wie in der Zeile, die LinkedIn-Verbindungen schreiben. Es werden keine Nachrichten übernommen und keine Aufgaben erstellt.
 
-## Was LeadDelta tun kann
+## Was die Verbindung kann
 
-Nichts. LeadDelta liest nur und ändert, markiert oder löscht keine Kontakte.
+Nichts in LeadDelta. Die Verbindung liest nur und ändert, markiert oder löscht keine Kontakte.
 
-## Was LeadDelta benötigt
+## Was du brauchst
 
 Einen API-Schlüssel von LeadDelta, der in den kostenpflichtigen Tarifen verfügbar ist. LeadDelta bietet keine Anmeldung für Apps, sondern nur diesen Schlüssel. Mit dem Schlüssel könnten auch deine LeadDelta-Daten geändert werden. The Machine fragt deshalb nur deine Kontaktliste ab.
 

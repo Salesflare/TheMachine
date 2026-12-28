@@ -48,10 +48,12 @@ from machine import grant_history
 from machine.name_cleaning import EMAIL, GENERIC, known_names, PATTERNS, PRODUCTS, scrub_log, strip  # noqa: F401 (handed out as team_learnings.<name> too)
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
+from machine.shared_graph import only_owner
 import timeutil
 from machine.owner_error import OwnerError
 
-GRANT_PREFS = ('offer', 'auto', 'auto_personal', 'vote', 'help_topics')  # the keys that are a permission (machine/grant_history.py)
+GRANT_PREFS = ('offer', 'auto', 'auto_personal', 'vote', 'help_topics',  # the keys that are a permission (machine/grant_history.py)
+               'no_learnings', 'no_auto', 'no_vote', 'no_help', 'no_errors')  # and what stays off after Help improve The Machine (help_improve.py)
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS team_learnings(id TEXT PRIMARY KEY,run_id TEXT,status TEXT NOT NULL,items TEXT NOT NULL,created_at TEXT NOT NULL,
@@ -352,8 +354,9 @@ def _rows(db, sql, args=()):
 # about a person, a work contact too: a learning is never about someone, and it may be about their private life. A note
 # from the owner's older email in their Personal area (machine/learning/history_notes.py) stays theirs too.
 _TAUGHT = "AND coalesce(source,'') NOT LIKE 'ai:%' AND NOT (coalesce(source,'') LIKE 'history:%' AND coalesce(side,'')='personal') "
-_ABOUT_NO_PERSON = ("AND id NOT IN (SELECT a.fact_id FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL "
-                    "AND n.kind='person')")
+# By what isn't an organization or a project: someone merged since is under an id the Graph has no person for.
+_ABOUT_NO_PERSON = ("AND id NOT IN (SELECT fact_id FROM fact_about WHERE removed_at IS NULL "
+                    "AND node_id NOT LIKE 'org:%' AND node_id NOT LIKE 'project:%')")
 _FACT_FORMS = {(source, about): (_TAUGHT if source else '') + (_ABOUT_NO_PERSON if about else '') for source in (True, False) for about in (True, False)}
 # A note that gave a private fact (remember_fact private): the note itself is in the evidence, so the batch is Personal
 _PRIVATE_NOTE = ("SELECT 1 FROM facts f JOIN decisions d ON d.id=f.decision_id WHERE f.side='personal' AND d.source IN ('telegram','dashboard') "
@@ -409,8 +412,14 @@ def personal_cards(db, ids, accounts):
 
 def _fact_card(db, ref):
     """The to-do a fact came from: a fact id, or 'fact:<id>' (a condense), else None (a rule the learning loop drew
-    from many to-dos, a voice, a filter)."""
+    from many to-dos, a filter). A voice saved from one edit or note carries that one's id."""
     ref = str(ref or '')
+    if ref.startswith('edit:'):
+        row = db.execute('SELECT suggestion_id FROM draft_edits WHERE id=?', (ref[5:],)).fetchone()
+        return row[0] if row else None
+    if ref.startswith('decision:'):
+        row = db.execute('SELECT suggestion_id FROM decisions WHERE id=?', (ref[9:],)).fetchone()
+        return row[0] if row else None
     ref = ref[5:] if ref.startswith('fact:') else ref
     if not ref.isdigit():
         return None
@@ -418,11 +427,133 @@ def _fact_card(db, ref):
     return row[0] if row else None
 
 
+_LEARNED_FROM = ("SELECT c.id change,c.kind,c.target,c.run_id,s.basis,coalesce(e.suggestion_id,d.suggestion_id) card FROM learning_changes c "
+                 "JOIN learning_change_signals s ON s.change_id=c.id LEFT JOIN draft_edits e ON s.kind='edit' AND e.id=s.ref "
+                 "LEFT JOIN decisions d ON s.kind='decision' AND d.id=s.ref WHERE "
+                 "(c.kind IN ('fact','draft') AND c.target IN (SELECT value FROM json_each(?))) "
+                 "OR (c.kind='voice' AND 'tune:'||c.run_id IN (SELECT value FROM json_each(?)))")
+
+
+def _learned_on(db, refs, which):
+    """Those of these rules, facts and voices (a fact id, or 'tune:<run>' for a voice) that the learning loop drew from one of
+    the to-dos which(ids) picks: one it cites, or a pass that read no other."""
+    changes, refs = {}, json.dumps([str(x) for x in refs if x])
+    for r in _rows(db, _LEARNED_FROM, (refs, refs)):
+        if r['card']:
+            ref = 'tune:' + str(r['run_id']) if r['kind'] == 'voice' else str(r['target'])
+            changes.setdefault((ref, r['change'], r['basis']), set()).add(r['card'])
+    found = which(set().union(*changes.values())) if changes else set()
+    return {ref for (ref, _, basis), cards in changes.items() if (cards & found if basis == 'cited' else cards <= found)}
+
+
+def _learned_on_personal(db, refs, accounts):
+    """Whether the learning loop drew one of these from a to-do in the Personal area."""
+    return bool(_learned_on(db, refs, lambda ids: personal_cards(db, ids, accounts)))
+
+
+def _stays(db, cards, facts, refs, kept=None):
+    """What of this stays with the owner (machine/shared_graph/only_owner.py: Only you, someone kept private): (the to-dos,
+    the ids of the facts, the refs) that came from such a message. facts: their rows."""
+    kept = kept or only_owner.check(db)
+    behind = {ref: _fact_card(db, ref) for ref in refs}
+    said = {r['id']: int(m[1]) for r in facts if (m := re.match(r'history:[\d-]+:(\d+)$', str(r.get('decision_id') or '')))}
+    held = only_owner.cards(db, [*cards, *(r.get('suggestion_id') for r in facts), *behind.values()], kept)
+    learned = _learned_on(db, [*(r['id'] for r in facts), *refs], lambda ids: only_owner.cards(db, ids, kept))
+    own = only_owner.events(db, said.values(), kept)
+    return (held, {r['id'] for r in facts if r.get('suggestion_id') in held or str(r['id']) in learned or said.get(r['id']) in own},
+            {ref for ref, card in behind.items() if card in held or str(ref) in learned})
+
+
+def _voice_refs(db, voice):
+    """What a channel's learned voice was made from: each change to it (rule_changes) since the owner last wrote it, or since
+    it was read from their sent mail, but for those they undid. Each rewrites the whole block, so what came with an
+    earlier one can still stand in it, in other words."""
+    if voice['source'] not in ('learned', 'assistant'):
+        return []
+    out, undone = [voice['ref']], set()
+    block, removed = f"{voice['channel']} voice: ", f"Removed {voice['channel']} voice"
+    for r in _rows(db, "SELECT text,ref FROM rule_changes WHERE kind='voice' ORDER BY rowid DESC"):
+        ref = str(r['ref'] or '')
+        if ref.startswith('undo:'):
+            undone |= {'tune:' + str(c['run_id']) for c in _rows(db, "SELECT run_id FROM learning_changes WHERE kind='voice' AND id=? AND target=?",
+                                                                (ref[5:], voice['channel']))}
+        elif r['text'] == removed or ref.startswith(('study:', 'profile:')) or r['text'].startswith(block) and not ref:
+            break
+        elif r['text'].startswith(block) and ref not in undone:
+            out.append(ref)
+    return list(dict.fromkeys(ref for ref in out if ref))
+
+
+def _work_voices(db, accounts):
+    """(the voices as the turn reads them, what they were learned from): without one that was learned on a to-do in the
+    Personal area, or on a message that stays with the owner (_stays), however long ago. Every run reads the voices, so asking for one would ask every day; the learnings
+    are written without it instead, and nobody is asked."""
+    out, refs = [], []
+    for v in _rows(db, 'SELECT channel,text,source,ref FROM voices LIMIT 8'):
+        made = _voice_refs(db, v)
+        if not personal_cards(db, [c for ref in made if (c := _fact_card(db, ref))], accounts) and not _learned_on_personal(db, made, accounts) \
+                and not _stays(db, (), (), made)[2]:
+            out.append(v)
+            refs += made
+    return out, refs
+
+
+def _facts(db, ids):
+    return _rows(db, 'SELECT * FROM facts WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))
+
+
+def _read_stays(db, read, kept=None):
+    """Whether any of what a run read (evidence's `read`) stays with the owner now."""
+    return bool(read) and any(_stays(db, read['cards'], _facts(db, read['facts']), read['refs'], kept))
+
+
+def _from_personal(db, read, accounts):
+    """Whether any of what a run read (evidence's `read`: the to-dos, facts and rule changes) is in the Personal area now."""
+    facts = _facts(db, read['facts'])
+    return bool(personal_cards(db, read['cards'], accounts)) or _personal_facts(db, facts, accounts) \
+        or _learned_on_personal(db, [*read['facts'], *read['refs']], accounts)
+
+
+def _batch_rests(db, batch_id, judge, seen=()):
+    """Whether judge(the batch was made as Personal, what its run read) holds for a batch, or for one it carried over."""
+    row = db.execute('SELECT t.personal,p.evidence FROM team_learnings t LEFT JOIN profile_runs p ON p.run_id=t.run_id WHERE t.id=?', (str(batch_id),)).fetchone()
+    if not row or batch_id in seen:
+        return False
+    try:
+        found = json.loads(row[1] or '{}')
+    except ValueError:
+        found = {}
+    return bool(judge(bool(row[0]), found.get('read'))) or any(_batch_rests(db, c, judge, (*seen, batch_id)) for c in found.get('carried') or [])
+
+
+def _batch_personal(db, batch_id, accounts):
+    """Whether a batch, or one it carried over, rests on something that is Personal now, also when it became so after the run."""
+    return _batch_rests(db, batch_id, lambda personal, read: personal or read and _from_personal(db, read, accounts))
+
+
+def _batch_stays(db, batch_id, kept=None):
+    """Whether a batch, or one it carried over, rests on something that stays with the owner now."""
+    return _batch_rests(db, batch_id, lambda personal, read: _read_stays(db, read, kept))
+
+
+def _not_by_itself(db, batch_id, accounts):
+    """Right before a batch goes by itself: whether that no longer holds. One that rests on something that stays with the owner
+    now is dropped. One that became Personal since it was made (a to-do moved to Personal) waits for the owner's OK like any
+    other from there, unless their own earlier choice sends those too."""
+    if _batch_stays(db, batch_id) and db.execute("UPDATE team_learnings SET status='replaced' WHERE id=? AND status='ready'", (batch_id,)).rowcount:
+        return True
+    if personal_auto(db) or not _batch_personal(db, batch_id, accounts):
+        return False
+    db.execute('UPDATE team_learnings SET auto=0,personal=1 WHERE id=?', (batch_id,))
+    return True
+
+
 def evidence(db, quality=None, current=None, accounts=None):
     """What the turn reads: private, so it stays in the sealed evidence of its run and goes only to the owner's own
     agent. Only the general patterns it writes from it come back. `personal` says whether any of it came from a to-do in
     the Personal area (a note on one, or a fact or rule taken from such a note), or from a waiting offer that did:
-    learnings from it then wait for the owner's OK, also with Send automatically on (finish)."""
+    learnings from it then wait for the owner's OK, also with Send automatically on (finish). What came from a message that
+    stays with the owner (_stays) isn't read at all."""
     current = current or timeutil.clock()
     start = since(db, current)
     week = max(start, (current - dt.timedelta(days=FAULT_DAYS)).isoformat())
@@ -434,12 +565,21 @@ def evidence(db, quality=None, current=None, accounts=None):
     from machine.learning import private_out  # it imports this module
     apart = private_out.ever(db)  # one the owner brought back is theirs alone
     fact_rows = [r for r in _rows(db, _TAUGHT_SINCE[_fact_form(db)], (start,)) if r['id'] not in apart]
+    voice_rows, voice_refs = _work_voices(db, accounts)
+    blocks = {(f"{v['channel']} voice: {v['text']}", v['ref']) for v in voice_rows}  # a voice as it was before, or one left out, isn't read here either
+    rule_rows = [r for r in _rows(db, 'SELECT kind,text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
+                 if r['kind'] != 'voice' or ' voice: ' not in r['text'] or (r['text'], r['ref']) in blocks]
+    held, held_facts, held_refs = _stays(db, [n['card'] for n in notes], fact_rows, {r['ref'] for r in rule_rows if r['ref']})
+    notes = [n for n in notes if n['card'] not in held]
+    fact_rows = [r for r in fact_rows if r['id'] not in held_facts]
+    rule_rows = [r for r in rule_rows if r['ref'] not in held_refs]
     facts = [r['text'][:300] for r in _not_private(fact_rows)]
-    rule_rows = _rows(db, 'SELECT text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
     rules = [r['text'][:300] for r in rule_rows]
-    cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, r['ref']) for r in rule_rows]
-    personal = bool(personal_cards(db, cards, accounts)) or _personal_facts(db, fact_rows, accounts) or bool(_rows(db, _PRIVATE_NOTE, (start,)))
-    voices = [{'channel': r['channel'], 'text': r['text'][:400]} for r in _rows(db, 'SELECT channel,text FROM voices LIMIT 8')]
+    refs = list(dict.fromkeys([r['ref'] for r in rule_rows if r['ref']] + voice_refs))
+    cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, ref) for ref in refs]
+    read = {'cards': sorted({c for c in cards if c}), 'facts': [r['id'] for r in fact_rows], 'refs': refs}
+    personal = _from_personal(db, read, accounts) or bool(_rows(db, _PRIVATE_NOTE, (start,)))
+    voices = [{'channel': r['channel'], 'text': r['text'][:400]} for r in voice_rows]
     edits = _rows(db, "SELECT kind,count(*) n FROM draft_edits WHERE created_at>=? AND source!='agent' GROUP BY kind", (start,))
     faults = _rows(db, 'SELECT fingerprint,kind,location,max(version) version,sum(count) n,max(message) message FROM faults WHERE day>=? '
                        'GROUP BY fingerprint ORDER BY n DESC LIMIT 15', (week[:10],))
@@ -449,8 +589,8 @@ def evidence(db, quality=None, current=None, accounts=None):
     # (unless the owner's own earlier choice sends Personal batches too: personal_auto).
     alone = not personal and auto_on(db) and not personal_auto(db)
     held = [r for r in _rows(db, "SELECT id,items,personal FROM team_learnings WHERE status IN ('ready','later') ORDER BY created_at DESC LIMIT 4")
-            if not (alone and r['personal'])][:2]
-    personal = personal or any(r['personal'] for r in held)
+            if not (alone and _batch_personal(db, r['id'], accounts)) and not _batch_stays(db, r['id'])][:2]
+    personal = personal or any(_batch_personal(db, r['id'], accounts) for r in held)
     waiting = [i['text'] for r in held for i in json.loads(r['items'] or '[]')][:10]
     q = {}
     if quality:
@@ -464,7 +604,7 @@ def evidence(db, quality=None, current=None, accounts=None):
             'faults': [{'fingerprint': f['fingerprint'], 'kind': f['kind'], 'where': f['location'], 'count': f['n'],
                         'message': str(f.get('message') or '')[:200]} for f in faults],
             'shared_before': before['shared'][:30], 'removed_before': before['removed'][:30], 'not_shared_yet': waiting,
-            'personal': personal, 'carried': [r['id'] for r in held]}
+            'personal': personal, 'read': read, 'carried': [r['id'] for r in held]}
 
 
 def evidence_page(evidence, page):
@@ -549,6 +689,8 @@ def finish(db, run_id):
         evidence = {}
     if _rests_on(db, evidence, _set_aside(db)):
         return None  # it read a note that was found too private since: the next run writes without it
+    if _read_stays(db, evidence.get('read')):
+        return None  # so did a thread set to Only you meanwhile
     # A run from before this field: what it read is unknown, so it is treated as Personal and asks
     personal = evidence.get('personal') is not False
     carried = evidence.get('carried') if isinstance(evidence.get('carried'), list) else None
@@ -748,7 +890,8 @@ def team_keys(call, connect):
 def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=False):
     """Keep the exact approved request before sending. An uncertain outcome retries that same envelope and batch id;
     it never records edited items as delivered under a batch the relay may already have accepted. With auto (the
-    owner chose Send automatically), it goes only while that still holds, and never with the owner's email."""
+    owner chose Send automatically), it goes only while that still holds, and never with the owner's email; one that became
+    Personal since it was made doesn't go (None) and waits for the owner."""
     if auto and named:
         raise OwnerError('Your email is never added automatically')
     with db_connect() as db:
@@ -758,6 +901,7 @@ def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=
             raise OwnerError('These learnings are no longer waiting')
         items = final_items(json.loads(row[0]), chosen, known_names(db, config))
         previous = json.loads(row[2] or '{}')
+    accounts, moved = config.get('accounts') or [], False
     def same(record):
         if record['items'] != items or record['named'] != bool(named):
             raise OwnerError('Delivery is not confirmed yet. Retry the same items before changing them.')
@@ -768,6 +912,7 @@ def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=
             with db_connect() as db:
                 if not auto_on(db):
                     raise OwnerError('Sending automatically is off')
+                moved = _not_by_itself(db, batch_id, accounts)
     else:
         keys, team_fp = team_keys(call, db_connect)
         mine = nc.load_or_make(keys_path(config))
@@ -786,10 +931,15 @@ def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=
             if auto and not auto_on(db):
                 raise OwnerError('Sending automatically is off')
             held = json.loads(current[2] or '{}')
-            if current[1] == 'sending' and held.get('request'):
+            moved = auto and _not_by_itself(db, batch_id, accounts)
+            if moved:
+                pass
+            elif current[1] == 'sending' and held.get('request'):
                 record = same(held)
             else:
                 db.execute("UPDATE team_learnings SET status='sending',sent=?,error=NULL WHERE id=?", (json.dumps(record), batch_id))
+    if moved:
+        return None
     try:
         receipt = call('POST', '/learnings', record['request'])
         if not isinstance(receipt, dict) or receipt.get('ok') is not True:
@@ -1014,14 +1164,21 @@ def vote_evidence(db):
     if not rows:
         return None
     week = (timeutil.clock() - dt.timedelta(days=VOTE_RECENT_DAYS)).isoformat(timespec='seconds')
+    kept = only_owner.check(db)
+
+    def told(sql, args):
+        """These decisions, without those on a to-do that stays with the owner: a vote's case retells one."""
+        found = _rows(db, sql, args)
+        held = only_owner.cards(db, [r['card'] for r in found], kept)
+        return [r for r in found if r['card'] not in held]
     # a connected AI's Mark done counts as the owner's (they asked for it in their AI), its note never as their words
     recent = [{'todo': str(r['title'] or '')[:120], 'choice': r['choice'], 'note': str(r['note'] or '')[:200]}
-              for r in _rows(db, "SELECT s.title,d.choice,CASE WHEN d.source LIKE 'ai:%' THEN '' ELSE d.feedback END note "
+              for r in told("SELECT d.suggestion_id card,s.title,d.choice,CASE WHEN d.source LIKE 'ai:%' THEN '' ELSE d.feedback END note "
                                  'FROM decisions d LEFT JOIN suggestions s ON s.id=d.suggestion_id '
-                                 'WHERE d.created_at>=? ORDER BY d.created_at DESC LIMIT ?', (week, VOTE_RECENT))]
+                            'WHERE d.created_at>=? ORDER BY d.created_at DESC LIMIT ?', (week, VOTE_RECENT))]
     # What the owner asked in to-do chats that week (Change, Answer, a chat message): where most learnings would show
     chats = [{'todo': str(r['title'] or '')[:120], 'asked': ' '.join(str(r['asked'] or '').split())[:CHAT_MAX]}
-             for r in _rows(db, "SELECT s.title,d.feedback asked FROM decisions d LEFT JOIN suggestions s ON s.id=d.suggestion_id "
+             for r in told("SELECT d.suggestion_id card,s.title,d.feedback asked FROM decisions d LEFT JOIN suggestions s ON s.id=d.suggestion_id "
                                 "WHERE d.choice='other' AND d.source IN ('dashboard','telegram') AND coalesce(d.feedback,'')!='' "
                                 'AND d.created_at>=? ORDER BY d.created_at DESC LIMIT ?', (week, VOTE_CHATS))]
     if not recent and not chats:  # an idle week: abstain, never a Not relevant with nothing behind it

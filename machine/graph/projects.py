@@ -119,7 +119,12 @@ def unnamed_work(messages, labelled, load, current):
     return sorted(out, key=lambda g: (g[2], g[0]), reverse=True)
 
 
-def place_on_projects(db, messages, config, current, age):
+def stands_for(union):
+    """identifier -> who it is now: someone the owner put on a project is kept there under the id they had then."""
+    return lambda i: union.find(i) if i in union.parent or hasattr(union, 'part') else i  # part: a build of some, which looks the others up
+
+
+def place_on_projects(db, messages, config, current, age, union):
     # Projects: labels, spread to the rest of their threads.
     projects = {r['id']: dict(r) for r in db.execute('SELECT id,name,created_at,closed_at,board_id,stage,made_by FROM projects WHERE merged_into IS NULL')}
     labelled = collections.defaultdict(set)
@@ -132,7 +137,7 @@ def place_on_projects(db, messages, config, current, age):
     kept = kept_rows.probable(db, kept_rows.fresh_since(current, owner_tz(config))) if meaning else {}
     probable, probable_rows = probable_projects(spread, messages, load, current, {pid for pid, p in projects.items() if not p['closed_at']},
                                                 kept, int(current.timestamp())) if meaning else ({}, {})
-    weighed = weigh_projects(db, messages, projects, spread, probable, current, age)
+    weighed = weigh_projects(db, messages, projects, spread, probable, current, age, stands_for(union))
     unnamed = unnamed_work(messages, set(spread) | set(probable), load, current) if meaning else []
     return (projects, spread, probable, *weighed, unnamed, probable_rows)
 
@@ -149,8 +154,8 @@ def over_threads(messages, labelled):
     return spread
 
 
-def weigh_projects(db, messages, projects, spread, probable, current, age):
-    """(heat per project and day, each project's signals, the people on it, when each was last on it)."""
+def weigh_projects(db, messages, projects, spread, probable, current, age, who):
+    """(heat per project and day, each project's signals, the people on it, when each was last on it). who: stands_for."""
     # Counted in halves (a probable one counts half until a review confirms it), so any order adds up to the same
     halves, person_halves = collections.Counter(), collections.defaultdict(collections.Counter)
     project_events = collections.defaultdict(list)
@@ -173,7 +178,7 @@ def weigh_projects(db, messages, projects, spread, probable, current, age):
         key: math.fsum(fade(0.15 * n, days, HALF_LIFE['project_person']) for days, n in by_age.items()) for key, by_age in person_halves.items()})
     for r in db.execute('SELECT project_id,node_id FROM project_people'):  # people the owner put on a project themselves
         if r['project_id'] in projects:
-            key = (r['node_id'], r['project_id'])
+            key = (who(r['node_id']), r['project_id'])
             project_people[key] = max(project_people[key], 0.5)
             project_people_last.setdefault(key, current)
     return heat_day, project_events, project_people, project_people_last

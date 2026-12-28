@@ -47,7 +47,7 @@ class UnknownJournal(Machine):
             self.assertEqual(db.execute('SELECT level FROM ai_connections WHERE id=?', (self.ai,)).fetchone()[0], 'read')
             self.assertEqual(team_learnings.pref(db, 'auto'), 'off')
         rest = backup_review.shown(config['database'], store, config)  # the sharing switches on by default, also restricted
-        self.assertEqual({i['setting'] for i in rest}, {'meet_asks', 'people_lookup', 'help_topics'})
+        self.assertEqual({i['setting'] for i in rest}, {'meet_asks', 'people_lookup', 'help_topics', 'learnings', 'vote', 'errors'})
         for item in rest:
             backup_review.settle(config['database'], store, self.new_config, item['id'], 'keep')
         self.assertEqual(backup_review.shown(config['database'], store, config), [])
@@ -155,7 +155,7 @@ class UnknownJournal(Machine):
         self.assertIs(json.loads(self.config_path.read_text())['gbrain']['work'], False)
         with self.store.connect() as db:
             self.assertEqual({k: security_levels.pref(db, k) for k in backup.RESTRICT_PREFS},
-                             {'meet_asks': 'off', 'people_lookup': 'off', 'help_topics': 'off'})
+                             {'meet_asks': 'off', 'people_lookup': 'off', 'help_topics': 'off', 'learnings': 'off'})
             self.assertEqual(db.execute('SELECT count(*) FROM help_topics').fetchone()[0], 1)  # waits, not deleted
         self.assertIs(json.loads(self.config_path.read_text())['self_fix_auto'], True)  # never tightened
         for item in backup_review.shown(self.db, self.store, self.config):
@@ -167,7 +167,7 @@ class UnknownJournal(Machine):
         self.assertEqual(json.loads(self.config_path.read_text())['gbrain'], {'on': True, 'work': True})
         with self.store.connect() as db:
             self.assertEqual({k: security_levels.pref(db, k) for k in backup.RESTRICT_PREFS},
-                             {'meet_asks': 'freebusy', 'people_lookup': 'on', 'help_topics': 'on'})
+                             {'meet_asks': 'freebusy', 'people_lookup': 'on', 'help_topics': 'on', 'learnings': 'on'})
             self.assertEqual(db.execute('SELECT count(*) FROM help_topics').fetchone()[0], 1)
 
     def test_a_journal_that_reads_restricts_nothing(self):

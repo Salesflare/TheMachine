@@ -29,7 +29,9 @@ from machine.app.plan_todos import PlanTodosApp
 from machine.app.meeting_prep import MeetingPrepApp
 from machine.app.admin import AdminApp
 from machine.app.admin_reading import AdminReadingApp
+from machine.app.admin_second import AdminSecondApp
 from machine.app.trips import TripsApp
+from machine.app.school_days import SchoolDaysApp
 from machine.app.card_actions import CardActionsApp
 from machine.app.shop_todos import ShopTodosApp
 from machine.app.lasting import LastingApp
@@ -147,6 +149,7 @@ from machine.app.meet import MeetApp
 from machine.app.mail_cleanup import CleanupTemplate
 from machine.app.reading_digest import DigestTemplate
 from machine.app.subscriptions import SubscriptionsTemplate
+from machine.app.utilities import UtilitiesTemplate
 from machine.app.stay_in_touch import StayInTouch
 from machine.app.secondhand import SecondhandTemplate
 from machine.app.reorder import ReorderTemplate
@@ -217,7 +220,7 @@ APP_MIXINS += (MessageReplyApp,)
 APP_MIXINS += (ReviewSavesApp,)
 APP_MIXINS += (CalendarClashesApp, PlanTodosApp)
 APP_MIXINS += (MeetingPrepApp,)
-APP_MIXINS += (TripsApp, AdminApp, AdminReadingApp)
+APP_MIXINS += (TripsApp, SchoolDaysApp, AdminApp, AdminReadingApp, AdminSecondApp)
 APP_MIXINS += (ConnectApp,)
 APP_MIXINS += (PageWatchApp, DoneChecksApp, ResultChecksApp)
 APP_MIXINS += (NotesApp,)
@@ -248,7 +251,7 @@ class BirthdaysTemplate(BirthdaysFacebook, Birthdays):
 
 # Routine templates: each one's code is a routine_templates.Template, not an App mixin. The routines worker, the
 # service's start and App.action load them from this list (App.template)
-ROUTINE_TEMPLATES = (CleanupTemplate, DigestTemplate, BirthdaysTemplate, SubscriptionsTemplate, StayInTouch, SecondhandTemplate, ReorderTemplate, ConnectDots, DiscoverTemplate)
+ROUTINE_TEMPLATES = (CleanupTemplate, DigestTemplate, BirthdaysTemplate, SubscriptionsTemplate, StayInTouch, SecondhandTemplate, ReorderTemplate, ConnectDots, DiscoverTemplate, UtilitiesTemplate)
 
 
 def heal_timezone(config, config_path=None):
@@ -449,6 +452,7 @@ class App(*APP_MIXINS):
                 if event_id not in ids:
                     db.execute('UPDATE suggestions SET event_ids=?,body=? WHERE id=?',
                                (json.dumps([*ids, *[c for c in copies if c not in ids], event_id]), ((row['body'] or '') + '\n\n' + body[:700])[:2400], into))
+                    self.store.wake_snoozed_todo(db, into, now(), incoming=True)  # the owner just took it on: not hidden until their old snooze ends
             return into
         # A review to-do has its own key: confirm_action refuses any send from it (machine/fleet/reviews.py)
         card = self.store.suggest(('fleet-review:' if kind == fleet_reviews.KIND else 'fleet:') + str(ask_id), title[:90], body[:700], [*copies, event_id, *[e for e in evidence if e != event_id]], when='now',

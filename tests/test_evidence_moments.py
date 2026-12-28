@@ -6,9 +6,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import test_ux as ux  # noqa: F401
 from seams import patch_everywhere  # noqa: E402
+from machine import model_reply
 from machine.app import follow_ups as app_follow_ups, handled_check, promise_checks
 from machine.sources import slack as slack_source
 from machine.store import evidence_moments, review as store_review
@@ -111,7 +113,7 @@ class EvidenceMoments(unittest.TestCase):
                                          group_message('UOWNER1', '2026-10-16T09:00:00+00:00', 'Done, I told Ana.'),
                                          mail('b1', '2026-10-17T09:00:00+00:00', thread='t2'))
         app = self.app()
-        app.slack_channels = lambda: {'slack': [GROUP]}
+        app.slack_channels = lambda db=None: {'slack': [GROUP]}
         with self.store.connect() as db:
             found = app.handled_since(db, [ask, other], app.handled_people(db, [ask, other]))
         self.assertEqual([x['id'] for x in found], [answer])
@@ -235,8 +237,12 @@ class EvidenceMoments(unittest.TestCase):
             calls.append(text)
             raise OSError('down')
         app.handled_check_model = fails
-        for _ in range(3):
-            app.handled_step()
+        app.handled_step()
+        app.handled_step()
+        self.assertEqual(len(calls), 1, 'after a failure it rests')
+        with mock.patch.object(model_reply, 'REST_SECONDS', 0):
+            for _ in range(2):
+                app.handled_step()
         self.assertEqual([(first in c, second in c) for c in calls[2:]], [(True, True)])
         self.assertEqual(handled_check.CHECKS_PER_TURN, 6)
 

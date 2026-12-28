@@ -47,7 +47,7 @@ To stop this, turn off **Add and close tasks** under **Details**. Your tasks sti
 
 ## Connect it
 
-In **Connections**, press **+ Add**, choose Microsoft To Do, then **Sign in with Microsoft** and allow access. You can use a personal, work, or school account. It doesn't ask Work or Personal: its card shows **Work and personal**. On a hosted Machine, you can also find it under **More sources** on the setup page. If you run The Machine yourself, pair it with your account first.
+In **Connections**, open **Projects and tasks**, pick Microsoft To Do, then **Sign in with Microsoft** and allow access. You can use a personal, work, or school account. It doesn't ask Work or Personal: its card shows **Work and personal**. On a hosted Machine, you can also find it under **More sources** on the setup page. If you run The Machine yourself, pair it with your account first.
 
 ## Remove it
 

@@ -15,7 +15,7 @@ import hashlib
 import json
 from decimal import Decimal
 
-from machine.admin import papers, rows
+from machine.admin import papers, payers, rows
 from machine.admin.checks import SHARED, plain
 from machine.routines import subscriptions
 from machine.store import first_pass
@@ -23,6 +23,7 @@ from machine.store import first_pass
 READ = 600       # contracts read for the list at most
 SEEN_DAYS = 400  # one without a period or a next day is shown this long after its last message
 LATE_DAYS = 10   # a routine's row whose next charge never came is shown this long after it
+LOOK_DAYS = 30   # what ends, renews or has to be canceled within these days needs a look
 ROSE_DAYS = 45   # a price that went up counts as news this long
 CHARGES = 6      # payments an opened line shows
 SEEDED = 36      # to-dos of the routine read once, for what it found before
@@ -49,17 +50,17 @@ def _keys(db, held):
     events = {p['event'] for r in held for p in r['row']['papers'][-6:] if r['id'][:2] != 'r:'}
     sent = {}
     for r in db.execute('SELECT event_id,account_id,said FROM admin_papers WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(events)),)):
-        sent.setdefault(r['event_id'], (json.loads(r['said']).get('site') or '', r['account_id']))
+        sent.setdefault(r['event_id'], ((said := json.loads(r['said'])).get('site') or '', r['account_id'], said.get('billed')))
     for r in held:
         row = r['row']
         if r['id'][:2] == 'r:':
             r.update(key=row['key'], keys={row['key']} | _named(row['supplier']) | _named(row['key'].partition(':')[2]), account=row.get('account'))
             continue
         from_ = [sent[p['event']] for p in reversed(row['papers'][-6:]) if p['event'] in sent]
-        sites = [s for s, _ in from_ if s and s not in papers.FREE_MAIL]
+        sites = [s for s, _, _ in from_ if s and s not in papers.FREE_MAIL]
         keys = [f"{s}:{row['supplier'].lower()}" if s in subscriptions.PROCESSORS else s for s in sites]
         r.update(keys=set(keys) | _named(row['supplier']), key=next((k for k, s in zip(keys, sites) if s not in subscriptions.PROCESSORS), keys[0] if keys else ''),
-                 account=from_[0][1] if from_ else None)
+                 account=from_[0][1] if from_ else None, billed=next((b for _, _, b in from_ if b), None))
     by_key = {}
     for r in held:
         if r['id'][:2] != 'r:' and r['key']:
@@ -73,13 +74,18 @@ def _keys(db, held):
 
 def single(held):
     """Without the routine's rows that a contract is about too."""
-    known = set().union(*(r['keys'] for r in held if r['id'][:2] != 'r:'))
-    return [r for r in held if r['id'][:2] != 'r:' or not r['keys'] & known]
+    known = set().union(*(r['keys'] for r in held if r['id'][:2] != 'r:' and not r['row'].get('added')))
+    theirs = set().union(*(r['keys'] for r in held if r['id'][:2] == 'r:'))
+    # one known by its terms alone (second.py) steps aside for the routine's, which has the price
+    return [r for r in held if not r['keys'] & (known if r['id'][:2] == 'r:' else theirs if r['row'].get('added') else set())]
 
 
 def _held(db):
-    return _keys(db, [{'id': r['id'], 'kind': r['kind'], 'row': json.loads(r['said'])} for r in
-                      db.execute('SELECT id,kind,said FROM admin_contracts ORDER BY rowid DESC LIMIT ?', (READ,))])
+    held = _keys(db, [{'id': r['id'], 'kind': r['kind'], 'row': json.loads(r['said'])} for r in
+                      db.execute("SELECT id,kind,said FROM admin_contracts WHERE kind<>'document' ORDER BY rowid DESC LIMIT ?", (READ,))])
+    for r in held:
+        r['row'].update(payers.side(db, r['row'].get('supplier')))
+    return held
 
 
 def _off_name(db, key):
@@ -133,7 +139,7 @@ def _when(r, today):
 def _view(r, choice):
     row = r['row']
     keep = ('supplier', 'plan', 'utility', 'price', 'currency', 'period', 'next', 'ends', 'trial', 'notice_by', 'canceled', 'change', 'yearly', 'numbers', 'address', 'usage',
-            'papers', 'side', 'side_by')
+            'papers', 'side', 'side_by', 'worked', 'renews', 'power')
     return {'id': r['id'], 'kind': r['kind'], 'name': _title(row), **{k: row[k] for k in keep if row.get(k)}, 'charges': row.get('charges', [])[-CHARGES:],
             **({'before': before} if (before := _before(row)) else {}), **({'choice': choice['choice']} if choice else {})}
 
@@ -153,18 +159,65 @@ def running(db, today):
     return [r for r in single(held) if r['id'] not in hidden and live(r['row'], today)]
 
 
-def section(db, today, limit):
-    """{rows, n, more, yearly}: the list, what matters soonest on top; yearly: [[currency, total]] of all of them, each
-    currency apart."""
+def _look(r, today):
+    """Whether a line needs a look now: a trial or contract that ends or renews soon, the last day to cancel, a higher price."""
+    if r.get('canceled') or (r.get('choice') == 'cancel'):
+        return False
+    days = [r.get('ends'), r.get('notice_by'), (r.get('next') or {}).get('day') if r.get('period') in ('halfyear', 'year') else None]
+    before, change = r.get('before') or {}, r.get('change')
+    return any(d and today <= d <= _on(today, LOOK_DAYS) for d in days) or bool(before.get('rose') and (before.get('on') or '') >= _on(today, -ROSE_DAYS)) \
+        or bool(change and Decimal(change['price']) > Decimal(r.get('price') or 0))
+
+
+def section(db, today, limit, accounts=(), owner=''):
+    """{rows, n, more, groups}: the list, what matters soonest on top. groups: [{id, name, n, yearly, vary, out}] by who pays
+    (payers.py), each with its own [[currency, total]] a year and how many lines are left out of it; there is no total over
+    them. A row has its group in `payer`, `look` when it needs one, `varies` when no two bills are the same."""
     subscriptions.ensure(db)
-    found = running(db, today)
-    sums = {}
+    who = payers.Payers(db, accounts, owner)
+    found = [r for r in running(db, today) if not who.own(r)]
+    again = payers.twice(found)
+    held = {}
     for r in found:
-        yearly = r['row'].get('yearly')
-        if yearly and not r['row'].get('trial') and not r['row'].get('canceled'):
-            sums[yearly['currency']] = sums.get(yearly['currency'], Decimal(0)) + Decimal(yearly['total'])
-    out = sorted((_view(r, chosen(db, r)) for r in found), key=lambda r: (_when(r, today), r['name'].casefold()))
-    return {'rows': out[:limit], 'n': len(out), 'more': False, 'yearly': [[c, format(t, '.2f')] for c, t in sorted(sums.items(), key=lambda x: -x[1])]}
+        if r['id'] not in again:
+            held.setdefault(who.group(r), []).append(r)
+    out = []
+    for group, lines in held.items():
+        for r in lines:
+            view = _view(r, chosen(db, r))
+            out.append({**view, 'payer': group, **({'varies': True} if payers.varies(r['row']) else {}), **({'look': True} if _look(view, today) else {})})
+    out.sort(key=lambda r: (not r.get('look'), _when(r, today), r['name'].casefold()))
+    groups = []
+    for area, name in [*who.all, *((g, '') for g in held if g not in who.ids)]:
+        sums, vary, left = payers.totals(held.get(area, ()), rows.A_YEAR)
+        groups.append({'id': area, 'name': name, 'n': len(held.get(area, ())), 'yearly': sums, 'vary': vary, 'out': left})
+    return {'rows': out[:limit], 'n': len(out), 'more': len(out) > limit, 'groups': groups}
+
+
+def move(db, row_id, area, accounts, stamp):
+    """One line to another group, in a write transaction: its supplier stays there from now on. Returns (what undo needs,
+    the refs to work out again)."""
+    r = _one(db, row_id)
+    if not r or area not in [i for i, _ in payers.of(accounts)] or not papers.supplier_key(r['row'].get('supplier') or ''):
+        raise ValueError(area)
+    supplier = papers.supplier_key(r['row']['supplier'])
+    was, refs, kept = payers.pin(db, supplier), [], []
+    payers.pin(db, supplier, area)
+    for same in _held(db):
+        if same['id'][:2] != 'r:' and papers.supplier_key(same['row'].get('supplier') or '') == supplier:
+            if n := rows.correct(db, same['id'], 'set', {'side': area if area == payers.PERSONAL else payers.WORK}, stamp):
+                kept.append(n)
+                refs += rows.refs(db, n)
+    back = next((i for i, _ in payers.of(accounts) if payers.mark(db, i) == was), '')
+    return f"payer:{json.dumps([row_id, back, kept], ensure_ascii=False)}", refs
+
+
+def move_back(db, said):
+    """Undo of a move, in a write transaction. Returns the refs to work out again."""
+    row_id, back, kept = json.loads(said)
+    if r := _one(db, str(row_id)):
+        payers.pin(db, papers.supplier_key(r['row'].get('supplier') or ''), str(back))
+    return [ref for n in kept for ref in rows.take_back(db, int(n)) or ()]
 
 
 # ------------------------------------------------------------------------------------------------- what the routine brings

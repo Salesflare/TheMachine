@@ -52,7 +52,7 @@ async function cmSave(kind,which,value){const cur=cmCurrent(kind)||{};
  const post=sharePost;
  try{if(kind==='help'){helpModel=next;cmPaint('help');return}
   if(kind==='default'){state.chat_model=await post('chat_model_default',next);renderChatModel();cmPaint('chat');notice(t('Saved.'));return}
-  const s=chatOpen();if(!s)return;const r=await post('chat_model_set',{suggestion_id:s.id,...next});if(chat)chat.model=r.model;cmPaint('chat')}
+  const s=chatOpen();if(!s)return;const r=await post('chat_model_set',{suggestion_id:s.id,...next});if(chat&&chatOpen()?.id===s.id)chat.model=r.model;cmPaint('chat')}
  catch(err){errCaught(err);toast(err.message,true);renderChatModel();cmPaint(kind==='help'?'help':'chat')}}
 // The menu: one at a time, a popover above the page and Help's dialog, below the trigger or above it when that has more room;
 // arrows, Home and End move, Enter or a tap picks, Escape or Tab closes, and the focus goes back to the trigger.

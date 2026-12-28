@@ -57,7 +57,7 @@ class FakeWhatsApp:
     def read(self, command):
         FakeWhatsApp.reads.append(command)
         after, before = command[command.index('--after') + 1], command[command.index('--before') + 1]
-        found = [r for r in FakeWhatsApp.rows if after <= r['Timestamp'].replace('Z', '+00:00') < before]
+        found = [r for r in FakeWhatsApp.rows if after < r['Timestamp'].replace('Z', '+00:00') < before]  # wacli leaves out both ends
         return {'messages': found or None}  # as wacli answers an empty window: "messages": null
 
 
@@ -769,6 +769,26 @@ class SlackHistory(SlackSetUp):
         connector = next(c for c in self.app.store.snapshot([SLACK])['connectors'] if c['id'] == 'slack')
         self.assertEqual(connector['backfill'], {'back_to': '2026-03', 'done': True, 'kept': 4})  # the card's History line
 
+    def test_a_deletion_it_comes_across_takes_the_kept_message_and_its_thread_is_still_read(self):
+        self.first_look_over()
+        root, named, new = ts(self.KICKOFF), ts('2026-04-20T10:00:00+00:00'), ts('2026-04-10T10:00:00+00:00')
+        kept = [a.slack_event(SLACK, {'id': 'C0SALES001', 'name': 'sales', 'type': 'channel'}, m) for m in (
+            slack_msg(self.KICKOFF, 'U0ROBIN01', 'Kickoff heron'), slack_msg('2026-04-20T10:00:00+00:00', 'U0ROBIN01', 'Second heron'))]
+        self.store.commit_page('slack', None, kept, record_sync=False, history=True)
+        gone = {'type': 'message', 'subtype': 'tombstone', 'user': 'USLACKBOT', 'text': 'This message was deleted.', 'hidden': True}
+        first = {**gone, 'ts': root, 'thread_ts': root, 'reply_count': 1}
+        self.client.pages[('conversations.history', 'C0SALES001', None, None)] = {'messages': [
+            first, {'type': 'message', 'subtype': 'message_deleted', 'ts': ts('2026-04-21T10:00:00+00:00'), 'deleted_ts': named}, {**gone, 'ts': new}]}
+        self.client.pages[('conversations.replies', 'C0SALES001', root, None)]['messages'][0] = first
+        while self.app.history_step():
+            pass
+        rows = {r[0]: tuple(r)[1:] for r in self.rows("SELECT source_id,deleted,title,body,history FROM events WHERE source_id LIKE 'C0%'")}
+        reply = rows.pop('C0SALES001:' + ts('2026-05-02T10:00:00+00:00'))
+        self.assertEqual((reply[0], reply[2]), (0, 'Looks good'))
+        self.assertEqual(rows, {'C0SALES001:' + t: (1, '', '', 1) for t in (root, named)})  # still history; the one never kept isn't there
+        self.assertEqual(len(self.rows('SELECT event_id FROM source_deletions')), 2)
+        self.assertEqual(self.rows("SELECT 1 FROM event_search WHERE event_search MATCH 'heron'"), [])
+
     def test_a_conversation_slack_refuses_never_holds_up_the_others(self):
         # An answer about one conversation that isn't "gone" (a label Slack.read doesn't know, a missing scope for its
         # kind) kept that conversation first in line, so this connection's history never went on.
@@ -1119,6 +1139,18 @@ class AllHistory(Base):
         widest = max((dt.datetime.fromisoformat(b) - dt.datetime.fromisoformat(f)).days for f, b in reads)
         self.assertEqual(widest, app_history.WHATSAPP_WIDE_DAYS)
 
+    def test_a_whatsapp_message_right_where_two_reads_meet_comes_in(self):
+        self.first_look_over()
+        self.app.config['accounts'] = [WA]
+        with self.store.connect() as db:
+            history.choose(db, 'wa', 'all', NOW)
+            history.save(db, 'wa', {'joined': True, 'upper': '2026-10-29T09:00:00+00:00', 'target': history.FLOOR,
+                                    'cursor': '2026-09-08T00:00:00+00:00'}, NOW, 0, None, False, history.ALL_DAYS)
+        FakeWhatsApp.rows = [wa_row(1, '2026-09-01T00:00:00Z', 'On the hour')]
+        for _ in range(2):
+            self.assertTrue(self.app.history_step())
+        self.assertEqual([r[0] for r in self.rows('SELECT body FROM events')], ['On the hour'])
+
     def test_a_full_widened_whatsapp_read_is_read_again_a_week_at_a_time(self):
         self.first_look_over()
         self.app.config['accounts'] = [WA]
@@ -1133,7 +1165,7 @@ class AllHistory(Base):
         self.assertEqual((state['cursor'], state['span'], self.rows()), ('2020-01-01T00:00:00+00:00', app_history.WHATSAPP_DAYS, []))
         self.assertTrue(self.app.history_step())
         last = FakeWhatsApp.reads[-1]
-        self.assertEqual(last[last.index('--after') + 1][:10], '2019-12-25')  # a week now
+        self.assertEqual(last[last.index('--after') + 1][:19], '2019-12-24T23:59:59')  # a week now
 
 
 if __name__ == '__main__':

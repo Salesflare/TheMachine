@@ -26,7 +26,7 @@ const PEOPLE={
   near:{groups:[{name:'Parents 3B',people:[who(41,'Sam Okoro'),who(42,'Elif Aydin'),who(43,'Bea Lindqvist')]},{name:'School run Tuesday',people:[]}]}},
  stranger:{...base,id:'email:una@northwind.example',name:'Una Bright',side:'work',org:'org:northwind.example',org_name:'Northwind',org_by:'email',near:{},
   known:{introduce:[{id:'email:ivo@home.example',name:'Ivo Hartmann',days:12,last:date(-9)},{id:'email:max@northwind.example',name:'Maximiliane von Hohenstein-Rosenberg',days:3,last:date(-40)},{id:'email:ira@northwind.example',name:'Ira Kovacs',days:2,last:date(-12),at:'Northwind'}]}},
- brought:{...base,id:'email:kit@northwind.example',name:'Kit Oyelaran',side:'work',near:undefined,links:[],known:{first_through:{id:'email:ivo@home.example',name:'Ivo Hartmann',on:date(-90)}}},
+ brought:{...base,id:'email:kit@northwind.example',name:'Kit Oyelaran',side:'work',near:undefined,links:[],known:{first_through:{id:'email:ivo@home.example',name:'Ivo Hartmann',on:date(-90),event_id:7}}},
  company:{...base,kind:'org',id:'org:northwind.example',name:'Northwind',links:[],near:undefined,domain:'northwind.example',
   known:{known:[{id:'email:lou@northwind.example',name:'Lou Abara',last:date(-3)},{id:'email:max@northwind.example',name:'Maximiliane von Hohenstein-Rosenberg',last:date(-30)}]}},
  closed:{...base,kind:'org',id:'org:fernhill.example',name:'Fernhill',links:[],near:undefined,domain:'fernhill.example',

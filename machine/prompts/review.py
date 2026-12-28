@@ -160,6 +160,15 @@ LIGHT_STATUS_RULE = ('\nRead status once: in a review it lists every open to-do 
                      'with the same dedupe_key: it says whether it was saved.')
 
 
+# The look back (machine/store/look_back.py): a new owner's older mails, in a review of their own or among new ones
+def look_back_rule(ids):
+    return (f'These messages are older than the past week: {json.dumps(sorted(ids))}. They are read this once because the past week held nothing '
+            'for this new owner. The same rules hold, and most of them need nothing any more. Make a to-do of one only when doing it today still '
+            'makes sense: an answer the person most likely still waits for, a bill still to pay, a booking or deadline still ahead that asks '
+            'something of the owner. Never one that time has settled: a day that passed, an offer that ended, a chat that went on elsewhere, a friendly question in passing (how someone is, how the trip home was). '
+            'Say in the body how long ago it was written ("asked 16 days ago"). Never make a to-do to have something to show.')
+
+
 def instructions(who_next=False):
     """The signal review's instructions: the same for every review of a release (fixed text and module constants only),
     so a run names them by hash and the text is kept once (machine/runs/run_stamp.py, `review.instructions`). who_next: with the parts
@@ -206,7 +215,7 @@ def roles_backlog_prompt(run_id, roles):
 Write what the owner reads in {i18n.written_in()}. Do not send messages, change files or do anything else. End with exactly NO_REPLY.'''
 
 
-def review_prompt(run_id, accounts, preferences='', facts='', slipped='', promises='', unnamed='', roles='', notes='', handoffs='', boards='', sorting='', sources='', fitting='', backfill='', first_look=False, batch_facts='', orgs='', next_steps='', who_next=False):
+def review_prompt(run_id, accounts, preferences='', facts='', slipped='', promises='', unnamed='', roles='', notes='', handoffs='', boards='', sorting='', sources='', fitting='', backfill='', first_look=False, batch_facts='', orgs='', next_steps='', who_next=False, look_back=()):
     """The signal review's turn message, ordered stable-first so the model's prompt cache reuses it from one review to
     the next: first the instructions, the same for every review; then what changes slowly (the accounts, the owner's
     language, sources, facts, what they did with suggestions, open promises, and the facts picked for this batch when
@@ -225,7 +234,8 @@ What the owner did with suggestions in the last 30 days. Learn from it: avoid ki
 
 Open promises (the owner's and those made to them):
 {promises}''' if promises else '') + ('\n\n' + batch_facts if batch_facts else ''))
-    this_run = (f'\n\nThis turn: review run {run_id}.' + ('\n' + (FIRST_LOOK_READ_RULE.rstrip('\n') if first_look else LIST_READ_RULE)) + (f'''
+    this_run = (f'\n\nThis turn: review run {run_id}.' + ('\n' + (FIRST_LOOK_READ_RULE.rstrip('\n') if first_look else LIST_READ_RULE)
+                + ('\n' + look_back_rule(look_back) if look_back else '')) + (f'''
 
 Boards to sort, before anything else (separate from the batch: these projects need no new message). The owner put these projects on a board and their tiles say "Sorting" until you place them. For each, read its messages with events (its event_ids below, all accounts) and judge where it stands now from what they mean between these people, never their wording. Place it with graph {{"project": its node_id, "board", "stage", "event_id": the message that shows it, "reason": one short clause that reads after "Moved to <stage>:" (like "Demo held on Thu, they asked for pricing"), "next": the owner's next step in a few words}}. When nothing has moved it past the first stage, place it in the first stage the same way, with the message and why. Only when none of its messages shows where it stands, add it to finish_analysis sorted ([{{"project": its node_id, "why": a few words}}]). finish_analysis refuses until each one is placed or in sorted.
 {sorting}''' if sorting else '') + (f'''

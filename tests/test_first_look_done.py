@@ -126,9 +126,32 @@ class FirstLookDone(unittest.TestCase):
         self.done()
         self.assertIsNotNone(self.app.first_look_done())
         later = dt.datetime.fromisoformat(timeutil.now()) + dt.timedelta(hours=machine_app_first_look.FIRST_LOOK_DONE_HOURS, minutes=1)
+        self.assertIsNotNone(self.app.first_look_done(later))  # never a to-do: it stays a week
+        self.assertIsNone(self.app.first_look_done(later + dt.timedelta(days=machine_app_first_look.FIRST_LOOK_EMPTY_DAYS - 1)))
+        with self.store.connect() as db:
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at) VALUES('s1','k1','Reply','','[1]','[\"work\"]',?)", (later.isoformat(),))
         self.assertIsNone(self.app.first_look_done(later))
         self.done('expired')
         self.assertIsNone(self.app.first_look_done())
+
+    def test_without_a_to_do_it_counts_what_was_read_since(self):
+        self.look([signal('m0'), signal('m1')], read=lambda ids: {'people': ids})
+        ended = dt.datetime.fromisoformat(timeutil.now())
+        self.done(at=ended.isoformat())
+        self.look([signal('m2'), signal('m3'), signal('m4')], run='r2', window_hours=None, preview=0, auto=0)
+        with self.store.connect() as db:
+            db.execute("UPDATE analyses SET finished_at=? WHERE id='an-r2'", ((ended + dt.timedelta(hours=5)).isoformat(),))
+            db.execute("UPDATE review_runs SET started_at=? WHERE run_id='r2'", ((ended + dt.timedelta(hours=5)).isoformat(),))
+        day = self.app.first_look_done(ended + dt.timedelta(hours=6))
+        self.assertEqual((day['kinds'], day['read'], day.get('since')), ({'email': 2}, {'people': 2}, None))
+        later = self.app.first_look_done(ended + dt.timedelta(hours=30))
+        self.assertEqual((later['kinds'], later['read'], later['todos']), ({'email': 5}, {}, 0))
+        self.assertTrue(later['since'])
+        self.assertNotIn('month', later)
+        with self.store.connect() as db:  # the look back ran: its older mails are said apart, never in the count
+            db.execute("INSERT INTO milestones(name,at,detail) SELECT 'look_back',?,json_object('ids',json_array(id)) FROM events WHERE source_id='m4'", (ended.isoformat(),))
+        later = self.app.first_look_done(ended + dt.timedelta(hours=30))
+        self.assertEqual((later['kinds'], later['month']), ({'email': 4}, True))
 
     def test_no_mail_or_calendar_means_both_steps(self):
         self.app.config['accounts'] = [{'id': 'work-slack', 'service': 'slack'}]

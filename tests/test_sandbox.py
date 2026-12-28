@@ -181,7 +181,7 @@ with store.connect() as db:
     out = {"flags": [config.get(f) for f in ahead.FLAGS], "trips": [t["name"] for t in trip_notes.ahead(db, now)], "spam": [m["why"] for m in spam_auto.moved(db)],
            "admin": [page.section(db, k, now.date().isoformat())["n"] for k in ("way", "back", "kept")], "bought": len(page.listed(db)["rows"]),
            "said": [v["value"] for v in said["values"]], "before": [b["value"] for b in said["before"]],
-           "plans": [r[0] for r in db.execute("SELECT title FROM suggestions WHERE dedupe_key LIKE 'chat-plan:%'")]}
+           "plans": [r[0] for r in db.execute("SELECT title FROM suggestions WHERE dedupe_key LIKE 'chat-plan:%'")], "school": [r[0].partition(":")[0].rpartition(" ")[0] and r[1].split(":")[0] for r in db.execute("SELECT title,dedupe_key FROM suggestions WHERE dedupe_key LIKE 'school-day:%'")]}
 week = app.recap_page_action("recap_page", {}, True)
 print(json.dumps({**out, "lead": week["lead"], "needs": len(week["needs"]), "next": len(week["next"])}))''')
         with tempfile.TemporaryDirectory() as folder:
@@ -194,10 +194,18 @@ print(json.dumps({**out, "lead": week["lead"], "needs": len(week["needs"]), "nex
         self.assertRegex(got.pop('lead'), r'^A busy week: \d+ to-dos done, \d+ more than usual\.')
         self.assertEqual(got, {'flags': [True] * len(flags), 'trips': ['Lisbon'], 'spam': ['Cold sales pitch', 'Phishing', 'Fake invoice', 'Marked as spam before', 'Scam'],
                                'admin': [3, 4, 5], 'bought': 9, 'said': ['Head of Data', 'Data Analyst'], 'before': ['Senior Data Lead'],
-                               'plans': ['Add to your calendar: Dinner with Elise'], 'needs': 3, 'next': 3})
+                               'plans': ['Add to your calendar: Dinner with Elise'], 'school': ['school-day', 'school-day'], 'needs': 3, 'next': 3})
 
 
 class RoutinesTest(unittest.TestCase):
+    def test_its_week_is_there_also_when_its_store_was_made_before_its_now(self):
+        code = ('import sys, datetime as dt; sys.path.insert(0, "sandbox"); import load, sqlite3; from pathlib import Path; folder = Path(sys.argv[1]); '
+                'config, _ = load.load(folder / "data", {"all"}, base=dt.datetime.now(dt.timezone.utc).replace(microsecond=0) + dt.timedelta(minutes=5), workspace=folder / "workspace"); '
+                'print(sqlite3.connect(config["database"]).execute("SELECT count(*) FROM recaps").fetchone()[0])')
+        with tempfile.TemporaryDirectory() as folder:
+            done = subprocess.run([sys.executable, '-c', code, folder], cwd=ROOT, capture_output=True, text=True, timeout=300, env={**os.environ, 'HOME': folder})
+        self.assertEqual((done.returncode, done.stdout.split()[-1:]), (0, ['1']), done.stderr[-2000:])
+
     def test_weekly_routines_ran_on_their_day_whatever_day_it_is_loaded(self):
         code = ('''import sys, json, datetime as dt; sys.path.insert(0, "sandbox"); import load
 from machine.routines import core

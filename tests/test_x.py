@@ -17,6 +17,7 @@ from machine import openclaw_cli
 import machine.app.sync as machine_app_sync
 import machine.main as machine_main
 import next_actions as n
+from machine.sending import unclear_send
 from machine.sources import reading as sources
 import test_ux as ux
 sys.path.insert(0, str(Path(__file__).parent.parent / 'integrations'))
@@ -340,6 +341,59 @@ class XSend(unittest.TestCase):
         self.app().action_step(self.transport(reconcile=lambda *_: {'message_id': 'x:1979000000000000005'}))
         self.assertEqual(self.job()['status'], 'sent')
 
+    def unclear(self):
+        self.ready()
+        self.confirm()
+        self.app().action_step(self.transport(send=lambda *_: {}))
+        self.assertEqual(self.job()['status'], 'uncertain')
+        self.waited()
+
+    def waited(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE action_jobs SET updated_at='2000-01-01T00:00:00+00:00',retry_at='2999-01-01T00:00:00+00:00'")
+
+    def test_send_again_first_looks_for_the_earlier_try(self):
+        self.unclear()
+        self.confirm('again')
+        self.app().action_step(self.transport(reconcile=lambda *_: {'message_id': 'x:1979000000000000005'}, send=lambda *_: self.fail('sent twice')))
+        self.assertEqual((self.job()['status'], self.job()['message_id']), ('uncertain', 'x:1979000000000000005'))
+        self.confirm('third')  # it is there: no way to send it again
+        self.app().action_step(self.transport(reconcile=lambda *_: {'message_id': 'x:1979000000000000005'}, send=lambda *_: self.fail('sent twice')))
+        self.assertEqual(self.job()['status'], 'sent')
+
+    def test_send_again_says_once_that_it_may_be_there_and_then_goes(self):
+        def lost(*_):
+            raise ValueError('signed out')
+        for i, look in enumerate((lambda *_: {}, lost)):  # not seen, and not readable: neither says it never went
+            with self.subTest(i=i):
+                if i:
+                    self.doCleanups()
+                    self.setUp()
+                self.unclear()
+                self.confirm('again')
+                self.app().action_step(self.transport(reconcile=look, send=lambda *_: self.fail('sent without asking')))
+                state = self.row()['action_status']
+                self.assertEqual((state['status'], state.get('retry_ok'), state['error']), ('uncertain', True, unclear_send.MAYBE))
+                self.confirm('again')  # the same tap once more is not an answer
+                self.assertEqual(self.job()['status'], 'uncertain')
+                self.confirm('sure')
+                calls = []
+                self.app().action_step(self.transport(reconcile=look, send=lambda action, job: calls.append(action['body']) or {}))
+                self.assertEqual((len(calls), self.job()['status']), (1, 'uncertain'))
+                self.assertNotIn('retry_ok', self.row()['action_status'])  # this try is unclear itself: checked first, then asked anew
+                self.waited()
+                self.confirm('anew')
+                self.app().action_step(self.transport(reconcile=look, send=lambda *_: self.fail('sent without asking')))
+                self.assertEqual(self.row()['action_status']['error'], unclear_send.MAYBE)
+
+    def test_send_again_waits_for_a_busy_browser(self):
+        def busy(*_):
+            raise n.LinkedInBusy()
+        self.unclear()
+        self.confirm('again')
+        self.assertEqual(self.app().action_step(self.transport(reconcile=busy, send=lambda *_: self.fail('sent unlooked'))), 'waiting')
+        self.assertEqual(self.job()['status'], 'queued')
+
     def test_signed_out_blocks_cleanly(self):
         self.ready()
         self.confirm()
@@ -417,6 +471,20 @@ class XTransportTest(unittest.TestCase):
         self.assertIs(router.pick(self.dm), t)
 
 
+    def test_send_again_tells_the_bundled_readers_so(self):
+        answer = subprocess.CompletedProcess([], 0, json.dumps({'sent': 'sent'}), '')
+        x, linkedin = n.XTransport({'accounts': [ACCOUNT]}), n.LinkedInTransport({'accounts': []})
+        talk = {'kind': 'linkedin', 'account_id': 'l', 'conversation_id': 'c', 'body': 'Hi'}
+        with patch.object(n.reader_browser, 'sending', return_value=contextlib.nullcontext({})), \
+                patch.object(n.subprocess, 'run', return_value=answer) as call:
+            for again in (False, True):
+                mark = {'again': True} if again else {}
+                x.send({**self.reply, **mark}, {'id': 'J'})
+                linkedin.send({**talk, **mark}, {'id': 'J'})
+                linkedin.send_reply({**talk, **mark}, {'id': 'J'})
+                self.assertEqual(['--again' in c.args[0] for c in call.call_args_list[-3:]], [again] * 3)
+
+
 class XInboxSend(unittest.TestCase):
     """x-inbox send itself, with the browser mocked: what it runs, what it logs, and that it never sends twice."""
 
@@ -437,7 +505,7 @@ class XInboxSend(unittest.TestCase):
     def evaluate(self, target, js, timeout_ms=90000):
         params = json.loads(js.split('const P = ', 1)[1].split(';\n', 1)[0])
         step = params.get('mode') or ('compose-send' if params['send'] else 'compose-check')
-        self.calls.append((step, params, [json.loads(l)['result'] for l in self.log.read_text().splitlines()] if self.log.exists() else []))
+        self.calls.append((step, params, [e['result'] for e in self.entries()]))
         answer = self.answers.get(step)
         if isinstance(answer, Exception):
             raise answer
@@ -464,7 +532,7 @@ class XInboxSend(unittest.TestCase):
         return [c[0] for c in self.calls]
 
     def entries(self):
-        return [json.loads(l) for l in self.log.read_text().splitlines()] if self.log.exists() else []
+        return [json.loads(l) for l in self.log.read_text().split('\n') if l] if self.log.exists() else []
 
     def test_preview_writes_nothing(self):
         code, out, _ = self.send('--reply-to', MENTION_ID, '--text', 'Yes!')
@@ -546,6 +614,14 @@ class XInboxSend(unittest.TestCase):
         self.assertEqual((code, self.calls), (2, []))
         self.assertIn('damaged', err)
 
+    def test_a_text_with_another_line_separator_doesnt_break_the_log_for_every_later_send(self):
+        for n, mark in enumerate(('\u2028', '\u2029', '\x85')):  # pasted from a document
+            args = ('--conversation', CONV, '--text', f'Hi{mark}Ada', '--send-id', f'assistant-L{n}', '--yes', '--json')
+            self.assertEqual(json.loads(self.send(*args)[1])['sent'], 'sent')
+            self.assertIn('not sending again', self.send(*args)[2])
+        code, out, err = self.send('--conversation', CONV, '--text', 'Next', '--send-id', 'assistant-L9', '--yes', '--json')
+        self.assertEqual((code, err), (0, ''))
+
     def test_a_refused_send_goes_again_and_an_unknown_second_try_is_checked_on_x(self):
         again = lambda: self.send('--conversation', CONV, '--text', 'Hi', '--send-id', 'assistant-J9', '--yes', '--json')
         self.answers['dm'] = {'sent': 'failed', 'status': 429}
@@ -558,6 +634,10 @@ class XInboxSend(unittest.TestCase):
         self.answers['verify-dm'] = {'found': ['1979000000000000009']}
         code, out, _ = self.main('verify', '--send-id', 'assistant-J9')
         self.assertEqual((code, json.loads(out)['id']), (0, '1979000000000000009'))  # an earlier refusal doesn't answer for this try
+        self.answers.pop('dm', None)
+        more = lambda: self.send('--conversation', CONV, '--text', 'Hi', '--send-id', 'assistant-J9', '--yes', '--json', '--again')
+        self.assertEqual(json.loads(more()[1])['sent'], 'sent')  # the owner's own Send again
+        self.assertEqual(more()[0], 2)  # and never one that went
 
     def test_uncertain_and_refused_outcomes(self):
         self.answers['dm'] = RuntimeError('tab crashed')

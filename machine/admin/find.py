@@ -11,7 +11,7 @@ from machine.admin import papers as admin_papers, subs
 from machine.admin.checks import SHARED
 from machine.search import passages
 
-KINDS = ('purchase', 'subscription', 'utility', 'parcel', 'warranty')
+KINDS = ('purchase', 'subscription', 'utility', 'parcel', 'warranty', 'document')
 ROWS = 8          # rows one answer reads
 READ = 600        # rows a question without words reads at most, newest first: a year of a busy buyer
 STATES = {'shipped': 'on its way', 'out': 'out for delivery', 'pickup': 'waits at a pickup point', 'delayed': 'delayed', 'problem': 'has a problem',
@@ -65,12 +65,12 @@ def search(db, bought, allowed, days=None):
     event ids; a row shows only when every message it rests on may be. days: (first, last) day it asks about."""
     kind, words = bought.get('kind'), bought.get('words') or []
     first, last = (str(d) if d else None for d in days or (None, None))
-    if words:
-        found, capped = by_words(db, words)
+    found, capped = by_words(db, words) if words else ([], False)
+    if found or words and kind != 'document':  # "my gift cards" names no shop: all of them
         best = max((r['hits'] for r in found), default=0)
         found = [r for r in found if r['hits'] >= max(1, best - 1)]
         found = [r for r in found if _kind(r, kind)] or found  # "my phone contract" bought as a purchase is still the phone
-    elif kind in ('subscription', 'utility'):
+    elif kind in ('subscription', 'utility', 'document'):
         found = _rows(db, [r[0] for r in db.execute('SELECT id FROM admin_contracts WHERE kind=? LIMIT ?', (kind, READ + 1))])
         capped = len(found) > READ
     else:
@@ -79,7 +79,7 @@ def search(db, bought, allowed, days=None):
         found = _rows(db, [r[0] for r in ids])
         capped = len(found) > READ
         found = [r for r in found if _kind(r, kind)]
-    if kind not in ('subscription', 'utility', 'warranty', 'parcel') and (first or last):
+    if kind not in ('subscription', 'utility', 'warranty', 'parcel', 'document') and (first or last):
         found = [r for r in found if r['kind'] != 'purchase' or (first or '') <= r['day'] <= (last or '9999')]
     found = subs.once(db, found)
     # every message a row rests on, also those its own list no longer names
@@ -123,6 +123,8 @@ def sums(rows, days=(None, None), capped=False):
             for back in row.get('refunds', ()):
                 add('back', back['total'], back['currency'])
             continue
+        if r['kind'] == 'document':
+            continue
         charges = row.get('charges', ())
         if first or last:
             for c in charges:
@@ -152,7 +154,7 @@ def _amount(currency, total):
 
 def sum_line(found, total):
     """The sums as one line the answer copies; '' for a single row."""
-    contracts = [r for r in found if r['kind'] != 'purchase']
+    contracts = [r for r in found if r['kind'] not in ('purchase', 'document')]
     if len(found) < 2 and not (contracts and (total['spent'] or total['billed'])):
         return ''
     parts, least = [], 'at least ' if total['partial'] else ''
@@ -190,7 +192,7 @@ def line(r):
         out += ['canceled'] if row.get('canceled') else []
         out += ['not confirmed: only an invoice from a sender that sent nothing else'] if row.get('unconfirmed') else []
         for i in row.get('parcels', ())[:4]:
-            state = STATES.get(i.get('state'), 'state not known')
+            state = 'went back to the shop, not delivered' if i.get('back') else STATES.get(i.get('state'), 'state not known')
             out.append(' '.join(x for x in ('parcel', i.get('carrier'), i.get('number'), state, f"since {i['at'][:10]}" if i.get('at') else '',
                                             f"expected {i['expected']}" if i.get('expected') and i.get('state') not in ('delivered', 'returned', 'pickup') else '',
                                             f"at {i['place']}" if i.get('place') and i.get('state') == 'pickup' else '',
@@ -202,6 +204,11 @@ def line(r):
                 out.append(f'{name} {_known(row[what])}' if row[what].get('day') else f"{what} term known, but not the day it started")
         if row.get('number'):
             out.append(f"number {row['number']}")
+    elif r['kind'] == 'document':
+        out.append(f"{row['document']} from {row.get('supplier') or 'an unknown sender'}" + (f", {row['plan']}" if row.get('plan') else ''))
+        out += [f"worth {_amount(row['currency'], row['price'])}"] if row.get('price') else []
+        out += [f"{'next check due' if row['document'] == 'inspection' else 'counts until'} {row['ends']}"] if row.get('ends') else []
+        out += [f"number {row['number']}"] if row.get('number') else []
     else:
         out.append(f"{r['kind']}{' ' + row['utility'] if row.get('utility') else ''} at {row.get('supplier') or 'an unknown supplier'}" + (f", {row['plan']}" if row.get('plan') else ''))
         if row.get('price'):
@@ -211,14 +218,15 @@ def line(r):
         if row.get('next'):
             out.append(f"next payment {_known(row['next'])}")
         if row.get('ends'):
-            out.append(f"{'trial' if row.get('trial') else 'contract'} ends {row['ends']}")
+            out.append(f"{'trial' if row.get('trial') else 'contract'} {'renews after' if row.get('renews') else 'ends'} {row['ends']}" + (f' ({HOW["worked out"]})' if 'ends' in row.get('worked', ()) else ''))
         if row.get('notice_by'):
-            out.append(f"cancel by {row['notice_by']}")
+            out.append(f"cancel by {row['notice_by']}" + (f' ({HOW["worked out"]})' if 'notice_by' in row.get('worked', ()) else ''))
         if row.get('change'):
             out.append(f"new price {_amount(row['change']['currency'], row['change']['price'])}" + (f" from {row['change']['from']}" if row['change'].get('from') else ''))
         if row.get('usage'):
             u = row['usage']
             out.append(f"used {u['usage']} {u.get('unit', '')}".strip() + (f" from {u['usage_from']} to {u['usage_to']}" if u.get('usage_from') and u.get('usage_to') else ''))
+        out += [f"contracted power {row['power']}"] if row.get('power') else []
         out += [f"meter {row['meter']}"] if row.get('meter') else []
         out += ['canceled'] if row.get('canceled') else ['no payment seen lately, it may have ended'] if row.get('quiet') else []
     return ', '.join(out)

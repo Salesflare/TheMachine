@@ -73,12 +73,12 @@ Network identity on import, and your teammates and friends see a key-change noti
   your Fleets as counts, links to the account's pages), at most once a minute, for its own token's owner only. Its
   buttons are plain links: no token on your Machine opens a signed-in account page. In the phone app they add
   `from=app`, so the account leaves out plans and prices, as it does throughout the app.
-- **Learnings for The Machine team** ([Sharing learnings](intelligence.md#sharing-learnings)): only after the owner's
-  Send on exactly what they saw. `POST /api/fleet/learnings` gets the team's public keys (checked against a fingerprint
+- **Learnings for The Machine team** ([Sharing learnings](intelligence.md#sharing-learnings)): by themselves, or
+  after the owner's Send where they chose to be asked. `POST /api/fleet/learnings` gets the team's public keys (checked against a fingerprint
   pinned in the code) and then the learnings sealed for them, signed by a key for learnings only. The control plane sees
   a made-up name unless the owner adds their email.
 - **Error reports for The Machine team** (`machine/error_feed.py`, [Error reports](help/error-reports.md)): on unless the owner
-  turns off **Send error reports**. At most every 10 minutes, a batch of signatures: an error's type, its message
+  turns off **Help improve The Machine**. At most every 10 minutes, a batch of signatures: an error's type, its message
   normalized (numbers, ids, quotes, addresses, links, paths and unknown capitalized words taken out), file:function:line
   in The Machine's own code, the app version, a count and first and last seen. Never message content, names, addresses
   or tokens. Kept 30 days per Machine and signature.

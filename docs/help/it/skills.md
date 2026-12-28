@@ -19,7 +19,7 @@ A ogni attività che prepara, la tua Machine abbina la skill più adatta, senza 
 
 ## Esegui una skill da sola
 
-Scegli **Esegui quando…** su una skill e indica cosa la attiva, per esempio «un cliente segnala un bug». Puoi anche impostare una cadenza, per esempio «ogni lunedì alle 9». **Provala** la apre in [Routine](routines.md) e la testa sui tuoi messaggi passati. Da lì, **Provala sull’ultima** applica la skill a uno dei messaggi e mostra il risultato. Non invia né salva nulla. Puoi testare anche una skill disattivata.
+Scegli **Esegui quando…** su una skill e indica cosa la attiva, per esempio «un cliente segnala un bug». Puoi anche impostare una cadenza, per esempio «ogni lunedì alle 9». **Provala** la apre in [Routine](routines.md) e la testa sui tuoi messaggi passati. Da lì, **Prova sul caso più recente** applica la skill a uno dei messaggi e mostra il risultato. Non invia né salva nulla. Puoi testare anche una skill disattivata.
 
 **Aggiungi** la salva come routine che segue sempre questa skill. Le routine leggono e preparano solo bozze: se una skill prevede di inviare o pubblicare qualcosa, si ferma alla bozza.
 

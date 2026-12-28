@@ -77,9 +77,8 @@ def set_owner(db, node_id, owner, owner_name, now):
     was, was_name = info.get('owner') or ME, info.get('owner_name')
     if was == owner:
         return {'node_id': row['id'], 'owner': owner, 'kept': True}
-    group = group_of(row)
-    db.execute("DELETE FROM record_owners WHERE node_id IN (SELECT value FROM json_each(?))", (json.dumps(group),))
-    db.execute('INSERT INTO record_owners(node_id,owner,name,set_at) VALUES(?,?,?,?)', (row['id'], owner, owner_name if owner != ME else None, now))
+    # Someone merged keeps the pick on each of their ids: the last one counts (_owners), and each has their own again after a split
+    db.execute('INSERT OR REPLACE INTO record_owners(node_id,owner,name,set_at) VALUES(?,?,?,?)', (row['id'], owner, owner_name if owner != ME else None, now))
     change(db, row['id'], 'owner', json.dumps({'id': was, 'name': was_name}), json.dumps({'id': owner, 'name': owner_name if owner != ME else None}), now)
     # The graph is rebuilt by the caller; until then the node says it already
     info.update(owner=None if owner == ME else owner, owner_name=None if owner == ME else owner_name)
@@ -214,9 +213,8 @@ def _fold(db, nodes, links, folded):
         mine['domains'] = list(dict.fromkeys(domains))
         theirs = {k: v for k, v in (info.get('profile') or {}).items() if k not in ('website', 'name')}
         mine['profile'] = {**theirs, **(mine.get('profile') or {})} or None
-        for key in ('role', 'role_by'):
-            if not mine.get('role') and info.get('role'):
-                mine[key] = info.get(key)
+        if info.get('role') and mine.get('role_by') != 'owner' and (info.get('role_by') == 'owner' or not mine.get('role')):
+            mine.update(role=info['role'], role_by=info.get('role_by'))  # the owner's own word over a review's, on whichever it was
         mine['paying'] = bool(mine.get('paying') or info.get('paying'))
         mine['manual'] = bool(mine.get('manual') or info.get('manual'))
         mine['aliases'] = sorted({*(mine.get('aliases') or ()), alias})
@@ -403,6 +401,7 @@ def split_org(db, alias, now=None):
             db.execute('INSERT OR REPLACE INTO graph_names(node_id,name,created_at) VALUES(?,?,?)', (target, undo['name'], now))
         else:
             db.execute('DELETE FROM graph_names WHERE node_id=?', (target,))
+    __import__('machine.people.crm_fields', fromlist=['x']).values_back(db, [alias], target, row['created_at'])
     db.execute('DELETE FROM org_aliases WHERE alias=?', (alias,))
     db.execute('INSERT OR IGNORE INTO org_apart(a,b,created_at) VALUES(?,?,?)', (*sorted((alias, target)), now))
     change(db, target, 'split', None, json.dumps({'id': alias, 'name': alias_domain or alias}), now)
@@ -569,10 +568,11 @@ def clean_filters(raw, kind=None):
                 raise OwnerError('Board: one of your boards')
             value = int(value)
         elif key in ('value_min', 'value_max'):
-            try:
-                value = float(value.replace(',', '').replace(' ', '').lstrip('€$£'))
-            except ValueError:
-                raise OwnerError('Value: a number, like 12000') from None
+            from machine.people import crm_fixes
+            read = crm_fixes.money(value)  # 12.000 is twelve thousand, as when a project's value is saved
+            if not read:
+                raise OwnerError('Value: a number, like 12000')
+            value = float(read[0])
         elif key in ('last_from', 'last_to'):
             try:
                 value = dt.date.fromisoformat(value).isoformat()

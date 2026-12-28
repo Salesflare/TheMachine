@@ -368,7 +368,7 @@ def less(config, lean=False, unused=False):
         (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(then, picked=False),
          'WhatsApp voice notes are written down by the speech recognition on this computer.' if voice_notes.opens(then) else 'WhatsApp voice notes are not written down.'),
         (not voice_input.direct(then), 'Dictation uses the speech recognition on this computer or in your browser.'),
-        (True, 'The Skills page shows OpenClaw’s own skills as they were last read, and can’t add or update one from its library.'),
+        (True, 'The Skills page shows OpenClaw’s own skills as they were last read. One from ClawHub comes in without its scripts.'),
         (not browser_apart(config) and browser_ours(config, accounts), 'A browser that hangs is not started again by itself: close its window, and the next to-do opens it again.'),
         (not here, 'New AI models are not added to the list by themselves.'),
         (bool(config.get('manage_url')), 'Your AI can’t write a new connector.'),
@@ -453,7 +453,11 @@ def kept(path):
     was cut off is finished by the next one, and `back` starts the very unit `off` stopped, the way it started before."""
     try:
         found = json.loads(record(path).read_text(encoding='utf-8'))
-        return found if isinstance(found, dict) and found.get('unit') else {}
+        if not (isinstance(found, dict) and found.get('unit')):
+            return {}
+        if str(found['unit']).endswith('.service') if service.manager() == 'launchd' else str(found['unit']).startswith('ai.openclaw.'):
+            found['unit'] = openclaw_gateway.unit()  # it came along from Linux to a Mac, or back: the one here
+        return found
     except (OSError, ValueError):
         return {}
 

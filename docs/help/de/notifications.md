@@ -76,7 +76,7 @@ Wenn du auf eine Benachrichtigung oder in einer E-Mail oder Telegram-Nachricht a
 
 ## Die morgendliche Zusammenfassung
 
-Sie kommt an Arbeitstagen zur eingestellten Zeit für **Morgendliche Zusammenfassung**, sofern es etwas zu berichten gibt. Liegt diese Zeit vor **Zurückgestelltes kommt um**, wartet die Zusammenfassung bis 5 Minuten danach, damit die Aufgaben enthalten sind, die an diesem Morgen wieder anstehen. Mit **Vorschau** kannst du sie dir ansehen, ohne sie zu senden.
+Sie kommt an Arbeitstagen zur eingestellten Zeit für **Morgendliche Zusammenfassung**, sofern es etwas zu berichten gibt. Liegt diese Zeit vor **Zurückgestelltes kommt zurück um**, wartet die Zusammenfassung bis 5 Minuten danach, damit die Aufgaben enthalten sind, die an diesem Morgen wieder anstehen. Mit **Vorschau** kannst du sie dir ansehen, ohne sie zu senden.
 
 Wenn sie dich nirgends erreichen kann, zum Beispiel weil dein Computer noch nicht wieder online ist, wird alle 5 Minuten erneut versucht, sie zuzustellen. Das geht bis zu 3 Stunden lang und nur innerhalb deiner Arbeitszeiten. Für die abendliche Zusammenfassung gilt dasselbe.
 

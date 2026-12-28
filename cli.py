@@ -524,7 +524,7 @@ def cmd_preview(config, args):
     print('When you want this every day, with to-dos in Telegram and Do it: ./install.sh --activate')
     if failed:
         error = run.get('error') or run.get('last_error') or ('ended without saving its check' if run['status'] == 'ok' else run['status'])
-        raise CliError(f"The preview check didn't finish ({error}). See assistant reviews and openclaw logs, then run assistant preview again.")
+        raise CliError(f"The preview check didn't finish ({error}). See assistant reviews and {openclaw_off.logs(config)}, then run assistant preview again.")
 
 
 def cmd_profile(config, args):
@@ -563,7 +563,7 @@ def cmd_profile(config, args):
         if tty:
             print()
     if run['status'] != 'ok' or not run.get('draft'):
-        raise CliError(f"The profile draft didn't finish ({run.get('error') or run['status']}). See openclaw logs, then run assistant profile --again.")
+        raise CliError(f"The profile draft didn't finish ({run.get('error') or run['status']}). See {openclaw_off.logs(config)}, then run assistant profile --again.")
     if args.json:
         return out_json(run)
     save_draft(config, args, path, run)
@@ -628,7 +628,7 @@ def follow_roles(config, run_id, quiet=False):
         if tty:
             print()
     if run['status'] != 'ok':
-        raise CliError(f"Naming roles didn't finish ({run.get('error') or run['status']}). See openclaw logs, then run assistant roles --again.")
+        raise CliError(f"Naming roles didn't finish ({run.get('error') or run['status']}). See {openclaw_off.logs(config)}, then run assistant roles --again.")
     if not quiet and run.get('roles'):
         print('What your closest people and organizations are to you (confirm or change them in Who\'s who, in the dashboard\'s Graph tab):')
         print('\n'.join(f"  - {r['name']}: {r['role']}" for r in run['roles']))
@@ -770,7 +770,7 @@ def cmd_doctor(config, args):
 
 
 def cmd_telegram(config, args):
-    from machine.delivery import telegram_bot
+    from machine.delivery import openclaw_telegram, telegram_bot
     if args.state == 'status':
         owner = str(config.get('telegram_owner') or '')
         own = telegram_bot.own(config).get('name')
@@ -781,6 +781,8 @@ def cmd_telegram(config, args):
         raise CliError('give your Telegram user ID: assistant telegram on 123456789')
     try:
         notes = onboarding.set_telegram(args.config, args.owner if args.state == 'on' else None, remove_bot=args.remove_bot)
+        if args.state == 'on':
+            openclaw_telegram.apply(args.config, onboarding.tool(onboarding.load(args.config), 'openclaw'), None, onboarding.run, notes.append)
     except onboarding.SetupError as error:
         raise setup_failed(error) from None
     if args.json:
@@ -1004,6 +1006,8 @@ def cmd_import(config, args):
               'nothing goes out until you send it again.')
     if held.get('follow_up_boards'):
         print(f'Paused follow-ups on {held["follow_up_boards"]} boards: resume them on the board when you are ready.')
+    if held.get('sequences'):
+        print(f'Paused {held["sequences"]} LinkedIn sequences: resume them when they no longer run on the other computer.')
     print('\nConnect again:')
     for line in result['reconnect']:
         print('  - ' + line)
@@ -1607,6 +1611,20 @@ def cmd_admin(config, args):
           f"About {low:,} tokens when none of those hold a purchase and {high:,} at most (it stops for good at {found['most']:,}), in {soon} to {late} days.")
 
 
+def cmd_careful_names(config, args):
+    """How many people the setting careful_names would tell apart, before it is on: numbers only, read-only."""
+    from machine import apart, message_seal
+    from machine.graph import parted
+    path = str(Path(config['database']).expanduser())
+    try:
+        with contextlib.closing(apart.reading(path, message_seal.load_key(path), message_seal.state(path)[0])) as db:
+            found = parted.dry_run(db, config, timeutil.stamp())
+    except (sqlite3.Error, message_seal.SealError) as error:
+        raise CliError(f'Cannot read {path}: {error}') from None
+    out_json(found) if args.json else print('\n'.join(
+        f'{what}: ' + (', '.join(f'{n} {k}' for k, n in value.items()) or 'none' if isinstance(value, dict) else str(value)) for what, value in found.items()))
+
+
 def parser():
     p = argparse.ArgumentParser(prog='assistant', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                 epilog='Examples:\n  assistant tasks\n  assistant show 7b61\n  assistant search "Acme"\n'
@@ -1696,6 +1714,7 @@ def parser():
     c.add_argument('--limit', type=int, help='only the newest that many to-dos')
     c = add('admin', "How many messages Admin's reader would take and how many days that is; numbers only, read-only, no model call", cmd_admin)
     c.add_argument('what', choices=['count'])
+    add('careful-names', 'How many people the setting careful_names would tell apart, and why; numbers only, read-only, nothing is changed', cmd_careful_names)
     c = add('journal-scan', 'How many kept tool calls and run evidence rows written before journal_scrub hold a secret, a one-time code or a signed URL; counts only, read-only',
             cmd_journal_scan)
     c.add_argument('--limit', type=int, help='only the newest that many rows of each')

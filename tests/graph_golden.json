@@ -647,6 +647,9 @@
   "graph_org_asks": {"columns": ["identifier", "run_id", "asked_at"], "rows": [
 
   ]},
+  "graph_parted": {"columns": ["identifier", "was", "why", "at"], "rows": [
+
+  ]},
   "graph_probable": {"columns": ["event_id", "mark", "projects", "at"], "rows": [
 
   ]},

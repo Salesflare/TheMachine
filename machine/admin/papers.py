@@ -62,7 +62,8 @@ QUEUE_INDEXES = (  # after the columns a later version added
 GONE = ("DELETE FROM admin_buys WHERE id IN (SELECT row_id FROM admin_uses WHERE event_id={who}.id); "
         "DELETE FROM admin_contracts WHERE id IN (SELECT row_id FROM admin_uses WHERE event_id={who}.id); "
         "INSERT OR IGNORE INTO admin_state(name,value) SELECT 'again:'||r.ref_key,'' FROM admin_papers p JOIN admin_refs r ON r.paper_id=p.id "
-        "WHERE p.event_id={who}.id AND r.ref_key GLOB '[st]:*'; "
+        "WHERE (p.event_id={who}.id OR p.event_id IN (SELECT o.event_id FROM admin_uses u JOIN admin_uses o ON o.row_id=u.row_id WHERE u.event_id={who}.id)) "
+        "AND r.ref_key GLOB '[st]:*'; "  # also of what the owner put with it, from another supplier
         # a correction holds on to another message of its row, and goes with the last one
         "UPDATE admin_said SET event_id=(SELECT min(u.event_id) FROM admin_uses u WHERE u.row_id=admin_said.row_id AND u.event_id<>{who}.id) "
         "WHERE event_id={who}.id AND what_kind<>'apart'; DELETE FROM admin_said WHERE event_id={who}.id OR event_id IS NULL; "
@@ -108,7 +109,8 @@ SHARED_SITES = frozenset((*PAYERS, 'gmail.com', 'outlook.com',
                           'hotmail.com', 'icloud.com', 'yahoo.com', 'shopifyemail.com', 'sendgrid.net', 'mailchimp.com', 'quickbooks.com', 'intuit.com', 'xero.com'))
 
 ROLES = ('order', 'invoice', 'receipt', 'refund', 'parcel', 'warranty', 'contract', 'notice', 'return', 'canceled')
-ABOUT = ('purchase', 'subscription', 'utility')
+ABOUT = ('purchase', 'subscription', 'utility', 'document')
+DOCUMENTS = ('voucher', 'inspection', 'certificate')
 UTILITIES = ('electricity', 'gas', 'energy', 'water', 'internet', 'phone', 'tv', 'heating', 'waste', 'other')
 STATES = ('shipped', 'out', 'pickup', 'delayed', 'problem', 'delivered', 'returned')
 PERIODS = ('week', 'month', 'quarter', 'halfyear', 'year')
@@ -116,6 +118,9 @@ PERIODS = ('week', 'month', 'quarter', 'halfyear', 'year')
 
 def ensure(db):
     from machine.admin import lines  # it reads this module's state
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='admin_event_gone' AND instr(sql,'admin_uses o')=0").fetchone():  # as version 31 made them
+        db.execute('DROP TRIGGER IF EXISTS admin_event_deleted')
+        db.execute('DROP TRIGGER IF EXISTS admin_event_gone')
     for sql in SCHEMA + TRIGGERS + lines.SCHEMA:
         db.execute(sql)
     held = {r[1] for r in db.execute('PRAGMA table_info(admin_queue)')}
@@ -197,7 +202,7 @@ def room(db, stamp, tokens=0, name='calls', most=None, fast=False):
 def spent_all(db):
     """Whether the approved total for the held mail is used up: the rest of it isn't read (sieve.stop)."""
     calls, used = map(int, (state(db, 'all') or '0 0').split())
-    return calls >= CALLS_ALL or used + 2 * ANSWER >= TOKENS_ALL  # no room for one more call
+    return calls >= CALLS_ALL or used + 2 * ANSWER >= TOKENS_ALL or bool(state(db, 'full'))  # no room for one more call
 
 
 def later(stamp, hours):
@@ -216,6 +221,8 @@ def reserve(db, stamp, mails, copies, tokens, name='calls', most=None, fast=Fals
     for event_id, first in copies:
         db.execute('UPDATE admin_queue SET done_at=?,copy_of=? WHERE event_id=?', (stamp, first, event_id))
     if not mails or not room(db, stamp, tokens, name, most, fast):
+        if mails and _held_left(db) and int((state(db, 'all') or '0 0').split()[1]) + tokens > TOKENS_ALL:
+            state(db, 'full', '1')  # what is left of the total is less than this call takes: it would wait for good, and new mail behind it
         return ''
     of = 'held' if _held_left(db) else 'new'
     state(db, name, f"{stamp[:10]} {_calls(db, stamp[:10], name) + 1}")
@@ -239,6 +246,28 @@ def spent(db, tokens, used, of, least=0):
 
 def forget(db, name):
     db.execute('DELETE FROM admin_state WHERE name=?', (name,))
+
+
+def forget_all(db, prefix):
+    db.execute('DELETE FROM admin_state WHERE name>=? AND name<?', (prefix + ':', prefix + ';'))
+
+
+def mark(db, prefix, ids):
+    """One name each, to be worked on later; one that is there stays as it is."""
+    db.executemany("INSERT OR IGNORE INTO admin_state(name,value) VALUES(?,'')", [(f'{prefix}:{i}',) for i in ids])
+
+
+def words(db, paper, text):
+    """These words find the paper too."""
+    db.executemany('INSERT OR IGNORE INTO admin_refs(ref_key,paper_id) VALUES(?,?)', [(hashed(db, 'w', w), paper) for w in passages.stems(text) if len(w) > 1])
+
+
+def take_out(db, event):
+    """What the owner added by hand goes, with its corrections and its row (admin_use_gone)."""
+    db.execute('DELETE FROM admin_papers WHERE event_id=?', (event,))
+    db.execute('DELETE FROM admin_uses WHERE event_id=?', (event,))
+    db.execute('DELETE FROM admin_said WHERE event_id=?', (event,))
+    changed(db)
 
 
 def put_contract(db, row_id, kind, next_on, ends_on, said, events):
@@ -280,12 +309,16 @@ def pending(db, stamp, of, limit=MAILS, taken=()):
     out, copies, seen, hour, held = [], [], set(), later(stamp, -FILE_WAIT), json.dumps(list(taken))
     for r in db.execute('SELECT id,account_id,title,body,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (held,)).fetchall():
         seen |= {(of.get(r['account_id'], r['account_id']), k) for k in _copy_keys(db, r, first_pass.meta(r))}
-    for r in db.execute('SELECT q.since,e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM admin_queue q CROSS JOIN events e ON e.id=q.event_id '
-                        'WHERE q.done_at IS NULL AND q.sure>0 AND q.tries<? AND q.event_id NOT IN (SELECT value FROM json_each(?)) ORDER BY q.sure DESC,q.occurred_at DESC LIMIT ?', (TRIES, held, limit * 5)).fetchall():
+    free = []
+    for r in db.execute('SELECT q.since,e.id,e.metadata FROM admin_queue q CROSS JOIN events e ON e.id=q.event_id '
+                        'WHERE q.done_at IS NULL AND q.sure>0 AND q.tries<? AND q.event_id NOT IN (SELECT value FROM json_each(?)) ORDER BY q.sure DESC,q.occurred_at DESC', (TRIES, held)):
+        if r['since'] <= hour or not file_waits(db, r['id'], first_pass.meta(r)):  # those that wait hold up none behind them, however many they are
+            free.append(r['id'])
+            if len(free) == limit * 5:
+                break
+    for r in db.execute('SELECT e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM json_each(?) f CROSS JOIN events e ON e.id=f.value ORDER BY f.key', (json.dumps(free),)).fetchall():
         meta = first_pass.meta(r)
         file = _files(db, r['id'])
-        if not file and attachment_passages.listed(meta) and r['since'] > hour:
-            continue
         area, keys = of.get(r['account_id'], r['account_id']), _copy_keys(db, r, meta)
         first = next((x['event_id'] for x in db.execute('SELECT DISTINCT p.event_id,p.account_id FROM admin_refs f JOIN admin_papers p ON p.id=f.paper_id WHERE f.ref_key IN (SELECT value FROM json_each(?)) '
                                                         'AND p.event_id<>? ORDER BY p.event_id', (json.dumps(keys), r['id'])) if of.get(x['account_id'], x['account_id']) == area), None)
@@ -296,10 +329,16 @@ def pending(db, stamp, of, limit=MAILS, taken=()):
             continue
         seen |= {(area, k) for k in keys}
         if len(out) < limit:
-            name, address = mail_cleanup.sender(meta)
-            out.append({'id': r['id'], 'account': r['account_id'], 'kind': r['kind'], 'at': r['occurred_at'], 'title': flat(r['title'], 300), 'name': name, 'copies': keys,
-                        'sender': f'{name} <{address}>' if address else name, 'site': _site(address), 'body': str(r['body'] or ''), 'file': file})
+            out.append(mail(db, r, meta, file, keys))
     return out, copies
+
+
+def mail(db, r, meta=None, file=None, keys=None):
+    """A message as prompt() and parse() take it."""
+    meta = first_pass.meta(r) if meta is None else meta
+    name, address = mail_cleanup.sender(meta)
+    return {'id': r['id'], 'account': r['account_id'], 'kind': r['kind'], 'at': r['occurred_at'], 'title': flat(r['title'], 300), 'name': name, 'copies': _copy_keys(db, r, meta) if keys is None else keys,
+            'sender': f'{name} <{address}>' if address else name, 'site': _site(address), 'body': str(r['body'] or ''), 'file': _files(db, r['id']) if file is None else file}
 
 
 # ------------------------------------------------------------------------------------------------- what it says
@@ -331,16 +370,17 @@ For each message list its papers, mostly one, at most {PAPERS}; an empty list fo
 
 A paper has these fields. Copy names and numbers exactly as the message writes them, never translate or guess, and leave a field out when the message doesn't say it.
 - role: order (an order confirmed), invoice (asks for or lists an amount, no word that it was paid), receipt (says the money was paid or charged), refund, parcel (a shipment or delivery), warranty, contract (terms or start of a subscription or utility), notice (a renewal, a price change, a trial or contract that ends, a meter reading, an advance changed), return (how to send it back), canceled.
-- about: purchase (bought once), subscription (software, media, membership, insurance: paid again and again), utility (energy, water, internet, phone).
+- about: purchase (bought once), subscription (software, media, membership, insurance: paid again and again), utility (energy, water, internet, phone), voucher (a gift card, store credit or prepaid visits worth money, given back or paid for; never a discount, a percentage off or a code from an ad), inspection (a car, boiler or installation of the owner was checked, and has to be again), certificate (the owner's own certificate, permit or license).
+- For a voucher, inspection or certificate: role notice, contract is its number, plan what it is called or for, total what a voucher is worth, ends the last day it counts or the next check is due.
 - supplier: the shop or company it was bought from, not the payment service, marketplace carrier or parcel company. carrier: the parcel company.
 - order, invoice, customer, contract: those numbers. plan: the name of the subscription or tariff.
 - date: the day of the order, invoice or payment. total and currency: the whole amount with tax, digits with a point ("1234.50") and the three-letter code when the message has it, else the sign as written ("$", "kr"): never leave an amount out because the currency is unclear. seller_at: the shop's own address or VAT number as written, never the buyer's or the delivery address. For a refund: what comes back. For a yearly or final bill: what that whole time cost, not what is left to pay after the advances.
 - items: up to {ITEMS} of [{{"name", "is", "qty", "price", "serial"}}]: price per piece; is: what it is in one or two plain words, in English and in {language} ("phone, telefoon"); serial: a serial number or IMEI.
 - billed: the name or company it is billed to. company: true when that is a company or shows its VAT number.
-- parcels: [{{"number": tracking number, "state": shipped | out (for delivery today) | pickup (waits at a pickup point) | delayed | problem | delivered | returned, "expected": day it should come, "code": pickup code, "until": last day to pick it up, "place": pickup point}}]. Also in an order or receipt that says when it will come: then "expected" alone.
+- parcels: [{{"number": tracking number, "state": shipped | out (for delivery today) | pickup (waits at a pickup point) | delayed | problem | delivered | returned, "expected": day it should come, the last one of a span, "code": pickup code, "until": last day to pick it up, "place": pickup point}}]. One for each parcel: what the message says follows later or apart is one of its own. Also in an order, receipt or notice that says when it will come: then "expected" alone.
 - return_by: last day to send it back; or return_days: that number of days, with return_from: order or delivery. The same with warranty_until; or warranty_months, with warranty_from.
-- For a subscription or utility: period (what one payment covers: week, month, quarter, halfyear or year), next (day the next payment is taken, also of this invoice when it still has to be), ends (day it ends or a trial ends), trial: true, notice_by (last day to cancel), new_price with new_from (a price that changes).
-- For a utility: utility ({', '.join(UTILITIES)}), address (where it is delivered), meter (meter or EAN number), usage with unit and usage_from, usage_to (what was used in that time), settlement: true for a yearly or final bill of what was really used, advance: true for a fixed amount paid ahead.
+- For a subscription or utility: period (what one payment covers: week, month, quarter, halfyear or year), next (day the next payment is taken, also of this invoice when it still has to be), ends (day it ends or a trial ends), trial: true, notice_by (last day to cancel), new_price with new_from (a price that changes). Never work out ends or notice_by from a term yourself; give the term: starts (day it starts), term {{"months": 12, "says": "one year"}} (how long it runs at least), notice {{"months": 2, "says": "two months"}} or with "days" (how long before the end it must be canceled), "says" copied from the message, renews: true (goes on by itself for another term).
+- For a utility: utility ({', '.join(UTILITIES)}), address (where it is delivered), meter (meter or EAN number), power (the contracted power with its unit, "9 kVA"), usage with unit and usage_from, usage_to (what was used in that time), settlement: true for a yearly or final bill of what was really used, advance: true for a fixed amount paid ahead.
 Days are "YYYY-MM-DD"; work out "tomorrow" or a day without a year from the day it was sent.
 
 Answer: {{"<id after MAIL>": [{{"role": "...", ...}}], ...}} with every message's id.
@@ -351,9 +391,9 @@ Answer: {{"<id after MAIL>": [{{"role": "...", ...}}], ...}} with every message'
 def parse(text, mails, owner=''):
     """{message id: [paper]} of the model's answer, every field checked against its message; None when it isn't one."""
     text = str(text or '')
-    start, end = text.find('{'), text.rfind('}')
-    try:
-        found = json.loads(text[start:end + 1]) if 0 <= start < end else None
+    start = text.find('{')
+    try:  # up to where it breaks off: what is behind that is asked again, the mails before it aren't
+        found = json.JSONDecoder().raw_decode(text, start)[0] if start >= 0 else None
     except ValueError:
         return None
     if not isinstance(found, dict):
@@ -384,7 +424,8 @@ def _apart(value):
 
 def checked(x, m, said, owner=''):
     """One paper with only what holds up, or None when too little does."""
-    role, about = _code(x.get('role'), ROLES), _code(x.get('about'), ABOUT) or 'purchase'
+    kind = _code(x.get('about'), DOCUMENTS) or x.get('about') == 'document' and _code(x.get('document'), DOCUMENTS)
+    role, about = _code(x.get('role'), ROLES), 'document' if kind else _code(x.get('about'), ABOUT[:-1]) or 'purchase'
     if not role:
         return None
     sent = dt.date.fromisoformat(m['at'][:10])
@@ -396,7 +437,7 @@ def checked(x, m, said, owner=''):
         p[field] = said.reference(x.get(field))
     p['plan'], p['billed'] = said.name(x.get('plan'), 80), said.name(x.get('billed'), 80)
     p['company'] = bool(p['billed'] and x.get('company') is True)
-    p['date'] = said.day(x.get('date'), sent, after=3)
+    p['date'] = said.day(x.get('date'), sent, before=m.get('back', 400), after=3)
     total, code = _apart(x.get('total'))
     currency = said.currency(x.get('currency') or code or _apart(x.get('new_price'))[1], x.get('seller_at'), (owner, x.get('billed')))
     refs = [*(p[k] for k in ('order', 'invoice', 'customer', 'contract')), *(i.get('number') for i in x.get('parcels') or () if isinstance(i, dict))]
@@ -406,12 +447,16 @@ def checked(x, m, said, owner=''):
         found = said.named(behind[1] if behind else total, x.get('currency') or code or behind and behind[2], refs)
         if found and currency in (None, found[1]):
             p['total'], currency = found
+    if p['total'] and role in ('invoice', 'receipt') and re.match(r'\D{0,4}[-\u2212]', str(x.get('total')).strip()):
+        role = p['role'] = 'refund'  # a credit note: an invoice below zero gives money back
     p['currency'] = currency
     p['items'] = _items(x.get('items'), said, currency)
     p['parcels'] = _parcels(x, m, said, sent)
     p.update(_until(x, 'return', said, sent, 400, 'return_days', 400))
     p.update(_until(x, 'warranty', said, sent, 366 * 40, 'warranty_months', 480))
-    if about != 'purchase':
+    if about == 'document':
+        p.update(document=kind, ends=said.day(x.get('ends'), sent, before=31, after=366 * 40))
+    elif about != 'purchase':
         p.update(_contract(x, said, sent, currency, refs))
     p = {k: v for k, v in p.items() if v not in (None, '', [], False)}
     telling = {'total', 'order', 'invoice', 'items', 'parcels', 'contract', 'customer', 'warranty_until', 'warranty_months', 'return_by', 'return_days',
@@ -486,10 +531,25 @@ def _contract(x, said, sent, currency, refs):
            'new_from': said.day(x.get('new_from'), sent, before=31, after=400), 'utility': _code(x.get('utility'), UTILITIES),
            'address': said.name(x.get('address'), 160), 'meter': said.reference(x.get('meter'), least=5), 'usage': usage,
            'settlement': x.get('settlement') is True, 'advance': x.get('advance') is True}
+    out.update(starts=said.day(x.get('starts'), sent, before=1200, after=400), renews=x.get('renews') is True, **_term(x.get('term'), 'term', said, 120), **_term(x.get('notice'), 'notice', said, 12))
+    power = re.fullmatch(r'([\d.,]*\d)\s*([^\W\d_]{1,6})', str(x.get('power') or '').strip())
+    if power and (much := said.number(power[1])) and said.name(power[2], 6):
+        out['power'] = f'{much} {power[2]}'
     if usage:
         out.update(unit=said.name(unit, 12), usage_from=said.day(x.get('usage_from'), sent, before=800, after=0),
                    usage_to=said.day(x.get('usage_to'), sent, before=400, after=31))
     return out
+
+
+def _term(value, what, said, most):
+    """A length of time: its number stands in the mail, or the words it is written with do ("twee maanden"), in any language."""
+    if not isinstance(value, dict):
+        return {}
+    for unit, top in (('months', most), ('days', most * 31)):
+        count = str(value.get(unit) or '')
+        if count.isdigit() and 0 < int(count) <= top and (said.number(count) or unit == 'months' and int(count) % 12 == 0 and said.number(int(count) // 12) or said.name(value.get('says'), 60)):
+            return {f'{what}_{unit}': int(count)}
+    return {}
 
 
 # ------------------------------------------------------------------------------------------------- kept
@@ -552,11 +612,11 @@ def reword(db, sealer):
     db.execute("DELETE FROM admin_state WHERE name>='again:' AND name<'again;' OR name>='from:' AND name<'from;'")
     db.execute('UPDATE admin_queue SET sender=NULL,line=NULL')  # hashed again by sieve.unnamed
     for (paper,) in db.execute('SELECT id FROM admin_papers').fetchall():
-        r = db.execute('SELECT p.said,e.kind,e.title,e.body,e.occurred_at,e.metadata FROM admin_papers p JOIN events e ON e.id=p.event_id WHERE p.id=?', (paper,)).fetchone()
-        if not r:
+        r = db.execute('SELECT p.event_id,p.said,e.kind,e.title,e.body,e.occurred_at,e.metadata FROM admin_papers p LEFT JOIN events e ON e.id=p.event_id WHERE p.id=?', (paper,)).fetchone()
+        if r['kind'] is None and r['event_id'] > 0:
             continue
-        p = json.loads(r['said'])
-        refs = _refs(db, {'site': p.get('site', ''), 'kind': r['kind'], 'copies': _copy_keys(db, r, first_pass.meta(r), sealer=sealer)}, p, sealer=sealer)
+        p = json.loads(r['said'])  # one added by hand rests on no message (by_hand.py)
+        refs = _refs(db, {'site': p.get('site', ''), 'kind': r['kind'] or '', 'copies': _copy_keys(db, r, first_pass.meta(r), sealer=sealer) if r['kind'] else []}, p, sealer=sealer)
         db.executemany('INSERT OR IGNORE INTO admin_refs(ref_key,paper_id) VALUES(?,?)', [(ref, paper) for ref in sorted(refs)])
         db.executemany("INSERT OR IGNORE INTO admin_state(name,value) VALUES('again:'||?,'')", [(ref,) for ref in sorted(refs) if ref[:2] in ('s:', 't:')])
     changed(db)

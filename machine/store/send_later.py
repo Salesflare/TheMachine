@@ -24,6 +24,7 @@ import sqlite3
 import uuid
 
 from machine.runs import activity_log
+from machine.sending import unclear_send
 from machine.people import follow_ups
 from machine import grant_history
 from machine.graph import core as graph
@@ -95,6 +96,27 @@ def waiting(db, suggestion_id):
     return db.execute("SELECT * FROM scheduled_sends WHERE suggestion_id=? AND state='waiting' ORDER BY approved_at", (suggestion_id,)).fetchall()
 
 
+def approved(db, suggestion_id):
+    """Whether a send the owner approved for this to-do still has to go or to settle: queued, under way, unconfirmed or for later."""
+    return bool(waiting(db, suggestion_id) or db.execute(
+        "SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending','uncertain')", (suggestion_id,)).fetchone())
+
+
+def may_go(db, suggestion_id, status):
+    """Whether an approved message of a to-do in this status still goes: a ready one, or one that only sleeps because another
+    of its messages was scheduled."""
+    return status == todo_states.PREPARED or status == todo_states.SNOOZED and bool(waiting(db, suggestion_id))
+
+
+def tried_before(action, earlier, unclear):
+    """A message sent again on the owner's new tap, with what its transport needs of the earlier try (its payload). unclear:
+    that one was never confirmed (send_retry_ok)."""
+    if action['kind'] == 'intercom':  # when the earlier attempt went: the send looks for it first (IntercomTransport.preflight)
+        return {**action, 'proof': earlier['proof']} if earlier.get('proof') else action
+    # LinkedIn, X, Telegram and Signal refuse an unclear send they know by its id: not this one, the owner sends it again
+    return unclear_send.sent_again(action, earlier, unclear)
+
+
 def of_job(db, job_id):
     """The scheduled send an outbox job is (its time came), or None for any other send: also one approved again since."""
     return db.execute("SELECT w.* FROM scheduled_sends w JOIN action_jobs j ON j.id=w.job_id AND j.approval_id=w.approval_id "
@@ -140,12 +162,13 @@ def _job(db, row, status, at, error=None):
     """The scheduled send's outbox job in this status: a new one, or the earlier one of this draft that didn't go. None
     when that one is on its way or went: never a second send."""
     action, stamp = json.loads(row['payload']), at
-    previous = db.execute('SELECT id,status FROM action_jobs WHERE suggestion_id=? AND revision=?', (row['suggestion_id'], row['revision'])).fetchone()
+    previous = db.execute('SELECT id,status,message_id FROM action_jobs WHERE suggestion_id=? AND revision=?', (row['suggestion_id'], row['revision'])).fetchone()
     if previous is None:
         job_id = uuid.uuid4().hex
         insert_job(db, job_id, row['suggestion_id'], row['revision'], action, status, stamp, row['approval_id'], row['source'], row['basis'], error=error)
         return job_id
-    if previous['status'] not in RESEND:
+    # An unconfirmed one was only scheduled once the owner might send it again (send_retry_ok), and nothing was found since
+    if previous['status'] not in RESEND and not (previous['status'] == 'uncertain' and not previous['message_id']):
         return None
     db.execute('UPDATE action_jobs SET status=?,retry_at=NULL,error=?,updated_at=?,approval_id=?,source=?,payload=?,basis=? WHERE id=?',
                (status, error, stamp, row['approval_id'], row['source'], encoded(action), row['basis'], previous['id']))
@@ -195,6 +218,27 @@ def schedule(db, suggestion, revision, action, approval_id, source, basis, send_
     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (sid,))
     _log(db, row, 'scheduled', at)
     return {'status': 'scheduled', 'send_at': send_at}
+
+
+def scheduled(result):
+    """The answer to a Send later (Store.confirm_action), or why nothing is scheduled: the page says when it goes."""
+    if result['status'] == 'scheduled':
+        return result
+    raise OwnerError(i18n.t('An earlier try may have gone out. I’m still checking, so this isn’t scheduled.' if result['status'] == 'uncertain' else
+                            'It was already sent, so this isn’t scheduled.' if result['status'] in ('sent', 'done') else
+                            'It’s already on its way, so this isn’t scheduled.'))
+
+
+def found_sent(db, job, at):
+    """An unconfirmed message turned out to have gone while the owner had it scheduled to go again: it isn't sent twice, and
+    its to-do is back to be settled as sent."""
+    rows = waiting(db, job['suggestion_id'])
+    mine = [r for r in rows if r['revision'] == job['revision']]
+    for row in mine:
+        db.execute("UPDATE scheduled_sends SET state='canceled',updated_at=? WHERE id=?", (at, row['id']))
+        _log(db, row, 'canceled', at)
+    if mine and len(mine) == len(rows):
+        _wake(db, job['suggestion_id'], 'send_later_canceled', at)
 
 
 def _one(db, suggestion_id):
@@ -301,11 +345,15 @@ def held(db, job_id, at):
     if row and db.execute("SELECT 1 FROM action_jobs WHERE id=? AND status='blocked'", (job_id,)).fetchone():
         db.execute("UPDATE scheduled_sends SET state='stopped',updated_at=? WHERE id=?", (at, row['id']))
         notice(db, row['suggestion_id'])
+    elif not row:
+        failed(db, job_id, at)
 
 
 def failed(db, job_id, at):
-    """It was refused, or it isn't clear it went: the owner hears of it."""
-    row = of_job(db, job_id)
+    """It was refused, or it isn't clear it went: the owner hears of it. Also of another message of a to-do that sleeps until
+    a scheduled one goes: nobody looks there now."""
+    row = of_job(db, job_id) or db.execute("SELECT w.suggestion_id FROM scheduled_sends w JOIN action_jobs j ON j.suggestion_id=w.suggestion_id "
+                                           "WHERE j.id=? AND w.state='waiting'", (job_id,)).fetchone()
     if row:
         notice(db, row['suggestion_id'])
 
@@ -339,7 +387,7 @@ def sweep(db, at):
         if same:
             continue
         db.execute('UPDATE scheduled_sends SET state=?,updated_at=? WHERE id=?', ('changed' if asleep else 'canceled', at, row['id']))
-        _log(db, row, 'canceled', at)
+        _log(db, row, 'closed' if row['status'] in todo_states.CLOSED else 'dropped', at)  # nobody canceled it: its to-do says so (chat_items)
         if asleep:  # another draft took its place: it waits for a new approval
             _wake(db, row['suggestion_id'], 'send_later_changed', at)
             notice(db, row['suggestion_id'])
@@ -492,12 +540,22 @@ def activity_lines(db, limit):
     for r in db.execute('SELECT l.*,w.payload,s.title FROM scheduled_send_log l JOIN scheduled_sends w ON w.id=l.send_id '
                         'LEFT JOIN suggestions s ON s.id=l.suggestion_id ORDER BY l.at DESC,l.id DESC LIMIT ?', (limit,)):
         outcome, status = {'scheduled': ('pending', i18n.t('Scheduled')), 'moved': ('pending', i18n.t('Time changed')),
-                           'canceled': ('undone', i18n.t('Canceled'))}[r['kind']]
+                           **{k: ('undone', i18n.t('Canceled')) for k in ('canceled', 'closed', 'dropped')}}[r['kind']]
         out.append(activity_log._line('messages', f"later:{r['id']}", r['at'], activity_log.message_what(json.loads(r['payload'])), outcome, status,
                                       by=i18n.t('Approved in the to-do') if r['kind'] == 'scheduled' else None,
                                       todo={'id': r['suggestion_id'], 'title': activity_log._clip(r['title'], 120)} if r['title'] is not None else None,
-                                      detail=next_time(r['send_at']) if r['kind'] != 'canceled' else None))
+                                      detail=next_time(r['send_at']) if r['kind'] in ('scheduled', 'moved') else None))
     return out
+
+
+def chat_items(db, suggestion_id):
+    """What the to-do's own chat says about a scheduled message that ended without the owner's Cancel: the to-do closed (a
+    teammate took it, it was done in a task app, by hand) or moved on, so the message never went."""
+    return [{'kind': 'event', 'at': r['at'], 'text': i18n.t(
+        'The message planned for {} wasn’t sent: this to-do closed first.' if r['kind'] == 'closed' else
+        'The message planned for {} wasn’t sent. Send it again if it should still go.',
+        locale_prefs.at_text(dt.datetime.fromisoformat(r['send_at']).astimezone(local_tz())))}
+        for r in db.execute("SELECT kind,at,send_at FROM scheduled_send_log WHERE suggestion_id=? AND kind IN ('closed','dropped') ORDER BY id", (suggestion_id,))]
 
 
 def next_time(send_at):

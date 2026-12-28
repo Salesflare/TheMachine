@@ -730,6 +730,17 @@ fn round(app: &AppHandle) -> Option<String> {
     held
 }
 
+/// The same Machine at another address (Machine::moved_to): the recordings that wait for it go there.
+pub fn moved(app: &AppHandle, from: &str, to: &str) {
+    readdress(&folder(app), from, to);
+}
+
+fn readdress(root: &Path, from: &str, to: &str) {
+    for session in sessions(root).into_iter().filter(|s| goes_to(s, from)) {
+        let _ = update(&root.join(&session.id), |kept| kept.machine = to.into());
+    }
+}
+
 /// Only to the Machine it was recorded for.
 fn goes_to(session: &Session, machine: &str) -> bool {
     !session.machine.is_empty() && session.machine == machine
@@ -1015,6 +1026,18 @@ mod tests {
         assert!(goes_to(&s, "https://a.example/"));
         assert!(!goes_to(&s, "https://b.example/"));
         assert!(!goes_to(&Session::default(), ""));
+    }
+
+    #[test]
+    fn what_waits_goes_with_a_machine_that_moved() {
+        let root = std::env::temp_dir().join(format!("machine-desktop-moved-{}", std::process::id()));
+        for (id, machine) in [("desk_a", "https://old.example/"), ("desk_b", "https://other.example/")] {
+            fs::create_dir_all(root.join(id)).unwrap();
+            save(&root.join(id), &Session { id: id.into(), machine: machine.into(), started_at: id.into(), ..Default::default() }).unwrap();
+        }
+        readdress(&root, "https://old.example/", "https://new.example/");
+        assert_eq!(sessions(&root).iter().map(|s| s.machine.as_str()).collect::<Vec<_>>(), ["https://new.example/", "https://other.example/"]);
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

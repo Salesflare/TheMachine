@@ -428,9 +428,10 @@ async () => {
       target = {conversationUrn: P.conversation, name: [...new Set(people.filter(Boolean))].join(', ') || 'this conversation'};
     } else if (P.profile) {
       const j = await get('/voyager/api/identity/dash/profiles?q=memberIdentity&memberIdentity=' + enc(P.profile));
-      const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '') && x.publicIdentifier === P.profile);
+      const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '')
+        && (String(x.publicIdentifier || '').toLowerCase() === P.profile.toLowerCase() || x.entityUrn === 'urn:li:fsd_profile:' + P.profile));  // or their id
       if (!p) return {error: 'no-match'};
-      target = {recipientUrn: p.entityUrn, name: [txt(p.firstName), txt(p.lastName)].filter(Boolean).join(' '),
+      target = {slug: p.publicIdentifier, recipientUrn: p.entityUrn, name: [txt(p.firstName), txt(p.lastName)].filter(Boolean).join(' '),
                 headline: txt(p.headline) || null};
     } else {
       const byUrn = {};
@@ -468,7 +469,9 @@ async () => {
     // A security check in the middle: whether it went is unknown, it is never sent again, and the caller stops.
     if (checkpoint(r)) return {sent: 'uncertain', error: 'security-check', target, ...measured};
     const t = await r.text();
-    if (!r.ok) return {sent: r.status >= 500 ? 'uncertain' : 'failed', status: r.status, target, detail: t.slice(0, 300), ...measured};
+    // Signed out or too many: about the account, not this person, so whoever sends in a row stops (as INVITE_JS says it).
+    const account = P.reply ? null : r.status === 401 ? 'signed-out' : r.status === 429 ? 'limit' : null;
+    if (!r.ok) return {sent: r.status >= 500 ? 'uncertain' : 'failed', status: r.status, ...(account ? {error: account} : {}), target, detail: t.slice(0, 300), ...measured};
     const urn = (t.match(/urn:li:msg_message:[^"]+/) || [])[0] || null;
     if (!urn) return {sent: 'uncertain', ...(P.reply ? {} : {target}), ...measured};  // a page, or no message in the answer: verify by origin token; never post again
     const conv = (t.match(/urn:li:msg_conversation:[^"]+/) || [])[0] || target.conversationUrn || null;
@@ -536,7 +539,8 @@ async () => {
     const me = await get('/voyager/api/me');
     if (!String(me.data && me.data['*miniProfile'] || '').startsWith('urn:li:fs_miniProfile:')) return {error: 'signed-out'};
     const j = await get('/voyager/api/identity/dash/profiles?q=memberIdentity&memberIdentity=' + enc(P.profile));
-    const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '') && String(x.publicIdentifier || '').toLowerCase() === P.profile.toLowerCase());
+    const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '')
+        && (String(x.publicIdentifier || '').toLowerCase() === P.profile.toLowerCase() || x.entityUrn === 'urn:li:fsd_profile:' + P.profile));  // or their id
     if (!p) return {error: 'no-match'};
     // The profile doesn't say whether they are connected or a request is waiting: their relationship does. In this form of
     // the answer a connection or an invitation is a reference ('*connection'). An answer that says neither is no "not connected".
@@ -1039,8 +1043,9 @@ def when(ms):
     import timeutil
     if not ms:
         return ''
-    d = datetime.fromtimestamp(ms / 1000).astimezone()
-    now = timeutil.clock(None).astimezone()
+    tz = browser_cdp.owner_tz()
+    d = datetime.fromtimestamp(ms / 1000).astimezone(tz)
+    now = timeutil.clock(None).astimezone(tz)
     if d.date() == now.date():
         return d.strftime('%H:%M')
     if (now.date() - d.date()).days < 7:
@@ -1135,7 +1140,8 @@ def entries_of(entries, token):
     return [e for e in entries if e.get('token') == token or (hashed and e.get('token_sha') == hashed)]
 
 
-def prior_send(token):
+def prior_send(token, again=False):
+    # again: the owner sends an unclear one once more; only one that surely went still stops it
     entries, damaged=send_entries()
     resolved = False
     for e in reversed(entries_of(entries, token)):
@@ -1144,7 +1150,7 @@ def prior_send(token):
         elif e.get('result') == 'intent' and resolved:
             resolved = False
             continue
-        if e.get('result') in ('sent', 'uncertain', 'intent'):
+        if e.get('result') == 'sent' or not again and e.get('result') in ('uncertain', 'intent'):
             return e
     if damaged and SENDS_LOG.exists():
         raise Fail('send history is unreadable or damaged; reconcile it before sending')
@@ -1252,7 +1258,7 @@ def cmd_reply(a):
             except BlockingIOError:
                 raise Busy('the LinkedIn send log is busy') from None
             timings['write_lock_ms'] = ms(start)
-            if prev := prior_send(a.token):
+            if prev := prior_send(a.token, getattr(a, 'again', False)):
                 out = ({'sent': 'sent', 'messageUrn': prev.get('message')} if prev['result']=='sent' else {'sent': 'uncertain'})
             elif dry_run():
                 out = {'sent': 'dry-run'}
@@ -1375,7 +1381,7 @@ def send_locked(a):
         raise Fail('--text is longer than LinkedIn allows')
     token = a.token or str(uuid.uuid4())
     if a.yes:
-        prev = prior_send(token)
+        prev = prior_send(token, getattr(a, 'again', False))
         if prev:
             raise Fail('this send (token ' + token + ') was already attempted at ' + prev['at'] + ' with result "'
                        + prev['result'] + '"; not sending again')
@@ -1538,25 +1544,35 @@ def invite_locked(a):
         raise Fail('unclear whether the invite was sent; never retry it blindly (token ' + token + ')')
 
 
-def connected(slugs):
+CONNECTED_PAGES = 5  # of 40 connections, at most, for one look at who accepted
+
+
+def connected(slugs, since=None):
     """Which of these profiles are connected, from the newest page of My Network > Connections (the page `connections`
-    reads): one read for every pending invite at once. A slug or the member an invite recorded for it may match."""
+    reads): one read for every pending invite at once. A slug or the member an invite recorded for it may match.
+    since: when they were last looked for (ms); more pages while there are newer connections than that."""
     members = {}
     for e in send_entries()[0]:
         to = e.get('to') or {}
         if e.get('kind') == 'invite' and to.get('slug') and to.get('member'):
             members[to['slug'].lower()] = str(to['member']).replace('urn:li:fsd_profile:', '')
-    page = run('connections', start=0, count=40, decoration=CONNECTIONS_DECORATION)['connections']
-    out = {}
-    for slug in slugs:
-        hit = next((c for c in page if c.get('slug', '').lower() == slug.lower()
-                    or members.get(slug.lower()) and c.get('member') == members[slug.lower()]), None)
-        out[slug] = {'connected': True, 'connected_at': hit.get('connected_at')} if hit else {'connected': False}
+    out = {slug: {'connected': False} for slug in slugs}
+    for n in range(CONNECTED_PAGES):
+        got = run('connections', start=n * 40, count=40, decoration=CONNECTIONS_DECORATION)
+        page = got['connections']
+        for slug in slugs:
+            hit = next((c for c in page if c.get('slug', '').lower() == slug.lower() or c.get('member') == slug
+                        or members.get(slug.lower()) and c.get('member') == members[slug.lower()]), None)
+            if hit:
+                out[slug] = {'connected': True, 'connected_at': hit.get('connected_at')}
+        oldest = page[-1].get('connected_at') if page else None
+        if not since or not got.get('more') or not oldest or oldest < since or all(o['connected'] for o in out.values()):
+            break
     return out
 
 
 def cmd_relationship(a):
-    print(json.dumps(connected([s.strip() for s in a.profile]), ensure_ascii=False))
+    print(json.dumps(connected([s.strip() for s in a.profile], a.since), ensure_ascii=False))
 
 
 def cmd_verify_invite(a):
@@ -1620,11 +1636,13 @@ def main():
     p.add_argument('--text', required=True)
     p.add_argument('--send-id', '--token', dest='token', help='idempotency key; an id already used is never sent again')
     p.add_argument('--yes', action='store_true', help='really send (only after explicit approval)')
+    p.add_argument('--again', action='store_true', help='with a used --send-id: the owner sends an unclear one once more')
     p.add_argument('--json', action='store_true')
     p.set_defaults(fn=cmd_send)
     p = sub.add_parser('reply', help='send an approved reply in an exact conversation (text on stdin)')
     p.add_argument('--conversation', required=True)
     p.add_argument('--send-id', dest='token', required=True)
+    p.add_argument('--again', action='store_true', help='with a used --send-id: the owner sends an unclear one once more')
     p.add_argument('--yes', action='store_true')
     p.set_defaults(fn=cmd_reply)
     p = sub.add_parser('react', help='JSON: add (or with --remove take back) your reaction on one message')
@@ -1662,8 +1680,9 @@ def main():
     p.add_argument('--yes', action='store_true', help='really send (only after explicit approval)')
     p.add_argument('--json', action='store_true')
     p.set_defaults(fn=cmd_invite)
-    p = sub.add_parser('relationship', help='JSON: which of these profiles are connected (newest connections page)')
+    p = sub.add_parser('relationship', help='JSON: which of these profiles are connected (newest connections)')
     p.add_argument('--profile', required=True, action='append', help='profile slug; repeat for several')
+    p.add_argument('--since', type=int, help='when they were last looked for (ms): connections back to then, not only the newest page')
     p.set_defaults(fn=cmd_relationship)
     p = sub.add_parser('verify-invite', help='JSON: did the invite with this token go out?')
     p.add_argument('--send-id', '--token', dest='token', required=True)

@@ -10,8 +10,6 @@ import re
 import sqlite3
 import sys
 import tempfile
-import time
-import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -21,7 +19,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 from machine.export import chat_mirrors  # noqa: E402
 import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
-from machine import work_removal, write_turns  # noqa: E402
+from machine import work_removal  # noqa: E402
 from machine.apart import running  # noqa: E402
 from machine.app import graph_actions  # noqa: E402
 from machine.app.graph_actions import GraphActionsApp  # noqa: E402
@@ -95,39 +93,6 @@ class Changes(Base):
                     found.append(sorted(tuple(r) for r in db.execute('SELECT identifier,basis,event_id FROM entity_identifiers')))
         self.assertTrue(found[0])
         self.assertEqual(*found)
-
-
-class Undone:
-    """Each write turn of the lists and of the publish done in full, undone and done again, as on a slow disk
-    (machine/write_turns.py): nothing outside its transaction went on without it."""
-
-    def setUp(self):
-        super().setUp()
-        self.undone, real = 0, write_turns.turns
-
-        def twice(connect, act, *args, **how):
-            tries = []
-
-            def again(db):
-                found = act(db)
-                tries.append(found)
-                if len(tries) == 1:
-                    self.undone += 1
-                    raise write_turns.TooSlow
-                return found
-            return real(connect, again, *args, **how)
-        clock = types.SimpleNamespace(monotonic=time.monotonic, thread_time=time.thread_time, sleep=lambda _: None)  # its own: a test may patch time.sleep
-        for name, value in (('turns', twice), ('time', clock)):
-            patch = mock.patch.object(write_turns, name, value)
-            patch.start()
-            self.addCleanup(patch.stop)
-
-    def tearDown(self):
-        self.assertGreater(self.undone, 2)
-
-
-class ChangesInTurnsUndone(Undone, Changes):
-    pass
 
 
 class Filling(Base):
@@ -345,6 +310,37 @@ class Checked(Base):
         self.assertTrue(g.build(self.store)['from_lists'])
         self.assertSame(want)
 
+    def test_wrong_lists_are_emptied_in_steps_and_nobody_reads_them_meanwhile(self):
+        self.fill()
+        g.build(self.store)
+        every = (*lists.OF_MESSAGES, 'graph_who')
+
+        def left(db):
+            return sum(db.execute(f'SELECT count(*) FROM {table}').fetchone()[0] for table in every)
+        with mock.patch.object(fill, 'OUT', 200):
+            with self.store.connect() as db:
+                before = left(db)
+                fill.empty_first(db)
+                self.assertEqual((left(db), bool(fill.readable(db)), bool(fill.ready(db, g.CONFIG, NOW)), fill.wanted(db)), (before, False, False, True))
+            self.assertGreater(before, 800)
+            for _ in range(2):
+                with self.store.connect() as db:
+                    self.assertTrue(fill.step(db, g.CONFIG, NOW))
+                    self.assertEqual(before - left(db), 200)
+                    before = left(db)
+            with contextlib.suppress(RuntimeError), self.store.connect() as db:  # the app stops in the middle of a step
+                fill.step(db, g.CONFIG, NOW)
+                raise RuntimeError
+            g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), g.fmt(1), g.OWNER)])
+            want = self.from_messages()
+            self.assertFalse(g.build(self.store)['from_lists'])
+            self.assertSame(want)
+            with self.store.connect() as db:
+                self.assertEqual((left(db), bool(fill.readable(db)), fill.wanted(db)), (before, False, True))
+            self.fill()
+        self.assertTrue(g.build(self.store)['from_lists'])
+        self.assertSame(want)
+
     def test_mail_that_comes_in_all_the_time_holds_no_check_up(self):
         """Before the snapshot, while the messages are read and while the lists are: both sides are of one moment."""
         self.fill()
@@ -437,7 +433,7 @@ class Checked(Base):
             self.assertTrue(at['message'] and at['person'])
             with self.store.connect() as db:
                 every = {table: [tuple(r) for r in db.execute(f'SELECT * FROM {table}')] for table in lists.OF_MESSAGES}
-            self.assertEqual(self.part(5), {})  # round and round: everyone and everything at least once
+            self.assertEqual(self.part(), {})  # everyone and everything once
             with self.store.connect() as db:
                 for table in set(lists.OF_MESSAGES) - {'graph_who_due'}:  # notes of whom a chat read again is about, no list
                     self.assertEqual([tuple(r) for r in db.execute(f'SELECT * FROM {table}')], every[table], table)
@@ -456,6 +452,25 @@ class Checked(Base):
                 with self.store.connect() as db:
                     self.assertTrue(fill.wanted(db))
 
+
+    def test_in_parts_it_ends_once_everything_is_read(self):
+        self.fill()
+        g.build(self.store)
+        with self.store.connect() as db:
+            events, people = ({r[0] for r in db.execute(sql)} for sql in ('SELECT id FROM events', 'SELECT n FROM graph_who'))
+        middle = {'message': sorted(events)[len(events) // 2], 'person': sorted(people)[len(people) // 2]}
+        for began in ({}, middle, {'message': max(events) + 9, 'person': max(people) + 9}):  # the last: whoever it stopped at is gone
+            with self.subTest(began=began), mock.patch.object(fill, 'PIECE', 40), mock.patch.object(fill, 'PEOPLE', 20), \
+                    mock.patch.object(fill.time, 'monotonic', return_value=0), mock.patch.object(fill.time, 'sleep') as rests:  # its minute never ends
+                rests.side_effect = lambda _: self.assertLess(rests.call_count, 2 * (len(events) + len(people)), 'round and round')
+                with self.store.connect() as db:
+                    lists.set_state(db, {**lists.state(db), 'part': began})
+                read, added, apply, added_up = set(), set(), fill.lists.Lists.apply, fill.lists.Lists.added_up
+                with mock.patch.object(fill.lists.Lists, 'apply', lambda it, ids: (read.update(ids), apply(it, ids))[1]), \
+                        mock.patch.object(fill.lists.Lists, 'added_up', lambda it, n: (added.add(n), added_up(it, n))[1]):
+                    self.assertEqual(self.part(), {})
+                self.assertLessEqual(events, read)
+                self.assertEqual(people, added)
 
     def test_lists_that_contradict_themselves_never_fail_a_build(self):
         self.fill()
@@ -697,7 +712,7 @@ class Switch(Base):
         with self.assertLogs('personal-assistant', 'INFO') as log:
             rounds((48,), {})
             rounds((60, 73), None)
-        self.assertIn('missed=2', log.output[-1])
+        self.assertIn('missed=2', '\n'.join(log.output))
 
     def test_a_check_that_would_not_fit_goes_in_parts(self):
         self.set('on')

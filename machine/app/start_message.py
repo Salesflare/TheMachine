@@ -95,6 +95,7 @@ class StartMessage:
         self.newer = []  # the messages that came in after the to-do's own (preparation.full_start)
         self.side = None   # the area the to-do was in when it was put together (one_turn_lookup.lookup_guard)
         self.own = '-'  # how much of the to-do's own messages it holds (prep_reads.own_held)
+        self.inside = {}  # the parts of the base that differ per to-do: {name: characters}
         self.cut, self.gone = {}, {}  # parts of the base left out for its size, and all that was in the last text(): {name: characters}
         self.late = OneWait(LATE_WAIT)
         self.reads = {}  # how each part read beside the others went, for the same log line (prep_context.Read)
@@ -117,6 +118,13 @@ class StartMessage:
     def read(self):
         """How the parts read beside the others went, as name:seconds and what each waited on (prep_context.Read.said)."""
         return ','.join(f'{name}:{read.said()}' for name, read in self.reads.items()) or '-'
+
+    def chars(self):
+        """The size of each part that went, largest first, as name:characters; `fixed` is the rest of the base: the job's own instructions."""
+        inside = {n: size for n, size in self.inside.items() if n not in self.cut}
+        found = [('fixed', len(self.base) - sum(inside.values())), *inside.items(), ('end', len(self.tail) + len(self.last)),
+                 *((name, len(text)) for name, text, _, _ in self.blocks if name not in self.gone)]
+        return ','.join(f'{name}:{size}' for name, size in sorted(found, key=lambda x: -x[1]) if size) or '-'
 
     def base_room(self):
         return self.limit - RESERVE - len(self.tail) - len(self.last)

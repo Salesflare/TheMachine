@@ -1,7 +1,7 @@
 ---
 title: Rankshift
 area: connections
-summary: Tägliche Zahlen von Rankshift dazu, wie oft KI-Antworten deine Marke erwähnen. Rankshift liest nur.
+summary: Tägliche Zahlen von Rankshift dazu, wie oft KI-Antworten deine Marke erwähnen. Die Verbindung liest nur.
 covers: connector:rankshift
 code: connectors/rankshift.py, onboarding.py
 site: Connect, Remove
@@ -17,7 +17,7 @@ Frag im Chat nach diesen Zahlen oder finde sie in der Suche. Daraus entstehen ni
 
 ## Was möglich ist
 
-Mit Rankshift kannst du nichts verändern. Es liest nur und ändert niemals deine Prompts, Marken oder Einstellungen.
+Nichts in Rankshift. Die Verbindung liest nur und ändert niemals deine Prompts, Marken oder Einstellungen.
 
 ## Was benötigt wird
 

@@ -13,7 +13,7 @@ Cliquez sur **Aide** en bas de la barre latérale, au-dessus de **Paramètres**,
 
 L’aide consulte les pages qui correspondent à votre question, puis le code de l’application pour ce qu’elles ne couvrent pas. Si les résultats portent sur autre chose, elle relance la recherche avec d’autres mots. Chaque réponse contient des liens vers les pages consultées.
 
-Elle utilise le modèle de votre Machine pour créer un chat court et séparé. Sous la zone de message, vous pouvez choisir un autre modèle ou niveau de réflexion pour ce chat d’aide (voir [Modèle](model.md)). Seuls votre question et les pages correspondantes sont transmis : aucun de vos messages, contact ou paramètre.
+Elle utilise le modèle de votre Machine pour créer un chat court et séparé. Sous la zone de message, vous pouvez choisir un autre modèle ou niveau de réflexion pour ce chat d’aide (voir [Modèle](model.md)). Seuls votre question et les pages correspondantes sont transmis : aucun de vos messages, contacts ou paramètres.
 
 Elle adapte ses réponses à votre niveau : des mots simples pour la plupart des personnes, et plus de détails si vos questions sont techniques. Elle estime votre niveau à partir de votre configuration, de votre rôle et de votre façon de poser vos questions. Seule cette estimation est transmise.
 

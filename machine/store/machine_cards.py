@@ -69,6 +69,16 @@ def reconnect_reword(db, suggestion_id, title, body):
     db.execute(f"UPDATE suggestions SET title=?,body=? WHERE id=? AND status IN {todo_states.sql(todo_states.NOT_STARTED)}", (title[:90], body[:699], suggestion_id))
 
 
+def clash_now(db, suggestion_id, body, starts_at, ours):
+    """An open calendar clash to-do says when its overlap begins now, and closes by itself when its event begins now. Only
+    while its text is still ours(text): never over words of the owner's or of a run."""
+    row = db.execute(f"SELECT body,expires_at FROM suggestions WHERE id=? AND status IN {todo_states.sql(todo_states.OPEN)}", (suggestion_id,)).fetchone()
+    if row and row['body'] != body and ours(row['body'] or ''):
+        db.execute('UPDATE suggestions SET body=? WHERE id=?', (body, suggestion_id))
+    if row and row['expires_at'] and row['expires_at'] != starts_at:
+        db.execute('UPDATE suggestions SET expires_at=? WHERE id=? AND expired_at IS NULL', (starts_at, suggestion_id))
+
+
 def reconnected(db, account, ask, at):
     """The account's reconnect to-do, if open, closes itself as done: its sign-in has what it asked for now."""
     for row in db.execute("SELECT s.id FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') WHERE e.kind=? "

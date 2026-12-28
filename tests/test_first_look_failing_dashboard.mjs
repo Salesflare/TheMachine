@@ -66,6 +66,11 @@ try{
   await page.waitForFunction(k=>document.querySelector('#review-live')?.innerText.includes(k),KEEPS);
   assert.ok((await page.locator('#review-live').innerText()).includes(KEEPS));
   if(shots)await page.screenshot({path:`${shots}/failing-off-${width}.png`});
+  // A mailbox that is read and had nothing from the week: said so, not a first look that "starts soon"
+  reviewsOn=true;look={state:'waiting',why:'quiet',waiting:0,total:0,batch:0,days:7,unit:'email'};await page.evaluate(async()=>{await refresh()});
+  await page.waitForFunction(()=>document.querySelector('#suggestions .first-look-empty')?.textContent.includes('Nothing came in from the past week yet.'));
+  assert.ok((await empty()).includes('New mail gets a look as it comes in.'));
+  assert.ok(!/starts soon|first messages/.test(await empty()),await empty());
   await context.close();
  }
  assert.deepEqual(errors,[]);

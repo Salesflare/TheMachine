@@ -29,7 +29,7 @@ Cerca de duas vezes por dia, ela faz algumas pequenas alterações com base niss
 Em **Configurações**:
 
 - **Escrita**: suas assinaturas e as instruções sobre como você escreve em cada canal. Altere qualquer instrução com suas próprias palavras. Veja [Escrita](writing.md).
-- **Notificações**: o que chega até você, por onde e em quais **Horário de trabalho**. Veja [Notificações](notifications.md) e [Horário de trabalho](work-hours.md).
+- **Notificações**: o que chega até você, por onde e em qual **Horário de trabalho**. Veja [Notificações](notifications.md) e [Horário de trabalho](work-hours.md).
 - **Segurança**: Padrão ou Cuidadoso, para controlar quanto aparece no seu celular e é compartilhado. As duas opções mantêm todo o seu histórico. Veja [Níveis de segurança](security-levels.md).
 - **Idioma e região**: o idioma que ela usa com você e como as datas aparecem. Veja [Configurações](settings.md#general).
 

@@ -290,7 +290,7 @@ class TeamLearnings(unittest.TestCase):
                 patch.object(self.app, 'trip_notes_step') as trips, self.assertLogs('personal-assistant', 'WARNING') as log:
             self.app.style_step()
         trips.assert_called_once_with()
-        self.assertIn('goals step error=ValueError', log.output[0])
+        self.assertIn('goals step error=ValueError', '\n'.join(log.output))
 
     def test_a_due_briefing_has_the_first_turn_of_the_ten_minute_step(self):
         self.app.fleet, went = None, []
@@ -484,6 +484,90 @@ class TeamLearnings(unittest.TestCase):
             self.assertTrue(tl.evidence(db, None, None, self.store.accounts)['personal'])
         self.assertEqual(len(self.sends()), 1)
 
+    def test_a_todo_moved_to_personal_before_the_sending_holds_its_learnings_back(self):
+        """Between the run and the sending the owner moves the to-do its note was on to Personal: looked at again right at
+        sending, also when that is while the team's key is asked for, and the owner is asked. Moved on, nothing changes."""
+        def made(text):
+            with patch.object(self.app, 'learnings_auto_send'):  # the minutes in between
+                self.assertIsNone(self.distil([{'text': text}]))  # it would go by itself: nobody is asked
+        self.by_default()
+        made('Drafts for new contacts should introduce the context first.')
+        call = self.app.fleet.relay.call
+
+        def meanwhile(method, path, body=None, **more):
+            answer = call(method, path, body, **more)
+            if (body or {}).get('action') == 'key':
+                self.personal()
+            return answer
+        with patch.object(self.app.fleet.relay, 'call', meanwhile):
+            self.app.learnings_auto_send()
+        self.assertEqual(self.sends(), [])
+        self.app.learnings_auto_send()
+        self.assertEqual(self.sends(), [])
+        ask = self.app.learnings_view()['ask']
+        self.assertTrue(ask['personal'])
+        self.app.action('learnings_share', {'id': ask['id'], 'items': [{'n': 1}]}, owner_dashboard=True)  # their own OK sends it
+        self.assertEqual(len(self.sends()), 1)
+        with self.later(hours=25):
+            self.fresh = False
+            self.material('Prefers short replies')
+            with self.store.connect() as db:
+                db.execute("UPDATE facts SET suggestion_id='s1' WHERE text='Prefers short replies'")
+            made('Suggested call times should avoid the afternoon for this kind of owner.')
+            self.app.learnings_auto_send()
+        self.assertEqual(len(self.sends()), 2)  # the to-do it came from is still Work
+
+    def only_you(self, card, choice='private'):
+        """The conversation a to-do came from, set to Only you (or not) by hand."""
+        from machine.shared_graph import core as sg
+        self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'm-' + card, 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': 'Hello', 'body': 'Text',
+                                             'deleted': False, 'metadata': {'from': 'kim@client.example', 'to': 'owner@globex.example', 'thread_id': 't-' + card}}])
+        with self.store.connect() as db:
+            event = db.execute('SELECT id FROM events WHERE source_id=?', ('m-' + card,)).fetchone()[0]
+            db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps([event]), card))
+            sg.ensure(db)
+            sg.set_hand(db, event, choice)
+        return event
+
+    def test_what_stays_with_the_owner_is_never_read_for_learnings(self):
+        """A note, a fact, a rule and a voice from an Only you conversation, and a vote's case: none is in what the turn reads,
+        and nobody is asked for it; the rest goes on as before."""
+        event = self.only_you('s0')
+        with self.store.connect() as db:
+            fact = lambda text, card=None, said='': db.execute("INSERT INTO facts(kind,text,created_at,source,side,suggestion_id,decision_id) VALUES('fact',?,?,'dashboard','work',?,?)",
+                                                                 (text, a.now(), card, said)).lastrowid
+            fact('Fact from that to-do', 's0')
+            fact('Fact from that message', None, f'history:2026-01-01:{event}')
+            work = fact('Fact from work', 's1')
+            for text, ref in (('Rule from that to-do', 'decision:d0'), ('Rule from work', 'decision:d1')):
+                db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft',?,?)", (a.now(), text, ref))
+            db.execute("INSERT INTO voices(channel,text,source,ref,updated_at) VALUES('Email','Voice from that to-do','assistant','decision:d0',?)", (a.now(),))
+            db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'voice','Email voice: Voice from that to-do','decision:d0')", (a.now(),))
+            found = tl.evidence(db, None, None, self.store.accounts)
+            text = json.dumps(found['rows'])
+            for gone in ('Introduce yourself first', 'Fact from that', 'Rule from that', 'Voice from that'):
+                self.assertNotIn(gone, text)
+            for there in ('Send it on WhatsApp instead', 'Fact from work', 'Rule from work'):
+                self.assertIn(there, text)
+            self.assertFalse(found['personal'])
+            self.assertEqual((found['read']['cards'], found['read']['facts']), (['s1', 's2'], [work]))
+            db.execute("INSERT INTO team_learning_votes(candidate_id,ref,text,example,area,status,fetched_at,use_cases) VALUES('c1','','Text','','other','pending',?,'[]')", (a.now(),))
+            votes = json.dumps(tl.vote_evidence(db)['owner'])
+            self.assertNotIn('Introduce yourself first', votes)
+            self.assertIn('Send it on WhatsApp instead', votes)
+        self.only_you('s0', 'team')
+        with self.store.connect() as db:
+            self.assertIn('Introduce yourself first', json.dumps(tl.evidence(db, None, None, self.store.accounts)['rows']))
+
+    def test_a_batch_made_private_right_before_it_goes_is_dropped(self):
+        self.by_default()
+        with patch.object(self.app, 'learnings_auto_send'):
+            self.assertIsNone(self.distil([{'text': 'Drafts for new contacts should introduce the context first.'}]))
+        self.only_you('s0')
+        self.app.learnings_auto_send()
+        self.assertEqual(self.sends(), [])
+        self.assertIsNone(self.app.learnings_view()['ask'])  # and nobody is asked
+
     def test_a_fact_the_learning_loop_placed_in_personal_counts_as_personal(self):
         """A fact with no to-do that the learning loop placed in Personal (facts.side) makes its run Personal, by the one
         rule for a fact's side (facts.in_area): learnings from it wait for the owner's OK."""
@@ -492,6 +576,70 @@ class TeamLearnings(unittest.TestCase):
             db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,side) VALUES('You water the plants on Sundays','tune:r1',NULL,?,'fact','personal')",
                        (a.now(),))
             self.assertTrue(tl.evidence(db, None, None, self.store.accounts)['personal'])
+
+    def test_a_voice_learned_on_a_personal_todo_is_left_out_and_never_asked_about(self):
+        """Every run reads the voices, also one learned months before: one that came from a Personal to-do, or was built on
+        one that did, isn't read, so its learnings go by themselves without it. Work's own is read as before."""
+        from machine.learning import loop
+        self.personal()
+        old, block = '2000-01-01T00:00:00+00:00', 'Short and warm'
+        with self.store.connect() as db:
+            loop.ensure(db)
+            for edit, card in (('e-home', 's0'), ('e-work', 's1')):
+                db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_body,after_body,source,created_at) "
+                           "VALUES(?,?,'r1','r2','email','a','b','dashboard',?)", (edit, card, old))
+            db.execute("UPDATE decisions SET feedback=''")
+            for clear in ('DELETE FROM facts', 'DELETE FROM learning_changes'):
+                db.execute(clear)
+            changes = {}
+            for run, edit in (('home', 'e-home'), ('work', 'e-work')):
+                changes[run] = db.execute("INSERT INTO learning_changes(run_id,at,kind,target,after,why,status) VALUES(?,?,'voice','Email','x','y','applied')", (run, old)).lastrowid
+                db.execute("INSERT INTO learning_change_signals(change_id,kind,ref,basis) VALUES(?,'edit',?,'cited')", (changes[run], edit))
+
+            def read(source, *refs, at=old):
+                """What the run reads of a voice with these changes, the last one its own: a ref, or a whole row's (text, ref)."""
+                db.execute('DELETE FROM voices')
+                db.execute('DELETE FROM rule_changes')
+                for ref in refs:
+                    text, ref = ref if isinstance(ref, tuple) else (f'Email voice: {block}', ref)
+                    db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'voice',?,?)", (at, text, ref))
+                last = refs[-1][1] if isinstance(refs[-1], tuple) else refs[-1]
+                db.execute("INSERT INTO voices(channel,text,source,ref,updated_at) VALUES('Email',?,?,?,?)", (block, source, last, old))
+                found = tl.evidence(db, None, None, self.store.accounts)
+                self.assertFalse(found['personal'])  # never a question
+                return block in json.dumps(found['rows'])
+            undo = ('Undid a learned Email voice change', f"undo:{changes['home']}")
+            for goes, source, refs in ((False, 'learned', ['tune:home']), (False, 'assistant', ['edit:e-home']), (True, 'learned', ['tune:work']),
+                                       (True, 'assistant', ['edit:e-work']), (False, 'learned', ['tune:home', 'tune:work']),
+                                       (False, 'assistant', ['tune:home', 'edit:e-work']), (True, 'learned', ['tune:home', None, 'tune:work']),
+                                       (True, 'learned', ['tune:home', ('Voices from your own messages: 1 channel', 'profile:p'), 'tune:work']),
+                                       (True, 'owner', ['tune:home', None]), (True, 'learned', ['tune:home', undo, 'tune:work'])):
+                for at in (old, a.now()):  # long ago, and since the last run: then the change itself is read too
+                    with self.subTest(source=source, refs=refs, at=at):
+                        self.assertEqual(read(source, *refs, at=at), goes)
+
+    def test_a_rule_learned_from_edits_on_a_personal_todo_counts_as_personal(self):
+        """The learning loop's rules come from the owner's edits, often without a note: the trail says on
+        which to-dos. One drawn from Work to-dos still goes by itself."""
+        from machine.learning import loop
+        self.personal()
+        with self.store.connect() as db:
+            loop.ensure(db)
+            for edit, card in (('e-home', 's0'), ('e-work', 's1')):
+                db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_body,after_body,source,created_at) "
+                           "VALUES(?,?,'r1','r2','email','a','b','dashboard','2000-01-01')", (edit, card))
+            db.execute("UPDATE decisions SET feedback=''")
+            db.execute('DELETE FROM facts')
+            for kind, target, ref in (('draft', '77', '77'),):
+                for edits, basis, personal in ((['e-work'], 'cited', False), (['e-home'], 'cited', True), (['e-home', 'e-work'], 'batch', False)):
+                    with self.subTest(kind=kind, edits=edits):
+                        for clear in ('DELETE FROM rule_changes', 'DELETE FROM learning_changes', 'DELETE FROM learning_change_signals'):
+                            db.execute(clear)
+                        db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,?,'Leave the greeting out',?)", (a.now(), kind, ref))
+                        change = db.execute("INSERT INTO learning_changes(run_id,at,kind,target,after,why,status) VALUES('r1',?,?,?,'x','y','applied')",
+                                            (a.now(), kind, target)).lastrowid
+                        db.executemany("INSERT INTO learning_change_signals(change_id,kind,ref,basis) VALUES(?,'edit',?,?)", [(change, e, basis) for e in edits])
+                        self.assertEqual(tl.evidence(db, None, None, self.store.accounts)['personal'], personal)
 
     def from_before(self, auto=None):
         """A Machine from before Personal to-dos asked first: its own 'auto' choice (None: it never chose), then the update."""
@@ -644,8 +792,9 @@ class TeamLearnings(unittest.TestCase):
         self.assertIsNone(self.store.learnings_due())  # Careful: no run, nothing sent
         with self.store.connect() as db:
             security_levels.apply(db, 'standard')
-            self.assertEqual((tl.offer_on(db), tl.auto_chosen(db)), (True, False))  # back to asking each time
+            self.assertEqual((tl.offer_on(db), tl.auto_chosen(db)), (False, False))  # Standard turns nothing back on
         # Off in Settings stops it, and turns it off
+        self.app.action('set_learnings_offer', {'on': True}, owner_dashboard=True)
         self.app.action('set_learnings_auto', {'on': True}, owner_dashboard=True)
         view = self.app.action('set_learnings_offer', {'on': False}, owner_dashboard=True)['team_learnings']
         self.assertEqual((view['offer'], view['auto']), (False, False))

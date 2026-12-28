@@ -3,7 +3,7 @@ title: Pagine
 area: graph
 summary: Pagine private che puoi personalizzare, con le persone che conosci, le tue bacheche e attività, i dati dei servizi collegati, le tabelle ricavate dai tuoi messaggi e le parole che scrivi tu.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
 translated: 02eb3786e8234f4e
 ---
@@ -55,7 +55,7 @@ Scrivi nel campo cosa vuoi cambiare, per esempio «ultimi 90 giorni», «metti l
 - **Periodo**: sceglilo sotto il nome della pagina. Un grafico può avere un periodo specifico, disponibile nel menu ⋯.
 - **Confronta**: aggiungi a un grafico fino a tre concorrenti. Tocca × per rimuoverne uno.
 - **⋯** su un blocco: trascinalo per spostarlo oppure toccalo per spostarlo, rinominarlo o rimuoverlo, oppure per mostrare un grafico come tabella.
-- **Parole che scrivi tu**: scrivi sotto l’ultimo blocco. Le righe che iniziano con un trattino diventano un elenco. **Aggiungi le attività aperte alle attività**, nel menu ⋯ dell’elenco, crea delle attività a partire dall’elenco.
+- **Parole che scrivi tu**: scrivi sotto l’ultimo blocco. Le righe che iniziano con un trattino diventano un elenco. **Aggiungi quelli aperti ad Attività**, nel menu ⋯ dell’elenco, crea delle attività a partire dall’elenco.
 - **Tabelle**: tocca una cella di una tabella creata dai tuoi messaggi per correggerla. La tua versione viene conservata.
 - **Ordine**: scrivi «ordina per data». Prima compaiono i più recenti, oppure quelli in arrivo se devono ancora accadere. Scrivi «prima i più vecchi» per invertire l’ordine.
 

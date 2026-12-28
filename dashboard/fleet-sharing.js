@@ -1,4 +1,4 @@
-const sharedWhen=at=>{if(!at)return 'soon';const d=new Date(at);return isNaN(d)||d<=new Date()?'soon':'from '+localeDate(d,DL,{weekday:'short'})+' '+fmtHM(d)};
+const sharedFrom=at=>{const d=new Date(at||NaN);return isNaN(d)||d<=new Date()?'':localeDate(d,DL,{weekday:'short'})+' '+fmtHM(d)};  // '' = soon
 // What the sharing review sorted the Work threads into (shared_graph), each with where it goes; the title says what it is
 const SHARED_TILES=[['client','Client','goes to the team','Threads with clients and partners'],['sensitive','Sensitive','not shared','Deals, HR, legal, health, money or security'],
  ['unsure','Not sure','you choose','Could be client work. Stays with you until you choose.'],['personal','Personal','not shared','Personal mail'],
@@ -18,7 +18,7 @@ const CONN_LABEL=serviceField('sharing');  // a connection's name in Your connec
 // d: the overview, or null while it comes (drawn first: its tiles at their size, its lists one Loading… box). With sharing
 // off nothing goes (machine/shared_graph/core.py _graph_fleet), so nothing here counts, lists or asks about what would
 function sharedHTML(work,g,d){const n=x=>d?Number(x||0).toLocaleString(DL):'\u00a0',fleet=work.id;
- const h=[html`<div class="fleet-box shared-status"><h3>${t('What\'s shared with {}',work.name)}</h3><p class="sub">${t(sharedStatus(g,d))}</p>`];
+ const h=[html`<div class="fleet-box shared-status"><h3>${t('What’s shared with {}',work.name)}</h3><p class="sub">${t(sharedStatus(g,d))}</p>`];
  const on=!g?.paused;
  if(g)h.push(html`<div class="shared-switch"><span class="grow"><strong>Share the Graph in this Fleet</strong><span class="exp-tag">Experimental</span><small>${[t(on?'On for everyone.':'Off for everyone.'),t('New and still changing.'),g.admin?'':t('Only an admin can change this.')].filter(Boolean).join(' ')}</small></span><button type="button" class="lookup-switch" role="switch" aria-checked="${on}" aria-label="Share the Graph in this Fleet" data-graph-switch="${fleet}"${g.admin?'':html` disabled`}></button></div>${g.admin&&on?html`<div class="shared-off-ask"${sharedAsking[work.id]?'':html` hidden`}><p><strong>Turn off sharing for everyone?</strong></p><p class="fleet-fine muted">Nothing new goes. What went stays on teammates' Machines, unless you remove it. Someone may have read it already.</p><div class="actions"><button type="button" class="primary" data-graph-pause="${fleet}" data-on="1">Turn off</button><button type="button" class="ghost" data-graph-pause="${fleet}" data-on="1" data-remove="1">Turn off and remove shared data</button><button type="button" class="ghost" data-off-cancel>Cancel</button></div></div>`:''}`);
  const req=g?.require||[],REQ={mail:'Work email',calendar:'Work calendar'};

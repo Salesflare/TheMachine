@@ -220,6 +220,12 @@ def fields(block, op, data):
     kind, was = block['type'], dict(table=block.get('table'))
     if 'title' in op and kind != 'text':
         block['title'] = line(op['title'], 100, need=False)
+    if block.get('made'):
+        if set(op) - {'op', 'key', 'title', 'as'} or op.get('as', 'line') not in ('line', 'table'):
+            raise Refused('made')
+        if 'as' in op:
+            block['as'] = op['as']
+        return
     if 'days' in op and kind == 'chart':
         if op['days'] is None:
             block.pop('days', None)  # the page's period again
@@ -270,7 +276,7 @@ def fields(block, op, data):
         loose = {k: v for k, v in op.items() if k in (tables[block['table']]['tables'][block['table']].get('only') or ()) and k != 'title' and v}
         if loose and 'only' not in op:  # a filter given next to the table instead of in `only`
             op = dict(op, only=loose)
-        if clean:  # what it counts by and the part it keeps (machine/app/page_kept.py)
+        if clean:  # what it counts by and the part it keeps (machine/knowledge/page_kept.py)
             block.update({k: v for k, v in clean(op, was if was['table'] == block['table'] else {}).items() if v})
     elif kind == 'text':
         block['text'] = str(op.get('text', block.get('text', ''))).strip()[:8000]
@@ -309,6 +315,8 @@ def apply(page, ops, data):
             if title != page['title']:
                 done.append(['renamed', title])
             page['title'] = title
+            if page.get('made'):
+                page['named'] = True  # it keeps the owner's name when it is made again
             continue
         if kind == 'period':
             days = days_of(op.get('days'))
@@ -514,6 +522,9 @@ def view(page, data, there=lambda ids: {}):
     timed, lost = False, ''
     for block in page['blocks']:
         b, days = dict(block), block.get('days') or page['days']
+        if block.get('made'):  # its values are those of when it was made (machine/knowledge/page_making.py)
+            out.append(b)
+            continue
         if block['type'] == 'table' and 'columns' in block:
             found = there(block['sources'])
             if not found and not block.get('wait') and not block.get('missing'):
@@ -526,7 +537,7 @@ def view(page, data, there=lambda ids: {}):
                 b.update(replied(block, lambda: answered(block, dict(columns=block['columns'], rows=[r for _, r in rows_of(block)]))))
             b.update(name=block['title'], rows=[r for _, r in rows_of(block)], keys=[k for k, _ in rows_of(block)], find=True, at=block['at'])
             b.update(rows=b['rows'][:ROWS], more=len(b['rows'][ROWS:]) + (block.get('more') or 0))
-            for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language', 'sort', 'order', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'given', 'told', 'should', 'want', 'replied', 'replied_in', 'deep'):
+            for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language', 'sort', 'order', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'used', 'given', 'told', 'should', 'want', 'replied', 'replied_in', 'deep'):
                 b.pop(k, None)
         elif block['type'] in ('chart', 'numbers', 'table'):
             ids = [block['metric']] if block['type'] == 'chart' else block['metrics'] if block['type'] == 'numbers' else [block['table']]
@@ -572,7 +583,7 @@ def replied(block, work):
 
 def outline(page, data):
     """What the model gets: the page's blocks as they are set, and what there is to show, with the latest of each number."""
-    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'unsure', 'read', 'given', 'service', 'service_name', 'beside', 'told', 'should', 'want', 'replied', 'replied_in', 'deep')
+    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'used', 'unsure', 'read', 'given', 'service', 'service_name', 'beside', 'told', 'should', 'want', 'replied', 'replied_in', 'deep')
     blocks = [dict({k: v for k, v in b.items() if k not in skip}, name=name(b, data), **({'items': [i['text'] for i in b['items']]} if b['type'] == 'list' else {}),
                    **({'text': b['text'][:200]} if b['type'] == 'text' else {})) for b in page['blocks']]
     services = [dict(name=s['name'], **({'own': s['own']} if s['own'] else {}), **({'about': s['about']} if s.get('about') else {}), metrics={k: dict(name=m['name'], unit=m['unit'], latest=latest(m, page['days']), **({'compares': True} if m.get('count') else {})) for k, m in s['metrics'].items()},

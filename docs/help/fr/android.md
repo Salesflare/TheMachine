@@ -13,7 +13,7 @@ Les notifications de votre téléphone Android, via l’application The Machine.
 
 Pour une application qui gère plusieurs comptes, comme Gmail ou Slack, seules les notifications du compte connecté sont exclues, si la ligne du compte dans la notification correspond exactement à son adresse ou à son espace de travail. Sans connexion, ou si elle rencontre un problème, ces notifications sont transmises. Celles qui ont déjà été transmises restent.
 
-Les messages dans votre chat avec le bot Telegram de votre Machine sont des notifications à part. Ils sont conservés, mais ne sont jamais analysés pour en extraire des tâches et ne sont jamais indiqués comme source d’une tâche.
+Les messages dans votre chat avec le bot Telegram de votre Machine sont ses propres notifications. Ils sont conservés, mais ne sont jamais analysés pour en extraire des tâches et ne sont jamais indiqués comme source d’une tâche.
 
 Les notifications des autres applications sont toujours transmises, notamment celles de WhatsApp, Teams, LinkedIn, X, Salesflare et Google Calendar. Leurs connexions ne lisent qu’une partie des éléments signalés par les notifications, ou ne permettent pas de savoir à quel compte une notification se rapporte. Via l’application OpenClaw, les notifications de WhatsApp, Telegram, Signal et Discord sont exclues.
 
@@ -31,9 +31,9 @@ Les appels ont leur propre connexion, distincte des notifications. Dans l’appl
 
 Les appels des 30 derniers jours sont transmis en premier, puis les nouveaux appels en arrière-plan. Ils s’affichent dans la chronologie et sont associés aux personnes par leur numéro. Ils sont transmis uniquement à votre Machine, jamais au Network.
 
-Chaque appel n’est transmis qu’une fois, même après la réinstallation de l’application, le passage à un nouveau téléphone ou la connexion d’un deuxième téléphone. Si un appel figurait plusieurs fois dans la liste, il est automatiquement regroupé.
+Chaque appel n’apparaît qu’une fois, même après la réinstallation de l’application, le passage à un nouveau téléphone ou la connexion d’un deuxième téléphone. Si un appel figurait plusieurs fois dans la liste, il est automatiquement regroupé.
 
-Les appels sont transmis depuis la fiche de votre téléphone dans **Connexions** et comptabilisés séparément de ses notifications. La ligne des appels Android indique « Connecté » et le nom du téléphone tant que celui-ci transmet ses appels. **Ouvrir sa carte** ouvre cette fiche. Si vous désactivez l’accès au journal d’appels, le statut « Connecté » disparaît dès que le téléphone se reconnecte.
+Les appels sont transmis sur la carte de votre téléphone dans **Connexions** et comptabilisés séparément de ses notifications. La ligne des appels Android indique « Connecté » et le nom du téléphone tant que celui-ci transmet ses appels. **Ouvrir sa carte** ouvre cette carte. Si vous désactivez l’accès au journal d’appels, le statut « Connecté » disparaît dès que le téléphone se reconnecte.
 
 Pour arrêter la transmission, désactivez l’accès au journal d’appels de l’application The Machine dans les paramètres Android, ou supprimez le téléphone. Les appels déjà transmis restent.
 
@@ -47,7 +47,7 @@ Rien sur votre téléphone. Elle ne fait que lire les notifications et, une fois
 2. Dans l’application, ouvrez **Connexions**, puis **Autres**, choisissez les notifications Android et appuyez sur **Autoriser l’accès aux notifications**.
 3. Activez The Machine dans l’écran d’accès aux notifications d’Android, puis retournez dans l’application. La page indique alors que la connexion est établie.
 
-Les notifications sont ensuite transmises dès leur arrivée. Si le téléphone est hors ligne, l’application les conserve et les transmet plus tard. La fiche porte le nom du modèle du téléphone et indique **En attente du téléphone** jusqu’à ce que le téléphone envoie ses premières données.
+Les notifications sont ensuite transmises dès leur arrivée. Si le téléphone est hors ligne, l’application les conserve et les transmet plus tard. La carte porte le nom du modèle du téléphone et indique **En attente du téléphone** jusqu’à ce que le téléphone envoie ses premières données.
 
 Si une montre Wear OS est associée au même téléphone Android, installez aussi The Machine sur la montre pour enregistrer des notes vocales, consulter vos tâches et prendre des notes de réunion. Consultez l’article [Application pour montre Wear OS](wear-os.md).
 
@@ -68,7 +68,7 @@ Dans le tableau de bord, ouvrez **Connexions**, puis Android, et appuyez sur **R
 
 ## Téléphone non connecté
 
-Ouvrez l’application The Machine sur le téléphone. La fiche indique **En attente du téléphone** jusqu’à ce qu’il se connecte, généralement en quelques minutes. Si la fiche indique que l’accès aux notifications est désactivé, appuyez de nouveau sur **Autoriser l’accès aux notifications** dans l’application.
+Ouvrez l’application The Machine sur le téléphone. La carte indique **En attente du téléphone** jusqu’à ce qu’il se connecte, généralement en quelques minutes. Si la carte indique que l’accès aux notifications est désactivé, appuyez de nouveau sur **Autoriser l’accès aux notifications** dans l’application.
 
 Pour un téléphone associé via l’application OpenClaw, ouvrez cette application sur le téléphone. Un nouveau téléphone doit d’abord être associé :
 

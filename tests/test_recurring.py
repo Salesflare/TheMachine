@@ -208,6 +208,16 @@ class Series(unittest.TestCase):
         self.assertEqual(self.act('repeat_read', text='ogni 2 settimane')['rule'], {'unit': 'week', 'n': 2})
         self.assertEqual(self.act('repeat_read', text='last Friday')['rule'], {'unit': 'month', 'n': 1, 'nth': -1})
 
+    def test_a_day_named_in_the_words_is_the_day_it_repeats_on(self):
+        monday = self.act('card_new', text='Send the numbers', due='2026-11-02')
+        read = self.act('repeat_read', text='every Friday')
+        self.assertTrue(read['day'])
+        got = self.act('card_repeat', suggestion_id=monday['id'], repeat=read['rule'], anchor=read['anchor'])['repeats']
+        self.assertEqual(D.fromisoformat(got['anchor']).weekday(), 4)
+        got = self.act('card_repeat', suggestion_id=monday['id'], words='repeat this every Wednesday')['repeats']  # changed in its chat
+        self.assertEqual(D.fromisoformat(got['anchor']).weekday(), 2)
+        self.assertFalse(self.act('repeat_read', text='every 2 weeks')['day'])  # no day named: from the to-do's own date
+
     def test_more_repeat_change_skip_and_stop(self):
         made = self.act('card_new', text='Water the plants', due='2026-11-02')
         got = self.act('card_repeat', suggestion_id=made['id'], repeat='weekly')
@@ -232,6 +242,53 @@ class Series(unittest.TestCase):
         self.assertEqual(self.open_cards(), [])
         with self.assertRaises(ValueError):
             self.act('card_repeat_skip', suggestion_id=second['id'])
+
+    def test_a_day_named_with_the_rhythm_is_the_day_it_repeats_on(self):
+        """Today is Monday November 2: the words' own day counts, in the chat, in Custom… and in an offer."""
+        def repeats(sid):
+            with self.store.connect() as db:
+                view = {'id': sid}
+                r.annotate(db, [view], Today.day)
+            return view['repeats']['anchor'], view['repeats']['next']
+        for due in (None, '2026-11-02'):  # one that doesn't repeat yet
+            for words, first, then in (('repeat this every Friday', '2026-11-06', '2026-11-13'), ('repeat this every first Thursday', '2026-11-05', '2026-12-03'),
+                                       ('repeat this every month on the 15th', '2026-11-15', '2026-12-15')):
+                made = self.act('card_new', text='Water the plants', due=due, repeat=False)
+                self.act('card_repeat', suggestion_id=made['id'], words=words)
+                self.assertEqual(repeats(made['id']), (first, then), words)
+        # One that repeats on Mondays: the named day from now on; without a day named it keeps its own
+        made = self.act('card_new', text='Water the plants', due='2026-11-02', repeat='weekly')
+        self.act('card_repeat', suggestion_id=made['id'], words='repeat this every 2 weeks')
+        self.assertEqual(repeats(made['id']), ('2026-11-02', '2026-11-16'))
+        self.act('card_repeat', suggestion_id=made['id'], words='repeat this every Friday')
+        self.assertEqual(repeats(made['id']), ('2026-11-06', '2026-11-06'))
+        # Custom…: what it read, from the to-do's own date, is what it sets
+        later = self.act('card_new', text='Send the report', due='2026-12-28', repeat=False)
+        got = self.act('repeat_read', text='every Friday', **{'from': '2026-12-28'})
+        self.assertEqual((got['anchor'], got['day']), ('2027-01-01', True))
+        self.act('card_repeat', suggestion_id=later['id'], repeat=got['rule'], anchor=got['anchor'])
+        self.assertEqual(repeats(later['id']), ('2027-01-01', '2027-01-08'))
+        self.assertFalse(self.act('repeat_read', text='every 2 weeks')['day'])
+
+    def test_the_31st_said_in_a_shorter_month_stays_the_31st(self):
+        """Today is Monday November 2: November has no 31st, so its last day, and then the 31st again."""
+        found = r.parse('every month on the 31st', Today.day)
+        rule, anchor = found['rule'], found['anchor']
+        self.assertEqual((rule, anchor.isoformat()), ({'unit': 'month', 'n': 1, 'day': 31}, '2026-11-30'))
+        dates = [r.occurrence(rule, anchor, k).isoformat() for k in range(5)]
+        self.assertEqual(dates, ['2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31'])
+        self.assertEqual(r.clean_rule(rule), rule)
+        self.assertIn('day 31', r.describe(rule, anchor))
+        self.assertEqual(r.parse('every month on the 15th', Today.day)['rule'], {'unit': 'month', 'n': 1})
+        for day in (0, 28, 32, '31', True):
+            with self.assertRaises(ValueError):
+                r.clean_rule({'unit': 'month', 'n': 1, 'day': day})
+        made = self.act('card_new', text='Close the month', due='2026-11-02', repeat=False)
+        self.act('card_repeat', suggestion_id=made['id'], words='repeat this every month on the 31st')
+        with self.store.connect() as db:
+            view = {'id': made['id']}
+            r.annotate(db, [view], Today.day)
+        self.assertEqual((view['repeats']['rule'].get('day'), view['repeats']['anchor'], view['repeats']['next']), (31, '2026-11-30', '2026-12-31'))
 
     def test_only_the_owner_sets_repeats(self):
         made = self.act('card_new', text='Water the plants')

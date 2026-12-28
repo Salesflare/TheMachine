@@ -11,7 +11,7 @@ I siti come LinkedIn e X si aprono nel browser della tua Machine. A volte un sit
 
 ## Accedi di nuovo
 
-**Connessioni** e l’inizio delle tue attività indicano che hai effettuato la disconnessione. Seleziona **Accedi qui** e accedi nella piccola finestra sulla dashboard.
+**Connessioni** e l’inizio delle tue attività indicano che la tua Machine è stata disconnessa. Seleziona **Accedi qui** e accedi nella piccola finestra sulla dashboard.
 
 Seleziona **Salva per la prossima volta** per accedere di nuovo con un tocco se succede ancora. La password resta cifrata sulla tua Machine e l’IA non la vede mai. Se hai più account sullo stesso sito, **Salva come** assegna un nome a questo account (Lavoro, Personale) e la finestra di dialogo ti chiede quale usare quando l’attività non specifica quale.
 

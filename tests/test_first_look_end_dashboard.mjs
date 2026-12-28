@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {quiet} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The first look's ending (state.first_look_done): the header never says "All clear" while it still looks; once it is
@@ -64,6 +65,16 @@ try{
  await page.waitForFunction(()=>/meetings/.test(document.querySelector('#suggestions .fl-read')?.textContent||''));
  assert.equal(plain(await end.locator('.fl-read').innerText()),'Read 8 emails and 2 meetings from the past week.');
  assert.deepEqual(await end.locator('[data-fl-next]').allInnerTexts(),['Connect your calendar','Add another inbox']);
+ // Days later without a to-do ever: all that was read since, and that the month before was looked through
+ done={...done,since:'2026-12-25T10:00:00Z',month:true,kinds:{email:212},read:{}};
+ await page.evaluate(async()=>{await refresh()});
+ await page.waitForFunction(()=>/212/.test(document.querySelector('#suggestions .fl-read')?.textContent||''));
+ assert.equal(plain(await end.locator('.fl-read').innerText()),'Read 212 emails since December 18. Nothing needs you so far.');
+ assert.ok((await end.innerText()).includes('I also looked through the past month for open questions, bills and bookings.'));
+ if(process.env.SHOTS)for(const theme of ['light','dark'])for(const width of [390,1440]){await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme});
+  await quiet(page);await page.screenshot({path:`${process.env.SHOTS}/empty-${width}-${theme}.png`})}
+ await page.setViewportSize({width:390,height:844});
+ done={...done,since:undefined,month:undefined,kinds:{email:8,meeting:2}};
  // A service that mails the owner often and isn't connected (first_look_connect) comes first, as a concrete offer
  done={...done,connect:[{service:'slack',label:'Slack'}],next:['calendar']};
  await page.evaluate(async()=>{await refresh()});

@@ -17,7 +17,7 @@ Cada enlace siempre tiene la versión más reciente:
 - Mac con macOS 14 o posterior: [Mac App Store](https://apps.apple.com/app/id6829875215). Para macOS 13, o si no tienes acceso a la tienda: [the-machine-desktop-mac.zip](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-mac.zip)
 - Linux, 64 bits: [AppImage](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-x86_64.AppImage), el archivo [.deb](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-amd64.deb) para Ubuntu y Debian, o el [PKGBUILD](https://github.com/Salesflare/TheMachine/releases/latest/download/PKGBUILD) para Arch y Omarchy
 
-También puedes descargarlas desde tu panel. En un ordenador, **Ajustes**, **Apps** muestra las tres, y en el tuyo aparece **Este equipo**; la opción de Mac abre la Mac App Store. La tarea **Saca más partido a The Machine** incluye **Descarga la app de escritorio**, que descarga la versión para tu ordenador o abre los pasos para Linux que encontrarás más abajo. La tarea desaparece cuando la app inicia sesión en tu Machine. No aparece en un móvil ni dentro de la app de escritorio.
+También puedes descargarlas desde tu panel. En un ordenador, **Ajustes**, **Apps** muestra las tres, y en el tuyo aparece **Este ordenador**; la opción de Mac abre la Mac App Store. La tarea **Saca más partido a The Machine** incluye **Descarga la app de escritorio**, que descarga la versión para tu ordenador o abre los pasos para Linux que encontrarás más abajo. La tarea desaparece cuando la app inicia sesión en tu Machine. No aparece en un móvil ni dentro de la app de escritorio.
 
 ## Windows
 
@@ -51,13 +51,13 @@ AppImage y el archivo .deb de Linux también tienen una firma a su lado, en un a
 
 ## Inicia sesión
 
-La primera vez, se abre una ventana para iniciar sesión. Si usas una Machine alojada o una de The Machine Network, se abre tu cuenta en el navegador y luego vuelves a la app. Para una Machine autohospedada, necesitas su dirección, desde un ordenador de tu Network de Tailscale. En el ordenador donde se ejecuta tu Machine (Linux o macOS), la app inicia sesión automáticamente, sin Tailscale.
+La primera vez, se abre una ventana para iniciar sesión. Si usas una Machine alojada o una de The Machine Network, se abre tu cuenta en el navegador y luego vuelves a la app. Para una Machine autoalojada, necesitas su dirección, desde un ordenador de tu red de Tailscale. En el ordenador donde se ejecuta tu Machine (Linux o macOS), la app inicia sesión automáticamente, sin Tailscale.
 
 Una página de tu Machine puede abrir la app en primer plano con su propio enlace, `computer.themachine.desktop://open`. El enlace solo abre la app o una de tus tareas.
 
-Si al hacer clic en **Abrir en The Machine** o **Chat** en una tarea de Todoist, Microsoft To Do o Google Tasks se abre el navegador, y estás en un ordenador donde usas la app de escritorio, la página te pregunta **¿Abrir esta tarea en la app de escritorio?** **Abrir** la abre en la app. La página del navegador también sigue funcionando.
+Si al hacer clic en **Open in The Machine** o **Chat** en una tarea de Todoist, Microsoft To Do o Google Tasks se abre el navegador, y estás en un ordenador donde usas la app de escritorio, la página te pregunta **¿Abrir esta tarea en la app de escritorio?** **Abrir** la abre en la app. La página del navegador también sigue funcionando.
 
-El enlace **Abrir en The Machine** que aparece en el texto de una copia de TickTick funciona igual.
+El enlace **Open in The Machine** que aparece en el texto de una copia de TickTick funciona igual.
 
 Si prefieres tener el panel como una app de Chrome o Edge, consulta [Instala la app](phone-app.md).
 

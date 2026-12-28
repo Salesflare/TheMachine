@@ -22,7 +22,8 @@ from pathlib import Path
 
 from machine.setup import service
 import timeutil
-from machine import openclaw_cli
+from machine import openclaw_cli, openclaw_off
+from machine.credentials import openclaw_side
 from machine.scrub import HOME, PATTERNS, scrub  # noqa: F401 (handed out as support.<name> too)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -137,7 +138,7 @@ def report(config_path, doctor=None, lines=1000, budget=None):
         except Exception as error:  # the report is most needed when things are broken
             return [f'doctor failed: {type(error).__name__}']
 
-    openclaw = config.get('openclaw') or shutil.which('openclaw')
+    openclaw = not openclaw_off.on(config) and (config.get('openclaw') or shutil.which('openclaw'))
     jobs = {'versions': lambda: versions(config).splitlines(),
             'service-status': lambda: (service.status_text() if service.available() else f'no service manager ({service.manager()})').splitlines()[:20]}
     if service.available():
@@ -285,7 +286,9 @@ def snapshot(config_path, doctor=None):
            'settings': config_settings(config)}
     try:
         import onboarding
-        out['openclaw'] = clean_settings(onboarding.json5((onboarding.openclaw_dir() / 'openclaw.json').read_text()))
+        # the AI chosen in The Machine: our own file
+        file = openclaw_side.settings_file(openclaw_off.ai(config)) if openclaw_off.ours(config) else onboarding.openclaw_dir() / 'openclaw.json'
+        out['openclaw'] = clean_settings(onboarding.json5(file.read_text()))
     except (OSError, ValueError, ImportError) as error:
         out['openclaw'] = {'not_read': type(error).__name__}
     if doctor:
@@ -349,7 +352,7 @@ def bundle(config_path, out=None, doctor=None, lines=1000):
             parts['doctor.txt'] = '\n'.join(f'{mark} {text}' + (f'\n    fix: {fix}' if fix else '') for mark, text, fix in doctor(config_path))
         except Exception as error:  # the bundle is most needed when things are broken
             parts['doctor.txt'] = f'doctor failed: {type(error).__name__}: {error}'
-    openclaw = config.get('openclaw') or shutil.which('openclaw')
+    openclaw = not openclaw_off.on(config) and (config.get('openclaw') or shutil.which('openclaw'))
     if openclaw:
         parts['openclaw-gateway.txt'] = _run([openclaw, 'gateway', 'status'], 60)
         # Warnings and errors only, shortened: info lines can carry what the agent said.

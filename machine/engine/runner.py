@@ -24,7 +24,7 @@ from machine.engine import checks, claude_program, codes, finish, host, kinds, s
 from machine.engine.kinds import rules
 from machine.engine.route import WINDOW, after, more_there, next_way, on_claude, reads_pictures, route, signs_in_there
 from machine.sources.connectors import google_changes_prompt
-from machine.knowledge import page_work
+from machine.knowledge import page_making, page_work
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
 from machine.store import model_use, runtime_items, steering
 
@@ -42,7 +42,7 @@ BLIND = ("(You can't be shown the pictures that came with this: {}. The model in
 PICTURES_AGAIN = '\n(The pictures that came with the start are with this message again.)'
 # Why a run failed, in the words OpenClaw's receipts use too (preparation_state.REVIEW_REASONS)
 WHY = {'auth_failed': 'auth_failed', 'provider_error': 'provider_error', 'no_model': 'model_unavailable', 'not_eligible': 'not_eligible', 'context_overflow': 'context_overflow'}
-WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other', 'page': 'other', 'connector': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
+WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other', 'page': 'other', 'pagemaker': 'other', 'connector': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
 HANDED_ON = '{"error": "Not done: this to-do was handed over, so this run is over."}'
 HANDED = {'type': 'done', 'status': 'error', 'error': sessions.HANDED_OVER}  # its to-do goes on in OpenClaw
 CUT_OFF = {'type': 'done', 'status': 'lost', 'error': 'cut_off'}  # nobody can say what became of its last step (sessions.unsure)
@@ -267,6 +267,15 @@ class Runner:
         with self.lock:
             if self.runs.setdefault(job, run) is not run:
                 return {'run_id': job, 'status': 'admitted'}
+        try:
+            return self.begin(run, request)
+        except Exception:  # a busy database, say: nothing was asked of the engine, so the same start may come again
+            with self.lock:
+                self.runs.pop(job, None)
+            raise
+
+    def begin(self, run, request):
+        job, session, kind, way = run.job, run.session, run.kind, run.way
         with self.app.store.connect() as db:
             said = sessions.elsewhere(db, session, job, True) if session != job else ''
             runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat(), run.background, run.thinking)
@@ -295,7 +304,7 @@ class Runner:
         run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
         message = rules.start(message, run.switched, lambda gog: google_changes_prompt(self.app.config, gog))
         told = {'route': self.told(run, way), 'session': session,
-                'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
+                'instructions': instructions(self.app.config, self.now().astimezone(timeutil.local_tz()), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message, 'images': list(images),
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': seconds or kind.seconds, 'rounds': rounds or kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True, **({'writes': [tools.signals.NAME]} if kind.name == 'preparation' else {}),
@@ -560,6 +569,7 @@ class Runner:
             self.engine_of(run).send({'type': 'stop', 'run': run.job})
         finally:
             run.let_go()
+            run.read, run.before, run.outputs = [], (), {}  # it stays in the app's list of runs; all it read needn't: megabytes
 
     def lines(self, run):
         """Its lines in order: what to keep is kept before a call that comes after it is done."""
@@ -581,8 +591,7 @@ class Runner:
                 run.turns.asked(said)
                 if run.kind.tokens:
                     run.spent = self.used(run) >= run.kind.tokens[0]
-                with self.app.store.connect() as db:
-                    model_use.asked(db, run.job, self.now().isoformat(), run.way, said)
+                self.counted(run, lambda db, run=run, said=said: model_use.asked(db, run.job, self.now().isoformat(), run.way, said))
                 told = getattr(self.app, 'preparation_model_call_action', None) if run.kind.name == 'preparation' else None
                 if told:  # its timing line, as the bridge tells it for OpenClaw's runs (run_timing.py); no action of the run's
                     told('preparation_model_call', {'job_id': run.job, 'duration_ms': said.get('whole_ms'), 'first_byte_ms': said.get('first_ms'), 'ok': not said.get('error')})
@@ -660,6 +669,8 @@ class Runner:
             ended(run.job)
         if run.kind.name == 'page':
             page_work.go(self.app)
+        if run.kind.name == 'pagemaker':
+            page_making.over(self.app, run.job)
 
     def keep_end(self, run, said):
         if not run.over.is_set():
@@ -706,8 +717,8 @@ class Runner:
             output = '{"error": "The Machine could not check this step, so it was not done."}'
         if run.held is not said:
             checks.after(run, said['name'], said['arguments'], output)
-        with self.app.store.connect() as db:
-            model_use.called(db, run.job, self.now().isoformat(), 'held' if held else said['name'], int((time.monotonic() - begun) * 1000), broke)
+        took = int((time.monotonic() - begun) * 1000)
+        self.counted(run, lambda db: model_use.called(db, run.job, self.now().isoformat(), 'held' if held else said['name'], took, broke))
         run.turns.called(said['name'], said['arguments'], time.monotonic() - begun, bool(broke), getattr(output, 'slow', ''))
         run.outputs[said['call']] = output
         run.handed = run.handed or hand_over.went(said['name'], output)
@@ -724,6 +735,14 @@ class Runner:
         if steering.READ_FIRST in output:
             self.steer(run)  # so it is there before this answer
         self.engine_of(run).send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
+
+    def counted(self, run, write):
+        """A count of the run's. A database that is busy loses the count, never the run."""
+        try:
+            with self.app.store.connect() as db:
+                write(db)
+        except sqlite3.Error as error:
+            LOG.warning('engine run not counted job=%s error=%s', run.job, type(error).__name__)
 
     @staticmethod
     def used(run):
@@ -775,6 +794,9 @@ class Runner:
         job = request['job_id']
         run = self.found(job)
         if run is None:  # the app ended in the middle of a step that may have been done
+            with self.app.store.connect() as db:
+                if (row := runtime_items.run(db, job)) and row['status'] is None:
+                    runtime_items.mark(db, job, status='lost')  # told once, so `assistant busy` no longer counts it
             return {'run_id': job, 'status': 'lost', 'error': 'runtime_lost', 'error_phase': 'runtime'}
         if run.done is None or not run.over.is_set():
             return {'run_id': job, 'status': 'pending'}

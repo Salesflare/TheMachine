@@ -39,7 +39,7 @@ Hasta entonces, **Automático** usa el reconocimiento de voz integrado en el nav
 - **Pasado a texto**: **Automático**, **En esta Machine** o **Con OpenAI**.
 - **Precisión** (solo en tu Machine): **Más preciso** funciona mejor con la mayoría de los idiomas. **Más rápido** tarda menos, pero comete más errores. Es la opción predeterminada en una Machine estándar.
 - **Idioma**: **Detectar** funciona con todos los idiomas de la app. Elegir el tuyo es un poco más rápido.
-- **Tu voz** (solo con el experimento de etiquetas de voz activado para [Escuchar todo el día](wear-os.md#listen-all-day)): lo que tu Machine ha aprendido de tus clips, para que sus notas sepan qué has dicho. **Eliminar** hace que lo olvide.
+- **Tu voz** (solo con el experimento de etiquetas de voz activado para [Escuchar todo el día](wear-os.md#listen-all-day)): lo que tu Machine ha aprendido de tus clips, para que sus notas distingan qué has dicho tú. **Eliminar** hace que lo olvide.
 
 Para hablar en voz alta con The Machine, consulta [Hablar en directo](talk-live.md).
 

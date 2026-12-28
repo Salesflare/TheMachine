@@ -62,7 +62,7 @@ class SetupCard(unittest.TestCase):
         accounts = [*self.config['accounts'], {'id': 'wa', 'service': 'whatsapp'}, {'id': 'me-outlook', 'service': 'outlook'},
                     {'id': 'slack', 'service': 'slack'}]
         with self.store.connect() as db:
-            db.execute('CREATE TABLE IF NOT EXISTS notify_app_devices(id TEXT PRIMARY KEY)')
+            db.execute('CREATE TABLE IF NOT EXISTS notify_app_devices(id TEXT PRIMARY KEY,gone_at TEXT)')
             db.execute("INSERT INTO notify_app_devices(id) VALUES('phone-1')")
         card = self.card(dict(self.config, accounts=accounts))
         self.assertEqual((card['phones'], card['whatsapp'], card['mail_accounts'], card['more']), (1, True, 2, True))

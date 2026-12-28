@@ -128,7 +128,7 @@ class ConnectApp:
                      'saveable': bool(getattr(self, 'config_path', None))}
             if not hosted:
                 found['paired'], found['pair_url'] = getattr(self, 'fleet', None) is not None, fleet.PAIR_PAGE
-            if not hosted or gbrain.on(self.config):
+            if not hosted and not openclaw_off.on(self.config) or gbrain.on(self.config):  # its tools reach a check through OpenClaw
                 # GBrain (machine/knowledge/gbrain.py): one optional tile at the end, on a Machine where the owner can install it
                 found['gbrain'] = {'on': gbrain.on(self.config)}
             if agent_jobs.settings(self.config) is not None:
@@ -156,7 +156,7 @@ class ConnectApp:
                     source['mac'] = not hosted and imessage.on_mac()
                     source['replaces'] = bool(imessage.own_connectors(self.config))
                 if source['service'] == 'android':
-                    source['phone_app'] = 'only' if openclaw_off.never(self.config) else True  # only: no OpenClaw app to use instead
+                    source['phone_app'] = 'only' if openclaw_off.on(self.config) else True  # only: no Gateway that pairs the OpenClaw app instead
                     if notes is False:
                         source['connected'] = max(0, source['connected'] - 1)
             # Suggested for you: a few tiles this Machine has a signal for (connect_suggested), a setup that failed here first
@@ -387,6 +387,7 @@ class ConnectApp:
                 ui = onboarding.WebUI()
                 ui.reconnect = again
                 ui.home = self.tool_sign_in_home(args.get('origin'))  # where a service's own page can send this browser back to
+                ui.here = not args.get('origin')  # a page without one is http://127.0.0.1: this computer's own
                 ui.changing = again and args.get('change') is True
                 if answers is not None:
                     ui.prefill(answers, secrets_)

@@ -72,6 +72,6 @@ def over(db, today):
         left = lines.coming(row)
         if not left:
             out.append((s, i18n.t('the parcel arrived') if any(i.get('state') == 'delivered' for i in row.get('parcels', ())) else i18n.t('the order is over')))
-        elif 'way' in row.get('hide', ()) or not any(i.get('expected') and i['expected'] < today and _silent(db, row, i) for i in left):
+        elif {'way', 'maybe'} & set(row.get('hide', ())) or not any(i.get('expected') and i['expected'] < today and _silent(db, row, i) for i in left):
             out.append((s, i18n.t('the shop wrote about it')))
     return out

@@ -52,6 +52,12 @@ an account ([Getting started](getting-started.md)). You can't use those apps fro
 Google and Microsoft reuse the sign-ins The Machine already has ([`machine/sources/google_api.py`](../google_api.py),
 [`machine/sources/ms_graph.py`](../ms_graph.py)). Ask in the issue before needing a scope they don't have.
 
+**A sign-in comes back by itself.** Its return address is https: the Machine's own dashboard address
+(`machine/credentials/tool_sign_in.py`, for a service where apps register themselves) or The Machine's hosted service.
+Never `localhost` or `127.0.0.1`, never as a silent fallback, and never an address to copy and paste. Try it from a phone's
+browser and from a computer that isn't the Machine. When the service allows only `localhost`, say so in the issue first.
+`tests/test_sign_in_returns.py` holds the few exceptions, each with its reason.
+
 **A key or token only when there's no OAuth.** `SETUP['secret']` asks for it on the connect screen or in
 `assistant connect`, and it's saved in a private credential file. It's never asked for in a chat and never stored in
 `config.json`. Say why there's no OAuth in `SETUP['no_oauth']`.

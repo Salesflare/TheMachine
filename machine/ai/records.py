@@ -33,7 +33,7 @@ from machine import todo_states
 from machine.store import action_outcomes, decision_rows, graph_promises
 from machine.store import facts as fact_store
 from machine.store import promises as promise_store
-from timeutil import now
+from timeutil import local_day_text, now
 
 # What a connected AI may change in a record's details: never Work or Personal (side), the name, merges or sharing
 DETAILS = {'person': ('title', 'location', 'linkedin_url', 'notes'), 'org': tuple(graph.ORG_FIELDS), 'project': ('about',)}
@@ -142,7 +142,7 @@ def settled(db, rules, visible, direction=None, event_ids=None, skip=(), days=SE
         f"(SELECT 1 FROM suggestions s WHERE s.id=p.suggestion_id AND s.status IN {todo_states.sql(todo_states.CLOSED)} "
         "AND (coalesce((SELECT d.created_at FROM decisions d WHERE d.id=s.closed_decision_id),p.updated_at)>=? "
         "OR EXISTS (SELECT 1 FROM decisions m WHERE m.suggestion_id=s.id AND m.choice='merge'))))) "  # merged: the other to-do says when
-        "AND NOT EXISTS (SELECT 1 FROM promise_log l WHERE l.promise_id=p.id AND l.kind='merged')"
+        "AND NOT EXISTS (SELECT 1 FROM promise_log l WHERE l.promise_id=p.id AND l.kind='merged') AND " + promise_store.NOT_ASIDE
         + ('' if event_ids is None else ' AND p.event_id IN (SELECT value FROM json_each(?))'),
         (*CLOSED, since, since, *(() if event_ids is None else (json.dumps(sorted(event_ids)),)))).fetchall()
     found = []
@@ -191,7 +191,7 @@ def _facts(db, rules, node_id, accounts):
         f'AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND a.node_id IN ({marks})) '
         f'AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN ({marks})) '
         'ORDER BY f.created_at DESC,f.id DESC', (*ids, *ids))]
-    today = now()[:10]
+    today = local_day_text(now())
     rows = fact_store.area_facts(db, fact_store.with_about(db, [f for f in rows if not fact_store.fact_expired(f, today)]), rules.area, accounts)
     checked = history_untie.checked(db)
     return [f for f in rows if not private & set(f.get('about') or ()) and _fact_ok(db, rules, f, private, checked)]

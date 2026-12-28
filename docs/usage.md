@@ -25,12 +25,14 @@ waits quietly for the one morning summary.
 
 ### Telegram
 
-Telegram uses OpenClaw's existing bot and message route, never a second poller.
+Telegram uses OpenClaw's existing bot and message route, never a second poller. **Send** under a draft the message shows whole
+sends it, on every channel. A longer one is shown first: email, LinkedIn, Slack, X and WhatsApp there, the others on the dashboard.
 
 **Sending safely**
 
 - The outbox records intent before sending. A send with an unknown outcome is held as `uncertain` and checked against the chat. It is never resent blindly.
 - After 30 minutes with no sign of it, the to-do says so and you may tap Send again yourself (`SEND_RETRY_AFTER`).
+- On LinkedIn and X, Send again first reads the conversation once more (`machine/sending/unclear_send.py`). When the earlier try is there, nothing goes again. When it can’t tell, the to-do says once that it may already be there; your next Send goes.
 - A refused send says "Last attempt failed" with the reason, and can be retried at once. Your new Send queues it again with its current text, on every channel; the same approval never goes twice.
 - LinkedIn and X messages share one browser and go one at a time. A follow-up that waits (spaced in its batch, or paused) lets messages in other conversations go first; those in its own conversation stay in order behind it.
 - Only a draft's own attempts lock it. When a to-do reopens with a new draft after an earlier reply went out, you can edit and send the new one. Send sends exactly the edited text.
@@ -121,13 +123,13 @@ When a message shows that a to-do is already finished before its first notificat
 
 **During the first look:** To-dos shows the same progress bar while the AI connects and checks, before the first batch starts, and between batches. The bar starts empty, and the count appears when reading starts. The count covers the whole week (`review_live` `first_dig`: read, total, to-dos found, its pace per signal). To-dos shows an estimate for the first results when it can.
 
-**After the first look:** for a day, the list says what it read, in counts only (its reviewer sorts each signal into people, meetings, newsletters, notifications or other, `finish_analysis` `read`). With nothing for you, or once the one to-do it found is handled, it offers one or two next steps that fit your setup: connect a service that mails you often (like Slack), connect a calendar, add another inbox, Talk, or a to-do of your own. With to-dos, one line above them says what it read and found.
+**After the first look:** for a day (a week for someone who never had a to-do, then with all that was read since), the list says what it read, in counts only (its reviewer sorts each signal into people, meetings, newsletters, notifications or other, `finish_analysis` `read`). With nothing for you, or once the one to-do it found is handled, it offers one or two next steps that fit your setup: connect a service that mails you often (like Slack), connect a calendar, add another inbox, Talk, or a to-do of your own. With to-dos, one line above them says what it read and found.
 
 **The last check:** the line of counters above the to-dos ends with when messages were last checked ("Checked 16:11"). While a check runs it says so there, and when one failed or is late it says that, with **Check now** beside it. Tap it for what the last check that read new messages (within 12 hours) found in every source it read, in one total ("13 messages · no new to-dos"), **Check now**, and what came of it ("· 2 new to-dos", "1 to-do held until tomorrow 08:30" for one that waits for its delivery time), and each email thread, chat, notification or update with its source's icon. Each opens its new messages in the message viewer, with what was said around them (`ids`, when there are several): sender, subject or first words, and its new to-do or the review's reason it needed nothing (`finish_analysis` `no_todo` `[{"event_id", "why"}]`, kept with the review's items; `check_now.mail_check`). A reason under three words, or one given for three or more threads of the same check, is left out.
 
 ### Reading the original message
 
-Any signal, on a to-do or in message search and the Graph, opens in a built-in reader: the full email with its images and attachments (fetched read-only), or the calendar text. A chat (Slack, WhatsApp, Telegram, LinkedIn, X, Intercom) reads as one thread: the conversation named once, its messages oldest first with each sender's run under their name and time once, Slack's `:emoji:` codes as emoji, the to-do's own message marked when more came after it, a day line between days, and one link to open it in the app (`event_views` `chat`/`dm`, an Intercom conversation's `turns`; `chatThreadHTML`). WhatsApp, Telegram, Signal, LinkedIn, X and Teams read like their app: the owner's bubbles on the right, each bubble with its time, a photo or file without a caption as a chip (`media`), and a bare link as the page it leads to. You don't need the original app.
+Any signal, on a to-do or in message search and the Graph, opens in a built-in reader: the full email with its images and attachments (fetched read-only), or the calendar text. A chat (Slack, WhatsApp, Telegram, LinkedIn, X, Intercom) reads as one thread: the conversation named once, its messages oldest first with each sender's run under their name and time once, Slack's `:emoji:` codes as emoji, the to-do's own message marked when more came after it, a day line between days, a Slack thread's replies along a line under the message they answer (Slack's own count, the ones not shown a press away; `slack_threads` in `machine/store/conversation.py`), and one link to open it in the app (`event_views` `chat`/`dm`, an Intercom conversation's `turns`; `chatThreadHTML`). WhatsApp, Telegram, Signal, LinkedIn, X and Teams read like their app: the owner's bubbles on the right, each bubble with its time, a photo or file without a caption as a chip (`media`), and a bare link as the page it leads to. You don't need the original app.
 
 Wherever it is opened (a to-do, the last check, search, the Graph, Ask's sources, the Fleet), a message reads with what was said around it: a chat or Slack thread its messages before and after, with **Show earlier**, an email its thread folded around it; the opened one is marked, and all the new ones of a check's row are. One path, `emailOpen` over `api/originals` (`id=`, `event=`, or `events=` with `near=`) and `Store.message_context`: only messages of the same connection and kind, read when opened, nothing marked as read. A message with nothing stored around it opens alone.
 
@@ -179,7 +181,7 @@ Each kind of Connections lists every source of that kind this Machine can add, u
 
 How each kind signs in:
 
-- **Google:** gog's read-only sign-in in two steps: open the address it shows, then paste the address Google sends you to.
+- **Google with your own app:** gog's read-only sign-in. It comes back by itself in The Machine's app and on the Machine's own computer. In another browser you paste the address Google sends you to.
 - **Outlook:** a device code.
 - **WhatsApp** and other steps that need a terminal (a QR code) say which command to run.
 - **Hosted Machine:** Google and Microsoft link to your account page, which signs them in. The dashboard never shows terminal commands.
@@ -446,7 +448,7 @@ If the work stops on something only you can settle (a question, a sign-in, anoth
 
 Nothing is sent, submitted, paid or changed before you confirm. Reviews can request drafts as they find work. Your Machine also checks the order in For you and keeps the first three eligible to-dos ready if usage allows. When you open the dashboard, it continues down the list in order for up to 15 minutes. It skips drafts already made from the same evidence.
 
-**Do it** and to-do chat take priority while you're waiting for them. Background drafts pause and can continue later. A provider usage limit can still hold the work you ask for. A review that has fallen far behind can also hold some drafts until it catches up.
+**Do it** and to-do chat take priority while you're waiting for them. Background drafts pause and can continue later. A provider usage limit can still hold the work you ask for; a press of yours (**Do it**, a word in the chat) is then tried at once, one a minute (`pressed_at_limit`), and when it goes through, everything that waited goes on. Not at the end of Included AI's month. A review that has fallen far behind can also hold some drafts until it catches up.
 
 The default is 24 drafts in 24 hours, including up to six started by rank. The last quarter is kept for urgent work or work due within two days. The rest goes mostly to kinds of to-dos whose drafts you use and direct asks. Included AI paces drafts and automated follow-ups together against 40% of the remaining monthly budget, spread over the days left. See `prepare_ahead`, `prepare_ahead_per_day` and `prepare_ahead_top` in [Configuration](configuration.md).
 
@@ -573,6 +575,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 | `assistant experience-situation <message id>` | One situation from a message outward: its conversation, every to-do built on any of its messages (each read as `assistant experience` reads it) and what a review made no to-do of, with its reason. Read-only; `--as-of` and `--detail` as above |
 | `assistant experience-coverage` | How many of each kind of gap the to-dos' experiences have, in numbers only (`--as-of`, `--limit`). Read-only |
 | `assistant admin count` | How many of your messages of the last thirteen months may be about a purchase, a subscription or a utility, and about how many tokens and days reading them takes (the `admin` setting, off). Numbers only, read-only, no model call |
+| `assistant careful-names` | How many people the `careful_names` setting would tell apart, before you turn it on: by what says they are two, and what would move with them. Numbers only, read-only ([One name, two people](intelligence.md#one-name-two-people)) |
 | `assistant journal-scan` | How many kept tool calls and run evidence rows hold a secret, a one-time code or a signed link, in numbers only (`--limit`). Read-only: rows stored before `journal_scrub` stay as they are ([Retention](operations.md#retention-and-local-copies)) |
 | `assistant export-knowledge` | What The Machine learned, as Markdown, JSONL and CSV files for another AI, in a zip (`--out` picks the folder; `--folder` writes a folder instead; `--messages` adds message text; `--private` adds private and Careful content; `--encrypt` asks for a passphrase). See [Knowledge for another AI](knowledge-export.md) |
 | `assistant import <file>` | Put an export back on a fresh install (asks its export code or passphrase) and list what to connect again; `--force` replaces a setup that already has sources, keeping a copy |
@@ -611,7 +614,7 @@ For a teammate in your Work Fleet, the result is a Fleet handoff instead (`kind:
 - The `linkedin` action either replies in a conversation from the task's own LinkedIn signals (`conversation_id`, from the account the message came in on, whatever the to-do's area; filled in when there is only one), or writes to a profile slug you gave (`profile` plus `to_name`, from an account in the to-do's area).
 - When you press Send on a reply into a conversation, in the reply window or on a to-do's draft, the bundled reader checks the signed-in mailbox and sends the approved message in one visit. It reuses its neutral tab for the next reply. A new message to a profile and scheduled sends still resolve the recipient in a separate preview. A profile whose name doesn't match `to_name` blocks the send.
 - The reader uses the job ID as token and records its intent before the one write (fsynced, token admission locked). It never repeats a write with that token.
-- An unclear outcome stays uncertain and is checked through `linkedin_inbox.py verify` by exact message identity, not by matching text or time. Missing or damaged send evidence stays uncertain and is never resent.
+- An unclear outcome stays uncertain and is checked through `linkedin_inbox.py verify` by exact message identity, not by matching text or time. Missing or damaged send evidence stays uncertain and is never resent by itself: only the owner's own Send again sends it once more, after another look.
 - A busy browser just waits.
 
 ### X replies and DMs
@@ -626,7 +629,7 @@ These go through the same signed-in x.com session the X source reads with.
 - **X's new web app:** an account X shows its new web app can't reply through The Machine yet: the send stops before anything is written and says so. DMs send as before.
 - **A DM** goes to the DM inbox API (`dm/new2`) with a request ID derived from the token.
 - The reader logs its intent before the one write (fsynced, in `~/.local/share/x-inbox/sends.jsonl`) and never sends a token that is already in the log. It switches accounts only under its run lock and always switches back.
-- An unclear outcome stays uncertain and is checked through `x_inbox.py verify` (the returned post ID, else that account's reply to the post with the same text; for a DM the request ID). Never resent.
+- An unclear outcome stays uncertain and is checked through `x_inbox.py verify` (the returned post ID, else that account's reply to the post with the same text; for a DM the request ID). Never resent by itself: only the owner's own Send again sends it once more, after another look.
 - Encrypted X Chat conversations are refused.
 - By hand, `x_inbox.py send --handle <h> --primary <p> --reply-to <id> --text '…'` only previews; `--check` also fills X's composer without posting; only `--yes` sends.
 

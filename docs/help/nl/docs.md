@@ -48,7 +48,7 @@ Hij kan een antwoord op een opmerking opstellen. Word kan geen antwoorden van bu
 
 Hij accepteert nooit een suggestie, lost nooit een opmerking op, deelt nooit een bestand en wijzigt nooit een document zonder je OK.
 
-Wil je hem alleen dingen laten doen, zet dan **Reacties en gedeelde berichten lezen** uit onder **Details**. Hij zoekt en leest dan alleen de bestanden die je to-do's nodig hebben en maakt nieuwe bestanden.
+Wil je hem alleen dingen laten doen, zet dan **Opmerkingen en gedeelde documenten lezen** uit onder **Details**. Hij zoekt en leest dan alleen de bestanden die je to-do's nodig hebben en maakt nieuwe bestanden.
 
 ## Documenten maken en bewerken
 

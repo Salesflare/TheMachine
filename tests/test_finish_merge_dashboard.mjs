@@ -62,7 +62,7 @@ try{
   if(reply==='file'){
    const link=page.locator('#send-files a.attachment');assert.equal(await link.count(),1);assert.match(await link.textContent(),/payment-receipt\.pdf.*21 KB/);
    assert.equal(await link.getAttribute('href'),`api/draft-attachment?id=${sid}&sha=${'c'.repeat(64)}`);
-   assert.ok(!head.includes('None'));assert.match(fine,/attaches this file, submits it/);
+   assert.ok(!head.includes('None'));assert.match(fine,/attaches 1 file, submits it/);
   }else{
    assert.ok(await page.locator('#send-files').isHidden());assert.match(head,/FilesNone/);assert.match(fine,/attaches no file, submits it/);
   }

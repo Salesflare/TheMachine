@@ -2,7 +2,7 @@
 
 The nightly update (scripts/release.py update --install, run by the-machine-update.timer on Linux and WSL, and by a
 launchd agent on macOS) writes how each run went to STATE in the checkout's git folder: when it tried, how it ended
-(current, busy or failed), at which step a failed one stopped, and when the checkout was last on the newest signed
+(current, busy or failed; moving until then), at which step a failed one stopped, and when the checkout was last on the newest signed
 release (install.sh seeds that on the first install, so a fresh install starts current). The service reads it
 (check) about once an hour:
 
@@ -27,7 +27,8 @@ LAYER = 0  # how the last nightly update went, read from the checkout (a leaf)
 
 STATE = 'machine-update'  # the same as scripts/release.py's
 BEHIND = dt.timedelta(days=7)
-STEPS = ('fetch', 'verify', 'move', 'install', 'bridge')
+CUT_OFF = dt.timedelta(hours=1)
+STEPS = ('fetch', 'verify', 'disk', 'move', 'install', 'bridge')
 # Which part of a nightly ./install.sh failed, by its exit code (machine/setup/nightly.py). STATE keeps the word as `part`.
 # In all but the last the new version never started: scripts/release.py then goes back to the one before it.
 INSTALL_PARTS = {20: 'deps', 21: 'openclaw', 22: 'config', 23: 'bridge', 24: 'service', 25: 'health'}
@@ -106,6 +107,14 @@ def check(config, app, now):
             'key': current.isoformat(timespec='seconds'), 'tried': state.get('tried') or ''}
 
 
+def cut_off(config, app, now):
+    """Whether an update stopped halfway, by a power cut or a restart: its files moved, or were about to, and its install never came.
+    One that still runs is younger than CUT_OFF."""
+    state = read(app) if wanted(config, app) else {}
+    tried = _when(state.get('tried'))
+    return bool(state.get('outcome') == 'moving' and state.get('install_pending') and tried and now - tried > CUT_OFF)
+
+
 def signatures(found):
     """(kind, message) of the error reports for what check found: words error_words.py allows, nothing of this computer."""
     out = []
@@ -130,6 +139,7 @@ def card(found):
     }
     reasons = {
         'verify': i18n.t('The newest version did not pass its signature check, so it was not installed.'),
+        'disk': i18n.t('This computer’s disk is full. Free some space, and the next nightly update goes in.'),
         'move': i18n.t('Changes made on this computer got in the way of the newest version.'),
         'install': i18n.t('Installing the newest version did not work.'),
         'bridge': i18n.t('Installing the newest version did not work.'),

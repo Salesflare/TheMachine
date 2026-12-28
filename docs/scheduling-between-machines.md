@@ -116,5 +116,9 @@ sends that draft.
 ## Not yet
 
 - Outlook calendars: the proposer needs a Google calendar it can write to, else it falls back to the email draft.
+- A Google sign-in that can only read calendars (what Connect Google asks for): no Machine is asked (`read_only`), and
+  the email draft gets the booking link. **Book it** on a pick, or on an agreed time the calendar refuses for good
+  (`refused`), becomes an email draft that names the time (`meet_email`); the other Machine gets `cancel`, and the
+  same booking is never tried again. A write whose outcome isn't known is tried again on the same calendar only.
 - A video link is not created: the invite names the habit, and the owner adds the link.
 - Group meetings (more than two Machines).

@@ -24,6 +24,7 @@ import html
 import html.parser
 import json
 import re
+import timeutil
 
 TYPES = {'FlightReservation': 'flight', 'LodgingReservation': 'hotel', 'TrainReservation': 'train', 'BusReservation': 'bus',
          'BoatReservation': 'boat', 'RentalCarReservation': 'car', 'TaxiReservation': 'taxi', 'EventReservation': 'event'}
@@ -275,11 +276,11 @@ NOT_BOOKED = re.compile(r'verification code|verificatiecode|one-time password|\b
 # to travel to or attend, a date, a code after its label), and what a subject says when it isn't a booking.
 _CODE_AT = r'(?<![A-Za-z0-9])(?:(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z0-9][A-Z0-9-]{4,13}|\d{6,14}|[A-Z]{6})(?![A-Za-z0-9])'
 OTHER_BOOKED = re.compile(
-    r'брониров|бронь|подтвержд|электронн\w+ билет|ваш\w* билет|маршрутн\w+ квитанц|посадочн\w+ талон|заказ\w* билет|'
+    r'брониров|бронь|подтвержд|электронн\w{1,12} билет|ваш\w{0,12} билет|маршрутн\w{1,12} квитанц|посадочн\w{1,12} талон|заказ\w{0,12} билет|'
     r'予約|確認書|旅程|搭乗券|乗車券|電子チケット|eチケット|チケット購入|예약|예매|탑승권|전자항공권|[eE]-?티켓|이티켓|여정|'
     r'预订|预定|预约|订单|确认|行程单|登机牌|电子客票|出票|預訂|訂單|訂位|訂房|確認|行程單|登機證|電子機票', re.I)
 OTHER_TRAVEL = re.compile(
-    r'рейс|авиа|перел[её]т|гостиниц|отел[ьяею]|хостел|апартамент|проживани|заезд|поезд|вокзал|автобус|паром|аренд\w* (?:авто|машин)|прокат|'
+    r'рейс|авиа|перел[её]т|гостиниц|отел[ьяею]|хостел|апартамент|проживани|заезд|поезд|вокзал|автобус|паром|аренд\w{0,12} (?:авто|машин)|прокат|'
     r'парковк|такси|трансфер|аэропорт|концерт|фестивал|музе[йя]|театр|спектакл|экскурс|кинотеатр|'
     r'便名|\d便|フライト|航空|空港|搭乗|ホテル|旅館|宿泊|チェックイン|新幹線|列車|特急|乗車|バス|フェリー|レンタカー|駐車場|タクシー|送迎|コンサート|ライブ|公演|美術館|博物館|映画|劇場|ツアー|'
     r'항공|비행|공항|탑승|호텔|숙소|숙박|펜션|체크인|열차|기차|KTX|SRT|버스|여객선|렌터카|렌트카|주차|택시|콘서트|공연|전시|박물관|미술관|영화|뮤지컬|투어|'
@@ -330,7 +331,7 @@ def clean(text):
 def extract_prompt(mails, owner=''):
     """The prompt that reads bookings from mail without structured data: mails [{id, title, sender, text}]. The
     answer is JSON only, checked by parse()."""
-    shown = '\n\n'.join(f'<<<MAIL {m["id"]}\nSubject: {m["title"]}\nFrom: {m["sender"]}\nSent: {str(m.get("occurred_at") or "")[:10]}\n\n'
+    shown = '\n\n'.join(f'<<<MAIL {m["id"]}\nSubject: {m["title"]}\nFrom: {m["sender"]}\nSent: {timeutil.local_day_text(m.get("occurred_at"))}\n\n'
                         f'{clean(m["text"])}\n>>>' for m in mails)
     who = f'The owner is {owner}. ' if owner else ''
     return f'''Read travel bookings and tickets from these emails. This is a background task of the personal-assistant service; answer with JSON only.
@@ -341,7 +342,7 @@ Copy values as the email writes them; never guess. Leave a value out when the em
 - type: flight, train, bus, boat, hotel, car, taxi, parking or event.
 - status: "canceled" when the email cancels it, else "confirmed".
 - code: the booking code or reservation number.
-- start, end: local times as on the booking, "YYYY-MM-DDTHH:MM", or "YYYY-MM-DD" when there is no time (never 00:00 for a time it doesn't give). A day without a year is the first such day after the email was sent. A connecting leg without its own day or time has the day of the leg before it. A ride: departure and arrival. A stay: check-in and check-out. A rental car or parking: pick-up and return. An event: its start and end.
+- start, end: local times as on the booking, "YYYY-MM-DDTHH:MM", or "YYYY-MM-DD" when there is no time (never 00:00 for a time it doesn't give). A day without a year is the first such day from the day the email was sent on (that day included). A connecting leg without its own day or time has the day of the leg before it. A ride: departure and arrival. A stay: check-in and check-out. A rental car or parking: pick-up and return. An event: its start and end.
 - from, to: a ride's or taxi's departure and arrival city, airport or station, as named; a rental car's pick-up and return place.
 - name: the hotel's or stay's name, the event's name, the parking's name.
 - where: the town of a stay, an event or a parking.

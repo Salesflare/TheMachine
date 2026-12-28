@@ -12,7 +12,7 @@ translated: ada0906384fcdf9c
 
 Todo tu correo: los últimos 7 días cuando la conectas y, después, todo lo nuevo, enviado y recibido. Tu Machine recibe el correo nuevo en aproximadamente un minuto. También cuenta el correo que envías, así aprende cómo escribes y qué has prometido.
 
-El correo que recibes en un alias de envío aparece con ese alias como remitente. Cuando Gmail marca como enviado el correo de ese alias, aparece como tuyo.
+El correo que recibes de un alias de envío muestra ese alias como remitente. Cuando Gmail marca como enviado el correo de ese alias, aparece como tuyo.
 
 Primero, el correo de Promociones, boletines, Actualizaciones y Foros recibe una revisión rápida: remitente, asunto y unas pocas palabras, de muchos mensajes a la vez. Si alguno es importante, se lee entero y puede convertirse en una tarea. No se omite nada sin revisar.
 
@@ -67,9 +67,9 @@ Puede que el administrador de Google Workspace tenga que permitir primero la app
 
 ## Desconectarla
 
-- En una Machine alojada: pulsa **Desconectar** junto a la dirección en tu página de configuración. Se desconectan Gmail y Calendar para esa dirección y tu Machine olvida el inicio de sesión. Tus otras Machines lo conservan. En el panel, **Desconectar ↗** en Conexiones te lleva a esa página. Desde allí, **Reconectar** inicia sesión de nuevo sin salir del panel.
+- En una Machine alojada: pulsa **Desconectar** junto a la dirección en tu página de configuración. Se desconectan Gmail y Calendar para esa dirección y tu Machine olvida el inicio de sesión. Tus otras Machines lo conservan. En el panel, **Desconectar ↗** en Conexiones te lleva a esa página. **Reconectar**, también en Conexiones, inicia sesión de nuevo sin salir del panel.
 - En tu propio ordenador: abre Gmail desde **Conexiones**, pulsa **Detalles** y luego **Desconectar**. Dejará de leer el correo. Lo que ya haya importado se conserva. Cuando ningún otro servicio de esa Machine use ese inicio de sesión de Google, la Machine lo olvida. Tus otras Machines lo conservan.
 
 ## Desinstalarla en Google
 
-En tu Cuenta de Google, abre Seguridad y luego Tus conexiones con aplicaciones y servicios de terceros. Elimina Salesflare (Iniciar sesión con Google o alojamiento) o tu propia app.
+En tu Cuenta de Google, abre Seguridad y luego Tus conexiones con aplicaciones y servicios de terceros. Elimina Salesflare (si usaste Iniciar sesión con Google o tienes una Machine alojada) o tu propia app.

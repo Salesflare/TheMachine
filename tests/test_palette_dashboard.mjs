@@ -108,6 +108,9 @@ try{
   assert.ok(!(await labels(page)).some(l=>['Pat Doe','Lunch with Pat'].includes(l)),'not answered yet');late();
   await page.locator('#pal-list .pal-item',{hasText:'Pat Doe'}).first().waitFor();await page.locator('#pal-list .pal-item .pal-label',{hasText:'Lunch with Pat'}).waitFor();
   const late2=await groups(page);assert.ok(late2.includes('People')&&late2.includes('Messages'),'both late answers show: '+late2);
+  // A search that fails says so
+  await page.route('**/api/events?*',route=>route.abort());await page.locator('#pal-q').fill('zebra crossing');
+  await page.locator('#pal-list .pal-item small',{hasText:'Couldn’t search. Try again.'}).waitFor();await page.unroute('**/api/events?*');
   await page.locator('#pal-q').fill('contract');await page.locator('#pal-list .pal-group',{hasText:'To-dos'}).waitFor();
   assert.ok((await labels(page)).includes('Send Sam the signed contract'));
   // a Later to-do is found while Later is folded, its rows not drawn yet (they are as it opens)

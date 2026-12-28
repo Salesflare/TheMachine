@@ -142,7 +142,7 @@ class Android:
 
     def snapshot(self):
         if openclaw_off.on(self.config):  # its Gateway has the phone
-            raise SourceError('android_gateway_unavailable', retry_after=3600)
+            raise SourceError('android_needs_app', retry_after=3600)
         openclaw_use.note()
         try:
             result = subprocess.run([node_bin(self.config), str(ROOT / 'helpers' / 'android-notifications.mjs'),
@@ -163,6 +163,19 @@ class Android:
         if not isinstance(data, dict):
             raise SourceError('android_invalid_snapshot')
         return data
+
+
+CHAT_LINES = 30  # of a chat's notification, the newest
+
+
+def chat_lines(kept, text):
+    """A chat app's notification after a new post: most show only the newest message, so what it said before stays above
+    it until the notification is cleared. One that repeats what it said, or already shows it all, adds nothing twice."""
+    if not kept or f'\n{kept}\n' in f'\n{text}\n':
+        return text
+    if not text or f'\n{text}\n' in f'\n{kept}\n':
+        return kept
+    return '\n'.join(f'{kept}\n{text}'.split('\n')[-CHAT_LINES:])
 
 
 def settle_left(received, current):

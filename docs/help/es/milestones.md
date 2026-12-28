@@ -1,7 +1,7 @@
 ---
 title: Hitos
 area: cards
-summary: Lo que has terminado hoy y esta semana, una pequeña sorpresa en un día ajetreado y, cada cierto número de tareas terminadas, un hito que puedes compartir si quieres.
+summary: Lo que has terminado hoy y esta semana, encima de Tareas, una pequeña sorpresa en un día ajetreado y, cada cierto número de tareas terminadas, un hito que puedes compartir si quieres.
 covers: milestones
 code: machine/store/done_milestones.py, machine/store/done_tally.py, dashboard/todos-milestone.js, dashboard/todos-tally.js, dashboard/todos-cheer.js
 order: 11

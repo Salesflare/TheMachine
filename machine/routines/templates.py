@@ -33,6 +33,8 @@ Discoveries runs every week (WEEKLY; machine/routines/discoveries.py, machine/ap
 only when there is any does one small model call pick what to look up; a few web searches with code-checked queries,
 then, only when they found pages not read before, one more small call keeps what could change what the owner does,
 each an ordinary quiet to-do with its pages as sources. A rename alone keeps this cheap path.
+Utilities check runs every month (MONTHLY, with the flag `admin`; machine/admin/utilities.py, machine/app/utilities.py): plain code finds the
+contracts that are due for a look on the Admin page, no model; the comparing is the to-do's own Do it.
 
 Once the owner edits its words (or adds script steps), it runs as a normal routine on them: a read-only turn each run.
 Its origin still names the template, so Templates shows it as added. An edited Newsletter or Spam cleanup still sees
@@ -109,9 +111,14 @@ TEMPLATES = {
                  'words': 'Look on the web for developments that could change what I do, from my projects, open to-dos, interests and '
                           'what you know about me. Only what could lead to a decision or an action, never news to read. Make a '
                           'to-do for each, with a short why and its sources.'},
+    'utilities': {'name': 'Utilities check', 'rule': MONTHLY,
+                  'what': 'Every month, a look at your energy, internet and phone contracts: a to-do only when one is worth comparing now.',
+                  'words': 'When an energy, internet or phone contract of mine ends soon, gets a new price or hasn’t been looked at for a year, make a '
+                           'to-do to compare it: find out how it works where I live, use official sites, my own usage and what I pay now, and '
+                           'show me at most three offers. Never sign up, switch or cancel.'},
 }
 CLEANUP = ('newsletters', 'spam')  # an edited one may still end in the cleanup to-do (machine.app.mail_cleanup.routine_cleanup_lines)
-FLAGS = {'revisit': 'what_changed'}  # a template behind a config key, off unless it is true (docs/configuration.md)
+FLAGS = {'revisit': 'what_changed', 'utilities': 'admin'}  # a template behind a config key, off unless it is true (docs/configuration.md)
 
 
 def shown(config, key):
@@ -235,7 +242,7 @@ def is_own(key, text):
                            *(_flat(x) for x in t.get('auto', {}).values()), *(_flat(i18n.t(x)) for x in t.get('auto', {}).values())}
 
 
-BOUND = ('discover', 'revisit')  # edited searches stay inside their template's source and evidence checks
+BOUND = ('discover', 'revisit', 'utilities')  # edited searches stay inside their template's source and evidence checks
 
 
 def bound(origin):

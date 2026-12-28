@@ -229,7 +229,7 @@ class Reading(Base):
     def test_a_page_in_another_form_stops_only_catch_up_for_a_week_and_is_noticed(self):
         with self.assertLogs('personal-assistant', 'ERROR') as said:
             self.assertEqual(self.read(Reader(job={'odd': 'no-list'})), {'error': 'linkedin_catch_up_odd'})
-        self.assertIn('linkedin catch up unreadable kind=job why=no-list', said.output[0])
+        self.assertIn('linkedin catch up unreadable kind=job why=no-list', '\n'.join(said.output))
         self.assertEqual(self.read(Reader(), at(6)), {'wait': 'read'})
         with self.store.connect() as db:
             self.assertIsNone(lc.wait(lc.get_state(db, 'li'), LINKEDIN, NOW + dt.timedelta(minutes=30)))
@@ -247,7 +247,7 @@ class Reading(Base):
             self.read(Reader(), at(10))
         with self.assertLogs('personal-assistant', 'ERROR') as said:
             self.read(Reader(), at(15))
-        self.assertIn('linkedin catch up empty', said.output[0])
+        self.assertIn('linkedin catch up empty', '\n'.join(said.output))
         with self.assertNoLogs('personal-assistant', 'ERROR'):
             self.read(Reader(), at(16))
 

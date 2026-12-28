@@ -575,6 +575,25 @@ class AgentJobs(unittest.TestCase):
         self.assertTrue(all(a['summary'] and a['at'] for a in answers))
         self.assertEqual([a['turn'] for a in answers], [1, 2])
 
+    def test_a_look_at_the_claude_session_that_fails_once_does_not_end_the_job(self):
+        jobs, looks, agents = self.jobs(), [], agent_jobs.BackgroundClaude.agents
+
+        def sometimes(runner):
+            looks.append(1)
+            if len(looks) == 1:  # a busy computer: `claude agents` took too long
+                raise agent_jobs.subprocess.TimeoutExpired('claude', 30)
+            return [] if len(looks) == 2 else agents(runner)  # then it answered nothing readable
+        with patch.object(agent_jobs.BackgroundClaude, 'agents', sometimes):
+            job = wait(jobs, jobs.start(self.sid, 'claude', 'Summarize the card into summary.md')['id'])
+        self.assertEqual((job['status'], job['error']), ('result', None))
+        self.assertIn('summary.md', job['summary'])
+
+    def test_a_claude_session_that_stays_away_is_gone(self):
+        jobs = self.jobs()
+        with patch.object(agent_jobs.BackgroundClaude, 'agents', lambda runner: []), patch.object(agent_jobs.BackgroundClaude, 'GONE', 0.2):
+            job = wait(jobs, jobs.start(self.sid, 'claude', 'Summarize the card into summary.md')['id'])
+        self.assertEqual((job['status'], job['error']), ('failed', 'The Claude Code session is gone'))
+
     def test_changes_with_bytes_that_are_not_utf8(self):
         # A job can write a Latin-1 file or a file name in another encoding: its changes still come back, the
         # diff with those bytes replaced, the file found on disk by its own name.
@@ -957,6 +976,20 @@ class AgentJobs(unittest.TestCase):
         self.assertEqual((job['url'], job['app']), ('https://chatgpt.com/codex/tasks/task_e_0123456789abcdef0123456789abcdef', 'Open in Codex cloud'))
         self.assertFalse(job['can_follow_up'])
 
+    def test_a_look_at_codex_cloud_that_fails_once_does_not_end_the_job(self):
+        from machine.agents import remote as agent_remote
+        jobs, run, looks = self.jobs(codex={'place': 'cloud', 'env': 'env_123'}), agent_remote._run, []
+
+        def sometimes(argv, *args):
+            if argv[1:3] == ['cloud', 'list']:
+                looks.append(1)
+                if len(looks) == 1:
+                    raise agent_remote.subprocess.TimeoutExpired('codex', 60)
+            return run(argv, *args)
+        with patch.object(agent_remote, 'CODEX_POLL', 0.05), patch.object(agent_remote, '_run', sometimes):
+            job = wait(jobs, jobs.start(self.sid, 'codex', 'Fix the typo in README')['id'])
+        self.assertEqual((job['status'], job['error']), ('result', None))
+
     def test_claude_falls_back_to_print_mode_when_the_folder_is_not_trusted(self):
         with patch.dict(os.environ, {'AJ_UNTRUSTED': '1'}):
             jobs = self.jobs()
@@ -1314,6 +1347,38 @@ class AgentJobs(unittest.TestCase):
         self.assertEqual(jobs.get(job['id'])['error_kind'], 'restart')
         self.assertEqual(jobs.get(job['id'])['error'], agent_jobs.RESTARTED)  # says why, and what Try again does
         launch.assert_not_called()
+
+    def test_codex_that_died_by_itself_is_not_blamed_on_a_restart(self):
+        for up, kind in ((0, 'restart'), (10 ** 9, 'failed')):  # the computer itself started again meanwhile, or not
+            with self.subTest(up=up):
+                jobs = self.jobs()
+                with patch.object(jobs, 'launch'):
+                    job = jobs.start(self.sid, 'codex', 'Write out.txt')
+                with self.store.connect() as db:
+                    db.execute("UPDATE agent_jobs SET status='running',session_id=?,started_at=? WHERE id=?", (THREAD, agent_jobs.now(), job['id']))
+                folder = Path(self.tmp.name) / 'agent-jobs' / job['id']
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / agent_jobs.SERVER_FILE).write_text(json.dumps({'unit': 'the-machine-job-x.service', 'port': 1, 'token': 't' * 32}))
+                with patch.object(agent_jobs, 'unit_active', lambda unit: False), patch.object(agent_jobs, 'stop_unit', lambda unit: None), \
+                        patch.object(agent_jobs, 'booted_since', lambda at: not up):
+                    jobs.recover()
+                job = jobs.get(job['id'])
+                self.assertEqual((job['status'], 'restarted' in job['error']), ('failed', kind == 'restart'), job['error'])
+                jobs.set_outcome(job['id'], 'done')
+
+    def test_codex_that_dies_once_followed_again_is_not_blamed_on_the_restart(self):
+        runner, sent = agent_jobs.AppServerCodex('codex'), iter([{}, {'thread': {'turns': [{'status': 'inProgress'}]}}])
+        state, log = {'error': '', 'summary': '', 'status': ''}, unittest.mock.Mock()
+        log.name = str(Path(self.tmp.name) / 'turn-1.jsonl')
+        for lost, kind in ((EOFError, 'failed'), (None, 'restart')):
+            def call(method, params, lost=lost):
+                if lost is None:
+                    raise EOFError
+                return next(sent)
+            with self.subTest(kind=kind), patch.object(runner, 'rpc', lambda *a: (None, call, lambda: None, unittest.mock.Mock(side_effect=lost))):  # noqa: B023
+                with self.assertRaises(agent_jobs.Stopped) as stop:
+                    runner.follow(unittest.mock.Mock(), None, log, state, {'session_id': THREAD}, lambda line: None, 60)
+                self.assertEqual((stop.exception.kind, 'restarted' in str(stop.exception)), (kind, kind == 'restart'))
 
     def test_the_brief_and_result_are_sealed_at_rest(self):
         jobs = self.jobs()

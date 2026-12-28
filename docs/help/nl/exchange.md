@@ -11,7 +11,7 @@ translated: 13b3e249b4e7a640
 
 Je meetings, met de gasten, ruimtes en notities: de afgelopen week en de komende maand zodra je koppelt, daarna elke wijziging. Ze verschijnen in Agenda en bij de meetingvoorbereiding.
 
-Je kunt alleen lezen: er worden nooit meetings toegevoegd, verplaatst of verwijderd. Mail uit Exchange Server wordt nog niet ingelezen.
+De koppeling is alleen-lezen: er worden nooit meetings toegevoegd, verplaatst of verwijderd. Mail uit Exchange Server wordt nog niet ingelezen.
 
 ## Microsoft 365 of Exchange Server?
 

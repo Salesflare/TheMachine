@@ -148,7 +148,7 @@ function chatParts(s){const card=htmlNodes(suggestionCard(s,'Chat')).querySelect
 const CHAT_OFFER=/(?:^|\s)((?:I can|I could|I'll|I will|Happy to)\s[^.!?]*[.!?]?)\s*$/;
 function chatQuestion(s){const body=String(s.body||'').trim(),offer=CHAT_OFFER.exec(body),rest=offer?body.slice(0,offer.index).trim().replace(/[;,:]$/,'.'):body;
  const m=/^.+?\s(?:needs|wants|is waiting (?:on|for)|awaits)\s+your\s+(call|decision|go-ahead|approval|ok|answer|input|help)\s+(?:on|about|for|with)\s+(.+?)[.?!]?$/i.exec(s.title||'');
- const own=s.preparation_questions?.[0]?.question,ask=/\?\s*$/.test(rest)?'':own?String(own).trim().replace(/[.?!]?$/,'?'):m?`Your ${/answer/i.test(m[1])?'answer':/input|help/i.test(m[1])?'input':'call'}: ${m[2]}?`:/^(?:Decide|Choose|Pick|Approve|Confirm)\b/.test(s.title||'')?String(s.title).replace(/[.?!]?$/,'?'):'';
+ const own=s.preparation_questions?.[0]?.question,ask=/\?\s*$/.test(rest)?'':own?String(own).trim().replace(/[.?!]?$/,'?'):m?/answer/i.test(m[1])?t('Your answer: {}?',m[2]):/input|help/i.test(m[1])?t('Your input: {}?',m[2]):t('Your call: {}?',m[2]):/^(?:Decide|Choose|Pick|Approve|Confirm)\b/.test(s.title||'')?String(s.title).replace(/[.?!]?$/,'?'):'';
  return {ask,offer:ask&&offer?offer[1]:'',body:ask&&offer?rest:body}}
 // what is unfolded (steps, long messages, drafts, diffs, repeated taps), kept through a poll
 const chatOpenSet=new Set();
@@ -382,6 +382,9 @@ const CAMERA=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5a
 const STOP=html`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>`;
 const FILE_ICO=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.8h8l4.2 4.2V21.2H6z M14 2.8V7h4.2"/></svg>`;
 let chatPending=[];
+// Files on a message not sent yet wait with their own to-do while another one is open, as its typed words do
+const chatHeld=new Map();
+function chatFilesSwap(was,id){if(was&&chatPending.length)chatHeld.set(was,chatPending);chatPending=chatHeld.get(id)||[];chatHeld.delete(id)}
 const chatSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const chatTrayHTML=(list=chatPending,attr='att-remove')=>html`${list.map(f=>{const img=f.type.startsWith('image/')&&f.url,label=fileLabel(f);return html`<div class="chat-att${img?html` img`:''}${f.state==='up'?html` up`:''}" title="${label}">${img?html`<img src="${/^data:image\/(png|jpe?g|gif|webp);/.test(f.url)?f.url:safeHref(f.url)}" alt="${label}">`:html`<span class="chat-att-ico">${FILE_ICO}</span>`}<span class="chat-att-name">${label}<small>${f.state==='up'?'Uploading…':chatSize(f.size)}</small></span><button type="button" class="chat-att-x" data-${attr}="${f.key}" aria-label="${t('Remove {}',label)}" title="Remove">×</button></div>`})}`;
 function chatTray(){const t=$('#chat-tray');if(t){setHTML(t,chatTrayHTML());t.hidden=!chatPending.length}chatSendState()}
@@ -401,8 +404,8 @@ function chatAddFiles(list){const s=chatOpen();if(!s)return;chatFileError('');co
   const why=chatFileProblem(f,name);if(why){problems.push(why);continue}
   const item={key:crypto.randomUUID(),name,size:f.size,type:img?(f.type||'image/png'):(f.type||'file'),url:'',state:'up',sid:s.id};chatPending.push(item);
   (async()=>{try{const url=await chatDataUrl(f);if(img){item.url=url;chatTray()}const r=await chatUpload({suggestion_id:s.id},name,url);
-    if(!chatPending.includes(item)){request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'chat_file_remove',args:{suggestion_id:s.id,id:r.id}})}).catch(()=>{});return}
+    if(!chatPending.includes(item)&&!chatHeld.get(s.id)?.includes(item)){request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'chat_file_remove',args:{suggestion_id:s.id,id:r.id}})}).catch(()=>{});return}
     Object.assign(item,{id:r.id,name:r.name,type:r.type,state:'ok'})}
-   catch(err){errCaught(err);chatPending=chatPending.filter(x=>x!==item);chatFileError(`${name}: ${err.message}`)}chatTray()})()}
+   catch(err){errCaught(err);const said=`${name}: ${err.message}`,held=chatHeld.get(s.id);chatPending=chatPending.filter(x=>x!==item);if(held)chatHeld.set(s.id,held.filter(x=>x!==item));s.id===chatId?chatFileError(said):toast(said,true)}chatTray()})()}
  if(problems.length)chatFileError(problems.join(' '));chatTray();$('#chat-input')?.focus()}
 function chatDropFiles(){chatPending=[]}

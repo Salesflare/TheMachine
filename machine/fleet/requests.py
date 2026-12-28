@@ -22,6 +22,7 @@ the quoted text is data. Everything stays in the Fleet it came from: answered th
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import logging
 import re
@@ -30,12 +31,15 @@ import sqlite3
 from machine.fleet import family
 from machine import grant_history
 from machine.graph import core as graph
-from machine import locale_prefs
+from machine import locale_prefs, own_addresses
 from machine.briefings import prep as meeting_prep
+import i18n
 from i18n import t
 import next_actions
-from machine import todo_states
+from machine import todo_areas, todo_states
 from machine.owner_error import OwnerError
+from machine.shared_graph import only_owner
+from machine.search import languages
 from machine.store import message_view
 import timeutil
 
@@ -49,6 +53,9 @@ CREATE TABLE IF NOT EXISTS fleet_splits(id TEXT PRIMARY KEY,fleet TEXT NOT NULL,
 CREATE INDEX IF NOT EXISTS fleet_splits_meeting ON fleet_splits(fleet,meeting);
 '''
 KINDS = ('intro', 'handoff')
+CLAIMS_READ = 300  # the owner's claims whose emails are read again each round (claims_back), newest first: as many as claims_round judges
+INTRO_ASK = '{}, a colleague of mine, would like to get in touch with you. Would you be open to an introduction? If so, I’ll put you two in touch by email.'
+INTRO_NO = 'No problem at all if not, just let me know.'
 RETIRED = ('followup',)  # sent or taken before: their rows still read (logs, a teammate's late answer), never a new one
 STAGED = KINDS + RETIRED + family.REQUESTS  # with a Family's to-dos and plans: the same path, accept or decline
 STAGES = {'accepted': 'accepted', 'adjusted': 'accepted with a change', 'sent': 'intro email sent', 'declined': 'declined',
@@ -97,6 +104,12 @@ def retire_splits(db):
     Network lets it lapse there too) and no to-do is made from it; the regular review already made the meeting's."""
     db.execute("UPDATE fleet_splits SET status='dismissed',updated_at=? WHERE direction='out' AND status='proposed'", (fleet.now(),))
     db.execute("UPDATE fleet_in SET status='expired' WHERE kind IN (%s) AND status='waiting'" % ','.join('?' * len(RETIRED)), RETIRED)
+
+
+def card_merged(db, card_id, into):
+    """A to-do joined another one: a teammate's handoff that made it follows it there. Nothing on a Machine without a Fleet."""
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fleet_requests'").fetchone():
+        db.execute('UPDATE fleet_requests SET card_id=? WHERE card_id=?', (into, card_id))
 
 
 def _day(value):
@@ -301,17 +314,32 @@ def taken_line(name):
     return t('Taken back by {}', first or t('your teammate'))
 
 
-def intro_draft(asker, contact, me):
-    """The double-opt-in email: ask the contact first whether they want the intro. Plain code, no model."""
-    subject = f'An introduction to {asker}?'
-    body = (f"Hi {first_name(contact) or 'there'},\n\n"
-            f"{asker}, a colleague of mine, would like to get in touch with you. Would you be open to an introduction? "
-            f"If so, I'll put you two in touch by email.\n\nNo problem at all if not, just let me know.\n\nBest,\n{first_name(me)}")
-    return subject, body
+def intro_draft(asker, contact, me, lang='en'):
+    """The double-opt-in email: ask the contact first whether they want the intro. Plain code, no model. lang: the
+    language the owner writes to them in; English while a sentence of it has no translation yet."""
+    greeted = '' if '@' in contact else first_name(contact)  # someone known by their address only
+    lines = {'An introduction to {}?': (asker,), 'Hi {},' if greeted else 'Hi there,': (greeted,) if greeted else (), INTRO_ASK: (asker,), INTRO_NO: (), 'Best,': ()}
+    lang = lang if all(line in i18n.catalog(lang) for line in lines) else 'en'
+    subject, hello, ask, no, bye = (t(line, *args, lang=lang) for line, args in lines.items())
+    return subject, f'{hello}\n\n{ask}\n\n{no}\n\n{bye}\n{first_name(me)}'
+
+
+def written_to(db, node_id, accounts):
+    """The app's language ('nl') the owner last wrote to this person in from a work account, told from their own mails to
+    them; None when it can't be told or isn't one of the app's."""
+    own = []
+    for row in db.execute('SELECT e.body,e.metadata FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id=? AND g.direct=1 AND e.deleted=0 '
+                          "AND +e.kind='gmail.message' AND +e.account_id IN (SELECT value FROM json_each(?)) ORDER BY e.occurred_at DESC LIMIT 40",
+                          (node_id, json.dumps(list(accounts)))):
+        if 'SENT' in (json.loads(row['metadata'] or '{}').get('labels') or ()):
+            own.append(graph.own_text(row['body']))
+    name = languages.told_newest(own)
+    return next((code for code, english in locale_prefs.ENGLISH_NAMES.items() if english == name), None)
 
 
 def contacts(db, about, accounts):
-    """The people this owner knows at `about` (an address, a domain or a name) from a work account, closest first:
+    """The people this owner knows at `about` (an address, a domain or a name) from a work account, closest first, an
+    address several people answer (billing@) after them:
     [(row, address)]. The same reading as "who knows someone", on this Machine's own graph only."""
     about = fleet.clean(about, 120).lower()
     rows = []
@@ -338,7 +366,7 @@ def contacts(db, about, accounts):
                 if found:
                     rows.append((person, found[0]))
     seen, out = set(), []
-    for row, address in sorted(rows, key=lambda r: -r[0]['strength']):
+    for row, address in sorted(rows, key=lambda r: (own_addresses.role_like(r[1]), -r[0]['strength'])):
         if row['id'] not in seen and fleet._work_last(db, row['id'], accounts):
             seen.add(row['id'])
             out.append((row, address))
@@ -350,6 +378,7 @@ class Requests:
     from this Machine's own evidence (and a draft, for an intro); tell(text, anchor) tells the owner how their own
     request went (phone, Telegram)."""
     make_card = tell = close_card = None
+    notes_set_language = staticmethod(lambda: None)  # the app's (machine/app/draft_language.py)
     drop_card = None  # drops a card made for a silent acceptance that could not be told (assistant.py)
     own_event = None  # whether an event is the owner's own doing: a message they sent, a call they joined (assistant.py)
     wait_card = wake_card = None  # a handed-off card waits under Later until their Machine answers (assistant.py)
@@ -452,8 +481,13 @@ class Requests:
                 raise ValueError('you don’t know anyone there from your work email')
             name = fleet.clean(person['name'], 80) or address
             me = self.config.get('owner_name') or next((m.get('name') for m in (self.fleets().get(row['fleet']) or {}).get('members', []) if m.get('me')), '')
-            subject, body = intro_draft(sender, name, me)
-            # The to-do is the owner's, in their language; the draft to the contact stays English (no thread to follow)
+            # The to-do is the owner's, in their language; the draft is in the one they write to this person in, when that is
+            # known and none of their notes on how they write sets another; else English
+            with self.connect() as db:
+                lang = written_to(db, person['id'], accounts)
+            if lang and lang != 'en' and self.notes_set_language() is not False:
+                lang = None
+            subject, body = intro_draft(sender, name, me, lang or 'en')
             return self.make_card(kind='intro', ask_id=row['id'], name=sender, title=t('Intro for {}: {}', sender, name)[:90],
                                   body=t('{} asked through your Fleet for an intro to someone at {}. You know {} best there. The draft asks them '
                                          'first whether they want the intro; nothing goes out until you send it.', sender, address.rsplit("@", 1)[1], name),
@@ -686,6 +720,47 @@ class Requests:
         return next((a for a in acts if a.get('kind') == 'handoff'), None) or \
             next((a for a in acts if a.get('delegate') and self.teammate(a)), None)
 
+    def claim_over(self, db, claim, kept):
+        """Whether a claim of the owner's may no longer stand (claims_back), judged as claims_round makes one. What isn't here
+        to judge by (a disconnected account, an email that is gone) isn't known to be private: it ends by its own time.
+        kept: only_owner.check, or None to go by the to-do alone."""
+        accounts = self.config.get('accounts', [])
+        known = {a.get('id') for a in accounts}
+        if claim['area'] == todo_areas.PERSONAL or (known & set(json.loads(claim['account_ids'] or '[]'))
+                                                    and todo_areas.current(claim['account_ids'], accounts, claim['area']) == todo_areas.PERSONAL):
+            return True
+        fleet = self.ref(claim['fleet'] or 'work')
+        if not kept or fleet not in self.work_fleets():
+            return False
+        if only_owner.cards(db, [claim['suggestion_id']], kept):
+            return True
+        secret, allowed = self.fleets()[fleet]['secret'], set(self.fleet_accounts(fleet))
+        copies = []
+        for e in db.execute("SELECT account_id,metadata FROM events WHERE +kind='gmail.message' AND id IN (SELECT value FROM json_each(?))",
+                            (claim['event_ids'] or '[]',)):
+            message_id = str(json.loads(e['metadata'] or '{}').get('message-id') or '').strip().strip('<>').lower()
+            if e['account_id'] in known and message_id and hashlib.sha256((secret + '\n' + message_id).encode()).hexdigest() == claim['key']:
+                copies.append(e)
+        return bool(copies) and not any(e['account_id'] in allowed for e in copies)
+
+    def claims_back(self):
+        """A claim that would no longer be made is withdrawn, so teammates no longer see the owner on that email: its to-do
+        became Personal, by itself or with its whole account, or the email stays with the owner since (Only you, someone
+        kept private). Not while another to-do of theirs that still may is on the same one."""
+        with self.connect() as db:
+            mine = db.execute('SELECT c.suggestion_id,c.key,c.fleet,s.area,s.account_ids,s.event_ids FROM fleet_claims c JOIN suggestions s ON s.id=c.suggestion_id '
+                              'WHERE c.mine=1 ORDER BY s.created_at DESC').fetchall()
+            kept = only_owner.check(db, own_life=True)
+            over = {r['suggestion_id']: self.claim_over(db, r, kept if n < CLAIMS_READ else None) for n, r in enumerate(mine)}
+        rows = [{**dict(r), 'other': any(o['key'] == r['key'] and not over[o['suggestion_id']] for o in mine)} for r in mine if over[r['suggestion_id']]]
+        here = self.work_fleets() if rows else ()
+        for row in rows:
+            fleet = self.ref(row['fleet'] or 'work')
+            if fleet in here and not row['other']:
+                self.relay.call('POST', '/claim', {'fleet': fleet, 'key': row['key'], 'release': True})
+            with self.connect() as db:
+                self.claim_dropped(db, row['suggestion_id'])
+
     def handoff_people(self):
         """Teammates with their own Machine in the Work Fleets that take handoffs: {email: name}."""
         people = {}
@@ -702,9 +777,9 @@ class Requests:
         """For a preparation of a work card: who the owner can hand it to through The Machine, and how."""
         from machine.store.decisions import owner_area_open  # noqa: PLC0415 - the store reads the Fleet's tables
         with self.connect() as db:
-            card = db.execute('SELECT account_ids FROM suggestions WHERE id=?', (str(suggestion_id),)).fetchone()
+            card = db.execute('SELECT account_ids,area FROM suggestions WHERE id=?', (str(suggestion_id),)).fetchone()
             unplaced = owner_area_open(db, suggestion_id)
-        if not card or unplaced or not set(json.loads(card['account_ids'] or '[]')) & set(fleet.work_accounts(self.config)):
+        if not card or unplaced or card['area'] == 'personal' or not set(json.loads(card['account_ids'] or '[]')) & set(fleet.work_accounts(self.config)):
             return ''
         people = self.handoff_people()
         if not people:
@@ -928,16 +1003,19 @@ class Requests:
     def same_card(self, fleet_ref, question):
         """An open card of the owner's on what a teammate hands them: the same email (by its Fleet key), else the one open
         card on email from the same contact, else of those the one that shares the most words with their title and summary
-        (at least three). Plain code, never a model: their text is data. None when nothing fits."""
+        (at least three). Never a Personal one. Plain code, never a model: their text is data. None when nothing fits."""
+        from machine.store.facts import suggestion_scope  # noqa: PLC0415 - the store reads the Fleet's tables
         keys, contact = set(question.get('messages') or []), question.get('contact')
         secret = (self.fleets().get(fleet_ref) or {}).get('secret')
         if not (keys and secret) and not contact:
             return None
         with self.connect() as db:
-            cards = db.execute(f"SELECT id,title,body,event_ids FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)} "
+            cards = db.execute(f"SELECT id,title,body,event_ids,account_ids,area FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)} "
                                'ORDER BY created_at DESC LIMIT 300').fetchall()
             near = []
             for card in cards:
+                if suggestion_scope(card['account_ids'], self.config.get('accounts') or [], card['area']) != 'work':
+                    continue
                 ids = json.loads(card['event_ids'] or '[]')
                 rows = db.execute("SELECT metadata FROM events WHERE kind='gmail.message' AND id IN (SELECT value FROM json_each(?))", (json.dumps(ids),)).fetchall()
                 for r in rows:
@@ -1191,7 +1269,8 @@ class Requests:
     # -- keeping the asker up to date
     def requests_round(self):
         """Stages the owner reached on accepted requests, told to the teammate who asked: an intro email sent (or its
-        card dismissed), a handoff done. And handoffs declined lately whose card hasn't come back yet (handoff_back)."""
+        card dismissed), a handoff done, or marked Not needed after they took it on, so it goes back to the teammate. And
+        handoffs declined lately whose card hasn't come back yet (handoff_back)."""
         since = (timeutil.clock() - dt.timedelta(days=BACK_DAYS)).isoformat(timespec='seconds')
         with self.connect() as db:
             back = db.execute("SELECT o.* FROM fleet_out o JOIN suggestions s ON s.id=substr(o.context,9) WHERE o.kind='handoff' "
@@ -1202,12 +1281,14 @@ class Requests:
             if row['status'] != 'answered' or (json.loads(row['answer'] or 'null') or {}).get('stage') == 'declined':
                 self.handoff_back(row)
         with self.connect() as db:
-            rows = db.execute("SELECT r.*,s.status AS card_status,(SELECT COUNT(*) FROM action_jobs j WHERE j.suggestion_id=r.card_id AND j.status='sent') AS sent "
-                              "FROM fleet_requests r JOIN suggestions s ON s.id=r.card_id WHERE r.stage IN ('accepted','adjusted','on_it') AND r.kind IN ('intro','handoff','todo')").fetchall()
+            # given_back: their own Not needed, once Undo is over. Never a merge into another to-do of theirs.
+            rows = db.execute("SELECT r.*,s.status AS card_status,(s.status='rejected' AND (s.undo_until IS NULL OR s.undo_until<=?) AND "
+                              "(SELECT d.choice='reject' AND d.source!='fleet' FROM decisions d WHERE d.suggestion_id=s.id ORDER BY d.rowid DESC LIMIT 1)) AS given_back,(SELECT COUNT(*) FROM action_jobs j WHERE j.suggestion_id=r.card_id AND j.status='sent') AS sent "
+                              "FROM fleet_requests r JOIN suggestions s ON s.id=r.card_id WHERE r.stage IN ('accepted','adjusted','on_it') AND r.kind IN ('intro','handoff','todo')", (fleet.now(),)).fetchall()
         for row in rows:
             stage = ('sent' if row['sent'] else 'declined' if row['card_status'] == 'rejected' else None) if row['kind'] == 'intro' else \
                     ('done' if row['card_status'] == 'completed' else
-                     'declined' if row['card_status'] == 'rejected' and row['stage'] == 'on_it' else None)  # marked for them, then dismissed
+                     'declined' if row['given_back'] and (row['kind'] == 'handoff' or row['stage'] == 'on_it') else None)
             if not stage:
                 continue
             try:

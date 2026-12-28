@@ -52,7 +52,7 @@ function ncDay(t,today){const d=new Date(today.getFullYear(),today.getMonth(),to
  const NUM={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
  if(t==='today'||t==='tonight')return d;if(t==='tomorrow'||t==='tmr')return add(1);
  let m=/^in (\d{1,3}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (day|week|month)s?$/.exec(t);
- if(m){const n=NUM[m[1]]||+m[1];if(m[2]==='month'){d.setMonth(d.getMonth()+n);return d}return add(m[2]==='week'?7*n:n)}
+ if(m){const n=NUM[m[1]]||+m[1];if(m[2]==='month'){const x=new Date(d.getFullYear(),d.getMonth()+n,d.getDate());return x.getDate()===d.getDate()?x:new Date(d.getFullYear(),d.getMonth()+n+1,0)}return add(m[2]==='week'?7*n:n)}
  if(t==='next week')return add(((8-d.getDay())%7)||7);
  if(t==='end of week'||t==='eow'||t==='this week')return add((5-d.getDay()+7)%7);
  if(t==='end of month'||t==='eom')return new Date(d.getFullYear(),d.getMonth()+1,0);
@@ -105,10 +105,11 @@ function ncHit(e){const m=e.metadata||{},mail=NC_SOURCE[e.kind]==='Email',d=new 
  return {id:e.id,title:(mail?ncWords(e.title,90):ncWords(e.body)||ncWords(e.title))||(mail?'(no subject)':'Message'),source:NC_SOURCE[e.kind]||'Message',
   who:m.from_me?'You':sender(m.sender_display||m.from_name||m.from||m.chat_name||''),when:isNaN(d)?'':localeDate(d,DL,{day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})}}
 // The calendar icon's quick picks, like Snooze's: a time today or a morning, or a day from the date picker.
-const NC_QUICK=[['2h','2 hours'],['tomorrow','Tomorrow · 9:00'],['3d','3 days · 9:00'],['1w','1 week · 9:00']];
-const ncQuick=(q,now=new Date())=>{if(q==='2h'){const x=new Date(+now+2*36e5);x.timed=true;return x}const x=new Date(now.getFullYear(),now.getMonth(),now.getDate()+({tomorrow:1,'3d':3,'1w':7})[q],9,0);x.timed=true;return x};
+const ncMorning=x=>{const [h,m]=(state.hours?.morning||'09:00').split(':');x.setHours(+h,+m,0,0);return x};
+const NC_QUICK=[['2h','2 hours'],['tomorrow','Tomorrow'],['3d','3 days'],['1w','1 week']],ncQuickName=(q,name)=>t(name)+(q==='2h'?'':' · '+fmtHM(ncQuick(q)));
+const ncQuick=(q,now=new Date())=>{if(q==='2h'){const x=new Date(+now+2*36e5);x.timed=true;return x}const x=ncMorning(new Date(now.getFullYear(),now.getMonth(),now.getDate()+({tomorrow:1,'3d':3,'1w':7})[q]));x.timed=true;return x};
 function ncPick(k){nc.pick=k;nc.hits=[];const box=$('#nc-pick');if(!box)return;ncChips();if(!k){box.hidden=true;box.replaceChildren();return}
- box.hidden=false;if(k==='repeat'){ncRepeatPick(box);return}setHTML(box,html`${k==='due'?html`<div class="nc-due-row">`:''}<input id="nc-find" type="search" autocomplete="off" aria-label="${NC_PICK[k][0]}" placeholder="${NC_PICK[k][1]}">${k==='due'?html`<button type="button" class="nc-cal" id="nc-cal" title="Quick picks" aria-label="Quick picks" aria-expanded="false" aria-controls="nc-quick"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6.5h16v13H4zM4 10.5h16M8.5 3.5v5M15.5 3.5v5"/></svg></button></div><div class="nc-quick" id="nc-quick" role="group" aria-label="Quick picks" hidden>${NC_QUICK.map(([q,t])=>html`<button type="button" data-nc-quick="${q}">${t}</button>`)}<label class="nc-date-pick">Choose date<input id="nc-date" type="date" min="${ncISO(new Date())}" aria-label="Choose date"></label></div>`:''}<p class="nc-read" id="nc-read" aria-live="polite"></p><ul class="nc-hits" id="nc-hits"></ul>`);
+ box.hidden=false;if(k==='repeat'){ncRepeatPick(box);return}setHTML(box,html`${k==='due'?html`<div class="nc-due-row">`:''}<input id="nc-find" type="search" autocomplete="off" aria-label="${NC_PICK[k][0]}" placeholder="${NC_PICK[k][1]}">${k==='due'?html`<button type="button" class="nc-cal" id="nc-cal" title="Quick picks" aria-label="Quick picks" aria-expanded="false" aria-controls="nc-quick"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6.5h16v13H4zM4 10.5h16M8.5 3.5v5M15.5 3.5v5"/></svg></button></div><div class="nc-quick" id="nc-quick" role="group" aria-label="Quick picks" hidden>${NC_QUICK.map(([q,name])=>html`<button type="button" data-nc-quick="${q}">${ncQuickName(q,name)}</button>`)}<label class="nc-date-pick">Choose date<input id="nc-date" type="date" min="${ncISO(new Date())}" aria-label="Choose date"></label></div>`:''}<p class="nc-read" id="nc-read" aria-live="polite"></p><ul class="nc-hits" id="nc-hits"></ul>`);
  const f=$('#nc-find');f.focus();
  if(k==='due'){const cal=$('#nc-date'),quick=$('#nc-quick'),icon=$('#nc-cal');icon.addEventListener('click',()=>{quick.hidden=!quick.hidden;icon.setAttribute('aria-expanded',String(!quick.hidden));if(!quick.hidden)quick.querySelector('button')?.focus()});
   quick.addEventListener('click',e=>{const q=e.target.closest('[data-nc-quick]');if(q){nc.due=ncQuick(q.dataset.ncQuick);ncPick(null);$('#nc-text').focus()}});
@@ -149,13 +150,15 @@ function ncAddFiles(list){const problems=[],draft=nc.draft;$('#nc-error').textCo
     item.id=r.id;if(!nc.files.includes(item)){ncForget([item]);return}Object.assign(item,{name:r.name,type:r.type,state:'ok'})}
    catch(err){errCaught(err);nc.files=nc.files.filter(x=>x!==item);$('#nc-error').textContent=`${name}: ${(I18N.cat&&i18nLookup(err.message))||err.message}`}ncTray()})()}
  if(problems.length)$('#nc-error').textContent=problems.join(' ');ncTray();$('#nc-text')?.focus()}
-// New to-do's Repeats chip and its choices (new-todo.js): from the due date when one is set, else today
+// New to-do's Repeats chip and its choices (new-todo.js): from the due date when one is set, else today. A day
+// named in Custom… ("every Friday") is its first due date (first), as those words in the to-do itself make it
 const ncRepeatBase=()=>ncISO(nc.due||new Date());
 const ncRepeatChip=()=>nc.repeat?html`<button type="button" class="set" data-nc="repeat">${repeatText(nc.repeat,ncRepeatBase())}<span class="x" data-nc-drop="repeat:0" aria-label="${t('Doesn’t repeat')}">×</span></button>`:html`<button type="button" data-nc="repeat" aria-expanded="${nc.pick==='repeat'}">${t('Repeats')}</button>`;
 function ncRepeatPick(box){setHTML(box,rpListHTML(ncRepeatBase(),nc.repeat));
- const set=rule=>{nc.repeat=rule;ncPick(null);$('#nc-text').focus()};
+ const set=(rule,first)=>{nc.repeat=rule;if(first&&first!==ncRepeatBase())nc.due=rpDate(first);ncPick(null);$('#nc-text').focus()};
  box.querySelector('[data-rp]')?.focus();
- box.querySelector('.rp-list').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b)return;if(b.dataset.rp==='custom'){repeatCustom(box,rule=>set(rule));return}set(repeatOptions(ncRepeatBase())[+b.dataset.rp][0])});
+ box.querySelector('.rp-list').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b)return;if(b.dataset.rp==='custom'){repeatCustom(box,set,ncRepeatBase());return}set(repeatOptions(ncRepeatBase())[+b.dataset.rp][0])});
  box.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ncPick(null);$('#nc-text').focus()}})}
 // A due date moved after "Monthly on the first Monday": the same kind of day from the new date
-function ncRepeatFollow(){if(nc.repeat?.nth!=null&&nc.due)nc.repeat={...nc.repeat,nth:rpNth(nc.due)}}
+// (the last one stays the last one, also in a month where it is the fourth)
+function ncRepeatFollow(){const n=nc.repeat?.nth,d=nc.due;if(n!=null&&d&&!(n<0&&d.getDate()+7>new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))nc.repeat={...nc.repeat,nth:rpNth(d)}}

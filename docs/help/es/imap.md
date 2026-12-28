@@ -38,7 +38,7 @@ Muchos proveedores requieren una contraseña de aplicación para las apps de cor
 
 La mayoría de los proveedores tienen los ajustes del servidor ya completados. ¿No aparece el tuyo? Abre **Ajustes del servidor** e introduce los datos que tu proveedor indica para las apps de correo: los servidores IMAP y SMTP, sus puertos y el tipo de seguridad (SSL/TLS o STARTTLS). The Machine nunca se conecta sin TLS.
 
-¿Usas Gmail o el correo de Microsoft, también con tu propio dominio? Elige **Gmail** o **Outlook**. No requieren contraseña para iniciar sesión. Si introduces sus servidores en Ajustes del servidor, también se configurarán ahí: Microsoft ya no acepta contraseñas de las apps de correo.
+¿Usas Gmail o el correo de Microsoft, también con tu propio dominio? Elige **Gmail** o **Outlook**. No requieren contraseña para iniciar sesión. Si introduces sus servidores en Ajustes del servidor, también te llevará a ese inicio de sesión: Microsoft ya no acepta contraseñas de las apps de correo.
 
 ¿Has introducido una dirección de Microsoft 365? El formulario lo detecta y muestra **Iniciar sesión con Microsoft** en lugar del campo de contraseña. Se abre la pantalla de inicio de sesión de Outlook. Si no lo detecta en unos segundos, el formulario de contraseña seguirá disponible.
 

@@ -34,7 +34,7 @@ from machine.sources.slack import slack_evidence_threads, slack_threads_fresh, s
 from models import background_model, openclaw_model
 from timeutil import now
 from machine import model_reply, todo_states
-from machine.store import action_outcomes, decision_rows, evidence_moments, judged_words, sent_echo, thread_rows
+from machine.store import action_outcomes, decision_rows, evidence_moments, judged_words, sent_echo, steering, thread_rows
 from machine.store.promises import sent_job_id
 from machine.store.decisions import HoldSuperseded
 from machine.kinds import TO_PERSON
@@ -50,12 +50,16 @@ DAYS = 14            # how far back a conversation with them counts as recent
 CHECKS_PER_TURN = 6
 
 
-def named_people(db, text, limit=2):
+NAMED = re.compile(r"\b[A-Z][a-zà-ÿ’'-]{1,}")  # the words of a to-do that can be someone's first name
+
+
+def named_people(db, text, limit=2, firsts=None):
     """Graph people a to-do's or a promise's words name by first name ("inform Sam about covering chat"): for each
     capitalized word, the one person whose first name it is. A first name two people share names neither (Ana Ortiz or
-    Ana Lee: the other one's messages would count as theirs). Plain lookups, no model."""
-    found, words = [], dict.fromkeys(re.findall(r"\b[A-Z][a-zà-ÿ’'-]{1,}", str(text or '')))
-    for word in first_names(db, words):
+    Ana Lee: the other one's messages would count as theirs). Plain lookups, no model. firsts: first_names of these words and
+    others, when a caller asked them for many texts in one go."""
+    found, words = [], dict.fromkeys(NAMED.findall(str(text or '')))
+    for word in first_names(db, words) if firsts is None else [w for w in words if w in firsts]:
         person = only_person(db, word)
         if person and person not in found:
             found.append(person)
@@ -108,12 +112,12 @@ def recipient_people(db, actions):
     return found
 
 
-def involved_people(db, event_ids, text='', actions=()):
+def involved_people(db, event_ids, text='', actions=(), firsts=None):
     """Who a to-do or a promise is about: its evidence's people (the one who asked), the ones its steps go to and the
     ones its words name. Graph node ids; empty without a graph."""
     try:
         people = [p['id'] for p in graph.card_people(db, event_ids, limit=3)[0]]
-        people += recipient_people(db, actions) + named_people(db, text)
+        people += recipient_people(db, actions) + named_people(db, text, firsts=firsts)
     except (sqlite3.Error, ValueError, TypeError, KeyError):
         return []
     return list(dict.fromkeys(people))
@@ -255,12 +259,12 @@ class HandledCheckApp:
 
     HANDLED_CHECK_SECONDS = 180
 
-    def handled_people(self, db, event_ids, text='', actions=()):
-        return involved_people(db, event_ids, text, actions)
+    def handled_people(self, db, event_ids, text='', actions=(), firsts=None):
+        return involved_people(db, event_ids, text, actions, firsts)
 
-    def slack_channels(self):
+    def slack_channels(self, db=None):
         """{account id: its conversations} for the connected Slack accounts, as their checkpoints list them."""
-        return {a['id']: (self.store.checkpoint(a['id']) or {}).get('channels') or [] for a in self.config.get('accounts') or ()
+        return {a['id']: (self.store.checkpoint(a['id'], db=db) or {}).get('channels') or [] for a in self.config.get('accounts') or ()
                 if a.get('service') == 'slack'}
 
     def handled_reads(self, key, conversations, threads=None):
@@ -303,7 +307,7 @@ class HandledCheckApp:
     def handled_wait(self, db, key, event_ids, text='', actions=()):
         """The Slack conversations with a to-do's or a promise's people still being read for it (handled_reads), by
         name; empty when there is nothing to wait for."""
-        channels = self.slack_channels()
+        channels = self.slack_channels(db)
         if not channels:
             return []
         threads = slack_evidence_threads(db, event_ids)
@@ -344,7 +348,7 @@ class HandledCheckApp:
                                after=after, until=until, keep=keep, only=only)
         ids = [i for i in event_ids or () if isinstance(i, int)]
         moments = evidence_moments.Moments(db, ids)
-        channels = self.slack_channels()
+        channels = self.slack_channels(db)
         if not moments.everywhere or not channels:
             return found
         kinds = {(a, c['id']): c.get('type') for a, listed in channels.items() for c in listed}
@@ -447,13 +451,14 @@ class HandledCheckApp:
         kept = json.dumps({'args': {k: v for k, v in args.items() if k not in ('_wait', '_held')}, 'actions': actions}, ensure_ascii=False)
         with self.store.connect() as db:
             found = preparation_state.hold_save(db, str(args.get('job_id')), kept, now())
+            steering.before_save(db, args.get('job_id'))  # as any save: not over the head of a message nobody read
         reading = f"Slack has read the conversations with {hold.names} ({', '.join(hold.pending)})"
         if not found:  # no run on record to keep it with: the run saves again later
             raise ValueError(f'Before this goes to the owner, {reading}, since it may be done there already. Save again as it is '
                              'in a few minutes, its steps included.')
-        return {'status': 'held', 'note': f'Saved and held: it goes to the owner by itself once {reading}, at most '
-                f'{HOLD_SECONDS // 60} minutes from now, and closes by itself if what came there shows it done already. '
-                "Nothing is left for you: end your turn now. Don't wait, check or save it again."}
+        begins, ends = preparation_state.HELD
+        return {'status': 'held', 'note': f'{begins}{reading}, at most {HOLD_SECONDS // 60} minutes from now, and closes by itself '
+                f'if what came there shows it done already. {ends}'}
 
     def held_step(self):
         """Every few seconds (the action worker): held saves are looked at in their own thread, since one may take a
@@ -620,6 +625,11 @@ class HandledCheckApp:
             rows = [] if replies_only else db.execute(f"SELECT id,title,event_ids,next_action,created_at,(SELECT COALESCE(MAX(rowid),0) FROM decisions d WHERE d.suggestion_id=suggestions.id) seen FROM suggestions WHERE status IN {todo_states.sql(todo_states.PENDING, todo_states.PREPARED, todo_states.SNOOZED)} "
                               "AND handled_hint IS NULL AND ifnull(json_extract(outcome,'$.state'),'') NOT IN ('waiting','already_done') "
                               'AND created_at>=? ORDER BY created_at DESC LIMIT 120', (since,)).fetchall()
+            # every person's name is read once for all of them, not once a to-do
+            try:
+                firsts = set(first_names(db, dict.fromkeys(NAMED.findall('\n'.join(str(row['title'] or '') for row in rows)))))
+            except sqlite3.Error:  # no Graph yet
+                firsts = set()
             for row in rows:
                 if len(pages) >= CHECKS_PER_TURN:
                     break
@@ -634,7 +644,7 @@ class HandledCheckApp:
                     continue
                 reaches = any(a.get('kind') in REACHES for a in actions)
                 ids = [i for i in json.loads(row['event_ids'] or '[]') if isinstance(i, int)]
-                people = self.handled_people(db, ids, row['title'], actions)
+                people = self.handled_people(db, ids, row['title'], actions, firsts)
                 if reaches and not people:
                     continue
                 last = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram')",
@@ -740,7 +750,8 @@ class HandledCheckApp:
             left_out.discard(pages[0][0]['id'])
         try:
             answers = self.handled_answers(pages)
-        except help_chat.Unavailable:
+        except help_chat.Unavailable as failure:
+            model_reply.waiting(self, 'handled-check').failed([card['id'] for card, _ in pages], failure)
             LOG.info('handled check: no model now')
             return 0
         except model_reply.Unreadable:
@@ -748,6 +759,7 @@ class HandledCheckApp:
             LOG.warning('handled check reply unreadable')
             return 0
         except (ValueError, TypeError, KeyError, sqlite3.Error, OSError) as failure:
+            model_reply.waiting(self, 'handled-check').failed([card['id'] for card, _ in pages], failure)
             LOG.warning('handled check error=%s', type(failure).__name__)
             return 0
         closed = 0

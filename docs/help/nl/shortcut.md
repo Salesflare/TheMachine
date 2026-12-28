@@ -13,7 +13,7 @@ Stories in je Shortcut-workspace waarvan de status verandert, met de toegewezen 
 
 ## Wat het kan doen
 
-Niets in Shortcut. Het leest alleen.
+Niets in Shortcut. De koppeling leest alleen.
 
 ## Koppelen
 

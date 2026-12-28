@@ -162,6 +162,27 @@ class EchoTests(unittest.TestCase):
             due_updates = db.execute("SELECT count(*) FROM decisions WHERE suggestion_id=? AND id LIKE 'task-due:%'", (self.sid,))
             self.assertEqual(due_updates.fetchone()[0], 1)
 
+    def test_a_time_given_in_a_task_app_goes_when_a_message_moves_the_to_do_to_another_day(self):
+        mail = lambda n: {'account_id': 'work', 'source_id': f'm{n}', 'kind': 'gmail.message', 'occurred_at': now(), 'title': 'Quote', 'body': 'By then?',  # noqa: E731
+                          'metadata': {'from': 'sam@client.example', 'thread_id': 't1'}, 'deleted': False}
+        self.store.commit_page('work', {}, [mail(1), mail(2)])
+        with self.store.connect() as db:
+            first, second = [r[0] for r in db.execute("SELECT id FROM events WHERE account_id='work' ORDER BY id")]
+        self.sid = self.store.suggest('quote', 'Send the quote', 'Sam asked for it.', [first], due='2026-12-05')['id']
+        copy = App('todoist', '2026-12-05')
+        copy.task = 'quote-copy'
+        with self.store.connect() as db:
+            task_sync.link(db, copy.service, copy.account, copy.task, self.sid, 'machine')
+        self.apps = {'todoist': copy}
+        self.cycle(2)
+        copy.due = '2026-12-04T15:00:00'  # the owner gives it a time today, in Todoist
+        self.cycle(2)
+        self.assertEqual((self.card()['due'], self.card()['due_at']), ('2026-12-04', '2026-12-04T14:00+00:00'))
+        self.store.suggest('quote', 'Send the quote', 'Sam: next week Wednesday is fine.', [second], due='2026-12-09', card_id=self.sid, match=True)
+        self.assertEqual((self.card()['due'], self.card()['due_at']), ('2026-12-09', None))
+        self.cycle(3)
+        self.assertEqual((self.card()['due'], self.card()['due_at'], self.card()['status']), ('2026-12-09', None, 'pending'))
+
     def test_done_in_one_app_closes_the_to_do_and_the_other_copies_once(self):
         self.apps['google_tasks'].done = True
         self.cycle(4)

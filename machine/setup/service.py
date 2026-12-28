@@ -194,6 +194,13 @@ def start(unit=UNIT_NAME, run=default_run):
     return run(['systemctl', '--user', 'start', unit], timeout=60)
 
 
+def start_soon(unit, run=default_run):
+    """Start a job of ours without waiting for its end; one that runs goes on."""
+    if manager() == 'launchd':
+        return run(['launchctl', 'kickstart', _target(unit)], timeout=60)
+    return run(['systemctl', '--user', 'start', '--no-block', unit], timeout=60)
+
+
 def stop(unit=UNIT_NAME, run=default_run):
     """Stop it until the next start or login (launchd: unload the agent; KeepAlive would restart a plain kill)."""
     if manager() == 'launchd':

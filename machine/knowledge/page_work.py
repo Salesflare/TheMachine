@@ -584,7 +584,7 @@ def save(app, args):
             known = shape.name_words([r['body'] for r in there.values()], [*(living_pages.sender(r).split('<')[0] for r in there.values()), *(w for said in page['work']['asked'] for w in said.split()[1:])])
             keep = block.get('columns') if block.get('wait') == 'again' and len(block['columns']) == len(columns) else None
             block.pop('beside', None)
-            block.update(columns=keep or [shape.sentence(c, block.get('language', ''), known) for c in columns], rows=rows, rests=rests_on, sources=list(dict.fromkeys(i for ids in rests_on for i in ids)),
+            block.update(columns=keep or [shape.sentence(c, block.get('language', ''), known) for c in columns], rows=rows, rests=rests_on, sources=list(dict.fromkeys(i for ids in rests_on for i in ids)), used=sorted(rested),
                          at=timeutil.now(), replied=replied[:1], missing=missing, more=max(0, len(given) - ROWS), unsure=args.get('all') is False or bool(left_out) or bool(args.get('_page_more')), read=read_of([there[i] for i in rested]))
             filled(page, block, shape.sentence(block['title'] or block['find'][:100], block.get('language', ''), known))
         elif missing and not given:

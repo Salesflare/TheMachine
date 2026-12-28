@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {join} from 'node:path';
 import {dashboardPage} from './dashboard-page.mjs';
-import {catalogText,readCatalog} from './i18n-catalog.mjs';
+import {catalogText,fillCatalogText,readCatalog} from './i18n-catalog.mjs';
 import {quiet} from './page-calls.mjs';
 import {chromium} from './browser.mjs';
 
@@ -83,6 +83,7 @@ const server=createServer(async(req,res)=>{
   if(action==='ai_key'){res.end(JSON.stringify({connections:[{id:'zap',name:'Signup workflow',kind:'key'},{id:'aic_new',name:args.name,kind:'key'}],made:{id:'aic_new',key:'tm_ai_madeUpKeyForTheTest_0123456789abcdefABCDEF'}}));return}
   if(action==='linkedin_welcome_view'){res.end(JSON.stringify({sequences:true}));return}
   if(action==='linkedin_sequences_view'){res.end(JSON.stringify(overview));return}
+  if(action==='linkedin_sequence_create'){res.end(JSON.stringify({...detail,name:args.name}));return}
   if(action==='linkedin_sequence_get'){res.end(JSON.stringify(shown));return}
   if(action==='linkedin_sequence_people'){res.end(JSON.stringify({...shown,added:1,no_line:1,given:2}));return}
   if(action==='linkedin_sequence_person'){res.end(JSON.stringify({...shown,people:shown.people.map(p=>p.id===args.person?{...p,state:'waiting',why:null,step:'a1',personal_line:args.line,messages:says('Robin',args.line)}:p)}));return}
@@ -133,6 +134,10 @@ try{
   await list.getByText(text('Account limits: {} invites and {} messages a day.',20,50)).waitFor();
   assert.ok(await inside(page,'.lsq-row .head-link'),`${tag}: the list's buttons stay on the card`);
   await list.scrollIntoViewIfNeeded();await shot('list');
+  // New sequence: Enter in its name creates it, without asking to close and without leaving the page
+  asked.length=0;await list.locator('[data-lsq="new"]').click();await page.locator('#lsq-new input[name=name]').fill('Spring outreach');await page.locator('#lsq-new input[name=name]').press('Enter');
+  await page.locator('#lsq-dialog #lsq-form').waitFor();assert.deepEqual(asked,[]);assert.deepEqual(posts.filter(p=>p[0]==='linkedin_sequence_create').at(-1)[1],{name:'Spring outreach',preset:'existing'});
+  await page.locator('#lsq-dialog .snooze-heading button').click();
   // the editor of the B preset
   await list.locator('[data-lsq="edit"][data-id="2"]').click();
   const dialog=page.locator('#lsq-dialog');
@@ -258,7 +263,7 @@ try{
   // ---- {personal_line}: the note says how much room is left for it, and Approve that it goes out as written
   shown=own;await edit();asked.length=0;
   const left=200-note('').replace('{first}','Maximiliana').length;
-  assert.equal(await dialog.locator('[data-count]').textContent(),text('{} characters left for the personal line',left));
+  assert.equal(await dialog.locator('[data-count]').textContent(),fillCatalogText(en['{} characters left for the personal line'].other,left));
   const says1=text('{} is written for each person by whoever adds them. It goes out without a separate approval. People shows each message before it goes.','{personal_line}');
   assert.equal(await dialog.locator('#lsq-own').textContent(),says1);
   await dialog.locator('.lsq-step').nth(1).scrollIntoViewIfNeeded();await shot('line-editor');

@@ -13,7 +13,7 @@ Les sites comme LinkedIn et X sont consultés dans le navigateur de votre Machin
 
 **Connexions** et le haut de vos tâches indiquent qu’elle est déconnectée. Appuyez sur **Connectez-vous ici**, puis connectez-vous dans une petite fenêtre sur le tableau de bord.
 
-Cochez **Enregistrer pour la prochaine fois** pour vous reconnecter en un clic si cela se reproduit. Le mot de passe reste chiffré sur votre Machine et l’IA ne le voit jamais. Si vous avez plusieurs comptes sur un même site, **Enregistrer sous** permet de nommer celui-ci (Travail, Personnel). La boîte de dialogue vous demande lequel utiliser si la tâche ne le précise pas.
+Cochez **Enregistrer pour la prochaine fois** pour vous reconnecter en un clic si cela se reproduit. Le mot de passe reste chiffré sur votre Machine et l’IA ne le voit jamais. Si vous avez plusieurs comptes sur un même site, **Enregistrer sous** permet de nommer celui-ci (Travail, Perso). La boîte de dialogue vous demande lequel utiliser si la tâche ne le précise pas.
 
 ## Mots de passe et codes
 

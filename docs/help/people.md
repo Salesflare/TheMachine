@@ -2,7 +2,7 @@
 title: People
 area: graph
 summary: Everyone you're in touch with: their page, summary and timeline, and how to add, edit, merge or delete someone.
-code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
 ---
 Everyone you're in touch with, closest first, from your messages and meetings. Newsletters, receipts and other mailings don't add anyone until you write back. They are under Hidden senders, below the list: Show as a person brings one in. Fields, tags and import work the same on all three lists, and each list has its own filters: see [The Graph](graph.md).
@@ -68,7 +68,7 @@ A group, channel or email to several people shows its own name at the top (a Sla
 
 In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it. Up and Down move between conversations. If you can't reply, a line at the bottom says why.
 
-In a [Slack channel or group DM](slack.md#what-it-can-send), type in the box to post to the conversation, or choose **Reply in thread** on a message. Close the thread reply with **×** to return to the channel. Your message appears at the bottom after you press **Send**.
+In a [Slack channel or group DM](slack.md#what-it-can-send), type in the box to post to the conversation, or choose **Reply in thread** on a message. An answer to a thread reply starts in its thread. Close the thread reply with **×** to return to the conversation. After you press **Send**, your message appears at the bottom, or in its thread.
 
 Your WhatsApp messages show [check marks beside the time](whatsapp.md#what-it-reads) when their status is known. Other apps don't show these marks.
 
@@ -90,6 +90,8 @@ On a phone, a message opens as its own screen. Tap the back arrow at the top lef
 
 An email reply looks like Gmail's. Press **Reply**, **Reply all** or **Forward** to write, with the cursor in your text. The icon before the names switches between the three. Pick **From** when you have more than one address. The arrow next to **To** shows Bcc and the subject. Tap a name for its address, or its × to remove it. Your signature and the quoted email, behind **•••**, go below your text.
 
+Everyone on the email is kept, however many. One email goes to at most 500 people: with more, The Machine says so when you send, and nothing goes out.
+
 On a computer the reply opens as a card under the last message, the thread still above it, with your photo beside it. The names show as one line: click it to change To, Cc and Bcc.
 
 The menu at the start switches Reply, Reply all and Forward, and has **Edit subject** and **Pop out**, which opens the reply over the whole window.
@@ -104,7 +106,7 @@ WhatsApp takes one file a message, and what you type goes under it. An email or 
 
 Press **Forward** under an email's thread to send it to someone else. It goes as a new email, not in the thread, with the email and its attachments under your text. Remove an attachment with its ×.
 
-Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes out until you press send. The **⋮** menu at the top right has **Conversation info**, **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Conversation info** and **Open in** there too.
+Press the sparkle (**Draft it for me**) for a draft you can change. It replaces what you typed; **Undo** brings that back. Nothing goes out until you press send. The **⋮** menu at the top right has **Conversation info**, **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Conversation info** and **Open in** there too.
 
 In the Inbox and in a conversation window, **Conversation info** is marked with a circled i. Outside the Inbox, the **⋮** menu also offers **Open in Inbox** if the conversation is in your Inbox. It opens the same message there. Your browser's Back button returns to the page the conversation came from.
 
@@ -114,7 +116,7 @@ The button says **Sending…** as soon as you press it. The conversation stays o
 
 When you open the conversation from a [to-do](cards.md), the sent reply counts toward that to-do. A nudge sends it back to **Waiting on others**. When your Machine needs to read what the reply did, the to-do shows that the reply was sent and that it's checking what is left.
 
-If you close the window without sending, your text is kept for next time. If a reply couldn't be saved after you switched conversations, a notice says it wasn't sent. Open the original conversation to find your draft again.
+If you close the window without sending, your text is kept for next time, in an email with the people, subject and **From** you changed. If a reply couldn't be saved after you switched conversations, a notice says it wasn't sent. Open the original conversation to find your draft again.
 
 A sent reply shows in Activity like any message you send. If **Send later** or a forward was saved but couldn't be queued, it waits in a to-do so you can send it from there.
 
@@ -162,7 +164,7 @@ A shared address, like info@ or a mailing list, is never joined to the people wh
 
 **Merge all** merges every pair in the list at once, except the ones you marked **Not the same**. **Undo** right after splits them all again.
 
-To join two people yourself, open one of them, then **⋯**, **Same person as…** and pick the other. A joined person's page lists why under **Joined from**, with **Undo** to split them again.
+To join two people yourself, open one of them, then **⋯**, **Same person as…** and pick the other. A joined person's page lists why under **Joined from**, with **Undo** to split them again: each gets back the numbers, notes and details you wrote on their page before.
 
 ## Delete someone permanently
 
@@ -181,13 +183,19 @@ If a filter hides a delivery report, the bounce still counts. The report stays o
 When you've written to the same person at two addresses from the same mailbox and one bounces, a follow-up uses their working address and its email thread.
 Even if People doesn't link those addresses, [a resend can show which address to use](follow-ups.md).
 
+## Left an organization
+
+This is being tried out, so you may not see it yet. When someone's automatic reply says they no longer work there, their page says so under their name: **Left Oak Ltd, last day 12 Dec**. Press it to see where it comes from and to read the reply, or to say **Not right**. When the reply names who to write to instead, that person is a link next to it.
+
+An email you're about to send to that address shows the same line: on the to-do, above the email in the send sheet, and in a reply when they left since that message. You can still send it. A new draft goes to their newer address once they've written from it, and a conversation you already have keeps its address.
+
+A holiday or a leave doesn't count, and it never makes a to-do. The line goes when they write from that address again.
+
 ## Job title and photo
 
 People with a company address get a job title, photo, LinkedIn and city, looked up like [organization details](organization-data.md). On a hosted Machine the look-up gets only their name and company domain. For a photo, Gravatar gets a hash of their work address, never the address itself. Turn it off in **Settings**, under Security: **Look up work contacts**.
 
-That also stops the [web search before a first meeting](calendar.md#ready-for-your-meetings).
-
-That switch also stops the website read before a first meeting, and the web search (see [Ready for your meetings](calendar.md#ready-for-your-meetings)).
+That switch also stops the website read and the web search before a first meeting (see [Ready for your meetings](calendar.md#ready-for-your-meetings)).
 
 When the look-up has them, their page also shows their about text, since when they're in their current role and their two roles before it. Preparations read them too, the about text only when they have no bio of their own.
 
@@ -229,7 +237,9 @@ Facts about them live on their page, under **Known about**; Learning keeps the g
 - **Not about** them makes it a general fact again, under **Learning**, **Facts**.
 - **Remove** deletes it everywhere.
 
-Health and food come first. How to write to them has its own small group, **When you write to** them. When two facts can't both be true, the second one stands under the first: press **Keep the first**, **Use this one** or **Both are right**. What you correct stays corrected. Under a fact is where it came from: press **From your notes** to change it.
+What you correct stays corrected. Under a fact is where it came from: press **From your notes** to change it.
+
+Sorting them is being tried out, so you may not see it yet. Health and food come first, and how to write to them has its own small group, **When you write to** them. When two facts can't both be true, the second one stands under the first: press **Keep the first**, **Use this one** or **Both are right**.
 
 A bank account number is under **Contact**, as **Bank**: only its last digits show, and **Copy** gives you the whole number. A wrong one goes with **⋯**, **Remove**.
 

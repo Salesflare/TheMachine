@@ -28,7 +28,7 @@ Sem OpenClaw, primeiro é usado um modelo de fala para texto que você listou pa
 
 A gravação é excluída assim que o texto fica pronto.
 
-## Como se preparar
+## Preparação
 
 Para transcrever por conta própria, sua Machine primeiro baixa um modelo de fala (de 150 a 500 MB) em segundo plano, quando está ociosa. Enquanto isso, em Configurações aparece **Preparando em segundo plano**. Essa etapa é ignorada quando a OpenAI está em uso.
 
@@ -41,7 +41,7 @@ Até lá, **Automático** usa o reconhecimento de fala integrado ao navegador, s
 - **Idioma**: **Detectar** funciona em todos os idiomas do app. Selecionar o seu idioma é um pouco mais rápido.
 - **Sua voz** (somente com o experimento de identificação por voz ativado para [Ouvir o dia todo](wear-os.md#listen-all-day)): o que sua Machine aprendeu com seus clipes, para que as notas identifiquem o que você disse. **Excluir** apaga essas informações.
 
-Para falar com a The Machine em voz alta, consulte [Conversa ao vivo](talk-live.md).
+Para falar com a The Machine em voz alta, consulte [Falar ao vivo](talk-live.md).
 
 ## Quando não funciona
 

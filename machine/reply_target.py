@@ -101,9 +101,9 @@ def answer(kind, account_id, m, title, mine, accounts, own=()):
         own = {str(a.get('email') or '').lower() for a in accounts} | {box['email'].lower()} | {str(a).lower() for a in own}
         # a follow-up goes to everyone it went to but the owner (all of them when it only went to the owner); a reply
         # to who wrote it (their Reply-To first)
-        to = list(dict.fromkeys(a for _, a in found if a not in own) or dict.fromkeys(a for _, a in found))[:20] if mine else [found[0][1]]
+        to = list(dict.fromkeys(a for _, a in found if a not in own) or dict.fromkeys(a for _, a in found)) if mine else [found[0][1]]
         rest = mail_senders.addresses(m.get('cc')) if mine else [*mail_senders.addresses(m.get('to')), *mail_senders.addresses(m.get('cc'))]
-        cc = list(dict.fromkeys(_person(n, a) for n, a in rest if a not in own and a not in to))[:20]
+        cc = list(dict.fromkeys(_person(n, a) for n, a in rest if a not in own and a not in to))
         out = {'kind': 'email', 'account_id': box['id'], 'to': to, 'subject': reply_subject(title) if threaded else bare_subject(title)}
         if threaded:  # in the thread: the next_actions.fill_reply headers, set from the message itself
             out.update(label='Send reply', in_reply_to=mid, references=' '.join([*refs[-1:], mid]))

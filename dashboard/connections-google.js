@@ -1,7 +1,7 @@
 // A lazy part (dashboard_parts.LAZY 'googlestep'): Google's page in a setup with the owner's own Google app (Gmail, Google
 // Calendar, Search Console; machine/sources/google_step.py). connections-cards.js draws it only once this part is in.
 // Google comes back only to 127.0.0.1 of the device with the browser. The Machine listens there on its own computer
-// (google.here), another service's page (google.name) may come back to the dashboard itself (google.home), The Machine's app on its own device (googleSignIn; it says `machinegoogle` with what came back, '' when
+// (google.here), another service's page (google.name) always comes back by itself, to the dashboard or there, The Machine's app on its own device (googleSignIn; it says `machinegoogle` with what came back, '' when
 // the page was closed, null once it doesn't listen: they open Google again, or paste). Any other browser shows a page that doesn't open: they copy its address and paste it.
 // Its style comes with it
 document.head.append(Object.assign(document.createElement('style'),{textContent:`
@@ -15,11 +15,11 @@ const G_WHY={address:()=>t('That isn’t the address of that page. It starts wit
  denied:g=>g.name?t('Access wasn’t allowed on {}’s page. Open it again to allow it.',g.name):t('Access wasn’t allowed on Google’s page. Open it again to allow it.'),other:g=>t('That was another Google account. Sign in as {}.',g.email),closed:()=>t('Google’s page was closed. Open it again to go on.')};
 const gPaste=()=>!!navigator.clipboard?.readText&&!gStep.noPaste;
 function googleStep(r){const g=r.question.google,key=r.session+'/'+r.question.id;if(gStep.key!==key)gStep={key,why:g.why,open:g.why==='address'};
- const app=!g.name&&gApp(),self=(app||g.home||g.here&&gLocal)&&!gStep.paste,open=gStep.open,gone=gStep.gone,why=G_WHY[gStep.why]?.(g),clip=gPaste();
+ const app=!g.name&&gApp(),self=g.name||(app||g.here&&gLocal)&&!gStep.paste,open=gStep.open,gone=gStep.gone,why=G_WHY[gStep.why]?.(g),clip=gPaste();
  const who=g.name?t('Allow read-only access on {}’s page.',g.name):t(g.again?'Sign in as {} and allow access again.':'Sign in as {} and allow read-only access.',g.email);
  const go=html`<a class="btn-link${open&&!gone?'':' primary'}" href="${safeHref(g.url)}" target="_blank" rel="noopener" data-google="open">${g.name?t(open||why?'Open {} again':'Open {}',g.name):t(open||why?'Open Google again':'Open Google')} ↗</a>`;
  const said=why?html`<p class="alert" role="status">${why}</p>`:'';
- if(self)return html`${said}<div class="connect-google"><p>${who} ${t('This goes on by itself once you’re in.')}</p><div class="connect-row">${go}${open&&!gone?html`<span class="muted" role="status">${g.name?t('Waiting for {}…',g.name):t('Waiting for Google…')}</span>`:''}</div>${gone||open&&!app?html`<p class="muted">${t('Nothing comes back?')} <button type="button" class="link" data-google="field">${t('Paste the address')}</button></p>`:''}</div>`;
+ if(self)return html`${said}<div class="connect-google"><p>${who} ${t('This goes on by itself once you’re in.')}</p><div class="connect-row">${go}${open&&!gone?html`<span class="muted" role="status">${g.name?t('Waiting for {}…',g.name):t('Waiting for Google…')}</span>`:''}</div>${!g.name&&(gone||open&&!app)?html`<p class="muted">${t('Nothing comes back?')} <button type="button" class="link" data-google="field">${t('Paste the address')}</button></p>`:''}</div>`;
  return html`${said}<form class="connect-form connect-google" data-google-form><ol class="connect-steps"><li><span>${who} ${t('Your browser then shows a page that doesn’t open. That’s right.')}</span>${go}</li><li><label for="connect-answer">${t('Copy that page’s address, come back here and paste it.')}</label><div class="connect-row"><input id="connect-answer" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://127.0.0.1…">${clip?html`<button type="button"${open?html` class="primary"`:''} data-google="paste">${t('Paste')}</button>`:html`<button${open?html` class="primary"`:''}>${t('Continue')}</button>`}</div></li></ol></form>`}
 // The field has the cursor once Google's page has opened; not on a phone, where the keyboard would cover the steps
 function googleDraw(){$('#connect-add').dataset.sig='';renderConnectRun();if(gStep.open&&!matchMedia('(pointer:coarse)').matches)$('#connect-answer')?.focus()}

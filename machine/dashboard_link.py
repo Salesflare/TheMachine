@@ -20,3 +20,15 @@ def dashboard_address(config):
     if not host:
         return None
     return f"https://{host}/{str(config.get('dashboard_path') or '/').strip('/')}".rstrip('/') + '/'
+
+
+def dashboard_opened_at(config, origin):
+    """The dashboard's address (as dashboard_address) at the origin a browser has it open at: its own host, or one of
+    `dashboard_aliases`, which have it under `dashboard_alias_path`. '' for any other origin."""
+    config = config or {}
+    aliases = config.get('dashboard_aliases') if isinstance(config.get('dashboard_aliases'), list) else []
+    for host, path in ((config.get('dashboard_host'), config.get('dashboard_path') or '/'), *((a, config.get('dashboard_alias_path') or '/assistant/') for a in aliases)):
+        host = str(host or '').strip().lower().removesuffix(':443')  # a browser leaves the usual port out
+        if host and origin == 'https://' + host:
+            return dashboard_address({'dashboard_host': host, 'dashboard_path': path})
+    return ''

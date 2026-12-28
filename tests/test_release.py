@@ -3,10 +3,12 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 import zipfile
 from pathlib import Path
@@ -361,6 +363,54 @@ class Releases(unittest.TestCase):
         self.assertEqual(self.parked(), [[release.PARKED + clash, clash]])  # a full sha: no "needs merge" ref
         release.main(['update'])  # and the next update still works
         self.assertEqual(run('git', 'rev-parse', 'HEAD~2', cwd=self.app), sha)
+
+    def test_an_update_goes_in_after_a_power_cut_while_git_moved_the_checkout(self):
+        sha = self.commit('two')
+        self.tag('release-20261021-1200')
+        lock = self.app / '.git/index.lock'
+        lock.write_text('')
+        (self.app / 'app.py').write_text('two')  # the release's own file, already there
+        with self.assertRaises(SystemExit):
+            release.main(['update'])  # just made: another git may be at work
+        self.assertTrue(lock.exists())
+        os.utime(lock, (1, 1))
+        release.main(['update'])
+        self.assertEqual(run('git', 'rev-parse', 'HEAD', cwd=self.app), sha)
+        self.assertFalse(lock.exists())
+
+    def test_a_power_cut_around_the_move_still_leaves_the_install_due(self):
+        state = lambda: json.loads((self.app / '.git' / release.STATE).read_text())
+        self.commit('two')
+        self.tag('release-20261021-1200')
+        self.installer('exit 0')
+        real = release.move_to
+        for cut in ('before', 'after'):
+            def move(sha, cut=cut):
+                if cut == 'after':
+                    real(sha)
+                raise KeyboardInterrupt
+            # a power cut writes nothing more, so neither does this one
+            with self.subTest(cut), mock.patch.object(release, 'busy', return_value=False), mock.patch.object(release, 'move_to', move):
+                noted = release.note_update
+                with mock.patch.object(release, 'note_update', lambda outcome, *a, **k: outcome != 'failed' and noted(outcome, *a, **k)), \
+                        self.assertRaises(KeyboardInterrupt):
+                    release.main(['update', '--install'])
+                self.assertEqual((state()['outcome'], state()['install_pending'], self.installs()), ('moving', True, []))
+        with mock.patch.object(release, 'busy', return_value=False):
+            release.main(['update', '--install'])
+        self.assertEqual((state()['outcome'], state()['install_pending'], self.installs()), ('current', False, ['']))
+
+    def test_a_full_disk_changes_nothing(self):
+        before = run('git', 'rev-parse', 'HEAD', cwd=self.app)
+        sha = self.commit('two')
+        self.tag('release-20261021-1200')
+        full = types.SimpleNamespace(free=100_000_000)
+        with mock.patch.object(release.shutil, 'disk_usage', lambda place: full), self.assertRaisesRegex(SystemExit, 'MB free'):
+            release.main(['update'])
+        self.assertEqual(run('git', 'rev-parse', 'HEAD', cwd=self.app), before)
+        self.assertEqual(release.read_update()['step'], 'disk')
+        release.main(['update'])
+        self.assertEqual(run('git', 'rev-parse', 'HEAD', cwd=self.app), sha)
 
     def test_a_run_cut_off_after_the_checkout_moved_keeps_the_own_commits(self):
         own = self.own_sha('fix.py', 'a merged self-fix')

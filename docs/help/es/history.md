@@ -29,13 +29,13 @@ Aparte de Buscar por significado, tu modelo de IA lee este contenido en estos ca
 
 - cuando aparece en los resultados de una búsqueda, por ejemplo, para responder a una pregunta o trabajar en una tarea
 - en correos con detalles de reservas, para [viajes y eventos](calendar.md#trips-and-events)
-- en la [preparación de reuniones](calendar.md#ready-for-your-meetings): notas de reuniones anteriores y algunos mensajes antiguos de las personas con las que te vas a reunir
+- en el [resumen previo de una reunión](calendar.md#ready-for-your-meetings): notas de reuniones anteriores y algunos mensajes antiguos de las personas con las que te vas a reunir
 - en los mensajes que escribiste, para aprender cómo trabajas, incluidas las decisiones duraderas, sus motivos y las alternativas y suposiciones que compartiste
 - si añades **¿Qué cambió?** en [Rutinas](routines.md), en correos y mensajes de chat antiguos que coincidan con los nuevos del mismo lado, Trabajo o Personal
 
 ## Cuándo se ejecuta
 
-Empieza después de revisar tus mensajes por primera vez. Para cada conexión, comienza cuando ya lleva una semana conectada, también si la añades más adelante. Se ejecuta lentamente en segundo plano y se pausa mientras se ejecuta una revisión o una sincronización, si un servicio le pide que vaya más despacio o si tu Machine tiene poco espacio. Los mensajes nuevos siempre tienen prioridad.
+Empieza después de revisar tus mensajes por primera vez. Para cada conexión, solo comienza cuando ya se ha importado su primera semana, también si la añades más adelante. Se ejecuta lentamente en segundo plano y se pausa mientras se ejecuta una revisión o una sincronización, si un servicio le pide que vaya más despacio o si tu Machine tiene poco espacio. Los mensajes nuevos siempre tienen prioridad.
 
 Cuando ya se ha importado el historial de un buzón, tu Machine vuelve a leer una vez el correo que conserva para buscar detalles de reservas y entradas. Así, las reservas antiguas también aparecen en [viajes y eventos](calendar.md#trips-and-events). Va igual de despacio y se pausa por los mismos motivos.
 
@@ -58,7 +58,7 @@ Las notas aparecen en **Aprendizaje**, en **Lo que he aprendido**, cada una con 
 - Lo que le dijiste a un cliente se queda con ese cliente. Solo lo que les dijiste a tus propios compañeros, y a nadie más, se aplica a todo el mundo.
 - Lo que dices de ti, de tu producto o de tu hogar se conserva como información tuya, en Lo que he aprendido, nunca en la página de la persona a quien se lo dijiste. En la página de esa persona solo aparece lo que trata sobre ella, como su precio o su pedido, si la mencionaste por su nombre.
 - Lee lo que tu Machine ya tiene. No solicita nada a Slack, WhatsApp ni ningún otro servicio.
-- Lo que le dijiste a un cliente se queda con ese cliente, en su página de Graph. Solo se aplica a todo el mundo si se lo dijiste únicamente a tus propios compañeros, por correo o en un mensaje directo. Los chats de grupo y los canales de Slack nunca crean una regla para todo el mundo. Varias personas de un mismo cliente siguen contando como un solo cliente. Un acuerdo para un cliente sigue siendo suyo aunque se lo hayas contado a un compañero. De los demás chats de grupo, solo se conserva lo que trata sobre una persona, como quién hace una tarea.
+- Lo que le dijiste a un cliente se queda con ese cliente, en su página del Graph. Solo se aplica a todo el mundo si se lo dijiste únicamente a tus propios compañeros, por correo o en un mensaje directo. Los chats de grupo y los canales de Slack nunca crean una regla para todo el mundo. Varias personas de un mismo cliente siguen contando como un solo cliente. Un acuerdo para un cliente sigue siendo suyo aunque se lo hayas contado a un compañero. De los demás chats de grupo, solo se conserva lo que trata sobre una persona, como quién hace una tarea.
 - Si un mensaje tuyo más reciente cambia algo, prevalece el nuevo y lo que sustituye deja de aparecer en Lo que he aprendido. Puedes **Deshacer** el cambio en **Cambios**. Un mensaje antiguo que llegue más tarde nunca sustituye a uno más reciente.
 - Cada conexión se procesa por separado, en cualquier idioma que escribas.
 - Si escribes dos veces la misma regla con otras palabras, desde dos perspectivas o por partes, como un objetivo y su meta, solo se conserva una vez.
@@ -73,6 +73,6 @@ Se ejecuta en segundo plano después de la primera revisión, espera mientras se
 
 Aproximadamente un año. Para cambiarlo en una conexión, abre su tarjeta en **Conexiones**, luego **Detalles** y elige **Historial**: **Desactivado**, **1 año**, **2 años** o **Todo**. Si eliges un período más largo, continúa desde donde se quedó; si eliges uno más corto, conserva lo que ya se importó. En tu propio ordenador, `history_days` en el archivo de ajustes establece el período para todas las conexiones (0 lo desactiva o `"all"`). Telegram y otras fuentes no importan historial antiguo.
 
-**Todo** llega hasta donde permita la fuente, al mismo ritmo lento, después de los mensajes nuevos y de que se haya importado el primer año o los dos primeros años de cada una de las demás conexiones. Un buzón con 100,000 correos tarda aproximadamente un día y medio y ocupa entre 0.3 y 1.5 GB en disco.
+**Todo** llega hasta donde permita la fuente, al mismo ritmo lento, después de los mensajes nuevos y de que se haya importado el primer año o los dos primeros años de cada una de las demás conexiones. Un buzón con 100.000 correos tarda aproximadamente un día y medio y ocupa entre 0,3 y 1,5 GB en disco.
 
 Los mensajes de LinkedIn y X se remontan 90 días y se leen muy despacio: unas pocas consultas pequeñas por hora, solo durante el día, y ninguna durante un día si el sitio pone límites, para mantener tu cuenta segura (`social_history_days`; 0 lo desactiva).

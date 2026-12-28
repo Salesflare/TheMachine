@@ -84,8 +84,8 @@ PLACEHOLDERS = {'email': 'alex@example.com', 'connection_id': '00000000-0000-000
 # Per-account identity: never copied when a new account starts from one you already have.
 IDENTITY = {'id', 'email', 'signin', 'owner_emails', 'display_name', 'connection_id', 'team_id', 'user_id', 'slack_host', 'node_id',
             'identity_sha256', 'store', 'calendar_id', 'handle', 'login', 'url', 'workspace_id', 'brand_ids', 'workspace_name', 'admin_id', 'region', 'stripe_account', 'account_name', 'shared',
-            'exclude', 'excluded_terms', 'scope', 'browser_profile', 'browser_cdp', 'connected_at', 'boundary_by', 'tenant_id',
-            'scope_check', 'workspace', 'member_name', 'member_id', 'member_email'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
+            'exclude', 'excluded_terms', 'scope', 'browser_profile', 'browser_cdp', 'connected_at', 'boundary_by', 'tenant_id', 'signals', 'actions', 'writes_since',
+            'scope_check', 'workspace', 'member_name', 'member_id', 'member_email', 'ticktick_taken_over', 'intercom_oauth', 'reply_credential', 'reply_admin_id', 'reply_admin_name'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
 # The source is set up but can't serve right now (shared browser in use, rate limit): saved anyway, and the
 # collector's own retry reads it, instead of failing setup over a moment's contention.
 BUSY = ('x_browser_busy', 'linkedin_browser_busy', 'x_rate_limited', 'outlook:microsoft_signin_pending', 'microsoft_broker_busy', 'microsoft_signin_blocked')
@@ -125,12 +125,12 @@ HINTS = (
     ('android_offline', 'the phone is not connected to OpenClaw right now; open the OpenClaw app on it'),
     ('android_notifications_unavailable', 'allow notification access for the OpenClaw app on the phone'),
     ('android_identity_mismatch', 'that phone is not paired with OpenClaw any more; pick it again'),
-    ('android', 'the OpenClaw Gateway could not reach the phone'),
-    ('x_browser_busy', 'the OpenClaw browser was busy; it retries by itself'),
-    ('linkedin_browser_busy', 'the OpenClaw browser was busy; it retries by itself'),
+    ('android_needs_app', 'connect your phone again, from The Machine app on it'), ('android', 'the OpenClaw Gateway could not reach the phone'),
+    ('x_browser_busy', 'your Machine’s browser was busy; it retries by itself'),
+    ('linkedin_browser_busy', 'your Machine’s browser was busy; it retries by itself'),
     ('x_rate_limited', 'X asked to slow down; it retries by itself'),
-    ('x_browser_unreachable', 'the OpenClaw browser stopped answering; it restarts it and retries by itself'),
-    ('linkedin_browser_unreachable', 'the OpenClaw browser stopped answering; it restarts it and retries by itself'),
+    ('x_browser_unreachable', 'your Machine’s browser stopped answering; it restarts it and retries by itself'),
+    ('linkedin_browser_unreachable', 'your Machine’s browser stopped answering; it restarts it and retries by itself'),
     *((code, 'the browser didn’t answer; it retries by itself') for code in ('x_browser_stalled', 'linkedin_browser_stalled')),
     ('network:', 'a network error; it retries by itself'),
     ('timeout', 'the source was slow to answer; it retries by itself'),
@@ -195,7 +195,7 @@ class WebUI(choose_many.OnPage):
     explains = True  # how to get a key: said in these lines, unless the dashboard's form already says it (prefill)
     guess = False  # Work or Personal from the address it signs in as (prefill)
     team_domains = ()  # the domains of Work Fleet teammates' addresses: an address on one is Work (guess_boundary)
-    home, wait_signin = '', 0  # the dashboard's address a sign-in page can come back to (google_step.py); seconds a LinkedIn or X connect waits for the owner to sign in there (onboarding.connect)
+    home, here, wait_signin = '', False, 0  # the dashboard's address a sign-in page can come back to (google_step.py), or whether the browser is on this computer itself; seconds a LinkedIn or X connect waits for the owner to sign in there (onboarding.connect)
 
     def __init__(self, wait=900):
         self.lines, self.question, self.wait, self.cancelled = [], None, wait, False
@@ -1853,7 +1853,7 @@ def telegram_remove(config, account):
 
 
 def step_android(config, account, ui):
-    if openclaw_off.never(config): raise SetupError('Your Android phone connects from The Machine app', 'open the app on your phone and allow notification access')
+    if openclaw_off.on(config): raise SetupError('Your Android phone connects from The Machine app', 'open the app on your phone and allow notification access')
     nodes = android_nodes(tool(config, 'openclaw'))
     if not nodes:
         raise SetupError('No Android phone is paired with OpenClaw', 'install the OpenClaw app on the phone, pair it with this Gateway (https://themachine.computer/help/android#connect-it), '
@@ -2981,14 +2981,14 @@ def doctor(config_path, workspace=None):
     owner = str(config.get('telegram_owner') or '')
     if not owner:
         add('✓', 'Telegram off: to-dos reach you through the dashboard app (add it to your home screen and turn on notifications)')
+    elif openclaw_off.on(config) and not openclaw_off.unused(config): add(*importlib.import_module('machine.delivery.telegram_bot').doctor(config))
     elif not owners:
         add('!', 'could not confirm your Telegram ID in OpenClaw', 'message your bot; if it asks for pairing: openclaw pairing approve telegram <code>')
-    elif owner in owners:
-        add('✓', f'Telegram {owner} is approved in OpenClaw')
+    elif owner in owners: add('✓', f'Telegram {owner} is approved in OpenClaw')
     else:
         add('✗', f'telegram_owner {owner} is not an approved Telegram sender in OpenClaw (found {", ".join(owners)})',
             'set telegram_owner in config.json to your own ID, or approve it: openclaw pairing list telegram')
-    bots = telegram_accounts(openclaw_settings()) if owner else []
+    bots = telegram_accounts(openclaw_settings()) if owner and not openclaw_off.on(config) else []
     configured = str(config.get('telegram_account') or 'default')
     if bots and configured not in bots:
         add('✗', f'telegram_account {configured} is not a Telegram account in OpenClaw (there: {", ".join(bots)})',
@@ -3062,7 +3062,7 @@ def doctor(config_path, workspace=None):
     if not on:
         add('!', 'checks and to-dos in Telegram are off', 'try one: assistant preview; turn them on: ./install.sh --activate')
     elif not last_review or last_review < (timeutil.clock() - dt.timedelta(days=2)).isoformat():
-        add('!', 'no check in the last 2 days' if last_review else 'no check yet', 'assistant reviews; openclaw logs')
+        add('!', 'no check in the last 2 days' if last_review else 'no check yet', 'assistant reviews; ' + openclaw_off.logs(config))
     else:
         add('✓', f'checks on, last one {ago(last_review)}')
     results += importlib.import_module('machine.run_counts').doctor(config)

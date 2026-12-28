@@ -42,6 +42,12 @@ ALLOWED = [
     ('evals/same-ask/cases.json', 'catalogue'), ('evals/same-ask/cases.json', 'organiser'), ('evals/same-ask/cases.json', 'Organiser'),
     ('evals/own-loop/cases.json', 'colour'), ('evals/own-loop/cases.json', 'grey'),  # as British senders write it; frozen before its first run
     ('evals/own-loop/cases2.json', 'grey'), ('evals/own-loop/make_cases.py', 'colour'), ('evals/own-loop/make_cases2.py', 'grey'),  # what makes them
+    ('evals/admin-papers/cases-same.json', 'grey'), ('evals/admin-papers/cases-same.json', 'Grey'), ('evals/admin-papers/cases-same-written.json', 'grey'),
+    ('evals/admin-papers/cases-same-written.json', 'Grey'), ('evals/admin-papers/cases-same-last.json', 'grey'),  # British shops' mail; frozen (evals/admin-papers/FROZEN)
+    ('evals/admin-papers/cases-came-blind.json', 'Cancelled'),
+    ('evals/admin-papers/cases-came-blind.json', 'centre'),
+    ('evals/admin-papers/cases-came-blind.json', 'neighbours'),  # as above
+    ('evals/admin-papers/cases-came-blind2.json', 'Cancelled'), ('evals/admin-papers/cases-came-blind2.json', 'colour'), ('evals/admin-papers/cases-came-blind2.json', 'organiser'),  # as above
     ('evals/admin-papers/cases.json', 'Wool scarf, grey'),  # a British shop's mail; frozen before its first run
     # French, in a made-up French mail
     ('evals/finish-left/cases.json', 'pour le programme'), ('evals/finish-left/make_cases.py', 'pour le programme'),
@@ -52,6 +58,10 @@ ALLOWED = [
     ('evals/pages/requests-final.json', 'mes organisations par secteur'),  # French
     ('evals/pages/requests-final-2.json', 'favourite'),  # its writer's own words, measured as they are
     ('evals/chat-plans/two-plans/cases.json', 'cancelled'), ('evals/chat-plans/two-plans-2/cases.json', 'cancelled'),  # their writers' own words, frozen before its first run (evals/chat-plans/FROZEN)
+    ('evals/school-days/school-a/cases.json', 'programme'), ('evals/school-days/school-a/cases.json', 'licence'), ('evals/school-days/school-a/cases.json', 'theatre'),  # French, and its writer's own words, frozen (evals/school-days/FROZEN)
+    ('evals/school-days/school-c/days.json', 'organise'), ('evals/school-days/school-c/lookalikes.json', 'Centre'), ('evals/school-days/school-c/neighbors.json', 'centre'), ('evals/school-days/school-c/lookalikes.json', 'programme'),  # French, and a British school's own name
+    ('evals/school-days/school-b/cases.json', 'Centre'), ('evals/school-days/school-b/cases.json', 'organisée'),
+    ('evals/prepared-ahead/cases.json', 'cancelled'), ('evals/prepared-ahead/make_cases.py', 'cancelled'),  # as its senders write it; frozen before its first run
     ('q3.json', 'Earl Grey'),  # a tea's name, in evals/todo-quality's frozen held-out set
 ]
 

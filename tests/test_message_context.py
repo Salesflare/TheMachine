@@ -150,7 +150,7 @@ class MessageContext(unittest.TestCase):
         around = self.app.message_context(self.cards['slack'])
         self.assertEqual(bodies(around['before']), [t for _, _, t in SLACK_DM[1:ANCHOR]])  # not yesterday's, not the channel, not the thread reply
         self.assertEqual(bodies(around['after']), [t for _, _, t in SLACK_DM[ANCHOR + 1:]])
-        self.assertFalse(any(v.get('thread') for v in around['before'] + around['after']))  # a channel message: no thread line
+        self.assertFalse(any(v.get('slack_thread') for v in around['before'] + around['after']))  # none is a thread's reply
         self.assertTrue(around['earlier'])
         self.assertEqual({(i['chat'], i['dm']) for i in around['before']}, {('Kai Moreno', True)})
         self.assertEqual(around['before'][3]['from'], 'You')
@@ -182,8 +182,10 @@ class MessageContext(unittest.TestCase):
         self.assertEqual(bodies(around['before']), [t for _, _, t in LISTS[:3]])  # not the unrelated messages after the answers
         self.assertEqual(around['after'], [])
         self.assertFalse(around['earlier'])
-        # the thread's own messages are marked, so the viewer shows where the thread begins
-        self.assertEqual([bool(v.get('thread')) for v in around['before']], [False, False, True])
+        # the reply names the message it hangs under
+        reply = self.app.originals(self.cards['thread'])[0]
+        self.assertEqual([v['slack_ts'] == reply['slack_thread'] for v in around['before']], [False, False, True])
+        self.assertFalse(any('slack_thread' in v for v in around['before']))
 
     def test_show_earlier_on_a_thread_reply_pages_the_channel_before_its_thread(self):
         reply = self.ids['D0TESTER:1793700051.000100']
@@ -378,14 +380,15 @@ class MessageOpened(unittest.TestCase):
         self.assertEqual(around['event_id'], dm[8])
         self.assertIn('Great, thanks :pray:', bodies(around['before']))
         self.assertNotIn('Testers list attached in this thread', bodies(around['before']))
-        thread, = around['rest']
-        self.assertEqual((thread['event_id'], thread['ids'], thread['thread']), (reply, [reply], True))
-        self.assertEqual(bodies(thread['before']), [SLACK_DM[1][2]])  # what the thread is under
+        self.assertNotIn('rest', around)  # it hangs under its message in the same conversation, not apart from it
+        self.assertEqual([o['event_id'] for o in around['opened']], [reply])
+        root = next(o for o in around['before'] if o['body'] == SLACK_DM[1][2])
+        self.assertEqual([(t['ts'], t['n']) for t in around['threads']], [(root['slack_ts'], 1)])
 
     def test_a_slack_thread_reply_opened_alone_reads_its_thread_and_what_it_answers(self):
         around = self.opened(self.ids['D0LISTS:1793700065.000100'])['around']
         self.assertEqual(bodies(around['before']), [t for _, _, t in LISTS[:3]])
-        self.assertEqual([bool(v.get('thread')) for v in around['before']], [False, False, True])
+        self.assertFalse(any('slack_thread' in v for v in around['before']))
 
     def test_an_email_opens_with_its_thread(self):
         found = self.opened(self.ids['m3'])

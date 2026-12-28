@@ -38,6 +38,12 @@ def ensure(db):
     db.execute('CREATE TABLE IF NOT EXISTS title_groups(title TEXT PRIMARY KEY,kind TEXT NOT NULL,at TEXT NOT NULL)')
 
 
+def keep(db, found):
+    """found: {mark: what it is}."""
+    ensure(db)
+    db.execute('INSERT OR REPLACE INTO title_groups(title,kind,at) SELECT key,value,? FROM json_each(?)', (timeutil.now(), json.dumps(found)))
+
+
 def plain(title):
     return ' '.join(str(title or '').split())[:LONGEST].casefold()
 
@@ -73,6 +79,5 @@ def sort_out(connect, titles, ask):
         for got in pool.map(lambda part: read(part, ask), parts):
             found.update(got)
     with connect() as db:
-        ensure(db)
-        db.execute('INSERT OR REPLACE INTO title_groups(title,kind,at) SELECT key,value,? FROM json_each(?)', (timeutil.now(), json.dumps({mark(title): kind for title, kind in found.items()})))
+        keep(db, {mark(title): kind for title, kind in found.items()})
     return len(new) - len(found)

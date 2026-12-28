@@ -7,6 +7,7 @@ import time
 import unittest
 from unittest import mock
 
+import timeutil
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS
 from machine.admin import late, lines, page, papers, rows
 from machine.app import admin as app_admin
@@ -57,6 +58,17 @@ class Page(unittest.TestCase):
         self.assertEqual(self.names(got['all']), ['Wool coat', 'Nova 9 telefoon'])
         self.assertNotIn('hide', json.dumps(got))
 
+    def test_the_last_day_lasts_until_the_owners_midnight(self):
+        self.order(return_days=30, return_from='order')
+        self.read()
+        clock = mock.patch.object(app_admin, 'now', lambda: '2026-07-11T02:00:00+00:00')  # 19:00 on July 10 in Los Angeles
+        clock.start()
+        self.addCleanup(clock.stop)
+        with mock.patch.object(timeutil, 'LOCAL_TZ', timeutil.zone('America/Los_Angeles')):
+            got = self.ask()
+            self.assertEqual((got['today'], got['back']['n']), ('2026-07-10', 1))
+        self.assertEqual(self.ask()['back']['n'], 0)
+
     def test_a_line_goes_from_its_section_only_and_comes_back(self):
         self.order(return_days=30, return_from='order')
         self.way(expected='2026-06-25')
@@ -105,9 +117,11 @@ class Page(unittest.TestCase):
         self.order(return_days=30, return_from='order')
         self.way(expected='2026-06-25')
         self.read()
-        self.at('2026-07-10')
+        self.at('2026-07-02')
         self.assertEqual((self.ask()['way']['n'], self.ask()['back']['n']), (1, 1))
-        self.at('2026-07-12')  # a day past the return; a month since anyone wrote about the parcel
+        self.at('2026-07-03')  # more than a week past its day
+        self.assertEqual((self.ask()['way']['n'], self.ask()['back']['n']), (0, 1))
+        self.at('2026-07-12')  # a day past the return
         self.assertEqual((self.ask()['way']['n'], self.ask()['back']['n']), (0, 0))
 
     def test_a_deleted_mail_takes_its_lines_along(self):
@@ -156,7 +170,7 @@ class Page(unittest.TestCase):
         self.read()
         with self.store.connect() as db:
             db.execute('DELETE FROM admin_lines')
-            papers.state(db, 'lines', '')
+            papers.state(db, lines.FILLED, '')
             self.assertFalse(lines.fill(db))
             self.assertEqual([tuple(r) for r in db.execute('SELECT section,until FROM admin_lines')], [('back', '2026-07-10')])
             db.execute('DELETE FROM admin_lines')
@@ -208,6 +222,14 @@ class Page(unittest.TestCase):
         self.read()
         self.assertEqual([t['status'] for t in self.todos()], ['completed'])
 
+    def test_the_owners_word_that_it_came_closes_it_too(self):
+        self.order(), self.way()
+        self.at('2026-06-16')
+        self.read()
+        self.assertEqual([t['status'] for t in self.todos()], ['pending'])
+        self.ask('arrived', id=self.ask()['way']['rows'][0]['id'])
+        self.assertEqual([t['status'] for t in self.todos()], ['completed'])
+
     # --- however many there are
 
     def test_five_thousand_purchases_open_within_300_ms(self):
@@ -220,7 +242,7 @@ class Page(unittest.TestCase):
                        'warranty': {'day': (day + dt.timedelta(days=n + 1)).isoformat(), 'how': 'stated', 'event': n + 1}, 'side': 'personal', 'side_by': 'mailbox',
                        'papers': [{'event': n + 1, 'role': 'order', 'at': on}]}
                 rows._write(db, {'id': f'b:{n}', 'kind': 'purchase', 'row': row, 'text': json.dumps(row), 'events': {n + 1}})
-            papers.state(db, 'lines', 'done')
+            papers.state(db, lines.FILLED, 'done')
         for op, args in (('page', {}), ('search', {'text': 'thing 49'}), ('list', {'after': ['2025-01-01', 'x']}), ('section', {'kind': 'kept'})):
             took = []
             for _ in range(5):
@@ -253,5 +275,186 @@ class Page(unittest.TestCase):
 
 
 assert late.DAYS == 3
+
+class Arrived(unittest.TestCase):
+    setUp, small, mail, step, ask, names = (getattr(Page, k) for k in ('setUp', 'small', 'mail', 'step', 'ask', 'names'))
+    model = test_admin.Admin.model
+
+    def ship(self, number, expected):
+        return self.mail(f'Shipped {number}', f'Lamp shop {number} is on its way, expected {expected}. 14 days to return it.',
+                         {'role': 'parcel', 'supplier': 'Lamp shop', 'order': number, 'items': [{'name': 'Desk lamp ' + number}], 'parcels': [{'state': 'shipped', 'expected': expected}],
+                          'return_days': 14, 'return_from': 'delivery'}, sender='Lamp shop <orders@lamp-shop.example>')
+
+    def way(self):
+        return {r['number']: r for r in self.ask()['way']['rows']}
+
+    def test_one_tap_says_it_came_on_the_day_it_was_expected(self):
+        today = self.ask()['today']
+        early = (dt.date.fromisoformat(today) - dt.timedelta(days=3)).isoformat()
+        self.ship('LS-10001', early)
+        self.step()
+        row = self.way()['LS-10001']
+        got = self.ask('arrived', id=row['id'])
+        self.assertEqual(self.way(), {})
+        (back,) = self.ask()['back']['rows']
+        self.assertEqual(back['parcels'][0]['delivered_on'], early)
+        self.assertEqual(back['return']['day'], (dt.date.fromisoformat(early) + dt.timedelta(days=14)).isoformat())
+        self.ask('undo', undo=got['undo'])
+        self.assertIn('LS-10001', self.way())
+
+    def test_one_that_probably_arrived_is_shown_and_goes_back_with_one_tap(self):
+        today = dt.date.fromisoformat(self.ask()['today'])
+        self.ship('LS-10009', (today - dt.timedelta(days=12)).isoformat())
+        self.step()
+        with self.store.connect() as db:  # the email that says it was sent is from before that day
+            for r in db.execute('SELECT id,said FROM admin_buys').fetchall():
+                row = json.loads(r['said'])
+                row['parcels'][0]['at'] = row['papers'][0]['at'] = (today - dt.timedelta(days=15)).isoformat()
+                db.execute('DELETE FROM admin_lines WHERE row_id=?', (r['id'],))
+                lines.write(db, r['id'], row)
+        page = self.ask()
+        self.assertEqual((page['way']['n'], page['maybe']['n']), (0, 1))
+        got = self.ask('waiting', id=page['maybe']['rows'][0]['id'])
+        page = self.ask()
+        self.assertEqual((page['way']['n'], page['maybe']['n'], page['way']['rows'][0]['waiting']), (1, 0, today.isoformat()))
+        self.assertTrue(got['undo'])
+        self.ask('arrived', id=page['way']['rows'][0]['id'])
+        page = self.ask()
+        self.assertEqual((page['way']['n'], page['maybe']['n']), (0, 0))
+
+    def test_one_still_to_come_that_is_there_already_came_today(self):
+        today = self.ask()['today']
+        self.ship('LS-10002', (dt.date.fromisoformat(today) + dt.timedelta(days=4)).isoformat())
+        self.step()
+        self.ask('arrived', ids=[self.way()['LS-10002']['id']])
+        self.assertEqual(self.ask()['back']['rows'][0]['parcels'][0]['delivered_on'], today)
+
+    def test_one_sent_again_after_it_is_on_its_way(self):
+        today = self.ask()['today']
+        self.ship('LS-10006', today)
+        self.step()
+        self.ask('arrived', ids=[self.way()['LS-10006']['id']])
+        later = (dt.date.fromisoformat(today) + dt.timedelta(days=1)).isoformat()
+        self.mail('Shipped LS-10006', 'Lamp shop LS-10006 a new one is on its way, 3SNEW12345', {'role': 'parcel', 'supplier': 'Lamp shop', 'order': 'LS-10006',
+                  'parcels': [{'state': 'shipped', 'number': '3SNEW12345'}]}, sender='Lamp shop <orders@lamp-shop.example>', on=later)
+        self.step()
+        self.assertIn('LS-10006', self.way())
+
+    def test_several_at_once_and_one_undo_for_all(self):
+        today = self.ask()['today']
+        for n in ('LS-10003', 'LS-10004', 'LS-10005'):
+            self.ship(n, today)
+        self.step()
+        got = self.ask('arrived', ids=[r['id'] for n, r in self.way().items() if n != 'LS-10005'])
+        self.assertEqual(list(self.way()), ['LS-10005'])
+        self.ask('undo', undo=got['undo'])
+        self.assertEqual(len(self.way()), 3)
+        self.assertEqual(self.ask('arrived', ids=['b:no-more']), {})
+
+class ProbablyArrived(unittest.TestCase):
+    """The last day a parcel is shown as on its way (lines.of)."""
+
+    def lines(self, bought='2026-12-01', at='2026-12-03', more=None, **parcel):
+        return dict(lines.of({'bought_on': bought, 'papers': [{'at': at}], 'parcels': [{**({'at': at} if parcel.get('state') else {}), **parcel}], **(more or {})}))
+
+    def way(self, **given):
+        return self.lines(**given).get('way')
+
+    def test_then_it_stands_under_probably_arrived_for_a_month(self):
+        self.assertEqual(self.lines(state='shipped', expected='2026-12-08'), {'way': '2026-12-15', 'maybe': '2027-01-14'})
+        self.assertEqual(self.lines(state='shipped', expected='2026-12-08', more={'waiting': '2026-12-17'}), {'way': '2027-01-16', 'maybe': '2027-02-15'})
+        self.assertEqual(self.lines(state='shipped', expected='2026-12-08', more={'hide': ['maybe']}), {})
+
+    def test_a_week_after_its_day_it_probably_came(self):
+        self.assertEqual(self.way(state='shipped', expected='2026-12-08'), '2026-12-15')
+        self.assertEqual(self.way(state='out'), '2026-12-10')
+        self.assertEqual(self.way(expected='2026-12-08'), '2026-12-15', 'promised in the order, never heard of again')
+
+    def test_what_comes_the_same_day_is_done_that_day(self):
+        self.assertEqual(self.way(expected='2026-12-01'), '2026-12-01')
+        self.assertNotIn('maybe', self.lines(expected='2026-12-01'))
+        self.assertEqual(self.way(expected='2026-12-02'), '2026-12-09', 'promised for the next day: it can slip like any other')
+
+    def test_trouble_a_delay_and_no_day_keep_it_longer(self):
+        self.assertEqual(self.way(state='problem', expected='2026-12-08'), '2027-04-02')
+        self.assertEqual(self.way(state='delayed', at='2026-12-10', expected='2026-12-08'), '2027-01-09')
+        self.assertEqual(self.way(state='delayed', at='2026-12-10', expected='2026-12-20'), '2026-12-27', 'delayed with a new day')
+        self.assertEqual(self.way(state='shipped'), '2027-01-02')
+        self.assertEqual(self.way(state='pickup', until='2026-12-12'), '2026-12-12')
+
+    def test_news_after_its_day_brings_it_back(self):
+        self.assertEqual(self.way(state='shipped', at='2026-12-20', expected='2026-12-08'), '2026-12-27')
+
+
+class NextParcel(unittest.TestCase):
+    """One that came says nothing about one that was sent later (rows.parcels)."""
+
+    def states(self, *said):
+        return [(i.get('number'), i.get('state'), i.get('expected')) for i in rows.parcels([{'at': f'2026-12-{day:02d}T09:00:00+00:00', 'event': n, 'parcels': [i]} for n, (day, i) in enumerate(said, 1)])]
+
+    def test_a_delivery_isnt_of_a_parcel_sent_after_it(self):
+        self.assertEqual(self.states((8, {'state': 'delivered'}), (13, {'number': 'LM66210433', 'state': 'shipped', 'expected': '2026-12-17'})),
+                         [(None, 'delivered', None), ('LM66210433', 'shipped', '2026-12-17')])
+
+    def test_the_rest_of_an_order_follows_later(self):
+        self.assertEqual(self.states((8, {'state': 'delivered'}), (10, {'state': 'shipped'})), [(None, 'delivered', None), (None, 'shipped', None)])
+        self.assertEqual(self.states((8, {'number': 'LM66210433', 'state': 'delivered'}), (10, {'expected': '2026-12-20'})), [('LM66210433', 'delivered', None), (None, None, '2026-12-20')])
+
+    def two(self, *more):
+        said = [{'at': '2026-12-09T09:00:00+00:00', 'event': 1, 'parcels': [{'state': 'shipped', 'expected': '2026-12-11'}, {'expected': '2026-12-26'}]}]
+        return [(i.get('number'), i.get('state'), i.get('expected')) for i in rows.parcels(said + [{'at': f'2026-12-{day}T09:00:00+00:00', 'event': n, 'parcels': [i]} for n, (day, i) in enumerate(more, 2)])]
+
+    def test_two_in_one_message_are_two(self):
+        self.assertEqual(self.two((11, {'state': 'delivered'})), [(None, 'delivered', '2026-12-11'), (None, None, '2026-12-26')])
+        self.assertEqual(self.two((11, {'state': 'delivered'}), (26, {'state': 'delivered'})), [(None, 'delivered', '2026-12-11'), (None, 'delivered', '2026-12-26')])
+        self.assertEqual(sorted(self.two((10, {'number': 'LM66210433', 'state': 'out'}), (11, {'number': 'LM66210433', 'state': 'delivered'})), key=str),
+                         [('LM66210433', 'delivered', '2026-12-11'), (None, None, '2026-12-26')])
+
+    def test_one_parcel_stays_one(self):
+        self.assertEqual(self.states((5, {'state': 'shipped', 'expected': '2026-12-08'}), (6, {'number': 'LM66210433', 'state': 'out'}), (6, {'state': 'delivered'}), (6, {'number': 'LM66210433', 'state': 'delivered'}),
+                                     (9, {'expected': '2026-12-06'})), [('LM66210433', 'delivered', '2026-12-06')])
+
+
+class WentBack(unittest.TestCase):
+    setUp, small, mail, step, ask, names = (getattr(Page, k) for k in ('setUp', 'small', 'mail', 'step', 'ask', 'names'))
+    model = test_admin.Admin.model
+
+    def tell(self, title, role, parcel=None, **more):
+        self.mail(f'{title}, order TT-7001', f'Order TT-7001: {title}. Total €40.00', {'role': role, 'supplier': 'Tea shop', 'order': 'TT-7001', **({'parcels': [parcel]} if parcel else {}), **more}, sender='Tea shop <orders@tea-shop.example>')
+        self.step()
+        return [(r['parcels'][0]['state'], r['parcels'][0].get('back')) for r in self.ask()['way']['rows']]
+
+    def sent(self):
+        self.tell('Thank you', 'order', total='40.00', currency='EUR', items=[{'name': 'Tea'}])
+        self.assertEqual(self.tell('It is on its way', 'parcel', {'state': 'shipped'}), [('shipped', None)])
+
+    def test_one_that_never_came_stays_until_another_is_sent(self):
+        self.sent()
+        self.assertEqual(self.tell('It came back to us', 'parcel', {'state': 'returned'}), [('problem', True)])
+        self.assertEqual(self.tell('Sent again', 'parcel', {'state': 'shipped'}), [('shipped', None)])
+
+    def test_or_until_the_money_is_back(self):
+        self.sent()
+        self.assertEqual(self.tell('It came back to us', 'parcel', {'state': 'returned'}), [('problem', True)])
+        self.assertEqual(self.tell('Your refund', 'refund', total='40.00', currency='EUR'), [])
+
+    def test_one_the_buyer_sent_back_is_done(self):
+        self.sent()
+        self.tell('Delivered', 'parcel', {'state': 'delivered'})
+        self.assertEqual(self.tell('Your return arrived', 'parcel', {'state': 'returned'}), [])
+
+    def test_with_a_return_that_was_asked_for_too(self):
+        self.sent()
+        self.tell('Your return label', 'return')
+        self.assertEqual(self.tell('Your return arrived', 'parcel', {'state': 'returned'}), [])
+
+
+class PaidBack(unittest.TestCase):
+    def test_all_of_an_order_that_named_no_total(self):
+        row = {'bought_on': '2026-12-01', 'papers': [{'at': '2026-12-03'}], 'items': [{'name': 'Lamp', 'price': '94.00'}, {'name': 'Bulb', 'price': '3.50', 'qty': '2'}], 'parcels': [{'state': 'shipped', 'at': '2026-12-03'}]}
+        self.assertEqual(lines.coming({**row, 'refunds': [{'total': '101.00', 'currency': 'USD'}]}), [])
+        self.assertTrue(lines.coming({**row, 'refunds': [{'total': '94.00', 'currency': 'USD'}]}))
+
+
 if __name__ == '__main__':
     unittest.main()

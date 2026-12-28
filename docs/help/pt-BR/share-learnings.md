@@ -49,7 +49,7 @@ A mesma opção desativa os [aprendizados da equipe](fleet.md#team-learnings) no
 
 Os aprendizados de outras Machines também chegam à sua Machine. Uma vez por dia, uma verificação rápida pergunta: isso teria mudado alguma coisa na sua Machine na última semana? Só o voto é enviado de volta. Seus próprios aprendizados nunca voltam para você.
 
-Para votar que um aprendizado é útil ou não relevante, é preciso indicar um caso concreto da última semana: uma tarefa ou algo que você pediu no chat dela, descrito em termos gerais e verificado como um caso de uso. Sem um caso assim, sua Machine se abstém e o voto não conta. Se você não tiver nenhuma atividade por uma semana, não haverá votação.
+Para votar que um aprendizado é útil ou não relevante, é preciso indicar um caso concreto da última semana: uma tarefa ou algo que você pediu no chat de uma tarefa, descrito em termos gerais e verificado como um caso de uso. Sem um caso assim, sua Machine se abstém e o voto não conta. Se você não tiver nenhuma atividade por uma semana, não haverá votação.
 
 A equipe classifica os aprendizados pelo número de votos úteis e escolhe o que será incluído na The Machine para todo mundo. Nada muda automaticamente.
 

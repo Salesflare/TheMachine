@@ -9,7 +9,7 @@ function showTab(tab,pane){if(tab==='people'&&pane){graphPane=pane;localStorage.
   else if(was&&!graphKept){view.dataset.mode='loading';lateShow(()=>{if(view.dataset.mode!=='loading')return;view.innerHTML='<p class="pager-loading" role="status">Loading…</p>';$('#people').classList.remove('graph-on-node')})}}  /* the page stays up for a fast answer */
  if(tab==='health'&&pane){healthPane=pane==='phone'?'other':pane;healthPicked=true}if(tab==='feedback'&&pane==='team')pane='shared';if(tab==='feedback'&&LEARN_PANES.some(([id])=>id===pane)){learnPane=pane;try{localStorage.setItem('learn-pane',pane)}catch{}}
  document.querySelector(`nav [data-tab="${tab}"]`)?.click();if(tab==='health')lazyRun('connections',()=>{if(pane&&pane!=='add')connLeave();renderHealthTabs()});if(tab==='feedback')lazyRun('learning',()=>learnTabs())}
-function openTabLink(){if(openRoutineLink())return;const hash=location.hash;if(/^#recap$/.test(hash))return lazyRun('recap',()=>recapOpen());if(hash.startsWith('#ai='))return lazyRun('settings',()=>aiOpenConnection(hash.slice(4)));const st=/^#settings(?:[/=]([a-z]+))?$/.exec(hash);if(st){if($('#settings').hidden||st[1]&&st[1]!==settingsNow)showSettings(st[1]);return}const m=/^#([a-z]+)(?:=([a-z]+)|\/\d+)?$/.exec(hash);if(!m||!TAB_LINKS[m[1]])return;
+function openTabLink(){if(openRoutineLink())return;const hash=location.hash;if(/^#recap$/.test(hash))return lazyRun('recap',()=>recapOpen());if(hash.startsWith('#ai='))return lazyRun('settings',()=>aiOpenConnection(hash.slice(4)));const st=/^#settings(?:[/=]([a-z]+))?$/.exec(hash);if(st){if($('#settings').hidden||st[1]&&st[1]!==settingsNow)showSettings(st[1]);return}const m=/^#([a-z]+)(?:=([a-z]+)|\/\d+|(?<=^#admin)\/[a-z]+)?$/.exec(hash);if(!m||!TAB_LINKS[m[1]])return;
  const tab=TAB_LINKS[m[1]];if(tab==='pages'&&!state?.living_pages||tab==='admin'&&!state?.admin_page)return;if(tab==='people'&&graphPaneOk(m[2])){if(!$('#people').hidden&&!graphNode&&graphShown===m[2])return;showTab(tab,m[2]);return}
  // a tab's own link stays in the address, so a reload lands there again; a refresh with the tab on screen leaves it be.
  // A link that does something there (#connections=add) goes once handled, so the same link works again.
@@ -41,6 +41,11 @@ let refreshes=0;
 // A redraw keeps the field someone is in: focus and caret back on the same field (by id) when the redraw replaced it
 function focusKept(draw){const a=document.activeElement,id=a&&a!==document.body&&a.id,sel=id&&a.matches?.(TYPED)?[a.selectionStart,a.selectionEnd]:null;draw();
  if(!id||document.activeElement?.id===id)return;const b=document.getElementById(id);if(!b||b.offsetParent===null)return;b.focus({preventScroll:true});if(sel)try{b.setSelectionRange(...sel)}catch{}}
+// The same for a button, link or fold without an id in a list drawn whole (Connections, Calendar): the one with the same
+// data takes the focus back. Call it before the list is drawn, and what it returns after
+function focusIn(box){const a=document.activeElement;if(!a||a===box||!box.contains(a))return()=>{};
+ const same=a.localName+[...a.attributes].filter(x=>/^(id|name|href|data-.*)$/.test(x.name)).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join(''),n=[...box.querySelectorAll(same)].indexOf(a);
+ return()=>{if(!a.isConnected)box.querySelectorAll(same)[n]?.focus({preventScroll:true})}}
 // A release reaches pages that stayed open, but never under someone using the page: the new version waits until the
 // page is hidden, or nothing was touched for a few minutes with nothing typed and no dialog open. Until then a small
 // "Update ready" pill loads it at a press. A restart of the Machine alone serves the same page: it just reconnects.
@@ -64,7 +69,7 @@ const inClosedPanel=el=>!!el.closest('dialog:not([open])');
 const typedSomewhere=()=>[...document.querySelectorAll(TYPED)].some(t=>t.value&&t.value!==t.defaultValue&&!inClosedPanel(t))||[...document.querySelectorAll('[contenteditable=""],[contenteditable=true]')].some(t=>t.textContent.trim()&&!inClosedPanel(t));
 // Talk (built to go on with the phone locked), a recording, files waiting on a message and a message on its way are in
 // use too, whatever is typed or touched
-const pageInUse=()=>!!(talk||mic||chatPending.length||chatSaves.size)||typedSomewhere()||!localCache.on&&outbox.items.length>0||!!document.querySelector('dialog[open]')||placeBusy();
+const pageInUse=()=>!!(talk||mic||chatPending.length||[...chatHeld.values()].some(f=>f.length)||chatSaves.size)||typedSomewhere()||!localCache.on&&outbox.items.length>0||!!document.querySelector('dialog[open]')||placeBusy();
 // Safe to load the new version now: nothing typed or open, and the page is hidden, idle for a few minutes, only just
 // opened (an older copy the app started with, before anything was done on it), or a window in the background (another
 // window has the focus, as a desktop app's window often does for days) that nobody did anything in for a bit
@@ -148,6 +153,8 @@ let statusSaves=0;
 function statusSave(s){const n=++statusSaves;if(drawnWhole){localCache.put('status',s);return}let saved=false;
  const save=()=>{if(!saved&&n===statusSaves){saved=true;localCache.put('status',s)}};requestAnimationFrame(()=>setTimeout(save));setTimeout(save,300)}
 async function refresh(poll=false){refreshes++;try{const edits=localEdits,asked=Date.now(),next=wakeSnoozed(await statusGet());if(edits!==localEdits)return await refresh(poll);
+ // A to-do just closed or snoozed here whose save is still on its way stays so: this status is from before it
+ for(const id of atOnceSaving.keys()){const a=cardOf(id),b=next.suggestions?.find(s=>s.id===id);if(a&&b)Object.assign(b,{status:a.status,closed_at:a.closed_at,snoozed_until:a.snoozed_until})}
  // Settings' own (api/settings) stay until it fetches them again
  for(const k of SETTINGS_ONLY)if(!(k in next)&&k in state)next[k]=state[k];
  // _kept: the status the Machine built a moment ago (a page's first read, dashboard.html statusEarly), shown as a copy

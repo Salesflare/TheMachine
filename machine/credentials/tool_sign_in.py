@@ -3,7 +3,8 @@ doesn't use OpenClaw: OpenClaw keeps and renews its own there, and a renewal wor
 
 The way in is the one of the Model Context Protocol (https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization): the
 server says who signs people in for it, The Machine registers itself there as a new program, and the owner agrees on that page. As with ChatGPT
-(own_chatgpt.py) the browser comes back to 127.0.0.1 of the device it is on, or the owner copies the address.
+(own_chatgpt.py) the browser of the Machine's own computer comes back to 127.0.0.1. Any other comes back to the dashboard's own https
+address (`home`), or the sign-in doesn't start: nobody ever pastes an address (tests/test_sign_in_returns.py).
 
 Kept in the sign-in service's sealed vault under a key of its own, OWN. No token is ever in a log, an error, a status or an address. One
 renewal at a time across processes, and the new pair is on disk before anything uses it."""
@@ -147,7 +148,9 @@ def register(ways, redirect, opener=None, hosts=()):
     status, answer, _ = ask(ways['register'], body={'client_name': NAME, 'redirect_uris': [redirect], 'grant_types': ['authorization_code', 'refresh_token'],
                                                     'response_types': ['code'], 'application_type': 'web' if redirect.startswith('https:') else 'native', 'token_endpoint_auth_method': 'none'}, opener=opener, hosts=hosts)
     if status not in (200, 201) or not isinstance(answer.get('client_id'), str):
-        raise Refused('no_registration')
+        said = answer.get('error') if re.fullmatch('[a-z_]{1,40}', str(answer.get('error'))) else '-'
+        logging.getLogger('personal-assistant').info('sign-in registration refused by its server back=%s status=%s error=%s', 'dashboard' if redirect.startswith('https:') else 'device', status, said)
+        raise Refused('unreachable' if status >= 500 or status == 429 else 'no_registration')
     secret = answer.get('client_secret') if answer.get('token_endpoint_auth_method') != 'none' else ''
     return answer['client_id'], secret if isinstance(secret, str) else ''
 
@@ -263,25 +266,32 @@ def tidy(config, start, used):
 
 class Attempt:
     """One sign-in: `url` is what the owner's browser opens, `outcome` how it ended. The one before stays until this one is whole.
-    away: the browser is on another device, and the owner brings the address back. home: the dashboard's own https address for it (HOME), where
-    the tool's page sends that browser itself; a tool that takes no such address gets the other way.
-    keep: a name to keep this Machine's registration there under, for the next attempt (with away or home, whose address stays the same).
+    home: the dashboard's own https address for it (HOME), where the tool's page sends the browser back. Without one the browser has to be on
+    this computer: it is heard here, or by the caller when `heard` (google_step.Back). away: the browser is on another device.
+    Raises Refused 'no_return' when the page can't come back by itself.
+    keep: a name to keep this Machine's registration there under, for the next attempt (with home or heard, whose address stays the same).
     hosts: as safe's, for every address this sign-in uses there."""
 
-    def __init__(self, config, name, url, given=None, away=False, opener=None, now=time.time, home='', keep='', hosts=()):
-        self.hosts, self.config, self.name, self.at, self.opener, self.now, self.away = hosts, config, name, url, opener, now, away
+    def __init__(self, config, name, url, given=None, away=False, opener=None, now=time.time, home='', keep='', hosts=(), heard=False):
+        if away and not home and not heard:
+            raise Refused('no_return')
+        self.hosts, self.config, self.name, self.at, self.opener, self.now = hosts, config, name, url, opener, now
         self.outcome, self.done, self.taking = None, threading.Event(), threading.Lock()
         self.state, self.verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
         self.ways = found(url, opener, hosts)
         known = record_of(config, keep, url) if keep else {}
-        known = known if known.get('asked') == home and known.get('token') == self.ways['token'] else {}
-        self.home, self.client, self.redirect = home, tuple(known['client']) if known else None, known.get('redirect', '')
-        if home and self.ways['register'] and not known:
-            with contextlib.suppress(Refused):
-                self.redirect, self.client = home, register(self.ways, home, opener, hosts)
-        self.home = home if self.client and self.redirect == home else ''
-        self.server = None if away or self.home else own_chatgpt._Listener(('127.0.0.1', 0), own_chatgpt._Callback)
-        self.redirect = self.home or known.get('redirect') or f'http://127.0.0.1:{secrets.choice(own_chatgpt.PORTS) if away else self.server.server_address[1]}{own_chatgpt.CALLBACK}'
+        known = known if known.get('token') == self.ways['token'] else {}
+        back = known.get('redirect', '')
+        known = known if (back == home if home else back.startswith('http:')) else {}  # else one for another address to come back to
+        self.home, self.client = home, tuple(known['client']) if known else None
+        if home and not known:
+            try:
+                self.client = register(self.ways, home, opener, hosts)
+            except Refused as refused:
+                logging.getLogger('personal-assistant').info('sign-in can not come back to the dashboard why=%s', refused)
+                raise Refused('no_return') if str(refused) == 'no_registration' else refused from None
+        self.server = None if heard or home else own_chatgpt._Listener(('127.0.0.1', 0), own_chatgpt._Callback)
+        self.redirect = home or known.get('redirect') or f'http://127.0.0.1:{secrets.choice(own_chatgpt.PORTS) if heard else self.server.server_address[1]}{own_chatgpt.CALLBACK}'
         try:
             own = given if isinstance(given, dict) else {}
             # a client the owner set up there by hand only where new ones can't make themselves known: it was made for OpenClaw
@@ -293,7 +303,7 @@ class Attempt:
         if keep and not known:
             store = own_chatgpt.vault(config)
             with store.locked(name=LOCK):
-                _save(store, keep, {'url': url, 'asked': home, 'redirect': self.redirect, 'client': list(self.client), 'token': self.ways['token']})
+                _save(store, keep, {'url': url, 'redirect': self.redirect, 'client': list(self.client), 'token': self.ways['token']})
         scope = str(own.get('scope') or self.ways['scope'])
         challenge = base64.urlsafe_b64encode(hashlib.sha256(self.verifier.encode()).digest()).decode().rstrip('=')
         parts = urllib.parse.urlsplit(self.ways['authorize'])

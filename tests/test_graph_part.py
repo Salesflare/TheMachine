@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 import graph_equality as g  # noqa: E402
 from machine.graph import core as graph, fill, follow, gather, held, lists, part, same_person  # noqa: E402
-from test_graph_lists import Base, NOW, Undone  # noqa: E402
+from test_graph_lists import Base, NOW  # noqa: E402
+from test_graph_lists_undone import Undone  # noqa: E402
 
 KEPT = ('graph_person', 'graph_find', 'graph_who_due', 'graph_about')
 
@@ -238,6 +239,51 @@ class AtRandomInTurnsUndone(Undone, AtRandom):
     pass
 
 
+class AtRandomCareful(AtRandom):
+    """The same with careful_names on, and what that looks at: facts, conversations of two, headlines, how common a name is."""
+    n = 400
+
+    def setUp(self):
+        for on in (mock.patch.dict(g.CONFIG, {'careful_names': True}), mock.patch.object(part, 'FEW', 10 ** 6)):  # so many always may: few are here at all
+            on.start()
+            self.addCleanup(on.stop)
+        super().setUp()
+
+    def small(self, rnd):
+        done, at = [], lambda: self.rows.when(0, 4)
+        for what in rnd.sample(('fact', 'both write', 'linkedin', 'crowd'), 2):
+            done.append(what)
+            with self.store.connect() as db:
+                r = rnd.choice(db.execute("SELECT id,name FROM graph_nodes WHERE kind='person' AND id LIKE 'email:%' AND name LIKE '% %' ORDER BY id").fetchall())
+            who, name = r['id'], r['name']
+            if what == 'fact':
+                field, value = rnd.choice((('birthday', '1980-01-02'), ('birthday', '1981-03-04'), ('location', 'Ghent, Belgium'), ('location', 'Lyon, France'), ('phone', '+1 555 010 0199'), ('phone', '15550100199'),
+                                           ('linkedin_url', 'https://linkedin.com/in/one'), ('linkedin_url', 'https://linkedin.com/in/two')))
+                self.write("INSERT OR REPLACE INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,1,'google',?)", who, field, value, NOW)
+            elif what == 'both write':
+                n, two = rnd.randrange(1000), f'other{rnd.randrange(5)}@{rnd.choice(("north", "south"))}.example'
+                g.put(self.store, {}, [self.rows.mail(at(), f'{name} <{one}>', g.OWNER, cc=f'{name} <{other}>', thread=f'both{n}') for one, other in
+                                       ((who[6:], two), (two, who[6:]))[:rnd.randrange(1, 3)]])
+            elif what == 'linkedin':
+                n = rnd.randrange(1000)
+                g.put(self.store, {}, [{**self.rows.mail(at(), '', ''), 'account_id': 'linkedin', 'kind': 'linkedin.message', 'metadata': {
+                    'conversation_id': f'c{n}', 'from_me': False, 'from': name, 'chat_name': name, 'name': name, 'headline': rnd.choice(('CEO at Co3', 'Engineer at Blue Harbor'))}}])
+            else:  # more of that first name, and of that last name
+                first, last = name.split()[0], name.split()[-1]
+                g.put(self.store, {}, [self.rows.mail(at(), f'{x} <c{rnd.randrange(10**6)}@crowd{k}.example>', g.OWNER)
+                                       for k in range(4) for x in (f'{first} Q{"abcdefgh"[k]}zz', f'W{"abcdefgh"[k]}zz {last}')])
+        return ' '.join(done) + ' ' + super().small(rnd)
+
+    def test_what_a_day_brings(self):
+        few = 0
+        for seed in range(3):
+            rnd = random.Random(seed)
+            for step in range(6):
+                with self.subTest(seed=seed, step=step, what=self.small(rnd)):
+                    few += self.again() is not None
+        self.assertGreater(few, 6)
+
+
 class Kept(Part):
     def test_a_build_that_stops_halfway_leaves_its_notes(self):
         one = self.someone()
@@ -306,7 +352,7 @@ class Kept(Part):
     def test_a_mistake_of_its_own_is_everyone_from_the_lists_and_in_the_log(self):
         with mock.patch.object(part.Part, 'check_work', side_effect=KeyError('x')), self.assertLogs('personal-assistant', 'ERROR') as log:
             self.assertIsNone(self.again())
-        self.assertIn('everyone made again error=KeyError', log.output[0])
+        self.assertIn('everyone made again error=KeyError', '\n'.join(log.output))
 
     def test_someone_deleted_for_good_leaves_nothing_in_them(self):
         g.put(self.store, {}, [self.rows.mail(self.rows.when(1, 1), 'Quentin Vale <quentin.vale@gone.example>', g.OWNER)])

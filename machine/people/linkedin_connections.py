@@ -160,9 +160,10 @@ def wait(state, account, current):
     return None
 
 
-def after(state, current, failed=None):
+def after(state, current, failed=None, own=True):
     """After a step at `current`: count it for today and pause a random 8 to 20 minutes, so reads never come at a fixed
-    beat. A failed or odd read stops for STOP_DAYS, unless only the browser was busy with another job."""
+    beat. A failed or odd read stops for STOP_DAYS, unless only the browser was busy with another job. own: a read of the
+    connections, not of Catch Up; since when those fail is kept (machine/app/silent_stops.py)."""
     day = current.astimezone(local_tz()).date().isoformat()
     if state.get('day') != day:
         state.update(day=day, steps=0)
@@ -173,8 +174,12 @@ def after(state, current, failed=None):
         state['error'] = str(failed)[:80]
         if not str(failed).endswith('_browser_busy'):
             state['stopped_until'] = (current + dt.timedelta(days=STOP_DAYS)).isoformat()
+            if own:
+                state.setdefault('failed_since', current.isoformat())
     else:
         state.pop('error', None)
+        if own:
+            state.pop('failed_since', None)
 
 
 # ------------------------------------------------------------------ matching
@@ -296,8 +301,8 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
         return {'error': 'linkedin_odd_page'}
     changed = noted = matched = 0
     with connect() as db:
+        found = index(db)  # everyone in the Graph, a second on a large one: read before the write lock
         db.execute('BEGIN IMMEDIATE')
-        found = index(db)
         names = [graph.plain_name(raw.get('name')) for raw in rows]
         for raw, full in zip(rows, names):
             node = match(found, raw, names.count(full))

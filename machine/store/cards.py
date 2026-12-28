@@ -229,6 +229,8 @@ def thread_keys(rows):
             keys.add(('mail', mail['account'], str(mail['thread'])))
         elif r['kind'] == 'slack.message' and m.get('channel_id') and m.get('thread_ts'):
             keys.add(('slack', r['account_id'], m['channel_id'], str(m['thread_ts'])))
+        elif m.get('file_id') and m.get('comment_id'):  # one comment thread on a document (Google Docs, Notion)
+            keys.add(('comment', r['account_id'], str(m['file_id']), str(m['comment_id'])))
     return keys
 
 
@@ -549,6 +551,21 @@ def owner_card_alike(db, own, rows, event_ids, project=None, limit=4):
     return list(found.values())[:limit]
 
 
+def same_document_cards(db, rows, limit=4):
+    """Open to-dos made from the same Notion page or document as these signals (its task, its text, a comment on it). One page
+    can hold several asks, so the review is asked."""
+    page = lambda row: json.loads(row['metadata'] or '{}').get('file_id')  # noqa: E731 - read here: SQL can't see it on a sealed Machine
+    pages = set(map(page, rows)) - {None, ''}
+    if not pages:
+        return []
+    found = {}
+    for r in db.execute(f'SELECT s.id,s.title,s.status,e.metadata FROM suggestions s,json_each(s.event_ids) j JOIN events e ON e.id=j.value '
+                        f"WHERE s.status IN {todo_states.sql(CARD_OPEN)} AND (e.kind LIKE 'notion.%' OR e.kind LIKE 'docs.%') ORDER BY s.created_at DESC").fetchall():
+        if page(r) in pages:
+            found.setdefault(r['id'], {'id': r['id'], 'title': r['title'], 'status': r['status']})
+    return list(found.values())[:limit]
+
+
 def support_ask(db, card_id, rows):
     """Whether these signals or this card's evidence hold a support conversation. That is one customer's own matter: a
     project it shares with another customer's ("Customer support", the owner's company) says nothing about whose it is."""
@@ -559,7 +576,7 @@ def support_ask(db, card_id, rows):
 
 def same_matter_question(alike):
     """What the review is told instead of a save: which open to-dos the new one may be, and how to say it."""
-    return ('Not saved yet. These open cards share people or the project with this signal: '
+    return ('Not saved yet. These open cards share people, the project or the document with this signal: '
             + '; '.join(f"{c['id']} \"{c['title']}\" ({c['status']})" for c in alike)
             + '. If it is the same matter (the same ask, commitment or conversation, in other words), call suggest again with '
               'card_id set to that card: it gets the new evidence, title and body and comes back if it was waiting. '
@@ -934,6 +951,8 @@ class CardsStore:
                         alike = [c for c in alike if c['id'] not in same_answer]
                     seen = {c['id'] for c in alike}  # and those from the same meeting's notes, by another way (machine/meetings/meeting_mail.py)
                     alike += [c for c in meeting_mail.same_meeting_cards(db, event_ids) if c['id'] not in seen]
+                    seen = {c['id'] for c in alike}
+                    alike += [c for c in same_document_cards(db, rows) if c['id'] not in seen]
                     alike = [c for c in alike if c['id'] not in apart and self.may_update(db, c['id'], event_ids, None if support_ask(db, c['id'], rows) else project)]
                     if alike:
                         raise ValueError(same_matter_question(alike))
@@ -1028,6 +1047,13 @@ class CardsStore:
                 **({'prepared_ahead': True} if ahead else {}), **({'preview': True} if preview else {}),
                 **({'awaiting': 'The card waits; if they follow up first it closes itself.'} if watch else {})}
 
+    @staticmethod
+    def day_moved(db, card, due):
+        """A review moves a to-do to another day: the time it had (given in a task app) was the old day's. On the owner's
+        own card their date stays, and so does its time."""
+        if due and card['origin'] != 'owner':
+            db.execute('UPDATE suggestions SET due_at=NULL WHERE id=? AND due IS NOT ?', (card['id'], due))
+
     def wait_on_others(self, db, card, title, body, ids, accounts, evidence, due, project, event_ids, waiting_on, digest_at):
         """The review's word that the owner did their part of an open to-do and the next step is someone else's (they
         asked a question back, sent it on): nothing for the owner until that moves. It waits under Waiting on others
@@ -1040,6 +1066,7 @@ class CardsStore:
         no_reminder = outcomes._outcome(card).get('no_reminder')
         until = None if no_reminder else wait_until(deadline, digest_at, due_at=card['due_at'] if deadline and deadline == card['due'] else None)
         timing = {'no_reminder': True} if no_reminder else {'until': until}
+        self.day_moved(db, card, due)
         db.execute('UPDATE suggestions SET ' + KEEP_OWNER_TITLE + ',based_on=?,body=?,event_ids=?,account_ids=?,source_line=?,'
                    + ('due=coalesce(due,?)' if own else 'due=coalesce(?,due)') + ",outcome=?,next_action=NULL,early=0,deliver_after=NULL,"
                    'snoozed_until=NULL,resume_status=NULL,awaiting=NULL,handled_hint=NULL,undo_until=NULL,completed_from=NULL,feedback_until=NULL WHERE id=?',
@@ -1153,6 +1180,7 @@ class CardsStore:
         waiting = card['status'] == 'snoozed'
         # New work on the matter: back to Outstanding as a fresh suggestion, or prepared ahead again.
         status = 'accepted' if ahead else 'pending' if waiting or closed or card['status'] in todo_states.WAITING_ON_OWNER else card['status']
+        self.day_moved(db, card, due)
         # A title the owner gave (a rename) stays: the review's goes to title_suggested. On their own card, their due date stays.
         db.execute('UPDATE suggestions SET ' + KEEP_OWNER_TITLE + ',based_on=?,body=?,event_ids=?,account_ids=?,source_line=?,deliver_after=?,urgent=?,'
                    + ('due=coalesce(due,?)' if own else 'due=coalesce(?,due)') + ','
@@ -1634,6 +1662,8 @@ class CardsStore:
                     # not a version: only which to-do the owner's words belong to, after a merge
                     db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**meta, 'card_id': other['id']}), event['id']))
             chat_files.move(db, own['id'], other['id'])  # the files the owner made their to-do with
+            from machine.fleet import requests as fleet_asks  # here: it reads the Store's modules itself
+            fleet_asks.card_merged(db, own['id'], other['id'])  # a teammate's handoff follows it
             task_sync.merged(db, own['id'], other['id'], at=stamp)  # done in Todoist then closes the one that stays
             db.execute('UPDATE suggestions SET closed_from=status,merge_offer=NULL WHERE id=?', (own['id'],))
             todo_moves.transition(db, own['id'], todo_states.REJECTED, 'merged', at=stamp)
@@ -1647,17 +1677,14 @@ class CardsStore:
             self.decide(other['id'], 'other', own['owner_words'], decision_id + ':note', source)
         return {'id': other['id'], 'merged': True, 'from': own['id']}
 
-    def ahead_room(self, per_day, urgent=False, due=None, _db=None, event_ids=(), why='cap'):
+    def ahead_room(self, per_day, urgent=False, due=None, _db=None, event_ids=(), why='cap', part=None):
         """Room to prepare one more to-do ahead today (ahead_budget.py): all of per_day for pressing work (urgent, or
         due within PRESSING_DAYS), for other work a part by how often the owner uses drafts ahead of its kind of signal
         and whether a person asked them directly. event_ids: the to-do's signals. _db: a caller's open transaction, so
         drafts it started and hasn't committed yet count. why: what set per_day (App.ahead_per_day). A refusal leaves
-        one log line with the counts and that reason."""
+        one log line with the counts and that reason. part: its ahead_part, read before the caller took the write lock."""
         with contextlib.nullcontext(_db) if _db is not None else self.connect() as db:
-            urgent_ = pressing(urgent, due)
-            rows = [] if urgent_ else ahead_budget.evidence(db, event_ids)
-            share = ahead_budget.share(db, rows[0]['kind']) if rows else None
-            asked = bool(rows) and ahead_budget.asked(self, db, rows)
+            urgent_, share, asked = part or self.ahead_part(db, urgent, due, event_ids)
             cap = ahead_budget.cap(per_day, urgent_, share, asked)
             # Drafts that wait (ahead_hold.py) have their place already: a long catch-up never promises more than a day's
             # On Included AI drafts ahead and follow-ups share the month's room for drafts (App.included_per_day): all count
@@ -1667,6 +1694,11 @@ class CardsStore:
             LOG.info('draft ahead refused reason=%s started=%s cap=%s per_day=%s pressing=%s asked=%s share=%s', why, started, cap,
                      per_day, int(urgent_), int(asked), 'new' if share is None else round(100 * share))
             return False
+
+    def ahead_part(self, db, urgent, due, event_ids):
+        """(pressing, how often the owner uses drafts of its kind, whether a person asked): what ahead_room gives a to-do its part by."""
+        rows = [] if pressing(urgent, due) else ahead_budget.evidence(db, event_ids)
+        return pressing(urgent, due), ahead_budget.share(db, rows[0]['kind']) if rows else None, bool(rows) and ahead_budget.asked(self, db, rows)
 
     def ahead_started(self, db, follow_ups=False):
         """Drafts ahead started in 24 hours. Automated follow-ups count apart (follow_ups.PER_DAY): they never use up

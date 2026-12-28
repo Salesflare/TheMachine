@@ -12,7 +12,7 @@ States (combine with commas, e.g. fleet,friends):
     family       busy, in a Family Fleet
     expired      busy, with the work Google sign-in expired (Gmail and Calendar)
     all          busy + fleet + friends + family, and the features behind a flag that are on for everyone
-    trip_line, chat_plans, spam_auto, detail_sources, admin
+    trip_line, school_days, chat_plans, spam_auto, detail_sources, admin
                  busy, with that feature behind its flag turned on (sandbox/ahead.py)
 
 A demo Machine (the app directories' review account) is a real, freshly installed Machine with the busy day loaded
@@ -255,10 +255,13 @@ def load_recap(store, config, base):
     done, since = recap_week.done_today, (base - dt.timedelta(days=7)).isoformat()
     # the fixture closes to-dos this week only: a usual week is a little calmer than this one
     recap_week.done_today = lambda db, start, end: done(db, start, end) if start >= since else done(db, since, base.isoformat())[::5] * 4
+    # no recap comes on the day of setup, and this Machine is in use for months
+    hours, recap.night_pause.NEW_INSTALL_HOURS = recap.night_pause.NEW_INSTALL_HOURS, 0
     try:
         made = app.recap_step(sender=lambda message, buttons: {'messageId': 'web-sandbox'}, current=base, mail=lambda *_: False)
     finally:
         recap_week.done_today = done
+        recap.night_pause.NEW_INSTALL_HOURS = hours
     if made != 'sent':
         raise SystemExit('sandbox: no weekly recap was made')
 

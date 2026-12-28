@@ -51,7 +51,7 @@ def show_person_edit(db, node_id, changed):
                     org_at=said['said_at'] if org else None)
     db.execute('UPDATE graph_nodes SET info=? WHERE id=?', (json.dumps(info), row['id']))
     if 'name' in changed:
-        named = db.execute('SELECT name FROM graph_names WHERE node_id=?', (row['id'],)).fetchone()
+        named = db.execute("SELECT name FROM graph_names WHERE node_id=? AND name!=''", (row['id'],)).fetchone()
         if named:  # an empty name gives back the one from their messages: the next build reads it
             db.execute('UPDATE graph_nodes SET name=? WHERE id=?', (named['name'][:200], row['id']))
 
@@ -88,7 +88,7 @@ def show_name(db, node_id):
     if node_id.startswith('project:'):
         named = db.execute('SELECT name FROM projects WHERE id=?', (node_id.split(':', 1)[1],)).fetchone()
     else:
-        named = db.execute('SELECT name FROM graph_names WHERE node_id=?', (node_id,)).fetchone()
+        named = db.execute("SELECT name FROM graph_names WHERE node_id=? AND name!=''", (node_id,)).fetchone()
     if named:
         db.execute('UPDATE graph_nodes SET name=? WHERE id=?', (named[0][:200], node_id))
 
@@ -256,7 +256,7 @@ def show_projects(db, before, pids, now, config=None):
     answer needs no whole build first. before: project_signals of every one a message can have come from. The next build
     adds what only a whole build finds: more messages that are probably part of one."""
     from machine.graph import org_nodes, projects as graph_projects, publish, units
-    from machine.people import crm
+    from machine.people import crm, fact_links
     pids, asked = set(pids), json.dumps(sorted(pids))
     projects = {r['id']: dict(r) for r in db.execute('SELECT id,name,created_at,closed_at,board_id,stage,made_by FROM projects '
                                                      'WHERE merged_into IS NULL AND id IN (SELECT value FROM json_each(?))', (asked,))}
@@ -274,7 +274,8 @@ def show_projects(db, before, pids, now, config=None):
                 probable[event_id].add(pid)
     today = units.fade_day(current, tz)
     age = lambda day: units.day_age(today, day)
-    heat, signals, people, last = graph_projects.weigh_projects(db, messages, projects, spread, probable, current, age)
+    now_ids = fact_links.now_ids(db, [r[0] for r in db.execute('SELECT node_id FROM project_people WHERE project_id IN (SELECT value FROM json_each(?))', (asked,))])
+    heat, signals, people, last = graph_projects.weigh_projects(db, messages, projects, spread, probable, current, age, lambda i: now_ids.get(i, i))
     people = {key: value for key, value in people.items() if key[1] in pids}
     on = json.dumps(sorted({node for node, _ in people}))
     kept = {r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", (on,))}

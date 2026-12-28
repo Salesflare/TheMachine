@@ -42,10 +42,16 @@ class Chat(own.Own):
     def write(self, *messages):
         """What the owner sends, and the texts that come back once it is quiet."""
         before = len(self.sent('sendMessage'))
-        for message in messages:
-            self.number += 1
-            taps.handle(self.app, {'message': {'message_id': self.number, 'date': 4102444800, 'from': {'id': int(OWNER)}, 'chat': {'id': int(OWNER)}, **message}})
-        self.until(lambda: not self.app.__dict__.get('_telegram_chatting') or self.app._telegram_chat.empty() and len(self.sent('sendMessage')) > before)
+        together, put = [], chat.put
+        # several are handed over only once all are kept, with a longer wait for the next: never answered one by one
+        with mock.patch.object(chat, 'GATHER', chat.GATHER if len(messages) == 1 else 1):
+            with mock.patch.object(chat, 'put', put if len(messages) == 1 else lambda app, item: together.append(item)):
+                for message in messages:
+                    self.number += 1
+                    taps.handle(self.app, {'message': {'message_id': self.number, 'date': 4102444800, 'from': {'id': int(OWNER)}, 'chat': {'id': int(OWNER)}, **message}})
+            for item in together:
+                put(self.app, item)
+            self.until(lambda: not self.app.__dict__.get('_telegram_chatting') or self.app._telegram_chat.empty() and len(self.sent('sendMessage')) > before)
         time.sleep(.1)
         return self.sent('sendMessage')[before:]
 

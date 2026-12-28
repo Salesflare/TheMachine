@@ -14,7 +14,7 @@ from machine import abilities
 from machine.agents import jobs as agent_jobs
 from machine.todos import bug_gate
 from machine import chat_files
-from machine.sending import calendar_writes, doc_writes
+from machine.sending import calendar_writes, doc_writes, unclear_send
 from machine.fleet import core as fleet
 from machine.people import follow_ups
 from machine import grant_history
@@ -193,10 +193,10 @@ def own_title(db, suggestion_id, title):
 
 
 def send_retry_ok(job, kind):
-    """An unconfirmed message send the owner may retry: it was checked for SEND_RETRY_AFTER without a trace. Never one
-    with a receipt (an Intercom reply found there without its files): that one arrived."""
-    return (job['status'] == 'uncertain' and kind in MESSAGE_KINDS and not job['message_id']
-            and job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat())
+    """An unconfirmed send the owner may retry: checked for SEND_RETRY_AFTER without a trace, and no receipt (an Intercom reply
+    there without its files arrived), or told it may be there. A calendar change made again is the same event (calendar_writes.event_id)."""
+    return (job['status'] == 'uncertain' and kind in (*MESSAGE_KINDS, 'calendar') and not job['message_id']
+            and (job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat() or unclear_send.asked(job)))
 
 
 def delivery_rows(db, drafts):
@@ -640,7 +640,7 @@ def _not_done(db, row, feedback, decision_id, source):
         said = {}
     why = (said.get('reason') if isinstance(said, dict) else '') or first_sentence(row['body'])
     note = ' '.join(str(feedback or '').split()) or 'Not done yet. It looked done because: ' + why
-    decision_rows.write(db, decision_id, row['id'], 'not_done', note[:5000], source, now(), who=decision_rows.AS_NAMED)
+    decision_rows.write(db, decision_id, row['id'], 'not_done', note[:decision_rows.SAID_MAX], source, now(), who=decision_rows.AS_NAMED)
     status = 'pending' if row['status'] == 'prepared' and outcome_state(row) == 'already_done' else row['status']
     db.execute("UPDATE suggestions SET handled_hint=NULL,outcome=CASE WHEN ?='pending' THEN NULL ELSE outcome END,undo_until=NULL WHERE id=?",
                (status, row['id']))
@@ -822,12 +822,12 @@ class DecisionsStore:
 
     def clash_gone(self, db, suggestion_id, why, undo_hours=24, kind='clash', reason=None):
         """An open calendar clash to-do the owner did nothing on (clash_untouched) closes by itself as Not needed, with
-        Undo for a day: its overlap is on another to-do ('moved'), or it was with a block that only frames the day
-        (calendar_clashes.plan). Once: after an Undo it stays. kind, reason: another kind's own (a plan from a chat, plan_todos.py)."""
+        Undo for a day: its overlap is on another to-do ('moved'), its events no longer overlap ('over'), or it was with
+        a block that only frames the day (calendar_clashes.plan). Once: after an Undo it stays. kind, reason: another kind's own (a plan from a chat, plan_todos.py)."""
         row, decision_id = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone(), kind + '-gone:' + str(suggestion_id)
         if not row or not self.clash_untouched(db, suggestion_id) or db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
             return False
-        reason = reason or (i18n.t('The same clash is on another to-do') if why == 'moved' else i18n.t('Not a clash after all'))
+        reason = reason or {'moved': i18n.t('The same clash is on another to-do'), 'over': i18n.t('They no longer overlap')}.get(why) or i18n.t('Not a clash after all')
         close_by_itself(db, row, decision_id, reason, 'plan', now(), undo_hours, lapsed=True)
         action_outcomes.closed(db, suggestion_id, decision_id, 'not_needed', f'rule:{kind}_{why}', 'proven', note=reason)
         db.execute('UPDATE suggestions SET expires_at=NULL,early=0 WHERE id=?', (suggestion_id,))  # it closed before its moment, so its Done line doesn't name it
@@ -989,14 +989,15 @@ class DecisionsStore:
             db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
                 return {'skipped': True, 'reason': 'already_back'}
-            latest = db.execute('SELECT id,source,choice,created_at FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1',
-                                (suggestion_id,)).fetchone()
+            latest = db.execute('SELECT id,source,choice,created_at FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1', (suggestion_id,)).fetchone()
             card = db.execute('SELECT status FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if not latest or not card:
                 return {'skipped': True, 'reason': 'no_card'}
             own = handoff_latest(db, suggestion_id)  # waiting again after a check-in nudge went out: still this handoff's
             if card['status'] == 'snoozed' and own and own['source'] == 'fleet' and own['id'] == 'fleet-handoff-wait-' + request_id:
                 return self._decide(db, suggestion_id, 'accept', '', decision_id, 'fleet')
+            if card['status'] in todo_states.OPEN and own and own['source'] == 'fleet' and own['id'] == 'fleet-handoff-result-' + request_id:
+                return outcomes.result_given_back(db, suggestion_id, decision_id, now())
             try:
                 after = dt.datetime.fromisoformat(latest['created_at']) >= dt.datetime.fromisoformat(str(handed_at))
             except (TypeError, ValueError):
@@ -1083,7 +1084,7 @@ class DecisionsStore:
                     return {'status': row['status'], 'duplicate': True, 'skipped': True, 'reason': 'stale_undo'}
                 raise error
             restored = row['closed_from'] or 'pending'
-            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
+            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:decision_rows.SAID_MAX],source,now(), who=decision_rows.AS_NAMED)
             previous=json.loads(row['closed_state'] or '{}')
             db.execute('UPDATE suggestions SET snoozed_until=?,resume_status=?,undo_until=NULL,feedback_until=NULL WHERE id=?',
                        (previous.get('snoozed_until'),previous.get('resume_status'),suggestion_id))
@@ -1128,7 +1129,7 @@ class DecisionsStore:
                 # Closed, snoozed or never started meanwhile: a stale tap, not an error (and never one in the ordered
                 # Telegram ingress queue). The card redraws as it is now.
                 return {'status':row['status'],'duplicate':True,'skipped':True,'reason':'stale_retry','already':'closed'}
-            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
+            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:decision_rows.SAID_MAX],source,now(), who=decision_rows.AS_NAMED)
             if ahead:  # Try again accepts it first: a run works only on an accepted to-do (preparation_state.tool_intent)
                 db.execute('UPDATE suggestions SET undo_until=NULL WHERE id=?',(suggestion_id,))
                 todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'retry')
@@ -1152,7 +1153,7 @@ class DecisionsStore:
                 restored = json.loads(row['closed_state'] or '{}').get('resume_status') or todo_states.PENDING
             if restored not in todo_states.OPEN_NOT_SNOOZED:
                 restored = 'accepted'
-            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
+            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:decision_rows.SAID_MAX],source,now(), who=decision_rows.AS_NAMED)
             db.execute('UPDATE suggestions SET completed_from=?,snoozed_until=NULL,resume_status=NULL,feedback_until=NULL,feedback_request_id=NULL,undo_until=NULL WHERE id=?',
                        (restored,suggestion_id))
             db.execute('UPDATE suggestions SET expires_at=NULL,expired_at=NULL WHERE id=? AND expired_at IS NOT NULL',(suggestion_id,))
@@ -1184,7 +1185,7 @@ class DecisionsStore:
         # A note while the to-do waits on a question answers it: the question is kept beside the answer (decision_asks),
         # so the chat shows it as its own line and the run reads it as its question, never glued into the owner's words.
         asked = waiting_questions(db, row) if choice == 'other' else []
-        decision_rows.write(db, decision_id, suggestion_id, choice, feedback[:5000], source, now(), who=decision_rows.AS_NAMED, until=until)
+        decision_rows.write(db, decision_id, suggestion_id, choice, feedback[:decision_rows.SAID_MAX], source, now(), who=decision_rows.AS_NAMED, until=until)
         if asked:
             db.execute('INSERT OR IGNORE INTO decision_asks(decision_id,suggestion_id,questions,created_at) VALUES(?,?,?,?)',
                        (decision_id, suggestion_id, encoded(asked), now()))
@@ -1235,7 +1236,7 @@ class DecisionsStore:
     def expire_passed(self, undo_hours=24):
         """To-dos whose whole point was a moment that has passed (a confirmation or reminder before a meeting: the review's
         expires_at) close by themselves: Done, "No longer needed", with Undo for a day. Not while a send of theirs is
-        under way. Returns the closed ids."""
+        under way or waits for its time, nor when its meeting moved to later (outcomes.moment_moved). Returns the closed ids."""
         stamp, closed = now(), []
         with self.connect() as db:
             due = ("expires_at IS NOT NULL AND expires_at<=? AND expired_at IS NULL "
@@ -1248,8 +1249,8 @@ class DecisionsStore:
                               (encoded(ids), stamp)).fetchall()
             for row in rows:
                 sid = row['id']
-                if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
-                    continue  # a send on its way settles first
+                if send_later.approved(db, sid) or outcomes.moment_moved(db, row, stamp):
+                    continue  # a send the owner approved, also for later, goes first
                 decision_id = 'expired:' + uuid.uuid4().hex
                 close_by_itself(db, row, decision_id, 'No longer needed: its moment passed.', 'expiry', stamp, undo_hours, lapsed=True)
                 action_outcomes.closed(db, sid, decision_id, 'not_needed', 'rule:moment_passed', 'likely', at=stamp)  # the moment a review set
@@ -2201,10 +2202,9 @@ class DecisionsStore:
             if action['kind'] in ('prepare','finish') and db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')",(suggestion_id,)).fetchone():
                 raise OwnerError('An earlier send is still being checked. Wait for that outcome before changing the result.')
             previous=db.execute('SELECT * FROM action_jobs WHERE suggestion_id=? AND revision=?',(suggestion_id,revision)).fetchone()
-            if previous and action['kind']=='intercom' and (proof:=json.loads(previous['payload']).get('proof')):
-                action={**action,'proof':proof}  # when the earlier attempt went: the send looks for it first (IntercomTransport.preflight)
+            if previous and action['kind'] in MESSAGE_KINDS:action=send_later.tried_before(action,json.loads(previous['payload']),send_retry_ok(previous,action['kind']))
             if later:
-                if previous and previous['status'] not in send_later.RESEND:return {'status':previous['status'],'duplicate':True}
+                if previous and previous['status'] not in send_later.RESEND and not send_retry_ok(previous,action['kind']):return {'status':previous['status'],'duplicate':True}
                 return send_later.schedule(db,row,revision,action,approval_id,source,self.based(db,basis,source,approval_id),later,now())
             if previous and action['kind'] in ('prepare','finish') and previous['status'] in ('needs_input','finish_uncertain','cancelled','failed','blocked','paused') and previous['approval_id']!=approval_id:
                 # The same approved step resumes, not a new operation. An unknown outcome
@@ -2228,6 +2228,7 @@ class DecisionsStore:
                     follow_ups.queued(db,suggestion_id,previous['id'],action,now())  # an automated follow-up: spaced with its batch
                     decision_rows.write(db, approval_id,suggestion_id,'send','',source,now(), who=decision_rows.AS_NAMED)
                     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(suggestion_id,))
+                    return {'status':'queued'}
                 return {'status':previous['status'],'duplicate':True}
             job_id=uuid.uuid4().hex;stamp=now()
             send_later.insert_job(db,job_id,suggestion_id,revision,action,'local_preparation' if action['kind'] in ('prepare','finish') else 'queued',stamp,approval_id,source,

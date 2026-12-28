@@ -1,7 +1,7 @@
 ---
 title: Google Meet
 area: connections
-summary: Transcripts en Gemini-notities van Meet-meetings die je organiseert. Het leest alleen.
+summary: Transcripts en Gemini-notities van Meet-meetings die je organiseert. De koppeling leest alleen.
 covers: connector:google_meet
 code: connectors/google_meet.py, onboarding.py
 site: Sign in with Google
@@ -17,7 +17,7 @@ Elk komt bij de bijbehorende meeting in je agenda te staan: de notities van Gemi
 
 ## Wat het kan doen
 
-Niets in Meet, Docs of Drive. Het leest alleen, en zet zelf nooit transcripts aan.
+Niets in Meet, Docs of Drive. De koppeling leest alleen en zet zelf nooit transcripts aan.
 
 ## Waar het om vraagt
 

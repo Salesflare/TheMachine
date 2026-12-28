@@ -37,7 +37,7 @@ MANY = {'phones': 'phone', 'addresses': 'address'}  # what an offer calls all of
 LISTS = frozenset(MANY.values())  # details someone has several of: each value is a row of its own
 PICTURE, LINK = 'picture', 'picture_link'  # a saved picture (its fingerprint), and a link to one
 PLACES = frozenset({'home', 'work', 'mobile', 'main', 'other'})  # a source's label, else none: its own words can be anything
-HOW = {'owner': 'owner', 'notes': 'ai', 'signature': 'code'}  # a source not here gives a field of its own
+HOW = {'owner': 'owner', 'notes': 'ai', 'signature': 'code', 'automatic_reply': 'ai'}  # a source not here gives a field of its own
 UNKNOWN = 'unknown'  # a picture saved before its source was kept
 
 
@@ -137,6 +137,13 @@ def drop_value(db, identifier, field, source, value, now):
 
 def rows(db, identifier, field):
     return everyone(db, [identifier], (field,)).get(field) or []
+
+
+def said_by(db, field, source, only=None):
+    """[(identifier, when, value)] of what this source says of one field, about everyone or `only` one identifier."""
+    if not kept(db):
+        return []
+    return db.execute('SELECT identifier,seen_at,value FROM detail_sources WHERE field=?1 AND source=?2 AND (?3 IS NULL OR identifier=?3)', (field, source, only)).fetchall()
 
 
 def by_person(db, identifiers, source):

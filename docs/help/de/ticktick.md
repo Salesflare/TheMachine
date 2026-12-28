@@ -27,7 +27,7 @@ Wenn du eine Aufgabe in TickTick abhaken, wird die verknüpfte Aufgabe in der Re
 
 ## Was zurückgespielt wird
 
-Wenn **Aufgaben hinzufügen und abschließen** aktiviert ist, erhalten deine übrigen Aufgaben Kopien in **Arbeit - The Machine** oder **Privat - The Machine**. Eine Kopie enthält den Titel, das Datum und, falls verfügbar, einen Link zurück. The Machine löscht niemals etwas in TickTick.
+Wenn **Aufgaben hinzufügen und abschließen** aktiviert ist, erhalten deine übrigen Aufgaben Kopien in **Work - The Machine** oder **Personal - The Machine**. Eine Kopie enthält den Titel, das Datum und, falls verfügbar, einen Link zurück. The Machine löscht niemals etwas in TickTick.
 
 „Erledigt“, „Nicht nötig“ und das Wiederöffnen werden synchronisiert, sofern TickTick dies unterstützt. Wenn du eine Aufgabe in TickTick umbenennst oder ihr Datum änderst, wird die Änderung in The Machine übernommen. Wenn du eine Kopie zurückstellst, wird ihr Fälligkeitsdatum verschoben. Startdatum, Zeitzone und Ganztägig-Einstellung bleiben unverändert. Wird sie zurückgespielt, gilt wieder ihr vorheriges Fälligkeitsdatum, sofern du es nicht in TickTick geändert hast.
 

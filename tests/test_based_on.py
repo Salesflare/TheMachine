@@ -169,10 +169,23 @@ class BasedOn(unittest.TestCase):
 
     def test_only_a_live_message_from_someone_else(self):
         for wrong in (self.mine, 999999, 'x', True):
-            with self.assertRaises(ValueError):
-                self.suggest(based_on=wrong)
+            with self.subTest(wrong=wrong):
+                with self.assertRaisesRegex(ValueError, '^based_on '):
+                    self.suggest(based_on=wrong)
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)  # refused before saving
+                    db.execute('DELETE FROM review_save_failures')  # each of them the first time: that one is told back
         with self.store.connect() as db:
-            self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)  # refused before saving
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (self.reply,))
+        for name, wrong in (('own', self.mine), ('deleted', self.reply)):
+            with self.subTest(again=name):
+                with self.store.connect() as db:
+                    db.execute('DELETE FROM review_save_failures')
+                with self.assertRaisesRegex(ValueError, '^based_on '):
+                    self.suggest(dedupe_key=name, separate=True, based_on=wrong)
+                card = self.card(self.suggest(dedupe_key=name, separate=True, based_on=wrong)['id'])  # wrong again: the to-do, without it
+                self.assertIsNone(card['based_on'])
+                self.assertNotIn(wrong, json.loads(card['event_ids']))
 
     def test_a_message_gone_since_is_left_out_and_an_unknown_member_is_never_an_id(self):
         sid = self.suggest(based_on=self.reply)['id']

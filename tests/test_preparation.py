@@ -129,14 +129,17 @@ class Preparation(unittest.TestCase):
 
     def test_do_it_while_a_usage_limit_holds_every_run_says_so_and_starts_once_it_resets(self):
         sid=self.ahead()['id'];self.paced(limited=True);calls=[]
-        result=self.tap(sid,'tap-locked')
+        self.assertNotIn('held',self.tap(self.ahead('first')['id'],'tap-first'))  # a press is tried at once, as the limit can be over
+        self.app.preparation_step(lambda r:{'status':'admitted'} if r['action']=='start' else {'status':'error','error':'usage_limited'})
+        self.app.preparation_step(lambda r:{'status':'admitted'} if r['action']=='start' else {'status':'error','error':'usage_limited'})  # it isn't
+        result=self.tap(sid,'tap-locked')  # and one a minute
         self.assertEqual(result['held'],{'why':'limit','until':4102444800})
         self.app.preparation_step(lambda r:calls.append(r) or {'status':'admitted'})
-        self.assertEqual(calls,[]);self.assertEqual(self.app.store.preparation_holds[sid]['why'],'limit')
+        self.assertEqual([c for c in calls if c['action']=='start'],[]);self.assertEqual(self.app.store.preparation_holds[sid]['why'],'limit')
         self.assertEqual(self.q('SELECT s.status,early,p.status prep FROM suggestions s JOIN preparations p ON p.suggestion_id=s.id WHERE s.id=?',sid),{'status':'accepted','early':0,'prep':'queued'})
         self.paced()  # the limit reset: the budget still holds work prepared ahead, not the owner's
         self.app.preparation_step(lambda r:calls.append(r) or {'status':'admitted'})
-        self.assertEqual([c['action'] for c in calls],['start'])
+        self.assertEqual([c['job_id'] for c in calls if c['action']=='start'],[self.q('SELECT job_id FROM preparations WHERE suggestion_id=?',sid)['job_id']])
         self.paced();self.assertNotIn('held',self.tap(self.ahead('other')['id'],'tap-free'))
 
     def test_a_draft_prepared_ahead_leaves_a_long_old_session_and_nothing_else_does(self):

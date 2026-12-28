@@ -35,7 +35,7 @@ from machine.owner_error import OwnerError
 LOG = logging.getLogger('personal-assistant')
 SCHEMA = ('CREATE TABLE IF NOT EXISTS meet_links(session TEXT PRIMARY KEY,card_id TEXT,pick_card TEXT,state TEXT NOT NULL,'
           'record TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)')
-NOTES = ('no_machine', 'no_answer', 'keys', 'no_slot', 'some', 'theirs', 'rounds', 'failed')  # why the ask fell back: a link helps
+NOTES = ('no_machine', 'no_answer', 'keys', 'no_slot', 'some', 'theirs', 'rounds', 'failed', 'read_only')  # why the ask fell back: a link helps
 PER_DAY = 6        # starts offered on one day
 TOTAL = 40         # starts on one page
 STEP = 30          # minutes between offered starts
@@ -304,12 +304,16 @@ class MeetLink:
         if choice != 'book':
             raise OwnerError('Book it or Not needed')
         result = {'status': 'failed'}
+        session = {'id': row['session'], 'email': record['email'], 'name': record['name'], 'slot': json.dumps(record['pick']), 'video': None}
         if self.meet_book:
             try:  # the invite goes to the address the to-do's email went to, never one from the page
-                result = self.meet_book({'id': row['session'], 'email': record['email'], 'name': record['name'],
-                                         'slot': json.dumps(record['pick']), 'video': None}) or result
+                result = self.meet_book(session) or result
             except Exception as error:  # noqa: BLE001 - said on the to-do; Book it again tries again
                 LOG.warning('meet link book error=%s', type(error).__name__)
+        if self._meet_emailed(result, row['pick_card'], session):  # the calendar can't be changed from here
+            self._link_end(row, record, 'closed')
+            self._link_log('booked', record, [when], 'refused', row['pick_card'])
+            return {'state': 'email'}
         if result.get('status') != 'done':
             record['note'] = 'failed'
             self._link_save(row['session'], 'picked', record)

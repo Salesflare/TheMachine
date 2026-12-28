@@ -12,7 +12,7 @@ import time
 
 from machine.admin import pace, papers, rows, sieve
 from machine.config import LOG
-from timeutil import now
+from timeutil import local_day_text, now
 
 LANES = 2
 BATCH = 500        # messages looked at in one go: the pages stay quick meanwhile
@@ -79,7 +79,7 @@ class AdminReadingApp:
             waits = self.admin_waits()
             if not over and not waits:
                 more = self.admin_look(stamp, BATCH, held=self._admin_near_read(flying, asking))
-            self.admin_settle(stamp[:10])
+            self.admin_settle(local_day_text(stamp))
             busy = self.admin_gives_way(busy)
             gives_way = busy is not None and time.monotonic() - busy <= GIVE_WAY
             if not over and not waits and not gives_way:
@@ -107,13 +107,15 @@ class AdminReadingApp:
                 with turn:
                     if not done:
                         turn.wait(WAIT)
-        self.admin_settle(now()[:10])
+        self.admin_settle(local_day_text(now()))
         waits = bool(self.admin_waits())
         with self.store.connect() as db:
             left = pace.look(db, self.admin_since(now()))  # before the write lock
             db.execute('BEGIN IMMEDIATE')
             sieve.stop(db, now())
             pace.note(db, now(), papers._held_left(db) and left, True, None, waits)
+        while self.admin_same_ask():
+            pass
         self._admin_hour(seen)
 
     def _admin_near_read(self, flying, asking):
@@ -167,5 +169,5 @@ class AdminReadingApp:
     def admin_settle(self, today, seconds=5):
         """The rows a new paper or a change touched, worked out for `seconds` at most. One at a time: only this thread or admin_step does it."""
         until = time.monotonic() + seconds
-        while rows.settle(self.store, self.config.get('accounts') or [], today) and time.monotonic() < until:
+        while (rows.settle(self.store, self.config.get('accounts') or [], today) or self.admin_same()) and time.monotonic() < until:
             pass

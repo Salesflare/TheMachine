@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 import assistant
 from machine.app import sequence_stops, source_stopped
 from machine.people import linkedin_check, linkedin_trouble as trouble
-from machine import notify
+from machine import notify, services
 import linkedin_sequences as seq
 from pinned import pinned
 from test_linkedin_sequences import CONFIG, NINE_TO_FIVE, Rig
@@ -480,6 +480,26 @@ class Safe(Setup):
         for days in (2, 3, 9):
             self.step(TUESDAY + days * DAY)
         self.assertEqual(self.state(), ('paused', None))
+
+    def test_a_switch_is_named_as_its_card_names_it(self):
+        self.assertIn(services.SERVICES['linkedin']['does'], seq.WHY['off'])
+
+    def test_it_says_when_it_goes_on_and_not_after_the_owners_pause(self):
+        def said(at):
+            with pinned(at.isoformat()), self.store.connect() as db:
+                return seq.detail(db, self.sid, (), at.isoformat(), CONFIG)['goes_on']
+        self.assertIsNone(said(TUESDAY))
+        for why, words in (('failed', 'It tries again .*'), ('limit', 'It goes on by itself .*'), ('signed-out', 'It goes on by itself once LinkedIn is signed in.'),
+                           ('off', 'It goes on by itself once “Send messages you approve” is on.'), ('security-check', None)):
+            with self.store.connect() as db:
+                db.execute("UPDATE linkedin_sequences SET state='on' WHERE id=?", (self.sid,))
+                seq.pause(db, self.sid, why, TUESDAY.isoformat(), trouble=trouble.stopped(why, TUESDAY.isoformat()))
+            with self.subTest(why):
+                self.assertRegex(said(TUESDAY + HOUR), words) if words else self.assertIsNone(said(TUESDAY + HOUR))
+        with self.store.connect() as db:
+            seq.pause(db, self.sid, 'failed')
+            seq.pause(db, self.sid, None, by='owner')
+        self.assertIsNone(said(TUESDAY + HOUR))
 
     def test_the_owners_pause_while_it_looks_wins(self):
         self.fails()

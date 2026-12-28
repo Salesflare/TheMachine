@@ -25,6 +25,7 @@ from machine.store.promises import promise_check_at
 from machine.store import todo_moves
 from machine import todo_states
 from machine.text import message_attachments, message_html, message_images, mime_parts, shown_body
+from machine.people import departures
 from machine.sources import mail_attachments
 from machine.sources import ms_graph
 import next_actions
@@ -112,7 +113,7 @@ class MailApp:
         """Search the owner's own mailboxes themselves (Gmail's search, Outlook's), read-only, for mail older than what
         is collected: a mail they sent weeks ago that a to-do follows up on. What it finds is kept as collected signals
         (Store.keep_found: reviewed, so it is context, not news, unless it came after the last sync) for the run to read and link. Only the mail accounts
-        among account_ids, never one shared from a Fleet. Returns (event ids, {account id: error category})."""
+        among account_ids, never one shared from a Fleet or with its Read mail off. Returns (event ids, {account id: error category})."""
         found, failed = self.mailbox_find(account_ids, query, limit)
         return self.mailbox_keep(found), failed
 
@@ -126,7 +127,8 @@ class MailApp:
         limit = max(1, min(int(limit or 5), self.MAILBOX_LOOKUP_MAX))
         found, failed, rests = [], {}, self.__dict__.setdefault('_mailbox_rests', {})
         for account in list(self.config.get('accounts', [])):
-            if account['id'] not in account_ids or account.get('service', 'gmail') not in MAIL_SERVICES or account.get('shared'):
+            if account['id'] not in account_ids or account.get('service', 'gmail') not in MAIL_SERVICES or account.get('shared') \
+                    or not abilities.signals_on(account):
                 continue
             if stop and stop.is_set():
                 break
@@ -333,7 +335,8 @@ class MailApp:
             if not chosen:
                 raise OwnerError('No attachment with that id or name')
             if chosen['kind'] != 'file':
-                raise OwnerError('Only file attachments can be saved; ' + ('open this cloud link in the browser' if chosen['kind'] == 'link' else 'this is an attached email or event'))
+                raise OwnerError('Only file attachments can be saved; open this cloud link in the browser' if chosen['kind'] == 'link' else
+                                 'Only file attachments can be saved; this is an attached email or event')
             if chosen['size'] > next_actions.MAX_ATTACHMENT_BYTES:
                 raise OwnerError('That attachment is larger than 18 MB')
             return chosen, ms_graph.attachment(self.config, credential, account, message_id, chosen['id'])
@@ -393,6 +396,7 @@ class MailApp:
             node, person = self.compose_person(db, address)
             if not able:
                 return {'from': [], 'to_name': person, 'node_id': node}
+            left = departures.left(db, [address])
             senders = own_addresses.senders(db, self.config)
             from machine.app.new_cards import owner_card_area  # noqa: PLC0415 - a sibling mixin
             area, _ = owner_card_area(db, accounts, [node] if node else [], address)
@@ -409,7 +413,7 @@ class MailApp:
                 if sender and sender.lower() not in seen:
                     seen.add(sender.lower())
                     choices.append({'account_id': a['id'], 'from': sender, 'area': label(todo_areas.area_of_account(a))})
-        return {'from': choices, 'default': pick['email'], 'to_name': person, 'node_id': node}
+        return {'from': choices, 'default': pick['email'], 'to_name': person, 'node_id': node, **({'left': left} if left else {})}
 
     def compose_email_action(self, name, args, owner_dashboard=False):
         """Send in the composer: the email as a draft on a new to-do about the person (on their Graph page), checked like

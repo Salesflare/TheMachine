@@ -170,6 +170,7 @@ LAZY = {
     'memimport': ('learning-import.css', 'learning-import.js'),
     'mailcheck': ('todos-mail-check.css', 'todos-reset-nudge.css', 'todos-mail-check.js', 'todos-reset-nudge.js'),
     'milestone': ('todos-milestone.css', 'todos-milestone.js'),
+    'near': ('todos-near.js',),  # what comes near among what they bought (Admin), a line each over the to-dos, in the style of 'trips'
     'trips': ('todos-trips.css', 'todos-trips.js'),  # a trip ahead, one line over the to-dos: only fetched while there is one
     'msshare': ('todos-milestone-share.css', 'todos-milestone-share.js'),
     'tally': ('todos-tally.css', 'todos-tally.js'),  # the counters on top of To-dos
@@ -241,9 +242,10 @@ LAZY_EARLY = ('mailcheck', 'milestone', 'tally', 'extras')
 LAZY_WITH = {
     # the main script: only once its part set or opened what it acts on (talk, mic, fr, aiView, Help's own model box)
     # (a to-do's kind box isn't here: todos-cards.js reads it as self[box+'Box'] once lazyIn(box))
-    '': ('talk', 'voice', 'followups', 'settings', 'help'),
+    '': ('talk', 'voice', 'followups', 'settings', 'help', 'sentwhere'),  # sentwhere: only a to-do it marked itself (went)
     'settings': ('support',), 'help': ('support',),  # both come with it (lazyPeer)
     # drawn or opened only by that part
+    'near': ('trips',),  # the same line (lineOf); tripSlot waits for both
     'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
@@ -292,8 +294,8 @@ LAZY_WITH = {
     'iblink': ('inbox', 'ibsplit'),  # ibLinkOpen runs once the Inbox and its split are drawn
     'ibwait': ('inbox', 'ibsplit'),  # loaded only by inbox-split.js, as the Inbox goes side by side
     'ibdock': ('ibsplit',),  # ibGo loads it; the dock loads replyinfo when it first draws
-    'replybox': ('compose', 'mailhtml', 'msgview', 'mailtext', 'replyin', 'replyslack'),  # replyReady loads these before replyContext draws the box, plus replyslack in openReply for a channel
-    'replyslack': ('sendcancel', 'kept', 'receiptart', 'replyin'),  # openReply loads it after replyReady and sendcancel
+    'replybox': ('compose', 'mailhtml', 'msgview', 'mailtext', 'replyin', 'replyslack'),  # replyReady loads these before replyContext draws the box, plus replyslack in openReply for Slack
+    'replyslack': ('compose', 'sendcancel', 'kept', 'receiptart', 'replyin'),  # openReply loads it after replyReady and sendcancel
     'replymore': ('compose', 'msgview', 'replychat', 'replyinfo', 'emailframe', 'replyattach', 'replytransfer'),  # openReply loaded these first
     'replymail': ('msgview', 'replychat', 'replygm'),  # replyMore runs it, in openReply's open window (as 'replymore')
     # gmBox and gmThread run in openReply's open window, which loaded them all (replyReady); it reopens there itself
@@ -301,7 +303,7 @@ LAZY_WITH = {
     'replymarks': ('msgview',),  # loaded only by msgview, once gmThread drew its cards in an open reply window
     'replyin': ('compose', 'msgview', 'replygm', 'replybox', 'replychat'),  # gmBox runs in openReply's open window too (replyReady)
     'threadend': ('msgview', 'msgticks', 'convpeople'),  # emailOpen and replyReady load it with the message renderer
-    'msgticks': ('receiptart', 'replyin', 'compose', 'sendcancel', 'replysent'),  # pending bubbles run in the reply window; retries run after replysent handled the send
+    'msgticks': ('msgview', 'receiptart', 'replyin', 'compose', 'sendcancel', 'replysent'),  # pending bubbles run in the reply window; retries run after replysent handled the send; it follows a conversation msgview drew
     'receiptart': ('compose', 'kept', 'replyin'),  # only pending reply helpers use these, once the reply window is ready
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # replyReady and the viewer load it before opening the manual panel

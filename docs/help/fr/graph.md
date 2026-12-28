@@ -29,7 +29,7 @@ Vous pouvez aussi décrire la personne ou la chose recherchée dans votre langue
 
 Si certains critères ne peuvent pas être filtrés, ou si rien dans votre Graph ne leur correspond, votre Machine vous l’indique en une ligne et applique les autres critères. Une nouvelle description remplace les filtres déjà définis. Dans **Équipe**, sans modèle, le champ sert uniquement à rechercher.
 
-Votre modèle reçoit votre phrase et les valeurs des filtres que vous avez définis, comme vos secteurs, vos tags et vos tableaux. Il ne reçoit jamais les personnes, organisations ou projets de la liste.
+Votre modèle reçoit votre phrase et les valeurs de filtre disponibles, comme vos secteurs, vos tags et vos tableaux. Il ne reçoit jamais les personnes, organisations ou projets de la liste.
 
 ## Mis à jour aujourd’hui
 
@@ -78,12 +78,12 @@ Quand deux sources indiquent des jours différents, les deux dates peuvent s’a
 
 ## Propriétaire
 
-Dans un Fleet Travail, chaque personne, organisation et projet a un propriétaire : **Propriétaire**, sous Avec vous sur sa page. Il s’agit de vous, sauf si vous choisissez une personne de votre Fleet Travail. **Propriétaire**, dans Filtrer, n’affiche que vos fiches. Chaque modification apparaît dans sa chronologie.
+Dans une Fleet Travail, chaque personne, organisation et projet a un propriétaire : **Propriétaire**, sous Avec vous sur sa page. Il s’agit de vous, sauf si vous choisissez une personne de votre Fleet Travail. **Propriétaire**, dans Filtrer, n’affiche que vos fiches. Chaque modification apparaît dans sa chronologie.
 
 ## Équipe
 
-**Équipe**, à côté de À moi, affiche ce que vos collègues partagent, avec les mêmes onglets et le même menu de tri. **Filtrer** permet de réduire la liste selon la personne qui a partagé l’élément, une organisation (Personnes) ou un état (Projets). Ce que vous y ajoutez vous appartient.
+**Équipe**, à côté de Les miens, affiche ce que vos collègues partagent, avec les mêmes onglets et le même menu de tri. **Filtrer** permet de réduire la liste selon la personne qui a partagé l’élément, une organisation (Personnes) ou un état (Projets). Ce que vous y ajoutez vous appartient.
 
-Les informations sur les clients sont partagées avec les Machines de vos collègues, avec leur propriétaire, leurs champs et leurs tags. Les informations de vos collègues s’affichent aussi sur votre Machine. Chaque conversation indique **Équipe** ou **Vous seul**. Consultez [Graph d’équipe](team-graph.md).
+Les informations sur les clients sont partagées avec les Machines de vos collègues, avec leur propriétaire, leurs champs et leurs tags. Les informations de vos collègues s’affichent aussi sur votre Machine. Chaque conversation indique **Équipe** ou **Vous seul**. Consultez [Graph de l’équipe](team-graph.md).
 
 Dans la **Chronologie** d’une fiche, **Équipe** ajoute les messages partagés à vos propres messages. Lorsque plusieurs Machines ont le même message, la chronologie et ses filtres ne le comptent qu’une fois. Survolez ou appuyez sur la liste **via** abrégée pour voir toutes les personnes qui l’ont partagé.

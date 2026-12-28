@@ -3,7 +3,7 @@ title: 页面
 area: graph
 summary: 你可以亲自打造私密页面，展示你认识的人、看板和待办、已连接服务的数据、消息中的表格，以及你自己的文字。
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
 translated: 02eb3786e8234f4e
 ---
@@ -52,7 +52,7 @@ translated: 02eb3786e8234f4e
 
 在同一个输入框中说明要修改的内容，例如“最近90天”“把表格放在最前面”“删除来源”。也可以手动修改：
 
-- **周期**：在页面名称下方选择周期。图表也可以设置自己的周期，点击图表的⋯菜单即可。
+- **时间段**：在页面名称下方选择周期。图表也可以设置自己的周期，点击图表的⋯菜单即可。
 - **比较**：为图表添加最多三个竞争对手。点击×可移除竞争对手。
 - **⋯**：拖动区块可调整位置，点击区块可移动、重命名或移除，也可以将图表显示为表格。
 - **自定义文字**：在最后一个区块下方输入内容。以短横线开头的行会变成列表。在列表的⋯菜单中选择**将未完成项添加到待办**，即可将列表内容转换为待办。

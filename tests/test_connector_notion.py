@@ -825,6 +825,24 @@ class NotionTests(unittest.TestCase):
         writer.mark_done(TASK)
         self.assertEqual(self.api.writes[-1], ('PATCH', 'pages/' + TASK, {'properties': {'Status': {'status': {'name': 'Released'}}}}))
 
+    def test_a_checkbox_about_something_else_never_says_a_task_is_done(self):
+        def item(**props):
+            found = task()
+            found['properties'].pop('Status')
+            found['properties'].update({n: {'type': 'checkbox', 'checkbox': v} if isinstance(v, bool) else {'type': 'select', 'select': v and {'name': v}}
+                                        for n, v in props.items()})
+            return found
+        options = {'properties': {'Status': {'type': 'select', 'select': {'options': [{'name': 'Doing'}, {'name': 'Done'}]}}}}
+        says = lambda page: (notion.task_of(page, OWNER, options)['done'], notion.done_change(page, options))  # noqa: E731
+        done = ('Status', {'select': {'name': 'Done'}})
+        self.assertEqual(says(item(Billable=True, Status='Doing')), (False, done))  # billable, not finished
+        self.assertEqual(says(item(Status='Doing', Billable=True)), (False, done))
+        self.assertEqual(says(item(Billable=True, Status=None)), (False, done))
+        self.assertEqual(says(item(Billable=False, Status='Done')), (True, done))
+        self.assertEqual(says(item(Urgent=True, Done=False)), (False, ('Done', {'checkbox': True})))
+        self.assertEqual(says(item(Done=True, Status='Doing')), (True, ('Done', {'checkbox': True})))
+        self.assertEqual(says(item(Klaar=True)), (True, ('Klaar', {'checkbox': True})))  # the only one there is
+
     def test_an_item_whose_parent_names_only_its_database_is_read_through_its_one_data_source(self):
         # the parent shape Notion gave before 2025-09-03: a database with one data source still gives its schema
         source = notion.Source(self.config, self.account, self.helpers)

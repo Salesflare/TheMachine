@@ -3,7 +3,7 @@ title: Páginas
 area: graph
 summary: Páginas privadas que puedes crear a tu gusto con gente que conoces, tus tableros y tareas, datos de servicios conectados, tablas de tus mensajes y tus propias palabras.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
 translated: 02eb3786e8234f4e
 ---
@@ -55,7 +55,7 @@ Escribe en el mismo campo qué quieres cambiar: «últimos 90 días», «pon la 
 - **Periodo**: elígelo debajo del nombre de la página. Un gráfico puede tener su propio periodo en el menú ⋯.
 - **Comparar**: añade hasta tres competidores a un gráfico. Pulsa × para quitar uno.
 - **⋯** en un bloque: arrástralo para moverlo o púlsalo para moverlo, cambiarle el nombre o quitarlo, o para mostrar un gráfico como tabla.
-- **Tus propias palabras**: escribe debajo del último bloque. Las líneas que empiezan con un guion se convierten en una lista. **Añadir las pendientes a Tareas** en el menú ⋯ de la lista las convierte en tareas.
+- **Tus propias palabras**: escribe debajo del último bloque. Las líneas que empiezan con un guion se convierten en una lista. **Añadir los pendientes a Tareas** en el menú ⋯ de la lista las convierte en tareas.
 - **Tablas**: pulsa una celda de una tabla creada a partir de tus mensajes para corregirla. Tu versión se mantendrá.
 - **Pedido**: di «ordenar por fecha». Primero aparecerán los elementos más recientes, o los más próximos si aún no ha llegado la fecha de todos. Di «primero los más antiguos» para invertir el orden.
 

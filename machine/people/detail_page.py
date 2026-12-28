@@ -10,7 +10,7 @@ import json
 from machine import change_log
 from machine.graph import core as graph
 from machine.owner_error import OwnerError
-from machine.people import signature_details, signature_shared
+from machine.people import departures, signature_details, signature_shared
 from machine.sources import detail_rules, detail_sources, enrichment
 
 BEFORE = 5            # earlier values shown
@@ -192,6 +192,10 @@ def answer(db, node, field, owner=None, value=None):
         return {'field': field, 'values': [], 'before': []}
     if row['kind'] == 'org':
         return _org(db, row, info, field, value)
+    if field == departures.FIELD:  # that they left an organization: value is their address there
+        said = departures.left(db, [value] if 'email:' + str(value) in ids else []).get(value)
+        said = said and {'value': value, 'agrees': True, 'said': [{'source': departures.SOURCE, 'at': said['said_on'], 'event_id': said['event_id']}]}
+        return {'field': field, 'value': value, 'values': [said] if said else [], 'own': False, 'before': [], 'can_say_not_right': bool(said)}
     if field not in graph.DETAIL_FIELDS | {'name', detail_sources.PICTURE}:
         raise OwnerError('Not a detail of a person')
     code, wrong = enrichment.own_code(db), enrichment.not_right(db, ids).get(field) or ()
@@ -298,5 +302,6 @@ def record(db, node, owner=None):
         asked += [(field, None) for field in ('title', 'company', 'location', 'birthday', *sorted(graph.DETAIL_FIELDS - detail_sources.LISTS - {'title', 'company', 'location', 'birthday', 'email'}))]
         asked += [('phone', p['value']) for p in (info.get('phones') or []) + more.get('phones', [])] + [('email', e['value']) for e in info.get('emails') or ()]
         asked += [('address', a['value']) for a in more.get('addresses', [])] + [(detail_sources.PICTURE, None)]
+        asked += [(departures.FIELD, a) for a in departures.left(db, [i[6:] for i in ids if i.startswith('email:')])]
     details = [answer(db, row['id'], field, owner, value) for field, value in asked]
     return {'id': row['id'], 'name': row['name'], 'kind': row['kind'], 'details': [d for d in details if d['values'] or d['before']], 'log': log(db, ids)}

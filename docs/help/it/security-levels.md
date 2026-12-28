@@ -33,7 +33,7 @@ Chi possiede o amministra la Fleet lo sceglie nelle impostazioni della Fleet: in
 
 - Le risposte ai colleghi aspettano la tua approvazione, senza nomi e solo per le persone dei tuoi account di lavoro.
 - Anche le presentazioni e i passaggi aspettano la tua approvazione.
-- Graph del team condivide le email dei clienti senza i relativi allegati.
+- Il Graph del team condivide le email dei clienti senza i relativi allegati.
 - Le notifiche delle attività di lavoro non mostrano il testo.
 - I contatti di lavoro non vengono cercati.
 - La tua Machine non controlla i tuoi contatti sul Network e non permette di trovarti tramite email, a meno che tu non abbia attivato queste opzioni.

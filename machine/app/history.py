@@ -47,9 +47,9 @@ from machine.sources import read_gaps, signal_chats, telegram
 from machine.sources.exclusions import routine_rules
 from machine.sources.gmail import past
 from machine.sources.rows import SKIPPED, Skips
-from machine.sources.whatsapp import page_rows
+from machine.sources.whatsapp import ONE_SECOND, page_rows
 from machine.sources.reading import SourceError, rate_limited, upstream_busy
-from machine.sources.slack import slack_read_asked
+from machine.sources.slack import slack_deleted, slack_read_asked
 from timeutil import local_tz, now
 from machine import todo_areas
 
@@ -156,6 +156,9 @@ def pace_after(pace, state, current, failed=None):
     state['next_at'] = (current + dt.timedelta(minutes=random.uniform(least, most))).isoformat()
     if failed and not str(failed).endswith('_browser_busy'):
         state['stopped_until'] = (current + dt.timedelta(days=PACED_STOP_DAYS)).isoformat()
+        state.setdefault('failed_since', current.isoformat())  # off for days: told (machine/app/silent_stops.py)
+    elif not failed:
+        state.pop('failed_since', None)
 
 
 def free_disk(database):
@@ -976,6 +979,18 @@ class HistoryApp:
                     kept += self.store.commit_page(account['id'], None, part, record_sync=False, history=not signals) if part else 0
         return kept, min(e['occurred_at'] for e in events)
 
+    def history_gone(self, account, events):
+        """Older messages their source says were deleted: those kept here go as in a live read, one a write; one never kept
+        stays out."""
+        if not events:
+            return
+        with self.account_fence(account) as live, self.store.connect() as db:
+            have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND deleted=0 AND source_id IN (SELECT value FROM json_each(?))',
+                                             (account['id'], json.dumps([e['source_id'] for e in events])))} if live else set()
+            for event in events:
+                if event['source_id'] in have:
+                    self.store.commit_page(account['id'], None, [event], record_sync=False)
+
     def history_whatsapp(self, account, state):
         """One local read of the WhatsApp store (wacli, read-only): WHATSAPP_DAYS further back. A full window splits.
         Past the old cap ("all"), an empty read doubles the next one (up to WHATSAPP_WIDE_DAYS), so the years before the
@@ -996,11 +1011,11 @@ class HistoryApp:
             if span > WHATSAPP_DAYS:
                 raise Wider  # a widened read that found the chats: the next step reads that stretch a week at a time
             middle = a + (b - a) / 2
-            return read(a, middle) + read(middle, b)
+            return read(a, middle) + read(middle - ONE_SECOND, b)
 
         events = {}
         try:
-            found = read(start, end)
+            found = read(start - ONE_SECOND, end)
         except Wider:
             state['span'] = WHATSAPP_DAYS
             return 0, None, False
@@ -1117,18 +1132,24 @@ class HistoryApp:
         messages = [m for m in page.get('messages') or [] if isinstance(m, dict)]
         names = slack_page_names(self.store, channel, messages)
         left_out = bot_collector.skipped(self.store, self.config, source, account, state, channel, messages, live.get('bot_users'))
-        events = []
+        events, went = [], []
         for raw in messages:
-            if raw.get('subtype') == 'message_deleted' or (thread and raw.get('ts') == thread[1]):
-                continue  # a deletion, or the thread's own first message (its conversation's walk has it)
+            if raw.get('subtype') == 'message_deleted':
+                went.append(self.store.tombstone(account['id'], f'{channel["id"]}:{slack_deleted(raw)}'))
+                continue
+            if thread and raw.get('ts') == thread[1]:
+                continue  # the thread's own first message: its conversation's walk has it
             try:
                 found = event(account, channel, raw, names)
             except SourceError:
                 continue  # a message it can't take, as the sync skips it
-            if found['metadata']['message_ts'] not in left_out:
+            if found['deleted']:
+                went.append(found)
+            elif found['metadata']['message_ts'] not in left_out:
                 events.append(found)
             if not thread and raw.get('reply_count') and len(state['threads']) < SLACK_THREADS_KEEP:
                 state['threads'].append([channel['id'], found['metadata']['message_ts']])
+        self.history_gone(account, [e for e in went if e])
         kept, found_oldest = self.history_keep(account, events, state)
         state['cursor'] = (page.get('response_metadata') or {}).get('next_cursor') or None
         if not state['cursor']:

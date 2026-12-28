@@ -82,8 +82,8 @@ best effort: the owner reviews the preview and corrects mistakes with Keep priva
 - A thread no review has judged yet is **Only you** until one does. **Only you** by hand shares nothing about that thread.
 - **Only you** by hand covers the whole conversation, also what arrives in it later: a mail thread, a Slack thread, a
   WhatsApp or Telegram chat, a LinkedIn or X conversation. A Slack direct message and a Teams one-on-one chat or channel
-  thread are one conversation (`conversation_of`), though each message there is a thread of its own. **Team** by hand
-  on one of them ends it for all of it.
+  thread are one conversation (`conversation_of`), though each message there is a thread of its own. It holds
+  after the message it was set on is deleted. **Team** by hand on one of them ends it for all of it.
 - A new client thread waits an hour (`HOLD`) before it goes, so the owner can still change their mind.
 - **Unshare** on a shared thread takes it back ([Unsharing](#unsharing)). The copy says honestly that someone may have
   read it already.
@@ -517,7 +517,9 @@ when:
 
 - the round is forced: a member OK, **Share now**, an admin's remove, an opt-out;
 - the owner chose something: a thread's Team or Only you, **Keep private**, a sharing rule, who a board or thread is
-  shared with, an Only-you board or project and its messages, a connection, who is Personal, Family or Friends;
+  shared with, an Only-you board or project and its messages, a connection, who is Personal, Family or Friends. A round
+  that is still sending threads (a first history) looks for this every 15 seconds and ends, and records have room of
+  their own on top of the hour's and day's budget, so what is kept private never waits for that history;
 - a thread that went is now kept back: Only you by hand, or the review's call is no longer client.
 
 So taking something back still reaches teammates within a round. Each Machine fetches with a cursor. The Network's

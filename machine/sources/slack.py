@@ -312,6 +312,15 @@ def slack_raw_title(event):
     return ('#' + str(event['metadata'].get('channel_name') or '') + ': ' + (body.splitlines()[0] if body else '(message)'))[:1000]
 
 
+def slack_deleted(raw):
+    """The stamp of the message this one says is deleted, or None. Slack says it in three ways: message_deleted, a
+    tombstone in the message's place while its thread stays, and a message_changed into that tombstone."""
+    if raw.get('subtype') == 'message_deleted':
+        return raw.get('deleted_ts')
+    stamp = raw.get('message') or {} if raw.get('subtype') == 'message_changed' else raw
+    return stamp.get('ts') if stamp.get('subtype') == 'tombstone' else None
+
+
 def slack_event(account, channel, raw, names=None):
     """names: {Slack member id: name} (graph_lookups.slack_names): the title names people, never their member id."""
     stamp = raw.get('message', raw) if raw.get('subtype') == 'message_changed' else raw
@@ -328,6 +337,8 @@ def slack_event(account, channel, raw, names=None):
                 'source_url': 'https://' + account['slack_host'] + '/archives/' + channel['id'] +
                               '/p' + ts.replace('.', '').ljust(16, '0'),
                 'truncated': len(body) > 40000}
+    if not stamp.get('user') and (bot := ' '.join(str((stamp.get('bot_profile') or {}).get('name') or stamp.get('username') or '').split())):
+        metadata['bot_name'] = bot[:200]  # an app that posts without a member of its own: by the name Slack shows
     named = doc_shared.slack_named(stamp)
     if named:  # the documents it links or carries, by name (machine/sources/doc_shared.py)
         metadata[doc_shared.DOCUMENTS] = named
@@ -340,9 +351,11 @@ def slack_event(account, channel, raw, names=None):
                                    for r in counts[:100] if isinstance(r, dict) and isinstance(r.get('name'), str)
                                    and type(r.get('count')) is int] if isinstance(counts, list) else []
     title = slack_names.slack_title(channel['name'], body, names or {})
+    gone = bool(slack_deleted(raw))  # its place and its thread stay, its words go (the store empties it)
     return {'account_id': account['id'], 'source_id': channel['id'] + ':' + ts,
             'kind': 'slack.message', 'occurred_at': dt.datetime.fromtimestamp(float(ts), dt.timezone.utc).isoformat(),
-            'title': title, 'body': body[:40000], 'metadata': metadata, 'deleted': False}
+            'title': '' if gone else title, 'body': '' if gone else body[:40000], 'metadata': metadata, 'deleted': gone,
+            **({'gone': 'deleted'} if gone else {})}
 
 
 def slack_error(error):
@@ -829,6 +842,8 @@ def slack_named(db, rows, mention=None):
         m = dict(meta[id(r)])
         if names.get(m.get('user_id')) and not m.get('sender_display'):
             m['sender_display'] = names[m['user_id']]
+        elif m.get('bot_name') and not m.get('sender_display'):
+            m['sender_display'] = m['bot_name']
         if slack_names.slack_dm_user(m):  # a DM's other person, kept by id once the name stands in its channel's
             m['dm_user_id'] = slack_names.slack_dm_user(m)
         elif m.get('conversation_type') == 'dm' and not m.get('dm_user_id') and r.get('account_id') and m.get('channel_id'):

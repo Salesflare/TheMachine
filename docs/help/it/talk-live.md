@@ -22,13 +22,13 @@ La barra include **Silenzia** e **Termina**. Se saluti, la conversazione termina
 
 Tocca **Parla** nella barra laterale, oppure nel menu sul telefono. The Machine ti dice quante attività sono in attesa e passa in rassegna, una alla volta, quelle in **Per te**, nell’ordine in cui compaiono nell’elenco. Ti avvisa quando un’attività segnata **In preparazione…** è pronta.
 
-Parla ha una pagina dedicata: l’attività su cui stai lavorando è in alto, con la bozza e **Apri la chat**. Mentre la tua Machine lavora sull’attività, il robot la mostra in basso, con l’azione in corso, per esempio «Scrittura della bozza».
+Parla ha una pagina dedicata: l’attività su cui stai lavorando è in alto, con la bozza e **Apri la chat**. Mentre la tua Machine lavora sull’attività, il robot lo mostra in basso, con sotto l’azione in corso, per esempio «Scrittura della bozza».
 
-Chiedile di leggere una bozza, modificarla, posticiparla, segnarla come completata o passare alla successiva. Quello che dici su un’attività viene aggiunto alla sua chat. The Machine ti segnala le nuove attività quando c’è una pausa. Di’ «aggiungi un’attività per…» per aggiungerne una senza perdere il segno.
+Chiedile di leggere una bozza o modificarla, di posticipare l’attività, segnarla come completata o passare alla successiva. Quello che dici su un’attività viene aggiunto alla sua chat. The Machine ti segnala le nuove attività quando c’è una pausa. Di’ «aggiungi un’attività per…» per aggiungerne una senza perdere il segno.
 
-Quando riordina spam o newsletter, nomina ogni email in poche parole e ti chiede cosa fare. Rispondi come faresti con una persona: «tutto spam», «tieni la seconda» o «salta» per lasciarla com’è. Riepiloga le tue scelte e le salva solo dopo un sì esplicito, per esempio toccando **Salva le scelte**. L’attività non cambia prima di quel momento.
+Quando riordina spam o newsletter, nomina ogni email in poche parole e ti chiede cosa fare. Rispondi come faresti con una persona: «tutto spam», «tieni la seconda» o «salta» per lasciarla com’è. Riepiloga le tue scelte e le salva solo dopo un sì esplicito, come fa **Salva le scelte**. L’attività non cambia prima di quel momento.
 
-Se un passaggio non può essere completato a voce, per esempio scegliere Mantieni o Annulla per un abbonamento, accedere o copiare una bozza, ti dice che devi farlo sullo schermo e passa oltre. Puoi comunque segnare l’attività come completata o posticiparla.
+Se un passaggio non può essere completato a voce, per esempio scegliere Tieni o Annulla per un abbonamento, accedere o copiare una bozza, ti dice che devi farlo sullo schermo e passa oltre. Puoi comunque segnare l’attività come completata o posticiparla.
 
 Chiedile di una persona, un’organizzazione, un progetto, una riunione o una promessa: cercherà le informazioni e te le mostrerà. Può leggere i messaggi ricevuti subito prima e dopo un messaggio, oppure elencare i messaggi in base a chi li ha inviati e quando. Può anche scartare, rinominare o riaprire attività, comprese quelle in **Fatte / scartate**. Per tutto il resto, inoltra la domanda alla chat di una nuova attività e ti dice la risposta.
 
@@ -40,7 +40,7 @@ Se ricarichi o chiudi la pagina, Parla termina. Se la conversazione è ancora ap
 
 ## Sul tuo orologio
 
-Su un orologio Wear OS associato, **Parla** nella schermata principale, il riquadro **Parla** o il pulsante dell’assistente, da tenere premuto, sull’orologio (dopo aver configurato le [risposte istantanee](wear-os.md#instant-answers)) avviano la funzione Parla completa della barra laterale. La funzione passa in rassegna le attività in **Per te**, una alla volta, e gestisce bozze, ricerche, conversazioni precedenti, «fallo» e «segnala un bug». Aprendo un’attività sull’orologio, puoi anche scegliere **Parla** per parlare solo di quell’attività.
+Su un orologio Wear OS associato, **Parla** nella schermata principale, il riquadro **Parla** o il pulsante dell’assistente, da tenere premuto, sull’orologio (dopo le sue [risposte immediate](wear-os.md#instant-answers)) avviano la funzione Parla completa della barra laterale. La funzione passa in rassegna le attività in **Per te**, una alla volta, e gestisce bozze, ricerche, conversazioni precedenti, «fallo» e «segnala un bug». Aprendo un’attività sull’orologio, puoi anche scegliere **Parla** per parlare solo di quell’attività.
 
 L’audio usa il microfono e l’altoparlante dell’orologio, oppure gli auricolari Bluetooth connessi, se presenti. La sessione dal vivo viene eseguita nell’app del telefono associato. Se il telefono non è connesso, sull’orologio appare **Telefono non connesso** e la conversazione non si avvia.
 
@@ -58,13 +58,13 @@ Per inviare una bozza, chiediglielo. The Machine la legge ad alta voce, specific
 
 - Invia esattamente la bozza che ha letto. Se omette una persona, un Cc o Bcc, un file, un importo, un «non» o la destinazione di un link, non invia nulla e ti dice cosa ha tralasciato. Se succede due volte, la bozza resta in attesa sullo schermo. Se la bozza cambia, la legge e ti chiede di nuovo.
 - Le bozze troppo lunghe da leggere ad alta voce, oltre 4.000 caratteri o con più di 20 persone, restano in attesa sullo schermo. Se non rispondi a una domanda entro 3 minuti, la richiesta scade.
-- Senza un sì esplicito non invia nulla. Il sì deve rispondere alla domanda sull’invio, oppure sull’evento o sul problema. Un sì a «Vuoi che te la legga di nuovo?» non fa nulla.
+- Senza un sì esplicito non invia nulla. Il sì deve rispondere alla domanda sull’invio, oppure sull’evento o sul ticket. Un sì a «Vuoi che te la legga di nuovo?» non fa nulla.
 - Se hai già visto o sentito una bozza, non la legge di nuovo. Ti chiede solo, per esempio: «La invio a Pat?».
-- Lo stesso vale per gli altri passaggi di un’attività: aggiungere eventi, invitare persone o modificare un problema Linear. Parla ti dice cosa succederà e un solo sì può confermare più azioni.
+- Lo stesso vale per gli altri passaggi di un’attività: aggiungere eventi, invitare persone o modificare un ticket Linear. Parla ti dice cosa succederà e un solo sì può confermare più azioni.
 - «Che cosa ho inviato?» fa rileggere il messaggio inviato.
 - Alcune operazioni richiedono lo schermo: l’ultimo passaggio su un sito, come inviare un modulo, prenotare, pagare o accettare le condizioni, accedere o passare il lavoro a un collega. Parla te lo dice e il pulsante si trova sulla scheda dell’attività. Chiedi perché e te lo spiegherà.
-- Gli eventi e i problemi possono essere gestiti a voce con la voce più recente. Se un evento si svolge in un luogo con un fuso orario diverso, resta in attesa sullo schermo. Per gli altri eventi, gli orari vengono indicati nel tuo fuso.
-- Per un evento o un problema, pone un’unica domanda completa: cosa, quando, dove, la nota e chi. Se te lo chiede in altri termini, fa un altro tentativo. Poi dice «Approva questo sullo schermo» e lo apre lì.
+- Gli eventi e i ticket possono essere gestiti a voce con la voce più recente. Se un evento si svolge in un luogo con un fuso orario diverso, resta in attesa sullo schermo. Per gli altri eventi, gli orari vengono indicati nel tuo fuso.
+- Per un evento o un ticket, pone un’unica domanda completa: cosa, quando, dove, la nota e chi. Se te lo chiede in altri termini, fa un altro tentativo. Poi dice «Approva questo sullo schermo» e lo apre lì.
 - Di’ «invia tutte quelle pronte» e nominerà tutti i destinatari in un’unica domanda. Un sì le invia tutte.
 - Dopo un sì, Parla mostra **Annulla** con un conto alla rovescia. Toccalo oppure di’ «annulla» o «aspetta». Quando è certo, dice «Annullato» oppure ti avvisa che è troppo tardi.
 - Se la chiamata termina prima che Parla sappia se un’azione è stata inviata, te lo dice. Lo stato è visibile nell’attività.
@@ -105,6 +105,6 @@ In **Impostazioni**, **Generale**, **Input vocale** puoi vedere se Parla dal viv
 - **Impossibile avviare il microfono**: potrebbe essere in uso da un’altra app. Chiudi quell’app e riprova.
 - **Impossibile avviare Parla dal vivo**: controlla l’accesso a ChatGPT o la chiave OpenAI, poi riprova.
 - **L’avvio di Parla ha richiesto troppo tempo** oppure l’IA sulla tua Machine **non risponde**: riprova tra un minuto.
-- **Parla si è chiuso da solo**: il servizio vocale ha terminato la chiamata. Sentirai due brevi note e Parla ti dirà se qualcosa è stato comunque inviato. Riavvialo per continuare.
+- **La conversazione si è chiusa da sola**: il servizio vocale ha terminato la chiamata. Sentirai due brevi note e Parla ti dirà se qualcosa verrà ancora inviato. Riavvialo per continuare.
 - **Parla dal vivo ha perso la connessione**: riavvialo. Quello che è stato detto resta nella chat.
 - Se dice che non riesce a capire le tue parole, controlla il microfono oppure scrivi nella chat.

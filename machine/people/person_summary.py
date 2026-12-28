@@ -110,10 +110,12 @@ def _table(db, name):
 
 
 def identifiers(db, node_id):
+    """Every id this record is known under: a person's identities, an organization with those that are part of it."""
     row = db.execute('SELECT id,info FROM graph_nodes WHERE id=?', (node_id,)).fetchone()
     if not row:
         return [str(node_id)]
-    return list(dict.fromkeys([row['id'], *(json.loads(row['info'] or '{}').get('identifiers') or [])]))
+    info = json.loads(row['info'] or '{}')
+    return list(dict.fromkeys([row['id'], *(info.get('identifiers') or []), *(info.get('aliases') or [])]))
 
 
 def _row(db, node_id):
@@ -274,13 +276,13 @@ def evidence(db, owner, person, signals):
     if _table(db, 'facts') and _table(db, 'fact_about'):
         # a fact past its end day (valid_until) no longer holds, so no line is written from it
         has_end = any(c[1] == 'valid_until' for c in db.execute('PRAGMA table_info(facts)'))
-        current_only = "AND (f.valid_until IS NULL OR f.valid_until >= date('now'))" if has_end else ''
+        current_only = "AND (f.valid_until IS NULL OR f.valid_until >= ?)" if has_end else ''
         has_source = any(c[1] == 'source' for c in db.execute('PRAGMA table_info(facts)'))
         facts = [{'id': f"F{r['id']}", 'text': accounts.masked(r['text']), **({'saved_by': ai_name(r['source'])} if ai_name(r['source']) else {})} for r in db.execute(
             f"SELECT f.id,f.text,{'f.source' if has_source else 'NULL source'} FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' {current_only} "
             f"AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND a.node_id IN (SELECT value FROM json_each(?))) "
             f"AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN (SELECT value FROM json_each(?))) "
-            "ORDER BY f.created_at DESC LIMIT 12", (json.dumps(ids), json.dumps(ids)))]
+            "ORDER BY f.created_at DESC LIMIT 12", (*([timeutil.today().isoformat()] if has_end else []), json.dumps(ids), json.dumps(ids)))]
     promises = []
     if _table(db, 'promises'):
         elses = graph_promises.of_others(db, person['id'])

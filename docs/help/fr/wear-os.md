@@ -39,7 +39,7 @@ La montre reconnaît ces demandes dans sa propre langue. Appuyez sur une tâche 
 
 ## Parler en direct depuis votre poignet
 
-Appuyez sur **Parler** sur l’écran principal ou sur la tuile **Parler**, ou posez une autre question à l’assistant accessible par appui prolongé pour lancer la conversation complète dans la barre latérale. Elle parcourt les tâches de **Pour vous** une par une, lit et modifie les brouillons, met des tâches en attente, les marque comme faites, ajoute des tâches, recherche des personnes, des projets, des réunions et des promesses, se souvient des conversations précédentes et comprend les demandes « fais-le » et « signale un bug ». Consultez [Parler en direct](talk-live.md#on-your-watch).
+Appuyez sur **Parler** sur l’écran principal ou sur la tuile **Parler**, ou posez une autre question à l’assistant accessible par appui prolongé pour lancer la conversation complète de la barre latérale. Elle parcourt les tâches de **Pour vous** une par une, lit et modifie les brouillons, met des tâches en attente, les marque comme faites, ajoute des tâches, recherche des personnes, des projets, des réunions et des promesses, se souvient des conversations précédentes et comprend les demandes « fais-le » et « signale un bug ». Consultez [Parler en direct](talk-live.md#on-your-watch).
 
 Quand une autre application ouvre The Machine, la conversation attend que vous appuyiez sur **Parler**.
 
@@ -101,7 +101,7 @@ L’audio est supprimé de la montre et du téléphone dès que votre Machine co
 
 ## Écouter toute la journée
 
-Fonction expérimentale, désactivée par défaut. Pour l’activer, utilisez `"wear_listen_all_day": true` dans les `config.json` de votre Machine. Elle n’est proposée nulle part ailleurs. Une fois activée, l’écran principal de la montre affiche **Écouter toute la journée**.
+Fonction expérimentale, désactivée par défaut. Pour l’activer, utilisez `"wear_listen_all_day": true` dans le fichier `config.json` de votre Machine. Elle n’est proposée nulle part ailleurs. Une fois activée, l’écran principal de la montre affiche **Écouter toute la journée**.
 
 Pendant l’écoute, **Écoute toute la journée** apparaît en premier sur l’écran principal, avec un point rouge, et le cadran affiche son icône d’activité. Appuyez une fois pour mettre l’écoute en pause et désactiver le micro. **Arrêter l’écoute** y met fin.
 
@@ -117,7 +117,7 @@ Un micro activé consomme de la batterie. Quand il n’y a pas de bruit, la mont
 
 Le micro se désactive aussi automatiquement quand la montre n’est pas à votre poignet, en mode coucher ou en mode cinéma. L’écran principal affiche alors **Montre retirée : micro désactivé** ou **Mode coucher : micro désactivé**. L’écoute reprend automatiquement quand vous remettez la montre à votre poignet. Certaines montres n’indiquent pas aux applications qu’elles ont été retirées.
 
-Pour réduire les coûts d’envoi, la montre compresse l’audio pour le ramener à environ un dixième de sa taille (avec une application à jour sur le téléphone), puis l’envoie par lots toutes les quelques minutes au lieu de toutes les 30 secondes. Elle l’envoie immédiatement lorsqu’elle est en charge. Les notes arrivent donc quelques minutes plus tard.
+Pour que l’envoi consomme moins, la montre compresse l’audio pour le ramener à environ un dixième de sa taille (avec une application à jour sur le téléphone), puis l’envoie par lots toutes les quelques minutes au lieu de toutes les 30 secondes. Elle l’envoie immédiatement lorsqu’elle est en charge. Les notes arrivent donc quelques minutes plus tard.
 
 Une deuxième fonction expérimentale, `"listen_richer_notes": true`, enrichit les notes. Une séquence n’est associée qu’à une réunion à laquelle vous comptez participer, jamais à une réunion que vous avez refusée, à celle d’un collègue dans un agenda partagé auquel vous ne participez pas, ni à un bloc de concentration. Si la réunion dispose de sa propre transcription, depuis Google Meet, Zoom ou une autre application de réunion, les notes sont rédigées à partir de cette transcription une fois la réunion terminée.
 

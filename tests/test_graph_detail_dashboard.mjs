@@ -189,6 +189,16 @@ try{
  const add=page.locator('.graph-known-head+.known-form textarea');await add.waitFor();
  assert.equal(await add.getAttribute('placeholder'),'What you know about Ann');
  await add.press('Escape');await add.waitFor({state:'detached'});
+ // A slow answer: Add, and Edit's own menu, show at once that the press was heard
+ {let go,wait=new Promise(r=>go=r);await page.route(/\/api\/graph\?/,async route=>{await wait;await route.fallback()});
+  await page.locator('[data-known-add]').click();await page.locator('[data-known-add][aria-busy="true"]').waitFor({timeout:5000});go();await add.waitFor();
+  assert.equal(await page.locator('[data-known-add][aria-busy]').count(),0,'the answer is in');await add.press('Escape');await add.waitFor({state:'detached'});
+  wait=new Promise(r=>go=r);const row=page.locator('.graph-known li').first();await row.locator('summary').click();await row.locator('[data-known-edit]').click();
+  await row.locator('summary[aria-busy="true"]').waitFor({timeout:5000});go();await box.waitFor();await box.press('Escape');await box.waitFor({state:'detached'})}
+ await page.locator('[data-known-add]').click();await add.waitFor();
+ // Edit on a fact while Add is open and empty: that form opens instead
+ await page.locator('.graph-known li').first().locator('summary').click();await page.locator('.graph-known li [data-known-edit]').first().click();
+ await page.locator('.graph-known .known-form textarea').waitFor({timeout:5000});await page.locator('.graph-known .known-form textarea').press('Escape');
  await page.locator('[data-known-add]').click();await add.waitFor();
  await add.fill('Ann runs the school board.');await page.locator('.graph-known-head+.known-form .primary').click();
  await page.locator('.graph-known li',{hasText:'school board'}).waitFor();

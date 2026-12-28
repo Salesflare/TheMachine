@@ -58,6 +58,7 @@ class WeeklyRecap(unittest.TestCase):
         self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'm1', 'kind': 'gmail.message', 'occurred_at': ago(30), 'title': 'Contract',
                                              'body': 'I will send it.', 'metadata': {'from': 'sam@client.example'}, 'deleted': False}])
         with self.store.connect() as db:
+            db.execute("UPDATE milestones SET at=? WHERE name='tracking_since'", (ago(24 * 20),))  # not the day it was set up
             notify.ensure(db)  # they looked in yesterday, and there were to-dos before this week
             db.execute("INSERT INTO notify_prefs(key,value) VALUES('_visit_last',?)", (str(dt.datetime.fromisoformat(ago(24)).timestamp()),))
             self.mail_event = db.execute("SELECT id FROM events WHERE source_id='m1'").fetchone()[0]
@@ -86,6 +87,18 @@ class WeeklyRecap(unittest.TestCase):
             self.assertEqual(self.app.recap_step(current=dt.datetime.fromisoformat(FRIDAY)), 'sent')
         self.assertEqual([m['action'] for m in sent], ['send'])
         return sent
+
+    def test_no_recap_on_the_day_it_was_set_up_nor_at_night(self):
+        friday = dt.datetime.fromisoformat(FRIDAY)
+        none = lambda *a: self.fail('nothing to tell yet')
+        with self.store.connect() as db:
+            db.execute("UPDATE milestones SET at=? WHERE name='tracking_since'", ((friday - dt.timedelta(hours=1)).isoformat(),))
+        self.assertIsNone(self.app.recap_step(current=friday, sender=none))
+        with self.store.connect() as db:
+            db.execute("UPDATE milestones SET at=? WHERE name='tracking_since'", ((friday - dt.timedelta(days=2)).isoformat(),))
+        night = friday.astimezone(timeutil.local_tz()).replace(hour=23, minute=30)
+        self.assertIsNone(self.app.recap_step(current=night.astimezone(dt.timezone.utc), sender=none))
+        self.send()
 
     def send_before(self):
         """A recap as sent before the page: each choice was its own message (556, 557, ...) with its own buttons."""
@@ -395,7 +408,7 @@ class WeeklyRecap(unittest.TestCase):
             sent = self.send()
         self.assertNotIn('on your goal:', sent[0]['message'])
         self.assertEqual(self.page()['choices'][0]['title'], 'School parents')
-        self.assertIn('goals recap read error=OperationalError', log.output[0])
+        self.assertIn('goals recap read error=OperationalError', '\n'.join(log.output))
 
     def test_a_failed_goal_nudge_write_leaves_the_recap_sent(self):
         with patch.object(goals, 'neglected', return_value={'id': 1, 'text': 'Run a marathon'}), \
@@ -403,7 +416,7 @@ class WeeklyRecap(unittest.TestCase):
             sent = self.send()
         self.assertIn('Run a marathon', sent[0]['message'])
         self.assertEqual(self.page()['choices'][0]['title'], 'School parents')
-        self.assertIn('goals recap write error=OperationalError', log.output[0])
+        self.assertIn('goals recap write error=OperationalError', '\n'.join(log.output))
         with self.store.connect() as db:
             self.assertEqual(tuple(db.execute('SELECT status,message_id FROM recaps').fetchone()), ('sent', '555'))
 

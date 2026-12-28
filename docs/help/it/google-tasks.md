@@ -9,7 +9,7 @@ translated: 67d671646ed82eba
 ---
 ## Sposta le tue attività
 
-Collega Google Tasks per importare le attività aperte dai tuoi elenchi. Verranno importati anche i titoli e le scadenze. Ogni attività viene assegnata a Lavoro o Personale in base all’argomento, come le attività che aggiungi tu. Se sposti un’attività in **Lavoro - The Machine** o **Personale - The Machine**, verrà assegnata a quell’area e la sua scheda mostrerà **Lavoro e personale**. Le attività completate di recente vengono conservate come contesto e non diventano attività.
+Collega Google Tasks per importare le attività aperte dai tuoi elenchi. Verranno importati anche i titoli e le scadenze. Ogni attività viene assegnata a Lavoro o Personale in base all’argomento, come le attività che aggiungi tu. Se sposti un’attività in **Work - The Machine** o **Personal - The Machine**, verrà assegnata a quell’area e la sua scheda mostrerà **Lavoro e personale**. Le attività completate di recente vengono conservate come contesto e non diventano attività.
 
 Se sposti un’attività tra questi due elenchi, si sposta anche la relativa attività. Google Tasks non viene mai condiviso con una Fleet di lavoro.
 
@@ -24,11 +24,11 @@ Gli elenchi lunghi potrebbero richiedere più passaggi. Al termine dell’import
 
 ## Le tue attività in Google Tasks
 
-Anche le tue attività aperte compaiono in Google Tasks, incluse quelle posticipate e in attesa, con la scadenza e un link all’attività nelle note. Quelle personali sono in un elenco chiamato **Personale - The Machine**, quelle di lavoro in **Lavoro - The Machine**. Puoi rinominare questi elenchi. Un’attività di cui non è ancora chiaro l’ambito viene assegnata a Lavoro e spostata quando l’ambito è noto.
+Anche le tue attività aperte compaiono in Google Tasks, incluse quelle posticipate e in attesa, con la scadenza e un link all’attività nelle note. Quelle personali sono in un elenco chiamato **Personal - The Machine**, quelle di lavoro in **Work - The Machine**. Puoi rinominare questi elenchi. Un’attività di cui non è ancora chiaro l’ambito viene assegnata a Lavoro e spostata quando l’ambito è noto.
 
 Le copie seguono lo stesso ordine delle tue attività in The Machine: prima quelle che richiedono il tuo intervento, poi quelle in attesa e infine quelle posticipate, ognuna con la data in cui torna attiva. Se ne trascini una altrove, resta lì finché l’ordine in The Machine non cambia.
 
-Quando posticipi un’attività, la relativa copia resta aperta e viene spostata al giorno in cui torna attiva. Se è in attesa di altre persone, la copia viene spostata al momento in cui è ora di ricontattarle. La scadenza originale resta nell’attività in The Machine. Nelle note della copia c’è una riga **Apri in The Machine**, insieme a qualsiasi altra nota che hai aggiunto.
+Quando posticipi un’attività, la relativa copia resta aperta e viene spostata al giorno in cui torna attiva. Se è in attesa di altre persone, la copia viene spostata al momento in cui è ora di ricontattarle. La scadenza originale resta nell’attività in The Machine. Nelle note della copia c’è una riga **Open in The Machine**, insieme a qualsiasi altra nota che hai aggiunto.
 
 Google Tasks conserva solo il giorno. Se sposti tu una copia a un giorno successivo, l’attività e le altre sue copie si spostano di conseguenza. Una data impostata da The Machine non viene mai considerata un nuovo posticipo.
 
@@ -42,11 +42,11 @@ I messaggi dell’attività restano qui. Se sposti una copia in un altro elenco,
 
 Se hai collegato più app per le attività, ad esempio Google Tasks e Todoist o due account Google Tasks, ognuna riceve tutte le attività. Se ne completi una in un’app, la relativa attività qui e le sue copie nelle altre app vengono chiuse.
 
-Per interrompere questa sincronizzazione, disattiva **Aggiungere e chiudere compiti** in **Dettagli**. Le tue attività continueranno a essere importate. Se riattivi l’opzione, solo le attività che deciderai da quel momento in poi verranno inviate a Google Tasks.
+Per interrompere questa sincronizzazione, disattiva **Aggiungere e chiudere compiti** in **Dettagli**. Le tue attività continueranno a essere importate. Se riattivi l’opzione, solo ciò che decidi da quel momento in poi verrà inviato a Google Tasks.
 
 ## Collega Google Tasks
 
-In **Connessioni**, premi **+ Aggiungi**, scegli Google Tasks, poi seleziona **Accedi con Google** e consenti l’accesso alle tue attività. Google lo chiede direttamente, solo quando aggiungi Google Tasks. Al primo accesso a Google non viene mai richiesto. Se rifiuti, non cambia nient’altro: Gmail e Calendar restano collegati come prima. Se usi The Machine in autonomia, collegalo prima al tuo account.
+In **Connessioni**, premi **+ Aggiungi**, scegli Google Tasks, poi seleziona **Accedi con Google** e consenti l’accesso alle tue attività. Google lo chiede separatamente, solo quando aggiungi Google Tasks. Al primo accesso a Google non viene mai richiesto. Se rifiuti, non cambia nient’altro: Gmail e Calendar restano collegati come prima. Se usi The Machine in autonomia, abbinala prima al tuo account.
 
 ## Rimuovi Google Tasks
 

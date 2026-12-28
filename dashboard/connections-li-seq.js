@@ -14,7 +14,7 @@ function lsqBox(){const fold=(meta,needs,body)=>connFold('lsq',t('LinkedIn seque
  const L=lsq.limits,all=lsq.sequences,is=state=>all.filter(s=>s.state===state),on=is('on'),needs=is('paused').filter(s=>s.why),paused=is('paused').length-needs.length,
   next=on.map(s=>s.next_at).filter(Boolean).sort()[0],btn=(act,label,id='')=>html`<button type="button" class="head-link" data-lsq="${act}" data-id="${id}">${t(label)}</button>`;
  const row=s=>{const c=s.counts;return html`<li class="lsq-row"><div class="lsq-name"><span translate="no">${s.name}</span><small class="muted">${[lsqState(s),t('{} in progress',c.waiting),t('{} done',c.done),t('{} stopped',c.stopped)].join(' · ')}</small>
-<small class="muted">${s.state==='on'&&s.next_at?t('Next send {}',lsqWhen(s.next_at)):s.why||''}</small></div><div class="sf-actions">${btn('people','People',s.id)}${btn('edit','Edit',s.id)}</div></li>`};
+<small class="muted">${s.state==='on'&&s.next_at?t('Next send {}',lsqWhen(s.next_at)):[s.why,s.goes_on].filter(Boolean).join('. ')}</small></div><div class="sf-actions">${btn('people','People',s.id)}${btn('edit','Edit',s.id)}</div></li>`};
  return fold(all.length?[needs.length?connNeeds(needs.length):'',on.length?t('{} on',on.length):'',paused?t('{} paused',paused):'',!on.length&&!paused&&!needs.length?t('off'):'',next?t('next send {}',lsqWhen(next)):''].filter(Boolean):[t('none yet')],
   needs.map(s=>s.id+s.why).join(),html`<div class="lsq-card">
 ${all.length?html`<ul class="lsq-list">${all.map(row)}</ul>`:''}

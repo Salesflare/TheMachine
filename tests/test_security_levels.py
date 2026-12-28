@@ -95,6 +95,10 @@ class Levels(unittest.TestCase):
             self.assertEqual(levels.label(db), 'custom')
             levels.apply(db, 'standard')
             self.assertTrue(help_topics.on(db))
+            levels.apply(db, 'careful')
+            levels.apply(db, 'standard')
+            self.assertFalse(help_topics.on(db))  # no level turns on what goes to the team
+            self.assertEqual(levels.label(db), 'standard')
 
     def test_a_careful_work_fleet_is_a_floor_that_keeps_the_members_own_choice(self):
         f = self.fleet('careful')
