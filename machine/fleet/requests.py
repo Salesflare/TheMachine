@@ -22,6 +22,7 @@ the quoted text is data. Everything stays in the Fleet it came from: answered th
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import logging
 import re
@@ -37,6 +38,7 @@ from i18n import t
 import next_actions
 from machine import todo_areas, todo_states
 from machine.owner_error import OwnerError
+from machine.shared_graph import only_owner
 from machine.search import languages
 from machine.store import message_view
 import timeutil
@@ -51,6 +53,7 @@ CREATE TABLE IF NOT EXISTS fleet_splits(id TEXT PRIMARY KEY,fleet TEXT NOT NULL,
 CREATE INDEX IF NOT EXISTS fleet_splits_meeting ON fleet_splits(fleet,meeting);
 '''
 KINDS = ('intro', 'handoff')
+CLAIMS_READ = 300  # the owner's claims whose emails are read again each round (claims_back), newest first: as many as claims_round judges
 INTRO_ASK = '{}, a colleague of mine, would like to get in touch with you. Would you be open to an introduction? If so, I’ll put you two in touch by email.'
 INTRO_NO = 'No problem at all if not, just let me know.'
 RETIRED = ('followup',)  # sent or taken before: their rows still read (logs, a teammate's late answer), never a new one
@@ -711,19 +714,39 @@ class Requests:
         return next((a for a in acts if a.get('kind') == 'handoff'), None) or \
             next((a for a in acts if a.get('delegate') and self.teammate(a)), None)
 
-    def claims_back(self):
-        """A to-do that became Personal since the owner took it on, by itself or with its whole account (its connection moved
-        from Work to Personal): its claim is withdrawn, so teammates no longer see the owner on that email. Not while
-        another to-do of theirs, still Work, is on the same one."""
+    def claim_over(self, db, claim, kept):
+        """Whether a claim of the owner's may no longer stand (claims_back), judged as claims_round makes one. What isn't here
+        to judge by (a disconnected account, an email that is gone) isn't known to be private: it ends by its own time.
+        kept: only_owner.check, or None to go by the to-do alone."""
         accounts = self.config.get('accounts', [])
         known = {a.get('id') for a in accounts}
+        if claim['area'] == todo_areas.PERSONAL or (known & set(json.loads(claim['account_ids'] or '[]'))
+                                                    and todo_areas.current(claim['account_ids'], accounts, claim['area']) == todo_areas.PERSONAL):
+            return True
+        fleet = self.ref(claim['fleet'] or 'work')
+        if not kept or fleet not in self.work_fleets():
+            return False
+        if only_owner.cards(db, [claim['suggestion_id']], kept):
+            return True
+        secret, allowed = self.fleets()[fleet]['secret'], set(self.fleet_accounts(fleet))
+        copies = []
+        for e in db.execute("SELECT account_id,metadata FROM events WHERE +kind='gmail.message' AND id IN (SELECT value FROM json_each(?))",
+                            (claim['event_ids'] or '[]',)):
+            message_id = str(json.loads(e['metadata'] or '{}').get('message-id') or '').strip().strip('<>').lower()
+            if e['account_id'] in known and message_id and hashlib.sha256((secret + '\n' + message_id).encode()).hexdigest() == claim['key']:
+                copies.append(e)
+        return bool(copies) and not any(e['account_id'] in allowed for e in copies)
+
+    def claims_back(self):
+        """A claim that would no longer be made is withdrawn, so teammates no longer see the owner on that email: its to-do
+        became Personal, by itself or with its whole account, or the email stays with the owner since (Only you, someone
+        kept private). Not while another to-do of theirs that still may is on the same one."""
         with self.connect() as db:
-            mine = db.execute('SELECT c.suggestion_id,c.key,c.fleet,s.area,s.account_ids FROM fleet_claims c JOIN suggestions s ON s.id=c.suggestion_id '
-                              'WHERE c.mine=1').fetchall()
-        # one whose account is gone from here isn't known to be Personal: its claim ends by its own time, as before
-        now = {r['suggestion_id']: todo_areas.current(r['account_ids'], accounts, r['area']) == todo_areas.PERSONAL
-               and (r['area'] == todo_areas.PERSONAL or bool(known & set(json.loads(r['account_ids'] or '[]')))) for r in mine}
-        rows = [{**dict(r), 'other': any(o['key'] == r['key'] and not now[o['suggestion_id']] for o in mine)} for r in mine if now[r['suggestion_id']]]
+            mine = db.execute('SELECT c.suggestion_id,c.key,c.fleet,s.area,s.account_ids,s.event_ids FROM fleet_claims c JOIN suggestions s ON s.id=c.suggestion_id '
+                              'WHERE c.mine=1 ORDER BY s.created_at DESC').fetchall()
+            kept = only_owner.check(db, own_life=True)
+            over = {r['suggestion_id']: self.claim_over(db, r, kept if n < CLAIMS_READ else None) for n, r in enumerate(mine)}
+        rows = [{**dict(r), 'other': any(o['key'] == r['key'] and not over[o['suggestion_id']] for o in mine)} for r in mine if over[r['suggestion_id']]]
         here = self.work_fleets() if rows else ()
         for row in rows:
             fleet = self.ref(row['fleet'] or 'work')
