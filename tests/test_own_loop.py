@@ -655,6 +655,15 @@ class RunnerTest(Base):
         self.assertEqual(self.wait(runs)['status'], 'ok')
         self.assertIn('See you there \ufffd', json.dumps(fake.asked[1]['input'], ensure_ascii=False))
 
+    def test_a_start_the_database_refused_can_be_made_again(self):
+        """It read as running for good: known here, and followed by nobody."""
+        fake = FakeModel([says('Done.')])
+        runs, start = runner.Runner(self.app(fake), self.engine), {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
+        with mock.patch.object(runs, 'ask', side_effect=sqlite3.OperationalError('database is locked')), self.assertRaises(sqlite3.OperationalError):
+            runs.handle(start)
+        self.assertEqual(runs.handle(start)['status'], 'admitted')
+        self.assertEqual((self.wait(runs)['status'], len(fake.asked)), ('ok', 1))
+
     def test_what_stays_with_openclaw(self):
         fake = FakeModel()
         start = {'action': 'start', 'job_id': self.job, 'message': 'Do it'}

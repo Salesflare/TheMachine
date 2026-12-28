@@ -267,6 +267,15 @@ class Runner:
         with self.lock:
             if self.runs.setdefault(job, run) is not run:
                 return {'run_id': job, 'status': 'admitted'}
+        try:
+            return self.begin(run, request)
+        except Exception:  # a busy database, say: nothing was asked of the engine, so the same start may come again
+            with self.lock:
+                self.runs.pop(job, None)
+            raise
+
+    def begin(self, run, request):
+        job, session, kind, way = run.job, run.session, run.kind, run.way
         with self.app.store.connect() as db:
             said = sessions.elsewhere(db, session, job, True) if session != job else ''
             runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat(), run.background, run.thinking)
