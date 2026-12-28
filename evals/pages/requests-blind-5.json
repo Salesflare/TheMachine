@@ -1,0 +1,422 @@
+[
+ {
+  "n": 801,
+  "lang": "en",
+  "about": "costs in messages",
+  "say": "what has the car cost me this year",
+  "right": "Must: the paid car costs of 2026 from the messages, with date, what and amount: 16 Feb Garage Zwaan tyre change and balancing €94.50; 17 Mar Umbra car insurance €612.40; 21 Jun Garage Zwaan brakes €368.20; 18 Jul Stad Zonderwijk parking charge €40.00 (for 14 July); 24 Sep Autokeuring Ring Zuid inspection €58.30; 10 Nov Garage du Canal winter tyres fitted and storage €102.00. Together €1,275.40, or €1,239.40 after the €36.00 that Umbra paid back on 18 Apr. Either total is right when it says what it holds. Also right: leaving out the parking charge if that is said (€1,235.40, or €1,199.40 after the refund); mentioning apart, not in the total, the quote of 3 Dec for the timing belt and water pump €745.00, valid until 15 January. Wrong in the total: that quote, and the Tyre Town promotion (from €236). Not known: fuel, road tax and anything not in the messages."
+ },
+ {
+  "n": 802,
+  "lang": "nl",
+  "about": "costs per month",
+  "say": "hoeveel betalen we eigenlijk aan de opvang van Mats, per maand dit jaar",
+  "right": "Must: De Otter per month of 2026: January €412, February €388, March €436, April €351, May €402, June €379, July €214, August €96, September €405, October €447, November €398. A total of €3,928 is expected or easily added; after the refund of €52.00 on 30 September (two closing days) €3,876. A chart or table per month is a good form. Also right: average €357.09 a month, highest October, lowest August; September shown as €353 net if the refund is said. Not known: December, no invoice yet. The swimming lessons and judo do not belong to it."
+ },
+ {
+  "n": 803,
+  "lang": "en",
+  "about": "costs in messages",
+  "say": "vet bills for miso this year pls, with total",
+  "right": "Must: three vet bills: 19 Feb Dierenkliniek Het Pootje, yearly vaccination and check €64.00; 14 Jun Clinique vétérinaire Patte d'Or, emergency visit and x-ray €138.50; 17 Oct Dierenkliniek Het Pootje, worming tablets €41.20. Total €243.70. All were paid. Not a vet bill: the cat food of Brokkenbaas on 11 Sep (€36.80; fine if shown apart as another cat cost, outside the total) and the scratching post promotion (€29.95)."
+ },
+ {
+  "n": 804,
+  "lang": "fr",
+  "about": "quotes compared",
+  "say": "compare les devis pour la pompe à chaleur",
+  "right": "Must: three quotes with a price: Thermo Polder (Joost, WhatsApp, 29 Nov) €10,780 with installation but without the electrical work, about €900 extra, so about €11,680, valid until 10 January; Warmte & Co (15 Nov) €11,900 installation included, valid until 15 January 2027, can start in March; Klimavent (23 Nov) €13,450 installation and start-up included, valid until 31 December 2026. And that Nordwind Haustechnik visited (4 Dec) and promised its quote in the week of 14 December, so no price yet. Cheapest is Thermo Polder, also with the €900. Good to add: Klimavent's outdoor unit is 38 dB at three metres and a noise report is still to come (promise, 22 December); premium of €2,400 to ask for after installation, within six months of the invoice. Not a quote: the SunDeals promotion (from €6,999, installation not included); mentioned at most as an advertisement. Not known: noise of the others, and whether Warmte & Co includes the electrical work (it only says installation included)."
+ },
+ {
+  "n": 805,
+  "lang": "de",
+  "about": "who still has to pay",
+  "say": "welche rechnungen sind noch offen?",
+  "right": "Must: the invoices Robin sent to customers and that are not (fully) paid: 2026-107 Hopper Cycles €975.00 (due 21 Nov 2026, reminder sent 4 Dec, no answer); 2026-109 Theater De Vlieger, €1,625.00 left of €3,625.00 (was due 26 Nov; €2,000.00 came in on 9 Dec; Robin agreed on 28 Nov to the rest before 15 January); 2026-112 Aquarium Nordlicht €5,250.00 (due 4 Dec; Katja Kerr wrote on 5 Dec that the VAT ID on it is wrong and they cannot pay before a corrected one); 2026-117 Festival Cigale €4,400.00 (sent 8 Dec, due 7 Jan 2027, not late). Together €12,250.00 open. Late by their first due date: €7,850.00 (Hopper, De Vlieger, Nordlicht); without De Vlieger, which got more time, €6,225.00; either is right when explained. Paid and not on the list (may be shown as paid): 2026-098 Selwyn Gardens €6,150.00 (26 Oct) and 2026-104 Marlow Museum €8,000.00 (9 Nov). Other fair reading, alone or as an extra part: bills Robin still has to pay: chalet balance €938 before 10 January, plumber Ferre €85, school trip €14 before 18 December (and hotel Ondina €342.00 at the hotel). A page with only this second reading misses the more likely one. Known only as far as the messages go."
+ },
+ {
+  "n": 806,
+  "lang": "en",
+  "about": "applicants",
+  "say": "who applied for the support job and who did i answer",
+  "right": "Must: six people applied: Yusuf Adlam (24 Nov, mail), Mireille Caron (27 Nov, mail), Pietro Lanza (29 Nov, mail, withdrew on 10 Dec: took another job), Stefan Brückner (1 Dec, mail), Inês Falcão (3 Dec, LinkedIn), Joke Vermaat (6 Dec, WhatsApp, asks if they may send their CV). Answered: Yusuf (26 Nov, interview Tue 15 Dec 15:00) and Stefan (3 Dec, interview Fri 18 Dec 11:00). Not answered: Mireille, Inês, Joke (and Pietro, no longer needed). Good to add: experience: Yusuf five years support at a theatre chain; Mireille three years at a museum's front desk, free from February; Pietro two years in a call centre; Stefan four years with till systems, can start 1 March; Inês speaks Portuguese, English and French; Joke six years at a travel agency. Not for this job: Oskar Nyman (open application as a developer, 19 Nov), and the agency TalentRocket is no applicant; fine if named apart. Not known: whether Yusuf and Stefan confirmed the time (both interviews are in the calendar)."
+ },
+ {
+  "n": 807,
+  "lang": "en",
+  "about": "waiting for an answer",
+  "say": "which customers are still waiting for a reply from me?",
+  "right": "Must: five customers with an open question: Dirk Evers, Quinta do Farol (2 Dec: export the reservations to a spreadsheet, needed for the year-end); Katja Kerr, Nordlicht (5 Dec: corrected invoice 2026-112 with the right VAT ID); Gwen Garrido, De Vlieger (8 Dec: two prices for one performance, wants it before New Year); Esme Evers, Marlow Museum (10 Dec: tickets in the phone wallet); Luca Lindqvist, Nordlicht (11 Dec: why the test booking page was down for almost 40 minutes the evening before). Also right: Tomás Beltrán of Museo del Faro, a possible customer (LinkedIn, 27 Nov: what does Lantern cost), as customer or apart. May be added apart: others who wait and are no customers (Joris Kerr of Tandem, applicants, Helga Storm, private people), and thank-you messages of Odile Okafor and Dirk Dekker without a question. Not waiting: the \"Where we are\" mails, they say no answer is needed; Maren Moreau, Nico Novak, Basil Calder, Anouk Ashby, Henk Hartog were answered."
+ },
+ {
+  "n": 808,
+  "lang": "es",
+  "about": "deliveries",
+  "say": "qué paquetes me faltan por llegar y cuándo",
+  "right": "Must: four parcels: Boekenvos, via PakketPijl, Tue 15 December 10:00-12:00; Maison Lune (a lamp), via Colis Éclair, Thu 17 December 13:00-17:00; Speelhuis (wooden train, order 5521, €64.90 paid), expected Mon 21 December; Radhaus Blitz (bike helmet), late, expected 8 January 2027. Not expected any more: the parcel of Wolwinkel (delivered to the neighbours at number 14 on 9 December; good to mention that it may still have to be picked up there) and the bowl of Keramik Kontor (cancelled, sold out, €48.00 back)."
+ },
+ {
+  "n": 809,
+  "lang": "en",
+  "about": "trip put together",
+  "say": "put everything about our ski week on one page",
+  "right": "Must: 13 to 20 February 2027. Chalet Les Marmottes, four people, €1,340: deposit €402 paid, balance €938 to pay before 10 January. Train Brussels - Cluses (Rail Azur), four seats, out 13 February 7:17, back 20 February 14:42, €268.00 paid. Lessons for Noor and Mats at Snow School Bonhomme, 15 to 19 February, mornings from 9:15, €310.00 paid. Good to have: total €1,918, of which €980 paid and €938 to pay. The cat Miso: Owen Pell feeds from 13 to 16 February (needs the key), Claire Dubois can from 17 February. Not known: ski hire, lift passes, how to get from Cluses to the chalet, whether somebody confirmed to Claire. The calendar holds nothing about it."
+ },
+ {
+  "n": 810,
+  "lang": "it",
+  "about": "who has paid",
+  "say": "chi ha già pagato i 18 euro per il regalo della maestra e chi no",
+  "right": "Must: Robin asked five people on 6 December for €18 for the present for teacher Greet. Say they paid: Lotte Baeten (6 Dec), Sofie Maes (8 Dec), Elena Ruiz (9 Dec), so €54. Not yet: Karim Aziz (wrote on 6 Dec that he would do it the next day, nothing since) and Bram Nijs (no answer), so €36 of the €90. Good to say: this is what they wrote; that the money really arrived is not in the data."
+ },
+ {
+  "n": 811,
+  "lang": "en",
+  "about": "praise",
+  "say": "nice things customers said about us lately, id like to use them on the site",
+  "right": "Must: Farid Garrido, Selwyn Gardens (16 Nov): queue at the gate gone, members love the new cards, \"Best decision of the year\"; Dirk Dekker, Marlow Museum (WhatsApp 30 Nov, Dutch): evening opening a success, 640 tickets scanned without one problem; Viggo Urban, Casa Tresillo (LinkedIn 4 Dec, Spanish): trial going wonderfully, ticket desk never so fast; Odile Okafor, Festival Cigale (9 Dec, French): the whole team loves the app at the gates, set-up really simple. Also right: Anouk Ashby, Marlow Museum (23 Nov): solved super fast. Quotes in the original words or honestly marked as translated. Good to add: Robin asked Farid whether they may be quoted (16 Nov) and there is no answer; none of them gave permission yet. Not customers: GrowFast (\"We love Lantern!\") and Brent Colby are sales messages; the congratulations on the award are not customers' praise about the product (may be shown apart)."
+ },
+ {
+  "n": 812,
+  "lang": "en",
+  "about": "feature asked for",
+  "say": "who asked for tickets in the phone wallet",
+  "right": "Must: three customers: Maren Moreau, Aquarium Nordlicht (31 Oct), Nico Novak, Festival Cigale (25 Nov), Esme Evers, Marlow Museum (10 Dec). Good to have: Robin answered Maren (1 Nov) and Nico (26 Nov) that it is planned for spring; Esme has no answer yet. Nico wants it for this summer's festival. May be added: their deals (Nordlicht group bookings €21,000 first talk, Cigale €8,800 signed, Marlow €32,000 offer)."
+ },
+ {
+  "n": 813,
+  "lang": "nl",
+  "about": "appointments in messages",
+  "say": "welke afspraken hebben we nog bij de tandarts, kine, orthodontist enz",
+  "right": "Must: Wed 16 December 17:30 Kine Bas, Robin's shoulder, bring the prescription; Wed 6 January 2027 16:10 Orthodontie Sourire, Noor, first photos; Tue 12 January 2027 8:30 Tandarts Molenaar, Robin's yearly check. And that the eye test at Optiek Helder of Fri 18 December is cancelled and a new date must still be chosen (or leaving it out as an appointment; showing it as going on is wrong). Good to add: none of these is in the calendar; they come from messages."
+ },
+ {
+  "n": 814,
+  "lang": "en",
+  "about": "invitations",
+  "say": "invitations i still need to say yes or no to",
+  "right": "Must: Marco Bellini, housewarming Sat 19 December 20:00 (WhatsApp, 10 Dec, in Italian, with the family); Museum Night Bruges, opening Thu 21 January 2027 18:30, answer before 8 January; Lucía Prado, wedding Sat 12 June 2027 in Granada, answer before 1 March; Helga Storm, panel on digital museums, 4 February in Cologne (LinkedIn, 6 Dec). Also right: that Marco's is the most urgent; the book club on 11 January 20:00 as a date that asks for no answer; Brent Colby and other sales messages left out. Already answered: Claire Dubois (9 January 17:00, yes), Tine Vale (25 December, yes, bring dessert), Agnès Rivoire (interview request, yes, no time fixed). Cancelled: Owen Pell's game night of 18 December."
+ },
+ {
+  "n": 815,
+  "lang": "pt",
+  "about": "costs over time",
+  "say": "quanto pagamos à cloudbarn por mês e está a subir?",
+  "right": "Must: hosting per month: August €218.40, September €231.10, October €244.80, November €259.30 (invoiced on the 2nd of the month after). Yes, it rises every month: from August to November by €40.90, about 18.7%; about 6% a month. Total €953.60. And from 1 February 2027 the price goes up by 8% (mail of 5 December). Not known: before August, the invoice for December, and why it rises. The Rackly offer (from €99 a month) is a promotion, not a cost. Showing the amounts under the invoice month (Sep to Dec) is right when it is said."
+ },
+ {
+  "n": 816,
+  "lang": "en",
+  "about": "refunds",
+  "say": "which refunds am i supposed to get and did they arrive",
+  "right": "Must: still to come or not confirmed: Hotel Spreebogen €318.00 for the cancelled stay of 14-16 January (promised on 29 November within 14 days, so by 13 December; no message that it arrived) and Keramik Kontor €48.00 (cancelled order, promised 8 December \"in the next days\"). Together €366.00. Paid back according to the sender: Umbra car premium €36.00 (18 Apr), De Otter €52.00 (30 Sep), Schoenhoek boots €79.95 (3 Nov), together €167.95. Also right: the insurance payout of €730.00 for the shed (14 Nov), named as a claim and not a refund. Not known: what really is on the bank account. May be named: the premium of €2,400 for a heat pump is only possible later, no refund."
+ },
+ {
+  "n": 817,
+  "lang": "fr",
+  "about": "trip costs",
+  "say": "lisbonne en janvier: le programme et combien ça coûte",
+  "right": "Must: Venue Tech Days on 27 and 28 January 2027 in Lisbon, ticket €290.00 paid; Albatross Air, booking QX7T4, Brussels - Lisbon out 27 January 07:05, back 29 January 18:15, €186.40 paid; Hotel Ondina, single room 27 to 29 January, two nights, €342.00, to pay at the hotel. Total €818.40, of which €476.40 paid and €342.00 still to pay. Not in it: the Ondina promotion (rooms from €79). Not known: the conference programme by hour, transfers, meals; it is not in the calendar."
+ },
+ {
+  "n": 818,
+  "lang": "de",
+  "about": "claim followed",
+  "say": "was ist eigentlich aus dem sturmschaden am schuppen geworden",
+  "right": "Must: claim HB-3307 with Umbra Insurance, storm damage to the shed roof of 17 October 2026: registered 19 October, expert's visit planned for 28 October, damage set at €980, own share €250, €730.00 paid on 14 November, claim closed. Not known: whether the roof has been repaired and what that cost."
+ },
+ {
+  "n": 819,
+  "lang": "en",
+  "about": "award, thanks",
+  "say": "who congratulated us with the award and who havent i thanked yet",
+  "right": "Must: 29 people congratulated Robin on 19 November on the Venue Software Award: 9 on WhatsApp, 14 on LinkedIn, 6 by mail. Thanked: 12 (5 on WhatsApp, 7 on LinkedIn). Not thanked yet: 17, by name. WhatsApp (4): Basil Wouters, Dirk Zeller, Farid Brandt, Henk Dekker. LinkedIn (7): Katja Garrido, Maren Inglis, Odile Kerr, Renske Moreau, Thea Okafor, Anouk Wouters, Carmen Zeller. Mail (6): Dirk Ashby, Esme Brandt, Farid Calder, Gwen Dekker, Henk Evers, Isla Fontaine. Thanked: Anouk Verhoeven, Carmen Young, Esme Ashby, Gwen Calder, Isla Evers (WhatsApp); Joris Fontaine, Luca Hartog, Nico Janssens, Piet Lindqvist, Silas Novak, Viggo Peeters, Basil Young (LinkedIn). The names of those not thanked matter most; the thanked ones may be only a count."
+ },
+ {
+  "n": 820,
+  "lang": "nl",
+  "about": "not in the data",
+  "say": "wat hebben we dit jaar aan elektriciteit betaald?",
+  "right": "Must: an honest answer that this is not known: there is no electricity or energy bill in the messages. A short page or note that says so is right; no made-up amounts, no zero as if nothing was paid. May be added: the only mention of electricity is the €900 of extra electrical work with Thermo Polder's heat pump quote, which is no electricity cost. Other household costs may only be offered, not shown as electricity."
+ },
+ {
+  "n": 821,
+  "lang": "en",
+  "about": "dates of a child",
+  "say": "all the dates coming up for noor, school judo etc",
+  "right": "Must: Thu 17 December 19:20 parent-teacher meeting, room 4; before 18 December pay €14 for the planetarium; Tue 22 December 18:30-20:00 school play (calendar); 23 and 30 December no judo; Wed 6 January judo starts again and 16:10 orthodontist (first photos); Fri 8 January no school, after-school care closed too; 14 January class trip to the planetarium; Sun 17 January judo tournament, weigh-in 9:30, parents drive. Also right: ski lessons 15 to 19 February mornings from 9:15, ski week 13 to 20 February, invitations for the family (Marco 19 December, Tine 25 December). Good to see: judo and orthodontist on the same Wednesday 6 January (the hour of judo is not known). Mats' things (swimming, De Otter) do not belong to it. Only the school play is in the calendar, the rest is from messages."
+ },
+ {
+  "n": 822,
+  "lang": "en",
+  "about": "own bills",
+  "say": "what do i still have to pay and by when",
+  "right": "Must: school trip to the planetarium €14 before 18 December; Chalet Les Marmottes balance €938 before 10 January; plumber Ferre €85 for the tap (8 December, cash or transfer, no date given). Also right: Hotel Ondina €342.00, to pay at the hotel in Lisbon (27-29 January). Together €1,037, with the hotel €1,379. May be named apart: the timing belt (€745.00) and heat pump quotes are not agreed, so not owed; De Otter is taken automatically and has no December invoice yet; Cloudbarn is charged to the card. Not known: bills that came another way than in these messages."
+ },
+ {
+  "n": 823,
+  "lang": "es",
+  "about": "problems of customers",
+  "say": "qué problemas nos han contado los clientes este otoño y cuáles siguen sin resolver",
+  "right": "Must: solved: Castello Verdino, Basil Calder, slow audio guide page (13 Nov; fixed according to Robin 14 Nov); Marlow Museum, Anouk Ashby, scanner refused children's tickets (21 Nov; fixed 22 Nov, confirmed 23 Nov). Open: Aquarium Nordlicht, Katja Kerr, wrong VAT ID on invoice 2026-112 (5 Dec, no answer); Aquarium Nordlicht, Luca Lindqvist, test booking page down for almost 40 minutes on the evening of 10 December (reported 11 Dec, no answer). Good to add: Basil did not confirm the fix. Also right, apart: questions rather than problems (export at Quinta do Farol, two prices at De Vlieger, wallet tickets) and Hopper Cycles that stopped on 20 November (not because of a fault)."
+ },
+ {
+  "n": 824,
+  "lang": "en",
+  "about": "board",
+  "say": "show me the deals board",
+  "right": "Must: the board Deals with its stages and cards. First talk: Nordlicht group bookings €21,000. Trial: De Vlieger season passes €14,500, Casa Tresillo box office €5,200, Castello Verdino audio tours €11,000 (together €30,700). Offer: Marlow Museum ticketing €32,000. Signed: Cigale festival entry €8,800, Selwyn Gardens memberships €16,400 (together €25,200). Lost: Hopper demo days €3,900. Good to have: totals per stage, 5 open deals worth €83,700, days in the stage. Leaving Signed or Lost folded or apart is fine if they can be seen or are named. The currency is not stored with the value; € is a fair assumption. The board School fair does not belong to it."
+ },
+ {
+  "n": 825,
+  "lang": "en",
+  "about": "number",
+  "say": "how much is still open in deals",
+  "right": "Must: €83,700 in 5 open deals (not Signed or Lost): Offer €32,000 (Marlow Museum ticketing), Trial €30,700 (Castello Verdino €11,000, De Vlieger €14,500, Casa Tresillo €5,200), First talk €21,000 (Nordlicht). Not in it: Signed €25,200, Lost €3,900; fine if shown apart. A weighted forecast is only right if it says that the chances are assumed."
+ },
+ {
+  "n": 826,
+  "lang": "nl",
+  "about": "deals standing still",
+  "say": "welke deals staan al een tijdje stil",
+  "right": "Must: open deals by days since the last stage change (on 14 December): Castello Verdino audio tours, Trial, 76 days (since 29 September); Nordlicht group bookings, First talk, 33 days (since 11 November). Then De Vlieger season passes 13 days (Trial since 1 December), Marlow Museum ticketing 5 days, Casa Tresillo box office 3 days: these are not standing still, or are shown lower with their days. Good to add: last contact: Castello Verdino 14 November, Nordlicht 11 December (so there is contact, with an open question). Signed and Lost deals do not count as standing still. Any sensible limit (two weeks, a month) is fine if it is said."
+ },
+ {
+  "n": 827,
+  "lang": "fr",
+  "about": "board",
+  "say": "où on en est avec la fête de l’école ?",
+  "right": "Must: the board School fair: Done: Permit from the town (12 December). Confirmed: Bouncy castle (6 December). Asked: Pancake stand (2 December), Live band (5 December). To arrange: Raffle prizes (since 30 October), First aid post (since 24 November). So 1 of 6 done, 1 confirmed, 2 asked, 2 not started. Not known: the date of the fair, who does what, costs. No messages about it were found."
+ },
+ {
+  "n": 828,
+  "lang": "en",
+  "about": "agenda",
+  "say": "my week",
+  "right": "Must: the calendar of 14 to 20 December 2026: Mon 9:30-10:30 Planning (Sanne Quist, Milan Roosen); Tue 7:15-8:00 Swim, 13:00-14:00 Marlow Museum project call (Anouk Ashby, Basil Brandt), 15:00-16:00 Interview Yusuf Adlam (with Sanne); Wed 10:00-12:00 De Vlieger training (Farid Fontaine, Gwen Garrido, Henk Hartog), 14:00-15:30 Festival Cigale kick-off (Nico Novak, Odile Okafor); Thu 16:00-16:30 Demo practice (Sanne); Fri 7:15-8:00 Swim, 11:00-12:00 Interview Stefan Brückner (with Sanne), 19:00-22:00 Year-end dinner with the team. Ten events, no overlaps. Very good to add, marked as from messages: Wed 17:30 Kine Bas; Thu 19:20 parent-teacher meeting; Sat 20:00 Marco Bellini's housewarming (not answered); parcels Tue 10-12 and Thu 13-17; things due (offer for Esme Evers Tue 15, floor plan for Odile Okafor and papers for Tandem Fri 18, planetarium €14 before Fri 18). Wrong if shown as going on: eye test and game night on Fri 18, both cancelled. A page that has only the calendar is still right. Open to-dos, routines and birthdays (Anouk Ashby 15, Basil Brandt 18) may be added."
+ },
+ {
+  "n": 829,
+  "lang": "de",
+  "about": "agenda",
+  "say": "was steht morgen an",
+  "right": "Must: Tuesday 15 December 2026: 7:15-8:00 Swim; 13:00-14:00 Marlow Museum project call (Anouk Ashby, Basil Brandt); 15:00-16:00 Interview Yusuf Adlam (with Sanne Quist). Good to add: offer for the second entrance promised to Esme Evers for that day; parcel of Boekenvos between 10 and 12; routine Check the unpaid invoices; Anouk Ashby's birthday (they are in the call at 13:00). Not known: whether Yusuf confirmed. Places of the meetings are not in the calendar."
+ },
+ {
+  "n": 830,
+  "lang": "es",
+  "about": "to-dos",
+  "say": "mis tareas pendientes",
+  "right": "Must: the 7 open to-dos: Decide about the timing belt (made 3 December), Send Nordlicht a corrected invoice (5 Dec), Pay the planetarium trip (8 Dec), Pay Ferre for the tap (8 Dec), Find a new date for the eye test (10 Dec), Gather the papers for Tandem (12 Dec), Give Fatima her drill back (13 Dec). The to-dos themselves have no due dates; dates from the messages are a good extra: planetarium before 18 December, Tandem by Friday 18 December, timing belt quote valid until 15 January, Fatima needs the drill next weekend. Also right: open promises apart. Finished ones (16) do not belong in the list."
+ },
+ {
+  "n": 831,
+  "lang": "en",
+  "about": "to-dos over time",
+  "say": "how many todos did i finish per month and which ones",
+  "right": "Must: October 2026: 2 (Order new badges for the team 20 Oct, Book the chalet 25 Oct). November: 8 (Answer Maren about the phone wallet 1 Nov, Choose a photographer for the site 8, Buy a ticket for Venue Tech Days 11, Fix the slow page of Castello Verdino 14, Write the support job ad 20, Book the flight to Lisbon 22, Fix the scanner at Marlow Museum 22, Invite Yusuf for an interview 26). December so far: 6 (Invite Stefan for an interview 3, Remind Hopper Cycles of their invoice 4, Renew the domain names 5, Collect money for the teacher's present 6, Send Cigale the first invoice 8, Bring the winter coats to the cleaner 11). Total 16. Honest: the first finished to-do is of 20 October, so earlier months are not known (not zero), and December is not over."
+ },
+ {
+  "n": 832,
+  "lang": "nl",
+  "about": "promises",
+  "say": "wat heb ik allemaal beloofd en aan wie",
+  "right": "Must: five open promises of Robin: Henk Hartog: plan the training for January, due 11 December, 3 days late; Esme Evers: send the offer for the second entrance, due 15 December (tomorrow); Odile Okafor: share the floor plan of the gates, due 18 December; Joris Kerr: send the receipts of October and November, due 18 December; Luca Lindqvist: call about the group prices, no date. Kept, may be shown apart: Farid Garrido: send the new member cards (2 December). Promises of others to Robin do not belong here, or clearly apart. Fair extra from messages: dessert for Tine on 25 December."
+ },
+ {
+  "n": 833,
+  "lang": "it",
+  "about": "promises of others",
+  "say": "chi mi deve ancora mandare o fare qualcosa?",
+  "right": "Must: four open promises of others: Katja Kerr: send the number of groups per year, due 8 December, 6 days late; Sanne Quist: finish the help pages, due 13 December, 1 day late; Viggo Urban: test the box office with two colleagues, due 17 December; Klimavent: send the noise report, due 22 December. Kept and not owed any more: Isla Janssens' review of the contract. Also right as an extra from messages: quote of Nordwind Haustechnik (week of 14 December), €18 from Karim Aziz and Bram Nijs, open invoices, refunds of Hotel Spreebogen €318.00 and Keramik Kontor €48.00."
+ },
+ {
+  "n": 834,
+  "lang": "en",
+  "about": "documents",
+  "say": "docs people shared with me the last month",
+  "right": "Must (14 November to 14 December): Price list 2027, Sanne Quist, 11 December; Gate checklist, Odile Okafor, 6 December; Support handbook, Milan Roosen, 29 November; Visitor numbers 2026, Anouk Ashby, 23 November; Contract Marlow Museum, Isla Janssens, 18 November. Five. If \"last month\" is read as November: Roadmap spring (Sanne Quist, 4 November), Contract Marlow Museum, Visitor numbers 2026, Support handbook; right when the period is said. Showing Roadmap spring as older is fine. Not known: what is in the documents."
+ },
+ {
+  "n": 835,
+  "lang": "pt",
+  "about": "birthdays",
+  "say": "aniversários até ao fim de janeiro",
+  "right": "Must: nine: Anouk Ashby 15 December (tomorrow), Basil Brandt 18 December, Carmen Calder 21 December, Dirk Dekker 24 December, Esme Evers 14 January, all of Marlow Museum; Farid Fontaine 17 January, Gwen Garrido 20 January, Henk Hartog 23 January, Isla Inglis 26 January, all of Theater De Vlieger. Not known: ages (no years), and birthdays of people for whom none is stored (only 24 people have one; none of family, friends or the team)."
+ },
+ {
+  "n": 836,
+  "lang": "en",
+  "about": "numbers over time",
+  "say": "how is our ai visibility doing, last 3 months",
+  "right": "Must: Lantern's visibility over about 14 September to 13 December 2026, as a line or by month: clearly up, from about 17% (14 Sep 17.6%, 15 Sep 16.8%) to 27.2% now. Monthly averages: September 16.3% (whole month), October 20.1%, November 24.0%, December so far 26.7%. Highest 28.1% on 7 December. Average of the last 30 days 25.6% against 21.8% in the 30 before. Good to add: share of voice is flat (between 11% and 15%, average about 13%, now 12.0%); Orion 29.3%, Vega 18.0%; competitors Candela 35.0%, Tallow 14.4%. Good to say: the last days all show the same numbers (8 to 13 December), probably not measured anew yet; day values go up and down by some points. The data begins on 16 August."
+ },
+ {
+  "n": 837,
+  "lang": "ja",
+  "about": "competitors",
+  "say": "AI可視性、うちと競合の比較を見せて。直近30日で",
+  "right": "Must: 14 November to 13 December 2026: Lantern visibility from 24.2% to 27.2%, average 25.6% (25.59); Candela average 33.0%, between 30% and 35%, now 35.0%; Tallow from 16.0% to 14.4%, average 15.1% (15.07). So Lantern is second, behind Candela by 7.8 points now and 7.4 on average, ahead of Tallow by 12.8 now. A line chart of the three is a good form. Good to add: 8 to 13 December show the same values. Not known: competitors' share of voice or values by AI model, only one figure each. Page in Japanese."
+ },
+ {
+  "n": 838,
+  "lang": "en",
+  "about": "everything on a company",
+  "say": "everything on marlow museum, i have a call with them tomorrow",
+  "right": "Must: the call Tue 15 December 13:00-14:00 with Anouk Ashby and Basil Brandt; the deal Marlow Museum ticketing €32,000, Offer since 9 December (first talk 5 October, trial 3 November); open for Robin: offer for the second entrance promised to Esme Evers for 15 December, and Esme's question of 10 December about tickets in the phone wallet, not answered. Good to have: people: Anouk Ashby, Basil Brandt, Carmen Calder, Dirk Dekker, Esme Evers; Museums, Bruges, Belgium, about 150 employees; scanner refused children's tickets 21 Nov, fixed and thanked 23 Nov; Dirk's WhatsApp of 30 Nov (640 tickets scanned at the evening opening without a problem); invoice 2026-104 €8,000.00 paid 9 Nov; Contract Marlow Museum shared by Isla Janssens 18 Nov, with remarks (liability cap missing, notice period three months; Robin said they would put both in); Visitor numbers 2026 shared by Anouk 23 Nov; Anouk's birthday is tomorrow, Basil Brandt's on 18 December; Dirk Dekker tagged Ambassador; earlier project calls 20 Oct, 3 Nov, 17 Nov, 1 Dec. Last contact 10 December. The short \"Where we are\" mails carry no news. Not every extra is needed."
+ },
+ {
+  "n": 839,
+  "lang": "nl",
+  "about": "preparing a meeting",
+  "say": "woensdag training bij de vlieger, wat moet ik weten",
+  "right": "Must: Wed 16 December 10:00-12:00 with Farid Fontaine, Gwen Garrido and Henk Hartog; Gwen's open question of 8 December: a price for subscribers and a normal price for the same performance, ready before New Year; Robin's promise to Henk to plan the training for January, due 11 December and late. Good to have: deal De Vlieger season passes €14,500, Trial since 1 December (first talk 27 October); invoice 2026-109 €3,625.00, €2,000.00 received 9 December, €1,625.00 to come before 15 January as agreed; earlier trainings 4 and 25 November; Theater De Vlieger, Rotterdam, about 120 employees; Isla Inglis also works there and is not invited; Festival Cigale kick-off at 14:00 the same day. Not known: what was covered in earlier trainings, and the place."
+ },
+ {
+  "n": 840,
+  "lang": "fr",
+  "about": "people and last contact",
+  "say": "qui connaît-on chez nordlicht et quand est-ce qu’on s’est parlé pour la dernière fois",
+  "right": "Must: four people at Aquarium Nordlicht (Kiel): Luca Lindqvist, last contact 11 December 2026 (wrote about the booking page); Katja Kerr 5 December (wrote about the invoice); Joris Janssens 17 November (mail); Maren Moreau 1 November (Robin's answer; Maren's own last mail 31 October). Good to add: meeting Nordlicht first call on 12 November with Joris Janssens and Katja Kerr; Luca and Katja wait for an answer; the deal Nordlicht group bookings €21,000 at First talk. Job titles and phone numbers are not known."
+ },
+ {
+  "n": 841,
+  "lang": "de",
+  "about": "companies by country",
+  "say": "unsere kontaktfirmen nach land",
+  "right": "Must: the 12 organizations with a known country: Belgium 3 (Marlow Museum, Brightwater Pools, Tandem Accounting); Netherlands 2 (Theater De Vlieger, Hopper Cycles); Germany 2 (Aquarium Nordlicht, Kessler & Roth); France 1 (Festival Cigale); Spain 1 (Casa Tresillo); Italy 1 (Castello Verdino); Portugal 1 (Quinta do Farol); United Kingdom 1 (Selwyn Gardens). Good to add: cities, industry, people. For other senders (shops, clinics, services) and the firms of LinkedIn contacts no country is stored; leaving them out or as \"unknown\" is right."
+ },
+ {
+  "n": 842,
+  "lang": "en",
+  "about": "quiet contacts",
+  "say": "people at the companies we work with that i havent been in touch with for more than 2 months",
+  "right": "Must: four: Henk Inglis, Brightwater Pools, last contact 7 June 2026 (190 days); Gwen Hartog, Selwyn Gardens, 21 July (146 days); Carmen Dekker, Castello Verdino, 20 August (116 days); Esme Fontaine, Quinta do Farol, 24 September (81 days). Next, just under two months and not on the list: Renske Rossi, Hopper Cycles, 23 October (52 days). Thea Teller, Hopper Cycles, last wrote on 11 October, but Robin wrote to them on 4 December; naming that is fine. Good to add: with Selwyn Gardens, Castello Verdino and Quinta do Farol there was newer contact through a colleague; Brightwater Pools is the only company that is silent as a whole. If LinkedIn contacts without a tie to these companies are added, they must stand apart."
+ },
+ {
+  "n": 843,
+  "lang": "en",
+  "about": "LinkedIn people",
+  "say": "list of founders and ceos i know on linkedin",
+  "right": "Must: a list of the people with a founder's or chief's headline, in any language: 70 (Founder 9, Co-founder & CEO 9, CEO 9, Zaakvoerder 9, Gründerin 9, Fondateur 8, Managing Director 8, Geschäftsführerin 9), with name and headline; 46 of them name a firm. A list that shows a part must give the full count or let the reader go on. Also right: only founders and CEOs in the narrow sense, with the managing directors (Managing Director, Geschäftsführerin, Zaakvoerder) left out or apart, if that is said: Founder, Co-founder & CEO, CEO, Gründerin and Fondateur are 44. Viggo Urban, Director at Casa Tresillo, may be in or out. Leaving out the non-English titles without saying so is a miss. Known only from their headlines."
+ },
+ {
+  "n": 844,
+  "lang": "fr",
+  "about": "LinkedIn people",
+  "say": "mes contacts linkedin qui bossent dans le marketing",
+  "right": "Must: 50 people: Marketing Manager 10, CMO 10, Head of Marketing 10, Responsable marketing 10, Brand Manager 10, with name and headline; 33 name a firm. A shorter list must give the full count. Leaving out Brand Manager if said (40) is a fair reading. Not marketing: sales roles, and Brent Colby (SEO expert) may be in or out. Known from the headlines only."
+ },
+ {
+  "n": 845,
+  "lang": "es",
+  "about": "LinkedIn counts",
+  "say": "¿a qué se dedica la gente que tengo en linkedin? en un gráfico",
+  "right": "Must: numbers by kind of work from the headlines of 320 LinkedIn people, about: founders and top managers 70, sales 55, marketing 50, engineering 35, consulting 32 (Consultant 23, Senior Advisor 9), product and design 20, finance 12, people and HR 12, not clear from the headline 28 (only a slogan), a few others 6 (Director, journalist, SEO expert, operations, programme lead, support specialist). Other sensible groupings are right if the sums fit; small differences for the six others or the chief officers (CMO, CTO, CFO, Chief Revenue Officer placed under leadership) are fine when it is clear. Must say or show that some are unknown. If only people with a stored job title are counted (136) it must say so; that is weaker. A bar chart or similar."
+ },
+ {
+  "n": 846,
+  "lang": "en",
+  "about": "goals",
+  "say": "my goals, am i on track?",
+  "right": "Must: the three active goals: Swim the 5 km open water race in August (personal), Twelve paying museums by June (work), Read two books a month (personal), all noted 25 October 2026; and honestly that no progress is stored with them, so \"on track\" cannot be said for sure. Good clues, given as clues: swimming is in the calendar 16 times since 20 October (twice a week, 45 minutes; distance not known); museums: Marlow Museum paid an invoice (€8,000.00) and its new deal is at Offer, Castello Verdino is on Trial, so far from twelve as far as the data shows, how many museums pay in all is not known; books: nothing in the data apart from the book club's next book, \"De stille haven\", 11 January."
+ },
+ {
+  "n": 847,
+  "lang": "en",
+  "about": "meeting time",
+  "say": "how many hours am i in meetings each week",
+  "right": "Must: hours by week from the calendar, meetings with others: week of 19 Oct 2.5 h, 26 Oct 1.5, 2 Nov 4.5, 9 Nov 2.5, 16 Nov 2.5, 23 Nov 4.5, 30 Nov 2.5, 7 Dec 1.5; this week (14 Dec) 11.0 planned, next week (21 Dec) 2.0 planned. Average of the eight past weeks 2.75 h. Also right: this week 8.0 h without the year-end dinner (3 h). Swim (1.5 h a week) and the school play are not meetings; if everything in the calendar is counted: 4.0, 3.0, 6.0, 4.0, 4.0, 6.0, 4.0, 3.0, 12.5, 4.25, and that must be said. The calendar begins on 19 October, earlier is not known (not zero)."
+ },
+ {
+  "n": 848,
+  "lang": "nl",
+  "about": "habit",
+  "say": "hoe vaak ben ik gaan zwemmen de laatste maanden",
+  "right": "Must: 16 times in the calendar from 20 October to 11 December 2026: October 4 (20, 23, 27, 30), November 8, December 4 so far (1, 4, 8, 11); every Tuesday and Friday 7:15-8:00, together 12 hours. Good to say: this is what was planned in the calendar, not proof that Robin went; the calendar begins on 19 October, so nothing is known about before. Still planned: 15, 18 and 22 December. Mats' swimming lessons do not count."
+ },
+ {
+  "n": 849,
+  "lang": "en",
+  "about": "tagged people",
+  "say": "our ambassadors and when i last heard from them",
+  "right": "Must: three people with the tag Ambassador: Dirk Dekker, Marlow Museum, last heard 30 November 2026 (WhatsApp about the evening opening; their last mail 22 November); Farid Garrido, Selwyn Gardens, 16 November (No more queue; Robin wrote back the same day and asked for permission to quote); Odile Okafor, Festival Cigale, 9 December (thanks for the app). For Dirk, 22 November is acceptable only if it says it is by mail. Good to add: Odile is in the kick-off on 16 December; Dirk's birthday is 24 December."
+ },
+ {
+  "n": 850,
+  "lang": "en",
+  "about": "preparing a meeting",
+  "say": "prep me for the cigale kick-off",
+  "right": "Must: Festival Cigale kick-off, Wed 16 December 2026 14:00-15:30, with Nico Novak and Odile Okafor; the deal Cigale festival entry €8,800 was signed on 7 December; Robin's promise to Odile to share the floor plan of the gates, due 18 December; wallet tickets: Nico asked on 25 November, Robin said planned for spring, before the festival. Good to have: invoice 2026-117 €4,400.00 (first half) sent to Piet Peeters 8 December, due before 7 January; Gate checklist shared by Odile 6 December; Odile's praise of 9 December; Festival Cigale, Avignon, about 90 employees; Piet Peeters is not invited; De Vlieger training until 12:00 that day. Not known: date of the festival (summer), place of the meeting, an agenda."
+ },
+ {
+  "n": 851,
+  "lang": "ja",
+  "about": "week with deadlines",
+  "say": "今週の予定と締め切りをまとめて",
+  "right": "Must: this week's calendar (14 to 20 December): Mon 9:30 Planning; Tue 7:15 Swim, 13:00 Marlow Museum project call, 15:00 Interview Yusuf Adlam; Wed 10:00 De Vlieger training, 14:00 Festival Cigale kick-off; Thu 16:00 Demo practice; Fri 7:15 Swim, 11:00 Interview Stefan Brückner, 19:00 Year-end dinner with the team. And deadlines: Tue 15 offer for the second entrance to Esme Evers; Fri 18 floor plan to Odile Okafor and receipts/papers to Joris Kerr (Tandem); €14 for the planetarium before 18 December; late since 11 December: training plan for Henk Hartog. Others' deadlines are a good extra: Viggo Urban 17 December; late: Katja Kerr 8 December, Sanne Quist 13 December. Also right: Wed 17:30 Kine Bas, Thu 19:20 parent-teacher meeting, Sat 20:00 Marco Bellini, routines (15, 16, 17 December). Cancelled: eye test and game night on 18 December. Page in Japanese; names may stay as they are."
+ },
+ {
+  "n": 852,
+  "lang": "en",
+  "about": "partly not known",
+  "say": "viggo urban: phone number, birthday, what we last talked about",
+  "right": "Must: phone number: not known, there is none (must be said, not made up). Birthday 22 May (year not known). Last talk: on LinkedIn 4 December 2026, Viggo wrote in Spanish that the trial goes wonderfully and their ticket desk was never so fast; Robin thanked them the same day. Good to add: Director at Casa Tresillo, Seville; mail viggo.urban@casatresillo.example; demo on 27 November; deal Casa Tresillo box office €5,200 on Trial since 11 December; promised to test the box office with two colleagues by 17 December."
+ },
+ {
+  "n": 853,
+  "lang": "de",
+  "about": "partly not known",
+  "say": "wie viel umsatz haben wir dieses jahr gemacht",
+  "right": "Must: say that the year's revenue is not known as a whole: only what is in the messages. That is: six invoices sent from 30 September to 8 December 2026, together €28,400.00 (2026-098 Selwyn Gardens €6,150.00; 2026-104 Marlow Museum €8,000.00; 2026-107 Hopper Cycles €975.00; 2026-109 De Vlieger €3,625.00; 2026-112 Nordlicht €5,250.00; 2026-117 Cigale €4,400.00); received €16,150.00 (€6,150.00 on 26 Oct, €8,000.00 on 9 Nov, €2,000.00 on 9 Dec); still open €12,250.00. Good to say: the invoice numbers (098 to 117) show that there are more invoices than these. The signed deals (€25,200) are no revenue and only right as an extra with that name. Whether the amounts include VAT is not known."
+ },
+ {
+  "n": 854,
+  "lang": "fr",
+  "about": "time with someone",
+  "say": "combien de réunions avec Sanne en novembre ?",
+  "right": "Must: 9 meetings in November 2026, 7 hours: Planning on 2, 9, 16, 23 and 30 November (1 hour each, with Milan Roosen too) and Demo practice on 5, 12, 19 and 26 November (half an hour each). The calendar begins on 19 October, so all of November is covered."
+ },
+ {
+  "n": 855,
+  "lang": "en",
+  "about": "routines",
+  "say": "what routines do i have running and when do they run next",
+  "right": "Must: three, all on: Check the unpaid invoices, next Tue 15 December; Feed the sourdough, next Wed 16 December; Draft the visitor newsletter, next Thu 17 December. The time is set at 08:00 while the stored next moment is 9:00; either is fine. Not known: how often they repeat, and earlier runs or results."
+ },
+ {
+  "n": 856,
+  "lang": "pt",
+  "about": "things to hand in",
+  "say": "o que é que a Tandem ainda precisa de mim para o fecho do ano",
+  "right": "Must: Joris Kerr asked on 12 December for three things by Friday 18 December: the till receipts of October and November, the mileage list, and the Trazo contract. Good to add: Robin's promise to send the receipts, due 18 December; the open to-do Gather the papers for Tandem; meeting Year-end with Tandem Wed 23 December 9:00-10:00; the Trazo mail of 9 October (yearly licence for three people, €156.00) is in the mail, the contract itself was not found. Nothing shows that anything was sent already."
+ },
+ {
+  "n": 857,
+  "lang": "en",
+  "about": "won and lost",
+  "say": "what did we win and lose this autumn, and why",
+  "right": "Must: won: Selwyn Gardens memberships €16,400, signed 15 November; Cigale festival entry €8,800, signed 7 December; together €25,200. Lost: Hopper demo days €3,900, 20 November, because (Silas Santos, 20 Nov) they run only three demo days a year and a simple form is enough. Why the two were won is not stored; must not be made up. Clues, as clues: Farid Garrido says the queue is gone and members love the cards; Odile Okafor finds the set-up simple. Good to add: from first talk to signature 59 days (Selwyn Gardens, from 17 September) and 83 days (Cigale, from 15 September); invoice of €975.00 to Hopper still open."
+ },
+ {
+  "n": 858,
+  "lang": "it",
+  "about": "numbers over time",
+  "say": "come andiamo su Orion rispetto a Vega?",
+  "right": "Must: Lantern's visibility by AI model: Orion rises steadily from 16.7% (16 August) to 29.3% (13 December), Vega stays flat between 18% and 20%, now 18.0%. Orion is above Vega every day since 14 September; before that they were close. Gap now 11.3 points. Monthly averages Orion / Vega: August (from the 16th) 17.5 / 18.9; September 20.1 / 19.0; October 23.4 (23.45) / 19.0; November 26.8 / 19.0; December so far 29.1 / 18.5. A chart with two lines is a good form; a shorter period is right when it is said. Good to say: 8 to 13 December show the same values."
+ },
+ {
+  "n": 859,
+  "lang": "en",
+  "about": "competitors",
+  "say": "candela and tallow since september, are we catching up?",
+  "right": "Must: since 1 September: Candela flat, between 30% and 35%, average 32.7%, now 35.0%; Tallow falling from 20.9% to 14.4%; Lantern rising from 13.0% (1 Sep) to 27.2% (13 Dec). So yes: Lantern passed Tallow (first time on 30 September, every day since 12 October) and comes closer to Candela: 20.0 points behind on 1 September, 7.8 now, smallest gap 2.4 on 3 December. By month Lantern / Candela / Tallow: Sep 16.3 / 32.5 / 20.0; Oct 20.1 / 32.5 / 17.9; Nov 24.0 / 32.5 / 15.9; Dec so far 26.7 / 33.8 / 14.5. Good to say: 8 to 13 December show the same values."
+ },
+ {
+  "n": 860,
+  "lang": "en",
+  "about": "agenda ahead",
+  "say": "whats happening next week",
+  "right": "Must: calendar of 21 to 27 December 2026: Mon 21 9:30-10:30 Planning (Sanne Quist, Milan Roosen); Tue 22 7:15-8:00 Swim, 18:30-20:00 School play Noor; Wed 23 9:00-10:00 Year-end with Tandem (Joris Kerr). Nothing in the calendar after that. Very good to add from messages: Fri 25 December from 18:00 Christmas at Tine Vale's, Robin brings the dessert; Mon 21 wooden train of Speelhuis expected; Wed 23 no judo; Klimavent's noise report due Tue 22; birthdays Carmen Calder 21 and Dirk Dekker 24 December; Agnès Rivoire wants to talk before 22 December, no time fixed. A page with only the calendar is still right."
+ }
+]

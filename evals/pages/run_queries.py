@@ -112,7 +112,13 @@ def shown(page):
         b = dict(b, names=list(dict.fromkeys(called[n] for n in b['names'])))
         if b['type'] == 'table' and not b['rows']:
             b = dict(b, handed=True)
+        if b.get('bars'):
+            b['what'] = 'drawn as bars, one per row'
+        if len(b['rows']) > 40:  # run.words shows the judge the first 40
+            b['small'] = [*(b.get('small') or ()), 'and these rows go on in the same table:\n' + '\n'.join(' | '.join(r) for r in b['rows'][40:])]
         blocks.append(b)
+        if b['type'] == 'chart' and len(b.get('days_shown') or ()) <= 60:  # run.words shows the judge a chart's last eight values only: here all of them
+            b['small'] = [*(b.get('small') or ()), 'drawn, first to last: ' + '; '.join(f'{x["name"]} ' + ', '.join(f'{d} {v}' for d, v in zip(b['days_shown'], x['values'])) for x in b['series'])[:3000]]
         if under := '\n'.join([*([b['text']] if b['text'] else []), *(f'({x})' for x in b.get('small') or ())]):
             blocks.append(dict(b, type='text', title='', text=under, answers=[], rows=[], read=None))
     return dict(title=page['title'], days=0, timed=False, services=[], messages=False, blocks=blocks, not_found=page['not_found'], notes=[])

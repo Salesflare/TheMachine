@@ -148,3 +148,31 @@ All 120 pages were read next to their right answers after the judge's marks were
 - 739 once: "customer mails I haven't answered" had six mails and left out the two complaints and four more, without a word on it. The most harmful one.
 - 747 both runs: the wishes per channel were right, without the total they asked for. 749 once: four meetings, right, without saying that the calendar starts on 19 October. 754 once: that being on schedule isn't known, without the runs per week that the other run had.
 - The judge can be argued with on 705 (both runs: Robin isn't in the list of who comes), 711 (both: "last contact" doesn't say it was their mail), 717, 733, 752 and 759 (once each: nearly the same page was good in the other run). These count as failed.
+
+### Where messages were lost, and search by meaning (2026-12-28, no model needed)
+
+`need.py` has, by hand, which messages each known request needs; `recall.py` asks every stored search again. In 89 stored runs with a search, 83 had all of them.
+
+| Request | Asked | Lost where |
+|---|---|---|
+| 617 and 726 (once each), 660 (twice): subscriptions, fixed costs | words in English, Dutch, French; "Abo" | words and language: the German "Mitgliedschaft" mail (415) has none of them. Not the limit, not the days |
+| 739 (once): unanswered customer mails | everything from Gmail in the two weeks, 31 messages, all there | after the search: the query kept only `organization.known=1`, and small customers aren't |
+| 636 | | nothing lost: the message was found and shown without being written down |
+
+All needed messages back, before and after search by meaning (`meaning.py` serves the release's own small model to the evals): stored searches 90 and 101 of 101; one search with only the typed sentence 18 and 72 of 89.
+
+### The second blind set, a new world and a new writer (code of 7bc8aa39f), run once
+
+`requests-blind-5.json` with `world-5/world.py`: 60 requests over new subjects, by a writer who saw no requests, results, code or right answers of before. **40 of 60 good; 51 were needed in both runs, so the second run was not done.** Median 16 s, $0.057 a page. On the sets known by then nearly the same code had 46 of 53 and 36 of 40.
+The set is harder than the one before (more mails that look alike, more languages, stages after "Signed", the same person twice). What went wrong:
+- 825, 826: a wrong number. "Open" was read as "not in the last stage", and here Lost comes after Signed: two signed deals counted as open, €108,900 and not €83,700. Real boards look like this.
+- 814, 823, 857: messages missed. A search by meaning doesn't see that something is an invitation or a complaint, and 300 messages with the same few words filled its places. "This autumn" was read as until 30 November.
+- 838, 849, 811: one person is there twice, by mail and by WhatsApp, and only one of the two was read.
+- 834, 831, 858, 846: the period, where the data begins, or how it went over time wasn't said.
+- 845 was right: `run.py` gave the judge only the last eight values of a chart. 805, 841, 850 and 851 can be argued with. Counted as failed.
+
+### After it: every message read (known requests, so no proof)
+
+A search now lets the small model read the messages of the period (the newest 1,200, and the closest of each month when there are more), 80 at a time side by side, and gives back those that fit. With only the typed sentence as the search it brought all needed messages for 26 of 26 known requests; with only 60 allowed to be read whole, 25 of 26. That costs $0.0003 a search and takes 2 to 5 s.
+Stages that mean "over" are read by name, a person who is there twice is taken as one, and a period is named with its days.
+Of the 20 failed requests 13 were good in their last run, and of 20 good ones that were run again 19 stayed good; the other 20 weren't run again. One number is still wrong: 838 gives 22 November as the last contact of the person who is there twice, and it was the 30th. Median 17 s, $0.04 a page.
