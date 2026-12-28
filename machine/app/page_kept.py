@@ -124,7 +124,7 @@ def group_name(by, key):
         return t('Not sorted yet')
     if key == tally.UNKNOWN:
         return {'position': t('Position not known'), 'organization': t('Organization not known'), 'country': t('Country not known'), 'industry': t('Industry not known'), 'tag': t('No tag'),
-                'since': t('Not known since when'), 'contact': t('No contact kept')}.get(by, t('Not known'))
+                'since': t('Not known since when'), 'contact': t('No contact on record')}.get(by, t('Not known'))
     if by == 'position':
         return positions.groups().get(key, key)
     if by == 'country':
@@ -266,7 +266,7 @@ def birthdays(app, db):
         first = max(first, today())
         ahead = sorted(((on, p, b) for p, b in found() if (on := following(b, first)) and on <= last), key=lambda x: (x[0], x[1]['name']))
         aged = any(b.get('year') for _, _, b in ahead)
-        return dict(columns=[t('Person'), t('Birthday'), *([t('Turns')] if aged else [])], total=len(ahead),
+        return dict(columns=[t('Person'), t('Birthday'), *([t('Turns (an age)')] if aged else [])], total=len(ahead),
                     rows=[[link(p['id'], tally.clean_name(p['name'])), on.isoformat(), *([str(on.year - b['year']) if b.get('year') else ''] if aged else [])] for on, p, b in ahead],
                     note=t('Of everyone, {} birthdays are known.', len(found())))
 

@@ -73,8 +73,10 @@ def for_writes(config, value, area=None, owner=(), read=gog_read):
             hits = pick(there, one['calendar'])
             if len(hits) != 1:
                 named = ', '.join(f'{c["name"]} ({c["id"]})' for _, c in there if c['role'] in WRITES)
-                raise OwnerError(f'There {"is no calendar" if not hits else "is more than one calendar"} “{one["calendar"][:80]}” that isn’t connected here.'
-                                 + (f' There is: {named}.' if named else ''))
+                also = f' There is: {named}.' if named else ''
+                if not hits:
+                    raise OwnerError(f'There is no calendar “{one["calendar"][:80]}” that isn’t connected here.{also}')
+                raise OwnerError(f'There is more than one calendar “{one["calendar"][:80]}” that isn’t connected here.{also}')
             account, calendar = hits[0]
             if calendar['role'] not in WRITES:
                 raise OwnerError(f'“{calendar["name"]}” is shared with the owner to view only.')

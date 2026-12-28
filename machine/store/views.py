@@ -862,7 +862,7 @@ class ViewsStore(ConversationStore):
             unplaced=suggestion.get('origin')=='owner' and not suggestion.get('area') and bool(owner_area_open(db,suggestion['id']))
             extra['scope']=None if unplaced or todo_areas.machine_own(suggestion['account_ids'], self.accounts, suggestion.get('area')) else suggestion_scope(suggestion['account_ids'], self.accounts, suggestion.get('area'))
             extra['area']=todo_areas.current(suggestion['account_ids'], self.accounts, suggestion.get('area'))  # More, Move to: the other areas
-            if unplaced:extra['area_open']=True  # Details: Not sure yet
+            if unplaced:extra['area_open']=True  # Details: Not placed yet
             elif extra['area'] and suggestion.get('status') in gap_note.OPEN_STATUSES:
                 hint=area_hint(db,suggestion,self.accounts,extra['area'],pre and pre.get('areas'))  # Change area starts on where its people point
                 if hint:extra['area_hint']=hint

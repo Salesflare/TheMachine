@@ -65,7 +65,7 @@ try{
   await lead.click();
   await page.waitForFunction(()=>/Preparing/.test(document.querySelector('#task-b2b2b2b2b2b2b2b2')?.innerText||''));
   await context.close()}
- // One the owner added without an area, that nothing placed yet: Area says Not sure yet, never the one it starts in. A tap offers
+ // One the owner added without an area, that nothing placed yet: Area says Not placed yet, never the one it starts in. A tap offers
  // every area, that one too, and the row says the area by itself once it is placed.
  for(const scheme of ['light','dark'])for(const width of [390,1440]){
   reset();cards=[{id:'c3c3c3c3c3c3c3c3',title:'Buy presents for the twins',status:'pending',origin:'owner',scope:null,area:'work:Acme',area_open:true,created_at:now,event_ids:[3],body:'Buy presents for the twins'}];
@@ -75,7 +75,7 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port);
   const card=page.locator('#task-c3c3c3c3c3c3c3c3');await card.waitFor();
   if(await card.locator('.details-toggle').getAttribute('aria-expanded')!=='true')await card.locator('.details-toggle').click();
-  const area=card.locator('.card-fields [data-card-area]');assert.equal(await area.textContent(),'Not sure yet');
+  const area=card.locator('.card-fields [data-card-area]');assert.equal(await area.textContent(),'Not placed yet');
   if(shots){await page.mouse.move(0,0);await page.screenshot({path:`${shots}/not-sure-yet-${width}-${scheme}.png`})}
   await area.click();const pick=card.locator('.area-picker');await pick.waitFor();
   assert.deepEqual(await pick.locator('option').allTextContents(),['Choose…','Personal','Work']);
