@@ -193,7 +193,7 @@ class FirstLookApp:
         Read-only like any preview: its cards show on the dashboard, nothing is sent, nothing is prepared while reviews
         are off (Store.prepare_first_look, after), nothing is done in any account; turning reviews on stays the owner's choice. None when it is not (or no longer) for this
         install, else its state: 'due' (with `quick` for the quick one), or 'waiting' with why (model, sources,
-        settling, mail, retry; a retry with `failing`: Store.reviews_failing).
+        settling, mail, retry, or quiet: the mailbox had nothing from the week; a retry with `failing`: Store.reviews_failing).
         wait=False (the dashboard's live view): whether the model can run is the last reading of `models status`, never
         a new one on the request (that goes on beside it): on a busy Machine one took 20 s or more, and the page said
         the Machine was slow. Before the first reading for a main model it says `model` with `starting: True`, as while
@@ -261,7 +261,13 @@ class FirstLookApp:
             return {**out, 'state': 'waiting', 'why': 'mail'}
         if not waiting:
             # After a quick look that left nothing of the week to review, the first look is done
-            return None if any(r['status'] == 'ok' for r in quick_runs) else {**out, 'state': 'waiting', 'why': 'sources'}
+            if any(r['status'] == 'ok' for r in quick_runs):
+                return None
+            # The mailbox was read and the week had nothing: not "once a source has brought in its first messages"
+            boxes = json.dumps([a['id'] for a in self.config['accounts'] if a.get('service', 'gmail') in MAIL_SERVICES])
+            read = not mail['filling'] and db.execute("SELECT 1 FROM checkpoints WHERE error IS NULL AND last_success IS NOT NULL AND account_id IN "
+                                                      '(SELECT value FROM json_each(?)) LIMIT 1', (boxes,)).fetchone()
+            return {**out, 'state': 'waiting', 'why': 'quiet' if read else 'sources'}
         if (waiting < RUN_SIGNAL_BUDGET and not mail['fresh'] and not digging and
                 newest > (current - dt.timedelta(seconds=FIRST_LOOK_SETTLE_SECONDS)).isoformat()):
             return {**out, 'state': 'waiting', 'why': 'settling',
