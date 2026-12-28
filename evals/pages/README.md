@@ -1,13 +1,13 @@
 # What people ask Pages for
 
-A made-up company and household (`world.py`) and requests in nine languages, each with its right answer. `run.py` makes each page through the
+A made-up company and household (`world.py`) and requests in eight languages, each with its right answer. `run.py` makes each page through the
 app's own way and a bigger model (gpt-6.1-terra) judges it; code checks its shape. `relay.py` holds the key and stops at a sum of money.
 `plans.py` runs only the plan of a page.
 
 | File | What | Written |
 |---|---|---|
 | `requests.json` | 40 | with the first version, tuned on |
-| `requests-fresh*.json` | 60 | fresh, then tuned on |
+| `requests-fresh*.json` | 20 each | fresh, then tuned on |
 | `requests-final.json`, `requests-final-2.json` | 60 each | before one run each, then used to plan the next version |
 | `requests-blind-3.json` | 60 | by a writer who saw only the made-up world and one line on what Pages is |
 
