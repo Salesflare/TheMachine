@@ -8,8 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from zoneinfo import ZoneInfo
 
 import machine.main as machine_main
+import timeutil
 from machine.text import email_body
 
 from machine.meetings import bookings  # noqa: E402
@@ -101,6 +103,12 @@ class Parse(unittest.TestCase):
         self.assertIsNone(bookings.parse('I could not read these.', ['1']))
         self.assertEqual(bookings.parse('{"MAIL 7": [{"type": "parking", "start": "2026-09-05T09:00", "where": "Southport", '
                                         '"address": "Avenue 10,, 1000 Southport"}]}', ['7'])['7'][0]['address'], 'Avenue 10, 1000 Southport')
+
+    def test_the_prompt_says_the_owners_day_a_mail_was_sent(self):
+        """A stay for tonight, booked at 8 PM in Los Angeles: in UTC that mail is of the next day, and a day without a year would be next year's."""
+        with mock.patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('America/Los_Angeles')):
+            text = bookings.extract_prompt([{'id': '1', 'title': 'Booking', 'sender': 's@x.example', 'text': 'Tonight', 'occurred_at': '2026-12-29T04:00:00+00:00'}])
+        self.assertIn('Sent: 2026-12-28\n', text)
 
     def test_the_prompt_carries_no_links_and_keeps_each_mail_short(self):
         text = bookings.extract_prompt([{'id': '1', 'title': 'Booking', 'sender': 's@x.example',

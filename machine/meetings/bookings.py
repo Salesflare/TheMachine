@@ -24,6 +24,7 @@ import html
 import html.parser
 import json
 import re
+import timeutil
 
 TYPES = {'FlightReservation': 'flight', 'LodgingReservation': 'hotel', 'TrainReservation': 'train', 'BusReservation': 'bus',
          'BoatReservation': 'boat', 'RentalCarReservation': 'car', 'TaxiReservation': 'taxi', 'EventReservation': 'event'}
@@ -330,7 +331,7 @@ def clean(text):
 def extract_prompt(mails, owner=''):
     """The prompt that reads bookings from mail without structured data: mails [{id, title, sender, text}]. The
     answer is JSON only, checked by parse()."""
-    shown = '\n\n'.join(f'<<<MAIL {m["id"]}\nSubject: {m["title"]}\nFrom: {m["sender"]}\nSent: {str(m.get("occurred_at") or "")[:10]}\n\n'
+    shown = '\n\n'.join(f'<<<MAIL {m["id"]}\nSubject: {m["title"]}\nFrom: {m["sender"]}\nSent: {timeutil.local_day_text(m.get("occurred_at"))}\n\n'
                         f'{clean(m["text"])}\n>>>' for m in mails)
     who = f'The owner is {owner}. ' if owner else ''
     return f'''Read travel bookings and tickets from these emails. This is a background task of the personal-assistant service; answer with JSON only.
@@ -341,7 +342,7 @@ Copy values as the email writes them; never guess. Leave a value out when the em
 - type: flight, train, bus, boat, hotel, car, taxi, parking or event.
 - status: "canceled" when the email cancels it, else "confirmed".
 - code: the booking code or reservation number.
-- start, end: local times as on the booking, "YYYY-MM-DDTHH:MM", or "YYYY-MM-DD" when there is no time (never 00:00 for a time it doesn't give). A day without a year is the first such day after the email was sent. A connecting leg without its own day or time has the day of the leg before it. A ride: departure and arrival. A stay: check-in and check-out. A rental car or parking: pick-up and return. An event: its start and end.
+- start, end: local times as on the booking, "YYYY-MM-DDTHH:MM", or "YYYY-MM-DD" when there is no time (never 00:00 for a time it doesn't give). A day without a year is the first such day from the day the email was sent on (that day included). A connecting leg without its own day or time has the day of the leg before it. A ride: departure and arrival. A stay: check-in and check-out. A rental car or parking: pick-up and return. An event: its start and end.
 - from, to: a ride's or taxi's departure and arrival city, airport or station, as named; a rental car's pick-up and return place.
 - name: the hotel's or stay's name, the event's name, the parking's name.
 - where: the town of a stay, an event or a parking.
