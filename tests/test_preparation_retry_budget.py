@@ -353,6 +353,16 @@ class RetryBudget(unittest.TestCase):
         self.step('error')
         self.assertEqual(self.counted(), ['runtime_error'])  # and a real failure is
 
+    def test_a_refused_key_says_so(self):
+        # 2026-12: a key that was withdrawn read as "often a model timeout or overload"
+        refused = {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime', 'reason': 'auth_failed'}
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        self.assertTrue(self.run_fails(refused))
+        self.due()
+        self.assertTrue(self.run_fails(refused))
+        self.assertEqual((self.prep()['status'], self.prep()['reason']), ('blocked', 'Your AI service refused your key or sign-in. Check it in Settings, Model, then tap Try again.'))
+        self.assertNotIn('overload', self.prep()['details'])
+
     def test_the_owners_try_again_runs_once_and_something_new_brings_new_retries(self):
         # 2026-11-18: each Try again ran, ended within a minute without a result, and was retried by itself the same way
         self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
