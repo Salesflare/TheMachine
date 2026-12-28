@@ -608,6 +608,18 @@ try {
     assert.deepEqual([result.seen.blocked, result.seen.csp, lone.seen.blocked, lone.seen.csp, staleCard.seen.blocked, staleCard.seen.csp], [[], [], [], [], [], []]);
     await staleCard.close();
   }
+  // Today is the day where the owner is, not in UTC: in the evening in California a to-do for today isn't overdue yet.
+  const zoned = await openApp(browser, page, {result: draft});
+  await zoned.frame.waitForSelector('.one');
+  const dues = (timeZone, at) => zoned.frame.evaluate(({timeZone, at}) => {
+    const Real = Date, was = kit.host.timeZone;
+    window.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [at])); } };
+    kit.host.timeZone = timeZone;
+    try { return ['2027-01-05', '2027-01-06'].map(dueText); } finally { window.Date = Real; kit.host.timeZone = was; }
+  }, {timeZone, at});
+  assert.deepEqual(await dues('America/Los_Angeles', '2027-01-06T02:00:00Z'), ['Due today', 'Due Wed, Jan 6']);
+  assert.deepEqual(await dues('Europe/Brussels', '2027-01-05T23:30:00Z'), ['Overdue', 'Due today']);
+  await zoned.close();
   let status = draft;
   const returned = await openApp(browser, page, {result: draft, answer: name => {
     assert.equal(name, 'get_todo');
