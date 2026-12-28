@@ -77,7 +77,7 @@ try{
   assert.equal(await page.locator('#project-form [name="stage"]').inputValue(),'Trial');
   await page.locator('#project-form [name="board"]').selectOption('2');assert.equal(await page.locator('#project-form [name="stage"]').inputValue(),'Discovery');
   await page.locator('#project-form [name="board"]').selectOption('');assert.equal(await page.locator('#project-form [name="stage"]').count(),0);
-  await page.locator('#project-form [data-pj-close]').last().click();assert.equal(calls.length,0);
+  page.once('dialog',x=>x.accept());await page.locator('#project-form [data-pj-close]').last().click();assert.equal(calls.length,0);
   // A tile's ⋯: Edit opens it filled in; Won asks why and posts project_outcome
   const menu=page.locator('.tile[data-node="project:1"] .tile-menu');await menu.locator('summary').click();await menu.locator('[data-proj-edit]').click();await dialog(page).waitFor();
   assert.equal(await page.locator('#project-form [name="name"]').inputValue(),'Paperkite');assert.equal(await page.locator('#project-form [name="value"]').inputValue(),'12000');

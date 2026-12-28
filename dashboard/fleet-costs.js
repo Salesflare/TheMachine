@@ -12,7 +12,7 @@ const fcDay=d=>d?localeDate(new Date(d+'T12:00:00'),DL,{day:'numeric',month:'lon
 const fcHop=(to,fleet,label,cls='link')=>html`<form method="post" action="/_machine/account-hop" class="inline"><input type="hidden" name="to" value="${to}">${fleet?html`<input type="hidden" name="fleet" value="${fleet}">`:''}<button class="${cls}">${label}</button></form>`;
 function fcHopNow(to,fleet){const f=document.createElement('form');f.method='post';f.action='/_machine/account-hop';f.hidden=true;
  for(const [k,v] of Object.entries(fleet?{to,fleet}:{to})){const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.append(i)}document.body.append(f);f.submit()}
-function fcDialog(){let d=$('#fc-dialog');if(d)return d;d=document.createElement('dialog');d.id='fc-dialog';d.setAttribute('aria-labelledby','fc-title');document.body.append(d);
+function fcDialog(){let d=$('#fc-dialog');if(d)return d;d=document.createElement('dialog');d.id='fc-dialog';d.dataset.leave='';d.setAttribute('aria-labelledby','fc-title');document.body.append(d);
  d.addEventListener('click',fcClick);d.addEventListener('submit',fcSubmit);d.addEventListener('close',()=>{fcOpen=null});return d}
 function fcShell(title,body){const d=fcDialog();setHTML(d,html`<form method="dialog"><div class="snooze-heading"><h2 id="fc-title" class="ell">${title}</h2><button aria-label="${t('Close')}">×</button></div></form><div class="fc-body">${body}</div>`);if(!d.open)d.showModal();return d}
 async function fcLoad(){const r=await fetch('/_machine/fleet-costs',{credentials:'same-origin',redirect:'manual'});if(!r.ok)throw Error('unavailable');const d=await r.json();if(!Array.isArray(d.fleets))throw Error('unavailable');fcData=d;return d}

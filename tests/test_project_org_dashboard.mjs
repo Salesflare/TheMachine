@@ -93,7 +93,7 @@ try{
   calls=[];await d.locator('button.primary').click();await d.locator('[data-pj-error]',{hasText:'Pick an organization'}).waitFor({timeout:5000});
   await d.locator('input[name="orgq"]').fill('');await d.locator('input[name="person"]').fill('Ada');
   await d.locator('button.primary').click();await d.locator('[data-pj-error]',{hasText:'Pick someone'}).waitFor({timeout:5000});
-  assert.equal(calls.filter(c=>c.action==='project_save').length,0);await d.locator('[data-pj-close]').first().click();
+  assert.equal(calls.filter(c=>c.action==='project_save').length,0);await leaveAsks(page,d,()=>d.locator('[data-pj-close]').first().click());
   // Taken off and saved: an empty pick is sent, so it stays off
   await page.locator('#people-view [data-proj-edit]').first().click();await d.waitFor();await d.locator('[data-pj-org-drop]').click();
   calls=[];await d.locator('button.primary').click();await page.locator('#project-dialog[open]').waitFor({state:'detached'});

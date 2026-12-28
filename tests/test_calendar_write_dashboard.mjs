@@ -171,7 +171,7 @@ try{
   assert.equal(await page.locator('#cal-f-fine').textContent(),'Nobody is invited.');assert.equal(await page.locator('#cal-f-save').textContent(),'Add');
   // What was typed isn't lost by a stray Escape: it asks once
   await page.locator('#cal-f-title').fill('Coffee');await leaveAsks(page,page.locator('#cal-dialog'),()=>page.keyboard.press('Escape'));
-  await page.evaluate(()=>calEditor());await page.locator('#cal-dialog[open]').waitFor();
+  await page.evaluate(()=>calEditor());await page.locator('#cal-dialog[open]').waitFor();await page.locator('#cal-f-cal').selectOption('cal');
   await page.locator('#cal-f-title').fill('Coffee with Sam');
   await page.locator('#cal-f-where').pressSequentially('labath',{delay:40});await page.locator('#cal-f-where-sug button').first().waitFor();
   assert.ok(lookups.length<=2&&lookups.at(-1)[1]==='labath','debounced: not a lookup per key, '+JSON.stringify(lookups));

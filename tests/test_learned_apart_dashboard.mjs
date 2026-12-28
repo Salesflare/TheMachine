@@ -45,11 +45,6 @@ try{
  assert.equal(await box.locator('#learn-rules .count').textContent(),'1');
  await page.evaluate(async()=>{await refresh();learnDraw();learnDraw()});
  assert.equal(asked,2,'the same mark: not asked again');
- // Edit on another fact, with this one changed: asks first, and No keeps what was typed
- await box.locator('[data-edit-fact]').first().click();await box.locator('[data-fact-edit] textarea').fill('Likes green tea');
- const said=[],no=d=>{said.push(d.message());return d.dismiss()};page.on('dialog',no);await box.locator('[data-edit-fact]').first().click();page.off('dialog',no);
- assert.deepEqual([said,await box.locator('[data-fact-edit] textarea').inputValue()],[['Close without saving your changes?'],'Likes green tea']);
- await box.locator('[data-edit-cancel]').click();
  // Another mark: what was there stays until the new one is in
  let go;held=new Promise(r=>go=r);
  await box.locator('[data-edit-fact="1"]').click();await box.locator('#learned-1 [data-forget="1"]').click();
@@ -63,6 +58,11 @@ try{
  facts=[...facts,row(4,'Added in a chat')];mark='m3';
  await page.evaluate(async()=>{showTab('foryou');await refresh();await learnedShow(4)});
  await page.locator('#learned-4').waitFor();
+ // Edit on another fact, with this one changed: asks first, and No keeps what was typed
+ await box.locator('[data-edit-fact="4"]').click();await box.locator('[data-fact-edit] textarea').fill('Added by hand');
+ const said=[],no=d=>{said.push(d.message());return d.dismiss()};page.on('dialog',no);await box.locator('[data-edit-fact="2"]').click();page.off('dialog',no);
+ assert.deepEqual([said,await box.locator('[data-fact-edit] textarea').inputValue()],[['Close without saving your changes?'],'Added by hand']);
+ await box.locator('[data-edit-cancel]').click();
  // On the device: asked for after the first list without Learning open, kept, and shown while the Machine is away
  scope='a1'.repeat(16);asked=0;
  const kept=async(p,m)=>{for(const end=Date.now()+15000;Date.now()<end;){if(await p.evaluate(async m=>(await localCache.read('learned'))?.value?.facts_mark===m&&!!(await localCache.read('status')),m).catch(()=>false))return;await new Promise(r=>setTimeout(r,100))}throw Error('not kept: '+m)};
