@@ -48,3 +48,10 @@ frozen at `43b43c387`. The failures of the third set were known when it was buil
 | Dollars a page, dearest | 0.007, 0.013 | 0.016, 0.031 | under 0.10 |
 
 A ready table was handed in without looking 5 times and was the wrong one twice (645, 657). Not enough to go on with, by the rule set beforehand.
+
+### The second 20, chosen before the faults were fixed
+
+`requests-look-2.json`. The rule: leave out the first 20 and the five whose right answer can be argued with (608, 610, 612, 646, 654). Of the twenty left in the third set that
+version 32 failed both times, in order, every other one: 604, 611, 621, 624, 631, 640, 643, 648, 653, 659. Of those it did well both times, every other one, the first five: 603, 618, 623, 632, 636. Of
+the second set's that version 32 did well, the same: 403, 425, 436, 448, 456. Each runs twice, both ways; one is good only when the judge finds it good both times.
+Needed: 16 of 20, no wrong number, median under 40 seconds, under $0.10 a page.

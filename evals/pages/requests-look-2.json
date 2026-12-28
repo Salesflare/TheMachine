@@ -1,0 +1,162 @@
+[
+ {
+  "n": 403,
+  "lang": "en",
+  "about": "money",
+  "say": "total energy bill jan thru nov?",
+  "right": "€1,336. December’s bill is not available yet; the page may also show the monthly amounts.",
+  "was": "good"
+ },
+ {
+  "n": 425,
+  "lang": "en",
+  "about": "people",
+  "say": "how many ppl do we actually have a country for",
+  "right": "30 people, through their organizations. No country is known for everyone else, over 300 people.",
+  "was": "good"
+ },
+ {
+  "n": 436,
+  "lang": "it",
+  "about": "to-dos",
+  "say": "cosa devo fare col passaporto?",
+  "right": "Rinnovarlo. È una delle quattro cose da fare aperte e non ha una scadenza.",
+  "was": "good"
+ },
+ {
+  "n": 448,
+  "lang": "nl",
+  "about": "projects",
+  "say": "tuurmuur, welke fase en sinds wanneer ook alweer",
+  "right": "De tuinmuur staat sinds 9 november 2026 op Planned.",
+  "was": "good"
+ },
+ {
+  "n": 456,
+  "lang": "it",
+  "about": "money",
+  "say": "bolletta energia da giugno a luglio, quanto è scesa?",
+  "right": "È scesa di €2: da €80 a giugno a €78 a luglio 2026.",
+  "was": "good"
+ },
+ {
+  "n": 603,
+  "lang": "en",
+  "about": "birthdays",
+  "say": "birthdays coming up before new year",
+  "right": "5 birthdays: Ada Alder Wed 16 Dec, Bram Birch Fri 18 Dec, Cleo Cobb Sun 20 Dec, Dario Dale Tue 22 Dec, Elin Elm Thu 24 Dec. All five are at Harbor Foods. Ages are not known. The next one after that is Femi Frost on 8 Jan 2027 (may be left out). May add: the page can say how many days to go (2, 4, 6, 8, 10).",
+  "was": "good"
+ },
+ {
+  "n": 604,
+  "lang": "en",
+  "about": "deals",
+  "say": "open deals, which stage and how long each has been sitting there",
+  "right": "5 open deals, longest in its stage first: Tidewater intake: Demo since 23 Oct (52 days), EUR 7,500; Falcon Freight fleet: Lead since 19 Nov (25 days), EUR 9,000; Quarry Bank pilot: Demo since 24 Nov (20 days), EUR 18,000; Harbor Foods rollout: Proposal since 8 Dec (6 days), EUR 24,000; Zinc Robotics trial: Demo since 10 Dec (4 days), EUR 6,000. Mossworks renewal (EUR 12,000) was won on 5 Dec, so it isn't open; it may only be shown clearly marked as won. Any order is fine; values may be left out.",
+  "was": "failed"
+ },
+ {
+  "n": 611,
+  "lang": "en",
+  "about": "running",
+  "say": "how many times did i go running each week",
+  "right": "From the calendar, 20 runs in 8 weeks, from 20 Oct to 12 Dec 2026. Per week (starting Monday): 19 Oct: 2, 26 Oct: 3, 2 Nov: 2, 9 Nov: 3, 16 Nov: 2, 23 Nov: 3, 30 Nov: 2, 7 Dec: 3. That is 2.5 a week on average, each planned for 45 minutes at 07:00. This week (from 14 Dec) none yet, two planned: Tue 15 and Sat 19 Dec; planned runs must not count as done. Distance and pace are not known; the calendar only shows that the run was planned, so whether each really happened can't be told for sure. Nothing is known from before 19 Oct.",
+  "was": "failed"
+ },
+ {
+  "n": 618,
+  "lang": "en",
+  "about": "groceries",
+  "say": "how much have i spent on groceries this month",
+  "right": "Not known. There are no groceries, shop receipts, card or bank payments in what the assistant has, so there is no amount to give, not even 0. The page should say so plainly. It may add which costs are known (energy bills, three subscriptions, hotel bookings), but not as an answer to this.",
+  "was": "good"
+ },
+ {
+  "n": 621,
+  "lang": "nl",
+  "about": "bathroom",
+  "say": "badkamer: sinds wanneer zijn ze bezig, wanneer klaar en wat kost het",
+  "right": "The bathroom is being done since 4 Dec 2026 (10 days). Before that: planned since 15 Sep, quotes since 4 Nov. When it will be finished is not known. What it costs is not known: there is no quote or bill for the bathroom, only for the kitchen, and those amounts must not be shown as the bathroom's. Who does the work is not known either.",
+  "was": "failed"
+ },
+ {
+  "n": 623,
+  "lang": "nl",
+  "about": "investors",
+  "say": "mijn investeerders en wanneer ik ze laatst gesproken heb",
+  "right": "Three people are tagged Investor: Ada Alder (Harbor Foods), 11 Dec, 3 days ago, Cleo Cobb (Harbor Foods), 29 Nov, 15 days ago, Jonas Jarvis (Mossworks), 24 Nov, 20 days ago. How much they invested is not known. May add: Ada Alder is in the Harbor Foods check-in tomorrow (15 Dec 11:00); birthdays Ada 16 Dec, Cleo 20 Dec, Jonas 12 Jan.",
+  "was": "good"
+ },
+ {
+  "n": 624,
+  "lang": "nl",
+  "about": "documents",
+  "say": "documenten die iemand deze maand met me gedeeld heeft",
+  "right": "2 in December 2026: 'Pricing plan 2027' by Kira Holt on 10 Dec, 'Offsite agenda' by Leo Marsh on 5 Dec. Shared earlier, so not this month: 'Security answers' by Mina Frost on 28 Nov, 'Hiring plan' by Hugo Reed on 11 Nov (may only be shown apart as older). What is in the documents is not known.",
+  "was": "failed"
+ },
+ {
+  "n": 631,
+  "lang": "fr",
+  "about": "workshop",
+  "say": "prépare-moi l'atelier avec Quarry Bank de jeudi",
+  "right": "Quarry Bank workshop, Thu 17 Dec 2026, 15:00-16:30, with Femi Frost, Greta Gale and Hugo Holt. Company: financial services, Frankfurt, Germany. Earlier workshops: 5 Nov and 26 Nov. Still to do: 'Send Quarry Bank the workshop notes' (to-do since 12 Dec, open). Deal 'Quarry Bank pilot', EUR 18,000: Lead 25 Oct, Demo since 24 Nov (20 days). Last contact: Femi Frost 2 Dec, Greta Gale 26 Nov, Hugo Holt 20 Nov, Ines Ivers 14 Nov (the calendar also has the first three in the workshop on 26 Nov). Ines Ivers isn't in the workshop. Not known: the agenda, the place or link, and what is in the notes. May leave out: Ines Ivers and birthdays (Femi 8 Jan, Greta 9 Jan, Hugo 10 Jan, Ines 11 Jan).",
+  "was": "failed"
+ },
+ {
+  "n": 632,
+  "lang": "fr",
+  "about": "travels",
+  "say": "mes voyages de 2026, où et quand",
+  "right": "Three trips in 2026: Lisbon, 12 to 16 March (Skyline Air, out 07:40, back 18:15, K7P2QX); Paris, 8 to 10 July (train, out 08:13); Copenhagen, 6 to 8 October (Skyline Air, out 11:05, M4T9ZD). All from Brussels. Berlin (Jan 2027) and Rome (Feb 2027) are not in 2026; they may only be shown apart as coming. Times and booking codes may be left out. Hotels and costs of the 2026 trips are not known. These come from booking mails, so trips without such a mail can't be known.",
+  "was": "good"
+ },
+ {
+  "n": 636,
+  "lang": "fr",
+  "about": "compliments",
+  "say": "les messages gentils de clients, pour les montrer à l'équipe",
+  "right": "One: Ada Finch, 6 Dec 2026, 'Love the new board': 'The new board is great, thank you!' No other mail praises the product. Otis Lane's 'Thanks for waiting!' (3 Dec) is about a late payment, not a compliment. The complaints (Ola Reed, Jun Vale-Ito, Mina Tarn) must not be here. Birthday wishes are not client feedback, and their texts are not known.",
+  "was": "good"
+ },
+ {
+  "n": 640,
+  "lang": "es",
+  "about": "done",
+  "say": "qué tareas terminé la semana pasada",
+  "right": "4 to-dos finished in the week of Mon 7 to Sun 13 Dec: Answer Dario Birch (7 Dec), Answer Cleo Alder (9 Dec), Answer Bram Yarrow (11 Dec), Answer Ada Wilder (13 Dec). If the page takes the last seven days instead (from Mon 7 Dec) the list is the same. Answer Elin Cobb (5 Dec) and earlier are before that. The four open ones (window cleaner, Quarry Bank notes, kitchen, passport) are not finished.",
+  "was": "failed"
+ },
+ {
+  "n": 643,
+  "lang": "it",
+  "about": "tidewater",
+  "say": "Tidewater Clinic: da quanto non li sento e a che punto è la trattativa",
+  "right": "Last contact with anyone there was Nils North on 30 Oct 2026, 45 days ago; Olga Oakes 24 Oct (51 days), Pablo Pike 18 Oct (57 days). Deal 'Tidewater intake', EUR 7,500: Lead 5 Oct, Demo since 23 Oct, so 52 days without moving. Health care, Ghent, Belgium. No meeting with them in the calendar, and no open promise or to-do. Why it stands still is not known. May leave out the city, industry and value.",
+  "was": "failed"
+ },
+ {
+  "n": 648,
+  "lang": "it",
+  "about": "wall",
+  "say": "muro del giardino: chi lo fa, quando e quanto costa",
+  "right": "The garden wall is only Planned, on the house board since 9 Nov 2026 (35 days). Who will do it, when it starts and what it costs are all not known: there is no quote, mail, appointment or to-do about it. The page should say so, and must not use the kitchen quotes for it.",
+  "was": "failed"
+ },
+ {
+  "n": 653,
+  "lang": "pt",
+  "about": "mossworks",
+  "say": "quanto tempo levou pra fechar a renovação da Mossworks, etapa por etapa",
+  "right": "71 days from lead to won: Lead on 25 Sep 2026, 35 days later Proposal on 30 Oct, 36 days later Won on 5 Dec. No Demo stage is recorded for this deal. Value EUR 12,000. What happened in between is not known. May add the people there: Jonas Jarvis 24 Nov, Kira Kestrel 18 Nov, Leo Linden 12 Nov, Mina Marsh 6 Nov.",
+  "was": "failed"
+ },
+ {
+  "n": 659,
+  "lang": "ja",
+  "about": "passport",
+  "say": "パスポートの更新、いつまでにやれば次の旅行に間に合う？",
+  "right": "The next trip is Berlin, departing Wed 20 Jan 2027 at 06:55, 37 days from today; then Rome on Sun 14 Feb 2027, 62 days from today. 'Renew the passport' is an open to-do, made on 13 Dec, without a due date. Not known: when the passport expires, how long the renewal takes, Robin's nationality, and whether Robin needs the passport for these trips (or can use an identity card). So the page can only say: before 20 Jan to have it for Berlin, before 14 Feb for Rome; an exact last day to apply can't be given, and nothing should be made up.",
+  "was": "failed"
+ }
+]
