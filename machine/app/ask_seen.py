@@ -224,7 +224,8 @@ def todos(seen, about, room):
 
 
 def promises(seen, about, room):
-    found = [p for status in ('open', 'settled') for p in seen.listed('list_promises', status=status, limit=LISTED)['promises']]
+    found = [p for status in ('open', 'settled') for p in seen.listed('list_promises', status=status, limit=LISTED)['promises']
+             if not p.get('withheld')]  # a settled one kept from this connection comes without its words
     best = _best([(_score(about, p, _plain(p['what']), _plain(p['who'])), p) for p in found], PROMISES)
 
     def line_of(p):
