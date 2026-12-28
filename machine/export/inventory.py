@@ -449,6 +449,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     quotes_left: ids and hashed fingerprints of messages that went, until what quotes them is cleared and no run that read them still goes on
     linkedin_sequences: the owner's LinkedIn sequences: their names, texts with placeholders, steps, limits and state
     linkedin_limits: the account-wide LinkedIn limits, numbers only
+    follow_up_days_off: the public holidays on the holidays calendars the owner follows, dates only
     ai_connections: a connected AI: the name the owner gave it, its level and a hashed key
     ai_event_seen: ids of to-do events an AI subscription has seen
     ai_event_subs: an AI's subscription: its address and hashed secrets
