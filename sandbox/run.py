@@ -355,18 +355,20 @@ def fake_summary(config, prompt):
     from the fixture. No model runs. Its lines pass the check (person_summary.check_prompt) as written."""
     if '\nLines:\n' in prompt:
         return json.dumps({'lines': [{'id': x['id'], 'ok': True} for x in json.loads(prompt.split('\nLines:\n', 1)[1])]})
+    import re
     people = json.loads(prompt.split('\nPeople:\n', 1)[1])
     names = {c['domain']: c['name'] for c in json.loads((HERE / 'fixture.json').read_text())['companies']}
     out = []
     for p in people:
         signals, promises, facts = p.get('signals') or [], p.get('open_promises') or [], p.get('facts') or []
         org = names.get(p['node_id'].rpartition('@')[2]) or p.get('organization')
-        title = lambda m: (m.get('title') or 'a message').strip().rstrip('.')[:100]
+        title = lambda m: re.sub(r'^(Re: )+', '', (m.get('title') or 'a message').strip()).rstrip('.')[:100]
         lines = []
         if signals:
-            first, latest = signals[-1], signals[0]
+            first, latest = signals[0], signals[-1]  # as graph.person_evidence gives them: the oldest first
             lines.append({'kind': 'who', 'text': f"You first worked together on {title(first)}.", 'sources': [first['id']] + [f['id'] for f in facts[:1]]})
-            lines.append({'kind': 'now', 'text': f"Latest with {org}: {title(latest)}." if org else f"Latest: {title(latest)}.", 'sources': [latest['id']]})
+            if title(latest) != title(first):
+                lines.append({'kind': 'now', 'text': f"Latest with {org}: {title(latest)}." if org else f"Latest: {title(latest)}.", 'sources': [latest['id']]})
         for promise in promises[:2]:
             who = 'You promised' if promise['who_promised'] == 'the owner' else 'They promised'
             lines.append({'kind': 'open', 'text': f"{who}: {promise['what'][:140]}", 'sources': [promise['id']]})
