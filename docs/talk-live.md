@@ -100,7 +100,10 @@ session on time, whatever the page does; the sound still goes directly between t
 - Before the first one, every owner agrees to one sentence (`CONSENT`, the field `talk_consent`), also one on Included AI. The
   control plane keeps the day.
 - When the control plane ends one that goes on (its minutes are used up, it reached its longest time, or Talk was switched off), the
-  page asks why (`talk_end` with `closed`) and says it in one sentence (`ENDED`) instead of a lost connection.
+  page asks why (`talk_end` with `closed`) and says it in one sentence (`ENDED`) instead of a lost connection. One that went on elsewhere says that too.
+- When the app restarted under a talk, it doesn't know it anymore: the page hears so (`talk_alive`, `gone`) and ends it.
+  The watch's Talk asks too, and the watch shows why. The app notes which hosted talk goes on and when it was last there (`gpt_live.Kept`), so after a
+  restart it ends that one at the control plane and only what was talked counts.
 - No minutes left, or too many at once: the page says why (`WHY`), when there are new ones, and that the microphone in a chat
   still works.
 - With 10 minutes of the month left a line says so once, during the talk or as it starts. **Settings**, **General**,
@@ -251,6 +254,17 @@ seconds in the one talk measured. So for a spoken yes the page counts the voice 
 sound (`gptAgo`): a yes that began before the watch had finished the question doesn't count, and the question is asked again.
 The phone app can give the delay as it is now (`wear.lag`); without that it is 1.8 seconds.
 
+**Talk's words on the watch.** The page tells the bridge the lines it shows (`v.wear.say`), what Talk did and which kind of
+lookup runs (`v.wear.step`). The bridge gathers them for 0.4 seconds and the phone app sends them on (`words`, `WearTalkSessionLogic.Words`),
+only to a watch whose start asked for them. A kind of lookup is one of five fixed names, never what is looked for. The words of a draft that is read
+out stay on the page: the watch only gets that it was read. The watch keeps the lines in memory (`TalkWords`) and drops them when
+Talk is closed; the phone keeps the last 40 to send again after a lost link, until Talk ends. They show only while the screen is really on, unlocked and on
+the wrist (`rememberWordsVisible`).
+
+What the owner types on the watch reaches the voice as a note from them, and is kept as a line with the role `typed`. Only `user`
+lines, which are speech, are judged for a yes, so a typed one never sends. While a question waits, the watch, and the page too,
+keep typed words away from the voice, which could otherwise say that it sends.
+
 In the log, `talk live start` and `talk live end` name the surface (`wear` or `page`). The end of one on the watch brings
 `talk wear audio` too: how the sound reached the watch (`w_`), the phone (`p_`) and its page (`j_`). The phone
 app sends them itself (`WearTalkReport`), every 15 seconds and with the end, so they don't depend on its hidden page and are
@@ -262,7 +276,7 @@ in `wear-talk-audio.js` for the microphone). It follows how late the packets com
 grows in the pauses between words, and it comes down 5 ms a second. It begins where the last talk's ended.
 
 What a good minute looks like in that line, stretch by stretch. The names say the direction: `dn` is the voice on its way to
-the watch, `up` the microphone on its way to the voice.
+the watch, `up` the microphone on its way to the voice. `w_app` is the watch app's build.
 
 | Stretch | Good | Otherwise |
 |---|---|---|
@@ -595,7 +609,8 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    about 10 s), then posts `talk_send`. The service reads its own record: the voice's line that asked (it must name the
    recipient), then the owner's last line, which must be a clear yes in their languages (`talk_live.clear_answer`: only
    words from `talk_live.YES`, no negation, no question). "yes, but change the date" sends nothing. `no` drops the
-   question. The question expires after `ASK_SECONDS` (3 minutes) and is dropped when the focus moves.
+   question. The question expires `ASK_SECONDS` (3 minutes) after the voice last spoke, so a long draft can be
+   read out first, at most `READ_SECONDS` (15 minutes) later, and is dropped when the focus moves.
    It has to be the draft's own question, in the voice's words (a step's is word for word, above): a yes to "Want me to read it again?" does nothing and
    the question is asked again (`own_question`). The words alone settle it only when the question has a verb of sending and nothing
    that isn't in a closed list per language (`asked_draft`, `SAYS`): a word that could change when, how, what or to whom ("later",
@@ -676,7 +691,8 @@ approvals; `voice:` comes only from `talk_send`.
   bug report." and never that it is being looked into.
 - **Unclear words.** Before `create_todo`, `todo_action`, `do_it`, `undo_last_action`, `report_bug`, `ask_machine` or
   `end_talk`, the page checks the owner's last words: a dropped noise or one odd word returns "Sorry, say that again?"
-  and nothing is done. The instructions say never to claim an action no tool result confirmed.
+  and nothing is done. One word that answers the voice's own question ("Until when?" "Tomorrow.") counts, and so does a
+  sentence in a language written without spaces. The instructions say never to claim an action no tool result confirmed.
 
 ## Tests
 

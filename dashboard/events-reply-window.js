@@ -11,13 +11,13 @@
 // All of it is here first: it shows as it stays (events-reply-chat.js). Only the latest open shows (tapped again while
 // the Machine was slow, each would open over the last); fail: where why goes instead (the Inbox's right, inbox-wait.js).
 // A window closed just before waits for its close event first (closing, todos-send.js), so what that opening tidies
-// away on it never takes this one's. inbox: opened from the Inbox, where a Slack channel can be written to.
+// away on it never takes this one's. inbox: opened from the Inbox, where a Slack channel's box writes to the channel (events-reply-slack.js).
 let replyAt=0;
 async function openReply(id,fail,inbox=fail,todo){const n=++replyAt,h='#conversations/'+id,jump=history.state?.ibJump==='send-dialog'&&location.hash===h,
- active=()=>n===replyAt&&(!jump||location.hash===h);let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id,inbox:!!inbox}),lazyPart('replychat').then(()=>replyReady(id)),lazyPart('convpeople'),lazyPart('replytransfer'),lazyPart('sendcancel')]);if(r.slack_channel)await lazyPart('replyslack')}
+ active=()=>n===replyAt&&(!jump||location.hash===h);let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id,inbox:true}),lazyPart('replychat').then(()=>replyReady(id)),lazyPart('convpeople'),lazyPart('replytransfer'),lazyPart('sendcancel')]);if(r.kind==='slack')await lazyPart('replyslack')}
  catch(e){errCaught(e);if(active())fail?fail(e.message):lazyRun('replyctx',()=>replyFail(e.message,id,inbox,todo));return}
  const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(!active())return;if(d.open)d.close();await d.closing;if(!active())return;
- sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:'',people:r.people,who:r.to,pic:r.pic,node:r.node,nodes:r.nodes,group:r.group,senders:r.senders,me:r.me,signatures:r.signatures,person:r.person,thread:r.reply_thread||id,recent:r.recent,mention:r.mention};
+ sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:'',people:r.people,who:r.to,pic:r.pic,node:r.node,nodes:r.nodes,left:r.left,group:r.group,senders:r.senders,me:r.me,signatures:r.signatures,person:r.person,thread:r.reply_thread||id,recent:r.recent,mention:r.mention};
  for(const x of ['send-step','send-recipients','send-bounce','send-files','send-ask','send-ask-open','send-edit','send-mailapp'])$('#'+x).hidden=true;
  $('#send-subject-label').hidden=!mail;$('#send-title').textContent=mail&&String(r.subject||'').replace(/^(?:re|fwd?):\s*/i,'')||sender(r.to)||t('Reply');$('#send-act').hidden=false;
  c.hidden=c.disabled=false;c.textContent=t('Send now');$('#send-later').hidden=!SOURCE_KINDS.sends[r.kind]?.send_later;
@@ -26,7 +26,9 @@ async function openReply(id,fail,inbox=fail,todo){const n=++replyAt,h='#conversa
  sendHeader=()=>sendRows(mail?[['From',r.from],['To',r.to||t('Unknown sender')]]:[]);
  // Draft it for me, only while this window is open; then the conversation over the box, the box focused only where
  // there's a keyboard: a phone's opens when they tap it, as a chat app's
- r.slack_channel?sendDraft.slack=r:replyAsk(d,id,mail);
+ // where it goes: Slack's box says which thread (events-reply-slack.js)
+ const s=sendDraft;s.to=()=>r.kind==='slack'?{event:id,inbox:true,thread_event:s.threadEvent||0}:{event:id};
+ s.inbox=!!inbox;if(r.slack_channel)sendDraft.slack=r;if(!r.slack_channel||!inbox&&!r.why)replyAsk(d,id,mail);
  d.ibJump=jump;d.todo=todo;
  d.showModal();if(inbox)self.ibHeader?.(d,id);editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id))}
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
@@ -36,4 +38,4 @@ async function replySend(_,later,active){const d=sendDraft,mail=d.kind==='email'
  if(!body.trim()&&!d.carries?.())throw Error(t('Write the message first.'));
  // kept and confirmed there (events-reply-sent.js): the window stays open, what went at the bottom of it
  await lazyPart('replysent');
- if(active())await replySent({event:d.event,subject,body,reply_todo:$('#send-dialog').todo?.id,...d.sendTo?.(),...d.attach?.()},later,active)}
+ if(active())await replySent({...d.to(),subject,body,reply_todo:$('#send-dialog').todo?.id,...d.sendTo?.(1),...d.attach?.()},later,active)}

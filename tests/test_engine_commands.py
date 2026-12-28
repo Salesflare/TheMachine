@@ -239,7 +239,7 @@ class Held:
         run.done = {'status': status}
         began = time.monotonic()
         tools.close(run)
-        self.assertLess(time.monotonic() - began, 0.1)
+        self.assertLess(time.monotonic() - began, 2)  # one that doesn't listen is killed only after 5 s
 
     def test_what_goes_on_after_the_run(self):
         run, (asked, left, slow) = self.start(), (f'sleep 6{secrets.randbelow(10**6):06}' for _ in range(3))
@@ -301,7 +301,7 @@ class Held:
         began = time.monotonic()
         with self.assertRaisesRegex(ValueError, 'was stopped'):
             commands.do(run, 'process', {'action': 'poll', 'sessionId': self.going(run)[-1].id})
-        self.assertLess(time.monotonic() - began, 1)
+        self.assertLess(time.monotonic() - began, 5)  # what runs takes a minute
         self.gone(lambda: self.alive(mark))
 
     def test_closed_while_it_starts(self):

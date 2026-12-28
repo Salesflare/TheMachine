@@ -102,7 +102,7 @@ like) asks that one teammate.
 - Accepting makes a to-do on their side with a double-opt-in email to the person they know best there, from their own
   work email. It asks that person first whether they want the introduction.
 - The draft is built by plain code from their own graph, signed with their name, and goes out only with their own
-  **Send**.
+  **Send**. It is in the language they last wrote to that person in, when that is clear and one of the app's; else in English.
 - You follow it in your Fleet tab, on your phone and in Telegram: asked, accepted, sent or declined.
 
 ### Handoffs

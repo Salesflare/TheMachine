@@ -1015,7 +1015,8 @@ class Protected(unittest.TestCase):
 # Kept in a database of its own, never in the Machine's: checked there
 OTHER_DATABASES = {'machine/chat_stores/telegram_store.py': "the Telegram account's own store, its text sealed by telegram_store itself",
                    'machine/chat_stores/signal_store.py': "the Signal account's own store, its text sealed by signal_store itself",
-                   'evals/regeneration/run.py': "the R0 eval's own run.sqlite, its text sealed by run.py itself"}
+                   'evals/regeneration/run.py': "the R0 eval's own run.sqlite, its text sealed by run.py itself",
+                   'machine/knowledge/page_views.py': "one page's own tables, in memory only and gone with the page (tests/test_architecture.py checks that)"}
 # A migration's copy of a table, renamed to that table at once (machine/store/core.py): the same columns
 RENAMED = {'promises_next', 'events_monotonic'}
 MADE = re.compile(r'CREATE TABLE(?: IF NOT EXISTS)? (\w+)')
@@ -1176,7 +1177,8 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         found = sealed_sql_scan.scan(source_modules(), ROOT, columns, others, sealed_sql_scan.text_reads)
         # A piece of SQL without its table: what it reads is another table's column of that name, or a plain key
         OTHERS = {('machine/cards.py', 'fleet_log.outcome'): "suggestions.outcome's plain state",
-                  ('machine/store/first_pass.py', 'fleet_log.what'): 'first_pass.what', ('machine/people/crm.py', 'crm_values.value'): 'projects.value'}
+                  ('machine/store/first_pass.py', 'fleet_log.what'): 'first_pass.what', ('machine/people/crm.py', 'crm_values.value'): 'projects.value',
+                  ('machine/knowledge/page_query.py', 'chat_files.name'): "period.name of a page's own tables (page_views.py), in an example for the model"}
         self.assertEqual({where[:2]: lines for where, lines in found.items() if where[:2] not in OTHERS}, {},
                          'SQL cannot compare this on a sealed Machine: read the rows and compare in Python (file, column: lines)')
         self.assertEqual(OTHERS.keys() - {where[:2] for where in found}, set(), 'gone from the source: take it off this list')

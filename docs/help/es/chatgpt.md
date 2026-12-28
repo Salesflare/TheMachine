@@ -5,7 +5,7 @@ summary: Inicia sesión con ChatGPT para usar tu Machine con tu plan de ChatGPT 
 covers: chatgpt
 code: dashboard/shell-ai-signin.js, docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2dbc9b8f65470855
+translated: f2f2781293fd906b
 ---
 ## Para qué sirve
 
@@ -15,7 +15,9 @@ Inicia sesión con ChatGPT para que tu Machine lea y redacte con ChatGPT, usando
 
 En una Machine alojada, pulsa **Iniciar sesión con ChatGPT** en la página de configuración.
 
-¿Has cerrado sesión? Pulsa **Volver a iniciar sesión** en la parte superior de Tareas o en el correo o mensaje de Telegram correspondiente. Todo ocurre en una sola ventana: pulsa **Copiar el código y abrir OpenAI**, pega el código allí y vuelve. Tu Machine hará una pregunta breve a ChatGPT y te dirá si funciona. Si el código caduca, pulsa **Obtener un código nuevo**. La sesión anterior seguirá activa hasta que se apruebe la nueva.
+¿Se ha cerrado la sesión más adelante? Pulsa **Volver a iniciar sesión** en la parte superior de Tareas o en el correo o mensaje de Telegram correspondiente. Todo ocurre en una sola ventana: pulsa **Copiar el código y abrir OpenAI**, pega el código allí y vuelve. Tu Machine hará una pregunta breve a ChatGPT y te dirá si funciona. Si el código caduca, pulsa **Pedir un código nuevo**. La sesión anterior seguirá activa hasta que se apruebe la nueva.
+
+¿Una tarjeta en la parte superior de Tareas te pide que pulses **Iniciar sesión con ChatGPT**? Este método no usa códigos. En la app de The Machine, confirma en la página de ChatGPT y vuelve. En un navegador, esa página termina en otra que no se abre: copia su dirección, vuelve y pulsa **Pega la dirección**. Necesitas un plan de pago.
 
 Si elegiste la IA incluida, seguirá haciendo el trabajo. Pulsa **Usar tu ChatGPT** para cambiar.
 

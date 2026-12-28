@@ -3,9 +3,9 @@ title: LinkedIn
 area: connections
 summary: Tus mensajes de LinkedIn, leídos en el navegador de tu Machine con tu sesión iniciada. Solo responde después de que lo apruebes.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 7e2284cf2bd6f888
+translated: 1d56bc7078827fbf
 ---
 ## Qué lee
 
@@ -27,11 +27,23 @@ El cargo se obtiene de su titular, por ejemplo, «Head of Sales en Acme» o «VP
 
 La lectura es muy lenta: una página cada vez, con minutos de diferencia, unas cuantas decenas de páginas al día y solo durante el día. Unas 3.000 conexiones tardan aproximadamente cuatro días. Si LinkedIn pone algún impedimento, se detiene hasta el día siguiente.
 
+## Cambios de empleo y cumpleaños
+
+Una vez al día también lee la página «Ponte al día» de LinkedIn: quién ha cambiado de trabajo y quién cumple años. Añade esa información a las personas que ya están en tu Graph. No incluye los aniversarios laborales.
+
+Un cambio de empleo solo crea una tarea si alguien con quien tienes trato de verdad se ha ido a otra empresa y no habéis hablado desde entonces. Incluye un borrador breve en el lugar donde sueles escribirle, y solo se envía cuando lo envías tú. Como máximo, crea una al día y dos a la semana; la mayoría de las semanas, ninguna.
+
+El nuevo empleo se obtiene del titular de la persona, así que la tarea puede llegar hasta una semana más tarde. La primera vez que lee la página, no crea ninguna tarea.
+
+Si LinkedIn no permite leer esa página durante tres días seguidos, deja de intentarlo. La tarjeta de LinkedIn en **Conexiones** te lo indica y muestra **Volver a activar**. Si LinkedIn te pide iniciar sesión, espera hasta que lo hagas.
+
+Un cumpleaños cuenta para la rutina **Cumpleaños** de [Rutinas](routines.md), igual que uno de tu calendario. Nunca sustituye uno que hayas añadido tú.
+
 ## Qué puede enviar
 
 Una respuesta en [Bandeja de entrada](inbox.md) o un mensaje que apruebes en una tarea. Para iniciar una respuesta, pulsa **Enviar**, tanto desde Bandeja de entrada como desde una tarea. Las respuestas se envían por orden desde el navegador de tu Machine con tu sesión iniciada. Pueden reutilizar una pestaña en segundo plano mientras tu Machine lee mensajes anteriores. Si LinkedIn no confirma una respuesta, tu Machine comprueba si se ha enviado sin volver a enviarla.
 
-Cuando un borrador va dirigido a un perfil, la vista previa del envío incluye un enlace al nombre de usuario público del destinatario o muestra **perfil de LinkedIn** si se desconoce su nombre de usuario.
+Cuando un borrador va dirigido a un perfil, la vista previa del envío incluye un enlace al nombre de usuario público del destinatario o muestra **Perfil de LinkedIn** si se desconoce su nombre de usuario.
 
 La bienvenida de LinkedIn que aparece más abajo sigue su propio horario una vez que apruebas los textos.
 
@@ -62,7 +74,24 @@ Puedes usar secuencias de LinkedIn cuando conectas LinkedIn. Cada secuencia nuev
 
 En la tarjeta de LinkedIn, dentro de **Conexiones**, abre **Secuencias de LinkedIn**. Cuando está cerrada, indica cuántas secuencias están activas o en pausa y cuándo será el próximo envío. Se abre automáticamente cuando una secuencia necesita que intervengas; si no, se queda como la dejaste.
 
-Si el navegador de tu Machine está ocupado o se está reiniciando, la secuencia espera y vuelve a intentarlo automáticamente. Solo se pausa cuando tienes que intervenir: ábrela con **Editar** para ver el motivo y pulsa **Reanudar** cuando lo hayas solucionado.
+Si el navegador de tu Machine está ocupado o no se puede acceder a LinkedIn, la secuencia vuelve a intentarlo automáticamente: al cabo de media hora, de dos horas y el siguiente día laborable. Solo entonces se pausa. Nunca se envía nada dos veces: si no está claro si algo se envió, no se vuelve a enviar.
+
+### Cuando una secuencia se pausa sola
+
+Te avisa una sola vez, con una tarea y una notificación en un día laborable: qué secuencia se ha pausado, por qué, cuántas personas están esperando y qué botón lo soluciona. Al cabo de tres días laborables, te lo recuerda una vez. La tarea se cierra sola cuando la secuencia vuelve a funcionar. La fila de LinkedIn en **Conexiones** también lo indica, por ejemplo: «2 secuencias en pausa».
+
+- No se puede acceder a LinkedIn durante un día laborable: vuelve a intentarlo una vez al día y continúa cuando lo consigue. **Reanudar** lo intenta de inmediato.
+- Has cerrado la sesión de LinkedIn: pulsa **Inicia sesión en LinkedIn**. La secuencia se reanuda automáticamente unas horas después de iniciar sesión.
+- Se ha alcanzado el límite de LinkedIn: la secuencia se reanuda automáticamente al cabo de una semana. Primero, reduce a la mitad el límite diario de la cuenta. Vuelve a subirlo en **Límites**.
+- LinkedIn te pide una comprobación de seguridad: pulsa **Abrir LinkedIn**, completa la comprobación y, después, pulsa **Reanudar**. La secuencia no se reanuda sin que intervengas. Todas las secuencias de esa cuenta de LinkedIn esperan, y también la lectura de cambios de empleo y cumpleaños, hasta que LinkedIn vuelva a funcionar con normalidad.
+- Si pulsas **Pausar** en una secuencia que se ha detenido sola, seguirá pausada hasta que pulses **Reanudar**.
+
+- **Puede hacer cosas** está desactivado para LinkedIn: la secuencia se reanuda cuando vuelvas a activarlo.
+- La cuenta de LinkedIn ya no está conectada: conecta LinkedIn y vuelve a aprobar la secuencia en **Editar**.
+
+Las secuencias que pauses tú seguirán pausadas hasta que las reanudes.
+
+Si solo falla repetidamente el perfil de una persona, la secuencia continúa sin ella. En **Personas**, aparece «No se pudo acceder, 2 intentos». Vuelve a añadir su enlace para intentarlo otra vez.
 
 Pulsa **Nueva secuencia** y elige una de estas tres opciones:
 
@@ -129,7 +158,7 @@ Zapier, Make o tu propio script pueden añadir personas con una clave de lectura
 
 1. En el panel, abre **Conexiones**, luego **Chat** y selecciona LinkedIn.
 2. Elige **Trabajo** (con su empresa) o **Personal** y pulsa **Conectar**.
-3. Pulsa **Iniciar sesión en LinkedIn** e inicia sesión en el navegador de tu Machine. La conexión se establece automáticamente cuando hayas iniciado sesión.
+3. Pulsa **Inicia sesión en LinkedIn** e inicia sesión en el navegador de tu Machine. La conexión se establece automáticamente cuando hayas iniciado sesión.
 
 Si tienes una Machine alojada, también puedes ir a tu página de configuración en app.themachine.computer/setup: ve a **Más fuentes**, abre LinkedIn e inicia sesión cuando se te pida. Después, pulsa **Conectar**. En tu propio ordenador, `assistant connect linkedin` hace lo mismo desde un terminal.
 

@@ -5,21 +5,23 @@ summary: Suas conversas do WhatsApp, lidas como dispositivo conectado. As respos
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: df0d49edb85d7627
+translated: 23247c0d63f6cc38
 ---
 ## O que ela lê
 
 Suas conversas do WhatsApp, como dispositivo conectado ao WhatsApp do seu celular, igual ao WhatsApp no computador. Quando você conecta, o WhatsApp também envia suas conversas antigas, muitas vezes de anos atrás. Sua Machine guarda tudo, mas só as mensagens dos últimos 7 dias viram tarefas. Uma mensagem nova chega à sua Machine em cerca de 15 segundos.
 
+Ela começa como **Pessoal**. Se você usa o celular para trabalhar, escolha **Trabalho** e informe o nome da empresa. Saiba mais em [Trabalho ou pessoal](connections.md#work-or-personal).
+
 Uma foto, mensagem de voz ou arquivo sem legenda aparece identificado pelo tipo, como "Foto", com o respectivo ícone. Os avisos do próprio WhatsApp, como o aviso de criptografia ou a entrada de alguém em um grupo, não têm texto e são ignorados.
 
-Uma foto ou vídeo enviado em HD aparece como uma única mensagem, igual no WhatsApp, e a foto aparece na versão em alta resolução. Uma foto HD mais antiga ainda pode aparecer duas vezes. Depois que as duas versões aparecem na tela, elas viram uma só na próxima vez que você abrir a conversa.
+Uma foto ou vídeo enviado em HD aparece como uma única mensagem, como no WhatsApp, e a foto aparece na versão em alta resolução. Uma foto HD mais antiga ainda pode aparecer duas vezes. Depois que as duas versões aparecem na tela, elas viram uma só na próxima vez que você abrir a conversa.
 
 A conversa aparece com o nome dela. Quando o WhatsApp identifica o nome de um grupo mais tarde, as mensagens antigas também passam a aparecer com esse nome. Um grupo sem nome aparece como "Grupo do WhatsApp", junto com alguns participantes, e uma pessoa que você não salvou aparece pelo número.
 
 Uma votação aparece como "Votou:" junto com a opção escolhida e a pergunta. Se sua Machine não conseguir ler a opção, o voto não aparece nas suas listas. Um voto nunca precisa de resposta e nunca vira tarefa.
 
-Uma reação aparece como um emoji pequeno no canto da mensagem correspondente, igual no WhatsApp. Toque nela para ver quem reagiu e com qual emoji. Se alguém mudar a reação, a antiga será substituída. Se alguém remover uma reação, ela desaparece. Uma reação nunca precisa de resposta e nunca vira tarefa.
+Uma reação aparece como um emoji pequeno no canto da mensagem correspondente, como no WhatsApp. Toque nela para ver quem reagiu e com qual emoji. Se alguém mudar a reação, a antiga será substituída. Se alguém remover uma reação, ela desaparece. Uma reação nunca precisa de resposta e nunca vira tarefa.
 
 Na Caixa de entrada e na janela de resposta, veja os ícones ao lado do horário das suas mensagens. Um tique cinza significa que a mensagem foi enviada, dois tiques cinza significam que foi entregue e dois tiques destacados significam que foi lida. Se o status for desconhecido, só o horário aparece.
 

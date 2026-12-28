@@ -99,7 +99,10 @@ try{
   await field.fill('nope');await list.getByText('Nothing matches.',{exact:true}).waitFor();
   answerLate();await snap('nothing-found');
   assert.equal(await rows.count(),0);
-  await field.fill('jujube');await row(last).locator('..').getByRole('button',{name:'Reopen'}).evaluate(el=>el.click());
+  // A search that fails: Try again is a button, and works
+  await page.route('**/api/inbox?*',route=>route.fulfill({status:400,contentType:'application/json',body:'{"error":"Busy"}'}));
+  await field.fill('jujube');const again=list.getByRole('button',{name:'Couldn’t load. Try again'});await again.waitFor();
+  await page.unroute('**/api/inbox?*');await again.click();await row(last).locator('..').getByRole('button',{name:'Reopen'}).evaluate(el=>el.click());
   await row(last).locator('..').getByRole('button',{name:'Mark done'}).waitFor({state:'attached'});
   assert.equal(await rows.count(),4);
   if(phone){

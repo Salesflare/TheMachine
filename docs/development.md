@@ -119,7 +119,7 @@ A demo Machine (the app directories' review account) is a real Machine with the 
 
 To add data, edit `sandbox/fixture.py`: new names come from its invented pools, and new addresses use `.example`. To add a state, extend `sandbox/load.py` (`STATES` and `load`) and, for the Network, `sandbox/stub_network.py`.
 
-A feature still behind a flag gets a state named after its flag, with its own made-up data, in `sandbox/ahead.py` (`trip_line`, `chat_plans`, `spam_auto`, `detail_sources`, `admin`). `all` has it from the moment the flag is on for everyone (`machine/feature_flags.py`), so the site's demo shows a feature with the release that turns it on.
+A feature still behind a flag gets a state named after its flag, with its own made-up data, in `sandbox/ahead.py` (`trip_line`, `school_days`, `chat_plans`, `spam_auto`, `detail_sources`, `admin`). `all` has it from the moment the flag is on for everyone (`machine/feature_flags.py`), so the site's demo shows a feature with the release that turns it on.
 
 ## Click speed
 
@@ -137,6 +137,8 @@ node tests/click-speed.mjs --baseline                        # make these median
 ## Work that grows with the store
 
 A page or background step should read what it shows or what changed, not everything stored. `tests/test_growth.py` runs every page, reading action, model tool and background step on two made-up stores, one five times the other, and counts SQLite's own steps, so a busy computer doesn't change the answer. It fails when something new does more work on the larger one, and when something on its `KNOWN` list no longer does: take that one off. Never add to the list to get a change through. It counts work and doesn't check answers: a change that makes something read less also needs a test that the answer is the same on a store with sealed messages. A new page, tool or step goes into `tests/growth/operations.py`; [tests/growth/README.md](../tests/growth/README.md) finds the statement behind the growth.
+
+SQLite has one writer at a time, and a write that waits longer than 20 seconds for another one fails. So read and work out first, then take the write lock (`BEGIN IMMEDIATE`), look again at what you are about to change, and write. No counts, whole tables, files, network or model calls in between. The same test counts the steps of each write while it holds the lock and fails when those grow with what is stored; `tests/test_short_writes.py` does it for single places.
 
 ## Fast browser speed
 

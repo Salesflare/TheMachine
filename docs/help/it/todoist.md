@@ -58,7 +58,7 @@ Per interrompere questa sincronizzazione, disattiva **Aggiungere e chiudere comp
 
 ## Collega Todoist
 
-1. Nella dashboard: **Connessioni**, **+ Aggiungi**, Todoist. Oppure, nella pagina di configurazione di una Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Todoist. Sul tuo computer, prima devi associarla al tuo account.
+1. Nella dashboard: **Connessioni**, **+ Aggiungi**, Todoist. Oppure, nella pagina di configurazione di una Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Todoist. Sul tuo computer, prima abbinala al tuo account.
 2. Premi **Accedi con Todoist** e autorizza l’accesso.
 3. Tornando in The Machine, l’accesso viene verificato subito e viene mostrato il tuo account Todoist.
 
@@ -75,4 +75,4 @@ In **Oppure incolla un token API**, premi **Recupera il tuo token**. Todoist apr
 
 ## Revoca l’accesso in Todoist
 
-In Todoist: **Impostazioni**, **Integrazioni**, **Connesso**, poi **Rimuovi** The Machine. Se hai incollato un token, reimpostalo in **Sviluppatore**.
+In Todoist: **Impostazioni**, **Integrazioni**, **Connesso**, poi rimuovi The Machine. Se hai incollato un token, reimpostalo in **Sviluppatore**.

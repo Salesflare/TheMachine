@@ -3,9 +3,9 @@ title: LinkedIn
 area: connections
 summary: Deine LinkedIn-Nachrichten, gelesen im eigenen, angemeldeten Browser deiner Machine. Antworten werden erst gesendet, wenn du sie genehmigst.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 7e2284cf2bd6f888
+translated: 1d56bc7078827fbf
 ---
 ## Was gelesen wird
 
@@ -26,6 +26,18 @@ Deine Machine hält außerdem die Titel und Unternehmen deiner LinkedIn-Verbindu
 Der Titel stammt aus der Profilüberschrift, etwa „Head of Sales at Acme“ oder „VP Sales and Strategy“, niemals aus einem Slogan. Deine Machine findet Personen anhand ihres Profil-Links oder anhand von Name und Unternehmen. Wenn es kein Unternehmen zum Abgleichen gibt, genügt ein vollständiger Name, den nur eine Person in deinem Graph hat. Auf der jeweiligen Seite siehst du auch, seit wann ihr verbunden seid.
 
 Deine Machine liest sehr langsam: eine Seite nach der anderen, mit mehreren Minuten Abstand, einige Dutzend Seiten pro Tag und nur tagsüber. Für etwa 3.000 Verbindungen braucht sie ungefähr vier Tage. Wenn LinkedIn sie ausbremst, wartet sie bis zum nächsten Tag.
+
+## Jobwechsel und Geburtstage
+
+Einmal täglich liest deine Machine außerdem LinkedIns Seite „Auf dem Laufenden bleiben“: Wer den Job gewechselt hat und wer Geburtstag hat. Diese Infos werden bei Personen ergänzt, die bereits in deinem Graph sind. Arbeitsjubiläen werden nicht berücksichtigt.
+
+Aus einem Jobwechsel wird nur dann eine Aufgabe, wenn jemand, mit dem du wirklich in Kontakt bist, zu einem anderen Unternehmen gewechselt ist und ihr seitdem nicht gesprochen habt. Dazu gibt es einen kurzen Entwurf für den Ort, an dem du der Person normalerweise schreibst. Gesendet wird er erst, wenn du auf Senden drückst. Das passiert höchstens einmal am Tag und zweimal pro Woche, in den meisten Wochen gar nicht.
+
+Wohin die Person gewechselt ist, geht aus ihrer Profilüberschrift hervor. Deshalb kann eine Aufgabe noch bis zu einer Woche später erstellt werden. Beim ersten Lesen der Seite wird daraus keine Aufgabe erstellt.
+
+Wenn LinkedIn an drei Tagen hintereinander nicht erreichbar ist, hört deine Machine auf, diese Seite zu lesen. Die LinkedIn-Karte unter **Verbindungen** zeigt dann **Wieder aktivieren** an. Wenn LinkedIn dich auffordert, dich anzumelden, wartet deine Machine, bis du das getan hast.
+
+Ein Geburtstag zählt für die Routine **Geburtstage** unter [Routinen](routines.md), genauso wie ein Geburtstag aus deinem Kalender. Ein Datum, das du selbst eingetragen hast, wird dadurch nie ersetzt.
 
 ## Was gesendet werden kann
 
@@ -62,12 +74,29 @@ LinkedIn-Sequenzen sind verfügbar, sobald du LinkedIn verbindest. Jede neue Seq
 
 Öffne auf der LinkedIn-Karte unter **Verbindungen** den Bereich **LinkedIn-Sequenzen**. Im geschlossenen Zustand wird angezeigt, wie viele Sequenzen aktiviert oder pausiert sind und wann die nächste Nachricht gesendet wird. Der Bereich öffnet sich automatisch, wenn eine Sequenz deine Aufmerksamkeit braucht. Sonst bleibt er so, wie du ihn verlassen hast.
 
-Wenn der Browser deiner Machine beschäftigt ist oder neu gestartet wird, wartet eine Sequenz und versucht es automatisch erneut. Sie wird nur pausiert, wenn du etwas tun musst. Öffne sie mit **Bearbeiten**, um den Grund zu sehen, und drücke **Fortsetzen**, sobald das Problem behoben ist.
+Wenn der Browser deiner Machine beschäftigt ist oder LinkedIn nicht erreichbar ist, versucht eine Sequenz es automatisch erneut: nach einer halben Stunde, nach zwei Stunden und am nächsten Arbeitstag. Erst danach wird sie pausiert. Nichts wird doppelt gesendet. Wenn unklar ist, ob etwas gesendet wurde, wird es nicht erneut gesendet.
+
+### Wenn eine Sequenz automatisch stoppt
+
+An einem Arbeitstag fragt deine Machine dich einmal per Aufgabe und Benachrichtigung: um welche Sequenz es geht, warum sie pausiert wurde, wie viele Personen warten und welche Schaltfläche das Problem behebt. Nach drei Arbeitstagen erinnert sie dich einmal. Sobald die Sequenz wieder läuft, wird die Aufgabe automatisch geschlossen. Auch in der LinkedIn-Zeile unter **Verbindungen** wird der Status angezeigt, zum Beispiel „2 Sequenzen pausiert“.
+
+- LinkedIn war einen Arbeitstag lang nicht erreichbar: Deine Machine versucht es danach einmal täglich erneut und macht weiter, sobald es klappt. **Fortsetzen** startet sofort einen neuen Versuch.
+- Du wurdest bei LinkedIn abgemeldet: Drücke **Bei LinkedIn anmelden**. Innerhalb weniger Stunden nach deiner Anmeldung wird die Sequenz automatisch fortgesetzt.
+- Das Limit von LinkedIn wurde erreicht: Nach einer Woche wird die Sequenz automatisch fortgesetzt. Zuerst wird das tägliche Kontolimit halbiert. Erhöhe es anschließend wieder unter **Limits**.
+- LinkedIn verlangt eine Sicherheitsprüfung: Drücke **LinkedIn öffnen**, schließe die Prüfung ab und drücke dann **Fortsetzen**. Ohne dich wird die Sequenz nicht fortgesetzt. Alle Sequenzen für dieses LinkedIn-Konto warten, ebenso das Lesen von Jobwechseln und Geburtstagen, bis LinkedIn wieder normal funktioniert.
+- Wenn du bei einer automatisch gestoppten Sequenz **Pausieren** drückst, bleibt sie pausiert, bis du **Fortsetzen** drückst.
+
+- **Kann Dinge tun** wurde für LinkedIn deaktiviert: Die Sequenz wird fortgesetzt, sobald die Einstellung wieder aktiviert ist.
+- Das LinkedIn-Konto ist nicht mehr verbunden: Verbinde LinkedIn erneut und genehmige die Sequenz anschließend unter **Bearbeiten** wieder.
+
+Eine Sequenz, die du selbst pausiert hast, bleibt pausiert, bis du sie fortsetzt.
+
+Wenn das Profil nur bei einer Person wiederholt nicht erreichbar ist, läuft die Sequenz ohne sie weiter. Unter **Personen** steht bei ihr „Nicht erreichbar, 2 Versuche“. Füge ihren Link erneut hinzu, um es noch einmal zu versuchen.
 
 Drücke **Neue Sequenz** und wähle eine der drei Vorlagen:
 
 - **Bestehende Verbindungen anschreiben (2 Nachrichten)**: eine Nachricht und später eine zweite.
-- **Verbindungsanfrage oder Nachricht senden, bei Annahme bedanken**: ein Schritt **Nachricht oder Einladung** und eine Dankesnachricht innerhalb einer Stunde nach der Annahme.
+- **Kontaktanfrage oder Nachricht senden, bei Annahme bedanken**: ein Schritt **Nachricht oder Einladung** und eine Dankesnachricht innerhalb einer Stunde nach der Annahme.
 - **Neue Anmeldungen begrüßen**: die LinkedIn-Begrüßung.
 
 Jeder Schritt ist eine Einladung, eine Verbindungsanfrage mit optionaler Notiz oder eine Nachricht. Ein Schritt **Nachricht oder Einladung** enthält einen Text: An Personen, mit denen du verbunden bist, wird er als Nachricht gesendet. An alle anderen wird er als Notiz zur Verbindungsanfrage gesendet. Der Zähler darunter zeigt deshalb den verfügbaren Platz für die Notiz an. Welche Variante verwendet wird, entscheidet sich beim Senden. Wer sich während des Wartens mit dir verbunden hat, erhält die Nachricht.

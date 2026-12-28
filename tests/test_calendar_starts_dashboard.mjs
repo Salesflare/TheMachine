@@ -21,7 +21,7 @@ const iso=d=>d.toISOString(),now=iso(NOW);
 // Made-up meetings from the start on, none in the week of 2 November (a clear week, no edge)
 const meetings=[];for(let n=-4;n<=20;n+=1)if(n%2===0&&!(n>=6&&n<=12))meetings.push({id:2000+n,account_id:'cal',title:`Sync ${n<0?'before':'after'} ${Math.abs(n)}`,start:iso(at(n,10)),end:iso(at(n,10,30)),all_day:false,location:'',guests:2,url:'https://calendar.example/e/'+n});
 const cards=[{id:'b'.repeat(16),title:'Send the revised quote',body:'Made-up card.',status:'pending',scope:'work',created_at:now,event_ids:[],due:'2026-10-27'}];
-let calls=[],asks=[],starts={day:START,joined:true};const errors=[];
+let calls=[],asks=[],starts={day:START,joined:true},ends=null;const errors=[];
 const state=()=>({suggestions:cards,promises:[],connectors:[{id:'cal',service:'calendar',status:'ok'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -30,7 +30,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(req.method!=='GET'&&!body.includes('"todo_ready"'))calls.push(url.pathname+' '+body);  // todo_ready only reads ahead
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/calendar'){const a=new Date(url.searchParams.get('from')),b=new Date(url.searchParams.get('to'));asks.push([a,b]);
-  res.end(JSON.stringify({meetings:meetings.filter(m=>new Date(m.start)<b&&new Date(m.end)>a),calendars:[],starts}));return}
+  res.end(JSON.stringify({meetings:meetings.filter(m=>new Date(m.start)<b&&new Date(m.end)>a),calendars:[],starts,ends}));return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/';
@@ -87,6 +87,12 @@ try{
  {starts=null;const {context,page}=await open(1440,900);await toCal(page);await page.locator('[data-cal-more="up"] button').click();
   await page.waitForFunction(()=>document.querySelector('#calendar-view [data-day]').dataset.day<'2026-10-27');
   assert.deepEqual(await line(page),[]);assert.equal(await page.locator('[data-cal-more="up"]').count(),1,'earlier days still load');await context.close()}
+ // Read 30 days ahead: an empty day after that isn't said to be free, in the agenda or over a week
+ {ends='2026-11-26';const {context,page}=await open(1440,900,'light','#calendar?view=agenda&date=2026-11-23');const none=k=>page.locator(`[data-day="${k}"] .cal-none`).textContent();
+  await page.locator('[data-day="2026-11-27"] .cal-none').waitFor();
+  assert.deepEqual([await none('2026-11-25'),await none('2026-11-27')],['Nothing planned','Not read yet']);
+  await page.evaluate(()=>{location.hash='#calendar?view=week&date=2026-12-07'});await page.locator('.cal-tg').waitFor();await page.locator('.cal-start').waitFor();
+  assert.deepEqual(await line(page),['Your calendar is read up to Thu, Nov 26.']);await context.close();ends=null}
  assert.deepEqual(calls,[],'viewing sends nothing');
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}

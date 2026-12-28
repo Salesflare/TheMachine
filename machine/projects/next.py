@@ -172,7 +172,7 @@ def displayed(db, p, signals=None, now=None, dates=None):
             day = call[0].astimezone(timeutil.local_tz()).date()
             dates = {} if dates is None else dates
             if day not in dates:
-                dates[day] = i18n.t('Call on {}', locale_prefs.day_text(day))
+                dates[day] = i18n.t('Call: {}', locale_prefs.day_text(day))
             return dates[day], call[1]
         if held and (not mark or graph.parse_time(held[0]) > graph.parse_time(mark)):
             return None, None

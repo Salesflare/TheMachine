@@ -307,6 +307,32 @@ class ExtractStep(unittest.TestCase):
         self.assertFalse(self.run_step())  # nothing waits: no call
         self.assertEqual(len(self.asked), 1)
 
+    def test_mails_that_never_get_an_answer_do_not_hold_back_the_others(self):
+        from machine import model_reply
+        from machine.app import trips as app_trips
+        from machine.help import chat as help_chat
+        for n in range(app_trips.EXTRACT_MAILS + 1):
+            self.inbox(f'Reservation confirmed: Casa {n}', HOME_RENTAL.replace('HMXQ7741', f'HMXQ774{n}'), minutes=n * 1440)
+        with self.store.connect() as db:
+            trip_notes.collect(db)
+
+        def away(prompt):
+            raise help_chat.Unavailable('away')
+        self.answer = away
+        self.assertTrue(self.run_step())
+        model_reply.waiting(self.app, 'trip-extract').away_at = 0  # half an hour later
+        self.assertTrue(self.run_step())
+        self.assertEqual([p.count('<<<MAIL') for p in self.asked], [app_trips.EXTRACT_MAILS, 1])
+
+        def slow(prompt):
+            raise help_chat.too_long()
+        self.answer = slow
+        for _ in range(trip_notes.PENDING_TRIES):
+            self.app.__dict__.pop('_unreadable', None)
+            self.assertTrue(self.run_step())
+        with self.store.connect() as db:
+            self.assertEqual(trip_notes.waiting(db), 1)  # a turn that ran out of time is a try
+
     def test_no_answer_is_tried_again_and_the_day_has_a_cap(self):
         self.inbox('Reservation confirmed: Casa Lumen', HOME_RENTAL)
         with self.store.connect() as db:
@@ -319,6 +345,8 @@ class ExtractStep(unittest.TestCase):
         self.assertTrue(self.run_step())
         with self.store.connect() as db:  # no model took it: no call of the day's, no try of the mail's
             self.assertEqual((trip_notes.calls_on(db, self.today()), trip_notes.waiting(db)), (0, 1))
+        self.assertFalse(self.run_step())  # not again ten minutes later
+        self.app.__dict__.pop('_unreadable')  # hours later
         self.answer = lambda prompt: 'Sorry, no.'
         for _ in range(trip_notes.PENDING_TRIES):
             self.assertTrue(self.run_step())

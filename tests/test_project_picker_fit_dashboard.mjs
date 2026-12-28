@@ -35,7 +35,11 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-p1').waitFor();
   const card=page.locator('#task-p1');
   // The project picker, holding the long name
-  if(await card.locator('.details-toggle').getAttribute('aria-expanded')!=='true')await card.locator('.details-toggle').click();await card.locator('.card-fields [data-card-project]').click();
+  if(await card.locator('.details-toggle').getAttribute('aria-expanded')!=='true')await card.locator('.details-toggle').click();
+  // The projects don't come: said, no empty picker
+  await page.route('**/api/graph?view=projects',route=>route.abort());await card.locator('.card-fields [data-card-project]').click();
+  await page.locator('#toast.show.error').waitFor();assert.equal(await card.locator('.project-picker').count(),0);await page.unroute('**/api/graph?view=projects');
+  await card.locator('.card-fields [data-card-project]').click();
   const picker=card.locator('.project-picker');await picker.locator('select').waitFor();
   assert.equal(await picker.locator('select').inputValue(),'project:edx');
   assert.equal(await picker.locator('.pp-open').getAttribute('href'),'#graph/project%3Aedx');

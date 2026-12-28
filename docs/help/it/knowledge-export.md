@@ -26,9 +26,9 @@ La procedura è la stessa sia per una Machine ospitata sia per quella sul tuo co
 - Fatti passati: informazioni non più valide, perché concluse o sostituite, con l’indicazione di cosa le ha sostituite. I fatti che hai rimosso non vengono inclusi.
 - Regole, il tuo stile di scrittura e firme: ciò che le tue bozze seguono.
 - Skill: le tue guide, attive e non.
-- Contesto: briefing del team, righe di riepilogo, promesse e attività aperte.
+- Contesto: brief del team, righe di riepilogo, promesse e attività aperte.
 - Cosa è successo: attività completate, proposte della tua Machine, modifiche e decisioni che hai preso, messaggi inviati e relativi esiti. Il testo dei messaggi viene incluso solo se lo attivi.
-- Fonti: la provenienza di ogni elemento, con ID e data, e quando un messaggio è cambiato dopo essere stato letto. Se un messaggio viene eliminato dalla fonte, restano solo il suo ID e la data di invio. I messaggi che hai escluso e le persone che hai eliminato non vengono inclusi.
+- Fonti: la provenienza di ogni elemento, con ID e data, e quando un messaggio è cambiato dopo essere stato letto. Se un messaggio viene eliminato dalla fonte, restano solo il suo ID e la data di eliminazione. I messaggi che hai escluso e le persone che hai eliminato non vengono inclusi.
 - Come è stato creato: il modello di IA e la versione della tua Machine che hanno scritto ogni elemento, oltre alle istruzioni da cui sono partiti.
 
 I contatti e le attività sono disponibili anche come fogli di calcolo (CSV). In cima trovi un README che spiega all’IA come leggere i contenuti. Carica il file zip nell’IA come file di conoscenze o progetto.

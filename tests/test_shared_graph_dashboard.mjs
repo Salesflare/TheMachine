@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
+import {settled,waitForAction} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The Shared Graph on the dashboard (machine/shared_graph/core.py): Mine / Team on People, a quiet "via <name>", a thread's Team or
@@ -212,8 +213,7 @@ try{
   assert.equal(await tl.locator('[data-team-thread]',{hasText:'Can we test the API?'}).getAttribute('aria-label'),'Intercom: Can we test the API?');
   await shot(tl,(process.env.SHOTS||'/tmp')+'/team-timeline-'+width+'.png');
   await page.locator('[data-keep-private]').first().click();
-  await new Promise(r=>setTimeout(r,300));
-  assert.equal(calls.some(c=>c.action==='graph_private'&&c.args.node_id===lee.id&&c.args.private===true),true);
+  await waitForAction(calls,c=>c.action==='graph_private'&&c.args.node_id===lee.id&&c.args.private===true);
   // A shared thread opens like an own one, with its files
   await page.locator('[data-team-thread]',{hasText:'Rollout timeline'}).click();
   await page.locator('#email-dialog[open] .team-files li').nth(1).waitFor();
@@ -225,8 +225,7 @@ try{
   await page.keyboard.press('Escape');await page.locator('#email-dialog[open]').waitFor({state:'detached'});
   await page.locator('.team-ask summary').click();
   await page.locator('.team-ask-form button.primary').click();
-  await new Promise(r=>setTimeout(r,300));
-  const ask=calls.find(c=>c.action==='graph_ask');
+  const ask=await waitForAction(calls,'graph_ask');
   assert.equal(ask?.args.member_id,'m_ada');assert.equal(ask?.args.fleet,FL);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   // The Fleet tab: OK for a new member's Machine to get the team's Graph
@@ -238,8 +237,7 @@ try{
   if(width===1440)await box.screenshot({path:(process.env.SHOTS||'/tmp')+'/shared-teamgraph-1440.png'});
   assert.match(await box.innerText(),/Tom Ray asks to stop sharing their Work with the team\./);
   await box.locator('[data-share-ok="p2"][data-choice="yes"]').click();
-  await new Promise(r=>setTimeout(r,300));
-  assert.deepEqual(calls.find(c=>c.action==='fleet_share_ok'),{action:'fleet_share_ok',args:{id:'p2',choice:'yes'}});
+  assert.deepEqual(await waitForAction(calls,'fleet_share_ok'),{action:'fleet_share_ok',args:{id:'p2',choice:'yes'}});
   // no more asking an admin to stop: each person picks their connections, except what the Fleet requires
   assert.equal(await box.locator('[data-graph-optout]').count(),0);
   assert.equal(await box.locator('[data-shared-open]',{hasText:'Choose connections'}).count(),1);
@@ -271,8 +269,7 @@ try{
   if(width===1440)await page.screenshot({path:(process.env.SHOTS||'/tmp')+'/shared-pane-1440.png',fullPage:true});
   if(width===390)await page.screenshot({path:(process.env.SHOTS||'/tmp')+'/shared-pane-390.png',fullPage:true});
   await pane.locator('.shared-first [data-shared-rule]').first().click();
-  await new Promise(r=>setTimeout(r,300));
-  assert.deepEqual(calls.filter(c=>c.action==='graph_rule').at(-1),{action:'graph_rule',args:{key:'@northwind.example',choice:'private',name:'Northwind'}});
+  await settled(()=>calls.filter(c=>c.action==='graph_rule').at(-1),{action:'graph_rule',args:{key:'@northwind.example',choice:'private',name:'Northwind'}});
   // Share these?: one group per kind of thread, the review's suggestion first; plain Share is the whole team, Share with… chosen people
   const groups=pane.locator('.shared-group');
   assert.deepEqual(await groups.locator('.shared-group-head strong').allInnerTexts(),['Partner and listing exchanges','Investors and buyers']);
@@ -391,7 +388,7 @@ try{
   assert.deepEqual(calls.filter(c=>c.action==='graph_pause').at(-1),{action:'graph_pause',args:{fleet:FL,on:false}});
   await pane.locator('[data-graph-switch][aria-checked="true"]').waitFor();
   await pane.locator('[data-graph-start]').click();
-  await new Promise(r=>setTimeout(r,500));
+  await waitForAction(calls,'graph_start');await new Promise(r=>setTimeout(r,500));
   assert.deepEqual(calls.find(c=>c.action==='graph_start'),{action:'graph_start',args:{fleet:FL}});
   // once started, what went can be unshared, and the toast says honestly what that does
   await pane.locator('.shared-out h3',{hasText:'Shared'}).waitFor();
@@ -400,7 +397,7 @@ try{
   // a member, in a Fleet where nobody turned it on yet: off by default, experimental, only an admin switches it
   if(width===1440){Object.assign(sharing[0],{paused:{default:true},admin:false,people:[]});await fleetPaneReload(page);
    const st=pane.locator('.shared-status');await st.locator('.sub',{hasText:'experimental'}).waitFor();
-   assert.match(await st.innerText(),/^What's shared with Acme\s+Off\. Nothing from your Graph is shared with the team\. It's experimental, so it starts off until an admin turns it on\.\s+Share the Graph in this Fleet\s*Experimental\s+Off for everyone\. New and still changing\. Only an admin can change this\.\s+Acme requires your Work email and Work calendar\. They belong to the company\. Threads you keep private stay private\.$/);
+   assert.match(await st.innerText(),/^What’s shared with Acme\s+Off\. Nothing from your Graph is shared with the team\. It's experimental, so it starts off until an admin turns it on\.\s+Share the Graph in this Fleet\s*Experimental\s+Off for everyone\. New and still changing\. Only an admin can change this\.\s+Acme requires your Work email and Work calendar\. They belong to the company\. Threads you keep private stay private\.$/);
    // off: nothing counts, lists or asks about what would go
    assert.equal(await pane.locator('.shared-tiles,.shared-first,.shared-ask,.shared-out').count(),0);
    assert.doesNotMatch(await pane.innerText(),/within the hour|goes to the team|go to the team|Share now/i);

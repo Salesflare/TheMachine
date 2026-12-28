@@ -5,11 +5,13 @@ summary: Tus chats de WhatsApp, leídos como dispositivo vinculado. Las respuest
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: df0d49edb85d7627
+translated: 23247c0d63f6cc38
 ---
 ## Qué lee
 
 Tus chats de WhatsApp, como dispositivo vinculado al WhatsApp de tu teléfono, igual que WhatsApp en un ordenador. Al conectarlo, WhatsApp también envía tus chats antiguos, a menudo los de varios años. Tu Machine lo conserva todo, pero solo los mensajes de los últimos 7 días se convierten en tareas. Los mensajes nuevos llegan a tu Machine en unos 15 segundos.
+
+Empieza como **Personal**. Elige **Trabajo** y añade tu empresa si usas un teléfono para trabajar. Consulta [Trabajo o personal](connections.md#work-or-personal).
 
 Las fotos, los mensajes de voz y los archivos sin descripción aparecen como lo que son, por ejemplo, «Foto», con su icono. Los avisos de WhatsApp, como el aviso de cifrado o el de alguien que se une a un grupo, no tienen texto y se omiten.
 
@@ -57,7 +59,7 @@ Si escribes en la conversación, tu mensaje se envía sin citar otro. El borrado
 
 En la Bandeja de entrada, pulsa **Enviar** para empezar a responder. WhatsApp puede enviar el mensaje mientras tu Machine lee los mensajes nuevos. La respuesta muestra la hora cuando WhatsApp confirma que se ha enviado.
 
-Para mencionar a alguien en un grupo, escribe **@** y selecciónalo en la lista de miembros del grupo, o sigue escribiendo para filtrar la lista. Usa las teclas de flecha y Enter o Tab, o toca un nombre. El nombre se resalta en el mensaje y la tecla de retroceso lo elimina por completo. Al enviar el mensaje, esa persona recibe una mención real, como si la hubieras hecho desde tu teléfono. Cuando The Machine redacta una tarea, menciona a los miembros de la misma forma.
+Para mencionar a alguien en un grupo, escribe **@** y selecciónalo en la lista de miembros del grupo, o sigue escribiendo para filtrar la lista. Usa las teclas de flecha y Enter o Tab, o toca un nombre. El nombre se resalta en el mensaje y la tecla de retroceso lo elimina por completo. Al enviar el mensaje, esa persona recibe una mención real, como si la hubieras hecho desde tu teléfono. Cuando The Machine redacta un borrador, menciona a los miembros de la misma forma.
 
 La lista muestra los miembros del grupo que WhatsApp incluye en tu Machine. Si dos miembros tienen el mismo nombre, no aparece ninguno. Las menciones en las descripciones de los archivos se envían como texto normal.
 

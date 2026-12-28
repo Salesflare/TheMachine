@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 5350db37eae6dfba
+translated: 82a52eff6d442e4a
 ---
 ## Creare una routine
 
@@ -32,7 +32,7 @@ Una routine può anche essere eseguita quando arriva un messaggio. Inizia con «
 
 L’esecuzione di prova è una **Verifica con la cronologia**: elenca i messaggi degli ultimi 14 giorni che l’avrebbero attivata, senza eseguire nulla. Se la posta in arrivo è molto attiva, controlla gli ultimi alcune centinaia di messaggi e indica fino a quando è riuscita a risalire; se i messaggi iniziano più tardi, per esempio perché hai appena collegato una casella, indica da quando. Con **Verifica con la cronologia** sulla scheda puoi ripetere il controllo. Sulla scheda compaiono **Quando** e la descrizione di cosa succede, al posto della frequenza.
 
-Con **Provala sull’ultima** la routine viene eseguita davvero sul messaggio più recente trovato e mostra il risultato, compreso cosa ha letto e cosa ha ignorato. Non invia né salva nulla. **Provalo sul prossimo** usa un altro messaggio.
+Con **Prova sul caso più recente** la routine viene eseguita davvero sul messaggio più recente trovato e mostra il risultato, compreso cosa ha letto e cosa ha ignorato. Non invia né salva nulla. **Prova sul caso successivo** usa un altro messaggio.
 
 Per eseguire una skill in questo modo, seleziona **Esegui quando…** sulla skill in Apprendimento > Skill. Sulla scheda compare il nome della skill.
 
@@ -79,9 +79,11 @@ Vuoi evitare che una lista crei attività, ma continuare a riceverne le email? N
 
 Le ricevute, gli ordini e le notifiche di pagamento vengono ignorati. Le email ricevute tramite un indirizzo di gruppo, come un Google Group, sono attribuite a chi le ha scritte e non ti disiscrivono mai dal gruppo. Se il mittente non ha una propria opzione di disiscrizione, la riga mostra **Disiscriviti a mano**.
 
-**Pulizia spam** controlla ogni ora le email di mittenti sconosciuti che hanno superato il filtro antispam. Lo spam evidente viene spostato da solo nella cartella spam (Posta indesiderata in Outlook): promozioni inviate a tutti, truffe, phishing, fatture false e qualsiasi mittente che avevi già contrassegnato come spam in quella casella. Non viene eliminato nulla.
+**Pulizia spam** controlla ogni ora se nella posta ci sono email di mittenti sconosciuti che hanno superato il filtro antispam. Quelle che sembrano spam aspettano in un’unica attività. Scegli **Spam** o **Non è spam**: Outlook sposta lo spam nella Posta indesiderata, Gmail lo contrassegna come spam. Le nuove email si aggiungono alla stessa attività finché è aperta. Per un mittente che hai già contrassegnato come spam, **Spam** è già selezionato.
 
-Le email che potrebbero meritare attenzione vengono raccolte in un’attività, ognuna con una breve spiegazione: qualcosa che riguarda il tuo settore, una notizia, un evento o una persona reale che ti ha scritto. Scegli **Spam** o **Non è spam**. Le nuove email si aggiungono alla stessa attività mentre è aperta. Le email di persone che conosci non vengono mai spostate, né quelle ricevute tramite una lista o un gruppo.
+Lo spostamento automatico dello spam è in fase di test, quindi potresti non averlo ancora. Se è attivo, lo spam evidente viene spostato nella cartella spam senza chiederti conferma (Posta indesiderata in Outlook): offerte inviate a tutti, truffe, tentativi di phishing, fatture false e email di mittenti che hai già contrassegnato come spam in quella casella. Non viene eliminato nulla. Le email di persone che conosci non vengono mai spostate, né quelle ricevute tramite una lista o un gruppo.
+
+Le email che potrebbero interessarti aspettano nell’attività, ciascuna con una breve spiegazione: qualcosa nel tuo settore, un articolo di stampa, un evento o un messaggio scritto apposta per te da una persona reale.
 
 La scheda della routine mostra, in **Spostato nello spam**, le email spostate negli ultimi 30 giorni, dalla più recente: mittente, oggetto e motivo. Con **Non è spam** l’email torna nella posta in arrivo e il mittente non verrà più spostato. Lo stesso succede se la sposti fuori dallo spam nella tua casella. Dopo aver selezionato **Non è spam**, la routine ti chiede di nuovo informazioni su quel tipo di email per una settimana.
 
@@ -95,7 +97,7 @@ Non ti verrà più chiesto né verranno spostate altre email nella stessa casell
 
 **Spam** sposta solo quell’email, mai il resto della conversazione. Le email ricevute tramite gruppi o liste di distribuzione vengono valutate da zero ogni volta.
 
-Le scelte fatte nell’attività di pulizia non vengono applicate finché non le confermi lì o non rispondi di sì in [Talk](talk-live.md). Tocca un mittente per leggere prima l’email: resta non letta e non cambia nulla. Puoi leggere una newsletter mentre si caricano le immagini. In Pulizia spam le immagini dal web non vengono caricate, così il mittente non può sapere che l’hai aperta.
+Le email di un’attività di pulizia non cambiano finché non confermi nell’attività o non dici di sì in [Talk](talk-live.md). Tocca un mittente per leggere prima l’email: resterà non letta e non cambierà nulla. Aprendo una newsletter, le immagini vengono caricate. Da Pulizia spam le immagini esterne non vengono caricate, quindi il mittente non può sapere che l’hai aperta.
 
 Non ti verrà più chiesto cosa fare dei mittenti per cui hai già deciso. Se in un giorno non arrivano newsletter o spam, non viene creata un’attività. Queste attività non inviano mai notifiche.
 
@@ -121,7 +123,7 @@ Gli amici che non sono presenti nel tuo Graph vengono conteggiati e ne vengono m
 
 Con **Annulla** nell’attività vengono rimosse proprio quelle persone, anche dopo aver toccato **Importa di nuovo**.
 
-**Abbonamenti e prove** controlla una volta al mese ricevute, fatture e avvisi di rinnovo e raccoglie gli abbonamenti in un’unica attività: costo, data del prossimo addebito e un avviso se una prova sta per terminare o il prezzo aumenta. Vengono elencati solo quelli di cui la routine è sicura. Se non trova nulla, non viene creata un’attività.
+**Abbonamenti e prove** legge una volta al mese ricevute, fatture e avvisi di rinnovo e raccoglie gli abbonamenti in un’unica attività: il costo, la prossima data di addebito e un avviso se sta per finire una prova o se il prezzo aumenta. Mostra solo quelli di cui è sicura. Se non trova nulla, non viene creata un’attività. Se hai attivato [Scartoffie](admin.md), gli abbonamenti compaiono anche nel relativo elenco.
 
 Per ogni abbonamento, scegli **Tieni** o **Disdici**. Gli abbonamenti che tieni non verranno più mostrati, a meno che il prezzo non cambi. Con **Disdici** trovi la pagina di disdetta o una bozza per chiedere la cancellazione, che verrà inviata solo quando la invii tu. Tra un controllo e l’altro, la routine verifica ogni giorno e crea un’attività quando un periodo di prova o un rinnovo viene addebitato entro 7 giorni.
 
@@ -153,7 +155,7 @@ Con **Modifica ricerca** sulla scheda della routine puoi inserire un nuovo indir
 
 **Riordini** legge le conferme d’ordine dei negozi online nella tua posta e individua gli acquisti che fai regolarmente, come caffè, cibo per animali o vitamine. Quando è probabile che un articolo serva di nuovo, crea un’attività con l’articolo, il negozio, l’ultimo prezzo e la data dell’ultimo acquisto.
 
-Con **Completa l’acquisto in negozio** si apre [la pagina di pagamento del negozio](shop.md) con lo stesso articolo e la stessa quantità, quando The Machine può verificare che corrispondano. Altrimenti si apre la pagina dell’articolo. Controlla l’ordine e paga sul sito del negozio. The Machine non acquista mai nulla al posto tuo.
+Con **Paga sul sito** si apre [la pagina di pagamento del negozio](shop.md) con lo stesso articolo e la stessa quantità, quando The Machine può verificare che corrispondano. Altrimenti si apre la pagina dell’articolo. Controlla l’ordine e paga sul sito del negozio. The Machine non acquista mai nulla al posto tuo.
 
 Servono almeno tre ordini dello stesso articolo a intervalli regolari, quindi un acquisto singolo o un intervallo insolito non crea un’attività. Per ora la routine legge gli ordini dei negozi che usano Shopify. La tua IA legge solo le nuove email degli ordini di quei negozi, con una breve domanda per esecuzione. Queste attività non inviano mai notifiche e un nuovo ordine dello stesso articolo chiude l’attività aperta.
 
@@ -168,6 +170,8 @@ Legge ogni thread una volta e lo rilegge solo quando arriva un nuovo messaggio, 
 Una funzione che hai lanciato potrebbe aver superato un’obiezione di un potenziale cliente, una raccomandazione potrebbe rispondere a una nuova esigenza oppure una decisione che avevi spiegato potrebbe basarsi su un presupposto ormai superato.
 
 L’attività spiega chiaramente cosa è cambiato e rispetto a cosa, per esempio «Ora Acme dice che l’esportazione è disponibile; nell’email di marzo diceva che mancava» oppure «il tuo messaggio WhatsApp di marzo», e include entrambi i messaggi e una bozza o un confronto.
+
+Anche un nuovo lavoro di una persona conta, se LinkedIn segnala che è passata a un’altra azienda e le sue parole precedenti danno un motivo per scriverle ora, per esempio «il mio responsabile non ha approvato il budget». Al massimo viene proposta una persona a settimana, con un breve messaggio già pronto. Il solo cambio di lavoro non crea un’attività. La funzione è disponibile solo dove viene letto Restare in contatto di [LinkedIn](linkedin.md#job-changes-and-birthdays).
 
 Non viene inviato nulla automaticamente. I messaggi di aggiornamento, gli anniversari, le newsletter e le notizie senza cambiamenti non creano attività. Se selezioni **Non serve**, la routine esclude quel thread precedente, anche se arriva un altro aggiornamento. Controlla un campione, al massimo quattro attività a settimana, quindi potrebbe non trovare tutte le corrispondenze. Con **Ferma** interrompi i controlli.
 
@@ -189,7 +193,7 @@ Pulizia newsletter e Pulizia spam continuano a creare la stessa attività, con u
 
 All’orario stabilito, la tua Machine legge le informazioni necessarie, come messaggi, riunioni e Graph, e mostra il risultato nella pagina Routine. Ogni risultato è indicato come **Pronta**, **Niente di nuovo** (con una spiegazione) o **Non ha funzionato** (con una spiegazione). Un’esecuzione che termina senza un risultato è considerata non riuscita, mai completata.
 
-Le routine si limitano a leggere: i tuoi messaggi, pagine web, GitHub e siti come X nel browser. Non inviano messaggi, non rispondono, non pubblicano e non modificano nulla. Aprono le pagine trovate nei contenuti letti o in una ricerca, indirizzi di pagine semplici e siti noti, mai indirizzi inventati per trasferire ciò che hanno letto. Solo i modelli modificano la posta: ciò che confermi nell’attività e lo spam evidente.
+Le routine leggono soltanto: i tuoi messaggi, le pagine web, GitHub e siti come X nel browser. Non inviano, non rispondono, non pubblicano e non modificano nulla. Aprono le pagine trovate in ciò che leggono o in una ricerca, gli indirizzi semplici delle pagine e i siti conosciuti, mai un indirizzo creato per trasmettere ciò che hanno letto. Solo un modello può modificare la posta: le modifiche che confermi nella relativa attività e lo spam evidente, se è attivo lo spostamento automatico.
 
 Quando il compito di una routine prevede di pubblicare o inviare un messaggio, la routine arriva fino a quel passaggio e mostra la bozza, per esempio **Pubblicheresti su X:**. Dopo un’esecuzione reale, la bozza viene aggiunta a un’attività da approvare; un’esecuzione di prova la mostra soltanto.
 
@@ -197,7 +201,7 @@ Il nome indica l’argomento e la destinazione. **Dalla tua routine**, sotto il 
 
 L’attività viene assegnata all’ambito dell’account da cui partirà, per esempio Lavoro per l’account X della tua azienda, quindi non ti chiede mai di spostarla.
 
-Un’esecuzione può seguire le tue [skill](skills.md) attive, selezionate in base al compito della routine: vengono lette per intero solo quelle pertinenti. Il risultato le elenca sotto **Usate:**. Una skill non può mai far inviare messaggi o modificare contenuti a una routine.
+Un’esecuzione può seguire le tue [skill](skills.md) attive, selezionate in base al compito della routine: vengono lette per intero solo quelle pertinenti. Il risultato le elenca sotto **Utilizzato:**. Una skill non può mai far inviare messaggi o modificare contenuti a una routine.
 
 Le tue routine si trovano sotto **Le tue routine**, dopo eventuali suggerimenti. I risultati lunghi vengono compressi in un’anteprima breve. Con **Mostra altro**, o toccando l’anteprima, puoi aprirli.
 

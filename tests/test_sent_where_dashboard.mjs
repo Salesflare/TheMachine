@@ -24,7 +24,9 @@ const base0=()=>[
   next_actions:[{kind:'email',label:'Send reply',revision:'ba21dc43fe65',to:['kim@press.example'],to_name:'Kim Vale',subject:'Thanks',body:'Hi Kim, thanks.'}]},
  // A reply that only promises the work (still_owed): the to-do stays open for it, due the promised day
  {id:id(7),title:'Send Ash the Q4 statements',body:'Drafted a reply.',status:'prepared',scope:'work',created_at:at(4),event_ids:[7],
-  next_actions:[{kind:'email',label:'Send reply',revision:'ca11ed0ff1ce',to:['ash@ledger.example'],to_name:'Ash Moore',subject:'Q4 statements',body:'Hi Ash, I’ll send them by Tuesday.',snooze_days:3,still_owed:{what:'send Ash the Q4 statements',due:'2030-01-08'}}]}];
+  next_actions:[{kind:'email',label:'Send reply',revision:'ca11ed0ff1ce',to:['ash@ledger.example'],to_name:'Ash Moore',subject:'Q4 statements',body:'Hi Ash, I’ll send them by Tuesday.',snooze_days:3,still_owed:{what:'send Ash the Q4 statements',due:'2030-01-08'}}]},
+ {id:id(8),title:'Dinner with Noor',body:'You agreed on Thursday.',status:'prepared',scope:'personal',created_at:at(4),event_ids:[8],
+  next_actions:[{kind:'calendar',op:'create',label:'Add to calendar',revision:'0ca1e0da0001',title:'Dinner with Noor',calendar_name:'Personal',account_id:'cal',start:'2030-01-10T19:30:00+01:00',when:'Thu, Jan 10, 2030, 7:30 PM to 9 PM'}]}];
 let cards,going;
 const reset=()=>{cards=base0();going=new Map()};reset();
 // A send takes a moment: the next status read still says sending, the one after it shows where the to-do went
@@ -163,6 +165,13 @@ try{
   assert.equal(await toastText(page),'Sent. Kept open. Open');
   assert.equal(cards.find(c=>c.id===id(7)).status,'pending');
   await page.evaluate(()=>{location.hash=''});
+  // A calendar step has no toast: its to-do says where it stood what happened, with a way there, then leaves for Done
+  const plan=page.locator('#suggestions #task-'+id(8));await plan.waitFor();const order=()=>page.locator('#suggestions article').evaluateAll(l=>l.map(x=>x.id)),before=await order();
+  await send(page,id(8),'0ca1e0da0001');const line=plan.locator('[role=status]');
+  await line.getByText('Added to your calendar, Thu, Jan 10, 2030, 7:30 PM to 9 PM').waitFor({timeout:15000});
+  assert.equal(cards.find(c=>c.id===id(8)).status,'completed');assert.equal(await line.locator('a').getAttribute('href'),'#calendar?view=week&date=2030-01-10');assert.deepEqual(await order(),before);
+  if(process.env.SHOT_DIR)for(const theme of ['light','dark']){await page.evaluate(x=>{document.documentElement.dataset.theme=x},theme);await plan.scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.SHOT_DIR}/went-${width}-${theme}.png`})}
+  await page.locator('#finished-list #task-'+id(8)).waitFor({timeout:20000});assert.equal(await page.locator('#task-'+id(8)).count(),1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await context.close()}
  assert.deepEqual(errors,[]);

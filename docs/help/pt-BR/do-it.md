@@ -46,7 +46,7 @@ Se as etapas de uma habilidade dessas não funcionarem em três tarefas seguidas
 - Um rascunho que pode ser enviado como está continua **Preparada**. Se ainda houver algo que possa melhorar, a descrição avisa: "O rascunho está pronto. Uma pergunta: …".
 - Um rascunho longo mostra as primeiras 3 linhas. **Mostrar mais** ou tocar no texto abre o restante. **Revisar e enviar** sempre mostra o texto completo.
 
-Quando duas abordagens funcionam, **Outra abordagem**, abaixo do rascunho, permite ler a segunda. **Use este rascunho** substitui o primeiro rascunho. Depois, você pode revisá-lo, editá-lo ou enviá-lo como de costume. A maioria dos rascunhos tem só uma abordagem.
+Quando duas abordagens funcionam, **Outra abordagem**, abaixo do rascunho, permite ler a segunda. **Usar este rascunho** substitui o primeiro rascunho. Depois, você pode revisá-lo, editá-lo ou enviá-lo como de costume. A maioria dos rascunhos tem só uma abordagem.
 
 Às vezes, **Pedir mudanças** sugere algumas edições abaixo do campo. Toque em uma para solicitá-la na hora, como se tivesse digitado e salvado o pedido. Para pedir outra coisa, escreva sua própria instrução. Nenhuma das opções envia a mensagem.
 

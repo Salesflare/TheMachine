@@ -746,8 +746,8 @@ class CardActionsApp:
         # 2026-12-23 doesn't say which message was tapped; without card_send it puts no Send at once under a text of the app's
         check=(lambda db:refuse_unseen(db,args['suggestion_id'],args['revision'],str(args['message_id']))) if source=='telegram' and args.get('message_id') and args.get('review') is not True else None
         result=self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later,check=check)
-        if not later:
-            self.wake_approved_reply(args['suggestion_id'],args['revision'],args['approval_id'])
+        if later:return send_later.scheduled(result)
+        self.wake_approved_reply(args['suggestion_id'],args['revision'],args['approval_id'])
         return result
 
     def refresh_card_action(self, name, args, owner_dashboard=False):
@@ -814,6 +814,8 @@ class CardActionsApp:
         terminal_job=None
         files=args.get('files') if owner_dashboard and args.get('choice')=='other' else None  # added in the chat's composer
         feedback=args.get('feedback', '')
+        if isinstance(feedback,str) and len(feedback) > decision_rows.SAID_MAX:
+            raise OwnerError(i18n.t('That is too long for one message: 20,000 characters at most. Add it as a file instead.'))
         if files and isinstance(feedback,str) and not feedback.strip():
             feedback=CHAT_FILES_ONLY[len(files)>1]
         if args.get('choice') == 'retry' and hasattr(self, 'fresh_signin') and isinstance(args.get('suggestion_id'), str):
@@ -851,7 +853,7 @@ class CardActionsApp:
             except Exception as error:LOG.error('skill from notes error=%s',type(error).__name__)
             # A usage limit holds every run until it resets (background_pause): Do it says so at once, not a spinner
             paused=self.background_pause(owner=True) if result.get('status')=='accepted' and hasattr(self,'background_pause') else None
-            if paused and (paused.get('limited') or paused.get('window') in ('signin','away')):result['held']=hold(paused)
+            if paused and (paused.get('limited') and not self.tries_now(paused) or paused.get('window') in ('signin','away')):result['held']=hold(paused)
         if args.get('source')=='telegram':
             # Compatibility fence: the old handler interprets duplicate
             # as "skip extra chat acknowledgment", after editing buttons.

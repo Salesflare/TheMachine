@@ -78,6 +78,9 @@ try{
   await navClick(page.locator('nav [data-tab="feedback"]'));await page.locator('#learn-tabs [data-learn-tab="skills"]').click();
   await page.locator('#skill-import-open').click();
   await page.locator('#skill-import:not([hidden])').waitFor();
+  // The next call of each of these gets no answer (a broken connection)
+  let drop=['skill_import_status','skill_import_run'];
+  await page.route('**/api/action',route=>{const {action}=route.request().postDataJSON();if(!drop.includes(action))return route.fallback();drop=drop.filter(a=>a!==action);return route.abort()});
   await page.locator('#import-find').click();
   await page.locator('[data-import]').first().waitFor();
   // A short list first: Recommended with its reason, then Yours (8, and Show all); the rest in closed groups with
@@ -104,8 +107,10 @@ try{
   assert.match(await page.locator('#import-status').textContent(),/^Showing what’s in so far\. More can still come in\.$/);
   if(shots){await page.locator('#import-body').evaluate(b=>b.scrollTop=0);await page.locator('#skill-import').screenshot({path:`${shots}/skills-import-looking-${width}-${theme}.png`});}
   assert.ok(await fits(page),'import list fits at '+width);
-  // The accounts turn ends: its skill joins the list, and a signed-out site says what to do.
-  await page.locator('[data-import="claude:account:follow-ups"]').waitFor({timeout:9000});
+  // The accounts turn ends: its skill joins the list, and a signed-out site says what to do. The first look at it got no
+  // answer (a phone that slept): it looks again by itself.
+  await page.locator('[data-import="claude:account:follow-ups"]').waitFor({timeout:20000});
+  assert.deepEqual(drop,['skill_import_run']);
   assert.match(await page.locator('#import-signin').textContent(),/Sign in to ChatGPT.*signed out of ChatGPT/);
   // Done: no spinner and no "looking" left; each place says what it found, or plainly why it couldn't.
   assert.deepEqual(await page.locator('#import-progress .import-src').allTextContents(),['✓This computer 129 found','✓claude.ai 1 found','ChatGPT not signed in']);
@@ -157,6 +162,10 @@ try{
   await page.locator('[data-import="claude:~/.claude/skills/meeting-prep"] input').check();
   await page.locator('[data-import="claude:account:follow-ups"] input').check();
   assert.equal(await page.locator('#import-go').textContent(),'Import selected (2)');
+  // An import that got no answer says so and can be pressed again
+  await page.locator('#import-go').click();
+  await page.locator('#import-status.warn').waitFor();
+  assert.equal(await page.locator('#import-go').isDisabled(),false);
   await page.locator('#import-go').click();
   await page.locator('#notice',{hasText:'Imported 2 skills.'}).waitFor();
   assert.deepEqual(calls.find(c=>c.action==='skill_import_run').args,{token:'tok1',keys:['claude:~/.claude/skills/meeting-prep','claude:account:follow-ups']});

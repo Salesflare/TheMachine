@@ -10,13 +10,13 @@ translated: a6797f44ab5747cc
 ---
 ## Créer une tâche
 
-Dans **Nouvelle tâche**, choisissez **Répéter** et une fréquence : **Quotidienne**, **En semaine**, chaque semaine, chaque mois à une date ou un jour de la semaine, comme le premier lundi, ou chaque année. **Personnalisé…** vous permet de décrire la fréquence avec vos propres mots, dans votre langue, par exemple toutes les 2 semaines ou chaque dernier vendredi.
+Dans **Nouvelle tâche**, choisissez **Se répète** et une fréquence : **Quotidienne**, **En semaine**, chaque semaine, chaque mois à une date ou un jour de la semaine, comme le premier lundi, ou chaque année. **Personnalisé…** vous permet de décrire la fréquence avec vos propres mots, dans votre langue, par exemple toutes les 2 semaines ou chaque dernier vendredi.
 
-Vous pouvez aussi simplement écrire « traiter la paie le premier lundi du mois » dans Nouvelle tâche ou dans Talk pour créer une tâche récurrente.
+Vous pouvez aussi simplement écrire « traiter la paie le premier lundi du mois » dans Nouvelle tâche ou dans Parler pour créer une tâche récurrente.
 
 Les jours ouvrés sont aussi pris en compte : « envoyer les factures le deuxième jour ouvré du mois » ou « clôturer les comptes le dernier jour ouvré du mois ». Un jour ouvré va du lundi au vendredi, hors jours fériés de votre pays.
 
-Si la formulation n’est pas claire, comme « chaque 2e jour ouvrable » (le 2 du mois ou un jour sur deux ?), la tâche conserve tous vos mots et ne se répète pas. Choisissez **Répéter** pour la configurer.
+Si la formulation n’est pas claire, comme « chaque 2e jour ouvrable » (le 2 du mois ou un jour sur deux ?), la tâche conserve tous vos mots et ne se répète pas. Choisissez **Se répète** pour la configurer.
 
 Pour une tâche existante, choisissez **Répéter…** dans **…**, ou écrivez « je dois faire ça chaque semaine » dans son chat. Si c’est The Machine qui effectue le travail à chaque fois, la demande crée plutôt une [routine](routines.md).
 
@@ -26,7 +26,7 @@ La tâche affiche une courte indication, comme « Se répète chaque lundi », o
 
 Une tâche manquée ne s’accumule pas. Elle reste ouverte et indique le nombre de dates manquées. Une fois terminée, la suivante apparaît à la prochaine date à partir d’aujourd’hui.
 
-Reporter la tâche ne décale que celle-ci. La fréquence reste la même.
+La mettre en attente ne décale que celle-ci. La fréquence reste la même.
 
 Terminée avant son échéance ? Elle compte pour l’échéance en cours, et l’échéance suivante reste prévue pour la période d’après.
 
@@ -36,7 +36,7 @@ Elle conserve aussi la façon de procéder : les étapes qu’elle a déterminé
 
 ## Modifier ou arrêter la répétition
 
-Dans le chat de la tâche, vous pouvez aussi indiquer une date de fin : « jusqu’au 15 ». Touchez la ligne « Répéter » de la tâche pour choisir une autre fréquence, **Passer celle-ci** (la tâche actuelle est fermée et la suivante apparaît à sa date) ou **Arrêter de répéter**. Vous pouvez aussi écrire « arrêter de répéter » dans son chat. L’arrêt conserve la tâche ouverte. Seules les suivantes n’apparaîtront plus.
+Dans le chat de la tâche, vous pouvez aussi indiquer une date de fin : « jusqu’au 15 ». Touchez la ligne « Se répète » de la tâche pour choisir une autre fréquence, **Passer celle-ci** (la tâche actuelle est fermée et la suivante apparaît à sa date) ou **Arrêter de répéter**. Vous pouvez aussi écrire « arrêter de répéter » dans son chat. L’arrêt conserve la tâche ouverte. Seules les suivantes n’apparaîtront plus.
 
 ## Suggestions
 

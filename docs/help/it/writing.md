@@ -28,7 +28,7 @@ Hai già usato OpenClaw? Le bozze leggono il suo `USER.md`, non `AGENTS.md` o `S
 
 ### Continua a imparare
 
-Circa due volte al giorno, quando ci sono abbastanza novità, controlla le bozze che hai modificato, le attività che hai scartato o posticipato e le correzioni nella chat di un’attività. Poi apporta qualche piccolo aggiornamento al tuo stile di scrittura, alle tue regole e ai tuoi fatti. Questi controlli vengono rimandati quando ti restano poche risorse nel piano.
+Circa due volte al giorno, quando ci sono abbastanza novità, controlla le bozze che hai modificato, le attività che hai scartato o posticipato e le correzioni nella chat di un’attività. Poi apporta qualche piccolo aggiornamento al tuo stile di scrittura, alle tue regole e ai tuoi fatti. Questi controlli vengono rimandati quando ti avvicini ai limiti del piano.
 
 In **Apprendimento** > **Modifiche** trovi ogni aggiornamento e il motivo. **Annulla** lo annulla. Le righe scritte da te restano come le hai scritte.
 
@@ -40,4 +40,4 @@ Correggila dove la trovi:
 - Oppure scrivilo nella chat di qualsiasi attività, per esempio: «Metto in minuscolo solo l’inizio delle frasi, non i nomi». La chat mostra **Salvato in Come scrivi**, con **Modifica**.
 - In **Apprendimento** > **Cosa ho imparato** trovi anche tutte le righe, ognuna con **Modifica**.
 
-Sii precisa: le bozze seguono le righe alla lettera. «In minuscolo» da solo fa scrivere in minuscolo anche i nomi; «inizio delle frasi in minuscolo, nomi con le maiuscole» no. Le abitudini restano associate al loro canale, quindi un’abitudine della chat non influisce sulle email.
+Sii preciso: le bozze seguono le righe alla lettera. «In minuscolo» da solo fa scrivere in minuscolo anche i nomi; «inizio delle frasi in minuscolo, nomi con le maiuscole» no. Le abitudini restano associate al loro canale, quindi un’abitudine della chat non influisce sulle email.

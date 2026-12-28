@@ -144,7 +144,9 @@ def clean_value(field, value):
         return value
     if field['type'] == 'number':
         try:
-            number = float(value.replace(',', '').replace(' ', '').lstrip('€$£'))
+            from machine.people import crm_fixes
+            read = crm_fixes.money(value) if ',' in value else None  # 12,5 is twelve and a half, never 125
+            number = read[0] if read else float(value.replace(',', '').replace(' ', '').lstrip('€$£'))
         except ValueError:
             raise ValueError(f'{field["name"]}: a number, like 12000') from None
         if number != number or abs(number) > 1e15:
@@ -186,6 +188,19 @@ def set_value(db, node_id, field_id, value, now=None, actor='owner'):
     if clean is not None:
         db.execute('INSERT INTO crm_values(node_id,field_id,value,set_at) VALUES(?,?,?,?)', (row['id'], f['id'], clean, now))
     return {'node_id': row['id'], 'field_id': f['id'], 'value': clean}
+
+
+def values_back(db, ids, here, since):
+    """The custom fields' values a save on the joined page replaced, unless it emptied the field."""
+    back = {}
+    for r in db.execute("SELECT old_row FROM changes WHERE node_id IN (SELECT value FROM json_each(?)) AND tbl='crm_values' "
+                        'AND datetime(at)>=datetime(?) ORDER BY id DESC', (json.dumps(list(ids)), since)):
+        value = json.loads(r['old_row'])
+        back[value['node_id'], value['field_id']] = value
+    for value in back.values():
+        if db.execute('SELECT 1 FROM crm_values WHERE node_id=? AND field_id=?', (here, value['field_id'])).fetchone():
+            db.execute('INSERT OR IGNORE INTO crm_values(node_id,field_id,value,set_at) VALUES(?,?,?,?)',
+                       (value['node_id'], value['field_id'], value['value'], value['set_at']))
 
 
 def values_for(db, row):

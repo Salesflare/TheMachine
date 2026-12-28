@@ -5,13 +5,15 @@
 // up by itself; Make a recovery key makes the key here, the server adds it to the backup that night (backup.hosted_key).
 var bk={view:null,busy:false,form:false,ask:false,key:null,at:null,timer:null};
 async function backupLoad(){if(bk.busy)return;bk.busy=true;
- try{bk.view=await exportCall('backup_status')}catch(e){errCaught(e)}finally{bk.busy=false}backupDraw()}
+ try{bk.view=await exportCall('backup_status')}catch(e){errCaught(e);
+ // asked again in 5 s, not at once (drawing its line asks while there is no answer)
+ setTimeout(()=>{bk.busy=false;if(!$('#settings').hidden)backupDraw()},5e3);return}bk.busy=false;backupDraw()}
 function backupDraw(){const where=$('#backup-where')?.value;renderExport();if(where&&$('#backup-where'))$('#backup-where').value=where;
  clearTimeout(bk.timer);if(bk.view?.running&&!$('#settings').hidden)bk.timer=setTimeout(backupLoad,3000)}
 const backupSet=v=>{if(v.new_key){bk.key=v.new_key;bk.at=new Date;delete v.new_key}bk.view=v;bk.form=bk.ask=false;backupDraw()};
 function backupLine(b){if(!b)return t('Checking…');
  if(b.hosted)return!b.recovery_key?t('Your server backs up every night. A recovery key lets you open the backup without us.'):b.waiting?t('Recovery key made {}. It goes into tonight’s backup.',exportWhen(b.made_at)):t('Recovery key made {}.',exportWhen(b.made_at));
- if(!b.on)return b.restic?'':t('Needs restic on this computer first.');
+ if(!b.on)return b.restic?'':b.install?html`${t('Backups need a small program called restic. Install it with:')} <code translate="no">${b.install}</code>`:html`${t('Backups need a small program called restic.')} <a class="link" href="https://restic.net" target="_blank" rel="noopener">${'restic.net'} ↗</a>`;
  if(b.running)return t('Backing up…');
  const last=b.nightly,failed=b.last_failure;
  if(failed&&(!last?.ok||failed.at>last.at))return failed.needs?t('Not enough free disk space for this backup. It needs about {} free.',failed.needs):t('The last backup didn’t finish. It tries again tonight.');

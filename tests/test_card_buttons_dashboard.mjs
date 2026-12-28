@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Card buttons: the next step, Snooze, Ask for changes (on a decision and on a ready draft), Mark done (on a phone atop the …), and a quiet … with
@@ -14,7 +15,7 @@ const cards=[{id:'p1',title:'Reply to Sam about pricing',body:'Sam asked for pri
   next_actions:[{kind:'email',revision:'v1',label:'Send to Noor',to:['noor@example.com'],to_name:'Noor',subject:'Contract',body:'Hi Noor'}]},
  {id:'h1',title:'Personal errand',body:'Buy a gift.',status:'pending',scope:'personal',created_at:now,event_ids:[3]},
  // A step only the owner can do (the review's owner_step): a visit
- {id:'v1',title:'Come by the paint shop this afternoon for the order',body:'Promised Sam on Fri 23 Oct. Nothing shows it done yet.',status:'pending',scope:'personal',owner_step:1,due:now.slice(0,10),created_at:now,event_ids:[4]},
+ {id:'v1',title:'Come by the paint shop this afternoon for the order',body:'You promised Sam on Fri 23 Oct. Nothing shows it done yet.',status:'pending',scope:'personal',owner_step:1,due:now.slice(0,10),created_at:now,event_ids:[4]},
  {id:'v2',title:'Come by the paint shop this afternoon',body:'Added a calendar slot at 15:00.',status:'prepared',scope:'personal',owner_step:1,created_at:now,preparation_status:'done',event_ids:[5],
   outcome:JSON.stringify({state:'needs_you',needs:'go to the shop this afternoon'}),next_actions:[{kind:'open',revision:'o1',label:'Open in Maps',url:'https://www.google.com/maps/search/?api=1&query=paint+shop'}]},
  // The Machine's own to-dos: a problem in the computer's logs (machine_log) and an update's note
@@ -104,7 +105,7 @@ try{
   await card.getByRole('button',{name:'Wrong facts'}).click();await card.locator('#dismiss-p1').fill('price is old');
   assert.equal(await card.getByRole('button',{name:'Wrong facts'}).getAttribute('aria-pressed'),'true');
   await card.getByRole('button',{name:'Confirm not needed'}).click();
-  await page.waitForFunction(()=>true);await new Promise(r=>setTimeout(r,300));
+  await settled(()=>posts.filter(p=>p.choice==='reject').at(-1)?.suggestion_id,'p1');
   const saved=posts.filter(p=>p.choice==='reject').at(-1);assert.equal(saved.suggestion_id,'p1');assert.equal(saved.feedback,'Wrong facts: price is old');
   await page.screenshot({path:`/tmp/card-buttons-${width}.png`,fullPage:true});
   await context.close();

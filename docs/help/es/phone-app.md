@@ -15,7 +15,7 @@ La tarea **Saca más partido a The Machine**, en la parte superior de Tareas, ti
 
 En la app para móvil, aparece **Recibe un aviso cuando algo requiera tu atención.** cuando las notificaciones están desactivadas. **Activar** se lo pide al móvil o abre sus ajustes. **×** oculta el aviso durante 7 días.
 
-La app para móvil nunca se lo pide al móvil por su cuenta. Cuando ya tienes tus primeras tareas, aparece una breve nota, **No te pierdas nada que requiera tu atención**, con las opciones **Activar** y **Ahora no**. Si eliges **Ahora no**, vuelve a aparecer al cabo de 1 día, luego de 3 días y después de una semana, hasta 5 veces. Si ya le dijiste que no al móvil, la app solo ofrece **Abrir ajustes**.
+La app para móvil nunca se lo pide al móvil por su cuenta. Cuando ya tienes tus primeras tareas, aparece una breve nota, **No te pierdas nada que requiera tu atención**, con las opciones **Activar** y **Ahora no**. Si eliges **Ahora no**, vuelve a aparecer al cabo de 1 día, luego de 3 días y después de una semana, hasta 5 veces. Si ya rechazaste el permiso en el móvil, la app solo ofrece **Abrir ajustes**.
 
 ## En un ordenador (Chrome o Edge)
 
@@ -57,17 +57,17 @@ La app se abre enseguida con tus últimas tareas y luego las actualiza. Esa copi
 
 ## Sin conexión o con wifi inestable
 
-El panel sigue funcionando en un avión o en un tren. En la parte superior aparece una barra que indica **Sin conexión** y cuándo se actualizó por última vez lo que ves. Las tareas, sus chats, el Calendario y las listas de Graph se abren desde el dispositivo.
+El panel sigue funcionando en un avión o en un tren. En la parte superior aparece una barra que indica **Sin conexión** y cuándo se actualizó por última vez lo que ves. Las tareas, sus chats, el Calendario y las listas del Graph se abren desde el dispositivo.
 
-- **Posponer**, **No hace falta**, **Marcar como hecho**, **Reabrir** y los mensajes de chat a The Machine esperan en el dispositivo, con la opción **Cancelar**. Se envían automáticamente cuando vuelves a tener conexión.
+- **Posponer**, **No hace falta**, **Marcar como hecha**, **Reabrir** y los mensajes de chat a The Machine esperan en el dispositivo, con la opción **Cancelar**. Se envían automáticamente cuando vuelves a tener conexión.
 - Los mensajes a otras personas nunca quedan en espera: vuelve a enviarlos cuando tengas conexión.
 - Lo que escribes en un chat permanece en el dispositivo hasta que lo envías, incluso si vuelves a cargar la página.
 - La app sigue intentándolo automáticamente. **Probar ahora** lo intenta enseguida.
-- Para acceder a tu Machine, necesitas Tailscale. En segundo plano, un móvil puede desactivar Tailscale. Si no se puede acceder a tu Machine de esa forma, la barra indica **Puede que Tailscale esté desactivado en este dispositivo**. En un móvil, **Abrir Tailscale** abre la app o su página en la tienda para que puedas volver a activarlo.
+- A una Machine propia se accede a través de Tailscale, y un móvil puede desactivarlo en segundo plano. Si no se puede acceder a tu Machine de esa forma, la barra indica **Puede que Tailscale esté desactivado en este dispositivo**. En un móvil, **Abrir Tailscale** abre la app o su página en la tienda para que puedas volver a activarlo.
 - Una Machine ocupada puede tardar en responder. En ese caso, la app indica **Tu Machine tarda en responder** y conserva lo que ves. Eso no significa que no tengas conexión.
 
 ## Más dispositivos
 
-Inicia sesión en cada dispositivo de la misma forma. Si tienes una Machine alojada, una clave de acceso por dispositivo agiliza el inicio de sesión: en **Ajustes** › **Cuenta**, pulsa **Gestionar** junto a Inicio de sesión. Ahí también puedes renombrar o quitar una clave de acceso, cerrar sesión en la app en un dispositivo y quitar un teléfono que recibe notificaciones.
+Inicia sesión en cada dispositivo de la misma forma. Si tienes una Machine alojada, una llave de acceso por dispositivo agiliza el inicio de sesión: en **Ajustes** › **Cuenta**, pulsa **Gestionar** junto a Inicio de sesión. Ahí también puedes renombrar o quitar una llave de acceso, cerrar sesión en la app en un dispositivo y quitar un teléfono que recibe notificaciones.
 
 Para leer las notificaciones de tu móvil Android como fuente, consulta [Notificaciones de Android](android.md).

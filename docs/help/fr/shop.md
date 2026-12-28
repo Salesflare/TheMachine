@@ -16,9 +16,9 @@ Appuyez sur **Choisir** pour ouvrir le paiement du produit. Vérifiez le prix fi
 
 ## Racheter un produit
 
-Dans une tâche de [Commandes récurrentes](routines.md#templates), appuyez sur **Finaliser l’achat en magasin**. The Machine recherche le même produit et les mêmes options dans la même boutique. Si le prix actuel est proche de celui payé la dernière fois, elle ouvre la page de paiement de la boutique avec la même quantité. Vous n’avez pas besoin de vous connecter à Shop.
+Dans une tâche de [Commandes récurrentes](routines.md#templates), appuyez sur **Payer sur le site**. The Machine recherche le même produit et les mêmes options dans la même boutique. Si le prix actuel est proche de celui payé la dernière fois, elle ouvre la page de paiement de la boutique avec la même quantité. Vous n’avez pas besoin de vous connecter à Shop.
 
-La boutique affiche le prix final, la livraison et les modes de paiement. Vérifiez les informations et payez sur place. The Machine ne valide pas le paiement et ne voit pas les coordonnées de votre carte.
+La boutique affiche le prix final, la livraison et les modes de paiement. Vérifiez les informations et payez sur cette page. The Machine ne valide pas le paiement et ne voit pas les coordonnées de votre carte.
 
 S’il n’y a pas de correspondance exacte ou si le paiement n’est pas disponible, le bouton devient **Ouvrir dans la boutique**, un lien vers la page de l’article dans la boutique.
 
@@ -26,4 +26,4 @@ Shop ne voit que les mots décrivant les produits. The Machine exclut les noms, 
 
 ## Se connecter avec Shop
 
-La recherche fonctionne sans connexion. Si **Se connecter à la Boutique** est disponible et connecté, le paiement s’ouvre avec votre connexion Shop. Vous choisissez l’adresse de livraison et approuvez vous-même tout paiement Shop Pay lors du paiement.
+La recherche fonctionne sans connexion. Si **Se connecter avec Shop** est disponible et connecté, le paiement s’ouvre avec votre connexion Shop. Vous choisissez l’adresse de livraison et approuvez vous-même tout paiement Shop Pay lors du paiement.

@@ -61,6 +61,7 @@ class MeetingWritesApp:
         self.meeting_notes_at = time.monotonic()
         if not getattr(self, 'notes_model', None) and not has_model(self.config, wait=False):
             return []
+        self.wear_notes_left()
         calendars = [a['id'] for a in self.config.get('accounts', []) if a.get('service') in CALENDAR_SERVICES]
         try:
             with self.store.connect() as db:
@@ -156,7 +157,7 @@ class MeetingWritesApp:
             words = ' '.join([prep['title'], *dict.fromkeys(p['organization'] for p in people if p.get('organization'))])
             docs = meeting_writer.documents(db, event, nodes, accounts, words)
             names = meeting_writer.known_names(db, nodes)
-            owner = self.owner_full_name()
+            owner = owner_name.written(self.owner_full_name())
         rows = {r['id']: r for r in self.store.events(accounts, event_ids=[*mails, *docs], kinds=[*attachment_passages.KINDS, *passages.KINDS])} if accounts and (mails or docs) else {}
         with self.store.connect() as db:
             if mails:  # an email's files under the email's own rules (an exclusion, a private thread, the other side's thread)
@@ -188,7 +189,7 @@ class MeetingWritesApp:
             total = len(pieces) + 1 if len(pieces) > 1 else 1
             own = meeting.get('via') in meeting_notes.OWN_RECORDINGS
             if own:  # the owner recorded it: a step nobody took is theirs
-                meeting['recorded_by'] = owner_name.full_name(self.config, db)
+                meeting['recorded_by'] = owner_name.told(self.config, db)
             meeting_writer.mark(db, event_id, now(), status='running', total=total, until=None, error=None)
         try:
             context = self.meeting_write_context(event_id)
@@ -243,6 +244,13 @@ class MeetingWritesApp:
                 return
             db.execute('BEGIN IMMEDIATE')
             parts_done.pop(event_id, None)
+            try:
+                more = meeting_writer.source(db, event_id)[1] != text
+            except ValueError:   # it went meanwhile: what was written stays, as before
+                more = False
+            if more:   # a second recording of this meeting (or the rest of its transcript) came in while this was written: from all of it, once
+                meeting_writer.mark(db, event_id, now(), status='queued', done=0)
+                return
             write = meeting_notes.plan_ours(db, event_id, notes, now(), 'transcript' if text else 'notes',
                                             {'checked': [f['name'] for f in files]} if files else None)
             saved = self.store.save_meeting_notes(db, write) if write else {}

@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 7c9c264c4fbcf1fd
+translated: 3d4997d33addc7e1
 ---
 ## Em resumo
 
@@ -17,7 +17,7 @@ translated: 7c9c264c4fbcf1fd
 - Seus dados não são usados para treinar IA: não treinamos modelos de IA. Seu provedor trabalha na sua conta e de acordo com os termos dele. Se você escolher a IA incluída, ela será executada no Microsoft Azure OpenAI. As solicitações também podem ser processadas fora da UE.
 - Aprendizados para a equipe, a menos que você desative o compartilhamento: de vez em quando, algumas dicas gerais, sem nada pessoal, são verificadas antes de serem enviadas. Veja [Compartilhar aprendizados](share-learnings.md).
 - Relatórios de erro, a menos que você desative o envio: quando algo dá errado, enviamos o tipo de erro e o trecho do código onde ele ocorreu. Nunca enviamos suas mensagens, nomes ou endereços. Veja [Relatórios de erro](error-reports.md).
-- Contagens de uso em uma Machine hospedada: contagens diárias do que você fez, como tarefas abertas ou e-mails enviados, nunca o conteúdo; o horário do último uso da The Machine e da última tarefa concluída; a velocidade de abertura do seu painel, com tempos de carregamento apenas, por celular ou computador, app ou navegador; e a velocidade do trabalho da sua própria Machine, com alguns números por dia: com que frequência e por quanto tempo, e apenas uma estimativa de se ela contém poucas ou muitas mensagens.
+- Dados de uso de uma Machine hospedada: contagens diárias do que você fez (como tarefas que abriu ou e-mails que enviou), nunca o conteúdo delas; o horário em que você usou a The Machine pela última vez e trabalhou em uma tarefa; a rapidez com que o painel abre (somente o tempo de carregamento, por celular ou computador, app ou navegador); e a rapidez do trabalho da sua Machine (alguns números por dia: com que frequência e por quanto tempo, e apenas uma estimativa de se ela tem poucas ou muitas mensagens). Ela também envia os nomes das configurações diferentes do padrão, nunca o que você digitou ou escolheu. Para uma opção liga/desliga, o nome indica se ela está ativada ou desativada. Mantemos apenas a lista mais recente.
 - Leve seus dados com você ou apague-os: exporte tudo em **Configurações** › **Geral** ou exclua sua Machine e os backups dela com um único botão. Veja [Cancelar ou excluir](cancel-and-delete.md).
 - Nosso acesso fica registrado: sempre que alguém da nossa equipe lê o relatório ou os registros da sua Machine hospedada. Proprietários e administradores do Fleet veem isso em **Atividade**. Veja [Fleets](fleet.md).
 
@@ -45,7 +45,7 @@ A restauração nunca recupera o que você apagou ou desativou depois do backup.
 
 Para restaurar mesmo assim, adicione `--restricted`. As alterações em que ela ainda pode confiar são aplicadas, mas algumas coisas que você apagou desde então podem voltar. Por isso, as IAs conectadas ficam desativadas, os follow-ups e aprendizados aguardam você, e a opção **Sempre** de um Fleet pede sua confirmação primeiro, enquanto fatos breves vão para **Nunca**.
 
-O compartilhamento também fica desativado: o compartilhamento do Graph da equipe, a Network, o trabalho no segundo cérebro, o que outras Machines podem perguntar, a busca por contatos de trabalho e o compartilhamento do que é perguntado ao Help. Nada é apagado, e Fazer continua como você configurou. O que foi mantido ou desativado aparece em **Backup**, com o nome de cada item: **Manter** ou **Restaurar**.
+O compartilhamento também fica desativado: o compartilhamento do Graph da equipe, a Network, o trabalho no segundo cérebro, o que outras Machines podem perguntar, a busca por contatos de trabalho e o compartilhamento do que é perguntado à Ajuda. Nada é apagado, e Fazer continua como você configurou. O que foi mantido ou desativado aparece em **Backup**, com o nome de cada item: **Manter** ou **Restaurar**.
 
 Uma exportação de **Tudo** com uma frase secreta também funciona: guarde-a em outro disco e importe-a para restaurar. Veja [Primeiros passos](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
 
@@ -53,7 +53,7 @@ Uma exportação de **Tudo** com uma frase secreta também funciona: guarde-a em
 
 **Padrão** mantém as configurações padrão atuais. **Cuidadoso** não mostra texto nas notificações, não salva dados de acesso e compartilha menos. Ele mantém todo o seu histórico, como o Padrão. O administrador de um Fleet de Trabalho pode definir o Fleet como Cuidadoso. Veja [Níveis de segurança](security-levels.md).
 
-## Entrar
+## Login
 
 Para acessar um painel hospedado, você precisa de uma chave de acesso ou entrar com o Google ou a Microsoft e usar um código de autenticação.
 

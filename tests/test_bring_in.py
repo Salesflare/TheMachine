@@ -168,6 +168,14 @@ class BringIn(unittest.TestCase):
         self.assertIn('Tomas from the school board', ask.prompts[0].split('Already known:')[1].split('Offered before:')[0])
         self.assertEqual(self.offered(), [])
 
+    def test_a_pass_that_breaks_waits_for_another_day(self):
+        self.write('MEMORY.md', MEMORY)
+        app = object.__new__(a.App)
+        app.store, app.config, app.bring_in_dir = self.store, self.config, self.workspace
+        self.assertTrue(self.due())
+        self.assertEqual(app.bring_in_run({}, ask=lambda prompt: (_ for _ in ()).throw(OSError('gone'))), {'error': 'OSError'})
+        self.assertFalse(self.due())
+
     def test_a_failed_pass_tries_again_then_lets_the_lines_be(self):
         self.write('MEMORY.md', MEMORY)
         later = a.dt.datetime.now(a.dt.timezone.utc)

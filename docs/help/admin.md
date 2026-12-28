@@ -3,7 +3,7 @@ title: Admin
 area: graph
 summary: What you ordered, what can still be returned, what is under warranty, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
 ---
 **Admin** is an experiment. When it's on for your Machine, it shows in the sidebar. It stays private: nothing in it is shared with a team or a Fleet.
@@ -16,15 +16,33 @@ Your Machine finds the orders, invoices, receipts, parcels and warranties in you
 - **Can be returned**: until which day a purchase can be returned, the first to end on top. When an email only says "30 days from delivery", the day is worked out, and the line says so.
 - **Under warranty**: until when, with the warranty and the invoice one press away.
 - **Subscriptions and contracts**: what you pay for again and again, with the next charge, the price and what it all costs a year. What needs you soonest is on top: a trial that ends, a last day to cancel, a price going up.
+- **Vouchers, inspections and certificates**: gift cards and store credit with what they are worth, the next car or boiler check, permits and certificates, the first to end on top. Press **I used it** once a voucher is spent. Codes from ads aren’t in it.
 - **All purchases**: the newest first. Search by thing, shop, order number or serial number.
 
 Press a line to see what is known about it and which email says it. Its files open from there too.
 
-At first your Machine reads the past year a little at a time, the last two months first. That takes about two weeks, and the page says how far it came.
+At first your Machine reads the past year a little at a time, the last two months first. On your own ChatGPT plan that takes a day or two, on Included AI a few weeks. The page says how far it came and when the rest is there.
+
+## What you add yourself
+
+Open something you bought to add what no email says:
+
+- **Add warranty or serial number**: the last day of the warranty, the serial number, and the warranty or receipt itself as a PDF or a photo. The file stays with the purchase.
+- **It arrived**: for a parcel no email says arrived. A return or warranty term that starts at the delivery starts then.
+- **Put with a purchase**: a parcel or warranty that stands on its own goes with what you bought around that time.
+- **Separate**: an email that is about something else gets its own line.
+
+**Undo** takes each of them back.
+
+## Manuals
+
+Open something you bought and press **Find the manual**. Your Machine searches the web once, with only the name of the thing, and links the manual when it finds it on the maker's own site. The link stays with the purchase. When it isn't sure, it says so. It never looks for manuals by itself, and only offers it for things with a model name in the email.
 
 ## Subscriptions
 
 The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once. Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
+
+When an email gives only the terms, like "12 months, two months' notice", the end and the last day to cancel are worked out, and the line says so. For insurance and other contracts that renew by themselves, the days move on to the next term.
 
 Open a subscription and press **Keep** or **Cancel it**. It is one decision with the to-do of the routine: what you keep here isn't asked about there, until its price changes. **Cancel it** gives their cancel page or a draft asking them to cancel, which goes only when you send it.
 

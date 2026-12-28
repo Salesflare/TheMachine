@@ -66,7 +66,7 @@ from machine.delivery import desk
 from machine.delivery.push import app_next_step, app_wake
 from machine.sources.calendar import calendar_owned
 from machine.owner_error import OwnerError
-from machine import owner_name, todo_states
+from machine import owner_name, table_names, todo_states
 from models import has_model
 from machine.sources.reading import CALENDAR_SERVICES
 from timeutil import local_tz, now
@@ -85,6 +85,7 @@ SEGMENT_CHARS = 8000
 ADD_ID = re.compile(r'wear-[A-Za-z0-9-]{4,59}')  # the phone's own check (WearBridgeLogic.DECISION_ID)
 UNDO_ADD_MINUTES = 10
 LISTEN_KEY = 'wear_listen_all_day'
+NOTES_TRIES = 3  # failed turns for one recording's notes before it is left with its transcript
 LISTEN_PREFIX = 'listen_'  # a Listen all day piece's session (ListenService on the watch)
 NOTES_KEY = 'listen_richer_notes'  # richer Listen all day notes (_wear_richer), an owner-only experiment on top of it
 JOIN_GAP = dt.timedelta(minutes=3)  # Listen pieces closer together than this are one conversation (_earlier_piece)
@@ -665,12 +666,49 @@ class WearApp:
         self._wear_notes_thread = thread
         thread.start()
 
+    def wear_notes_left(self):
+        """With the notes scan (meeting_notes_step): a recording without a calendar meeting whose notes a usage limit, a
+        failed turn or a restart cut off gets them now, one at a time, NOTES_TRIES turns at most. Its transcript was saved
+        at once. A Listen all day conversation too, also when only its first pieces are in its notes: as background
+        work, within the budget. The session it writes, or None."""
+        if self._wear_writing() or self.background_pause(owner=True):
+            return None
+        since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=meeting_writer.RECENT_DAYS)).isoformat()
+        try:
+            with self.store.connect() as db:
+                rows = db.execute(f'SELECT t.id,t.account_id,t.source_id,t.title,t.body,t.occurred_at,t.metadata,n.id AS notes_id,n.deleted AS notes_gone,n.metadata AS notes_meta '
+                                  "FROM events AS t LEFT JOIN events AS n ON n.account_id=t.account_id AND n.source_id=replace(t.source_id,':transcript',':notes') "
+                                  f"WHERE t.account_id IN {table_names.ACCOUNTS} AND t.kind='meeting.transcript' AND t.deleted=0 AND t.occurred_at>=? "
+                                  'ORDER BY t.occurred_at DESC LIMIT 200', (since,)).fetchall()
+                for row in rows:
+                    via, session_id = (row['source_id'].split(':') + [''])[:2]
+                    listen, meta = session_id.startswith(LISTEN_PREFIX), json.loads(row['metadata'] or '{}')
+                    ended = meta.get('end_at') or row['occurred_at']
+                    behind = listen and not row['notes_gone'] and str(json.loads(row['notes_meta'] or '{}').get('end_at') or '') < ended
+                    if (via in meeting_notes.OWN_RECORDINGS and (row['notes_id'] is None or behind)
+                            and meeting_writer.misses(db, row['id'], len(row['body'])) < NOTES_TRIES
+                            and not (listen and self.background_pause(job='meeting-notes'))):
+                        break
+                else:
+                    return None
+        except sqlite3.Error as error:
+            LOG.warning('recordings without notes not looked for error=%s', type(error).__name__)
+            return None
+        self._wear_write_unmatched_async(session_id, row['account_id'], row['title'], row['occurred_at'], ended, meta.get('duration_seconds') or 0, row['body'], via)
+        return session_id
+
+    def _wear_missed(self, account_id, source_id, transcript, tries=1):
+        with self.store.connect() as db:
+            row = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
+            if row:
+                meeting_writer.missed(db, row['id'], len(transcript), now(), tries)
+
     def _wear_write_unmatched(self, session_id, account_id, title, started_at, ended_at, duration, transcript, via='wear'):
         stand_in = getattr(self, 'notes_model', None)
         run = (lambda prompt: stand_in(self.config, prompt)) if stand_in else self.meeting_write_model
         lang = locale_prefs.language_of(self.config)
         with self.store.connect() as db:  # the owner recorded it: a step nobody took is theirs (meeting_writer._recorder)
-            meeting = {'title': title, 'start': started_at, 'attendees': [], 'recorded_by': owner_name.full_name(self.config, db),
+            meeting = {'title': title, 'start': started_at, 'attendees': [], 'recorded_by': owner_name.told(self.config, db),
                        'heard': session_id.startswith(LISTEN_PREFIX)}  # Listen all day: theirs only when clearly so
         meeting['voices'] = meeting['heard'] and bool(meeting_writer.VOICES.search(transcript))  # who said what, by voice
         meeting['name_it'] = meeting['heard'] and self._wear_richer()   # a short title in place of "Conversation (...)"
@@ -687,8 +725,11 @@ class WearApp:
             notes = meeting_writer.written(reply)
         except Exception as error:  # noqa: BLE001 - transcript is already saved
             LOG.warning('wear unmatched meeting notes failed error=%s', type(error).__name__)
+            if not self.background_pause(owner=True):   # a usage limit is waited out, it is no try (wear_notes_left)
+                self._wear_missed(account_id, f'{via}:{session_id}:transcript', transcript)
             return
         if not notes:
+            self._wear_missed(account_id, f'{via}:{session_id}:transcript', transcript, NOTES_TRIES)   # nothing in it to note
             return
         named = meeting['name_it'] and meeting_writer._line((meeting_writer._json(reply) or {}).get('title'), 60)
         if named:   # the notes keep the time they started at, as the plain title has it

@@ -1,5 +1,5 @@
 ---
-title: Stato della Machine
+title: Salute della tua Machine
 area: connections
 summary: Il registro interno della tua Machine, per individuare i problemi. È di sola lettura.
 covers: connector:gateway
@@ -9,13 +9,13 @@ translated: fedb39372df30011
 ---
 ## Cosa controlla
 
-Il registro interno della tua Machine: esecuzioni non riuscite, passaggi rifiutati, messaggi Telegram non inviati ed errori della Machine. Un’attività ti avvisa quando serve una correzione.
+Il registro interno della tua Machine: esecuzioni non riuscite, passaggi rifiutati, messaggi Telegram non inviati ed errori di The Machine. Un’attività ti avvisa quando serve una correzione.
 
 Può comparire un’attività quando i registri locali confermano che il tuo messaggio nella chat privata del bot Telegram è rimasto senza risposta. La Machine potrebbe essersi fermata prima di inviare una risposta oppure Telegram potrebbe non essere riuscito a recapitarla. L’attività indica la data e l’ora del tuo messaggio. Apri la chat e rispondi al messaggio originale. Il testo della richiesta non viene incluso nella verifica.
 
-Finché una risposta può ancora essere inviata di nuovo o non è certo che sia stata recapitata, l’avviso resta in Stato della Machine. Se in seguito viene confermato l’invio di una risposta, l’attività si chiude da sola.
+Finché una risposta può ancora essere inviata di nuovo o non è certo che sia stata recapitata, l’avviso resta in Salute della tua Machine. Se in seguito viene confermato l’invio di una risposta, l’attività si chiude da sola.
 
-Sul tuo computer, Stato della Machine può anche mostrarti **Completa l’installazione dell’ultimo aggiornamento**: una parte dell’aggiornamento richiede un breve riavvio notturno e per alcune notti non è stato possibile farlo. Chiedilo nella sua chat e The Machine completerà l’operazione. L’attività si chiude da sola una volta installata quella parte.
+Sul tuo computer, Salute della tua Machine può anche mostrarti **Completa l’installazione dell’ultimo aggiornamento**: una parte dell’aggiornamento richiede un breve riavvio notturno e per alcune notti non è stato possibile farlo. Chiedilo nella sua chat e The Machine completerà l’operazione. L’attività si chiude da sola una volta installata quella parte.
 
 Se l’aggiornamento notturno non riesce o la tua Machine non è aggiornata da più di una settimana (il computer è spento o in sospensione ogni notte, qualcosa viene eseguito ogni notte oppure l’aggiornamento è disattivato), ricevi un’attività, **L’aggiornamento richiede una verifica**, con il motivo. Si chiude da sola una volta installato l’aggiornamento.
 
@@ -37,12 +37,12 @@ Controlla i registri locali. Non invia di nuovo i messaggi.
 
 ## Collegarlo
 
-- Su una Machine ospitata, lo trovi nella pagina di configurazione, sotto **Altre fonti**, con il nome Stato della Machine. Ce n’è uno per ogni Machine.
-- Sul tuo computer: **Connessioni**, **Altro**, Stato della Machine. Oppure esegui `assistant connect gateway`.
+- Su una Machine ospitata, lo trovi nella pagina di configurazione, sotto **Altre fonti**, con il nome Salute della tua Machine. Ce n’è uno per ogni Machine.
+- Sul tuo computer: **Connessioni**, **Altro**, Salute della tua Machine. Oppure esegui `assistant connect gateway`.
 
 ## Rimuoverlo
 
 - Nella dashboard: **Connessioni**, aprilo, poi **Dettagli** e **Disconnetti**.
-- Su una Machine ospitata, puoi anche premere **Rimuovi** accanto a Stato della Machine nella pagina di configurazione.
+- Su una Machine ospitata, puoi anche premere **Rimuovi** accanto a Salute della tua Machine nella pagina di configurazione.
 
 Non c’è niente da disinstallare altrove.

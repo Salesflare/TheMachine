@@ -1,0 +1,1515 @@
+[
+ {
+  "id": "b-en-1",
+  "lang": "en",
+  "sent": "2028-02-03T16:20",
+  "from": "Cottonwood Middle School <principal@cottonwood-ms.example>",
+  "subject": "The Cottonwood Weekly 2/3",
+  "body": "Hello Coyote families,\n\nWhat a week. Our geography bee filled the cafeteria on Tuesday, and Priyanka from 6th grade took the crown with a question about the Zambezi. Congratulations!\n\n7TH GRADE: STATE CAPITOL TRIP\nBecause of bus capacity we travel by team:\n  Team Birch ......... Tue, Feb 8\n  Team Cedar ......... Thu, Feb 10\n  Team Spruce ........ Tue, Feb 15\nBuses load at 8:00 a.m. sharp each day. Permission slips from every team are due Tuesday, Feb 8 (Team Birch: tomorrow!).\n\n8TH GRADE\nHigh school course selection night is Wednesday, Feb 9 at 6 p.m. in the library.\n\nNO SCHOOL\nFriday, Feb 18: teacher professional development\nMonday, Feb 21: Presidents' Day\n\nSPRING PICTURE DAY\nWednesday, Feb 23, during PE, for all grades. Order forms come home the week before. Retakes are not offered in spring.\n\nFROM THE NURSE\nIf your student has a fever, please keep them home until they've been fever-free for 24 hours without medication.\n\nFROM THE CAFETERIA\nThe salad bar is back!\n\nHave a great weekend,\nPrincipal Dana Whitlock",
+  "family": "Theo, 7th grade, Team Cedar",
+  "dates": [
+   {
+    "start": "2028-02-10",
+    "end": "2028-02-10",
+    "time": "08:00",
+    "kind": "activity"
+   },
+   {
+    "start": "2028-02-18",
+    "end": "2028-02-18",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2028-02-21",
+    "end": "2028-02-21",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2028-02-23",
+    "end": "2028-02-23",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2028-02-08",
+    "end": "2028-02-08",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Team Cedar's trip, the two days off and picture day concern Theo; other teams' trips, the 8th grade night and this week's geography bee don't, and the slip is a deadline."
+ },
+ {
+  "id": "b-en-2",
+  "lang": "en",
+  "sent": "2027-11-23T15:52",
+  "from": "Marshgate Primary <office@marshgate-primary.example>",
+  "subject": "URGENT boiler - infant building closed tomorrow",
+  "body": "Dear Parents,\n\nThe boiler in the infant building has failed and the part won't arrive until late tomorrow morning. We have therefore taken the decision to close the infant building for the day tomorrow.\n\nReception, Year 1, Year 2: please stay at home.\nYears 3 to 6: school is open as normal, including breakfast club.\n\nWe expect everyone back on Thursday and will text you if anything changes.\n\nApologies for the short notice.\n\nPaul Ingleby\nDeputy Head",
+  "family": "Edie, Reception",
+  "dates": [
+   {
+    "start": "2027-11-24",
+    "end": "2027-11-24",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [],
+  "why": "Reception is in the infant building, which is closed tomorrow; the juniors are in as normal."
+ },
+ {
+  "id": "b-en-3",
+  "lang": "en",
+  "sent": "2027-06-14T20:31",
+  "from": "Miss Fern <hello@ferndance-studio.example>",
+  "subject": "Summer show - who, when, what to wear!",
+  "body": "Hello my lovely dance families!\n\nNot long now! Please read ALL of this as I can't answer forty separate messages :)\n\nDRESS REHEARSAL at the Corn Hall\nThursday 24 June, 5pm - Grades 3 to 5, Senior Tap, Contemporary\nFriday 25 June, 4.30pm - Tiny Toes, Pre-Primary, Primary Ballet, Primary Tap, Grades 1 and 2\n\nSHOWS on Saturday 26 June\n2pm matinee - everyone from Friday's rehearsal\n7pm evening - everyone from Thursday's rehearsal\n\nHAIR in a bun, no fringe, no nail varnish. Primary Ballet: pink tights and the blue skirt I'll hand out in class.\n\nTickets are £8 and £5. Two chaperones are still needed backstage for the matinee, please shout if you can help.\n\nMiss Fern x",
+  "family": "Amara, Primary Ballet",
+  "dates": [
+   {
+    "start": "2027-06-25",
+    "end": "2027-06-25",
+    "time": "16:30",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-06-26",
+    "end": "2027-06-26",
+    "time": "14:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [],
+  "why": "Primary Ballet has its rehearsal on Friday 25 June and dances in the Saturday matinee; the other rehearsal and the evening show are for older groups."
+ },
+ {
+  "id": "b-en-4",
+  "lang": "en",
+  "sent": "2028-03-06T11:15",
+  "from": "Oakhurst Community School <welfare@oakhurst-community.example>",
+  "subject": "Head lice",
+  "body": "Dear Parent/Carer,\n\nWe have had a number of reported cases of head lice across the school. It is a common and harmless nuisance, and nothing to be embarrassed about.\n\nPlease check your child's hair tonight with a fine-toothed comb and repeat weekly. There is no need to keep your child off school. Your pharmacist can advise on treatment.\n\nLong hair should be tied back for school at all times.\n\nThank you,\nMrs Bassey, Family Support",
+  "family": null,
+  "dates": [],
+  "fine": [],
+  "why": "A health notice without an event."
+ },
+ {
+  "id": "b-en-5",
+  "lang": "en",
+  "sent": "2028-03-15T07:00",
+  "from": "PixelPals Holiday Clubs <offers@pixelpals-clubs.example>",
+  "subject": "Easter sorted: code a game in 3 days",
+  "body": "Got a budding game designer at home?\n\nPixelPals is back this Easter at Lynton Leisure Centre!\n\n> Tuesday 11 to Thursday 13 April, 9am to 4pm\n> Ages 7 to 12, no experience needed\n> £135 for all three days, or £50 a day\n> Take home your own game on a USB stick\n\nSPRING10 gets you 10% off until 31 March. Spaces go quickly!\n\n[Book now]\n\nYou're receiving this because you booked with us before. Unsubscribe any time.",
+  "family": null,
+  "dates": [],
+  "fine": [],
+  "why": "An advertisement from a commercial holiday club."
+ },
+ {
+  "id": "b-en-6",
+  "lang": "en",
+  "sent": "2027-09-09T21:40",
+  "from": "4th Denham Vale Scout Group <akela@denhamvale-scouts.example>",
+  "subject": "Autumn camp and other bits",
+  "body": "Hi everyone,\n\nGood to see so many muddy knees back at the hut this week. Autumn plans:\n\nCubs - camp at Foxley Wood, Friday 1 to Sunday 3 October. £42. We leave from the hut after school on the Friday, and they'll be home, filthy, on Sunday afternoon.\nBeavers - sleepover IN the hut (yes, really), Saturday 16 October.\nScouts - night hike, Friday 22 October, details from Skip.\n\nCubs: health forms back to me by Monday 20 September please. No form, no camp, as the insurers are strict about it.\n\nKit list to follow. No phones, no sweets in tents (mice).\n\nYiS\nAkela",
+  "family": "Kit, Cubs",
+  "dates": [
+   {
+    "start": "2027-10-01",
+    "end": "2027-10-03",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-09-20",
+    "end": "2027-09-20",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "The Cub camp is Kit's; the Beaver sleepover and the Scouts' hike are for other sections, and the health form is a deadline."
+ },
+ {
+  "id": "b-nl-1",
+  "lang": "nl",
+  "sent": "2027-11-29T17:10",
+  "from": "Sint-Gummarusinstituut Doornezele <info@sintgummarus-doornezele.example>",
+  "subject": "Regeling examens en einde eerste trimester",
+  "body": "Geachte ouders\nBeste leerlingen\n\nDe proefwerkenperiode staat voor de deur. Hieronder de afspraken.\n\nProefwerken\n1ste graad (1ste en 2de jaar): van maandag 13 t.e.m. vrijdag 17 december\n2de graad (3de en 4de jaar): van donderdag 9 t.e.m. vrijdag 17 december\n3de graad (5de, 6de en 7de jaar): van dinsdag 7 t.e.m. vrijdag 17 december\nDe leerlingen zijn vrij na hun laatste proefwerk van de dag. Wie op school wil studeren, kan terecht in de refter tot 16 uur.\n\nKlassenraden\nOp maandag 20 en dinsdag 21 december zijn er geen lessen. De school is telefonisch bereikbaar.\n\nRapport en oudercontact (telkens vanaf 17 uur)\n1ste graad: dinsdag 21 december\n2de graad: woensdag 22 december\n3de graad: donderdag 23 december\n\nKerstvakantie\nVan maandag 27 december t.e.m. vrijdag 7 januari.\n\nWij wensen alle leerlingen veel succes.\n\nDe directie",
+  "family": "Arthur, 3 Latijn A",
+  "dates": [
+   {
+    "start": "2027-12-20",
+    "end": "2027-12-21",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2027-12-22",
+    "end": "2027-12-22",
+    "time": "17:00",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-12-27",
+    "end": "2028-01-07",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-12-09",
+    "end": "2027-12-17",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Year 3 is second stage, so its parents' evening is on 22 December; the class councils and Christmas holiday are for all, and the exam period is arguable."
+ },
+ {
+  "id": "b-nl-2",
+  "lang": "nl",
+  "sent": "2027-06-07T15:18",
+  "from": "Juf Annelies <annelies@bs-deregenboogbrug.example>",
+  "subject": "Sportdag verplaatst!!",
+  "body": "Hoi allemaal,\n\nEr wordt morgen zoveel regen verwacht dat de sportdag van groep 5 t/m 8 niet doorgaat. Morgen is het dus een gewone schooldag, denk aan een broodtrommel en de gymtas mag thuisblijven.\n\nDe nieuwe datum is vrijdag 18 juni. We verzamelen dan om 8.45 uur op het veld van Olympia, de kinderen komen er zelf (of met jullie) naartoe. Hulpouders: kunnen jullie dan ook? Laat het me even weten!\n\nDe spelletjesdag van groep 1 t/m 4 blijft op donderdag 10 juni.\n\nGroetjes, ook namens meester Rachid,\nAnnelies",
+  "family": "Jip, groep 7",
+  "dates": [
+   {
+    "start": "2027-06-18",
+    "end": "2027-06-18",
+    "time": "08:45",
+    "kind": "activity"
+   }
+  ],
+  "fine": [],
+  "why": "The sports day for groups 5 to 8 moved from tomorrow to 18 June; the younger groups' games day is not Jip's."
+ },
+ {
+  "id": "b-nl-3",
+  "lang": "nl",
+  "sent": "2027-09-21T22:02",
+  "from": "Chiro Wervelwind Zandbergen <penning@chirowervelwind.example>",
+  "subject": "Lidgeld",
+  "body": "Dag ouders\n\nHet nieuwe chirojaar is knallend gestart! Om iedereen te kunnen verzekeren, vragen we jullie het lidgeld van 40 euro te storten voor 10 oktober, met vermelding van naam en afdeling van je kind.\n\nIs dat moeilijk? Spreek ons gerust aan, we vinden altijd een oplossing en dat blijft onder ons.\n\nEen uniform heb je pas nodig vanaf de speelclub. Tweedehands hemden liggen in het lokaal.\n\nStevige linker\nWout & Femke",
+  "family": null,
+  "dates": [],
+  "fine": [
+   {
+    "start": "2027-10-10",
+    "end": "2027-10-10",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Only the membership fee with a last payment date."
+ },
+ {
+  "id": "b-nl-4",
+  "lang": "nl",
+  "sent": "2028-02-22T10:44",
+  "from": "Muziekschool De Stemvork <administratie@muziekschooldestemvork.example>",
+  "subject": "Voorspeelmiddagen maart",
+  "body": "Beste leerlingen en ouders,\n\nIn maart laten onze leerlingen horen wat zij dit seizoen geleerd hebben. Familie en vrienden zijn van harte welkom, de toegang is gratis.\n\nZaterdag 4 maart, 14.00 uur: gitaar en ukelele\nZaterdag 11 maart, 14.00 uur: piano (leerlingen van Irina en Pieter)\nZaterdag 18 maart, 14.00 uur: dwarsfluit, klarinet, saxofoon\nZaterdag 25 maart, 11.00 uur: slagwerk\nZaterdag 25 maart, 14.00 uur: viool en cello\n\nIedere leerling speelt één stuk van maximaal drie minuten. Geef de titel door aan je docent. Wie met begeleiding speelt, repeteert in de gewone les.\n\nDe gewone lessen gaan op deze zaterdagen door in lokaal 3 en 4.\n\nMet muzikale groet,\nHanneke Tolsma",
+  "family": "Elif, dwarsfluit",
+  "dates": [
+   {
+    "start": "2028-03-18",
+    "end": "2028-03-18",
+    "time": "14:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [],
+  "why": "Flute plays on 18 March; the other afternoons are for other instruments."
+ },
+ {
+  "id": "b-nl-5",
+  "lang": "nl",
+  "sent": "2028-04-10T12:29",
+  "from": "Kinderopvang Zonnepit <locatie.zonnepit@kinderopvang-zonnepit.example>",
+  "subject": "Openingstijden rond de feestdagen",
+  "body": "Lieve ouders,\n\nEen overzichtje, want april en mei zitten weer vol feestdagen:\n\n- Goede Vrijdag 14 april: open\n- Tweede paasdag, maandag 17 april: gesloten\n- Koningsdag, donderdag 27 april: gesloten\n- Vrijdag 28 april: gesloten (dit jaar collectieve vrije dag)\n- Vrijdag 5 mei: open\n\nKomt je kindje op een open dag niet? Geef het door in de app, dan kunnen we iemand anders blij maken met een extra dag.\n\nLiefs,\nteam Zonnepit",
+  "family": null,
+  "dates": [
+   {
+    "start": "2028-04-17",
+    "end": "2028-04-17",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2028-04-27",
+    "end": "2028-04-28",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [],
+  "why": "Closed on Easter Monday, King's Day and the Friday after; Good Friday and Liberation Day are open days."
+ },
+ {
+  "id": "b-nl-6",
+  "lang": "nl",
+  "sent": "2027-10-04T08:40",
+  "from": "Basisschool Aan de Vaart <info@bsaandevaart.example>",
+  "subject": "Veilig brengen en halen",
+  "body": "Beste ouders,\n\nDe laatste weken ontstaan er 's ochtends gevaarlijke situaties voor de school. Daarom nog eens de afspraken:\n\n1. Kom zoveel mogelijk lopend of op de fiets.\n2. Stop niet op de gele strepen, ook niet \"heel even\".\n3. Neem op het plein afscheid; vanaf groep 3 lopen de kinderen zelf naar binnen.\n4. De deuren gaan om 8.20 uur open, om 8.30 uur beginnen de lessen.\n\nDe wijkagent komt de komende tijd af en toe kijken.\n\nSamen houden we het veilig. Dank jullie wel!\n\nTeam Aan de Vaart",
+  "family": "Bram, groep 4",
+  "dates": [],
+  "fine": [],
+  "why": "A general request about traffic, without a date."
+ },
+ {
+  "id": "b-fr-1",
+  "lang": "fr",
+  "sent": "2028-01-17T09:05",
+  "from": "École communale de Wasmeroeulx <direction@ecole-wasmeroeulx.example>",
+  "subject": "Journée pédagogique",
+  "body": "Chers parents,\n\nToute l'équipe éducative sera en formation le vendredi 28 janvier. Les cours sont donc suspendus ce jour-là, de l'accueil à la P6.\n\nUne garderie sera organisée de 7h30 à 16h pour les parents qui n'ont pas d'autre solution. Merci de compléter le talon ci-joint et de le remettre au titulaire pour ce vendredi au plus tard. Sans inscription, nous ne pourrons pas accueillir votre enfant.\n\nBien à vous,\nMme Delhaye",
+  "family": "Louise, P3",
+  "dates": [
+   {
+    "start": "2028-01-28",
+    "end": "2028-01-28",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2028-01-21",
+    "end": "2028-01-21",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "No lessons on the training day; signing up for day care is only a deadline."
+ },
+ {
+  "id": "b-fr-2",
+  "lang": "fr",
+  "sent": "2028-03-07T14:37",
+  "from": "Conservatoire du Pays de Clervaux-les-Bois <scolarite@conservatoire-clervauxlesbois.example>",
+  "subject": "Auditions de printemps",
+  "body": "Chers élèves, chers parents,\n\nLes auditions de printemps se dérouleront à l'auditorium Lili-Marchand selon le calendrier suivant :\n\nSamedi 18 mars\n  14h00  Piano, cycle 1\n  16h30  Piano, cycles 2 et 3\nSamedi 25 mars\n  15h00  Violon, alto, violoncelle : 1re à 3e année\n  17h00  Violon, alto, violoncelle : 4e année et plus\nSamedi 1er avril\n  15h00  Vents et percussions\n\nLes élèves des cordes répéteront avec la pianiste accompagnatrice le mercredi 22 mars dans l'après-midi ; votre professeur vous indiquera s'il souhaite votre présence.\n\nEntrée libre. Tenue sombre appréciée, baskets à éviter.\n\nLe service de la scolarité",
+  "family": "Nathan, violon, 2e année",
+  "dates": [
+   {
+    "start": "2028-03-25",
+    "end": "2028-03-25",
+    "time": "15:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2028-03-22",
+    "end": "2028-03-22",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "The strings of years 1 to 3 play on 25 March; the other auditions are for others, and the rehearsal with the accompanist on the 22nd has no fixed hour for Nathan."
+ },
+ {
+  "id": "b-fr-3",
+  "lang": "fr",
+  "sent": "2027-06-17T18:44",
+  "from": "APE Les Cigales <ape.lescigales@mail-asso.example>",
+  "subject": "Kermesse annulée :(",
+  "body": "Bonjour à toutes et à tous,\n\nC'est la mort dans l'âme qu'on vous l'annonce : à cause de la canicule, la mairie nous demande d'annuler la kermesse de samedi. On ne trouvera pas d'autre date avant les vacances, elle n'aura donc pas lieu cette année.\n\nLes tickets de tombola déjà vendus restent valables, le tirage se fera à la rentrée et on préviendra les gagnants.\n\nMerci aux 34 bénévoles qui s'étaient inscrits. On garde les idées (et le chamboule-tout) pour l'an prochain !\n\nL'équipe de l'APE",
+  "family": null,
+  "dates": [],
+  "fine": [],
+  "why": "The fete is canceled and won't be replaced."
+ },
+ {
+  "id": "b-fr-4",
+  "lang": "fr",
+  "sent": "2027-12-02T16:58",
+  "from": "Maternelle Prosper-Lavigne <mat.prosperlavigne@saintthiou.example>",
+  "subject": "Le petit journal de décembre",
+  "body": "Chers parents,\n\nLe mois de novembre est passé à toute allure. Le marché d'automne du 20 novembre a rapporté 612 € à la coopérative, de quoi acheter deux draisiennes et remplacer le tapis de la salle de motricité. Bravo aux cuisiniers !\n\n▪ À venir en décembre\n\nLe mardi 14, un visiteur en manteau rouge fera le tour des classes. Chut ! Inutile de prévoir quoi que ce soit, mais un pull rouge sera du plus bel effet sur la photo.\n\nLes spectacles de Noël se tiendront dans la salle de motricité, parents bienvenus :\n   jeudi 16 à 9h30 pour la grande section,\n   vendredi 17 à 9h30 pour les petite et moyenne sections.\n\nNous recherchons des rouleaux de carton et des bouchons, à déposer avant le vendredi 10.\n\n▪ Vacances\nDu samedi 18 décembre au dimanche 2 janvier.\n\n▪ Et pour bien commencer l'année\nToutes les familles sont invitées à partager la galette dans la cour le vendredi 7 janvier à 16h30.\n\n▪ Petits rappels\nLes doudous restent dans la caisse de la classe pendant la matinée. Les bonnets sans nom finissent tous dans le même panier, et le panier déborde.\n\nBelles fêtes à vous,\nL'équipe enseignante",
+  "family": "Zoé, petite section",
+  "dates": [
+   {
+    "start": "2027-12-17",
+    "end": "2027-12-17",
+    "time": "09:30",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-12-18",
+    "end": "2028-01-02",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2028-01-07",
+    "end": "2028-01-07",
+    "time": "16:30",
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-12-10",
+    "end": "2027-12-10",
+    "time": null,
+    "kind": "activity"
+   },
+   {
+    "start": "2027-12-14",
+    "end": "2027-12-14",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "The little ones' show, the holidays and the January cake for all concern Zoé; the older section's show doesn't, the market is past, and the surprise visitor in class needs nothing from parents."
+ },
+ {
+  "id": "b-fr-5",
+  "lang": "fr",
+  "sent": "2028-05-02T20:20",
+  "from": "Maison des lycéens - Lycée Simone-Achard <mdl@lycee-simoneachard.example>",
+  "subject": "Soirée de fin d'année : votez !",
+  "body": "Salut à tous (et bonjour aux parents en copie),\n\nPour la soirée de fin d'année, le proviseur nous laisse le choix entre deux dates :\n\nA) vendredi 9 juin\nB) vendredi 16 juin\n\nLe vote se fait sur l'ENT, un seul par élève. On annonce le résultat dès qu'on l'a. En attendant, on cherche un DJ qui n'a pas que de la musique de 2009.\n\nLe bureau de la MDL",
+  "family": "Maxence, Seconde 4",
+  "dates": [],
+  "fine": [],
+  "why": "A vote between two possible evenings."
+ },
+ {
+  "id": "b-fr-6",
+  "lang": "fr",
+  "sent": "2027-09-27T08:00",
+  "from": "Portail Famille - Ville d'Orsonville <ne-pas-repondre@famille-orsonville.example>",
+  "subject": "Accueil de loisirs : inscriptions pour les vacances d'automne",
+  "body": "Bonjour,\n\nLes réservations pour l'accueil de loisirs des vacances d'automne ouvrent le mercredi 29 septembre à 9h sur votre Portail Famille et ferment le vendredi 8 octobre à minuit.\n\nAttention : au-delà de cette date, aucune demande ne pourra être prise en compte. Toute journée réservée et non annulée est facturée.\n\nAvant de réserver, vérifiez que votre dossier (vaccinations, quotient familial) est à jour.\n\nCeci est un message automatique.",
+  "family": null,
+  "dates": [],
+  "fine": [
+   {
+    "start": "2027-10-08",
+    "end": "2027-10-08",
+    "time": null,
+    "kind": "activity"
+   },
+   {
+    "start": "2027-09-29",
+    "end": "2027-09-29",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Only the opening and closing of a registration."
+ },
+ {
+  "id": "b-de-1",
+  "lang": "de",
+  "sent": "2027-08-26T11:12",
+  "from": "Grundschule Mühlenwinkel <schulleitung@gs-muehlenwinkel.example>",
+  "subject": "Willkommen in der Schule!",
+  "body": "Liebe Eltern unserer Schulanfänger,\n\nbald ist es so weit! Damit in der Turnhalle alle Platz finden, feiern wir die Einschulung am Samstag, 4. September, nach Klassen getrennt:\n\n1a (Frau Diekhoff)   9.00 Uhr\n1b (Herr Asmus)     10.15 Uhr\n1c (Frau Yıldırım)   11.30 Uhr\n\nWährend die Kinder ihre erste Schulstunde erleben, lädt der Förderverein zu Kaffee und Kuchen auf den Schulhof ein.\n\nDer erste reguläre Schultag ist Montag, 6. September, 8.00 bis 11.30 Uhr.\n\nDie ersten Elternabende, jeweils 19.30 Uhr im Klassenraum:\n1a: Dienstag, 14. September\n1b: Mittwoch, 15. September\n1c: Donnerstag, 16. September\n\nBitte beschriften Sie alles, wirklich alles, auch jeden Buntstift.\n\nWir freuen uns auf Ihre Kinder!\nBirgit Tönnies, Schulleiterin",
+  "family": "Paul, 1c",
+  "dates": [
+   {
+    "start": "2027-09-04",
+    "end": "2027-09-04",
+    "time": "11:30",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-09-16",
+    "end": "2027-09-16",
+    "time": "19:30",
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-09-06",
+    "end": "2027-09-06",
+    "time": "08:00",
+    "kind": "activity"
+   }
+  ],
+  "why": "Paul's own enrollment ceremony and class parents' evening count; the first normal school day is arguable, and the other classes' times are not his."
+ },
+ {
+  "id": "b-de-2",
+  "lang": "de",
+  "sent": "2028-06-06T07:58",
+  "from": "Albertine-Rosenow-Gymnasium <info@arg-gymnasium.example>",
+  "subject": "Studientag",
+  "body": "Sehr geehrte Eltern und Erziehungsberechtigte,\n\nam kommenden Montag bildet sich das Kollegium zum Thema \"Prüfen im digitalen Zeitalter\" fort. Die Schülerinnen und Schüler haben an diesem Tag unterrichtsfrei; Aufgaben werden über die Lernplattform bereitgestellt. Das Sekretariat ist nicht besetzt.\n\nMit freundlichen Grüßen\nDr. Matthias Rehwinkel\nOberstudiendirektor",
+  "family": null,
+  "dates": [
+   {
+    "start": "2028-06-12",
+    "end": "2028-06-12",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [],
+  "why": "No lessons on the coming Monday because of a training day."
+ },
+ {
+  "id": "b-de-3",
+  "lang": "de",
+  "sent": "2028-05-08T13:00",
+  "from": "Kreismusikschule Tannroda-Land <verwaltung@kms-tannroda.example>",
+  "subject": "Weiterführung des Unterrichts im neuen Schuljahr",
+  "body": "Guten Tag,\n\nder Unterrichtsvertrag Ihres Kindes verlängert sich automatisch um ein weiteres Schuljahr, sofern er nicht bis zum 31. Mai schriftlich gekündigt wird. Eine Kündigung per E-Mail genügt.\n\nBitte beachten Sie die neue Entgeltordnung:\nEinzelunterricht 30 Min.: 84,00 € monatlich\nPartnerunterricht 45 Min.: 58,00 € monatlich\nLeihinstrument: 12,00 € monatlich\n\nMöchten Sie das Instrument oder die Lehrkraft wechseln, sprechen Sie uns gerne an.\n\nFreundliche Grüße\nIhre Kreismusikschule",
+  "family": null,
+  "dates": [],
+  "fine": [
+   {
+    "start": "2028-05-31",
+    "end": "2028-05-31",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Contract information with a notice deadline."
+ },
+ {
+  "id": "b-de-4",
+  "lang": "de",
+  "sent": "2027-11-15T15:36",
+  "from": "Kath. Kindertagesstätte St. Ludgera <kita@st-ludgera.example>",
+  "subject": "Danke für einen wunderschönen Martinszug",
+  "body": "Liebe Familien,\n\nwas für ein Lichtermeer am vergangenen Donnerstag! Trotz des Nieselregens sind über 200 kleine und große Menschen mitgezogen. Ein herzliches Dankeschön\n\n- der Freiwilligen Feuerwehr für das Martinsfeuer,\n- dem Posaunenchor,\n- Pferd Bella und seiner Reiterin\n- und allen, die 180 Weckmänner gebacken haben!\n\nEine Laterne (Eule, ein Auge fehlt) wartet im Flur auf ihr Kind.\n\nAlles Liebe\nSchwester Gudula und das ganze Team",
+  "family": "Lina, Käfergruppe",
+  "dates": [],
+  "fine": [],
+  "why": "Thanks for the lantern parade that already took place."
+ },
+ {
+  "id": "b-de-5",
+  "lang": "de",
+  "sent": "2027-09-20T21:55",
+  "from": "Handball SG Ilmtal-Nord <jugend@sg-ilmtalnord.example>",
+  "subject": "Spieltage Jugend, bitte Fahrer eintragen",
+  "body": "N'Abend zusammen,\n\nhier die nächsten Spiele. Die Zeiten sind Treffpunkt an der Halle, nicht Anpfiff.\n\nSa 25.09.\n  D-Jugend, 10:00, auswärts in Katzhütten\n  C-Jugend, 14:30, Heimspiel\nSo 26.09.\n  E-Jugend, 11:15, Heimspiel\nSa 02.10.\n  F-Jugend Turnier, 09:00, Heimhalle, Eltern bitte Kuchen!\nSo 03.10.\n  E-Jugend, 09:30, auswärts in Groß Rellau\n  D-Jugend, 13:00, Heimspiel\n\nFür die Auswärtsspiele brauchen wir je drei Autos. In den Herbstferien (11. bis 22.10.) ist die Halle gesperrt, kein Training.\n\nSport frei!\nRonny",
+  "family": "Oskar, E-Jugend",
+  "dates": [
+   {
+    "start": "2027-09-26",
+    "end": "2027-09-26",
+    "time": "11:15",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-10-03",
+    "end": "2027-10-03",
+    "time": "09:30",
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-10-11",
+    "end": "2027-10-22",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "why": "Only the E youth's two match days are Oskar's; a training break in the holidays is arguable."
+ },
+ {
+  "id": "b-de-6",
+  "lang": "de",
+  "sent": "2027-12-17T14:14",
+  "from": "Gesamtschule Am Kanalhafen <orga@ge-kanalhafen.example>",
+  "subject": "Letzte Infos vor den Ferien / Skifahrt Jg. 8",
+  "body": "Liebe Eltern des 8. Jahrgangs,\n\nkurz vor dem Fest noch das Wichtigste in Kürze.\n\nMittwoch, 22.12.: letzter Schultag, Unterrichtsschluss für alle nach der 4. Stunde um 11.25 Uhr. Die Busse fahren entsprechend früher.\n\nWeihnachtsferien: 23.12. bis einschließlich 07.01.\n\nSkifahrt nach Oberwaldach:\n  Gruppe 1 (8a, 8b): 17.01. bis 21.01.\n  Gruppe 2 (8c, 8d): 24.01. bis 28.01.\nInformationsabende in der Mensa, 19.00 Uhr:\n  Gruppe 1: Montag, 10.01.\n  Gruppe 2: Dienstag, 11.01.\nRestzahlung (210 €) bitte bis 14.01. überweisen. Wer Leihski benötigt, füllt das Formular mit Schuhgröße und Gewicht aus.\n\nUnd: Im Fundbüro liegen inzwischen vier Zahnspangen.\n\nFrohe Weihnachten und einen guten Rutsch!\nFür das Jahrgangsteam\nNadja Pohlmeier",
+  "family": "Fritz, 8d",
+  "dates": [
+   {
+    "start": "2027-12-22",
+    "end": "2027-12-22",
+    "time": "11:25",
+    "kind": "closed"
+   },
+   {
+    "start": "2027-12-23",
+    "end": "2028-01-07",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2028-01-11",
+    "end": "2028-01-11",
+    "time": "19:00",
+    "kind": "activity"
+   },
+   {
+    "start": "2028-01-24",
+    "end": "2028-01-28",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2028-01-14",
+    "end": "2028-01-14",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "The early end and holidays are for all; the parents' evening and ski trip in the second week are for 8c and 8d. The other trip is for 8a and 8b, and the final payment is a deadline."
+ },
+ {
+  "id": "b-es-1",
+  "lang": "es",
+  "sent": "2028-03-20T13:25",
+  "from": "IES Torre Mediana <jefatura@iestorremediana.example>",
+  "subject": "Fin del segundo trimestre",
+  "body": "Estimadas familias:\n\nFinalizada la segunda evaluación, los tutores entregarán los boletines de notas en persona y atenderán a las familias en las aulas de referencia, a partir de las 17:00:\n\n1.º ESO . . . . . lunes 3 de abril\n2.º ESO . . . . . martes 4 de abril\n3.º ESO . . . . . miércoles 5 de abril\n4.º ESO . . . . . miércoles 5 de abril\nBachillerato . . . jueves 6 de abril\n\nNo es necesario pedir cita. Rogamos puntualidad y brevedad para que todos puedan ser atendidos.\n\nEl viaje de estudios de 4.º de ESO saldrá el sábado 8 de abril a las 6:30 desde la puerta principal.\n\nLas vacaciones de Semana Santa serán del lunes 10 al lunes 17 de abril, ambos incluidos.\n\nReciban un cordial saludo.\nJefatura de Estudios",
+  "family": "Irene, 2.º ESO C",
+  "dates": [
+   {
+    "start": "2028-04-04",
+    "end": "2028-04-04",
+    "time": "17:00",
+    "kind": "activity"
+   },
+   {
+    "start": "2028-04-10",
+    "end": "2028-04-17",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [],
+  "why": "Irene's year collects its reports on 4 April and Easter is for everyone; the other years' afternoons and the 4th years' trip are not hers."
+ },
+ {
+  "id": "b-es-2",
+  "lang": "es",
+  "sent": "2027-07-05T10:22",
+  "from": "Jardín de Infantes Barrilete Azul <jardin@barrileteazul.example>",
+  "subject": "Semana del 9 de julio y receso invernal",
+  "body": "¡Hola familias!\n\nSe viene una semana cortita y muy celeste y blanca 💙🤍\n\nActos por el Día de la Independencia:\n- Sala de 5: miércoles 7, 10.30 hs.\n- Salas de 3 y 4: jueves 8, 10.30 hs.\nLos nenes vienen vestidos de casa con algo celeste o blanco, y ustedes con ganas de cantar. Cada familia trae algo dulce para compartir: pastelitos, tortas fritas, lo que les salga rico.\n\nEl viernes 9 es feriado, no hay jardín.\n\nY les recordamos el receso de invierno: del lunes 19 al viernes 30 de julio inclusive.\n\n¡Los esperamos!\nSeño Caro y seño Marian",
+  "family": "Bautista, sala de 4",
+  "dates": [
+   {
+    "start": "2027-07-08",
+    "end": "2027-07-08",
+    "time": "10:30",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-07-09",
+    "end": "2027-07-09",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2027-07-19",
+    "end": "2027-07-30",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [],
+  "why": "The rooms of 3 and 4 perform on Thursday; the holiday and winter break are for all, and the 5-year-olds' ceremony is another day."
+ },
+ {
+  "id": "b-es-3",
+  "lang": "es",
+  "sent": "2027-06-08T11:48",
+  "from": "Escuela Municipal de Música de Peñalarga <musica@penalarga.example>",
+  "subject": "Renovación de matrícula 2027/2028",
+  "body": "Buenos días:\n\nSe abre el periodo de renovación de matrícula para el alumnado actual. Podrán presentar la solicitud en la sede electrónica o en conserjería hasta el 25 de junio.\n\nTranscurrido ese plazo, las plazas no renovadas se ofrecerán a la lista de espera.\n\nTasa de matrícula: 38 €. Familias numerosas: 19 €.\n\nUn saludo,\nSecretaría EMM",
+  "family": "Leire, piano",
+  "dates": [],
+  "fine": [
+   {
+    "start": "2027-06-25",
+    "end": "2027-06-25",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Only the period to renew the enrollment."
+ },
+ {
+  "id": "b-es-4",
+  "lang": "es",
+  "sent": "2028-03-13T18:09",
+  "from": "Colegio Alerce Andino <utp@colegioalerceandino.example>",
+  "subject": "Reunión de apoderados 7° básico A",
+  "body": "Estimados apoderados del 7° básico A:\n\nJunto con saludar, les recuerdo que este jueves a las 19:00 hrs. tendremos nuestra primera reunión de apoderados del año, en la sala 14. Elegiremos la directiva del curso y veremos el calendario de evaluaciones.\n\nLa asistencia es obligatoria. Si no pueden venir, por favor enviar justificativo a través de la libreta.\n\nSaludos cordiales,\nProf. Ignacio Sanhueza",
+  "family": null,
+  "dates": [
+   {
+    "start": "2028-03-16",
+    "end": "2028-03-16",
+    "time": "19:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [],
+  "why": "The parents of this class are invited this Thursday evening."
+ },
+ {
+  "id": "b-es-5",
+  "lang": "es",
+  "sent": "2027-10-20T12:55",
+  "from": "CEIP Las Moreras <direccion@ceiplasmoreras.example>",
+  "subject": "Suspendida la salida al planetario",
+  "body": "Hola, familias de 6.º:\n\nEl planetario nos comunica que ha tenido que cerrar por una avería, así que la salida del viernes 22 queda suspendida. Ese día tendremos clase normal, con comedor para quienes lo usan habitualmente.\n\nIntentaremos conseguir otra fecha en el segundo trimestre, aunque no podemos prometer nada. El dinero (7,50 €) se devolverá en efectivo en un sobre con el nombre de cada alumno.\n\nSentimos el disgusto, que en clase ha sido mayúsculo.\n\nNuria y Fermín, tutores",
+  "family": "Nora, 6.º A",
+  "dates": [],
+  "fine": [],
+  "why": "The outing is called off and no new date exists."
+ },
+ {
+  "id": "b-es-6",
+  "lang": "es",
+  "sent": "2028-04-25T08:30",
+  "from": "Aventura Sierra Clara <info@aventurasierraclara.example>",
+  "subject": "⛺ Campamento de verano 2028: ¡quedan pocas plazas!",
+  "body": "¿Todavía sin plan para julio?\n\nEn Aventura Sierra Clara tus hijos cambiarán la pantalla por la tirolina.\n\nTURNO 1: del 1 al 10 de julio\nTURNO 2: del 11 al 20 de julio\nTURNO 3: del 21 al 30 de julio\n\n✔ De 7 a 15 años ✔ Monitores titulados ✔ Inglés, kayak y noche de estrellas\nDesde 495 € todo incluido. Descuento del 8 % para reservas antes del 15 de mayo.\n\n¡Reserva en nuestra web o llámanos!\n\nSi no deseas recibir más comunicaciones comerciales, haz clic aquí.",
+  "family": null,
+  "dates": [],
+  "fine": [],
+  "why": "An advertisement of a commercial summer camp."
+ },
+ {
+  "id": "b-pt-1",
+  "lang": "pt",
+  "sent": "2027-05-24T14:00",
+  "from": "Colégio Ipê Amarelo <comunicacao@colegioipeamarelo.example>",
+  "subject": "Informativo Ipê - junho está chegando!",
+  "body": "Prezadas famílias,\n\nConfiram os destaques das próximas semanas.\n\nACONTECEU\nNo dia 15/05 nossos alunos do 9º ano trouxeram três medalhas da olimpíada regional de matemática. Parabéns, turma! E a campanha do agasalho arrecadou 430 peças.\n\nFERIADO\nQuinta-feira, 27/05, é Corpus Christi. Emendaremos a sexta-feira, 28/05: não haverá expediente na escola em nenhum dos dois dias.\n\nFEIRA DE CIÊNCIAS\nAs famílias estão convidadas para a visitação, sempre das 14h às 16h, na quadra:\n01/06 (terça): 3º ano\n03/06 (quinta): 4º ano\n08/06 (terça): 5º ano\n10/06 (quinta): 6º e 7º anos\n\nAVALIAÇÕES\nAs provas bimestrais do Fundamental I acontecem de 14 a 18/06. O conteúdo será enviado na agenda.\n\nFESTA JUNINA\nSábado, 19/06, a partir das 15h. Todas as turmas dançam! Encomenda antecipada de fichas até 04/06, com 10% de desconto. Precisamos de voluntários para a barraca do milho.\n\nPORTARIA\nLembramos que a saída antecipada só é liberada com autorização por escrito.\n\nUm abraço,\nEquipe Ipê Amarelo",
+  "family": "Helena, 5º ano A",
+  "dates": [
+   {
+    "start": "2027-05-27",
+    "end": "2027-05-28",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2027-06-08",
+    "end": "2027-06-08",
+    "time": "14:00",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-06-19",
+    "end": "2027-06-19",
+    "time": "15:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-06-14",
+    "end": "2027-06-18",
+    "time": null,
+    "kind": "activity"
+   },
+   {
+    "start": "2027-06-04",
+    "end": "2027-06-04",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "The long weekend and June party are for all and the 5th year has its science fair on 8 June; exam week and the ticket order are arguable, and the other years' dates are not Helena's."
+ },
+ {
+  "id": "b-pt-2",
+  "lang": "pt",
+  "sent": "2027-09-27T19:12",
+  "from": "Clube Náutico da Ribeira Alta <natacao@cn-ribeiraalta.example>",
+  "subject": "Festival de abertura e feriado",
+  "body": "Boa noite a todos,\n\nO Festival de Abertura da época está marcado para o fim de semana de 23 e 24 de outubro, na piscina coberta:\n\nNível 1 (adaptação) - sábado, 23, às 10h00\nNível 2 - sábado, 23, às 11h30\nNível 3 e pré-competição - domingo, 24, às 10h00\n\nOs pais podem assistir da bancada. Cada nadador recebe uma t-shirt; indiquem, por favor, o tamanho ao professor.\n\nNa terça-feira, 5 de outubro, a piscina está encerrada por ser feriado.\n\nSaudações desportivas,\nProf. Hélder",
+  "family": "Duarte, nível 2",
+  "dates": [
+   {
+    "start": "2027-10-23",
+    "end": "2027-10-23",
+    "time": "11:30",
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-10-05",
+    "end": "2027-10-05",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "why": "Level 2 swims on Saturday at 11:30; the pool being closed on a holiday is a club closing and arguable."
+ },
+ {
+  "id": "b-pt-3",
+  "lang": "pt",
+  "sent": "2028-01-05T10:10",
+  "from": "ATL Mundo dos Traquinas <secretaria@atl-traquinas.example>",
+  "subject": "Atualização do preçário 2028",
+  "body": "Estimados pais,\n\nDesejando a todos um ótimo ano novo, informamos que o preçário do ATL foi atualizado, com efeitos a partir deste mês:\n\nSó tardes: 72 €\nManhãs e tardes: 95 €\nTransporte escola-ATL: 18 €\nDia completo em férias escolares: 14 €\n\nO segundo irmão mantém o desconto de 15%.\n\nQualquer dúvida, estamos ao dispor.\n\nA Direção",
+  "family": null,
+  "dates": [],
+  "fine": [],
+  "why": "New prices only, nothing to attend."
+ },
+ {
+  "id": "b-pt-4",
+  "lang": "pt",
+  "sent": "2027-11-22T17:35",
+  "from": "Escola Pequeno Príncipe do Planalto <direcao@pequenoprincipeplanalto.example>",
+  "subject": "Nova data - Apresentação de Encerramento",
+  "body": "Queridos pais,\n\nPrecisamos remarcar a nossa Apresentação de Encerramento. O teatro municipal estará em manutenção no dia 03/12 e, por isso, o evento passa para a sexta-feira seguinte, 10/12, às 19h, no mesmo local.\n\nTodas as turmas, do Infantil ao 5º ano, se apresentam. Os convites já retirados continuam valendo.\n\nO valor do figurino (R$ 65,00) pode ser acertado na secretaria até 01/12.\n\nAgradecemos a compreensão e contamos com a presença de vocês!\n\nMárcia Quintanilha\nDiretora",
+  "family": null,
+  "dates": [
+   {
+    "start": "2027-12-10",
+    "end": "2027-12-10",
+    "time": "19:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-12-01",
+    "end": "2027-12-01",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "The end-of-year show for the whole school moved from 3 to 10 December; the costume payment is a deadline."
+ },
+ {
+  "id": "b-pt-5",
+  "lang": "pt",
+  "sent": "2027-06-28T09:40",
+  "from": "Escola B. 2,3 de Santa Iria do Monte <biblioteca@eb23-santairiamonte.example>",
+  "subject": "Devolução de manuais escolares",
+  "body": "Caros alunos e encarregados de educação,\n\nEstá a decorrer a devolução dos manuais cedidos gratuitamente. Devem ser entregues na biblioteca, entre as 9h30 e as 12h30, até 9 de julho.\n\nOs livros têm de vir apagados, sem capas de plástico coladas e com o nome do aluno num papel solto. Os manuais danificados terão de ser pagos.\n\nAproveitamos para agradecer aos alunos do Clube de Leitura, que este ano dinamizaram 22 sessões.\n\nA professora bibliotecária,\nGraça Lobato",
+  "family": "Inês, 6.º D",
+  "dates": [],
+  "fine": [
+   {
+    "start": "2027-07-09",
+    "end": "2027-07-09",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Returning school books by a certain day is a deadline."
+ },
+ {
+  "id": "b-pt-6",
+  "lang": "pt",
+  "sent": "2028-01-12T17:48",
+  "from": "Jardim de Infância da Eira Velha <ji.eiravelha@educa-eiravelha.example>",
+  "subject": "Amanhã sem água = sem escola",
+  "body": "Boa tarde,\n\nFomos agora informados pelos serviços municipalizados de que haverá corte de água durante todo o dia de amanhã na nossa rua. Sem água não podemos abrir, nem servir refeições. O jardim de infância estará, por isso, encerrado amanhã.\n\nNa sexta-feira contamos com todos à hora habitual.\n\nPedimos desculpa pelo transtorno.\nEducadora Natália",
+  "family": "Salvador, sala dos 4 anos",
+  "dates": [
+   {
+    "start": "2028-01-13",
+    "end": "2028-01-13",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [],
+  "why": "The kindergarten can't open tomorrow because the water is cut off."
+ },
+ {
+  "id": "b-it-1",
+  "lang": "it",
+  "sent": "2028-04-18T11:27",
+  "from": "Asilo nido Il Girotondo <segreteria@nidoilgirotondo.example>",
+  "subject": "Ponti e festività",
+  "body": "Cari genitori,\n\nricordiamo le prossime chiusure del nido:\n\n- lunedì 24 e martedì 25 aprile\n- lunedì 1° maggio\n\nDa mercoledì 26 aprile a venerdì 28 il servizio è regolare: chi prevede di tenere a casa il bimbo ci avvisi, così ci regoliamo con i pasti.\n\nGrazie e a presto,\nLoredana",
+  "family": null,
+  "dates": [
+   {
+    "start": "2028-04-24",
+    "end": "2028-04-25",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2028-05-01",
+    "end": "2028-05-01",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [],
+  "why": "The nursery is closed on the bridge Monday, on 25 April and on 1 May."
+ },
+ {
+  "id": "b-it-2",
+  "lang": "it",
+  "sent": "2027-11-15T13:50",
+  "from": "Scuola Primaria \"Ada Fontanesi\" <fontanesi@icvaldombra.example>",
+  "subject": "Colloqui, ponte dell'Immacolata e recite",
+  "body": "Gentili famiglie,\n\nsi comunicano gli appuntamenti delle prossime settimane.\n\nCOLLOQUI INDIVIDUALI (dalle 16.30 alle 19.00)\nclassi prime e seconde: lunedì 22 novembre\nclassi terze e quarte: martedì 23 novembre\nclassi quinte: giovedì 25 novembre\nLa prenotazione avviene dal registro elettronico entro venerdì 19. I bambini non possono essere lasciati soli nei corridoi.\n\nSOSPENSIONE DELLE LEZIONI\nMartedì 7 dicembre (delibera del Consiglio) e mercoledì 8 dicembre (Immacolata).\n\nRECITE DI NATALE in palestra, ore 17.30\nclassi prime: martedì 14 dicembre\nclassi seconde, terze e quarte: mercoledì 15 dicembre\nclassi quinte: giovedì 16 dicembre\nLe classi quinte porteranno in scena \"Il canto degli alberi\". Abbigliamento: maglietta verde o marrone.\n\nSi raccomanda la puntualità all'uscita delle 16.10: il personale non può trattenersi oltre.\n\nLa responsabile di plesso\nIns. Miriam Castellazzi",
+  "family": "Sofia, 5B",
+  "dates": [
+   {
+    "start": "2027-11-25",
+    "end": "2027-11-25",
+    "time": "16:30",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-12-07",
+    "end": "2027-12-08",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2027-12-16",
+    "end": "2027-12-16",
+    "time": "17:30",
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-11-19",
+    "end": "2027-11-19",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "The fifth years' interviews and show plus the December long weekend concern Sofia; the other years' dates don't, and booking a slot is a deadline."
+ },
+ {
+  "id": "b-it-3",
+  "lang": "it",
+  "sent": "2027-10-28T15:03",
+  "from": "Centro Danza Arabesque <info@centrodanzaarabesque.example>",
+  "subject": "Stage di domenica annullato",
+  "body": "Ciao ragazze e ragazzi,\n\npurtroppo la maestra Svetlana ha l'influenza e lo stage di danza classica di domenica 31 non si farà. Per ora non abbiamo una nuova data: ci sentiamo dopo che si sarà rimessa.\n\nChi ha già pagato può scegliere tra il rimborso e un buono per il prossimo stage. Passate in segreteria quando venite a lezione.\n\nUn bacio,\nArabesque",
+  "family": null,
+  "dates": [],
+  "fine": [],
+  "why": "The workshop is canceled without a new date."
+ },
+ {
+  "id": "b-it-4",
+  "lang": "it",
+  "sent": "2028-01-25T12:00",
+  "from": "Scuola Media \"Enea Baldovini\" <vicepresidenza@mediabaldovini.example>",
+  "subject": "Classi terze: corsi di recupero, orientamento, prove",
+  "body": "Alle famiglie (comunicazione inviata a tutti gli iscritti al registro)\n\nSi riportano gli impegni previsti per le sole classi TERZE:\n\n31 gennaio, ore 14.30: inizio dei corsi di recupero di matematica\n8 febbraio, ore 17.00: restituzione dei consigli orientativi alle famiglie\n15 febbraio, ore 8.30: simulazione della prova scritta di italiano\n\nPer le classi prime e seconde le lezioni si svolgono secondo l'orario consueto.\n\nLa Vicepreside\nProf.ssa O. Trevisin",
+  "family": "Davide, 1E",
+  "dates": [],
+  "fine": [],
+  "why": "All three dates are only for the third years, and Davide is in the first."
+ },
+ {
+  "id": "b-it-5",
+  "lang": "it",
+  "sent": "2027-09-22T16:16",
+  "from": "Scuola dell'Infanzia Il Bosco Magico <boscomagico@scuolainfanzia-bm.example>",
+  "subject": "Assemblea dei genitori",
+  "body": "Buon pomeriggio a tutti,\n\nvi aspettiamo lunedì prossimo alle ore 17.00 nel salone per l'assemblea di inizio anno. Presenteremo il progetto \"I quattro elementi\" ed eleggeremo i rappresentanti di ogni sezione.\n\nL'assemblea dura circa un'ora ed è riservata agli adulti. Purtroppo non possiamo garantire la sorveglianza dei bambini.\n\nA lunedì!\nLe maestre",
+  "family": null,
+  "dates": [
+   {
+    "start": "2027-09-27",
+    "end": "2027-09-27",
+    "time": "17:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [],
+  "why": "The parents' meeting for all sections is next Monday."
+ },
+ {
+  "id": "b-it-6",
+  "lang": "it",
+  "sent": "2028-02-10T10:33",
+  "from": "Istituto San Gaspare Vescovo <primaria@istitutosangaspare.example>",
+  "subject": "Febbraio in maschera",
+  "body": "Cari genitori della scuola primaria,\n\narchiviata la giornata sulla neve del 27 gennaio (nessuna gamba rotta, due sci smarriti), ci prepariamo al Carnevale.\n\n☆ Giovedì 24 febbraio, giovedì grasso: alle 14.30 sfilata in cortile con tutte le classi. Costumi fatti in casa, niente bombolette spray. Seguirà merenda con chiacchiere e succo.\n\n☆ Lunedì 28 e martedì 29 febbraio la scuola è chiusa.\n\nAl rientro ripartono i laboratori in fattoria, uno per classe, dalle 9.00 alle 12.00:\n1A: giovedì 2 marzo\n1B: venerdì 3 marzo\n2A: lunedì 6 marzo\n2B: martedì 7 marzo\nClassi terze, quarte e quinte: in aprile, seguirà calendario.\n\nIl contributo di 8 euro va consegnato alla maestra entro venerdì 18 febbraio.\n\nUn caro saluto,\nSuor Agnese e le maestre",
+  "family": "Viola, 2A primaria",
+  "dates": [
+   {
+    "start": "2028-02-24",
+    "end": "2028-02-24",
+    "time": "14:30",
+    "kind": "activity"
+   },
+   {
+    "start": "2028-02-28",
+    "end": "2028-02-29",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2028-03-06",
+    "end": "2028-03-06",
+    "time": "09:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2028-02-18",
+    "end": "2028-02-18",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "The parade and carnival days off are for the whole primary school, and the farm workshop on 6 March is 2A's; the snow day in January is past, and other classes' workshops are not Viola's."
+ },
+ {
+  "id": "b-ru-1",
+  "lang": "ru",
+  "sent": "2027-12-13T17:25",
+  "from": "Частный сад «Солнечный город» <sad@solnechny-gorod.example>",
+  "subject": "Новогодние утренники и график работы",
+  "body": "Дорогие родители!\n\nВ саду уже пахнет мандаринами, а в музыкальном зале с самого утра репетируют снежинки и один очень серьёзный медведь.\n\nУТРЕННИКИ\n«Капельки» (2–3 года): 23 декабря, четверг, 10:30\n«Лучики» (3–4 года): 24 декабря, пятница, 10:30\n«Радуга» (4–5 лет): 27 декабря, понедельник, 10:30\n«Звёздочки» (5–7 лет): 28 декабря, вторник, 16:00\nОт каждой семьи не более двух гостей, со сменной обувью. Фотограф будет, отдельно снимать на вспышку просим воздержаться: малыши пугаются.\n\nПОДАРКИ\nНебольшой подарок (до 700 руб.) для Деда Мороза передайте воспитателю в непрозрачном пакете с именем ребёнка до пятницы, 17 декабря.\n\nГРАФИК РАБОТЫ\n30 декабря, четверг: сокращённый день, до 16:00\n31 декабря – 9 января: сад закрыт\n\nЧТО УЖЕ БЫЛО\n4 декабря мы ездили в кукольный театр, фотографии лежат в общем альбоме. Спасибо папе Егора за автобус!\n\nСЕЗОННОЕ\nПожалуйста, подпишите варежки и пришейте их на резинку.\n\nС наступающим!\nКоллектив «Солнечного города»",
+  "family": "Тимоша, группа «Лучики»",
+  "dates": [
+   {
+    "start": "2027-12-24",
+    "end": "2027-12-24",
+    "time": "10:30",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-12-31",
+    "end": "2028-01-09",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-12-17",
+    "end": "2027-12-17",
+    "time": null,
+    "kind": "activity"
+   },
+   {
+    "start": "2027-12-30",
+    "end": "2027-12-30",
+    "time": "16:00",
+    "kind": "closed"
+   }
+  ],
+  "why": "Only the «Лучики» party is Timosha's, and the holiday closing is for all; the short day before it is marked as arguable, as the closing time differs little from normal."
+ },
+ {
+  "id": "b-ru-2",
+  "lang": "ru",
+  "sent": "2028-01-18T18:15",
+  "from": "Гимназия им. А. Н. Вершинина <dezhurny@vershinin-gimnazia.example>",
+  "subject": "Мороз: отмена занятий в начальной школе",
+  "body": "Уважаемые родители!\n\nПо прогнозу завтра утром ожидается –29 °C. В связи с этим 19 января отменяются занятия для учащихся 1–4 классов.\n\n5–11 классы учатся по расписанию. Уроки физкультуры на улице заменены занятиями в зале.\n\nО занятиях в четверг сообщим завтра до 18:00.\n\nДежурный администратор",
+  "family": "Алиса, 6 «Б»",
+  "dates": [],
+  "fine": [],
+  "why": "Only years 1 to 4 stay home tomorrow; Alisa is in year 6."
+ },
+ {
+  "id": "b-ru-3",
+  "lang": "ru",
+  "sent": "2027-10-04T12:20",
+  "from": "Детская музыкальная школа № 9 <buh@dmsh9.example>",
+  "subject": "Оплата за октябрь",
+  "body": "Здравствуйте!\n\nНапоминаем, что родительский взнос за октябрь нужно внести до 10 числа. Реквизиты прежние, в назначении платежа укажите фамилию ребёнка и отделение.\n\nСправки для налогового вычета за прошлый год готовы, их можно забрать на вахте.\n\nБухгалтерия ДМШ № 9",
+  "family": null,
+  "dates": [],
+  "fine": [
+   {
+    "start": "2027-10-10",
+    "end": "2027-10-10",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Only a bill to be paid by a certain day."
+ },
+ {
+  "id": "b-ru-4",
+  "lang": "ru",
+  "sent": "2028-04-12T21:30",
+  "from": "Марина Л., родком 8 «В» <roditeli-8v@klass-pochta.example>",
+  "subject": "Поход: выбираем дату",
+  "body": "Всем привет!\n\nДети просят поход с ночёвкой, Сергей Палыч согласен идти с ними. Осталось понять когда. Варианты:\n\n1) 13–14 мая\n2) 20–21 мая\n3) 27–28 мая\n\nПроголосуйте, пожалуйста, в чате, до воскресенья соберу ответы. Палатки есть не у всех, так что пишите сразу, кто сколько может дать.\n\nМарина, мама Лизы",
+  "family": "Гриша, 8 «В»",
+  "dates": [],
+  "fine": [],
+  "why": "Three possible weekends are up for a vote; nothing is agreed."
+ },
+ {
+  "id": "b-ru-5",
+  "lang": "ru",
+  "sent": "2027-08-25T09:50",
+  "from": "Школа «Ступени», приёмная <priemnaya@stupeni-shkola.example>",
+  "subject": "К 1 сентября",
+  "body": "Уважаемые родители!\n\nЛето пролетело, пора точить карандаши. Коротко о главном.\n\nРодительские собрания:\n• начальная школа (1–4 классы) – понедельник, 30 августа, 18:00\n• средняя и старшая школа (5–11 классы) – вторник, 31 августа, 18:00\n\nТоржественная линейка 1 сентября, среда, во дворе школы:\n• 1-е и 11-е классы – 9:00\n• 2–4-е классы – 10:00\n• 5–10-е классы – 11:00\nПри дожде собираемся в спортзале.\n\nПосле линейки классный час, потом все свободны. Питание и продлёнка начнут работать со следующего дня.\n\nФорма: тёмно-синяя, для девочек сарафан или юбка, для мальчиков жилет.\n\nДо встречи!",
+  "family": "Полина, 4 «А»",
+  "dates": [
+   {
+    "start": "2027-08-30",
+    "end": "2027-08-30",
+    "time": "18:00",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-09-01",
+    "end": "2027-09-01",
+    "time": "10:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [],
+  "why": "The primary school's meeting is on 30 August and years 2 to 4 line up at 10:00; the other times are for other years."
+ },
+ {
+  "id": "b-ru-6",
+  "lang": "ru",
+  "sent": "2027-11-30T22:11",
+  "from": "ХК «Полярник» (дети 2018) <admin@hk-polyarnik.example>",
+  "subject": "Игра в воскресенье, а не в субботу",
+  "body": "Родители, внимание. Игру с «Метелью» перенесли с субботы на воскресенье, 5 декабря. Начало в 12:00, арена та же. Форма белая.\n\nВ субботу отдыхаем, ничего нет.\n\nАдмин команды",
+  "family": null,
+  "dates": [
+   {
+    "start": "2027-12-05",
+    "end": "2027-12-05",
+    "time": "12:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [],
+  "why": "The match moved from Saturday to Sunday 5 December."
+ },
+ {
+  "id": "b-ja-1",
+  "lang": "ja",
+  "sent": "2027-10-01T17:30",
+  "from": "潮見ヶ丘中学校 <shiomigaoka-jh@renraku-net.example>",
+  "subject": "10月・11月初旬の行事について",
+  "body": "保護者各位\n\n秋冷の候、ますますご健勝のこととお慶び申し上げます。平素より本校の教育活動にご理解とご協力を賜り、厚く御礼申し上げます。\nさて、今後の主な行事は下記のとおりです。ご確認くださいますようお願いいたします。\n\n                    記\n\n10/7(木)・8(金)  中間テスト(全学年)\n10/11(月)      スポーツの日\n10/13(水)～15(金) 職場体験学習(2年)\n10/18(月)～20(水) 三者面談(3年)\n10/22(金)      合唱コンクール 市民文化会館 9時開演(全学年)\n10/28(木)      校外学習(1年)港町方面 8時 校門集合\n11/1(月)       開校記念日(休校)\n11/3(水)       文化の日\n\n※合唱コンクールは保護者の方もご覧いただけます。座席は学年ごとの入れ替え制です。\n※1年生の校外学習は班別行動のため、交通費として1,000円程度をご用意ください。参加同意書の提出期限は10月15日(金)です。\n※完全下校時刻は17時に変わりました。\n\n                                  以上",
+  "family": "悠真、1年C組",
+  "dates": [
+   {
+    "start": "2027-10-22",
+    "end": "2027-10-22",
+    "time": "09:00",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-10-28",
+    "end": "2027-10-28",
+    "time": "08:00",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-11-01",
+    "end": "2027-11-01",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-10-11",
+    "end": "2027-10-11",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2027-10-07",
+    "end": "2027-10-08",
+    "time": null,
+    "kind": "activity"
+   },
+   {
+    "start": "2027-11-03",
+    "end": "2027-11-03",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2027-10-15",
+    "end": "2027-10-15",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "The chorus contest, the first year's excursion and the school's anniversary holiday concern Yuma; tests, public holidays and the slip's deadline are arguable, and work experience and interviews are for other years."
+ },
+ {
+  "id": "b-ja-2",
+  "lang": "ja",
+  "sent": "2027-11-18T10:05",
+  "from": "もみの木保育園 <mominoki@en-dayori.example>",
+  "subject": "発表会のご案内🎄",
+  "body": "保護者のみなさま\n\n朝晩の冷え込みが厳しくなってきましたが、子どもたちは毎日元気に歌の練習をしています♪\n今年の発表会は、混雑を避けるため2日に分けて行います。\n\n◆0・1・2歳児クラス 12月4日（土） 9時30分～10時30分\n◆3・4・5歳児クラス 12月11日（土） 9時30分～11時45分\n\n場所はどちらも園のホールです。\nほし組さんは「おおきなかぶ」の劇をします。衣装は園で用意しますので、当日は白いタイツと上靴をお持ちください。\n\n客席は1家庭3名までとさせていただきます。ビデオ撮影は後方の専用スペースでお願いします。\n当日の保育が必要な方は、担任までお声がけください。\n\nもみの木保育園",
+  "family": "葵、ほし組(3歳児)",
+  "dates": [
+   {
+    "start": "2027-12-11",
+    "end": "2027-12-11",
+    "time": "09:30",
+    "kind": "activity"
+   }
+  ],
+  "fine": [],
+  "why": "The 3 to 5-year-olds perform on 11 December; the youngest have another Saturday."
+ },
+ {
+  "id": "b-ja-3",
+  "lang": "ja",
+  "sent": "2028-02-07T14:20",
+  "from": "ふたば幼稚園 <office@futaba-kinder.example>",
+  "subject": "あさっての降園時間変更",
+  "body": "保護者様\n\nお世話になっております。\nあさっては新入園児の面接のため、全園児11時30分降園となります。給食はありません。預かり保育もお休みです。\nバスはそれぞれ通常より2時間30分早く出発します。\n\nお迎えの際は、面接の方と重ならないよう東門をご利用ください。\n\nふたば幼稚園",
+  "family": null,
+  "dates": [
+   {
+    "start": "2028-02-09",
+    "end": "2028-02-09",
+    "time": "11:30",
+    "kind": "closed"
+   }
+  ],
+  "fine": [],
+  "why": "The day after tomorrow the children go home at 11:30."
+ },
+ {
+  "id": "b-ja-4",
+  "lang": "ja",
+  "sent": "2028-01-29T18:47",
+  "from": "FC川辺ジュニア 監督 岩永 <iwanaga@fc-kawabe-jr.example>",
+  "subject": "明日の大会は中止です",
+  "body": "お疲れさまです、岩永です。\n\n先ほど主催者から連絡があり、積雪のため明日の新春カップは中止になりました。今回は延期なしとのことです。\n参加費は来月の月謝から差し引きます。\n\n子どもたちは残念がると思いますが、風邪をひかないようゆっくり休ませてください。\n\nよろしくお願いします。",
+  "family": "湊、3年生チーム",
+  "dates": [],
+  "fine": [],
+  "why": "Tomorrow's tournament is canceled because of snow and won't be held later."
+ },
+ {
+  "id": "b-ja-5",
+  "lang": "ja",
+  "sent": "2028-03-01T10:00",
+  "from": "進学塾ステップアイ <info@step-eye-juku.example>",
+  "subject": "【早割は3/12まで】春期講習 受付中！",
+  "body": "新学年のスタートダッシュは春で決まる！\n\nステップアイの春期講習\n期間：3月27日（月）～4月4日（火）\n対象：新小4～新中3\n料金：4科目 19,800円（税込）\n3/12（日）までのお申し込みで教材費無料！\n\n★無料体験授業も随時開催中\n★お友達紹介でお二人に図書カード1,000円分\n\n▼お申し込みはWEBから\n\n配信停止はこちら",
+  "family": null,
+  "dates": [],
+  "fine": [],
+  "why": "An advertisement for a cram school's spring course."
+ },
+ {
+  "id": "b-ja-6",
+  "lang": "ja",
+  "sent": "2027-09-10T13:15",
+  "from": "市立ひいらぎ小学校 事務室 <jimu@hiiragi-es.example>",
+  "subject": "9月分学校徴収金の口座振替について",
+  "body": "保護者様\n\n9月分の給食費及び学年費を下記のとおり振替いたします。前日までに残高のご確認をお願いいたします。\n\n振替日 9月27日(月)\n金 額 6,420円(給食費4,900円、学年費1,520円)\n\n残高不足の場合は、翌月に2か月分をまとめて振替いたします。\n\nひいらぎ小学校 事務担当",
+  "family": "さくら、6年1組",
+  "dates": [],
+  "fine": [
+   {
+    "start": "2027-09-27",
+    "end": "2027-09-27",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Only the day on which the lunch money is debited."
+ },
+ {
+  "id": "b-ko-1",
+  "lang": "ko",
+  "sent": "2027-08-23T16:40",
+  "from": "한빛나래중학교 <hanbit@middle-letter.example>",
+  "subject": "2학기 주요 행사 안내",
+  "body": "학부모님께 드립니다.\n\n무더위가 한풀 꺾이는 계절, 가정에 평안이 깃드시길 바랍니다. 2학기 주요 행사를 안내해 드리니 참고하여 주시기 바랍니다.\n\n■ 학부모 총회 (전 학년)\n일시: 9월 2일(목) 18:30 / 장소: 본교 시청각실\n담임교사와의 간담회가 이어집니다.\n\n■ 숙박형 체험활동\n┌ 1학년: 9월 8일(수) ~ 10일(금), 솔바람청소년수련원\n├ 2학년: 9월 29일(수) ~ 10월 1일(금), 남해안 일대\n└ 3학년: 실시하지 않음\n\n■ 고입 설명회 (3학년 학부모)\n9월 30일(목) 19:00, 본교 강당\n\n■ 휴업일\n9월 14일(화) ~ 16일(목) 추석 연휴\n10월 4일(월) 개천절 대체공휴일\n10월 11일(월) 한글날 대체공휴일\n\n■ 중간고사 (전 학년)\n10월 19일(화) ~ 21일(목)\n\n■ 협조 요청\n스마트폰 사용 관련 설문에 8월 27일(금)까지 응답해 주십시오. 교내 전동킥보드 반입은 금지되어 있습니다.\n\n한빛나래중학교장",
+  "family": "도윤, 1학년 4반",
+  "dates": [
+   {
+    "start": "2027-09-02",
+    "end": "2027-09-02",
+    "time": "18:30",
+    "kind": "activity"
+   },
+   {
+    "start": "2027-09-08",
+    "end": "2027-09-10",
+    "time": null,
+    "kind": "activity"
+   },
+   {
+    "start": "2027-09-14",
+    "end": "2027-09-16",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2027-10-04",
+    "end": "2027-10-04",
+    "time": null,
+    "kind": "closed"
+   },
+   {
+    "start": "2027-10-11",
+    "end": "2027-10-11",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-08-27",
+    "end": "2027-08-27",
+    "time": null,
+    "kind": "activity"
+   },
+   {
+    "start": "2027-10-19",
+    "end": "2027-10-21",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "The parents' general meeting, the first-years' camp and the days off concern Doyun; exams and the survey deadline are arguable; other years' trips are not his."
+ },
+ {
+  "id": "b-ko-2",
+  "lang": "ko",
+  "sent": "2027-08-31T17:20",
+  "from": "별마루유치원 <byulmaru@kinder-note.example>",
+  "subject": "★긴급★ 내일 휴원합니다",
+  "body": "학부모님, 안녕하세요.\n태풍 북상으로 교육청 권고에 따라 내일 하루 휴원합니다. 방과후 과정과 통학버스도 모두 운영하지 않습니다.\n모레 등원 여부는 내일 오후에 다시 문자 드리겠습니다. 안전에 유의하세요.",
+  "family": null,
+  "dates": [
+   {
+    "start": "2027-09-01",
+    "end": "2027-09-01",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [],
+  "why": "The kindergarten is closed tomorrow because of the typhoon."
+ },
+ {
+  "id": "b-ko-3",
+  "lang": "ko",
+  "sent": "2028-02-14T09:33",
+  "from": "아람어린이집 <aram@daycare-note.example>",
+  "subject": "새 학기 서류 제출 부탁드립니다",
+  "body": "안녕하세요, 아람어린이집입니다 :)\n\n새 학기 준비를 위해 아래 서류를 2월 25일(금)까지 가방에 넣어 보내 주세요.\n\n1. 영유아 건강검진 결과 통보서\n2. 응급처치 동의서\n3. 귀가 동의서(보호자 외 인계자 포함)\n4. 가족사진 1장\n\n낮잠이불은 금요일마다 가정으로 보내 드리니 세탁 후 월요일에 다시 보내 주세요.\n\n감사합니다.",
+  "family": "윤서, 새싹반",
+  "dates": [],
+  "fine": [
+   {
+    "start": "2028-02-25",
+    "end": "2028-02-25",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Papers to hand in by a deadline."
+ },
+ {
+  "id": "b-ko-4",
+  "lang": "ko",
+  "sent": "2027-12-01T20:15",
+  "from": "모아피아노학원 <moapiano@piano-moa.example>",
+  "subject": "제12회 정기연주회 시간표",
+  "body": "안녕하세요, 모아피아노입니다.\n\n정기연주회가 12월 18일(토) 구민회관 소공연장에서 열립니다. 학년별로 나누어 진행하니 해당 시간에 맞춰 와 주세요.\n\n1부 14:00 유치부, 초등 1~3학년\n2부 16:00 초등 4~6학년\n3부 18:00 중·고등부\n\n리허설은 전 주 토요일(11일)에 하며, 개인별 시간은 따로 알려 드립니다.\n복장은 단정한 옷이면 충분합니다. 드레스 대여가 필요하시면 말씀해 주세요.\n꽃다발은 공연장 안에 두기 어려우니 로비에서 전해 주시면 좋겠습니다.\n\n원장 드림",
+  "family": "예준, 초등 5학년",
+  "dates": [
+   {
+    "start": "2027-12-18",
+    "end": "2027-12-18",
+    "time": "16:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-12-11",
+    "end": "2027-12-11",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Fifth-graders play in the second part at 16:00; the rehearsal a week earlier has no hour yet and the first and third part are for others."
+ },
+ {
+  "id": "b-ko-5",
+  "lang": "ko",
+  "sent": "2028-01-10T11:00",
+  "from": "미르초등학교 방과후부 <after@mir-es.example>",
+  "subject": "2028학년도 방과후학교 희망 강좌 조사",
+  "body": "학부모님 안녕하십니까?\n\n새 학년도 방과후학교 운영을 위해 희망 강좌를 조사합니다. 개설을 원하시는 강좌를 세 개까지 골라 주세요.\n\n□ 로봇과학 □ 바이올린 □ 창의미술\n□ 배드민턴 □ 생명과학 □ 한자\n□ 기타( )\n\n이 조사는 수강 신청이 아닙니다. 조사 결과에 따라 개설 여부와 요일이 정해지며, 정식 신청은 3월에 따로 안내합니다.\n\n미르초등학교",
+  "family": "하린, 2학년 1반",
+  "dates": [],
+  "fine": [],
+  "why": "A survey about which courses are wanted; no course has a date."
+ },
+ {
+  "id": "b-ko-6",
+  "lang": "ko",
+  "sent": "2027-07-05T10:30",
+  "from": "챔프축구아카데미 <event@champ-fa.example>",
+  "subject": "(광고) 여름방학 2박 3일 축구캠프 조기마감 임박!",
+  "body": "이번 여름, 축구 실력을 한 단계 UP!\n\n⚽ 1차: 7월 28일(수) ~ 30일(금)\n⚽ 2차: 8월 4일(수) ~ 6일(금)\n장소: 청운리조트 천연잔디구장\n대상: 초등학생 전 학년\n참가비: 380,000원 → 조기등록 330,000원\n\n✔ 전 프로선수 코치진 ✔ 유니폼 증정 ✔ 1:1 영상 분석\n\n지금 신청하세요!\n무료수신거부 080-000-0000",
+  "family": null,
+  "dates": [],
+  "fine": [],
+  "why": "An advertisement for a commercial camp."
+ },
+ {
+  "id": "b-zh-CN-1",
+  "lang": "zh-CN",
+  "sent": "2028-01-04T16:05",
+  "from": "云杉小学 <yunshan@jiaxiao-tongzhi.example>",
+  "subject": "期末工作及寒假安排",
+  "body": "各位家长：\n\n新年好！本学期已接近尾声，现将有关事项告知如下。\n\n1. 期末评价\n   一、二年级：1月10日（周一）“乐考”游园活动，不进行纸笔测试\n   三至六年级：1月11日（周二）、12日（周三）期末考试\n2. 休业式\n   1月14日（周五）上午9:00开始，全体学生参加，领取素质报告册和寒假作业，约10:30结束。\n3. 寒假时间\n   1月15日至2月13日。2月14日（周一）正式上课。\n4. 图书归还\n   所借图书请在放假前还清。\n\n假期里请督促孩子按时作息、适度使用手机，燃放烟花爆竹须遵守当地规定。\n\n祝各位家长和同学们新春快乐，龙马精神！\n\n云杉小学",
+  "family": "王梓萱，四年级3班",
+  "dates": [
+   {
+    "start": "2028-01-14",
+    "end": "2028-01-14",
+    "time": "09:00",
+    "kind": "activity"
+   },
+   {
+    "start": "2028-01-15",
+    "end": "2028-02-13",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "fine": [
+   {
+    "start": "2028-01-11",
+    "end": "2028-01-12",
+    "time": null,
+    "kind": "activity"
+   },
+   {
+    "start": "2028-02-14",
+    "end": "2028-02-14",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "The closing ceremony and winter holiday are for everyone; exams and the first day back are arguable, and the games day is for the two youngest years."
+ },
+ {
+  "id": "b-zh-CN-2",
+  "lang": "zh-CN",
+  "sent": "2027-10-13T11:22",
+  "from": "蓝鲸幼儿园 <lanjing@youeryuan-tz.example>",
+  "subject": "亲子运动会邀请函",
+  "body": "亲爱的爸爸妈妈：\n\n金秋十月，我们邀请您和宝贝一起动起来！为保证场地宽敞，各年龄段分开举行：\n\n小班组：10月21日（星期四）上午9:00\n中班组：10月22日（星期五）上午9:00\n大班组：10月25日（星期一）上午9:00\n\n地点：幼儿园大操场（下雨改在室内体能馆）\n着装：园服、运动鞋，家长也请穿便于活动的衣服。\n每个家庭请来一至两位家长。活动约一个半小时，结束后孩子照常在园。\n\n期待与您相见！\n\n蓝鲸幼儿园全体老师",
+  "family": "果果，中二班",
+  "dates": [
+   {
+    "start": "2027-10-22",
+    "end": "2027-10-22",
+    "time": "09:00",
+    "kind": "activity"
+   }
+  ],
+  "fine": [],
+  "why": "The middle classes have their sports day on 22 October; the other ages are on other days."
+ },
+ {
+  "id": "b-zh-CN-3",
+  "lang": "zh-CN",
+  "sent": "2028-05-24T19:36",
+  "from": "舞动童年艺术中心 <kefu@wudong-tongnian.example>",
+  "subject": "本周六停课通知",
+  "body": "家长您好：\n\n因场地消防检修，本周六所有舞蹈课取消，不另行补课，课时顺延，不扣费。下周起恢复正常。\n\n给您带来不便，敬请谅解。\n\n舞动童年艺术中心",
+  "family": null,
+  "dates": [],
+  "fine": [
+   {
+    "start": "2028-05-27",
+    "end": "2028-05-27",
+    "time": null,
+    "kind": "closed"
+   }
+  ],
+  "why": "One hobby lesson is dropped without a replacement; whether that belongs in a calendar is arguable."
+ },
+ {
+  "id": "b-zh-CN-4",
+  "lang": "zh-CN",
+  "sent": "2028-03-21T15:15",
+  "from": "梧桐里学校德育处 <deyu@wutongli-school.example>",
+  "subject": "春季社会实践活动延期",
+  "body": "尊敬的家长：\n\n据气象部门预报，本周五有大到暴雨，原定于3月24日（周五）的全校春季社会实践活动延期至下周三，即3月29日举行。目的地不变，仍为鹿鸣湖湿地公园。\n\n当天请学生7:40前到校，各班统一乘车，下午约15:30返校。食品请少量携带，垃圾带回。\n\n本周五照常上课，按课表带书。\n\n感谢理解与支持！\n\n梧桐里学校德育处",
+  "family": null,
+  "dates": [
+   {
+    "start": "2028-03-29",
+    "end": "2028-03-29",
+    "time": "07:40",
+    "kind": "activity"
+   }
+  ],
+  "fine": [],
+  "why": "The whole school's outing moved from this Friday to Wednesday 29 March."
+ },
+ {
+  "id": "b-zh-CN-5",
+  "lang": "zh-CN",
+  "sent": "2027-09-06T08:50",
+  "from": "博雅外国语小学总务处 <zongwu@boya-wgy.example>",
+  "subject": "校服增订说明",
+  "body": "家长朋友：\n\n需要增订或更换尺码的家庭，请通过小程序下单，9月15日截止，逾期将并入下学期统一订购。\n\n夏装一套 98元\n秋装一套 165元\n冬季冲锋衣 220元\n\n尺码可参考孩子的身高体重，建议宁大勿小。校服自愿购买，也可以使用学长学姐捐赠的旧校服，详情请咨询班主任。\n\n总务处",
+  "family": "赵一鸣，一年级4班",
+  "dates": [],
+  "fine": [
+   {
+    "start": "2027-09-15",
+    "end": "2027-09-15",
+    "time": null,
+    "kind": "activity"
+   }
+  ],
+  "why": "Ordering uniforms has only a deadline."
+ },
+ {
+  "id": "b-zh-CN-6",
+  "lang": "zh-CN",
+  "sent": "2027-12-06T14:55",
+  "from": "溪口小学图书馆 <tushuguan@xikou-xx.example>",
+  "subject": "感谢信",
+  "body": "亲爱的家长们：\n\n11月的“好书漂流”活动圆满结束。短短两周，我们共收到图书1,268册，其中绘本占了一大半。志愿者家长利用午休时间完成了全部登记和贴标工作，在此向你们致以最诚挚的谢意！\n\n这些书已经上架，欢迎孩子们随时来借阅。\n\n溪口小学图书馆 敬上",
+  "family": null,
+  "dates": [],
+  "fine": [],
+  "why": "Thanks for a book collection that is over."
+ }
+]

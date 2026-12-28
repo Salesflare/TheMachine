@@ -17,7 +17,7 @@ Shortcut工作区中状态发生变化的事项，以及其负责人和截止日
 
 ## 连接
 
-1. 在控制面板中，依次点击**连接**、**项目和待办**、Shortcut。也可以在托管版Machine的设置页面app.themachine.computer/setup中，点击**更多来源**、Shortcut。在自己的电脑上，先将它与你的账号配对。
+1. 在控制面板中，依次点击**连接**、**项目和任务**、Shortcut。也可以在托管版Machine的设置页面app.themachine.computer/setup中，点击**更多来源**、Shortcut。在自己的电脑上，先将它与你的账号配对。
 2. 点击**使用Shortcut登录**并允许读取权限。它只会向Shortcut请求读取权限。
 3. 返回The Machine后，它会立即检查登录状态，并显示连接所用的账号和工作区。
 

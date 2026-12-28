@@ -19,6 +19,7 @@ from machine.action_basis import OWNER_SOURCES
 from machine.sources.slack import slack_ids_named, slack_name_table
 from machine.store import action_outcomes, decision_rows, graph_identifiers, mail_met, todo_moves
 from machine.store.cards import awaiting_answer, awaiting_key, same_thread_card
+from machine.store.promise_aside import NOT_ASIDE, SET_ASIDE
 from machine.store.review import AUTOMATED_LABELS, CARD_OPEN, own_message, ROBOT_SENDER
 from machine.store.facts import SAME_ITEM_MAX
 from machine.store.voices import OWN_KINDS
@@ -94,6 +95,19 @@ def promise_logged(db, promise_id, kind, detail=None, event_ids=()):
     db.execute('INSERT INTO promise_log(promise_id,at,kind,detail) VALUES(?,?,?,?)', (promise_id, stamp, kind, None if detail is None else str(detail)))
     if kind == 'kept':
         action_outcomes.promise_kept(db, promise_id, detail, event_ids, at=stamp)
+
+
+def set_promise_aside(db, promise, why):
+    """A second look found no promise (machine/app/promise_look.py): close it with the reason, when nobody touched it since. True when it was."""
+    row = db.execute("SELECT p.* FROM promises p WHERE p.id=? AND p.status='open' AND p.updated_at=? "
+                     "AND NOT EXISTS (SELECT 1 FROM promise_log l WHERE l.promise_id=p.id AND l.kind NOT IN ('twin','checked'))",
+                     (promise['id'], promise['updated_at'])).fetchone()
+    if not row:
+        return False
+    change_log.change(db, 'promises', (row['id'],), {'note': why}, now(), 'review')  # kept first
+    db.execute("UPDATE promises SET status='dropped',note=?,updated_at=? WHERE id=?", (why, now(), row['id']))
+    promise_logged(db, row['id'], SET_ASIDE)
+    return True
 
 
 def only_its_own(db, promise, event_ids):
@@ -343,8 +357,8 @@ def promise_text(p):
     if p['direction'] == 'mine':
         title = p['what'][:1].upper() + p['what'][1:]
         title = title if named_in(p['who'], p['what']) or len(title) + len(p['who']) > 84 else title + t(' for {}', p['who'])
-        body = (t('Promised {} on {} for {}. Nothing shows it done yet.', p['who'], said, by) if by else
-                t('Promised {} on {}. Nothing shows it done yet.', p['who'], said))
+        body = (t('You promised {} on {} to do this by {}. Nothing shows it done yet.', p['who'], said, by) if by else
+                t('You promised {} on {}. Nothing shows it done yet.', p['who'], said))
     else:
         title = t('Waiting on {}: {}', p['who'], p['what'])
         first = p['who'].split()[0] if p['who'].split() else p['who']
@@ -1053,6 +1067,7 @@ class PromisesStore:
         with self.connect() as db:
             rows = [dict(r) for r in db.execute(
                 'SELECT p.id,p.direction,p.who,p.what,p.due,p.check_at,p.status,p.note,p.suggestion_id,p.account_id,p.event_id,p.created_at,p.updated_at,p.together,p.unverified,p.area,'
+                f'NOT {NOT_ASIDE} aside,'
                 'e.occurred_at made_at,s.status card_status FROM promises p JOIN events e ON e.id=p.event_id LEFT JOIN suggestions s ON s.id=p.suggestion_id '
                 "WHERE p.status IN ('open','carded') OR p.updated_at>=? ORDER BY coalesce(p.due,substr(p.check_at,1,10)),p.id", (since,))]
             for row in rows:
@@ -1085,16 +1100,17 @@ class PromisesStore:
             log = [dict(r) for r in db.execute('SELECT at,kind,detail FROM promise_log WHERE promise_id=? ORDER BY at,id', (promise_id,))]
         p['state'] = promise_state(p)
         history = [{'at': p['made_at'], 'kind': 'said', 'detail': p['source_kind']}, {'at': max(p['created_at'], p['made_at']), 'kind': 'noted'}]
-        # checked, source and twin: inner steps (a newer message that moved it shows as a source instead)
-        history += [h for h in log if h['kind'] not in ('checked', 'source', 'twin') and (h['kind'] != 'together' or h['at'] > p['created_at'])]
+        # checked, looked, source and twin: inner steps (a newer message that moved it shows as a source instead)
+        history += [h for h in log if h['kind'] not in ('checked', 'looked', 'source', 'twin') and (h['kind'] != 'together' or h['at'] > p['created_at'])]
         sources = list(dict.fromkeys([int(h['detail']) for h in reversed(log) if h['kind'] == 'source' and str(h['detail']).isdigit()] + [p['event_id']]))
         closed = {'kept': 'kept', 'dropped': 'dropped', 'answered': 'answered'}.get(p['status'])
-        if closed and not any(h['kind'] in (closed, 'merged') for h in log):
+        if closed and not any(h['kind'] in (closed, 'merged', SET_ASIDE) for h in log):
             history.append({'at': p['updated_at'], 'kind': closed})  # closed before the log
         if p['suggestion_id'] and not any(h['kind'] == 'carded' for h in log):
             history.append({'at': p['updated_at'], 'kind': 'carded'})
         card = {'id': p['suggestion_id'], 'title': p['card_title'], 'status': p['card_status']} if p['suggestion_id'] and p['card_title'] else None
-        keep = ('id', 'direction', 'together', 'unverified', 'who', 'what', 'due', 'check_at', 'status', 'state', 'note', 'made_at', 'event_id', 'account_id', 'created_at', 'updated_at')
+        p['aside'] = p['status'] == 'dropped' and bool(log) and log[-1]['kind'] == SET_ASIDE
+        keep = ('id', 'aside', 'direction', 'together', 'unverified', 'who', 'what', 'due', 'check_at', 'status', 'state', 'note', 'made_at', 'event_id', 'account_id', 'created_at', 'updated_at')
         return {**{k: p[k] for k in keep}, 'card': card, 'links': links, 'sources': sources, 'history': sorted(history, key=lambda h: h['at'] or '')}
 
     def promises_text(self, limit=30):

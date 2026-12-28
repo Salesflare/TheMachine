@@ -94,9 +94,13 @@ p.querySelector('button').onclick=()=>{delete box.dataset.filled;setHTML(box,htm
 // sender's run of messages under their name and time once, a light time inside a run only after a pause. The to-do's
 // own message (main: one or more) is outlined under a "This to-do" line (mark: "This message" or "New messages" when
 // opened by itself) when the thread holds more, and the viewer opens on it; quiet: no outline, it only opens on it.
-// A Slack thread shown after the channel's messages before it (thread: true, machine/store/conversation.py) starts
-// under an In thread line (plain: those came in another thread above). Each sender has their avatar as the Inbox and their page show it (personPic): the Graph's photo (pic),
-// else their initials.
+// A Slack thread's replies (slack_thread: their first message's slack_ts) hang under that message, whenever they came,
+// indented along one line; when that message isn't stored, they do so where they start, under In thread. The number is
+// Slack's own (slack: around's threads), not how many are here: the rest is one press away, in place (slackOpen), and a
+// thread with none here is only that line. An older message's thread stands where it was last answered. A reply also
+// sent to the channel (slack_both) shows once: in the channel's flow, or in its thread when that is what's open.
+// Each sender has their avatar as the Inbox and their page show it (personPic): the Graph's photo (pic), else their
+// initials.
 // One link opens the whole thread where it lives. Slack's :emoji: codes read as emoji (chatEmoji).
 const THREAD_VIA={Slack:'slack',WhatsApp:'whatsapp',Telegram:'telegram',Signal:'signal',iMessage:'imessage',Intercom:'intercom',LinkedIn:'linkedin','X message':'x',Teams:'teams'};
 // Messenger chats (convo-im, events-message.css) read like their app: the other side's bubbles on the left under their
@@ -138,7 +142,8 @@ function viewHead(d,info){const r=d.ibRow,h=$('#email-title');if(!r?.why||!d.que
  const b=h.firstChild;b.onclick=b.onkeydown=e=>{if(/^( |Enter|undefined)$/.test(e.key)){e.preventDefault();info.click()}}}
 const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0,0)-d.setHours(0,0,0,0))/864e5);
  return!n?t('Today'):n===1?t('Yesterday'):localeDate(d,DL,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
-function chatThreadHTML(items,{main=[],mark='',quiet,plain,names=true,head=true,src,earlier,titled}={}){
+const turnHTML=x=>x.line||(x.thread?html`<div class="convo-thread"${x.ts?html` data-slack-thread="${x.ts}"`:''}><p class="convo-at">${x.thread}</p>${x.turns.map(turnHTML)}</div>`:html`<div class="convo-turn${x.me?' me':''}">${x.meta}${x.says}</div>`);
+function chatThreadHTML(items,{main=[],mark='',quiet,names=true,head=true,src,earlier,titled,slack}={}){
 const about=o=>main.includes(o.event_id)||main.includes(o.phone)||o.phone_match?.some(id=>main.includes(id));
 const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>o.mark||o.react||o.attachments?.length||String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
 if(msgs.some(o=>o.photo?.compare))lazyRun('samephoto',()=>samePhotos(msgs));
@@ -148,45 +153,82 @@ const first=items.findLast(isMain)||items[0]||{},im=THREAD_IM.has(first.kind);
 // a messenger's 1:1 (one other person, who the chat is named after) names nobody over the bubbles: the line on top does
 const others=new Set(msgs.filter(o=>o.from!=='You'&&!o.role).map(o=>sender(o.from)).filter(Boolean)),firstWord=s=>String(s||'').trim().split(/\s+/)[0].toLowerCase();
 const duo=im&&others.size<=1&&(first.dm||!first.chat||[...others].every(w=>sameText(w,first.chat)||firstWord(w)===firstWord(first.chat)));
-const days=[];let prev=null,inThread=false,named=0;
+const days=[],roots=new Map(msgs.filter(o=>o.slack_ts&&!o.slack_thread).map(o=>[o.slack_ts,o])),replies={},threads=slack?.threads||{};let prev=null,named=0,day;
+// in the flow: a top-level message, and a reply also sent there unless its own thread is what's open
+const flows=o=>!o.slack_thread||o.slack_both&&o.slack_thread!==first.slack_thread;
+for(const o of msgs)if(o.slack_thread)(replies[o.slack_thread]||=[]).push(o);
+for(const x of Object.values(threads))if(x.at&&'parent' in x){msgs.push({old:x,here:roots.has(x.ts),occurred_at:x.at});if(!roots.has(x.ts))roots.set(x.ts,x.parent)}
+if(slack)msgs.sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at));
+const words=o=>o?html`<b>${o.from==='You'?t('You'):sender(o.from)}</b> ${htmlNodes(chatMarkdown(String(o.body||'').replace(/^\[file\] /gm,''))).textContent.replace(/\s+/g,' ').slice(0,160)}`:'',when=at=>{const d=convoDay(at);return (d===t('Today')?'':d+', ')+fmtHM(at)};
 // The owner's side on the right: their own messages, and in a support chat (Intercom) the team's and its bot's, each named
-for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.from==='You',me=you||o.role==='team'||o.role==='bot',marked=isMain(o)&&!msgs.every(isMain);
- if(days.at(-1)?.day!==day){days.push({day,turns:[]});prev=null}
- if(o.thread&&plain&&!inThread){days.at(-1).turns.push({thread:true});prev=null}
- inThread||=!!o.thread;plain||=!inThread;
- if(o.mark){days.at(-1).turns.push({line:markLine(o)});prev=null;continue}
+const add=(o,turns)=>{const at=Date.parse(o.occurred_at),you=o.from==='You',me=you||o.role==='team'||o.role==='bot',marked=isMain(o)&&!msgs.every(isMain);
+ if(o.mark){turns.push({line:markLine(o)});prev=null;return}
+ if(o.slack_gone){turns.push({line:html`<p class="convo-at">${t('This message was deleted')}</p>`});prev=null;return}
+ // a Slack message's files (machine/sources/slack_text.py): chips that open it in Slack, as another chat's
+ const files=o.kind==='Slack'&&[...String(o.body||'').matchAll(/^\[file\] (.+)$/gm)].map(m=>({name:m[1]}));if(files?.length)o={...o,attachments:files,body:o.body.replace(/^\[file\] .+$\n?/gm,''),mention_body:o.mention_body?.replace(/^\[file\] .+$\n?/gm,'')};
  const said=chatLinks(o.media_only||o.call&&self.callChip?'':String(o.mention_body||o.body||'').replace(/\r\n/g,'\n').trim()),only=!said.text&&!o.photo;
- const who=!you&&names?sender(o.from):'',turns=days.at(-1).turns,time=html`<time datetime="${o.occurred_at}">${fmtHM(at)}</time>`;
+ const who=!you&&names?sender(o.from):'',time=html`<time datetime="${o.occurred_at}">${fmtHM(at)}</time>`;
  const say=o.phone?html`${o.body}<small class="convo-phone muted">${t('Phone notification. Full message to follow.')}</small>`:html`${self.quote?.(o)}${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media,o.media_seconds):''}${o.photo?photoThumbs([o.photo]):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${threadAttachments(o)}`;
  if(!prev||prev.from!==o.from||prev.role!==o.role||prev.person?.key!==o.person?.key)turns.push({me,says:[],meta:im&&(me||!who||duo)?'':html`<p class="convo-meta">${who?html`${convSender(o,who,me)}${im||o.untimed?'':' · '}`:''}${im||o.untimed?'':time}</p>`});
  else if(!im&&!o.untimed&&at-Date.parse(prev.occurred_at)>=THREAD_PAUSE)turns.at(-1).says.push(html`<p class="convo-at">${time}</p>`);
+ if(o.slack_both)turns.at(-1).says.push(html`<p class="convo-at convo-both">${turns!==days.at(-1).turns?t('Also in the conversation'):roots.get(o.slack_thread)?html`${t('Replied to a thread:')} ${words(roots.get(o.slack_thread))}`:t('In thread')}</p>`);
  if(marked&&!quiet&&!named++)turns.at(-1).says.push(html`<p class="convo-this" aria-hidden="true">${mark||t('This to-do')}</p>`);
  const kind=!only?'':said.links.length?' convo-say-link':o.media||o.call?' convo-say-media':'';
- turns.at(-1).says.push(html`<div class="convo-say${kind}${marked?quiet?' convo-from':' convo-main':''}${o.note?' convo-note':''}" data-t="${fmtHM(at)}" data-rx-wrap${marked&&!quiet?html` aria-label="${mark||t('The message this to-do is about')}"`:''}${o.pend?html` data-pending-at="${o.occurred_at}"`:''}>${im?html`<div class="convo-said">${say}</div><span class="convo-t">${time}${self.msgTick?.(o)}</span>`:say}${rxBadge(o)}</div>`);prev=o}
+ turns.at(-1).says.push(html`<div class="convo-say${kind}${marked?quiet?' convo-from':' convo-main':''}${o.note?' convo-note':''}" data-t="${fmtHM(at)}" data-rx-wrap${marked&&!quiet?html` aria-label="${mark||t('The message this to-do is about')}"`:''}${o.pend?html` data-pending-at="${o.occurred_at}"`:''}>${im?html`<div class="convo-said">${say}</div><span class="convo-t">${time}${self.msgTick?.(o)}</span>`:say}${rxBadge(o)}</div>`);prev=o};
+// away: the thread hangs further up, under its message: only its line, to there
+const hang=(ts,away)=>{const list=!away&&replies[ts]||[],root=roots.get(ts),turns=[],info=threads[ts],n=root&&Math.max(info?.n||0,root.slack_count||0,list.length);if(!away)delete replies[ts];if(!n&&!list.length&&!info)return;prev=null;
+ const inside=list.filter(o=>!flows(o)),more=(!n||n>list.length)&&slack,link=label=>html`<button type="button" class="convo-open" data-slack-open="${ts}">${label}</button>`,count=n?t(['{} reply','{} replies'],n):t('In thread'),
+  // what was never read here: in Slack
+  read=!away&&(slack?.all?.has(ts)||list.length>=info?.kept),url=safeURL(root?.url||''),out=more&&read&&url?html` · <a href="${url}" target="_blank" rel="noreferrer">${t('Open in {} ↗','Slack')}</a>`:'';
+ // none of it here: its line, with when it was last answered
+ if(!inside.length){const last=info?.at?' · '+(n===1?when(info.at):t('Last reply {}',when(info.at))):'';if(n||!list.length)days.at(-1).turns.push({ts:!away&&ts,thread:html`${more&&!read?link(count+last):count+last}${out}`,turns});prev=null;return}
+ const label=n?t(['{} reply in thread','{} replies in thread'],n):t('In thread'),start=convoDay(inside[0].occurred_at);let on=start;
+ for(const o of list){const d=convoDay(o.occurred_at);if(d!==on){on=d;turns.push({line:html`<p class="convo-at">${d}</p>`});prev=null}
+  if(flows(o)){turns.push({line:html`<p class="convo-at">${o.from==='You'?t('You'):sender(o.from)} · ${fmtHM(o.occurred_at)} · ${t('Also in the conversation')}</p>`});prev=null}else add(o,turns)}
+ days.at(-1).turns.push({ts,thread:html`${start===day?label:label+' · '+start}${more&&!read?html` · ${link(t('Show more'))}`:out}`,turns});prev=null};
+for(const o of msgs){const ts=o.slack_thread;if(ts&&!flows(o)&&(roots.has(ts)||!replies[ts]))continue;
+ day=convoDay(o.occurred_at);if(days.at(-1)?.day!==day){days.push({day,turns:[]});prev=null}
+ if(o.old){const p=o.old.parent;if(p)days.at(-1).turns.push({line:html`<p class="convo-at convo-old"><span>${p.slack_gone?t('This message was deleted'):words(p)}</span><time datetime="${p.occurred_at}"> · ${localeDate(new Date(p.occurred_at),DL,{day:'numeric',month:'short'})}</time></p>`});hang(o.old.ts,o.here);prev=null}
+ else if(ts&&!flows(o))hang(ts);
+ else{add(o,days.at(-1).turns);if(!ts)hang(o.slack_ts)}
+ // what the channel said since the thread that is open, before what is shown of it
+ const l=slack?.later;if(l&&(o.slack_ts||o.old?.ts)===first.slack_thread&&!ts)days.at(-1).turns.push({line:html`<p class="convo-at convo-later"><button type="button" class="convo-open" data-slack-later>${l.n?t(['{} newer message in the conversation','{} newer messages in the conversation'],l.n):t('Show more')}${l.at?' · '+when(l.at):''}</button></p>`})}
 // titled: the dialog's title names the conversation already, so the line above it names only the app (and its channel)
 const via=THREAD_VIA[first.kind],app=via==='x'?'X':via?first.kind:first.app||src,title=titled?app:head?chatTitle(first):'';
 const url=[first,...[...items].reverse()].find(o=>o?.url&&safeURL(o.url))?.url;
-return html`<div class="convo${im?' convo-im':''}" style="--sent:${JSON.stringify(' '+t('Sent'))}">${title?html`<p class="convo-chat">${viaIco(via,true)}<span translate="no">${title}</span>${im&&app&&!sameText(app,title)?html`<span class="convo-app">${app}</span>`:''}${first.via?html`<span class="msg-via">${t('via {}',first.via)}</span>`:''}</p>`:''}${earlier?earlierButton():''}${days.map(d=>html`<p class="convo-day"><span>${d.day}</span></p>${d.turns.map(x=>x.line||(x.thread?html`<p class="convo-day convo-thread"><span>${t('In thread')}</span></p>`:html`<div class="convo-turn${x.me?' me':''}">${x.meta}${x.says}</div>`))}`)}${url?html`<a class="convo-source read-original ${openVia(first)}" href="${url}" target="_blank" rel="noreferrer">${app?t('Open in {} ↗',app):t('Open original')}</a>`:''}</div>`}
+return html`<div class="convo${im?' convo-im':''}" style="--sent:${JSON.stringify(' '+t('Sent'))}">${title?html`<p class="convo-chat">${viaIco(via,true)}<span translate="no">${title}</span>${im&&app&&!sameText(app,title)?html`<span class="convo-app">${app}</span>`:''}${first.via?html`<span class="msg-via">${t('via {}',first.via)}</span>`:''}</p>`:''}${earlier?earlierButton():''}${days.map(d=>html`<p class="convo-day"><span>${d.day}</span></p>${d.turns.map(turnHTML)}`)}${url?html`<a class="convo-source read-original ${openVia(first)}" href="${url}" target="_blank" rel="noreferrer">${app?t('Open in {} ↗',app):t('Open original')}</a>`:''}</div>`}
 // A to-do's chat sources by conversation: the to-do's own conversation first, each one thread.
 function chatThreads(list){const by=new Map();for(const o of list)if(isChat(o)){const k=o.kind+'\u0000'+o.chat;(by.get(k)||by.set(k,[]).get(k)).push(o)}return[...by.values()]}
 // A to-do's source opens with what was said around it (api/originals' around, machine/store/conversation.py): the
 // messages before it and the replies after it, the source tinted and in view, and a quiet Show earlier for older ones.
 const earlierButton=()=>html`<button type="button" class="link convo-earlier" data-convo-earlier>${t('Show earlier')}</button>`;
 const chatRelated=(list,all)=>{const covered=new Set(all.flatMap(o=>[o.phone,...o.phone_match||[]]));return list.filter(o=>!isChat(o)&&!covered.has(o.event_id))};
-const nearOf=(id,list)=>{const c=around.get(id);if(!c)return {before:[],after:[],rest:[]};const have=new Set(list.map(o=>o.event_id)),mark=o=>o.own?o:{...o,near:true},keep=o=>{const id=o.event_id;if(id==null)return true;if(have.has(id))return false;have.add(id);return true};
+// what a Slack view says of its threads, by their first message's stamp: a later answer never lowers a number
+const slackMerge=(c,list)=>{let changed=false;for(const x of list||[]){const was=c.threads?.[x.ts],n=Math.max(was?.n||0,x.n||0)||null,at=[was?.at,x.at].filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1);
+ if(was&&was.n===n&&was.at===at)continue;(c.threads||={})[x.ts]={...x,...was,n,at};changed=true;
+ if(was&&was.n!==n){delete c.threads[x.ts].kept;c.all?.delete(x.ts)}}return changed};  // answered since: that one can be read here too
+// A thread's replies, or what the channel said after the open thread, in place: read once, drawn with the rest
+async function slackOpen(key,button,draw,box){const c=around.get(key),ts=button.dataset.slackOpen,from=c.slackFrom||0,there=()=>{const e=ts&&box.querySelector(`[data-slack-thread="${ts}"]`);if(e&&e.getBoundingClientRect().top<box.closest('dialog').getBoundingClientRect().top+90)e.previousElementSibling?.scrollIntoView({block:'center'})};
+ if(ts&&c.all?.has(ts))return there();button.disabled=true;
+ let r;try{r=await request(`api/originals?event=${c.event_id}&${ts?'thread='+ts:'later='+from}`)}catch(e){button.disabled=false;errCaught(e);toast(e.message,true);return}
+ (c.opened||=[]).push(...r.items);if(ts)(c.all||=new Set()).add(ts);else{c.later=r.later;c.slackFrom=r.items[0]?.event_id||from}
+ // what was pressed stays where it is, also in a window that keeps to its end, and the keyboard's place with it
+ self.threadReaders?.get(box.closest('dialog'))?.pause();await draw();there();
+ const at=box.querySelector(ts?`[data-slack-thread="${ts}"]`:'.convo-later')||box.querySelector('.convo');if(at&&document.activeElement===document.body){at.tabIndex=-1;at.focus({preventScroll:true})}}
+const nearOf=(id,list)=>{const c=around.get(id);if(!c)return {before:[],after:[],rest:[]};if(Array.isArray(c.threads)){const l=c.threads;c.threads={};slackMerge(c,l)}const have=new Set(list.map(o=>o.event_id)),mark=o=>o.own?o:{...o,near:true},keep=o=>{const id=o.event_id;if(id==null)return true;if(have.has(id))return false;have.add(id);return true};
  // an email's reactions on their mail
- const a=c.after.filter(keep).map(mark),b=c.before.filter(keep).map(mark),k=new Set(isChat(list[0])?[...b,...a]:reactsIn([...b,...list,...a]));
+ const a=[...c.after,...(c.opened||[]).map(o=>({...o,opened:true}))].filter(keep).map(mark),b=c.before.filter(keep).map(mark),k=new Set(isChat(list[0])?[...b,...a]:reactsIn([...b,...list,...a]));
  // what the owner did, in place (an email's reply window places them itself: markThread)
  const f=list[0]||{},at=Date.parse(f.occurred_at),by=(x,y)=>Date.parse(x.occurred_at)-Date.parse(y.occurred_at),
   m=isChat(f)||!$('#send-dialog').open?marksAmong(c,f,Math.min(...[...b,f].map(o=>Date.parse(o.occurred_at)))):[];
  for(const o of [...list,...a,...b])if(c.phone_matches)o.phone_match=c.phone_matches[o.event_id];
- return {before:b.filter(o=>k.has(o)).concat(m.filter(o=>Date.parse(o.occurred_at)<at)).sort(by),after:a.filter(o=>k.has(o)).concat(m.filter(o=>Date.parse(o.occurred_at)>=at),c.phone?.map(o=>({...o,kind:f.kind}))||[]).sort(by),main:c.event_id,earlier:c.earlier,rest:(c.rest||[]).filter(x=>x.items)}};
+ return {before:b.filter(o=>k.has(o)).concat(m.filter(o=>Date.parse(o.occurred_at)<at)).sort(by),after:a.filter(o=>k.has(o)).concat(m.filter(o=>Date.parse(o.occurred_at)>=at),c.phone?.map(o=>({...o,kind:f.kind}))||[]).sort(by),main:c.event_id,earlier:c.earlier,slack:c.threads&&{threads:c.threads,later:c.later,all:c.all},rest:(c.rest||[]).filter(x=>x.items)}};
 async function showEarlier(id,button,ev){const c=around.get(id),from=c?.before.find(o=>o.event_id!=null)?.event_id??c?.event_id;if(!c||from==null)return;
  button.disabled=true;let r;try{r=(await request(`api/originals?${ev.todo?'id='+encodeURIComponent(id):'event='+c.event_id}&before=${encodeURIComponent(from)}`)).around}catch(e){button.disabled=false;errCaught(e);toast(e.message,true);return}
  // what was in view stays in view
  const dialog=$('#email-dialog'),fromEnd=dialog.scrollHeight-dialog.scrollTop;
  const seen=new Set(c.before.map(o=>o.event_id)),live=new Set(c.before.filter(o=>o.event_id==null).map(o=>o.occurred_at+o.from));
- c.before=[...(r?.before||[]).filter(o=>o.event_id==null?!live.has(o.occurred_at+o.from):!seen.has(o.event_id)),...c.before];c.earlier=!!r?.earlier;
+ slackMerge(c,r?.threads);c.before=[...(r?.before||[]).filter(o=>o.event_id==null?!live.has(o.occurred_at+o.from):!seen.has(o.event_id)),...c.before];c.earlier=!!r?.earlier;
  await emailOpen(id,{keep:true,ev});dialog.scrollTop=dialog.scrollHeight-fromEnd}
 // a folded nearby email's first words, on one line
 function emailRow(o,i){if(o.mark)return markLine(o);

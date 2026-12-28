@@ -60,6 +60,7 @@ struct Run {
     window: u64,
     model: String,
     over: bool,   // the provider said that it doesn't fit
+    shrunk: Shrunk, // what was done about that since its last answer
     known: Option<u64>, // tokens of the session before this run (counted)
     thought: u64, // about how many of the tokens counted are this run's reasoning, which is not kept
     instructions: String,
@@ -87,6 +88,13 @@ struct Run {
     folds: u64,
     tokens: [u64; 3], // input, cached, output
     sent: AtomicU64,  // about how many tokens the request holds that is out now, 0 for none
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Shrunk {
+    Not,
+    Folded,
+    Cut,
 }
 
 struct Answer {
@@ -150,6 +158,24 @@ fn shortened(item: &Item) -> Item {
     item
 }
 
+/// These steps with their results cut to their two ends, so that together those take about `most` tokens at the most: one step can
+/// be larger than the whole context, and it is never folded away. The model reads what is gone, and can ask for a part of it.
+fn cut(items: &[Item], most: u64) -> Vec<Item> {
+    let results = items.iter().filter(|item| matches!(item.what, What::Result { .. })).count().max(1);
+    let each = (most as usize * 3 / results).max(2 * TOOL_KEPT); // characters, as estimate() has them
+    items.iter().map(unseen).map(|mut item| {
+        if let What::Result { output, .. } = &mut item.what {
+            let whole: Vec<char> = output.chars().collect();
+            if whole.len() > each {
+                let text = |part: &[char]| part.iter().collect::<String>();
+                *output = format!("{}\n[… {} characters left out here: this answer is too long to keep whole in this conversation. If you need what is missing, ask for a smaller part of it …]\n{}",
+                    text(&whole[..each / 2]), whole.len() - each / 2 * 2, text(&whole[whole.len() - each / 2..]));
+            }
+        }
+        item
+    }).collect()
+}
+
 const NOTES: &str = "Your notes of the work so far:\n\n"; // machine/engine/gate.py knows them by it
 
 /// The end of the session that stays word for word when the rest is folded: as many whole steps (an answer with its calls
@@ -194,6 +220,7 @@ impl Run {
             known: counted(&told["items"], &text(&route["model"])),
             thought: 0,
             over: false,
+            shrunk: Shrunk::Not,
             instructions: text(&told["instructions"]),
             tools: told["tools"].as_array().into_iter().flatten().map(tool).collect(),
             effort: route["effort"].as_str().map(str::to_string),
@@ -236,13 +263,23 @@ impl Run {
             let last = self.rounds >= self.most;
             let note = last.then(|| Item::message(Role::Host, &self.last));
             let answer = match self.answered(note, true).await {
-                Err(Failed { code: "context_overflow", .. }) if self.folds == 0 => {
+                Err(Failed { code: "context_overflow", .. }) if self.shrunk == Shrunk::Not => {
                     self.give_back();
-                    (full, self.over) = (u64::MAX / 2, true); // the model counts differently than we did: folded once for that
+                    (full, self.over) = (u64::MAX / 2, true); // the model counts differently than we did: folded for that
+                    continue;
+                }
+                Err(Failed { code: "context_overflow", .. }) if self.shrunk == Shrunk::Folded => {
+                    self.give_back();
+                    let before = whole(self);
+                    self.items = cut(&self.items, self.window / 16); // what a fold keeps whole was still too long
+                    self.shrunk = Shrunk::Cut;
+                    self.folded(before, Instant::now());
+                    full = 0;
                     continue;
                 }
                 other => other?,
             };
+            self.shrunk = Shrunk::Not;
             self.rounds += 1;
             self.cut = answer.end.why == Why::Cut;
             full = self.count(&answer);
@@ -431,16 +468,25 @@ impl Run {
         }
         self.folds += 1;
         let after = self.items.iter().rposition(|item| *item == self.start).map_or(0, |at| at + 1); // the start stands first anyway
-        let steps: Vec<Item> = recent(&self.items[after..], RECENT.min(self.window / 8)).iter().map(unseen).collect();
+        let mut steps: Vec<Item> = recent(&self.items[after..], RECENT.min(self.window / 8)).iter().map(unseen).collect();
         let told: Vec<Item> = self.items[after..self.items.len() - steps.len()].iter().filter(|item| {
             matches!(&item.what, What::Message { role: Role::User, text, .. } if !text.starts_with(NOTES))
         }).cloned().collect();
+        if size(&steps) > self.window / 2 {
+            steps = cut(&steps, self.window / 4); // one step larger than what there is room for
+        }
         self.items = vec![self.start.clone(), Item::message(Role::User, &format!("{NOTES}{notes}"))];
         self.items.extend(told);
         self.items.extend(steps.into_iter().filter(|item| item.what != What::Thought)); // Claude refuses one whose session before it changed
+        self.shrunk = Shrunk::Folded;
+        self.folded(before, began);
+        Ok(())
+    }
+
+    /// The app keeps the session as it is now.
+    fn folded(&mut self, before: u64, began: Instant) {
         self.thought = 0;
         self.tell("fold", json!({"items": kept(&self.items), "ms": began.elapsed().as_millis() as u64, "before": before, "after": size(&self.items) + estimate(&self.instructions)}));
-        Ok(())
     }
 
     /// Adds what an answer used; returns how full the context was with it. Our own estimate when the provider didn't say.
@@ -492,6 +538,17 @@ mod tests {
         assert_eq!(size(&[blob]), 0);
         let quotes: Item = What::Result { call: "c1".into(), output: "\"\n".repeat(300), images: vec![] }.into();
         assert_eq!(size(&[quotes]), AROUND + 200);
+    }
+
+    #[test]
+    fn a_step_larger_than_the_context_is_cut_and_says_so() {
+        let result = |call: &str, output: String| -> Item { What::Result { call: call.into(), output, images: vec![] }.into() };
+        let items = [result("c1", format!("begin{}end", "é".repeat(300_000))), result("c2", "short".into())];
+        let kept = cut(&items, 10_000);
+        assert!(size(&kept) < 10_000);
+        assert_eq!(kept[1], items[1]);
+        let What::Result { output, .. } = &kept[0].what else { panic!() };
+        assert!(output.starts_with("begin") && output.ends_with("end") && output.contains("characters left out here"));
     }
 
     #[test]

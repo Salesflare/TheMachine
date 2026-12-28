@@ -203,7 +203,7 @@ class BirthdaysFacebook:
         with self.store.connect() as db:
             db.set_progress_handler(lambda: time.monotonic() > deadline, 20000)
             try:
-                return birthdays_facebook.preview(db, result.get('items'), timeutil.clock(None).date(), result.get('capped'),
+                return birthdays_facebook.preview(db, result.get('items'), timeutil.today(), result.get('capped'),
                                                   result.get('missing'), deadline=deadline)
             except sqlite3.OperationalError:
                 if time.monotonic() > deadline:
@@ -266,7 +266,7 @@ class BirthdaysFacebook:
             again = []
             with self.store.connect() as db:
                 for sid in sids:
-                    fill = birthdays_facebook.fill_others(db, sid, result, timeutil.clock(None).date())
+                    fill = birthdays_facebook.fill_others(db, sid, result, timeutil.today())
                     if fill is None:
                         continue
                     LOG.info('facebook birthdays fill %s found=%s others=%s capped=%s missing=%s woke=%s rounds=%s ms=%s try=%s%s',

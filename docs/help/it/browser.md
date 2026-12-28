@@ -43,9 +43,9 @@ Dopo aver accettato e condiviso la cronologia, la preparazione con la cronologia
 
 Per preparare un’attività possono essere usate solo le pagine e le ricerche pertinenti degli ultimi 30 giorni nell’area dell’attività. Non vengono incluse nelle revisioni né nelle bozze. Se rimuovi una pagina o elimini la cronologia condivisa, non verrà usata nel tentativo successivo.
 
-La cronologia condivisa non viene mai aggiunta al Graph condiviso del tuo team, alle Fleet di lavoro o alle condivisioni con familiari e amici. Non viene inclusa nell’esportazione della Knowledge. Quando la tua Machine naviga per un compito, ciò che legge sulle pagine viene inviato all’IA che svolge quel compito.
+La cronologia condivisa non viene mai aggiunta al Graph condiviso del tuo team, alle Fleet di lavoro o alle condivisioni con familiari e amici. Non viene inclusa nell’esportazione delle conoscenze. Quando la tua Machine naviga per un compito, ciò che legge sulle pagine viene inviato all’IA che svolge quel compito.
 
-Se passi a una nuova Machine, le visite, le ricerche e le associazioni con i browser salvate restano sulla vecchia. Le tue conversazioni e trascrizioni si trasferiscono e possono contenere tracce della navigazione precedente. Collega l’estensione alla nuova Machine.
+Se passi a una nuova Machine, le visite, le ricerche e gli abbinamenti con i browser salvate restano sulla vecchia. Le tue conversazioni e trascrizioni si trasferiscono e possono contenere tracce della navigazione precedente. Collega l’estensione alla nuova Machine.
 
 La cronologia del browser è Personale. Se navighi per lavoro, cambia l’impostazione in Lavoro nella scheda.
 
@@ -68,7 +68,7 @@ Prima della connessione, l’estensione mostra a quale Machine verrà inviata la
 
 Una Machine sul tuo computer deve avere un indirizzo `https`. Quando la connetti, l’estensione chiede l’autorizzazione per accedere a quell’indirizzo.
 
-Hai caricato l’estensione manualmente da un file zip prima che fosse disponibile nello store? Rimuovi quella copia e installa quella dello store: solo la versione dello store si aggiorna automaticamente. Poi associala di nuovo.
+Hai caricato l’estensione manualmente da un file zip prima che fosse disponibile nello store? Rimuovi quella copia e installa quella dello store: solo la versione dello store si aggiorna automaticamente. Poi abbinala di nuovo.
 
 ## Nell’estensione
 
@@ -91,7 +91,7 @@ Quando la tua Machine ha bisogno di un sito web per un compito, può usare Chrom
 - Se Chrome non riesce a preparare una di quelle schede per una navigazione sicura, la scheda si chiude.
 - Le pagine aperte non vengono condivise come cronologia. Quando la condivisione della cronologia è attiva, vengono anche rimosse dalla cronologia di Chrome, a meno che tu non le abbia visitate personalmente.
 - Ciò che vede nelle sue schede, come il testo di una pagina, titoli, messaggi e schermate, viene inviato alla tua Machine per il compito e da lì al provider IA configurato per quel compito, anche se la condivisione della cronologia è disattivata. Gli indirizzi web nei dati del browser vengono abbreviati. Potrebbero essere inclusi tutti i contenuti mostrati dai tuoi account, come messaggi, informazioni sulla salute o dati finanziari.
-- Nei suoi schede, i siti mantengono le autorizzazioni che hai già concesso loro in Chrome, per esempio l’accesso ai file che un sito può aprire, alla fotocamera o alla posizione. Non può usare l’archivio dei cookie di Chrome, scegliere direttamente file sul tuo computer né modificare le impostazioni di Chrome. Le regole di approvazione sono le stesse del suo browser.
+- Nelle sue schede, i siti mantengono le autorizzazioni che hai già concesso loro in Chrome, per esempio l’accesso ai file che un sito può aprire, alla fotocamera o alla posizione. Non può usare l’archivio dei cookie di Chrome, scegliere direttamente file sul tuo computer né modificare le impostazioni di Chrome. Le regole di approvazione sono le stesse del suo browser.
 - La tua Machine non apre mai pagine sul tuo computer o sulla tua rete domestica.
 - Una richiesta a un nome pubblico può comunque raggiungere un dispositivo sulla tua rete prima che Chrome ne controlli l’indirizzo. I dati salvati da un sito e i processi in background in Chrome possono comunque essere letti o usati. Le schede della tua Machine non aprono connessioni WebSockets o WebTransport.
 - In Chrome, l’accesso ai siti dell’estensione deve essere impostato su **Su tutti i siti**. Se lo limiti, la navigazione si interrompe subito e le schede si chiudono finché non ripristini l’impostazione.

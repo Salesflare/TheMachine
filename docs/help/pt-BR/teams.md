@@ -9,11 +9,11 @@ translated: b60338585f792a6a
 ---
 ## O que ela lê
 
-Suas conversas individuais, em grupo e de reunião no Teams: as mensagens dos últimos 7 dias quando você conecta a conta e, depois, as novas mensagens a cada poucos minutos. Cerca de um ano de conversas antigas e de threads de canais, com a aprovação do administrador, chega mais tarde como [histórico](history.md), aos poucos e sem atrasar nada.
+Suas conversas individuais, em grupo e de reunião no Teams: as mensagens dos últimos 7 dias quando você conecta a conta e, depois, as novas mensagens a cada poucos minutos. Cerca de um ano de conversas antigas e de conversas de canais, com a aprovação do administrador, chega mais tarde como [histórico](history.md), aos poucos e sem atrasar nada.
 
 Com a aprovação do administrador, ela também lê:
 
-- Threads de canais das suas equipes.
+- Conversas de canais das suas equipes.
 - Transcrições de reuniões que você organizou.
 - Anotações de reunião e itens de ação do Copilot, se você tiver uma licença do Microsoft 365 Copilot.
 
@@ -23,15 +23,15 @@ Bots, aplicativos e mensagens do sistema ficam de fora.
 
 ## O que ela pode fazer
 
-Responder em um chat individual, em grupo ou de reunião em que surgiu uma tarefa. The Machine prepara a resposta, que só é enviada depois que você a revisa e pressiona **Enviar agora**. Ela é enviada como se fosse você, naquele chat. The Machine nunca inicia um chat novo.
+Responder em um chat individual, em grupo ou de reunião em que surgiu uma tarefa. A The Machine prepara a resposta, que só é enviada depois que você a revisa e pressiona **Enviar agora**. Ela é enviada como se fosse você, naquele chat. A The Machine nunca inicia um chat novo.
 
-The Machine não publica em canais. Para responder em uma thread de canal, abra-a com **Abrir no Teams**.
+A The Machine não publica em canais. Para responder em uma conversa de canal, abra-a com **Abrir no Teams**.
 
 Enviar e remover reações nos chats em que a conexão do Teams pode enviar respostas. As mensagens de canal não têm seletor de reações porque a conexão não tem permissão para enviar mensagens nesses canais.
 
 ## O que ela pede
 
-A Microsoft pede permissão para que The Machine leia seus chats e seu perfil e envie mensagens de chat como se fosse você. Não é necessária a aprovação do administrador.
+A Microsoft pede permissão para que a The Machine leia seus chats e seu perfil e envie mensagens de chat como se fosse você. Não é necessária a aprovação do administrador.
 
 Se você conectou o Teams antes de a conexão poder enviar mensagens, o cartão mostra **Reconectar para enviar respostas.** Pressione **Reconectar** e aprove o acesso novamente. Até lá, o rascunho fica disponível para você enviar pelo Teams.
 
@@ -49,7 +49,7 @@ Em uma Machine hospedada:
 
 Durante a configuração, a página de configuração também tem a opção **Conectar o Microsoft Teams**.
 
-No seu próprio computador, depois de [vinculá-lo à sua conta](friends.md#a-machine-on-your-own-computer): abra **Conexões** e depois **Chat** ou **Reuniões**, selecione **Microsoft Teams** ou **Reuniões do Teams** e pressione **Entrar com a Microsoft**. Lá, ela lê seus chats e chats de reunião. Canais e anotações de reunião ainda não estão disponíveis.
+No seu próprio computador, depois de [pareá-lo com sua conta](friends.md#a-machine-on-your-own-computer): abra **Conexões** e depois **Chat** ou **Reuniões**, selecione **Microsoft Teams** ou **Reuniões do Teams** e pressione **Entrar com a Microsoft**. Lá, ela lê seus chats e chats de reunião. Canais e anotações de reunião ainda não estão disponíveis.
 
 ## Remover
 

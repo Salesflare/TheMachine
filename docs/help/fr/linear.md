@@ -33,7 +33,7 @@ The Machine ne supprime, n’archive ni ne déplace jamais un ticket vers une au
 
 ## Connecter Linear
 
-1. Dans le tableau de bord : **Connexions**, **+ Ajouter**, Linear. Ou, sur la page de configuration d’une Machine hébergée à l’adresse app.themachine.computer/setup : **Plus de sources**, Linear. Sur votre propre ordinateur, associez d’abord votre compte.
+1. Dans le tableau de bord : **Connexions**, **+ Ajouter**, Linear. Ou, sur la page de configuration d’une Machine hébergée à l’adresse app.themachine.computer/setup : **Plus de sources**, Linear. Sur votre propre ordinateur, associez d’abord la Machine à votre compte.
 2. Appuyez sur **Se connecter avec Linear**, choisissez votre espace de travail et autorisez l’accès.
 3. De retour dans The Machine, la connexion est vérifiée immédiatement et le nom de l’espace de travail s’affiche.
 

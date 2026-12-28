@@ -4,4 +4,4 @@
 const roEvery=n=>n>=14?t('Every {} weeks',Math.round(n/7)):t('Every {} days',n);
 function reorderBox(s){if(!lazyIn('buy')){lazyRun('buy',render);return ''}const r=s.reorder,fact=(k,v)=>html`<div><dt>${k}</dt><dd>${v}</dd></div>`;
  return html`<p class="ro-item"><b translate="no">${r.title}</b>${r.variant?html`<span class="ro-sub" translate="no">${r.variant}</span>`:''}</p>
- <dl class="ro-facts">${fact(t('Store'),html`<span translate="no">${r.store_name||r.store}</span>`)}${fact(t('Last price'),r.price_text)}${fact(t('Last bought'),r.last_text)}${fact(t('Usually'),roEvery(r.usual))}</dl>`}
+ <dl class="ro-facts">${fact(t('Store (a shop)'),html`<span translate="no">${r.store_name||r.store}</span>`)}${fact(t('Last price'),r.price_text)}${fact(t('Last bought'),r.last_text)}${fact(t('Usually'),roEvery(r.usual))}</dl>`}

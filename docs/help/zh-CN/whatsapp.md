@@ -5,11 +5,13 @@ summary: 将WhatsApp聊天作为关联设备读取。只有你批准后才会回
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: df0d49edb85d7627
+translated: 23247c0d63f6cc38
 ---
 ## 读取内容
 
 你的手机WhatsApp聊天会像电脑上的WhatsApp一样，作为关联设备同步到这里。连接后，WhatsApp还会发送较早的聊天记录，通常有好几年的记录。你的Machine会保留所有内容，只有最近7天的消息会变成待办。新消息通常会在15秒内到达你的Machine。
+
+初始设置为**个人**。如果这部手机用于工作，请选择**工作**并关联你的公司。请参阅[工作还是个人](connections.md#work-or-personal)。
 
 没有说明文字的照片、语音消息或文件会显示为对应的类型，例如“照片”，并带有相应图标。WhatsApp自己的通知，例如加密通知或有人加入群组的通知，没有文本，因此不会显示。
 
@@ -41,7 +43,7 @@ The Machine会下载每张照片一次，并像电子邮件附件一样保存在
 
 待办和消息都会显示照片。点击照片可查看大图。
 
-语音消息会转成文字：消息会显示时长、**文字记录**和语音内容。只保留文字，并像消息一样加密。音频会立即删除。转写会使用你的AI连接中已有的语音转文字服务：OpenAI密钥或ChatGPT登录、Google密钥或Deepgram密钥。如果这些都没有，语音消息会显示为“已发送音频”。
+语音消息会转成文字：消息会显示时长、**转录文本**和语音内容。只保留文字，并像消息一样加密。音频会立即删除。转写会使用你的AI连接中已有的语音转文字服务：OpenAI密钥或ChatGPT登录、Google密钥或Deepgram密钥。如果这些都没有，语音消息会显示为“已发送音频”。
 
 如果The Machine不再使用OpenClaw，转写会由你设置的语音转文字模型完成。如果没有设置模型，你的Machine会自行转写，录音不会离开你的Machine。
 

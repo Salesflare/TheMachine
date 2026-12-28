@@ -29,7 +29,7 @@ Além da pesquisa por significado, seu modelo de IA lê esse conteúdo nestes ca
 
 - o que aparece nos resultados de uma pesquisa, por exemplo, para responder a uma pergunta sua ou trabalhar em uma tarefa
 - e-mails com detalhes de reservas, para [viagens e eventos](calendar.md#trips-and-events)
-- um [resumo para a reunião](calendar.md#ready-for-your-meetings): anotações de reuniões anteriores e algumas mensagens mais antigas com as pessoas que você vai encontrar
+- um [briefing de reunião](calendar.md#ready-for-your-meetings): anotações de reuniões anteriores e algumas mensagens mais antigas com as pessoas que você vai encontrar
 - as mensagens que você mesmo escreveu, para aprender como trabalha, incluindo decisões duradouras, os motivos, as alternativas e as suposições que você mencionou
 - se você adicionar **O que mudou?** em [Rotinas](routines.md), e-mails e mensagens de chat antigos que correspondam a mensagens novas do mesmo tipo, Trabalho ou Pessoal
 
@@ -73,6 +73,6 @@ Ele funciona em segundo plano depois da primeira análise, espera enquanto uma v
 
 Cerca de um ano. Para mudar o período de uma conexão, abra o cartão dela em **Conexões**, depois **Detalhes**, e escolha **Histórico**: **Desativado**, **1 ano**, **2 anos** ou **Todos**. Para buscar um período maior, ele continua de onde parou; para um período menor, mantém o que já foi importado. No seu próprio computador, `history_days` no arquivo de configurações define o período para todas as conexões (0 desativa o recurso, ou `"all"`). O Telegram e outras fontes não importam histórico mais antigo.
 
-**Todos** busca o máximo que a fonte tiver, no mesmo ritmo lento, depois das mensagens novas e depois do primeiro ou dos primeiros dois anos de todas as outras conexões. Uma caixa com 100,000 e-mails leva cerca de um dia e meio e ocupa de 0.3 a 1.5 GB em disco.
+**Todos** busca o máximo que a fonte tiver, no mesmo ritmo lento, depois das mensagens novas e depois do primeiro ou dos primeiros dois anos de todas as outras conexões. Uma caixa com 100.000 e-mails leva cerca de um dia e meio e ocupa de 0,3 a 1,5 GB em disco.
 
 As mensagens do LinkedIn e do X voltam até 90 dias e são lidas bem devagar: algumas leituras pequenas por hora, somente durante o dia, e nenhuma por um dia se o site dificultar o acesso, para manter sua conta segura (`social_history_days`, 0 desativa esse recurso).

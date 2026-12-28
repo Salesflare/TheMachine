@@ -74,12 +74,12 @@ from machine.knowledge import note_pages
 from machine.search import passages
 from machine.search import attachment_passages
 from machine.admin import papers as admin_papers
-from machine.knowledge import trip_notes
+from machine.knowledge import school_days, trip_notes
 from machine.upkeep import pacing
 from machine.people import leaddelta as leaddelta_people
 from machine.sources import detail_sources
 from machine.people import person_summary
-from machine.people import signature_details
+from machine.people import departures, signature_details
 import portable
 from machine.runs import preparation_state
 from machine.todos import recurring
@@ -128,7 +128,9 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter', la
     if removed:
         # Keep historical review receipts, but clearly mark evidence that
         # the owner excluded. No source text is retained in these receipts.
-        for review in db.execute('SELECT id,items FROM analyses').fetchall():
+        held = list_refs.keys(db, 'analyses', 'items', removed)  # the reviews that had them, by index: a store has thousands
+        for review in (db.execute('SELECT id,items FROM analyses').fetchall() if held is None else
+                       db.execute('SELECT id,items FROM analyses WHERE id IN (SELECT value FROM json_each(?)) ORDER BY rowid', (json.dumps(sorted(held)),)).fetchall()):
             items = json.loads(review['items'])
             if any(item['id'] in removed for item in items):
                 for item in items:
@@ -606,6 +608,7 @@ class StoreCore:
             learning_loop.ensure(db)  # the learning loop's changes, each undoable (machine/learning/loop.py)
             person_summary.ensure(db)  # the summary on top of a person's page (machine/people/person_summary.py)
             detail_sources.ensure(db)  # each source's own value of a detail about someone (machine/sources/detail_sources.py)
+            departures.ensure(db)  # what automatic replies say of who left, codes only (machine/people/departures.py)
             signature_details.ensure(db)  # whose email signature was read last (machine/people/signature_details.py)
             leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (machine/people/leaddelta.py)
             # The dashboard's first view reads it: made here, never by the view itself, which would wait for the
@@ -620,6 +623,7 @@ class StoreCore:
             thread_snoozes.ensure(db)
             inbox_state.end_todo_snoozes(db)  # a to-do's snooze no longer snoozes its conversation
             inbox_state.end_todo_chats(db)  # nor does a to-do done move its chat to Done
+            inbox_state.end_gone(db)  # a snoozed conversation whose newest message was deleted shows again
             # Promises the owner made and promises made to them, from reviewed messages. Each is
             # checked when due: still open, it becomes a card (status carded, suggestion_id).
             db.execute('CREATE TABLE IF NOT EXISTS promises(id INTEGER PRIMARY KEY,direction TEXT NOT NULL,who TEXT NOT NULL,what TEXT NOT NULL,due TEXT,'
@@ -807,6 +811,7 @@ class StoreCore:
             learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (machine/knowledge/note_pages.py): new tables only
             admin_papers.ensure(db)  # what the owner bought and pays for (machine/admin/papers.py): new tables, empty while `admin` is off
+            school_days.ensure(db)  # days from mail of a school, daycare, club or camp (machine/knowledge/school_days.py): a new table only
             trip_notes.ensure(db)  # the bookings trips are built from (machine/knowledge/trip_notes.py): new tables only
             meeting_prep.ensure(db)  # which meetings have a briefing (machine/briefings/prep.py), which the to-dos' views read: an empty table
             # The question(s) a note of the owner's answered (Store._decide): its own line in the chat, the run's question

@@ -60,4 +60,4 @@ Quand vous recevez tous les deux le même e-mail, la même facture ou le même f
 
 Par défaut, vos périodes libres et occupées sont partagées, et les tâches, les plans et les questions vous demandent d’abord votre accord. Modifiez ce réglage dans le panneau de partage : consultez les [Règles de partage](sharing-rules.md).
 
-Une Fleet Famille est gratuite. Pour les deux premières Machine hébergées dans une Fleet, comptez {price.family_pair} par mois pour les deux réunies, puis {price.family_seat} par Machine supplémentaire, hors TVA. Consultez [Forfaits et facturation](plans-and-billing.md).
+Une Fleet Famille est gratuite. Pour les deux premières Machines hébergées, comptez {price.family_pair} par mois pour les deux ensemble, puis {price.family_seat} par Machine supplémentaire, hors TVA. Consultez [Forfaits et facturation](plans-and-billing.md).

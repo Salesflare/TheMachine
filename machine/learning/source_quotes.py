@@ -11,6 +11,7 @@ QUOTES = {
     'person_roles': ('event_id', ('quote',)),  # the line a role was read from (machine/graph/core.py)
     'person_orgs': ('event_id', ('quote',)),  # the line an organization was read from (machine/graph/core.py)
     'trip_pending': ('event_id', ('text',)),  # a booking mail's text waiting for the model (machine/knowledge/trip_notes.py)
+    'school_mail': ('event_id', ('rows',)),  # the days a school's mail named, in its words (machine/knowledge/school_days.py)
     'facts': ('decision_id', ('quote',)),  # the owner's words a note from their older mail was read from (facts.history_fact)
 }
 # facts.decision_id 'history:<day>:<event id>' (day YYYY-MM-DD: 19 characters with both colons)

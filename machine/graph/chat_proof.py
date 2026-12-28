@@ -26,7 +26,7 @@ import json
 import operator
 import re
 
-from machine.graph.core import DOMAIN_PREFIXES, DOMAIN_SUFFIXES, folded_words, name_match, name_words, parse_time
+from machine.graph.core import DOMAIN_PREFIXES, DOMAIN_SUFFIXES, folded_words, name_match, name_words, parse_time, thread_key
 from machine.mail_senders import address_name, addresses, bulk, owner_sent
 from machine.sources.whatsapp_images import MARK
 from machine.sources import enrichment
@@ -51,7 +51,7 @@ class Read:
     """What this module asks of the messages a build read (per_event). machine/graph/gather.py answers the same from the lists."""
 
     def __init__(self, per_event, senders):
-        self.per_event, self.senders, self.booked = per_event, senders, {}
+        self.per_event, self.senders, self.booked, self._talks, self._headlines = per_event, senders, {}, None, None
         self.known = {i for *_, found in per_event.values() for i, *_ in found}
 
     def mails(self, identifier, limit):
@@ -85,6 +85,30 @@ class Read:
 
     def met_before(self, identifier, before):
         return any(at < before and any(i == identifier and role == 'met' for i, _, _, role in found) for _, at, _, _, found in self.per_event.values())
+
+    def talk_together(self, one, other):
+        """Whether both wrote mail in one conversation, and one mail there has both."""
+        if self._talks is None:
+            self._talks = collections.defaultdict(lambda: collections.defaultdict(list))  # {who wrote: {conversation: who is on it, per mail}}
+            by = collections.defaultdict(lambda: (set(), []))
+            for kind, _, account, m, found in self.per_event.values():
+                key, exact = thread_key(kind, m) if kind == 'gmail.message' and found else (None, False)
+                if exact:
+                    by[account, key][1].append({i for i, *_ in found})
+                    if found[0][3] in ('them', 'seen'):
+                        by[account, key][0].add(found[0][0])
+            for key, (wrote, mails) in by.items():
+                if len(wrote) > 1:
+                    for i in wrote:
+                        self._talks[i][key] = mails
+        mine, theirs = self._talks.get(one, {}), self._talks.get(other, {})
+        return any(one in on and other in on for key in mine.keys() & theirs.keys() for on in mine[key])
+
+    def headline_of(self, chat):
+        """The latest headline in a person's own LinkedIn chat."""
+        if self._headlines is None:
+            self._headlines = self.chats()[1]
+        return self._headlines.get(chat)
 
     def between(self, start, end):
         """Everyone in contact with the owner from start to end."""
@@ -312,11 +336,9 @@ class _Proof(Fits):
         """Whether the address' company is named in that chat up to then, in their headline, or as where they work
         (owners: by the owner only)."""
         domain = identifier.rsplit('@', 1)[-1]
-        label = re.sub(r'[^a-z0-9]', '', enrichment.registrable(domain).split('.')[0])
+        label, names = _company_names(domain)
         if domain in self.keys.freemail or len(label) < 3 or label == self.chat_words[chat][0] or bulk(identifier[6:]):
             return False
-        names = {label} | {label[len(p):] for p in DOMAIN_PREFIXES if label.startswith(p)} | {label[:-len(s)] for s in DOMAIN_SUFFIXES if label.endswith(s)}
-        names = {n for n in names if n == label or len(n) >= 5}
         if self._known_orgs is None:
             self._known_orgs = collections.defaultdict(set)
             for r in self.db.execute('SELECT identifier,org,org_id FROM person_orgs'):
@@ -361,6 +383,25 @@ class _Proof(Fits):
                     x.startswith('email:') and x.rsplit('@', 1)[-1] not in self.keys.freemail | {domain} for x in members):
                 return True
         return False
+
+
+def _company_names(domain):
+    """(a domain's own letters, those a company of that domain may go by)."""
+    label = re.sub(r'[^a-z0-9]', '', enrichment.registrable(domain).split('.')[0])
+    names = {label} | {label[len(p):] for p in DOMAIN_PREFIXES if label.startswith(p)} | {label[:-len(s)] for s in DOMAIN_SUFFIXES if label.endswith(s)}
+    return label, {n for n in names if n == label or len(n) >= 5}
+
+
+def names_company(text, domain):
+    """Whether a text names the company of this domain, or a longer name of it ("Acme" at acmegroup.example)."""
+    label, names = _company_names(domain)
+    first = ''.join(re.findall(r'[a-z0-9]+', folded_words(text))[:1])
+    return _names(text, names) or len(first) >= 4 and label.startswith(first)
+
+
+def company_in(text, domain):
+    """Whether a longer text, like a headline ("CEO | Acme, ex-Globex"), has the company of this domain in it, by its whole name."""
+    return _names(text, {n for n in _company_names(domain)[1] if len(n) >= 4})
 
 
 def _names(text, names):

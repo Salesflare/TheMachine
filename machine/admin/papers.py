@@ -86,12 +86,15 @@ MAILS = 6           # mails one call reads
 CALLS_DAY = 12      # calls a day at most, once the held mail is read
 HELD_CALLS_DAY = 60    # and while it is read, within
 HELD_TOKENS_DAY = 250_000  # tokens a day, new and held mail together: the approved total lasts two weeks, never a burst
+PLAN_TOKENS_DAY = 2_000_000  # and on the owner's own plan (pace.py), where the calls have no number a day: a day or two
 CALLS_ALL = 1500    # and for the held mail of those thirteen months together, the first questions about it too
 TOKENS_ALL = 3_500_000  # what the owner approved for it, by the provider's own count: a hard stop
-ANSWER = 3000       # tokens an answer takes, counted before a call until the provider says
+ANSWER = 8000       # tokens kept free for an answer until the provider says: more than one takes, so calls side by side stay within the total
+ANSWERED = 3000     # and what stays counted for one when no provider says
 TRIES = 12          # a mail tried this often is passed; a reply that can't be read counts for BAD of them
 BAD = 4
-REST_HOURS = 6      # after no answer at all
+REST_HOURS = 6      # after no answer at all; on the owner's own plan
+PLAN_REST_HOURS = 1 / 6
 FILE_WAIT = 24      # hours a mail waits for its file to be read (machine/search/attachment_passages.py)
 HEAD, MORE, FILE = 3000, 700, 2600  # characters of a mail's start, of its later lines with an amount or number, of its files
 PAPERS = 4          # papers in one mail at most
@@ -105,7 +108,8 @@ SHARED_SITES = frozenset((*PAYERS, 'gmail.com', 'outlook.com',
                           'hotmail.com', 'icloud.com', 'yahoo.com', 'shopifyemail.com', 'sendgrid.net', 'mailchimp.com', 'quickbooks.com', 'intuit.com', 'xero.com'))
 
 ROLES = ('order', 'invoice', 'receipt', 'refund', 'parcel', 'warranty', 'contract', 'notice', 'return', 'canceled')
-ABOUT = ('purchase', 'subscription', 'utility')
+ABOUT = ('purchase', 'subscription', 'utility', 'document')
+DOCUMENTS = ('voucher', 'inspection', 'certificate')
 UTILITIES = ('electricity', 'gas', 'energy', 'water', 'internet', 'phone', 'tv', 'heating', 'waste', 'other')
 STATES = ('shipped', 'out', 'pickup', 'delayed', 'problem', 'delivered', 'returned')
 PERIODS = ('week', 'month', 'quarter', 'halfyear', 'year')
@@ -178,15 +182,16 @@ def _held_left(db):
                                                                 (TRIES, state(db, 'began'))).fetchone()[0])
 
 
-def room(db, stamp, tokens=0, name='calls', most=None):
-    """Whether another call may go: the day's calls and tokens, the rest after no answer, and the approved total."""
+def room(db, stamp, tokens=0, name='calls', most=None, fast=False):
+    """Whether another call may go: the day's calls and tokens, the rest after no answer, and the approved total.
+    fast: on the owner's own plan (pace.py)."""
     rest = state(db, 'rest')
     if stamp < rest <= later(stamp, REST_HOURS):
         return False
     if not _held_left(db):
         return _calls(db, stamp[:10], name) < (most or CALLS_DAY)
     calls, used = map(int, (state(db, 'all') or '0 0').split())
-    return (_calls(db, stamp[:10], name) < HELD_CALLS_DAY and _calls(db, stamp[:10], 'tokens') + tokens <= HELD_TOKENS_DAY
+    return ((fast or _calls(db, stamp[:10], name) < HELD_CALLS_DAY) and _calls(db, stamp[:10], 'tokens') + tokens <= (PLAN_TOKENS_DAY if fast else HELD_TOKENS_DAY)
             and calls < CALLS_ALL and used + tokens <= TOKENS_ALL)
 
 
@@ -200,28 +205,33 @@ def later(stamp, hours):
     return (dt.datetime.fromisoformat(stamp) + dt.timedelta(hours=hours)).isoformat()
 
 
-def reserve(db, stamp, mails, copies, tokens, name='calls', most=None):
-    """In a write transaction, before a call: its tries and its share of the budget. False: it may not go."""
+def tokens_of(text):
+    """How many tokens a text takes at most: letters of other scripts are often one each."""
+    plain_ones = sum(map(str.isascii, text))
+    return plain_ones // 3 + (len(text) - plain_ones)
+
+
+def reserve(db, stamp, mails, copies, tokens, name='calls', most=None, fast=False):
+    """In a write transaction, before a call: its tries and its share of the budget. '': it may not go; 'held' when it counts for the
+    approved total, which spent() is told; else 'new'."""
     for event_id, first in copies:
         db.execute('UPDATE admin_queue SET done_at=?,copy_of=? WHERE event_id=?', (stamp, first, event_id))
-    if not mails or not room(db, stamp, tokens, name, most):
-        return False
+    if not mails or not room(db, stamp, tokens, name, most, fast):
+        return ''
+    of = 'held' if _held_left(db) else 'new'
     state(db, name, f"{stamp[:10]} {_calls(db, stamp[:10], name) + 1}")
-    if _held_left(db):
+    if of == 'held':
         calls, used = map(int, (state(db, 'all') or '0 0').split())
         state(db, 'all', f'{calls + 1} {used + tokens}')
         state(db, 'tokens', f"{stamp[:10]} {_calls(db, stamp[:10], 'tokens') + tokens}")
-        state(db, 'counted', '1')
-    else:
-        state(db, 'counted', '0')
     db.execute('UPDATE admin_queue SET tries=tries+1 WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps([m['id'] for m in mails]),))
-    return True
+    return of
 
 
-def spent(db, tokens, used):
-    """The provider's own count of a call in place of what was reserved for it; without one the reserved count stays."""
-    took = sum(u.get(k, 0) for u in used for k in ('input', 'cached', 'output'))
-    if took and state(db, 'counted') == '1':
+def spent(db, tokens, used, of, least=0):
+    """The provider's own count of a call in place of what was reserved for it (of: reserve's own word); without one `least` of it stays."""
+    took = sum(u.get(k, 0) for u in used for k in ('input', 'cached', 'output')) or least or tokens
+    if of == 'held':
         calls, all_used = map(int, state(db, 'all').split())
         state(db, 'all', f'{calls} {max(0, all_used - tokens) + took}')
         day, _, today = state(db, 'tokens').partition(' ')
@@ -259,13 +269,20 @@ def _files(db, event_id):
     return '\n'.join(out)[:FILE]
 
 
-def pending(db, stamp, of, limit=MAILS):
+def file_waits(db, event_id, meta):
+    """Whether a mail has a file whose text isn't kept yet."""
+    return attachment_passages.listed(meta) and not db.execute('SELECT 1 FROM doc_passages WHERE event_id=? LIMIT 1', (event_id,)).fetchone()
+
+
+def pending(db, stamp, of, limit=MAILS, taken=()):
     """(the mails for the next call, by `sure` and then the newest: [{id, account, kind, at, title, sender, site, text, file}]; the copies
     among the newest: [(id, the message read before)]). One whose file is still to be read waits for it a day at most. A
-    copy is passed only once the first was read; the first of two that both wait goes alone. of: areas()."""
-    out, copies, seen, hour = [], [], set(), later(stamp, -FILE_WAIT)
+    copy is passed only once the first was read; the first of two that both wait goes alone. of: areas(). taken: mails a call has now: neither they nor their copies."""
+    out, copies, seen, hour, held = [], [], set(), later(stamp, -FILE_WAIT), json.dumps(list(taken))
+    for r in db.execute('SELECT id,account_id,title,body,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (held,)).fetchall():
+        seen |= {(of.get(r['account_id'], r['account_id']), k) for k in _copy_keys(db, r, first_pass.meta(r))}
     for r in db.execute('SELECT q.since,e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM admin_queue q CROSS JOIN events e ON e.id=q.event_id '
-                        'WHERE q.done_at IS NULL AND q.sure>0 AND q.tries<? ORDER BY q.sure DESC,q.occurred_at DESC LIMIT ?', (TRIES, limit * 5)).fetchall():
+                        'WHERE q.done_at IS NULL AND q.sure>0 AND q.tries<? AND q.event_id NOT IN (SELECT value FROM json_each(?)) ORDER BY q.sure DESC,q.occurred_at DESC LIMIT ?', (TRIES, held, limit * 5)).fetchall():
         meta = first_pass.meta(r)
         file = _files(db, r['id'])
         if not file and attachment_passages.listed(meta) and r['since'] > hour:
@@ -315,7 +332,8 @@ For each message list its papers, mostly one, at most {PAPERS}; an empty list fo
 
 A paper has these fields. Copy names and numbers exactly as the message writes them, never translate or guess, and leave a field out when the message doesn't say it.
 - role: order (an order confirmed), invoice (asks for or lists an amount, no word that it was paid), receipt (says the money was paid or charged), refund, parcel (a shipment or delivery), warranty, contract (terms or start of a subscription or utility), notice (a renewal, a price change, a trial or contract that ends, a meter reading, an advance changed), return (how to send it back), canceled.
-- about: purchase (bought once), subscription (software, media, membership, insurance: paid again and again), utility (energy, water, internet, phone).
+- about: purchase (bought once), subscription (software, media, membership, insurance: paid again and again), utility (energy, water, internet, phone), document (something of the owner's that counts until a day).
+- document, only when about is document: voucher (a gift card, store credit or prepaid visits worth money, given back or paid for; never a discount, a percentage off or a code from an ad), inspection (a car, boiler or installation was checked, and has to be again), certificate (the owner's own certificate, permit or license). Its role is notice, contract its number, plan what it is called or for, total what a voucher is worth, ends the last day it counts or the next check is due.
 - supplier: the shop or company it was bought from, not the payment service, marketplace carrier or parcel company. carrier: the parcel company.
 - order, invoice, customer, contract: those numbers. plan: the name of the subscription or tariff.
 - date: the day of the order, invoice or payment. total and currency: the whole amount with tax, digits with a point ("1234.50") and the three-letter code when the message has it, else the sign as written ("$", "kr"): never leave an amount out because the currency is unclear. seller_at: the shop's own address or VAT number as written, never the buyer's or the delivery address. For a refund: what comes back. For a yearly or final bill: what that whole time cost, not what is left to pay after the advances.
@@ -323,8 +341,8 @@ A paper has these fields. Copy names and numbers exactly as the message writes t
 - billed: the name or company it is billed to. company: true when that is a company or shows its VAT number.
 - parcels: [{{"number": tracking number, "state": shipped | out (for delivery today) | pickup (waits at a pickup point) | delayed | problem | delivered | returned, "expected": day it should come, "code": pickup code, "until": last day to pick it up, "place": pickup point}}]. Also in an order or receipt that says when it will come: then "expected" alone.
 - return_by: last day to send it back; or return_days: that number of days, with return_from: order or delivery. The same with warranty_until; or warranty_months, with warranty_from.
-- For a subscription or utility: period (what one payment covers: week, month, quarter, halfyear or year), next (day the next payment is taken, also of this invoice when it still has to be), ends (day it ends or a trial ends), trial: true, notice_by (last day to cancel), new_price with new_from (a price that changes).
-- For a utility: utility ({', '.join(UTILITIES)}), address (where it is delivered), meter (meter or EAN number), usage with unit and usage_from, usage_to (what was used in that time), settlement: true for a yearly or final bill of what was really used, advance: true for a fixed amount paid ahead.
+- For a subscription or utility: period (what one payment covers: week, month, quarter, halfyear or year), next (day the next payment is taken, also of this invoice when it still has to be), ends (day it ends or a trial ends), trial: true, notice_by (last day to cancel), new_price with new_from (a price that changes). Never work out ends or notice_by from a term yourself; give the term: starts (day it starts), term {{"months": 12, "says": "one year"}} (how long it runs at least), notice {{"months": 2, "says": "two months"}} or with "days" (how long before the end it must be canceled), "says" copied from the message, renews: true (goes on by itself for another term).
+- For a utility: utility ({', '.join(UTILITIES)}), address (where it is delivered), meter (meter or EAN number), power (the contracted power with its unit, "9 kVA"), usage with unit and usage_from, usage_to (what was used in that time), settlement: true for a yearly or final bill of what was really used, advance: true for a fixed amount paid ahead.
 Days are "YYYY-MM-DD"; work out "tomorrow" or a day without a year from the day it was sent.
 
 Answer: {{"<id after MAIL>": [{{"role": "...", ...}}], ...}} with every message's id.
@@ -395,7 +413,11 @@ def checked(x, m, said, owner=''):
     p['parcels'] = _parcels(x, m, said, sent)
     p.update(_until(x, 'return', said, sent, 400, 'return_days', 400))
     p.update(_until(x, 'warranty', said, sent, 366 * 40, 'warranty_months', 480))
-    if about != 'purchase':
+    if about == 'document':
+        if x.get('document') not in DOCUMENTS:
+            return None
+        p.update(document=x['document'], ends=said.day(x.get('ends'), sent, before=31, after=366 * 40))
+    elif about != 'purchase':
         p.update(_contract(x, said, sent, currency, refs))
     p = {k: v for k, v in p.items() if v not in (None, '', [], False)}
     telling = {'total', 'order', 'invoice', 'items', 'parcels', 'contract', 'customer', 'warranty_until', 'warranty_months', 'return_by', 'return_days',
@@ -470,10 +492,25 @@ def _contract(x, said, sent, currency, refs):
            'new_from': said.day(x.get('new_from'), sent, before=31, after=400), 'utility': _code(x.get('utility'), UTILITIES),
            'address': said.name(x.get('address'), 160), 'meter': said.reference(x.get('meter'), least=5), 'usage': usage,
            'settlement': x.get('settlement') is True, 'advance': x.get('advance') is True}
+    out.update(starts=said.day(x.get('starts'), sent, before=1200, after=400), renews=x.get('renews') is True, **_term(x.get('term'), 'term', said, 120), **_term(x.get('notice'), 'notice', said, 12))
+    power = re.fullmatch(r'([\d.,]*\d)\s*([^\W\d_]{1,6})', str(x.get('power') or '').strip())
+    if power and (much := said.number(power[1])) and said.name(power[2], 6):
+        out['power'] = f'{much} {power[2]}'
     if usage:
         out.update(unit=said.name(unit, 12), usage_from=said.day(x.get('usage_from'), sent, before=800, after=0),
                    usage_to=said.day(x.get('usage_to'), sent, before=400, after=31))
     return out
+
+
+def _term(value, what, said, most):
+    """A length of time: its number stands in the mail, or the words it is written with do ("twee maanden"), in any language."""
+    if not isinstance(value, dict):
+        return {}
+    for unit, top in (('months', most), ('days', most * 31)):
+        count = str(value.get(unit) or '')
+        if count.isdigit() and 0 < int(count) <= top and (said.number(count) or unit == 'months' and int(count) % 12 == 0 and said.number(int(count) // 12) or said.name(value.get('says'), 60)):
+            return {f'{what}_{unit}': int(count)}
+    return {}
 
 
 # ------------------------------------------------------------------------------------------------- kept

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {dashboardPage} from './dashboard-page.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Settings, General, Export, Backup (dashboard/settings-backup.js, machine/app/backup_settings.py): first in the Export
@@ -17,7 +18,7 @@ const hours={days:[0,1,2,3,4],start:'08:00',end:'18:00',morning:'09:00',digest_a
 const off={hosted:false,on:false,restic:true,running:false,nightly:null,last_failure:null,recovery_key:null};
 const on={...off,on:true,recovery_key:'a1b2c3d4',nightly:{kind:'nightly',ok:true,at:'2026-11-29T02:12:00+00:00'}};
 const hostedNone={hosted:true,recovery_key:null,made_at:null,waiting:false},hostedMade={hosted:true,recovery_key:'a1b2c3d4',made_at:'2026-11-29T13:00:00+00:00',waiting:true};
-const views={hostedNone,hostedMade,off,norestic:{...off,restic:false},on,failed:{...on,last_failure:{kind:'nightly',ok:false,at:'2026-11-29T02:40:00+00:00',error:'restic backup failed (exit 1)'}}};
+const views={hostedNone,hostedMade,off,norestic:{...off,restic:false,install:'sudo apt install restic'},nomanager:{...off,restic:false,install:''},on,failed:{...on,last_failure:{kind:'nightly',ok:false,at:'2026-11-29T02:40:00+00:00',error:'restic backup failed (exit 1)'}}};
 const review=[{id:2,why:'kept',setting:'rule',question:'relationships',asked:'Who knows someone',what:'Acme Rockets',who:'',now:'ask',back:'always',can_back:true},
  {id:1,why:'restricted',setting:'ai_level',question:'',what:'Robin Example',who:'',now:'off',back:'read',can_back:true},
  {id:3,why:'kept',setting:'agent',question:'',what:'',who:'',now:'set',back:null,can_back:false},
@@ -64,11 +65,15 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   const open=async m=>{mode=m;hosted=m.startsWith('hosted');await page.goto('about:blank');await page.goto(base+'/#settings/general');await page.locator(`#export-list ${row} small`).filter({hasNotText:'Checking'}).waitFor();
    await page.locator('#settings-export').scrollIntoViewIfNeeded()};
+  // Its state can't be read (the connection broke): asked again after a moment, not over and over at once
+  if(tag==='1440-light'){let asked=[];await page.route('**/api/action',route=>{if(route.request().postDataJSON().action!=='backup_status')return route.fallback();asked.push(Date.now());return route.abort()});
+   await page.goto(base+'/#settings/general');await page.locator(row).waitFor();await settled(()=>asked.length>1,true,'it asks again');assert.ok(asked[1]-asked[0]>4000,'after a few seconds');await page.unroute('**/api/action')}
   // Off, without restic: no Set up, it says what is missing
   await open('norestic');
   assert.equal(await page.locator('#export-list [data-export-option]').first().getAttribute('data-export-option'),'backup');
-  assert.equal(await page.locator(`${row} small`).first().innerText(),'Needs restic on this computer first.');
+  assert.equal(await page.locator(`${row} small`).first().innerText(),'Backups need a small program called restic. Install it with: sudo apt install restic');assert.ok(await fits(page),tag);await shot(page,`backup-norestic-${tag}`);
   assert.equal(await page.locator(`${row} button`).count(),0);
+  await open('nomanager');assert.equal(await page.locator(`${row} a[href="https://restic.net"]`).count(),1);
   // Off: Set up asks where; Turn on sends it and shows the key once
   await open('off');
   assert.ok((await page.locator(`${row} small`).first().innerText()).startsWith('Every night, encrypted'));

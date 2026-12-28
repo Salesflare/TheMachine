@@ -65,7 +65,7 @@ def rows(db, accounts, want):
         "f.suggestion_id,s.account_ids,s.area todo_area,max(f.created_at,coalesce(f.confirmed_at,''),coalesce(f.used_at,'')) last_use FROM facts f LEFT JOIN suggestions s ON s.id=f.suggestion_id "
         "WHERE f.removed_at IS NULL AND f.kind IN ('fact','draft') "
         'AND f.id NOT IN (SELECT fact_id FROM fact_about WHERE removed_at IS NULL)')]
-    today = timeutil.clock().date().isoformat()
+    today = timeutil.local_day_text(timeutil.now())
     found = [r for r in found if not fact_store.fact_expired(r, today) and (want is None or area(r, accounts) in (None, want))
              and not str(r.get('scope') or '').startswith('with:')]
     for r in found:

@@ -17,6 +17,7 @@ const line=(id,when,text,from)=>({id,text,at:when,item:'',by:'machine',edited:fa
 const trip={id:'note:2',kind:'trip',name:'Lisbon',area:'personal',starts:`${year}-12-03`,ends:`${year}-12-06`,by:'machine',updated_at:at,created_at:at,renamed:false,owner_dates:false,dated:true,
  lines:[line(11,`${year}-12-03T07:10`,'Flight LX 2084 Brussels to Lisbon, seat 14A','Example Air'),line(12,`${year}-12-03`,'Hotel Example Garden, 3 nights','Hotel Example Garden'),
   {id:14,text:'Nothing booked from Lisbon airport to Hotel Example Garden',at:`${year}-12-03T08:55`,item:'gap',by:'machine',edited:false,event_id:null,fact_id:null,links:[],data:{gap:1}},
+  {...line(15,`${year}-12-05T10:00`,'Canceled: Rental car Example Cars, pick up in Lisbon, booking CAR-7781','Example Cars'),data:{canceled:1,todo:'5e1f0a2b3c4d5e6f'},todo:'5e1f0a2b3c4d5e6f',refund:'€42 refund is late'},
   line(13,`${year}-12-06T18:45`,'Flight LX 2087 Lisbon to Brussels','Example Air')],areas:[]};
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -43,8 +44,10 @@ try{
   const gap=page.locator('#note-line-14');assert.equal(await gap.locator('.note-tag').textContent(),'No booking');
   assert.equal(await gap.locator('.note-src').count(),0,'a gap has no message');
   assert.notEqual(await gap.locator('.note-text').evaluate(e=>getComputedStyle(e).color),await page.locator('#note-line-11 .note-text').evaluate(e=>getComputedStyle(e).color),'a gap is muted');
+  const off=page.locator('#note-line-15');assert.equal(await off.locator('.note-src').textContent(),'From Example Cars · €42 refund is late · Open the to-do');
+  assert.equal(await off.locator('.note-text').evaluate(e=>getComputedStyle(e).color),await gap.locator('.note-text').evaluate(e=>getComputedStyle(e).color),'a canceled booking is muted, as a gap');
   assert.match(await page.locator('.note-page .detail-sub').textContent(),/^Trip · .+ · Kept up to date by The Machine$/);
-  assert.deepEqual(await page.locator('.note-lines .note-src button').allTextContents(),['From Example Air','From Hotel Example Garden','From Example Air']);
+  assert.deepEqual(await page.locator('.note-lines .note-src button').allTextContents(),['From Example Air','From Hotel Example Garden','From Example Cars','From Example Air']);
   assert.equal(await page.locator('.note-page :is(form,[data-note-edit],[data-note-add],details)').count(),0,'nothing to edit');
   assert.equal(await page.locator('[data-graph-sub="notes"],[data-new-what="note"]').count(),0,'no Notes anywhere');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+': the page fits');

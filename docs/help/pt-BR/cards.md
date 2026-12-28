@@ -5,7 +5,7 @@ summary: Uma tarefa para cada coisa que precisa de você, pronta para receber su
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 9245ee530fac7257
+translated: a6cecbc5f0db2f5f
 ---
 Sua Machine lê tudo que chega e cria uma tarefa só quando algo precisa de você. Uma tarefa por assunto, mesmo que envolva várias mensagens.
 
@@ -15,11 +15,11 @@ Uma conversa que você já respondeu, um atendimento que sua equipe está resolv
 
 A página **Tarefas** agrupa tudo:
 
-- **Feito agora**: no topo, ficam as últimas etapas que você confirmou, como um formulário ou uma solicitação, concluídas enquanto você estava fora. Elas permanecem ali até você tocar em **Entendi**, por no máximo um dia, e também aparecem no seu celular.
-- **Para você**: tudo que está esperando por você, começando pelo que vence até amanhã. Cada tarefa mostra **Preparada** (um rascunho ou resultado está pronto, e **Fazer** ou **Enviar** conclui a ação), **Precisa de você** (ela precisa primeiro de uma decisão ou resposta sua; quando o trabalho não pode continuar ou ser usado sem algo que só você tem, como um preço, uma informação ou uma escolha, uma linha abaixo do título explica o que é), **Preparando…** (sua Machine está trabalhando nela) ou, no caso de um resumo para reunião ou do resumo diário, uma linha dizendo que é só para ler, sem nenhuma ação (**Feito** remove a tarefa).
+- **Feito agora**: no topo, ficam as últimas etapas que você confirmou, como um formulário ou uma issue, concluídas enquanto você estava fora. Elas permanecem ali até você tocar em **Entendi**, por no máximo um dia, e também aparecem no seu celular.
+- **Para você**: tudo que está esperando por você, começando pelo que vence até amanhã. Cada tarefa mostra **Preparada** (um rascunho ou resultado está pronto, e **Fazer** ou **Enviar** conclui a ação), **Precisa de você** (ela precisa primeiro de uma decisão ou resposta sua; quando o trabalho não pode continuar ou ser usado sem algo que só você tem, como um preço, uma informação ou uma escolha, uma linha abaixo do título explica o que é), **Preparando…** (sua Machine está trabalhando nela) ou, no caso de um briefing de reunião ou do resumo diário, uma linha dizendo que é só para ler, sem nenhuma ação (**Feito** remove a tarefa).
 - **Mais antigos**: tarefas recolhidas que não recebem novidades há uma semana (mais abaixo).
-- **Aguardando outras pessoas**: tarefas recolhidas cuja próxima etapa depende de outra pessoa (mais abaixo).
-- **Volta mais tarde**: tarefas adiadas, mensagens que [chegam mais tarde](send-later.md) e tarefas sem resposta para **Ainda precisa?** (mais abaixo).
+- **Aguardando outras pessoas**: tarefas recolhidas cujo próximo passo depende de outra pessoa (mais abaixo).
+- **Volta mais tarde**: tarefas adiadas, mensagens que [são enviadas mais tarde](send-later.md) e tarefas sem resposta para **Ainda precisa?** (mais abaixo).
 - **Promessas**: o que você prometeu e o que outras pessoas prometeram a você. Veja [Promessas](promises.md).
 - **Feito / descartado**: todas as tarefas concluídas, começando pelas mais recentes, com o horário em que foram concluídas, como "Feito há 5 minutos". Tarefas que parecem já ter sido concluídas aparecem como **Parece feito**.
 
@@ -35,7 +35,7 @@ Logo depois do que vence em breve aparecem as tarefas mais importantes. As que e
 
 Com [objetivos](dashboard.md) ativados, uma tarefa que ajuda a alcançar um dos seus objetivos aparece antes das outras que não vencem em breve, com **Ajuda:** e o objetivo abaixo.
 
-**Parece feito** significa que sua Machine encontrou um sinal de que o trabalho foi concluído. Enquanto a tarefa ainda estiver aberta, **Reabrir** coloca ela de volta na sua lista e sua Machine aprende com isso. Essas tarefas nunca aparecem como atrasadas. Quando uma mensagem indica que ela foi concluída, a tarefa é fechada automaticamente depois de um dia, com a opção **Desfazer**. No caso de uma tarefa adiada, o dia começa a contar quando o adiamento termina. Caso contrário, ela espera que você selecione **Marcar como feito**.
+**Parece feito** significa que sua Machine encontrou um sinal de que o trabalho foi concluído. Enquanto a tarefa ainda estiver aberta, **Reabrir** coloca ela de volta na sua lista e sua Machine aprende com isso. Essas tarefas nunca aparecem como atrasadas. Quando uma mensagem indica que ela foi concluída, a tarefa é fechada automaticamente depois de um dia, com a opção **Desfazer**. No caso de uma tarefa adiada, o dia começa a contar quando o adiamento termina. Caso contrário, ela espera que você selecione **Marcar como feita**.
 
 Se uma mensagem indicar que o trabalho foi concluído antes da primeira notificação de uma tarefa, essa notificação não será enviada. Você encontra a tarefa em **Feito / descartado** como **Parece feito**, e ela é fechada automaticamente um dia depois do horário em que a notificação estava prevista.
 
@@ -69,15 +69,15 @@ Tarefas urgentes, que vencem em breve ou que têm um envio a caminho continuam e
 
 Uma tarefa que ninguém toca por uma semana pergunta uma vez: **Ainda precisa?** **Não precisa** fecha a tarefa, com a opção **Desfazer**. **Manter** mantém a tarefa, e ela nunca mais pergunta. Se não houver resposta por mais uma semana, ela é recolhida em Volta mais tarde, e deixa de contar no número exibido no ícone do app e no resumo da manhã. Abrir a tarefa, enviar uma mensagem no chat, editar, adiar ou receber uma nova mensagem faz ela voltar.
 
-Uma vez por semana, um projeto que ficou parado e não tem tarefas em aberto pode receber uma tarefa com uma próxima etapa específica. Isso acontece no máximo três vezes por semana. Veja [Projetos](projects.md).
+Uma vez por semana, um projeto que ficou parado e não tem tarefas em aberto pode receber uma tarefa com um próximo passo específico. Isso acontece no máximo três vezes por semana. Veja [Projetos](projects.md).
 
 Quando nada precisa de você, sua Machine descansa e deixa a lista vazia. Durante uma verificação, ela desperta e avisa. Se uma verificação falhar ou atrasar, a linha informa isso e mostra **Verificar agora**.
 
-As opções **Todos**, **Trabalho** e **Pessoal** no topo da barra lateral mostram todas as tarefas ou apenas um tipo. Seu celular e computador mostram a mesma opção selecionada. Quando Trabalho ou Pessoal está selecionado, **Mostrar todas** volta para a lista completa. Um alerta sobre a própria Machine, como uma peça que reinicia sem parar, não é de Trabalho nem Pessoal e aparece somente em Todos.
+As opções **Todos**, **Trabalho** e **Pessoal** no topo da barra lateral mostram todas as tarefas ou apenas um tipo. Seu celular e computador mostram a mesma opção selecionada. Quando Trabalho ou Pessoal está selecionado, **Mostrar todas** volta para a lista completa. Um alerta sobre a própria Machine, como um componente que reinicia sem parar, não é de Trabalho nem Pessoal e aparece somente em Todos.
 
 A linha no topo da lista também permite mudar direto para outra opção: em **Só pessoal**, toque em **Trabalho** ou **Mostrar todas**.
 
-A linha no topo da lista mostra o nome do último resumo da manhã ou da noite e o que ele contabilizou, como **Resumo do fim do dia de ontem** · 12 concluídas, 3 em aberto. Toque nela para ler o resumo novamente, com a opção **Copiar** para colar em qualquer lugar. Depois que você abrir o resumo ou tocar em **×**, ele fica disponível em todos os seus dispositivos até o próximo resumo.
+A linha no topo da lista mostra o nome do último resumo da manhã ou da noite e o que ele contabilizou, como **Resumo do fim do dia de ontem** · 12 concluídas, 3 em aberto. Toque nela para ler o resumo novamente, com a opção **Copiar** para colar em qualquer lugar. Depois que você abrir o resumo ou tocar em **×**, ele some de todos os seus dispositivos até o próximo resumo.
 
 Quando mais de três itens extras aparecem juntos ali, como o resumo, etapas de configuração, uma conquista, uma oferta ou Feito agora, eles são recolhidos em uma linha com os nomes, começando pelo que mais precisa de você. Toque em um nome para abrir o item ou em **Todos** com o número de itens para abrir todos, inclusive os que não cabem na linha. Três itens ou menos aparecem normalmente. Um limite de uso, **Precisa de você** e outros avisos nunca são recolhidos.
 
@@ -85,11 +85,11 @@ Quando não há um resumo recente, aparece **Hoje até agora**: o que foi conclu
 
 Uma tarefa de projeto mostra o nome do projeto abaixo do título. Toque nele para abrir o projeto. **Projeto** em **Detalhes** permite mudar o projeto ou remover a tarefa dele. Veja [tarefas de um projeto](projects.md#a-project-s-to-dos).
 
-**Área** em **Detalhes** move uma tarefa para sua outra área. As fontes que sua Machine pode ler e enviar também mudam. A opção **Desfazer** na mensagem move a tarefa de volta.
+**Área** em **Detalhes** move uma tarefa para sua outra área. O que ela pode ler e de onde pode enviar também muda. A opção **Desfazer** na mensagem move a tarefa de volta.
 
 Quando uma tarefa precisa da sua outra área para continuar e todas as mensagens de origem estão nela, a tarefa é movida para essa área automaticamente e continua. Caso contrário, ela mostra **Mover para Trabalho**, e nada muda até você tocar nessa opção.
 
-Uma tarefa que você adicionou sem escolher Trabalho ou Pessoal é movida automaticamente assim que sua Machine identifica onde ela pertence. Até lá, **Área** mostra **Ainda não sei**, e a tarefa permanece privada. Toque nessa opção para escolher. Mencionar pessoas que você conhece bem, como seu irmão, geralmente ajuda a definir a área na hora.
+Uma tarefa que você criou sem escolher Trabalho ou Pessoal é movida automaticamente assim que sua Machine identifica a área certa. Até lá, **Área** mostra **Ainda não definida**, e a tarefa continua privada. Toque nela para escolher a área. Mencionar pessoas que você conhece bem, como seu irmão, muitas vezes define a área na hora.
 
 Uma tarefa sempre pode ler as mensagens de onde veio. Quando ela precisa de outras mensagens da sua outra área, pergunta com **Usar este e-mail para esta tarefa**. Uma caixa de e-mail de trabalho que você marcou como Pessoal conta como Pessoal. E-mails de outra empresa sua vão para as tarefas dessa empresa, e uma tarefa sobre sua vida pessoal, como uma mensagem da família enviada para seu endereço de trabalho, é Pessoal desde o início.
 
@@ -129,11 +129,11 @@ Toque na linha para ver cada conversa de e-mail, chat e notificação, com o íc
 
 As primeiras 10 aparecem automaticamente. Toque abaixo delas para ver o restante. Um número depois do nome, como (3), indica quantas mensagens novas o chat tem. Uma notificação do Android sobre uma mensagem que já está na lista aparece apenas uma vez. A linha fica visível por 12 horas após a verificação.
 
-A contagem inclui apenas os e-mails enviados para você. Suas respostas são lidas para dar contexto e identificar promessas, mas não contam como novos e-mails. Os e-mails que The Machine envia para você, como o resumo da manhã ou um aviso de correção, nunca são lidos nem exibidos na lista. E-mails sobre cobrança, período de teste ou convite são lidos normalmente.
+A contagem inclui apenas os e-mails enviados para você. Suas respostas são lidas para dar contexto e identificar promessas, mas não contam como novos e-mails. Os e-mails que a The Machine envia para você, como o resumo da manhã ou um aviso de correção, nunca são lidos nem exibidos na lista. E-mails sobre cobrança, período de teste ou convite são lidos normalmente.
 
 ## Os botões
 
-Uma tarefa mostra a próxima etapa, como **Fazer**, **Escrever resposta** ou **Revisar e enviar**, com **Adiar** ao lado. Veja [Fazer](do-it.md) e [Adiar](snooze.md).
+Uma tarefa mostra o próximo passo, como **Fazer**, **Escrever resposta** ou **Revisar e enviar**, com **Adiar** ao lado. Veja [Fazer](do-it.md) e [Adiar](snooze.md).
 
 Em **Revisar e enviar**, a linha **Para** mostra para onde vai uma mensagem de chat. Primeiro, um grupo é identificado pelo nome e pelo número de pessoas, como "Grupo do WhatsApp · Equipe · 5 pessoas". Em um canal do Slack, a conversa mostra o canal abaixo de **Onde**. Em um chat privado, mostra a pessoa.
 
@@ -145,11 +145,11 @@ Depois de **Salvar alterações**, a tarefa permanece onde está, com o rascunho
 
 Um rascunho preparado pode oferecer **Outra abordagem** abaixo dele. Abra para ler um segundo rascunho ou mantenha o primeiro. Veja [Fazer](do-it.md) para saber como usar o segundo rascunho ou pedir uma edição.
 
-**Marcar como feito** significa que a tarefa foi resolvida. No computador, essa opção fica junto dos outros botões quando há espaço em uma linha. No celular, ela fica visível em uma tarefa pronta sem rascunho ou em uma tarefa que faz uma pergunta. Nos outros casos, fica no topo de **…**. A tarefa sai da lista na hora, com a opção **Desfazer** na mensagem. Deslize a mensagem para o lado ou arraste-a para fora com o mouse para fechá-la mais rápido. A mudança permanece.
+**Marcar como feita** significa que a tarefa foi resolvida. No computador, essa opção fica junto dos outros botões quando há espaço em uma linha. No celular, ela fica visível em uma tarefa pronta sem rascunho ou em uma tarefa que faz uma pergunta. Nos outros casos, fica no topo de **…**. A tarefa sai da lista na hora, com a opção **Desfazer** na mensagem. Deslize a mensagem para o lado ou arraste-a para fora com o mouse para fechá-la mais rápido. A mudança permanece.
 
-Você fez isso em outro lugar, como responder no Gmail ou no Slack ou participar de uma reunião? Durante um dia depois de **Marcar como feito**, sua Machine associa à tarefa o que você fez em outro lugar: seu e-mail ou mensagem de chat para as pessoas envolvidas ou uma reunião com elas de que você participou, nas contas da área Trabalho ou Pessoal da tarefa. Isso não aparece na tarefa. Faz parte da sua [exportação de conhecimento](knowledge-export.md). **Desfazer** ou **Reabrir** remove essa associação.
+Você fez isso em outro lugar, como responder no Gmail ou no Slack ou participar de uma reunião? Durante um dia depois de **Marcar como feita**, sua Machine associa à tarefa o que você fez em outro lugar: seu e-mail ou mensagem de chat para as pessoas envolvidas ou uma reunião com elas de que você participou, nas contas da área Trabalho ou Pessoal da tarefa. Isso não aparece na tarefa. Faz parte da sua [exportação de conhecimento](knowledge-export.md). **Desfazer** ou **Reabrir** remove essa associação.
 
-Para concluir a tarefa de outra forma, explique no **Chat** dela. A resposta informa apenas o que mudou, como o adiamento e a data até a qual. Se algo não puder ser alterado, como um prazo, ela avisa.
+Para concluir a tarefa de outra forma, explique no **Chat** dela. A resposta informa apenas o que mudou, como um adiamento e até quando ele vale. Se algo não puder ser alterado, como um prazo, ela avisa.
 
 Em **…**:
 
@@ -166,13 +166,13 @@ Uma conta que você ainda precisa pagar, de qualquer país, vira uma tarefa com 
 
 Uma tarefa que só importa até um horário determinado, como uma confirmação antes de uma reunião, é fechada automaticamente depois desse horário. Ela vai para **Feito / descartado** como "Não é mais necessário". **Desfazer** traz a tarefa de volta por um dia.
 
-Antes de uma mensagem ou tarefa encaminhada para alguém aparecer como pronta, sua Machine verifica as conversas recentes com as pessoas envolvidas, inclusive conversas em grupo, e pede ao Slack para lê-las. Se uma mensagem posterior mostrar que uma tarefa já foi concluída, como quando alguém recebeu um pedido e respondeu que sim, ela é fechada automaticamente. **Desfazer** traz a tarefa de volta por um dia.
+Antes de uma mensagem ou tarefa encaminhada para alguém aparecer como pronta, sua Machine verifica as conversas recentes com as pessoas envolvidas, inclusive conversas em grupo, e também olha no Slack. Se uma mensagem posterior mostrar que uma tarefa já foi concluída, como quando alguém recebeu um pedido e respondeu que sim, ela é fechada automaticamente. **Desfazer** traz a tarefa de volta por um dia.
 
-Depois de **Fazer**, o rascunho aparece imediatamente, com "Verificando o Slack" até a verificação terminar. Você já pode enviar. Se alguma coisa no Slack mudar, o rascunho será atualizado, a menos que você o tenha editado, aberto para enviar ou enviado. Se a tarefa já tiver sido concluída, ela não será fechada: aparece como **Parece feito**, com o motivo, para você decidir. Um rascunho preparado com antecedência espera a verificação do Slack.
+Depois de **Fazer**, o rascunho aparece imediatamente, com "Verificando o Slack" até a verificação terminar. Você já pode enviar. Se algo no Slack mudar a situação, o rascunho será atualizado, a menos que você o tenha editado, aberto para enviar ou enviado. Se a tarefa já tiver sido concluída, ela não será fechada: aparece como **Parece feito**, com o motivo, para você decidir. Um rascunho preparado com antecedência espera a verificação do Slack.
 
 Se outra pessoa escreveu na mesma conversa depois que seu rascunho foi criado, **Enviar** pausa o envio e mostra: "Não enviado: há uma nova mensagem na conversa". A tarefa mostra essa mensagem com **Ler** e **Refazer para esta mensagem**. Uma resposta enviada por **Ler** conta para a mesma tarefa. Pressione **Enviar** novamente para enviar o rascunho como está.
 
-Quando uma mensagem mais recente muda os planos, como uma festa transferida para outro local ou uma reserva cancelada, The Machine atualiza as tarefas automaticamente. Uma tarefa que ainda importa acompanha o novo plano. Uma tarefa sem nenhuma etapa restante vai para **Feito / descartado** como "Não precisa". O chat informa "Atualizado:" e o motivo, e **Desfazer** traz a tarefa de volta por um dia.
+Quando uma mensagem mais recente muda os planos, como uma festa transferida para outro local ou uma reserva cancelada, a The Machine atualiza as tarefas automaticamente. Uma tarefa que ainda importa acompanha o novo plano. Uma tarefa sem nenhuma etapa restante vai para **Feito / descartado** como "Não precisa". O chat informa "Atualizado:" e o motivo, e **Desfazer** traz a tarefa de volta por um dia.
 
 Nas primeiras tarefas, uma dica curta mostra as principais ações: **Pedir mudanças** e **Não precisa**, além de lembrar que nada é enviado até você pressionar **Enviar**. A dica desaparece definitivamente quando você usa o botão correspondente ou pressiona ×.
 
@@ -212,7 +212,7 @@ Leia e role pelo e-mail enquanto as imagens ainda estão carregando.
 
 Veja [Caixa de entrada](inbox.md#open-and-reply) para saber mais sobre títulos longos de conversas, nomes de remetentes e tabelas largas.
 
-Uma mensagem também pode ser aberta da mesma forma na pesquisa, no Graph, nas respostas do Ask ou na última verificação, com a marcação "Esta mensagem" (ou "Mensagens novas").
+Uma mensagem também pode ser aberta da mesma forma na pesquisa, no Graph, nas respostas de Perguntar ou na última verificação, com a marcação "Esta mensagem" (ou "Mensagens novas").
 
 **Abrir no Gmail**, no menu **⋮** no canto superior direito, abre o e-mail na conta do Gmail em que ele chegou. No Android, ele abre no app Gmail, se estiver instalado.
 
@@ -238,4 +238,4 @@ Feche a tela antes de adicionar a tarefa e seu texto e suas escolhas estarão l�
 - Ícone de mensagem: anexe a mensagem relacionada à tarefa, como um e-mail, uma mensagem do Slack, Teams, WhatsApp, Telegram ou qualquer outra mensagem que sua Machine tenha. Pesquise pelo texto ou remetente. Cada resultado mostra a origem, quem enviou e quando.
 - **Arquivos**: toque no clipe de papel, cole uma captura de tela ou arraste arquivos para o formulário. No celular, use a câmera ao lado para tirar uma foto. É possível adicionar até 5 arquivos, como no chat. Veja [Adicionar arquivos](card-chat.md#add-files). × remove um arquivo.
 
-Os arquivos ficam com a tarefa, e The Machine os lê enquanto trabalha nela. Só os arquivos já são suficientes: ela preenche a tarefa com base em um PDF ou arquivo de texto. Uma foto aparece como uma imagem pequena. Toque nela para ver em tamanho real.
+Os arquivos ficam com a tarefa, e a The Machine os lê enquanto trabalha nela. Só os arquivos já são suficientes: ela preenche a tarefa com base em um PDF ou arquivo de texto. Uma foto aparece como uma imagem pequena. Toque nela para ver em tamanho real.

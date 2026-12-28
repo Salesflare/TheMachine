@@ -398,20 +398,24 @@ def _language_of(word, text, hint):
 
 
 # A date as a computer writes it, on its own in the text: not part of a file name, path, link, id or code
-_ISO_DAY = re.compile(r'(?<![\w./:@#=&`-])(\d{4}-\d\d-\d\d)(?![\w/`-]|[.:]\w)')
+_ISO_DAY = re.compile(r'(?<![\w./:@#=&`-])(\d{4}-\d\d-\d\d)(T\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)?)?(?![\w/`-]|[.:]\w)')
 
 
 def spelled_days(text, moment):
     """text with each date like 2027-02-01 written as the app writes dates, in the owner's language, with the year when
-    it isn't moment's. Quoted words stay as they are."""
+    it isn't moment's; one with its time (2027-02-01T10:00) with that time too, on the owner's clock (moment's) when it
+    says its zone. Quoted words stay as they are."""
     quoted = [m.span() for m in _QUOTED.finditer(text)]
 
     def spelled(m):
         try:
-            day = dt.date.fromisoformat(m.group(1))
+            day = dt.datetime.fromisoformat(m.group(0))
         except ValueError:
             return m.group(0)
-        return m.group(0) if any(a <= m.start() < b for a, b in quoted) else day_text(day, year=day.year != moment.year)
+        if any(a <= m.start() < b for a, b in quoted):
+            return m.group(0)
+        day = day.astimezone(moment.tzinfo) if day.tzinfo else day
+        return day_text(day.date(), year=day.year != moment.year) + (', ' + clock_text(day) if m.group(2) else '')
     return _ISO_DAY.sub(spelled, text)
 
 

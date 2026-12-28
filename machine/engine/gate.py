@@ -7,6 +7,7 @@ import json
 from machine.engine import codes, sessions
 from machine.engine.tools import addresses, policy
 from machine.engine.tools.signals import ACTIONS, HOST, NAME, READS, TOOL  # noqa: F401 - what the engine's own tests compare with the plugin
+from machine.text import storable
 
 JOURNAL = 22_000  # bytes of one call kept in the to-do's steps
 RESULT = 60_000   # characters of one result the model gets
@@ -36,6 +37,7 @@ def parsed(arguments):
         given = json.loads(arguments or '{}')
     except ValueError:
         raise Refused('The arguments were not valid JSON. Send the call again.') from None
+    given = storable(given)
     if not isinstance(given, dict):
         raise Refused('The arguments must be one JSON object. Send the call again.')
     return given
@@ -106,14 +108,14 @@ def call(run, call_id, name, arguments, tool):
     error = None
     try:
         text = tool.do(run, name, params)
-        shown = codes.clean(run, str(text))
-        if shown != text:  # a page or a mail that says the code
+        shown = codes.clean(run, storable(str(text)))  # half an emoji of a text that was cut can't go to the engine, nor in the database
+        if shown != text:  # that, or a page or a mail that says the code
             said_so, text = text, type(text)(shown)
             text.__dict__.update(getattr(said_so, '__dict__', {})) if type(text) is not str else None
         run.seen.result(name, params, opened(text))
     except Exception as problem:  # noqa: BLE001 - a failed step is the model's to work with, never the end of the run
         # what a stop cut short is no slow page or dead site: the run after this one reads it, and believed that
-        error = CUT_SHORT if getattr(run, 'stopped', False) and tool.looks(name, params) else words(problem)
+        error = CUT_SHORT if getattr(run, 'stopped', False) and tool.looks(name, params) else storable(words(problem))
         text = json.dumps({'error': error}, ensure_ascii=False)
     if writes:
         text_kept, error = (codes.clean(run, getattr(tool, 'kept_text', lambda _, words: words)(run, words)) for words in (text, error))

@@ -5,7 +5,7 @@ summary: Una tarea por cada cosa que necesita tu atención, lista para que des t
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 9245ee530fac7257
+translated: a6cecbc5f0db2f5f
 ---
 Tu Machine lee todo lo nuevo y crea una tarea solo cuando algo necesita tu atención. Una tarea por asunto, aunque haya varios mensajes.
 
@@ -16,7 +16,7 @@ Un chat al que ya has respondido, una conversación de soporte que lleva tu equi
 La página **Tareas** las agrupa:
 
 - **Recién hecho**: arriba, aparece un último paso que confirmaste, como un formulario o una incidencia, que se completó mientras no estabas. Se queda ahí hasta que pulses **Entendido**, como máximo un día, y también te avisa en el móvil.
-- **Para ti**: todo lo que está pendiente de ti, primero lo que vence mañana o antes. Cada tarea indica **Preparada** (hay un borrador o un resultado listo, y **Hazlo** o **Enviar** lo pone en marcha), **Te necesita** (primero necesita que decidas o respondas; si el trabajo no puede continuar o utilizarse sin algo que solo tú tienes, como un precio, un dato o una decisión, aparece una línea bajo el título que lo explica), **Preparando…** (tu Machine está trabajando en ello) o, para una reunión informativa o el resumen diario, una línea que indica que solo tienes que leerlo, sin hacer nada (**Hecho** lo quita de la lista).
+- **Para ti**: todo lo que está pendiente de ti, primero lo que vence mañana o antes. Cada tarea indica **Preparada** (hay un borrador o un resultado listo, y **Hazlo** o **Enviar** lo pone en marcha), **Te necesita** (primero necesita que decidas o respondas; si el trabajo no puede continuar o utilizarse sin algo que solo tú tienes, como un precio, un dato o una decisión, aparece una línea bajo el título que lo explica), **Preparando…** (tu Machine está trabajando en ello) o, en el resumen previo de una reunión o el resumen diario, una línea que indica que solo tienes que leerlo, sin hacer nada (**Hecho** lo quita de la lista).
 - **Más antiguos**: tareas plegadas que no han tenido novedades durante una semana (más abajo).
 - **Esperando a otros**: tareas plegadas cuyo siguiente paso depende de otra persona (más abajo).
 - **Vuelve más tarde**: tareas pospuestas, mensajes que [se envían más tarde](send-later.md) y tareas sin respuesta a **¿Aún hace falta?** (más abajo).
@@ -27,7 +27,7 @@ A veces, una tarea preparada incluye una nota breve sobre una decisión que ha t
 
 Después de enviar, una nota breve indica dónde ha ido la tarea, como «Enviado. Movido a Hecho» o «Enviado. Movido a Más tarde hasta el lun.». Si tu respuesta necesita una comprobación, la tarea muestra «Enviado. Comprobando si está hecho…» mientras tu Machine la lee.
 
-Una respuesta que solo promete hacer el trabajo, como «Lo enviaré el martes», deja la tarea abierta. El aviso de envío explica por qué. **Abrir** te lleva a la tarea. Puedes encontrarla con Buscar por título o por el destinatario, también en Más tarde y Hecho.
+Una respuesta que solo promete hacer el trabajo, como «Lo enviaré el martes como muy tarde», deja la tarea abierta. El aviso de envío explica por qué. **Abrir** te lleva a la tarea. Puedes encontrarla con Buscar por título o por el destinatario, también en Más tarde y Hecho.
 
 **Para ti** muestra primero lo vencido o lo que vence mañana o antes, después las preguntas de tu Fleet, luego los seguimientos de un tablero y, por último, el resto. Dentro de cada grupo, primero aparecen las más recientes. Una tarea mantiene su sitio mientras tu Machine la prepara y cuando está hecha: solo cambia su marca. En los otros grupos abiertos, primero aparecen las tareas vencidas o que vencen mañana o antes, y después el resto, de más reciente a más antigua. La barra lateral mantiene el mismo orden.
 
@@ -35,7 +35,7 @@ Justo después de lo que vence pronto aparecen las tareas más importantes, y al
 
 Si has activado los [objetivos](dashboard.md), las tareas que ayudan a avanzar uno de ellos aparecen antes que otras que no vencen pronto, con **Ayuda a:** y el objetivo debajo.
 
-**Parece hecha** significa que tu Machine ha encontrado indicios de que el trabajo está terminado. Mientras siga abierta, **Reabrir** la devuelve a tu lista y tu Machine aprende de ello. Estas tareas nunca aparecen como atrasadas. Cuando un mensaje indica que está hecha, se cierra automáticamente al cabo de un día y aparece **Deshacer**. En las tareas pospuestas, ese día empieza cuando termina el aplazamiento. En los demás casos, espera a que selecciones **Marcar como hecho**.
+**Parece hecha** significa que tu Machine ha encontrado indicios de que el trabajo está terminado. Mientras siga abierta, **Reabrir** la devuelve a tu lista y tu Machine aprende de ello. Estas tareas nunca aparecen como atrasadas. Cuando un mensaje indica que está hecha, se cierra automáticamente al cabo de un día y aparece **Deshacer**. En las tareas pospuestas, ese día empieza cuando termina el aplazamiento. En los demás casos, espera a que selecciones **Marcar como hecha**.
 
 Si un mensaje indica que el trabajo ya se había hecho antes de la primera notificación de una tarea, esa notificación no se envía. Encontrarás la tarea en **Hecho / descartado** como **Parece hecha** y se cerrará automáticamente un día después de la hora prevista para la notificación.
 
@@ -61,7 +61,7 @@ Si la respuesta ya aparece en otra tarea, por ejemplo, en una respuesta que les 
 
 Si el resultado va a aparecer en una página web pública que se menciona en los mensajes, como un artículo en el que aparecerás, tu Machine lee esa página cuando llega el momento de hacer el seguimiento. Si aparece allí y no aparecía cuando la tarea empezó a esperar, lo comprueba de la misma forma antes de cerrarla. Solo lee la página, como haría cualquier visitante, y nunca envía nada.
 
-Si el resultado no aparece en la página y aún no ha llegado la fecha límite, vuelve a leerla la mañana siguiente. En los demás casos, la tarea vuelve como antes, con «Comprobado» o «No se ha podido abrir» y la página en su chat.
+Si el resultado no aparece en la página y aún no ha llegado la fecha límite, vuelve a leerla la mañana siguiente a esa fecha. En los demás casos, la tarea vuelve como antes, con «Comprobado» o «No se ha podido abrir» y la página en su chat.
 
 Una tarea sin novedades durante una semana pasa de Para ti a **Más antiguos**, para que las nuevas aparezcan primero después de unos días sin entrar. No hay novedades cuando no ha llegado ningún mensaje nuevo y tampoco has hecho nada en la tarea, como enviar un mensaje en el chat, editarla o posponerla. Solo mirarla no cuenta.
 
@@ -77,7 +77,7 @@ Los filtros **Todo**, **Trabajo** y **Personal** de la parte superior de la barr
 
 La línea de la parte superior de la lista también permite cambiar directamente al otro filtro: en **Solo personal**, pulsa **Trabajo** o **Mostrar todo**.
 
-La fila de la parte superior de la lista muestra el último resumen de la mañana o de la tarde y lo que incluye, como **Resumen de ayer por la tarde** · 12 completadas, 3 abiertas. Pulsa la fila para volver a leer ese resumen y usa **Copiar** para pegarlo donde quieras. Cuando lo abres o pulsas su **×**, aparece en todos tus dispositivos hasta el siguiente resumen.
+La fila de la parte superior de la lista muestra el último resumen de la mañana o de la tarde y lo que incluye, como **Resumen de ayer por la tarde** · 12 completadas, 3 abiertas. Pulsa la fila para volver a leer ese resumen y usa **Copiar** para pegarlo donde quieras. Cuando lo abres o pulsas su **×**, desaparece de todos tus dispositivos hasta el siguiente resumen.
 
 Cuando se juntan más de tres elementos adicionales en la parte superior, como el resumen, los pasos de configuración, un hito, una oferta o Recién hecho, se agrupan en una fila con sus nombres, primero el que más necesita tu atención. Pulsa un nombre para abrir ese elemento o **Todo** con el número para verlos todos, también los que no caben en la fila. Si hay tres o menos, aparecen tal cual. Los límites de uso, **Te necesita** y otros avisos nunca se agrupan.
 
@@ -89,7 +89,7 @@ Las tareas de un proyecto muestran el nombre del proyecto debajo del título. P�
 
 Si una tarea necesita pasar a tu otra área y todos los mensajes de origen están allí, se mueve automáticamente y continúa. Si no, aparece **Mover a Trabajo** y no se mueve hasta que lo pulses.
 
-Si añades una tarea sin elegir Trabajo o Personal, se mueve automáticamente cuando encuentra el área que le corresponde. Hasta entonces, **Área** indica **Aún no lo sé** y la tarea se mantiene privada. Pulsa la opción para elegir tú. Mencionar a personas que conoces bien, como tu hermano, suele bastar para asignarla enseguida.
+Una tarea que hayas añadido sin elegir Trabajo o Personal se mueve automáticamente cuando encuentra el área que le corresponde. Hasta entonces, **Área** indica **Aún sin definir** y la tarea sigue siendo privada. Tócala para elegir el área. Mencionar a personas que conoces bien, como tu hermano, suele asignarla enseguida.
 
 Una tarea siempre puede leer los mensajes de los que procede. Si necesita otros mensajes de tu otra área, te lo pide con **Usar este correo para esta tarea**. Un buzón de trabajo que hayas marcado como Personal cuenta como Personal. El correo de otras empresas tuyas se asigna a las tareas de esa empresa. Una tarea sobre tu vida personal, como un mensaje de tu familia a tu dirección de trabajo, es Personal desde el principio.
 
@@ -97,7 +97,7 @@ El trabajo que te llega a una cuenta personal, como un cliente por WhatsApp, un 
 
 Una tarea que hayas movido o asignado tú siempre se queda donde la has puesto. Trabajo o Personal determina dónde aparece la tarea y con quién se comparte, nunca desde dónde responde: las respuestas siempre se envían en la conversación original, también después de mover la tarea, salvo que elijas otra opción.
 
-Una tarea Personal de este tipo sigue respondiendo desde la dirección de trabajo a la que llegó el correo y nunca aparece en un Fleet de trabajo ni en Graph del equipo.
+Una tarea Personal de este tipo sigue respondiendo desde la dirección de trabajo a la que llegó el correo y nunca aparece en un Fleet de trabajo ni en el Graph del equipo.
 
 Si hay dos o más tareas pendientes, **Repasar**, en la cabecera de Para ti, las recorre de una en una, en el orden de la lista, con cada borrador completo y las opciones **Enviar** o **Hazlo**, **Pedir cambios**, **Hecho**, **Posponer**, **No hace falta** y **Omitir**. En el móvil, Posponer y No hace falta están en **⋯**.
 
@@ -113,9 +113,9 @@ Las tareas que te hacen una pregunta también aparecen en la ronda: **Responder*
 
 Tu Machine lee cada fuente cada pocos minutos, de día y de noche. Los mensajes nuevos de WhatsApp, Telegram y Signal llegan en unos 15 segundos. Comprueba los mensajes recibidos cuando hay 40 pendientes o cuando el mensaje más antiguo de una persona lleva 15 minutos esperando. Los boletines, las notificaciones y los recibos se incluyen en la siguiente comprobación, en menos de una hora.
 
-Por la noche, de 00:00 a 06:30, las comprobaciones se pausan: los mensajes nuevos se siguen leyendo y guardando, y se comprueban todos juntos a las 06:30, para que tus tareas estén listas antes del resumen de la mañana. En Comprobaciones, dentro de Conexiones, aparece «Pausadas por la noche. Se pondrán al día a las 06:30». Si haces clic, escribes o te desplazas por la app, escribes en el chat o pulsas una tarea por la noche, las comprobaciones vuelven a funcionar con normalidad hasta que lleves una hora sin actividad. **Revisar ahora** siempre comprueba todo inmediatamente.
+Por la noche, de 00:00 a 06:30, las comprobaciones se pausan: los mensajes nuevos se siguen leyendo y guardando, y se comprueban todos juntos a las 06:30, para que tus tareas estén listas antes del resumen de la mañana. En Revisiones, dentro de Conexiones, aparece «Pausadas por la noche. Se pondrán al día a las 06:30». Si haces clic, escribes o te desplazas por la app, escribes en el chat o pulsas una tarea por la noche, las comprobaciones vuelven a funcionar con normalidad hasta que lleves una hora sin actividad. **Revisar ahora** siempre comprueba todo inmediatamente.
 
-**Revisar ahora** lee todas las fuentes de inmediato. Si no tienes tareas abiertas, pulsa la línea de tu Machine para verla, junto con **Detalles**, que abre Comprobaciones en Conexiones. Si tienes tareas abiertas, pulsa **Comprobado a las 10:03**, en la parte superior: muestra lo que leyó la última comprobación y lo que encontró, con **Revisar ahora**.
+**Revisar ahora** lee todas las fuentes de inmediato. Si no tienes tareas abiertas, pulsa la línea de tu Machine para verla, junto con **Detalles**, que abre Revisiones en Conexiones. Si tienes tareas abiertas, pulsa **Comprobado a las 10:03**, en la parte superior: muestra lo que leyó la última comprobación y lo que encontró, con **Revisar ahora**.
 
 Ese mismo espacio indica cuándo se está haciendo una comprobación, si ha fallado o si se ha retrasado. Vuelve a pulsarlo para cerrar los detalles, también mientras se realiza una comprobación. También puedes preguntar en el chat.
 
@@ -129,7 +129,7 @@ Pulsa la línea para ver cada conversación de correo, chat y notificación, con
 
 Aparecen los 10 primeros elementos. Pulsa debajo para ver el resto. Un número junto a un nombre, como (3), indica cuántos mensajes nuevos tiene ese chat. Una notificación de Android sobre un mensaje que ya aparece en la lista se muestra una sola vez. La línea permanece visible durante 12 horas después de la comprobación.
 
-Solo cuenta el correo que has recibido. Tus propias respuestas se leen para conocer el contexto y las promesas, pero no cuentan como correo nuevo. Los correos que The Machine te envía, como el resumen de la mañana o un aviso de reparación, nunca se leen ni aparecen en la lista. El correo sobre facturación, la prueba o una invitación se lee con normalidad.
+Solo cuenta el correo que has recibido. Tus propias respuestas se leen para conocer el contexto y las promesas, pero no cuentan como correo nuevo. Los correos que The Machine te envía, como el resumen de la mañana o un aviso de que se ha corregido un problema, nunca se leen ni aparecen en la lista. El correo sobre facturación, la prueba o una invitación se lee con normalidad.
 
 ## Los botones
 
@@ -145,9 +145,9 @@ Después de **Guardar cambios**, la tarea se queda donde está y mantiene a la v
 
 Un borrador preparado puede ofrecer **Otro enfoque** debajo. Ábrelo para leer el segundo borrador o quédate con el primero. Consulta [Hazlo](do-it.md) para saber cómo usar el segundo borrador o pedir una edición.
 
-**Marcar como hecho** indica que ya está resuelto. En el ordenador aparece con los otros botones cuando caben en una línea. En el móvil está a la vista en las tareas listas sin borrador y en las que te hacen una pregunta. En los demás casos, está en la parte superior de **…**. La tarea desaparece de la lista de inmediato y aparece **Deshacer** en el mensaje. Desliza el mensaje o arrástralo fuera con el ratón para cerrarlo antes. El cambio se mantiene.
+**Marcar como hecha** indica que ya está resuelto. En el ordenador aparece con los otros botones cuando caben en una línea. En el móvil está a la vista en las tareas listas sin borrador y en las que te hacen una pregunta. En los demás casos, está en la parte superior de **…**. La tarea desaparece de la lista de inmediato y aparece **Deshacer** en el mensaje. Desliza el mensaje o arrástralo fuera con el ratón para cerrarlo antes. El cambio se mantiene.
 
-¿Lo has hecho en otro sitio, como responder en Gmail o Slack o asistir a una reunión? Durante un día después de **Marcar como hecho**, tu Machine vincula lo que hayas hecho en otro sitio con la tarea: tus propios correos o mensajes de chat a esas personas, o una reunión a la que hayas asistido con ellas, en las cuentas de Trabajo o Personal correspondientes. No aparece en la tarea. Forma parte de tu [exportación de conocimientos](knowledge-export.md). **Deshacer** o **Reabrir** lo elimina.
+¿Lo has hecho en otro sitio, como responder en Gmail o Slack o asistir a una reunión? Durante un día después de **Marcar como hecha**, tu Machine vincula lo que hayas hecho en otro sitio con la tarea: tus propios correos o mensajes de chat a esas personas, o una reunión a la que hayas asistido con ellas, en las cuentas de Trabajo o Personal correspondientes. No aparece en la tarea. Forma parte de tu [exportación de conocimientos](knowledge-export.md). **Deshacer** o **Reabrir** lo elimina.
 
 Para completarla de otra forma, dilo en su **Chat**. La respuesta indica solo qué ha cambiado, por ejemplo, que se ha pospuesto y hasta cuándo. Si no se ha podido cambiar algo, como una fecha límite, te lo dice.
 
@@ -166,7 +166,7 @@ Una factura que tengas que pagar tú, de cualquier país, se convierte en una ta
 
 Una tarea que solo tiene sentido hasta una hora determinada, como una confirmación antes de una reunión, se cierra automáticamente después de esa hora. Pasa a **Hecho / descartado** con el estado «Ya no hace falta». **Deshacer** la devuelve durante un día.
 
-Antes de indicar que un mensaje o un traspaso está listo para otra persona, tu Machine comprueba los chats recientes que has tenido con las personas implicadas, incluidos los chats de grupo, y hace que Slack los lea. Si un mensaje posterior indica que la tarea ya está hecha, por ejemplo, porque se lo han pedido y ha dicho que sí, se cierra automáticamente. **Deshacer** la devuelve durante un día.
+Antes de indicar que un mensaje o un traspaso está listo para otra persona, tu Machine comprueba los chats recientes que has tenido con las personas implicadas, incluidos los chats de grupo, y también mira en Slack. Si un mensaje posterior indica que la tarea ya está hecha, por ejemplo, porque se lo han pedido y ha dicho que sí, se cierra automáticamente. **Deshacer** la devuelve durante un día.
 
 Después de pulsar **Hazlo**, el borrador aparece enseguida con el aviso «Comprobando Slack» hasta que termine la comprobación. Ya puedes enviarlo. Si algo en Slack cambia la situación, el borrador se actualiza, salvo que lo hayas editado, abierto para enviarlo o enviado. Si resulta que la tarea ya está hecha, no se cierra: aparece como **Parece hecha**, con el motivo, y tú decides. Los borradores preparados de antemano esperan a que Slack termine la comprobación.
 
@@ -178,13 +178,13 @@ En tus primeras tareas, aparece un consejo breve con las acciones principales: *
 
 El primer día, la parte superior de Tareas te da la bienvenida e indica quién lleva más tiempo esperando tu respuesta. Esa respuesta se prepara primero para que esté lista cuando llegues.
 
-Cada tarea empieza con su título. La línea de debajo indica su estado, cuándo vence, cómo se repite, de quién trata, la organización si corresponde (no solo porque alguien trabaje allí), el proyecto, Personal cuando estás viendo todas las tareas y cuándo llegó. Pulsa un nombre para abrir su página en Graph.
+Cada tarea empieza con su título. La línea de debajo indica su estado, cuándo vence, cómo se repite, de quién trata, la organización si corresponde (no solo porque alguien trabaje allí), el proyecto, Personal cuando estás viendo todas las tareas y cuándo llegó. Pulsa un nombre para abrir su página en el Graph.
 
 En **Detalles** puedes ver si la has añadido tú, su área y el ciclo completo de repetición. Mientras The Machine siga trabajando, por ejemplo, «Preparando…» o «Escribiendo 3 seguimientos…», aparece un punto pequeño que parpadea suavemente junto al texto. Se queda quieto si tu dispositivo tiene activada la opción para reducir el movimiento.
 
 Los resúmenes o borradores largos muestran las primeras líneas y terminan con «…». **Mostrar más** abre el resto.
 
-Los nombres y las organizaciones muestran su foto o logotipo si Graph tiene uno. Si no, muestran sus iniciales. Si un logotipo no se lee bien en ese tamaño, por ejemplo, porque es blanco sobre fondo transparente o porque es una palabra ancha, también se muestran las iniciales.
+Los nombres y las organizaciones muestran su foto o logotipo si el Graph tiene uno. Si no, muestran sus iniciales. Si un logotipo no se lee bien en ese tamaño, por ejemplo, porque es blanco sobre fondo transparente o porque es una palabra ancha, también se muestran las iniciales.
 
 La persona de una tarea es la persona de la que trata: quien escribió el mensaje del que procede, el invitado de la reunión o alguien que aparece en el título o el texto. Una llamada que solo indica la hora nunca añade al invitado. Si tu Machine no conoce a la persona, muestra el nombre del chat o no muestra a nadie.
 
@@ -212,7 +212,7 @@ Puedes leer y desplazarte por un correo mientras sus imágenes se siguen cargand
 
 Consulta [Bandeja de entrada](inbox.md#open-and-reply) para saber cómo se muestran los títulos largos de las conversaciones, los nombres de los remitentes y las tablas anchas.
 
-Los mensajes se abren de la misma forma desde los resultados de búsqueda, Graph, las respuestas de Ask o la última comprobación. Aparecen marcados como «Este mensaje» o «Mensajes nuevos».
+Los mensajes se abren de la misma forma desde los resultados de búsqueda, el Graph, las respuestas de Preguntar o la última comprobación. Aparecen marcados como «Este mensaje» o «Mensajes nuevos».
 
 **Abrir en Gmail**, en el menú **⋮** de la parte superior derecha, abre el correo en la cuenta de Gmail a la que llegó. En Android, se abre en la app de Gmail si la tienes.
 

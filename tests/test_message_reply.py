@@ -11,9 +11,11 @@ import re
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 from machine.people import follow_ups
 from machine.graph import core as graph
@@ -22,10 +24,12 @@ from machine import mail_senders
 import machine.main as machine_main
 from machine.sources import ms_graph
 import next_actions
-from machine import own_addresses
+from machine import locale_prefs, own_addresses
+import timeutil
 from machine import reply_target
 from machine.app import message_reply
 from machine.kinds import KINDS, SENDS
+from machine.people import departures
 from machine.owner_error import OwnerError
 from machine.sources.gmail import message_event
 from machine.store import message_view
@@ -436,6 +440,16 @@ class MessageReply(unittest.TestCase):
                 plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql) if r[3].startswith(('SEARCH e', 'SCAN e'))]
                 self.assertEqual(plan, ['SEARCH e USING INDEX events_channel (<expr>=?)'], sql)
 
+    def test_an_email_says_who_left_since_that_message(self):
+        """machine/people/departures.py: only when their automatic reply came after it."""
+        with self.store.connect() as db:
+            day = db.execute('SELECT occurred_at FROM events WHERE id=?', (self.ids['m1'],)).fetchone()[0][:10]
+        ask = lambda said_on: self.app.message_reply_action('message_reply', {'event': self.ids['m1']}, True)  # noqa: E731
+        for said_on, shown in ((day, True), ('2020-01-01', False)):
+            with mock.patch.object(departures, 'left', lambda db, addresses, on=said_on: {a: {'address': a, 'said_on': on} for a in addresses}):
+                self.assertEqual(bool(ask(said_on).get('left')), shown)
+        self.assertNotIn('left', ask(None))
+
     def test_an_emails_people_each_open_their_graph_page(self):
         # by address, as the Graph has them; someone it doesn't know, or an address two people share, opens no page
         pic = 'api/person-photo?p=' + 'a' * 32
@@ -765,6 +779,16 @@ class MessageReply(unittest.TestCase):
                     payload = db.execute('SELECT payload FROM action_jobs WHERE suggestion_id=?', (chat['suggestion_id'],)).fetchone()[0]
                 self.assertNotIn('quote', json.loads(payload))
 
+    def test_a_quotes_date_is_in_the_owners_language(self):
+        view = {'occurred_at': '2026-12-08T13:00:00+00:00', 'from': 'Sam Lee <sam@client.example>', 'title': 'Plan', 'to': 'Ann <ann@acme.example>', 'body': 'Hi.'}
+        self.addCleanup(locale_prefs.configure, {})
+        with mock.patch.object(timeutil, 'local_tz', return_value=ZoneInfo('Europe/Brussels')):
+            for config, date in (({}, 'Tue, Dec 8, 2026 at 14:00'), ({'language': 'nl', 'locale': 'nl-BE'}, 'di 8 dec 2026 om 14:00'),
+                                 ({'language': 'fr', 'locale': 'fr-FR'}, 'mar. 8 déc. 2026 à 14:00')):
+                locale_prefs.configure(config)
+                self.assertIn(date, message_reply.quoted(view, 'me@acme.example')['wrote'])
+                self.assertIn(date, message_reply.forwarded(view, 'me@acme.example')['forward'][1])
+
     def test_reply_all_and_the_recipients_the_window_shows_are_the_ones_it_sends_to(self):
         # Reply all, as a mail app's: everyone else it went to in Cc, never the owner; the window starts on it when the
         # message had a Cc of someone else
@@ -795,6 +819,27 @@ class MessageReply(unittest.TestCase):
             with self.assertRaisesRegex(OwnerError, 'Add who it goes to first'):
                 self.send('m3', subject='Re: Pilot plan', body='Hi', to=to)
         self.assertEqual(len(self.todos()), 2)
+
+    def test_reply_all_keeps_everyone_however_many(self):
+        """35 people on a mail: the window, the draft to confirm and what goes out all name every one of them. Past what a
+        mail service takes in one message it says so, with nothing kept to send."""
+        crowd = [f'person{n}@club.example' for n in range(34)]
+        self.store.commit_page('w', {}, [event('w', 'big', 'gmail.message', '2026-10-21T09:00:00+00:00', 'Summer party', 'Who can come?',
+                                               **{'from': 'Sam Lee <sam@club.example>', 'to': 'owner@acme.example, ' + ', '.join(crowd[:4]),
+                                                  'cc': ', '.join(crowd[4:]), 'message-id': '<big@club.example>', 'thread_id': 'tb'})])
+        with self.store.connect() as db:
+            self.ids['big'] = db.execute("SELECT id FROM events WHERE source_id='big'").fetchone()[0]
+        people = self.window('big')['people']
+        self.assertEqual((people['to'], people['cc'], people['all']), (['Sam Lee <sam@club.example>'], crowd, True))
+        sent = self.send('big', subject='Re: Summer party', body='I can.', to=people['to'], cc=people['cc'], bcc=[])
+        action = json.loads(next(r for r in self.todos() if r['id'] == sent['suggestion_id'])['next_action'])
+        self.assertEqual((action['to'], action['cc']), (['sam@club.example'], crowd))
+        self.assertIn(', '.join(crowd), next_actions.email_preview(action))
+        self.assertEqual(next_actions.mime_bytes(action, {'rfc_message_id': '<x@acme.example>'}).replace(b'\r\n', b'').count(b'person'), 34)
+        before = len(self.todos())
+        with self.assertRaisesRegex(OwnerError, 'at most 500 people. This one has 501'):
+            self.send('big', subject='Re: Summer party', body='I can.', to=people['to'], cc=[f'p{n}@club.example' for n in range(500)])
+        self.assertEqual(len(self.todos()), before)
 
     def test_reply_all_never_goes_to_any_of_the_owners_own_addresses(self):
         # an alias Gmail sends as and an address found as the owner's are the owner's too: never in To or Cc

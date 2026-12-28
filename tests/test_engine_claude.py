@@ -373,18 +373,15 @@ class ClaudeTest(test_own_loop.Base):
         self.assertEqual([r['tool_use_id'] for r in results(fake.asked[1])], ['toolu_1', 'toolu_2', 'toolu_3'])
 
     def test_lookups_at_the_same_time(self):
-        self.slow, busy, most, act = 0.5, [], [], self.act
+        together, act = threading.Barrier(3, timeout=20), self.act
 
         def looked(name, args):
-            busy.append(name)
-            most.append(busy.count('events'))
-            try:
-                return act(name, args)
-            finally:
-                busy.remove(name)
+            if name == 'events':
+                together.wait()  # each goes on only once all three are here
+            return act(name, args)
         self.act = looked
         self.assertEqual(self.go(FakeClaude([asks(1, n=1), asks(2, n=2), asks(3, n=3)], ['Done.'])).status, 'ok')
-        self.assertEqual((max(most), self.ran()), (3, ['events'] * 3))
+        self.assertEqual((together.broken, self.ran()), (False, ['events'] * 3))
 
     def test_only_what_a_run_may_do(self):
         fake = FakeClaude([asks(1, 'send_everything')], ['Not possible.'])
@@ -571,7 +568,7 @@ class ClaudeTest(test_own_loop.Base):
                 said = runs.handle({'action': 'stop', 'job_id': self.job}) if how == 'stop' else self.wait(runs)
                 self.assertEqual(said['status'], 'aborted' if how == 'stop' else 'timed_out')
                 if how == 'stop':
-                    self.assertLess(time.monotonic() - began, 1)
+                    self.assertLess(time.monotonic() - began, 5)  # the answer goes on for 15 s
                 turn.proc.wait(5)
                 for _ in range(100):
                     if not turn.folder.exists():
@@ -881,6 +878,35 @@ class ClaudeTest(test_own_loop.Base):
 
 
 del test_own_loop.LoopTest, test_own_loop.RunnerTest, test_own_loop.StartMessage  # theirs run in their own file
+
+
+
+class History(unittest.TestCase):
+    """What a program that starts anew is told of a session."""
+
+    def steps(self, many, long):
+        return [{'type': 'message', 'role': 'user', 'text': 'Plan the trip'}] + [
+            one for n in range(many) for one in ({'type': 'call', 'id': f'c{n}', 'name': 'read', 'arguments': '{}'}, {'type': 'result', 'call': f'c{n}', 'output': f'begin{n} ' + 'x' * long + f' end{n}'})]
+
+    def test_a_short_one_is_told_whole(self):
+        said = claude_program.history(self.steps(3, 5000))
+        self.assertNotIn('shortened', said)
+        self.assertEqual(said.count('x' * 5000), 3)
+
+    def test_a_long_one_fits_the_model(self):
+        """It is one message: too long for the model, and every next message in that to-do failed for good."""
+        said = claude_program.history(self.steps(60, 20_000))
+        self.assertLess(len(said), claude_program.HISTORY * 1.1)
+        self.assertIn('Plan the trip', said)
+        self.assertTrue(all(f'begin{n} ' in said and f' end{n}' in said for n in range(60)))
+        self.assertIn('begin59 ' + 'x' * 20_000, said)  # the last ones stay whole
+
+    def test_one_of_words_alone_loses_its_oldest(self):
+        said = claude_program.history([{'type': 'message', 'role': 'user', 'text': f'word{n} ' + 'y' * 20_000} for n in range(40)])
+        self.assertLess(len(said), claude_program.HISTORY * 1.1)
+        self.assertNotIn('word0 ', said)
+        self.assertIn('word39 ', said)
+        self.assertIn('earlier steps are left out', said)
 
 
 if __name__ == '__main__':

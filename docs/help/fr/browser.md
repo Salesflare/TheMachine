@@ -47,7 +47,7 @@ L’historique partagé n’est pas inclus dans le Graph partagé de votre équi
 
 Si vous passez à une nouvelle Machine, les visites, les recherches et les associations de navigateurs enregistrées restent sur l’ancienne. Vos conversations et vos transcriptions vous suivent et peuvent contenir des traces de votre navigation précédente. Connectez l’extension à votre nouvelle Machine.
 
-L’historique de navigation est Personnel. Si vous naviguez pour le travail, changez-le dans sa fiche.
+L’historique de navigation est Perso. Si vous naviguez pour le travail, passez-le en Travail sur sa carte.
 
 ## Ce qu’elle peut faire
 
@@ -99,7 +99,7 @@ Lorsque votre Machine a besoin d’un site Web pour une tâche, elle peut utilis
 - Lorsqu’elle utilise un onglet, Chrome affiche une barre indiquant que The Machine pour Chrome a commencé à déboguer ce navigateur. C’est normal. Fermez la barre pour arrêter votre Machine.
 - Le badge de l’extension indique ON. **Arrêter** dans son bouton arrête la navigation immédiatement : ses onglets se ferment et la tâche se poursuit dans le navigateur de votre Machine. **Autoriser la navigation ici** la réactive. La déconnexion et le retrait de l’autorisation ferment également ses onglets. Lorsque Chrome redémarre l’extension, ses onglets se ferment et la tâche continue dans une nouvelle fenêtre.
 - Sa fenêtre ne contient que ses propres onglets. Tout autre onglet qui s’y trouve se ferme immédiatement. Faites glisser un onglet hors de la fenêtre pour le garder. Votre Machine ne l’utilisera plus.
-- **Naviguer avec** dans l’extension ou sur la fiche : **Préférer cet ordinateur** utilise Chrome dès qu’il est ouvert. **Préférer ma Machine** utilise le navigateur de votre Machine et ne passe par Chrome que si vous le demandez. Si Google refuse la connexion de votre Machine, la fenêtre de connexion vous propose d’essayer dans Chrome. Pendant que Chrome est utilisé pour cette tâche, tout chat qui navigue en même temps l’utilise aussi.
+- **Naviguer avec** dans l’extension ou sur la carte : **Préférer cet ordinateur** utilise Chrome dès qu’il est ouvert. **Préférer ma Machine** utilise le navigateur de votre Machine et ne passe par Chrome que si vous le demandez. Si Google refuse la connexion de votre Machine, la fenêtre de connexion vous propose d’essayer dans Chrome. Pendant que Chrome est utilisé pour cette tâche, tout chat qui navigue en même temps l’utilise aussi.
 - Les étapes d’une tâche indiquent quand elle passe d’un navigateur à l’autre.
 
 Cette fonction marche dans Chrome, Edge, Brave et Arc, mais pas dans Firefox.
@@ -108,4 +108,4 @@ Cette fonction marche dans Chrome, Edge, Brave et Arc, mais pas dans Firefox.
 
 Dans le tableau de bord, ouvrez **Connexions**, puis Historique de navigation, et choisissez **Retirer** à côté du navigateur. L’envoi s’arrête immédiatement. Les données déjà importées restent.
 
-Dans l’extension, **Déconnecter** fait la même chose depuis le navigateur. Si votre Machine est inaccessible, l’extension vous l’indique et réessaie automatiquement. La déconnexion d’Historique de navigation depuis sa fiche déconnecte tous les navigateurs. La restauration de votre Machine à partir d’une sauvegarde les déconnecte aussi. Reconnectez chaque navigateur.
+Dans l’extension, **Déconnecter** fait la même chose depuis le navigateur. Si votre Machine est inaccessible, l’extension vous l’indique et réessaie automatiquement. La déconnexion d’Historique de navigation depuis sa carte déconnecte tous les navigateurs. La restauration de votre Machine à partir d’une sauvegarde les déconnecte aussi. Reconnectez chaque navigateur.

@@ -70,6 +70,7 @@ class Lent:
     key: str  # its name under skills.entries
     primary: str = ''  # the variable its apiKey goes by
     head: str = ''  # the top of its SKILL.md: which variables it asks for
+    on: bool = False  # turned on in The Machine, whatever OpenClaw's settings say
 
 
 def _asked(head):
@@ -179,7 +180,7 @@ def variables(config, lends):
     for lent in lends:
         try:
             entry = found['skills']['entries'][lent.key]
-            if entry.get('enabled') is False:
+            if entry.get('enabled') is False and not lent.on:
                 continue
             its = _one(config, found, lent, there)
             given = _key(config, found, entry.get('apiKey'))

@@ -147,7 +147,6 @@
   "start_preview": 1
  },
  "machine/app/review_facts.py": {
-  "about_waiting": 1,
   "closeness": 1,
   "waiting": 2
  },

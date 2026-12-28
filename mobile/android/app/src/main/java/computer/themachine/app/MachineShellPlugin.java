@@ -62,6 +62,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -96,7 +97,14 @@ public class MachineShellPlugin extends Plugin {
     private static final int SHARE_FILES = 5;
     private static final long SHARE_BYTES = 10L * 1024 * 1024;
 
-    private JSONObject pendingShare;
+    /** Whether the page in the WebView can take a share now: the signed-in dashboard, not a page that says the Machine is
+     *  starting, nor a dashboard whose sign-in ran out (it reloads for a new one). The same probe as the iOS app's. */
+    static final String TAKES_SHARE = "typeof window.machineShare==='function'&&(typeof csrfLive==='undefined'||!!csrfLive)";
+    private static final int SHARE_TRIES = 120; // half a second apart, while its page is in
+
+    private final ArrayDeque<JSONObject> shares = new ArrayDeque<>(); // oldest first, until the dashboard takes them
+    private int sharesReading;
+    private boolean handing;
     private String pendingTag;
     private boolean pendingCard;
     private String pendingPlace; // a link's #card= or #chat= (AppLink), for when the saved Machine's page is in
@@ -1234,8 +1242,12 @@ public class MachineShellPlugin extends Plugin {
         }
         prefs().edit().putString("verifier", verifier).putLong("verifierAt", System.currentTimeMillis()).apply();
         PhoneUpload.signingIn(getContext()); // nothing asked or sent until the dashboard loads with the new sign-in
-        Uri start = Uri.parse("https://" + HOSTED + "/open").buildUpon().appendQueryParameter("to", "app")
-            .appendQueryParameter("c", challenge).build();
+        Uri.Builder open = Uri.parse("https://" + HOSTED + "/open").buildUpon().appendQueryParameter("to", "app")
+            .appendQueryParameter("c", challenge);
+        // the browser may be signed in to another account: then the account says which one first, and never goes along silently
+        String saved = machine(), was = saved == null ? null : Uri.parse(saved).getHost();
+        if (hostedHost(was)) open.appendQueryParameter("was", was);
+        Uri start = open.build();
         try {
             new CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(getActivity(), start);
         } catch (Exception e) {
@@ -1263,7 +1275,8 @@ public class MachineShellPlugin extends Plugin {
         long at = prefs().getLong("verifierAt", 0);
         if (at != 0 && System.currentTimeMillis() - at > 1500 && !returning) {
             prefs().edit().remove("verifier").remove("verifierAt").putBoolean("signinStopped", true).apply();
-            if (onStartPage()) bridge.getWebView().loadUrl(bridge.getLocalUrl() + "/index.html");
+            // also from the dashboard: signed out there, it would open the sign-in again on its own, over and over
+            bridge.getWebView().loadUrl(bridge.getLocalUrl() + "/index.html");
         }
         returning = false;
     }
@@ -1283,10 +1296,13 @@ public class MachineShellPlugin extends Plugin {
                 connected(data.getQueryParameter("h"));
             } else if ("connect".equals(data.getHost())) {
                 String url = normalMachine(data.getQueryParameter("u"));
-                if (url != null && tailnetHost(Uri.parse(url).getHost())) { // asked on the start page before it counts
+                if (url != null && ownHost(Uri.parse(url).getHost())) { // asked on the start page before it counts
                     prefs().edit().putString("connect", url).apply();
                     bridge.getWebView().loadUrl(bridge.getLocalUrl() + "/index.html");
                 }
+            } else if ("chat".equals(data.getHost())) { // the watch's "Continue on phone"
+                String place = AppLink.chat(data.getQueryParameter("id"));
+                if (place != null && machine() != null) open(place);
             }
             intent.setData(null);
             return;
@@ -1301,13 +1317,14 @@ public class MachineShellPlugin extends Plugin {
             Intent shared = new Intent(intent);
             intent.setAction(null);
             intent.setData(null);
+            sharesReading++;
             // Read off the main thread: a file from Drive or mail may still be coming in
             new Thread(() -> {
                 JSONObject share = readShare(shared);
                 getActivity().runOnUiThread(() -> {
-                    pendingShare = share;
-                    String url = bridge.getWebView().getUrl();
-                    if (url != null && machine() != null && url.startsWith(machine())) onMachinePage(url);
+                    sharesReading--;
+                    if (share != null) shares.add(share);
+                    handShares(SHARE_TRIES);
                 });
             }).start();
             return;
@@ -1340,7 +1357,11 @@ public class MachineShellPlugin extends Plugin {
             openBrowser(link);
             return;
         }
-        if (place.isEmpty()) return; // the app opens as it does anyway
+        if (!place.isEmpty()) open(place); // "": the app opens as it does anyway
+    }
+
+    /** The saved Machine at a to-do: on its page already only its #place, else once its page is in. */
+    private void open(String place) {
         String now = bridge.getWebView().getUrl(), saved = machine();
         if (now != null && now.startsWith(saved) && !now.contains("/_machine/")) {
             showPart(place);
@@ -1531,10 +1552,6 @@ public class MachineShellPlugin extends Plugin {
                 push.put("token", token);
                 payload.put("push", push);
             }
-            if (pendingShare != null) {
-                payload.put("share", pendingShare);
-                pendingShare = null;
-            }
             if (pendingTag != null) {
                 payload.put("tag", pendingTag);
                 if (pendingCard) payload.put("card", true);
@@ -1542,9 +1559,45 @@ public class MachineShellPlugin extends Plugin {
                 pendingCard = false;
             }
             bridge.getWebView().evaluateJavascript("(" + inject() + ")(" + payload + ")", null);
+            handing = false; // a question to the page before this one may never be answered
+            handShares(SHARE_TRIES);
         } catch (JSONException e) {
             // nothing to hand over
         }
+    }
+
+    /**
+     * What was shared to the app, one after another, to the dashboard once it can take it (TAKES_SHARE). Until then it
+     * stays here: the Machine may be starting, or the owner still signing in, and the next page that loads asks again.
+     */
+    private void handShares(int tries) {
+        String saved = machine(), url = bridge.getWebView().getUrl();
+        if (handing || shares.isEmpty() || saved == null || url == null || !url.startsWith(saved) || url.contains("/_machine/")) return;
+        handing = true;
+        bridge.getWebView().evaluateJavascript(TAKES_SHARE, takes -> {
+            handing = false;
+            if ("true".equals(takes) && !shares.isEmpty()) {
+                try {
+                    JSONObject payload = new JSONObject().put("base", saved).put("share", shares.peek());
+                    shares.remove();
+                    bridge.getWebView().evaluateJavascript("(" + inject() + ")(" + payload + ")", null);
+                } catch (JSONException e) {
+                    shares.remove(); // can't be written down: never tried again and again
+                }
+                handShares(tries);
+            } else if (tries > 0) {
+                handing = true;
+                bridge.getWebView().postDelayed(() -> {
+                    handing = false;
+                    handShares(tries - 1);
+                }, 500);
+            }
+        });
+    }
+
+    /** Whether nothing the app was opened with still waits for the dashboard (MainActivity.onSaveInstanceState). */
+    boolean settled() {
+        return shares.isEmpty() && sharesReading == 0 && pendingTag == null && pendingPlace == null;
     }
 
     private String inject() {

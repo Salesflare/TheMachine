@@ -26,7 +26,8 @@ const cgPastes=()=>!cgHere&&!cgInApp();
 const CG_ADMIN='https://admin.openai.com/external-access?app=dynamic_agent&view=scopes';let cgTried=false;
 const cgAdmin=c=>{const plan=(state.model_status?.plan||'').split(' ')[0],tried=cgTried||c.problem==='expired';
  return c.problem==='not_allowed'||!c.ended&&(/^(business|team)$/.test(plan)||tried&&!/^(free|go|plus|pro)$/.test(plan))};
-const cgAdminSaid=()=>html`<small>${t('Your work plan needs one setting first: set Use ChatGPT plan to Allowed.')} <a class="link" href="${CG_ADMIN}" target="_blank" rel="noopener">${t('Open the setting')} ↗</a></small><small>${t('Not the admin?')} <button type="button" class="link" data-cg-note>${t('Copy a note for them')}</button></small>`;
+const cgSetting=()=>html`<small>${t('Your work plan needs one setting first: set Use ChatGPT plan to Allowed.')} <a class="link" href="${CG_ADMIN}" target="_blank" rel="noopener">${t('Open the setting')} ↗</a></small>`;
+const cgAdminSaid=short=>html`${short?'':cgSetting()}<small>${t('Not the admin?')} <button type="button" class="link" data-cg-note>${t('Copy a note for them')}</button></small>`;
 // Free can't use it: said before the press wherever the plan isn't known (known free: nothing is offered, chatgpt_own.chatgpt_own_free)
 const cgMaybeFree=()=>!/^(go|plus|pro|business|team|enterprise|edu)\b/.test(state.model_status?.plan||''),cgPaid=c=>!c.problem&&!c.signed_in&&cgMaybeFree();
 // OpenAI's page warns about every app that registers itself, as ours does: said before they see it

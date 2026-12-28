@@ -12,7 +12,7 @@ translated: a6797f44ab5747cc
 
 En **Nueva tarea**, elige **Se repite** y la frecuencia: **Diario**, **Entre semana**, semanalmente, cada mes en una fecha o un día de la semana, como el primer lunes, o cada año. **Personalizado…** te permite escribirlo con tus propias palabras y en tu idioma, por ejemplo, cada 2 semanas o el último viernes de cada mes.
 
-También puedes decirlo directamente: «haz la nómina el primer lunes de cada mes» en Nueva tarea o en Talk, y se creará una tarea recurrente.
+También puedes decirlo directamente: «haz la nómina el primer lunes de cada mes» en Nueva tarea o en Hablar, y se creará una tarea recurrente.
 
 También puedes usar días laborables: «envía las facturas el segundo día laborable de cada mes» o «cierra las cuentas el último día laborable del mes». Un día laborable es de lunes a viernes, sin contar los festivos nacionales de tu país.
 
@@ -28,7 +28,7 @@ Las tareas que se pasan de fecha no se acumulan. La tarea sigue abierta e indica
 
 Si pospones la tarea, solo cambias la fecha de esta. La frecuencia sigue igual.
 
-¿La has terminado antes de la fecha? Cuenta para la que vence ahora, y la fecha de ese periodo sigue contando.
+¿La has terminado antes de la fecha? Cuenta como la que toca ahora, y en esa fecha sigue llegando la del periodo siguiente.
 
 Cada tarea se prepara como cualquier otra, teniendo en cuenta cómo fue la anterior.
 
@@ -36,7 +36,7 @@ También recuerda cómo se hace: los pasos que preparó y lo que corregiste, par
 
 ## Cambiar o detener la repetición
 
-En su chat también puedes indicarle una fecha final: «hasta el día 15». Toca la línea «Se repite» de la tarea para elegir otra frecuencia, **Saltar esta** (se cierra esta tarea y la siguiente aparece en su fecha) o **Dejar de repetir**. También puedes decir «deja de repetir» en su chat. Si detienes la repetición, la tarea abierta se mantiene; solo dejan de aparecer las siguientes.
+En su chat también puedes indicarle una fecha final: «hasta el día 15». Toca la línea «Se repite» de la tarea para elegir otra frecuencia, **Omitir esta** (se cierra esta tarea y la siguiente aparece en su fecha) o **Dejar de repetir**. También puedes decir «deja de repetir» en su chat. Si detienes la repetición, la tarea abierta se mantiene; solo dejan de aparecer las siguientes.
 
 ## Sugerencias
 

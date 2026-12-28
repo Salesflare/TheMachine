@@ -64,7 +64,7 @@ class LiveActivation(unittest.TestCase):
             os.utime(self.path, ns=(stamp, stamp))
             self.assertTrue(self.app.follow_config())  # cleared: gone here too, so the next run starts in OpenClaw
         self.assertFalse([k for k in self.app.config if k.startswith(('own_loop', 'review_who_next'))])
-        self.assertIn('own_loop', said.output[0])
+        self.assertIn('own_loop', '\n'.join(said.output))
 
     def test_a_pilot_of_one_feature_goes_on_and_off_while_the_app_runs(self):
         """The hosting agent writes these without a restart: until 2026-12-26 a running app did not notice."""

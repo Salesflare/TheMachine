@@ -19,7 +19,7 @@ With version 2 of the Network's message format, Machines use hybrid post-quantum
 
 ## The Fleet tab
 
-It shows once you're in a Fleet, with a pane for each Fleet, then Friends, Network, Sharing and Activity. Owners and admins also get **Manage**, and a Work Fleet that shares its Graph gets **What's shared**.
+It shows once you're in a Fleet, with a pane for each Fleet, then Friends, Network, Sharing and Activity. Owners and admins also get **Manage**, and a Work Fleet that shares its Graph gets **What’s shared**.
 
 ## What it costs, leaving and starting a Fleet
 

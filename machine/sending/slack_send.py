@@ -36,6 +36,14 @@ def slack_post_text(action):
                                           for prefix, name, tail in zip(parts[1::3], parts[2::3], parts[3::3]))
 
 
+def slack_compared(text):
+    """A message's text to compare with the one Slack gives back: Slack puts a bare address in its own marks
+    (<https://x.example>, <http://x.example|x.example>, <mailto:a@x.example|a@x.example>), and & in a link as &amp;.
+    A link with words of its own keeps them and its address."""
+    bare = lambda m: m[1] if not m[2] else m[2] if m[1].removeprefix('mailto:').removeprefix('tel:').rstrip('/').endswith(m[2].rstrip('/')) else m[0]
+    return re.sub(r'<((?:https?://|mailto:|tel:)[^<>|\s]+)(?:\|([^<>]+))?>', bare, str(text or '')).replace('&amp;', '&')
+
+
 SLACK_BROADCAST = r'(^|[^\w@<!])@(channel|here|everyone)(?![\w@>]|[.-]\w)'
 SLACK_NOT_MEMBER = 'You’re not a member of this Slack conversation.'
 SLACK_CANNOT_POST = 'This Slack connection can’t post here.'
@@ -306,6 +314,6 @@ class SlackTransport:
         reply = (self.call(action, 'conversations.replies', {'channel': channel, 'ts': ts, 'oldest': f'{since:.6f}', 'limit': 50}) if ts
                  else self.call(action, 'conversations.history', {'channel': channel, 'oldest': f'{since:.6f}', 'limit': 50}))
         owner = self.account(action).get('user_id')
-        text = slack_post_text(action)
-        found = [m for m in reply.get('messages', []) if m.get('user') == owner and m.get('text') == text and m.get('ts') != ts]
+        text = slack_compared(slack_post_text(action))
+        found = [m for m in reply.get('messages', []) if m.get('user') == owner and slack_compared(m.get('text')) == text and m.get('ts') != ts]
         return {'message_id': f"slack:{channel}:{found[0]['ts']}", 'channel_id': channel, 'user_id': user_id} if len(found) == 1 else {}

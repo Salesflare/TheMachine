@@ -42,7 +42,7 @@ Your email and error logs never go automatically. In a Careful Work Fleet, it as
 
 ## Turn it off
 
-Turn off **Help improve The Machine** in Settings, Security. It covers learnings, votes, [Help topics](help-chat.md#what-the-team-sees) and [error reports](error-reports.md). It needs [The Machine Network](/network).
+Turn off **Help improve The Machine** in Settings, Security. That switch sends our team general tips, votes on tips, [Help topics](help-chat.md#what-the-team-sees) and [error reports](error-reports.md). Names, addresses, numbers and dates are taken out first, as well as it can. Never your messages, to-dos or drafts. It needs [The Machine Network](/network).
 
 When you turn it on again, what you had turned off separately before stays off. The line under the switch names it, and **Turn all on** there turns on everything. See also [Security levels](security-levels.md).
 

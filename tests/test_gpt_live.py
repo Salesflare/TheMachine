@@ -502,6 +502,49 @@ class Hosted(unittest.TestCase):
                 self.assertEqual(self.act('talk_end', {'id': started['id'], 'closed': True}).get('why'), gpt_live.ENDED.get(word))
                 self.assertEqual([a['do'] for a in self.asked], ['end'])   # told once
 
+    def test_a_page_whose_talk_went_on_elsewhere_hears_that_when_it_closes(self):
+        first = self.act('talk_start', {'main': True})
+        self.act('talk_offer', {'id': first['id'], 'sdp': OFFER})
+        self.act('talk_start', {'main': True, 'replace': True})
+        self.assertEqual(self.act('talk_end', {'id': first['id'], 'closed': True}).get('why'), gpt_live.ENDED['replaced'])
+        self.assertNotIn('why', self.act('talk_end', {'id': 'f' * 16, 'closed': True}))
+
+    def restart(self):
+        """The app comes back with nothing in memory."""
+        self.app._talk = base.t.Talk({}, runner=self.gateway, holder=self.gateway.hold)
+        self.app._talk_kept, self.asked[:] = None, []
+
+    def test_a_restart_under_a_talk_counts_only_what_was_talked(self):
+        clock = [1_800_000_000.0]
+        with patch.object(gpt_live.time, 'time', lambda: clock[0]):
+            started = self.act('talk_start', {'main': True})
+            self.act('talk_offer', {'id': started['id'], 'sdp': OFFER})
+            for _ in range(6):
+                clock[0] += 15
+                self.act('talk_alive', {'id': started['id']})
+            self.restart()
+            clock[0] += 600                                                                    # it was away for ten minutes
+            self.says = (502, 'upstream_unavailable')
+            self.assertFalse(self.app.talk_kept.settle())                                      # not reached: kept for the next try
+            self.says, self.asked[:] = None, []
+            self.app.talk_settle(waits=(0,))
+            self.app.talk_settle(waits=(0,))
+        self.assertEqual(self.asked, [{'do': 'end', 'talk': 'talk1', 'seconds': 90}])          # told once
+
+    def test_the_next_talk_first_ends_the_one_a_restart_cut_off_and_never_itself(self):
+        started = self.act('talk_start', {'main': True})
+        self.act('talk_offer', {'id': started['id'], 'sdp': OFFER})
+        self.assertTrue(self.app.talk_kept.settle())
+        self.assertNotIn('end', [a['do'] for a in self.asked])                                 # one that goes on stays
+        self.restart()
+        after = self.act('talk_start', {'main': True})
+        self.act('talk_offer', {'id': after['id'], 'sdp': OFFER})
+        self.assertEqual([a['do'] for a in self.asked if a['do'] != 'state'], ['end', 'start'])
+        self.act('talk_end', {'id': after['id']})
+        self.restart()
+        self.app.talk_settle(waits=(0,))
+        self.assertEqual(self.asked, [])                                                       # it ended as it should: nothing left
+
     def test_the_owner_agrees_first_and_once(self):
         self.agreed = False
         with self.assertRaises(ValueError) as no:

@@ -26,7 +26,7 @@ ROOT = HERE.parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'evals')]
 PRICES = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5)}  # dollars per million tokens at list price, in and out
 EXACT = ('order', 'invoice', 'customer', 'contract', 'meter')  # compared without spaces and marks
-SUMS = ('total', 'currency', 'date', 'expected', 'until', 'next', 'ends', 'new_price', 'new_from', 'return_by', 'return_days', 'warranty_months', 'usage')
+SUMS = ('total', 'currency', 'date', 'expected', 'until', 'next', 'ends', 'new_price', 'new_from', 'return_by', 'return_days', 'warranty_months', 'usage', 'starts', 'term_months', 'notice_months', 'notice_days')
 TODAY = '2026-06-20'
 
 

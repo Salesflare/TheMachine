@@ -5,7 +5,7 @@ summary: Eine Aufgabe für jedes Thema, bei dem du gefragt bist, bereit für dei
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 9245ee530fac7257
+translated: a6cecbc5f0db2f5f
 ---
 Deine Machine liest alles Neue und erstellt nur dann eine Aufgabe, wenn etwas dich braucht. Eine Aufgabe pro Thema, egal über wie viele Nachrichten es sich erstreckt.
 
@@ -89,7 +89,7 @@ Mit **Bereich** unter **Details** verschiebst du eine Aufgabe in deinen anderen 
 
 Wenn eine Aufgabe deinen anderen Bereich braucht und alle Nachrichten, auf denen sie basiert, dort liegen, wird sie automatisch dorthin verschoben und fortgesetzt. Andernfalls wird **Nach Arbeit verschieben** angezeigt. Die Aufgabe wird erst verschoben, wenn du darauf tippst.
 
-Eine Aufgabe, die du hinzugefügt hast, ohne Arbeit oder Privat auszuwählen, wird automatisch dem passenden Bereich zugeordnet, sobald deine Machine herausfindet, wo sie hingehört. Bis dahin steht unter **Bereich** **Noch nicht sicher**, und die Aufgabe bleibt privat. Tippe darauf, um selbst einen Bereich auszuwählen. Wenn du Personen nennst, die du gut kennst, etwa deinen Bruder, wird der Bereich oft sofort festgelegt.
+Eine Aufgabe, die du hinzugefügt hast, ohne **Arbeit** oder **Privat** auszuwählen, wird automatisch dem passenden Bereich zugeordnet, sobald deine Machine ihn gefunden hat. Bis dahin steht bei **Bereich** **Noch nicht zugeordnet**, und die Aufgabe bleibt privat. Tippe darauf, um selbst einen Bereich auszuwählen. Wenn du Personen nennst, die du gut kennst, etwa deinen Bruder, wird die Aufgabe oft sofort zugeordnet.
 
 Eine Aufgabe kann immer die Nachrichten lesen, auf denen sie basiert. Wenn sie andere Nachrichten aus deinem anderen Bereich benötigt, fragt sie mit **Diese E-Mail für diese Aufgabe verwenden** nach. Ein Arbeits-Postfach, das du als privat gekennzeichnet hast, zählt als privat. E-Mails für ein anderes Unternehmen von dir gehören zu den Aufgaben dieses Unternehmens. Eine Aufgabe zu deinem Privatleben, etwa wenn deine Familie an deine Arbeitsadresse schreibt, ist von Anfang an privat.
 

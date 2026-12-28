@@ -15,6 +15,7 @@ async function openCompose(to,subject,href,body){if(composeBusy)return;composeBu
  sendBatch=null;sendTask=null;sendRevision=null;sendDraft={kind:'email',compose:true,to:[to],to_name:r.to_name||'',subject:subject||'',body:body||'',from:r.from};
  sendFrom=r.from.some(c=>c.from===r.default)?r.default:r.from[0].from;
  for(const id of ['send-step','send-recipients','send-bounce','send-files','send-ask','send-ask-open','send-edit','send-subject-label'])$('#'+id).hidden=id!=='send-subject-label';
+ sendBounced([to],r);
  $('#send-title').textContent=t('New email');$('#send-act').hidden=false;$('#send-confirm').hidden=false;$('#send-confirm').disabled=false;$('#send-confirm').textContent=t('Send now');$('#send-later').hidden=false;
  $('#send-cancel').textContent=t('Cancel');$('#send-error').textContent='';$('#send-preview').classList.remove('code');sendFine('');
  $('#send-mailapp').hidden=false;sendHeader=composeHead;$('#send-dialog').showModal();editSend(false);

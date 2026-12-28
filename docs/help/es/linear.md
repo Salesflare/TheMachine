@@ -29,11 +29,11 @@ Cada una de estas acciones espera tu visto bueno en la tarea correspondiente:
 - Asignársela a alguien de su equipo o a ti.
 - Crear una incidencia en uno de tus equipos.
 
-Nunca elimina, archiva ni mueve una incidencia a otro equipo.
+Nunca elimina ni archiva una incidencia, ni la mueve a otro equipo.
 
 ## Conectarla
 
-1. En el panel: **Conexiones**, **+ Añadir**, Linear. O, en una Machine alojada, ve a la página de configuración app.themachine.computer/setup: **Más fuentes**, Linear. En tu ordenador, primero vincúlala a tu cuenta.
+1. En el panel: **Conexiones**, **+ Añadir**, Linear. O, en una Machine alojada, ve a la página de configuración app.themachine.computer/setup: **Más fuentes**, Linear. En tu ordenador, primero vincula tu Machine a tu cuenta.
 2. Pulsa **Iniciar sesión con Linear**, elige tu espacio de trabajo y permite el acceso.
 3. Al volver a The Machine, comprueba la sesión de inmediato y muestra el nombre del espacio de trabajo.
 

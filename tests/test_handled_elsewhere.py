@@ -16,6 +16,7 @@ from unittest.mock import patch
 import test_ux as ux
 from pinned import pinned
 from seams import patch_everywhere  # noqa: E402
+from machine.engine import finish, kinds
 from machine.sources import slack as slack_source  # noqa: E402
 from machine import model_reply  # noqa: E402
 from machine.app import action_runs, handled_check  # noqa: E402
@@ -319,6 +320,7 @@ class HandledElsewhere(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 5)
         self.assertEqual(held['status'], 'held')
         self.assertIn('end your turn now', held['note'])
+        self.assertTrue(finish.ends(kinds.KINDS['preparation'], json.dumps({'action': 'prepare'}), json.dumps(held)))  # our own engine does
         self.assertIn('mpdm-riley--sam--ana-1', held['note'])
         self.assertEqual(self.row(sid, job)['status'], 'accepted')  # not shown: still Preparing
         app.preparation_step(lambda request: {'status': 'ok'})  # the run ended its turn

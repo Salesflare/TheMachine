@@ -2,7 +2,7 @@
 never by hand from dashboard_host and dashboard_path (tests/test_architecture.py checks that)."""
 import unittest
 
-from machine.dashboard_link import dashboard_address, dashboard_link
+from machine.dashboard_link import dashboard_address, dashboard_link, dashboard_opened_at
 
 
 class DashboardLink(unittest.TestCase):
@@ -19,6 +19,13 @@ class DashboardLink(unittest.TestCase):
         self.assertEqual(dashboard_address({'dashboard_host': ' M.Example ', 'dashboard_path': 'assistant'}), 'https://m.example/assistant/')
         self.assertEqual(dashboard_address({'dashboard_host': 'm.example', 'dashboard_path': '/'}), 'https://m.example/')
         self.assertIsNone(dashboard_address({'dashboard_path': '/'}))
+
+    def test_where_a_browser_has_it_open(self):
+        config = {'dashboard_host': 'M.Example:443', 'dashboard_path': '/', 'dashboard_aliases': ['desk.tail1234.ts.net:8443', None]}
+        for origin, address in (('https://m.example', 'https://m.example/'), ('https://desk.tail1234.ts.net:8443', 'https://desk.tail1234.ts.net:8443/assistant/'),
+                                ('https://desk.tail1234.ts.net', ''), ('http://m.example', ''), ('https://m.example.other.example', ''), ('https://', ''), (None, ''), (['x'], '')):
+            self.assertEqual(dashboard_opened_at(config, origin), address, origin)
+        self.assertEqual(dashboard_opened_at(None, 'https://m.example'), '')
 
 
 if __name__ == '__main__':

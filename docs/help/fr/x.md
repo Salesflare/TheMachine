@@ -23,11 +23,11 @@ Cette connexion ne passe pas par l’API officielle de X. La lecture et l’envo
 
 Les réactions s’affichent sur le message privé auquel elles sont associées. Utilisez X pour réagir à un message privé. Cette connexion ne peut pas envoyer de réactions.
 
-## Connecter la connexion
+## Connecter X
 
 Sur une Machine hébergée :
 
-1. Ouvrez votre page de configuration à l’adresse app.themachine.computer/setup, puis accédez à **Autres sources**.
+1. Ouvrez votre page de configuration à l’adresse app.themachine.computer/setup, puis accédez à **Plus de sources**.
 2. Ouvrez X, saisissez votre identifiant sans le @, connectez-vous à X dans le navigateur de votre Machine lorsque vous y êtes invité, puis appuyez sur **Connecter**.
 
 Sur votre propre ordinateur :

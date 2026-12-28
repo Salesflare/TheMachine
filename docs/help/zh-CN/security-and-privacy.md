@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 7c9c264c4fbcf1fd
+translated: 3d4997d33addc7e1
 ---
 ## 简要说明
 
@@ -17,7 +17,7 @@ translated: 7c9c264c4fbcf1fd
 - 不用于训练AI：我们不会训练AI模型。你使用的服务商会在你的账号下，按其条款提供服务。如果你选择使用内置AI，服务会通过Microsoft Azure OpenAI运行。请求也可能在欧盟以外处理。
 - 默认会分享团队心得，除非你关闭此功能：偶尔分享几条通用建议，不含个人信息，并会在分享前检查。详见[分享心得](share-learnings.md)。
 - 默认会发送错误报告，除非你关闭此功能：发生故障时，报告错误类型和代码中的位置，不包含你的邮件、姓名或地址。详见[错误报告](error-reports.md)。
-- 托管版Machine会记录使用次数：每天记录你执行的操作次数，例如打开待办或发送邮件的次数，不记录内容；还会记录你上次使用The Machine和处理待办的时间、仪表盘的打开速度（只记录加载时间，按手机或电脑、应用或浏览器区分），以及你的Machine处理任务的速度（每天记录少量数据，包括频率和耗时，并大致记录邮件数量是少还是多）。
+- 托管版Machine的使用统计：每天统计你做过的事（例如打开待办或发送邮件的次数），但不包含内容；记录你最后一次使用The Machine和处理待办的时间；记录仪表盘的打开速度（只记录加载时间，并按手机或电脑、应用或浏览器区分），以及你的Machine自身工作的速度（每天记录少量数据：运行频率和时长，并粗略判断其中的消息数量是少还是多）。系统还会发送与默认设置不同的设置名称，但不会发送你输入或选择的内容。对于开关，名称会显示开关状态。我们只保留最新的一份列表。
 - 导出或删除数据：在**设置** › **常规**中导出全部内容，也可以点击一个按钮，删除你的Machine及其备份。详见[取消或删除](cancel-and-delete.md)。
 - 我们的访问会留下记录：每次团队成员查看托管版Machine的报告或日志，都会留下记录。Fleet所有者和管理员可以在**动态**中查看。详见[Fleet](fleet.md)。
 
@@ -45,7 +45,7 @@ translated: 7c9c264c4fbcf1fd
 
 如果仍要继续恢复，请添加`--restricted`。系统会应用仍可确认安全的内容，但你之后删除的一些内容可能会恢复。因此，已连接的AI会关闭，后续跟进和心得会留给你处理，Fleet中的**始终**会先询问你（简要事实会设为**从不**）。
 
-面向你的分享功能也会关闭：Team Graph分享、Network、第二大脑中的工作内容、其他Machine可以询问的内容、查找工作联系人，以及分享被询问的帮助内容。不会删除任何内容，且**执行**会保持原来的设置。**备份**下会按名称列出保留或关闭的项目：分别标记为**保留**或**放回**。
+面向你的分享功能也会关闭：Team Graph分享、Network、第二大脑中的工作内容、其他Machine可以询问的内容、查找工作联系人，以及分享被询问的帮助内容。不会删除任何内容，且**执行**会保持原来的设置。**备份**下会按名称列出保留或关闭的项目：分别标记为**保留**或**恢复**。
 
 带密码短语的**全部**导出文件也可以用于恢复：将文件保存在另一块磁盘上，再导入即可恢复。详见[开始使用](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later)。
 

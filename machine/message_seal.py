@@ -128,6 +128,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'note_pages': ('title', 'owner_title', 'data'), 'note_page_lines': ('text', 'owner_text', 'links', 'data'),  # trips and events (machine/knowledge/note_pages.py), and the kept notes of the Notes feature that is gone
            # what a mail says was bought or is paid for, the purchases and contracts worked out from it, and the owner's corrections (machine/admin)
            'admin_papers': ('said',), 'admin_buys': ('said',), 'admin_contracts': ('said',), 'admin_said': ('said',),
+           'school_mail': ('rows',),  # the days a school's mail names (machine/knowledge/school_days.py)
            'trip_bookings': ('rows',),  # the bookings a mail held, for its trip (machine/knowledge/trip_notes.py)
            # kept from the Notes feature that is gone, unread by any code: still sealed, and the full export opens them
            'section_topics': ('note',), 'note_writeups': ('page',), 'folder_overviews': ('page',), 'topic_routes': ('note', 'title'),
@@ -143,7 +144,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'ai_questions': ('text', 'rivals', 'pages'),  # what an AI visibility service asks for the owner's brand, who it names and cites
            'goal_evidence': ('quote',),  # the owner's own words a goal was found in (machine/routines/goals.py); the goal itself is learned, in the clear
            'routines': ('name', 'instructions', 'steps', 'recipe', 'trigger'),  # a routine's words, what its run read, and when it runs (machine/routines/core.py)
-           'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
+           'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data', 'draft'),
            'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (machine/routines/changes.py)
            'purchases': ('title', 'variant', 'link', 'status_link'), 'reorder_todos': ('shown',),  # an item bought, as its order mail names it (machine/routines/reorder.py); matched in SQL by its plain key, item
            'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (machine/routines/mail_cleanup.py)

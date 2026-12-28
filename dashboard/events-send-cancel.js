@@ -19,7 +19,7 @@ function replyCancelled(p,box,restore){if(!box.isConnected||!$('#send-dialog').o
  edit.onclick=async()=>{$('#send-dialog').close();await refresh();openSend(p.sid,p.rev)};
  note.append(' · ',edit)
 }
-const slackSendState=o=>html`<small class="sl-send-state" data-sl-send="${o.sid}">${o.thread?t('In thread')+' · ':''}${o.echo}</small>`;
+const slackSendState=o=>html`<small class="sl-send-state" data-sl-send="${o.sid}">${o.slack_thread?t('In thread')+' · ':''}${o.echo}</small>`;
 function slackCancel(box,posts,thread,poll){
  const text=$('#send-body'),note=$('#send-error');
  box.cancelPost=p=>{posts.delete(p.sid);box.rd();replyCancelled(p,box,()=>{

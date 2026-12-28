@@ -26,8 +26,10 @@ async function talkConnect(v,old){const {main,wear,first}=v;
 addEventListener('pagehide',()=>talkEnd());
 document.addEventListener('click',e=>{const v=talk;if(v?.other&&e.target.closest('[data-talk-here]')){talkEnd();talkStart(v.main,v.first,null,true,v.agreed)}
  if(v?.ask&&e.target.closest('[data-talk-ok]')){talkEnd();talkStart(v.main,v.first,null,v.here,true)}});
-function talkAlive(v){if(v.wear||Date.now()-(v.aliveAt||0)<1e4)return;v.aliveAt=Date.now();
- micPost('talk_alive',{id:v.id,...(v.wire.length?{sent:v.wire.splice(0)}:{})}).then(r=>{if(r.moved&&talk===v){talkEnd();toast(t('Talk went on somewhere else.'))}}).catch(()=>{})}
+// After a restart the app doesn't know this conversation: nothing the voice does would work, so it ends here.
+// The watch's Talk asks too: its page in the phone app shows why on the watch
+function talkAlive(v){if(Date.now()-(v.aliveAt||0)<1e4)return;v.aliveAt=Date.now();const id=v.id;
+ micPost('talk_alive',{id,...(v.wire.length?{sent:v.wire.splice(0)}:{})}).then(r=>{if(r.moved&&talk===v){const why=t('Talk went on somewhere else.');if(v.wear)talkFail(v,why);else{talkEnd();toast(why)}}else if(r.gone&&v.id===id&&v.state==='live')talkLost(v)}).catch(()=>{})}
 // The voice's own setup: this page's instructions and tools (never the Gateway's agent), and what the owner says written down
 function talkReady(v){if(talk!==v)return;v.state='live';v.t0=Date.now();v.day=talkDay();if(!v.wear){talkWake(v);talkMedia(v)}
  if(v.gpt){v.bye=()=>gptBye(v);v.tick=setInterval(()=>{gptTick(v);talkTick(v)},250);v.ear=setInterval(()=>gptHear(v),60);talkPaint();return}
@@ -104,7 +106,7 @@ async function talkOpen(v,id){if(!/^[a-f0-9]{16}$/.test(id))return {error:'No to
 async function talkCreate(v,args){const title=String(args.title||'').replace(/\s+/g,' ').trim().slice(0,200),note=String(args.note||'').trim().slice(0,1500);
  if(!title)return {error:'Say what the to-do is.'};
  try{const made=await micPost('card_new',{text:title+(note?'\n'+note:''),scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null,due:null,due_at:null,about:[],attach:[]});
-  v.known.add(made.id);if(talk===v&&v.main){talkLog.push({made:made.id,title});talkViewPaint()}refresh().catch(()=>{});
+  v.known.add(made.id);v.wear?.say?.({did:'added',title});if(talk===v&&v.main){talkLog.push({made:made.id,title});talkViewPaint()}refresh().catch(()=>{});
   return {ok:true,id:made.id,title,note:'Added to their list. Say so in a few words. The to-do in focus is still the same.'}}
  catch(err){return {error:err.message||'Couldn’t add the to-do.'}}}
 // A to-do's own buttons, by voice (todo_action): the same decide and card_rename actions the card and the Done /
@@ -114,7 +116,7 @@ const talkGo=(id,choice,extra={},feedback='')=>{const step={choice,feedback,deci
  return OUTBOX_CHOICES.includes(choice)?decideOrWait(id,[step],choice):decidePost(id,step)};
 // What Talk did last (undo_last_action takes it back on that to-do). A to-do Talk closes or snoozes takes what its chat
 // was still on with it: no answer, no "the chat stopped" later.
-function talkDid(v,id,act,s){if(act==='reopen'||act==='unsnooze')v.told.delete('quiet:'+id);v.last={id,act,title:String(s?.title||'').slice(0,200),at:Date.now()};if(['mark_done','dismiss','snooze'].includes(act))talkDrop(v,id)}
+function talkDid(v,id,act,s,until){v.wear?.say?.({did:act,title:String(s?.title||'').slice(0,120),...(until?{until}:{})});if(act==='reopen'||act==='unsnooze')v.told.delete('quiet:'+id);v.last={id,act,title:String(s?.title||'').slice(0,200),at:Date.now()};if(['mark_done','dismiss','snooze'].includes(act))talkDrop(v,id)}
 function talkDrop(v,id){if(v.relay?.sid===id)v.relay=null;if(v.sid===id)v.queue=[];v.told.add('quiet:'+id)}
 // A snooze by voice, for any time the owner says: minutes from now, or a local time the Machine reads in the owner's
 // time zone (a time without an offset is theirs, never UTC), or a preset. The time said back is local there too.
@@ -126,7 +128,7 @@ const talkZone=()=>state?.hours?.timezone||Intl.DateTimeFormat().resolvedOptions
 function talkLocal(v){const tz=talkZone(),d=new Date(v);try{return d.toLocaleString('en-US',{timeZone:tz,weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}catch{return d.toLocaleString('en-US')}}
 async function talkDo(v,args){const id=String(args.id||v.sid||''),act=String(args.action||''),s=state.suggestions?.find(x=>x.id===id);
  if(!/^[a-f0-9]{16}$/.test(id))return {error:'Say which to-do: open it first, or give its id.'};
- const say=(text,extra={})=>{refresh().catch(()=>{});talkDid(v,id,act,s);return {ok:true,...extra,note:text}};
+ const say=(text,extra={},until)=>{refresh().catch(()=>{});talkDid(v,id,act,s,until);return {ok:true,...extra,note:text}};
  const go=(choice,extra={},feedback='')=>talkGo(id,choice,extra,feedback);
  const open=s&&!closed(s);
  try{
@@ -144,7 +146,7 @@ async function talkDo(v,args){const id=String(args.id||v.sid||''),act=String(arg
    await go('complete');return say('Marked done. Say so in a few words.')}
   if(act==='dismiss'){await go('reject',{},String(args.why||'').trim().slice(0,1000));return say('Marked not needed. Say so in a few words.')}
   if(act==='snooze'){const r=await go('snooze',talkSnoozeWhen(args));
-   return r?.snoozed_until?say('It comes back {until}, the owner’s local time. Say that weekday and time in a few words, never only "tomorrow" or "next week".'.replace('{until}',talkLocal(r.snoozed_until)),{until:talkLocal(r.snoozed_until),time_zone:talkZone()}):say('Snoozed. Say so in a few words.')}
+   return r?.snoozed_until?say('It comes back {until}, the owner’s local time. Say that weekday and time in a few words, never only "tomorrow" or "next week".'.replace('{until}',talkLocal(r.snoozed_until)),{until:talkLocal(r.snoozed_until),time_zone:talkZone()},r.snoozed_until):say('Snoozed. Say so in a few words.')}
   if(act==='unsnooze'){if(s.status!=='snoozed')return {error:'It isn’t snoozed.'};await go('accept');return say('Back on the list. Say so in a few words.')}
   if(act==='try_again'){if(s.preparation_status!=='blocked')return {error:'Nothing is stuck there.'};await go('retry');return say('Trying again. Say so in a few words.')}
   if(act==='not_done'){if(!looksDone(s))return {error:'It doesn’t look done.'};await go('not_done');return say('Back on the list. Say so in a few words.')}
@@ -209,7 +211,7 @@ function talkStatus(){const rh=state.review_health||{};
 // (talk_live.ASK_PREFIX: the chat's own rules, it never sends). Its turn is followed here; the answer goes to the voice.
 async function talkMachine(v,req){
  try{const made=await micPost('card_new',{text:req,scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null,due:null,due_at:null,about:[],attach:[]});v.known.add(made.id);
-  if(talk===v){talkLog.push({made:made.id,title:req.split('\n')[0].slice(0,200)});talkViewPaint()}
+  v.wear?.say?.({did:'added',title:req.split('\n')[0].slice(0,120)});if(talk===v){talkLog.push({made:made.id,title:req.split('\n')[0].slice(0,200)});talkViewPaint()}
   const r=await decideOrWait(made.id,[{choice:'other',feedback:req,decision_id:'chat-voice-'+crypto.randomUUID()}],'other');
   refresh().catch(()=>{});talkWatch(v,made.id,req);
   return {ok:true,waiting:!!r?.waiting,note:v.note}}
@@ -310,23 +312,46 @@ function talkForeign(text,languages){const mine=new Set((languages||['en']).map(
  const langs=w.map(x=>talkMarks[x]).filter(Boolean);if(langs.some(l=>mine.has(l)))return false;if(langs.length)return true;
  const ok=new Set([...mine].map(l=>TALK_LETTERS[l]||'').join('')),odd=[...String(text).toLowerCase().normalize('NFC')].filter(c=>/\p{L}/u.test(c)&&!/[a-z]/.test(c)&&!(/\P{Script=Latin}/u.test(c)&&talkOwnScript(c,languages)));
  return w.length<=4&&odd.some(c=>!ok.has(c))}
+// A Talk from the watch (v.wear) shows both sides there too, in the phone app and on the watch only while it lasts. What
+// goes: the words, what was done, and which tool runs (its name; the watch has a fixed line for each). Never a draft being
+// read out: that it was read.
+function talkDoing(v,name){if(v.wear&&(v.doing||'')!==name){v.doing=name;v.wear.step?.(name)}}
+function talkToWatch(v,role,text){if(!v.wear?.say)return;talkDoing(v,'');
+ if(role==='assistant'&&talkAsking(v)){v.wear.say({did:'read'});text=text.match(/[^.!?…。！？]*[?？][^\p{L}]*$/u)?.[0]?.trim()||'';if(!text)return}
+ v.wear.say({mine:role!=='assistant',...(role==='typed'?{typed:true}:{}),text})}
+// Typed on the watch's keyboard: the voice answers it aloud. While a question waits for a spoken yes it isn't passed on
+// (the voice once said a typed yes was sent, when nothing was): the watch says to say yes aloud. It is kept as typed,
+// which the Machine never judges as a yes (talk_live.ROLES).
+async function talkTyped(v,said){const text=String(said||'').replace(/\s+/g,' ').trim().slice(0,300);
+ if(!text||talk!==v||v.state!=='live'||v.ending||v.dc?.readyState!=='open')return 'gone';
+ if(v.reading||v.judging||talkAsking(v))return 'aloud';
+ v.lastUser=text;v.odd=false;v.misses=0;if(v.gpt)gptFlush(v);talkLine(v,'typed',text,'typed'+(v.typed=(v.typed||0)+1));await v.posting;if(talk!==v)return 'gone';
+ if(v.gpt){v.work=Date.now();talkDoing(v,'look');gptSend(v,{type:'session.thinking.append',delegation_id:null,content:`The caller typed ${JSON.stringify(text)}. Reply aloud now.`},'typed');return 'sent'}
+ if(v.responding)v.dc.send(JSON.stringify({type:'response.cancel'}));
+ v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'message',role:'user',content:[{type:'input_text',text}]}}));
+ v.dc.send(JSON.stringify({type:'response.create'}));return 'sent'}
 // What one side said goes into the chat as an ordinary message (and is kept by the Machine, talk_line)
 const talkNoDash=text=>String(text||'').replace(/\s*\u2014\s*|\s+\u2013\s+/g,', ').replace(/,\s*([.,!?])/g,'$1').replace(/^,\s*/,'');
 function talkLine(v,role,text,item,span,mark){text=talkNoDash(String(text||'').trim());  // spoken style: no dashes, either side
  const key=role+':'+(item||text);if(!text||v.said.has(key))return;v.said.add(key);
  v.posting=Promise.all([v.posting,micPost('talk_line',{id:v.id,role,text,...(span?{from:span.from,to:span.to,turn:span.turn.from}:{}),...(mark?{sound:true}:{})}).catch(()=>{})]);  // kept before the Machine judges an answer
- (v.recent||=[]).push((role==='user'?'Owner: ':'Talk: ')+text.slice(0,300));v.recent=v.recent.slice(-8);
- if(v.main&&!span){talkLog.push({role,text});talkViewPaint()}
- if(chat&&chatOpen()?.id===v.sid){const items=chat.items||[],kind=role==='user'?'you':'reply',turn=span?.turn,same=turn&&items.find(i=>i.turn===turn);
+ if(!span)talkToWatch(v,role,text);
+ (v.recent||=[]).push((role==='assistant'?'Talk: ':'Owner: ')+text.slice(0,300));v.recent=v.recent.slice(-8);
+ if(v.main&&!span){talkLog.push({role:role==='assistant'?role:'user',text});talkViewPaint()}
+ if(chat&&chatOpen()?.id===v.sid){const items=chat.items||[],kind=role==='assistant'?'reply':'you',turn=span?.turn,same=turn&&items.find(i=>i.turn===turn);
   chat={...chat,items:same?items.map(i=>i===same?{...i,text:turn.text}:i):[...items,{kind,text:turn?.text||text,via:'live',at:Date.now(),turn}]};paintChat();chatToEnd()}}
 // Before anything that changes something: the owner's latest words must be words. A noise dropped after their last line,
 // or one odd word ("azk" taken as "ask"), gets "Sorry, say that again?" and nothing is done.
 const TALK_CHANGES=['end_talk','create_todo','todo_action','do_it','undo_last_action','report_bug','ask_machine'];
-const talkUnclear=(v,e)=>!!v.odd||v.dropped.has(v.respFor[e.response_id])||!!v.lastUser&&talkWords(v.lastUser).length===1&&!talkShort(v.lastUser);
+// One word is what they meant when the voice had just asked something ("Until when?" "Tomorrow."), and a sentence in a
+// language written without spaces is no single word.
+const talkOneWord=text=>{const w=talkWords(text);return w.length===1&&!talkShort(text)&&!/[\p{Lo}ー]{3}/u.test(text.normalize('NFC'))};
+const talkReplied=v=>/[?？]\s*$/.test((v.recent||[]).findLast(x=>x.startsWith('Talk: '))||'');
+const talkUnclear=(v,e)=>!!v.odd||v.dropped.has(v.respFor[e.response_id])||!!v.lastUser&&talkOneWord(v.lastUser)&&!talkReplied(v);
 // The session was told the day it began: past midnight, "tomorrow" is another one. Told once, before anything with a day in it is done
 const talkDay=()=>localeDate(new Date(Date.now()),'en-US',{timeZone:talkZone(),weekday:'long',month:'long',day:'numeric',year:'numeric'});
 const TALK_DAYS=['todo_action','calendar','ask_chat','ask_machine','create_todo'];
-async function talkTool(v,e){let args={},output,day=talkDay();try{args=JSON.parse(e.arguments||'{}')}catch{}
+async function talkTool(v,e){let args={},output,day=talkDay();talkDoing(v,e.name);try{args=JSON.parse(e.arguments||'{}')}catch{}
  if(!v.day||v.day===day)day='';else v.day=day;
  // The owner said they're done: it ends the way End does, once its goodbye has been heard (talkTick)
  if(e.name==='end_talk'&&!talkUnclear(v,e)){v.ending=Date.now();if(v.gpt)gptOut(v,e,{ok:true},true);else if(v.dc?.readyState==='open')v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify({ok:true})}}));return}
@@ -403,6 +428,7 @@ async function talkAsk(v,req){const s=state.suggestions?.find(x=>x.id===v.sid);i
 const talkReplies=(items=chat?.items||[])=>items.filter(i=>i.kind==='reply'&&i.via!=='live');
 const talkChatRead=id=>micPost('card_chat',{suggestion_id:id}).catch(()=>null);
 async function talkRelay(v,s,reqs){const here=chatOpen()?.id===s.id,seen=here?null:await talkChatRead(s.id);if(talk!==v||v.sid!==s.id)return {error:'This to-do is no longer open.'};
+ if(v.wear)v.drafts=new Set((s.next_actions||[]).map(a=>a.revision));
  const relay=v.relay={at:Date.now(),replies:talkReplies(here?undefined:seen?.items||[]).length,sid:s.id,request:reqs.join(' ').slice(0,300)};
  const steps=[...(s.status==='completed'?[{choice:'reopen',feedback:'',decision_id:crypto.randomUUID()}]:[]),{choice:'other',feedback:reqs.join('\n'),decision_id:'chat-talk-'+crypto.randomUUID()}];
  try{const r=await decideOrWait(s.id,steps,'other');

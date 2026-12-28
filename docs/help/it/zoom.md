@@ -31,13 +31,13 @@ Su una Machine ospitata:
 
 1. Apri la pagina di configurazione su app.themachine.computer/setup e vai a **Altre fonti**.
 2. Apri Zoom, scegli lavoro o personale e premi **Collega Zoom**.
-3. Accedi a Zoom e autorizza The Machine, creato da Salesflare.
+3. Accedi a Zoom e autorizza The Machine, creata da Salesflare.
 
 Oppure, dalla dashboard: **Connessioni**, **Riunioni**, scegli Zoom e premi **Accedi con Zoom**. Al termine, tornerai alla dashboard.
 
-Sul tuo computer, dopo averlo [abbinato al tuo account](friends.md#a-machine-on-your-own-computer): apri **Connessioni**, poi **Riunioni**, scegli Zoom e premi **Accedi con Zoom**.
+Sul tuo computer, dopo averla [abbinata al tuo account](friends.md#a-machine-on-your-own-computer): apri **Connessioni**, poi **Riunioni**, scegli Zoom e premi **Accedi con Zoom**.
 
-Una connessione Maton esistente continua a funzionare. Apri quella connessione e premi **Accedi con Zoom**. Usa lo stesso account Zoom per conservare la cronologia e le impostazioni.
+Una connessione Maton esistente continua a funzionare. Apri quella connessione e premi **Accedi con Zoom**. Usa lo stesso account Zoom per conservare lo storico e le impostazioni.
 
 ## Rimuovi la connessione
 

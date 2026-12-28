@@ -70,6 +70,10 @@ try{
   await navClick(page.locator('nav [data-tab="fleet"]'));await page.locator('#fleet-view .fleet-box').first().waitFor();
   await page.locator('[data-fleet-pane="activity"]').click();
   const sent=page.locator('.act-embed');await sent.locator('.act-row').first().waitFor();
+  // Not read: it says so, never Nothing yet
+  await page.route('**/api/activity?*',route=>route.abort());await page.evaluate(()=>{actFleet.items=null;return actFleetLoad()});
+  assert.equal(await sent.locator('.act-embed-body').textContent(),'Can’t load the activity right now.');
+  await page.unroute('**/api/activity?*');await page.evaluate(()=>actFleetLoad());await sent.locator('.act-row').first().waitFor();
   assert.equal(await sent.locator('h3').textContent(),'What your Machine asked, answered and shared');
   assert.equal(await sent.locator('.act-row').count(),3);
   assert.match(await sent.locator('.act-row').nth(0).innerText(),/After your OK/);

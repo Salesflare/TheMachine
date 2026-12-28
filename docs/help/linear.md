@@ -32,7 +32,7 @@ It never deletes, archives or moves an issue to another team.
 
 ## Connect it
 
-1. In the dashboard: **Connections**, **+ Add**, Linear. Or on a hosted Machine's setup page at app.themachine.computer/setup: **More sources**, Linear. On your own computer, pair it with your account first.
+1. In the dashboard: **Connections**, **Code**, Linear. Or on a hosted Machine's setup page at app.themachine.computer/setup: **More sources**, Linear. On your own computer, pair it with your account first.
 2. Press **Sign in with Linear**, pick your workspace and allow access.
 3. Back in The Machine, it checks the sign-in right away and shows the workspace's name.
 

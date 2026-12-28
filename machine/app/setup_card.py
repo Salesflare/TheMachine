@@ -70,7 +70,7 @@ def phone_app_nudge(store):
             pass
     try:
         with store.connect() as db:
-            phones = db.execute('SELECT count(*) FROM notify_app_devices').fetchone()[0]
+            phones = db.execute('SELECT count(*) FROM notify_app_devices WHERE gone_at IS NULL').fetchone()[0]
     except sqlite3.Error:
         phones = 0
     return {**out, 'phones': phones}
@@ -101,7 +101,7 @@ def setup_card(store, config):
         closed = {r['name'][6:] for r in db.execute("SELECT name FROM milestones WHERE name LIKE 'setup:%'")}
         at = dict(db.execute("SELECT name,at FROM milestones WHERE name IN ('first_card_shown','tracking_since')").fetchall())
         try:
-            phones = db.execute('SELECT count(*) FROM notify_app_devices').fetchone()[0]
+            phones = db.execute('SELECT count(*) FROM notify_app_devices WHERE gone_at IS NULL').fetchone()[0]
         except sqlite3.Error:
             phones = 0
         memory = bool(db.execute("SELECT 1 FROM facts WHERE source LIKE 'import:%' LIMIT 1").fetchone())

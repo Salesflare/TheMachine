@@ -159,6 +159,14 @@ class Secrets(unittest.TestCase):
         self.assertTrue(memory_import.secret('Account number: 123456789'))
         self.assertTrue(memory_import.secret('Card 4111-1111-1111-1111 is for travel.'))
 
+    def test_words_and_a_year_after_account_or_license_are_no_number(self):
+        for text in ('Works as an account manager since 2019.', 'Has a driving license since 2005.', 'Renewed their passport in 2023.',
+                     'Won the Brightwell account for good in 2024.'):
+            self.assertFalse(memory_import.secret(text), text)
+        for text in ('Bank account 12-34567-89 is for rent.', 'Passport number is EK 123 456 7.', 'Their passport is ek1234567.', 'Account no. 0012 3456 78',
+                     'Driving license ab 123 456 78', 'The license number: D123-4567-8901', 'IBAN gb29nwbk60161331926819'):
+            self.assertTrue(memory_import.secret(text), text)
+
 
 class Store(unittest.TestCase):
     def setUp(self):

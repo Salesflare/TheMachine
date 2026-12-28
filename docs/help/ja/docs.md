@@ -101,7 +101,7 @@ ToDoの領域に複数のGoogle Docs接続がある場合、ファイルを開�
 
 ## Google SheetsとSlides
 
-**接続**のGoogle Docsに**Sheets と Slides を許可する**が表示されたら押して、両方を許可してください。Googleから、SheetsとSlidesのファイルをMachineに表示する許可を求められます。変更はできません。
+**接続**のGoogle Docsに**SheetsとSlidesを許可する**が表示されたら押して、両方を許可してください。Googleから、SheetsとSlidesのファイルをMachineに表示する許可を求められます。変更はできません。
 
 その後、ToDoのメッセージにリンクされたGoogle SheetまたはSlidesファイル、またはチャットに貼り付けられたファイルを、ToDoに取り組んでいる間だけ読み取ります。
 

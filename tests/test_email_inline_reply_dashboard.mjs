@@ -47,6 +47,7 @@ const say=['Could you send the booth quote?','Sure, it is on its way.','Does it 
 // the newest from Mila, answered; Theo on Cc (Reply all adds him)
 data.originals[`event=${ID}`].originals[0].from='Mila Under <mila@north.example>';
 const R=data.reply[ID];R.people={to:['Mila Under <mila@north.example>'],cc:['Theo Park <theo@north.example>'],all:false};
+R.left={'mila@north.example':{address:'mila@north.example',organization:'North',last_day:'2026-12-04',said_on:'2026-12-08',event_id:9,write_to_instead:[{name:'Theo Park',email:'theo@north.example',id:null}]}};
 R.subject='Re: The booth quote for the spring fair';R.signatures={work:'Booth team'};
 const SENDERS=[{account_id:'work',from:R.from},{account_id:'home',from:'me@home.example'}];
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
@@ -65,6 +66,7 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
   // a forward's quote and files (message_reply with forward)
   if(b.action==='message_reply'&&b.args?.forward){res.end(JSON.stringify({...data.reply[b.args.event],files:[],
    quote:{wrote:'---------- Forwarded message ---------',forward:['From: Mila Under <mila@north.example>','Subject: Re: Booth quote'],text:'Sent it this morning, see the attachment.'}}));return}
+  if(b.action==='message_reply'&&b.args?.draft){res.end('{"body":"Nine is fine, see you there."}');return}
   const a=b.action==='message_reply'&&!b.args?.draft&&data.reply[b.args?.event];
   if(!a){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(a))});return}
  const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'}[url.pathname];
@@ -189,6 +191,15 @@ try{
   assert.equal(sent.length,n+1,`${why}: Ctrl+Enter sends`);
   assert.match(JSON.stringify(sent.at(-1)),/Nine works for us/);
 
+  // a name without an address in Cc: Send says so and nothing goes, the words and what was typed kept
+  if(await seen('.mg-who'))await win.locator('.mg-who').click();await win.locator('[data-f=cc] [data-add]').fill('Ann');await win.locator('[data-f=to] [data-add]').fill('sam@north.example');
+  await win.locator('.mg-send').click();await page.waitForFunction(()=>/That isn’t an email address/.test(document.querySelector('#send-error').textContent));
+  assert.deepEqual([sent.length,await win.locator('[data-f=cc] [data-add]').inputValue()],[n+1,'Ann'],`${why}: an unfinished address holds Send`);
+  await page.waitForFunction(()=>{const e=document.querySelector('#send-error').getBoundingClientRect(),x=document.querySelector('[data-f=cc] [data-add]'),c=n=>getComputedStyle(n).color;
+   return e.bottom<=innerHeight+1&&c(x)!==c(document.querySelector('[data-f=bcc] [data-add]'))});  // the reason in view, the address marked
+  await settle();assert.ok(await win.locator('.mg-send').evaluate(b=>{const p=document.body.appendChild(document.createElement('i'));p.style.background='var(--c-accent-hover)';const want=getComputedStyle(p).backgroundColor;p.remove();return b.matches(':hover')&&getComputedStyle(b).backgroundColor===want}),`${why}: Send stays green under the pointer`);
+  await win.locator('[data-f=cc] [data-add]').fill('');await rich.click();
+
   // Esc: the card closes, the draft kept and focused; a second Esc the Inbox's list (inbox-split.js), the window kept
   await page.keyboard.press('Escape');
   await win.locator('#send-thread .mg-draft').waitFor();
@@ -199,6 +210,7 @@ try{
   // opened again: the Draft row, the words in the card
   await open();await win.locator('#send-thread .mg-draft').click();await card.waitFor();
   assert.match(await rich.innerText(),/Nine works for us\./,`${why}: the draft again`);
+  assert.equal(await win.locator('.mg-who').innerText(),'Mila Under (mila@north.example), sam@north.example, Theo Park (theo@north.example)',`${why}: to the people it was changed to`);
 
   // the trash: gone, with Undo
   await win.locator('.mg-trash').click();await page.locator('#toast.show').waitFor();
@@ -206,6 +218,7 @@ try{
   assert.match(await page.locator('#toast.show').innerText(),/^Draft discarded Undo$/,`${why}: the toast's Undo`);
   await page.locator('#toast.show button',{hasText:'Undo'}).click();await card.waitFor();
   assert.match(await rich.innerText(),/Nine works for us\./,`${why}: Undo brings the words back`);
+  assert.match(await win.locator('.mg-who').innerText(),/sam@north\.example/,`${why}: and the people`);
 
   // Pop out: the whole pane, Back; Back: the thread; the next Reply a card again
   await win.locator('.mg-mode').click();await win.locator('.mg-menu [role=menuitem]',{hasText:'Pop out'}).click();
@@ -215,6 +228,36 @@ try{
   await win.locator('.snooze-heading>button:last-child').click();await win.locator('#send-thread .mg-draft').waitFor();
   await win.locator('#send-thread .mg-draft').click();await card.waitFor();assert.ok(await seen('#send-thread'),`${why}: the next one inline`);
   await win.locator('.mg-trash').click();await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));
+
+  // words kept on an older message of the thread: their Draft card, which opens that message's reply with them
+  {const older=data.originals[`event=${ID}`].around.before.findLast(o=>o.event_id).event_id;
+   data.reply[older]??={...R,people:{to:['Mila Under <mila@north.example>'],cc:[],all:false}};data.originals[`event=${older}`]??={...data.originals[`event=${ID}`],originals:[data.originals[`event=${ID}`].around.before.findLast(o=>o.event_id)]};
+   await page.evaluate(id=>replyKeep('event='+id,'Half a reply from before.'),older);await open();
+   assert.equal(await win.locator('.mg-draft').innerText().then(x=>x.replace(/\s+/g,' ')),'Draft Half a reply from before.',`${why}: the older message's draft shows`);
+   await win.locator('.mg-draft').click();await page.waitForFunction(id=>sendDraft?.event===id,older);await card.waitFor();
+   await page.waitForFunction(()=>document.querySelector('#send-rich-body').innerText.trim()==='Half a reply from before.');
+   await page.evaluate(id=>replyKeep('event='+id,''),older);await open()}
+
+  // a mail to thirty people: Reply all has them all, the line says how many, and Send takes every one
+  {const crowd=Array.from({length:30},(_,i)=>`Guest ${i+1} <guest${i+1}@club.example>`),was=R.people;R.people={...was,cc:crowd,all:true};
+   await open();await win.locator('#send-thread .reply-acts [data-reply="1"]').click();await card.waitFor();
+   assert.equal(await win.locator('.mg-who small').innerText(),'31 people',`${why}: how many it goes to`);
+   assert.ok(await win.evaluate(()=>{const b=document.querySelector('.mg-who'),r=b.querySelector('small').getBoundingClientRect();return r.right<=b.getBoundingClientRect().right+1&&r.height<30}),`${why}: the count in view`);
+   await shot('crowd');await win.locator('.mg-who').click();assert.equal(await win.locator('[data-f=cc] .mg-chip').count(),30);await shot('crowd-open');
+   await rich.click();await page.keyboard.type('Count me in.');const n=sent.length;await win.locator('.mg-send').click();
+   await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-dialog').textContent));
+   assert.deepEqual([sent.length,sent.at(-1).cc.length],[n+1,30],`${why}: everyone goes with it`);
+   await win.locator('.mg-trash').click();R.people=was;await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));await open()}
+
+  // Draft it for me over words already typed: Undo brings them back, also once the window closed
+  {await win.locator('#send-thread .reply-acts [data-reply=""]').click();await card.waitFor();await page.keyboard.type('My own words.');
+   const ask=async()=>{await win.locator('#send-draft').click();await page.waitForFunction(()=>/Nine is fine/.test(document.querySelector('#send-rich-body').innerText));await page.locator('#toast.show button',{hasText:'Undo'}).waitFor()};
+   await ask();await shot('drafted');await page.locator('#toast.show button',{hasText:'Undo'}).click();
+   assert.equal((await rich.innerText()).trim(),'My own words.',`${why}: Undo, the typed words again`);
+   await ask();await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
+   await page.locator('#toast.show button',{hasText:'Undo'}).click();await open();
+   assert.match(await win.locator('.mg-draft').innerText(),/My own words\./,`${why}: kept after closing`);
+   await win.locator('.mg-draft').click();await card.waitFor();await win.locator('.mg-trash').click();await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));await open()}
 
   // Forward: the subject, To empty and open for typing
   await win.locator('#send-thread .reply-acts [data-fwd]').click();await card.waitFor();
@@ -233,6 +276,7 @@ try{
 
   // one mailbox: no From in the card
   R.senders=SENDERS.slice(0,1);await open();await win.locator('#send-thread .reply-acts [data-reply=""]').click();await card.waitFor();
+  assert.match(await win.locator('.mg-cbox .reply-left dd').innerText(),/^Left North, last day Dec 4 · Write to Theo Park \(theo@north\.example\) instead$/,`${why}: they left since`);
   assert.equal(await win.locator('.mg-cbox [data-from]').count()+await win.locator('.mg-cbox #send-head dt',{hasText:'From'}).count(),0,`${why}: no From with one mailbox`);
   // A window outside the Inbox's pane (a to-do's, the message viewer's: a modal) narrowed to a phone's: the whole-screen
   // compose, the words and focus kept; widened, the card again. (The Inbox's own pane closes below its split's width.)

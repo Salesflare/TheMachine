@@ -15,8 +15,8 @@ function replyBox(d,chat,box){const s=sendDraft,text=$('#send-body'),said=$('#se
  rich.dataset.hint=t('Compose email');blank();watch.observe(rich,{childList:true,subtree:true,characterData:true});d.classList.add(chat?'reply-chat':'reply-mail');lazyRun('pushed',()=>pushed(d,1));
  // Send
  const go=s.button=make('button',{type:'button',class:'reply-go','aria-label':t('Send'),title:t('Send')}),send=()=>$('#send-confirm').click();
- // a Slack channel's own (events-reply-slack.js)
- if(s.slack)slackReplyBox(d,s,box,go);
+ // Slack's says where it goes (events-reply-slack.js)
+ if(s.kind==='slack')slackReplyBox(d,s,box,go);
  setHTML(go,html`<svg viewBox="-.25 .25 24 24" aria-hidden="true"><path d="M3.5 11.6 20 4l-6.2 16.5-2.6-6.8z"/><path d="m11.2 13.7 8.8-9.7"/></svg>`);go.onclick=send;
  const ready=()=>{go.disabled=chat&&!text.value.trim()};
  if(chat){put(go,$('#send-body-label'));on(text,'input',ready);ready();
@@ -24,8 +24,9 @@ function replyBox(d,chat,box){const s=sendDraft,text=$('#send-body'),said=$('#se
  else{put(go,$('#send-dialog .snooze-heading button'),'before');gmBox(d,s,box,head,rich,put,on)}
  // kept till it's sent
  lazyRun('kept',()=>ktReady.then(()=>chat&&replyOld(s)).then(()=>{if(!d.open||sendDraft!==s)return;const e=ktGet(s.key);
-  if(e?.v&&!box.pend.some(p=>p.body===e.v.b&&Date.parse(p.occurred_at)>=e.at)&&!(chat?text.value:rich.textContent).trim()){if(chat){text.value=e.v.b;text.dispatchEvent(new Event('input'))}else mailLoad(e.v.b,false)}
-  const keep=e=>{if(e.detail!=='reply-send'&&sendDraft===s)replyKeep(s.key,chat?text.value:mailBody(mailModel(rich)))};
+  if(e?.v&&!box.pend.some(p=>p.body===e.v.b&&Date.parse(p.occurred_at)>=e.at)&&!(chat?text.value:rich.textContent).trim()){if(chat){text.value=e.v.b;text.dispatchEvent(new Event('input'))}else{s.putRows?.(e.v.r);mailLoad(e.v.b,false)}}
+  const keep=e=>{if(e.detail!=='reply-send'&&sendDraft===s)replyKeep(s.key,chat?text.value:mailBody(mailModel(rich)),0,s.rows?.())};
+  s.rowsKept=()=>rich.textContent.trim()&&keep({});
   on(text,'input',keep);on(rich,'input',keep)}));
  // its title, Draft it for me, Send later, an email's thread (events-reply-more.js)
  lazyRun('replymore',()=>{if(d.open&&sendDraft===s)replyMore(d,chat,box,go)});

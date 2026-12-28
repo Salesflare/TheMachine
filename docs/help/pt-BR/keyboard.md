@@ -31,7 +31,7 @@ Ou diga o que alguém é para você, como “o que meu contador pediu?” ou “
 
 Se ninguém tiver essa informação, a assistente procura pistas nas suas mensagens: “Provavelmente Ann Lee: …” quando elas deixam isso claro, mas sem afirmar com certeza. Quando não consegue saber, ela avisa e pergunta quem é essa pessoa, mostrando as prováveis opções abaixo da resposta. Escolha uma pessoa para salvá-la em **O que essa pessoa é para você** e receber uma nova resposta à sua pergunta. Só aparecem pessoas com mensagens na área que você está vendo.
 
-Se alguém escreveu sobre essa pessoa, a assistente também conta isso, informando quem escreveu e quando: “Meu pai escreveu em 20 de outubro que o telhadista não virá antes de março. Ainda não sei quem é o telhadista.” Sobre saúde, dinheiro ou questões jurídicas, ela só faz isso com base no que você mesma escreveu.
+Se alguém escreveu sobre essa pessoa, a assistente também conta isso, informando quem escreveu e quando: “Meu pai escreveu em 20 de outubro que o telhadista não virá antes de março. Ainda não sei quem é o telhadista.” Sobre saúde, dinheiro ou questões jurídicas, ela só faz isso com base no que você escreveu.
 
 Pergunte sobre uma das suas caixas de e-mail ou contas de chat, como “o que há de novo no meu e-mail pessoal?”, o endereço dela ou “o que Kim enviou no WhatsApp?”, e a assistente lê apenas as mensagens dessa conta. Se você não especificar mais nada, ela mostra as mais recentes. Ela sabe como está essa conexão, por exemplo, se precisa da sua ajuda em Conexões, quando foi lida pela última vez e se a leitura chegou ao fim. A assistente não lê as mensagens de novo.
 
@@ -64,9 +64,9 @@ Se a assistente não responder, ela explica o motivo: o modelo está demorando p
 Pressione `?` para ver **Atalhos de teclado**, a lista completa para o seu computador.
 
 - Ir para uma página: `G` e depois `T` para Tarefas, `C` para Calendário, `R` para Rotinas, `P` para Pessoas, `O` para Organizações, `J` para Projetos, `F` para Fleet, `L` para Aprendizado, `N` para Conexões, `,` para Configurações. `G` e depois `E` abrem os resultados da busca por mensagens.
-- `N` adiciona uma nova tarefa. `O` inicia [Revisar](cards.md). `T` inicia o Talk ou encerra uma sessão em andamento. `J` e `K` (ou `↓` e `↑`) percorrem uma lista. Enter abre o item selecionado.
+- `N` adiciona uma nova tarefa. `O` inicia [Percorrer](cards.md). `T` inicia Falar ou encerra uma sessão em andamento. `J` e `K` (ou `↓` e `↑`) percorrem uma lista. Enter abre o item selecionado.
 - Em uma tarefa: `E` renomeia, `S` adia, `D` marca como feita e `R` abre o chat da tarefa.
-- No Calendário: `T` vai para hoje, `J` e `K` (ou `→` e `←`) vão para a próxima ou para a semana ou o mês anterior. `A`, `W` e `M` mudam para Agenda, Semana e Mês.
+- No Calendário: `T` vai para hoje, `J` e `K` (ou `→` e `←`) vão para a semana ou o mês seguinte ou anterior. `A`, `W` e `M` mudam para Agenda, Semana e Mês.
 - No computador, `⌘B` no Mac ou `Ctrl B` no Windows e no Linux recolhe a barra lateral, deixando só os ícones, ou a abre novamente.
 
 Os atalhos não funcionam enquanto você digita em um campo.
@@ -81,4 +81,4 @@ Os atalhos não funcionam enquanto você digita em um campo.
 
 ## Nenhuma tecla envia nada
 
-Nenhuma tecla nem item da paleta envia, aprova ou publica algo. Itens como “Revisar o e-mail” apenas abrem o rascunho, para você ler, editar e enviar pelo próprio botão. As exceções mostram primeiro o rascunho completo: em [Revisar](cards.md), Enter envia; na janela de envio, Ctrl+Enter (⌘Enter no Mac) aciona **Enviar agora**, inclusive enquanto você digita na mensagem.
+Nenhuma tecla nem item da paleta envia, aprova ou publica algo. Itens como “Revisar o e-mail” apenas abrem o rascunho, para você ler, editar e enviar pelo próprio botão. As exceções mostram primeiro o rascunho completo: em [Percorrer](cards.md), Enter envia; na janela de envio, Ctrl+Enter (⌘Enter no Mac) aciona **Enviar agora**, inclusive enquanto você digita na mensagem.

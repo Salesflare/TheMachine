@@ -328,6 +328,8 @@ def slack_event(account, channel, raw, names=None):
                 'source_url': 'https://' + account['slack_host'] + '/archives/' + channel['id'] +
                               '/p' + ts.replace('.', '').ljust(16, '0'),
                 'truncated': len(body) > 40000}
+    if not stamp.get('user') and (bot := ' '.join(str((stamp.get('bot_profile') or {}).get('name') or stamp.get('username') or '').split())):
+        metadata['bot_name'] = bot[:200]  # an app that posts without a member of its own: by the name Slack shows
     named = doc_shared.slack_named(stamp)
     if named:  # the documents it links or carries, by name (machine/sources/doc_shared.py)
         metadata[doc_shared.DOCUMENTS] = named
@@ -829,6 +831,8 @@ def slack_named(db, rows, mention=None):
         m = dict(meta[id(r)])
         if names.get(m.get('user_id')) and not m.get('sender_display'):
             m['sender_display'] = names[m['user_id']]
+        elif m.get('bot_name') and not m.get('sender_display'):
+            m['sender_display'] = m['bot_name']
         if slack_names.slack_dm_user(m):  # a DM's other person, kept by id once the name stands in its channel's
             m['dm_user_id'] = slack_names.slack_dm_user(m)
         elif m.get('conversation_type') == 'dm' and not m.get('dm_user_id') and r.get('account_id') and m.get('channel_id'):

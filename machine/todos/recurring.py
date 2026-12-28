@@ -380,7 +380,7 @@ def parse(text, today, region=None):
     rest = re.sub(r'\s+([,.;:!?])', r'\1', ' '.join(rest.split())).strip(' ,;:-')
     rest = re.sub(r'^(?:and|to|please|remind me to)\s+|^[にはで、，]+', '', rest, flags=re.I)
     rest = rest[:1].upper() + rest[1:]
-    return {'rule': rule, 'anchor': anchor, 'rest': rest}
+    return {'rule': rule, 'anchor': anchor, 'rest': rest, 'named': bool(hints)}  # named: the words say which day
 
 
 # --- series ------------------------------------------------------------------------------------------------------------

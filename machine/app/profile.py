@@ -434,10 +434,10 @@ class ProfileApp:
             return None
         run_id, started, counts = uuid.uuid4().hex, now(), {}
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
+            text = self.store.role_backlog_text(db, run_id, counts)  # reads the whole Graph, then writes who it asks about: only that takes the lock
             if db.execute("SELECT 1 FROM profile_runs WHERE status IN ('starting','running') LIMIT 1").fetchone():
+                db.rollback()  # another started meanwhile: nobody counts as asked
                 return None
-            text = self.store.role_backlog_text(db, run_id, counts)
             if not text:
                 self.roles_backlog_at = time.monotonic() + ROLES_BACKLOG_CHECK_SECONDS
                 return {'asked': 0}

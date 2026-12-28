@@ -26,7 +26,7 @@ function lsqFail(e,b){const d=$('#lsq-dialog');if(!d?.open)return toast(e.messag
  if(!b.isConnected)b=d.querySelector(`[data-lsqf="${b.dataset.lsqf}"]`)||d.querySelector('button.primary');
  const p=make('p',{id:'lsq-error',class:'field-error',role:'alert'},t(e.message)),row=b.closest('li');
  if(at){at.setAttribute('aria-invalid','true');at.setAttribute('aria-describedby','lsq-error');(at.closest('.lsq-pair,.lsq-timing,.lsq-days')||at).after(p)}
- else if(row)row.append(p);else b.closest('.actions,.sf-actions,.lsq-add,.lsq-keyrow').before(p);
+ else if(row)row.append(p);else b.closest('.actions,.sf-actions,.lsq-add,.lsq-keyrow,.note').before(p);
  (at||b).focus({preventScroll:true});(at||p).scrollIntoView({block:'center'})}
 // What a button does: while it runs, the button says so and the form takes no typing that would be lost
 async function lsqWork(b,run){const f=b.closest('form'),was=b.textContent;let err;lsqClear();f.inert=true;b.textContent=t('Saving…');
@@ -34,7 +34,7 @@ async function lsqWork(b,run){const f=b.closest('form'),was=b.textContent;let er
 function lsqShell(title,body,fresh=true){const d=lsqDialog();setHTML(d,html`<form method="dialog"><div class="snooze-heading"><h2 id="lsq-title">${title}</h2><button aria-label="${t('Close')}">${lsqIcon('m4 4 8 8m0-8-8 8')}</button></div></form>${body}`);if(!d.open)d.showModal();lsqCount();if(fresh)lsqWas=lsqRead();return d}
 function lsqNew(){lsqMade=null;lsqShell(t('New sequence'),html`<form id="lsq-new" class="lsq-form">${lsqField('Name',html`<input name="name" maxlength="80" required>`)}
 ${lsqField('Start from',html`<select name="preset">${lsq.presets.map(p=>html`<option value="${p.id}">${p.name}</option>`)}</select>`)}
-<div class="actions"><button type="button" class="primary" data-lsqf="create">${t('Create')}</button></div></form>`);$('#lsq-new').name.focus()}
+<div class="actions"><button type="button" class="primary" data-lsqf="create">${t('Create')}</button></div></form>`);const f=$('#lsq-new');f.name.focus();f.onsubmit=e=>{e.preventDefault();e.stopPropagation();f.querySelector('.primary').click()}}  // Enter in the name creates it
 function lsqLimits(){const L=lsq.limits,M=lsq.limit_max,box=(k,label)=>lsqField(label,html`<input type="number" name="${k}" min="1" max="${M[k]}" value="${L[k]}">`);
  lsqShell(t('Account limits'),html`<form id="lsq-limits" class="lsq-form"><p class="muted">${t('For every sequence on this LinkedIn account, and for replies sent from Inbox.')}</p>
 <div class="lsq-pair">${box('invites_day','Invites a day')}${box('invites_hour','Invites an hour')}${box('messages_day','Messages a day')}${box('messages_hour','Messages an hour')}</div>
@@ -46,9 +46,9 @@ function lsqStep(x,i,n){const tool=(act,label,d,off)=>html`<button type="button"
 <div class="lsq-timing"><span>${t('Wait')}</span><input type="number" name="after" min="0" max="999" value="${x.after}" aria-label="${t('How long')}"><select name="unit" aria-label="${t('Unit')}">${lsqOpts(LSQ_UNITS,x.unit)}</select><select name="from" aria-label="${t('From')}">${lsqOpts(LSQ_FROM,x.from)}</select></div>
 <textarea name="text" rows="3" maxlength="2000" placeholder="${t(x.type==='invite'?'Note, optional':'Message')}">${x.text}</textarea>${x.type!=='message'?html`<small class="muted" data-count></small>`:''}</fieldset>`}
 function lsqDraw(fresh=true){const s=lsqCur,h=s.hours||s.work_hours,[dayMax,hourMax]=s.allowed,btn=(act,label)=>html`<button type="button" class="head-link" data-lsqf="${act}">${t(label)}</button>`;
- const state=s.state==='on'?t('On. It sends by itself within its limits and send hours.'):s.state==='paused'?[t('Paused.'),s.why||'',s.approved?'':t('Approve again to turn it back on.')].filter(Boolean).join(' '):t('Off.');
+ const state=s.state==='on'?t('On. It sends by itself within its limits and send hours.'):s.state==='paused'?t('Paused.')+' '+[s.why,s.approved?'':t('Approve again to turn it back on.'),s.goes_on].filter(Boolean).join('. '):t('Off.');
  const day=i=>html`<label class="lsq-day"><input type="checkbox" name="day" value="${i+1}"${h.days.includes(i+1)?html` checked`:''}><span>${localeDate(new Date(2026,0,5+i),DL,{weekday:'short'})}</span></label>`;
- lsqShell(s.name,html`<form id="lsq-form" class="lsq-form"><p class="note">${state}</p>
+ lsqShell(s.name,html`<form id="lsq-form" class="lsq-form"><p class="note">${state}${s.goes_on?html` <button type="button" class="link" data-lsqf="pause">${t('Keep it paused')}</button>`:''}</p>
 <div class="lsq-pair">${lsqField('Name',html`<input name="name" maxlength="80" value="${s.name}">`)}${lsqField('Area',html`<select name="area">${lsqOpts([['work','Work'],['personal','Personal']],s.area)}</select>`)}</div>
 <h3>${t('Steps')}</h3><small class="muted">${t('Use {} in the texts. Wait 0 sends right away.','{first_name}, {name}, {company}, {personal_line}')}</small>
 <div id="lsq-steps">${s.steps.map((x,i)=>lsqStep(x,i,s.steps.length))}</div><div>${btn('add','Add a step')}</div>
@@ -64,7 +64,7 @@ ${lsqMade?html`<div class="lsq-made" role="status"><span><strong>${t('Your new k
 ${s.state==='on'?html`<p class="fine">${t('Changing the steps or keys pauses it until you approve again.')}</p>`:''}
 <p class="fine" id="lsq-own" hidden>${t('{} is written for each person by whoever adds them. It goes out without a separate approval. People shows each message before it goes.','{personal_line}')}</p>
 <div class="actions"><button type="button" class="primary" data-lsqf="approve">${t('Approve and turn on')}</button><button type="button" data-lsqf="save">${t('Save')}</button></div>
-<div class="sf-actions">${s.state==='on'||s.goes_on?btn('pause','Pause'):''}${s.state==='paused'&&s.approved?btn('resume','Resume'):''}${s.state!=='off'?btn('stop','Stop'):''}${btn('delete','Delete')}</div></form>`,fresh)}
+<div class="sf-actions">${s.state==='on'?btn('pause','Pause'):''}${s.state==='paused'&&s.approved?btn('resume','Resume'):''}${s.state!=='off'?btn('stop','Stop'):''}${btn('delete','Delete')}</div></form>`,fresh)}
 const lsqOwn=steps=>steps.some(x=>x.text.includes('{personal_line}'));
 const lsqSteps=()=>[...document.querySelectorAll('#lsq-steps .lsq-step')].map(f=>{const v=n=>f.querySelector(`[name=${n}]`).value;
  return {key:f.dataset.key,pair:f.dataset.pair,type:v('type'),when:f.elements.when?.value||'always',after:+v('after')||0,unit:v('unit'),from:v('from'),text:v('text')}});

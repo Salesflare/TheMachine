@@ -7,7 +7,7 @@
 #whats-new .wn-art svg{display:block;width:100%;height:100%}
 #whats-new svg .c{fill:var(--c-surface);stroke:var(--c-line-strong)}
 #whats-new svg .f{fill:var(--c-accent-tint);stroke:var(--c-accent);stroke-width:1.2}
-#whats-new svg .e{stroke:var(--c-line-strong)}
+#whats-new svg .e{fill:none;stroke:var(--c-line-strong)}
 #whats-new svg .b{fill:var(--c-text-3);opacity:.45}
 #whats-new svg .s{fill:var(--c-text);opacity:.8}
 #whats-new svg .m{fill:var(--c-accent)}

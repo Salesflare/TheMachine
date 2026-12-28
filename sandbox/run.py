@@ -357,7 +357,9 @@ def fake_summary(config, prompt):
         return json.dumps({'lines': [{'id': x['id'], 'ok': True} for x in json.loads(prompt.split('\nLines:\n', 1)[1])]})
     import re
     people = json.loads(prompt.split('\nPeople:\n', 1)[1])
-    names = {c['domain']: c['name'] for c in json.loads((HERE / 'fixture.json').read_text())['companies']}
+    fixture = json.loads((HERE / 'fixture.json').read_text())
+    names = {c['domain']: c['name'] for c in fixture['companies']}
+    persons = {x['name'] for x in fixture['people']} | {p.get('name') for p in people}  # a chat's title is a name, not what it was about
     out = []
     for p in people:
         signals, promises, facts = p.get('signals') or [], p.get('open_promises') or [], p.get('facts') or []
@@ -365,6 +367,7 @@ def fake_summary(config, prompt):
         title = lambda m: re.sub(r'^(Re: )+', '', (m.get('title') or 'a message').strip()).rstrip('.')[:100]
         stop = lambda text: text if text[-1] in '?!' else text + '.'
         lines = []
+        signals = [s for s in signals if title(s) not in persons]
         if signals:
             first, latest = signals[0], signals[-1]  # as graph.person_evidence gives them: the oldest first
             lines.append({'kind': 'who', 'text': stop(f"You first worked together on {title(first)}"), 'sources': [first['id']] + [f['id'] for f in facts[:1]]})

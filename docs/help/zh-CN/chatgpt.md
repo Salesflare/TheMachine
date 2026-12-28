@@ -5,7 +5,7 @@ summary: 登录ChatGPT，即可使用你的ChatGPT套餐运行你的Machine，�
 covers: chatgpt
 code: dashboard/shell-ai-signin.js, docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2dbc9b8f65470855
+translated: f2f2781293fd906b
 ---
 ## 用途
 
@@ -15,7 +15,9 @@ translated: 2dbc9b8f65470855
 
 如果使用托管的Machine，请在设置页面点击**使用ChatGPT登录**。
 
-之后退出登录了？点击待办顶部或相关邮件或Telegram消息中的**重新登录**。整个过程都在一个窗口中完成：点击**复制代码并打开OpenAI**，在打开的页面粘贴代码，然后返回。你的Machine会向ChatGPT提出一个简短问题，并告诉你是否成功。如果代码过期，点击**获取新代码**。新登录获批前，旧登录仍然有效。
+之后退出登录了？点击待办顶部或相关邮件或Telegram消息中的**重新登录**。整个过程都在一个窗口中完成：点击**复制代码并打开OpenAI**，在打开的页面粘贴代码，然后返回。你的Machine会向ChatGPT提出一个简短问题，并告诉你是否成功。如果代码过期，点击**获取新验证码**。新登录获批前，旧登录仍然有效。
+
+如果待办顶部的卡片提示你点击**使用ChatGPT登录**，这种方式不需要代码。在The Machine应用中，在ChatGPT页面确认后返回。如果使用浏览器，页面会跳转到一个无法打开的页面：复制该页面地址，返回后点击**粘贴地址**。此方式需要付费套餐。
 
 如果你选择了内置AI，它会继续处理任务。点击**使用你的ChatGPT**即可切换。
 

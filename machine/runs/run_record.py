@@ -66,7 +66,7 @@ UNKNOWN = 'unknown'
 SESSIONS = {'preparation': 'agent:main:assistant-review-preparation-', 'review': 'agent:main:assistant-review-signals-',
             'profile': 'agent:main:assistant-review-profile-', 'skills': 'agent:main:assistant-review-skills-',
             'routine': 'agent:main:assistant-review-routine-', 'page': 'agent:main:assistant-review-page-',
-            'connector': 'agent:main:assistant-review-connector-'}
+            'pagemaker': 'agent:main:assistant-review-pagemaker-', 'connector': 'agent:main:assistant-review-connector-'}
 TEXT_LIMIT = 400_000   # one turn's text at most (a start is under the runner's own limit already)
 EVENTS_LIMIT = 200     # messages of one to-do linked as inputs
 CODE = re.compile(r'[a-z0-9_.:-]{1,60}')

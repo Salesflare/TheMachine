@@ -174,6 +174,13 @@ class FillTest(unittest.TestCase):
         self.assertEqual(done, {'result': 'done', 'page': None})
         self.assertIn(('/home', 'otp=' + CODE), Site.posted)
 
+    def watched(self, page, state):
+        """What the watch says, once the page it went to is there."""
+        until = time.monotonic() + 20
+        while (said := browser_login.watch(self.config, page['id']))['state'] != state and time.monotonic() < until:
+            time.sleep(0.1)
+        return said
+
     def test_approving_in_the_sites_app_is_waited_on_not_called_done(self):
         self.open('/applogin')
         [page] = browser_login.pages(self.config)
@@ -183,11 +190,9 @@ class FillTest(unittest.TestCase):
         self.assertEqual(browser_login.watch(self.config, page['id']), {'state': 'waiting'})
         base, target = self.config['browser_cdp_url'], page['id'].split(':', 1)[1]
         browser_login.browser_cdp.navigate(base, target, self.origin + '/home')  # approved on the phone: the site moves on
-        time.sleep(1)
-        self.assertEqual(browser_login.watch(self.config, page['id']), {'state': 'done'})
+        self.assertEqual(self.watched(page, 'done'), {'state': 'done'})
         browser_login.browser_cdp.navigate(base, target, self.origin + '/login')
-        time.sleep(1)
-        self.assertEqual(browser_login.watch(self.config, page['id'])['state'], 'form')
+        self.assertEqual(self.watched(page, 'form')['state'], 'form')
         with self.assertRaises(ValueError):
             browser_login.watch(self.config, '0:gone')
 

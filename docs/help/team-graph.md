@@ -10,13 +10,13 @@ In a Work Fleet, your Machine can share client work with your teammates' Machine
 
 ## Turn it on
 
-An admin turns on **Share the Graph in this Fleet** on **What's shared**, and confirms the company may share this mail and has told its people. Everyone sees whether it's on.
+An admin turns on **Share the Graph in this Fleet** on **What’s shared**, and confirms the company may share this mail and has told its people. Everyone sees whether it's on.
 
 Requiring everyone's Work email or calendar also turns it on. Each person then picks what else goes under **Your connections**. A new teammate's first share waits an hour, so they can keep things private first.
 
 ## Your connections
 
-**Your connections** on **What's shared** lists each connection with a switch. Work ones at your Fleet's domain start on. Ones at another company's domain start off and say "Other company, not shared", also your own company's when the Fleet is a client's. Personal ones never go. Turning one off takes back what it shared.
+**Your connections** on **What’s shared** lists each connection with a switch. Work ones at your Fleet's domain start on. Ones at another company's domain start off and say "Other company, not shared", also your own company's when the Fleet is a client's. Personal ones never go. Turning one off takes back what it shared.
 
 Someone else's calendar that you read through your own sign-in shows under its own name, as personal.
 
@@ -81,11 +81,11 @@ Talks about buying, selling or investing in a company, and board matters, are se
 
 ## Before the first share
 
-Your first share goes by itself an hour after your Machine tells you. In that hour, open **Fleet**, then **What's shared** to see the client threads that would go, by organization. Tap **Keep private** on any of them, or **Share now** to send at once. Admins see who hasn't shared yet.
+Your first share goes by itself an hour after your Machine tells you. In that hour, open **Fleet**, then **What’s shared** to see the client threads that would go, by organization. Tap **Keep private** on any of them, or **Share now** to send at once. Admins see who hasn't shared yet.
 
-## What's shared
+## What’s shared
 
-While sharing is on, **Fleet** › **What's shared** shows it all: counts per kind, each shared thread and why it went, the ones under **Share these?**, and what you keep private. Tap a subject to read it. **Settings** and each thread's label link here too.
+While sharing is on, **Fleet** › **What’s shared** shows it all: counts per kind, each shared thread and why it went, the ones under **Share these?**, and what you keep private. Tap a subject to read it. **Settings** and each thread's label link here too.
 
 A new client thread waits an hour before it goes, so there's time to change your mind. It goes within half an hour after that. Unsharing and **Keep private** reach your team within 5 minutes.
 
@@ -115,7 +115,7 @@ They get nothing new from that moment. What they shared stays with the team. An 
 
 ## Turn it off for everyone
 
-An admin turns off **Share the Graph in this Fleet** on **What's shared**. Nothing new goes, and the page says so.
+An admin turns off **Share the Graph in this Fleet** on **What’s shared**. Nothing new goes, and the page says so.
 
 **Turn off** keeps what teammates already have. **Turn off and remove shared data** makes every Machine delete it. When sharing comes back on, each person looks it over again first.
 

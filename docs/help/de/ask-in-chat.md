@@ -3,7 +3,7 @@ title: The Machine in Slack und Telegram fragen
 area: connections
 summary: Frag in einem Slack-Chat oder bei deinem eigenen Telegram-Bot nach Nachrichten, Meetings und Personen oder übergib ihr Aufgaben.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: fa3878c5cf3077cd
+translated: 4a9e870c20fe99b0
 ---
 ## Was du fragen kannst
 
@@ -41,5 +41,5 @@ Um den Bot aus einem Slack-Workspace zu entfernen, muss der Inhaber oder ein Adm
 ## Gut zu wissen
 
 - Dauert eine Antwort länger, sagt The Machine, dass sie noch sucht. Wenn deine Machine neu startet, erscheint die Antwort anschließend.
-- In Slack kann The Machine noch keine Dateien lesen. Sie schlägt vor, dafür eine Aufgabe anzulegen, und fügt einen Link zu deiner Nachricht hinzu, wenn dein eigener Slack verbunden ist.
+- Füge deiner Nachricht ein Bild, PDF, einen Scan oder eine Office- oder Textdatei hinzu. The Machine liest sie ebenfalls. In langen Tabellen durchsucht sie jede Zeile und rechnet die Werte für dich zusammen. In Slack funktioniert das nur, wenn dein Workspace dem Bot das Lesen von Dateien erlaubt. Wenn nicht, schlägt sie dir eine Aufgabe mit einem Link zu deiner Nachricht vor, sofern dein eigenes Slack verbunden ist.
 - Bei längeren Ergebnissen wird zuerst der Anfang angezeigt. Für den Rest gibt es einen Link zur Aufgabe.

@@ -5,7 +5,7 @@ summary: Entre com o ChatGPT para usar sua Machine no seu plano do ChatGPT e imp
 covers: chatgpt
 code: dashboard/shell-ai-signin.js, docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2dbc9b8f65470855
+translated: f2f2781293fd906b
 ---
 ## Para que serve
 
@@ -15,7 +15,9 @@ Entre com o ChatGPT para que sua Machine leia e escreva com ele, usando seu pró
 
 Em uma Machine hospedada, clique em **Entrar com ChatGPT** na página de configuração.
 
-Saiu da conta depois? Clique em **Entrar de novo** no topo de Tarefas ou na mensagem de e-mail ou do Telegram sobre isso. Tudo acontece em uma janela: clique em **Copiar o código e abrir a OpenAI**, cole o código na página da OpenAI e volte. Sua Machine fará uma pergunta rápida ao ChatGPT e informará se funcionou. Se o código expirar, clique em **Pedir um novo código**. Você continuará conectado até que o novo acesso seja aprovado.
+A sessão foi encerrada depois? Clique em **Entrar de novo** no topo de Tarefas ou na mensagem de e-mail ou do Telegram sobre isso. Tudo acontece em uma janela: clique em **Copiar o código e abrir a OpenAI**, cole o código na página da OpenAI e volte. Sua Machine fará uma pergunta rápida ao ChatGPT e informará se funcionou. Se o código expirar, clique em **Pedir um novo código**. Você continuará conectado até que o novo acesso seja aprovado.
+
+Um cartão no topo de Tarefas pede para você clicar em **Entrar com ChatGPT**? Esse método não usa código. No app da The Machine, confirme na página do ChatGPT e volte. No navegador, você vai parar em uma página que não abre: copie o endereço dela, volte e clique em **Cole o endereço**. É necessário ter um plano pago.
 
 Se você escolheu a IA incluída, ela continuará trabalhando. Clique em **Usar seu ChatGPT** para mudar.
 
@@ -27,21 +29,21 @@ Na primeira vez:
 
 Ainda esperando depois de cerca de um minuto? Confira a opção de novo nas [configurações de segurança do ChatGPT](https://chatgpt.com/settings/security). Se o código expirar, clique em **Novo código**.
 
-Se a página mostrar **Use a IA incluída**, clique nessa opção para começar sem entrar em uma conta. A IA incluída funciona com o Microsoft Azure OpenAI. As solicitações também podem ser processadas fora da UE. O código continua disponível em **Conectar o ChatGPT também**: aprove o acesso para o ChatGPT assumir. Se o código expirar, a IA incluída continuará funcionando, e você poderá pedir um novo código.
+Se a página mostrar **Usar a IA incluída**, clique nessa opção para começar sem entrar em uma conta. A IA incluída funciona com o Microsoft Azure OpenAI. As solicitações também podem ser processadas fora da UE. O código continua disponível em **Conectar o ChatGPT também**: aprove o acesso para o ChatGPT assumir. Se o código expirar, a IA incluída continuará funcionando, e você poderá pedir um novo código.
 
 No seu próprio computador, clique em **Continuar com o ChatGPT** em **Configurações**, **Modelo**. Se sua Machine funcionar com o OpenClaw, execute `openclaw models auth login` em um terminal.
 
 ## Planos de trabalho
 
-Nos planos ChatGPT Business, Enterprise ou Edu, o workspace decide se os membros podem entrar com um código. Enquanto isso não for permitido, a página da OpenAI pedirá que você entre em contato com o administrador do workspace, e o código da página de configuração expirará.
+Nos planos ChatGPT Business, Enterprise ou Edu, o espaço de trabalho decide se os membros podem entrar com um código. Enquanto isso não for permitido, a página da OpenAI pedirá que você entre em contato com o administrador do espaço de trabalho, e o código da página de configuração expirará.
 
-Um proprietário ou administrador do workspace pode ativar essa opção no ChatGPT:
+Um proprietário ou administrador do espaço de trabalho pode ativar essa opção no ChatGPT:
 
-1. Abra [Configurações do workspace, Permissões e funções](https://chatgpt.com/admin/permissions).
-2. Encontre “Codex Local” (em alguns workspaces, “Codex and Work Local”).
+1. Abra [Configurações do espaço de trabalho, Permissões e funções](https://chatgpt.com/admin/permissions).
+2. Encontre “Codex Local” (em alguns espaços de trabalho, “Codex and Work Local”).
 3. Ative “Permitir que os membros usem o Codex localmente” (ou “Permitir que os membros usem o Codex e o Work localmente”) e “Ativar autenticação com código do dispositivo para a CLI do Codex”.
 
-Depois, digite o código ou clique em **Novo código** se ele tiver expirado. Não é administrador? Envie estas etapas para a pessoa responsável. Enquanto isso, **Use a IA incluída** permite começar sem entrar em uma conta, se essa opção aparecer na página de configuração.
+Depois, digite o código ou clique em **Novo código** se ele tiver expirado. Não é administrador? Envie estas etapas para a pessoa responsável. Enquanto isso, **Usar a IA incluída** permite começar sem entrar em uma conta, se essa opção aparecer na página de configuração.
 
 ## Limites de uso
 

@@ -4,9 +4,10 @@ from, the sharing review's calls on their threads, and the projects they're on."
 import collections
 
 from machine.graph.core import WORK_VERDICTS, account_side
+from machine.graph.projects import stands_for
 
 
-def read_sides(config, db, spread, messages, projects):
+def read_sides(config, db, spread, messages, projects, union):
     # What says a person is work or personal (auto_side): the sides of the accounts their conversations came from, the
     # sharing review's calls on their threads, and the projects they're on.
     side_of_account = {a.get('id'): account_side(a) for a in config.get('accounts', []) if a.get('id')}
@@ -31,7 +32,8 @@ def read_sides(config, db, spread, messages, projects):
     for event_id, ids in spread.items():
         for node in messages.direct(event_id):
             on_projects[node] |= ids
+    who = stands_for(union)
     for r in db.execute('SELECT project_id,node_id FROM project_people'):
         if r['project_id'] in projects:
-            on_projects[r['node_id']].add(r['project_id'])
+            on_projects[who(r['node_id'])].add(r['project_id'])
     return (side_of_account, project_side, thread_sides, on_projects)

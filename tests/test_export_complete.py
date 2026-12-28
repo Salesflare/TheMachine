@@ -12,6 +12,7 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from machine.export import inventory  # noqa: E402
+from machine.knowledge import page_query  # noqa: E402
 
 CREATE = re.compile(r'\bCREATE\s+(?:VIRTUAL\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`\[]?([A-Za-z_]\w*)["`\]]?\s*\(')
 VIRTUAL = re.compile(r'\bCREATE\s+VIRTUAL\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_]\w*)\s+USING')
@@ -30,6 +31,8 @@ def created_tables():
     for path, text in sources():
         for pattern in (CREATE, VIRTUAL):
             for match in pattern.finditer(text):
+                if path.name in ('page_query.py', 'page_views.py') and match.group(1) in page_query.VIEWS:
+                    continue  # in memory, gone with the page (tests/test_architecture.py checks that)
                 found.setdefault(match.group(1), set()).add(str(path.relative_to(ROOT)))
     return found
 

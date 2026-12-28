@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 5350db37eae6dfba
+translated: 82a52eff6d442e4a
 ---
 ## En créer une
 
@@ -32,7 +32,7 @@ Une routine peut aussi se lancer à la réception d’un message. Commencez par 
 
 L’essai s’appelle **Tester sur l’historique** : il liste les messages des 14 derniers jours qui auraient déclenché la routine, sans rien exécuter. Dans une boîte de réception très active, la routine vérifie les quelques centaines de messages les plus récents et indique jusqu’où elle a pu remonter. Si vos messages commencent plus tard, par exemple parce qu’une boîte aux lettres vient d’être connectée, elle indique où ils commencent. **Tester sur l’historique** sur sa fiche relance cette vérification. Sa fiche affiche **Quand** et l’événement déclencheur, à la place d’un rythme.
 
-**Essayez-la sur la plus récente** lance ensuite la routine pour de vrai sur le message le plus récent trouvé et affiche le résultat, ainsi que ce qu’elle a lu et ce qu’elle a ignoré. Rien n’est envoyé ni enregistré. **Essayez avec le prochain** passe au message suivant.
+**Essayer sur le cas le plus récent** lance ensuite la routine pour de vrai sur le message le plus récent trouvé et affiche le résultat, ainsi que ce qu’elle a lu et ce qu’elle a ignoré. Rien n’est envoyé ni enregistré. **Essayer sur le cas suivant** passe au message suivant.
 
 Pour lancer une compétence de cette manière, choisissez **Exécuter quand…** sur sa fiche dans Apprentissage > Compétences. La fiche de la routine indique le nom de la compétence.
 
@@ -79,9 +79,11 @@ Vous voulez éviter que les messages d’une liste créent des tâches, sans blo
 
 Les reçus, commandes et avis de paiement sont ignorés. Les e-mails reçus par une adresse de groupe, comme un Google Group, sont attribués à leur auteur et ne vous désabonnent jamais du groupe. Si l’expéditeur n’a pas de lien de désabonnement, sa ligne indique **Se désabonner soi-même**.
 
-**Tri du spam** vérifie toutes les heures si des e-mails provenant d’expéditeurs inconnus ont passé votre filtre anti-spam. Les spams évidents sont déplacés automatiquement dans votre dossier de spam (Courrier indésirable dans Outlook) : offres envoyées à tout le monde, arnaques, hameçonnage, fausses factures et messages des expéditeurs que vous avez déjà signalés comme spam dans cette boîte aux lettres. Rien n’est supprimé.
+**Tri du spam** vérifie toutes les heures si des e-mails d’expéditeurs inconnus ont passé votre filtre anti-spam. Les messages qui ressemblent à du spam sont regroupés dans une tâche. Choisissez **Spam** ou **Pas du spam** : Outlook déplace les spams dans Courrier indésirable, et Gmail les signale comme spam. Les nouveaux messages s’ajoutent à la même tâche tant qu’elle est ouverte. Pour un expéditeur que vous avez déjà signalé comme spam, **Spam** est déjà sélectionné.
 
-Les messages qui méritent peut-être votre attention vous attendent dans une seule tâche, chacun accompagné d’une courte explication : un sujet de votre domaine, un article de presse, un événement ou un message réellement écrit pour vous. Choisissez **Spam** ou **Pas du spam**. Les nouveaux messages s’ajoutent à la même tâche tant qu’elle est ouverte. Les e-mails de personnes que vous connaissez ne sont jamais déplacés, pas plus que ceux reçus par une liste ou un groupe.
+Le déplacement automatique des spams est en cours de test. Vous n’y avez donc peut-être pas encore accès. Dans ce cas, les spams évidents sont déplacés sans confirmation dans votre dossier de spam (Courrier indésirable dans Outlook) : publicités envoyées à tout le monde, arnaques, hameçonnage, fausses factures et messages d’expéditeurs que vous avez déjà signalés comme spam dans cette boîte aux lettres. Rien n’est supprimé. Les messages de personnes que vous connaissez ne sont jamais déplacés, pas plus que ceux reçus via une liste ou un groupe.
+
+Les messages qui méritent peut-être votre attention sont regroupés dans une tâche, chacun accompagné d’une courte explication : un sujet de votre domaine, un article de presse, un événement ou un vrai message écrit pour vous.
 
 Les messages déplacés sont affichés sur la fiche de la routine, sous **Déplacé dans les spams**, du plus récent au plus ancien, pendant 30 jours. Vous y trouverez l’expéditeur, l’objet et la raison. **Pas du spam** remet le message dans votre boîte de réception et empêche tout déplacement ultérieur de cet expéditeur. Le retirer des spams dans votre boîte aux lettres fait la même chose. Après avoir choisi **Pas du spam**, la routine vous interroge à nouveau sur ce type de message pendant une semaine.
 
@@ -95,7 +97,7 @@ La routine ne vous interroge plus sur un expéditeur pour lequel vous avez chois
 
 **Spam** ne déplace que l’e-mail sélectionné, jamais le reste de la conversation. Les e-mails reçus par un groupe ou une liste de diffusion sont réévalués à chaque fois.
 
-Rien ne change dans une tâche de nettoyage tant que vous ne confirmez pas votre choix dans la tâche ou ne répondez pas oui dans [Talk](talk-live.md). Appuyez sur un expéditeur pour lire son e-mail : il reste non lu et rien ne change. Vous pouvez lire une newsletter pendant le chargement de ses images. Depuis Tri du spam, ses images provenant du Web ne se chargent pas, pour empêcher l’expéditeur de savoir que le message a été ouvert.
+Aucun message d’une tâche de nettoyage n’est modifié avant que vous le confirmiez dans la tâche ou que vous répondiez oui dans [Talk](talk-live.md). Appuyez sur un expéditeur pour lire son e-mail : il reste non lu et rien ne change. L’ouverture d’une newsletter charge ses images. Depuis Tri du spam, les images Web restent désactivées, pour que l’expéditeur ne puisse pas savoir que vous l’avez ouverte.
 
 La routine ne vous interroge plus sur les expéditeurs pour lesquels vous avez pris une décision. S’il n’y a aucune newsletter ou aucun spam pendant une journée, aucune tâche n’est créée. Ces tâches n’envoient jamais de notification.
 
@@ -121,7 +123,7 @@ Les amis qui ne figurent dans le Graph de personne sont comptés et quelques nom
 
 **Annuler** dans la tâche supprime exactement ces personnes, y compris après **Importer à nouveau**.
 
-**Abonnements et essais** lit une fois par mois vos reçus, factures et avis de renouvellement, puis rassemble vos abonnements dans une seule tâche : leur prix, la date du prochain paiement et un indicateur si un essai se termine ou si le prix augmente. Seuls les abonnements identifiés avec certitude sont listés. Si rien n’est trouvé, aucune tâche n’est créée.
+**Abonnements et essais** analyse une fois par mois vos reçus, factures et avis de renouvellement, puis regroupe vos abonnements dans une tâche : leur prix, la date du prochain prélèvement et un indicateur si un essai se termine ou si le prix augmente. Seuls les abonnements qu’elle identifie avec certitude sont affichés. Si elle n’en trouve aucun, aucune tâche n’est créée. Si [Administratif](admin.md) est activé, tous les abonnements y figurent aussi.
 
 Choisissez **Garder** ou **Résilier** pour chaque abonnement. Un abonnement conservé ne sera pas proposé de nouveau, sauf si son prix change. **Résilier** affiche la page de résiliation ou un brouillon demandant la résiliation. Le message est envoyé uniquement si vous l’envoyez. Entre deux exécutions, la routine vérifie chaque jour les abonnements dont l’essai ou le renouvellement est prévu dans les 7 jours et crée une tâche dans ce cas.
 
@@ -153,7 +155,7 @@ Si le site vous demande de vous connecter, affiche une vérification anti-robot 
 
 **Réachats** lit les confirmations de commande des boutiques en ligne dans vos e-mails et repère les achats que vous faites régulièrement, comme du café, de la nourriture pour animaux ou des vitamines. Lorsqu’un réachat semble bientôt nécessaire, la routine crée une tâche indiquant l’article, la boutique, le dernier prix payé et la date du dernier achat.
 
-**Finaliser l’achat en magasin** ouvre [la page de paiement de la boutique](shop.md) avec le même article et la même quantité, si The Machine peut vérifier qu’il s’agit bien du même produit. Sinon, elle ouvre la page de l’article. Vérifiez votre commande et payez sur le site de la boutique. The Machine n’achète jamais rien à votre place.
+**Payer sur le site** ouvre [la page de paiement de la boutique](shop.md) avec le même article et la même quantité, si The Machine peut vérifier qu’il s’agit bien du même produit. Sinon, elle ouvre la page de l’article. Vérifiez votre commande et payez sur le site de la boutique. The Machine n’achète jamais rien à votre place.
 
 La routine nécessite au moins trois commandes du même article à intervalles réguliers. Un achat unique ou un délai inhabituel ne crée donc aucune tâche. Pour l’instant, elle lit les boutiques qui utilisent Shopify. À chaque exécution, votre IA lit les nouveaux e-mails de commande provenant de ces boutiques et leur pose une courte question. Ces tâches n’envoient jamais de notification. Une nouvelle commande du même article clôt la tâche en cours.
 
@@ -168,6 +170,8 @@ Chaque fil n’est lu qu’une fois, puis de nouveau uniquement à l’arrivée 
 Une fonctionnalité que vous avez lancée peut répondre à l’objection d’un acheteur, une recommandation peut correspondre à un nouveau besoin, ou une décision que vous avez expliquée peut reposer sur une hypothèse qui n’est plus valable.
 
 Une tâche explique clairement ce qui a changé et par rapport à quoi, par exemple : « Acme indique maintenant que l’exportation est disponible. Dans son e-mail de mars, elle ne l’était pas » ou « votre message WhatsApp de mars ». Elle inclut les deux messages et un brouillon ou une comparaison.
+
+Un changement de poste peut aussi être pris en compte, si LinkedIn indique que la personne a rejoint une autre entreprise et que ses propres messages précédents donnent une bonne raison de lui écrire maintenant, par exemple « mon responsable n’a pas approuvé le budget ». La routine en propose au maximum un par semaine, avec un court message prêt à envoyer. Un changement de poste seul ne crée pas de tâche. Cette fonctionnalité n’est disponible que là où Prendre des nouvelles de [LinkedIn](linkedin.md#job-changes-and-birthdays) est activé.
 
 Rien n’est envoyé automatiquement. Les prises de nouvelles, anniversaires, newsletters et actualités sans changement ne créent aucune tâche. **Pas nécessaire** exclut le fil précédent, même si une nouvelle mise à jour arrive. La routine n’examine qu’un échantillon et crée au maximum quatre tâches par semaine. Elle peut donc manquer une correspondance. **Arrêter** met fin aux vérifications.
 
@@ -189,7 +193,7 @@ Tri des newsletters et Tri du spam continuent de créer une seule tâche avec un
 
 À l’heure prévue, votre Machine lit les données nécessaires, comme vos messages, vos réunions et le Graph, puis affiche le résultat sur la page Routines. Chaque résultat indique **Prête**, **Rien de nouveau** (avec une explication) ou **N’a pas marché** (avec une explication). Une exécution qui s’arrête sans résultat est considérée comme un échec, jamais comme une réussite.
 
-Les routines ne font que lire : vos messages, les pages Web, GitHub et les sites comme X dans le navigateur. Elles n’envoient rien, ne répondent pas, ne publient rien et ne modifient rien. Elles ouvrent les pages trouvées dans les éléments lus ou dans une recherche, les adresses de pages simples et les sites connus, jamais une adresse créée pour transmettre ce qu’elles ont lu. Seuls les modèles modifient les e-mails : ce que vous confirmez dans leur tâche, ainsi que les spams évidents.
+Les routines ne font que lire : vos messages, des pages Web, GitHub et des sites comme X dans le navigateur. Elles n’envoient rien, ne répondent pas, ne publient rien et ne modifient rien. Elles ouvrent les pages trouvées dans ce qu’elles lisent ou lors d’une recherche, les adresses de pages simples et les sites connus, jamais une adresse fabriquée pour transmettre ce qu’elles ont lu. Seul un modèle peut modifier les e-mails : ceux que vous confirmez dans sa tâche et, si le déplacement automatique est activé, les spams évidents.
 
 Si une routine doit publier un message ou en envoyer un, elle effectue toutes les étapes jusqu’à cette action et affiche le brouillon, par exemple **Publication à venir sur X :**. Après une exécution réelle, le brouillon apparaît dans une tâche pour que vous l’approuviez. Un essai l’affiche uniquement à l’écran.
 
@@ -197,7 +201,7 @@ Son nom indique le sujet et l’endroit où le résultat sera publié. **Depuis 
 
 La tâche est créée dans l’espace du compte depuis lequel le contenu sera envoyé, par exemple Professionnel pour le compte X de votre entreprise. Elle ne vous demande donc jamais de la déplacer.
 
-Une routine peut suivre vos [compétences](skills.md) activées, choisies en fonction de son action : seules celles qui correspondent sont lues en entier. Le résultat les indique sous **Utilisées :**. Une compétence ne permet jamais à une routine d’envoyer ou de modifier quoi que ce soit.
+Une routine peut suivre vos [compétences](skills.md) activées, choisies en fonction de son action : seules celles qui correspondent sont lues en entier. Le résultat les indique sous **Utilisation :**. Une compétence ne permet jamais à une routine d’envoyer ou de modifier quoi que ce soit.
 
 Vos routines se trouvent sous **Vos routines**, après les suggestions éventuelles. Un long résultat est replié sous forme d’aperçu. **Afficher plus** ou un appui sur le résultat permet de l’ouvrir.
 

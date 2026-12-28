@@ -8,7 +8,9 @@ import json
 import re
 import sqlite3
 
+import i18n
 from machine.kinds import CHAT, KINDS
+from machine.owner_error import OwnerError
 
 LAYER = 0  # who sent a mail and who it went to (a leaf)
 
@@ -18,6 +20,24 @@ BULK = re.compile(r'(?:^|[._+-])(?:no[._-]?reply|do[._-]?not[._-]?reply|notifica
                   r'marketing|digest|alerts?|automated|receipts?|invoices?|billing|notetaker)(?:[._+-]|@)|@(?:[\w-]+\.)*(?:mcsv\.net|mcdlv\.net|'
                   r'sendgrid\.net|amazonses\.com|mailgun\.org|bounces?\.[\w.-]+|calendar\.google\.com|resource\.calendar\.google\.com)$'
                   r'|^(?:gemini|meet|calendar|drive|docs|forms|workspace)[\w.+-]*@google\.com$', re.I)  # Gemini's notes, Meet, Drive shares
+
+
+# To, Cc and Bcc together: what Gmail's API takes in one message, and Outlook.com. A mail server of the owner's own that takes
+# fewer names who it refuses, and nothing goes (machine/sending/smtp_mail.py).
+MOST_RECIPIENTS = 500
+
+
+def draft_people(value):
+    """An email draft's To, Cc and Bcc, everyone in them, checked. More than one message can go to is said here, before
+    anything goes: it is never sent to only some of them."""
+    people = {field: value.get(field, []) for field in ('to', 'cc', 'bcc')}
+    if any(not isinstance(addresses, list) or any(
+            not isinstance(a, str) or len(a) > 254 or not re.fullmatch(r'[^\s<>@,;\r\n]+@[^\s<>@,;\r\n]+\.[^\s<>@,;\r\n]+', a)
+            for a in addresses) for addresses in people.values()):
+        raise OwnerError('Recipients must be explicit email addresses')
+    if (n := sum(map(len, people.values()))) > MOST_RECIPIENTS:
+        raise OwnerError(i18n.t('An email goes to at most {} people. This one has {}.', MOST_RECIPIENTS, n))
+    return people
 
 
 LISTED = re.compile(r'\s*\[\s*(?:[\'"{]|\]\s*$)')  # a list kept as text, never a name in brackets ("[Team] Ops <ops@x>")
@@ -56,10 +76,23 @@ def chat_named(m):
     return '' if UNNAMED_CHAT.fullmatch(name) else name
 
 
+def chat_said(name):
+    """A chat's name as the owner reads it. One nobody named is kept in English ("WhatsApp group", "WhatsApp group: Ana, Yuri"):
+    those words come in the owner's language, any other name as it is."""
+    name = ' '.join(str(name or '').split())
+    found = UNNAMED_CHAT.fullmatch(name)
+    if not found:
+        return name
+    what, _, members = name.partition(': ')
+    via, kind = what.rsplit(' ', 1)
+    said = i18n.t('{} group', via) if kind == 'group' else i18n.t('{} chat', via)
+    return f'{said}: {members}' if members else said
+
+
 def chat_shown(m):
     """chat_named, or for a group nobody named what it is with a few members ("WhatsApp group: Ana, Yuri, Ivo"); '' for neither."""
     name = ' '.join(str(m.get('chat_name') or '').split())
-    return chat_named(m) or (name if ': ' in name else '')
+    return chat_named(m) or (chat_said(name) if ': ' in name else '')
 
 
 def to_people(m):

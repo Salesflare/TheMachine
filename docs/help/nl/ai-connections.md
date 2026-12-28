@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: f7b99461adad6ca8
+translated: 543427df881685d3
 ---
 ## Wat een andere AI kan doen
 
@@ -176,9 +176,15 @@ In beide gevallen bepaalt je Machine wat er gebeurt. Alleen een AI die je op de 
 
 Een koppeling ziet alleen het eigen gebied. Werk omvat de to-do’s en beloftes van je werkaccounts, mensen op het werk, bedrijven, projecten en de teambriefing van je Werk-Fleet. Persoonlijk omvat de rest. Berichttekst blijft op je Machine staan, tenzij je **Berichten** inschakelt. Zonder die optie ziet een AI bij de bronnen van een to-do alleen de afzender, het onderwerp en de datum.
 
-Een to-do waarvan **Gebied** nog op **Nog niet zeker** staat, is alleen zichtbaar voor een koppeling met toegang tot beide gebieden, totdat de to-do is ingedeeld.
+Een to-do met **Gebied** ingesteld op **Nog niet ingedeeld** is alleen zichtbaar voor een koppeling met toegang tot beide gebieden, totdat de to-do is ingedeeld.
 
 Gegevens van teamgenoten in de Team-Graph worden nooit gedeeld met een externe AI.
+
+## Een vraag stellen
+
+Vraag je AI wat je maar wilt, bijvoorbeeld ‘hoe laat landt mijn broer?’ of ‘wat hebben we met Marta afgesproken?’. De AI kan je vraag doorgeven aan The Machine, die je berichten, mensen, beloftes, to-do’s en agenda samen doorzoekt en antwoord geeft met de bronnen erbij.
+
+De AI gebruikt alleen informatie die hij mag zien. Als **Berichten** uitstaat, baseert het antwoord zich op je to-do’s, beloftes, agenda, mensen en Obsidian-notities. De AI vertelt dat erbij. Het antwoord wordt geschreven door het model dat je in The Machine hebt gekozen. De vragen tellen mee voor je abonnement of Inbegrepen AI, met een maximum van 100 vragen per dag per koppeling en 20 vragen per uur voor alle koppelingen samen.
 
 ## Berichten
 
@@ -224,7 +230,7 @@ De details van elke aanvraag blijven 90 dagen in **Activiteit** staan. Een korte
 
 Als je opnieuw inlogt bij dezelfde AI, vervangt de nieuwe goedkeuring de eerdere. Als die AI al ergens was ingelogd, blijft hij daar gekoppeld met de nieuwe toegang, tenzij de eerdere toegang uitgeschakeld, verlopen of beperkter was. In dat geval wordt die login beëindigd. Een AI die je gebruikt, blijft ingelogd tot de vervaldatum. Een AI die je 90 dagen niet hebt gebruikt, vraagt je opnieuw in te loggen.
 
-De uploader voor programmeerchats uit de Claude-plugin logt in op een eigen pagina, waar alleen wordt gevraagd hoelang de toegang geldig moet zijn. De uploader kan niets lezen. Druk daarna op **Wijzigen** bij de uploader en schakel **Chats over programmeren uploaden** in. Je Claude Code- en Codex-chats vanaf die computer worden dan als notities toegevoegd die alleen jij ziet. Je kunt ze gebruiken om terug te kijken, maar ze maken of sluiten nooit een to-do aan en tellen niet als belofte.
+De uploader voor programmeerchats uit de Claude-plugin logt in op een eigen pagina, waar alleen wordt gevraagd hoelang de toegang geldig moet zijn. De uploader kan niets lezen. Druk daarna op **Wijzigen** bij de uploader en schakel **Codeerchats uploaden** in. Je Claude Code- en Codex-chats vanaf die computer worden dan als notities toegevoegd die alleen jij ziet. Je kunt ze gebruiken om terug te kijken, maar ze maken of sluiten nooit een to-do aan en tellen niet als belofte.
 
 Als Claude Code- of Codex-chats in The Machine uitstaan of als je daar een chat hebt gewist, verstuurt die computer ze niet.
 

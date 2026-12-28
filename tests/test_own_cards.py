@@ -298,7 +298,7 @@ class OwnCards(unittest.TestCase):
         self.store.decide(self.todos[1], 'complete', '', 'd2', 'dashboard')
         with self.assertLogs('machine.store.own_cards', 'ERROR') as told:
             self.shown()
-        self.assertIn('latest_feedback=1', told.output[0])
+        self.assertIn('latest_feedback=1', '\n'.join(told.output))
         self.assertNotIn('Not what', told.output[0])
 
     def test_opening_a_to_do_that_was_put_out_of_the_way_brings_it_back(self):
@@ -456,7 +456,7 @@ class OwnCards(unittest.TestCase):
                 else:
                     with self.assertLogs('machine.store.own_cards', 'ERROR') as told:
                         self.shown()
-                    self.assertIn('hour=', told.output[0])
+                    self.assertIn('hour=', '\n'.join(told.output))
             self.assertEqual(own_cards.OWN_CARDS.stopped is None, says)
 
 

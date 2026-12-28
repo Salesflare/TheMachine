@@ -1,27 +1,27 @@
 ---
 title: Connessioni
 area: connections
-summary: Tutte le tue fonti in un unico posto: controlla come funzionano, aggiungine una o disconnettila.
+summary: Tutte le tue fonti in un unico posto: controlla come vanno, aggiungine una o disconnettila.
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 45417cf128af02e6
+translated: f6e47ccdc4d87e82
 ---
-## Come funzionano
+## Il loro stato
 
-La scheda **Connessioni** elenca le tue fonti per categoria, con **Accessi** e **Controlli** sotto una linea. Sul telefono, tocca una categoria per aprirla e **Connessioni** per tornare indietro. Si apre per prima la categoria che contiene una fonte che richiede il tuo intervento. Ogni fonte occupa una riga: mostra come funziona (Connessa, In attesa della prima sincronizzazione, Riconnessione automatica o Richiede il tuo intervento) e cosa ha ricevuto di recente. Tocca la riga per aprire la scheda della fonte e **Dettagli**.
+La scheda **Connessioni** elenca le tue fonti per categoria, con **Accessi** e **Controlli** sotto una linea. Sul telefono, tocca una categoria per aprirla e **Connessioni** per tornare indietro. Si apre per prima la categoria che contiene una fonte che richiede il tuo intervento. Ogni fonte occupa una riga: mostra il suo stato (Connessa, In attesa della prima sincronizzazione, Riconnessione automatica o Serve il tuo aiuto) e cosa ha ricevuto di recente. Tocca la riga per aprire la scheda della fonte e **Dettagli**.
 
 Una sincronizzazione non riuscita, a cui una successiva ha rimediato, viene mostrata in grigio. Solo un errore che è ancora il più recente viene segnalato come problema, con l’ora del prossimo tentativo.
 
-Quando una fonte ti chiede di accedere di nuovo, la tua Machine ti avvisa una volta, durante il tuo orario di lavoro: «Gmail (sam@acme.com) richiede un nuovo accesso. Non arrivano nuove email da mar 22 dic alle 14:10». Aprila per andare alla schermata **Riconnetti**. Se dopo 3 giorni è ancora in attesa, ricevi un promemoria. Gmail e Google Calendar condividono l’accesso, quindi ricevi un solo messaggio.
+Quando una fonte ti chiede di accedere di nuovo, la tua Machine ti avvisa una volta, durante il tuo orario di lavoro: «Gmail (sam@acme.com) richiede un nuovo accesso. Non arrivano nuove email da mar 22 dic alle 14:10». Aprilo per arrivare a **Riconnetti**. Se dopo 3 giorni è ancora in attesa, ricevi un promemoria. Gmail e Google Calendar condividono l’accesso, quindi ricevi un solo messaggio.
 
-Se il problema non dipende da te, per esempio se un servizio non è disponibile o c’è un limite, la tua Machine riprova automaticamente. Dopo un giorno, te lo segnala con una riga in **Serve il tuo intervento**. Qui vengono mostrate anche le fonti da cui non è arrivato nulla negli ultimi 60 giorni o che hai messo in pausa.
+Se il problema non dipende da te, per esempio se un servizio non è disponibile o c’è un limite, la tua Machine riprova automaticamente. Dopo un giorno, te lo segnala con una riga in **Serve il tuo intervento**. Una fonte da cui non è arrivato nulla negli ultimi 60 giorni, o che hai messo in pausa, compare solo qui.
 
 Un connettore creato dalla tua Machine aspetta almeno un minuto tra le normali letture. Può leggere più spesso se ha più contenuti da acquisire, poi torna al ritmo abituale se diverse letture non trovano nulla di nuovo. Se il codice smette di funzionare, per esempio dopo un aggiornamento, si ferma solo quel connettore. La sua scheda mostra **Il codice va aggiornato**: chiedi a The Machine in chat di sistemarlo e riprenderà a leggere automaticamente.
 
 I conteggi mostrano tutto ciò che ha acquisito, compresa la [cronologia](history.md), cosa è arrivato nelle ultime 24 ore e cosa non è ancora stato controllato. Un calendario conta i suoi eventi.
 
-Ogni fonte prende il nome del suo account, come lo chiama il servizio: il tuo indirizzo, un profilo X, un’area di lavoro Slack o la persona a cui appartiene l’account Signal o Telegram. Sotto il nome trovi prima **Lavoro** o **Personale**, poi l’indirizzo o il nome utente, se il nome non li include già. Se due fonti della stessa categoria hanno lo stesso nome, viene indicato anche cosa le distingue, per esempio Slack o X, oppure l’indirizzo dell’area di lavoro.
+Ogni fonte prende il nome del suo account, come lo chiama il servizio: il tuo indirizzo, un profilo X, un workspace Slack o la persona a cui appartiene l’account Signal o Telegram. Sotto il nome trovi prima **Lavoro** o **Personale**, poi l’indirizzo o il nome utente, se il nome non li include già. Se due fonti della stessa categoria hanno lo stesso nome, viene indicato anche cosa le distingue, per esempio Slack o X, oppure l’indirizzo del workspace.
 
 Ogni fonte indica anche in una riga cosa acquisisce e, se può eseguire azioni, che lo farà solo dopo che premi **Invia** o dai l’approvazione.
 
@@ -45,7 +45,11 @@ Se l’accesso a LinkedIn si blocca, scegli **Usa il browser della tua Machine**
 
 Su una Machine ospitata, le fonti con un proprio accesso lo effettuano direttamente qui: Google, Microsoft (Outlook, OneDrive e Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce e Trello.
 
-Seleziona **Lavoro** o **Personale** e premi il pulsante di accesso, per esempio **Accedi con Google**. Tornerai al modulo, che mostra l’esito. Anche qui trovi i codici per GitHub, WhatsApp, Codex, le chat di Telegram e il tuo telefono Android.
+Premi il pulsante di accesso, per esempio **Accedi con Google**. L’indirizzo o il workspace con cui accedi determina se si tratta di **Lavoro** o **Personale**. Il modulo ti dice quale dei due, con **Cambia** accanto.
+
+Se l’accesso non indica a chi appartiene, come per WhatsApp o GitHub, scegli **Lavoro**, con il nome della tua azienda, oppure **Personale**. WhatsApp parte da **Personale**. Se l’accesso non va a buon fine, **Riprova** mantiene la tua scelta e accede allo stesso account.
+
+Dopo l’accesso, questo modulo ne mostra l’esito. Qui trovi anche il codice di GitHub, WhatsApp, Codex, delle chat di Telegram e del tuo telefono Android.
 
 Se LinkedIn o X è ancora in attesa che tu acceda, l’altra connessione continua a mostrare il proprio codice o esito. Premi **Indietro** nel modulo per riprendere l’accesso in attesa. Se provi ad aggiungere un’altra fonte che esegue la configurazione sulla tua Machine, ti verrà chiesto di completare o interrompere quella in attesa.
 
@@ -55,7 +59,7 @@ Sul tuo computer, le stesse fonti consentono di accedere una volta associata la 
 
 ## Lavoro o personale
 
-Ogni fonte è classificata come lavorativa, per un’azienda che indichi, oppure personale. Puoi modificarla da **Dettagli**: il menu elenca le tue aziende, **Personale** e **Lavoro, un’altra azienda…**. **Dedotto** significa che la tua Machine ha scelto la categoria in base all’indirizzo. Le attività di lavoro aspettano i tuoi giorni lavorativi.
+Ogni fonte è classificata come lavoro (per un’azienda che indichi) o personale. Puoi cambiare la categoria in **Dettagli**: il menu elenca le tue aziende, **Personale** e **Lavoro, un’altra azienda…**. **Indovinato** significa che la tua Machine ha scelto la categoria in base all’indirizzo. Le attività di lavoro aspettano i tuoi giorni lavorativi. In una Fleet di lavoro, il tuo team vede il [lavoro sui clienti che condividi](team-graph.md). Le attività personali restano tue.
 
 Per le email e i calendari Google e Microsoft, la categoria viene ricavata dall’indirizzo quando è chiaro: un provider di posta come Gmail o Outlook.com indica **Personale**, il dominio del tuo team indica **Lavoro**. Un indirizzo che include il nome di un’azienda che hai già collegato per lavoro, come acme.io accanto ad acme.com, viene associato a quell’azienda.
 
@@ -68,8 +72,8 @@ Una fonte può acquisire contenuti (che diventano attività), svolgere azioni pe
 - Email: **Leggere le email** e **Inviare email previa approvazione**.
 - Google Calendar: **Leggere gli eventi** e **Aggiungere e modificare eventi previa approvazione**.
 - Chat: **Inviare messaggi previa approvazione**. Intercom: **Inviare risposte previa approvazione**.
-- Documenti e Notion: **Leggere commenti e condivisioni** (Notion: **Leggi pagine e commenti**) e **Aprire documenti e apportare modifiche previa approvazione** (Notion: **Aprire pagine e apportare modifiche previa approvazione**).
-- Linear: **Leggere le segnalazioni** e **Aggiungere e aggiornare segnalazioni previa approvazione**.
+- Documenti e Notion: **Leggere commenti e condivisioni** (Notion: **Leggere pagine e commenti**) e **Aprire documenti e apportare modifiche previa approvazione** (Notion: **Aprire pagine e apportare modifiche previa approvazione**).
+- Linear: **Leggere i ticket** e **Aggiungere e aggiornare ticket previa approvazione**.
 - Todoist, TickTick, Microsoft To Do e Google Tasks: **Aggiungere e chiudere compiti**.
 - Obsidian: **Modificare note previa approvazione**.
 
@@ -89,7 +93,7 @@ Su una Machine ospitata, la disconnessione richiede uno o due minuti per Google 
 
 Per siti come LinkedIn o X, seleziona **Salva per la prossima volta** quando accedi. Gli account compaiono in **Accessi** e, quando un sito disconnette la tua Machine, basta un tocco per accedere di nuovo. Le password restano crittografate sulla tua Machine. **Dimentica** rimuove un account.
 
-Un sito può avere più account, per esempio **Lavoro** e **Personale**. **Salva come** propone la categoria dell’attività; **Altro nome…** ti permette di inserirne una personalizzata. Un’attività accede con l’account adatto. Se non è chiaro quale usare, una finestra di dialogo ti chiede di scegliere una volta e ricorda la scelta per quell’attività.
+Un sito può avere più account, per esempio **Lavoro** e **Personale**. **Salva come** propone la categoria dell’attività; **Altro nome…** ti permette di usare un nome tuo. Un’attività accede con l’account adatto. Se non è chiaro quale usare, una finestra di dialogo ti chiede di scegliere una volta e ricorda la scelta per quell’attività.
 
 **Accessi** mostra ogni sito una volta, con gli account elencati sotto: il nome utente e un menu con la relativa categoria. Puoi cambiarla in qualsiasi momento. Gli accessi salvati prima che fossero disponibili più account mostrano **Lavoro o personale?** finché non ne scegli una. Se cambi la categoria di un accesso usato da un’attività, l’attività ti chiede di nuovo quale usare.
 

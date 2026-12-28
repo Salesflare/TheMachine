@@ -5,11 +5,13 @@ summary: リンク済みデバイスとしてWhatsAppのチャットを読み込
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: df0d49edb85d7627
+translated: 23247c0d63f6cc38
 ---
 ## 読み取る内容
 
 スマートフォンのWhatsAppにリンク済みデバイスとして接続し、パソコン版WhatsAppと同じようにチャットを読み込みます。接続すると、過去のチャットもWhatsAppから送信されます。何年分ものチャットが届くこともあります。Machineはすべてを保存しますが、ToDoになるのは直近7日間のメッセージだけです。新しいメッセージは約15秒以内にMachineに届きます。
+
+初期設定は**個人**です。仕事で使うスマートフォンの場合は、会社名と一緒に**仕事**を選んでください。[仕事用か個人用か](connections.md#work-or-personal)をご覧ください。
 
 キャプションのない写真、音声メッセージ、ファイルは、「写真」のように内容を示すアイコン付きで表示されます。暗号化に関する通知や、グループへの参加通知など、WhatsAppからのテキストのない通知は除外されます。
 
@@ -85,7 +87,7 @@ WhatsAppには、これを行う公式な方法はありません。メッセー
 
 「リンク済みデバイス」にはThe Machineと表示されます。以前にリンクしたMachineは、再リンクするまで古い名前のまま表示されます。
 
-WhatsAppからMachineがログアウトされると、カードに**WhatsAppとこのMachineの連携が解除されました**と表示されます。**再接続**を押して、もう一度リンクしてください。電話番号を入力し、WhatsAppの「リンク済みデバイス」にある「電話番号でリンク」に表示されたコードを入力します。以前と同じ場所に再接続されるため、チャットはそのまま残ります。WhatsAppの同期を維持するために独自のサービスを設定している場合は、リンク中に一時停止し、完了後に再開します。
+WhatsAppからMachineがログアウトされると、カードに**WhatsAppがこのMachineのリンクを解除しました**と表示されます。**再接続**を押して、もう一度リンクしてください。電話番号を入力し、WhatsAppの「リンク済みデバイス」にある「電話番号でリンク」に表示されたコードを入力します。以前と同じ場所に再接続されるため、チャットはそのまま残ります。WhatsAppの同期を維持するために独自のサービスを設定している場合は、リンク中に一時停止し、完了後に再開します。
 
 WhatsAppからの応答に時間がかかると、設定画面に通知されます。1分ほど待ってから**再試行**を押すと、新しいコードが発行されます。
 

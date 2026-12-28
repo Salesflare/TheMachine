@@ -5,7 +5,7 @@ summary: Alle deine Quellen an einem Ort: ihr Status, wie du eine neue hinzufüg
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 45417cf128af02e6
+translated: f6e47ccdc4d87e82
 ---
 ## So läuft es
 
@@ -29,7 +29,7 @@ Bei jeder Quelle steht außerdem in einer Zeile, was sie einliest und, wenn sie 
 
 Öffne eine Art (**E-Mail**, **Kalender**, **Chat**, **Meetings**, **Dokumente und Dateien**, **Kunden**, **Projekte und Aufgaben**, **Code**, **Statistiken**, **Andere**) und wähle unter **Weitere hinzufügen** eine Quelle aus. Wenn noch keine Quelle verbunden ist, kannst du sie unter der Liste auswählen. Die allgemeine Option steht ganz unten: **Andere E-Mail** unter „E-Mail“ sowie **Kalenderlink (ICS)** und **Anderer Kalender** unter „Kalender“. Exchange Server liest Meetings ein und ist deshalb unter „Kalender“ zu finden.
 
-Jede Art zeigt nur die passenden Quellen an. Auf einer gehosteten Machine findest du unter **E-Mail** außerdem **Google verbinden**, **Microsoft verbinden** und **Andere E-Mail verbinden**. Jede Art endet mit **Quelle fehlt? Schlag sie vor.** Während das Formular für eine Quelle geöffnet ist, werden nur das Formular und **Zurück** angezeigt.
+Jede Art zeigt nur die passenden Quellen an. Auf einer gehosteten Machine findest du unter **E-Mail** außerdem **Google verbinden**, **Microsoft verbinden** und **Anderes E-Mail-Konto verbinden**. Jede Art endet mit **Quelle fehlt? Schlag sie vor.** Während das Formular für eine Quelle geöffnet ist, werden nur das Formular und **Zurück** angezeigt.
 
 **Für dich vorgeschlagen** wird oben in **Verbindungen** angezeigt, wenn deine Machine einen Grund für eine Quelle erkennt. Der Grund steht in einer Zeile: etwa E-Mails von Stripe, Zoom-Meetings in deinem Kalender, Nachrichten mit Links zu Google Docs oder eine Einrichtung, die nicht abgeschlossen wurde. Die Quelle bleibt außerdem in ihrer eigenen Gruppe und ist dort als **Vorgeschlagen** markiert. Diese Angaben werden auf deiner Machine gezählt. Nichts davon wird weitergegeben. Eine bereits verbundene Quelle wird nie vorgeschlagen.
 
@@ -45,7 +45,11 @@ Mit **Abbrechen** wird das Hinzufügen beendet. Hast du die Einrichtung vorher v
 
 Auf einer gehosteten Machine meldest du dich direkt hier bei Quellen an, die eine eigene Anmeldung haben: Google, Microsoft (Outlook, OneDrive und Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce und Trello.
 
-Wähle **Arbeit** oder **Privat** und drücke auf die Anmeldeschaltfläche, zum Beispiel **Mit Google anmelden**. Du kehrst zu diesem Formular zurück, wo das Ergebnis angezeigt wird. Bei GitHub, WhatsApp, Codex, Telegram-Chats und deinem Android-Handy wird hier ebenfalls ein Code angezeigt.
+Drücke auf die Anmeldeschaltfläche, zum Beispiel **Mit Google anmelden**. Anhand der Adresse oder des Workspaces, mit dem du dich anmeldest, wird festgelegt, ob es **Arbeit** oder **Privat** ist. Im Formular steht, welche Zuordnung gilt. Daneben kannst du auf **Ändern** drücken.
+
+Wenn bei der Anmeldung nicht klar ist, wem das Konto gehört, etwa bei WhatsApp oder GitHub, wählst du **Arbeit** mit dem Namen deines Unternehmens oder **Privat**. Bei WhatsApp ist zunächst **Privat** ausgewählt. Wenn die Anmeldung nicht abgeschlossen wird, behält **Erneut versuchen** deine Auswahl bei und meldet dich beim selben Konto an.
+
+Nach der Anmeldung zeigt dieses Formular, wie sie verlaufen ist. Bei GitHub, WhatsApp, Codex, Telegram-Chats und deinem Android-Handy wird hier auch der jeweilige Code angezeigt.
 
 Wenn LinkedIn oder X noch auf deine Anmeldung wartet, zeigt die andere Verbindung weiterhin ihren eigenen Code oder ihr Ergebnis an. Drücke in diesem Formular auf **Zurück**, um mit der ausstehenden Anmeldung weiterzumachen. Wenn du versuchst, eine andere Quelle hinzuzufügen, deren Einrichtung ebenfalls auf deiner Machine läuft, wirst du gefragt, ob du die ausstehende Einrichtung abschließen oder beenden möchtest.
 
@@ -55,7 +59,7 @@ Auf deinem eigenen Computer melden sich dieselben Quellen an, sobald deine Machi
 
 ## Arbeit oder privat
 
-Jede Quelle wird als Arbeit (für ein Unternehmen, das du angibst) oder privat eingestuft. Ändere die Einstellung unter **Details**: Das Menü listet deine Unternehmen, **Privat** und **Arbeit, andere Firma…** auf. **Geschätzt** bedeutet, dass deine Machine die Zuordnung anhand der Adresse gewählt hat. Aufgaben für die Arbeit warten bis zu deinen Arbeitstagen.
+Jede Quelle wird als **Arbeit** für ein Unternehmen, das du angibst, oder als **Privat** eingestuft. Unter **Details** kannst du die Zuordnung ändern. Das Menü enthält jedes deiner Unternehmen, **Privat** und **Arbeit, andere Firma…**. **Geschätzt** bedeutet, dass deine Machine die Zuordnung anhand der Adresse ermittelt hat. Arbeitsaufgaben warten auf deine Arbeitstage. In einer Work Fleet sieht dein Team die [Kundenarbeit, die du teilst](team-graph.md). Privates bleibt bei dir.
 
 Bei Google- und Microsoft-E-Mails und -Kalendern wird die Zuordnung anhand der Adresse vorgenommen, wenn sie eindeutig ist: Ein E-Mail-Anbieter wie Gmail oder Outlook.com zählt als privat, die Domain deines Teams als Arbeit. Eine Adresse, die den Namen eines Unternehmens enthält, das du bereits für die Arbeit verbunden hast, etwa acme.io neben acme.com, wird diesem Unternehmen zugeordnet.
 
@@ -68,8 +72,8 @@ Eine Quelle kann Daten einlesen (die dann zu Aufgaben werden), Aufgaben für dic
 - E-Mail: **E-Mails lesen** und **Von dir genehmigte E-Mails senden**.
 - Google Calendar: **Termine lesen** und **Von dir genehmigte Termine hinzufügen und ändern**.
 - Chats: **Von dir genehmigte Nachrichten senden**. Intercom: **Von dir genehmigte Antworten senden**.
-- Docs und Notion: **Kommentare und geteilte Beiträge lesen** (Notion: **Seiten und Kommentare lesen**) und **Dokumente öffnen und von dir genehmigte Änderungen vornehmen** (Notion: **Seiten öffnen und von dir genehmigte Änderungen vornehmen**).
-- Linear: **Vorgänge lesen** und **Von dir genehmigte Vorgänge hinzufügen und aktualisieren**.
+- Docs und Notion: **Kommentare und Freigaben lesen** (Notion: **Seiten und Kommentare lesen**) und **Dokumente öffnen und von dir genehmigte Änderungen vornehmen** (Notion: **Seiten öffnen und von dir genehmigte Änderungen vornehmen**).
+- Linear: **Issues lesen** und **Von dir genehmigte Issues hinzufügen und aktualisieren**.
 - Todoist, TickTick, Microsoft To Do und Google Tasks: **Aufgaben hinzufügen und abschließen**.
 - Obsidian: **Von dir genehmigte Notizen bearbeiten**.
 

@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 7c9c264c4fbcf1fd
+translated: 3d4997d33addc7e1
 ---
 ## En resumen
 
@@ -17,7 +17,7 @@ translated: 7c9c264c4fbcf1fd
 - No se usa para entrenar IA: no entrenamos modelos de IA. Tu proveedor trabaja con tu cuenta y según sus condiciones. Si eliges la IA incluida, funciona en Microsoft Azure OpenAI. Las solicitudes también pueden procesarse fuera de la UE.
 - Aprendizajes para el equipo, salvo que los desactives: de vez en cuando, se envían unos pocos consejos generales, nada personal, tras revisarlos. Consulta [Compartir aprendizajes](share-learnings.md).
 - Informes de errores, salvo que los desactives: cuando algo falla, se envía el tipo de error y el lugar del código donde se produjo. Nunca tus mensajes, nombres ni direcciones. Consulta [Informes de errores](error-reports.md).
-- Datos de uso en una Machine alojada: recuentos diarios de lo que has hecho, como las tareas abiertas o los correos enviados, nunca su contenido; la hora de tu último uso de The Machine y de la última tarea gestionada; cuánto tarda en abrirse tu panel, solo los tiempos de carga, por móvil u ordenador, app o navegador; y cuánto tardan en completarse las tareas de tu Machine, unos pocos datos al día sobre su frecuencia y duración, y solo una estimación de si contiene pocos o muchos mensajes.
+- Una Machine alojada envía cifras de uso diarias: qué has hecho (por ejemplo, tareas abiertas o correos enviados), nunca su contenido; la hora de tu último uso de The Machine y de la última vez que gestionaste una tarea; cuánto tarda en abrirse el panel (solo los tiempos de carga, desde un móvil o un ordenador, en la app o el navegador); y cuánto tarda el trabajo que hace tu Machine (unas pocas cifras al día: con qué frecuencia y cuánto tarda, y solo una estimación aproximada de si contiene pocos o muchos mensajes). También envía los nombres de los ajustes que no tienen el valor predeterminado, nunca lo que hayas escrito o elegido. En los interruptores, el nombre indica si están activados o desactivados. Solo conservamos la lista más reciente.
 - Llévatelo o bórralo: exporta todo desde **Ajustes** › **General** o elimina tu Machine y sus copias de seguridad con un solo botón. Consulta [Cancelar o eliminar](cancel-and-delete.md).
 - Registramos nuestros accesos: cada vez que nuestro equipo lee el informe o los registros de tu Machine alojada. Los propietarios y administradores de Fleet pueden verlo en **Actividad**. Consulta [Fleets](fleet.md).
 
@@ -43,11 +43,11 @@ Las nuevas claves de recuperación tienen 14 grupos de cuatro caracteres. Las cl
 
 Al restaurar, nunca se recupera lo que eliminaste o desactivaste después de la copia de seguridad. Si no se puede determinar qué cambió después, la restauración se detiene, explica el motivo y no cambia nada. Si falla o se interrumpe a mitad, revierte todo lo que había aplicado. Después de un cierre inesperado o un corte de electricidad, la restauración te lo indica: mueve la carpeta de datos a otro lugar y vuelve a restaurar.
 
-Para restaurar de todos modos, añade `--restricted`. Se aplicará lo que aún se pueda verificar, pero es posible que vuelvan algunas cosas que eliminaste. Por eso, las IA conectadas quedan desactivadas, los seguimientos y aprendizajes quedan pendientes y el Fleet te preguntará primero cuando tenga la opción **Siempre**. Los datos breves irán a **Nunca**.
+Para restaurar de todos modos, añade `--restricted`. Se aplicará lo que aún se pueda verificar, pero es posible que vuelvan algunas cosas que eliminaste. Por eso, las IA conectadas quedan desactivadas, los seguimientos y aprendizajes te esperan, y lo que un Fleet tenga en **Siempre** te pregunta antes (los datos breves pasan a **Nunca**).
 
-También se desactiva lo que se comparte en tu nombre: compartir en Graph del equipo, la Network, el trabajo en el segundo cerebro, lo que pueden preguntar otras Machines, la búsqueda de contactos de trabajo y el uso compartido de las preguntas a Ayuda. No se elimina nada y **Hazlo** sigue tal como lo configuraste. Lo que se ha mantenido o desactivado aparece en **Copia de seguridad**, con su nombre y la opción **Mantener** o **Devolver**.
+También se desactiva lo que se comparte en tu nombre: compartir en el Graph del equipo, la Network, el trabajo en el segundo cerebro, lo que pueden preguntar otras Machines, la búsqueda de contactos de trabajo y el uso compartido de las preguntas a Ayuda. No se elimina nada y **Hazlo** sigue tal como lo configuraste. Lo que se ha mantenido o desactivado aparece en **Copia de seguridad**, con su nombre y la opción **Mantener** o **Devolver**.
 
-También puedes restaurar importando una exportación de **Todo** protegida con una contraseña. Guárdala en otro disco. Consulta [Primeros pasos](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
+También puedes restaurar importando una exportación de **Todo** protegida con una frase de contraseña. Guárdala en otro disco. Consulta [Primeros pasos](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
 
 ## Niveles de seguridad
 
@@ -55,11 +55,11 @@ También puedes restaurar importando una exportación de **Todo** protegida con 
 
 ## Inicio de sesión
 
-Para abrir el panel de una Machine alojada, necesitas una clave de acceso o iniciar sesión con Google o Microsoft y usar un código de una app de autenticación.
+Para abrir el panel de una Machine alojada, necesitas una llave de acceso o iniciar sesión con Google o Microsoft y usar un código de una app de autenticación.
 
-¿Tienes un dispositivo nuevo y la clave de acceso está en tu móvil? Pulsa **Usar tu clave de acceso**, elige tu móvil en la ventana que se abre y escanea el código. Después, puedes añadir una clave de acceso para el dispositivo nuevo.
+¿Tienes un dispositivo nuevo y la llave de acceso está en tu móvil? Pulsa **Usar tu llave de acceso**, elige tu móvil en la ventana que se abre y escanea el código. Después, puedes añadir una llave de acceso para el dispositivo nuevo.
 
-¿No tienes el móvil contigo? Abre **¿No tienes el móvil contigo? Recibe un enlace por correo** y pulsa **Enviarme un enlace por correo**. Abre el enlace en el dispositivo nuevo para añadir una clave de acceso. Solo se puede usar una vez, durante 15 minutos, y después de iniciar sesión en ese dispositivo con Google o Microsoft. Puedes recibir un máximo de 3 por hora. Cada vez que añadas una clave de acceso de este modo, recibirás un correo.
+¿No tienes el móvil contigo? Abre **¿No tienes el móvil contigo? Recibe un enlace por correo** y pulsa **Enviarme un enlace por correo**. Abre el enlace en el dispositivo nuevo para añadir una llave de acceso. Solo se puede usar una vez, durante 15 minutos, y después de iniciar sesión en ese dispositivo con Google o Microsoft. Puedes recibir un máximo de 3 por hora. Cada vez que añadas una llave de acceso de este modo, recibirás un correo.
 
 ¿Has perdido la app de autenticación? Inicia sesión con Google o Microsoft. En la página donde se te pide el código, abre **¿Has perdido la app de autenticación?** y pulsa **Enviarme un enlace por correo**. Funciona igual. La app de autenticación anterior seguirá funcionando hasta que pulses **Quitar app de autenticación** en la página de tu cuenta, en **Seguridad**.
 

@@ -109,9 +109,8 @@ def clock(tz=dt.timezone.utc):
 
 
 def today():
-    """The current local date, as date.today() gives it."""
-    look()
-    return dt.date.today() if PINNED is None and getattr(_AS_IF, 'when', None) is None else clock(None).date()
+    """The current date where the owner is (local_tz). Never the computer's own: a hosted Machine runs on UTC."""
+    return clock(LOCAL_TZ).date()
 
 
 def pin(when):

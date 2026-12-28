@@ -5,7 +5,7 @@ summary: Al je bronnen op één plek: bekijk hoe het ermee gaat, voeg een bron t
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 45417cf128af02e6
+translated: f6e47ccdc4d87e82
 ---
 ## Hoe het ermee gaat
 
@@ -29,7 +29,7 @@ Elke bron vermeldt ook in één regel wat hij binnenhaalt en, als je er acties m
 
 Open een soort (**E-mail**, **Agenda**, **Chat**, **Meetings**, **Documenten en bestanden**, **Klanten**, **Projecten en taken**, **Code**, **Statistieken**, **Andere**) en kies een bron onder **Nog een toevoegen**, of onder de lijst als er nog geen bron is gekoppeld. Onderaan staan de opties voor overige bronnen: **Andere e-mail** onder E-mail, **Agendalink (ICS)** en **Andere agenda** onder Agenda. Exchange Server haalt meetings op en staat daarom onder Agenda.
 
-Elke soort toont alleen de bijbehorende bronnen. Op een gehoste Machine staan onder **E-mail** ook **Google koppelen**, **Microsoft koppelen** en **Andere e-mail koppelen**. Elke soort eindigt met **Een bron missen? Vraag ernaar.** Als het formulier van een bron openstaat, zie je alleen het formulier en **Terug**.
+Elke soort toont alleen de bijbehorende bronnen. Op een gehoste Machine staan onder **E-mail** ook **Google koppelen**, **Microsoft koppelen** en **Ander e-mailaccount koppelen**. Elke soort eindigt met **Een bron missen? Vraag ernaar.** Als het formulier van een bron openstaat, zie je alleen het formulier en **Terug**.
 
 **Voorgesteld voor jou** staat bovenaan **Koppelingen** als je Machine een reden ziet om een bron toe te voegen. Die reden staat er in één regel bij: mail van Stripe, Zoom-meetings in je agenda, berichten met links naar Google Docs of een installatie die niet is afgerond. De bron blijft ook in de eigen groep staan, met het label **Voorgesteld**. Deze gegevens worden op je Machine geteld en verlaten die niet. Een gekoppelde bron wordt nooit voorgesteld.
 
@@ -45,7 +45,11 @@ Met **Annuleren** stop je het toevoegen. Ben je weggegaan voordat het klaar was?
 
 Op een gehoste Machine kun je bij bronnen met een eigen login meteen hier inloggen: Google, Microsoft (Outlook, OneDrive en Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce en Trello.
 
-Kies **Werk** of **Privé** en druk op de inlogknop, bijvoorbeeld **Inloggen met Google**. Je komt terug bij dit formulier, waar je ziet hoe het is gegaan. De code voor GitHub, WhatsApp, Codex, Telegram-chats en je Android-telefoon wordt hier ook getoond.
+Druk op de inlogknop, bijvoorbeeld **Inloggen met Google**. Of het **Werk** of **Privé** is, hangt af van het adres of de werkruimte waarmee je inlogt. Op het formulier staat welke, met **Wijzigen** ernaast.
+
+Als bij een login niet duidelijk is van wie die is, zoals bij WhatsApp of GitHub, kies je **Werk** met de naam van je bedrijf, of **Privé**. WhatsApp staat standaard op **Privé**. Als een login niet wordt afgerond, behoud je met **Opnieuw proberen** je keuze en log je in op hetzelfde account.
+
+Na het inloggen laat dit formulier zien hoe het is gegaan. Bij GitHub, WhatsApp, Codex, Telegram-chats en je Android-telefoon staat de code hier ook.
 
 Als LinkedIn of X nog op je login wacht, blijft de eigen code of status van de andere koppeling zichtbaar. Druk op **Terug** in dat formulier om verder te gaan met de login die wacht. Als je een andere bron wilt toevoegen die ook op je Machine wordt ingesteld, moet je eerst de wachtende installatie afronden of stoppen.
 
@@ -55,7 +59,7 @@ Met **Opnieuw koppelen** bij een bron open je hetzelfde formulier. Dat geldt ook
 
 ## Werk of privé
 
-Elke bron is voor werk, voor een bedrijf dat je opgeeft, of voor privé. Je kunt dit wijzigen onder **Details**: het menu toont je bedrijven, **Privé** en **Werk, een ander bedrijf…**. **Geschat** betekent dat je Machine dit op basis van het adres heeft bepaald. Werkgerelateerde to-do's wachten tot je werkdagen.
+Elke bron is voor werk (voor een bedrijf dat je opgeeft) of privé. Je kunt dit wijzigen onder **Details**: in het menu staan al je bedrijven, **Privé** en **Werk, een ander bedrijf…**. **Geschat** betekent dat je Machine dit heeft afgeleid van het adres. To-do's voor werk wachten tot je werkdagen. In een Werk-Fleet ziet je team het [klantwerk dat je deelt](team-graph.md). Privé blijft van jou.
 
 Bij mail en agenda van Google en Microsoft wordt dit bepaald aan de hand van het adres, als dat duidelijk is: een mailprovider zoals Gmail of Outlook.com is privé, het domein van je team is werk. Een adres met de naam van een bedrijf dat je al voor werk hebt gekoppeld, zoals acme.io naast acme.com, wordt aan dat bedrijf gekoppeld.
 
@@ -66,9 +70,9 @@ Als dit niet duidelijk is, wordt het één keer gevraagd, meteen nadat je inlogt
 Een bron kan gegevens binnenhalen (die worden to-do's), acties uitvoeren voor je to-do's (een document lezen of iets versturen, beantwoorden of wijzigen nadat je het hebt goedgekeurd), of allebei. Onder **Details** staat voor elke mogelijkheid een schakelaar, met de eigen benaming van de bron:
 
 - Mail: **Mail lezen** en **E-mails versturen die je goedkeurt**.
-- Google Calendar: **Gebeurtenissen lezen** en **Afspraken toevoegen en wijzigen die je goedkeurt**.
+- Google Calendar: **Afspraken lezen** en **Afspraken toevoegen en wijzigen die je goedkeurt**.
 - Chats: **Berichten versturen die je goedkeurt**. Intercom: **Antwoorden versturen die je goedkeurt**.
-- Docs en Notion: **Reacties en gedeelde berichten lezen** (Notion: **Pagina's en opmerkingen lezen**) en **Documenten openen en bewerken die je goedkeurt** (Notion: **Pagina’s openen en bewerken die je goedkeurt**).
+- Docs en Notion: **Opmerkingen en gedeelde documenten lezen** (Notion: **Pagina's en opmerkingen lezen**) en **Documenten openen en bewerken die je goedkeurt** (Notion: **Pagina’s openen en bewerken die je goedkeurt**).
 - Linear: **Issues lezen** en **Issues toevoegen en bijwerken die je goedkeurt**.
 - Todoist, TickTick, Microsoft To Do en Google Tasks: **Taken toevoegen en afronden**.
 - Obsidian: **Notities bewerken die je goedkeurt**.

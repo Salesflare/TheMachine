@@ -27,6 +27,15 @@
   const HUSH_FRAMES = 3;
   const HUSH_MS = 1500;
   const WORDS_LATE_MS = 1050;
+  const WORDS_MS = 400;
+  const WORDS_MOST = 1500; // letters of one side's turn (its end)
+  const WORDS_FRAME = 5000; // a frame holds 16 KB, and a letter can take three bytes
+  // What the voice is busy with, by the tool it runs (the watch has one fixed line for each)
+  const STEPS = {
+    calendar: 'calendar', search: 'messages', filter_messages: 'messages', read_around: 'messages', recall: 'messages',
+    open_record: 'messages', list_todos: 'todos', find_todos: 'todos', todo_details: 'todos', open_todo: 'todos',
+    create_todo: 'todos', todo_action: 'todos', undo_last_action: 'todos', do_it: 'ask', ask_chat: 'ask', ask_machine: 'ask',
+  };
   // The jitter buffer and histograms live in wear-talk-audio.js, injected ahead of this script (and run in the
   // page's AudioWorklet); FADE matches its 10 ms fades.
   const playoutBuffer = window.__wearTalkPlayout;
@@ -554,10 +563,21 @@
       limit: Math.max(60, Math.floor(v.limit || (v.main ? 1800 : 600))),
       warn: Math.max(0, Math.floor(v.warn || (v.main ? 1740 : 540))),
       asking,
+      typing: typeof talkTyped === 'function',
       per_use: !!v.per_use,
       undo: undoPayload(v, kind || '', wait || 0),
       error: stateName === 'error' ? String(v.error || '').slice(0, 240) : '',
     };
+    if (active.words && stateName === 'live') {
+      if (payload.main && payload.todo_id && payload.todo_title && active.about !== payload.todo_id) {
+        active.about = payload.todo_id;
+        active.wear.say({did: 'about', title: payload.todo_title});
+      }
+      if (active.undoKind !== kind && (kind === 'sent' || kind === 'failed' || kind === 'undone')) {
+        active.wear.say({did: kind, title: payload.undo.label});
+      }
+      active.undoKind = kind;
+    }
     const key = JSON.stringify(payload);
     if (active.lastKey === key) return;
     active.lastKey = key;
@@ -566,6 +586,56 @@
       active.closed = true;
       active.audio.stop();
     }
+  }
+
+  // What both sides said, what was done and what is being looked up, for the watch's Talk screen (it asks for them: words in
+  // its start). At most every WORDS_MS, only what changed: a sentence that grows goes again as a whole. In memory only.
+  function wordsFor(session) {
+    const waiting = new Map();
+    let count = 0, doing = '', sentDoing = '', timer = 0, last = 0;
+    function flush() {
+      timer = 0;
+      if (active !== session) return;
+      last = Date.now();
+      const items = [];
+      let size = 0;
+      for (const [k, item] of waiting) {
+        const n = JSON.stringify(item).length;
+        if (items.length && size + n > WORDS_FRAME) break;
+        items.push(item);
+        size += n;
+        waiting.delete(k);
+      }
+      if (!items.length && doing === sentDoing) return;
+      sentDoing = doing;
+      postJson({type: 'words', items, doing});
+      if (waiting.size) later();
+    }
+    function later() {
+      if (!timer) timer = setTimeout(flush, Math.max(0, WORDS_MS - (Date.now() - last)));
+    }
+    return {
+      say(item) {
+        const text = String(item.text || '');
+        const out = item.did
+          ? {k: 'd' + ++count, did: String(item.did), title: String(item.title || '').slice(0, 120), ...(item.until ? {until: String(item.until).slice(0, 40)} : {})}
+          : {k: item.k || 'm' + ++count, mine: !!item.mine, ...(item.typed ? {typed: true} : {}), text: text.length > WORDS_MOST ? '…' + text.slice(-WORDS_MOST) : text};
+        waiting.set(out.k, out);
+        later();
+      },
+      step(name) {
+        doing = STEPS[name] || (name ? 'look' : '');
+        later();
+      },
+      flush,
+    };
+  }
+
+  async function typed(text) {
+    if (!active || active.closed || typeof talk === 'undefined' || !talk || typeof talkTyped !== 'function') return;
+    let how = 'gone';
+    try { how = await talkTyped(talk, text); } catch (e) {}
+    if (how !== 'sent') postJson({type: 'typed', how});
   }
 
   async function waitForDashboard(timeoutMs) {
@@ -664,8 +734,10 @@
       closed: false,
       lastKey: '',
       fallbackTitle,
+      words: null,
     };
     active = session;
+    if (msg.words === true) session.words = wordsFor(session);
 
     const wear = {
       args: replace ? {surface: 'wear', replace: true} : {surface: 'wear'},
@@ -673,6 +745,7 @@
       mic: async () => audio.stream,
       out: remoteStream => audio.attachOutput(remoteStream),
       lag: () => audio.lag(),
+      ...(session.words ? {say: item => session.words.say(item), step: name => session.words.step(name)} : {}),
       ev: type => {
         if (active !== session || session.closed) return;
         if (type === 'input_audio_buffer.speech_started' || type === 'output_audio_buffer.cleared') {
@@ -691,6 +764,7 @@
       },
       close: v => {
         if (active !== session || session.closed) return;
+        if (session.words) session.words.flush();
         session.closed = true;
         audio.stop();
         const isGoodbye = !!(v && v.ending);
@@ -785,6 +859,9 @@
         if (typeof talk !== 'undefined' && talk && typeof talkUndoSend === 'function') {
           talkUndoSend(talk).catch(() => {});
         }
+        break;
+      case 'typed':
+        typed(typeof msg.text === 'string' ? msg.text : '');
         break;
       case 'end':
         if (typeof talkEnd === 'function' && typeof talk !== 'undefined' && talk) {

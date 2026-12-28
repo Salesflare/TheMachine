@@ -30,6 +30,7 @@ from machine.meetings import meeting_notes
 import timeutil
 from machine import todo_states
 from machine.store import graph_history, graph_promises
+from machine.store.promise_aside import NOT_ASIDE
 
 DAYS = 365           # how far back an earlier meeting counts
 HALF_LIFE = 90       # days after which an earlier meeting counts half
@@ -271,7 +272,7 @@ def since(db, notes, nodes, same_side, shown, sent, calendar, private=lambda ids
     open_ = {}
     if _has(db, 'promises'):
         elses = {i for n in nodes for i in graph_promises.of_others(db, n)}
-        closed = [p for p in db.execute("SELECT id,direction,who,what,account_id,area,status,updated_at FROM promises WHERE status IN ('kept','dropped') AND updated_at>? "
+        closed = [p for p in db.execute("SELECT id,direction,who,what,account_id,area,status,updated_at FROM promises p WHERE status IN ('kept','dropped') AND updated_at>? AND " + NOT_ASIDE + " "
                                         f'AND event_id IN ({touching}) ORDER BY updated_at DESC LIMIT 20', (oldest, ids, mine)).fetchall()
                   if same_side(p) and p['id'] not in elses]  # a promise row: its side as the review placed it
         if closed:

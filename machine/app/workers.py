@@ -15,7 +15,7 @@ from machine import chat_files
 from machine.search import embeddings
 from machine.sources import enrichment
 from machine import error_feed
-from machine.people import fact_sort, fact_ties, signature_details
+from machine.people import departures, edits_apart, fact_sort, fact_ties, signature_details
 from machine.sources import google_api
 from machine.learning import facts_once
 from machine.learning import history_untie
@@ -47,7 +47,7 @@ from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
 from machine import backup_watch, fast_paths, feature_flags, memory_line, openclaw_off, openclaw_use, peak_work, speed_days, update_watch
-from machine import message_seal
+from machine import message_seal, model_reply
 from models import background_model, openclaw_model
 from machine.people import ms_photos
 import next_actions
@@ -138,8 +138,9 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
-               'own_loop_browser', 'do_it_quicker', 'prompt_cut', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
-               'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto', 'linkedin_catch_up')
+               'own_loop_browser', 'do_it_quicker', 'prompt_cut', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want',
+               'talk_live_hosted', 'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto',
+               'linkedin_catch_up', 'browser_whole_answers', 'promise_look', 'school_days')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
 
@@ -873,7 +874,8 @@ class WorkersApp:
         machine/learning/history_untie.py: notes about the owner taken off someone's page), when it is due and the budget allows; it
         runs in its own thread. True when started."""
         running = getattr(self, 'fact_ties_thread', None)
-        if running and running.is_alive():
+        wait = model_reply.waiting(self, job)
+        if running and running.is_alive() or wait.resting() or wait.spent(job):
             return False
         with self.store.connect() as db:
             if not pass_.due(db):
@@ -881,11 +883,11 @@ class WorkersApp:
         if self.background_pause(job=job) or not self.background_spaced():
             return False
         self.background_started()
-        self.fact_ties_thread = threading.Thread(target=self.fact_ties_run, kwargs={'pass_': pass_}, daemon=True, name=job)
+        self.fact_ties_thread = threading.Thread(target=self.fact_ties_run, kwargs={'pass_': pass_, 'job': job}, daemon=True, name=job)
         self.fact_ties_thread.start()
         return True
 
-    def fact_ties_run(self, ask=None, pass_=fact_ties):
+    def fact_ties_run(self, ask=None, pass_=fact_ties, job='fact-ties'):
         """The pass: what to ask in one short read, one small turn per batch outside any connection, then written together."""
         ask = ask or getattr(self, 'fact_ties_model', None)  # tests and the sandbox: (prompt) -> reply
         try:
@@ -907,6 +909,7 @@ class WorkersApp:
             if found.get('renamed') and getattr(self, 'skills', None):
                 self.skills.sync()  # machine/skills/learned_renames.py: the renamed skills' SKILL.md files say so too
         except Exception as error:  # noqa: BLE001 - a pass that fails is tried again later; nothing depends on it
+            model_reply.waiting(self, job).failed([job], error)
             LOG.info('%s error=%s', pass_.__name__, type(error).__name__)
             return {'error': type(error).__name__}
         LOG.info('%s status=%s asked=%s found=%s', pass_.__name__, found.get('error') or 'ok', state['asked'], found)
@@ -919,6 +922,14 @@ class WorkersApp:
                 signature_details.clear(db)
                 return False
         return not backup.RUNNING.locked() and self.fact_ties_step(signature_details, 'signatures')
+
+    def departures_step(self):
+        """Reads what automatic replies say (machine/people/departures.py), or, switched off, takes away what they gave."""
+        with self.store.connect() as db:
+            if not departures.on(db, self.config):
+                departures.clear(db)
+                return False
+        return not backup.RUNNING.locked() and self.fact_ties_step(departures, 'departures')
 
     def openclaw_records_step(self):
         """OpenClaw's own skills and the jobs routine_imports does not take, kept read-only as records, at most once a
@@ -949,6 +960,11 @@ class WorkersApp:
         self.store.name_links_once()  # one time: facts already learned are tied to the record they name (machine/people/fact_links.py)
         with self.store.connect() as db:
             facts_once.run(db)  # one time: facts saved again from the same words of the owner's are one (machine/learning/facts_once.py)
+        with self.store.connect() as db:  # one time: what a save on a merged page dropped unseen (machine/people/edits_apart.py)
+            given = edits_apart.give_back_once(db, now())
+        if given:
+            LOG.info('merged pages given back count=%d', len(given))
+            self.graph_later()
         if self.store.contacts_once():  # one time: contact details saved as facts go on the person's record (machine/people/contact_facts.py)
             self.graph_later()
         try:
@@ -965,6 +981,7 @@ class WorkersApp:
             if feature_flags.on(self.config, fact_sort.FLAG):
                 self.fact_ties_step(fact_sort, 'facts-sorted')  # the facts on people's pages: all once, then the new ones, once a day at most
             self.signatures_step()  # contact details from the signatures under people's mails (machine/people/signature_details.py)
+            self.departures_step()  # who left their organization, by their automatic reply (machine/people/departures.py)
             self.learned_step()  # what Do it runs handed in, checked by meaning before it becomes a skill (machine/skills/learned.py)
             self.fact_ties_step(learned_renames, 'learned-renames')  # one time: learned skills named before the naming rules get a plain name
             self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)
@@ -1001,6 +1018,8 @@ class WorkersApp:
         self.meeting_prep_late_step()  # briefings in an older format, written again (machine/briefings/prep.py)
         self.meeting_notes_step()  # The Machine's own notes of a meeting whose notes or transcript arrived (machine/briefings/writer.py)
         self.trip_extract_step()  # booking mail without structured data, read by a small model call (machine/app/trips.py)
+        self.school_read_step()  # mail from a school, daycare, club or camp that names a day, read in one call (machine/app/school_days.py)
+        self.school_todo_step()
         self.admin_step()  # purchases, subscriptions and utilities read from mail, with `admin` on (machine/app/admin.py)
         self.trip_notes_step()  # trips and events from booking and ticket mail, plain code (machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py)
         if seeded or learned:

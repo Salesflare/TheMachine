@@ -251,6 +251,29 @@
       .some(e => visible(e) && (!/^(status|alert)$/.test(e.getAttribute('role')) || BUSY.test(textOf(e))));
   }
 
+  // What a step waits for, asked again and again after it (Chrome.mark, settle): a gray block or a spinner that wasn't there before the
+  // step, and a button the page switched off while it works on the press. Only a hint, as these are only names: settle has its end
+  const DRAWN = '[class*=skeleton i],[class*=shimmer i],[class*=spinner i],[class*=loading i]';
+  let stood = new WeakSet(), pressed = null, cleared = new Set();
+  const blocks = () => [...document.querySelectorAll(DRAWN)].slice(0, 40).filter(e => e !== document.body && e !== document.documentElement && visible(e));
+  function mark(id) {
+    stood = new WeakSet(blocks());
+    cleared = new Set();
+    const el = id ? get(id) : null;
+    pressed = el && !shut(el) ? new WeakRef(el) : null;
+    return changes;
+  }
+  const shut = el => el.disabled === true || el.getAttribute('aria-disabled') === 'true' || el.getAttribute('aria-busy') === 'true';
+  function working() {
+    const el = pressed?.deref();
+    return !!el?.isConnected && visible(el) && shut(el) || blocks().some(e => !stood.has(e));
+  }
+
+  // A part the press emptied, with the pressed control still there (a tab, not the button that closes a panel): what goes in it may still come
+  function emptied() {
+    return !!pressed?.deref()?.isConnected && [...cleared].some(e => e.isConnected && !e.firstElementChild && !clean(e.textContent));
+  }
+
   // What to click for this element: itself, or the label that stands for a tick box too small to see
   function stand(el) {
     const box = el.getBoundingClientRect();
@@ -347,6 +370,7 @@
   function onward(list) {
     const now = performance.now(), grown = new Map();
     for (const {type, target, addedNodes, removedNodes} of list) {
+      if (pressed && [...removedNodes].some(n => n.nodeType === 1) && cleared.size < 20) cleared.add(target);
       const el = target.nodeType === 3 ? target.parentElement : target;
       grown.set(el, (grown.get(el) || 0) + (type === 'childList' ? addedNodes.length - removedNodes.length : 0));
     }
@@ -360,14 +384,14 @@
   const watch = new MutationObserver(list => { changes += list.length; onward(list); });
   watch.observe(document, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'disabled', 'aria-expanded', 'aria-busy', 'open', 'value']});
   globalThis.machine = {
-    read, unsent, get, again, covered, alone, choose, ready, stand, arm, scroll, at: () => pane()?.scrollTop, landed: () => landed, near: () => near,
+    read, unsent, mark, get, again, covered, alone, choose, ready, stand, arm, scroll, at: () => pane()?.scrollTop, landed: () => landed, near: () => near,
     find: id => get(id) || again(id),
     requests: () => [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
       .map(e => `${e.responseStatus || 'no status'} ${e.initiatorType} ${Math.round(e.duration)} ms ${e.name}`),
     off, followed: () => heard ? !heard.defaultPrevented : null,
     called: el => shown(name(el, said.get(ids.get(el))?.[0] || role(el))),
     is: el => ({kind: role(el), native: el.tagName === 'SELECT', checked: el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.getAttribute('aria-checked') === 'true'}),
-    state: () => ({changes, still: performance.now() - changed, ready: document.readyState, busy: busy(), restless: performance.now() - restless < PAUSE}),
+    state: () => ({changes, still: performance.now() - changed, ready: document.readyState, busy: busy(), restless: performance.now() - restless < PAUSE, working: working(), emptied: emptied()}),
     under, within: (el, x, y) => { const box = el.getBoundingClientRect(); return [x - box.left - el.clientLeft, y - box.top - el.clientTop]; },
     framed: (x, y) => { const hit = under(x, y);
       return /^I?FRAME$/.test(hit?.tagName || '') ? '' : hit ? `<${hit.tagName.toLowerCase()}> ${quoted(textOf(hit), 60)}` : 'nothing there'; },

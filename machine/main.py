@@ -28,7 +28,9 @@ from machine.app.calendar_clashes import CalendarClashesApp
 from machine.app.plan_todos import PlanTodosApp
 from machine.app.meeting_prep import MeetingPrepApp
 from machine.app.admin import AdminApp
+from machine.app.admin_reading import AdminReadingApp
 from machine.app.trips import TripsApp
+from machine.app.school_days import SchoolDaysApp
 from machine.app.card_actions import CardActionsApp
 from machine.app.shop_todos import ShopTodosApp
 from machine.app.lasting import LastingApp
@@ -146,6 +148,7 @@ from machine.app.meet import MeetApp
 from machine.app.mail_cleanup import CleanupTemplate
 from machine.app.reading_digest import DigestTemplate
 from machine.app.subscriptions import SubscriptionsTemplate
+from machine.app.utilities import UtilitiesTemplate
 from machine.app.stay_in_touch import StayInTouch
 from machine.app.secondhand import SecondhandTemplate
 from machine.app.reorder import ReorderTemplate
@@ -216,7 +219,7 @@ APP_MIXINS += (MessageReplyApp,)
 APP_MIXINS += (ReviewSavesApp,)
 APP_MIXINS += (CalendarClashesApp, PlanTodosApp)
 APP_MIXINS += (MeetingPrepApp,)
-APP_MIXINS += (TripsApp, AdminApp)
+APP_MIXINS += (TripsApp, SchoolDaysApp, AdminApp, AdminReadingApp)
 APP_MIXINS += (ConnectApp,)
 APP_MIXINS += (PageWatchApp, DoneChecksApp, ResultChecksApp)
 APP_MIXINS += (NotesApp,)
@@ -247,7 +250,7 @@ class BirthdaysTemplate(BirthdaysFacebook, Birthdays):
 
 # Routine templates: each one's code is a routine_templates.Template, not an App mixin. The routines worker, the
 # service's start and App.action load them from this list (App.template)
-ROUTINE_TEMPLATES = (CleanupTemplate, DigestTemplate, BirthdaysTemplate, SubscriptionsTemplate, StayInTouch, SecondhandTemplate, ReorderTemplate, ConnectDots, DiscoverTemplate)
+ROUTINE_TEMPLATES = (CleanupTemplate, DigestTemplate, BirthdaysTemplate, SubscriptionsTemplate, StayInTouch, SecondhandTemplate, ReorderTemplate, ConnectDots, DiscoverTemplate, UtilitiesTemplate)
 
 
 def heal_timezone(config, config_path=None):

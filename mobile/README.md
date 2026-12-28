@@ -20,7 +20,9 @@ dashboard release reaches the app at once, with no store update. The app itself 
   filled in, for the owner to check and add. On Android, Open with The Machine on a PDF, an image or a text file does
   the same (a `VIEW` of a `content://` file). A name without its extension gets the one of its type (`ShareName`), since
   the Machine takes files by extension. The file goes from the phone to the owner's Machine only, when New to-do
-  uploads it. On iOS each share waits in the app group on its own until the app opened the Machine's page
+  uploads it. The app keeps a share until the signed-in dashboard is there to take it (the same probe on both,
+  `TAKES_SHARE` and `takesShare`): not for a page that says the Machine is starting, nor before a needed sign-in.
+  On iOS each share waits in the app group on its own until then
   (`ios/App/Shared/ShareBox.swift`): several shares in a row open together in one New to-do, in order, as far as it takes
   them (5 files, 10 MB, 2,000 characters), and the rest the next time the app comes to the front.
 - **The phone's own questions**: the microphone (Talk, dictation) and notifications are asked by the phone itself when
@@ -76,7 +78,7 @@ Native code is kept small and stable on purpose: new features belong in the dash
 
 | Owner | How |
 |---|---|
-| Hosted Machine | Sign in with the account (Google, Microsoft or passkey at themachine.computer). The account knows the Machine. |
+| Hosted Machine | Sign in with the account (Google, Microsoft or passkey at themachine.computer). The account knows the Machine. The app says which hosted Machine it was on (`was`), so in a browser signed in to another account the account asks first instead of the app going along silently. |
 | Self-hosted, on The Machine Network | The same sign-in: the Machine reports its Tailscale dashboard address to its owner's account only, and it is removed when they leave the Network. |
 | Self-hosted, no account | "Self-hosted?" on the start page: scan the code in the dashboard's Settings, Apps, under "Not on the Network?", or type its address: the `.ts.net` one, or the dashboard's own https domain (https on 443 or 8443, the default port; no other port; never an IP address; under themachine.computer only a name one label deep, like `my.themachine.computer`, and not one the cloud serves itself (`www`, `app`, `mcp`, `api`, `network`, `network2`, `relay`, `mail`): deeper names, like `<name>.mcp.themachine.computer`, end TLS on another tenant's Machine, so an address saved there before no longer opens, and on iOS the notification extension, Siri and the notification buttons, which share the same check, send it no request and none of the kept sign-in). Before it is saved the app asks it for its manifest, so a typo or another site gets "That's not a Machine". Tailscale has to be on the phone when the address is on the tailnet. |
 
@@ -361,13 +363,13 @@ the Machine directly and never holding Machine credentials.
   none of these needs the phone app open. `WearSyncJob` only retries waiting meeting audio. The count is the dashboard's
   **For you** count (`wear_todos`).
 - **Watch app** (`android/wear/src/main/java/computer/themachine/app/wear/`): Kotlin + Compose Material 3 for Wear OS +
-  Horologist (`WearScreens.kt`), `WearTalkService` + `TalkLink` + `LiveTalkState` + `WatchTalkProtocol` (full sidebar Talk from
+  Horologist (`WearScreens.kt`; Talk as a chat in `TalkChat.kt`, its words in `TalkWords.kt`), `WearTalkService` + `TalkLink` + `LiveTalkState` + `WatchTalkProtocol` (full sidebar Talk from
   `TalkTileService`, `HomeScreen`, or the Wear OS long-press `ASSIST` / `VOICE_COMMAND` option, plus per-to-do Talk from
   `TodoDetailScreen`; foreground `microphone` service + `OngoingActivity` with Mute/End and stopwatch; 16 kHz mono PCM16
   20 ms streaming over `ChannelClient`; `VOICE_COMMUNICATION` + hardware AEC + instant `AudioTrack` flush on barge-in;
   automatic routing to connected Bluetooth earbuds or watch speaker; mic open strictly while Live and unmuted; zero audio
   stored; refuses plainly with **Phone not connected** when phone is away), `TodosTileService` (top 3 "For you" to-dos),
-  `TodoCountComplicationService` (count of "For you" to-dos; a tap opens Home), **Add a to-do** (Home's first button and
+  `TodoCountComplicationService` (count of "For you" to-dos; a tap opens Home), **Add a to-do** (beside the robot on Home and
   `AddTodoTileService`: the system speech input, then `/machine/wear/add` queued on the watch under its `wear-add-` id;
   the phone calls `wear_add`, whose to-do id comes from that id, and `/machine/wear/add/undo` calls `wear_undo_add`), `MeetingRecorderService` (explicit press after the
   consent line `"Tell the people in the meeting you're recording."`, foreground `microphone` service + `OngoingActivity`,
@@ -418,6 +420,9 @@ The workflow **iOS app build** (Actions, Run workflow) checks the native code co
 never runs on its own, since macOS minutes cost 10x. With **upload** ticked it archives a signed build and uploads it
 to TestFlight instead, signed through the App Store Connect API key in the repo secrets (`ASC_KEY_ID`,
 `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`); the build number is the run number.
+With **walk** ticked it builds the app for a simulator and walks it on made-up data (`ios/walk/walk.sh`): signing in, the
+to-dos, a chat, ChatGPT's sign-in sheet, Talk with a stand-in voice and a notification. The Machine is the sandbox, the account and the voice are
+stand-ins (`ios/walk/front.mjs`), and the pictures are kept with the run for 7 days.
 With a **review_version** (`1.0.9`) and its **review_build** it builds nothing and shows that version in App Store
 Connect; with **submit** ticked too it makes the version, writes **whats_new**, attaches the build and sends it to App
 Review. Apple releases it once approved.

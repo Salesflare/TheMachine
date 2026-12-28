@@ -5,7 +5,7 @@ summary: La semana que tienes por delante, en un solo lugar: reuniones, tareas q
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
-translated: 50bedc27a3d1dd4a
+translated: 318b2417ff1d1345
 ---
 ## Qué muestra
 
@@ -121,13 +121,15 @@ Una tarea también puede proponerte un cambio, como añadir una recogida. Muestr
 
 ## Planes de tus chats
 
-Cuando acuerdas con alguien hacer algo un día concreto en un chat, por ejemplo, «el sábado a las 2 en nuestra casa» y «¡sí!», tu Machine puede crear una tarea que te proponga añadirlo a tu calendario de Google. **Añadir al calendario** lo añade. No se añade nada hasta que lo tocas, no se invita a nadie ni se envía ninguna notificación.
+Cuando acuerdas con alguien en un chat hacer algo un día, como «el sábado a las 2 en nuestra casa» y «¡sí!», tu Machine puede crear una tarea y proponértela para Google Calendar. Muestra el día con palabras, como «martes, 12 de enero», junto al mensaje del que procede. **Añadir al calendario** la añade. No se añade nada hasta que la pulses, no se invita a nadie y no se envía ninguna notificación.
 
-Hace falta que una persona confirme y la otra pregunte, y una de ellas tienes que ser tú, todo en el mismo chat. Una posibilidad, una broma o un plan entre otras personas en un grupo no generan nada. Cada plan aparece una sola vez y no aparece si ya está en un calendario. Si se cancela o cambia el plan, o lo añades tú, se cierra la tarea. Si ya habías añadido un evento, se queda en tu calendario: cámbialo allí.
+Hace falta que una persona diga que sí y otra haga una pregunta, y una de las dos tienes que ser tú. Todo debe ocurrir en el mismo chat. Un «quizá», una broma o un plan entre otras personas de un grupo no genera nada. Dos planes en un chat generan dos tareas. Cada plan aparece una sola vez y no aparece si ya está en un calendario. Si se cancela o cambia de fecha, o lo añades tú, su tarea se cierra. Si ya habías añadido el evento, se queda en tu calendario: cámbialo allí.
+
+Algunas expresiones pueden referirse a dos días: «dentro de 8 días» significa dentro de una semana en alemán, francés y neerlandés. En ese caso, la tarea pregunta qué día acordasteis. Elige uno y aparecerá **Añadir al calendario**.
 
 Si nadie ha dicho cuánto dura, se asigna una hora. Si no se ha indicado una hora, dura todo el día.
 
-Esta función todavía está en pruebas y está desactivada. En una Machine que gestiones tú, `chat_plans` en `config.json` la activa. Funciona cuando GPT-6.2 Sol lee tus mensajes, el único [modelo](model.md) que obtuvo resultados suficientemente buenos en nuestras pruebas.
+Todavía está en pruebas y está desactivado. En una Machine que gestiones tú, `chat_plans` en `config.json` lo activa. Funciona cuando GPT-6.2 Sol lee tus mensajes o con [IA incluida](model.md): los [modelos](model.md) que obtuvieron resultados suficientemente buenos en nuestras pruebas. Con la IA incluida, los chats que podrían contener un plan se leen una vez más. Eso cuenta para tu límite mensual y se detiene cuando hayas usado el 80 %.
 
 ## Conflictos con tu otro calendario
 

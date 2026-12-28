@@ -30,7 +30,8 @@ function clockAt(clock, now){
   let hours=Number(clock[2])%12+(/pm/i.test(clock[4]||'')?12:0);
   if(!clock[4])hours=Number(clock[2]);
   const at=new Date(now);at.setUTCHours(hours,Number(clock[3]),0,0);
-  if(clock[1]){const day=new Date(`${clock[1]} ${new Date(now).getUTCFullYear()} 00:00 UTC`);
+  if(clock[1]){const year=new Date(now).getUTCFullYear(),away=d=>Math.abs(d.getTime()-now);  // the year that puts it nearest: "Jan 2" read on December 30 is next year's
+    const day=[year,year+1,year-1].map(y=>new Date(`${clock[1]} ${y} 00:00 UTC`)).reduce((a,b)=>away(b)<away(a)?b:a);
     if(!Number.isNaN(day.getTime()))at.setUTCFullYear(day.getUTCFullYear(),day.getUTCMonth(),day.getUTCDate());}
   while(at.getTime()<=now)at.setUTCDate(at.getUTCDate()+1);
   return Math.round(at.getTime()/1000);

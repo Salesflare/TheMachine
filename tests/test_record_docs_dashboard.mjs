@@ -82,7 +82,7 @@ try{
     await s3.scrollIntoViewIfNeeded();await s3.screenshot({path:`${shots}/${name}-${width}-${colorScheme}-3x.png`});await crop.close()}}
   // On a project by meaning only: why, and off in one press, with Undo
   await page.goto(base+'#graph/'+encodeURIComponent(near.id));const guessed=page.locator('#people-view .record-docs li',{hasText:'Cabinets'}),whyLine=guessed.locator('.doc-why');await whyLine.waitFor();
-  assert.match(await whyLine.innerText(),/^Close to 3 messages on this project, and names Ann Example and Kim Lane · Take off$/);
+  assert.match(await whyLine.innerText(),/^Similar to 3 messages on this project, and mentions Ann Example and Kim Lane · Take off$/);
   assert.match(await page.locator('#people-view .record-docs li',{hasText:'Measures'}).locator('.doc-why').innerText(),/^In the same folder as “Kitchen” · Take off$/);
   const put=await guessed.evaluate(l=>{const a=l.querySelector('a,button.inline-node').getBoundingClientRect(),w=l.querySelector('.doc-why'),r=document.createRange();r.selectNodeContents(w);const b=r.getBoundingClientRect();return {left:b.left-a.left,gap:b.top-a.bottom}});
   assert.ok(Math.abs(put.left)<=1&&put.gap>=0&&put.gap<=6,`${width}: the reason under its title ${JSON.stringify(put)}`);

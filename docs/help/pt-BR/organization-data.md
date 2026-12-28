@@ -14,7 +14,7 @@ translated: 2e38f4609fd17456
 
 Só o endereço do site da organização é enviado, nunca suas mensagens nem quem você conhece por lá. Uma Machine hospedada ou conectada à The Machine Network consulta até 1.000 organizações por dia. Nos outros casos, são até 50. Os dados de cada organização são atualizados a cada 90 dias. Sites compartilhados e provedores de e-mail, como gmail.com, nunca são consultados. A busca de dados de pessoas é feita separadamente. Consulte [Cargo e foto](people.md#job-title-and-photo).
 
-Se a busca não encontrar um logotipo, The Machine usa o ícone indicado pelo site da organização, salvo na sua Machine. Nenhum serviço de logotipos fica sabendo com quem você se relaciona. Quando há os dois, espaços pequenos, como a linha de uma tarefa, mostram o ícone quadrado.
+Se a busca não encontrar um logotipo, a The Machine usa o ícone indicado pelo site da organização, salvo na sua Machine. Nenhum serviço de logotipos fica sabendo com quem você se relaciona. Quando há os dois, espaços pequenos, como a linha de uma tarefa, mostram o ícone quadrado.
 
 Quando a busca encontra esses dados, até 5 especialidades da organização aparecem abaixo da descrição, e dá para filtrar a lista de organizações por uma delas: **Filtrar** e depois **Especialidade**. Quando a busca de uma pessoa também traz os dados da empresa, eles preenchem os dados da organização, que não precisa de uma busca própria. Os dados consultados nos últimos 90 dias não são atualizados.
 

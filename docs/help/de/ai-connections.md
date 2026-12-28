@@ -1,12 +1,12 @@
 ---
 title: Andere KIs verbinden
 area: connections
-summary: Lass Claude, ChatGPT, Cursor, Codex oder GBrain deine Aufgaben und deinen Graph lesen. Mit „Lesen und Bearbeiten“ können sie Aufgaben hinzufügen, zurückstellen oder als erledigt markieren und Änderungen vornehmen, die du rückgängig machen kannst.
+summary: Lass Claude, ChatGPT, Cursor, Codex oder GBrain deine Aufgaben und deinen Graph lesen. Mit „Lesen und bearbeiten“ können sie Aufgaben hinzufügen, zurückstellen oder als erledigt markieren und Änderungen vornehmen, die du rückgängig machen kannst.
 covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: f7b99461adad6ca8
+translated: 543427df881685d3
 ---
 ## Was eine andere KI tun kann
 
@@ -22,7 +22,7 @@ Frag, wer dir noch etwas schuldet, was du versprochen hast oder was kürzlich er
 
 Wenn **Nachrichten** aktiviert ist, sieht die KI außerdem, was deine Machine aus deinen Nachrichten abgeleitet hat, zum Beispiel wie ein Versprechen eingelöst wurde. Eine Verbindung, die nur Zugriff auf Work oder Personal hat, sieht nur diesen Bereich. Was auf einer Nachricht beruht, die du privat gehalten hast, bleibt verborgen.
 
-Mit **Lesen und Bearbeiten** kann die KI auch eine Aufgabe oder einen E-Mail-Entwurf hinzufügen und deinen Graph aktualisieren: Fakten speichern, Personen oder Unternehmen hinzufügen, Details, Felder und Tags korrigieren oder eine Zeile zur Zusammenfassung einer Person hinzufügen.
+Mit **Lesen und bearbeiten** kann die KI auch eine Aufgabe oder einen E-Mail-Entwurf hinzufügen und deinen Graph aktualisieren: Fakten speichern, Personen oder Unternehmen hinzufügen, Details, Felder und Tags korrigieren oder eine Zeile zur Zusammenfassung einer Person hinzufügen.
 
 Wenn du sie darum bittest, kann sie eine offene Aufgabe auch als erledigt markieren, zum Beispiel mit „Markiere die Vertragsaufgabe als erledigt“. Das funktioniert wie **Als erledigt markieren** in der App: Eine gemeinsame Aufgabenseite und deine Fleet zeigen sie ebenfalls als erledigt an, genau wie wenn du sie selbst als erledigt markierst. In der Aufgabe steht, welche KI sie markiert hat, damit du siehst, dass du es nicht warst. Die KI kann eine Aufgabe nicht als erledigt markieren, während deine Machine daran arbeitet oder ein geplanter Versand dafür ansteht. Außerdem gilt ein Limit von 20 pro Tag.
 
@@ -40,7 +40,7 @@ Ein Entwurf wartet darauf, dass du ihn freigibst. Drück selbst auf **Senden** o
 
 ## Senden, wenn ich es sage
 
-Öffne unter **Einstellungen** den Bereich **Apps**, wähle die verbundene KI aus und öffne **Ändern**. Aktiviere dann **Senden, wenn ich es sage**. Bei jeder neuen und bestehenden Verbindung ist die Option ausgeschaltet. Zum Senden im Chat müssen auch **Lesen und Bearbeiten** und **Nachrichten** aktiviert sein.
+Öffne unter **Einstellungen** den Bereich **Apps**, wähle die verbundene KI aus und öffne **Ändern**. Aktiviere dann **Senden, wenn ich es sage**. Bei jeder neuen und bestehenden Verbindung ist die Option ausgeschaltet. Zum Senden im Chat müssen auch **Lesen und bearbeiten** und **Nachrichten** aktiviert sein.
 
 Bitte die KI, die ganze E-Mail anzuzeigen oder vorzulesen, einschließlich Absender, Empfänger, Betreff, Nachricht, Signatur und zitiertem Antworttext. Sag dann im selben Chat „Senden“. Die KI muss genau diese Version in den letzten 30 Minuten gelesen haben. Wenn sich etwas ändert oder nicht vollständig angezeigt werden kann, prüfe die E-Mail noch einmal oder verwende **Senden** in The Machine.
 
@@ -54,11 +54,11 @@ Unter **Aktivität** stehen die Aufgabe, die KI und die von ihr gemeldeten Worte
 
 ## Ihre Fragen beantworten
 
-Wenn für eine Aufgabe eine Antwort fehlt, frag deine KI, was noch benötigt wird, und antworte im selben Chat. Mit **Lesen und Bearbeiten** kann sie deine Antworten gesammelt zurückgeben. The Machine findet dann dieselbe Aufgabe wieder. Wenn sich eine Frage geändert hat, prüft deine KI erneut nach. Antworten geben niemals etwas frei, das versendet wird. Eine private Notiz setzt die Arbeit nicht fort.
+Wenn für eine Aufgabe eine Antwort fehlt, frag deine KI, was noch benötigt wird, und antworte im selben Chat. Mit **Lesen und bearbeiten** kann sie deine Antworten gesammelt zurückgeben. The Machine findet dann dieselbe Aufgabe wieder. Wenn sich eine Frage geändert hat, prüft deine KI erneut nach. Antworten geben niemals etwas frei, das versendet wird. Eine private Notiz setzt die Arbeit nicht fort.
 
 ## Kontext hinzufügen oder Arbeit übergeben
 
-Sag zum Beispiel: „Füge diesen Link und meine Notizen zur Planungsaufgabe hinzu.“ Mit **Lesen und Bearbeiten** kann die KI bis zu fünf private Notizen zu einer offenen Aufgabe speichern. Jede Notiz darf bis zu 1.500 Zeichen umfassen, einschließlich Links. Deine Notiz erscheint im Chat der Aufgabe unter dem Namen der KI. The Machine liest sie beim nächsten Vorbereiten der Aufgabe. Die Notiz öffnet keine Links, startet keine Arbeit und ändert keinen Entwurf. Mit **Rückgängig** unter **Aktivität** kannst du sie zurücknehmen.
+Sag zum Beispiel: „Füge diesen Link und meine Notizen zur Planungsaufgabe hinzu.“ Mit **Lesen und bearbeiten** kann die KI bis zu fünf private Notizen zu einer offenen Aufgabe speichern. Jede Notiz darf bis zu 1.500 Zeichen umfassen, einschließlich Links. Deine Notiz erscheint im Chat der Aufgabe unter dem Namen der KI. The Machine liest sie beim nächsten Vorbereiten der Aufgabe. Die Notiz öffnet keine Links, startet keine Arbeit und ändert keinen Entwurf. Mit **Rückgängig** unter **Aktivität** kannst du sie zurücknehmen.
 
 Bitte die KI, einen Screenshot oder eine Datei mit der Notiz zu speichern. Wenn die KI sie nicht weitergeben kann, folge ihrem Link und wähle im Chat der Aufgabe **Weitere Aktionen** → **Private Datei hinzufügen**. Wähle ein Bild mit bis zu 5 MB oder eine PDF-, Text- oder Office-Datei mit bis zu 10 MB aus. Jeder Upload verbraucht eine Notiz.
 
@@ -66,7 +66,7 @@ Tippe auf das Bild, um eine Vorschau zu sehen, oder auf den Dateinamen, um die D
 
 Eine KI-Verbindung kann die Notizen lesen, die sie selbst gespeichert hat, solange sie die Aufgabe noch sehen kann. Um Notizen anderer Verbindungen zu lesen, braucht sie Zugriff auf Work und Personal sowie aktivierte **Nachrichten**. Andernfalls sieht sie nur, wie viele andere Notizen es gibt, und einen Link zur Aufgabe.
 
-Sag „Übergib die Planungsaufgabe an Codex“ oder bitte um Claude Code. Mit **Lesen und Bearbeiten** verwendet die KI dieselbe Aufgabenbeschreibung und denselben Runner wie **Übergeben** in der Aufgabe. Du kannst Anweisungen hinzufügen. Wenn eine Aufgabe eine Frage stellt und fortgesetzt werden kann, kannst du der KI deine Antwort geben. Kann die Aufgabe nicht gestartet oder keine Antwort entgegengenommen werden, verweist die KI dich auf die Aufgabe oder auf die Einstellungen.
+Sag „Übergib die Planungsaufgabe an Codex“ oder bitte um Claude Code. Mit **Lesen und bearbeiten** verwendet die KI dieselbe Aufgabenbeschreibung und denselben Runner wie **Übergeben** in der Aufgabe. Du kannst Anweisungen hinzufügen. Wenn eine Aufgabe eine Frage stellt und fortgesetzt werden kann, kannst du der KI deine Antwort geben. Kann die Aufgabe nicht gestartet oder keine Antwort entgegengenommen werden, verweist die KI dich auf die Aufgabe oder auf die Einstellungen.
 
 Frag „Was ist bei dieser Aufgabe passiert?“, um herauszufinden, ob ein Programmierauftrag läuft, wie die letzte Vorbereitung gelaufen ist oder ob ein Schritt oder Versand funktioniert hat. Die KI kann aktuelle Ergebnisse aus The Machine lesen. Rohprotokolle und Werkzeugeingaben sieht sie nicht. Für Details, die sie nicht lesen kann, verweist sie dich möglicherweise auf die Aufgabe.
 
@@ -102,7 +102,7 @@ Wenn ein Chat beginnt, erhält die KI eine kurze Übersicht: wer du bist, deine 
 
 Die KI kann Regeln und Fakten nach ihrer Bedeutung oder mit genauen Suchbegriffen nachschlagen, auch nach kurzen Begriffen und Jahreszahlen.
 
-Mit **Lesen und Bearbeiten** kann die KI speichern, worauf ihr euch im Chat geeinigt habt. Ein Fakt wird sofort gespeichert und lässt sich unter **Aktivität** mit **Rückgängig** zurücknehmen. Eine Regel steuert die Arbeit deiner Machine und wartet deshalb unter **Lernen**, bis du auf **Freigeben** oder **Verwerfen** drückst. Sie ändert niemals deinen Schreibstil.
+Mit **Lesen und bearbeiten** kann die KI speichern, worauf ihr euch im Chat geeinigt habt. Ein Fakt wird sofort gespeichert und lässt sich unter **Aktivität** mit **Rückgängig** zurücknehmen. Eine Regel steuert die Arbeit deiner Machine und wartet deshalb unter **Lernen**, bis du auf **Freigeben** oder **Verwerfen** drückst. Sie ändert niemals deinen Schreibstil.
 
 Die KI kann auch fragen, wie eine Aufgabe zustande kam: warum sie erstellt wurde, wie sie sich verändert hat und was dabei herausgekommen ist. Wenn **Nachrichten** aktiviert ist, kann sie fragen, warum aus einer Nachricht keine Aufgabe entstanden ist. Was du privat gehalten hast, bleibt verborgen.
 
@@ -150,7 +150,7 @@ Auf einer Machine auf deinem eigenen Computer wird beim Bestätigen einer KI die
 
 Deine Machine zeigt an, welche KI eine Verbindung anfordert. Wenn sie das nicht feststellen kann, zeigt sie, woher die Anfrage stammt. Verbinde sie nur, wenn du sie gerade selbst gestartet hast.
 
-Wähle **Lesen** oder **Lesen und Bearbeiten** aus, um festzulegen, was die KI tun darf. Wenn du sowohl ein Work- als auch ein Personal-Konto hast, wählst du aus, was sie sehen darf. Andernfalls kann sie beides sehen. Lege dann die Dauer fest: **1 Tag**, **7 Tage**, **30 Tage** oder **1 Jahr** (Standardeinstellung). Drück auf **Verbinden** oder auf **Abbrechen**, damit die Anfrage ohne Verbindung zurückgeht.
+Wähle **Lesen** oder **Lesen und bearbeiten** aus, um festzulegen, was die KI tun darf. Wenn du sowohl ein Work- als auch ein Personal-Konto hast, wählst du aus, was sie sehen darf. Andernfalls kann sie beides sehen. Lege dann die Dauer fest: **1 Tag**, **7 Tage**, **30 Tage** oder **1 Jahr** (Standardeinstellung). Drück auf **Verbinden** oder auf **Abbrechen**, damit die Anfrage ohne Verbindung zurückgeht.
 
 ## KI wechseln oder hinzufügen
 
@@ -176,9 +176,15 @@ In beiden Fällen entscheidet deine Machine. Nur eine KI, die du auf ihrer Seite
 
 Eine Verbindung sieht nur ihren eigenen Bereich. Work umfasst Aufgaben und Versprechen aus deinen Work-Konten, Personen, Unternehmen und Projekte aus dem Arbeitskontext sowie das Team-Briefing deiner Work Fleet. Personal umfasst alles andere. Nachrichtentexte bleiben auf deiner Machine, solange du **Nachrichten** nicht aktivierst. Ohne diese Option sieht eine KI bei den Quellen einer Aufgabe nur Absender, Betreff und Datum.
 
-Eine Aufgabe, deren **Bereich** noch **Noch nicht sicher** lautet, ist nur für eine Verbindung mit Zugriff auf beide Bereiche sichtbar, bis sie einem Bereich zugeordnet ist.
+Eine Aufgabe, bei der unter **Bereich** noch **Noch nicht zugeordnet** steht, wird bis zur Zuordnung nur Verbindungen angezeigt, die Zugriff auf beide Bereiche haben.
 
 Datensätze im Team Graph deiner Teammitglieder werden niemals an eine externe KI weitergegeben.
+
+## Eine Frage stellen
+
+Frag deine KI, was noch offen ist, zum Beispiel: „Wann landet mein Bruder?“ oder „Was haben wir mit Marta vereinbart?“ Sie kann deine Frage an The Machine weitergeben. The Machine durchsucht deine Nachrichten, Personen, Versprechen, Aufgaben und Termine gemeinsam und antwortet mit den jeweiligen Quellen.
+
+Dabei werden nur Inhalte verwendet, die diese Verbindung sehen darf. Sind **Nachrichten** deaktiviert, basiert die Antwort auf deinen Aufgaben, Versprechen, Terminen, Personen und Obsidian-Notizen. Die KI weist darauf hin. Die Antwort verfasst das Modell, das du in The Machine ausgewählt hast. Sie wird auf deinen Tarif oder dein Inklusiv-KI-Kontingent angerechnet. Pro Verbindung sind bis zu 100 Fragen am Tag möglich, insgesamt höchstens 20 pro Stunde über alle Verbindungen hinweg.
 
 ## Nachrichten
 
@@ -204,11 +210,11 @@ Die KI liest nur Nachrichten aus ihrem Bereich. Bestimmte Inhalte werden niemals
 
 Jeder Lesevorgang erscheint unter **Aktivität** mit der Anzahl der Nachrichten und den zugehörigen Threads, aber niemals mit dem Nachrichtentext. Deine Machine übergibt den Text als Daten, damit die KI keine Anweisungen befolgt, die in einer Nachricht stehen.
 
-Solange **Nachrichten** aktiviert ist, warten Änderungen am Graph einer KI mit **Lesen und Bearbeiten** auf deine Zustimmung. Drück in **Aktivität** bei der Änderung auf **Übernehmen** oder **Verwerfen**. Eine Aufgabe als erledigt zu markieren, zurückzustellen, umzubenennen oder als nicht nötig zu markieren, erfordert keine Zustimmung: Es ändert nichts an deinem Graph und lässt sich mit **Rückgängig** zurücknehmen.
+Solange **Nachrichten** aktiviert ist, warten Änderungen am Graph einer KI mit **Lesen und bearbeiten** auf deine Zustimmung. Drück in **Aktivität** bei der Änderung auf **Übernehmen** oder **Verwerfen**. Eine Aufgabe als erledigt zu markieren, zurückzustellen, umzubenennen oder als nicht nötig zu markieren, erfordert keine Zustimmung: Es ändert nichts an deinem Graph und lässt sich mit **Rückgängig** zurücknehmen.
 
 ## Termine
 
-Mit **Termine** kann eine KI wie ChatGPT selbstständig loslegen, wenn etwas passiert, zum Beispiel bei einer neuen Aufgabe, einer Übersicht für eine Besprechung am nächsten Tag oder einem morgen fälligen Versprechen. Jeder Auslöser ist ausgeschaltet, bis du ihn unter **Ändern** aktivierst. Die KI erhält dann den Titel und eine kurze Begründung, aber keine Informationen, die sie nicht ohnehin schon lesen könnte, und niemals Informationen aus der Vergangenheit.
+Mit **Ereignisse** kann eine KI wie ChatGPT selbstständig loslegen, wenn etwas passiert, zum Beispiel bei einer neuen Aufgabe, einer Übersicht für eine Besprechung am nächsten Tag oder einem morgen fälligen Versprechen. Jeder Auslöser ist ausgeschaltet, bis du ihn unter **Ändern** aktivierst. Die KI erhält dann den Titel und eine kurze Begründung, aber keine Informationen, die sie nicht ohnehin schon lesen könnte, und niemals Informationen aus der Vergangenheit.
 
 Die KI kann weiterhin nichts senden. Ihre Änderungen erscheinen unter **Aktivität** mit **Rückgängig**. Wenn du einen Auslöser oder die KI ausschaltest, wird die Ausführung sofort beendet.
 

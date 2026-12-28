@@ -5,11 +5,13 @@ summary: Le tue chat WhatsApp, lette come dispositivo collegato. Le risposte par
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: df0d49edb85d7627
+translated: 23247c0d63f6cc38
 ---
 ## Cosa legge
 
 Le tue chat WhatsApp, come dispositivo collegato a WhatsApp sul tuo telefono, proprio come WhatsApp su un computer. Quando lo colleghi, WhatsApp invia anche le chat più vecchie, spesso di anni. La tua Machine conserva tutto, ma solo i messaggi degli ultimi 7 giorni diventano attività. Un nuovo messaggio arriva alla tua Machine entro circa 15 secondi.
+
+All’inizio è impostata su **Personale**. Se usi il telefono per lavoro, seleziona **Lavoro** e indica la tua azienda. Vedi [Lavoro o personale](connections.md#work-or-personal).
 
 Una foto, un messaggio vocale o un file senza didascalia viene indicato per quello che è, per esempio «Foto», con la relativa icona. Gli avvisi di WhatsApp, come quello sulla crittografia o l’ingresso di una persona in un gruppo, non contengono testo e vengono esclusi.
 
@@ -45,7 +47,7 @@ Una nota vocale viene trascritta: il messaggio mostra la sua durata, **Trascrizi
 
 Se The Machine non usa più OpenClaw, la trascrizione viene eseguita da un modello di riconoscimento vocale che hai configurato. Se non ne hai uno, la tua Machine trascrive l’audio autonomamente e la registrazione non la lascia mai.
 
-Con Included AI, le tue note vocali vengono inviate a Microsoft Azure OpenAI per la trascrizione, proprio come il testo dei tuoi messaggi. Vengono conteggiate nel consumo mensile, fino a un quarto del totale. Le richieste possono essere elaborate anche al di fuori dell’UE.
+Con l’IA inclusa, le tue note vocali vengono inviate a Microsoft Azure OpenAI per la trascrizione, proprio come il testo dei tuoi messaggi. Vengono conteggiate nel consumo mensile, fino a un quarto del totale. Le richieste possono essere elaborate anche al di fuori dell’UE.
 
 La durata massima è di 10 minuti e la dimensione massima di 3 MB; il limite è di 200 al giorno. La funzione riguarda solo le note vocali ricevute dopo che l’hai attivata. Se disattivi uno dei due interruttori, le foto e le note vocali ancora in attesa vengono eliminate, anche se riattivi la funzione. I codici monouso presenti nelle note vocali vengono esclusi.
 
@@ -81,7 +83,7 @@ Stai configurando WhatsApp sul telefono e non hai un secondo schermo per scansio
 
 Sul tuo computer: apri **Connessioni**, poi **Chat**, scegli WhatsApp, inserisci il tuo numero di telefono con il prefisso internazionale e premi **Collega**. Comparirà un codice. Sul telefono, apri WhatsApp, vai in Impostazioni, Dispositivi collegati, Collega un dispositivo, poi **Collega con il numero di telefono** e inserisci il codice.
 
-Oppure esegui `assistant connect whatsapp` e scansiona il codice mostrato nel terminale. La prima volta, ti verrà proposto di installare il connettore WhatsApp, una versione bloccata e verificata tramite checksum ([sorgente](https://github.com/Salesflare/wacli)).
+Oppure esegui `assistant connect whatsapp` e scansiona il codice mostrato nel terminale. La prima volta, ti verrà proposto di installare il connettore WhatsApp, una versione fissa, verificata tramite checksum ([sorgente](https://github.com/Salesflare/wacli)).
 
 Nella sezione Dispositivi collegati, appare come The Machine. Una Machine collegata in precedenza mantiene lì il suo vecchio nome finché non la colleghi di nuovo.
 

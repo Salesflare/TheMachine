@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: f7b99461adad6ca8
+translated: 543427df881685d3
 ---
 ## 다른 AI로 할 수 있는 작업
 
@@ -144,7 +144,7 @@ ChatGPT에서는 **ChatGPT에 추가**를 누르거나 [ChatGPT의 The Machine](
 
 공식 앱을 사용하면 AI가 The Machine 계정으로 로그인하라고 요청해요. Machine이 여러 개라면 사용할 Machine을 선택한 다음 해당 Machine의 페이지에서 승인하세요. 처음 연결하는 경우 Machine을 시작하는 페이지에서 Claude 또는 ChatGPT에 허용할 작업을 선택하면 다시 묻지 않아요. 비공개 주소를 사용하면 AI가 바로 내 Machine에 연결돼요.
 
-Claude Code나 Cursor처럼 비공개 네트워크(Tailscale)에 있는 기기의 AI도 대시보드 주소 뒤에 `/mcp`를 붙여 사용할 수 있어요. **설정**의 **계정** 아래에서 **이 Machine 연결 해제**를 누르면 내 컴퓨터의 Machine이 계정에서 다시 연결 해제돼요.
+Claude Code나 Cursor처럼 비공개 네트워크(Tailscale)에 있는 기기의 AI도 대시보드 주소 뒤에 `/mcp`를 붙여 사용할 수 있어요. **설정**의 **계정** 아래에서 **이 Machine 페어링 해제**를 누르면 내 컴퓨터의 Machine이 계정에서 다시 연결 해제돼요.
 
 내 컴퓨터에서 Machine을 사용하는 경우 AI를 승인하면 대시보드 페이지가 열리므로 해당 브라우저가 Tailscale 네트워크에 연결되어 있어야 해요. 다른 브라우저에서 승인하려면 Machine을 실행하는 컴퓨터에서 `assistant passkey`를 실행하고 패스키를 추가하세요. 그러면 **연결**할 때 패스키를 요청해요. `assistant passkey reset`을 실행하면 패스키가 삭제되지만 연결된 AI는 그대로예요. Mac 또는 Windows에서는 아직 테스트되지 않았어요.
 
@@ -176,9 +176,15 @@ Claude 또는 ChatGPT의 채팅은 해당 앱에 남아 있어요. 다른 앱으
 
 연결은 허용된 영역만 볼 수 있어요. 업무 영역에는 업무 계정의 할 일과 약속, 업무 관련 사람과 회사, 프로젝트, 업무 Fleet의 팀 브리프가 포함돼요. 나머지는 개인 영역에 포함돼요. **메시지**를 켜지 않으면 메시지 내용은 내 Machine에 남아요. 메시지를 끈 상태에서 AI는 할 일의 출처를 보낸 사람, 제목, 날짜로만 확인할 수 있어요.
 
-**영역**이 아직 **아직 잘 모르겠어요**로 표시된 할 일은 두 영역을 모두 허용한 연결에서만 볼 수 있어요. 영역이 지정될 때까지 그렇게 유지돼요.
+**영역**이 **아직 분류 안 됨**으로 표시된 할 일은 업무와 개인 영역 모두에 접근할 수 있는 연결에서만 볼 수 있어요. 영역이 지정되면 더 이상 표시되지 않아요.
 
 팀원의 Team Graph 기록은 외부 AI에 절대 제공되지 않아요.
+
+## 질문하기
+
+궁금한 점을 AI에게 물어보세요. 예를 들어 “동생 비행기는 몇 시에 도착해?” 또는 “Marta와 무엇을 약속했어?”라고 물어볼 수 있어요. AI는 질문을 The Machine에 전달하고, 메시지, 사람, 약속, 할 일, 캘린더를 함께 살펴본 뒤 출처와 함께 답해요.
+
+연결에서 볼 수 있는 내용만 사용해요. **메시지**가 꺼져 있으면 할 일, 약속, 캘린더, 사람, Obsidian 메모를 바탕으로 답하고, 이 사실도 알려줘요. 답변은 The Machine에서 선택한 모델이 작성하므로 요금제 또는 포함된 AI 사용량에 반영돼요. 연결당 하루 최대 100개, 모든 연결을 합쳐 시간당 최대 20개의 질문을 할 수 있어요.
 
 ## 메시지
 
