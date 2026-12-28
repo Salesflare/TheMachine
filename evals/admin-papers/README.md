@@ -162,3 +162,42 @@ two like orders stay two. The bar: 95% of the orders on one row, no row that mix
 - The two missed in the last set are faults of the set: the model that worded it named another thing in the marketplace's "delivered" notice than in the order (paint, then a hat). Staying apart is right there; the set is frozen, so the score stays as it is.
 - Known weak spot, from the third set: a marketplace's "delivered" notice with neither a number nor the thing's name, when more than one order fits. It stays a row of its own, and the page asks "Same order?".
 - The questions cost 5,800 to 20,800 tokens for a set. When the model isn't sure, the owner is asked: 1, 0, 11 and 6 pairs.
+
+## Did it arrive? (2026-12-28)
+
+`cases-came.json`: 28 orders in 12 languages, read on 2026-06-20. 12 came, 6 of them with no message that says so; 10 are really open (a delay, a
+pickup point, damage, two parcels of one company of which one came); 6 never are a parcel. `came.py` scores it. The bar: nothing that is open
+may leave On its way. This first set was written by the one who wrote the code and knew its rules, so it shows that they do what they are for, not how often real
+mail is like this. Frozen before the first run, read once by Luna (15,013 tokens in, 9,519 out), nothing in `machine/` changed for it.
+
+| code | came, and gone from On its way | open, and still there | never a parcel, and not there |
+|---|---|---|---|
+| before (`9bde917b`) | 4/12 | 10/10 | 4/6 |
+| after | 12/12 | 10/10 | 5/6 |
+
+The one left is a meal that comes that evening: it is there until the day is over. That a parcel probably came a week after its day (`ARRIVED_DAYS`)
+is a choice, not a measurement: one that is later than a week without a word from anyone leaves the list too early.
+
+### By someone who knew neither the rules nor the code
+
+Two more sets, `cases-came-blind.json` (66 orders, 22 languages) and `cases-came-blind2.json` (67, 24 languages), each frozen and read once by Luna on code
+committed before the set was opened. A parcel a week past its day now stands under Probably arrived, one press from On its way, instead of leaving. The bar:
+no open parcel marked as arrived, none gone from sight.
+
+| first run | really | on its way | probably arrived | marked as arrived | not shown |
+|---|---|---|---|---|---|
+| first set (`176f5352`) | open, 29 | 23 | 3 | **2** | **1** |
+| | came, 26 | 1 | 13 | 12 | 0 |
+| | never a parcel, 11 | 1 | 1 | 0 | 9 |
+| second set (`d8a52e90`) | open, 29 | 24 | 4 | 0 | **1** |
+| | came, 29 | 6 | 11 | 12 | 0 |
+| | never a parcel, 9 | 0 | 0 | 0 | 9 |
+
+- **The bar was missed both times**: by three, then, after changes made because of the first set, by one. The one in the second set was a parcel that never
+  came, went back to the shop and was to be sent again: "returned" counted as done. It was fixed after that run, with a test, and no third set was written. So
+  the code as it is now meets the bar only on sets it was changed for.
+- The first set's three: a delivery without a number was given to a parcel sent days later; one mail that names two parcels was read as one; a span of days
+  was not read as a day. The reader's question changed for the last two; the sets above it stayed at 40/40 and 71/71 papers.
+- The changed question has a price in `cases-came.json`, read again with it: still 12/12 came and 10/10 open, but 3 of the 6 that never are a parcel now
+  stand under On its way (the meal, a service visit, groceries for the next day), where it was 1. Not fixed.
+- The four open ones under Probably arrived in the second set can't be told from their mails, says the one who wrote them.

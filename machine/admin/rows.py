@@ -37,7 +37,7 @@ MONTHS = {'month': 1, 'quarter': 3, 'halfyear': 6, 'year': 12}
 A_YEAR = {'week': 52, 'month': 12, 'quarter': 4, 'halfyear': 2, 'year': 1}
 GAPS = (('week', 6, 8), ('month', 26, 35), ('quarter', 85, 97), ('halfyear', 175, 190), ('year', 350, 380))  # days between payments
 FIELDS = ('supplier', 'total', 'currency', 'bought_on', 'side', 'items', 'return_by', 'warranty_until', 'serial', 'paid', 'plan', 'period', 'price',
-          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept', 'hide_subs', 'hide_docs', 'manual', 'arrived', 'files', 'unfile', 'name')  # what the owner can set
+          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept', 'hide_subs', 'hide_docs', 'manual', 'arrived', 'waiting', 'files', 'unfile', 'name')  # what the owner can set
 CORRECTIONS = ('set', 'apart', 'with', 'not')
 
 
@@ -343,15 +343,33 @@ def _until(papers, what, term, bought, delivered):
     return out
 
 
+SENT = ('shipped', 'out', 'pickup', 'delayed')  # on its way
+
+
 def parcels(papers):
     """Each parcel as its messages say it, by tracking number: the last word on its state, the last day given for it.
     Delivered stays, unless it went back; a message without a number is about the one parcel there is, or the one still on its way.
-    When that can be more than one, it says nothing about any of them; when all have come, it is of a new one."""
+    When that can be more than one, it says nothing about any of them; when all have come, it is of a new one. What came before another
+    was sent isn't that one. Two in one message without a number are two, and the one due first comes first."""
     out = {}
     for p in papers:
+        bares = [i for i in p.get('parcels', ()) if not bare(i.get('number'))]
         for i in p.get('parcels', ()):
             key = bare(i.get('number'))
-            if not key:
+            parts = sorted((k for k, one in out.items() if k.startswith('part ') and one.get('state') not in lines.OVER), key=lambda k: (out[k].get('expected') or '9999', k))
+            before = next(iter(out.values())) if len(out) == 1 else {}
+            if before.get('delivered_on', '9') < p['at'][:10] and (not key or '' in out) and (
+                    i.get('state') in SENT or not i.get('state') and (i.get('expected') or '') > before['delivered_on'] or key and i.get('state') == 'delivered'):
+                out = {f'before {p["at"]}': before}  # that one came: this is the next
+            elif not key and len(bares) > 1:
+                key = f'part {next(n for n, one in enumerate(bares) if one is i)}'
+                if key not in out and '' in out:
+                    out[key] = out.pop('')
+            elif key and key not in out and parts:
+                out[key] = out.pop(parts[0])
+            elif not key and parts and '' not in out:
+                key = parts[0]
+            elif not key:
                 open_ = [k for k, one in out.items() if one.get('state') not in ('delivered', 'returned')]
                 if '' not in out and len(out) > 1 and (len(open_) > 1 or not open_ and i.get('state') in (None, 'delivered', 'returned')):
                     continue
@@ -368,6 +386,13 @@ def parcels(papers):
                 if i.get(field) and (field != 'carrier' or i.get('link') or not one.get('carrier')):
                     one[field] = i[field]
     return [one for one in out.values() if one]
+
+
+def _went_back(parts):
+    """One that never came and went back to the shop is still to come, until another is sent. In place."""
+    for i in parts:
+        if i.get('state') == 'returned' and not i.get('delivered_on') and not any(j is not i and (j.get('at') or '') > i['at'] for j in parts):
+            i.update(state='problem', back=True)
 
 
 def _clearest(names):
@@ -454,6 +479,10 @@ def _buy(db, g, area, shops, clear, called, wrote):
     bought = stated or papers[0]['at'][:10]
     parts = parcels(papers)
     delivered = max((i['delivered_on'] for i in parts if i.get('delivered_on')), default=None)
+    if back := max((p['at'][:10] for p in papers if p['role'] == 'return'), default=None):
+        for i in parts:  # it goes back, so it came, though nothing says when
+            if i.get('state') in ('shipped', 'out', 'pickup', 'delayed') and i['at'][:10] < back:
+                i.update(state='delivered', by='return')
     supplier, senders = _first(papers, 'supplier'), _senders(g, papers, called) if g.several or g.markets else []
     # what the marketplace itself says of returns and warranty counts before what its seller does
     terms = sorted(papers, key=lambda p: p['event'] in g.markets) if g.markets else papers
@@ -466,6 +495,8 @@ def _buy(db, g, area, shops, clear, called, wrote):
            'canceled': any(p['role'] == 'canceled' for p in papers), 'return': _until(terms, 'return', 'return_days', bought, delivered),
            'warranty': _until(terms, 'warranty', 'warranty_months', bought, delivered), **_side(papers, area), 'papers': _evidence(papers),
            'unconfirmed': _new_sender(g, wrote), 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
+    if not back and not row['refunds'] and not row['canceled'] and not row['only_parcel']:
+        _went_back(parts)
     return _row_id(db, 'b', g, number and bare(number), area), {k: v for k, v in row.items() if v not in (None, [], False)}
 
 
@@ -649,12 +680,13 @@ def refs(db, said_id):
 
 def _said(db, papers):
     return [dict(r) | {'said': json.loads(r['said'])} for r in db.execute(
-        'SELECT id,row_id,event_id,what_kind,said FROM admin_said WHERE event_id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(sorted({p['event'] for p in papers})),))]
+        'SELECT id,row_id,event_id,what_kind,said,created_at FROM admin_said WHERE event_id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(sorted({p['event'] for p in papers})),))]
 
 
-def _arrived(row, day):
+def _arrived(row, day, said):
+    """The owner's word on what was coming when they gave it; one sent, or in trouble, after that isn't there yet."""
     for i in row.get('parcels', ()):
-        if i.get('state') not in lines.OVER:
+        if i.get('state') not in lines.OVER and (i.get('at') or '') <= said:
             i.update(state='delivered', delivered_on=day, by='owner')
     for what, term in (('return', 'return_days'), ('warranty', 'warranty_months')):
         k = row.get(what)
@@ -698,7 +730,9 @@ def _put_right(rows, said):
                     if isinstance(value, dict) and item['name'] == value.get('name'):
                         item['manual'] = {k: v for k, v in value.items() if k != 'name'}
             elif field == 'arrived':  # the parcels that were still coming; a term from the delivery has its day now
-                _arrived(row, value)
+                _arrived(row, value, c['created_at'])
+            elif field == 'waiting':  # not there yet, said on that day (lines.py)
+                row['waiting'] = value
             elif field == 'files':  # the owner's own (own.py)
                 row['files'] = [*row.get('files', ()), *value]
             elif field == 'unfile':
@@ -719,7 +753,7 @@ def _put_right(rows, said):
                 row['paid'] = {'on': flat(value, 10), 'how': 'owner'} if value else None
             else:
                 row[field] = value
-        if known := {f for f in c['said'] if f not in ('mine', 'choice', 'manual', 'arrived', 'files', 'unfile') and not f.startswith('hide_')}:
+        if known := {f for f in c['said'] if f not in ('mine', 'choice', 'manual', 'arrived', 'waiting', 'files', 'unfile') and not f.startswith('hide_')}:
             row['set'] = sorted({*row.get('set', ()), *known})
     return moved
 
