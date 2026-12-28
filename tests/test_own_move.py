@@ -360,9 +360,11 @@ class Moving(Home):
     def test_openclaw_does_not_come_back_by_itself_for_an_ai_chosen_there(self):
         config, _ = self.hosted_off()
         own_move.choose(self.path, config, 'anthropic', KEY, 'claude-sonnet-5', check=lambda *a: (True, None))
-        with mock.patch.object(openclaw_switch, 'stays_needed', lambda *a: ['no answer']), mock.patch.object(openclaw_switch, 'back') as back:
-            self.assertEqual(openclaw_switch.toward(self.path, 'off', self.run_it, lambda s: None, {}), ['no answer'])
-            back.assert_not_called()
+        with mock.patch.object(openclaw_switch, 'back') as back, mock.patch.object(openclaw_switch, 'alive', return_value=False), mock.patch.object(openclaw_switch, 'proves'):
+            for why, times in (['Web searches go through OpenClaw.'], 0), ([openclaw_switch.NO_ENGINE[0]], 1):  # the engine turned off is our own way back
+                with mock.patch.object(openclaw_switch, 'needs', lambda *a, why=why, **k: why):
+                    openclaw_switch.toward(self.path, 'off', self.run_it, lambda s: None, {})
+                self.assertEqual(back.call_count, times)
 
     def test_ops_can_still_put_openclaw_back_with_its_own_ai(self):
         config, before = self.hosted_off()

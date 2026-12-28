@@ -98,40 +98,50 @@ def seen(config, look):
         return ['The Machine’s own database could not be read just now.']
 
 
+class Stopped(str):
+    """A reason that is only about the AI in use: it ended, or our engine can't use it. On a Machine that is off already OpenClaw doesn't come
+    back for that: its owner is asked to sign in again or choose another."""
+
+
+SHORT = {'once', 'batch_review'}  # kinds of work a plan does without the engine's flag for them
+NO_ENGINE = 'The Machine’s own engine is off here, so OpenClaw does the AI work.', 'The Machine’s own engine doesn’t start on this computer.'
+
+
 def engine(config, lean=False, unused=False, untried=True):
     """What our own engine can't do yet with this setup."""
     if not feature_flags.on(config, 'own_loop'):
-        return ['The Machine’s own engine is off here, so OpenClaw does the AI work.']
+        return [NO_ENGINE[0]]
     from machine.engine import host, kinds, own_move, release
     from machine.engine import route as routes
     from machine.engine.tools import owner_settings
-    out = [] if release.starts(host.program(config)) else ['The Machine’s own engine doesn’t start on this computer.']
+    out = [] if release.starts(host.program(config)) else [NO_ENGINE[1]]
     refs = used_models(config)
     ways = {ref: routes.route(config, *ref.split('/', 1)) for ref in refs}
     new = {ref: way for ref in refs if ways[ref] is None and (way := routes.untried(config, *ref.split('/', 1)))}
     ways.update({ref: dataclasses.replace(way, passed=('search',)) for ref, way in new.items()})  # what its trial has yet to show
     plans = bool(ways) and all(getattr(way, 'api', '') in PLANS and way.kind() != 'openclaw' for way in ways.values())  # their short questions never go through OpenClaw
-    missing = [words for name, words in WORK.items() if not (does(config, kinds, name) or plans and name in ('once', 'batch_review'))]
+    missing = {name: words for name, words in WORK.items() if not (does(config, kinds, name) or plans and name in SHORT)}
     if missing:
-        out.append('OpenClaw still does this work: ' + ', '.join(missing) + '.')
+        ended = missing.keys() <= SHORT and any(way is None or way.kind() == 'openclaw' for way in ways.values())  # a plan did these until it stopped working
+        out.append((Stopped if ended else str)('OpenClaw still does this work: ' + ', '.join(missing.values()) + '.'))
     if not refs:
-        out.append('No AI is chosen yet.')
+        out.append(Stopped('No AI is chosen yet.'))
     if untried:
-        out += [f'The Machine’s own engine hasn’t tried {ref} yet. `assistant openclaw off` tries it first, with a few short questions.' for ref in new]
+        out += [Stopped(f'The Machine’s own engine hasn’t tried {ref} yet. `assistant openclaw off` tries it first, with a few short questions.') for ref in new]
     cant = [ref for ref, way in ways.items() if way is None or way.kind() == 'openclaw' and not lean]  # that one goes over OpenClaw's own sign-in
     plan = own_chatgpt.status(config)
     if unused and own_move.here(config) and (on := [ref for ref in cant if own_move.on_plan(config, ref)]) and not (plan.get('signed_in') and plan.get('background')):
         cant = [ref for ref in cant if ref not in on]
         out.append('Your ChatGPT plan is signed in through OpenClaw, and that sign-in stays there. Sign in for The Machine too: assistant openclaw sign-ins'
                    if not plan.get('signed_in') else PLAN_OWN)
-    out += [f'The Machine’s own engine can’t use {ref} with your sign-in or key yet.' for ref in cant]
+    out += [Stopped(f'The Machine’s own engine can’t use {ref} with your sign-in or key yet.') for ref in cant]
     own = {ref for ref, way in ways.items() if way and getattr(way, 'api', '') == 'chatgpt' and way.kind() != 'openclaw'}
     for ref, said in unanswered(config).items() if own else ():
         if ref in own and (said is False or untried and not lean):
-            out.append(f'Your ChatGPT plan doesn’t have {ref}. Choose another model on the dashboard, Settings, Model.' if said is False else
-                       f'{ref} hasn’t answered on your ChatGPT sign-in for The Machine yet. Try again in a few minutes.')
+            out.append(Stopped(f'Your ChatGPT plan doesn’t have {ref}. Choose another model on the dashboard, Settings, Model.' if said is False else
+                               f'{ref} hasn’t answered on your ChatGPT sign-in for The Machine yet. Try again in a few minutes.'))
     if own and not plan.get('background'):
-        out.append(PLAN_OWN)
+        out.append(Stopped(PLAN_OWN))
     kept = {setting for way in ways.values() if way for kind in kinds.KINDS.values() if kind.session
             for setting in kept_from(config, way, kind, lean)}
     without = {**config, openclaw_off.FLAG: openclaw_off.LEAN if lean else openclaw_off.UNUSED if unused else True}
@@ -941,8 +951,6 @@ def toward(path, want, run, sleep, wait, force=False):
     now, cut = here(config), last.get('to') if last and not last.get('done') else None
     anew = False
     why = [] if want == 'on' or now == 'on' or cut else stays_needed(config, now == 'lean', sleep)
-    if why and not cut and now == 'off' and config.get(openclaw_off.AI):  # the owner connected an AI of their own here: OpenClaw never comes back for that
-        return why
     if cut and want != 'on' and cut != 'back':
         turn(path, True if cut == 'off' else openclaw_off.LEAN, run, agreed=True, sleep=sleep, **wait)
         now = cut
@@ -990,11 +998,14 @@ def proof_due(config):
 
 def stays_needed(config, lean, sleep):
     """Why a Machine that is off or lean needs all of OpenClaw again. Asked again before it counts: a Gateway that starts anew, or a file that
-    is just being written, is over in a moment."""
+    is just being written, is over in a moment. Off, it never comes back for the AI itself (Stopped), nor for more than an engine that can't
+    work where another AI was connected since (openclaw_off.AI)."""
+    ours = openclaw_off.AI in config
+    for_it = lambda why: why if lean else [words for words in why if words in NO_ENGINE or not ours and not isinstance(words, Stopped)]  # noqa: E731
     proves(config)  # a new model is tried here and now, so OpenClaw doesn't come back only for that; how it went is in needs
     for pause in (0, 20, 20, 20) if lean else (0, 5):
         sleep(pause)
-        why = needs(config, lean=lean, busy=False)
+        why = for_it(needs(config, lean=lean, busy=False))
         if not why:
             return []
     return why
