@@ -284,7 +284,7 @@ $('#people-view').onclick=async e=>{const tab=e.target.closest('[data-graph-pane
  const forget=e.target.closest('[data-fact-forget]');if(forget){const text=(forget.closest('li')?.querySelector('span,.rc-text')||forget.closest('.kv')?.querySelector('.v'))?.textContent||'';if(!confirm(t('Remove this everywhere? “{}” It is deleted for good. To keep it as a general fact, choose Not about {} instead.',text,forget.dataset.who)))return;forget.disabled=true;try{await graphPost('forget_fact',{id:Number(forget.dataset.factForget)});toast(t('Removed.'));await people(graphNode,true)}catch(err){errCaught(err);forget.disabled=false;toast(err.message,true)}return}
  const kn=e.target.closest('[data-known-edit],[data-known-add],[data-known-cancel]');if(kn){kn.closest('details')?.removeAttribute('open');const f=kn.closest('form');if(f)f.hidden=true;
   /* another one still open: closed when nothing was changed in it, else it is shown first */
-  const other=!f&&$('#people-view .known-form:not([hidden])');if(other){const x=other.elements.text;if(x.value.trim()!==x.defaultValue.trim()){x.focus();return}other.hidden=true}
+  const x=!f&&$('#people-view .known-form:not([hidden]) textarea');if(x){if(x.value!==x.defaultValue)return x.focus();x.form.hidden=true}
   knownEdit=kn.dataset.knownEdit?Number(kn.dataset.knownEdit):null;knownAdd=kn.matches('[data-known-add]')?graphNode:'';await people(graphNode,true);
   const ta=$('#people-view .known-form textarea');if(ta&&!f){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}return}
  const b=e.target.closest('[data-node]');if(b&&b.dataset.node)graphOpen(b.dataset.node)};

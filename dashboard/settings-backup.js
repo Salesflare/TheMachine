@@ -5,9 +5,9 @@
 // up by itself; Make a recovery key makes the key here, the server adds it to the backup that night (backup.hosted_key).
 var bk={view:null,busy:false,form:false,ask:false,key:null,at:null,timer:null};
 async function backupLoad(){if(bk.busy)return;bk.busy=true;
- try{bk.view=await exportCall('backup_status')}catch(e){errCaught(e)}
- // no answer yet: asked again in 5 s, not at once (drawing its line asks)
- if(!bk.view)await new Promise(r=>setTimeout(r,5000));bk.busy=false;if(bk.view||!$('#settings').hidden)backupDraw()}
+ try{bk.view=await exportCall('backup_status')}catch(e){errCaught(e);
+ // asked again in 5 s, not at once (drawing its line asks while there is no answer)
+ setTimeout(()=>{bk.busy=false;if(!$('#settings').hidden)backupDraw()},5e3);return}bk.busy=false;backupDraw()}
 function backupDraw(){const where=$('#backup-where')?.value;renderExport();if(where&&$('#backup-where'))$('#backup-where').value=where;
  clearTimeout(bk.timer);if(bk.view?.running&&!$('#settings').hidden)bk.timer=setTimeout(backupLoad,3000)}
 const backupSet=v=>{if(v.new_key){bk.key=v.new_key;bk.at=new Date;delete v.new_key}bk.view=v;bk.form=bk.ask=false;backupDraw()};

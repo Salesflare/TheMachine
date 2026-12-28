@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {dashboardPage} from './dashboard-page.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Settings, General, Export, Backup (dashboard/settings-backup.js, machine/app/backup_settings.py): first in the Export
@@ -65,8 +66,8 @@ try{
   const open=async m=>{mode=m;hosted=m.startsWith('hosted');await page.goto('about:blank');await page.goto(base+'/#settings/general');await page.locator(`#export-list ${row} small`).filter({hasNotText:'Checking'}).waitFor();
    await page.locator('#settings-export').scrollIntoViewIfNeeded()};
   // Its state can't be read (the connection broke): asked again after a moment, not over and over at once
-  if(tag==='1440-light'){let asked=0;await page.route('**/api/action',route=>{if(route.request().postDataJSON().action!=='backup_status')return route.fallback();asked++;return route.abort()});
-   await page.goto(base+'/#settings/general');await page.locator(row).waitFor();await page.waitForTimeout(1500);assert.equal(asked,1,'asks once, then waits');await page.unroute('**/api/action')}
+  if(tag==='1440-light'){let asked=[];await page.route('**/api/action',route=>{if(route.request().postDataJSON().action!=='backup_status')return route.fallback();asked.push(Date.now());return route.abort()});
+   await page.goto(base+'/#settings/general');await page.locator(row).waitFor();await settled(()=>asked.length>1,true,'it asks again');assert.ok(asked[1]-asked[0]>4000,'after a few seconds');await page.unroute('**/api/action')}
   // Off, without restic: no Set up, it says what is missing
   await open('norestic');
   assert.equal(await page.locator('#export-list [data-export-option]').first().getAttribute('data-export-option'),'backup');
