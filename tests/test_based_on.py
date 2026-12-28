@@ -169,10 +169,15 @@ class BasedOn(unittest.TestCase):
 
     def test_only_a_live_message_from_someone_else(self):
         for wrong in (self.mine, 999999, 'x', True):
-            with self.assertRaises(ValueError):
-                self.suggest(based_on=wrong)
-        with self.store.connect() as db:
-            self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)  # refused before saving
+            with self.subTest(wrong=wrong):
+                with self.assertRaisesRegex(ValueError, '^based_on '):
+                    self.suggest(based_on=wrong)
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)  # refused before saving
+                    db.execute('DELETE FROM review_save_failures')  # each of them the first time: that one is told back
+        with self.assertRaisesRegex(ValueError, '^based_on '):
+            self.suggest(based_on=self.mine)
+        self.assertIsNone(self.shown(self.suggest(based_on=self.mine)['id'])['based_on'])  # wrong again: the to-do without it
 
     def test_a_message_gone_since_is_left_out_and_an_unknown_member_is_never_an_id(self):
         sid = self.suggest(based_on=self.reply)['id']
