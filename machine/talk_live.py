@@ -1482,7 +1482,7 @@ class Talk:
                 found['seen'] = self.clock()
                 if sound:
                     found['sound'] = sound
-            return {'moved': not found and talk_id in self.moved}
+            return {'moved': not found and talk_id in self.moved, **({} if found or talk_id in self.moved else {'gone': True})}   # gone: the app restarted since
 
     def start(self, suggestion_id, env, voice='cedar', languages=('en',), surface='', replace=False, held=None, client=''):
         """A new conversation about this to-do, or the main one (suggestion_id None): its ID for the dashboard, never

@@ -984,6 +984,7 @@ class Api(unittest.TestCase):
         self.assertEqual(self.gateway.calls[-2]['method'], 'end')
         self.assertEqual(self.act('talk_alive', {'id': lost}), {'moved': True})      # another tab still talking stops
         self.assertEqual(self.act('talk_alive', {'id': again}), {'moved': False})
+        self.assertEqual(self.act('talk_alive', {'id': 'f' * 16}), {'moved': False, 'gone': True})   # one from before the app restarted
         todo = self.act('talk_start', {'suggestion_id': SID, 'client': mine})['id']
         self.assertEqual(list(self.app.talk.open), [todo])
         # Another device gets the question, and its yes (replace) ends the one here
@@ -994,7 +995,7 @@ class Api(unittest.TestCase):
         self.assertEqual(list(self.app.talk.open), [here])
         self.assertEqual(self.act('talk_alive', {'id': todo}), {'moved': True})
         self.act('talk_end', {'id': here})
-        self.assertEqual(self.act('talk_alive', {'id': here}), {'moved': False})     # ended by its own page: nothing to tell
+        self.assertEqual(self.act('talk_alive', {'id': here}), {'moved': False, 'gone': True})     # ended by its own page, which doesn't ask anymore
 
     def test_a_turn_is_one_line_in_the_chat_also_when_both_talk_at_once(self):
         talk = self.act('talk_start', {'suggestion_id': SID})['id']
