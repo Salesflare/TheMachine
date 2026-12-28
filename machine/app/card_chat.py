@@ -635,6 +635,7 @@ class CardChatApp:
         owner.extend(card_chat_handoffs(db, suggestion_id))
         owner.extend({**x, 'at': chat_ms(x['at'])} for x in fleet_reviews.chat_lines(db, suggestion_id))
         owner.extend(self.card_chat_learned(db, suggestion_id))
+        owner.extend({**x, 'at': chat_ms(x['at'])} for x in send_later.chat_items(db, suggestion_id))  # a scheduled message that never went
         recipe = recurring.method_item(db, suggestion_id)  # a repeating to-do's way of doing it, saved from here: Edit and Undo
         if recipe:
             owner.append({**recipe, 'at': chat_ms(recipe['at'])})

@@ -354,7 +354,7 @@ def sweep(db, at):
         if same:
             continue
         db.execute('UPDATE scheduled_sends SET state=?,updated_at=? WHERE id=?', ('changed' if asleep else 'canceled', at, row['id']))
-        _log(db, row, 'canceled', at)
+        _log(db, row, 'closed' if row['status'] in todo_states.CLOSED else 'dropped', at)  # nobody canceled it: its to-do says so (chat_items)
         if asleep:  # another draft took its place: it waits for a new approval
             _wake(db, row['suggestion_id'], 'send_later_changed', at)
             notice(db, row['suggestion_id'])
@@ -507,12 +507,22 @@ def activity_lines(db, limit):
     for r in db.execute('SELECT l.*,w.payload,s.title FROM scheduled_send_log l JOIN scheduled_sends w ON w.id=l.send_id '
                         'LEFT JOIN suggestions s ON s.id=l.suggestion_id ORDER BY l.at DESC,l.id DESC LIMIT ?', (limit,)):
         outcome, status = {'scheduled': ('pending', i18n.t('Scheduled')), 'moved': ('pending', i18n.t('Time changed')),
-                           'canceled': ('undone', i18n.t('Canceled'))}[r['kind']]
+                           **{k: ('undone', i18n.t('Canceled')) for k in ('canceled', 'closed', 'dropped')}}[r['kind']]
         out.append(activity_log._line('messages', f"later:{r['id']}", r['at'], activity_log.message_what(json.loads(r['payload'])), outcome, status,
                                       by=i18n.t('Approved in the to-do') if r['kind'] == 'scheduled' else None,
                                       todo={'id': r['suggestion_id'], 'title': activity_log._clip(r['title'], 120)} if r['title'] is not None else None,
-                                      detail=next_time(r['send_at']) if r['kind'] != 'canceled' else None))
+                                      detail=next_time(r['send_at']) if r['kind'] in ('scheduled', 'moved') else None))
     return out
+
+
+def chat_items(db, suggestion_id):
+    """What the to-do's own chat says about a scheduled message that ended without the owner's Cancel: the to-do closed (a
+    teammate took it, it was done in a task app, by hand) or moved on, so the message never went."""
+    return [{'kind': 'event', 'at': r['at'], 'text': i18n.t(
+        'The message planned for {} wasn’t sent: this to-do closed first.' if r['kind'] == 'closed' else
+        'The message planned for {} wasn’t sent. Send it again if it should still go.',
+        locale_prefs.at_text(dt.datetime.fromisoformat(r['send_at']).astimezone(local_tz())))}
+        for r in db.execute("SELECT kind,at,send_at FROM scheduled_send_log WHERE suggestion_id=? AND kind IN ('closed','dropped') ORDER BY id", (suggestion_id,))]
 
 
 def next_time(send_at):

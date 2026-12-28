@@ -24,7 +24,7 @@ from machine import kinds
 from machine.export import hold as export_hold
 from machine.owner_error import OwnerError
 from machine.store import decision_rows, proposals, send_later
-from machine.store.decisions import draft_saved
+from machine.store.decisions import close_by_itself, draft_saved
 from machine.sources import reading as sources
 
 DRAFTED = '2026-10-19T09:00:00+00:00'
@@ -428,6 +428,31 @@ class SendLater(unittest.TestCase):
                 self.assertEqual((self.row()['state'], self.transport.sent, self.job()), ('canceled', [], None))
                 self.assertEqual(self.todo()['status'], status)
                 self.assertEqual(self.lines()[0][0], 'Canceled')
+
+    def test_the_to_do_says_that_its_message_never_went(self):
+        for closes, words in ((True, 'wasn’t sent: this to-do closed first.'), (False, 'wasn’t sent. Send it again if it should still go.')):
+            with self.subTest(closes=closes):
+                self.doCleanups()
+                self.setUp()
+                self.scheduled()
+                self.at('2026-10-19T12:00:00+00:00')
+                with self.store.connect() as db:
+                    row = db.execute('SELECT * FROM suggestions WHERE id=?', (self.sid,)).fetchone()
+                    if closes:  # as when a teammate took it in Intercom, or it was done in a task app
+                        close_by_itself(db, row, 'taken', 'Kim', 'intercom', timeutil.now(), 24)
+                    else:
+                        db.execute("UPDATE suggestions SET status='prepared',snoozed_until=NULL WHERE id=?", (self.sid,))
+                self.app().send_later_step()
+                said = [i['text'] for i in self.app().card_chat(self.sid)['items'] if 'planned for' in str(i.get('text'))]
+                self.assertEqual(len(said), 1)
+                self.assertTrue(said[0].endswith(words), said)
+                self.assertEqual((self.transport.sent, self.lines()[0][0]), ([], 'Canceled'))
+        # The owner's own Cancel needs no such line
+        self.doCleanups()
+        self.setUp()
+        self.scheduled()
+        self.act('cancel')
+        self.assertFalse([i for i in self.app().card_chat(self.sid)['items'] if 'planned for' in str(i.get('text'))])
 
     def test_snoozed_away_and_back_to_the_same_time_still_ends_it(self):
         self.scheduled()

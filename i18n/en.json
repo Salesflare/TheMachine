@@ -8904,6 +8904,8 @@
  "The mail server refused the password for sending. Nothing was sent; connect the mailbox again.": "The mail server refused the password for sending. Nothing was sent; connect the mailbox again.",
  "The mail server’s certificate is for {}, not {}": "The mail server’s certificate is for {}, not {}",
  "The maker’s page": "The maker’s page",
+ "The message planned for {} wasn’t sent. Send it again if it should still go.": "The message planned for {} wasn’t sent. Send it again if it should still go.",
+ "The message planned for {} wasn’t sent: this to-do closed first.": "The message planned for {} wasn’t sent: this to-do closed first.",
  "The message this to-do is about": "The message this to-do is about",
  "The messages are no longer available.": "The messages are no longer available.",
  "The messages in this database are sealed and their key is missing; nothing was exported.": "The messages in this database are sealed and their key is missing; nothing was exported.",
