@@ -97,6 +97,27 @@ class MeetingWriter(unittest.TestCase):
         with self.store.connect() as db:
             return db.execute("SELECT * FROM events WHERE kind='meeting.notes' AND source_id=?", (f'machine-notes:{self.board}',)).fetchone()
 
+    def test_a_second_recording_that_ends_while_the_first_ones_notes_are_written_is_in_them(self):
+        self.app.config['accounts'] = [WORK]
+        finish = lambda session, text, start, end: self.app.action('wear_meeting_finish', {  # noqa: E731
+            'session_id': session, 'started_at': start, 'ended_at': end, 'segments': [{'seq': 0, 'text': text, 'seconds': 30.0}]}, owner_dashboard=True)
+        prompts = []
+
+        def model(config, prompt):
+            prompts.append(prompt)
+            if len(prompts) == 1:
+                finish('sess_second01', 'Then the budget was agreed.', '2026-10-28T15:30:00+01:00', '2026-10-28T16:00:00+01:00')
+            return REPLY
+        self.app.notes_model = model
+        finish('sess_first001', 'First the hiring plan.', '2026-10-28T14:05:00+01:00', '2026-10-28T15:00:00+01:00')
+        self.wait()
+        self.assertEqual(len(prompts), 2)
+        self.assertNotIn('Then the budget was agreed.', prompts[0])
+        self.assertIn('First the hiring plan.', prompts[1])
+        self.assertIn('Then the budget was agreed.', prompts[1])
+        self.assertEqual(self.ours()['version'], 1)   # saved once, from both
+        self.assertIsNone(self.read()['writing'])
+
     def test_a_long_transcript_is_read_in_parts_and_its_notes_are_the_machines_own_with_context(self):
         self.transcript()
         self.assertGreater(len(LONG), 140_000)

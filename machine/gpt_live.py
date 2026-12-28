@@ -14,6 +14,7 @@ Machine. A draft and its confirm question never pass the backend: `readout` has 
 word for word, and talk_live.live_answer judges the owner's words after it."""
 import json
 import re
+import sqlite3
 import threading
 import time
 import urllib.error
@@ -21,7 +22,7 @@ import urllib.parse
 import urllib.request
 
 from machine.models import key as model_key
-from machine import feature_flags, talk_live
+from machine import feature_flags, talk_live, voice_prefs
 from machine.models.direct import Down
 from machine.config import LOG
 from machine.engine import route
@@ -367,8 +368,8 @@ class Direct:
 class Cloud:
     """The same through this hosted Machine's control plane, which counts its minutes and ends it on time (`ask` as Direct's)."""
 
-    def __init__(self, config, session_, seconds, agreed):
-        self.config, self.session, self.seconds, self.agreed = config, session_, seconds, agreed
+    def __init__(self, config, session_, seconds, agreed, kept=None):
+        self.config, self.session, self.seconds, self.agreed, self.kept = config, session_, seconds, agreed, kept
         self.talk = self.since = None
 
     def ask(self, request, timeout=TIMEOUT):
@@ -378,6 +379,8 @@ class Cloud:
 
     def create(self, sdp):
         """The session, asked for once and never again: {'sdp', 'seconds': how long it may last, 'last': of the month}."""
+        if self.kept:
+            self.kept.settle()
         since = time.monotonic()
         found = cloud(self.config, {'do': 'start', 'sdp': sdp, 'session': self.session, 'seconds': self.seconds, 'agreed': self.agreed})
         if found.get('error') or not isinstance(found.get('sdp'), str):
@@ -386,11 +389,20 @@ class Cloud:
                 return {'error': 'unavailable', 'reason': 'talk_used_up', 'status': found.get('status'), 'again': True}
             return {'error': 'unavailable', 'reason': found.get('error') or 'other', 'status': found.get('status'), 'why': WHY.get(found.get('error'))}
         self.talk, self.since = found.get('talk'), since
+        if self.kept and self.talk:
+            self.kept.goes_on(self.talk)
         return {'sdp': found['sdp'][:MAX_SDP], 'seconds': found.get('seconds'), 'last': found.get('last') is True}
+
+    def seen(self):
+        """Its page or phone just said that it goes on."""
+        if self.kept and self.talk:
+            self.kept.goes_on(self.talk)
 
     def why(self):
         """Closed without this page: why the control plane ended it, in a sentence, or None when it didn't."""
         talk, self.talk = self.talk, None
+        if self.kept and talk:
+            self.kept.over(talk)
         why = cloud(self.config, {'do': 'end', 'talk': talk, 'seconds': round(time.monotonic() - self.since)}).get('why') if talk else None
         return ON_KEY if why == 'used_up' and own(self.config) else ENDED.get(why)
 
@@ -398,7 +410,61 @@ class Cloud:
         """Its end, told in the background: the page never waits for it. Without it the control plane ends it on time."""
         talk, self.talk = self.talk, None
         if talk:
+            if self.kept:
+                self.kept.over(talk)
             threading.Thread(target=cloud, args=(self.config, {'do': 'end', 'talk': talk, 'seconds': round(time.monotonic() - self.since)}), daemon=True).start()
+
+
+class Kept:
+    """The hosted talk that goes on, kept in the database (voice_prefs, `talk_going`), so that an app that restarted under it can
+    still tell the control plane how long it was: without that, one that is gone by then counts for all that was reserved."""
+    EVERY = 10   # seconds between two notes of the same one
+
+    def __init__(self, config, connect):
+        self.config, self.connect, self.ours, self.lock = config, connect, {}, threading.Lock()
+
+    def _read(self, db):
+        try:
+            found = json.loads(voice_prefs.known(db, 'talk_going') or 'null')
+            return found if found and {'talk', 'since', 'seen'} <= set(found) else None
+        except (ValueError, TypeError):
+            return None
+
+    def goes_on(self, talk):
+        now = time.time()
+        since, noted = self.ours.setdefault(talk, (now, 0))
+        if now - noted < self.EVERY:
+            return
+        self.ours[talk] = since, now
+        try:
+            with self.connect() as db:
+                voice_prefs.keep(db, 'talk_going', json.dumps({'talk': talk, 'since': since, 'seen': now}))
+        except sqlite3.Error as error:
+            LOG.warning('talk going not kept type=%s', type(error).__name__)
+
+    def over(self, talk):
+        try:
+            with self.connect() as db:
+                if (self._read(db) or {}).get('talk') == talk:
+                    voice_prefs.keep(db, 'talk_going', '')
+        except sqlite3.Error as error:
+            LOG.warning('talk going not cleared type=%s', type(error).__name__)
+
+    def settle(self):
+        """End one from before this app started: its voice has nothing behind it anymore. Whether none is left."""
+        with self.lock:
+            try:
+                with self.connect() as db:
+                    found = self._read(db)
+            except sqlite3.Error:
+                return False
+            if not found or found['talk'] in self.ours:
+                return True
+            if cloud(self.config, {'do': 'end', 'talk': found['talk'], 'seconds': max(0, round(found['seen'] - found['since']))}).get('error'):
+                return False
+            self.over(found['talk'])
+            LOG.info('talk live end after a restart seconds=%d', found['seen'] - found['since'])
+            return True
 
 
 def cloud(config, given, call=None):

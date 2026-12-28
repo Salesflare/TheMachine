@@ -684,7 +684,8 @@ class WearBackendTest(unittest.TestCase):
                                          'segments': [{'seq': 0, 'text': 'Hallway talk.', 'seconds': 30.0}]})
         self.app._wear_notes_thread.join(10)
         self.app.meeting_notes_step(every=0)         # the limit still holds
-        self.assertEqual(self.app._wear_tries(), {})
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM meeting_writes WHERE status='left'").fetchone()[0], 0)
         paused['on'], runs = False, []
         self.app.notes_model = lambda config, prompt: (runs.append(prompt), NOTES)[1]
         for _ in range(2):                           # written once
@@ -714,6 +715,36 @@ class WearBackendTest(unittest.TestCase):
                     self.app.meeting_notes_step(every=0)
                 self.app._wear_notes_thread.join(10)
                 self.assertEqual(len(runs), 1 if reply == '' else wear.NOTES_TRIES)
+
+    def test_a_listen_conversations_notes_are_written_later_too(self):
+        self.app.config['wear_listen_all_day'] = True
+        first, works, prompts = 'listen_1111111111111111', {'on': False}, []
+
+        def model(config, prompt):
+            if not works['on']:
+                raise OSError
+            prompts.append(prompt)
+            return NOTES
+        self.app.notes_model = model
+        scan = lambda: (self.app.meeting_notes_step(every=0), self.app._wear_notes_thread.join(10))
+        self.listen_piece(first, 'First part of the talk.', '2026-12-07T12:01:00+00:00', '2026-12-07T12:11:00+00:00')
+        works['on'] = True
+        scan(), scan()
+        self.assertEqual(len(prompts), 1)
+        works['on'] = False                          # the conversation went on, and the turn for all of it failed
+        self.listen_piece('listen_2222222222222222', 'Second part of the talk.', '2026-12-07T12:12:00+00:00', '2026-12-07T12:22:00+00:00')
+        works['on'] = True
+        self.app.background_pause = lambda **k: None if k.get('owner') else {'until': time.time() + 60}
+        scan()
+        self.assertEqual(len(prompts), 1)            # the budget holds what was heard in passing
+        self.app.background_pause = lambda **k: None
+        scan(), scan()
+        self.assertEqual(len(prompts), 2)
+        self.assertIn('Second part of the talk.', prompts[1])
+        with self.store.connect() as db:
+            notes = db.execute("SELECT metadata FROM events WHERE source_id=?", (f'wear:{first}:notes',)).fetchone()
+            self.assertEqual(json.loads(notes['metadata'])['end_at'], '2026-12-07T12:22:00+00:00')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM suggestions').fetchone()[0], 0)
 
     def test_notes_from_anywhere_else_keep_unassigned(self):
         from machine.briefings import writer as meeting_writer

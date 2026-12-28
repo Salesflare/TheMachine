@@ -264,6 +264,12 @@ try{
   await page.waitForFunction(()=>/lost its connection/.test(document.querySelector('#talk-view .talk-err .grow')?.textContent||''));assert.ok(await page.evaluate(()=>!talk.dc));
   forgot=false;await page.locator('#talk-view [data-talk-close]').click();
 
+  // The watch's Talk runs in this page too, in the phone app: the watch hears both reasons
+  for(const [why,set] of [[/somewhere else/,on=>{moved=on}],[/lost its connection/,on=>{forgot=on}]]){
+   await open();await begun();await page.evaluate(()=>{window.__told=[];talk.wear={sync:v=>__told.push([v.state,v.error||''])}});set(true);
+   await page.evaluate(()=>{talk.aliveAt=0});await page.waitForFunction(why=>__told.some(([s,e])=>s==='error'&&new RegExp(why).test(e)),why.source);
+   set(false);await page.evaluate(()=>{talk.wear=null});await page.locator('#talk-view [data-talk-close]').click()}
+
   // A hosted Machine whose owner hasn't agreed yet: one sentence and a button, before anything starts
   consent=true;await tap();const ok=page.locator('#talk-view [data-talk-ok]');await ok.waitFor();await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('consent');
   assert.equal(await page.locator('#talk-view .talk-ask .grow').textContent(),CONSENT);assert.ok(!actions.some(a=>a.action==='talk_offer'));
