@@ -273,7 +273,12 @@ class Trials(Settings):
             self.openclaw('openai/' + model, profiles={'openai': ('openai', 'api_key')})
             with mock.patch.dict(routes.PROVIDERS, openai=('responses', server.at + '/v1', ('OPENAI_API_KEY',))), mock.patch.object(trial, 'WEB', '127.0.0.1'):
                 way = routes.untried(self.config, 'openai', model)
-                self.assertIsNone(trial.run(self.config, way, self.engine, by_itself=True))
+                purses, purse = [], trial_price.Purse
+                with mock.patch.object(trial_price, 'Purse', side_effect=lambda *a: purses.append(purse(*a)) or purses[-1]):
+                    self.assertIsNone(trial.run(self.config, way, self.engine, by_itself=True))
+                self.assertGreaterEqual(min(p.left for p in purses if p.rate), 0)  # one purse for the whole trial, the small model's look too
+                self.assertEqual(sum(p.rate is not None for p in purses), 1)
+                self.assertEqual(trial.row(self.config, way).get('looked_with'), None if looker == model else looker)  # on their own key: the server refuses any other
                 self.assertEqual((routes.route(self.config).searches(), trial.row(self.config, way).get('skipped')), (True, None))
                 self.assertEqual({body['model'] for body in server.asked if {'type': 'web_search'} in (body.get('tools') or ())}, {looker})
                 server.asked.clear()
@@ -302,6 +307,7 @@ class Trials(Settings):
                 self.assertFalse(routes.route(self.config).searches())
                 trial.keep(self.config, sol, {'ok': True, 'passed': ['search']})
                 self.assertEqual(routes.route(self.config).searches(), there)
+                self.assertEqual(trial.looked_beside(self.config, astra), 'gpt-6.2-sol')
 
     def test_the_purse(self):
         for rate in ((10e-6, 50e-6), (5e-6, 30e-6), (1e-7, 5e-7)):  # the most every call could cost, all of them after each other

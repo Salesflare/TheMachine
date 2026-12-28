@@ -107,7 +107,7 @@ def _step(config, way, engine):
 
 
 def view(config):
-    """[{'model', 'state': 'waits', 'passed', 'failed' or 'dear', 'at', 'why', 'unsearched', 'uses': 'key', 'plan' or 'home'}] for Settings, Model: the models in use
+    """[{'model', 'state': 'waits', 'passed', 'failed' or 'dear', 'at', 'why', 'unsearched', 'looked_with', 'uses': 'key', 'plan' or 'home'}] for Settings, Model: the models in use
     that none of us checked. Nothing on a hosted Machine."""
     if not on(config):
         return []
@@ -124,5 +124,6 @@ def view(config):
             continue
         found.append({'model': ref, 'state': state, 'uses': 'plan' if way.api == claude_program.API else 'key' if way.key else 'home',
                       **({'at': row['at']} if state != 'waits' else {}), **({'why': row.get('why')} if state == 'failed' else {}),
-                      **({'unsearched': True} if state == 'passed' and 'search' in (row.get('skipped') or ()) and not known.searches() else {})})
+                      **({'unsearched': True} if state == 'passed' and 'search' in (row.get('skipped') or ()) and not known.searches() else {}),
+                      **({'looked_with': row.get('looked_with') or trial.looked_beside(config, way)} if state == 'passed' and (row.get('looked_with') or 'search' in (row.get('skipped') or ()) and known.searches()) else {})})
     return found

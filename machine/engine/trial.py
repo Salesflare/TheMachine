@@ -111,15 +111,16 @@ def known(config, way):
     if not isinstance(found, dict) or not found.get('ok'):
         return None
     skipped, found = 'search' in (found.get('skipped') or ()), fitted(way, found)
-    if skipped and _looked_beside(config, way):
+    if skipped and looked_beside(config, way):
         found = dataclasses.replace(found, passed=(*found.passed, 'search'))
     return found if (found.window or 0) >= LEAST else None  # the owner made it smaller since
 
 
-def _looked_beside(config, way):
-    """Whether another model of this provider looked on the web here. The look is OpenAI's own, the same for all its models: a dear one, for which
+def looked_beside(config, way):
+    """The other model of this provider that looked on the web here, None without one. The look is OpenAI's own, the same for all its models: a dear one, for which
     it didn't fit in the money of a trial, needn't show it again."""
-    return _web(way) and any(isinstance(r, dict) and r.get('ok') and r.get('provider') == way.provider and 'search' in (r.get('passed') or ()) for r in _all(config).values())
+    return next((r.get('looked_with') or r.get('model') for r in _all(config).values() if isinstance(r, dict) and r.get('ok') and r.get('provider') == way.provider
+                 and r.get('model') != way.model and 'search' in (r.get('passed') or ())), None) if _web(way) else None
 
 
 def _web(way):
@@ -324,13 +325,15 @@ def run(config, way, engine=None, reads_pictures=None, seconds=3 * SECONDS, by_i
         if on_claude or _web(way):
             if not purse.looks():
                 skipped.append('search')
+                # On the same key and address, with what is left of the same money
                 small = dataclasses.replace(tried, model=models.SMALL_MODELS.get(way.provider) or tried.model)
                 purse.rate = trial_price.rate(small, {}, {}, False)
-                if small.model != tried.model and not _looked_beside(config, way) and purse.looks():
+                if small.model != tried.model and not looked_beside(config, way) and purse.looks():
                     with contextlib.suppress(Failed):  # then it stays skipped, until another model of theirs looked
                         _search(engine, small)
                         skipped.remove('search')
                         passed.append('search')
+                        found = {**found, 'looked_with': small.model}  # said in Settings
             else:
                 with contextlib.suppress(Failed):  # without it its runs only don't look on the web by themselves
                     _search(engine, tried)

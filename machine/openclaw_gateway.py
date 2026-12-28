@@ -12,7 +12,7 @@ environment, else in ours, else `gateway.port` in openclaw.json, else 18789. The
 number only: nothing else of it is kept, logged or returned.
 
 On a Mac the Gateway is OpenClaw's LaunchAgent, `ai.openclaw.gateway` or `ai.openclaw.<profile>`, and `launchctl print` says how it is.
-That gives no time of its start, so `starting` is never true there. Starting and stopping it: machine/openclaw_switch.py."""
+Its start is the age of its process there. Starting and stopping it: machine/openclaw_switch.py."""
 import http.client
 import json
 import os
@@ -74,7 +74,23 @@ def _shown(run, label):
     agent = _agent(label)
     state = {'ActiveState': 'inactive'} if out.returncode else {'ActiveState': 'active'} if re.search(r'^\s*state = running\s*$', out.stdout or '', re.M) \
         else {'ActiveState': 'activating', 'SubState': 'auto-restart'}
+    pid = re.search(r'(?:^|\s)pid = (\d{1,10})\b', out.stdout or '')
+    if pid and state['ActiveState'] == 'active':
+        state['ActiveEnterTimestampMonotonic'] = _began(run, pid[1])
     return {**state, 'ExecStart': ' '.join(agent.get('args', ())), 'Environment': f"OPENCLAW_GATEWAY_PORT={agent.get('port', '')}"}
+
+
+def _began(run, pid):
+    """When this process started, in systemd's own words: microseconds on this computer's own clock. '0' when nobody says."""
+    try:
+        said = run(['ps', '-o', 'etime=', '-p', pid], capture_output=True, text=True, timeout=15).stdout or ''
+    except (OSError, subprocess.SubprocessError):
+        return '0'
+    age = re.fullmatch(r'\s*(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)\s*', said)  # [[days-]hours:]minutes:seconds
+    if not age:
+        return '0'
+    days, hours, minutes, seconds = (int(part or 0) for part in age.groups())
+    return str(max(1, int((time.monotonic() - (((days * 24 + hours) * 60 + minutes) * 60 + seconds)) * 1e6)))
 
 
 def units(run=subprocess.run):

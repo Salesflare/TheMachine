@@ -547,7 +547,7 @@ def begin(config, run, unit, enabled, anew, answers=None, within=STARTS, sleep=t
     """The Gateway started, and answering."""
     if not gateway(run, unit, enabled, True, anew):
         raise Refused(['OpenClaw’s Gateway could not be started.'])
-    answers = answers or (lambda: openclaw_gateway.accepts(openclaw_gateway.port(config, run)))
+    answers = answers or (lambda: openclaw_gateway.up(openclaw_gateway.port(config, run)))
     until = clock() + within
     while not answers():
         if clock() >= until:

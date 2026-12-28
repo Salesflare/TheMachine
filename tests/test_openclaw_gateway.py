@@ -68,6 +68,19 @@ class Up(unittest.TestCase):
         self.assertFalse(gw.up(server.server_port))
 
 
+class OnAMac(unittest.TestCase):
+    """launchd doesn't say since when it runs; the age of its process does. launchctl and ps are stand-ins here."""
+
+    def test_it_is_starting_while_its_process_is_young_and_not_done(self):
+        def run(args, **_):
+            return SimpleNamespace(returncode=0, stdout=age if args[0] == 'ps' else f'\tstate = {state}\n\tpid = 4711\n')
+        with patch.object(gw, 'launchd', return_value=True), patch.object(gw, '_agents', return_value=[gw.AGENT]), patch.object(gw, '_agent', return_value={}):
+            for age, state, done, expected in (('   00:12\n', 'running', False, True), ('00:12', 'running', True, False), ('05:12', 'running', False, False), ('01:00:12', 'running', False, False),
+                                               ('2-01:00:12', 'running', False, False), ('', 'running', False, False), ('00:12', 'spawn scheduled', False, False)):
+                with self.subTest(age=age, state=state, done=done):
+                    self.assertEqual(gw.starting({}, run, lambda: done), expected)  # noqa: B023 - asked at once
+
+
 class Port(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
