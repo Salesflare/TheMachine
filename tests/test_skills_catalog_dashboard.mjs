@@ -38,7 +38,7 @@ const server=createServer((req,res)=>{
    if(action==='skill_hub_search'){res.end(JSON.stringify({results:[{ref:'@kim/meeting-prep',owner:'kim',slug:'meeting-prep',name:'Meeting Prep',summary:'Prepares briefings',downloads:1200,official:false,suspicious:false,installable:true,installed:false,url:'https://clawhub.ai/kim/skills/meeting-prep'},
      {ref:'@ann/client-meeting-prep',owner:'ann',slug:'client-meeting-prep',name:'Client meeting prep',summary:'x',downloads:3,installed:true,url:'https://clawhub.ai/ann/skills/client-meeting-prep'}]}));return}
    if(action==='skill_hub_get'){res.end(JSON.stringify({ref:'@kim/meeting-prep',owner:'kim',slug:'meeting-prep',name:'Meeting Prep',summary:'Prepares briefings',version:'1.2.0',body:MD,sha:'a'.repeat(64),
-     files:[{path:'SKILL.md',size:90},{path:'scripts/setup.sh',size:40}],code:onlyText?[]:['scripts/setup.sh'],install_steps:!onlyText,asks_keys:false,scan:'clean',scan_warnings:false,scan_summary:'',flagged:false,only_text:onlyText,url:'https://clawhub.ai/kim/skills/meeting-prep'}));return}
+     files:[{path:'SKILL.md',size:90},{path:'scripts/setup.sh',size:40}],code:onlyText?[]:['scripts/setup.sh'],install_steps:!onlyText,asks_keys:false,scan:'clean',scan_warnings:false,scan_summary:'',flagged:false,once:[onlyText?'Only its instructions come in, no scripts.':'Once installed, your Machine can use it in any task.'],url:'https://clawhub.ai/kim/skills/meeting-prep'}));return}
    if(action==='skill_hub_install'){installed=[...installed,{name:'meeting-prep',description:'Prepares briefings',group:'workspace',state:'ready',on:true,needs:'',toggle:true,source:'Workspace',emoji:''}];hints=hints.filter(h=>h.skill!==args.ref);res.end(JSON.stringify({installed_skill:'meeting-prep',...view()}));return}
    if(action==='skill_hint_dismiss'){hints=hints.filter(h=>h.id!==args.id);res.end(JSON.stringify(skills()));return}
    res.end('{}')});return}
@@ -126,8 +126,8 @@ try{
    await page.locator('#skill-look [data-look-close]').click();
    // Without OpenClaw only the instructions come in: no word of scripts it could run
    onlyText=true;await page.locator('[data-hub-read="@kim/meeting-prep"]').click();
-   await page.waitForFunction(()=>/Only its instructions come in\./.test(document.querySelector('#skill-look[open] #skill-look-notes')?.textContent||''));
-   assert.doesNotMatch(await page.locator('#skill-look-notes').textContent(),/script|install steps/);
+   await page.waitForFunction(()=>/Only its instructions come in, no scripts\./.test(document.querySelector('#skill-look[open] #skill-look-notes')?.textContent||''));
+   assert.doesNotMatch(await page.locator('#skill-look-notes').textContent(),/could run|install steps/);
    onlyText=false;await page.locator('#skill-look [data-look-close]').click();
   }
   assert.ok(await fits(page));

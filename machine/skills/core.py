@@ -42,6 +42,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import i18n
 import timeutil
 import urllib.error
 import urllib.parse
@@ -1514,7 +1515,9 @@ class Catalog:
                 'scan_summary': one_line(llm.get('summary'), 400),
                 'flagged': isinstance(moderation, dict) and (moderation.get('isSuspicious') is True or moderation.get('isMalwareBlocked') is True
                                                               or moderation.get('verdict') not in (None, 'clean')),
-                'only_text': openclaw_cli.closed,  # installing brings in its instructions alone (Skills._hub_take): no code or steps to warn of
+                # without OpenClaw installing brings in its instructions alone (Skills._hub_take): no code or steps to warn of
+                'once': [*([i18n.t('Only its instructions come in, no scripts.')] if openclaw_cli.closed else []),
+                         i18n.t('Once installed, your Machine can use it in any task, like your other skills.')],
                 'url': f'{self.registry}/{owner}/skills/{slug}'}
 
     def texts(self, shown):

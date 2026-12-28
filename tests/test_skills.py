@@ -596,7 +596,7 @@ class OpenClawSkills(unittest.TestCase):
         with patch.object(skills.openclaw_cli, 'closed', True):
             self.assertEqual([(r['ref'], r['installed']) for r in self.keeper.hub_search('meeting prep')['results']], [('@kim/meeting-prep', False)])
             shown = self.keeper.hub_get('@kim/meeting-prep')
-            self.assertEqual((shown['only_text'], shown['code'], shown['install_steps']), (True, [], False))
+            self.assertEqual((shown['once'][0], shown['code'], shown['install_steps']), ('Only its instructions come in, no scripts.', [], False))
             with self.assertRaisesRegex(ValueError, 'changed since you read it'):
                 self.keeper.hub_install('@kim/meeting-prep', '1.2.0', 'f' * 64)
             real, extra = extra, b'Something else'
