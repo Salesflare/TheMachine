@@ -267,6 +267,13 @@ impl Machine {
         self.csrf().map(|_| ())
     }
 
+    /// Whether this is the Machine at `new` now, under another name: the account sends each of its own names on to the one
+    /// it has today. A name that is someone else's by now sends no one there.
+    pub fn moved_to(&self, new: &str) -> bool {
+        let origin = |url: &str| Url::parse(url).ok().map(|u| u.origin());
+        self.url != new && self.get("").is_ok_and(|(status, to)| (300..400).contains(&status) && to["to"].as_str().is_some_and(|to| origin(to).is_some() && origin(to) == origin(new)))
+    }
+
     /// Whether no other Machine answers at this one's host, beside its path. None: it can't be told now.
     pub fn alone(&self) -> Option<bool> {
         let host = Machine { url: format!("{}/", address::origin(&self.url)), cookie: None };
@@ -655,6 +662,15 @@ mod tests {
         assert_eq!(says(&nobody), (UNREACHABLE.into(), UNREACHABLE.into()));
         let own = Machine { cookie: None, ..answers(&[("/", "404 Not Found", "")]) };
         assert_eq!(own.check().unwrap_err(), "notmachine", "something else answers there");
+    }
+
+    #[test]
+    fn a_new_name_is_the_same_machine_only_when_its_old_one_leads_there() {
+        let new = "https://new.app.themachine.computer/";
+        assert!(answers(&[("/", "301 Moved\r\nLocation: https://new.app.themachine.computer/", "")]).moved_to(new));
+        assert!(!answers(&[("/", "302 Found\r\nLocation: https://app.themachine.computer/open", "")]).moved_to(new), "someone else's now, or not signed in");
+        assert!(!answers(&[("/", "200 OK", "<!doctype html>")]).moved_to(new));
+        assert!(!Machine { url: new.into(), cookie: None }.moved_to(new), "the same address: nothing is asked");
     }
 
     #[test]
