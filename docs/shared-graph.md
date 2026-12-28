@@ -82,8 +82,8 @@ best effort: the owner reviews the preview and corrects mistakes with Keep priva
 - A thread no review has judged yet is **Only you** until one does. **Only you** by hand shares nothing about that thread.
 - **Only you** by hand covers the whole conversation, also what arrives in it later: a mail thread, a Slack thread, a
   WhatsApp or Telegram chat, a LinkedIn or X conversation. A Slack direct message and a Teams one-on-one chat or channel
-  thread are one conversation (`conversation_of`), though each message there is a thread of its own. **Team** by hand
-  on one of them ends it for all of it.
+  thread are one conversation (`conversation_of`), though each message there is a thread of its own. It holds
+  after the message it was set on is deleted. **Team** by hand on one of them ends it for all of it.
 - A new client thread waits an hour (`HOLD`) before it goes, so the owner can still change their mind.
 - **Unshare** on a shared thread takes it back ([Unsharing](#unsharing)). The copy says honestly that someone may have
   read it already.

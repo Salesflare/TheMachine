@@ -9818,6 +9818,9 @@
  "Use {} in the texts. Wait 0 sends right away.": "텍스트에는 {}을(를) 사용하세요. 대기 시간이 0이면 바로 발송돼요.",
  "Used": "사용량",
  "Used a team learning: {}": "팀의 배운 점을 사용했어요: {}",
+ "Used by {} people on your team": {
+  "other": "팀에서 {}명이 사용 중"
+ },
  "Used the browser": "브라우저를 사용했어요",
  "Used the browser on {}": "{}에서 브라우저를 사용했어요",
  "Used up. New minutes on the 1st.": "모두 썼어요. 1일에 새로 생겨요.",

@@ -15,6 +15,7 @@ Each learning comes with 1 to 3 use cases: a situation, what you do, and what sh
 ## What goes, and what never does
 
 - Only the general pattern, with a short made-up example if it helps.
+- Nothing from a conversation you set to **Only you**, or with someone you keep private.
 - Names, email addresses, links, phone numbers, dates and amounts are taken out first, as well as it can. Each learning says what was taken out.
 - Use cases are checked more strictly: no quotes and no names. One that fails is left out, also after you edit it.
 - Filtering can miss details. When it asks you, read the exact text before **Send**.
@@ -34,7 +35,7 @@ Other Machines may vote on a learning you shared, without knowing who sent it.
 
 New learnings go without asking, checked the same way. If you chose to be asked each time before, that stays.
 
-Learnings from your Personal to-dos still ask first. If you had turned on sending them automatically yourself before, they go by themselves too, as you chose.
+Learnings from your Personal to-dos still ask first. How you write, when your Machine learned that on a Personal to-do, is left out of them, so you aren’t asked about it. If you had turned on sending them automatically yourself before, they go by themselves too, as you chose.
 
 Every learning sent, also what went by itself, is listed exactly as it went in Settings, **Activity** and in Fleet, **Activity**. Tap **Withdraw** there and the team no longer sees it. The Machine does that by itself when a note it learned from turns out too private.
 

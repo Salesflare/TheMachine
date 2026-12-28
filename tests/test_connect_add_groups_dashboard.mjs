@@ -84,7 +84,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height,mobile,scheme] of [[390,844,true,'light'],[390,844,true,'dark'],[1440,900,false,'light'],[1440,900,false,'dark']]){
   for(const mode of ['suggested','none']){
-   suggested=mode==='suggested'?SUGGESTED:[];
+   suggested=mode==='suggested'?scheme==='dark'?SUGGESTED.map(s=>s.name==='zoom'?{...s,why:'team',count:4}:s):SUGGESTED:[]; // dark: one from the team
    const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,colorScheme:scheme,locale:'en-US'});
    await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -97,7 +97,7 @@ try{
    if(mode==='suggested'){
     assert.equal(top?.head,'Suggested for you',`${tag}: Suggested for you comes first`);
     assert.deepEqual(top.tiles.map(x=>[x.name,x.why,x.tag]),[['Trello','Setup didn’t finish',null],['Stripe','12 emails from Stripe in 30 days',null],
-     ['Zoom','9 Zoom meetings on your calendar',null]],`${tag}: at most 3 suggestions with their why, connected and unknown ones left out`);
+     ['Zoom',scheme==='dark'?'Used by 4 people on your team':'9 Zoom meetings on your calendar',null]],`${tag}: at most 3 suggestions with their why, connected and unknown ones left out`);
    }else assert.ok(!groups.some(g=>g.suggested)&&!heads.includes('Suggested for you'),`${tag}: no signal, no Suggested section`);
    assert.deepEqual(rest.map(g=>g.head),['Email','Calendar','Chat','Meetings','Docs and files','Customers','Projects and tasks','Code','Analytics','Other'],`${tag}: the groups in order`);
    // every source the list gives shows in a group, a two-group one (Teams) in each
