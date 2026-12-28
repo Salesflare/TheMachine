@@ -196,8 +196,8 @@ $('#suggestions').addEventListener('click',async e=>{if(!chatId)return;
  const rc=e.target.closest('[data-recipe-edit],[data-recipe-undo]');if(rc){e.stopPropagation();lazyRun('recipe',()=>recipeAct(rc));return}
  const more=e.target.closest('[data-unclamp]');if(more){e.stopPropagation();const k=more.dataset.unclamp;chatOpenSet.has(k)?chatOpenSet.delete(k):chatOpenSet.add(k);paintChat();return}
  const b=e.target.closest('button');const input=$('#chat-input');
- // A suggestion fills the message box. A quick pick answers its question in the Needs you block (askLine), as on the to-do.
- if(b&&b.dataset.chatSay!=null&&input){e.stopPropagation();input.value=b.dataset.chatSay;chatGrow(input);chatDraftKeep(chatId,input.value);input.focus();return}
+ // A suggestion fills the message box, under what was typed there. A quick pick answers its question in the Needs you block (askLine), as on the to-do.
+ if(b&&b.dataset.chatSay!=null&&input){e.stopPropagation();const had=input.value.trim().split('\n');if([...b.parentNode.children].some(x=>x.dataset.chatSay===had.at(-1)))had.pop();input.value=[...had,b.dataset.chatSay].join('\n').trim();chatGrow(input);chatDraftKeep(chatId,input.value);input.focus();return}
  const remove=e.target.closest('[data-private-remove]');
  if(remove||e.target.closest('[data-private-add]')){
   e.stopPropagation();const suggestion_id=chatId;
