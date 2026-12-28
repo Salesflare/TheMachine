@@ -46,7 +46,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import backup_watch, fast_paths, feature_flags, memory_line, openclaw_off, openclaw_state, openclaw_use, peak_work, speed_days, update_watch
+from machine import backup_watch, fast_paths, feature_flags, memory_line, openclaw_off, openclaw_use, peak_work, speed_days, update_watch
 from machine import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
@@ -447,7 +447,7 @@ class WorkersApp:
         threading.Thread(target=backup.clear_leftover, args=(self.config,), name='backup-leftover', daemon=True).start()
         quotes_left.settle_soon(self.store)  # what quotes messages that went, when the app stopped before it was cleared
         cpu, memory = StepCpu('upkeep'), memory_line.Hourly()
-        databases = (self.store.path, openclaw_state.state_path(self.config))  # OpenClaw's: each status reads its heartbeat there
+        databases = (self.store.path,)
         read_times.leave(databases)
         while not self.stop.wait(600):
             cpu.begin()
