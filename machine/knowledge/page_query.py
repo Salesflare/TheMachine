@@ -44,13 +44,15 @@ VIEWS = {
  city TEXT, country TEXT, industry TEXT, -- of their organization; NULL: not known
  tags TEXT, -- 'Investor, Reseller'; use has(tags,'investor')
  birthday TEXT, next_birthday TEXT, birth_year INTEGER, -- '12-16', '2026-12-16'; NULL: not known
- last_contact TEXT, -- day of the last message or meeting, in any app
+ last_contact TEXT, -- day of the last message or meeting with this person, in any app
  email TEXT, phone TEXT, side TEXT, src TEXT)''',
     'person_app': '''CREATE TABLE person_app( -- per person and app: how often and when they last wrote or were written to there
  person TEXT, person_src TEXT, app TEXT, messages INTEGER, last_day TEXT, side TEXT, src TEXT)''',
-    'organization': '''CREATE TABLE organization( -- companies known by a mail address. The ones with an industry are looked up; the others only sent some mail
- name TEXT, industry TEXT, city TEXT, country TEXT, people INTEGER, -- people: how many they know there
- tags TEXT, last_contact TEXT, side TEXT, src TEXT)''',
+    'organization': '''CREATE TABLE organization( -- everyone with a mail address of their own domain. A company named only in somebody's headline is not here
+ name TEXT, known INTEGER, -- known: 1 for the companies they deal with (looked up, tagged or on a card); 0: it only sent mail, or its people did. “My companies” are known=1
+ industry TEXT, city TEXT, country TEXT, people INTEGER, -- people: how many they know there
+ tags TEXT, last_contact TEXT, -- last_contact: with anybody there, so not that of one person
+ side TEXT, src TEXT)''',
     'board': '''CREATE TABLE board( -- the stages of each board, in order
  board TEXT, about TEXT, no INTEGER, stage TEXT, is_end INTEGER, -- is_end: 1 for the last stage (won, done)
  side TEXT, src TEXT)''',
@@ -98,7 +100,7 @@ INSERTS = {
     'now': 'INSERT INTO now VALUES(?,?,?,?,?,?)',
     'person': 'INSERT INTO person VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
     'person_app': 'INSERT INTO person_app VALUES(?,?,?,?,?,?,?)',
-    'organization': 'INSERT INTO organization VALUES(?,?,?,?,?,?,?,?,?)',
+    'organization': 'INSERT INTO organization VALUES(?,?,?,?,?,?,?,?,?,?)',
     'board': 'INSERT INTO board VALUES(?,?,?,?,?,?,?)',
     'project': 'INSERT INTO project VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
     'project_move': 'INSERT INTO project_move VALUES(?,?,?,?,?,?,?,?,?)',
@@ -221,7 +223,8 @@ def organization_rows(desk, db):
     for r in db.execute("SELECT info FROM graph_nodes WHERE kind='person'"):
         info = tally.loaded(r['info'])
         sides.setdefault(info.get('org'), set()).add(info.get('side'))
-    return {'organization': [(o['name'], none(o['industry']), cities.get(o['id']), none(page_kept.COUNTRY.get(o['country'], o['country'].upper())), o['people'], none(', '.join(o['tags'])), none(o['last']),
+    on_card = {r[0] for r in db.execute('SELECT DISTINCT org FROM projects WHERE merged_into IS NULL AND org IS NOT NULL')}
+    return {'organization': [(o['name'], int(bool(o['industry'] or o['country'] or o['tags'] or o['id'] in on_card or o['name'] in on_card)), none(o['industry']), cities.get(o['id']), none(page_kept.COUNTRY.get(o['country'], o['country'].upper())), o['people'], none(', '.join(o['tags'])), none(o['last']),
                               o['side'] or (next(iter(s)) if len(s := sides.get(o['id'], set())) == 1 else None), o['id']) for o in tally.organizations(db)]}
 
 
@@ -637,10 +640,19 @@ def hand_in(desk, given):
         shown = ' '.join([desk.request, text_of(dict(title='', blocks=blocks, not_found=[]))])
         if line and page_work.figures_of(line) - page_work.figures_of(shown) - {float(today().year), float(today().year + 1)}:
             wrong.append(f'missing “{line[:60]}”: no numbers there that aren’t on the page')
+        elif line and len(line) > 80:
+            wrong.append(f'missing “{line[:60]}…”: at most eight words')
+        elif line and not (words := re.findall(r'\w+', describe.folded(str(p.get('asked') or '')))):
+            wrong.append(f'missing “{line[:60]}”: asked says for which words of REQUEST')
+        elif line and sum(w in describe.folded(desk.request) for w in words) * 2 < len(words):
+            wrong.append(f'missing “{line[:60]}”: REQUEST doesn’t ask for “{str(p.get("asked"))[:60]}”. Leave it out')
         elif line:
             missing.append(line)
         elif not blocks:
             wrong.append(f'“{str(p.get("asked"))[:60]}” is on no block, and nothing says it is missing')
+    rest = shape.line(given.get('may_miss'), 200, need=False)
+    if rest and (len(rest) > 130 or page_work.figures_of(rest) - page_work.figures_of(' '.join([desk.request, text_of(dict(title='', blocks=blocks, not_found=[]))]))):
+        wrong.append('may_miss: one line of at most 130 characters, with no numbers that aren’t on the page')
     if not blocks and not missing and not wrong:
         wrong.append('blocks, or in parts what is missing')
     title = ''
@@ -650,7 +662,7 @@ def hand_in(desk, given):
         wrong.append(f'title: {error}')
     if wrong:
         raise Off('\n'.join(wrong[:14]))
-    return dict(title=title or desk.request[:80], blocks=blocks, not_found=list(dict.fromkeys(missing)))
+    return dict(title=title or desk.request[:80], blocks=blocks, not_found=[*(['; '.join(dict.fromkeys(missing))] if missing else []), *([rest] if rest else [])])
 
 
 def named_in(text):
@@ -678,7 +690,7 @@ def block_of(desk, one, used, n):
         value, empty = put(desk, a.get('value'), used=used)
         if not HOLE.search(str(a.get('value'))):
             raise Off(f'answer “{str(a.get("name"))[:40]}”: its value comes from a result, like {{q1.total:money}}')
-        mine = [r for r in used if r in named_in(a.get('value')) and (summed(desk, r))]
+        mine = [r for r in used if r in named_in(a.get('value')) and summed(desk, r) and re.search(r'\d', re.sub(r'\d{4}-\d\d(?:-\d\d)?', '', value))]
         out['answers'].append(dict(name=put(desk, shape.line(a.get('name'), 60, need=False), used=used)[0], value=value,
                                    rests=t('from {} messages that were found, others may be missing', len(notes_of(desk, mine))) if mine else ''))
     for where in ('title', 'text'):
@@ -702,6 +714,7 @@ def block_of(desk, one, used, n):
             return charted(desk, one, out, result, columns, used)
         if not 1 <= len(columns) <= 3:
             raise Off('columns: 1 to 3, each with a name and what it shows. Two values can share one: "{city}, {country}"')
+        out['shows'] = [(str(c.get('name') or '')[:60], str(c.get('show') or '')[:120], result['name']) for c in columns]
         out['columns'] = [shape.plain_head(put(desk, str(c.get('name') or '')[:60])[0]) for c in columns]
         for row in result['rows'][:SHOWN]:
             out['rows'].append([put(desk, c.get('show'), result, row, used)[0] for c in columns])
@@ -736,7 +749,8 @@ def sourced(desk, block, used):
         block['ends'] = last
     if 'note' in views:
         block['sources'] = notes_of(desk, [r for r in block['results'] if 'note' in desk.results[r]['views']])
-        block['read'] = dict(n=len(block['sources']) if any(summed(desk, r) for r in block['results']) or not block['rows'] else min(len(block['sources']), len(block['rows'])))
+        if any(summed(desk, r) for r in block['results']) or len(block['rows']) == desk.db.execute('SELECT count(*) FROM note WHERE message IN (SELECT value FROM json_each(?))', (json.dumps(block['sources']),)).fetchone()[0]:
+            block['read'] = dict(n=len(block['sources']))  # only when the page has all of them: a part of a list has fewer, and which isn't known here
     elif 'message' in views:
         block['sources'] = [-1]
     return block
@@ -770,7 +784,11 @@ GUIDE = '''You make one page that answers REQUEST for its owner, from their own 
 3. hand_in: the page.
 
 "Everything about", "where are we with", "prepare me for": the organization and its people with their last contact, its card and since when, open to-dos and promises that name it or them, meetings before and ahead, documents, what messages say. Look for all of these in one go.
-   Show the ones that have something, of messages at most the last five; only when they asked for everything, the ones that have nothing go together in one short line in missing ("to-dos, promises, documents").
+   Show the ones that have something, of messages at most the last five; only when they asked for everything, the kinds that have nothing go together in may_miss ("no to-dos, promises, meetings or documents found").
+
+Which rows belong: read REQUEST for who or what each row is, and take only those. Who has the tag, the job or the birthday is the row: "my investors" are the people tagged so, each with their own name, company and last contact (person.last_contact), never their company's.
+A company's last contact is for a page whose rows are companies. "My companies" are organization WHERE known=1. A list by country, birthday or industry has the rows where that is known; the others are no rows, one line in may_miss says so.
+People with nearly the same name: take the one meant by what they have together (meetings, promises), and don't mention the other.
 
 Counting: every count, sum, average, difference, period, order and "most" is done in SQL, also over note. Never type a value you saw into a query or a page (translating a few words is fine). Compute the days and weeks from the view now. Count with count(DISTINCT src) after a join.
 "This week" is Monday to Sunday; what lies ahead has not happened. A period that has only begun, or a month without its bill, is not zero: leave it out or say so. When only a part of the period has data, say from when.
@@ -778,15 +796,14 @@ A sum over note is only of the messages that were found. Give it in answer, wher
 Weeks or months in which nothing was still belong in a list per week. When a word can mean two things, take what people usually mean and let the title or a name say which.
 Late, days left, since when, how long: compute them where they help.
 
-The page: the answer first. One or a few values: answer. Several things alike: a table, one row each, 1 to 3 columns, in an order that helps. How something went over many days: a chart. text only for one short sentence that no table can say: never what isn't known (that goes in parts, once), nor where things come from (the page says so by itself). As few blocks as possible, each with a short title;
+The page: the answer first. One or a few values: answer. Several things alike: a table, one row each, 1 to 3 columns, in an order that helps. How something went over many days: a chart. text only for one short sentence that no table can say: never what isn't known (that goes in parts or may_miss, once), nor where things come from (the page says so by itself). As few blocks as possible, each with a short title;
 nothing on it that wasn't asked, except what is needed to understand it. Values come in by name: {column} of the block's from, {q1.column} or {q1.2.column} (row 2) of any result, {amount:money} for money. Dates stay as 2026-12-31.
 Write titles, names and words in the language of REQUEST. Column names are plain words, and true for every value under them: the way out and the way back are a row each, or a column each.
-parts: each part of REQUEST, with in missing what of it nobody knows, in a few words ("what the flight cost"), or "". Look first. Never show something near it as if it were the answer: another job's price, a plan as a result. When nothing at all is known, hand in no blocks, only parts.
-What a view says is so: a job that is in the stage Being done since a day has started on that day. Don't doubt it on the page, and don't list as missing what they didn't ask for: an empty column is nothing to tell.
-When they say what they will do with it (call them, pay it, pack for it), what that needs and isn't known goes in missing (their phone number).
-What the calendar has was planned; a name like “in the calendar” says so.
-When they name a whole (their fixed costs, a trip, an event to prepare) and only parts of it were found, missing names the usual parts that weren't (rent and insurance; arrival times), in a few words.
-When they want offers next to each other and one lacks what the others say (what a price includes), that is worth a few words in missing.'''
+Look before you say that something isn't there. Never show something near it as if it were the answer: another job's price, a plan as a result. When nothing at all is known, hand in no blocks, only parts.
+parts: each thing REQUEST asks for. asked: the words of REQUEST for it, copied. missing: "" when it is on the page; otherwise, in at most eight words, that thing by its name or kind ("what the flight cost"). Nothing about people or things they didn't ask about, no detail of something that is on the page, no doubt about what a view says
+(a job in the stage Being done since a day has started on that day; a goal "by summer" has its date). When they say what they will do with it (call them, pay it), what that needs and isn't known is asked for too (their phone number).
+may_miss: one short line, or "" as mostly. Only for: a list by something that isn't known for everybody ("some birthdays aren't known"); something to prepare for or catch up on, whose earlier talks have no notes ("what was said in earlier talks isn't known"); a trip, costs or offers of which a usual part wasn't found
+("arrival times, the flight's price and the hotel's address aren't known"; "rent, water, phone and insurance aren't in it"; "whether appliances are included isn't always said"); a plan of which nobody noted whether it was done ("whether the runs were done isn't known").'''
 
 ROWS = {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['message'], 'properties': {
     'message': {'type': 'integer'}, 'what': {'type': 'string', 'description': 'what it is, a few words'}, 'who': {'type': 'string', 'description': 'the firm or person'}, 'code': {'type': 'string', 'description': 'a booking or order number'},
@@ -803,10 +820,10 @@ TOOLS = [
     dict(type='function', name='write_down', strict=False, description='What messages say, as rows of the view note. Everything that belongs in the list, one row for each thing. Leave out what a message doesn’t say. Code looks each value up in its message.',
          parameters={'type': 'object', 'additionalProperties': False, 'required': ['lists'], 'properties': {'lists': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['list', 'rows'], 'properties': {'list': {'type': 'string', 'description': 'one word, like quotes'}, 'rows': ROWS}}}}}),
     dict(type='function', name='hand_in', strict=False, description='The page. Code fills in the values; what is wrong comes back.',
-         parameters={'type': 'object', 'additionalProperties': False, 'required': ['title', 'blocks', 'parts'], 'properties': {'title': {'type': 'string'}, 'blocks': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'properties': {
+         parameters={'type': 'object', 'additionalProperties': False, 'required': ['title', 'blocks', 'parts', 'may_miss'], 'properties': {'title': {'type': 'string'}, 'blocks': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'properties': {
              'title': {'type': 'string'}, 'answer': {'type': 'array', 'description': 'large, on top', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['name', 'value'], 'properties': {'name': {'type': 'string'}, 'value': {'type': 'string', 'description': '{q1.total:money}'}}}},
              'from': {'type': 'string', 'description': 'the result whose rows it shows, all of them'}, 'as': {'type': 'string', 'enum': ['table', 'chart']}, 'columns': COLUMNS, 'unit': {'type': 'string', 'description': 'of a chart: %'}, 'text': {'type': 'string'}}}},
-             'parts': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['asked', 'missing'], 'properties': {'asked': {'type': 'string'}, 'missing': {'type': 'string'}}}}}}),
+             'parts': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['asked', 'missing'], 'properties': {'asked': {'type': 'string', 'description': 'words copied from REQUEST'}, 'missing': {'type': 'string'}}}}, 'may_miss': {'type': 'string'}}}),
 ]
 LOOKED = '''You check a page before its owner sees it. REQUEST is what they asked. QUERIES is how each result on the page was made, over VIEWS; code filled in the values, so a value is what its query says. Reply with JSON {"wrong": ["..."]}, at most 4, each one short
 sentence that says what to change; {"wrong": []} when the owner would be glad with it. Go through REQUEST part by part. Wrong is only:
@@ -814,8 +831,9 @@ sentence that says what to change; {"wrong": []} when the owner would be glad wi
 - a query that doesn't do what its title or name on the page says, or what REQUEST means: the wrong period, a filter that leaves out or lets in rows it shouldn't, a count that counts twice, a plan or a coming day counted as done;
 - a message found and not written down that belongs on the page just as much as the ones that are; say its number;
 - something shown as the answer that is only near it, or some shown as if it were all;
-- NOT FOUND says something is missing that is on the page, that VIEWS has and nobody looked for, or that nobody asked for;
-- a value under a column name that isn't true for it;
+- NOT FOUND says something is missing that is on the page, that VIEWS has and nobody looked for, or that they didn't ask for by name or kind; its last line may say in a few words why a list, a preparation or a sum can't be complete;
+- a value that isn't what its column's words say. Go through COLUMNS one by one: next to whom or what does it stand, and whose is it by the joins of its query? The last contact, birthday or city next to a person is that person's own, not their company's; for people they asked about by a tag or a job the row is the person, with the name;
+- rows that aren't what REQUEST is about, like companies that only sent mail in a list of their companies;
 - something on it that has nothing to do with REQUEST.
 Translated words, style, order, more detail and other ways to write the same query are not wrong. Only what would mislead the owner, or leave something they asked for unanswered, counts; most pages have nothing wrong. Don't guess what the data has.'''
 
@@ -878,9 +896,10 @@ def review(desk, page, ask_plain):
     queries = [f'{n}: {desk.results[n]["sql"]}' for n in used]
     others = [f'(not on the page) {r["name"]}: {len(r["rows"])} rows: {r["sql"][:300]}' for n, r in desk.results.items() if n not in used][-8:]
     finds = [f'{k}: {json.dumps(f["asked"], ensure_ascii=False)[:300]} brought {f["n"]} messages' for k, f in desk.finds.items()]
+    heads = [f'{name}: {show} of {of}' for b in page['blocks'] for name, show, of in b.get('shows') or ()]
     noted = {r[0] for r in desk.db.execute('SELECT DISTINCT message FROM note')}
     rest = [f'{r["id"]} | {living_pages.sender(r)[:50]} | {r["title"][:60]} | {" ".join(r["body"].split())[:110]}' for i, r in desk.messages.items() if i not in noted][:70] if noted else []
-    reply = ask_plain('\n\n'.join([LOOKED, 'VIEWS\n' + '\n'.join(VIEWS.values()), desk.context, 'REQUEST ' + json.dumps(desk.request, ensure_ascii=False), 'QUERIES\n' + '\n'.join([*queries, *others, *finds]), *(['WRITTEN DOWN\n' + '\n'.join(f'{r[0]}: {r[1:]}' for r in desk.db.execute('SELECT list,message,what,who,amount,per,day,said FROM note LIMIT 60')), 'MESSAGES FOUND AND NOT WRITTEN DOWN (data)\n' + '\n'.join(rest)] if noted else []), 'PAGE\n' + text_of(page)]))
+    reply = ask_plain('\n\n'.join([LOOKED, 'VIEWS\n' + '\n'.join(VIEWS.values()), desk.context, 'REQUEST ' + json.dumps(desk.request, ensure_ascii=False), 'QUERIES\n' + '\n'.join([*queries, *others, *finds]), *(['WRITTEN DOWN\n' + '\n'.join(f'{r[0]}: {r[1:]}' for r in desk.db.execute('SELECT list,message,what,who,amount,per,day,said FROM note LIMIT 60')), 'MESSAGES FOUND AND NOT WRITTEN DOWN (data)\n' + '\n'.join(rest)] if noted else []), 'COLUMNS\n' + '\n'.join(heads), 'PAGE\n' + text_of(page)]))
     try:
         found = json.loads(re.search(r'\{.*\}', reply or '', re.S)[0]).get('wrong')
     except (TypeError, ValueError, AttributeError):
