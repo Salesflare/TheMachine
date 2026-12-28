@@ -20,7 +20,7 @@ Un servizio che continua a riavviarsi, che si è interrotto più volte in un gio
 
 Un singolo riavvio o un singolo errore di esecuzione sono normali e non generano notifiche. Lo stesso vale per un servizio che si è interrotto qualche volta o ha esaurito la memoria, ma poi ha ripreso a funzionare, per esempio dopo un’interruzione della rete, e per un servizio che non funziona ma che nessuno prova ad avviare: uno non abilitato e che nessun altro servizio o timer avvia.
 
-Un’attività avviata solo da un timer non viene considerata ferma mentre aspetta la prossima esecuzione programmata. Viene creata un’attività se non riesce per due volte di fila o tre volte in un giorno. Una successiva esecuzione riuscita chiude l’attività, anche se il processo non è attivo tra un’esecuzione e l’altra.
+Un processo avviato solo da un timer non viene considerato fermo mentre aspetta la prossima esecuzione programmata. Viene creata un’attività se non riesce per due volte di fila o tre volte in un giorno. Una successiva esecuzione riuscita chiude l’attività, anche se il processo non è attivo tra un’esecuzione e l’altra.
 
 I browser controllati da test e agenti (headless, Playwright, Puppeteer, CI) non generano notifiche. Lo stesso vale per un programma che si interrompe mentre il suo servizio viene arrestato o riavviato. Non generano notifiche nemmeno le esecuzioni di sviluppo: ciò che esegue un agente di programmazione, i test e i programmi avviati da una cartella temporanea o di cache. Se un programma ha arresti anomali ripetuti, viene creata una sola attività che indica quante volte è successo e quando.
 
@@ -34,7 +34,7 @@ Quando c’è una soluzione sicura, l’attività include **Fallo**. Se un tuo s
 
 Spiega il motivo con **Non serve** e la preferenza vale anche per la prossima volta: «non creare un’attività quando non posso farci niente» evita che quel tipo di problema generi notifiche, per quel servizio o per tutti, in base a ciò che intendi. Se il problema persiste, l’attività viene comunque mostrata, a meno che tu non dica di non volerlo. **Apprendimento** mostra cosa è stato memorizzato; se lo dimentichi da lì, queste attività ricompaiono.
 
-Lo stesso problema genera al massimo un’attività ogni due settimane e mai mentre la relativa attività è ancora aperta. Vengono create al massimo due nuove attività al giorno. Un’attività relativa a un servizio fermo si chiude al successivo controllo dello stato di Machine, quando il servizio riparte o l’errore viene cancellato.
+Lo stesso problema genera al massimo un’attività ogni due settimane e mai mentre la relativa attività è ancora aperta. Vengono create al massimo due nuove attività al giorno. Un’attività relativa a un servizio fermo si chiude al successivo controllo dello stato della tua Machine, quando il servizio riparte o l’errore viene cancellato.
 
 Per un servizio che continua a funzionare, un’attività relativa a errori precedenti, riavvii o problemi di memoria si chiude quando il servizio ha funzionato senza problemi per almeno 30 minuti. Un’attività relativa a errori precedenti resta aperta finché la sua chat è in uso.
 

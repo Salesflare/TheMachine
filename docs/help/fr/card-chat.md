@@ -42,7 +42,7 @@ Mettre la tâche en attente, la renommer ou en faire une routine ne modifie pas 
 
 L’envoi se fait à l’aide des boutons de la tâche : le chat n’envoie jamais de brouillon dans la même réponse que celle qui l’a rédigé. Une modification que vous demandez et qui ne touche personne d’autre, comme un nettoyage dans un document, est effectuée tout de suite, sans confirmation supplémentaire. Tout ce qui dépasse votre demande attend votre accord. Une tâche qui comporte plusieurs étapes reste ouverte jusqu’à ce que toutes soient terminées.
 
-Si votre Machine a déjà répondu au même e-mail depuis le même compte et aux mêmes personnes, y compris en Cc et Cci, **Déjà répondu** indique quand. Ouvrez le lien pour vérifier la tâche précédente. Vous pouvez quand même envoyer une réponse de suivi. Un objet identique ne déclenche jamais cette notification à lui seul.
+Si votre Machine a déjà répondu au même e-mail depuis le même compte et aux mêmes personnes, y compris en Cc et Cci, **Déjà répondu** indique quand. Ouvrez le lien pour vérifier la tâche précédente. Vous pouvez quand même envoyer une réponse de suivi. Un objet identique ne déclenche jamais cette mention à lui seul.
 
 Choisissez **Annuler** à côté de **En attente d’envoi** pour arrêter l’envoi d’un message approuvé. Le message reste en brouillon dans la tâche. Choisissez **Modifier** pour le rouvrir. Lorsque **Envoi…** s’affiche, il est trop tard pour annuler ici.
 
@@ -62,7 +62,7 @@ Sur une page GBrain, seule la section de The Machine est modifiée. Ce que vous 
 
 Sous la zone de message, le chat affiche son modèle et son niveau de réflexion, par exemple « GPT-6.2 Sol » et « Réflexion faible ». Appuyez sur l’un ou l’autre pour en choisir un autre, uniquement pour ce chat. Les nouveaux chats utilisent les paramètres définis dans **Paramètres**, **Modèle** (voir [Modèle](model.md)).
 
-L’option **Rapide**, en bas du menu des modèles, accélère les réponses dans les chats de tâches, pour un coût environ deux fois plus élevé (ou deux fois plus de votre forfait). Elle s’applique aux messages que vous envoyez et à l’action Faire, dans tous vos chats de tâches, mais jamais aux tâches en arrière-plan. Elle est désactivée par défaut et grisée pour les modèles qui ne la prennent pas en charge.
+L’option **Rapide**, en bas du menu des modèles, accélère les réponses dans les chats de tâches, pour un coût environ deux fois plus élevé (ou deux fois plus de votre forfait). Elle s’applique aux messages que vous envoyez et à l’action Faire, dans tous vos chats de tâches, mais jamais au travail en arrière-plan. Elle est désactivée par défaut et grisée pour les modèles qui ne la prennent pas en charge.
 
 ## Arrêter une réponse
 

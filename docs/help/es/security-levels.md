@@ -23,7 +23,7 @@ El nivel es un punto de partida. Si después cambias cualquier ajuste, el nivel 
 - **Buscar contactos de trabajo**, **Ofrecer compartir aprendizajes** y **Compartir lo que se pregunta a la ayuda**: **Desactivado**.
 - **Comprobar cuáles de mis contactos tienen una Machine** y **Dejar que me encuentren quienes tienen mi correo**: **Desactivado**.
 - **Qué pueden preguntar otras Machines a la mía**: **Desactivado**. No se pueden programar reuniones con otras Machines. Consulta [Amigos y la Network](friends.md#scheduling-with-other-machines).
-- En una familia, primero te preguntará antes de compartir tus horarios de disponibilidad. Con amigos, se rechaza el contexto de las reuniones.
+- En una familia, te pregunta antes de compartir tus horas libres y ocupadas. Con amigos, el contexto de las reuniones se rechaza.
 
 Prudente conserva tu historial igual que Estándar: la forma en que tu Machine hizo su trabajo se mantiene hasta que elimines aquello a lo que se refiere, protegida en el disco de la misma manera.
 
@@ -44,4 +44,4 @@ Los miembros pueden elegir ajustes más estrictos que los del Fleet, pero no men
 
 ## Igual en ambos
 
-No se comparte nada sin tu visto bueno. Hazlo y los agentes de programación funcionan igual. Para iniciar sesión siempre hace falta un código de autenticación o una clave de acceso.
+No se envía nada sin tu visto bueno. Hazlo y los agentes de programación funcionan igual. Para iniciar sesión siempre hace falta un código de autenticación o una llave de acceso.

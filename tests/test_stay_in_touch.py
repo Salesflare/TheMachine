@@ -49,6 +49,23 @@ class StayInTouch(unittest.TestCase):
         with self.store.connect() as db:
             graph.ensure(db)
 
+    def test_a_merge_keeps_the_earlier_nudges_and_takes_someone_out_whole(self):
+        old, new = 'wa:15550100', 'email:sam@mail.example'
+        with self.store.connect() as db:
+            stay_in_touch.ensure(db)
+            for node in (old, new):
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person','Sam Rivera',3,5,?)", (node, json.dumps({'identifiers': [node]})))
+                self.assertTrue(stay_in_touch.add(db, node, ago(0)))
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES('s1',?,'t','b','[]','[]','rejected',?)",
+                       (f'touch:{old}:2026-10-01', ago(20)))
+            db.execute('DELETE FROM graph_nodes WHERE id=?', (old,))
+            db.execute('UPDATE graph_nodes SET info=? WHERE id=?', (json.dumps({'identifiers': [old, new]}), new))
+            self.assertEqual([n['id'] for n in stay_in_touch.nudges(db, new)], ['s1'])  # so the wait after Not needed still holds
+            self.assertEqual(stay_in_touch.nudges(db, 'email:samXmail.example'), [])
+            self.assertEqual(len(stay_in_touch.people(db)), 1)
+            stay_in_touch.remove(db, new)
+            self.assertEqual(stay_in_touch.people(db), [])
+
     def model(self, prompt):
         self.asked.append(prompt)
         answer = self.answer(prompt) if callable(self.answer) else self.answer

@@ -189,9 +189,12 @@ def sync(store, config, account, helpers, source=None):
         if not more:
             break
     events = []
+    # From the day before on: `since` moves to the newest notification, and a run can fail long after it was created. One
+    # already here adds nothing
+    ci_from = (dt.datetime.fromisoformat(since.replace('Z', '+00:00')) - dt.timedelta(days=1)).date().isoformat()
     for repo in account.get('ci_repos', []):
         branch = account.get('ci_branch', 'main')
-        runs = (source.get(f"repos/{repo}/actions/runs?branch={branch}&status=failure&per_page=20&created=%3E{since[:10]}") or {}).get('workflow_runs', [])
+        runs = (source.get(f"repos/{repo}/actions/runs?branch={branch}&status=failure&per_page=20&created=%3E%3D{ci_from}") or {}).get('workflow_runs', [])
         for run in runs:
             actor = (run.get('actor') or {}).get('login', '')
             events.append({'account_id': account['id'], 'source_id': 'ci:' + str(run['id']), 'kind': 'github.ci',

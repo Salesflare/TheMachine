@@ -17,17 +17,17 @@ Chaque ligne mène à la tâche correspondante dans **Pour vous**, même si sa n
 Les e-mails de Salesflare apparaissent sous le nom du client, avec l’objet affiché comme dans Gmail. Une conversation interne affiche le nom de l’autre personne. Si le dernier e-mail a créé une tâche marquée comme faite ou pas nécessaire, la ligne y mène toujours et indique ce statut. Les autres sources n’affichent pas les tâches clôturées.
 
 - **Boîte de réception** affiche toutes les conversations en cours, de la plus récente à la plus ancienne.
-- **Tâche** affiche les conversations en cours avec une tâche ou une promesse que vous devez honorer.
+- **À faire** affiche les conversations en cours avec une tâche ou une promesse que vous devez honorer.
 - **En attente** affiche les conversations en cours où quelqu’un doit vous répondre ou faire la prochaine étape.
 - **Mise en attente**, **Fait** et **Tout** se trouvent derrière le bouton **⋯** à la fin de la ligne. Après avoir choisi une option, le bouton affiche son nom. Sur un écran étroit, **En attente** peut aussi se trouver dans ce menu. La liste **Mise en attente** indique sous chaque aperçu quand la conversation reviendra, de la plus proche à la plus éloignée.
 
-Les vues **Tâche** et **En attente** dépendent de ce qui reste à faire, quel que soit le dernier expéditeur. Le sélecteur de canal filtre toutes les vues. **Tout** inclut les conversations en cours, en attente et terminées.
+Les vues **À faire** et **En attente** dépendent de ce qui reste à faire, quel que soit le dernier expéditeur. Le sélecteur de canal filtre toutes les vues. **Tout** inclut les conversations en cours, en attente et terminées.
 
 Le choix **Travail** ou **Perso** dans la barre latérale filtre aussi la boîte de réception. Lorsqu’un filtre est actif, une ligne l’indique au-dessus des conversations, par exemple **Travail uniquement**. Touchez **Tout afficher** pour revoir toutes les conversations.
 
-Chaque conversation est classée dans Travail ou Perso selon son sujet, pas seulement selon le compte utilisé. Un chat WhatsApp avec un collègue au sujet d’une affaire apparaît dans Travail, tandis qu’une conversation familiale reste dans Perso. The Machine se base sur le domaine des tâches de la conversation et sur ses participants. Un groupe mixte, ou un chat qu’elle ne peut pas identifier, reste associé à son compte. Les e-mails d’un compte professionnel sont toujours classés dans Travail.
+Chaque conversation est classée dans Travail ou Perso selon son sujet, pas seulement selon le compte utilisé. Un chat WhatsApp avec un collègue au sujet d’une affaire apparaît dans Travail, tandis qu’une conversation familiale reste dans Perso. The Machine se base sur l’espace des tâches de la conversation et sur ses participants. Un groupe mixte, ou un chat qu’elle ne peut pas identifier, reste associé à son compte. Les e-mails d’un compte professionnel sont toujours classés dans Travail.
 
-Pour modifier ce classement, ouvrez la conversation et choisissez **Déplacer vers Travail** ou **Déplacer vers Perso** dans le menu **⋮**. La boîte de réception mémorise votre choix. Cela change uniquement l’emplacement de la conversation. Ses tâches gardent leur propre domaine, et ce que voit votre équipe ne change pas.
+Pour modifier ce classement, ouvrez la conversation et choisissez **Déplacer vers Travail** ou **Déplacer vers Perso** dans le menu **⋮**. La boîte de réception mémorise votre choix. Cela change uniquement l’emplacement de la conversation. Ses tâches gardent leur propre espace, et ce que voit votre équipe ne change pas.
 
 ## Recherche
 
@@ -43,11 +43,11 @@ Sur un ordinateur, survolez une ligne ou placez le focus dessus, puis choisissez
 
 Marquer une conversation comme terminée ou la mettre en attente fait de même pour les [tâches](cards.md) en cours qui y sont associées. La dernière tâche associée terminée clôt également une conversation par e-mail. Un chat, comme WhatsApp, Signal, Telegram ou Slack, reste dans la boîte de réception jusqu’à ce que vous le marquiez lui-même comme terminé.
 
-Mettre une tâche en attente ne concerne que cette tâche, quel que soit l’endroit où vous le faites : Tâches, Telegram, votre application de gestion des tâches ou un chat. La conversation reste à sa place selon ses messages, avec une ligne telle que « Tâche en attente jusqu’à lun. 09:00 · Envoyer la présentation ». Une tâche en attente n’est pas comptabilisée dans **Tâche** ou **En attente** avant son retour.
+Mettre une tâche en attente ne concerne que cette tâche, quel que soit l’endroit où vous le faites : Tâches, Telegram, votre application de gestion des tâches ou un chat. La conversation reste à sa place selon ses messages, avec une ligne telle que « Tâche en attente jusqu’à lun. 09:00 · Envoyer la présentation ». Une tâche en attente n’est pas comptabilisée dans **À faire** ou **En attente** avant son retour.
 
 À la fin de la mise en attente d’une conversation, elle revient près du haut de la boîte de réception. Elle est placée selon l’heure de son retour, qui est affichée. Tant que vous ne l’avez pas ouverte, elle se distingue comme nouvelle et indique quand vous l’avez mise en attente, par exemple « En attente depuis 3 jours ».
 
-Si quelqu’un d’autre écrit dans une conversation en attente, elle revient immédiatement en haut de la liste, selon l’heure de ce message, et apparaît comme nouvelle jusqu’à ce que vous l’ouvriez. Les tâches en attente de cette conversation le restent jusqu’à l’heure prévue. Vos propres messages, réactions et notifications automatiques ne la font pas revenir.
+Si quelqu’un d’autre écrit dans une conversation en attente, elle revient immédiatement en haut de la liste, selon l’heure de ce message, et apparaît comme nouvelle jusqu’à ce que vous l’ouvriez. Les tâches en attente de cette conversation le restent jusqu’à l’heure prévue. Vos propres messages, les réactions et les notifications automatiques ne la font pas revenir.
 
 Une conversation ouverte indique entre ses messages ce que vous en avez fait et à quel moment : « Conversation en attente jusqu’à mer. 15:11 », « De retour après la mise en attente », « Mise en attente annulée », « Marquée comme terminée », « Rouverte » et « Pas nécessaire ». Cela inclut aussi ses tâches, quel que soit l’endroit où vous avez fait votre choix (« Terminée dans Todoist », « Tâche en attente jusqu’à lun. 09:00 »). Une modification signalée à nouveau par votre application de gestion des tâches n’apparaît qu’une fois.
 
@@ -65,9 +65,9 @@ Les pièces jointes d’un message [LinkedIn](linkedin.md) apparaissent sous son
 
 Les bulles de chat et les e-mails laissent un espace entre les paragraphes. Un seul saut de ligne passe à la ligne sans ajouter d’espace. Les anciens e-mails enregistrés peuvent mettre du temps à afficher cet espacement. The Machine les actualise en arrière-plan, en commençant par les e-mails récents. Dans un e-mail, sélectionnez les trois points sous une réponse pour lire l’historique cité lorsqu’il est replié.
 
-Pour un e-mail, choisissez **Répondre** ou **Répondre à tous**. Dans un chat auquel vous pouvez répondre, saisissez votre message dans le champ en bas. La réponse est envoyée dans la même conversation lorsque vous appuyez sur **Envoyer**, même si vous avez envoyé le dernier message. Dans un message privé Slack, elle répond au message lui-même, pas dans un fil de discussion. Si les réponses ne sont pas disponibles, la conversation vous en indique la raison.
+Pour un e-mail, choisissez **Répondre** ou **Répondre à tous**. Dans un chat auquel vous pouvez répondre, saisissez votre message dans le champ en bas. La réponse est envoyée dans la même conversation lorsque vous appuyez sur **Envoyer**, même si vous avez envoyé le dernier message. Dans un message privé Slack, elle est envoyée dans la conversation elle-même, pas dans un fil. Si les réponses ne sont pas disponibles, la conversation vous en indique la raison.
 
-Dans un Fleet Travail, une ligne au-dessus du champ peut indiquer [qu’un collègue vient de communiquer](team-graph.md#before-you-write-to-someone) avec la personne à qui vous répondez.
+Dans une Fleet Travail, une ligne au-dessus du champ peut indiquer [qu’un collègue vient de communiquer](team-graph.md#before-you-write-to-someone) avec la personne à qui vous répondez.
 
 L’envoi de la réponse commence dès que vous appuyez sur **Envoyer**, sans attendre la prochaine synchronisation de la boîte de réception. Fermez puis rouvrez la conversation pour voir la réponse et vérifier si son envoi est toujours en cours. L’heure de la réponse s’affiche une fois sa réception confirmée par le service. Certains services espacent les messages successifs ou vous demandent d’attendre.
 

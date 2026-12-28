@@ -445,6 +445,17 @@ test('after a bye or a drop it waits before connecting again, its tabs closed; D
   assert.equal(sockets[1].readyState, 3);
 });
 
+test('removed on the Machine and connected again with a new code: it browses at once, not after the wait', async () => {
+  const {socket, control, sockets} = await connected();
+  socket.receive({type: 'bye', reason: 'removed'});
+  socket.close();
+  await settle();
+  await control.connect(LINK);
+  assert.equal(sockets.length, 1, 'the old pairing waits');
+  await control.connect({...LINK, control: 'n' + KEY.slice(1)});
+  assert.equal(sockets.length, 2);
+});
+
 test('a connection that goes silent (no close, no pong) is lost after missed pongs: its tabs close, nothing pending acts', async () => {
   const {socket, ext, did, attached, intervals, control, sockets} = await connected();
   assert.ok((await call(socket, 'open', {url: 'https://shop.example/'})).result);

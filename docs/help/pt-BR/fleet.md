@@ -109,7 +109,7 @@ Para entrar em um Fleet, criar um ou parear uma Machine no seu próprio computad
 
 Em uma Machine hospedada, Gerenciar também mostra as configurações de cada Fleet, com um botão para cada opção:
 
-- **Segurança Cuidadoso**: consulte [Níveis de segurança](security-levels.md). Ao ativar, a Machine pergunta primeiro.
+- **Segurança: Cuidadoso**: consulte [Níveis de segurança](security-levels.md). Ao ativar, a Machine pergunta primeiro.
 - **Perguntar antes de iniciar a Machine de um membro**, para o proprietário: ativada, a Machine de um novo membro aguarda sua autorização, mesmo em um Fleet gratuito. Desativada, em um Fleet gratuito, ela inicia imediatamente e você recebe um aviso. Uma Machine paga sempre aguarda sua confirmação do valor.
 - **Login da empresa**: consulte acima.
 

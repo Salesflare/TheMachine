@@ -40,4 +40,4 @@ Corrigez-la là où vous la voyez :
 - Ou indiquez-le dans le chat de n’importe quelle tâche, par exemple : « Je ne mets en minuscules que le début des phrases, pas les noms. » Le chat affiche **Enregistré dans Votre style d’écriture**, avec **Modifier**.
 - **Apprentissage**, **Ce que j’ai appris** répertorie aussi chaque ligne, avec **Modifier**.
 
-Soyez précise : les brouillons suivent les lignes mot pour mot. « En minuscules » seul met aussi les noms en minuscules. « Les phrases commencent par une minuscule, les noms gardent leur majuscule » ne le fait pas. Les habitudes restent propres à leur canal : une habitude de chat ne s’applique donc jamais à vos e-mails.
+Soyez précis : les brouillons suivent les lignes mot pour mot. « En minuscules » seul met aussi les noms en minuscules. « Les phrases commencent par une minuscule, les noms gardent leur majuscule » ne le fait pas. Les habitudes restent propres à leur canal : une habitude de chat ne s’applique donc jamais à vos e-mails.

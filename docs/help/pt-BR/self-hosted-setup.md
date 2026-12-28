@@ -1,5 +1,5 @@
 ---
-title: Use sua Machine no próprio computador
+title: Use a The Machine no seu próprio computador
 area: getting-started
 summary: Instale o app de código aberto no Linux, macOS ou Windows. É grátis, com seu próprio modelo e seus próprios dados.
 covers: self-hosted
@@ -39,7 +39,7 @@ O instalador encontra suas contas, conecta cada uma e mostra uma prévia da sema
 - Outras fontes: **Conexões** e, em seguida, o tipo da fonte. Para usar seu próprio cliente do Google ou app do Entra: `assistant connect` no terminal.
 - No computador em que sua Machine está rodando, `assistant open` abre seu painel sem o Tailscale. Na primeira instalação, o painel é aberto no final. Você continua conectado nesse navegador por 30 dias após o último uso. `assistant open --sign-out` encerra a sessão. Ainda não foi testado no Mac nem no Windows.
 - Verifique tudo com `assistant doctor`. O comando mostra como corrigir cada problema.
-- O instalador instala a versão assinada mais recente e se atualiza à noite, apenas com versões assinadas, quando nada está em execução. No Linux e no Windows, isso é feito por um temporizador do sistema. No Mac, é feito por uma tarefa em segundo plano. Se o Mac estiver desligado durante a noite, a atualização acontece quando ele for ligado. Se uma atualização falhar ou sua Machine ficar uma semana sem estar atualizada, uma tarefa avisa você. Para atualizar manualmente, defina `"auto_update": false` em config.json e execute `./install.sh` de novo.
-- Pareie sua conta para que o app para celular abra sua Machine depois que você entrar. O instalador oferece essa opção no final. Para fazer isso depois, execute `assistant pair`. Para desfazer, execute `assistant unpair`.
+- O instalador instala a versão assinada mais recente e se atualiza à noite, apenas com versões assinadas, quando nada está em execução. No Linux e no Windows, isso é feito por um temporizador do sistema. No Mac, é feito por uma tarefa em segundo plano. Se o Mac passar a noite em repouso, a atualização acontece quando ele for reativado. Se uma atualização falhar ou sua Machine ficar uma semana sem estar atualizada, uma tarefa avisa você. Para atualizar manualmente, defina `"auto_update": false` em config.json e execute `./install.sh` de novo.
+- Pareie-a com sua conta para que o app para celular abra sua Machine depois que você entrar. O instalador oferece essa opção no final. Para fazer isso depois, execute `assistant pair`. Para desfazer, execute `assistant unpair`.
 
 O guia completo está no repositório: [Primeiros passos](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md).

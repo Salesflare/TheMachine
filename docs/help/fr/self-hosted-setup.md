@@ -35,7 +35,7 @@ L’installateur détecte vos comptes, les connecte un par un et affiche un aper
 
 - Connectez votre messagerie : en haut de **Tâches**, sélectionnez **Gmail** (ou **Outlook**), puis **Associer cette Machine** pour l’associer à votre compte. Si vous n’avez pas de compte, sélectionnez **Utiliser votre propre app**, juste en dessous.
 - Sélectionnez ensuite **Se connecter avec Google** (ou **Se connecter avec Microsoft** pour Outlook). La messagerie et l’agenda sont connectés ensemble.
-- Si vous avez ignoré l’aperçu, votre Machine commence sa première analyse dès que votre IA réussit un court test et que le premier e-mail est arrivé. **Tâches** affiche sa progression, puis le contenu qu’elle a lu.
+- Si vous avez ignoré l’aperçu, votre Machine commence son premier passage dès que votre IA réussit un court test et que le premier e-mail est arrivé. **Tâches** affiche sa progression, puis le contenu qu’elle a lu.
 - Pour les autres sources : sélectionnez **Connexions**, puis le type de source. Pour utiliser votre propre client Google ou votre propre app Entra : `assistant connect` dans un terminal.
 - Sur l’ordinateur où tourne votre Machine, `assistant open` ouvre votre tableau de bord sans Tailscale. Après une première installation, le tableau de bord s’ouvre à la fin de l’installation. Ce navigateur reste connecté pendant 30 jours après votre dernière utilisation. `assistant open --sign-out` vous déconnecte. Cette méthode n’a pas encore été testée sur Mac ni sur Windows.
 - Vérifiez que tout fonctionne avec `assistant doctor`. La commande affiche une solution pour chaque problème.

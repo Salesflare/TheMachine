@@ -31,7 +31,7 @@ def created_tables():
     for path, text in sources():
         for pattern in (CREATE, VIRTUAL):
             for match in pattern.finditer(text):
-                if path.name == 'page_query.py' and match.group(1) in page_query.VIEWS:
+                if path.name in ('page_query.py', 'page_views.py') and match.group(1) in page_query.VIEWS:
                     continue  # in memory, gone with the page (tests/test_architecture.py checks that)
                 found.setdefault(match.group(1), set()).add(str(path.relative_to(ROOT)))
     return found

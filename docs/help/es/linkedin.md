@@ -43,7 +43,7 @@ Un cumpleaños cuenta para la rutina **Cumpleaños** de [Rutinas](routines.md), 
 
 Una respuesta en [Bandeja de entrada](inbox.md) o un mensaje que apruebes en una tarea. Para iniciar una respuesta, pulsa **Enviar**, tanto desde Bandeja de entrada como desde una tarea. Las respuestas se envían por orden desde el navegador de tu Machine con tu sesión iniciada. Pueden reutilizar una pestaña en segundo plano mientras tu Machine lee mensajes anteriores. Si LinkedIn no confirma una respuesta, tu Machine comprueba si se ha enviado sin volver a enviarla.
 
-Cuando un borrador va dirigido a un perfil, la vista previa del envío incluye un enlace al nombre de usuario público del destinatario o muestra **perfil de LinkedIn** si se desconoce su nombre de usuario.
+Cuando un borrador va dirigido a un perfil, la vista previa del envío incluye un enlace al nombre de usuario público del destinatario o muestra **Perfil de LinkedIn** si se desconoce su nombre de usuario.
 
 La bienvenida de LinkedIn que aparece más abajo sigue su propio horario una vez que apruebas los textos.
 

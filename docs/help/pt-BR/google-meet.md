@@ -13,7 +13,7 @@ Transcrições e notas do Gemini das reuniões do Google Meet que você organizo
 
 O Meet só as cria quando transcrições ou notas do Gemini estavam ativadas durante a reunião.
 
-Cada uma é associada à reunião da sua agenda no mesmo horário. As notas do Gemini aparecem em Notas dessa reunião e a transcrição em Transcrição, marcadas **Do Google Meet**, ao lado do que você adicionou ali; elas nunca o substituem.
+Cada uma aparece na reunião correspondente do seu Calendário: as notas do Gemini em Notas e a transcrição em Transcrição, marcadas **Do Google Meet**. O que você adicionou continua lá.
 
 ## O que ele pode fazer
 

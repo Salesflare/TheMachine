@@ -48,10 +48,11 @@ function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...cr
   return {...up.length?{draft:key,files:up}:{},...s.forward?{forward:true,keep:files.filter(f=>f.orig).map(f=>f.orig)}:{}}};
  s.sent=()=>{files=[];draw()};
  const hold=on=>{for(const b of [go,$('#send-confirm'),$('#send-later')])b.disabled=on};
- s.forwardTo=async()=>{if(s.forward)return;s.forward=true;hold(true);s.key+='|fwd';lazyRun('kept',()=>{const e=ktGet(s.key);e?.v&&!rich.textContent.trim()&&mailLoad(e.v.b,false)});
+ s.forwardTo=async()=>{if(s.forward)return;s.forward=true;hold(true);s.key+='|fwd';
   const p=s.sendTo(),head=$('#send-head'),subj=String(s.subject||'').replace(/^(\s*(re|fwd?|aw|sv)\s*:\s*)+/i,'');
   for(const f of ['to','cc','bcc'])p[f].length=0;s.people={to:[],cc:[],all:false};$('#send-subject').value=t('Fwd: {}',subj);
-  if(head.querySelector('[data-f=cc]'))head.querySelector('[data-more]')?.click();sendHeader('to');setHTML(box,'');
+  if(head.querySelector('[data-f=cc]'))head.querySelector('[data-more]')?.click();s.rowsAre?.();sendHeader('to');setHTML(box,'');
+  lazyRun('kept',()=>{const e=s.forward&&ktGet(s.key);if(e?.v&&!rich.textContent.trim()){s.putRows?.(e.v.r);mailLoad(e.v.b,false)}});
   try{const r=await sharePost('message_reply',{event:s.event,forward:true}),q=r.quote;if(sendDraft!==s||!s.forward)return;
    setHTML(box,html`<div class="reply-fwd"><p>${q.wrote}${q.forward.map(line=>html`<br>${line}`)}</p>${mailText(q.text.trim())}</div>`);  // under •••, as it goes (message_reply_send)
    files=[...r.files.map(f=>({...f,key:'o'+f.id,orig:f.id,type:'file',state:'ok'})),...files];got=1;draw();hold(false);r.clipped&&sendFine(t('Only the first part of the email goes with it.'))}

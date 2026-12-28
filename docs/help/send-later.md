@@ -21,7 +21,9 @@ In **New email** it's there too. Several messages you check together all go at t
 
 The to-do sits under **Coming back later** and on its day in the [Calendar](calendar.md), with the message and when it goes: "Sends Thu, Nov 26, 09:30". **Send now** sends it right away, **Change time** picks another time, **Cancel** makes it a draft again. Its chat shows the same.
 
-Edit the draft, finish the to-do, dismiss it or bring it back, and it doesn't go: it needs your yes again.
+Edit the draft, finish the to-do, dismiss it or bring it back, and it doesn't go: it needs your yes again. When the to-do closes some other way first, like a teammate who took it in Intercom or you ticking it off in a task app, its chat says the message wasn't sent.
+
+A to-do with two drafts can send one and keep the other for later. If your Machine is still checking whether an earlier try went out, **Send later** says so and schedules nothing.
 
 ## If they write first
 

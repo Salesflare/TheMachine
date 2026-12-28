@@ -13,7 +13,7 @@ Le trascrizioni e le note Gemini delle riunioni Google Meet che hai organizzato,
 
 Meet le crea solo se durante la riunione erano attive le trascrizioni o le note Gemini.
 
-Ognuna viene aggiunta alla riunione corrispondente nel tuo Calendar: le note di Gemini sotto Note, la trascrizione sotto Trascrizione, contrassegnata come **Da Google Meet**. Quello che hai aggiunto tu resta.
+Ognuna viene aggiunta alla riunione corrispondente nel tuo Calendario: le note di Gemini sotto Note, la trascrizione sotto Trascrizione, contrassegnata come **Da Google Meet**. Quello che hai aggiunto tu resta.
 
 ## Cosa può fare
 

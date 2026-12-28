@@ -50,6 +50,9 @@ try{
   assert.equal(await row.locator('.sub').textContent(),'From Google contacts');
   assert.equal(await card.locator('[data-bday-add]').count(),0,'no Add birthday when there is one');
   await wide();await shot('row');
+  // Edit, then Cancel with the Machine away: the row is there again at once
+  await page.route('**/api/graph?*',route=>route.abort());await row.locator('[data-bday-edit]').click();await row.locator('[data-bday-cancel]').click();
+  assert.equal(await row.locator('.bday-edit').count(),0);assert.ok(await row.locator('[data-bday-edit]').evaluate(b=>b===document.activeElement));await page.unroute('**/api/graph?*');
   // Edit: month and day filled, the year optional; a day not in its month says so and sends nothing
   await row.locator('[data-bday-edit]').click();
   const ed=row.locator('.bday-edit');await ed.waitFor();

@@ -24,7 +24,7 @@ from machine import kinds
 from machine.export import hold as export_hold
 from machine.owner_error import OwnerError
 from machine.store import decision_rows, proposals, send_later
-from machine.store.decisions import draft_saved
+from machine.store.decisions import close_by_itself, draft_saved
 from machine.sources import reading as sources
 
 DRAFTED = '2026-10-19T09:00:00+00:00'
@@ -217,6 +217,34 @@ class SendLater(unittest.TestCase):
         self.run_step(plus(LATER, seconds=5))
         self.assertEqual(len(self.transport.sent), 2)
 
+    def two(self):
+        """Two drafts: the first, r1, was sent and waits its turn in the outbox when the second, r2, is scheduled."""
+        self.prepared()
+        second = {'kind': 'email', 'account_id': 'work', 'from': 'owner@example.com', 'to': ['kim@client.example'], 'subject': 'Pilot', 'body': 'Hi Kim.', 'revision': 'r2'}
+        with self.store.connect() as db:
+            first = json.loads(db.execute('SELECT next_action FROM suggestions WHERE id=?', (self.sid,)).fetchone()[0])
+            db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (json.dumps({'kind': 'menu', 'revision': 'm', 'actions': [first, second]}), self.sid))
+        self.schedule(later=None)
+        self.schedule(approval='a2', revision='r2')
+
+    def states(self):
+        with self.store.connect() as db:
+            return dict(db.execute('SELECT revision,status FROM action_jobs').fetchall())
+
+    def test_a_draft_on_its_way_still_goes_when_another_is_scheduled(self):
+        self.two()
+        self.run_step(plus(APPROVED, seconds=5))
+        self.assertEqual((self.states(), self.todo()['status'], self.row()['state']), ({'r1': 'sent'}, 'snoozed', 'waiting'))
+        self.run_step(plus(LATER, seconds=2))
+        self.assertEqual((self.states(), self.todo()['status']), ({'r1': 'sent', 'r2': 'sent'}, 'completed'))
+
+    def test_a_draft_that_didnt_go_while_another_is_scheduled_is_told(self):
+        self.two()
+        self.transport.refuse.add(self.sid)
+        self.run_step(plus(APPROVED, seconds=5))
+        self.assertEqual((self.states(), self.row()['state']), ({'r1': 'failed'}, 'waiting'))
+        self.assertEqual((self.delivery()['status'], self.delivery()['reminder']), ('queued', 1))
+
     def view(self):
         with self.store.connect() as db:
             return send_later.view(db, self.sid)
@@ -401,6 +429,46 @@ class SendLater(unittest.TestCase):
         self.run_step(plus(LATER, minutes=5), self.app(machine_main.Store(self.path)))
         self.assertEqual((self.transport.attempts, self.transport.sent, self.job()['status']), ({self.sid: 1}, [], 'uncertain'))
 
+    def unconfirmed(self):
+        self.prepared()
+        self.schedule(later=None)
+        self.transport.send = lambda action, job: {}
+        self.run_step(plus(APPROVED, seconds=5))
+        self.assertEqual(self.job()['status'], 'uncertain')
+        del self.transport.send
+
+    def test_one_that_isnt_confirmed_yet_is_not_said_to_be_scheduled(self):
+        self.unconfirmed()
+        with self.assertRaisesRegex(OwnerError, 'An earlier try may have gone out'):
+            self.schedule(approval='a2')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM scheduled_sends').fetchone()[0], 0)
+
+    def test_one_already_on_its_way_is_not_said_to_be_scheduled(self):
+        self.prepared()
+        self.schedule(later=None)
+        with self.assertRaisesRegex(OwnerError, 'already on its way'):
+            self.schedule(approval='a2')
+
+    def test_one_without_a_trace_is_scheduled_again_and_goes_once(self):
+        self.unconfirmed()
+        with self.store.connect() as db:
+            db.execute("UPDATE action_jobs SET updated_at='2026-10-19T08:00:00+00:00',retry_at=?", (plus(LATER, days=1),))
+        self.assertEqual(self.schedule(approval='a2')['status'], 'scheduled')
+        self.run_step(plus(LATER, seconds=2))
+        self.assertEqual((self.job()['status'], len(self.transport.sent)), ('sent', 1))
+
+    def test_one_found_after_all_is_not_sent_again_at_its_time(self):
+        self.unconfirmed()
+        with self.store.connect() as db:
+            db.execute("UPDATE action_jobs SET updated_at='2026-10-19T08:00:00+00:00',retry_at=NULL")
+        self.schedule(approval='a2')
+        self.transport.in_sent_mail.add(self.sid)
+        self.run_step(plus(APPROVED, minutes=5))
+        self.assertEqual((self.job()['status'], self.row()['state'], self.todo()['status']), ('sent', 'canceled', 'completed'))
+        self.run_step(plus(LATER, seconds=2))
+        self.assertEqual(self.transport.sent, [])
+
     def test_a_failed_send_is_told(self):
         self.scheduled()
         self.transport.refuse.add(self.sid)
@@ -428,6 +496,31 @@ class SendLater(unittest.TestCase):
                 self.assertEqual((self.row()['state'], self.transport.sent, self.job()), ('canceled', [], None))
                 self.assertEqual(self.todo()['status'], status)
                 self.assertEqual(self.lines()[0][0], 'Canceled')
+
+    def test_the_to_do_says_that_its_message_never_went(self):
+        for closes, words in ((True, 'wasn’t sent: this to-do closed first.'), (False, 'wasn’t sent. Send it again if it should still go.')):
+            with self.subTest(closes=closes):
+                self.doCleanups()
+                self.setUp()
+                self.scheduled()
+                self.at('2026-10-19T12:00:00+00:00')
+                with self.store.connect() as db:
+                    row = db.execute('SELECT * FROM suggestions WHERE id=?', (self.sid,)).fetchone()
+                    if closes:  # as when a teammate took it in Intercom, or it was done in a task app
+                        close_by_itself(db, row, 'taken', 'Kim', 'intercom', timeutil.now(), 24)
+                    else:
+                        db.execute("UPDATE suggestions SET status='prepared',snoozed_until=NULL WHERE id=?", (self.sid,))
+                self.app().send_later_step()
+                said = [i['text'] for i in self.app().card_chat(self.sid)['items'] if 'planned for' in str(i.get('text'))]
+                self.assertEqual(len(said), 1)
+                self.assertTrue(said[0].endswith(words), said)
+                self.assertEqual((self.transport.sent, self.lines()[0][0]), ([], 'Canceled'))
+        # The owner's own Cancel needs no such line
+        self.doCleanups()
+        self.setUp()
+        self.scheduled()
+        self.act('cancel')
+        self.assertFalse([i for i in self.app().card_chat(self.sid)['items'] if 'planned for' in str(i.get('text'))])
 
     def test_snoozed_away_and_back_to_the_same_time_still_ends_it(self):
         self.scheduled()

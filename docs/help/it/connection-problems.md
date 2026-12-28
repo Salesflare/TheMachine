@@ -1,7 +1,7 @@
 ---
 title: Una connessione richiede il tuo intervento
 area: troubleshooting
-summary: Una fonte indica **Serve il tuo aiuto** o smette di importare dati. Ecco cosa puoi fare.
+summary: Una fonte indica «Serve il tuo aiuto» o smette di importare dati. Ecco cosa puoi fare.
 covers:
 code: onboarding.py, dashboard.html, assistant.py
 order: 1

@@ -39,7 +39,7 @@ L’AppImage et le fichier .deb sont signés. L’AppImage se met à jour automa
 
 ## Mises à jour
 
-Sous Windows, sur Mac en dehors du store et avec l’AppImage, l’application vérifie toutes les quelques heures si une nouvelle version est disponible, puis la télécharge. Elle l’installe dès que cela ne l’interrompt pas : quand vous quittez l’application, juste après son démarrage ou après que toutes ses fenêtres sont restées fermées pendant une demi-heure. Elle ne s’installe jamais lorsqu’une de ses fenêtres est ouverte ou qu’elle enregistre une réunion. Dans ce cas, la mise à jour attend la fin de l’enregistrement.
+Sous Windows, sur Mac en dehors du store et avec l’AppImage, l’application vérifie toutes les quelques heures si une nouvelle version est disponible, puis la télécharge. Elle l’installe dès que cela n’interrompt rien : quand vous quittez l’application, juste après son démarrage ou après que toutes ses fenêtres sont restées fermées pendant une demi-heure. Elle ne l’installe jamais lorsqu’une de ses fenêtres est ouverte ou qu’elle enregistre une réunion. Dans ce cas, la mise à jour attend la fin de l’enregistrement.
 
 Pour l’installer tout de suite, utilisez l’icône de l’application près de l’horloge ou ouvrez ses paramètres. Un message vous indique quand la mise à jour est terminée.
 
@@ -77,6 +77,6 @@ Lorsqu’une réunion Zoom, Meet ou Teams inscrite dans votre agenda est en cour
 
 Pendant l’enregistrement, le robot affiche un point rouge et la durée. Cliquez dessus pour mettre l’enregistrement en pause ou l’arrêter. Il s’arrête automatiquement à la fin de l’appel ou après 2 h. Prévenez les participants que vous enregistrez la réunion.
 
-Votre Machine reçoit le son par extraits de 30 secondes, n’en conserve que le texte et crée les notes et les tâches, comme pour un enregistrement depuis votre [montre](wear-os.md). Sans connexion, les extraits restent sur votre ordinateur, où vous seul pouvez les lire, puis sont envoyés plus tard. Un enregistrement est toujours envoyé à la Machine à laquelle vous étiez connecté au moment de le créer.
+Votre Machine reçoit le son par extraits de 30 secondes, n’en conserve que le texte et crée les notes et les tâches, comme pour un enregistrement depuis votre [montre](wear-os.md). Sans connexion, les extraits restent sur votre ordinateur, où vous seul pouvez les lire, puis sont envoyés plus tard. Un enregistrement n’est envoyé qu’à la Machine à laquelle vous étiez connecté au moment de le créer.
 
 Les notifications de l’application suivent la colonne **Ordinateur** dans **Paramètres**, **Notifications** du tableau de bord. Consultez [Notifications](notifications.md).

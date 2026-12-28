@@ -9,7 +9,7 @@ translated: 1054739f57343832
 ---
 ## O que lê
 
-Histórias do seu workspace do Shortcut que mudam de status, com responsáveis e prazos.
+Histórias do seu espaço de trabalho do Shortcut que mudam de status, com responsáveis e prazos.
 
 ## O que pode fazer
 
@@ -17,11 +17,11 @@ Não altera nada no Shortcut. Só faz leituras.
 
 ## Conectar
 
-1. No painel: **Conexões**, **Projetos e tarefas**, Shortcut. Ou na página de configuração de uma Machine hospedada, em app.themachine.computer/setup: **Mais fontes**, Shortcut. No seu computador, primeiro conecte a Machine à sua conta.
+1. No painel: **Conexões**, **Projetos e tarefas**, Shortcut. Ou na página de configuração de uma Machine hospedada, em app.themachine.computer/setup: **Mais fontes**, Shortcut. No seu computador, primeiro pareie a Machine com sua conta.
 2. Clique em **Entrar com Shortcut** e autorize o acesso de leitura. Ela solicita ao Shortcut apenas acesso de leitura.
-3. De volta à The Machine, ela verifica a conexão na hora e mostra qual conta foi conectada e em qual workspace.
+3. De volta à The Machine, ela verifica a conexão na hora e mostra qual conta foi conectada e em qual espaço de trabalho.
 
-Tem mais de um workspace no Shortcut? Primeiro, mude para esse workspace no Shortcut. Para conectar outro workspace, adicione Shortcut novamente.
+Tem mais de um espaço de trabalho no Shortcut? Primeiro, mude para esse espaço de trabalho no Shortcut. Para conectar outro espaço de trabalho, adicione Shortcut novamente.
 
 ## Colar um token
 

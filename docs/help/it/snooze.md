@@ -17,13 +17,13 @@ Su un computer, puoi usare il menu con la tastiera: `↑` e `↓` spostano la se
 
 Il messaggio che compare dopo indica fino a quando l’attività è posticipata, per esempio «Posticipata fino a domani 08:00». Hai posticipato per sbaglio? Tocca **Annulla** nel messaggio per farla ricomparire subito.
 
-Le attività posticipate di un giorno o più ricompaiono all’ora impostata in «I posticipi ricompaiono alle». Le attività di lavoro aspettano un giorno lavorativo: il menu indica quale. Se dici «domani» a Talk, Siri, all’assistente Android o a un’app di IA, significa domani, anche se è un fine settimana. Puoi impostare entrambi in [Orario di lavoro](work-hours.md).
+Le attività posticipate di un giorno o più ricompaiono all’ora impostata in «I posticipi ricompaiono alle». Le attività di lavoro aspettano un giorno lavorativo: il menu indica quale. Se dici «domani» in Parla, a Siri, all’assistente Android o a un’app di IA, significa domani, anche se è un fine settimana. Puoi impostare entrambi in [Orario di lavoro](work-hours.md).
 
 Puoi anche dirlo in **Chiedi modifiche**, per esempio «ricordami questa attività martedì prossimo». Un’attività che deve aspettare una data compare anche in **Torna più tardi**, con l’orario in cui ricomparirà.
 
 ## Quando ricompare
 
-L’attività ricompare come notifica su ogni dispositivo con le notifiche attive e su Telegram, se lo usi, se lo consentono **Promemoria** in [Notifiche](notifications.md). Il messaggio indica dove. Se le notifiche non sono attive su nessun dispositivo e non usi Telegram, l’attività ricompare nella dashboard, con **Attiva le notifiche** lì accanto. Su iPhone e iPad, scarica l’[app per smartphone](mobile-app.md) per ricevere le notifiche.
+L’attività ricompare come notifica su ogni dispositivo con le notifiche attive e su Telegram, se lo usi, secondo le impostazioni di **Promemoria** in [Notifiche](notifications.md). Il messaggio indica dove. Se le notifiche non sono attive su nessun dispositivo e non usi Telegram, l’attività ricompare nella dashboard, con **Attiva le notifiche** lì accanto. Su iPhone e iPad, scarica l’[app per smartphone](mobile-app.md) per ricevere le notifiche.
 
 Di solito, se la Machine aveva già concluso un’attività, questa ricompare com’era. Se aveva promesso di controllare qualcosa, fa il controllo e mostra di nuovo il risultato. I passaggi che richiedono la tua approvazione restano in attesa.
 

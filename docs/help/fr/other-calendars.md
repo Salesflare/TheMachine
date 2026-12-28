@@ -7,7 +7,7 @@ code: machine/sources/caldav_calendar.py, machine/sources/ical.py, machine/sourc
 order: 14
 translated: 265ca7be3a970814
 ---
-## Ce que l’agenda lit
+## Ce qu’elle lit
 
 Vos réunions, avec leurs invités, salles et notes : celles de la semaine passée et du mois à venir au moment de la connexion, puis chaque modification. Elles apparaissent dans Agenda et dans la préparation des réunions, comme celles de Google ou Outlook. Tous les agendas du compte sont lus, ou seulement celui que vous indiquez.
 

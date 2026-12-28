@@ -235,10 +235,12 @@ class WhatsAppImagesApp:
             if seen.get(account_id) == key:
                 continue
             with self.store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
                 ids = {r[0] for q in ('SELECT source_id FROM whatsapp_photos WHERE account_id=?', 'SELECT source_id FROM whatsapp_voice_notes WHERE account_id=?')
                        for r in db.execute(q, (account_id,))}
-                out = [i for i in ids if (live := whatsapp_images.live(db, account_id, i)) and self.store.left_out(db, account_id, live)]
+                left_out = lambda ids: [i for i in ids if (live := whatsapp_images.live(db, account_id, i)) and self.store.left_out(db, account_id, live)]
+                if out := left_out(ids):  # each one's message is opened: before the write lock, and those to go once more under it
+                    db.execute('BEGIN IMMEDIATE')
+                    out = left_out(out)
                 if out:
                     self.whatsapp_media_out(db, account_id, out)
                     LOG.info('whatsapp media left out count=%d', len(out))

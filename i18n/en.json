@@ -61,9 +61,7 @@
  ", invited": ", invited",
  ", resets at {}": ", resets at {}",
  ", resets {}": ", resets {}",
- ", unchanged": ", unchanged",
  ", with a file from": ", with a file from",
- ", with warnings": ", with warnings",
  ". Do it right the first time: {}%": ". Do it right the first time: {}%",
  "0px 0px 600px 0px": "0px 0px 600px 0px",
  "1 day": "1 day",
@@ -142,6 +140,7 @@
  "A customer": "A customer",
  "A customer reports a bug": "A customer reports a bug",
  "A delete only names the event": "A delete only names the event",
+ "A deleted LinkedIn sequence, approved once": "A deleted LinkedIn sequence, approved once",
  "A description fits in {} characters": "A description fits in {} characters",
  "A digest is only for reading.": "A digest is only for reading.",
  "A draft to {} asks them to cancel it. It goes only when you send it.": "A draft to {} asks them to cancel it. It goes only when you send it.",
@@ -322,7 +321,10 @@
  "About you and how you work.": "About you and how you work.",
  "About {}": "About {}",
  "About {} a year": "About {} a year",
- "About {} messages a week": "About {} messages a week",
+ "About {} messages a week": {
+  "one": "About {} message a week",
+  "other": "About {} messages a week"
+ },
  "Accept": "Accept",
  "Accept all": "Accept all",
  "Accept or decline it on The Machine": "Accept or decline it on The Machine",
@@ -428,6 +430,7 @@
  "Add at the end": "Add at the end",
  "Add birthday": "Add birthday",
  "Add both now": "Add both now",
+ "Add email": "Add email",
  "Add field": "Add field",
  "Add files": "Add files",
  "Add in ChatGPT": "Add in ChatGPT",
@@ -448,6 +451,7 @@
  "Add people": "Add people",
  "Add people from your AI": "Add people from your AI",
  "Add person": "Add person",
+ "Add phone": "Add phone",
  "Add private file": "Add private file",
  "Add project": "Add project",
  "Add routine": "Add routine",
@@ -523,7 +527,10 @@
  "Added to {} at {}.": "Added to {} at {}.",
  "Added to {}, invited {}.": "Added to {}, invited {}.",
  "Added to {}.": "Added to {}.",
- "Added up from {} messages that were found, others may be missing": "Added up from {} messages that were found, others may be missing",
+ "Added up from {} messages that were found, others may be missing": {
+  "one": "Added up from {} message that was found, others may be missing",
+  "other": "Added up from {} messages that were found, others may be missing"
+ },
  "Added {}": "Added {}",
  "Added {} emails that look like spam to the open to-do.": {
   "one": "Added {} email that looks like spam to the open to-do.",
@@ -535,7 +542,10 @@
  },
  "Added {} of {}. The others were in it already.": "Added {} of {}. The others were in it already.",
  "Added {} of {}. Without a personal line: {}.": "Added {} of {}. Without a personal line: {}.",
- "Added {} people.": "Added {} people.",
+ "Added {} people.": {
+  "one": "Added {} person.",
+  "other": "Added {} people."
+ },
  "Added {} personal contacts.": {
   "one": "Added {} personal contact.",
   "other": "Added {} personal contacts."
@@ -544,7 +554,10 @@
   "one": "Added {} profile picture.",
   "other": "Added {} profile pictures."
  },
- "Added {} projects.": "Added {} projects.",
+ "Added {} projects.": {
+  "one": "Added {} project.",
+  "other": "Added {} projects."
+ },
  "Added {} to {}": "Added {} to {}",
  "Added {}.": "Added {}.",
  "Added {}’s task to your to-dos.": "Added {}’s task to your to-dos.",
@@ -637,6 +650,7 @@
  "Already handled": "Already handled",
  "Already in your Graph?": "Already in your Graph?",
  "Already in your skills": "Already in your skills",
+ "Already in your skills, unchanged": "Already in your skills, unchanged",
  "Already invited": "Already invited",
  "Already replied {}": "Already replied {}",
  "Already sent. Nothing was sent twice.": "Already sent. Nothing was sent twice.",
@@ -675,7 +689,9 @@
  "An attachment changed after you reviewed it. Nothing was sent.": "An attachment changed after you reviewed it. Nothing was sent.",
  "An earlier send is still being checked. Resolve that outcome before replacing its draft.": "An earlier send is still being checked. Resolve that outcome before replacing its draft.",
  "An earlier send is still being checked. Wait for that outcome before changing the result.": "An earlier send is still being checked. Wait for that outcome before changing the result.",
+ "An earlier try may have gone out. I’m still checking, so this isn’t scheduled.": "An earlier try may have gone out. I’m still checking, so this isn’t scheduled.",
  "An email": "An email",
+ "An email goes to at most {} people. This one has {}.": "An email goes to at most {} people. This one has {}.",
  "An email needs a recipient, and the task’s emails have no address to offer instead": "An email needs a recipient, and the task’s emails have no address to offer instead",
  "An email you wrote.": "An email you wrote.",
  "An event ends after it starts, within 60 days": "An event ends after it starts, within 60 days",
@@ -689,6 +705,7 @@
  "An imported line is a fact or a preference, never a rule": "An imported line is a fact or a preference, never a rule",
  "An internal integration token from Notion, with your pages shared with it.": "An internal integration token from Notion, with your pages shared with it.",
  "An intro to someone at {}": "An intro to someone at {}",
+ "An introduction to {}?": "An introduction to {}?",
  "An invite goes only to people not connected, a message only to connections.": "An invite goes only to people not connected, a message only to connections.",
  "An invite to The Machine, from their page.": "An invite to The Machine, from their page.",
  "An old sign-in was used again, so all its sign-ins were ended": "An old sign-in was used again, so all its sign-ins were ended",
@@ -754,7 +771,10 @@
  "Answered on X": "Answered on X",
  "Answered once": "Answered once",
  "Answered questions on a to-do": "Answered questions on a to-do",
- "Answered the same request from {} {} times in a row": "Answered the same request from {} {} times in a row",
+ "Answered the same request from {} {} times in a row": {
+  "one": "Answered the same request from {} {} time in a row",
+  "other": "Answered the same request from {} {} times in a row"
+ },
  "Answered without asking you.": "Answered without asking you.",
  "Answered, and always from now on": "Answered, and always from now on",
  "Answered.": "Answered.",
@@ -836,7 +856,10 @@
  "Ask Siri to add a to-do, tell you what’s open with someone, or send a draft once you confirm it.": "Ask Siri to add a to-do, tell you what’s open with someone, or send a draft once you confirm it.",
  "Ask Siri what’s on your list? It works with the app already.": "Ask Siri what’s on your list? It works with the app already.",
  "Ask The Machine in Slack? {} Slack messages this week.": "Ask The Machine in Slack? {} Slack messages this week.",
- "Ask The Machine in Slack? {} emails from Slack this week.": "Ask The Machine in Slack? {} emails from Slack this week.",
+ "Ask The Machine in Slack? {} emails from Slack this week.": {
+  "one": "Ask The Machine in Slack? {} email from Slack this week.",
+  "other": "Ask The Machine in Slack? {} emails from Slack this week."
+ },
  "Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.": "Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.",
  "Ask a connected AI to list or use your active skills. Apps that support MCP prompts can also show them as slash commands.": "Ask a connected AI to list or use your active skills. Apps that support MCP prompts can also show them as slash commands.",
  "Ask a connected AI to save a screenshot, or choose Add private file in the to-do’s chat. It stays out of outgoing email.": "Ask a connected AI to save a screenshot, or choose Add private file in the to-do’s chat. It stays out of outgoing email.",
@@ -930,7 +953,10 @@
  "Asked your Fleet. The answers show in the Fleet tab.": "Asked your Fleet. The answers show in the Fleet tab.",
  "Asked your friends.": "Asked your friends.",
  "Asked {} on {}: {}": "Asked {} on {}: {}",
- "Asked {} times in a row": "Asked {} times in a row",
+ "Asked {} times in a row": {
+  "one": "Asked {} time in a row",
+  "other": "Asked {} times in a row"
+ },
  "Asked {} to pay for it. Waiting for its owner to confirm.": "Asked {} to pay for it. Waiting for its owner to confirm.",
  "Asked {} to review": "Asked {} to review",
  "Asked {}: {}": "Asked {}: {}",
@@ -1567,12 +1593,16 @@
  "Claude sends its result back through The Machine connector. Add it once in claude.ai, Settings, Connectors, Add custom connector:": "Claude sends its result back through The Machine connector. Add it once in claude.ai, Settings, Connectors, Add custom connector:",
  "Claude skill": "Claude skill",
  "Claude, ChatGPT, Cursor and other AIs that use your Machine over MCP. They read, and at most add to-dos and drafts that wait for you.": "Claude, ChatGPT, Cursor and other AIs that use your Machine over MCP. They read, and at most add to-dos and drafts that wait for you.",
+ "ClawHub": "ClawHub",
  "ClawHub did not answer; try again in a minute": "ClawHub did not answer; try again in a minute",
  "ClawHub doesn't have that skill": "ClawHub doesn't have that skill",
+ "ClawHub flagged this skill, so it can't be installed": "ClawHub flagged this skill, so it can't be installed",
  "ClawHub flagged this skill.": "ClawHub flagged this skill.",
  "ClawHub release files are unavailable; try again in a minute": "ClawHub release files are unavailable; try again in a minute",
  "ClawHub sent a SKILL.md that doesn't match its release; not shown": "ClawHub sent a SKILL.md that doesn't match its release; not shown",
- "ClawHub’s scan: {}{}.{}": "ClawHub’s scan: {}{}.{}",
+ "ClawHub sent a file that doesn't match its release; nothing was installed": "ClawHub sent a file that doesn't match its release; nothing was installed",
+ "ClawHub’s scan: {}, with warnings.": "ClawHub’s scan: {}, with warnings.",
+ "ClawHub’s scan: {}.": "ClawHub’s scan: {}.",
  "Clean slate. Time for a nap.": "Clean slate. Time for a nap.",
  "Clear": "Clear",
  "Clear a conversation or pick when it should come back. Its linked to-dos update too.": "Clear a conversation or pick when it should come back. Its linked to-dos update too.",
@@ -1691,12 +1721,16 @@
  "Compared with competitors and with the topics that stay as they are: {}.": "Compared with competitors and with the topics that stay as they are: {}.",
  "Compose email": "Compose email",
  "Computer": "Computer",
- "Condensed {} on {}.": "Condensed {} on {}.",
+ "Condensed {} notes on {}.": {
+  "one": "Condensed {} note on {}.",
+  "other": "Condensed {} notes on {}."
+ },
  "Condition": "Condition",
  "Configuration": "Configuration",
  "Confirm": "Confirm",
  "Confirm and start paying": "Confirm and start paying",
- "Confirm does only this last step with {}, checks that it went through and reports back.": "Confirm does only this last step with {}, checks that it went through and reports back.",
+ "Confirm does only this last step with these files, checks that it went through and reports back.": "Confirm does only this last step with these files, checks that it went through and reports back.",
+ "Confirm does only this last step with this file, checks that it went through and reports back.": "Confirm does only this last step with this file, checks that it went through and reports back.",
  "Confirm does only this last step, checks that it went through and reports back.": "Confirm does only this last step, checks that it went through and reports back.",
  "Confirm it’s you to export.": "Confirm it’s you to export.",
  "Confirm not needed": "Confirm not needed",
@@ -1704,6 +1738,11 @@
  "Confirm the email {} sent you.": "Confirm the email {} sent you.",
  "Confirm the warning and press Create as a plugin.": "Confirm the warning and press Create as a plugin.",
  "Confirm this change?": "Confirm this change?",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches no file, submits it, checks that it went through and reports back.": "Confirm types exactly this text on the page (replacing an earlier draft there), attaches no file, submits it, checks that it went through and reports back.",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches {} files, submits it, checks that it went through and reports back.": {
+  "one": "Confirm types exactly this text on the page (replacing an earlier draft there), attaches {} file, submits it, checks that it went through and reports back.",
+  "other": "Confirm types exactly this text on the page (replacing an earlier draft there), attaches {} files, submits it, checks that it went through and reports back."
+ },
  "Confirm types exactly this text on the page, attaches no file, submits it, checks that it went through and reports back.": "Confirm types exactly this text on the page, attaches no file, submits it, checks that it went through and reports back.",
  "Confirm types exactly this text on the page, attaches the files above, submits it, checks that it went through and reports back.": "Confirm types exactly this text on the page, attaches the files above, submits it, checks that it went through and reports back.",
  "Confirm {} as an admin of {}?": "Confirm {} as an admin of {}?",
@@ -1770,6 +1809,7 @@
  "Connect your mail to get your first to-dos.": "Connect your mail to get your first to-dos.",
  "Connect your own Intercom": "Connect your own Intercom",
  "Connect your own model": "Connect your own model",
+ "Connect your phone again, from The Machine app on it": "Connect your phone again, from The Machine app on it",
  "Connect {0}? {1} emails from {0} this month.": {
   "one": "Connect {0}? {1} email from {0} this month.",
   "other": "Connect {0}? {1} emails from {0} this month."
@@ -2021,6 +2061,7 @@
  "Decline": "Decline",
  "Decline it instead": "Decline it instead",
  "Decline their Machine? Nothing is charged; they can ask again.": "Decline their Machine? Nothing is charged; they can ask again.",
+ "Decline? {} asks: {}": "Decline? {} asks: {}",
  "Declined": "Declined",
  "Declined automatically (your Never rule)": "Declined automatically (your Never rule)",
  "Declined to review": "Declined to review",
@@ -2221,7 +2262,10 @@
  "Download complete diff": "Download complete diff",
  "Download image": "Download image",
  "Download the skill": "Download the skill",
- "Downloaded {} {}.": "Downloaded {} {}.",
+ "Downloaded {} rows.": {
+  "one": "Downloaded {} row.",
+  "other": "Downloaded {} rows."
+ },
  "Downloaded.": "Downloaded.",
  "Downloaded. Keep the passphrase: without it the file can’t be opened.": "Downloaded. Keep the passphrase: without it the file can’t be opened.",
  "Dozed off. Last look at {}.": "Dozed off. Last look at {}.",
@@ -2438,13 +2482,19 @@
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "Every week, a to-do only when new mail changes something you discussed or decided months ago.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "Every week, up to four to-dos for work that only shows across separate threads.",
  "Every weekday at 8": "Every weekday at 8",
- "Every {} days": "Every {} days",
+ "Every {} days": {
+  "one": "Every {} day",
+  "other": "Every {} days"
+ },
  "Every {} hours": {
   "one": "Every {} hour",
   "other": "Every {} hours"
  },
  "Every {} months": "Every {} months",
- "Every {} weeks": "Every {} weeks",
+ "Every {} weeks": {
+  "one": "Every {} week",
+  "other": "Every {} weeks"
+ },
  "Everyone invited gets an email for each event.": "Everyone invited gets an email for each event.",
  "Everyone it invites gets an invitation by email.": "Everyone it invites gets an invitation by email.",
  "Everyone it takes off gets a cancellation by email.": "Everyone it takes off gets a cancellation by email.",
@@ -2760,7 +2810,8 @@
  "Forwarded {} mails to {} in {} weeks": "Forwarded {} mails to {} in {} weeks",
  "Found": "Found",
  "Found by searching messages: some may be missing": "Found by searching messages: some may be missing",
- "Found for {}": "Found for {}",
+ "Found for it": "Found for it",
+ "Found for them": "Found for them",
  "Found in your Outlook sent mail": "Found in your Outlook sent mail",
  "Found in your mail. Whose is each one?": "Found in your mail. Whose is each one?",
  "Found in your own messages.": "Found in your own messages.",
@@ -2774,6 +2825,18 @@
   "one": "Found {} newsletter.",
   "other": "Found {} newsletters."
  },
+ "Found {} skills, but couldn’t pick the ones for your work this time.": {
+  "one": "Found {} skill, but couldn’t pick the ones for your work this time.",
+  "other": "Found {} skills, but couldn’t pick the ones for your work this time."
+ },
+ "Found {} skills, none picked for your work.": {
+  "one": "Found {} skill, none picked for your work.",
+  "other": "Found {} skills, none picked for your work."
+ },
+ "Found {} skills, {} picked for your work.": {
+  "one": "Found {} skill, {} picked for your work.",
+  "other": "Found {} skills, {} picked for your work."
+ },
  "Found {} subscriptions to look at.": {
   "one": "Found {} subscription to look at.",
   "other": "Found {} subscriptions to look at."
@@ -2782,8 +2845,6 @@
   "one": "Found {} to-do. Reading on.",
   "other": "Found {} to-dos. Reading on."
  },
- "Found {}, but couldn’t pick the ones for your work this time.": "Found {}, but couldn’t pick the ones for your work this time.",
- "Found {}, {} picked for your work.": "Found {}, {} picked for your work.",
  "Founded": "Founded",
  "Founded is a year, like 2014": "Founded is a year, like 2014",
  "Founders and CEOs": "Founders and CEOs",
@@ -2857,8 +2918,14 @@
  "From your to-do “{}”": "From your to-do “{}”",
  "From your {}. Your messages say “{}”.": "From your {}. Your messages say “{}”.",
  "From {}": "From {}",
- "From {} messages, notes and meetings, {}.": "From {} messages, notes and meetings, {}.",
- "From {} messages, {}.": "From {} messages, {}.",
+ "From {} messages, notes and meetings, {}.": {
+  "one": "From {} message, note or meeting, {}.",
+  "other": "From {} messages, notes and meetings, {}."
+ },
+ "From {} messages, {}.": {
+  "one": "From {} message, {}.",
+  "other": "From {} messages, {}."
+ },
  "From {} of your notes": "From {} of your notes",
  "From {}, version {}": "From {}, version {}",
  "From {}, version {}. Read it before you install. It can’t change what your Machine may do.": "From {}, version {}. Read it before you install. It can’t change what your Machine may do.",
@@ -2891,7 +2958,10 @@
  "Get the app for Windows, Mac or Linux: your dashboard in its own window, and a small robot in a corner to add a to-do or ask.": "Get the app for Windows, Mac or Linux: your dashboard in its own window, and a small robot in a corner to add a to-do or ask.",
  "Get the desktop app": "Get the desktop app",
  "Get the phone app": "Get the phone app",
- "Get the phone app? {} chat messages came in this week.": "Get the phone app? {} chat messages came in this week.",
+ "Get the phone app? {} chat messages came in this week.": {
+  "one": "Get the phone app? {} chat message came in this week.",
+  "other": "Get the phone app? {} chat messages came in this week."
+ },
  "Get your API key": "Get your API key",
  "Get your address": "Get your address",
  "Get your app ID": "Get your app ID",
@@ -3263,7 +3333,8 @@
  "I could not verify Outlook permissions. Nothing was sent.": "I could not verify Outlook permissions. Nothing was sent.",
  "I couldn’t check that calendar. Nothing was changed.": "I couldn’t check that calendar. Nothing was changed.",
  "I couldn’t check the LinkedIn recipient. Nothing was sent.": "I couldn’t check the LinkedIn recipient. Nothing was sent.",
- "I couldn’t check the X {}. Nothing was sent.": "I couldn’t check the X {}. Nothing was sent.",
+ "I couldn’t check the X conversation. Nothing was sent.": "I couldn’t check the X conversation. Nothing was sent.",
+ "I couldn’t check the X post. Nothing was sent.": "I couldn’t check the X post. Nothing was sent.",
  "I couldn’t check which bot you have now. Try again in a minute.": "I couldn’t check which bot you have now. Try again in a minute.",
  "I couldn’t check your calendar. Nothing was changed.": "I couldn’t check your calendar. Nothing was changed.",
  "I couldn’t confirm the message asking what to change. If it arrived, reply to it; otherwise use Ask for changes here.": "I couldn’t confirm the message asking what to change. If it arrived, reply to it; otherwise use Ask for changes here.",
@@ -3316,6 +3387,7 @@
  "I don’t sleep. I just snooze things.": "I don’t sleep. I just snooze things.",
  "I drafted it. Now you just have to be brave.": "I drafted it. Now you just have to be brave.",
  "I dreamt in binary again.": "I dreamt in binary again.",
+ "I found no sign of that change in the calendar. Try again.": "I found no sign of that change in the calendar. Try again.",
  "I found nothing about it.": "I found nothing about it.",
  "I found nothing about it. Older mail in {} could not be searched just now.": "I found nothing about it. Older mail in {} could not be searched just now.",
  "I found the email you were avoiding.": "I found the email you were avoiding.",
@@ -3380,17 +3452,32 @@
  "Import skills": "Import skills",
  "Import undone.": "Import undone.",
  "Import what another AI knows": "Import what another AI knows",
+ "Import {1} with {0} fixes": {
+  "one": "Import {1} with {0} fix",
+  "other": "Import {1} with {0} fixes"
+ },
  "Import {}": "Import {}",
- "Import {} lines": "Import {} lines",
+ "Import {} lines": {
+  "one": "Import {} line",
+  "other": "Import {} lines"
+ },
  "Important to-dos and ones that get worse with waiting now come right after what is due soon, and stay out of Older. Ones losing their point go last.": "Important to-dos and ones that get worse with waiting now come right after what is due soon, and stay out of Older. Ones losing their point go last.",
  "Imported": "Imported",
  "Imported from Gmail": "Imported from Gmail",
+ "Imported from elsewhere": "Imported from elsewhere",
  "Imported from {}": "Imported from {}",
  "Imported from {}, {}": "Imported from {}, {}",
  "Imported into the Graph": "Imported into the Graph",
  "Imported into the Graph: {}": "Imported into the Graph: {}",
  "Imported lines are context, never permission. Edit one to make it your own.": "Imported lines are context, never permission. Edit one to make it your own.",
- "Imported {} lines. They’re in Learning.": "Imported {} lines. They’re in Learning.",
+ "Imported {} lines. They’re in Learning.": {
+  "one": "Imported {} line. It’s in Learning.",
+  "other": "Imported {} lines. They’re in Learning."
+ },
+ "Imported {} skills. Your Machine uses them from now on.": {
+  "one": "Imported {} skill. Your Machine uses it from now on.",
+  "other": "Imported {} skills. Your Machine uses them from now on."
+ },
  "Imported. Save to use it.": "Imported. Save to use it.",
  "Imported: {} new, {} updated{}.": "Imported: {} new, {} updated{}.",
  "Importing your mail": "Importing your mail",
@@ -3450,6 +3537,7 @@
  "In the last 30 days": "In the last 30 days",
  "In the same folder as “{}”": "In the same folder as “{}”",
  "In this role since {}": "In this role since {}",
+ "In this sequence already, with another link": "In this sequence already, with another link",
  "In this stage for {}": "In this stage for {}",
  "In thread": "In thread",
  "In thread in #{}": "In thread in #{}",
@@ -3464,6 +3552,7 @@
  "In your work accounts: {}": "In your work accounts: {}",
  "In {}: mention it or write to it, and your own Machine answers.": "In {}: mention it or write to it, and your own Machine answers.",
  "In: {}": "In: {}",
+ "In: {} (a conversation)": "In: {}",
  "Inbox": "Inbox",
  "Inbox actions are available only on the owner dashboard": "Inbox actions are available only on the owner dashboard",
  "Inbox zero. I peaked.": "Inbox zero. I peaked.",
@@ -3607,6 +3696,10 @@
  "It can’t see or change your data.": "It can’t see or change your data.",
  "It changed since you read it; look again": "It changed since you read it; look again",
  "It changed since you read it; read it again first": "It changed since you read it; read it again first",
+ "It comes with {} script or code files ({}) your agent could run.": {
+  "one": "It comes with {} script or code file ({}) your agent could run.",
+  "other": "It comes with {} script or code files ({}) your agent could run."
+ },
  "It costs about {} a year.": "It costs about {} a year.",
  "It could not be opened on this Machine. Pair it again, then sign in again.": "It could not be opened on this Machine. Pair it again, then sign in again.",
  "It couldn’t be turned on. Your Machine tries again by itself.": "It couldn’t be turned on. Your Machine tries again by itself.",
@@ -3655,6 +3748,10 @@
  "It may still be on its way.": "It may still be on its way.",
  "It needs a message from them": "It needs a message from them",
  "It needs a paid plan: Go, Plus, Pro or Business.": "It needs a paid plan: Go, Plus, Pro or Business.",
+ "It needs its {} scripts ({}). Imported, it is instructions only and says so; installed, its scripts come with it and your agent could run them.": {
+  "one": "It needs its {} script ({}). Imported, it is instructions only and says so; installed, its script comes with it and your agent could run it.",
+  "other": "It needs its {} scripts ({}). Imported, it is instructions only and says so; installed, its scripts come with it and your agent could run them."
+ },
  "It no longer fit the newest version, so the update set it aside and moved on. Redo it on the new version, or close this.": "It no longer fit the newest version, so the update set it aside and moved on. Redo it on the new version, or close this.",
  "It only reads, never changes anything in Shortcut.": "It only reads, never changes anything in Shortcut.",
  "It opens with the export code shown when it was made.": "It opens with the export code shown when it was made.",
@@ -3672,9 +3769,15 @@
  "It starts once your AI answers a short test.": "It starts once your AI answers a short test.",
  "It starts once your main model can run: sign in for it or add a key.": "It starts once your main model can run: sign in for it or add a key.",
  "It starts when your mail is in.": "It starts when your mail is in.",
- "It stopped and started again {} times within an hour, so something keeps making it fail.": "It stopped and started again {} times within an hour, so something keeps making it fail.",
+ "It stopped and started again {} times within an hour, so something keeps making it fail.": {
+  "one": "It stopped and started again {} time within an hour, so something keeps making it fail.",
+  "other": "It stopped and started again {} times within an hour, so something keeps making it fail."
+ },
  "It stopped halfway.": "It stopped halfway.",
- "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.",
+ "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": {
+  "one": "It stopped unexpectedly {0} time between {1} and {2} ({3}) and left crash reports.",
+  "other": "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports."
+ },
  "It syncs again within a minute after.": "It syncs again within a minute after.",
  "It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.": "It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.",
  "It took too long.": "It took too long.",
@@ -3686,6 +3789,7 @@
  "It uses about half a gigabyte of your {} GB, so a busy Machine can slow down.": "It uses about half a gigabyte of your {} GB, so a busy Machine can slow down.",
  "It uses your plan as it does now, also for the reviews, briefs and drafts it does by itself.": "It uses your plan as it does now, also for the reviews, briefs and drafts it does by itself.",
  "It was already on its way.": "It was already on its way.",
+ "It was already sent, so this isn’t scheduled.": "It was already sent, so this isn’t scheduled.",
  "It was kept": "It was kept",
  "It was merged, but the same files changed on your website at that very moment. Look at the pull request. I don’t measure it.": "It was merged, but the same files changed on your website at that very moment. Look at the pull request. I don’t measure it.",
  "It was open in the Codex app, so this goes on in a copy of the thread there": "It was open in the Codex app, so this goes on in a copy of the thread there",
@@ -3727,6 +3831,10 @@
  "Its subscription ended.": "Its subscription ended.",
  "Its to-do has it: reopen the to-do": "Its to-do has it: reopen the to-do",
  "Its to-do is closed already. Open the to-do to change that.": "Its to-do is closed already. Open the to-do to change that.",
+ "Its {} scripts stay out; the instructions don’t need them.": {
+  "one": "Its {} script stays out; the instructions don’t need it.",
+  "other": "Its {} scripts stay out; the instructions don’t need them."
+ },
  "It’ll be back here": "It’ll be back here",
  "It’ll be back here on {} at {}.": "It’ll be back here on {} at {}.",
  "It’ll be back here then.": "It’ll be back here then.",
@@ -3735,6 +3843,7 @@
  "It’ll be back here when they reply.": "It’ll be back here when they reply.",
  "It’ll be back on the dashboard then.": "It’ll be back on the dashboard then.",
  "It’s a to-do already.": "It’s a to-do already.",
+ "It’s already on its way, so this isn’t scheduled.": "It’s already on its way, so this isn’t scheduled.",
  "It’s already on its way.": "It’s already on its way.",
  "It’s in front in your Machine’s browser.": "It’s in front in your Machine’s browser.",
  "It’s live": "It’s live",
@@ -3824,7 +3933,10 @@
  "Keep this page open. This device couldn’t save your waiting changes.": "Keep this page open. This device couldn’t save your waiting changes.",
  "Keep ticked": "Keep ticked",
  "Keep what the skill says now: the rewrite is less than half as long": "Keep what the skill says now: the rewrite is less than half as long",
- "Keep {} sign-ins": "Keep {} sign-ins",
+ "Keep {} sign-ins": {
+  "one": "Keep {} sign-in",
+  "other": "Keep {} sign-ins"
+ },
  "Keep: {}": "Keep: {}",
  "Keeps it as a general fact": "Keeps it as a general fact",
  "Kept": "Kept",
@@ -3845,7 +3957,10 @@
  "Kept up to date by The Machine": "Kept up to date by The Machine",
  "Kept your no to a suggestion": "Kept your no to a suggestion",
  "Kept {} private.": "Kept {} private.",
- "Kept {} sign-ins.": "Kept {} sign-ins.",
+ "Kept {} sign-ins.": {
+  "one": "Kept {} sign-in.",
+  "other": "Kept {} sign-ins."
+ },
  "Kept, not added.": "Kept, not added.",
  "Kept, not sent.": "Kept, not sent.",
  "Kept.": "Kept.",
@@ -4005,14 +4120,17 @@
  "Lighter reviews": "Lighter reviews",
  "Like customer": "Like customer",
  "Like founder, CEO": "Like founder, CEO",
+ "Like its board (chosen teammates)": "Like its board (chosen teammates)",
  "Like its board (off)": "Like its board (off)",
  "Like its board (on)": "Like its board (on)",
+ "Like its board (only you)": "Like its board (only you)",
+ "Like its board (team)": "Like its board (team)",
  "Like your company or your family": "Like your company or your family",
  "Likely missed": "Likely missed",
  "Limits": "Limits",
  "Limits, budget or timing": "Limits, budget or timing",
  "Line": "Line",
- "Line {}{}{}{}": "Line {}{}{}{}",
+ "Line {}": "Line {}",
  "Linear": "Linear",
  "Linear API key": "Linear API key",
  "Linear asks you to sign in again": "Linear asks you to sign in again",
@@ -4110,8 +4228,14 @@
  "Lookalike address: this came from {}, not {}.": "Lookalike address: this came from {}, not {}.",
  "Looked at your routines": "Looked at your routines",
  "Looked for related to-dos": "Looked for related to-dos",
- "Looked in {} messages, notes and meetings, {}.": "Looked in {} messages, notes and meetings, {}.",
- "Looked in {} messages, {}.": "Looked in {} messages, {}.",
+ "Looked in {} messages, notes and meetings, {}.": {
+  "one": "Looked in {} message, note or meeting, {}.",
+  "other": "Looked in {} messages, notes and meetings, {}."
+ },
+ "Looked in {} messages, {}.": {
+  "one": "Looked in {} message, {}.",
+  "other": "Looked in {} messages, {}."
+ },
  "Looked things up in The Machine": "Looked things up in The Machine",
  "Looked up": "Looked up",
  "Looked up for: {}": "Looked up for: {}",
@@ -4347,7 +4471,10 @@
  "Merged": "Merged",
  "Merged 1 pair.": "Merged 1 pair.",
  "Merged by itself and restarted. You can undo it for 24 hours; it undoes itself if the error comes back.": "Merged by itself and restarted. You can undo it for 24 hours; it undoes itself if the error comes back.",
- "Merged from {} ·": "Merged from {} ·",
+ "Merged from {} notes": {
+  "one": "Merged from {} note",
+  "other": "Merged from {} notes"
+ },
  "Merged in {}": "Merged in {}",
  "Merged into the other to-do": "Merged into the other to-do",
  "Merged {} pairs.": "Merged {} pairs.",
@@ -4414,8 +4541,14 @@
  "Missing a source? Ask for it.": "Missing a source? Ask for it.",
  "Missing features": "Missing features",
  "Missing file reference": "Missing file reference",
- "Mixes {} separate contacts, {} never answered.": "Mixes {} separate contacts, {} never answered.",
- "Mixes {} separate contacts.": "Mixes {} separate contacts.",
+ "Mixes {} separate contacts, {} never answered.": {
+  "one": "Mixes {} separate contact, {} never answered.",
+  "other": "Mixes {} separate contacts, {} never answered."
+ },
+ "Mixes {} separate contacts.": {
+  "one": "Mixes {} separate contact.",
+  "other": "Mixes {} separate contacts."
+ },
  "Mmh… five more minutes.": "Mmh… five more minutes.",
  "Mo": "Mo",
  "Mobile": "Mobile",
@@ -4610,7 +4743,10 @@
  "Needs a paid plan.": "Needs a paid plan.",
  "Needs a personal line": "Needs a personal line",
  "Needs an answer": "Needs an answer",
- "Needs its {}": "Needs its {}",
+ "Needs its {} scripts": {
+  "one": "Needs its {} script",
+  "other": "Needs its {} scripts"
+ },
  "Needs me": "Needs me",
  "Needs setup": "Needs setup",
  "Needs you": "Needs you",
@@ -4873,6 +5009,7 @@
  },
  "No preparation": "No preparation",
  "No private folder for the run": "No private folder for the run",
+ "No problem at all if not, just let me know.": "No problem at all if not, just let me know.",
  "No project": "No project",
  "No projects yet.": "No projects yet.",
  "No purchase from around that time": "No purchase from around that time",
@@ -5204,7 +5341,10 @@
  "Nothing goes until then.": "Nothing goes until then.",
  "Nothing happens until you start it.": "Nothing happens until you start it.",
  "Nothing has come in from its apps since {}. Open {} on your phone and check that notification access is on.": "Nothing has come in from its apps since {}. Open {} on your phone and check that notification access is on.",
- "Nothing has moved on {} for {} days.": "Nothing has moved on {} for {} days.",
+ "Nothing has moved on {} for {} days.": {
+  "one": "Nothing has moved on {} for {} day.",
+  "other": "Nothing has moved on {} for {} days."
+ },
  "Nothing held back this week.": "Nothing held back this week.",
  "Nothing here": "Nothing here",
  "Nothing here matches {}.": "Nothing here matches {}.",
@@ -5588,19 +5728,22 @@
  "Only devices in your tailnet reach it.": "Only devices in your tailnet reach it.",
  "Only email drafts, LinkedIn, Slack, X, WhatsApp and Telegram messages, Fleet handoffs, local preparation and original-page links are supported; no payments or arbitrary writes": "Only email drafts, LinkedIn, Slack, X, WhatsApp and Telegram messages, Fleet handoffs, local preparation and original-page links are supported; no payments or arbitrary writes",
  "Only email, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom and doc reply drafts and final steps can be edited": "Only email, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom and doc reply drafts and final steps can be edited",
- "Only file attachments can be saved; {}": "Only file attachments can be saved; {}",
+ "Only file attachments can be saved; open this cloud link in the browser": "Only file attachments can be saved; open this cloud link in the browser",
+ "Only file attachments can be saved; this is an attached email or event": "Only file attachments can be saved; this is an attached email or event",
  "Only for this browser or phone.": "Only for this browser or phone.",
  "Only from the past year, and only where you were there too.": "Only from the past year, and only where you were there too.",
  "Only from your own Machine so far.": "Only from your own Machine so far.",
  "Only if you want to-dos to use them. One time per tool.": "Only if you want to-dos to use them. One time per tool.",
  "Only in {}’s mail, not shared with you. Ask the team.": "Only in {}’s mail, not shared with you. Ask the team.",
  "Only instructions come in; scripts never do.": "Only instructions come in; scripts never do.",
+ "Only its instructions come in, no scripts.": "Only its instructions come in, no scripts.",
  "Only its status changes.": "Only its status changes.",
  "Only messages in a Work account are shared with your team": "Only messages in a Work account are shared with your team",
  "Only models your sign-in offers.": "Only models your sign-in offers.",
  "Only on work days": "Only on work days",
  "Only people from your work accounts": "Only people from your work accounts",
  "Only people you know outside work can be added": "Only people you know outside work can be added",
+ "Only read here: its files stay as they are.": "Only read here: its files stay as they are.",
  "Only seen in mail you sent": "Only seen in mail you sent",
  "Only takes it off this page": "Only takes it off this page",
  "Only the Find my skills turn reports skills": "Only the Find my skills turn reports skills",
@@ -5987,6 +6130,7 @@
  "Overslept a little. Last look at {}.": "Overslept a little. Last look at {}.",
  "Owner": "Owner",
  "Owner of {}": "Owner of {}",
+ "Owner set to you": "Owner set to you",
  "Owner set to {}": "Owner set to {}",
  "Owner:": "Owner:",
  "Owner: you or someone in your Work Fleet": "Owner: you or someone in your Work Fleet",
@@ -6143,6 +6287,7 @@
  "Personal, sensitive and automated mail still never goes, and anyone can keep a thread private.": "Personal, sensitive and automated mail still never goes, and anyone can keep a thread private.",
  "Phishing": "Phishing",
  "Phone": "Phone",
+ "Phone (a device)": "Phone",
  "Phone and desktop, each their own": "Phone and desktop, each their own",
  "Phone disconnected": "Phone disconnected",
  "Phone notification. Full message to follow.": "Phone notification. Full message to follow.",
@@ -6416,7 +6561,7 @@
  "Provide the concrete Teams message, at most {} characters": "Provide the concrete Teams message, at most {} characters",
  "Provide the concrete Telegram message, at most 4096 characters": "Provide the concrete Telegram message, at most 4096 characters",
  "Provide the concrete WhatsApp message, at most 4000 characters": "Provide the concrete WhatsApp message, at most 4000 characters",
- "Provide the concrete X {}, at most {} characters (links count 23)": "Provide the concrete X {}, at most {} characters (links count 23)",
+ "Provide the concrete X text, at most {} characters (links count 23)": "Provide the concrete X text, at most {} characters (links count 23)",
  "Provide the concrete demo email": "Provide the concrete demo email",
  "Provide the concrete iMessage text, at most {} characters": "Provide the concrete iMessage text, at most {} characters",
  "Provide the concrete next preparation, at most 2000 characters": "Provide the concrete next preparation, at most 2000 characters",
@@ -6878,7 +7023,10 @@
  "Replace": "Replace",
  "Replace with this export": "Replace with this export",
  "Replace yours": "Replace yours",
- "Replaced": "Replaced",
+ "Replaced {} skills. Your Machine uses them from now on.": {
+  "one": "Replaced {} skill. Your Machine uses it from now on.",
+  "other": "Replaced {} skills. Your Machine uses them from now on."
+ },
  "Replaced. Teammates get the new one.": "Replaced. Teammates get the new one.",
  "Replaces the saved {} sign-in": "Replaces the saved {} sign-in",
  "Replied once, not twice": "Replied once, not twice",
@@ -6935,6 +7083,7 @@
  "Required by {}": "Required by {}",
  "Required for everyone in the Fleet.": "Required for everyone in the Fleet.",
  "Reset to suggested title": "Reset to suggested title",
+ "Resets at {}.": "Resets at {}.",
  "Resets available: {}": "Resets available: {}",
  "Resets {}.": "Resets {}.",
  "Restart sync": "Restart sync",
@@ -7146,10 +7295,12 @@
  "Saved in {}": "Saved in {}",
  "Saved its work on this to-do": "Saved its work on this to-do",
  "Saved sign-ins": "Saved sign-ins",
- "Saved sign-ins are encrypted with the message key, which is not here {}": "Saved sign-ins are encrypted with the message key, which is not here {}",
+ "Saved sign-ins are encrypted with the message key, which is not here any more": "Saved sign-ins are encrypted with the message key, which is not here any more",
+ "Saved sign-ins are encrypted with the message key, which is not here yet": "Saved sign-ins are encrypted with the message key, which is not here yet",
  "Saved sign-ins could not be read": "Saved sign-ins could not be read",
- "Saved sign-ins could not be {}": "Saved sign-ins could not be {}",
- "Saved sign-ins wait for the message key {}; try again in a minute": "Saved sign-ins wait for the message key {}; try again in a minute",
+ "Saved sign-ins could not be saved": "Saved sign-ins could not be saved",
+ "Saved sign-ins wait for the message key from your keyring; try again in a minute": "Saved sign-ins wait for the message key from your keyring; try again in a minute",
+ "Saved sign-ins wait for the message key your hosting keeps; try again in a minute": "Saved sign-ins wait for the message key your hosting keeps; try again in a minute",
  "Saved to Downloads": "Saved to Downloads",
  "Saved to How you write: {}": "Saved to How you write: {}",
  "Saved to what I’ve learned": "Saved to what I’ve learned",
@@ -7160,7 +7311,7 @@
   "one": "Saved {} birthday.",
   "other": "Saved {} birthdays."
  },
- "Saved {}.{}{}": "Saved {}.{}{}",
+ "Saved {}.": "Saved {}.",
  "Saved, but not turned on: {}": "Saved, but not turned on: {}",
  "Saved.": "Saved.",
  "Saved. It goes out by itself at {}.": "Saved. It goes out by itself at {}.",
@@ -7386,7 +7537,10 @@
  "Sending your approved draft…": "Sending your approved draft…",
  "Sending your email…": "Sending your email…",
  "Sending your reply…": "Sending your reply…",
- "Sending your {} approved drafts…": "Sending your {} approved drafts…",
+ "Sending your {} approved drafts…": {
+  "one": "Sending your {} approved draft…",
+  "other": "Sending your {} approved drafts…"
+ },
  "Sending {} emails in {} s": "Sending {} emails in {} s",
  "Sending {} messages in {} s": "Sending {} messages in {} s",
  "Sending {} of {}…": "Sending {} of {}…",
@@ -7531,6 +7685,7 @@
  "Share now": "Share now",
  "Share of voice": "Share of voice",
  "Share once": "Share once",
+ "Share once? {} asks: {}": "Share once? {} asks: {}",
  "Share the Graph in this Fleet": "Share the Graph in this Fleet",
  "Share the Graph in {}?": "Share the Graph in {}?",
  "Share these?": "Share these?",
@@ -7544,11 +7699,14 @@
  "Share with the team again": "Share with the team again",
  "Share with…": "Share with…",
  "Share {}": "Share {}",
+ "Share {} learnings with The Machine team?": {
+  "one": "Share {} learning with The Machine team?",
+  "other": "Share {} learnings with The Machine team?"
+ },
  "Share {} threads with…": {
   "one": "Share {} thread with…",
   "other": "Share {} threads with…"
  },
- "Share {} with The Machine team?": "Share {} with The Machine team?",
  "Share {} with {}'s Machine?": "Share {} with {}'s Machine?",
  "Share “{}”": "Share “{}”",
  "Shared": "Shared",
@@ -7610,14 +7768,16 @@
  "Sharing is off. Teammates' Machines delete what they got.": "Sharing is off. Teammates' Machines delete what they got.",
  "Sharing is on for everyone.": "Sharing is on for everyone.",
  "Sharing needs The Machine Network. Nothing was sent.": "Sharing needs The Machine Network. Nothing was sent.",
+ "Sharing starts once an admin OKs a teammate's Machine. Personal never.": "Sharing starts once an admin OKs a teammate's Machine. Personal never.",
+ "Sharing starts once you OK a teammate's Machine. Personal never.": "Sharing starts once you OK a teammate's Machine. Personal never.",
  "Sharing starts once you are in a Work Fleet.": "Sharing starts once you are in a Work Fleet.",
  "Sharing starts once your Machine is confirmed in this Fleet.": "Sharing starts once your Machine is confirmed in this Fleet.",
- "Sharing starts once {} a teammate's Machine. Personal never.": "Sharing starts once {} a teammate's Machine. Personal never.",
  "Sharing with {}…": "Sharing with {}…",
  "Sharing…": "Sharing…",
  "Shh. I’m defragmenting.": "Shh. I’m defragmenting.",
  "Shipped {}": "Shipped {}",
  "Shop": "Shop",
+ "Shop (a seller)": "Shop",
  "Shop choices must come from this to-do’s own preparation": "Shop choices must come from this to-do’s own preparation",
  "Shop didn’t accept that sign-in": "Shop didn’t accept that sign-in",
  "Shop order": "Shop order",
@@ -7804,7 +7964,7 @@
  "Signed out here. ChatGPT didn’t confirm: disconnect The Machine in its settings too.": "Signed out here. ChatGPT didn’t confirm: disconnect The Machine in its settings too.",
  "Signed out of": "Signed out of",
  "Signed out of {} ({}).": "Signed out of {} ({}).",
- "Signed out of {}. {}": "Signed out of {}. {}",
+ "Signed out of {}.": "Signed out of {}.",
  "Signed out. Sign in again to see your Machine.": "Signed out. Sign in again to see your Machine.",
  "Signed up through a to-do handed to them by email": "Signed up through a to-do handed to them by email",
  "Signing in…": "Signing in…",
@@ -8125,7 +8285,7 @@
  "Stopped. {} sent, 1 kept as a draft.": "Stopped. {} sent, 1 kept as a draft.",
  "Stopped. {} sent, {} kept as drafts.": "Stopped. {} sent, {} kept as drafts.",
  "Stops on {}": "Stops on {}",
- "Store": "Store",
+ "Store (a shop)": "Store",
  "Stories that change state, with their owners and deadlines.": "Stories that change state, with their owners and deadlines.",
  "Stripe": "Stripe",
  "Stripe account ID (acct_…)": "Stripe account ID (acct_…)",
@@ -8441,6 +8601,7 @@
  "That connection is gone": "That connection is gone",
  "That connector cannot be checked here": "That connector cannot be checked here",
  "That could not be read from Drive, so it can’t be offered": "That could not be read from Drive, so it can’t be offered",
+ "That could not be saved. Try again.": "That could not be saved. Try again.",
  "That day isn’t in that month": "That day isn’t in that month",
  "That did not work. Try again.": "That did not work. Try again.",
  "That did nothing. Please use the dashboard.": "That did nothing. Please use the dashboard.",
@@ -8841,8 +9002,6 @@
  "The complete diff for this proposal is not available": "The complete diff for this proposal is not available",
  "The contact is gone from Salesforce": "The contact is gone from Salesforce",
  "The contract ends on {}.": "The contract ends on {}.",
- "The control plane does not take this yet. Try again later.": "The control plane does not take this yet. Try again later.",
- "The control plane gave no start link. Try again.": "The control plane gave no start link. Try again.",
  "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.",
  "The current key stops opening the backup. Backups from before today still need it.": "The current key stops opening the backup. Backups from before today still need it.",
  "The current key stops opening your backup.": "The current key stops opening your backup.",
@@ -8871,6 +9030,7 @@
  "The draft is there when you open it": "The draft is there when you open it",
  "The draft needs some text, within the size limit": "The draft needs some text, within the size limit",
  "The draft reads the same after that change. Ask the owner to say it another way.": "The draft reads the same after that change. Ask the owner to say it another way.",
+ "The draft replaced what was typed.": "The draft replaced what was typed.",
  "The due date changed": "The due date changed",
  "The email already went out or changed. A task page goes in with an email still to send.": "The email already went out or changed. A task page goes in with an email still to send.",
  "The email went without it": "The email went without it",
@@ -8923,6 +9083,8 @@
  "The mail server refused the password for sending. Nothing was sent; connect the mailbox again.": "The mail server refused the password for sending. Nothing was sent; connect the mailbox again.",
  "The mail server’s certificate is for {}, not {}": "The mail server’s certificate is for {}, not {}",
  "The maker’s page": "The maker’s page",
+ "The message planned for {} wasn’t sent. Send it again if it should still go.": "The message planned for {} wasn’t sent. Send it again if it should still go.",
+ "The message planned for {} wasn’t sent: this to-do closed first.": "The message planned for {} wasn’t sent: this to-do closed first.",
  "The message this to-do is about": "The message this to-do is about",
  "The messages are no longer available.": "The messages are no longer available.",
  "The messages in this database are sealed and their key is missing; nothing was exported.": "The messages in this database are sealed and their key is missing; nothing was exported.",
@@ -9042,7 +9204,10 @@
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.",
  "The task carries on by itself once you are in.": "The task carries on by itself once you are in.",
  "The team didn’t confirm it. Try again.": "The team didn’t confirm it. Try again.",
- "The team still has {} threads from before.": "The team still has {} threads from before.",
+ "The team still has {} threads from before.": {
+  "one": "The team still has {} thread from before.",
+  "other": "The team still has {} threads from before."
+ },
  "The team's records show here then.": "The team's records show here then.",
  "The team's records show in your Graph then.": "The team's records show in your Graph then.",
  "The team’s": "The team’s",
@@ -9153,6 +9318,7 @@
  "They get, without asking you: {}.": "They get, without asking you: {}.",
  "They may have replied on {} (not synced).": "They may have replied on {} (not synced).",
  "They no longer fit the newest version, so the update set them aside and moved on. Ask to redo them on the new version, or close this.": "They no longer fit the newest version, so the update set them aside and moved on. Ask to redo them on the new version, or close this.",
+ "They no longer overlap": "They no longer overlap",
  "They picked another time": "They picked another time",
  "They promised": "They promised",
  "They read it and choose to install it. Later edits go out only if you share again.": "They read it and choose to install it. Later edits go out only if you share again.",
@@ -9172,6 +9338,7 @@
  "Things that stop now say so": "Things that stop now say so",
  "Thinking": "Thinking",
  "Thinking (a level)": "Thinking",
+ "Thinking (an emoji)": "Thinking",
  "Third-party": "Third-party",
  "Third-party, from ClawHub: by @{}, version {}. Not written or checked by The Machine.": "Third-party, from ClawHub: by @{}, version {}. Not written or checked by The Machine.",
  "Third-party, on ClawHub": "Third-party, on ClawHub",
@@ -9254,6 +9421,7 @@
  "This comes from the owner’s controls": "This comes from the owner’s controls",
  "This computer": "This computer",
  "This computer already has its own {} chats store in {}. Nothing was imported. Move that folder somewhere else, or disconnect {} here, then import again.": "This computer already has its own {} chats store in {}. Nothing was imported. Move that folder somewhere else, or disconnect {} here, then import again.",
+ "This computer’s disk is full. Free some space, and the next nightly update goes in.": "This computer’s disk is full. Free some space, and the next nightly update goes in.",
  "This connection can send {} drafts an hour. Try again at {}.": "This connection can send {} drafts an hour. Try again at {}.",
  "This connection cannot share all of the to-do’s source material. Hand it off from the to-do.": "This connection cannot share all of the to-do’s source material. Hand it off from the to-do.",
  "This connection can’t be shared: connect it for the team first": "This connection can’t be shared: connect it for the team first",
@@ -9686,6 +9854,7 @@
  "Undo last change": "Undo last change",
  "Undo last import": "Undo last import",
  "Undo merge": "Undo merge",
+ "Undo merge (a fix)": "Undo merge",
  "Undo merge: {}": "Undo merge: {}",
  "Undo must come from the owner’s controls": "Undo must come from the owner’s controls",
  "Undo the last import? What it added goes, and what it changed goes back.": "Undo the last import? What it added goes, and what it changed goes back.",
@@ -9926,8 +10095,14 @@
  "Use this picture": "Use this picture",
  "Use voice input for a minute first.": "Use voice input for a minute first.",
  "Use your ChatGPT plan": "Use your ChatGPT plan",
- "Use your Machine in {0}? {1} emails from {2} this month.": "Use your Machine in {0}? {1} emails from {2} this month.",
- "Use your Machine in {0}? {1} visits to {0} this week.": "Use your Machine in {0}? {1} visits to {0} this week.",
+ "Use your Machine in {0}? {1} emails from {2} this month.": {
+  "one": "Use your Machine in {0}? {1} email from {2} this month.",
+  "other": "Use your Machine in {0}? {1} emails from {2} this month."
+ },
+ "Use your Machine in {0}? {1} visits to {0} this week.": {
+  "one": "Use your Machine in {0}? {1} visit to {0} this week.",
+  "other": "Use your Machine in {0}? {1} visits to {0} this week."
+ },
  "Use your Machine’s browser": "Use your Machine’s browser",
  "Use your own AI": "Use your own AI",
  "Use your own app": "Use your own app",
@@ -9948,6 +10123,7 @@
  "Uses your Claude plan": "Uses your Claude plan",
  "Uses your Mistral API key": "Uses your Mistral API key",
  "Using ChatGPT plan": "Using ChatGPT plan",
+ "Using Included AI until your {} limit resets at {}.": "Using Included AI until your {} limit resets at {}.",
  "Using Included AI until your {} limit resets {}.": "Using Included AI until your {} limit resets {}.",
  "Using Included AI until your {} limit resets.": "Using Included AI until your {} limit resets.",
  "Using direct checks while the notification bridge is unavailable.": "Using direct checks while the notification bridge is unavailable.",
@@ -10339,6 +10515,7 @@
  "Window too wide": "Window too wide",
  "Windows": "Windows",
  "Wish {} a happy birthday": "Wish {} a happy birthday",
+ "Wished a happy birthday already: {}.": "Wished a happy birthday already: {}.",
  "With": "With",
  "With Can do things on, a vault in a folder, or your own Obsidian Headless sync, gets your approved note changes too.": "With Can do things on, a vault in a folder, or your own Obsidian Headless sync, gets your approved note changes too.",
  "With Claude as your AI, The Machine now reads WhatsApp photos and second-hand listing photos, and runs its weekly check for missed work.": "With Claude as your AI, The Machine now reads WhatsApp photos and second-hand listing photos, and runs its weekly check for missed work.",
@@ -10605,6 +10782,7 @@
  "Your AI hasn’t finished checking any messages for days. They wait, nothing is lost.": "Your AI hasn’t finished checking any messages for days. They wait, nothing is lost.",
  "Your AI is at its limit. Goes on after {}.": "Your AI is at its limit. Goes on after {}.",
  "Your AI is at its limit. I’ll carry on when there’s room.": "Your AI is at its limit. I’ll carry on when there’s room.",
+ "Your AI is at its limit. Try again later.": "Your AI is at its limit. Try again later.",
  "Your AI is at its usage limit.": "Your AI is at its usage limit.",
  "Your AI is signed out": "Your AI is signed out",
  "Your AI is signed out, so nothing new gets checked or prepared.": "Your AI is signed out, so nothing new gets checked or prepared.",
@@ -10713,7 +10891,8 @@
  "Your WhatsApp chats, as a linked device.": "Your WhatsApp chats, as a linked device.",
  "Your WhatsApp chats, as a linked device. Replies only when you press Send on a to-do.": "Your WhatsApp chats, as a linked device. Replies only when you press Send on a to-do.",
  "Your WhatsApp number": "Your WhatsApp number",
- "Your Work goes to the team once {} a teammate's Machine.": "Your Work goes to the team once {} a teammate's Machine.",
+ "Your Work goes to the team once an admin OKs a teammate's Machine.": "Your Work goes to the team once an admin OKs a teammate's Machine.",
+ "Your Work goes to the team once you OK a teammate's Machine.": "Your Work goes to the team once you OK a teammate's Machine.",
  "Your Work goes to the team within the hour. Keep anything private first.": "Your Work goes to the team within the hour. Keep anything private first.",
  "Your Work goes to {} within the hour. Look it over and keep anything private first.": "Your Work goes to {} within the hour. Look it over and keep anything private first.",
  "Your Work is shared with the team.": "Your Work is shared with the team.",
@@ -10724,10 +10903,12 @@
  "Your Zoom sign-in address": "Your Zoom sign-in address",
  "Your account adds your email address and what it already knows of your server: its status, versions, memory and disk.": "Your account adds your email address and what it already knows of your server: its status, versions, memory and disk.",
  "Your account adds your email address, so we can answer.": "Your account adds your email address, so we can answer.",
+ "Your account can’t do this yet. Try again later.": "Your account can’t do this yet. Try again later.",
  "Your account can’t pair this way yet. Try again later.": "Your account can’t pair this way yet. Try again later.",
  "Your account didn’t answer. Try again in a minute.": "Your account didn’t answer. Try again in a minute.",
  "Your account doesn’t know this connection yet. Try again in a few minutes.": "Your account doesn’t know this connection yet. Try again in a few minutes.",
  "Your account gave no pair page. Try again.": "Your account gave no pair page. Try again.",
+ "Your account gave no sign-in link. Try again.": "Your account gave no sign-in link. Try again.",
  "Your account has no name yet. Pick one there.": "Your account has no name yet. Pick one there.",
  "Your account page signs this one in": "Your account page signs this one in",
  "Your account page signs this one in and out": "Your account page signs this one in and out",
@@ -10738,6 +10919,7 @@
  "Your answer": "Your answer",
  "Your answer (only this goes to them)": "Your answer (only this goes to them)",
  "Your answer to The Machine": "Your answer to The Machine",
+ "Your answer: {}?": "Your answer: {}?",
  "Your backup needs a look": "Your backup needs a look",
  "Your backup: it takes over when Included AI is used up.": "Your backup: it takes over when Included AI is used up.",
  "Your board, shared with the team": "Your board, shared with the team",
@@ -10749,10 +10931,12 @@
  "Your calendar": "Your calendar",
  "Your calendar called. I took notes.": "Your calendar called. I took notes.",
  "Your calendar history starts {}.": "Your calendar history starts {}.",
+ "Your calendar is read up to {}.": "Your calendar is read up to {}.",
  "Your calendar isn’t known for these days": "Your calendar isn’t known for these days",
  "Your calendar isn’t known for these days: {}": "Your calendar isn’t known for these days: {}",
  "Your calendar starts {}, a week before you joined.": "Your calendar starts {}, a week before you joined.",
  "Your calendar starts {}.": "Your calendar starts {}.",
+ "Your call: {}?": "Your call: {}?",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Reads only.": "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Reads only.",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.": "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.",
  "Your chats and meeting chats. Read-only.": "Your chats and meeting chats. Read-only.",
@@ -10792,6 +10976,7 @@
  "Your iMessage and SMS chats, from Messages on your Mac.": "Your iMessage and SMS chats, from Messages on your Mac.",
  "Your inbox would be proud.": "Your inbox would be proud.",
  "Your inbox, but with opinions.": "Your inbox, but with opinions.",
+ "Your input: {}?": "Your input: {}?",
  "Your last message: {} days ago by {}; no reply since.": "Your last message: {} days ago by {}; no reply since.",
  "Your mail is in. Starting now": "Your mail is in. Starting now",
  "Your mail server isn’t taking mail for {} right now. Nothing was sent; tap Send again later.": "Your mail server isn’t taking mail for {} right now. Nothing was sent; tap Send again later.",
@@ -10887,7 +11072,10 @@
  "Your to-dos come here. You can also ask me anything here, or tell me what to do.": "Your to-dos come here. You can also ask me anything here, or tell me what to do.",
  "Your to-dos inside your task app": "Your to-dos inside your task app",
  "Your to-dos on your phone and computer, with a ping when something needs you.": "Your to-dos on your phone and computer, with a ping when something needs you.",
- "Your to-dos on your phone? {} new ones this week.": "Your to-dos on your phone? {} new ones this week.",
+ "Your to-dos on your phone? {} new ones this week.": {
+  "one": "Your to-dos on your phone? {} new one this week.",
+  "other": "Your to-dos on your phone? {} new ones this week."
+ },
  "Your turn": "Your turn",
  "Your turn: sign in": "Your turn: sign in",
  "Your update": "Your update",
@@ -10911,7 +11099,6 @@
  "Your {} message": "Your {} message",
  "Your {} sign-in didn’t finish.": "Your {} sign-in didn’t finish.",
  "Your {} sign-in ended.": "Your {} sign-in ended.",
- "Your {}: {}?": "Your {}: {}?",
  "Your “I’ll reply tomorrow” has a reminder now.": "Your “I’ll reply tomorrow” has a reminder now.",
  "Yours": "Yours",
  "You’re not a member of this Slack conversation.": "You’re not a member of this Slack conversation.",
@@ -10949,7 +11136,6 @@
  "a kept sign-in is for another account": "a kept sign-in is for another account",
  "a key or token: it comes along only when you include keys": "a key or token: it comes along only when you include keys",
  "a learned update keeps most of the block": "a learned update keeps most of the block",
- "a learning": "a learning",
  "a meeting": "a meeting",
  "a page": "a page",
  "a teammate": "a teammate",
@@ -10979,7 +11165,6 @@
  "alerts": "alerts",
  "allow the integration to read user information with email addresses": "allow the integration to read user information with email addresses",
  "an admin": "an admin",
- "an admin OKs": "an admin OKs",
  "an ask without its time": "an ask without its time",
  "an older ask": "an older ask",
  "an older file": "an older file",
@@ -11010,10 +11195,7 @@
  "at is at most {}: the slides number 1 to {} now": "at is at most {}: the slides number 1 to {} now",
  "at is the new slide's number, or left out for the end": "at is the new slide's number, or left out for the end",
  "at {0}": "at {0}",
- "at {}": "at {}",
  "attach is a list of event ids": "attach is a list of event ids",
- "attaches no file": "attaches no file",
- "attaches {}": "attaches {}",
  "attachments is a list of one to ten file paths": "attachments is a list of one to ten file paths",
  "auth list failed": "auth list failed",
  "automatically": "automatically",
@@ -11043,7 +11225,6 @@
  "check that the key can read your brand": "check that the key can read your brand",
  "check that the plan includes API access": "check that the plan includes API access",
  "check the plan or that the API is on for this account": "check the plan or that the API is on for this account",
- "chosen teammates": "chosen teammates",
  "closes {}": "closes {}",
  "commented": "commented",
  "connect Search Console again": "connect Search Console again",
@@ -11134,7 +11315,10 @@
  "from the Fleet": "from the Fleet",
  "from {0} to {1}": "from {0} to {1}",
  "from {}": "from {}",
- "from {} messages that were found, others may be missing": "from {} messages that were found, others may be missing",
+ "from {} messages that were found, others may be missing": {
+  "one": "from {} message that was found, others may be missing",
+  "other": "from {} messages that were found, others may be missing"
+ },
  "git did not finish undoing it. Check The Machine’s code.": "git did not finish undoing it. Check The Machine’s code.",
  "git is not available to check the fix": "git is not available to check the fix",
  "git {} failed": "git {} failed",
@@ -11274,7 +11458,6 @@
  "on the same project": "on the same project",
  "on {}": "on {}",
  "only records, threads and files are passed on": "only records, threads and files are passed on",
- "only you": "only you",
  "only {}": "only {}",
  "op is comment, state, assign or create": "op is comment, state, assign or create",
  "op is create (a new doc), edit (a doc of this task) or done (a Notion task of this task)": "op is create (a new doc), edit (a doc of this task) or done (a Notion task of this task)",
@@ -11353,6 +11536,7 @@
  "same name, both on one message": "same name, both on one message",
  "scope is work or personal": "scope is work or personal",
  "scopes failed": "scopes failed",
+ "script or code file": "script or code file",
  "seat {}": "seat {}",
  "sent to {}": "sent to {}",
  "sent {}": "sent {}",
@@ -11464,15 +11648,11 @@
  "them": "them",
  "then connect again": "then connect again",
  "there is no signal-cli build for this computer": "there is no signal-cli build for this computer",
- "these files": "these files",
- "these {} projects with their full timelines": "these {} projects with their full timelines",
  "they belong to the hosting and only work there": "they belong to the hosting and only work there",
  "they wrote this address in their chat": "they wrote this address in their chat",
  "this Fleet": "this Fleet",
  "this Machine": "this Machine",
- "this contact": "this contact",
  "this number is in their own email": "this number is in their own email",
- "this project with its full timeline": "this project with its full timeline",
  "this site asks automated readers to stay away from that page": "this site asks automated readers to stay away from that page",
  "this stage": "this stage",
  "threads the team has": "threads the team has",
@@ -11552,7 +11732,6 @@
  "you": "you",
  "you (after a word)": "you",
  "you ({})": "you ({})",
- "you OK": "you OK",
  "you choose": "you choose",
  "you choose below": "you choose below",
  "you don’t know anyone there from your work email": "you don’t know anyone there from your work email",
@@ -11564,6 +11743,7 @@
  "your friends": "your friends",
  "your handoff: {}": "your handoff: {}",
  "your intro request ({})": "your intro request ({})",
+ "your model": "your model",
  "your team": "your team",
  "your teammate": "your teammate",
  "yourself": "yourself",
@@ -11681,7 +11861,10 @@
   "other": "{} changes wait to send."
  },
  "{} channel": "{} channel",
- "{} characters left for the personal line": "{} characters left for the personal line",
+ "{} characters left for the personal line": {
+  "one": "{} character left for the personal line",
+  "other": "{} characters left for the personal line"
+ },
  "{} chat": "{} chat",
  "{} checked": "{} checked",
  "{} client threads": {
@@ -11695,6 +11878,10 @@
  "{} commented": "{} commented",
  "{} commented on “{}”": "{} commented on “{}”",
  "{} commented on “{}”: “{}”": "{} commented on “{}”: “{}”",
+ "{} commits": {
+  "one": "{} commit",
+  "other": "{} commits"
+ },
  "{} connected": "{} connected",
  "{} connections and older messages haven’t been read since {}. New messages still come in.": "{} connections and older messages haven’t been read since {}. New messages still come in.",
  "{} connections haven’t been read since {}. New messages still come in.": "{} connections haven’t been read since {}. New messages still come in.",
@@ -11817,6 +12004,10 @@
   "one": "{} fix",
   "other": "{} fixes"
  },
+ "{} fixes suggested": {
+  "one": "{} fix suggested",
+  "other": "{} fixes suggested"
+ },
  "{} follow-ups for {}": {
   "one": "{} follow-up for {}",
   "other": "{} follow-ups for {}"
@@ -11863,7 +12054,17 @@
  "{} from {} moved to {}.": "{} from {} moved to {}.",
  "{} from {}: bought about every {} days, last on {} for {}.": "{} from {}: bought about every {} days, last on {} for {}.",
  "{} from {}: bought about every {} weeks, last on {} for {}.": "{} from {}: bought about every {} weeks, last on {} for {}.",
+ "{} get these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "one": "{} get {} project with its full timeline, deals too. Personal and other companies never go.",
+  "other": "{} get these {} projects with their full timelines, deals too. Personal and other companies never go."
+ },
+ "{} get this thread, also if it is sensitive. Personal never goes.": "{} get this thread, also if it is sensitive. Personal never goes.",
  "{} gets exactly this:": "{} gets exactly this:",
+ "{} gets these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "one": "{} gets {} project with its full timeline, deals too. Personal and other companies never go.",
+  "other": "{} gets these {} projects with their full timelines, deals too. Personal and other companies never go."
+ },
+ "{} gets this thread, also if it is sensitive. Personal never goes.": "{} gets this thread, also if it is sensitive. Personal never goes.",
  "{} gets “no”.": "{} gets “no”.",
  "{} gets, without asking you: {}.": "{} gets, without asking you: {}.",
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{} gives only the latest numbers for “{}”, so there is no period before to compare with.",
@@ -11880,7 +12081,8 @@
  "{} handed you a to-do: {}": "{} handed you a to-do: {}",
  "{} handed you: {}": "{} handed you: {}",
  "{} hands you something": "{} hands you something",
- "{} has a new Machine. It gets the team's Graph {}.": "{} has a new Machine. It gets the team's Graph {}.",
+ "{} has a new Machine. It gets the team's Graph from {}.": "{} has a new Machine. It gets the team's Graph from {}.",
+ "{} has a new Machine. It gets the team's Graph soon.": "{} has a new Machine. It gets the team's Graph soon.",
  "{} has an update for “{}”": "{} has an update for “{}”",
  "{} has been quiet for {}": "{} has been quiet for {}",
  "{} has been waiting on your reply for over a week.": "{} has been waiting on your reply for over a week.",
@@ -11939,7 +12141,6 @@
  "{} is not connected. Open {} on it.": "{} is not connected. Open {} on it.",
  "{} is not fully set up yet ({}).": "{} is not fully set up yet ({}).",
  "{} is not valid JSON: {}": "{} is not valid JSON: {}",
- "{} is not {}": "{} is not {}",
  "{} is now {} at {}, was at {}. LinkedIn says so.": "{} is now {} at {}, was at {}. LinkedIn says so.",
  "{} is on Microsoft 365, so no password is needed.": "{} is on Microsoft 365, so no password is needed.",
  "{} is on it · {}": "{} is on it · {}",
@@ -12005,7 +12206,10 @@
   "one": "{} line",
   "other": "{} lines"
  },
- "{} looked like passwords or numbers": "{} looked like passwords or numbers",
+ "{} looked like passwords or numbers": {
+  "one": "{} looked like a password or number",
+  "other": "{} looked like passwords or numbers"
+ },
  "{} looks like personal mail. Change it to Personal?": "{} looks like personal mail. Change it to Personal?",
  "{} looks like work mail. Change it to Work?": "{} looks like work mail. Change it to Work?",
  "{} mails moved to spam by hand this week.": {
@@ -12013,6 +12217,10 @@
   "other": "{} mails moved to spam by hand this week."
  },
  "{} mails you often. Connected, I read it directly.": "{} mails you often. Connected, I read it directly.",
+ "{} marked as arrived": {
+  "one": "{} marked as arrived",
+  "other": "{} marked as arrived"
+ },
  "{} marked {} done.": "{} marked {} done.",
  "{} matches": {
   "one": "{} match",
@@ -12136,7 +12344,6 @@
   "one": "{} more like this waits. Always shares it too.",
   "other": "{} more like this wait. Always shares them too."
  },
- "{} more like this {}. Always shares {} too.": "{} more like this {}. Always shares {} too.",
  "{} more messages": {
   "one": "{} more message",
   "other": "{} more messages"
@@ -12175,8 +12382,14 @@
   "one": "{} needs a look",
   "other": "{} need a look"
  },
- "{} need you": "{} need you",
- "{} need you to pick who gets them: send them on their own.": "{} need you to pick who gets them: send them on their own.",
+ "{} need you": {
+  "one": "{} needs you",
+  "other": "{} need you"
+ },
+ "{} need you to pick who gets them: send them on their own.": {
+  "one": "{} needs you to pick who gets it: send it on its own.",
+  "other": "{} need you to pick who gets them: send them on their own."
+ },
  "{} needs a program that isn’t on this computer": "{} needs a program that isn’t on this computer",
  "{} needs its code updated. Ask The Machine in chat to fix it.": "{} needs its code updated. Ask The Machine in chat to fix it.",
  "{} needs its own sign-in": "{} needs its own sign-in",
@@ -12335,7 +12548,10 @@
  "{} picked a time on the booking link.": "{} picked a time on the booking link.",
  "{} picked this time on your booking link.": "{} picked this time on your booking link.",
  "{} plan": "{} plan",
- "{} points": "{} points",
+ "{} points": {
+  "one": "{} point",
+  "other": "{} points"
+ },
  "{} possible doubles": {
   "one": "{} possible double",
   "other": "{} possible doubles"
@@ -12386,6 +12602,10 @@
   "one": "{} reference",
   "other": "{} references"
  },
+ "{} references included": {
+  "one": "{} reference included",
+  "other": "{} references included"
+ },
  "{} refund expected by {}": "{} refund expected by {}",
  "{} refund is late": "{} refund is late",
  "{} refunded": "{} refunded",
@@ -12425,7 +12645,10 @@
   "other": "{} resets left."
  },
  "{} result": "{} result",
- "{} routines": "{} routines",
+ "{} routines": {
+  "one": "{} routine",
+  "other": "{} routines"
+ },
  "{} routines reached their last day and are off now.": {
   "one": "{} routine reached its last day and is off now.",
   "other": "{} routines reached their last day and are off now."
@@ -12471,7 +12694,10 @@
  "{} shared this board with you": "{} shared this board with you",
  "{} shares a team Graph. Your Work contacts and client threads go to your teammates' Machines. Personal, sensitive and automated mail never does.": "{} shares a team Graph. Your Work contacts and client threads go to your teammates' Machines. Personal, sensitive and automated mail never does.",
  "{} shows {}": "{} shows {}",
- "{} sign-ins found in {}.": "{} sign-ins found in {}.",
+ "{} sign-ins found in {}.": {
+  "one": "{} sign-in found in {}.",
+  "other": "{} sign-ins found in {}."
+ },
  "{} signal versions saved.{}": "{} signal versions saved.{}",
  "{} signals": {
   "one": "{} signal",
@@ -12529,7 +12755,8 @@
   "one": "{} suggested {} change",
   "other": "{} suggested {} changes"
  },
- "{} suggests you add {}": "{} suggests you add {}",
+ "{} suggests you add them": "{} suggests you add them",
+ "{} suggests you add this contact": "{} suggests you add this contact",
  "{} taken off": "{} taken off",
  "{} takes this on": "{} takes this on",
  "{} tapped Book it. The invite goes out when you do too.": "{} tapped Book it. The invite goes out when you do too.",
@@ -12590,7 +12817,10 @@
   "one": "{} to-do",
   "other": "{} to-dos"
  },
- "{} to-dos added": "{} to-dos added",
+ "{} to-dos added": {
+  "one": "{} to-do added",
+  "other": "{} to-dos added"
+ },
  "{} to-dos are being prepared.": {
   "one": "{} to-do is being prepared.",
   "other": "{} to-dos are being prepared."
@@ -12651,17 +12881,26 @@
  },
  "{} today": "{} today",
  "{} took this on": "{} took this on",
- "{} tried to grant permissions": "{} tried to grant permissions",
+ "{} tried to grant permissions": {
+  "one": "{} tried to grant a permission",
+  "other": "{} tried to grant permissions"
+ },
  "{} trip": "{} trip",
  "{} turned down a request": "{} turned down a request",
  "{} unavailable": "{} unavailable",
- "{} unclear": "{} unclear",
+ "{} unclear": {
+  "one": "{} unclear",
+  "other": "{} unclear"
+ },
  "{} unsent emails": {
   "one": "{} unsent email",
   "other": "{} unsent emails"
  },
  "{} usage limit reached.": "{} usage limit reached.",
- "{} vary": "{} vary",
+ "{} vary": {
+  "one": "{} varies",
+  "other": "{} vary"
+ },
  "{} votes wait for you": {
   "one": "{} vote waits for you",
   "other": "{} votes wait for you"
@@ -12695,7 +12934,10 @@
  "{} with no reply in 10+ days": "{} with no reply in 10+ days",
  "{} with {}": "{} with {}",
  "{} with {} (a chat)": "{} with {}",
- "{} without a secure web address left out.": "{} without a secure web address left out.",
+ "{} without a secure web address left out.": {
+  "one": "{} without a secure web address left out.",
+  "other": "{} without a secure web address left out."
+ },
  "{} without access": "{} without access",
  "{} won’t get a ping about {}. Let them know.": "{} won’t get a ping about {}. Let them know.",
  "{} won’t get a ping. Let them know.": "{} won’t get a ping. Let them know.",
@@ -12711,16 +12953,15 @@
   "one": "{} year from the order",
   "other": "{} years from the order"
  },
- "{} you already told me": "{} you already told me",
+ "{} you already told me": {
+  "one": "{} you already told me",
+  "other": "{} you already told me"
+ },
  "{} {} meetings on your calendar": {
   "one": "{} {} meeting on your calendar",
   "other": "{} {} meetings on your calendar"
  },
- "{} {} this thread, also if it is sensitive. Personal never goes.": "{} {} this thread, also if it is sensitive. Personal never goes.",
- "{} {} {}, deals too. Personal and other companies never go.": "{} {} {}, deals too. Personal and other companies never go.",
  "{} {}, tap to show or hide": "{} {}, tap to show or hide",
- "{} {}, without asking you: {}.": "{} {}, without asking you: {}.",
- "{} {}. Your Machine uses {} from now on.": "{} {}. Your Machine uses {} from now on.",
  "{} · {} ready · {} to decide": "{} · {} ready · {} to decide",
  "{} · {} today": "{} · {} today",
  "{} · {} waiting": "{} · {} waiting",
@@ -12730,6 +12971,7 @@
  "{}'s Machine has new keys. Share {} again?": "{}'s Machine has new keys. Share {} again?",
  "{}'s board, shared with the team": "{}'s board, shared with the team",
  "{}'s friend request is no longer open.": "{}'s friend request is no longer open.",
+ "{}, a colleague of mine, would like to get in touch with you. Would you be open to an introduction? If so, I’ll put you two in touch by email.": "{}, a colleague of mine, would like to get in touch with you. Would you be open to an introduction? If so, I’ll put you two in touch by email.",
  "{}, approved once": "{}, approved once",
  "{}, average of the period": "{}, average of the period",
  "{}, first meeting at {}": "{}, first meeting at {}",
@@ -12745,7 +12987,6 @@
  "{}-hour limit": "{}-hour limit",
  "{}. Your part: {}": "{}. Your part: {}",
  "{}. {}": "{}. {}",
- "{}. {} Only read here: its files stay as they are.": "{}. {} Only read here: its files stay as they are.",
  "{}: Share my brief facts with the team": "{}: Share my brief facts with the team",
  "{}: a bill every month": "{}: a bill every month",
  "{}: a bill every three months": "{}: a bill every three months",
@@ -12817,7 +13058,6 @@
  "· resets in {}": "· resets in {}",
  "· second try": "· second try",
  "· their own contact": "· their own contact",
- "· your model": "· your model",
  "· {} to review": "· {} to review",
  "· {} waiting on a reply": "· {} waiting on a reply",
  "“Any news about the carpet?”": "“Any news about the carpet?”",

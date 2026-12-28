@@ -22,6 +22,13 @@ class TimeUtil(unittest.TestCase):
         timeutil.set_timezone('')  # nothing set keeps the zone
         self.assertEqual(timeutil.local_tz().key, 'Europe/London')
 
+    def test_today_is_the_owners_day_whatever_zone_the_computer_is_on(self):
+        self.addCleanup(timeutil.pin, None)
+        timeutil.pin('2026-12-29T02:30:00+00:00')
+        for zone, day in (('America/Los_Angeles', 28), ('UTC', 29), ('Pacific/Auckland', 29)):
+            timeutil.set_timezone(zone)
+            self.assertEqual(timeutil.today(), dt.date(2026, 12, day))
+
     def test_the_clock_reads_the_real_time_as_datetime_now_does(self):
         before = dt.datetime.now(dt.timezone.utc)
         utc, local, zoned = timeutil.clock(), timeutil.clock(None), timeutil.clock(ZoneInfo('Asia/Tokyo'))
@@ -31,7 +38,7 @@ class TimeUtil(unittest.TestCase):
         self.assertIsNone(local.tzinfo)
         self.assertTrue(before <= local.astimezone() <= after)
         self.assertEqual(zoned.tzinfo, ZoneInfo('Asia/Tokyo'))
-        self.assertIn(timeutil.today(), {before.astimezone().date(), after.astimezone().date()})
+        self.assertIn(timeutil.today(), {before.astimezone(timeutil.LOCAL_TZ).date(), after.astimezone(timeutil.LOCAL_TZ).date()})
 
     def test_pinned_fixes_every_reading_of_the_clock(self):
         from pinned import pinned
@@ -43,7 +50,7 @@ class TimeUtil(unittest.TestCase):
             tokyo = timeutil.clock(ZoneInfo('Asia/Tokyo'))
             self.assertEqual((tokyo.date(), tokyo.hour), (dt.date(2026, 11, 10), 8))
             self.assertEqual(timeutil.clock(None), when.astimezone().replace(tzinfo=None))
-            self.assertEqual(timeutil.today(), when.astimezone().date())
+            self.assertEqual(timeutil.today(), when.astimezone(timeutil.LOCAL_TZ).date())
             pin.move(days=4)
             self.assertEqual(timeutil.clock(), when + dt.timedelta(days=4))
             with pinned('2027-01-05T09:00:00+01:00'):  # an inner pin returns to the outer moment

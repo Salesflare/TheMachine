@@ -64,6 +64,7 @@ from machine.routines import triggers as routine_triggers
 from machine.routines import core as routines
 from machine.skills import core as skills
 from machine import todo_areas
+from machine.fleet import bug_queue
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -111,6 +112,7 @@ WHY_FAILED = {'usage_limited': 'Your AI plan’s usage limit was reached.', 'run
               'secondhand_login': 'The site asks you to sign in. The to-do says how.',
               'secondhand_captcha': 'The site shows a robot check. The to-do says how.',
               'secondhand_blocked': 'The site stopped the read. The to-do says how.'}
+UNREAD_LOOKS = 6  # looks in a row, about an hour, whose answer had no verdict in it before their messages are left out
 WATCH_EVERY = 60  # how often trigger routines look at what came in (plain code; the small model only when needed)
 TRIGGER_TIMEOUT = 120
 STEP_SAID = 200  # characters of what a step that didn't work said (its stderr, else its output), shown under the reason
@@ -397,15 +399,18 @@ class RoutinesApp:
             routines.room(db)  # before the old job goes off
         # A job one of our own runs made for the owner (routines_own_jobs): the same press turns it off, so nothing runs twice
         own = bool(row['todo']) and str(row['origin'] or '').startswith('openclaw:')
-        if own and openclaw_off.on(self.config) and routine_imports.still_on(self.config, row['origin'][9:]):  # not ours to change now
+        still = own and routine_imports.still_on(self.config, row['origin'][9:])
+        rests = still and openclaw_off.on(self.config)  # not ours to change now
+        if rests and openclaw_off.unused(self.config):
             raise OwnerError('OpenClaw still has this as a job of its own. Turn it off there first, then add it here.')
-        if own and routine_imports.still_on(self.config, row['origin'][9:]) and not self.openclaw_job_off(row['origin'][9:]):
+        if still and not rests and not self.openclaw_job_off(row['origin'][9:]):  # one that rests runs nothing: asked once it is back (old_job)
             raise OwnerError('Couldn’t turn the old job off. Try again in a minute.')
         with self.routines_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             routines.accept(db, args.get('id'), self.routines_now(), self.routines_stamp())
             if own:
-                routines.answer_old_job(db, row['id'], 'off', self.routines_stamp())
+                if not rests:
+                    routines.answer_old_job(db, row['id'], 'off', self.routines_stamp())
                 routine_asks.note(db, 'added', self.routines_stamp(), row['todo'], routine_id=row['id'])
         self.routines_wake().set()  # the next job can be sorted now
         return self.routines_view(str(args.get('id')))
@@ -538,8 +543,7 @@ class RoutinesApp:
                 if mine and args.get('name') and mine['trial'] is None:  # Try it never renames the routine it tries words for
                     routines.named(db, mine['id'], args.get('name'), stamp)
                 draft = draft if mine and mine['trial'] is None and not routines.is_test(mine) else None  # a test run only shows it
-                if draft:
-                    routines.keep_draft(db, m.group(1), args)
+                routines.keep_draft(db, m.group(1), args if draft else None)  # None: what it handed in before (voice) makes no to-do either
                 db.commit()
                 if checked:  # Check finishes it, in a thread of its own: the turn ends now either way
                     self.routine_spawn(self.routine_check, m.group(1))
@@ -1219,7 +1223,9 @@ class RoutinesApp:
         rows = matched = [r for r in rows if r not in follows]
         unjudged = False
         if rows and trigger.get('judge'):
-            if self.background_pause(job='routine'):
+            held = self.__dict__.setdefault('_routine_unjudged', {})  # routine -> (looks in a row without an answer, no look before)
+            tries, rest = held.get(rid, (0, 0))
+            if time.monotonic() < rest or self.background_pause(job='routine'):
                 return  # within the usage budget like every background turn: it looks again later, from where it was
             room = max(0, routine_triggers.JUDGE_DAY - watch['judged'])
             if room < len(rows):
@@ -1227,12 +1233,19 @@ class RoutinesApp:
                     LOG.error('routine trigger judged its daily cap, more messages left out')
                     watch['capped'] = today
                 rows = rows[:room]
-            matched = routine_triggers.judge(trigger, rows, lambda prompt: self.routine_trigger_ask(prompt, watch))
-            watch['judged'] += len(rows)
+            said = []
+            matched = routine_triggers.judge(trigger, rows, lambda prompt: said.append(self.routine_trigger_ask(prompt, watch)) or said[-1])
             unjudged = matched is None
-            if unjudged:  # no answer: these messages are judged again at the next look
+            if unjudged and said[-1] and tries + 1 >= UNREAD_LOOKS:  # the model answers, never with a verdict: the ones after these go on
+                LOG.error('routine trigger got no verdict in %s looks, its messages left out', tries + 1)
+                unjudged, matched = False, []
+            if unjudged:  # no answer: judged again, each look later than the one before; nothing of the day's cap is used
+                held[rid] = (tries + 1, time.monotonic() + bug_queue.wait(tries))
                 seen = watch['seen']
                 matched = []
+            else:
+                held.pop(rid, None)
+                watch['judged'] += len(rows)
         matched = follows + matched
         stamp, started = self.routines_stamp(), False
         midnight = dt.datetime.combine(dt.date.fromisoformat(today), dt.time(), self.routines_tz()).astimezone(dt.timezone.utc).isoformat()

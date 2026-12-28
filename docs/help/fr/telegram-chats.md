@@ -6,7 +6,7 @@ covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
 translated: 69df193a07ff8627
 ---
-## Ce que la Machine lit
+## Ce que votre Machine lit
 
 Vos chats privés et vos groupes de 50 personnes maximum, comme sur un appareil connecté à votre compte Telegram, à l’image de Telegram Desktop. À la connexion, elle lit les 7 derniers jours, puis les nouveaux messages. Un nouveau message arrive sur votre Machine en environ 15 secondes.
 
@@ -20,7 +20,7 @@ Cette connexion est distincte de [Telegram](telegram.md), où votre propre bot v
 
 ## Ce qu’elle peut envoyer
 
-Un message texte dans un chat existant, uniquement après votre approbation de la tâche. Les messages sont envoyés un par un, avec une pause entre chacun.
+Un message texte dans un chat existant, uniquement une fois que vous l’avez approuvé dans la tâche. Les messages sont envoyés un par un, avec une pause entre chacun.
 
 Si une tâche arrive par e-mail, mais que vous échangez avec cette personne sur Telegram, dites-le dans le chat de la tâche. The Machine trouve votre chat existant avec cette personne et bascule le brouillon sur Telegram, pour que vous puissiez le vérifier et l’envoyer. Elle ne démarre jamais de nouveau chat.
 
@@ -28,7 +28,7 @@ Survolez un message ou maintenez-le appuyé pour y réagir depuis votre compte T
 
 ## Connecter Telegram
 
-1. Dans le tableau de bord, ouvrez **Connexions**, puis **Chat**, et choisissez les chats Telegram.
+1. Dans le tableau de bord, ouvrez **Connexions**, puis **Chat**, et choisissez Chats Telegram.
 2. Choisissez **Scanner un QR code avec Telegram sur un autre appareil**.
 3. Sur votre téléphone, dans Telegram, ouvrez Paramètres, Appareils, **Associer un appareil de bureau**, puis scannez le code.
 4. Si votre compte utilise un mot de passe cloud, saisissez-le à l’invite. Il est envoyé à Telegram et n’est jamais enregistré.

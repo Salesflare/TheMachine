@@ -766,13 +766,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         result = {'kind': 'email', 'account_id': account['id'], 'from': account['email']}
         if value.get('label'):
             result['label']=value['label']
-        for field in ('to', 'cc', 'bcc'):
-            addresses = value.get(field, [])
-            if not isinstance(addresses, list) or len(addresses) > 20 or any(
-                    not isinstance(a, str) or len(a)>254 or not re.fullmatch(r'[^\s<>@,;\r\n]+@[^\s<>@,;\r\n]+\.[^\s<>@,;\r\n]+', a)
-                    for a in addresses):
-                raise OwnerError('Recipients must be explicit email addresses')
-            result[field] = addresses
+        result.update(mail_senders.draft_people(value))
         if not result['to']:
             # No verified recipient: the owner picks from the thread's own addresses, which the
             # service supplies. The model cannot add options. Never the customer of an Intercom conversation it can
@@ -898,7 +892,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             to_shown(result, chat)
         body = value.get('body')
         if not isinstance(body, str) or not body.strip() or '\x00' in body or text_length(result, body.strip()) > result['max_length']:
-            raise OwnerError(f"Provide the concrete X {'reply' if value.get('reply_to') else 'message'}, at most {result['max_length']} characters (links count 23)")
+            raise OwnerError(f"Provide the concrete X text, at most {result['max_length']} characters (links count 23)")
         result['body'] = body.strip()
     elif value.get('kind') == 'slack':
         # A Slack direct message from the owner's own Slack account, mostly to hand a task to a
@@ -1727,7 +1721,7 @@ class LinkedInTransport:
 
     def send(self, action, job):
         try:
-            result = self.run(action, ['send', *self.target(action), '--text', action['body'], '--send-id', 'assistant-' + job['id'], '--yes', '--json'])
+            result = self.run(action, ['send', *self.target(action), '--text', action['body'], '--send-id', 'assistant-' + job['id'], '--yes', '--json', *reader_browser.again(action, self.cli(action) == str(LINKEDIN_INBOX))])
         except LinkedInBusy:
             return {'not_sent': True}
         try:
@@ -1748,7 +1742,7 @@ class LinkedInTransport:
         """The bundled reader can check and write an exact thread without opening a preview tab."""
         try:
             result = self.run(action, ['reply', '--conversation', action['conversation_id'], '--send-id', 'assistant-' + job['id'],
-                                       '--yes'], timeout=55, input=action['body'])
+                                       '--yes', *reader_browser.again(action, self.cli(action) == str(LINKEDIN_INBOX))], timeout=55, input=action['body'])
             out = json.loads(result.stdout or '{}')
         except (ValueError, OSError, subprocess.SubprocessError):
             return {}  # the process may have lost the response to its one write
@@ -1842,12 +1836,12 @@ class XTransport:
         except (ValueError, KeyError, TypeError):
             ok = False
         if not ok:
-            raise OwnerError('I couldn’t check the X ' + ('post' if action.get('reply_to') else 'conversation') + '. Nothing was sent.')
+            raise OwnerError('I couldn’t check the X post. Nothing was sent.' if action.get('reply_to') else 'I couldn’t check the X conversation. Nothing was sent.')
 
     def send(self, action, job, immediate=False):
         try:
             result = self.run(action, [*self.args(action), '--send-id', 'assistant-' + job['id'], '--yes', '--json',
-                                       *(['--immediate'] if immediate else [])])
+                                       *(['--immediate'] if immediate else []), *reader_browser.again(action, self.cli(action) == str(X_INBOX))])
         except XBusy:
             return {'not_sent': True}
         try:
@@ -1876,7 +1870,7 @@ class XTransport:
 
 class TelegramTransport:
     """Queues owner-approved sends for the mirror that holds the Telegram session. A started row is never resent."""
-    WAIT = 120  # seconds a send waits for the mirror; it keeps at least 20 seconds between two sends
+    WAIT, RETRY_WAIT = 120, 30  # seconds a send waits for the mirror, and when tried again; it keeps at least 20 seconds between two sends
     def __init__(self, config, sleep=time.sleep, clock=time.monotonic):
         self.config, self.sleep, self.clock = config, sleep, clock
 
@@ -1916,9 +1910,9 @@ class TelegramTransport:
         if seal is None:
             return {'rejected': 'no_key'}
         with contextlib.closing(db), db:
-            ts.queue_send(db, seal, job['id'], action['chat_id'], text, op=op, approval=job.get('approval_id'))
+            ts.queue_send(db, seal, job['id'], action['chat_id'], text, op=op, approval=job.get('approval_id'), again=bool(action.get('again')))
         with mirror_wait or contextlib.nullcontext():
-            return self.outcome(action, job, wait=self.WAIT)
+            return self.outcome(action, job, wait=self.RETRY_WAIT if action.get('not_taken_since') else self.WAIT) or signal_send.taken_back(self, ts, action, job, op)
 
     def outcome(self, action, job, wait=0):
         ts, db = self.open(action)
@@ -1939,7 +1933,7 @@ class TelegramTransport:
             result = self.outcome(action, job)
         except ValueError:
             return {}
-        return result if result.get('message_id') else {}
+        return signal_send.checked(self, action, job, result)
 
 
 # Fixes to The Machine itself. A Do it run never edits the running code: it clones it into its own

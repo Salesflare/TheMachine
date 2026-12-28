@@ -63,9 +63,12 @@ class Pages(unittest.TestCase):
     def tearDown(self):
         self.ended = self.controlled = False
         self.b.over()
-        for target, url in browser_start.browser_cdp.pages(self.place.base):
-            if self.origin in url:
+        ours = lambda: [target for target, url in browser_start.browser_cdp.pages(self.place.base) if self.origin in url]
+        until = time.monotonic() + 20
+        while (left := ours()) and time.monotonic() < until:  # until they are gone: the next test counts what is open
+            for target in left:
                 browser_start.browser_cdp.close_tab(self.place.base, target)
+            time.sleep(0.05)
 
     def do(self, action, **args):
         self.said = self.b.call({'action': action, **args})
@@ -111,6 +114,12 @@ class Pages(unittest.TestCase):
         self.assertIn('[e3 link "Back to plain"]', said)
         self.assertIn('There is no e2 on this page', self.act('click', ref='e2'))
         self.assertIn('# Plain page', self.do('navigate', url='back'))
+
+    def test_a_batch_that_is_too_long_says_where_it_stopped(self):
+        self.open('/plain')
+        steps = [{'kind': 'hover', 'ref': self.ref('"Press"')}] * browser.STEPS
+        self.assertIn(f'Stopped after step {browser.STEPS} of {browser.STEPS + 2}:', self.act('batch', actions=steps + steps[:2]))
+        self.assertIn(f'All {browser.STEPS} steps done.', self.act('batch', actions=steps))
 
     def test_a_whole_form_in_one_call(self):
         said = self.open('/form')
@@ -352,6 +361,14 @@ class Pages(unittest.TestCase):
         self.assertEqual(len(asked), 2)
         self.b.unheard = lambda: 'Read it first.'  # one step alone: the gate has asked
         self.assertIn('Done.', self.act('click', ref=press['ref']))
+
+    def test_a_batch_that_takes_long_says_how_far_it_came(self):
+        """The engine ends a run it hears nothing of for two minutes: a few slow pages in one batch took that."""
+        self.open('/plain')
+        with mock.patch.object(browser, 'LONG', 0.5):
+            said = self.act('batch', actions=[{'kind': 'wait', 'timeMs': 400}] * 5)
+        self.assertRegex(said, r'Stopped before step [23] of 5: the steps before it took long\. Go on from there\.')
+        self.assertIn('All 2 steps done.', self.act('batch', actions=[{'kind': 'wait', 'timeMs': 100}] * 2))
 
     def test_a_batch_stops_when_the_page_moves_on(self):
         self.open('/plain')
@@ -1194,8 +1211,8 @@ class Pages(unittest.TestCase):
         self.site.asked.clear()
         browser_start.browser_cdp._call(self.place.base, target, 'Page.navigate', {'url': self.origin + '/next'}, 5)
         until = time.monotonic() + 20
-        while not any('/next' in a for a in self.site.asked) and time.monotonic() < until:
-            time.sleep(0.05)
+        while (target, self.origin + '/next') not in browser_start.browser_cdp.pages(self.place.base) and time.monotonic() < until:
+            time.sleep(0.05)  # there, not only asked for: a tab on its way has no address, and tearDown would not know it as ours
         self.assertTrue(any('/next' in a for a in self.site.asked))
 
     def test_a_forbidden_address_never_hears_of_it(self):

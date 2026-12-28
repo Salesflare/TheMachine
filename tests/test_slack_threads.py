@@ -132,7 +132,7 @@ class SlackThreads(unittest.TestCase):
     def test_slacks_own_ways(self):
         around = self.around('odd1')
         views = {self.names[o['event_id']]: o for o in around['before']}
-        self.assertEqual({k: t['n'] for k, t in self.threads(around).items()}, {'gone': 2, 'files': 1, 'bot': 1, 'own': 2, 'huddle': 1})
+        self.assertEqual({k: t['n'] for k, t in self.threads(around).items()}, {'gone': 2, 'files': 1, 'bot': 1, 'own': 2, 'huddle': 1, 'unread': 4})
         self.assertTrue(views['gone']['slack_gone'])
         self.assertEqual(views['files']['from'], 'Robin Vale')  # another company's member, by name
         self.assertEqual(views['bot']['from'], 'Stand forms')

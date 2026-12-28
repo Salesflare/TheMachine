@@ -33,14 +33,14 @@ Votre utilisateur Salesforce doit avoir accès à l’API, inclus dans la plupar
 
 Lorsque votre Machine dispose d’informations plus récentes sur l’un de vos contacts Salesforce, elle peut mettre à jour sa fiche : fonction, téléphone et lien LinkedIn, si votre organisation a un champ LinkedIn pour les contacts.
 
-1. Dans **Connexions**, ouvrez Salesforce, puis **Mettre à jour les coordonnées** sur sa fiche, et appuyez sur **Voir ce qui changerait**.
+1. Dans **Connexions**, ouvrez Salesforce, puis **Mettre à jour les coordonnées** sur sa carte, et appuyez sur **Voir ce qui changerait**.
 2. Vérifiez la liste, puis appuyez sur **Activer** ou **Pas maintenant**.
 
 Voici les règles suivies :
 
 - Uniquement les informations données par la personne elle-même, comme celles de son profil LinkedIn ou Slack, ou celles que vous avez ajoutées à sa fiche. Jamais une supposition.
 - Uniquement si l’information est plus récente que la dernière modification du contact dans Salesforce. Toute modification faite dans Salesforce est prioritaire.
-- Uniquement les champs différents, jamais les champs vides. L’adresse e-mail et le compte ne sont jamais modifiés.
+- Uniquement les champs différents, et jamais une valeur vide. L’adresse e-mail et le compte ne sont jamais modifiés.
 - Chaque modification apparaît sous forme d’une ligne datée sur la fiche de la personne.
 
 Appuyez sur **Désactiver** pour arrêter. Une connexion partagée par votre Fleet est en lecture seule.

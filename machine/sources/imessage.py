@@ -52,6 +52,8 @@ CONNECTION = re.compile(r'[0-9a-f]{32}')
 # A chat's guid as Messages keeps it ('iMessage;-;+15555550100', 'any;+;chat123', 'SMS;-;name@example.com'): what a
 # send names and the desktop app puts in a query, so nothing else
 CHAT_GUID = re.compile(r'[A-Za-z]{2,12};[+-];[A-Za-z0-9+_.@:-]{1,200}')
+# What is read: also a sender that texts under a name ('SMS;-;My Bank', a number ending in '(smsft)'), which can't be answered
+READ_GUID = re.compile(r'[A-Za-z]{2,12};[+-];[^;\x00-\x1f\x7f]{1,200}')
 GUID = re.compile(r'[A-Za-z0-9:/_-]{1,100}')
 # Tapbacks: Messages' associated_message_type, 2006 an emoji of one's own (associated_message_emoji)
 TAPBACKS = {2000: '❤️', 2001: '👍', 2002: '👎', 2003: '😂', 2004: '‼️', 2005: '❓'}
@@ -244,7 +246,7 @@ def event_of(account, row, names):
     one that can't be read (counted, never failing the read)."""
     from machine import quotes, reactions
     guid, chat = str(row.get('guid') or ''), str(row.get('chat_guid') or '')
-    if not GUID.fullmatch(guid) or not CHAT_GUID.fullmatch(chat) or not isinstance(row.get('date'), int):
+    if not GUID.fullmatch(guid) or not READ_GUID.fullmatch(chat) or not isinstance(row.get('date'), int):
         raise SourceError('imessage_invalid_message')
     if row.get('item_type') not in (0, None):
         return None

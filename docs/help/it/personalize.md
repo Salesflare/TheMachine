@@ -15,7 +15,7 @@ La maggior parte avviene da sé. La tua Machine impara da quello che fai, quindi
 - Cosa vuoi: dalle attività che completi, scarti o posticipi, e dai motivi.
 - Fatti e abitudini: da quello che dici nella chat di un’attività o al tuo bot Telegram, come «Non rispondo mai alle chiamate di venerdì».
 
-Circa due volte al giorno apporta alcune piccole modifiche sulla base di queste informazioni. In **Apprendimento**, **Modifiche** mostra ogni modifica e puoi **Annulla**. Scopri di più in [Scrittura](writing.md#it-keeps-learning).
+Circa due volte al giorno apporta alcune piccole modifiche sulla base di queste informazioni. In **Apprendimento**, **Modifiche** mostra ogni modifica con **Annulla**. Scopri di più in [Scrittura](writing.md#it-keeps-learning).
 
 ## Insegnale più in fretta
 
@@ -30,7 +30,7 @@ In **Impostazioni**:
 
 - **Scrittura**: le tue firme e le indicazioni su come scrivi, per ogni canale. Puoi modificare ogni indicazione con parole tue. Scopri di più in [Scrittura](writing.md).
 - **Notifiche**: quali notifiche ricevi, dove e durante quale **Orario di lavoro**. Scopri di più in [Notifiche](notifications.md) e [Orario di lavoro](work-hours.md).
-- **Sicurezza**: Standard o Attenta, per scegliere quante informazioni vengono mostrate sul telefono e condivise. Entrambe conservano tutta la cronologia. Scopri di più in [Livelli di sicurezza](security-levels.md).
+- **Sicurezza**: Standard o Prudente, per scegliere quante informazioni vengono mostrate sul telefono e condivise. Entrambe conservano tutto lo storico. Scopri di più in [Livelli di sicurezza](security-levels.md).
 - **Lingua e area geografica**: la lingua che usa con te e il formato delle date. Scopri di più in [Impostazioni](settings.md#general).
 
 Quello che vede il tuo team è spiegato in [Regole di condivisione](sharing-rules.md) e [Sicurezza e privacy](security-and-privacy.md).

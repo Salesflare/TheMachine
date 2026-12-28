@@ -848,7 +848,7 @@ def push_send(store, config, subscriptions, payload, label, sender=None, kind=No
             if not held and not notify.push_now():  # a dashboard in use, or just left: wait, it may be seen there
                 kept = {**payload, **({'_wake': wake} if wake != kind else {}), **({'_line': line} if line else {}), **({'_state': state} if state else {}),
                         **({'_body': detail} if detail else {})}
-                notify.hold(db, 'push', kind, str(payload.get('title') or ''), time.time(), payload=kept)
+                notify.hold(db, 'push', kind, str(payload.get('title') or ''), time.time(), ref='push:' + str(payload.get('tag') or ''), payload=kept)
                 LOG.info('push %s held', label)
                 return []
             payload = {**payload, 'badge': waiting_count(db)}

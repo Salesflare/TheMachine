@@ -12,9 +12,9 @@ translated: a6797f44ab5747cc
 
 In **Nuova attività**, scegli **Si ripete** e un intervallo: **Giornaliero**, **Giorni feriali**, ogni settimana, ogni mese in una data precisa o in un giorno della settimana, come il primo lunedì, oppure ogni anno. Con **Personalizzato…** puoi descrivere la ricorrenza con parole tue, nella tua lingua, per esempio ogni 2 settimane o l’ultimo venerdì di ogni mese.
 
-Oppure basta dirlo: «il primo lunedì del mese prepara le buste paga» in Nuova attività o in Talk, e creerai un’attività ricorrente.
+Oppure basta dirlo: «il primo lunedì del mese prepara le buste paga» in Nuova attività o in Parla, e creerai un’attività ricorrente.
 
-Puoi specificare anche i giorni lavorativi: «invia le fatture ogni secondo giorno lavorativo del mese» oppure «chiudi i conti l’ultimo giorno lavorativo del mese». I giorni lavorativi sono dal lunedì al venerdì, escluse le festività pubbliche del tuo Paese.
+Puoi specificare anche i giorni lavorativi: «invia le fatture il secondo giorno lavorativo del mese» oppure «chiudi i conti l’ultimo giorno lavorativo del mese». I giorni lavorativi sono dal lunedì al venerdì, escluse le festività pubbliche del tuo Paese.
 
 Se la frase non è chiara, come «ogni secondo giorno lavorativo» (il 2 del mese o a giorni alterni?), l’attività mantiene tutte le tue parole e non si ripete. Scegli **Si ripete** per impostarla.
 
@@ -26,7 +26,7 @@ L’attività mostra una breve indicazione, come «Si ripete ogni settimana il l
 
 Le occorrenze saltate non si accumulano. L’attività resta aperta e indica quante scadenze sono passate. Quando la completi, la successiva arriva alla prossima data prevista a partire da oggi.
 
-Rimandarla sposta solo questa attività. La ricorrenza non cambia.
+Posticiparla sposta solo questa attività. La ricorrenza non cambia.
 
 Se la completi prima della scadenza, vale per quella prevista ora, ma alla data stabilita arriverà comunque l’attività del periodo successivo.
 

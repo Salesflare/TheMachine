@@ -13,6 +13,7 @@ import test_doubles
 import test_people_around
 import timeutil
 from machine.graph import core as graph, fill, lists, parted
+from machine.learning import ai_learnings, team_learnings
 from machine.store import facts
 
 ONE, TWO, BO = 'email:ann.lee@globex.example', 'email:a.lee@globex.example', 'email:bo@initech.example'
@@ -129,6 +130,28 @@ class Parted(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(graph.detail(db, ONE)['notes'], 'Met at the fair')
 
+    def test_a_fact_nobody_can_place_is_no_general_one(self):
+        """Not on their pages, and not out to connected AIs, the team or Work either; what holds with one of them only follows them."""
+        self.life()
+        self.mail(8, 'Ann Lee', ONE[6:], 'both')
+        self.events[-1]['metadata']['cc'] = f'Ann Lee <{TWO[6:]}>'
+        self.life = lambda: None
+        self.fused()
+        with self.store.connect() as db:
+            lost = facts.history_fact(db, 'Is getting a divorce', False, False, self.event('both'), '2026-12-10', 'divorce', 'work', ONE)
+            theirs = facts.history_fact(db, 'Wants short emails', True, False, self.event('two10'), '2026-12-10', 'short', 'work', ONE)
+            db.execute('UPDATE facts SET side=NULL,source=NULL WHERE id=?', (lost,))
+        self.later()
+        with self.store.connect() as db:
+            self.assertEqual({r[0]: r[1] for r in db.execute('SELECT fact_id,node_id FROM fact_about')}, {lost: facts.NOBODY, theirs: TWO})
+            self.assertEqual(db.execute('SELECT scope FROM facts WHERE id=?', (theirs,)).fetchone()[0], 'with:' + TWO)
+            self.assertNotIn(lost, [f['id'] for f in ai_learnings.rows(db, [], None)[1]])
+            self.assertNotIn(lost, [r['id'] for r in db.execute(team_learnings._TAUGHT_FACTS[team_learnings._fact_form(db)], (40,))])
+            self.assertIsNone(db.execute('SELECT side FROM facts WHERE id=?', (lost,)).fetchone()[0])
+            db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'history',?)", (lost, ONE, timeutil.stamp()))
+            facts.move_link(db, lost, ONE, None, private=True)
+            self.assertEqual(db.execute('SELECT side FROM facts WHERE id=?', (lost,)).fetchone()[0], 'personal')
+
     def test_the_owners_own_merge_stays(self):
         self.life()
         self.build()
@@ -162,7 +185,7 @@ class Parted(unittest.TestCase):
         self.assertEqual({k: v for k, v in said.items() if k != 'seconds'}, {
             'people': 2, 'with several addresses or numbers': 1, 'come apart': 1, 'into': 2, 'come apart, by what says they are two': {'both write in one conversation': 1},
             'come apart, by what had made them one': {'thread': 1}, 'newly one': 0, 'names that are common here': 0, 'names looked at': 1,
-            'kept things that move': {'person_roles: to the other one': 1}})
+            'surely one on mail and LinkedIn, by company': {}, 'kept things that move': {'person_roles: to the other one': 1}})
         path = Path(self.config['database']).with_name('config.json')  # and as a command, with the setting still off
         path.write_text(json.dumps({**self.config, 'careful_names': False}))
         spec = importlib.util.spec_from_file_location('assistant_cli', Path(__file__).parent.parent / 'cli.py')

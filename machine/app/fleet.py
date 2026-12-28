@@ -130,6 +130,7 @@ class FleetApp:
             self.fleet.device = lambda: {'auto_update': 'on' if update_watch.wanted(self.config, next_actions.app_dir(self.config)) else 'off',
                                          'os': update_watch.platform(), 'tz': getattr(local_tz(), 'key', '') or ''}
             self.fleet.make_card, self.fleet.tell = self.fleet_card, self.fleet_tell  # Fleet requests (machine/fleet/requests.py)
+            self.fleet.notes_set_language = self.notes_set_language  # an intro's draft
             # Ask to review (machine/fleet/reviews.py): what a review of a to-do shows, accepted changes into the owner's own draft
             # (a new revision: Send stays theirs), and a review to-do closed once its reviewer answered
             self.fleet.review_subject, self.fleet.review_write = self.review_subject, self.review_write

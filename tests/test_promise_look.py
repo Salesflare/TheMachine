@@ -7,9 +7,10 @@ from pathlib import Path
 from unittest import mock
 
 import machine.main as machine_main
-from machine import feature_flags
+from machine import feature_flags, model_reply
 from machine.ai import records
 from machine.app import promise_look
+from machine.help import chat as help_chat
 from machine.prompts.promise_look import promise_look_answer, promise_look_prompt
 from machine.store.promise_aside import NOT_ASIDE
 from test_promises import GMAIL, MONDAY, SLACK, email
@@ -103,8 +104,28 @@ class PromiseLook(unittest.TestCase):
                 self.app.promise_step()
                 self.assertEqual(len(self.asked), n)  # not each minute
                 self.app._promise_look_retry = 0
+                self.app.__dict__.pop('_unreadable')
                 self.app.promise_step()
                 self.assertEqual(self.row(pid)[0]['status'], 'dropped')
+
+    def test_one_that_never_gets_an_answer_does_not_hold_back_the_others(self):
+        bad, good = self.record(what='book the slow boat'), self.record(what='book the fast boat')
+        turn = self.app.promise_look_turn
+
+        def slow(text, model):
+            if 'the slow boat' in text:
+                self.asked.append((model, text))
+                raise help_chat.too_long()
+            return turn(text, model)
+        self.app.promise_look_turn = slow
+        clock = [1_000_000.0]
+        with mock.patch.object(model_reply.time, 'time', lambda: clock[0]):
+            for _ in range(8):
+                self.app._promise_look_retry = 0
+                self.app.promise_step()
+                clock[0] += model_reply.REST_SECONDS
+        self.assertEqual((self.row(bad)[0]['status'], self.row(good)[0]['status']), ('open', 'dropped'))
+        self.assertEqual(sum('the slow boat' in text for _, text in self.asked), model_reply.TRIES)
 
     def test_no_better_model_or_no_room_asks_nothing(self):
         pid = self.record()

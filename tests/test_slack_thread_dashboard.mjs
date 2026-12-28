@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {settled} from './page-calls.mjs';
+import {quiet,settled,trackRequests} from './page-calls.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {chromium} from './browser.mjs';
@@ -18,7 +18,7 @@ try{for(const [width,height,scheme] of sizes){
   const at='http://127.0.0.1:'+info.port,phone=width<900,errors=[];
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,hasTouch:phone,isMobile:phone,deviceScaleFactor:shots?3:1,locale:'en-US',timezoneId:'UTC'});
   await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const page=await context.newPage();trackRequests(page);page.on('pageerror',e=>errors.push(e.message));
   await page.clock.install({time:Date.parse('2026-12-10T10:00:00Z')});
   const win=page.locator('#send-dialog'),text=win.locator('#send-body'),go=win.locator('.reply-go'),line=win.locator('.sl-thread'),thread=win.locator('.convo-thread');
   const posts=async()=>(await fetch(at+'/posts')).json(),stamp=async id=>(await (await fetch(`${at}/api/originals?event=${id}`)).json()).originals[0].slack_ts;
@@ -28,7 +28,7 @@ try{for(const [width,height,scheme] of sizes){
   const place=async(inThread,who)=>{assert.equal(await line.isVisible(),inThread);assert.equal(await text.getAttribute('placeholder'),inThread?label('Reply in thread'):label('Message {}',who));
    if(inThread)assert.equal(await line.locator('span').innerText(),label('Replying in thread to {}',who))};
   const back=who=>win.getByRole('button',{name:label('Back to {}',who),exact:true}).click();
-  const answer=async id=>{const b=win.locator(`.sl-reply[data-sl-thread="${id}"]`),say=b.locator('..');if(phone){await say.tap();await win.getByRole('menuitem',{name:label('Reply in thread')}).tap()}else{await say.hover();await b.click()}};
+  const answer=async id=>{await quiet(page);const b=win.locator(`.sl-reply[data-sl-thread="${id}"]`),say=b.locator('..');if(phone){await say.tap();await win.getByRole('menuitem',{name:label('Reply in thread')}).tap()}else{await say.hover();await b.click()}};
   // the bubble with these words, once it is in view (the thread is drawn again as a send goes on)
   const shown=async words=>(await page.waitForFunction(words=>{const l=[...document.querySelectorAll('#send-ctx .convo-say')].filter(e=>e.innerText.startsWith(words)),r=l[0]?.getBoundingClientRect(),c=document.querySelector('#send-ctx').getBoundingClientRect();
    return l.length===1&&r.top>=c.top-1&&r.bottom<=c.bottom+1&&{hangs:!!l[0].closest('.convo-thread')}},words,{timeout:5000,polling:100}).catch(()=>{throw Error(words+' is in view, once')})).jsonValue();
@@ -103,6 +103,7 @@ try{for(const [width,height,scheme] of sizes){
   await text.fill('Half a sentence');await press(open(print));await group(print).locator('.convo-say').nth(1).waitFor();
   assert.deepEqual(await said(group(print)),['Two are, one is still at the printer.','I can pick it up on the way.']);
   assert.equal(await win.locator('.convo-say',{hasText:'All three banners are ready'}).count(),1,'still once');
+  assert.equal(await page.evaluate(ts=>document.activeElement?.closest('[data-slack-thread]')?.dataset.slackThread===ts,print),true,'the keyboard goes on from the thread it opened');
   await press(open(van));await group(van).locator('.convo-say').nth(1).waitFor();assert.deepEqual(await said(group(van)),['I can, from ten.','Then I load at half past nine.']);
   await press(open(samples).last());  // a wide screen also has the message itself in view by now
   await group(samples).locator('.convo-say').nth(3).waitFor();
@@ -114,6 +115,8 @@ try{for(const [width,height,scheme] of sizes){
   // a reply that comes in meanwhile in another thread shows there
   await fetch(at+'/say',{method:'POST',body:JSON.stringify({channel:'C0DESK0001',ts:'1796997000.000001',text:'The printer called',thread:print})});
   await page.clock.runFor(60000);await win.locator(`[data-slack-thread="${print}"]`,{hasText:'4 replies'}).waitFor();
+  // and it can be read here, though the thread was opened before it came
+  await press(group(print).locator('[data-slack-open]'));await group(print).locator('.convo-say',{hasText:'The printer called'}).waitFor();
 
   // Opened on a thread's reply: what the channel said since is a press away
   await todo('samples');await shot('thread');await place(true,'Casey Bloom');const later=win.locator('[data-slack-later]');
@@ -125,6 +128,9 @@ try{for(const [width,height,scheme] of sizes){
   await todo('odd');await shot('odd');
   assert.match(await win.locator('.convo').innerText(),/This message was deleted[\s\S]*2 replies[\s\S]*Robin Vale[\s\S]*stand-front\.png[\s\S]*Stand forms[\s\S]*A huddle started/);
   assert.doesNotMatch(await win.locator('.convo').innerText(),/\[file\]|USLACKBOT|B0FORMS01/);
+  // none of a thread's replies came in: no button that opens nothing, the way to Slack instead
+  const unread=group(await stamp(info.ids.unread));assert.match(await unread.innerText(),/^4 replies · Last reply 09:42 · Open in Slack ↗$/);
+  assert.equal(await unread.locator('button').count(),0);assert.match(await unread.locator('a').getAttribute('href'),/^https:/);
   await todo('long');await shot('long');assert.match(await thread.first().innerText(),/130 replies in thread/);
   await press(thread.first().locator('[data-slack-open]'));await page.waitForFunction(()=>document.querySelectorAll('#send-ctx .convo-thread .convo-say').length>=100);
 
@@ -132,6 +138,12 @@ try{for(const [width,height,scheme] of sizes){
   await close();await page.goto(at+'/#conversations');await page.locator('#ib-list .ib-row').first().waitFor();
   await page.locator(`[data-ib-event="${info.ids.lost}"]`).click();await win.locator('.reply-name').waitFor();await place(true,'Casey Bloom');await shot('inbox');
   sent=await send('The new sizes are in');assert.deepEqual([sent.channel,sent.hangs],['C0PRIVATE1',true]);assert.ok(sent.thread_ts);
+
+  // A window that keeps to its end: a thread opened further up stays where it was pressed
+  await close();await page.goto(at+'/');await page.goto(at+'/#conversations');await page.locator('#ib-list .ib-row',{hasText:'#stand-build'}).click();await win.locator('.reply-name').waitFor();
+  const floor=await stamp(info.ids.own),top=()=>group(floor).evaluate(e=>e.getBoundingClientRect().top);await open(floor).waitFor();await quiet(page);
+  const was=await top();await press(open(floor));await group(floor).locator('.convo-say').nth(1).waitFor();await quiet(page);
+  assert.ok(Math.abs(await top()-was)<=2,`the thread moved from ${was} to ${await top()}`);
 
   // An old thread answered again: its Inbox row says so, and opens on the thread
   await close();await page.goto(at+'/');await page.goto(at+'/#conversations');

@@ -40,4 +40,4 @@ Corrígela donde la veas:
 - O indícalo en el chat de cualquier tarea, por ejemplo: «Solo escribo en minúscula el inicio de las frases, no los nombres». En el chat aparece **Guardado en Cómo escribes**, con la opción **Editar**.
 - **Aprendizaje**, **Lo que he aprendido** también muestra todas las líneas, cada una con la opción **Editar**.
 
-Sé precisa: los borradores siguen las líneas al pie de la letra. «Escribir en minúscula» a secas también pone los nombres en minúscula; «las frases empiezan en minúscula y los nombres mantienen las mayúsculas» no. Los hábitos se quedan en su canal, así que un hábito del chat nunca afecta a tus correos.
+Usa palabras exactas: los borradores siguen las líneas al pie de la letra. «Escribir en minúscula» a secas también pone los nombres en minúscula; «las frases empiezan en minúscula y los nombres mantienen las mayúsculas» no. Los hábitos se quedan en su canal, así que un hábito del chat nunca afecta a tus correos.

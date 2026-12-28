@@ -15,7 +15,7 @@ Ogni conversazione è identificata dal nome: il nome del gruppo o quello dei suo
 
 Nella [Posta in arrivo](inbox.md), i segni di spunta accanto all’ora mostrano quando un messaggio che hai inviato è stato consegnato e letto.
 
-Le foto, i messaggi vocali e i file sono indicati per tipo ("Ha inviato una foto"), senza mostrarne il contenuto. Nessun file lascia il tuo Mac. Le reazioni Tapback compaiono sul messaggio a cui si riferiscono. I codici monouso non vengono mai importati. Nessun messaggio viene contrassegnato come letto.
+Le foto, i messaggi vocali e i file sono indicati per tipo («Ha inviato una foto»), senza mostrarne il contenuto. Nessun file lascia il tuo Mac. Le reazioni Tapback compaiono sul messaggio a cui si riferiscono. I codici monouso non vengono mai importati. Nessun messaggio viene contrassegnato come letto.
 
 ## Cosa può inviare
 

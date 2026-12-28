@@ -13,7 +13,7 @@ Para cada site que você acompanha: cliques, impressões, taxa de cliques e posi
 
 Cada novo dia também atualiza um resumo dos últimos 28 dias: uma comparação com os 28 dias anteriores, suas principais pesquisas e páginas e aquelas que tiveram aumento ou queda clara no número de cliques. O Google omite pesquisas raras, então a soma delas é menor que o total.
 
-Pergunte sobre esses números no chat ou encontre-os na Busca. Eles nunca viram tarefas.
+Pergunte sobre esses números no chat ou encontre-os em Pesquisar. Eles nunca viram tarefas.
 
 ## O que ela pode fazer
 
@@ -23,7 +23,7 @@ Nada no Search Console. Ela só consulta dados e nunca altera seus sites, sitema
 
 Permissão para consultar os dados do Search Console na Conta do Google que você escolher. Esse login é separado: o que essa conta já faz aqui, como gerenciar e-mails e agenda, continua igual.
 
-Ela funciona em uma Machine no seu próprio computador, desde que o Gmail ou o Google Calendar esteja conectado nela com seu próprio app do Google. Machines hospedadas por nós ainda não oferecem esse recurso.
+Ela funciona em uma Machine no seu próprio computador, desde que o Gmail ou o Google Agenda esteja conectado nela com seu próprio app do Google. Machines hospedadas por nós ainda não oferecem esse recurso.
 
 ## Conectar
 

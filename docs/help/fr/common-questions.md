@@ -9,7 +9,7 @@ translated: e412bf254a5bd917
 ---
 ## Envoyer un e-mail plus tard, à une heure précise
 
-Appuyez sur **Envoyer plus tard**, à côté de **Envoyer maintenant**, puis choisissez une heure. L’e-mail sera envoyé exactement comme vous l’avez approuvé. Si la personne vous écrit avant, il attendra à nouveau votre feu vert. Consultez [Envoyer plus tard](send-later.md). Les messages LinkedIn et X ne peuvent pas attendre : mettez la tâche **En attente**, puis appuyez sur **Envoyer maintenant** lorsqu’elle revient.
+Appuyez sur **Envoyer plus tard**, à côté de **Envoyer maintenant**, puis choisissez une heure. L’e-mail sera envoyé exactement comme vous l’avez approuvé. Si la personne vous écrit avant, il attendra à nouveau votre feu vert. Consultez [Envoyer plus tard](send-later.md). Les messages LinkedIn et X ne peuvent pas attendre : choisissez **Mettre en attente** sur la tâche, puis appuyez sur **Envoyer maintenant** lorsqu’elle revient.
 
 ## Annuler l’envoi d’un e-mail ou d’un message
 
@@ -35,15 +35,15 @@ Les e-mails continueront d’arriver. Pour arrêter aussi leur réception, désa
 
 ## Qui peut voir vos tâches
 
-Vous seul·e. Votre Machine vous appartient et nos outils d’assistance ne peuvent pas ouvrir vos messages. Une autre personne ne voit une tâche que si vous la partagez avec elle, par exemple avec **Transférer…**. Un Fleet Travail voit les tâches client partagées par votre [Graph d’équipe](team-graph.md), jamais vos informations personnelles. Les [Règles de partage](sharing-rules.md) définissent ce à quoi votre Machine peut répondre.
+Vous, et personne d’autre. Votre Machine vous appartient et nos outils d’assistance ne peuvent pas ouvrir vos messages. Une autre personne ne voit une tâche que si vous la partagez avec elle, par exemple avec **Transférer…**. Une Fleet Travail voit le travail client partagé par votre [Graph de l’équipe](team-graph.md), jamais vos informations personnelles. Les [Règles de partage](sharing-rules.md) définissent ce à quoi votre Machine peut répondre.
 
 ## Partager une tâche
 
-Partagez-la avec un collègue ou un coéquipier : dans la tâche, ouvrez **…**, puis **Transférer…**. Il faut un [Fleet](fleet.md), et une tâche professionnelle ne peut être envoyée qu’à votre Fleet Travail.
+Partagez-la avec un collègue ou un membre de votre équipe : dans la tâche, ouvrez **…**, puis **Transférer…**. Il faut une [Fleet](fleet.md), et une tâche professionnelle ne peut être envoyée qu’à votre Fleet Travail.
 
-- **Un coéquipier** : vous lui transmettez la tâche, qui lui appartient dès qu’il l’accepte. Il ne voit que cette tâche. Consultez [Transferts](handoffs.md).
+- **Un collègue** : vous lui transmettez la tâche, qui lui appartient dès qu’il l’accepte. Il ne voit que cette tâche. Consultez [Transferts](handoffs.md).
 - **Demander une relecture** : la personne consulte la tâche et modifie le brouillon, qui reste le vôtre. Les membres de votre Fleet Famille peuvent relire les tâches personnelles. Consultez [Demander une relecture](ask-to-review.md).
-- **Un coéquipier**, puis **Par e-mail** : pour une personne qui n’utilise pas The Machine. Vous pouvez lui donner accès à une page où répondre. Consultez [Pages de tâche](task-pages.md).
+- **Un collègue**, puis **Par e-mail** : pour une personne qui n’utilise pas The Machine. Vous pouvez lui donner accès à une page où répondre. Consultez [Pages de tâche](task-pages.md).
 
 Pour demander à votre Fleet Famille de faire quelque chose, utilisez son volet dans l’onglet **Fleet**.
 
@@ -57,7 +57,7 @@ Ce n’est pas possible : The Machine ne configure pas de réponse automatique. 
 
 ## Réserver, commander ou payer
 
-[Faire](do-it.md) peut rechercher des informations, choisir une option et remplir un formulaire dans le navigateur de votre Machine, par exemple pour un tableau ou un billet. L’étape qui confirme une réservation ou un paiement attend votre accord. Une facture à payer depuis votre banque arrive sous forme de tâche avec les détails du paiement. Vous devez effectuer le paiement vous-même.
+[Faire](do-it.md) peut rechercher des informations, choisir une option et remplir un formulaire dans le navigateur de votre Machine, par exemple pour une table au restaurant ou un billet. L’étape qui confirme une réservation ou un paiement attend votre accord. Une facture à payer depuis votre banque arrive sous forme de tâche avec les détails du paiement. Vous devez effectuer le paiement vous-même.
 
 ## Participer à un appel ou à une réunion
 

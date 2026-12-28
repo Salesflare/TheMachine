@@ -185,14 +185,16 @@ def _subject(title):
     return ' '.join(bookings_mail.FORWARD.sub('', re.sub(r'^\s*(re|aw|sv)\s*:\s*', '', str(title or ''), flags=re.I)).casefold().split())
 
 
-def pending(db, limit):
+def pending(db, limit, skip=lambda event_id: False):
     """The mails waiting for the model, newest first (a trip ahead matters more than one in last year's history):
     [{id, account_id, occurred_at, title, sender, text}]. A copy of one already read or waiting (the same sender and
-    subject the same day, like a boarding pass per passenger) is passed, without a call."""
+    subject the same day, like a boarding pass per passenger) is passed, without a call. skip: left for later."""
     out, seen = [], set()
     rows = db.execute('SELECT p.event_id,p.account_id,p.occurred_at,p.text,e.title,e.body,e.metadata FROM trip_pending p '
                       'JOIN events e ON e.id=p.event_id WHERE p.done_at IS NULL ORDER BY p.occurred_at DESC LIMIT ?', (limit * 4,)).fetchall()
     for r in rows:
+        if skip(r['event_id']):
+            continue
         sender = str(_meta(r['metadata']).get('from') or '')
         same = (sender.casefold(), _subject(r['title']), r['occurred_at'][:10])
         if same in seen:

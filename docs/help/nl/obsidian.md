@@ -47,7 +47,7 @@ Een notitie van meer dan 40.000 tekens kan op deze manier niet worden gewijzigd.
 
 ## Koppelen
 
-Selecteer in **Koppelingen** **+ Toevoegen** en daarna **Obsidian**. Op de pagina zie je alle manieren om te koppelen: **Obsidian Sync**, de **Desktop-app** en, op een Machine die je zelf beheert, **Een map op deze computer**. Elke kluis is een aparte koppeling.
+Selecteer in **Koppelingen** **+ Toevoegen** en daarna **Obsidian**. Op de pagina zie je alle manieren om te koppelen: **Obsidian Sync**, de **Desktopapp** en, op een Machine die je zelf beheert, **Een map op deze computer**. Elke kluis is een aparte koppeling.
 
 ### De desktop-app
 

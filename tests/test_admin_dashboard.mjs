@@ -121,7 +121,7 @@ try{
   await press(came);await page.locator('#toast',{hasText:'Coffee grinder arrived'}).waitFor();assert.deepEqual(posts.findLast(p=>p.op==='arrived').ids,[data.all.rows.find(r=>r.items[0].name==='Coffee grinder').id]);await press(page.locator('#toast button'));await quiet(page);assert.equal(posts.findLast(p=>p.op==='undo').undo,7);
   data=household();data.way.rows.push(...['Garden hose','Desk mat'].map((name,n)=>({id:'b:late'+n,bought_on:'2026-12-01',supplier:'Tern Tools',items:[{name}],parcels:[{state:'shipped',at:'2026-12-04T10:00:00+00:00',event:4100+n,expected:'2026-12-0'+(7+n)}],papers:[{event:4100+n,role:'parcel',at:'2026-12-04'}]})));data.way.n=6;await open();await tab('way');
   assert.deepEqual(await page.locator('.pu h3').evaluateAll(l=>l.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['On its way 3','Should be here by now 3 Mark all arrived']);await shot('late',true);
-  await press(page.getByText('Mark all arrived'));await page.locator('#toast',{hasText:'3 arrived'}).waitFor();assert.equal(posts.findLast(p=>p.op==='arrived').ids.length,3);
+  await press(page.getByText('Mark all arrived'));await page.locator('#toast',{hasText:'3 marked as arrived'}).waitFor();assert.equal(posts.findLast(p=>p.op==='arrived').ids.length,3);
   // the last one gone: the tab stays, and says so
   data=household();data.way.rows=data.way.rows.slice(0,1);data.way.n=1;await open();await tab('way');data=household();data.way={rows:[],n:0};await press(page.getByRole('button',{name:/^It arrived/}));await page.getByText('Nothing here now').waitFor();await tab('subs');
   data=household();await open();

@@ -129,7 +129,7 @@ Elige **Mantener** o **Cancelar** para cada una. No volverá a preguntarte por l
 
 Para que la cancelación se haga en la web del servicio, por ejemplo, para cambiar a un plan gratuito, pídelo en el chat de la tarea. Al pedirlo, das tu visto bueno: The Machine lo hace en su navegador y te pide confirmación para cualquier cosa que vaya más allá de lo que has solicitado (consulta [Hazlo](do-it.md)).
 
-**Mantenerse en contacto** te recuerda de vez en cuando que escribas a alguien cercano, solo cuando hay un motivo real. En la tarjeta, elige a quién incluir de una lista breve de personas con las que escribes personalmente, en ambas direcciones, desde hace meses. También puedes pulsar **Alguien más** para buscar a cualquier otra persona de tu Graph por nombre o dirección. Pulsa Intro para añadir el primer resultado y Esc para cerrar. Los contactos y compañeros de trabajo no aparecen. Elimina a alguien con ×.
+**Mantenerse en contacto** te recuerda de vez en cuando que escribas a alguien cercano, solo cuando hay un motivo real. En la tarjeta, elige a quién incluir de una lista breve de personas con las que escribes personalmente, en ambas direcciones, desde hace meses. También puedes pulsar **Otra persona** para buscar a cualquier otra persona de tu Graph por nombre o dirección. Pulsa Intro para añadir el primer resultado y Esc para cerrar. Los contactos y compañeros de trabajo no aparecen. Elimina a alguien con ×.
 
 Solo recibirás un recordatorio si hace mucho más de lo habitual que no hablas con esa persona y hay algo concreto que decir: noticias que haya compartido, incluidas las del resumen de su página, una promesa pendiente o un mensaje que nunca contestaste.
 
@@ -153,7 +153,7 @@ Si el sitio te pide iniciar sesión, muestra una comprobación de robot o impide
 
 **Cambiar búsqueda** en la tarjeta de la rutina permite usar otra dirección o cambiar los filtros. **Cambiar cuándo** permite elegir otra frecuencia, como «cada 6 horas».
 
-**Reordenaciones** lee las confirmaciones de pedidos de tiendas online en tu correo y detecta qué cosas compras una y otra vez, como café, comida para mascotas o vitaminas. Cuando es probable que te toque comprar algo de nuevo, crea una tarea con el producto, la tienda, el último precio y la fecha de la última compra.
+**Reposiciones** lee las confirmaciones de pedidos de tiendas online en tu correo y detecta qué cosas compras una y otra vez, como café, comida para mascotas o vitaminas. Cuando es probable que te toque comprar algo de nuevo, crea una tarea con el producto, la tienda, el último precio y la fecha de la última compra.
 
 **Paga en la tienda** abre [la página de pago de la tienda](shop.md) con el mismo producto y la misma cantidad, si The Machine puede confirmar que coinciden. Si no puede, abre la página del producto. Revisa el pedido y paga en la página de la tienda. The Machine nunca compra nada por ti.
 

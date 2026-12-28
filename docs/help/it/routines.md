@@ -32,7 +32,7 @@ Una routine può anche essere eseguita quando arriva un messaggio. Inizia con «
 
 L’esecuzione di prova è una **Verifica con la cronologia**: elenca i messaggi degli ultimi 14 giorni che l’avrebbero attivata, senza eseguire nulla. Se la posta in arrivo è molto attiva, controlla gli ultimi alcune centinaia di messaggi e indica fino a quando è riuscita a risalire; se i messaggi iniziano più tardi, per esempio perché hai appena collegato una casella, indica da quando. Con **Verifica con la cronologia** sulla scheda puoi ripetere il controllo. Sulla scheda compaiono **Quando** e la descrizione di cosa succede, al posto della frequenza.
 
-Con **Provala sull’ultima** la routine viene eseguita davvero sul messaggio più recente trovato e mostra il risultato, compreso cosa ha letto e cosa ha ignorato. Non invia né salva nulla. **Provalo sul prossimo** usa un altro messaggio.
+Con **Prova sul caso più recente** la routine viene eseguita davvero sul messaggio più recente trovato e mostra il risultato, compreso cosa ha letto e cosa ha ignorato. Non invia né salva nulla. **Prova sul caso successivo** usa un altro messaggio.
 
 Per eseguire una skill in questo modo, seleziona **Esegui quando…** sulla skill in Apprendimento > Skill. Sulla scheda compare il nome della skill.
 
@@ -155,7 +155,7 @@ Con **Modifica ricerca** sulla scheda della routine puoi inserire un nuovo indir
 
 **Riordini** legge le conferme d’ordine dei negozi online nella tua posta e individua gli acquisti che fai regolarmente, come caffè, cibo per animali o vitamine. Quando è probabile che un articolo serva di nuovo, crea un’attività con l’articolo, il negozio, l’ultimo prezzo e la data dell’ultimo acquisto.
 
-Con **Completa l’acquisto in negozio** si apre [la pagina di pagamento del negozio](shop.md) con lo stesso articolo e la stessa quantità, quando The Machine può verificare che corrispondano. Altrimenti si apre la pagina dell’articolo. Controlla l’ordine e paga sul sito del negozio. The Machine non acquista mai nulla al posto tuo.
+Con **Paga sul sito** si apre [la pagina di pagamento del negozio](shop.md) con lo stesso articolo e la stessa quantità, quando The Machine può verificare che corrispondano. Altrimenti si apre la pagina dell’articolo. Controlla l’ordine e paga sul sito del negozio. The Machine non acquista mai nulla al posto tuo.
 
 Servono almeno tre ordini dello stesso articolo a intervalli regolari, quindi un acquisto singolo o un intervallo insolito non crea un’attività. Per ora la routine legge gli ordini dei negozi che usano Shopify. La tua IA legge solo le nuove email degli ordini di quei negozi, con una breve domanda per esecuzione. Queste attività non inviano mai notifiche e un nuovo ordine dello stesso articolo chiude l’attività aperta.
 

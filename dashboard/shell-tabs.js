@@ -41,6 +41,11 @@ let refreshes=0;
 // A redraw keeps the field someone is in: focus and caret back on the same field (by id) when the redraw replaced it
 function focusKept(draw){const a=document.activeElement,id=a&&a!==document.body&&a.id,sel=id&&a.matches?.(TYPED)?[a.selectionStart,a.selectionEnd]:null;draw();
  if(!id||document.activeElement?.id===id)return;const b=document.getElementById(id);if(!b||b.offsetParent===null)return;b.focus({preventScroll:true});if(sel)try{b.setSelectionRange(...sel)}catch{}}
+// The same for a button, link or fold without an id in a list drawn whole (Connections, Calendar): the one with the same
+// data takes the focus back. Call it before the list is drawn, and what it returns after
+function focusIn(box){const a=document.activeElement;if(!a||a===box||!box.contains(a))return()=>{};
+ const same=a.localName+[...a.attributes].filter(x=>/^(id|name|href|data-.*)$/.test(x.name)).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join(''),n=[...box.querySelectorAll(same)].indexOf(a);
+ return()=>{if(!a.isConnected)box.querySelectorAll(same)[n]?.focus({preventScroll:true})}}
 // A release reaches pages that stayed open, but never under someone using the page: the new version waits until the
 // page is hidden, or nothing was touched for a few minutes with nothing typed and no dialog open. Until then a small
 // "Update ready" pill loads it at a press. A restart of the Machine alone serves the same page: it just reconnects.
@@ -148,6 +153,8 @@ let statusSaves=0;
 function statusSave(s){const n=++statusSaves;if(drawnWhole){localCache.put('status',s);return}let saved=false;
  const save=()=>{if(!saved&&n===statusSaves){saved=true;localCache.put('status',s)}};requestAnimationFrame(()=>setTimeout(save));setTimeout(save,300)}
 async function refresh(poll=false){refreshes++;try{const edits=localEdits,asked=Date.now(),next=wakeSnoozed(await statusGet());if(edits!==localEdits)return await refresh(poll);
+ // A to-do just closed or snoozed here whose save is still on its way stays so: this status is from before it
+ for(const id of atOnceSaving.keys()){const a=cardOf(id),b=next.suggestions?.find(s=>s.id===id);if(a&&b)Object.assign(b,{status:a.status,closed_at:a.closed_at,snoozed_until:a.snoozed_until})}
  // Settings' own (api/settings) stay until it fetches them again
  for(const k of SETTINGS_ONLY)if(!(k in next)&&k in state)next[k]=state[k];
  // _kept: the status the Machine built a moment ago (a page's first read, dashboard.html statusEarly), shown as a copy

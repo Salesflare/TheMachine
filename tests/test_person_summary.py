@@ -13,6 +13,7 @@ import machine.sources.calendar as machine_sources_calendar
 import timeutil
 
 from machine.graph import core as graph
+from machine.help import chat as help_chat
 from machine.people import person_summary
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -465,6 +466,14 @@ class PersonSummary(unittest.TestCase):
         with self.store.connect() as db:
             self.assertIsNone(person_summary.view(db, ANN))
             self.assertIsNone(graph.detail(db, ANN)['summary'])
+
+    def test_people_whose_pass_fails_make_room_for_the_others(self):
+        self.answer = lambda prompt: (_ for _ in ()).throw(help_chat.too_long())
+        for _ in range(5):
+            self.run_pass()
+            with self.store.connect() as db:
+                db.execute('UPDATE person_summary_runs SET started_at=?', ((self.now - dt.timedelta(hours=2)).isoformat(),))
+        self.assertEqual(len(self.prompts), 3)
 
     def test_an_unreadable_check_saves_nothing_and_the_person_stays_due(self):
         self.answer = lambda prompt: json.dumps(self.lines())

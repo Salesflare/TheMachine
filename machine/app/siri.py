@@ -210,9 +210,10 @@ class SiriApp:
                 kept.pop(next(iter(kept)))
             kept[confirm] = {'sid': sid, 'revision': action['revision'], 'digest': talk_live.digest(action), 'at': at, 'used': False,
                              'via': via}
-        parts = [i18n.t('To {}.', ', '.join(everyone[:5]) + (' ' + by if by else ''))]
-        parts += [i18n.t('Cc: {}.', ', '.join(cc[:5]))] if cc else []
-        parts += [i18n.t('Bcc: {}.', ', '.join(bcc[:5]))] if bcc else []
+        said = lambda who: ', '.join(who) if len(who) < 7 else i18n.t('{} and {} more', ', '.join(who[:5]), len(who) - 5)  # noqa: E731
+        parts = [i18n.t('To {}.', said(everyone) + (' ' + by if by else ''))]
+        parts += [i18n.t('Cc: {}.', said(cc))] if cc else []
+        parts += [i18n.t('Bcc: {}.', said(bcc))] if bcc else []
         parts += [i18n.t('Subject: {}.', draft['subject'])] if draft.get('subject') else []
         with self.store.connect() as db:
             note = action_effects.reply_note(db, sid, action)
@@ -221,7 +222,7 @@ class SiriApp:
             note['earlier_reply']['link'] = self.ai_link(note['earlier_reply']['id'])
         parts += [text]
         parts += [i18n.t('Attachments: {}', ', '.join(files)) + '.'] if files else []
-        return {**note, 'status': 'ready', 'id': sid, 'confirm': confirm, 'to': everyone[:20], 'cc': cc[:20], 'bcc': bcc[:20], 'how': by,
+        return {**note, 'status': 'ready', 'id': sid, 'confirm': confirm, 'to': everyone, 'cc': cc, 'bcc': bcc, 'how': by,
                 'subject': draft.get('subject') or '', 'text': text, 'attachments': files[:20], 'question': question,
                 'say': ' '.join(parts + [question])}
 

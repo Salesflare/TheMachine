@@ -19,7 +19,7 @@ O Zoom também envia um e-mail quando as anotações ficam prontas. Quando confi
 
 ## O que ela faz com eles
 
-Cada resumo é associado à reunião correspondente no seu calendário. Ele aparece em **Notas** da reunião, e a transcrição aparece em **Transcrição**, marcada como **Do Zoom**, junto com o que você adicionou. Sua Machine cria tarefas com as próximas etapas que cabem a você. Nada é enviado até você enviar.
+Cada resumo é associado à reunião correspondente no seu calendário. Ele aparece em **Notas** da reunião, e a transcrição aparece em **Transcrição**, marcada como **Do Zoom**, junto com o que você adicionou. Sua Machine cria tarefas com os próximos passos que cabem a você. Nada é enviado até você enviar.
 
 ## O que ela pode fazer
 
@@ -35,7 +35,7 @@ Em uma Machine hospedada:
 
 Ou, no painel: **Conexões**, **Reuniões**, escolha Zoom e pressione **Entrar com Zoom**. Quando terminar, você voltará ao painel.
 
-No seu próprio computador, depois que ele estiver [vinculado à sua conta](friends.md#a-machine-on-your-own-computer): abra **Conexões**, depois **Reuniões**, escolha Zoom e pressione **Entrar com Zoom**.
+No seu próprio computador, depois que ele estiver [pareado com sua conta](friends.md#a-machine-on-your-own-computer): abra **Conexões**, depois **Reuniões**, escolha Zoom e pressione **Entrar com Zoom**.
 
 Uma conexão existente com o Maton continua funcionando. Abra essa conexão e pressione **Entrar com Zoom**. Use a mesma conta do Zoom para manter seu histórico e suas configurações.
 

@@ -147,6 +147,16 @@ class Reading(Fixture):
         self.assertTrue(all(e['kind'] == 'imessage.message' and e['metadata']['chat_id'] for e in seen.values()))
         self.assertFalse(any(re.search(r'iMessage;|chat\d', e['title']) for e in seen.values()))  # no raw handles in titles
 
+    def test_texts_from_a_sender_with_a_name_come_in(self):
+        for n, sender in enumerate(('My Bank', 'Zo&Zo', '+15555550104(smsft)'), 11):
+            self.mac.db.execute('INSERT INTO handle VALUES(?,?)', (n, sender))
+            self.mac.db.execute('INSERT INTO chat VALUES(?,?,?,?)', (n, 'SMS;-;' + sender, None, 45))
+            self.mac.db.execute('INSERT INTO chat_handle_join VALUES(?,?)', (n, n))
+            self.mac.add(n, f'G-{n}', NOW - dt.timedelta(minutes=n), 'Your parcel arrives today', handle=n)
+            self.assertFalse(im.CHAT_GUID.fullmatch('SMS;-;' + sender))  # a send still names only what Messages can answer
+        self.sync()
+        self.assertEqual({e['title'] for e in self.events().values()}, {'My Bank', 'Zo&Zo', '+15555550104(smsft)'})
+
     def test_tapbacks_attachments_system_rows_and_codes(self):
         self.mac.add(1, 'G-1', NOW - dt.timedelta(hours=3), 'Photo from the trip', handle=1)
         self.mac.add(1, 'G-2', NOW - dt.timedelta(hours=2), None, me=1, associated_message_guid='p:0/G-1', associated_message_type=2000)

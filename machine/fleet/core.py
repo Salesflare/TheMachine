@@ -2855,6 +2855,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
     def claims_round(self):
         """Claim what the owner took on, and look up who holds the rest, for emails shared with teammates whose
         handling rule is Always (within its scope). With Ask me first nothing goes out: the card offers to tell them."""
+        self.claims_back()
         fleets = self.fleets()
         with self.connect() as db:
             teams, offers = {}, {}
@@ -3322,7 +3323,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if intercom_read:
                 raise OwnerError('Sharing Intercom needs a read-only sign-in. Coming soon.') from None
             if isinstance(error, Off):
-                raise OwnerError('The control plane does not take this yet. Try again later.') from None
+                raise OwnerError('Your account can’t do this yet. Try again later.') from None
             self.signin_refused(source)
             raise SigninUnavailable(SIGNIN_REFUSED) from None
         url = str((found or {}).get('url') or '')
@@ -3330,7 +3331,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         link = urllib.parse.urlsplit(url)
         hosts = set(MAIN_HOSTS) if home.hostname in MAIN_HOSTS else {home.hostname}
         if link.scheme != ('http' if home.scheme == 'http' and home.hostname == '127.0.0.1' else 'https') or link.hostname not in hosts or not re.fullmatch(r'/connect/start/[A-Za-z0-9_-]{32}', link.path) or link.query:
-            raise OwnerError('The control plane gave no start link. Try again.')
+            raise OwnerError('Your account gave no sign-in link. Try again.')
         import time
         self.set_meta('signin:' + source, {'state': 'started', 'at': time.time()})
         LOG.info('connect start source=%s', source)

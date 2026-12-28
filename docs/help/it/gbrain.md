@@ -11,7 +11,7 @@ translated: cd0e9d4ccc1e378b
 
 GBrain è una memoria open source per agenti che alcune persone usano già. È disattivato finché non lo attivi e funziona solo su una Machine installata sul tuo computer. Installa prima GBrain, poi apri **Connessioni**, **Altro**, **GBrain**.
 
-La tua Machine decide cosa viene inserito: persone e progetti del tuo Graph, con un link di rimando, e ciò che ha imparato su come lavori. Il testo dei messaggi non viene mai inserito. GBrain potrebbe inviare questi dati ai propri fornitori di IA. Seleziona **Sono d’accordo**, poi **Collega GBrain**.
+La tua Machine ti indica cosa viene inserito: persone e progetti del tuo Graph, con un link di rimando, e ciò che ha imparato su come lavori. Il testo dei messaggi non viene mai inserito. GBrain potrebbe inviare questi dati ai propri fornitori di IA. Seleziona **Sono d’accordo**, poi **Collega GBrain**.
 
 ## Cosa fa
 

@@ -21,7 +21,7 @@ Proton Calendar no ofrece otra forma de conectarlo con aplicaciones, así que se
 2. Ve a **Ajustes**, **Todos los ajustes**, **Calendarios** y elige el calendario.
 3. En **Compartir con cualquiera**, pulsa **Crear enlace** y elige **Vista completa**. La vista limitada solo muestra cuándo estás ocupado.
 4. Pulsa **Copiar enlace**.
-5. En el panel de control, abre **Conexiones** y luego **Calendario**. Elige **Proton Calendar**, pega el enlace y pulsa **Conectar**.
+5. En el panel, abre **Conexiones** y luego **Calendario**. Elige **Proton Calendar**, pega el enlace y pulsa **Conectar**.
 
 ## Conectar el enlace de cualquier otro calendario
 

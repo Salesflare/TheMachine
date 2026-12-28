@@ -273,6 +273,24 @@ class Notifications(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM notify_queue WHERE channel='push'").fetchone()[0], 0)
 
+    def test_a_held_push_for_a_to_do_solved_meanwhile_never_goes(self):
+        self.held()
+        t0 = a.dt.datetime(2026, 10, 12, 10, 0, tzinfo=UTC).timestamp()
+        for change in (None, "status='completed'", "status='snoozed'", "handled_hint='{}'"):
+            with self.subTest(change=change):
+                notify.mark_active(lambda: t0, client='desk', on=True)
+                notify.mark_active(lambda: t0 + 5, client='desk', on=False)
+                sid = self.card(str(change))
+                self.deliver(sid, t0 + 10)
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute("SELECT count(*) FROM notify_queue WHERE channel='push'").fetchone()[0], 1)
+                    if change:
+                        db.execute(f'UPDATE suggestions SET {change} WHERE id=?', (sid,))
+                self.assertEqual(self.step(t0 + 5 + notify.AWAY_GRACE), [] if change else ['push'])
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute("SELECT count(*) FROM notify_queue WHERE channel='push'").fetchone()[0], 0)
+                t0 += 3600
+
     def test_no_handoff_email_with_a_phone_or_telegram_once_seen_or_handled_or_switched_off(self):
         self.paired()
         t0 = a.dt.datetime(2026, 10, 12, 10, 0, tzinfo=UTC).timestamp()

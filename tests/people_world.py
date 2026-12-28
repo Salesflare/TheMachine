@@ -196,10 +196,13 @@ def worlds(path):
 def one(path, out, wrong=False, careful=None):
     """Who the build makes one person: each pair of identities that is, or should be. careful: careful_names 'on' from the start, or
     turned on 'later'."""
-    kept, people = [], 0
+    kept, people, asks = [], 0, collections.Counter()
     for n, world in enumerate(worlds(path)):
         with tempfile.TemporaryDirectory(dir=os.environ.get('WORLD_TMP')) as folder:
             w = World(world, folder, one=True, careful=careful)
+            with w.store.connect() as db:
+                asks.update('a name alone' if r[0] == doubles.NAME else 'more than a name' for r in db.execute('SELECT why FROM graph_same'))
+                asks['shown with people_doubles, no to-dos'] += len(doubles.questions(db, bool(careful)))
         of = {w.identifier(i): (k, i) for k, group in enumerate(world['truth']['people']) for i in group}
         people += len(world['truth']['people'])
         node = {i: node for node, ids in w.before.items() for i in ids if i in of}
@@ -216,6 +219,7 @@ def one(path, out, wrong=False, careful=None):
                 print('wrong' if joined else 'not joined', n, a, b, said)
     Path(out).write_text(json.dumps(kept))
     count = lambda **want: sum(all(k[f] == v for f, v in want.items()) for k in kept)
+    print('questions:', dict(asks))
     print(f"wrong joins: {count(true=False)}, {1000 * count(true=False) / people:.2f} per 1,000 people ({people})")
     for trace in ('trace', 'name only', 'not said'):
         print(f"{trace}: {count(true=True, joined=True, trace=trace)} of {count(true=True, trace=trace, there=True)} right joins made")

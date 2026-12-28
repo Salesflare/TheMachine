@@ -193,9 +193,9 @@ def own_title(db, suggestion_id, title):
 
 
 def send_retry_ok(job, kind):
-    """An unconfirmed message send the owner may retry: it was checked for SEND_RETRY_AFTER without a trace. Never one
-    with a receipt (an Intercom reply found there without its files): that one arrived."""
-    return (job['status'] == 'uncertain' and kind in MESSAGE_KINDS and not job['message_id']
+    """An unconfirmed send the owner may retry: checked for SEND_RETRY_AFTER without a trace, and no receipt (an Intercom reply
+    there without its files arrived). A calendar change made again is the same event (calendar_writes.event_id)."""
+    return (job['status'] == 'uncertain' and kind in (*MESSAGE_KINDS, 'calendar') and not job['message_id']
             and job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat())
 
 
@@ -822,12 +822,12 @@ class DecisionsStore:
 
     def clash_gone(self, db, suggestion_id, why, undo_hours=24, kind='clash', reason=None):
         """An open calendar clash to-do the owner did nothing on (clash_untouched) closes by itself as Not needed, with
-        Undo for a day: its overlap is on another to-do ('moved'), or it was with a block that only frames the day
-        (calendar_clashes.plan). Once: after an Undo it stays. kind, reason: another kind's own (a plan from a chat, plan_todos.py)."""
+        Undo for a day: its overlap is on another to-do ('moved'), its events no longer overlap ('over'), or it was with
+        a block that only frames the day (calendar_clashes.plan). Once: after an Undo it stays. kind, reason: another kind's own (a plan from a chat, plan_todos.py)."""
         row, decision_id = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone(), kind + '-gone:' + str(suggestion_id)
         if not row or not self.clash_untouched(db, suggestion_id) or db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
             return False
-        reason = reason or (i18n.t('The same clash is on another to-do') if why == 'moved' else i18n.t('Not a clash after all'))
+        reason = reason or {'moved': i18n.t('The same clash is on another to-do'), 'over': i18n.t('They no longer overlap')}.get(why) or i18n.t('Not a clash after all')
         close_by_itself(db, row, decision_id, reason, 'plan', now(), undo_hours, lapsed=True)
         action_outcomes.closed(db, suggestion_id, decision_id, 'not_needed', f'rule:{kind}_{why}', 'proven', note=reason)
         db.execute('UPDATE suggestions SET expires_at=NULL,early=0 WHERE id=?', (suggestion_id,))  # it closed before its moment, so its Done line doesn't name it
@@ -1235,7 +1235,7 @@ class DecisionsStore:
     def expire_passed(self, undo_hours=24):
         """To-dos whose whole point was a moment that has passed (a confirmation or reminder before a meeting: the review's
         expires_at) close by themselves: Done, "No longer needed", with Undo for a day. Not while a send of theirs is
-        under way. Returns the closed ids."""
+        under way or waits for its time. Returns the closed ids."""
         stamp, closed = now(), []
         with self.connect() as db:
             due = ("expires_at IS NOT NULL AND expires_at<=? AND expired_at IS NULL "
@@ -1248,8 +1248,8 @@ class DecisionsStore:
                               (encoded(ids), stamp)).fetchall()
             for row in rows:
                 sid = row['id']
-                if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
-                    continue  # a send on its way settles first
+                if send_later.approved(db, sid):
+                    continue  # a send the owner approved, also for later, goes first
                 decision_id = 'expired:' + uuid.uuid4().hex
                 close_by_itself(db, row, decision_id, 'No longer needed: its moment passed.', 'expiry', stamp, undo_hours, lapsed=True)
                 action_outcomes.closed(db, sid, decision_id, 'not_needed', 'rule:moment_passed', 'likely', at=stamp)  # the moment a review set
@@ -2201,10 +2201,9 @@ class DecisionsStore:
             if action['kind'] in ('prepare','finish') and db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')",(suggestion_id,)).fetchone():
                 raise OwnerError('An earlier send is still being checked. Wait for that outcome before changing the result.')
             previous=db.execute('SELECT * FROM action_jobs WHERE suggestion_id=? AND revision=?',(suggestion_id,revision)).fetchone()
-            if previous and action['kind']=='intercom' and (proof:=json.loads(previous['payload']).get('proof')):
-                action={**action,'proof':proof}  # when the earlier attempt went: the send looks for it first (IntercomTransport.preflight)
+            if previous and action['kind'] in MESSAGE_KINDS:action=send_later.tried_before(action,json.loads(previous['payload']),send_retry_ok(previous,action['kind']))
             if later:
-                if previous and previous['status'] not in send_later.RESEND:return {'status':previous['status'],'duplicate':True}
+                if previous and previous['status'] not in send_later.RESEND and not send_retry_ok(previous,action['kind']):return {'status':previous['status'],'duplicate':True}
                 return send_later.schedule(db,row,revision,action,approval_id,source,self.based(db,basis,source,approval_id),later,now())
             if previous and action['kind'] in ('prepare','finish') and previous['status'] in ('needs_input','finish_uncertain','cancelled','failed','blocked','paused') and previous['approval_id']!=approval_id:
                 # The same approved step resumes, not a new operation. An unknown outcome
@@ -2228,6 +2227,7 @@ class DecisionsStore:
                     follow_ups.queued(db,suggestion_id,previous['id'],action,now())  # an automated follow-up: spaced with its batch
                     decision_rows.write(db, approval_id,suggestion_id,'send','',source,now(), who=decision_rows.AS_NAMED)
                     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(suggestion_id,))
+                    return {'status':'queued'}
                 return {'status':previous['status'],'duplicate':True}
             job_id=uuid.uuid4().hex;stamp=now()
             send_later.insert_job(db,job_id,suggestion_id,revision,action,'local_preparation' if action['kind'] in ('prepare','finish') else 'queued',stamp,approval_id,source,

@@ -176,6 +176,6 @@ function openFleetLink(){if(/^#fleet-brief(=fl_[0-9a-f]{16})?$/.test(location.ha
  if(!tab)history.replaceState(null,'',location.pathname+location.search);else if(!$('#fleet').hidden&&(!sub||sub[1]===fleetPane))return;  // on screen already: a refresh leaves it be
  if(card||$('#fleet').hidden)document.querySelector(`nav [data-tab="${card?'inbox':'fleet'}"]`).click();
  (card?fleetSync(true):fleetShown).then(()=>{if(sub){showFleetPane(sub[1]);return}const c=m[1]&&document.getElementById('fleet-'+m[1]);if(!c)return;fleetReveal(c);c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');
-  const w=m[2]&&fleetData?.waiting.find(x=>x.id===m[1]);if(w&&(m[2]==='stop'||confirm(`${m[2]==='once'?'Share once':'Decline'}? ${w.name} asks: ${w.question}`)))c.querySelector(`[data-choice-f="${m[2]}"]`)?.click()})}
+  const w=m[2]&&fleetData?.waiting.find(x=>x.id===m[1]);if(w&&(m[2]==='stop'||confirm(m[2]==='once'?t('Share once? {} asks: {}',w.name,w.question):t('Decline? {} asks: {}',w.name,w.question))))c.querySelector(`[data-choice-f="${m[2]}"]`)?.click()})}
 // A shared pane is in the tab's views, which load when first needed: until they're in there is none to fill.
 function sharedLoad(fleet,quiet){if(lazyIn('fleet'))return sharedFill(fleet,quiet)}

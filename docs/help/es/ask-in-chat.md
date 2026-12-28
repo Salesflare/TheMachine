@@ -36,7 +36,7 @@ Responde y cambia tus tareas cuando se lo indicas. No envía nada a nadie sin tu
 
 Pulsa **Detener** debajo de **Me pongo con ello** en Slack, o abre la tarea en la app y detenla allí. En Telegram, envía /new para empezar de nuevo.
 
-Para quitar el bot de un espacio de trabajo de Slack, la persona propietaria o administradora del Fleet lo elimina en los Ajustes del Fleet, en la página de tu cuenta. Para Telegram, consulta [Cómo quitarlo](telegram.md#remove-it).
+Para quitar el bot de un espacio de trabajo de Slack, el propietario o un administrador del Fleet lo elimina en los Ajustes del Fleet, en la página de tu cuenta. Para Telegram, consulta [Cómo quitarlo](telegram.md#remove-it).
 
 ## Información útil
 

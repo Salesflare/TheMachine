@@ -1213,8 +1213,8 @@ def with_news(body, news, t):
 
 
 def moved(db, open_states, current):
-    """Open briefing to-dos whose meeting moved or was canceled: [(suggestion_id, new start or None, key)]. A canceled
-    or deleted meeting's to-do gets None (it closes)."""
+    """Open briefing to-dos whose meeting moved or was canceled: [(suggestion_id, new start or None, key)]. The to-do of
+    one that was canceled or deleted, or that the owner declined since, gets None (it closes)."""
     ensure(db)
     rows = db.execute("SELECT m.dedupe_key,m.suggestion_id,m.starts_at,e.occurred_at,e.deleted,e.metadata FROM meeting_preps m JOIN events e ON e.id=m.event_id "
                       f"JOIN suggestions s ON s.id=m.suggestion_id WHERE m.verdict='made' AND s.status IN ({','.join('?' * len(open_states))})",
@@ -1225,7 +1225,8 @@ def moved(db, open_states, current):
             meta = json.loads(r['metadata'] or '{}')
         except ValueError:
             continue
-        if r['deleted'] or meta.get('status') == 'cancelled':
+        declined = any(a.get('self') and a.get('responseStatus') == 'declined' for a in meta.get('attendees') or () if isinstance(a, dict))
+        if r['deleted'] or meta.get('status') == 'cancelled' or declined:
             out.append((r['suggestion_id'], None, r['dedupe_key']))
             continue
         start = _at(r['occurred_at'])
