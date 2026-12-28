@@ -526,38 +526,49 @@ class TeamLearnings(unittest.TestCase):
                        (a.now(),))
             self.assertTrue(tl.evidence(db, None, None, self.store.accounts)['personal'])
 
-    def test_a_voice_learned_long_ago_from_a_personal_todo_counts_as_personal(self):
-        """Every run reads the voices, also one learned months before: from an edit on a Personal to-do, its learnings ask
-        first. Not when it came from Work, or once the owner wrote it themselves."""
+    def test_a_voice_learned_on_a_personal_todo_is_left_out_and_never_asked_about(self):
+        """Every run reads the voices, also one learned months before: one that came from a Personal to-do, or was built on
+        one that did, isn't read, so its learnings go by themselves without it. Work's own is read as before."""
         from machine.learning import loop
         self.personal()
-        old = '2000-01-01T00:00:00+00:00'
+        old, block = '2000-01-01T00:00:00+00:00', 'Short and warm'
         with self.store.connect() as db:
             loop.ensure(db)
             for edit, card in (('e-home', 's0'), ('e-work', 's1')):
                 db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_body,after_body,source,created_at) "
                            "VALUES(?,?,'r1','r2','email','a','b','dashboard',?)", (edit, card, old))
             db.execute("UPDATE decisions SET feedback=''")
-            for clear in ('DELETE FROM facts', 'DELETE FROM rule_changes', 'DELETE FROM learning_changes'):
+            for clear in ('DELETE FROM facts', 'DELETE FROM learning_changes'):
                 db.execute(clear)
-            built_on = {}
-            for run, edit in (('home', 'e-home'), ('work', 'e-work')):  # work's is written over home's: it still holds what home's said
-                change = db.execute("INSERT INTO learning_changes(run_id,at,kind,target,before,after,why,status) VALUES(?,?,'voice','email',?,'x','y','applied')",
-                                    (run, old, json.dumps(built_on) if built_on else None)).lastrowid
-                db.execute("INSERT INTO learning_change_signals(change_id,kind,ref,basis) VALUES(?,'edit',?,'cited')", (change, edit))
-                built_on = {'channel': 'email', 'text': 'x', 'source': 'learned', 'ref': 'tune:' + run}
-            for source, ref, personal in (('learned', 'tune:home', True), ('learned', 'tune:work', True), ('assistant', 'edit:e-home', True),
-                                          ('assistant', 'edit:e-work', False), ('owner', None, False), ('study', 'study:r9', False)):
-                with self.subTest(source=source, ref=ref):
-                    db.execute('DELETE FROM voices')
-                    db.execute("INSERT INTO voices(channel,text,source,ref,updated_at) VALUES('email','Short and warm',?,?,?)", (source, ref, old))
-                    self.assertEqual(tl.evidence(db, None, None, self.store.accounts)['personal'], personal)
-            db.execute("UPDATE learning_changes SET before=? WHERE run_id='work'", (json.dumps({'channel': 'email', 'text': 'x', 'source': 'owner', 'ref': None}),))
-            db.execute("UPDATE voices SET source='learned',ref='tune:work'")  # built on the owner's own words
-            self.assertFalse(tl.evidence(db, None, None, self.store.accounts)['personal'])
+            changes = {}
+            for run, edit in (('home', 'e-home'), ('work', 'e-work')):
+                changes[run] = db.execute("INSERT INTO learning_changes(run_id,at,kind,target,after,why,status) VALUES(?,?,'voice','Email','x','y','applied')", (run, old)).lastrowid
+                db.execute("INSERT INTO learning_change_signals(change_id,kind,ref,basis) VALUES(?,'edit',?,'cited')", (changes[run], edit))
 
-    def test_a_rule_or_voice_learned_from_edits_on_a_personal_todo_counts_as_personal(self):
-        """The learning loop's rules and voices come from the owner's edits, often without a note: the trail says on
+            def read(source, *refs, at=old):
+                """What the run reads of a voice with these changes, the last one its own: a ref, or a whole row's (text, ref)."""
+                db.execute('DELETE FROM voices')
+                db.execute('DELETE FROM rule_changes')
+                for ref in refs:
+                    text, ref = ref if isinstance(ref, tuple) else (f'Email voice: {block}', ref)
+                    db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'voice',?,?)", (at, text, ref))
+                last = refs[-1][1] if isinstance(refs[-1], tuple) else refs[-1]
+                db.execute("INSERT INTO voices(channel,text,source,ref,updated_at) VALUES('Email',?,?,?,?)", (block, source, last, old))
+                found = tl.evidence(db, None, None, self.store.accounts)
+                self.assertFalse(found['personal'])  # never a question
+                return block in json.dumps(found['rows'])
+            undo = ('Undid a learned Email voice change', f"undo:{changes['home']}")
+            for goes, source, refs in ((False, 'learned', ['tune:home']), (False, 'assistant', ['edit:e-home']), (True, 'learned', ['tune:work']),
+                                       (True, 'assistant', ['edit:e-work']), (False, 'learned', ['tune:home', 'tune:work']),
+                                       (False, 'assistant', ['tune:home', 'edit:e-work']), (True, 'learned', ['tune:home', None, 'tune:work']),
+                                       (True, 'learned', ['tune:home', ('Voices from your own messages: 1 channel', 'profile:p'), 'tune:work']),
+                                       (True, 'owner', ['tune:home', None]), (True, 'learned', ['tune:home', undo, 'tune:work'])):
+                for at in (old, a.now()):  # long ago, and since the last run: then the change itself is read too
+                    with self.subTest(source=source, refs=refs, at=at):
+                        self.assertEqual(read(source, *refs, at=at), goes)
+
+    def test_a_rule_learned_from_edits_on_a_personal_todo_counts_as_personal(self):
+        """The learning loop's rules come from the owner's edits, often without a note: the trail says on
         which to-dos. One drawn from Work to-dos still goes by itself."""
         from machine.learning import loop
         self.personal()
@@ -568,7 +579,7 @@ class TeamLearnings(unittest.TestCase):
                            "VALUES(?,?,'r1','r2','email','a','b','dashboard','2000-01-01')", (edit, card))
             db.execute("UPDATE decisions SET feedback=''")
             db.execute('DELETE FROM facts')
-            for kind, target, ref in (('draft', '77', '77'), ('voice', 'email', 'tune:r1')):
+            for kind, target, ref in (('draft', '77', '77'),):
                 for edits, basis, personal in ((['e-work'], 'cited', False), (['e-home'], 'cited', True), (['e-home', 'e-work'], 'batch', False)):
                     with self.subTest(kind=kind, edits=edits):
                         for clear in ('DELETE FROM rule_changes', 'DELETE FROM learning_changes', 'DELETE FROM learning_change_signals'):
