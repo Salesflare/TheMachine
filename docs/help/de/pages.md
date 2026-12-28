@@ -5,7 +5,7 @@ summary: Private Seiten, die du selbst gestaltest, mit Menschen, die du kennst, 
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 96831a6622b42ea3
+translated: 02eb3786e8234f4e
 ---
 **Seiten** ist ein Experiment. Wenn die Funktion für deine Machine aktiviert ist, erscheint sie in der Seitenleiste. Seiten bleiben privat.
 
@@ -19,6 +19,12 @@ Eine Seite greift zuerst auf das zurück, was deine Machine selbst speichert: de
 
 Frag nach Personen oder Organisationen, und sie zählt alle, die du kennst, oder listet sie auf: „meine LinkedIn-Kontakte nach Position“, „Unternehmen nach Branche“, „mit wem habe ich seit drei Monaten nicht gesprochen“. Sie kann nach Position, Organisation, Land, Branche, Tag, App, letztem Kontakt oder dem Jahr suchen, in dem ihr euch vernetzt habt.
 
+Frag nach einer einzelnen Antwort, dann steht sie groß oben, darunter die Zeilen, aus denen sie stammt: „Wie viele Geburtstage kenne ich?“, „In welcher Woche gab es die meisten Besprechungen?“, „Wann ist mein nächster Flug?“, „Wie weit liegen wir hinter unserem größten Mitbewerber zurück?“ Deine Machine ermittelt die Antwort anhand dieser Zeilen und rät nie.
+
+Rechnungen und andere Dinge, die sie in deinen Nachrichten findet, listet sie jeweils mit der zugehörigen Nachricht auf, zählt oder summiert sie aber nicht: Eine übersehene Rechnung würde die Gesamtsumme verfälschen. Wenn sich etwas nicht ermitteln lässt, sagt die Seite das.
+
+Nenne ein Projekt, eine Phase oder eine Person, dann wird nur dieses angezeigt, zusammen mit der Gesamtzahl.
+
 Tippe auf eine Zahl, um zu sehen, wer dazugehört. Auch Personen, über die sie nichts weiß, werden mitgezählt, damit die Zahlen zusammenpassen. Eine Liste zeigt die ersten 30 und gibt mit **Alle anzeigen** an, wie viele es insgesamt sind.
 
 Sag zum Beispiel „wer bewegt sich durch die Tester-Pipeline“, und sie findet das passende Board, auch wenn es anders heißt. Die Seite zeigt dann:
@@ -26,15 +32,17 @@ Sag zum Beispiel „wer bewegt sich durch die Tester-Pipeline“, und sie findet
 - wie viele Projekte sich in jeder Phase befinden und wie lange sie im Durchschnitt schon dort sind
 - wer von welcher Phase in welche gewechselt ist und wann
 - wer sich während des gesamten Zeitraums nicht bewegt hat
-- wer die letzte Phase erreicht hat und wie viele Tage das gedauert hat
+- wer die letzte Phase erreicht hat, mit dem jeweiligen Wert, oder wie viele Tage das auf einem Board ohne Werte gedauert hat
 
 Wenn es mehrere Boards gibt, kannst du neben dem Zeitraum ein anderes auswählen. Dann bezieht sich die ganze Seite auf dieses Board. Ändert die Seite selbst ihren Namen, wird er angepasst. Einen Namen, den du vergeben hast, behält sie bei. Der Name eines Projekts öffnet das Projekt.
 
-Was sie bereits weiß, erscheint sofort auf der Seite. Was sie in deinen Nachrichten, Notizen und Besprechungen nachschlagen muss, dauert länger, bis zu ein paar Minuten. Der Name der Seite und ihre Abschnitte werden sofort angezeigt. Jeder Abschnitt wird ergänzt, sobald er fertig ist. Über dem Feld siehst du, was gerade passiert, mit **Stoppen**.
+Was sie schon weiß, erscheint sofort auf der Seite. Was sie in deinen Nachrichten, Notizen und Besprechungen nachschlagen muss, dauert länger: meistens etwa zehn Sekunden, manchmal ein paar Minuten. Name und Abschnitte der Seite werden sofort angezeigt. Jeder Abschnitt wird ergänzt, sobald er fertig ist. Über dem Feld siehst du, was gerade passiert, und **Stoppen**.
 
 Du kannst die Seite verlassen, die App schließen oder sie währenddessen weiter bearbeiten. Schreib etwas anderes ins Feld, und sie bezieht es mit ein. In der Liste steht bei der Seite **Wird erstellt**. Wenn sie fertig ist und du sie gerade nicht ansiehst, erhältst du eine Benachrichtigung. Es wird immer nur eine Seite gleichzeitig erstellt.
 
-Bevor eine Seite meldet, dass etwas nicht gefunden werden kann, prüft deine Machine noch einmal, was sie selbst speichert. Wenn es möglicherweise mehr gibt, als sie gefunden hat, weist die Seite darauf hin.
+Sie sucht mit deinen Worten, mit anderen Wörtern für dasselbe und in den anderen Sprachen, in denen dir geschrieben wird. Frag zum Beispiel nach Geburtstagswünschen. Dann zählt sie auch, wie viele über welche App kamen und wem du noch nicht geantwortet hast. Dafür prüft sie, ob du in derselben Unterhaltung zurückgeschrieben hast.
+
+Bevor eine Seite meldet, dass sich etwas nicht finden lässt, prüft deine Machine noch einmal, was sie selbst gespeichert hat. Wenn es mehr geben könnte, als sie gefunden hat, weist die Seite darauf hin. **Noch mal ansehen** sucht dann weiter. Das dauert länger.
 
 Unter jeder Tabelle steht, wie viele Nachrichten dafür gelesen wurden und aus welchem Zeitraum sie stammen. Wenn der Vorgang endet, obwohl noch Abschnitte ergänzt werden müssen, bleiben die bisherigen Ergebnisse erhalten. Mit **Weiter** wird der Rest fortgesetzt. Wenn du das Limit deines KI-Tarifs erreichst, wartet die Seite und macht später von selbst weiter. Änderungen, für die nichts nachgeschlagen werden muss, funktionieren trotzdem.
 

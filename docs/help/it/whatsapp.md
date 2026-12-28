@@ -5,11 +5,13 @@ summary: Le tue chat WhatsApp, lette come dispositivo collegato. Le risposte par
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: df0d49edb85d7627
+translated: 23247c0d63f6cc38
 ---
 ## Cosa legge
 
 Le tue chat WhatsApp, come dispositivo collegato a WhatsApp sul tuo telefono, proprio come WhatsApp su un computer. Quando lo colleghi, WhatsApp invia anche le chat più vecchie, spesso di anni. La tua Machine conserva tutto, ma solo i messaggi degli ultimi 7 giorni diventano attività. Un nuovo messaggio arriva alla tua Machine entro circa 15 secondi.
+
+All’inizio è impostata su **Personale**. Se usi il telefono per lavoro, seleziona **Lavoro** e indica la tua azienda. Vedi [Lavoro o personale](connections.md#work-or-personal).
 
 Una foto, un messaggio vocale o un file senza didascalia viene indicato per quello che è, per esempio «Foto», con la relativa icona. Gli avvisi di WhatsApp, come quello sulla crittografia o l’ingresso di una persona in un gruppo, non contengono testo e vengono esclusi.
 

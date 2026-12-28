@@ -1795,6 +1795,11 @@ class Boards(unittest.TestCase):
             tile = next(p for p in graph.boards(db, NOW.isoformat())[0]['projects'] if p['id'] == node)
             self.assertEqual((tile['by'], tile['value'], tile['sorting']), ('owner', 12000.0, False))
             person = db.execute("SELECT id FROM graph_nodes WHERE kind='person' LIMIT 1").fetchone()
+        for typed, kept in (('12.000', 12000.0), ('1.500,50', 1500.5), ('1500.5', 1500.5), ('€12,000', 12000.0)):  # as people in Europe type it too
+            self.app.action('project_save', {'node_id': node, 'value': typed}, owner_dashboard=True)
+            with self.store.connect() as db:
+                self.assertEqual(graph.project_card(db, node)['value'], kept, typed)
+        self.app.action('project_save', {'node_id': node, 'value': '12,000'}, owner_dashboard=True)
         for bad in ({'value': 'lots'}, {'org': 'not a domain'}, {'people': ['email:nobody@nowhere.example']}):
             with self.assertRaises(ValueError):
                 self.app.action('project_save', {'node_id': node, **bad}, owner_dashboard=True)

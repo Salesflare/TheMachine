@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Connections, Other, GBrain: one optional tile, only when the Machine says so (self-hosted, or already on). Not
@@ -80,8 +81,7 @@ try{
   await clean();await shot('connected');
   await pane.locator('[data-gbrain-work]').check();
   await page.waitForFunction(()=>document.querySelector('[data-gbrain-work]')?.checked);
-  await new Promise(r=>setTimeout(r,300));
-  assert.deepEqual(calls.filter(c=>c.action==='gbrain_work').at(-1)?.args,{on:true});
+  await settled(()=>calls.filter(c=>c.action==='gbrain_work').at(-1)?.args,{on:true});
   await pane.locator('[data-gbrain-off]').click();await pane.locator('[data-gbrain-consent]').waitFor();
   assert.ok(calls.some(c=>c.action==='gbrain_off'));
   assert.equal(await pane.locator('[data-gbrain-consent]').isChecked(),false,'turning on again asks again');

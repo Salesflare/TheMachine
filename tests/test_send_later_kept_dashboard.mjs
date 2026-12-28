@@ -58,7 +58,8 @@ const type=async(p,text)=>{await p.locator('#send-rich-body').click();await p.ke
 const opened=p=>p.locator('#send-dialog[open]').waitFor().catch(async e=>{const seen=await p.evaluate(()=>({url:location.href,busy:composeBusy,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),
  toast:document.querySelector('#toast')?.textContent.trim().slice(0,80),links:document.querySelectorAll('a[href^="mailto:robin"]').length})).catch(x=>x.message);
  throw Error(`${e.message.split('\n')[0]} ${JSON.stringify(seen)}; asked ${posts.map(x=>x[0]).join(' ')||'nothing'}`)});
-const compose=async p=>{await p.goto(base+'#card='+T);await p.locator('a[href="mailto:robin@venue.example"]').first().click();await opened(p);await p.fill('#send-subject','The room');await type(p,'Is the room free on Friday?')};
+const compose=async p=>{await p.goto(base+'#card='+T);await ready(p);await p.waitForFunction(()=>!location.hash);await p.evaluate(()=>refresh());  // a list still coming in moved the address under the click
+ await p.locator('a[href="mailto:robin@venue.example"]').first().click();await opened(p);await p.fill('#send-subject','The room');await type(p,'Is the room free on Friday?')};
 const pick=async p=>{await p.locator('#send-later').click();await p.locator('#snooze-dialog[open] [data-snooze]').first().waitFor()};
 const later=async p=>{await pick(p);await p.locator('#snooze-dialog [data-snooze]').first().click()};
 const shot=async(p,name)=>{if(shots)await p.screenshot({path:`${shots}/${name}-${p.viewportSize().width}.png`,animations:'disabled'})};

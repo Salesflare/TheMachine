@@ -104,6 +104,7 @@ class TalkChatActions(
     val onAgain: () -> Unit = {},
     val onTodos: () -> Unit = {},
     val onListenStop: () -> Unit = {},
+    val onRecordStop: () -> Unit = {},
 )
 
 /**
@@ -121,6 +122,8 @@ internal fun TalkChatScreen(
     note: WatchStore.TypedNote? = null,
     endedNote: String = "",
     listenState: ListenState = ListenState.OFF,
+    recording: RecordingUiState.Recording? = null,
+    nowElapsedMsProvider: () -> Long = { 0L },
 ) {
     val w = LocalConfiguration.current.screenWidthDp
     val button = roundIconSize()
@@ -153,8 +156,8 @@ internal fun TalkChatScreen(
     var statusHeight by remember { mutableIntStateOf(0) }
     val statusBottom = if (counting) r * 0.78f + 26f else r - y + button / 2f + 2f
     val foot = if (status.isEmpty()) (w * 0.35f).dp else statusBottom.dp + maxOf(with(density) { statusHeight.toDp() }, 16.dp) + 2.dp
-    val listening = listenState != ListenState.OFF
-    val top = if (listening) maxOf(w * 0.3f, 67f) else maxOf(w * 0.15f, 36f)
+    val running = recording != null || listenState != ListenState.OFF
+    val top = if (running) maxOf(w * 0.3f, 67f) else maxOf(w * 0.15f, 36f)
     val list = rememberLazyListState()
     // Not while the voice speaks or a line says what goes on: a small watch needs the room for the words
     val onPhone = live != null && live.opensOnPhone && live.todoId.isNotEmpty() && !talking && status.isEmpty() && wordsVisible
@@ -196,7 +199,17 @@ internal fun TalkChatScreen(
                     stringResource(R.string.talk_ended), color = WearColors.OnSurfaceDim, style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(top = 11.dp).widthIn(max = (w * 0.6f).dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                if (listening) ListenPill(listenState, actions.onListenStop, (w * 0.74f).dp)
+                // One at a time: a small watch has no room for both, and a recording is what others in the room need to know of
+                if (recording != null) RunningPill(
+                    "${stringResource(if (recording.paused) R.string.record_paused else R.string.record_active)} \u00B7 ${recordedTime(recording, nowElapsedMsProvider)}",
+                    if (recording.paused) R.drawable.ic_pause else R.drawable.ic_record, WearColors.RecordRed, WearColors.OnRecordRed, WearColors.OnRecordRed, stringResource(R.string.record_stop), actions.onRecordStop,
+                ) else if (running) {
+                    val on = listenState == ListenState.LISTENING
+                    RunningPill(
+                        stringResource(if (listenState == ListenState.PAUSED) R.string.listen_paused else R.string.listen_on),
+                        if (on) R.drawable.ic_record else R.drawable.ic_pause, WearColors.SurfaceRaised, WearColors.OnSurface, if (on) WearColors.RecordRed else WearColors.OnSurfaceDim, stringResource(R.string.listen_stop), actions.onListenStop,
+                    )
+                }
             }
             if (status.isNotEmpty()) Text(
                 status, color = statusColor, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -288,20 +301,18 @@ private fun EndPill(live: LiveTalkUiState.Live, near: Boolean, onEnd: () -> Unit
     }
 }
 
-/** Listen all day goes on beside Talk: it is seen here too, and a tap stops it. */
+/** A meeting recording or Listen all day goes on beside Talk: it is seen here too, and a tap stops it. */
 @Composable
-private fun ListenPill(state: ListenState, onStop: () -> Unit, most: androidx.compose.ui.unit.Dp) {
-    val stop = stringResource(R.string.listen_stop)
+private fun RunningPill(text: String, icon: Int, container: Color, content: Color, iconTint: Color, stop: String, onStop: () -> Unit) {
     Row(
-        Modifier.offset(y = (-14).dp).widthIn(max = most).clip(CircleShape).background(WearColors.SurfaceRaised).clickable(onClick = onStop, onClickLabel = stop).height(30.dp).padding(horizontal = 9.dp),
+        Modifier.offset(y = (-14).dp).widthIn(max = (LocalConfiguration.current.screenWidthDp * 0.74f).dp).clip(CircleShape).background(container).clickable(onClick = onStop, onClickLabel = stop).height(30.dp).padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val on = state == ListenState.LISTENING
-        Icon(painterResource(if (on) R.drawable.ic_record else R.drawable.ic_pause), contentDescription = null, tint = if (on) WearColors.RecordRed else WearColors.OnSurfaceDim, modifier = Modifier.size(12.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = iconTint, modifier = Modifier.size(12.dp))
         Spacer(Modifier.width(5.dp))
-        Text(stringResource(if (state == ListenState.PAUSED) R.string.listen_paused else R.string.listen_on), color = WearColors.OnSurface, fontSize = if (LocalConfiguration.current.screenWidthDp < 215) 12.sp else 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        FitText(text, color = content, style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp), modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.width(5.dp))
-        Icon(painterResource(R.drawable.ic_stop), contentDescription = stop, tint = WearColors.OnSurface, modifier = Modifier.size(14.dp))
+        Icon(painterResource(R.drawable.ic_stop), contentDescription = stop, tint = content, modifier = Modifier.size(14.dp))
     }
 }
 
@@ -336,7 +347,7 @@ private fun Note(text: String) {
 @Composable
 private fun OnPhone(onClick: () -> Unit) {
     Row(Modifier.clip(CircleShape).clickable(onClick = onClick).heightIn(min = 34.dp).padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.talk_on_phone), color = WearColors.Primary, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+        FitText(stringResource(R.string.talk_on_phone), color = WearColors.Primary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.width(5.dp))
         Text("\u203A", color = WearColors.Primary, style = MaterialTheme.typography.titleSmall)
     }

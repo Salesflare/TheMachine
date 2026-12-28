@@ -196,4 +196,9 @@
     <string name="talk_did_back">リストに戻しました</string>
     <string name="talk_did_started">開始しました</string>
     <string name="talk_did_added">追加: %1$s</string>
+    <string name="listen_short">聞き取り中</string>
+    <string name="listen_from">%1$sから</string>
+    <string name="listen_row_off_wrist">未装着</string>
+    <string name="listen_row_bedtime">おやすみ時間</string>
+    <string name="listen_row_mic_off">マイクオフ</string>
 </resources>

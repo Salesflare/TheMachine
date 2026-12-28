@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: ff7703fa78d69b88
+translated: a6080798b9fa0f34
 ---
 想减少通知，或者换一种通知方式？点击“设置”>“通知”，选择每类通知的接收方式：
 
@@ -46,6 +46,7 @@ translated: ff7703fa78d69b88
 - 队友交给你一个待办，而你的Machine无法通过手机或Telegram联系你：如果你还没看到，15分钟后会收到一封邮件，其中包含标题和链接。关闭**结果和问题**中的**邮件**即可停用此通知。
 - AI登录已失效：在工作时间内，通过你为**结果和问题**选择的渠道发送一条通知。推送会说明哪些内容已暂停。如果你的Machine有设置页面或控制面板链接，邮件中会提供一个**重新登录**按钮。如果已知Claude登录的失效日期，相关邮件最早会提前3天发送。
 - 某个来源停止更新，直到你重新登录，或其访问权限已被撤销：一小时后通过相同渠道发送一次通知，说明从何时起没有新内容。三天后再提醒一次。详见[连接](connections.md)。
+- LinkedIn序列会自动停止：先发送一条通知，打开对应的待办；三个工作日后再发送一次提醒。详见[LinkedIn](linkedin.md)。
 - 超出工作时间：不发送通知，内容会放进早间摘要。
 - 休息日新增的工作待办会等到下一个工作日的摘要时间。待办会显示通知送达时间，例如“通知：周一 11月2日 · 08:30”。
 

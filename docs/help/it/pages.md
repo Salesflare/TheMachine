@@ -5,7 +5,7 @@ summary: Pagine private che puoi personalizzare, con le persone che conosci, le 
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 96831a6622b42ea3
+translated: 02eb3786e8234f4e
 ---
 **Pagine** è una funzionalità sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. Le pagine restano private.
 
@@ -19,6 +19,12 @@ La pagina controlla prima le informazioni che la tua Machine conserva direttamen
 
 Chiedi informazioni su persone o organizzazioni e la pagina conterà o elencherà tutti quelli che conosci: «i miei contatti LinkedIn per ruolo», «aziende per settore», «con chi non parlo da tre mesi». Può filtrare per ruolo, organizzazione, paese, settore, tag, app, ultimo contatto o anno in cui vi siete messi in contatto.
 
+Chiedi una sola risposta e la vedrai in grande in alto, con le righe da cui deriva sotto: «quanti compleanni conosco», «in quale settimana ho avuto più riunioni», «quando parte il mio prossimo volo», «quanto siamo indietro rispetto al nostro concorrente principale». La tua Machine calcola la risposta a partire da quelle righe, senza mai tirare a indovinare.
+
+Elenca fatture e altre cose trovate nei tuoi messaggi, ognuna con il relativo messaggio, ma non le somma né le conta: se ne mancasse una, il totale sarebbe sbagliato. Se non riesce a calcolare qualcosa, la pagina te lo dice.
+
+Indica un progetto, una fase o una persona e verrà mostrato solo quello, insieme al numero totale.
+
 Tocca un conteggio per vedere chi include. Il conteggio comprende anche chi non ha informazioni associate, così i totali tornano. Un elenco mostra i primi 30 risultati e il totale, con **Mostra tutto**.
 
 Scrivi «chi sta avanzando nel flusso di selezione dei tester» e la pagina troverà la bacheca giusta, anche se il nome usa parole diverse. La pagina mostrerà:
@@ -26,15 +32,17 @@ Scrivi «chi sta avanzando nel flusso di selezione dei tester» e la pagina trov
 - quanti progetti ci sono in ogni fase e da quanto tempo si trovano lì, in media
 - chi è passato da una fase a un’altra e quando
 - chi non è avanzato per tutto il periodo
-- chi ha raggiunto l’ultima fase e quanti giorni ci ha messo
+- chi è arrivato all’ultima fase, con il relativo valore, oppure quanti giorni ci sono voluti in una bacheca senza valori
 
 Se ci sono più bacheche, scegline un’altra accanto al periodo: tutta la pagina mostrerà i dati di quella bacheca. Il nome assegnato dalla pagina cambia insieme alla bacheca; quello che hai scelto tu resta invariato. Tocca il nome di un progetto per aprirlo.
 
-Le informazioni che la tua Machine conosce già compaiono subito. Cercare nei tuoi messaggi, appunti e riunioni richiede più tempo, fino a qualche minuto. La pagina mostra subito il suo nome e le sue sezioni, che si riempiono man mano che sono pronte. Sopra il campo puoi vedere cosa sta facendo, con **Ferma**.
+Quello che la tua Machine sa già compare subito nella pagina. Per cercare nei messaggi, negli appunti e nelle riunioni ci vuole più tempo: di solito una decina di secondi, a volte qualche minuto. La pagina mostra subito il suo nome e le sue sezioni, che si popolano appena sono pronte. Sopra il campo vedi cosa sta facendo, con **Ferma**.
 
 Puoi lasciare la pagina, chiudere l’app o continuare a modificarla nel frattempo. Scrivi qualcos’altro nel campo e la pagina lo includerà. Nell’elenco, la pagina mostra lo stato **In preparazione**. Riceverai una notifica quando sarà pronta, se non la stai già guardando. Viene creata una pagina alla volta.
 
-Prima di dire che non trova qualcosa, la tua Machine controlla di nuovo le informazioni che conserva direttamente. Se potrebbe esserci altro oltre a quello che ha trovato, la pagina te lo dice.
+Cerca usando le parole che hai scritto, altre parole con lo stesso significato e le altre lingue in cui ti scrivono. Se chiedi, per esempio, auguri di compleanno, conta anche quanti ne sono arrivati su ciascuna app e a chi non hai ancora risposto: controlla se hai risposto nella stessa conversazione.
+
+Prima di dire che non ha trovato qualcosa, la tua Machine controlla un’altra volta le informazioni che conserva direttamente. Se potrebbe esserci altro oltre a quanto trovato, la pagina te lo segnala. **Riprova** cerca più a fondo, ma ci mette più tempo.
 
 Sotto ogni tabella trovi il numero di messaggi che ha letto e l’intervallo di tempo considerato. Se si ferma prima di completare tutte le sezioni, conserva ciò che ha trovato. Seleziona **Continua** per completare il resto. Quando raggiungi il limite del tuo piano IA, la pagina si mette in pausa e riprende da sola in seguito. Le modifiche che non richiedono ricerche continuano a funzionare.
 

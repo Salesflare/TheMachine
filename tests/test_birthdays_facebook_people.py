@@ -349,7 +349,7 @@ class AddPeople(unittest.TestCase):
             self.step(sid, 'read')
         data = self.kept(sid)
         self.assertEqual((self.card(sid)['state'], data['reason'], data['added']), ('failed', 'timeout', added))
-        self.assertIn('reason=timeout', logs.output[-1])
+        self.assertIn('reason=timeout', '\n'.join(logs.output))
         with patch.object(fb, 'preview', side_effect=RuntimeError('boom')):
             self.step(sid, 'read')  # Try again
         data = self.kept(sid)

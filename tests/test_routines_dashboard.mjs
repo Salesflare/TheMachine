@@ -54,7 +54,8 @@ try{
   const grown=(await words.boundingBox()).height;assert.ok(grown>one*1.5,`the box grows (${one} -> ${grown})`);
   await words.fill('line\n'.repeat(20));const tall=(await words.boundingBox()).height;
   assert.ok(tall<one*7&&await words.evaluate(x=>x.scrollHeight>x.clientHeight),`it stops at about six lines and scrolls (${tall})`);
-  const add=await page.locator('.rt-new>button').boundingBox(),box=await words.boundingBox();
+  // both in one look: the list drawn again between two can move them
+  const [add,box]=await page.evaluate(()=>['.rt-new>button','#rt-words'].map(s=>document.querySelector(s).getBoundingClientRect().toJSON()));
   if(width<600)assert.ok(add.y>=box.y+box.height,'Add under the box on a phone');else assert.ok(add.x>=box.x+box.width,'Add beside it');
   // Shift+Enter is a new line; Enter tries it (the whole text, then the box empties)
   await words.fill('Sum up my deals');await words.press('Shift+Enter');assert.equal(await words.inputValue(),'Sum up my deals\n');assert.equal(sent('routine_try').length,0);

@@ -206,4 +206,9 @@
     <string name="talk_did_back">Снова в списке</string>
     <string name="talk_did_started">Начато</string>
     <string name="talk_did_added">Добавлено: %1$s</string>
+    <string name="listen_short">Слушает</string>
+    <string name="listen_from">с %1$s</string>
+    <string name="listen_row_off_wrist">Не на руке</string>
+    <string name="listen_row_bedtime">Время сна</string>
+    <string name="listen_row_mic_off">микрофон выкл.</string>
 </resources>

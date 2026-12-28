@@ -5,7 +5,7 @@ summary: ChatGPTでログインすると、ChatGPTのプランでMachineを実�
 covers: chatgpt
 code: dashboard/shell-ai-signin.js, docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2dbc9b8f65470855
+translated: f2f2781293fd906b
 ---
 ## 目的
 
@@ -16,6 +16,8 @@ ChatGPTでログインすると、ChatGPTのプランを使ってMachineが文�
 ホスティング版 Machineでは、セットアップページで **ChatGPTでログイン** を押します。
 
 あとでログアウトした場合は、ToDoの上部、または通知メールやTelegramのメッセージにある **再度ログイン** を押します。操作はすべて1つのウィンドウで完了します。**コードをコピーしてOpenAIを開く** を押し、コードを貼り付けてから戻ります。MachineからChatGPTに短い質問を送り、動作するかどうかを確認します。コードの有効期限が切れた場合は、**新しいコードを取得** を押してください。新しいログインが承認されるまで、以前のログインは有効です。
+
+ToDoの上部に **ChatGPTでログイン** を求めるカードが表示されていますか？この方法ではコードを使いません。The Machineのアプリでは、ChatGPTのページで許可してから戻ります。ブラウザーでは、開けないページで終わるため、アドレスをコピーして戻り、**アドレスを貼り付け** を押します。有料プランが必要です。
 
 付属のAIを選択した場合は、そのまま作業を続けます。切り替えるには **ChatGPTを使う** を押します。
 

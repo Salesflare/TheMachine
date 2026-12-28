@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: f7b99461adad6ca8
+translated: 543427df881685d3
 ---
 ## Was eine andere KI tun kann
 
@@ -176,9 +176,15 @@ In beiden Fällen entscheidet deine Machine. Nur eine KI, die du auf ihrer Seite
 
 Eine Verbindung sieht nur ihren eigenen Bereich. Work umfasst Aufgaben und Versprechen aus deinen Work-Konten, Personen, Unternehmen und Projekte aus dem Arbeitskontext sowie das Team-Briefing deiner Work Fleet. Personal umfasst alles andere. Nachrichtentexte bleiben auf deiner Machine, solange du **Nachrichten** nicht aktivierst. Ohne diese Option sieht eine KI bei den Quellen einer Aufgabe nur Absender, Betreff und Datum.
 
-Eine Aufgabe, deren **Bereich** noch **Noch nicht sicher** lautet, ist nur für eine Verbindung mit Zugriff auf beide Bereiche sichtbar, bis sie einem Bereich zugeordnet ist.
+Eine Aufgabe, bei der unter **Bereich** noch **Noch nicht zugeordnet** steht, wird bis zur Zuordnung nur Verbindungen angezeigt, die Zugriff auf beide Bereiche haben.
 
 Datensätze im Team Graph deiner Teammitglieder werden niemals an eine externe KI weitergegeben.
+
+## Eine Frage stellen
+
+Frag deine KI, was noch offen ist, zum Beispiel: „Wann landet mein Bruder?“ oder „Was haben wir mit Marta vereinbart?“ Sie kann deine Frage an The Machine weitergeben. The Machine durchsucht deine Nachrichten, Personen, Versprechen, Aufgaben und Termine gemeinsam und antwortet mit den jeweiligen Quellen.
+
+Dabei werden nur Inhalte verwendet, die diese Verbindung sehen darf. Sind **Nachrichten** deaktiviert, basiert die Antwort auf deinen Aufgaben, Versprechen, Terminen, Personen und Obsidian-Notizen. Die KI weist darauf hin. Die Antwort verfasst das Modell, das du in The Machine ausgewählt hast. Sie wird auf deinen Tarif oder dein Inklusiv-KI-Kontingent angerechnet. Pro Verbindung sind bis zu 100 Fragen am Tag möglich, insgesamt höchstens 20 pro Stunde über alle Verbindungen hinweg.
 
 ## Nachrichten
 

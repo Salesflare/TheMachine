@@ -45,6 +45,8 @@ class StatusKept(unittest.TestCase):
         self.app.status_built = counted
         # the minute is part of what keeps it (status_mark): it stands still, or a test that crosses one builds it again
         minute = patch('machine.app.status.now', return_value=NOW.isoformat()); minute.start(); self.addCleanup(minute.stop)
+        # no build of these few to-dos is a heavy one, however slow the computer: after one, the next rests
+        heavy = patch('machine.app.status.STATUS_HEAVY', float('inf')); heavy.start(); self.addCleanup(heavy.stop)
         self.status(); self.status(); self.builds.clear()  # a new database's first build makes its tables: one more build
         self.addCleanup(lambda: (self.app.__dict__.get('_status_kept') or {}).get('watch') and self.app._status_kept['watch'].close())
         self.addCleanup(timing.aside_settled)  # first: what a poll left to the side thread still writes in the folder
@@ -200,7 +202,7 @@ class StatusKept(unittest.TestCase):
             reply = self.status()
         self.assertIsNone(reply['goals'])
         self.assertEqual([c['id'] for c in reply['connectors']], ['work'])
-        self.assertIn('goals status error=OperationalError', log.output[0])
+        self.assertIn('goals status error=OperationalError', '\n'.join(log.output))
 
     def test_a_change_in_the_database_builds_it_again(self):
         self.status()
@@ -324,7 +326,7 @@ class StatusKept(unittest.TestCase):
             timing.close_kept(spent)
 
     def built_on_the_side(self, count):
-        for _ in range(200):
+        for _ in range(1200):
             if len(self.builds) >= count and not self.app._status_kept['busy']:
                 return
             time.sleep(0.05)

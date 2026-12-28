@@ -195,4 +195,9 @@
     <string name="talk_did_back">已回到列表</string>
     <string name="talk_did_started">已开始处理</string>
     <string name="talk_did_added">已添加：%1$s</string>
+    <string name="listen_short">聆听中</string>
+    <string name="listen_from">自 %1$s</string>
+    <string name="listen_row_off_wrist">未佩戴</string>
+    <string name="listen_row_bedtime">就寝时间</string>
+    <string name="listen_row_mic_off">麦克风已关闭</string>
 </resources>

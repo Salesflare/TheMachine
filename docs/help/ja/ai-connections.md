@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: f7b99461adad6ca8
+translated: 543427df881685d3
 ---
 ## 他のAIでできること
 
@@ -176,9 +176,15 @@ ClaudeやChatGPTのチャットは、それぞれのアプリに残ります。�
 
 接続で確認できるのは、許可されたエリアの情報だけです。Workには仕事用アカウントのToDoや約束、仕事上の人物、会社、プロジェクト、Work Fleetのチーム概要が含まれます。Personalにはそれ以外の情報が含まれます。**メッセージ**をオンにしない限り、メッセージ本文はMachineから外に出ません。オフの場合、AIに表示されるToDoのソース情報は、送信者、件名、日付だけです。
 
-**エリア**が**まだ決めていません**のままのToDoは、振り分けられるまで、両方のエリアにアクセスできる接続にだけ表示されます。
+**エリア**がまだ**未分類**のToDoは、分類されるまで、両方のエリアにアクセスできる接続にだけ表示されます。
 
 チームメンバーのTeam Graphのレコードが外部AIに送られることはありません。
+
+## 質問する
+
+「兄は何時に到着する？」「Martaとは何を約束した？」など、気になることをAIに尋ねてください。AIが質問をThe Machineに伝えると、メッセージ、人物、約束、ToDo、カレンダーをまとめて検索し、情報源と一緒に回答します。
+
+回答に使われるのは、その接続に許可された情報だけです。**メッセージ**がオフの場合は、ToDo、約束、カレンダー、人物、Obsidianのメモをもとに回答し、そのことも伝えます。回答はThe Machineで選択したモデルが作成するため、プランまたはIncluded AIの利用枠にカウントされます。上限は、接続ごとに1日100件、すべての接続を合わせて1時間20件です。
 
 ## メッセージ
 

@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 7c9c264c4fbcf1fd
+translated: 3d4997d33addc7e1
 ---
 ## Kurz gesagt
 
@@ -17,7 +17,7 @@ translated: 7c9c264c4fbcf1fd
 - Deine Daten werden nicht zum Trainieren von KI verwendet: Wir trainieren keine KI-Modelle. Dein Anbieter arbeitet über dein Konto und nach seinen Nutzungsbedingungen. Wenn du **Enthaltene KI** auswählst, läuft sie auf Microsoft Azure OpenAI. Anfragen können auch außerhalb der EU verarbeitet werden.
 - Erkenntnisse fürs Team, wenn du sie nicht ausschaltest: Ab und zu werden ein paar allgemeine Tipps erstellt, ohne persönliche Angaben, und vor dem Teilen überprüft. Siehe [Erkenntnisse teilen](share-learnings.md).
 - Fehlerberichte, wenn du sie nicht ausschaltest: Wenn etwas schiefläuft, werden die Art des Fehlers und die Stelle im Code erfasst. Niemals deine Nachrichten, Namen oder Adressen. Siehe [Fehlerberichte](error-reports.md).
-- Nutzungszahlen auf einer gehosteten Machine: tägliche Zahlen dazu, was du gemacht hast, etwa geöffnete Aufgaben oder gesendete Mails, aber niemals deren Inhalte. Außerdem wird erfasst, wann du The Machine zuletzt verwendet und wann du zuletzt eine Aufgabe bearbeitet hast, wie schnell dein Dashboard geöffnet wird (nur Ladezeiten, auf Handy oder Computer, in der App oder im Browser) und wie schnell die Arbeit deiner Machine läuft (ein paar Zahlen pro Tag: wie oft und wie lange, sowie grob, ob sie wenige oder viele Nachrichten verarbeitet).
+- Nutzungszahlen einer gehosteten Machine: tägliche Zahlen dazu, was du getan hast (etwa geöffnete Aufgaben oder gesendete E-Mails), aber niemals zu deren Inhalt. Dazu gehören die Uhrzeit, zu der du The Machine zuletzt genutzt und zuletzt eine Aufgabe bearbeitet hast, wie schnell dein Dashboard lädt (nur Ladezeiten, auf dem Handy oder Computer, in der App oder im Browser) und wie schnell deine Machine selbst arbeitet (ein paar Zahlen pro Tag: wie oft und wie lange, und nur ungefähr, ob sie wenige oder viele Nachrichten enthält). Außerdem werden die Namen von Einstellungen übermittelt, die von der Standardeinstellung abweichen, aber niemals, was du eingegeben oder ausgewählt hast. Bei einem Ein/Aus-Schalter zeigt der Name, ob er ein- oder ausgeschaltet ist. Wir speichern nur die jeweils neueste Liste.
 - Nimm deine Daten mit oder lösche sie: Exportiere alles unter **Einstellungen** › **Allgemein** oder lösche deine Machine und ihre Sicherungen mit einem Klick. Siehe [Kündigen oder löschen](cancel-and-delete.md).
 - Unser Zugriff wird protokolliert: Jedes Mal, wenn unser Team den Bericht oder die Protokolle deiner gehosteten Machine liest. Inhaber und Admins einer Fleet sehen das unter **Aktivität**. Siehe [Fleets](fleet.md).
 

@@ -203,4 +203,9 @@
     <string name="talk_did_back">Terug op de lijst</string>
     <string name="talk_did_started">Eraan begonnen</string>
     <string name="talk_did_added">Toegevoegd: %1$s</string>
+    <string name="listen_short">Luistert</string>
+    <string name="listen_from">sinds %1$s</string>
+    <string name="listen_row_off_wrist">Niet om je pols</string>
+    <string name="listen_row_bedtime">Bedtijd</string>
+    <string name="listen_row_mic_off">microfoon uit</string>
 </resources>

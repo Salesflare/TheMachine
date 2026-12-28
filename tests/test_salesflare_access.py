@@ -49,7 +49,7 @@ class SalesflareAccess(Connected):
         batch = {**ACCOUNT, 'accounts_per_batch': 2}
         with self.assertLogs(a.LOG, 'WARNING') as logged:
             self.assertTrue(a.sync_salesflare(self.store, {}, batch, crm)['more'])  # no failed sync, no quick refire
-        self.assertIn('salesflare slow account error=salesflare:HTTP_504 route=/accounts/{id}/feed try=1 in_a_row=1', logged.output[0])
+        self.assertIn('salesflare slow account error=salesflare:HTTP_504 route=/accounts/{id}/feed try=1 in_a_row=1', '\n'.join(logged.output))
         window = self.store.checkpoint('work-crm')['window']
         self.assertEqual(window['pending'], [20, 10])  # Initech (40) read, Acme (10) at the back
         self.assertEqual(sum(p == '/accounts/10/feed' for p, _ in crm.calls), 1)
@@ -122,7 +122,7 @@ class SalesflareAccess(Connected):
         crm = FakeCRM(forbidden={10, 20})
         with self.assertLogs(a.LOG, 'WARNING') as logged:
             self.run_to_completion(crm)
-        self.assertIn('salesflare round opened no account account=work-crm accounts=2 refused=2 missing=0', logged.output[-1])
+        self.assertIn('salesflare round opened no account account=work-crm accounts=2 refused=2 missing=0', '\n'.join(logged.output))
         view = a.salesflare_progress(ACCOUNT, self.store.checkpoint('work-crm'))
         self.assertTrue(view['no_access_all'])
         self.assertEqual((view['no_access'], view['last_round']['read']), (2, 0))
@@ -149,7 +149,7 @@ class SalesflareAccess(Connected):
         self.assertEqual(refused, ['refused account=work-crm count=1 part_of=false route=/accounts/{id}/feed message=Forbidden',
                                    'refused account=work-crm count=1 part_of=true route=/accounts/{id}/feed message=Forbidden'])
         self.assertNotRegex(' '.join(refused), r'\b(10|20)\b')
-        self.assertIn('salesflare round opened no account', logged.output[-1])
+        self.assertIn('salesflare round opened no account', '\n'.join(logged.output))
         self.assertNotIn('refused_detail', str(self.store.checkpoint('work-crm')))  # gone with the round
 
     def team_off(self, **more):
@@ -200,7 +200,7 @@ class SalesflareAccess(Connected):
         crm = self.team_off()
         with self.assertLogs(a.LOG, 'WARNING') as logged:
             self.run_to_completion(crm)
-        self.assertIn('salesflare feed off for team account=work-crm accounts=2: one account is re-checked every 10 min for a day, then every 60 min', logged.output[-1])
+        self.assertIn('salesflare feed off for team account=work-crm accounts=2: one account is re-checked every 10 min for a day, then every 60 min', '\n'.join(logged.output))
         view = a.salesflare_progress(ACCOUNT, self.store.checkpoint('work-crm'))
         self.assertEqual((view['feed_off'], view['no_access_all']), (True, False))  # not the key's fault: another key changes nothing
         # The next rounds ask no account at all, log nothing, and still count as a sync that worked

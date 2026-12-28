@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: ff7703fa78d69b88
+translated: a6080798b9fa0f34
 ---
 Quer receber menos notificações ou de outro jeito? Em **Configurações**, **Notificações**, escolha por onde cada tipo chega até você:
 
@@ -46,6 +46,7 @@ O sistema verifica se você está usando o painel de verdade, não apenas se ele
 - Se alguém da equipe atribuir uma tarefa a você e sua Machine não tiver um celular nem Telegram para avisar você: um e-mail com o título e um link será enviado 15 minutos depois, se você ainda não tiver visto a tarefa. Desative **E-mail** em **Resultados e perguntas** para não receber esse aviso.
 - Quando o login da sua IA expirar: um aviso será enviado durante o horário de trabalho, pelos canais escolhidos em **Resultados e perguntas**. A notificação push informa o que será pausado. Quando sua Machine tiver uma página de configuração ou um link para o painel, o e-mail incluirá o botão **Entrar de novo**. Se a data de expiração do seu login no Claude for conhecida, o e-mail pode chegar até 3 dias antes.
 - Se uma fonte parar até você fazer login de novo ou perder o acesso: um aviso será enviado uma hora depois, pelos mesmos canais, informando desde quando não chegam novidades. Três dias depois, chega um lembrete. Veja [Conexões](connections.md).
+- Uma sequência do LinkedIn é encerrada automaticamente: um aviso que abre a tarefa correspondente e um lembrete três dias úteis depois. Veja [LinkedIn](linkedin.md).
 - Fora do seu horário de trabalho: nada chega. O resumo da manhã inclui essas informações.
 - Uma nova tarefa de trabalho em um dia de folga fica para o horário do resumo do próximo dia útil. A tarefa mostra quando você vai receber a notificação, por exemplo, Notificação seg. 2 nov. · 08:30.
 

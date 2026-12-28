@@ -1,27 +1,38 @@
 ---
 title: Récap hebdo
 area: weekly
-summary: Chaque semaine, un bilan de votre Machine : tâches, promesses, personnes et projets, et ce qu’elle a remarqué. Activé par défaut.
+summary: Une fois par semaine, un bref résumé de votre semaine, de ce qui vous attend et de la suite. Activé par défaut.
 covers: weekly-recap
-code: assistant.py, machine/app/recap_settings.py, config.example.json
+code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 557e58fdf70c3a2e
+translated: 0cea36885c678524
 ---
 ## Ce qu’il contient
 
-- À traiter : les promesses qu’on vous a faites et qui sont en retard, ainsi que vos propres promesses en retard ou à échéance dans les deux prochaines semaines. Si Objectifs est activé, le récap inclut aussi un objectif très important sans tâche prévue dans les 3 prochaines semaines, au plus une fois toutes les deux semaines, et un même objectif au plus une fois toutes les six semaines.
-- La semaine prochaine : vos réunions (avec un lien lorsque leur préparation est prête), les tâches à échéance et les promesses que d’autres vous ont faites pour cette période.
-- Ce qui a changé : le nombre de tâches qui en valaient la peine par rapport à la semaine précédente, la fréquence à laquelle **Faire** était le bon choix dès le départ, ce qu’elle a ajusté dans votre façon d’écrire et dans ses filtres, et le nombre de brouillons envoyés tels quels.
+Un message court, à lire en 20 secondes :
+
+- Une ligne sur votre semaine : le nombre de tâches terminées, ou si la semaine a été calme, chargée ou si c’était votre première semaine. Après une semaine d’absence, le message indique combien de tâches peuvent attendre et combien ne le peuvent pas. Si une source s’est arrêtée, il précise depuis quand rien de nouveau n’est arrivé.
+- **Vous attend** : trois éléments au maximum. D’abord, une source à laquelle vous reconnecter, puis vos promesses et les échéances, puis ce que les autres vous doivent et ce qui est prêt à recevoir votre accord. Si les objectifs sont activés, le récap peut aussi signaler un objectif très important qui n’a reçu aucune tâche depuis trois semaines.
+- **La semaine prochaine** : trois éléments au maximum, en commençant par ceux qui ont une tâche ou une date, puis vos réunions avec d’autres personnes.
+
+Une semaine calme tient en deux lignes.
+
+## Toute la semaine
+
+Touchez **Voir toute la semaine**, ou la notification, pour ouvrir Votre semaine dans le tableau de bord. En plus des éléments du message, vous y trouverez :
+
+- Ce qui d’autre vous attend et ce qui est prévu pour la semaine prochaine.
+- Les projets qui ont gagné en activité et les nouvelles personnes que vous connaissez par leur nom.
+- **Toujours utile ?** : une source active qui n’a généré aucune tâche (**Ne plus vérifier** ou **Continuer à vérifier**) et une tâche que vous avez mise en attente plusieurs fois (**Pas nécessaire**, **Faire** ou **Garder**). Rien ne change tant que vous n’avez pas choisi. **Annuler** permet de recommencer à vérifier une source.
 - Pour l’équipe The Machine : les apprentissages à partager, s’il y en a en attente. Consultez [Partager les apprentissages avec l’équipe](share-learnings.md).
-- Personnes et projets : les projets qui s’accélèrent ou ralentissent, les nouvelles personnes et celles qui ne donnent plus de nouvelles.
-- En coulisses : le nombre de signaux vérifiés cette semaine et ceux qui sont encore en attente.
-- Sur [Telegram](telegram.md), des choix vous sont proposés, chacun dans son propre message : une source très active sans résultat (**Ne plus vérifier** ou **Continuer à vérifier**) et une tâche mise en attente plusieurs fois (**Pas nécessaire**, **Faire** ou **Garder**). Rien ne change tant que vous n’appuyez pas sur un choix.
 
 Si vous cessez de vérifier l’expéditeur d’un système de messagerie, ses rapports de remise ne s’affichent plus dans votre boîte de réception ni parmi vos tâches. Votre Machine repère toujours les [adresses qui rejettent les e-mails](people.md#bounced), afin que les relances puissent utiliser une adresse qui fonctionne.
 
 ## Quand et où
 
-Par défaut, une fois par semaine, le vendredi après 16 h dans votre fuseau horaire. Le récap arrive sur [Telegram](telegram.md), ou sous forme de notification intitulée « Votre semaine » dans l’[application mobile](phone-app.md) et l’application du tableau de bord.
+Une fois par semaine, le vendredi après 16 h par défaut, selon votre fuseau horaire. Le récap arrive sur [Telegram](telegram.md), ou sous forme de notification intitulée « Votre semaine » dans l’[application mobile](phone-app.md) et l’application du tableau de bord. Si le texte des notifications est désactivé, la notification indique seulement que votre semaine est disponible.
+
+Votre Machine compte les types de lignes que vous ouvrez pendant quatre semaines pour afficher d’abord celles qui vous sont utiles. Ces comptes restent sur votre Machine et n’indiquent pas de quelle ligne il s’agissait.
 
 ## Désactiver le récap
 

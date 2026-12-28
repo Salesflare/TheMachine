@@ -7,7 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -143,7 +146,8 @@ abstract class WatchMainAndTalkTest(private val size: String) {
     @Test
     fun listeningIsOnTopWithStopAndSaysSinceWhen() {
         show("main-listening") { Main(listen = ListenState.LISTENING, did = { pressed += it }) }
-        rule.onNodeWithText("Listening all day").assertIsDisplayed().performClick()
+        rule.onNodeWithText("since 09:12", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("Listening").assertIsDisplayed().performClick()
         rule.onNodeWithContentDescription("Stop listening").performClick()
         assertEquals(listOf("pause", "stop listening"), pressed)
         reach("Stop listening")
@@ -180,7 +184,7 @@ abstract class WatchMainAndTalkTest(private val size: String) {
     @Composable
     private fun Talk(
         state: LiveTalkUiState, vararg lines: TalkLine, doing: String = "", talking: Boolean = false, visible: Boolean = true,
-        note: WatchStore.TypedNote? = null, listen: ListenState = ListenState.OFF,
+        note: WatchStore.TypedNote? = null, listen: ListenState = ListenState.OFF, recording: RecordingUiState = RecordingUiState.Idle,
     ) = LiveTalkScreen(
         state = state,
         onMuteToggle = { pressed += "mute $it" },
@@ -197,6 +201,9 @@ abstract class WatchMainAndTalkTest(private val size: String) {
         onType = { pressed += "type" },
         onOnPhone = { pressed += "phone" },
         onListenStop = { pressed += "stop listening" },
+        recordingState = recording,
+        nowElapsedMsProvider = { 868_000L },
+        onRecordStop = { pressed += "stop recording" },
     )
 
     @Test
@@ -265,6 +272,47 @@ abstract class WatchMainAndTalkTest(private val size: String) {
         rule.onNodeWithText("Listening all day").assertIsDisplayed()
         rule.onNodeWithContentDescription("Stop listening").performClick()
         assertEquals(listOf("stop listening"), pressed)
+    }
+
+    @Test
+    fun aRecordingStartedDuringTalkIsSeenThereWithStop() {
+        show("talk-recording", clock = false) {
+            Talk(live(40), its("Hi. Seven to-dos wait for you."), listen = ListenState.LISTENING, recording = RecordingUiState.Recording("rec1", 0L, "2026-12-07T10:00:00Z"))
+        }
+        rule.onNodeWithText("Recording · 14:28").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Stop").performClick()
+        assertEquals(listOf("stop recording"), pressed)
+    }
+
+    /** Real taps 23 dp above and below the row's middle still reach Pause and Stop; + and Talk keep every tap on themselves. */
+    @Test
+    fun whatRunsHasRoomForAFinger() {
+        show(null) { Main(listen = ListenState.LISTENING, did = { pressed += it }) }
+        val dp = rule.activity.resources.displayMetrics.density
+        fun box(name: String) = rule.onNodeWithContentDescription(name).fetchSemanticsNode().boundsInRoot
+        fun tap(x: Float, y: Float): String {
+            pressed.clear()
+            rule.onRoot().performTouchInput { click(Offset(x, y)) }
+            rule.waitForIdle()
+            return pressed.joinToString()
+        }
+        val pause = rule.onNodeWithText("Listening").fetchSemanticsNode().boundsInRoot
+        val stop = box("Stop listening")
+        for (y in listOf(stop.center.y - 23 * dp, stop.center.y, stop.center.y + 23 * dp)) {
+            assertEquals("pause", tap(pause.center.x, y))
+            assertEquals("stop listening", tap(stop.center.x, y))
+        }
+        assertEquals("stop listening", tap(stop.left + 1, stop.center.y))
+        assertTrue(stop.width >= 48 * dp - 1 && stop.height >= 48 * dp - 1 && pause.height >= 48 * dp - 1)
+        assertEquals("add", box("Add a to-do").let { tap(it.center.x, it.top + 1) })
+        assertEquals("talk", box("Talk").let { tap(it.center.x, it.top + 1) })
+    }
+
+    @Test
+    fun listeningPausedSaysOnlyThat() {
+        show("main-listening-paused") { Main(listen = ListenState.PAUSED) }
+        rule.onNodeWithText("Paused").assertIsDisplayed()
+        rule.onAllNodesWithText("since 09:12", useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test

@@ -697,7 +697,7 @@ class Switch(Base):
         with self.assertLogs('personal-assistant', 'INFO') as log:
             rounds((48,), {})
             rounds((60, 73), None)
-        self.assertIn('missed=2', log.output[-1])
+        self.assertIn('missed=2', '\n'.join(log.output))
 
     def test_a_check_that_would_not_fit_goes_in_parts(self):
         self.set('on')

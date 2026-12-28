@@ -122,6 +122,24 @@ public class SignInAnswerTest {
     }
 
     @Test
+    public void aPortLetGoOfAMomentLaterIsStillListenedOn() throws Exception {
+        int port = freePort();
+        ServerSocket before = new ServerSocket(port, 1, InetAddress.getByName("127.0.0.1"));
+        Thread goes = new Thread(() -> {
+            try (before) {
+                Thread.sleep(150);
+            } catch (IOException | InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        goes.start();
+        SignInAnswer sign = SignInAnswer.of(page("auth.openai.com", "http://127.0.0.1:" + port + "/auth/callback", STATE));
+        assertTrue(sign.listen("", q -> {}, l -> {}));
+        sign.stop();
+        goes.join();
+    }
+
+    @Test
     public void oneAnswerWithItsStateThenNobodyListens() throws Exception {
         int port = freePort();
         SignInAnswer sign = SignInAnswer.of(page("auth.openai.com", "http://127.0.0.1:" + port + "/auth/callback", STATE));

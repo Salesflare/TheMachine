@@ -5,7 +5,7 @@ summary: Páginas privadas que puedes crear a tu gusto con gente que conoces, tu
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 96831a6622b42ea3
+translated: 02eb3786e8234f4e
 ---
 **Páginas** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Las páginas son privadas.
 
@@ -19,6 +19,12 @@ La página consulta primero lo que tu Machine guarda por su cuenta: tus tableros
 
 Pregunta por personas u organizaciones y contará o enumerará a todas las que conoces: «mis contactos de LinkedIn por puesto», «empresas por sector», «con quién no he hablado en tres meses». Puede filtrar por puesto, organización, país, sector, etiqueta, aplicación, último contacto o el año en que conectaste.
 
+Pide una sola respuesta y aparecerá destacada arriba, con las filas de las que sale debajo: «cuántos cumpleaños conozco», «qué semana tuve más reuniones», «cuándo es mi próximo vuelo», «cuánto nos saca nuestro mayor competidor». Tu Machine lo calcula a partir de esas filas, nunca se lo inventa.
+
+Las facturas y otras cosas que encuentra en tus mensajes aparecen en una lista, cada una con su mensaje, pero no las suma ni las cuenta: si se dejara alguna, el total sería incorrecto. Si no puede calcular algo, la página te lo indica.
+
+Menciona un proyecto, una etapa o una persona y solo aparecerá eso, junto con el total.
+
 Pulsa un número para ver quién está incluido. También cuenta a quienes no conoce, así que los totales cuadran. Las listas muestran los primeros 30 resultados e indican cuántos hay en total, con **Mostrar todo**.
 
 Di «quién avanza por el proceso de selección de testers» y encontrará el tablero adecuado, aunque tenga otro nombre. La página mostrará:
@@ -26,15 +32,17 @@ Di «quién avanza por el proceso de selección de testers» y encontrará el ta
 - cuántos proyectos hay en cada etapa y cuánto tiempo llevan ahí, de media
 - quién cambió de etapa, de cuál a cuál y cuándo
 - quién no cambió de etapa durante todo el periodo
-- quién llegó a la última etapa y cuántos días tardó
+- quién llegó a la última etapa, con su valor, o cuántos días tardó en un tablero sin valores
 
 Si tienes más tableros, elige otro junto al periodo y toda la página se actualizará para mostrarlo. Si la página eligió su propio nombre, este cambiará también; el que le hayas puesto tú se mantendrá. El nombre de un proyecto abre el proyecto.
 
-La página muestra de inmediato lo que ya sabe. Buscar en tus mensajes, notas y reuniones puede tardar hasta unos minutos. La página muestra enseguida su nombre y sus secciones, y cada sección se completa en cuanto está lista. Encima del campo puedes ver qué está haciendo, con **Detener**.
+Lo que ya sabe aparece en la página de inmediato. Lo que tiene que buscar en tus mensajes, notas y reuniones tarda más: normalmente unos diez segundos, aunque a veces unos minutos. La página muestra enseguida su nombre y sus secciones, y cada una se completa en cuanto está lista. Encima del campo verás qué está haciendo, junto con **Detener**.
 
 Puedes salir de la página, cerrar la aplicación o seguir editándola mientras tanto. Escribe otra cosa en el campo y también la tendrá en cuenta. En la lista, la página aparecerá como **Se está creando**. Recibirás una notificación cuando esté lista si no la estás viendo. Solo se crea una página a la vez.
 
-Antes de decir que no encuentra algo, tu Machine vuelve a comprobar lo que guarda por su cuenta. Si puede haber más resultados de los que encontró, la página te lo dirá.
+Busca con tus palabras, con otras que significan lo mismo y en los demás idiomas en los que te escriben. Si pides algo como felicitaciones de cumpleaños, también cuenta cuántas llegaron por cada aplicación y a quién aún no has respondido: es decir, si contestaste en la misma conversación.
+
+Antes de indicar que no encuentra algo, tu Machine vuelve a comprobar lo que guarda por su cuenta. Si puede haber más resultados de los que ha encontrado, la página te lo indica. **Volver a buscar** busca más, pero tarda más.
 
 Debajo de cada tabla se indica cuántos mensajes ha leído y de qué fechas. Si se detiene antes de completar todas las secciones, conservará lo que haya encontrado y **Continuar** completará el resto. Si alcanzas el límite de tu plan de IA, esperará y continuará automáticamente más tarde. Los cambios que no requieren búsquedas seguirán funcionando.
 

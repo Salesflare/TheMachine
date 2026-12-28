@@ -169,6 +169,22 @@ assert.equal(r.result.silent_end,undefined);
     assert.ok(check(r.result.retry_at),text);assert.ok(!JSON.stringify(r.result).includes('private'));
   }
 }
+// A reset day is read in the year that puts it nearest: around New Year the pause ended the next morning, or a year late
+{
+  const clock=Date.now;
+  try{
+    for(const [now,text,reset] of [
+      ['2026-12-30T15:00:00Z','Next reset in 3 days, Jan 2 at 10:00 AM UTC.','2027-01-02T10:00:00Z'],
+      ['2026-12-30T15:00:00Z','Next reset Dec 31, 11:12 PM UTC.','2026-12-31T23:12:00Z'],
+      ['2027-01-01T00:05:00Z','Next reset Dec 31, 11:12 PM UTC.','2027-01-01T23:12:00Z'],  // just past: the next such time, not a year on
+      ['2027-01-01T00:05:00Z','Next reset Jan 2, 10:00 AM UTC.','2027-01-02T10:00:00Z'],
+    ]){
+      Date.now=()=>Date.parse(now);
+      r=await run({kind:'review',job_id:id,action:'status'},[{status:'error',error:"You've reached your Codex subscription usage limit. "+text}]);
+      assert.equal(new Date(r.result.retry_at*1000).toISOString(),new Date(reset).toISOString(),now+' '+text);
+    }
+  }finally{Date.now=clock}
+}
 // What OpenClaw 2026.11.2 says instead of the limit itself (2026-11-25: unclassified, and a to-do stopped): its rewritten
 // rate limit (ChatGPT's "Codex error: The usage limit has been reached" over its WebSocket, or a 429 without plan or
 // reset), all sign-ins resting, a limit the Codex account doesn't report. Which limit it was is the service's to read.

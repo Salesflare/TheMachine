@@ -4,8 +4,8 @@ area: connections
 summary: Pontuações diárias da Trakkr sobre como as respostas de IA mencionam sua marca. A integração só consulta dados.
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
-site: Connect, Remove
-translated: a6b5993db8d62830
+site: Connect, Remove, API and MCP
+translated: d7453e9a607e5249
 ---
 ## O que ela lê
 
@@ -21,16 +21,22 @@ Nada na Trakkr. Ela só consulta dados e nunca altera suas marcas, prompts ou co
 
 ## O que ela solicita
 
-Uma chave de API da Trakkr. A API da Trakkr está incluída no plano Scale. Ela consulta até cinco marcas ativas que a chave pode acessar.
+Sua conta da Trakkr, em qualquer um dos planos pagos. Sem o plano Scale, você não precisa de uma chave de API. Ela lê até cinco marcas ativas às quais você tem acesso lá.
+
+Se o seu plano não incluir concorrentes ou sites citados, eles também não aparecerão aqui. No plano Scale, você pode usar uma chave de API.
 
 ## Conectar
 
-1. Na Trakkr: **Exportações**, **Chaves de API**. Crie uma chave e copie-a.
-2. No painel: **Conexões**, **Análises**, Trakkr. No seu próprio computador, `assistant connect trakkr` também solicita a chave.
-3. Cole a chave, mantenha **Trabalho** (ou escolha **Pessoal**) e pressione **Conectar**.
+1. No painel: **Conexões**, **Análises**, Trakkr. No seu computador, `assistant connect trakkr` também funciona.
+2. Mantenha **Trabalho** (ou escolha **Pessoal**) e clique em **Fazer login com Trakkr**.
+3. Clique em **Abrir Trakkr** e autorize o acesso por lá. A conexão é feita automaticamente. Se o navegador mostrar uma página que não abrir, copie o endereço e cole aqui.
 
-A integração verifica a chave na hora e dá à conexão o nome da sua marca. Se mais tarde a Trakkr rejeitar a chave, a Trakkr em **Conexões** solicitará uma nova.
+Para usar uma chave: clique em **Usar uma chave de API**. Crie uma na Trakkr em **Exportações**, **Chaves de API**, cole-a e clique em **Conectar**.
+
+Ela lê suas marcas na hora e dá à conexão o nome delas. Se a Trakkr encerrar a sessão ou rejeitar a chave, a conexão da Trakkr em **Conexões** pedirá que você conecte novamente. Outro espaço de trabalho da Trakkr precisa de uma conexão própria: adicione-o com **+ Adicionar**.
+
+Já se conectou com uma chave? Faça login do mesmo jeito. A conexão mantém o histórico, e os dados não são importados duas vezes.
 
 ## Remover
 
-No painel: **Conexões**, abra a Trakkr, **Detalhes** e depois **Desconectar**. O que ela já importou continua.
+No painel: **Conexões**, abra Trakkr e selecione **Detalhes** e **Desconectar**. Os dados já importados permanecem. A sessão é removida da sua Machine; você também pode encerrá-la na Trakkr em **Configurações**, **API e MCP**.

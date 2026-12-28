@@ -605,6 +605,7 @@ class WearTalkService : Service() {
             null
         }
 
+        stats.set("app", runCatching { packageManager.getPackageInfo(packageName, 0).longVersionCode }.getOrDefault(0L)) // which build a Talk in the log was
         stats.set("rec_hz", recorder.sampleRate)
         stats.set("rec_buf", recorder.bufferSizeInFrames * 1000 / recorder.sampleRate.coerceAtLeast(1))
         stats.set("aec", if (aec == null) -1 else if (aec.enabled) 1 else 0)

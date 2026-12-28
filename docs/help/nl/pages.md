@@ -5,7 +5,7 @@ summary: Privépagina’s die je zelf vormgeeft, met mensen die je kent, je bord
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 96831a6622b42ea3
+translated: 02eb3786e8234f4e
 ---
 **Pagina’s** is een experiment. Als je dit voor je Machine inschakelt, zie je het in de zijbalk. Pagina’s zijn privé.
 
@@ -19,6 +19,12 @@ Een pagina kijkt eerst naar wat je Machine zelf bijhoudt: je borden, projecten, 
 
 Vraag naar mensen of organisaties en je Machine telt iedereen die je kent of maakt er een lijst van: ‘mijn LinkedIn-contacten op functie’, ‘bedrijven per sector’ of ‘met wie heb ik al drie maanden niet gesproken’. Je Machine kan zoeken op functie, organisatie, land, sector, tag, app, laatste contact of het jaar waarin je verbinding maakte.
 
+Vraag om één antwoord en dat staat groot bovenaan, met de rijen waarop het is gebaseerd eronder: ‘hoeveel verjaardagen ken ik’, ‘in welke week had ik de meeste meetings’, ‘wanneer is mijn volgende vlucht’ of ‘hoe ver lopen we achter op onze grootste concurrent’. Je Machine berekent het op basis van die rijen, zonder ooit te gokken.
+
+Facturen en andere dingen die je Machine in je berichten vindt, zet hij op een rij, elk met het bijbehorende bericht. Hij telt ze niet op en telt ze niet: als er één ontbreekt, klopt het totaal niet. Als iets niet kan worden berekend, staat dat op de pagina.
+
+Noem één project, fase of persoon en alleen die wordt getoond, met het totale aantal.
+
 Tik op een getal om te zien wie erbij hoort. Mensen over wie je Machine niets weet, worden ook meegeteld, zodat de totalen kloppen. Een lijst toont de eerste 30 en vermeldt hoeveel resultaten er zijn, met **Alles tonen**.
 
 Zeg bijvoorbeeld ‘wie stroomt er door de testpipeline’ en je Machine zoekt het bijbehorende bord, ook als de naam ervan iets anders zegt. De pagina toont dan:
@@ -26,15 +32,17 @@ Zeg bijvoorbeeld ‘wie stroomt er door de testpipeline’ en je Machine zoekt h
 - hoeveel projecten er in elke fase zitten en hoe lang ze daar gemiddeld al zijn
 - wie er is verplaatst, van welke fase naar welke en wanneer
 - wie de hele periode niet is verplaatst
-- wie de laatste fase heeft bereikt en hoeveel dagen dat duurde
+- wie de laatste fase heeft bereikt, met de bijbehorende waarde, of hoeveel dagen dat duurde op een bord zonder waarden
 
 Heb je meer borden, kies dan een ander bord naast de periode. De hele pagina gaat dan over dat bord. Een naam die de pagina zelf heeft gekozen, verandert mee. Een naam die je zelf hebt gegeven, blijft staan. Tik op de naam van een project om het te openen.
 
-Wat je Machine al weet, staat meteen op de pagina. Opzoeken in je berichten, notities en meetings duurt langer, soms een paar minuten. De pagina toont meteen de naam en de onderdelen. Elk onderdeel wordt ingevuld zodra het klaar is. Boven het veld zie je waar je Machine mee bezig is, met **Stoppen**.
+Wat je Machine al weet, staat meteen op de pagina. Opzoeken in je berichten, notities en meetings duurt langer: meestal zo’n tien seconden, soms een paar minuten. De naam van de pagina en de onderdelen staan er meteen. Elk onderdeel wordt ingevuld zodra het klaar is. Boven het veld zie je waar je Machine mee bezig is, met **Stoppen**.
 
 Je kunt de pagina verlaten, de app sluiten of ondertussen verder werken. Typ iets anders in het veld en je Machine neemt dat mee. In de lijst staat **Wordt gemaakt** bij de pagina. Je krijgt een melding zodra die klaar is, als je de pagina op dat moment niet bekijkt. Er wordt één pagina tegelijk gemaakt.
 
-Voordat een pagina meldt dat iets niet te vinden is, controleert je Machine nogmaals wat hij zelf bijhoudt. Als er mogelijk meer is dan hij heeft gevonden, vermeldt de pagina dat.
+Je Machine zoekt met jouw woorden, met andere woorden voor hetzelfde en in de andere talen waarin mensen je schrijven. Vraag bijvoorbeeld om verjaardagswensen en hij telt ook hoeveel er via welke app zijn binnengekomen en wie je nog niet hebt geantwoord. Dat betekent: of je in hetzelfde gesprek hebt teruggeschreven.
+
+Voordat een pagina zegt dat iets niet te vinden is, controleert je Machine nog een keer wat hij zelf bijhoudt. Als er mogelijk meer is dan hij heeft gevonden, staat dat op de pagina. **Opnieuw bekijken** zoekt dan verder. Dat duurt langer.
 
 Onder elke tabel staat hoeveel berichten je Machine ervoor heeft gelezen en over welke periode. Als het maken stopt terwijl er nog onderdelen moeten worden ingevuld, blijven de gevonden gegevens staan. Kies **Doorgaan** om de rest te laten maken. Als je de limiet van je AI-abonnement bereikt, wacht de pagina en gaat hij daarna vanzelf verder. Wijzigingen waarvoor niets hoeft te worden opgezocht, werken wel.
 

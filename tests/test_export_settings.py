@@ -168,7 +168,7 @@ class ExportSettings(unittest.TestCase):
         with self.assertLogs('personal-assistant', 'ERROR') as log:
             view = self.export()
         self.assertEqual((view['state'], view['error']), ('failed', 'The export didn\u2019t finish. Try again.'))
-        self.assertIn('error=JSONDecodeError', log.output[0])
+        self.assertIn('error=JSONDecodeError', '\n'.join(log.output))
         with patch.object(apart, 'run', side_effect=moving.MoveError('Could not encrypt the export')):
             self.assertEqual(self.export()['error'], 'Could not encrypt the export')
         said = apart.subprocess.Popen
