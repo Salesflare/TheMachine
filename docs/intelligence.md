@@ -1214,6 +1214,9 @@ older ones the Machine looks for new messages again. How fast it goes depends on
 - **An open page** that asks for the list by itself is nobody asking.
 - **In the log:** `search by meaning fill messages=… minutes=… rests=…`, once an hour: how many came in, and the seconds
   it rested for each reason.
+- **Measured** (December 2026, 6 cores of a shared x86 server, a llama-server of its own, made-up messages, a few minutes each):
+  about 6,600 messages an hour with nobody there, about 700 while someone clicked every few seconds. Real messages, and the
+  program that comes with `meaning_search` on a small Arm server, haven't been measured at this pace.
 
 ### OpenClaw's memory search on the same server
 
