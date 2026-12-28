@@ -109,8 +109,12 @@ class Birthdays(routine_templates.Template):
                         if birthdays.fold(calendar.get('name')) not in birthdays.CALENDAR_NAMES or not calendar.get('id'):
                             continue
                         page = ms_graph.call(self.config, credential, account, 'calendars.view',
-                                             {'id': calendar['id'], 'startDateTime': start, 'endDateTime': end, '$select': 'subject,isAllDay,isCancelled', '$top': 50})
-                        titles += [str(e.get('subject') or '') for e in page.get('value') or () if not e.get('isCancelled')]
+                                             {'id': calendar['id'], 'startDateTime': start, 'endDateTime': end, '$select': 'id,subject,isAllDay,isCancelled,start,end,originalStartTimeZone,originalEndTimeZone', '$top': 50})
+                        found_events = [e for e in page.get('value') or () if not e.get('isCancelled')]
+                        for raw, event in zip(found_events, ms_graph.calendar_items(found_events, '')):
+                            # the view gives every event the hours touch: away from UTC, the day before's or after's too
+                            if days > 1 or (event.get('start') or {}).get('date', day.isoformat()) == day.isoformat():
+                                titles.append(str(raw.get('subject') or ''))
             except (ms_graph.GraphError, ValueError, RuntimeError, OSError) as error:
                 LOG.info('birthdays outlook unread error=%s', type(error).__name__)
         return titles
