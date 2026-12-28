@@ -1,6 +1,8 @@
 """Delete data for one connection (machine/connection_data.py): what goes, what stays, a stop at any step, a restore, and the
 owner's press. A temporary store with made-up data, no model call, nothing sent."""
+import base64
 import json
+import os
 import shutil
 import tempfile
 import threading
@@ -11,8 +13,10 @@ from unittest import mock
 
 import onboarding
 import timeutil
-from machine import actions, connection_data, grant_history, names, work_removal
+from machine import actions, connection_data, grant_history, message_seal, names, work_removal
+from machine.app import presses
 from machine.app.connection_data import LOOK, ConnectionDataApp
+from machine.chat_stores import telegram_store
 from machine.backup import core as nightly_backup
 from machine.fleet import left_accounts
 import machine.main as machine_main
@@ -38,6 +42,11 @@ class Data(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.dir = Path(temp.name)
+        self.addCleanup(shutil.rmtree, nightly_backup.folder(self.dir / 'events.sqlite'), True)
+        self.space = self.dir / 'workspace'
+        patch = mock.patch.object(connection_data, 'WORKSPACE', self.space)
+        patch.start()
+        self.addCleanup(patch.stop)
         self.path = self.dir / 'config.json'
         self.path.write_text(json.dumps({'database': str(self.dir / 'events.sqlite'), 'accounts': [OLD, HOME], 'credentials': {}}))
         self.config = json.loads(self.path.read_text())
@@ -158,6 +167,44 @@ class WhatGoes(Data):
         self.assertEqual(self.rows('SELECT 1 FROM facts WHERE id=?', fact), [])
         self.assertEqual(self.rows('SELECT 1 FROM fact_said'), [])
 
+    def said_in(self, text, *events, **values):
+        """A fact from the owner's messages, by the first of these; the others say it too."""
+        with self.store.connect() as db:
+            fact = facts.history_fact(db, text, False, False, self.ids[events[0]], '2026-12-20', 'their words', 'work')
+            db.execute('INSERT OR REPLACE INTO learning_state(key,value) VALUES(?,?)', (f'{facts.EVIDENCE}:{fact}', json.dumps([self.ids[e] for e in events])))
+            for name, value in values.items():
+                db.execute(f'UPDATE facts SET {name}=? WHERE id=?', (value, fact))
+        return fact
+
+    def test_a_fact_stays_only_while_a_message_or_decision_that_stays_says_it(self):
+        """What is left counts, not that it was once said again: a time says nothing about where."""
+        both = self.said_in('Kim starts at ten on Mondays', 'old-mail-1', 'home-mail-3')
+        self.said_in('Kim signs contracts on paper', 'old-mail-1', 'old-mail-2', confirmed_at=NOW)
+        decided = self.said_in('Kim wants invoices in euros', 'old-mail-5')
+        kept = self.said_in('Kim never works on Friday', 'old-mail-6', kept_at=NOW)
+        with self.store.connect() as db:
+            facts.said_again(db, decided, 'd-home', 'home')
+            todo = {r[1]: r[0] for r in db.execute('SELECT id,text FROM facts')}['learned on gone']
+            db.execute('UPDATE facts SET confirmed_at=? WHERE id=?', (NOW, todo))  # again in a message on the connection that stays
+            db.execute('INSERT INTO learning_state(key,value) VALUES(?,?)', (f'{facts.EVIDENCE}:{todo}', json.dumps([self.ids['old-mail-7'], self.ids['home-mail-3']])))
+            self.assertEqual(connection_data.counts(db, ['old-mail'])['learned'], 1)
+        self.disconnect()
+        self.ask()
+        self.run_it()
+        there = f"history:2026-12-20:{self.ids['home-mail-3']}"
+        self.assertEqual({r[0]: r[1:] for r in self.rows('SELECT id,decision_id,suggestion_id,source,quote FROM facts WHERE id IN (?,?,?,?)', both, decided, kept, todo)},
+                         {both: (there, None, 'history:email', None), todo: (there, None, 'history:email', None), decided: ('d-home', 'home', None, None), kept: ('kept', None, None, None)})
+        self.assertNotIn('Kim signs contracts on paper', self.learned())
+
+    def test_a_date_alone_keeps_nothing(self):
+        """Said again before anything said where: it was only ever said on what goes."""
+        with self.store.connect() as db:
+            db.execute("UPDATE facts SET confirmed_at=? WHERE text='learned on gone'", (NOW,))
+        self.disconnect()
+        self.ask()
+        self.run_it()
+        self.assertNotIn('learned on gone', self.learned())
+
     def test_one_that_stood_for_others_gives_back_the_ones_that_stay(self):
         with self.store.connect() as db:
             fact = db.execute("SELECT id FROM facts WHERE text='learned on gone'").fetchone()[0]
@@ -190,12 +237,71 @@ class WhatGoes(Data):
         self.run_it()
         rows = {r[0]: r[1:] for r in self.rows('SELECT id,title,body,next_action,handled_hint,status FROM suggestions')}
         self.assertEqual(rows['mixed'], ('mixed', card_store.GONE, None, None, 'pending'))
-        self.assertEqual(rows['typed-and-mail'], ('typed-and-mail', card_store.GONE, draft, None, 'prepared'))  # the draft is theirs now
+        self.assertEqual((*rows['typed-and-mail'][:2], json.loads(rows['typed-and-mail'][2]), *rows['typed-and-mail'][3:]), ('typed-and-mail', card_store.GONE, json.loads(draft), None, 'prepared'))  # the draft is theirs now
         self.assertEqual(rows['home'], ('home', 'They said wordoldmail3', draft, 'wordoldmail3', 'prepared'))  # untouched
         self.assertEqual(self.rows('SELECT before_body,after_body FROM draft_edits'), [('Mine', 'Mine')])
         self.assertEqual(self.rows('SELECT f.suggestion_id FROM result_passages p JOIN result_files f ON f.id=p.file_id'), [('home',)])
         self.assertEqual(self.rows("SELECT title,body,gap_state FROM proposal_revisions WHERE id='p1'"), [(None, None, 'redacted')])
         self.assertEqual(self.rows('SELECT text,owner_text FROM note_page_lines ORDER BY pos'), [('', 'My words'), ('from the mail', None)])
+
+    def test_only_the_very_draft_they_changed_or_approved_stays(self):
+        """A later one says what went, however often they changed an earlier one."""
+        draft = lambda r, **more: {'kind': 'email', 'body': 'They wrote wordoldmail3', 'revision': r, **more}
+        cards = {'mixed': draft('r2'), 'typed': draft('r1', response_options={'alternative': {'body': 'wordoldmail4', 'revision': 'r8'}}),
+                 'typed-and-mail': {'kind': 'menu', 'actions': [draft('r1'), draft('r3')]}}
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET event_ids=? WHERE id='typed'", (json.dumps([self.ids['old-mail-typed'], self.ids['old-mail-5']]),))
+            for sid, action in cards.items():
+                db.execute("UPDATE suggestions SET next_action=?,status='prepared' WHERE id=?", (json.dumps(action), sid))
+            for n, (sid, new, source) in enumerate((('mixed', 'r1', 'dashboard'), ('mixed', 'r2', 'agent'), ('typed-and-mail', 'r3', 'telegram'))):
+                db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_body,after_body,source,created_at) VALUES(?,?,'r0',?,'email','a','b',?,?)",
+                           (f'e{n}', sid, new, source, NOW))
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,approval_id,source,rfc_message_id,created_at,updated_at) VALUES('j1','typed','r1','{}','sent','a1','dashboard','',?,?)", (NOW, NOW))
+        self.disconnect()
+        self.ask()
+        self.run_it()
+        rows = {r[0]: (r[1] and json.loads(r[1]), r[2]) for r in self.rows('SELECT id,next_action,status FROM suggestions')}
+        self.assertEqual(rows['mixed'], (None, 'pending'))
+        self.assertEqual(rows['typed'], (draft('r1'), 'prepared'))
+        self.assertEqual(rows['typed-and-mail'], ({'kind': 'menu', 'actions': [draft('r3')]}, 'prepared'))
+        self.assertEqual(self.rows('SELECT id FROM draft_edits ORDER BY id'), [('e0',), ('e2',)])
+
+    def test_a_result_and_its_file_go_with_what_they_say(self):
+        """One another to-do has too stays, and so does the index, without their lines."""
+        root = self.space / 'memory/assistant'
+        root.mkdir(parents=True)
+        for name in ('gone', 'mixed', 'both', 'home'):
+            (root / f'261220-{name}.md').write_text('They said wordoldmail3')
+        (root / 'README.md').write_text(''.join(f'- 261220-{n}.md: a report\n' for n in ('gone', 'mixed', 'both', 'home')))
+        link = 'Ready: memory/assistant/261220-{}.md'
+        with self.store.connect() as db:
+            db.execute(result_files.SCHEMA)
+            db.execute("UPDATE suggestions SET body=? WHERE id='mixed'", (link.format('mixed') + ' and memory/assistant/README.md',))  # kept as no record: its text links it
+            for sid, name in (('gone', 'gone'), ('mixed', 'both'), ('home', 'both'), ('home', 'home')):
+                db.execute("INSERT INTO result_files(suggestion_id,path,sha,size,mtime,seen_at,how,text) VALUES(?,?,'s',1,1,?,'saved','They said wordoldmail3')",
+                           (sid, f'memory/assistant/261220-{name}.md', NOW))
+        self.disconnect()
+        self.ask()
+        self.run_it()
+        self.assertEqual(sorted(p.name for p in root.iterdir()), ['261220-both.md', '261220-home.md', 'README.md'])
+        self.assertEqual((root / 'README.md').read_text(), '- 261220-both.md: a report\n- 261220-home.md: a report\n')
+        self.assertEqual({r[0] for r in self.rows('SELECT suggestion_id FROM result_files')}, {'home'})
+
+    def test_a_page_loses_the_rows_read_from_what_goes(self):
+        """machine/knowledge/page_gone.py, which every deleted message reaches; also what Undo keeps."""
+        old, home = self.ids['old-mail-3'], self.ids['home-mail-1']
+        block = {'key': 'q1', 'kind': 'table', 'find': 'quotes', 'title': 'Quotes', 'columns': ['Firm', 'Price'], 'rows': [['Oak', '$3,200'], ['Fern', '$3,850']],
+                 'rests': [[old], [home]], 'sources': [old, home], 'used': [old, home]}
+        with self.store.connect() as db:
+            note_pages.ensure(db)
+            db.execute("INSERT INTO note_pages(kind,title,area,by,data,created_at,updated_at) VALUES('living','Garden','work','owner',?,?,?)",
+                       (json.dumps({'blocks': [block], 'past': [{'blocks': [block]}]}), NOW, NOW))
+        self.disconnect()
+        self.ask()
+        self.run_it()
+        data = self.rows("SELECT data FROM note_pages WHERE kind='living'")[0][0]
+        self.assertNotIn('3,200', data)
+        self.assertEqual(json.loads(data)['blocks'][0]['rows'], [['Fern', '$3,850']])
 
     def test_the_sweeps_by_message_read_no_whole_table(self):
         """These have a row per message or conversation: reading one whole holds every other writer up, however small the step."""
@@ -207,6 +313,14 @@ class WhatGoes(Data):
                 plan = ' '.join(r[3] for r in db.execute(f'EXPLAIN QUERY PLAN DELETE FROM {table} WHERE {column} IN (?,?)', (1, 2)))
                 self.assertIn('USING', plan, (table, column))
                 self.assertNotIn('SCAN', plan, (table, column))
+            note_pages.ensure(db)
+            asked = []
+            db.set_trace_callback(asked.append)
+            note_pages.messages_gone(db, [1, 2])
+            db.set_trace_callback(None)
+            for sql in [*(s for s in asked if 'event_id IN' in s), 'UPDATE note_page_lines SET event_id=NULL WHERE event_id IN (1,2)']:
+                plan = ' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql))
+                self.assertIn('note_page_lines_event', plan)
 
 
 class Files(Data):
@@ -250,6 +364,47 @@ class Files(Data):
         """Noted, and then the power went: its rows are still there."""
         connection_data._files_left(self.store, self.config, {'rows': {}, 'jobs': ['job-gone'], 'todos': ['gone']})
         self.assertEqual(self.there(), ['job-gone', 'job-home'])
+
+
+    def noted(self, *todos):
+        for sid in todos:
+            app = types.SimpleNamespace(store=self.store, _press_dir=lambda: self.dir / 'presses')
+            presses.PressesApp._note_press(app, presses.Press({'suggestion_id': sid, 'choice': 'complete'}, None))
+
+    def left(self):
+        return sorted(json.loads(self.store.sealer.open_bytes(p.read_bytes()) if self.store.sealer else p.read_bytes())['args']['suggestion_id']
+                      for p in (self.dir / 'presses').iterdir())
+
+    def test_a_press_on_another_todo_is_still_carried_out(self):
+        for sealer in (None, message_seal.Sealer(os.urandom(32))):
+            with self.subTest(sealed=bool(sealer)):
+                self.doCleanups()
+                self.setUp()
+                self.noted('gone', 'home', 'mixed')
+                if sealer:
+                    shutil.rmtree(self.dir / 'presses')
+                    with mock.patch.object(self.store, 'sealer', sealer):
+                        self.noted('gone', 'home')
+                        presses.forget(self.dir / 'presses', sealer, {'gone'})
+                        self.assertEqual(self.left(), ['home'])
+                    continue
+                self.disconnect()
+                self.ask()
+                self.run_it()
+                self.assertEqual(self.left(), ['home', 'mixed'])
+
+    def test_the_copy_of_one_that_waits_is_not_too_old(self):
+        """The Machine was off for a week before it was made: the next start still writes in it, and a done one's goes."""
+        self.disconnect()
+        item = self.ask()
+        folder, done = self.dir / 'work-removal-backups' / item['copy'], self.dir / 'work-removal-backups' / 'done'
+        done.mkdir()
+        for path in (folder, done):
+            os.utime(path, (1, 1))
+        self.assertEqual(work_removal.prune(self.config), 1)
+        self.run_it()
+        self.assertTrue((folder / 'events.sqlite').is_file())
+        self.assertFalse(done.exists())
 
 
 class Halfway(Data):
@@ -335,7 +490,7 @@ class Restored(Data):
         self.config['accounts'].append(OLD)  # connected again
         with mock.patch.object(nightly_backup, '_journal_key', lambda *a: b'k' * 32):
             found = json.loads(json.dumps(self.journal()))
-            self.assertEqual(len(found['lists']['gone']), 1)
+            self.assertEqual(list(nightly_backup._gone_by(found['lists'], b'k' * 32)), ['old-mail'])
             self.assertNotIn('old-mail', json.dumps(found))
             lists, key = nightly_backup._lists(found, self.config)
             self.doCleanups()
@@ -343,10 +498,41 @@ class Restored(Data):
             with self.store.connect() as db:
                 db.execute("UPDATE events SET ingested_at='2026-12-01T00:00:00+00:00'")
             self.store.commit_page('old-mail', {'cursor': 'n'}, [mail('old-mail', 9)])
-            at = [[g[0], '2026-12-02T00:00:00+00:00'] for g in lists['gone']]
-            self.assertEqual(nightly_backup._data_gone(self.store, self.config, {**lists, 'gone': at}, key), 1)
+            gone = message_seal.Sealer(key).seal(json.dumps([['old-mail', '2026-12-02T00:00:00+00:00']]))
+            self.assertEqual(nightly_backup._data_gone(self.store, self.config, {**lists, 'gone': base64.b64encode(gone).decode()}, key, self.config), 1)
         self.assertEqual(sorted(r[0] for r in self.rows("SELECT source_id FROM events WHERE account_id='old-mail'")), ['old-mail-9', 'old-mail-typed'])
 
+
+    def test_a_restore_takes_the_chats_too_and_its_own_journal_still_says_it(self):
+        """A later restore, of a snapshot from before, with the journal this Machine made since."""
+        at = '2099-01-01T00:00:00+00:00'
+        nightly_backup.note_data_gone(self.dir / 'events.sqlite', {'tg': at, 'never-here': at}, make=True)
+        with mock.patch.object(nightly_backup, '_journal_key', lambda *a: b'k' * 32):
+            lists = json.loads(json.dumps(self.journal()))['lists']
+        for lists_key in (b'k' * 32, b'n' * 32):  # the second time from the journal of the restored one, made with its own key
+            self.doCleanups()
+            self.setUp()
+            folder = self.dir / 'telegram'
+            folder.mkdir()
+            (folder / telegram_store.DB_NAME).write_text('its chats')
+            snapshot = {**self.config, 'accounts': [*self.config['accounts'], {'id': 'tg', 'service': 'telegram', 'store': str(folder)}]}
+            self.assertFalse(nightly_backup.folder(self.dir / 'events.sqlite').exists())
+            nightly_backup._data_gone(self.store, self.config, lists, lists_key, snapshot)
+            self.assertFalse(folder.exists())
+            with mock.patch.object(nightly_backup, '_journal_key', lambda *a: b'n' * 32):
+                lists = json.loads(json.dumps(self.journal()))['lists']
+            self.assertEqual(nightly_backup._gone_by(lists, b'n' * 32), {'tg': at, 'never-here': at})
+
+    def test_a_restore_leaves_a_mirror_that_is_connected_or_read_on_alone(self):
+        chats = {'id': 'tg', 'service': 'telegram', 'store': str(self.dir / 'telegram')}
+        Path(chats['store']).mkdir()
+        (Path(chats['store']) / telegram_store.DB_NAME).write_text('its chats')
+        gone = base64.b64encode(message_seal.Sealer(b'k' * 32).seal(json.dumps([['tg', '2026-12-02T00:00:00+00:00']]))).decode()
+        config = {**self.config, 'accounts': [*self.config['accounts'], chats]}
+        nightly_backup._data_gone(self.store, config, {'gone': gone}, b'k' * 32, config)  # connected again
+        self.store.commit_page('tg', {'cursor': 't'}, [mail('tg', 1, kind='telegram.message')])
+        nightly_backup._data_gone(self.store, self.config, {'gone': gone}, b'k' * 32, config)  # and disconnected again, with its data kept
+        self.assertTrue(Path(chats['store']).is_dir())
 
     def test_a_restore_leaves_other_connections_runs_alone(self):
         """The connection is not in the journal's settings any more and neither are its messages: that is this deletion, not a Work Fleet left."""
@@ -371,7 +557,7 @@ class Restored(Data):
                     with mock.patch('machine.work_removal.replay') as fleet:
                         self.assertEqual(nightly_backup._departed(self.store, self.path, self.config, lists, key), 1)
                     self.assertEqual(fleet.called, later)
-                    self.assertEqual(nightly_backup._data_gone(self.store, self.config, lists, key), 1)
+                    self.assertEqual(nightly_backup._data_gone(self.store, self.config, lists, key, self.config), 1)
                     self.assertEqual(self.rows('SELECT evidence FROM profile_runs'), [('what it read at home',)])
                     self.assertEqual(self.rows("SELECT source_id FROM events WHERE account_id='old-mail' AND kind!='owner.card'"), [('old-mail-7',)] if later else [])
 

@@ -4,9 +4,10 @@ the second choice when disconnecting. Disconnect alone keeps everything.
 What goes: its messages, with the search entries, promises, details and Graph entries that rest on them; the to-dos made only
 from it, with their drafts, files and Do it runs, and what was learned on those; its sync state; and for WhatsApp, Telegram
 and Signal the chats kept outside the database (forget_chats). What stays:
-- a to-do that also rests on another connection, or that the owner wrote themselves: it loses the messages from this one, and the text
-  and draft written with them (cards.data_gone); its title, its files and a draft the owner changed or approved stay;
-- a fact another source says too, or the owner said on another to-do or in a chat (deletion_reach.py, facts.leave; the Graph is worked out again from what is left);
+- a to-do that also rests on another connection, or that the owner wrote themselves: it loses the messages from this one, and the text,
+  draft and results written with them (cards.data_gone, result_files.todos_gone); its title, the files added to it and the very draft the owner
+  changed or approved stay;
+- a fact that a message or decision which stays says too, or that the owner kept on Learning (facts.leave; the Graph is worked out again from what is left);
 - what a Work Fleet was allowed: only leaving one ends that (machine/work_removal.py);
 - everything at the service itself: nothing here calls it.
 
@@ -32,9 +33,10 @@ from pathlib import Path
 import deletion_reach
 import timeutil
 from machine import change_log, stamps, work_removal
+from machine.config import WORKSPACE
 from machine.fleet import left_accounts
 from machine.knowledge import note_pages
-from machine.runs import experience, quotes_left
+from machine.runs import experience, quotes_left, result_files
 from machine.search import result_search
 from machine.store import cards as card_store, entities, events as event_store, facts as fact_store, kinds_held
 from machine.store.connections_left import NOTE, OWN, folder as _folder, items
@@ -160,7 +162,12 @@ def counts(db, account_ids):
     going, staying = todos(db, account_ids)
     learned = [r[0] for r in _rows_of(db, 'SELECT id FROM facts WHERE removed_at IS NULL AND suggestion_id IN (SELECT value FROM json_each(?))', sorted(going))]
     decided = {r[0] for r in _rows_of(db, 'SELECT id FROM decisions WHERE suggestion_id IN (SELECT value FROM json_each(?))', sorted(going))}
-    return {'messages': messages, 'todos': len(going), 'kept': len(staying), 'learned': len(learned) - len(fact_store.said_elsewhere(db, learned, going, decided))}
+    noted = fact_store.from_messages(db)
+    theirs = {r[0] for r in _rows_of(db, 'SELECT id,account_id FROM events WHERE id IN (SELECT value FROM json_each(?))', sorted({event for _, event in noted}))
+              if r[1] in account_ids}
+    learned = {*learned, *(r[0] for r in _rows_of(db, 'SELECT id FROM facts WHERE removed_at IS NULL AND id IN (SELECT value FROM json_each(?))',
+                                                  [fact for fact, event in noted if event in theirs]))}
+    return {'messages': messages, 'todos': len(going), 'kept': len(staying), 'learned': len(learned) - len(fact_store.said_elsewhere(db, learned, going, decided, account_ids))}
 
 
 # --- the steps ---------------------------------------------------------------------------------------------------------
@@ -189,21 +196,29 @@ def _step(store, stop, work):
     return out, took
 
 
-def _cards(db, cards):
-    """These to-dos with all that hangs on them. Returns (files to drop, their jobs)."""
+def _forget(db, facts, todos, decisions, accounts, before):
+    """Of these facts, the ones nothing that stays says go."""
+    facts -= fact_store.leave(db, facts, todos, decisions, accounts, before)
+    if facts:
+        experience.forget_facts(db, facts)
+        deletion_reach.gone(db, 'fact', facts)
+
+
+def _cards(db, cards, accounts, before):
+    """These to-dos with all that hangs on them. Returns (files to drop, their jobs, their result files)."""
     cards = list(cards)
     tables = work_removal.tables_of(db)
     held = work_removal._file_rows(db, tables)
     decided = {r[0] for r in _rows_of(db, 'SELECT id FROM decisions WHERE suggestion_id IN (SELECT value FROM json_each(?))', cards)}
     facts, jobs = work_removal._learned(db, tables, cards, decided), experience.jobs(db, cards)
-    facts -= fact_store.leave(db, facts, cards, decided)
+    results = result_files.todos_gone(db, cards)
+    _forget(db, facts, cards, decided, accounts, before)
     experience.forget_jobs(db, jobs)
-    experience.forget_facts(db, facts)
     change_log.forget(db, change_log.nodes('suggestions', cards))
-    for kind, values in (('fact', facts), ('decision', decided), ('todo', cards), ('job', jobs)):
+    for kind, values in (('decision', decided), ('todo', cards), ('job', jobs)):
         deletion_reach.gone(db, kind, values)
     work_removal.drop_cards(db, cards)
-    return {t: ids - work_removal._file_rows(db, tables).get(t, set()) for t, ids in held.items()}, jobs
+    return {t: ids - work_removal._file_rows(db, tables).get(t, set()) for t, ids in held.items()}, jobs, results
 
 
 def _due(db, account, before, after):
@@ -213,9 +228,11 @@ def _due(db, account, before, after):
                                      'ORDER BY id LIMIT ?', (after, account, json.dumps(OWN), before, CHUNK))]
 
 
-def _messages(store, config, account, before, stop, progress):
-    """This account's messages, with everything tied to them, a few hundred at a time."""
+def _messages(store, accounts, account, before, stop, progress, results):
+    """This account's messages, with everything tied to them, a few hundred at a time. results(db, to-dos): takes the results of
+    to-dos that lose some, and returns what removes their files once that committed."""
     size, last = FIRST, 0
+    noted, newest = {}, 0  # the facts taken from a message, by message
     while True:
         with store.connect() as db:
             chunk = _due(db, account, before, last)
@@ -227,14 +244,21 @@ def _messages(store, config, account, before, stop, progress):
         last, at = chunk[-1], 0
         while at < len(chunk):
             def batch(db, ids=chunk[at:at + size]):
+                nonlocal newest
+                for newest, event in fact_store.from_messages(db, newest):
+                    noted.setdefault(event, set()).add(newest)
+                _forget(db, {fact for i in ids for fact in noted.get(i, ())}, (), (), accounts, before)
                 result_search.events_gone(db, ids)  # by the to-dos' links to them, which go next
-                for sid in event_store.off_todos(db, ids, account):
+                staying = event_store.off_todos(db, ids, account)
+                drop = results(db, staying)
+                for sid in staying:
                     card_store.data_gone(db, sid)
                 note_pages.messages_gone(db, ids)
                 sources = [r[0] for r in _rows_of(db, 'SELECT source_id FROM events WHERE id IN (SELECT value FROM json_each(?))', ids)]
                 store.exclude_sources(db, account, sources, reason='disconnected', later=[])
-                return len(ids)
-            count, took = _step(store, stop, batch)
+                return len(ids), drop
+            (count, drop), took = _step(store, stop, batch)
+            drop()
             at += count
             progress(count)
             size = max(10, min(MOST, size * 2, int(size * HOLD / max(took, 0.001))))
@@ -259,14 +283,17 @@ def _files_left(store, config, noted):
         there = {t: {str(k) for k in ids} for t, ids in work_removal._file_rows(db, work_removal.tables_of(db)).items()}
         undone = _rows_of(db, 'SELECT id FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', noted.get('todos') or [])
     rows = {t: [k for k in ids if str(k) not in there.get(t, ())] for t, ids in (noted.get('rows') or {}).items()}
-    work_removal._drop_files(config, rows, () if undone else noted.get('jobs') or ())
+    work_removal._drop_files(config, rows, () if undone else noted.get('jobs') or (), presses=False)
+    if not undone:
+        result_files.remove(WORKSPACE, noted.get('results') or ())
 
 
-def delete(store, config, account_ids, before=None, stop=None, progress=lambda count: None, keep=lambda files: None):
+def delete(store, config, account_ids, before=None, stop=None, progress=lambda count: None, keep=lambda files: None, workspace=None):
     """The data of these accounts, step by step. before: only what came in until then, and then what is under the accounts' own ids
     stays too when newer messages do. keep: notes the files a step is about to drop, inside its transaction, and None once they are
     gone, so a stop in between never loses them. Returns {'messages', 'todos'}."""
-    before = before or '9999'
+    from machine.app import presses  # noqa: PLC0415
+    before, workspace = before or '9999', workspace or WORKSPACE
     done = {'messages': 0, 'todos': 0}
 
     def told(count):
@@ -276,21 +303,35 @@ def delete(store, config, account_ids, before=None, stop=None, progress=lambda c
     def with_files(work, todos=()):
         """One step whose rows have files: noted before it commits, dropped after it."""
         def noted(db):
-            dropped, jobs = work(db)
-            if jobs or any(dropped.values()):
-                keep({'rows': {t: sorted(ids, key=str) for t, ids in dropped.items() if ids}, 'jobs': sorted(jobs), 'todos': list(todos)})
-            return dropped, jobs
-        (dropped, jobs), _ = _step(store, stop, noted)
-        work_removal._drop_files(config, dropped, jobs)
-        if jobs or any(dropped.values()):
+            dropped, jobs, results = work(db)
+            if jobs or results or any(dropped.values()):
+                keep({'rows': {t: sorted(ids, key=str) for t, ids in dropped.items() if ids}, 'jobs': sorted(jobs), 'todos': list(todos), 'results': results})
+            return dropped, jobs, results
+        (dropped, jobs, results), _ = _step(store, stop, noted)
+        work_removal._drop_files(config, dropped, jobs, presses=False)
+        result_files.remove(workspace, results)
+        presses.forget(_folder(config) / 'presses', store.sealer, set(todos))
+        if jobs or results or any(dropped.values()):
             keep(None)
+
+    def results_of(db, staying):
+        """The results of to-dos that stay say what went: gone the same way. The to-dos are still there after a stop, so these are not named."""
+        paths = result_files.todos_gone(db, staying) if staying else []
+        if paths:
+            keep({'results': paths})
+
+        def drop():
+            if paths:
+                result_files.remove(workspace, paths)
+                keep(None)
+        return drop
 
     def cards():
         with store.connect() as db:
             going = sorted(todos(db, account_ids)[0])
         for start in range(0, len(going), CARDS):
             part = going[start:start + CARDS]
-            with_files(lambda db, part=part: _cards(db, part), part)
+            with_files(lambda db, part=part: _cards(db, part, account_ids, before), part)
             done['todos'] += len(part)
     newer = False
     if before != '9999':
@@ -299,10 +340,10 @@ def delete(store, config, account_ids, before=None, stop=None, progress=lambda c
     if not newer:
         cards()
     for account in account_ids:
-        _messages(store, config, account, before, stop, told)
+        _messages(store, account_ids, account, before, stop, told, results_of)
     if not newer:
         cards()  # one a review was still making meanwhile
-        with_files(lambda db: (_rest(db, config, account_ids), ()))
+        with_files(lambda db: (_rest(db, config, account_ids), (), ()))
         kinds_held.fill(store.connect)  # the accounts with no message left go from it
     return done
 
@@ -362,7 +403,7 @@ def run(store, config_path, config, item, stop=None, lock=None):
         room(config)
         work_removal.backup_database(config, _folder(config) / work_removal.BACKUPS / item['copy'])
         change(config, item['id'], copied=True)
-    nightly_backup.note_data_gone(config['database'], ids, item['at'])
+    nightly_backup.note_data_gone(config['database'], dict.fromkeys(ids, item['at']))
     if item.get('files'):
         _files_left(store, config, item['files'])
         change(config, item['id'], files=None)

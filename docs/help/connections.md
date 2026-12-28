@@ -84,9 +84,9 @@ With the first switch off, it doesn't sync. With the second off, your Machine ne
 
 Open the source, **Details**, then **Disconnect**. It stops reading. What it already brought in stays. Two exceptions, which the window says too: an Obsidian vault's notes go from your Machine, and so does its own copy of your Telegram or Signal chats.
 
-To have that go too, choose **Disconnect and delete its data**, or **Delete data** later under **Disconnected lately**. It first says how many messages and to-dos go. A to-do that also rests on another connection, or that you wrote yourself, keeps its title and files. The text and draft written from this connection go; a draft you changed or approved stays.
+To have that go too, choose **Disconnect and delete its data**, or **Delete data** later under **Disconnected lately**. It first says how many messages and to-dos go. A to-do that also rests on another connection, or that you wrote yourself, keeps its title and the files you added. Its text, draft and results go; a draft you changed or approved stays.
 
-Something learned stays when you also said it on another to-do or in a chat. Google Docs that read with a Gmail account stop with it, but keep what they brought in until you choose **Delete data** for them too.
+Something learned stays when you also said it elsewhere: on another to-do, in a chat or in a message that stays. Google Docs that read with a Gmail account stop with it, but keep what they brought in until you choose **Delete data** for them too.
 
 Nothing changes in the account itself, or in what you shared with a Work Fleet. A safety copy stays on your Machine for 7 days, then it goes too.
 

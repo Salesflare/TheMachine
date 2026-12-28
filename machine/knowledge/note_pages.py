@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS note_page_lines(id INTEGER PRIMARY KEY,note_id INTEGE
   text TEXT NOT NULL,owner_text TEXT,links TEXT,moved_from INTEGER,event_id INTEGER,fact_id INTEGER,data TEXT,by TEXT NOT NULL,created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,removed_at TEXT,UNIQUE(note_id,key));
 CREATE INDEX IF NOT EXISTS note_page_lines_note ON note_page_lines(note_id,pos);
+CREATE INDEX IF NOT EXISTS note_page_lines_event ON note_page_lines(event_id) WHERE event_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS note_page_links(line_id INTEGER NOT NULL,note_id INTEGER NOT NULL,target TEXT NOT NULL,PRIMARY KEY(line_id,target));
 CREATE INDEX IF NOT EXISTS note_page_links_target ON note_page_links(target);
 '''

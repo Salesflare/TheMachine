@@ -58,7 +58,7 @@ import timeutil
 from machine import stamps, table_names
 from machine.bot import jobs as bot_jobs
 from machine.graph import fill as graph_fill
-from machine.store import entities, review_whys
+from machine.store import connections_left, entities, review_whys
 from machine.work_or_personal import ADDRESS_SCOPE, company_of
 
 LAYER = 4  # a company's work data leaves this Machine: its accounts, their sign-ins and what they brought in
@@ -240,8 +240,8 @@ def _data_dir(config):
 
 
 def prune(config, days=BACKUP_DAYS):
-    """Backups older than `days` go: they hold the removed company's data. So do lessons that waited that long for
-    the owner without being kept (kept_lessons.expire)."""
+    """Backups older than `days` go: they hold the removed company's data, but for the copy of a deletion that isn't done yet
+    (machine/connection_data.py writes in it). So do lessons that waited that long for the owner without being kept (kept_lessons.expire)."""
     with contextlib.suppress(OSError, sqlite3.Error):
         path = Path(config['database']).expanduser()
         if path.is_file():
@@ -250,9 +250,9 @@ def prune(config, days=BACKUP_DAYS):
     root = _data_dir(config) / BACKUPS
     if not root.is_dir():
         return 0
-    gone = 0
+    gone, wanted = 0, {i.get('copy') for i in connections_left.items(config)}
     for folder in root.iterdir():
-        if folder.is_dir() and not folder.is_symlink() and time.time() - folder.stat().st_mtime > days * 86400:
+        if folder.name not in wanted and folder.is_dir() and not folder.is_symlink() and time.time() - folder.stat().st_mtime > days * 86400:
             shutil.rmtree(folder, ignore_errors=True)
             gone += 1
     return gone
@@ -357,13 +357,13 @@ def _file_rows(db, tables):
             for table, (column, _, _) in _file_folders().items() if column in tables.get(table, ())}
 
 
-def _drop_files(config, dropped, jobs):
+def _drop_files(config, dropped, jobs, presses=True):
     """The files of the rows that went (WhatsApp photos, files added to to-dos, the agent-jobs/<id> folders,
     Change prompt receipts) and the attachments folders of the to-dos' Do it jobs: gone from the disk, so no export or
     backup takes them. A photo or chat file a crash leaves behind is a stray their own sweep removes
-    (portable.drop_strays)."""
+    (portable.drop_strays). presses: the presses noted on a to-do go too, all of them (False: the caller takes its own)."""
     from machine.sources import mail_attachments  # noqa: PLC0415
-    if config.get('database'):  # a press noted on one of them (machine/app/presses.py): one still going in needs no note
+    if presses and config.get('database'):  # a press noted on one of them (machine/app/presses.py): one still going in needs no note
         portable.shred_tree(Path(config['database']).expanduser().parent / 'presses')
     folders = _file_folders()
     for table, keys in dropped.items():

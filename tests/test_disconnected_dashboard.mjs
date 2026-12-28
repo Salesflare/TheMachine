@@ -66,10 +66,17 @@ try{
  hold=false;await page.locator('#cd-ok:enabled').waitFor();
  const look=await page.locator('#cd-ok').evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(document.querySelector('#cd-dialog button[value=""]:not([aria-label])')).backgroundColor]);
  assert.notEqual(look[0],look[1],'Delete is orange also before the Graph’s styles are loaded');
- assert.match(await words(),/222 messages/);assert.match(await words(),/2 to-dos also rest on something else\. Their titles and files stay, their text and drafts go\./);
+ assert.match(await words(),/222 messages/);assert.match(await words(),/2 to-dos also rest on something else\. Their titles and the files you added stay, their text, drafts and results go\./);
  assert.match(await words(),/Connect it again and it reads the last days again\./);assert.match(await words(),/Restoring an older backup takes it out again, once tonight’s backup is made\./);
  await page.locator('#cd-ok').click();await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Deleting its data'));
  assert.deepEqual(deletes,['quick']);
+ // Two rows tapped while the window's own part still loads: one window, about the last one, and its yes deletes only that
+ deletes.length=0;const two=await browser.newPage();two.on('pageerror',e=>errors.push(e.message));
+ await two.goto('http://127.0.0.1:'+server.address().port+'/#connections=mail');await two.locator('[data-delete-data=quick]').waitFor();
+ await two.evaluate(()=>{for(const id of ['slow','quick'])document.querySelector(`[data-delete-data=${id}]`).click()});
+ await two.locator('#cd-ok:enabled').waitFor();assert.match(await two.locator('#cd-body').innerText(),/quick@acme\.example/);
+ await two.locator('#cd-ok').click();await two.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Deleting its data'));await two.waitForTimeout(300);
+ assert.deepEqual(deletes,['quick']);await two.close();
  // Disconnect says what goes with it, by service
  const says=async id=>{await page.evaluate(id=>{const b=document.createElement('button');b.dataset.disconnect=id;b.dataset.name=id;connDisconnect(b)},id);const said=await words();await page.locator('#cd-dialog button[aria-label=Close]').click();return said};
  assert.match(await says('vault'),/its notes go from your Machine/);assert.match(await says('tg'),/its copy of your chats goes/);

@@ -32,7 +32,8 @@ How a row is tied to a message (forget_messages), exact links first:
   fingerprints: the subject's words when there are at least SUBJECT_WORDS of them (not "Re: hi"), and a few runs of
   RUN_WORDS words from its body (case and spacing folded, quoted lines and the last part, where signatures and
   disclaimers sit, left out). A row whose params, result, error or evidence holds one goes; one that holds none
-  stays. Fingerprints (a hash, and the run's longest word, which says where to compare) are kept in
+  stays, and so does one that names another message that is still here and says the same (an invoice's subject in two
+  mailboxes). Fingerprints (a hash, and the run's longest word, which says where to compare) are kept in
   memory for the delete, here and in the process that matches them, and never logged; stored only without that word, until what
   quotes the message is gone and no run that may have read it still goes on (quotes_left.py). A message with no
   readable text (blanked, an attachment only) has none: then only the exact links reach it.
@@ -151,7 +152,12 @@ def _by_word(prints):
 
 
 def _carries(words, by_word):
-    """Whether these words hold one of the fingerprints (_by_word). Only the runs around a fingerprint's longest word are
+    """Whether these words hold one of the fingerprints (_by_word)."""
+    return next(_carried(words, by_word), None) is not None
+
+
+def _carried(words, by_word):
+    """Each of the fingerprints (_by_word) these words hold, the same way. Only the runs around a fingerprint's longest word are
     compared: every run of every tool call of a month took half a minute of processor for one evening's emptied trash."""
     for word in by_word.keys() & set(words):
         at = -1
@@ -160,13 +166,27 @@ def _carries(words, by_word):
             for size, value, inside in by_word[word]:
                 start = at - inside
                 if start >= 0 and start + size <= len(words) and _said(words[start:start + size]) == value:
-                    return True
+                    yield {word: [(size, value, inside)]}
     if any(isinstance(word, int) for word in by_word):
         for at, word in enumerate(words):
             for size, value, inside in by_word.get(len(word), ()):
                 start = at - inside
                 if start >= 0 and start + size <= len(words) and _said(words[start:start + size]) == value:
-                    return True
+                    yield {len(word): [(size, value, inside)]}
+
+
+def _quoted(db, words, by_word, others):
+    """Whether these words hold a fingerprint that is not also one of the other messages the row names (others: their ids): an equal
+    subject in another mailbox is that message's own, and what a run read of it stays."""
+    if not others:
+        return _carries(words, by_word)
+    said = None
+    for one in _carried(words, by_word):
+        if said is None:
+            said = [_words(f'{r[0]} {r[1]}') for r in db.execute('SELECT title,body FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
+                                                                (json.dumps(sorted(others)),))]
+        if not any(_carries(text, one) for text in said):
+            return True
     return False
 
 
@@ -189,9 +209,9 @@ def messages(db, event_ids):
     return found
 
 
-def _named(texts, event_ids, names, leaves=None):
+def _named(texts, event_ids, names, leaves=None, others=None):
     """True: a text names one of these messages; False: it names messages, none of these; None: it names none.
-    leaves: a list that gets the plain text in them (JSON in a string opened)."""
+    leaves: a list that gets the plain text in them (JSON in a string opened). others: a set that gets the ids it names."""
     seen, stack = set(), [t for t in texts if isinstance(t, str)]
     if any(n in t for t in stack for n in names):
         return True
@@ -215,6 +235,8 @@ def _named(texts, event_ids, names, leaves=None):
                         if not isinstance(v, bool) and str(v).lstrip('-').isdecimal():
                             seen.add(int(v))
                 stack.append(item)
+    if others is not None:
+        others |= seen
     return bool(seen & event_ids) if seen else None
 
 
@@ -331,8 +353,8 @@ def quoting(db, found, tied):
         for i in range(0, len(rest), 500):
             part = rest[i:i + 500]
             for row in db.execute(f"SELECT rowid,{columns} FROM {table} WHERE rowid IN ({','.join('?' * len(part))})", part):
-                texts, leaves = [t for t in tuple(row)[1:] if isinstance(t, str) and t], []
-                if texts and (_named(texts, event_ids, names, leaves) or (prints and _carries(_words(' '.join(leaves)), prints))):
+                texts, leaves, others = [t for t in tuple(row)[1:] if isinstance(t, str) and t], [], set()
+                if texts and (_named(texts, event_ids, names, leaves, others) or (prints and _quoted(db, _words(' '.join(leaves)), prints, others))):
                     gone[name].append(row[0])
         if name == 'calls':  # what a one-turn reply looked up is also in the start of the run that took over, inside its text
             gone['starts'] = sorted(_handed(db, gone['calls']))
@@ -340,11 +362,11 @@ def quoting(db, found, tied):
     return gone
 
 
-def quotes(texts, found):
+def quotes(db, texts, found):
     """Whether these texts name or carry one of these messages (found: messages()), as quoting looks at a row."""
-    leaves = []
-    return bool(_named(texts, set(found), {n for f in found.values() for n in f['names']}, leaves)
-                or _carries(_words(' '.join(leaves)), _by_word({p for f in found.values() for p in f['prints']})))
+    leaves, others = [], set()
+    return bool(_named(texts, set(found), {n for f in found.values() for n in f['names']}, leaves, others)
+                or _quoted(db, _words(' '.join(leaves)), _by_word({p for f in found.values() for p in f['prints']}), others))
 
 
 def forget_call(db, rowid):

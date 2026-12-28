@@ -12885,7 +12885,7 @@
  "{} to decide": "{} to decide",
  "{} to {}": "{} to {}",
  "{} to {} (a message)": "{} to {}",
- "{} to-do also rests on something else. Its title and files stay, its text and draft go.": "{} to-do also rests on something else. Its title and files stay, its text and draft go.",
+ "{} to-do also rests on something else. Its title and the files you added stay, its text, draft and results go.": "{} to-do also rests on something else. Its title and the files you added stay, its text, draft and results go.",
  "{} to-do made only from it, with its drafts and files": "{} to-do made only from it, with its drafts and files",
  "{} to-dos": {
   "one": "{} to-do",
@@ -12895,7 +12895,7 @@
   "one": "{} to-do added",
   "other": "{} to-dos added"
  },
- "{} to-dos also rest on something else. Their titles and files stay, their text and drafts go.": "{} to-dos also rest on something else. Their titles and files stay, their text and drafts go.",
+ "{} to-dos also rest on something else. Their titles and the files you added stay, their text, drafts and results go.": "{} to-dos also rest on something else. Their titles and the files you added stay, their text, drafts and results go.",
  "{} to-dos are being prepared.": {
   "one": "{} to-do is being prepared.",
   "other": "{} to-dos are being prepared."
