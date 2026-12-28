@@ -120,7 +120,7 @@ const palTop=rows=>[...rows.filter(m=>!m.weak).slice(0,4),...rows.filter(m=>m.we
 // an answer to an older query is dropped.
 // Messages come from the results page's search (api/events: by meaning and words, every account) on their own, as
 // it can take longer: the rest shows first.
-const PAL_PAGE=Math.random().toString(36).slice(2,10).padEnd(8,'0'),PAL_REST=220;
+const PAL_REST=220;
 function palFind(){clearTimeout(pal.timer);pal.stop?.abort();  /* a search for words typed over since stops, here and on the server (machine/web/newest.py) */
  const quick={signal:(pal.stop=new AbortController()).signal,restartWait:false};const q=pal.q.trim(),seq=++pal.seq;palAsk(q,seq);pal.web=[];if(q.length<2){pal.found=[];pal.msgs=[];return}pal.found=null;pal.msgs=null;
  pal.timer=setTimeout(async()=>{let found=[],done=[];const e=encodeURIComponent(q),turn='&turn='+PAL_PAGE+'.'+seq;
