@@ -205,7 +205,7 @@ function fieldEditOpen(b){const f=(fieldsOf.get(b.dataset.fieldNode)||[]).find(x
  const w=document.createElement('span');w.className='field-inline';w.dataset.fieldNode=b.dataset.fieldNode;w.dataset.fieldId=f.id;
  setHTML(w,html`${fieldInput(f,f.value)}<button type="button" class="primary" data-field-save>Save</button><button type="button" class="ghost" data-field-cancel>Cancel</button>${f.value==null||f.value===''?'':html`<button type="button" class="link" data-field-clear>Remove</button>`}`);
  w.was=b;b.replaceWith(w);const i=w.querySelector('input,select');i.setAttribute('aria-label',f.name);i.focus();i.select?.()}
-const fieldBack=w=>{w.replaceWith(w.was);w.was.focus()};
+const fieldBack=w=>{w.replaceWith(w.was);w.was.focus();people(graphNode,true)};
 async function fieldEditSave(w,value){if(w.dataset.busy)return;const f=(fieldsOf.get(w.dataset.fieldNode)||[]).find(x=>String(x.id)===w.dataset.fieldId);const v=String(value??'').trim();
  if(f&&v===String(f.value??''))return fieldBack(w);w.dataset.busy='1';w.querySelectorAll('button,input,select').forEach(x=>x.disabled=true);
  try{await graphPost('graph_field_set',{node_id:w.dataset.fieldNode,field_id:+w.dataset.fieldId,value:v});pagerDrop('graph');await people(graphNode,true)}

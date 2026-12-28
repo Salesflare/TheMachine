@@ -114,7 +114,7 @@ function bdayCheck(w){const v=k=>String(w.querySelector(`[name=${k}]`).value||''
  if(year&&(+year<1900||+year>new Date().getFullYear()))return[t('Year: not in the future, from 1900'),'year'];
  return[null,{month,day,year}]}
 // Cancel or Esc: the row as it was at once, also offline; one opened by Add birthday goes with the page's next drawing
-function bdayBack(w){const row=w.closest('.bday-row'),was=row.was;was.querySelector('.acts')?row.replaceWith(was):row.remove();for(const b of document.querySelectorAll('#people-view [data-bday-add]'))b.hidden=false;(was.querySelector('[data-bday-edit]')||$('#people-view [data-bday-add]'))?.focus()}
+function bdayBack(w){const row=w.closest('.bday-row'),was=row.was;was.querySelector('.acts')?row.replaceWith(was):row.remove();for(const b of document.querySelectorAll('#people-view [data-bday-add]'))b.hidden=false;(was.querySelector('[data-bday-edit]')||$('#people-view [data-bday-add]'))?.focus();people(graphNode,true)}
 async function bdaySave(w,remove){if(w.dataset.busy)return;const say=m=>{w.querySelector('.field-error').textContent=m||''};let args={remove:true};
  if(!remove){const [err,got]=bdayCheck(w);if(err){say(err);const i=w.querySelector(`[name=${got}]`);i.setAttribute('aria-invalid','true');i.focus();return}args=got}
  w.dataset.busy='1';w.querySelectorAll('button,input,select').forEach(x=>x.disabled=true);

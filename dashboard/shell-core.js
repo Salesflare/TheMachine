@@ -237,7 +237,7 @@ function pageMarks(){const b=document.body;for(const[c,q]of PAGE_MARKS){let on=f
 const PAGE_MARK_ATTRS=['hidden','class','open'],pageMarksSeen=new MutationObserver(pageMarks);
 // (a part that adds marks adds the attributes they read, and calls this again)
 function pageMarksWatch(){pageMarksSeen.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:PAGE_MARK_ATTRS});pageMarks()}pageMarksWatch();
-function lazyRun(group,fn){if(lazyIn(group))return fn();const w=lazyWait[group]??=new Set;if(w.has(fn))return;w.add(fn);return pressWait(lazyPart(group)).then(fn,e=>toast(e.message,true)).finally(()=>w.delete(fn))}
+function lazyRun(group,fn){if(lazyIn(group))return fn();const w=lazyWait[group]??=new Set;if(w.has(fn))return;w.add(fn);return pressWait(lazyPart(group),1).then(fn,e=>toast(e.message,true)).finally(()=>w.delete(fn))}
 // lazyOpen(group,fn): lazyRun for what opens a dialog. Until that dialog shows (its part or its data on the way), what is
 // typed is kept for its field, and no key reaches the page: letters typed right after Ctrl+K ran as shortcuts, and
 // snoozed a to-do.
