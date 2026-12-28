@@ -950,7 +950,8 @@ class EventsStore:
                     digest_event = mail_digest_event(event)
                 slack = event['kind'] == 'slack.message' and isinstance(event.get('metadata'), dict)
                 if slack:  # its title names people as they become known: the same message, not an edit (slack_raw_title)
-                    digest_event = {**event, 'title': slack_raw_title(event)}
+                    digest_event = {**event, 'title': slack_raw_title(event),
+                                    'metadata': {k: v for k, v in event['metadata'].items() if k != 'bot_name'}}  # kept since 2026-12, no edit either
                 counts = event['metadata'].get('reaction_counts')
                 if counts is not None:
                     digest_event = {**digest_event, 'metadata': {k: v for k, v in digest_event['metadata'].items() if k != 'reaction_counts'}}

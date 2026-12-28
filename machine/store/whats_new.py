@@ -42,6 +42,8 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'silent-stops', 'date': '2026-12-28', 'weight': 1, 'title': 'Things that stop now say so',
+     'text': 'A phone or Mac that went silent, a skill that switched itself off or LinkedIn that isn’t fully read: you get one message that says since when.', 'art': 'mail'},
     {'id': 'talk-gpt-live', 'date': '2026-12-28', 'weight': 3, 'who': 'hosted', 'flag': 'talk_live_hosted', 'title': 'Talk to me like to a person',
      'text': 'Talk runs on GPT-Live, OpenAI’s live voice model. I listen while I speak, so cut in and I stop. Pause to think and I wait. It sounds far more natural.',
      'action': {'label': 'Start Talk', 'run': 'talk'}, 'art': 'talk'},

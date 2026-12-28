@@ -252,6 +252,7 @@ class Start(unittest.TestCase):
         with self.rich(related='\n\nRELATED secret words'), self.assertLogs(preparation.LOG, logging.INFO) as logs:
             self.step()
         line = next(r.getMessage() for r in logs.records if 'preparation start timing' in r.getMessage())
+        self.assertRegex(line, r' chars=[a-z_]+:\d+(,[a-z_]+:\d+)+$')  # names and sizes, never text
         self.assertRegex(line, r'context=full build=\d+\.\ds runner=\d+\.\ds status=admitted own=\w+ parts=')
         self.assertNotIn('secret', line)
         start = start_message.StartMessage(3000)
@@ -275,7 +276,7 @@ class Start(unittest.TestCase):
         refused = {'run_id': 'f' * 32, 'status': 'error', 'error': 'bridge_missing', 'error_phase': 'bridge'}
         with self.node(refused), self.assertLogs(preparation.LOG, logging.ERROR) as logs:
             self.assertEqual(self.app.preparation_gateway(request), refused)
-        self.assertIn('error=bridge_missing', logs.output[0])
+        self.assertIn('error=bridge_missing', '\n'.join(logs.output))
         self.assertIn('bridge_missing', preparation_state.REVIEW_FAILURES)  # recorded as itself, not a generic runtime_error
 
 

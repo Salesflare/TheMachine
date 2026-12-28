@@ -5,11 +5,13 @@ summary: 연결된 기기로 WhatsApp 채팅을 읽어요. 답장은 승인한 �
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: df0d49edb85d7627
+translated: 23247c0d63f6cc38
 ---
 ## 읽는 내용
 
 휴대폰의 WhatsApp에 연결된 기기로서, 컴퓨터에서 쓰는 WhatsApp처럼 WhatsApp 채팅을 읽어요. 연결하면 WhatsApp에서 이전 채팅도 보내요. 오래된 채팅은 몇 년 치일 수도 있어요. 내 Machine은 모든 내용을 보관하지만, 최근 7일간의 메시지만 할 일로 만들어요. 새 메시지는 약 15초 안에 내 Machine에 도착해요.
+
+처음에는 **개인**으로 설정돼요. 업무용으로 사용하는 휴대폰이라면 회사와 연결된 **업무**를 선택해요. [업무용 또는 개인용](connections.md#work-or-personal)을 참고하세요.
 
 캡션이 없는 사진, 음성 메시지 또는 파일은 아이콘과 함께 "사진"처럼 어떤 항목인지 표시해요. 암호화 안내나 누군가 그룹에 참여했다는 알림처럼 WhatsApp에서 보내는 알림에는 텍스트가 없어서 제외돼요.
 

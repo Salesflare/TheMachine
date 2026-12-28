@@ -66,7 +66,7 @@ MAIN_WARN_SECONDS = 1740
 # "no" from before it looked at the sign-in, and only a question over 30 seconds later makes it look (its CATALOG_REFRESH_MS)
 AGAIN_SECONDS = 32
 LOOK_SECONDS = 5             # and that look is done by then
-ROLES = ('user', 'assistant')
+ROLES = ('user', 'assistant', 'typed')   # typed: the owner's, from the watch's keyboard. Only 'user' (said aloud) is ever judged as a yes (answer)
 SESSION_PREFIX = 'agent:main:assistant-talk-'
 # What the owner reads when the Gateway can't open a session, by the helper's reason (talk-live-run.mjs failure())
 START_FAILED = {'auth': 'Talk live couldn’t start. Check the ChatGPT sign-in or OpenAI key, then try again.',
@@ -918,7 +918,7 @@ def lines(db, suggestion_id):
             if key in turns:
                 turns[key]['text'] = joined(turns[key]['text'], r['text'])
             else:
-                turns[key] = {'kind': 'you' if r['role'] == 'user' else 'reply', 'text': r['text'], 'via': 'live', 'at': r['at']}
+                turns[key] = {'kind': 'reply' if r['role'] == 'assistant' else 'you', 'text': r['text'], 'via': 'live', 'at': r['at']}
         order = sorted(turns, key=lambda k: k[1]) if all(isinstance(k, tuple) for k in turns) else list(turns)
         at = rows[0]['at']
         for key in order:   # the chat sorts by time: never one before the turn it follows
@@ -1586,7 +1586,7 @@ class Talk:
                    (subject(found) or '', talk_id, role, text, at, turn if type(turn) is int else None))
         if sound and role == 'user':
             found.setdefault('sounds', []).append((at, text))
-        if 'spans' in found and all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in (start, end)):
+        if 'spans' in found and role != 'typed' and all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in (start, end)):
             found['spans'].append({'role': role, 'text': text, 'from': start, 'to': end})
         return {'ok': True}
 

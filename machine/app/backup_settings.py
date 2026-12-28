@@ -16,6 +16,7 @@ setup and Back up now refuse."""
 import json
 import logging
 import shutil
+import sys
 import threading
 from pathlib import Path
 
@@ -25,6 +26,19 @@ import timeutil
 from machine.owner_error import OwnerError
 
 LOG = logging.getLogger('personal-assistant')
+
+INSTALL = (('apt', 'sudo apt install restic'), ('dnf', 'sudo dnf install restic'), ('pacman', 'sudo pacman -S restic'),
+           ('zypper', 'sudo zypper install restic'), ('apk', 'sudo apk add restic'))
+
+
+def install_command(platform=None):
+    """The command that installs restic on this computer; '' when we don't know its package manager."""
+    platform = platform or sys.platform
+    if platform == 'darwin':
+        return 'brew install restic'
+    if platform == 'win32':
+        return 'winget install restic.restic'
+    return next((command for tool, command in INSTALL if shutil.which(tool)), '')
 
 
 class BackupApp:
@@ -63,7 +77,8 @@ class BackupApp:
         if self._backup_hosted():
             return backup.hosted_status(config['database'])
         found = backup.status(config, config['database'])
-        return {**found, 'hosted': False, 'restic': bool(shutil.which(backup.settings(config)['restic'])),
+        there = bool(shutil.which(backup.settings(config)['restic']))
+        return {**found, 'hosted': False, 'restic': there, 'install': '' if there else install_command(),
                 'running': backup.RUNNING.locked(), 'review': self._backup_review(config)}
 
     def _backup_review(self, config):

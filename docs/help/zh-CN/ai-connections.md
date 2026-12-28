@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: f7b99461adad6ca8
+translated: 543427df881685d3
 ---
 ## 其他AI能做什么
 
@@ -176,9 +176,15 @@ AI还可以询问待办的由来：为什么创建待办、待办如何变化，
 
 每个连接只能查看其访问范围内的内容。工作范围包括工作账号中的待办和承诺、工作联系人、公司、项目，以及你的工作Fleet团队简报。个人范围包括其余内容。除非你开启**消息**，否则消息正文会保留在你的Machine上；未开启时，AI只能通过发件人、主题和日期查看待办的来源。
 
-**区域**仍显示为**还不确定**的待办，在确定归属前，只有同时拥有两个区域访问权限的连接才能查看。
+如果待办的**区域**仍显示为**尚未归类**，那么在归类之前，只有同时拥有工作和个人访问权限的连接才能看到它。
 
 团队成员的Team Graph记录绝不会发送给外部AI。
+
+## 提问
+
+你可以向AI询问任何还没有答案的问题，比如“我弟弟什么时候落地？”或“我们和Marta谈妥了什么？”。AI可以将问题交给The Machine，由它综合查找你的消息、人物、承诺、待办和日历，并附上来源作答。
+
+AI只会使用该连接有权查看的内容。关闭**消息**后，回答会基于你的待办、承诺、日历、人物和Obsidian笔记，并注明这一点。回答由你在The Machine中选择的模型生成，因此会计入你的套餐或Included AI用量。每个连接每天最多可提问100次，所有连接合计每小时最多20次。
 
 ## 消息
 

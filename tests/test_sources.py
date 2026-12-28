@@ -275,9 +275,11 @@ class GogToken(unittest.TestCase):
     def test_an_expired_or_refused_token_goes_back_to_gog(self):
         for env in ({'FAKE_GOG_TOKEN': self.TOKEN, 'FAKE_GOG_EXPIRES': self.expires(-60)},  # gog doesn't keep a fresh one
                     {'FAKE_GOG_TOKEN': self.TOKEN, 'FAKE_GOG_EXPIRES': 'not a time'},
-                    {'FAKE_GOG_TOKEN': self.TOKEN, 'FAKE_GOG_EXPIRES': self.expires(30)}):  # inside GOG_TOKEN_MARGIN
+                    {'FAKE_GOG_TOKEN': self.TOKEN, 'FAKE_GOG_EXPIRES': self.expires(3600)}):  # inside GOG_TOKEN_MARGIN
             web = FakeGmail()
-            with self.subTest(env=env), patch.object(sources.google_api.urllib.request, 'urlopen', web):
+            # a margin of two hours, so the last one can't run out for real while a slow import goes on
+            with self.subTest(env=env), patch.object(sources, 'GOG_TOKEN_MARGIN', 7200), \
+                    patch.object(sources.google_api.urllib.request, 'urlopen', web):
                 events, processes = self.sync(sources.GOG_RUNTIME, env)
                 self.assertEqual(len(events), 45)
                 self.assertEqual(web.seen, [])

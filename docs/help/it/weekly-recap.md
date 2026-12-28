@@ -1,27 +1,38 @@
 ---
 title: Riepilogo settimanale
 area: weekly
-summary: Una volta a settimana, scopri com’è andata alla tua Machine: attività, promesse, persone e progetti, e cosa ha notato. Attivo per impostazione predefinita.
+summary: Una volta alla settimana, un breve riepilogo della tua settimana: cosa richiede il tuo intervento e cosa ti aspetta. Attivo per impostazione predefinita.
 covers: weekly-recap
-code: assistant.py, machine/app/recap_settings.py, config.example.json
+code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 557e58fdf70c3a2e
+translated: 0cea36885c678524
 ---
 ## Cosa include
 
-- Serve il tuo intervento: promesse che ti hanno fatto e sono in ritardo, e le tue promesse in ritardo o in scadenza nelle prossime due settimane. Se hai attivato gli obiettivi, anche un obiettivo molto importante senza attività da 3 settimane, al massimo una volta ogni due settimane e non più di una volta ogni sei settimane per lo stesso obiettivo.
-- La prossima settimana: le tue riunioni (con un link quando la preparazione è pronta), le attività in scadenza e le promesse fatte da altre persone per quella settimana.
-- Cosa è cambiato: quante attività sono state utili rispetto alla settimana precedente, quante volte **Fallo** ha dato il risultato giusto al primo tentativo, cosa ha modificato nel modo in cui scrivi e nei suoi filtri, e quante bozze sono state inviate così come scritte.
+Un breve messaggio, da leggere in 20 secondi:
+
+- Una riga su com’è andata la settimana: quante attività hai completato o se è stata tranquilla, intensa o la tua prima settimana. Se sei stato via per una settimana, indica quante attività possono aspettare e quante no. Se una fonte si è interrotta, indica da quando non arrivano più novità.
+- **Serve il tuo intervento**: al massimo tre cose. Prima una fonte a cui accedere di nuovo, poi le promesse fatte e le scadenze, infine ciò che gli altri ti devono e ciò che è pronto per la tua approvazione. Se gli obiettivi sono attivi, a volte mostra anche un obiettivo molto importante che non ha ricevuto attività per 3 settimane.
+- **La prossima settimana**: al massimo tre cose. Prima quelle con un’attività o una data, poi gli incontri con altre persone.
+
+Una settimana tranquilla si riassume in due righe.
+
+## La settimana completa
+
+Tocca **Vedi tutta la settimana** o la notifica per aprire La tua settimana nella dashboard. Oltre a ciò che trovi nel messaggio, vedrai:
+
+- Cos’altro richiede il tuo intervento e cos’altro ti aspetta la prossima settimana.
+- I progetti che si sono fatti più intensi e le nuove persone di cui conosci il nome.
+- **Ti è ancora utile?**: una fonte molto attiva che non ha generato attività (**Smetti di controllare** o **Continua a controllare**) e un’attività che hai posticipato più di una volta (**Non serve**, **Fallo** o **Tieni**). Non cambia nulla finché non fai una scelta. **Annulla** riattiva il controllo di una fonte.
 - Per il team di The Machine: apprendimenti da condividere, se ce ne sono in attesa. Vedi [Condividere gli apprendimenti con il team](share-learnings.md).
-- Persone e progetti: i progetti che prendono slancio o rallentano, chi è nuovo e chi non si fa più sentire.
-- Dietro le quinte: quanti segnali ha controllato questa settimana e quanti sono ancora in attesa.
-- Su [Telegram](telegram.md), ti propone alcune opzioni, ciascuna in un messaggio a sé: una fonte con molta attività ma senza risultati (**Smetti di controllare** o **Continua a controllare**) e un’attività posticipata più di una volta (**Non serve**, **Fallo** o **Tieni**). Non cambia nulla finché non tocchi una delle opzioni.
 
 Se smetti di controllare il mittente di un sistema di posta, le sue notifiche di consegna non compariranno nella Posta in arrivo né tra le attività. La tua Machine continuerà comunque a rilevare gli [indirizzi che restituiscono messaggi non recapitati](people.md#bounced), così i promemoria potranno usare un indirizzo funzionante.
 
 ## Quando e dove
 
-Una volta a settimana, per impostazione predefinita il venerdì dopo le 16:00 nel tuo fuso orario. Lo ricevi su [Telegram](telegram.md) oppure come notifica intitolata «La tua settimana» dall’[app per il telefono](phone-app.md) e dall’app della dashboard.
+Una volta alla settimana, per impostazione predefinita il venerdì dopo le 16:00 nel tuo fuso orario. La ricevi su [Telegram](telegram.md) o come notifica intitolata «La tua settimana» dall’[app per telefono](phone-app.md) e dall’app della dashboard. Se hai disattivato il testo delle notifiche, la notifica ti avvisa solo che la tua settimana è disponibile.
+
+La tua Machine registra quali tipi di righe apri per quattro settimane, per mettere in cima quelle più utili. I conteggi restano sulla tua Machine e non indicano di quale riga si trattava.
 
 ## Disattivarlo
 

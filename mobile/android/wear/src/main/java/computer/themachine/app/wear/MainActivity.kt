@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.speech.SpeechRecognizer
@@ -24,7 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import androidx.concurrent.futures.await
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.remote.interactions.RemoteActivityHelper
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import kotlinx.coroutines.delay
@@ -32,7 +35,7 @@ import java.security.SecureRandom
 
 /**
  * Wear OS entry point for The Machine:
- * - Add a to-do by voice, the first and biggest button on Home (and its own tile): our own Listening screen, then the
+ * - Add a to-do by voice, beside the robot on the main screen (and its own tile): our own Listening screen, then the
  *   words go to the Machine through the phone (queued on the watch while the phone is away), and Added shows the
  *   to-do's title with Undo.
  * - Instant answers (QuickAsk): the long-press assistant listens first, and a few fixed asks ("What's next?") are
@@ -51,7 +54,7 @@ class MainActivity : ComponentActivity() {
         data object Add : Route()
         data object Talk : Route()
         data object Todos : Route()
-        data class TodoDetail(val id: String) : Route()
+        data class TodoDetail(val id: String, val fromMain: Boolean = false) : Route()
         data object Record : Route()
     }
 
@@ -101,6 +104,12 @@ class MainActivity : ComponentActivity() {
             route == Route.Add && WatchStore.addState.value is AddUiState.Failed -> Unit // Try again, then back: stays
             else -> leaveAdd()
         }
+    }
+
+    /** Typed while Talk goes on: the voice answers it aloud. */
+    private val typeLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val said = VoiceAddInput.said(result.data)
+        if (said.isNotEmpty()) WearTalkService.type(applicationContext, said)
     }
 
     /** Listen all day waits for the microphone permission the owner is asked for. */
@@ -161,8 +170,10 @@ class MainActivity : ComponentActivity() {
                 val addState by WatchStore.addState.collectAsState()
                 // Listen all day's battery readout: read again each minute while Home shows the experiment
                 var listenBattery by remember { mutableStateOf<String?>(null) }
+                var listenSince by remember { mutableStateOf<String?>(null) }
                 LaunchedEffect(todosState.listen, listenState) {
                     while (todosState.listen || listenState != ListenState.OFF) {
+                        listenSince = ListenResume.since(applicationContext).takeIf { it > 0L }?.let { sinceText(it) }
                         listenBattery = ListenBattery.reading(applicationContext)?.let { ListenBattery.text(applicationContext, it) }
                         delay(60_000L)
                     }
@@ -171,10 +182,13 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = route !is Route.Home) {
                     if (route == Route.Add) leaveAdd()
                     route = when (route) {
-                        is Route.TodoDetail -> Route.Todos
+                        is Route.TodoDetail -> from(route)
                         else -> Route.Home
                     }
                 }
+
+                // Its words are gone once Talk is closed
+                LaunchedEffect(route) { WatchStore.setTalkOpen(route == Route.Talk) }
 
                 AppScaffold {
                     when (val r = route) {
@@ -187,6 +201,7 @@ class MainActivity : ComponentActivity() {
                             nowElapsedMsProvider = { SystemClock.elapsedRealtime() },
                             onTalkClick = { openOrStartSidebarTalk() },
                             onTodosClick = { route = Route.Todos },
+                            onTodoClick = { todo -> route = Route.TodoDetail(todo.id, fromMain = true) },
                             onRecordClick = { openRecord() },
                             notice = notice,
                             onNoticeClick = { WatchStore.clearNotice() },
@@ -203,7 +218,12 @@ class MainActivity : ComponentActivity() {
                             },
                             onListenStart = { startListen() },
                             onListenStop = { ListenService.send(applicationContext, ListenService.ACTION_STOP) },
+                            onRecordStop = {
+                                MeetingRecorderService.stop(applicationContext)
+                                openRecord() // its last word: saving, then saved
+                            },
                             listenBattery = listenBattery,
+                            listenSince = listenSince,
                         )
 
                         Route.Add -> AddScreen(
@@ -225,27 +245,49 @@ class MainActivity : ComponentActivity() {
                             },
                         )
 
-                        Route.Talk -> LiveTalkScreen(
-                            state = liveTalkState,
-                            onMuteToggle = { muted -> WearTalkService.setMuted(applicationContext, muted) },
-                            onEnd = { WearTalkService.end(applicationContext) },
-                            onUndo = { WearTalkService.undoSend(applicationContext) },
-                            onStartAgain = { main, todoId, todoTitle ->
-                                startLiveTalk(main, todoId, todoTitle)
-                            },
-                            onRequestMic = { main, todoId, todoTitle ->
-                                requestMicForTalk(main, todoId, todoTitle)
-                            },
-                            onDone = {
-                                if (!LiveTalkLogic.isActive(WatchStore.liveTalkState.value)) {
-                                    WatchStore.setLiveTalkState(LiveTalkUiState.Idle)
+                        Route.Talk -> {
+                            val words by WatchStore.talkWords.collectAsState()
+                            val talking by WatchStore.talking.collectAsState()
+                            val typedNote by WatchStore.typedNote.collectAsState()
+                            LaunchedEffect(typedNote) {
+                                if (typedNote != null) {
+                                    delay(6_000L)
+                                    WatchStore.setTypedNote(null)
                                 }
-                                route = Route.Home
-                            },
-                            onTakeOver = { main, todoId, todoTitle ->
-                                startLiveTalk(main, todoId, todoTitle, replace = true)
-                            },
-                        )
+                            }
+                            LiveTalkScreen(
+                                words = words,
+                                talking = talking,
+                                wordsVisible = rememberWordsVisible(),
+                                typedNote = typedNote,
+                                recordingState = recordingState,
+                                nowElapsedMsProvider = { SystemClock.elapsedRealtime() },
+                                onRecordStop = { MeetingRecorderService.stop(applicationContext) },
+                                listenState = listenState,
+                                onListenStop = { ListenService.send(applicationContext, ListenService.ACTION_STOP) },
+                                onType = { typeToTalk() },
+                                onOnPhone = { LiveTalkLogic.todoIdOf(liveTalkState).let(::openOnPhone) },
+                                state = liveTalkState,
+                                onMuteToggle = { muted -> WearTalkService.setMuted(applicationContext, muted) },
+                                onEnd = { WearTalkService.end(applicationContext) },
+                                onUndo = { WearTalkService.undoSend(applicationContext) },
+                                onStartAgain = { main, todoId, todoTitle ->
+                                    startLiveTalk(main, todoId, todoTitle)
+                                },
+                                onRequestMic = { main, todoId, todoTitle ->
+                                    requestMicForTalk(main, todoId, todoTitle)
+                                },
+                                onDone = {
+                                    if (!LiveTalkLogic.isActive(WatchStore.liveTalkState.value)) {
+                                        WatchStore.setLiveTalkState(LiveTalkUiState.Idle)
+                                    }
+                                    route = Route.Home
+                                },
+                                onTakeOver = { main, todoId, todoTitle ->
+                                    startLiveTalk(main, todoId, todoTitle, replace = true)
+                                },
+                            )
+                        }
 
                         Route.Todos -> TodosListScreen(
                             todosState = todosState,
@@ -257,7 +299,7 @@ class MainActivity : ComponentActivity() {
                         is Route.TodoDetail -> {
                             val todo = todosState.todos.firstOrNull { it.id == r.id }
                             if (todo == null) {
-                                route = Route.Todos
+                                route = from(r)
                             } else {
                                 AskWhileWorking(todosState, phoneConnected)
                                 TodoDetailScreen(
@@ -268,11 +310,11 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onMarkDone = { item ->
                                         PhoneBridge.sendDecide(applicationContext, item.id, WatchProtocol.ACTION_DONE)
-                                        route = Route.Todos
+                                        route = from(r)
                                     },
                                     onSnooze = { item ->
                                         PhoneBridge.sendDecide(applicationContext, item.id, WatchProtocol.ACTION_SNOOZE)
-                                        route = Route.Todos
+                                        route = from(r)
                                     },
                                 )
                             }
@@ -301,11 +343,44 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Where a to-do was opened from: the main screen, or the whole list. */
+    private fun from(detail: Route): Route = if ((detail as? Route.TodoDetail)?.fromMain == true) Route.Home else Route.Todos
+
+    /** "09:12"; another day's with its day: "Sun 09:12". */
+    private fun sinceText(ms: Long): String = android.text.format.DateUtils.formatDateTime(
+        this, ms,
+        android.text.format.DateUtils.FORMAT_SHOW_TIME or
+            if (android.text.format.DateUtils.isToday(ms)) 0 else android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_ABBREV_WEEKDAY,
+    )
+
+    /** Typed words are for the voice; while a question waits for a spoken yes there is nothing to type. */
+    private fun typeToTalk() {
+        val live = WatchStore.liveTalkState.value as? LiveTalkUiState.Live ?: return
+        if (live.askingConfirm) return WatchStore.setTypedNote(WatchStore.TypedNote.SAY_YES_ALOUD)
+        runCatching { typeLauncher.launch(VoiceAddInput.remoteInput(this, talk = true)) }
+            .onFailure { WatchStore.setTypedNote(WatchStore.TypedNote.NOT_PASSED_ON) }
+    }
+
+    /** The to-do's chat in the phone app; Wear OS opens it there (the owner unlocks the phone). */
+    private fun openOnPhone(todoId: String) {
+        val link = Intent(Intent.ACTION_VIEW, Uri.parse("computer.themachine.app://chat").buildUpon().appendQueryParameter("id", todoId).build())
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+        lifecycleScope.launch {
+            val opened = runCatching { RemoteActivityHelper(applicationContext).startRemoteActivity(link).await() }.isSuccess
+            Toast.makeText(applicationContext, if (opened) R.string.talk_on_phone_done else R.string.phone_not_connected, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         applyIntent(intent)
         PhoneBridge.checkConnectionAndSync(applicationContext)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        WatchStore.setTalkOpen(route == Route.Talk)
     }
 
     override fun onResume() {
@@ -463,6 +538,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        WatchStore.setTalkOpen(false)
         if (voiceAdd.listening) leaveAdd() // the watch went dark or another app came up: stop listening
     }
 

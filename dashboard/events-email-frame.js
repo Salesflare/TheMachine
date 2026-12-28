@@ -63,7 +63,7 @@ const eventsFor=(id,ev)=>{const last=ev.ids.at(-1),r=request('api/originals?'+(e
  const own=new Map(list.map(o=>[o.event_id,Object.assign(o,{own:true,raw:!!ev.raw,local:!!ev.local})])),first=own.get(last)||list[0];own.delete(first?.event_id);
  // the row's other messages take their place in what is around, each as it is when opened (an email's HTML and files)
  const place=l=>l.map(o=>{const m=own.get(o.event_id);own.delete(o.event_id);return m?{...o,...m}:o});
- if(c){c.before=place(c.before);c.after=place(c.after);for(const x of ev.run?[]:c.rest||[]){x.items=[...place(x.before),...x.ids.filter(i=>own.has(i)).map(i=>own.get(i)),...place(x.after)];x.ids.forEach(i=>own.delete(i))}}
+ if(c){c.before=place(c.before);c.after=place(c.after);if(c.opened)c.opened=place(c.opened);for(const x of ev.run?[]:c.rest||[]){x.items=[...place(x.before),...x.ids.filter(i=>own.has(i)).map(i=>own.get(i)),...place(x.after)];x.ids.forEach(i=>own.delete(i))}}
  // one that failed (the Machine away) isn't kept: opened again, it's asked again (as originalsFor)
  around.set(id,c||null);return first?[first,...own.values()]:[]}).catch(e=>{originals.delete(id);throw e});originals.set(id,r);return r};
 const relatedHTML=(list,id,at)=>list.length?html`<h3 class="email-earlier">${t(['{} related message','{} related messages'],list.length)}</h3>${list.map(o=>html`<details class="email" data-msg="${at(o)}"><summary>${sender(o.from)||kindLabel(o.kind)} · ${mailDay(o.occurred_at)}</summary>${messageHTML(o,id,at(o))}</details>`)}`:'';
@@ -76,11 +76,11 @@ if(first.kind==='calendar'&&!(todo&&rest.length)&&!first.raw){openMeeting(first.
 const shown=ev.run&&ev.title||viewTitle(first)||ev.title||t('Original');if(!keep)$('#email-title').textContent=shown;
 const mark=todo?'':t(ev.ids.length>1?'New messages':'This message');  // '': "This to-do" (chatThreadHTML)
 const wire=()=>{box.querySelectorAll('details.email').forEach(d=>wireMessage(d,all[+d.dataset.msg],src));
- box.querySelector('[data-convo-earlier]')?.addEventListener('click',e=>showEarlier(id,e.currentTarget,ev));if(!keep)openThreadEnd(box,id,ev,first,near,emailOpen)};
+ box.querySelector('[data-convo-earlier]')?.addEventListener('click',e=>showEarlier(id,e.currentTarget,ev));for(const b of box.querySelectorAll('[data-slack-open],[data-slack-later]'))b.onclick=()=>slackOpen(id,b,()=>emailOpen(id,{keep:true,ev}),box);if(!keep)openThreadEnd(box,id,ev,first,near,emailOpen)};
 const chat=isChat(first),related=relatedHTML(chatRelated(rest,chat?all:[]),src,at),bar=ev.read==='spam'?html`<div class="ed-actions">${first.reply?html`<button type="button" class="ghost" data-reply="${first.event_id}">${t('Reply')}</button>`:''}<span class="grow"></span><button type="button" class="primary" data-rt-notspam="${first.event_id}">${t('Not spam')}</button></div>`:replyBar(first);
 // A chat: its conversation as one thread, with what was said around it (its other conversations after it); anything else still as related messages
 if(chat){const main=near.main??first.event_id,marks=todo&&!near.before.length&&!near.after.length?[main]:ev.ids;  // a to-do that is the whole chat: its main one
- setHTML(box,html`${chatThreads(all).map((c,i)=>chatThreadHTML(c,{main:marks,mark,earlier:near.earlier&&c.some(o=>o.event_id===main),titled:!ev.run&&!i,...ev.run}))}${near.rest.map(x=>chatThreadHTML(x.items.map(o=>({...o,thread:x.thread})),{main:marks,mark,plain:x.thread,head:false,titled:!x.thread}))}${related}${bar}`);
+ setHTML(box,html`${chatThreads(all).map((c,i)=>chatThreadHTML(c,{main:marks,mark,...(c.some(o=>o.event_id===main)?{earlier:near.earlier,slack:near.slack}:{}),titled:!ev.run&&!i,...ev.run}))}${near.rest.map(x=>chatThreadHTML(x.items,{main:marks,mark,head:false,titled:!x.thread}))}${related}${bar}`);
  return wire()}
 // An email: the thread's earlier mail folded above it and the replies below, the opened one open and marked
 const threaded=near.earlier||near.before.length||near.after.length;

@@ -426,8 +426,9 @@ class Work(test_own_loop.Base):
         self.machine(FakeModel([saves(1, **OAK)], [saves(2, **OAK)]))
         node, _ = self.ask()
         self.ended(node)
-        self.assertEqual(self.told, [])
-        self.made._page_seen = {}
+        with page_work._steps:  # the step that filled it is over, whether to tell them included
+            self.assertEqual(self.told, [])
+            self.made._page_seen = {}
         with patch.object(living_pages.page_work, 'opened'):
             two, _ = self.ask()
         for _ in range(300):

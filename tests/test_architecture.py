@@ -32,6 +32,7 @@ import unittest
 
 import dashboard_parts
 from machine.web import comments
+from machine.knowledge import page_query
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'target'}  # target: what Rust builds, and on CI Rust itself (tests/engine_program.py)
@@ -466,6 +467,7 @@ OTHER_WRITERS = {
     # Undo of a merge the Machine made puts each side's own rows back as they were (core.py is at its line budget)
     **{t: {'machine/graph/doubles.py'} for t in ('graph_doubles', 'graph_relations', 'person_roles')},
     'graph_role_asks': {'assistant.py'},
+    'graph_parted': {'machine/graph/parted.py'},  # its own table; made and forgotten with the Graph's in core.py
     'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (machine/graph/core.py is at its line budget)
     'graph_state': {'machine/graph/resume.py'},  # its kept column only: the record of the published build for the next start (machine/graph/core.py is at its line budget)
     'graph_same': {'machine/graph/publish.py'},
@@ -579,6 +581,11 @@ def schema_and_writes(other_programs=False):
             for m in WRITE.finditer(text):
                 if text[m.end():m.end() + 1] != '.':  # temp.x, main.x
                     writes.setdefault(m.group(1) or m.group(2), {}).setdefault(name, line)
+    for found in (creates, writes):  # tables of a database in memory: only those a page's queries read (page_query.VIEWS), only in that module
+        for table in page_query.VIEWS:
+            found.get(table, {}).pop('machine/knowledge/page_query.py', None)
+            if not found.get(table, True):
+                del found[table]
     if not other_programs:
         for table in OTHER_PROGRAM_TABLES:
             creates.pop(table, None)
@@ -839,6 +846,13 @@ class Architecture(unittest.TestCase):
                                   f'{first} that does it (add one there if needed). Only if that can\'t be, add '
                                   f'{module!r} to OTHER_WRITERS[{table!r}] in tests/test_architecture.py and say why '
                                   'in the pull request (docs/code-map.md).')
+
+    def test_the_tables_of_a_page_are_in_memory_only(self):
+        """schema_and_writes leaves out page_query.VIEWS, as they're gone with the page: that module opens no database on disk, and no stored table has such a name."""
+        source = (ROOT / 'machine/knowledge/page_query.py').read_text()
+        self.assertEqual(re.findall(r'sqlite3\.connect\(([^,)]*)', source), ["':memory:'"])
+        creates, writes = schema_and_writes()
+        self.assertEqual(sorted(set(page_query.VIEWS) & (set(creates) | set(writes))), [])
 
     def test_another_programs_tables_have_one_writer_and_no_creator(self):
         creates, writes = schema_and_writes(other_programs=True)
@@ -1415,12 +1429,12 @@ MODEL_RUN_SITES = {
     'machine/app/learned_skills.py': 1,
     'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'machine/learning/missed_work.py': 1, 'machine/app/reading_digest.py': 1,
     'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routine_chat.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
-    'machine/experiments/turns.py': 1,
+    'machine/experiments/turns.py': 1, 'machine/knowledge/page_making.py': 1,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
     'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1, 'machine/app/one_turn_change.py': 2,
     'machine/app/draft_first.py': 1, 'machine/app/draft_language.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
-    'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_ask.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2, 'machine/app/settled.py': 1, 'machine/app/plan_look.py': 1,
-    'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/school_days.py': 1, 'machine/app/words_only.py': 1, 'machine/app/lasting.py': 1, 'machine/app/workers.py': 1,
+    'machine/app/promise_checks.py': 3, 'machine/app/promise_look.py': 1, 'machine/app/result_checks.py': 1, 'machine/app/same_ask.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2, 'machine/app/settled.py': 1, 'machine/app/plan_look.py': 1,
+    'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/words_only.py': 1, 'machine/app/lasting.py': 1, 'machine/app/workers.py': 1, 'machine/app/school_days.py': 1,
     'machine/app/shop_todos.py': 1, 'machine/app/talk_steps.py': 1, 'model_fallback.py': 1,
 }
 # The only places that may still start `openclaw infer model run` themselves, and why

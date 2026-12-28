@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 5350db37eae6dfba
+translated: 82a52eff6d442e4a
 ---
 ## Crear una rutina
 
@@ -79,9 +79,11 @@ Si solo quieres que una lista no genere tareas, pero quieres seguir recibiendo s
 
 Se excluyen los recibos, los pedidos y los avisos de pago. Los correos recibidos a través de una dirección de grupo, como un grupo de Google Groups, aparecen bajo el nombre de quien los escribió y nunca te dan de baja del grupo. Si el remitente no tiene su propio enlace para darse de baja, la fila muestra **Darse de baja a mano**.
 
-**Limpieza de spam** busca cada hora correos de remitentes desconocidos que hayan pasado el filtro de spam. Los mensajes claramente no deseados se mueven automáticamente a la carpeta de spam (Correo no deseado en Outlook): promociones enviadas a todo el mundo, estafas, phishing, facturas falsas y mensajes de remitentes que ya hayas marcado como spam en ese buzón. No se borra nada.
+**Limpieza de spam** comprueba cada hora si ha llegado correo de remitentes desconocidos que haya pasado el filtro de spam. Los mensajes que parecen spam esperan en una tarea. Elige **Spam** o **No es spam**: Outlook mueve el spam a Correo no deseado y Gmail lo marca como spam. Los mensajes nuevos se añaden a la misma tarea mientras siga abierta. Si ya marcaste antes a un remitente como spam, la opción **Spam** ya estará seleccionada.
 
-Los mensajes que quizá quieras revisar aparecen en una sola tarea, cada uno con una breve explicación: algo de tu sector, prensa, un evento o una persona real que te haya escrito. Elige **Spam** o **No es spam**. Si la tarea sigue abierta, los nuevos mensajes se añaden a ella. Nunca se mueve el correo de alguien que conoces ni el que llega a través de una lista o un grupo.
+La función que mueve el spam automáticamente aún se está probando, así que puede que todavía no la tengas. Si está disponible, el spam evidente se mueve a la carpeta de spam sin preguntarte (Correo no deseado en Outlook): promociones enviadas a todo el mundo, estafas, phishing, facturas falsas y mensajes de remitentes que ya hayas marcado como spam en ese buzón. No se elimina nada. Nunca se mueve el correo de alguien que conozcas ni el que llegue a través de una lista o un grupo.
+
+Los mensajes que podrían interesarte esperan en la tarea, cada uno con una breve explicación: algo de tu sector, prensa, un evento o un mensaje real que alguien haya escrito para ti.
 
 Los mensajes que haya movido aparecen en la tarjeta de la rutina, en **Movido a spam**, del más reciente al más antiguo, durante 30 días. Se muestra quién lo envió, el asunto y el motivo. **No es spam** lo devuelve a la bandeja de entrada y evita que se vuelvan a mover mensajes de ese remitente. Si lo sacas de spam desde tu buzón, ocurre lo mismo. Después de pulsar **No es spam**, vuelve a preguntarte por ese tipo de correo durante una semana.
 
@@ -95,7 +97,7 @@ No volverá a preguntarte por los remitentes que hayas marcado como **No es spam
 
 **Spam** mueve solo ese correo, nunca el resto de la conversación. El correo que llega a través de un grupo o una lista de distribución se revisa de nuevo cada vez.
 
-Los cambios en una tarea de limpieza no se aplican hasta que los confirmes ahí o respondas que sí en [Hablar](talk-live.md). Toca un remitente para leer primero el correo: seguirá como no leído y no cambiará nada. Puedes leer un newsletter mientras se cargan sus imágenes. Desde Limpieza de spam, las imágenes externas no se cargan, así que el remitente no puede ver que lo has abierto.
+Nada cambia en una tarea de limpieza hasta que lo confirmes ahí o digas que sí en [Hablar](talk-live.md). Toca un remitente para leer primero el correo: seguirá sin leer y no cambiará nada. Al abrir un newsletter, se cargan sus imágenes. Desde Limpieza de spam, las imágenes web no se cargan, así que el remitente no puede saber que lo has abierto.
 
 No volverá a preguntarte por los remitentes sobre los que ya hayas decidido. Si un día no llegan newsletters ni spam, no se crea ninguna tarea. Estas tareas nunca envían notificaciones.
 
@@ -121,7 +123,7 @@ También se cuentan las amistades que no están en tu Graph, y se muestran algun
 
 **Deshacer** en la tarea elimina exactamente esas personas, también después de pulsar **Importar de nuevo**.
 
-**Suscripciones y pruebas** lee tus recibos, facturas y avisos de renovación una vez al mes, y reúne tus suscripciones en una sola tarea. Muestra cuánto cuesta cada una, cuándo se cobra la próxima vez y una indicación cuando termina una prueba o sube el precio. Solo incluye las que puede identificar con seguridad. Si no encuentra ninguna, no se crea ninguna tarea.
+**Suscripciones y pruebas** revisa una vez al mes tus recibos, facturas y avisos de renovación, y reúne tus suscripciones en una tarea: cuánto cuesta cada una, cuándo se cobra de nuevo y si termina una prueba o sube el precio. Solo incluye las que puede identificar con seguridad. Si no encuentra ninguna, no crea una tarea. Si tienes [Papeleo](admin.md) activado, también las incluye en su lista.
 
 Elige **Mantener** o **Cancelar** para cada una. No volverá a preguntarte por las que conserves, a menos que cambie su precio. **Cancelar** te lleva a la página para cancelarla o crea un borrador para pedir la cancelación, que solo se envía cuando tú lo haces. Entre ejecuciones, comprueba cada día si una prueba o renovación se cobrará en los próximos 7 días y crea una tarea si es así.
 
@@ -169,6 +171,8 @@ Una función que hayas publicado podría quitarle una objeción a un comprador, 
 
 Una tarea explica con claridad qué ha cambiado y con respecto a qué, por ejemplo: «Ahora Acme dice que la exportación ya está disponible; en su correo de marzo decía que faltaba» o «tu mensaje de WhatsApp de marzo». Incluye ambos mensajes y un borrador o una comparación.
 
+También cuenta el nuevo empleo de alguien si LinkedIn indica que ha cambiado de empresa y sus propias palabras anteriores dan un motivo para escribirle ahora, como «mi responsable no aprobó el presupuesto». Crea como máximo una tarea por semana, con un mensaje breve listo para enviar. Un cambio de empleo por sí solo no crea una tarea. Solo funciona donde se lee la sección para ponerse al día de [LinkedIn](linkedin.md#job-changes-and-birthdays).
+
 No se envía nada automáticamente. Los mensajes para ponerse al día, aniversarios, newsletters y noticias sin cambios no generan tareas. **No hace falta** descarta ese hilo anterior, aunque llegue otra actualización. Comprueba una muestra y crea como máximo cuatro tareas por semana, así que puede que no detecte alguna coincidencia. **Detener** pone fin a las comprobaciones.
 
 **Descubrimientos** busca en la web una vez por semana cosas que podrían cambiar lo que haces: una subvención o un plazo que encaje con tu trabajo, una norma que afecte a un proyecto o una herramienta mejor para un problema de tus tareas. Se basa en tus proyectos, las tareas que llevan días abiertas, lo que ha aprendido sobre ti y tus intereses del resumen. Es habitual que no encuentre nada; en ese caso, no crea ninguna tarea.
@@ -189,7 +193,7 @@ Limpieza de newsletters y Limpieza de spam siguen creando una misma tarea, con u
 
 A la hora indicada, tu Machine lee lo que necesita, como tus mensajes, reuniones y Graph, y muestra el resultado en la página Rutinas. Cada resultado indica **Para revisar**, **Nada nuevo** (y por qué) o **No funcionó** (y por qué). Si una ejecución termina sin resultado, cuenta como fallida, nunca como completada.
 
-Las rutinas solo leen: tus mensajes, páginas web, GitHub y sitios como X en el navegador. No envían mensajes, responden, publican ni cambian nada. Abren páginas que hayan encontrado en lo que leen o en una búsqueda, direcciones sencillas de páginas y sitios conocidos, pero nunca direcciones inventadas para enviar lo que han leído. Solo una plantilla puede cambiar el correo: los cambios que confirmes en su tarea y el spam evidente.
+Las rutinas solo leen: tus mensajes, páginas web, GitHub y sitios como X en el navegador. No envían mensajes, responden, publican ni cambian nada. Abren páginas que encuentran en lo que leen o en una búsqueda, direcciones web sencillas y sitios conocidos. Nunca abren una dirección creada para transmitir lo que han leído. Solo las plantillas pueden cambiar el correo: lo que confirmes en su tarea y el spam evidente, si está activado el movimiento automático.
 
 Si una rutina debe terminar publicando o enviando un mensaje, hace todo hasta ese paso y muestra el borrador, por ejemplo, **Se publicaría en X:**. Después de una ejecución real, aparece como tarea para que lo apruebes. Una prueba solo lo muestra.
 
@@ -197,7 +201,7 @@ El nombre indica de qué trata y dónde se publica. Al pulsar **De tu rutina**, 
 
 La tarea empieza en el área de la cuenta desde la que se publicará, por ejemplo, Trabajo para la cuenta de X de tu empresa, así que nunca te pedirá que la cambies de área.
 
-Una ejecución puede seguir tus [habilidades](skills.md) activadas, según lo que haga la rutina. Solo se leen completas las que encajan. El resultado las indica en **Usadas:**. Una habilidad nunca hace que una rutina envíe ni cambie nada.
+Una ejecución puede seguir tus [habilidades](skills.md) activadas, según lo que haga la rutina. Solo se leen completas las que encajan. El resultado las indica en **Usado:**. Una habilidad nunca hace que una rutina envíe ni cambie nada.
 
 Tus rutinas aparecen en **Tus rutinas**, debajo de las sugerencias. Si un resultado es largo, se contrae y muestra una vista previa breve. Pulsa **Mostrar más** o tócalo para abrirlo.
 

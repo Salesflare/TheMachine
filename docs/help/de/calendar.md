@@ -5,7 +5,7 @@ summary: Die kommende Woche an einem Ort: Termine, fällige Aufgaben, zurückges
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
-translated: 50bedc27a3d1dd4a
+translated: 318b2417ff1d1345
 ---
 ## Was angezeigt wird
 
@@ -121,13 +121,15 @@ Noch keine Termine? Wenn du keinen Kalender verbunden hast, öffnet **Kalender v
 
 ## Pläne aus deinen Chats
 
-Wenn du dich in einem Chat mit jemandem auf etwas an einem bestimmten Tag einigst, zum Beispiel „Samstag um 2 bei uns“ und „Ja!“, kann deine Machine eine Aufgabe erstellen, die den Plan für deinen Google-Kalender vorschlägt. Über **Zum Kalender hinzufügen** wird er hinzugefügt. Bis du darauf tippst, wird nichts hinzugefügt, niemand wird eingeladen und es wird keine Benachrichtigung gesendet.
+Wenn du dich mit jemandem in einem Chat auf etwas an einem bestimmten Tag verabredest, zum Beispiel „Samstag um 14 Uhr bei uns“ und „Ja!“, kann deine Machine eine Aufgabe erstellen und sie für deinen Google-Kalender vorschlagen. Neben der Nachricht, aus der sie stammt, steht der Tag ausgeschrieben, zum Beispiel „Dienstag, 12. Januar“. Über **Zum Kalender hinzufügen** fügst du sie hinzu. Bis du darauf tippst, wird nichts hinzugefügt. Niemand wird eingeladen und es wird keine Benachrichtigung gesendet.
 
-Dafür braucht es im selben Chat ein Ja von einer Seite und eine Frage von der anderen. Eine der beiden Personen musst du selbst sein. Ein Vielleicht, ein Scherz oder ein Plan zwischen anderen Personen in einer Gruppe führt zu keinem Vorschlag. Jeder Plan wird nur einmal angezeigt und gar nicht erst, wenn er bereits in einem Kalender steht. Wird der Plan abgesagt oder verschoben oder fügst du ihn selbst hinzu, wird die Aufgabe geschlossen. Einen Termin, den du bereits hinzugefügt hast, bleibt in deinem Kalender. Ändere ihn dort.
+Dafür muss eine Person im Chat fragen und die andere zusagen. Eine der beiden Personen musst du sein. Ein Vielleicht, ein Scherz oder eine Verabredung zwischen anderen in einer Gruppe führt zu nichts. Zwei Verabredungen in einem Chat ergeben zwei Aufgaben. Jede Verabredung wird nur einmal angezeigt und gar nicht, wenn sie bereits in einem Kalender steht. Wird die Verabredung abgesagt, verschoben oder von dir selbst hinzugefügt, wird ihre Aufgabe geschlossen. Einen Termin, den du bereits hinzugefügt hast, lässt du im Kalender stehen und änderst ihn dort.
+
+Manche Formulierungen können zwei Tage bedeuten: „in 8 Tagen“ meint auf Deutsch, Französisch und Niederländisch eine Woche ab heute. Dann fragt die Aufgabe, auf welchen Tag ihr euch geeinigt habt. Wähle einen Tag aus, um **Zum Kalender hinzufügen** zu sehen.
 
 Wenn niemand angegeben hat, wie lange es dauert, wird eine Stunde angesetzt. Ohne Uhrzeit gilt der Termin für den ganzen Tag.
 
-Die Funktion wird noch getestet und ist ausgeschaltet. Auf einer selbst betriebenen Machine kannst du sie mit `chat_plans` in `config.json` einschalten. Sie funktioniert, wenn GPT-6.2 Sol deine Nachrichten liest. Das ist das einzige [Modell](model.md), das in unseren Tests gut genug abgeschnitten hat.
+Das wird noch getestet und ist ausgeschaltet. Auf einer selbst betriebenen Machine kannst du es mit `chat_plans` in `config.json` einschalten. Es funktioniert, wenn GPT-6.2 Sol deine Nachrichten liest, oder mit [Enthaltener KI](model.md): den [Modellen](model.md), die in unseren Tests gut genug abgeschnitten haben. Mit Enthaltener KI wird ein Chat, in dem eine Verabredung stehen könnte, ein weiteres Mal gelesen. Das wird auf dein Monatskontingent angerechnet und endet, sobald 80 % davon aufgebraucht sind.
 
 ## Überschneidungen mit deinem anderen Kalender
 

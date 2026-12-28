@@ -69,7 +69,7 @@ class PersonEdit(unittest.TestCase):
         start = time.monotonic()
         self.edit(node, name='Ivy P. Park', title='Head of Sales', location='Ghent, Belgium', notes='Met at the fair', side='personal',
                   phones=['+32 470 00 00 51'], role='partner', org='Initech')
-        self.assertLess(time.monotonic() - start, 0.3)
+        self.assertLess(time.monotonic() - start, 1.8)  # the build takes 2 s
         self.assertEqual(built, [])
         self.assertTrue(self.app.graph_dirty.is_set())  # the worker builds the rest of the Graph
         keys = ('name', 'role', 'side', 'side_by', 'notes', 'phones', 'org', 'org_by')

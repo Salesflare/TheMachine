@@ -143,6 +143,25 @@ class Truth(Steps):
 
 
 class Yes(Steps):
+    def test_a_yes_typed_on_the_watch_is_never_the_spoken_yes(self):
+        for live in (True, False):   # GPT-Live, and the voice before it
+            with self.subTest(live=live):
+                self.put(MAIL)
+                self.LIVE = live
+                talk_id = self.talk()
+                asked = self.act('talk_ask_send', {'id': talk_id})
+                self.say(talk_id, 'assistant', 'To Dana, by email. %s. %s' % (MAIL['subject'], MAIL['body']))
+                self.asked_at = self.clock + 600
+                self.say(talk_id, 'assistant', asked['question'])
+                for typed in ('Yes, send it.', 'yes'):
+                    self.say(talk_id, 'typed', typed)
+                    self.assertEqual(self.send(talk_id)['status'], 'no_answer')
+                self.assertEqual(self.jobs(), [])
+                self.assertEqual([i['kind'] for i in self.app.card_chat(SID)['items'] if i.get('text') == 'yes'][-1:], ['you'])   # theirs, in the to-do's chat
+                self.say(talk_id, 'user', 'Yes, send it.')   # the same words said aloud do count
+                self.assertEqual(self.send(talk_id)['status'], 'queued')
+                self.clear(talk_id)
+
     def test_who_gets_it_is_picked_by_voice(self):
         self.put({**{k: v for k, v in MAIL.items() if k != 'to_name'}, 'to': [], 'to_options': ['dana@example.com', 'kim@example.com']})
         talk_id = self.talk()

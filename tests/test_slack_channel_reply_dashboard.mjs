@@ -78,7 +78,10 @@ if(process.env.SLACK_REPLY_PREVIEW){
    await page.locator('[data-ib-event="'+project.id+'"]').click();
    await win.locator('.reply-name').waitFor();
    assert.equal(await win.evaluate(d=>d.closest('#ib-pane')!==null),!phone);
-   assert.equal(await text.getAttribute('placeholder'),label('Message {}',project.who));
+   // the channel's last message is a thread reply: its answer goes in that thread, × to the channel
+   const toChannel=async()=>{assert.equal(await text.getAttribute('placeholder'),label('Reply in thread'));await win.getByRole('button',{name:label('Back to {}',project.who)}).click();
+    assert.equal(await text.getAttribute('placeholder'),label('Message {}',project.who))};
+   await toChannel();
    assert.equal(await go.isDisabled(),true);
    // beside the message, never over its words; a phone taps the message itself
    assert.equal(await win.locator('.sl-reply').first().evaluate((b,phone)=>{
@@ -98,7 +101,7 @@ if(process.env.SLACK_REPLY_PREVIEW){
    await go.click();
    await win.getByText('The outline is ready, @channel',{exact:true}).waitFor();
    assert.equal(drafts.length,1);
-   assert.deepEqual([drafts[0].event,drafts[0].inbox,drafts[0].thread_event],[project.id,true,undefined]);
+   assert.deepEqual([drafts[0].event,drafts[0].inbox,drafts[0].thread_event],[project.id,true,0]);
    assert.deepEqual([confirms[0].suggestion_id,confirms[0].revision],['aaaaaaaaaaaaaaa1','r1']);
    assert.ok(confirms[0].approval_id);
    assert.match(await win.locator('.convo-say').last().innerText(),/^The outline is ready, @channel/);
@@ -111,10 +114,10 @@ if(process.env.SLACK_REPLY_PREVIEW){
    if(phone){await thread.locator('..').tap();await shot('menu');await win.getByRole('menuitem',{name:label('Reply in thread')}).tap()}
    else{await thread.locator('..').hover();await thread.click()}
    await win.getByText(label('Replying in thread to {}','Casey'),{exact:true}).waitFor();
-   assert.equal(await text.inputValue(),'');
+   assert.equal(await text.inputValue(),'Keep this channel draft.','what is typed comes along');
    assert.equal(await win.locator('.sl-on').count(),1,'the message answered in its thread is marked');
    await shot('thread');
-   await win.getByRole('button',{name:label('Back to channel')}).click();
+   await win.getByRole('button',{name:label('Back to {}',project.who)}).click();
    assert.equal(await text.inputValue(),'Keep this channel draft.');
    assert.equal(await win.locator('.sl-on').count(),0);
    if(phone){await thread.locator('..').tap();await win.getByRole('menuitem',{name:label('Reply in thread')}).tap()}
@@ -124,7 +127,7 @@ if(process.env.SLACK_REPLY_PREVIEW){
    await win.getByText('Thread reply.',{exact:true}).waitFor();
    assert.equal(drafts[1].thread_event,data.thread_event);
    assert.equal(confirms[1].revision,'r2');
-   assert.match(await win.locator('.convo-say').last().innerText(),/^Thread reply\./);
+   assert.match(await win.locator('.convo-thread .convo-say').last().innerText(),/^Thread reply\./);
    const cancel=win.locator('#send-ctx').getByRole('button',{name:label('Cancel'),exact:true});
    await cancel.waitFor();
    assert.ok((await cancel.locator('..').textContent()).includes(label('Waiting to send')));
@@ -143,7 +146,7 @@ if(process.env.SLACK_REPLY_PREVIEW){
    if(phone)await win.evaluate(d=>d.close());
    const openProject=()=>page.locator('[data-ib-event="'+project.id+'"]').click();
    await openProject();await win.locator('.reply-name').waitFor();
-   await text.fill('A reply that outlives the window.');await go.click();
+   await toChannel();await text.fill('A reply that outlives the window.');await go.click();
    try{
     const requested=Date.now();while(!finishApproval&&Date.now()-requested<4000)await new Promise(ok=>setTimeout(ok,25));
     assert.ok(finishApproval,'approval is in flight');
@@ -159,7 +162,7 @@ if(process.env.SLACK_REPLY_PREVIEW){
     await page.goto(`http://127.0.0.1:${server.address().port}/?off-page=1#conversations/${project.id}`);
     await page.locator(`#ib-list [data-ib-event="${former.id}"]`).waitFor();
     await win.locator('.reply-name').waitFor();
-    assert.equal(await text.getAttribute('placeholder'),label('Message {}',project.who));
+    assert.equal(await text.getAttribute('placeholder'),label('Reply in thread'));
     assert.equal(await win.evaluate(d=>d.closest('#ib-pane')!==null),true);
     assert.equal(await page.locator(`#ib-list [data-ib-event="${project.id}"]`).count(),0);
    }

@@ -144,7 +144,9 @@ def clean_value(field, value):
         return value
     if field['type'] == 'number':
         try:
-            number = float(value.replace(',', '').replace(' ', '').lstrip('€$£'))
+            from machine.people import crm_fixes
+            read = crm_fixes.money(value) if ',' in value else None  # 12,5 is twelve and a half, never 125
+            number = read[0] if read else float(value.replace(',', '').replace(' ', '').lstrip('€$£'))
         except ValueError:
             raise ValueError(f'{field["name"]}: a number, like 12000') from None
         if number != number or abs(number) > 1e15:

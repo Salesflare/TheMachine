@@ -5,7 +5,7 @@ summary: Connectez-vous à ChatGPT pour utiliser votre Machine avec votre abonne
 covers: chatgpt
 code: dashboard/shell-ai-signin.js, docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2dbc9b8f65470855
+translated: f2f2781293fd906b
 ---
 ## À quoi ça sert
 
@@ -16,6 +16,8 @@ Connectez-vous à ChatGPT pour que votre Machine lise et rédige avec lui, avec 
 Sur une Machine hébergée, sélectionnez **Se connecter avec ChatGPT** sur la page de configuration.
 
 Vous êtes déconnecté par la suite ? Sélectionnez **Se reconnecter** en haut de la section Tâches, ou dans l’e-mail ou le message Telegram correspondant. Tout se passe dans une seule fenêtre : sélectionnez **Copier le code et ouvrir OpenAI**, collez le code sur la page qui s’ouvre, puis revenez ici. Votre Machine pose ensuite une courte question à ChatGPT et vous indique si tout fonctionne. Si le code expire, sélectionnez **Obtenir un nouveau code**. Vous restez connecté avec l’ancien code jusqu’à l’approbation du nouveau.
+
+Une carte en haut de la section Tâches vous propose de sélectionner **Se connecter avec ChatGPT** ? Cette méthode ne nécessite pas de code. Dans l’app The Machine, confirmez sur la page ChatGPT, puis revenez. Dans un navigateur, la page vous redirige vers une page qui ne s’ouvre pas : copiez son adresse, revenez ici et sélectionnez **Coller l’adresse**. Un abonnement payant est nécessaire.
 
 Si vous avez choisi l’IA incluse, elle continue à faire le travail. Sélectionnez **Utiliser votre compte ChatGPT** pour changer.
 

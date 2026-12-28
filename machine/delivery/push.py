@@ -350,13 +350,13 @@ def app_wake(store, config, kind, tag, device=None, state=None, line=None, detai
     removed = answer.get('removed')
     if removed and isinstance(removed, list):  # phones that uninstalled the app: gone here too
         with store.connect() as db:
-            notify.app_device_remove(db, [str(r) for r in removed])
+            notify.app_device_gone(db, [str(r) for r in removed], now())
     elif removed:  # only a count: what the control plane still has is what Settings shows
         listed = notify.app_push(*target, {'action': 'list'})
         if listed and isinstance(listed.get('devices'), list):
             keep = {str(d.get('id')) for d in listed['devices'] if isinstance(d, dict)}
             with store.connect() as db:
-                notify.app_device_remove(db, [d['id'] for d in notify.app_devices(db) if d['id'] not in keep])
+                notify.app_device_gone(db, [d['id'] for d in notify.app_devices(db) if d['id'] not in keep], now())
     try:
         sent = max(0, int(answer.get('sent') or 0))
     except (TypeError, ValueError):
@@ -810,6 +810,9 @@ def web_send(store, config, subscriptions, payload, label, sender=None):
     with store.connect() as db:
         for result in results:
             if result['status'] in (404, 410):  # the phone unsubscribed or the app was removed
+                was = db.execute('SELECT computer FROM push_subscriptions WHERE endpoint=?', (result['endpoint'],)).fetchone()
+                if was and notify.device_kind(was[0]) == 'phone':
+                    notify.web_phone_gone(db, now())
                 db.execute('DELETE FROM push_subscriptions WHERE endpoint=?', (result['endpoint'],))
             else:
                 db.execute('UPDATE push_subscriptions SET last_status=?,last_sent_at=? WHERE endpoint=?', (result['status'], now(), result['endpoint']))

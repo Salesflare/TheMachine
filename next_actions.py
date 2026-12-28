@@ -43,7 +43,7 @@ import unicodedata
 from urllib.parse import urlsplit
 from machine.owner_error import OwnerError
 from machine.names import account_service
-from machine import draft_marks, inbox_gmail, linkedin_profile, mail_quotes, new_post, step_labels
+from machine import draft_marks, inbox_gmail, linkedin_profile, mail_quotes, mail_senders, new_post, step_labels
 from machine.config import LOG
 from machine import services
 from machine.kinds import SEND, SENDS, TEXT_ONLY, TO_PERSON
@@ -1074,7 +1074,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
     if owed:
         result['still_owed'] = owed
     if result.get('group'):  # the Send sheet's To: a group says so, as the Inbox's reply head names one (ciKind)
-        result['to_line'] = ' · '.join([i18n.t('{} group', SENDS[result['kind']]['name']), result['to_name'],
+        result['to_line'] = ' · '.join([i18n.t('{} group', SENDS[result['kind']]['name']), *([result['to_name']] if mail_senders.chat_named({'chat_name': result['to_name']}) else []),
                                         *([i18n.t('{} people', result['group_size'])] if result.get('group_size') else [])])
     result['revision'] = hashlib.sha256(canonical(result).encode()).hexdigest()[:12]
     return result

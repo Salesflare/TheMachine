@@ -176,6 +176,14 @@ def purchases(base):
     order('drill', 'Tern Tools', 'terntools.example', 'TT-4417', 260, 'Cordless drill', '134.50', 'drill', keeps='24')
     order('washer', 'Brightwash', 'brightwash.example', 'BW-7702', 320, 'Washing machine', '619.00', 'washing machine', keeps='60')
     order('books', 'Pine & Paper', 'pineandpaper.example', 'PP-2260', 47, 'Two sketchbooks', '24.00', 'notebooks')
+
+    def counts(key, sender, site, ago, title, line, ends, **said):
+        out.append((mail(f'admin:{key}', ago * DAY, 'home-gmail', title, f'{sender} <hello@{site}>', f'{line}\nNumber {said["contract"]}\nValid until {says(dt.date.fromisoformat(ends))}.'),
+                    [{'role': 'notice', 'about': 'document', 'supplier': sender, 'ends': ends, **said}]))
+
+    counts('voucher', 'Harbor Books', 'harborbooks.example', 40, 'Your gift card', 'A gift card worth $50.00.', day(180).isoformat(), document='voucher', contract='HB-4471', total='50.00', currency='USD')
+    counts('boiler', 'Morel Heating', 'morelheating.example', 340, 'Boiler inspection report', 'Boiler inspection passed.', day(25).isoformat(), document='inspection', contract='MH-0918', plan='Boiler inspection')
+    counts('aid', 'Riverside First Aid', 'riversidefirstaid.example', 90, 'Your certificate', 'First aid certificate for completing the course.', day(700).isoformat(), document='certificate', contract='RFA-66120', plan='First aid certificate')
     return out
 
 

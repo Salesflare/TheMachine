@@ -56,8 +56,9 @@ try{
  await plain.locator('[data-choice="cancel-change"]').click();
  await card.locator('[data-smart="first"]:visible').click();
  await page.locator('#send-ask-open').click();
+ await page.locator('#send-ask-text').fill('Not on Fridays');  // typed words go with the pill, never lost to it
  const fromDialog=await callAfter(page,'decide',()=>page.locator('#send-ask [data-change-pill]').click());
- assert.equal(fromDialog.args.feedback,pill);
+ assert.equal(fromDialog.args.feedback,'Not on Fridays\n'+pill);
  await page.locator('#send-dialog').waitFor({state:'hidden'});
  await fold.locator('summary').click();
  assert.equal(await fold.locator('.db').innerText(),alternative.body);

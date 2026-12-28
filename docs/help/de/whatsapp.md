@@ -5,11 +5,13 @@ summary: Deine WhatsApp-Chats als verknüpftes Gerät lesen. Antworten werden er
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: df0d49edb85d7627
+translated: 23247c0d63f6cc38
 ---
 ## Was gelesen wird
 
 Deine WhatsApp-Chats werden wie auf einem Computer als verknüpftes Gerät deiner WhatsApp auf dem Handy gelesen. Wenn du WhatsApp verbindest, sendet WhatsApp auch deine älteren Chats, oft mehrere Jahre davon. Deine Machine speichert alles, aber nur Nachrichten der letzten 7 Tage werden zu Aufgaben. Neue Nachrichten sind nach etwa 15 Sekunden auf deiner Machine.
+
+Am Anfang ist **Privat** ausgewählt. Wähle **Arbeit** und dein Unternehmen aus, wenn du ein Handy für die Arbeit nutzt. Weitere Infos findest du unter [Beruflich oder privat](connections.md#work-or-personal).
 
 Ein Foto, eine Sprachnachricht oder eine Datei ohne Bildunterschrift wird mit ihrem Typ und Symbol angezeigt, zum Beispiel als „Foto“. WhatsApp-eigene Hinweise, etwa zur Verschlüsselung oder wenn jemand einer Gruppe beitritt, enthalten keinen Text und werden ausgelassen.
 

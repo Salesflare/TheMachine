@@ -1287,6 +1287,9 @@ public class MachineShellPlugin extends Plugin {
                     prefs().edit().putString("connect", url).apply();
                     bridge.getWebView().loadUrl(bridge.getLocalUrl() + "/index.html");
                 }
+            } else if ("chat".equals(data.getHost())) { // the watch's "Continue on phone"
+                String place = AppLink.chat(data.getQueryParameter("id"));
+                if (place != null && machine() != null) open(place);
             }
             intent.setData(null);
             return;
@@ -1340,7 +1343,11 @@ public class MachineShellPlugin extends Plugin {
             openBrowser(link);
             return;
         }
-        if (place.isEmpty()) return; // the app opens as it does anyway
+        if (!place.isEmpty()) open(place); // "": the app opens as it does anyway
+    }
+
+    /** The saved Machine at a to-do: on its page already only its #place, else once its page is in. */
+    private void open(String place) {
         String now = bridge.getWebView().getUrl(), saved = machine();
         if (now != null && now.startsWith(saved) && !now.contains("/_machine/")) {
             showPart(place);

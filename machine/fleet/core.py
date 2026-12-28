@@ -57,7 +57,7 @@ import urllib.request
 from machine import grant_history
 from machine.graph import core as graph
 from machine.fleet import companies
-from machine.fleet.contact import NODE_EVENTS, shared_events, took_part, work_contact
+from machine.fleet.contact import NODE_EVENTS, person_at, shared_events, took_part, work_contact
 from machine.fleet.brief import BRIEF_SHOWN, QUIET_MIN_DAYS, assemble_brief, brief_items, brief_text, gmail_search, settled
 from machine import kinds as event_kinds
 from machine import stamps
@@ -1055,7 +1055,7 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
         if address in members or not any(domain == d or domain.endswith('.' + d) for d in internal) or (_tokens(address) & me):
             return False
         if address not in personal:
-            row = db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND instr(info,?)>0 LIMIT 1", (json.dumps('email:' + address),)).fetchone()
+            row = person_at(db, address)
             personal[address] = bool(row and works_with(row))
         return not personal[address]
 
@@ -1065,7 +1065,7 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
         if str(event_id) in carded:
             return True
         if address not in known:
-            row = db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND instr(info,?)>0 LIMIT 1", (json.dumps('email:' + address),)).fetchone()
+            row = person_at(db, address)
             known[address] = bool(row and works_with(row))
         return known[address]
     touched = {}
@@ -1097,7 +1097,10 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
                 for t in active[:THREADS_SHARED]])
         out['touched'].append(item)
     quiet = {}
-    for row in db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND (signals>=4 OR json_extract(info,'$.history') IS NOT NULL)").fetchall():  # four days of contact
+    for row in db.execute("SELECT id,info FROM graph_nodes WHERE kind='person' AND (signals>=4 OR json_extract(info,'$.history') IS NOT NULL)").fetchall():  # four days of contact
+        at = next((d for d in sorted({e.rsplit('@', 1)[1] for e in _emails(row) if not graph.bulk(e)}) if _outside(d, internal)), None)
+        if not at or at in touched:  # nothing to say of them: their messages aren't read
+            continue
         for domain in domains(row['id'])[:1]:
             if (last := contact[row['id']][1]) and domain not in touched:
                 quiet[domain] = max(quiet.get(domain, ''), str(last)[:10])

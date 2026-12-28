@@ -109,3 +109,18 @@ send as a PDF. Bar, set before: at most 3 in 100 purchases missed against asking
   number, and no order has a number in its subject. What is missed there is an order among many offers of a seller with no other order.
 - The mailbox is made up, and so is its mix. Its purchase mails were written before this question existed, its offers and newsletters for it. A real
   mailbox has senders nobody thought of here.
+
+## Vouchers, inspections, certificates and terms (2026-12-28, the fifth set)
+
+36 made-up mails in 12 languages: gift cards and store credit, inspections, certificates and permits, insurance and contracts that say "12 months, one month's
+notice", energy bills with the contracted power, and 8 near misses (discount codes, a friend's certificate, a course on offer, tickets). Frozen
+before the prompt knew any of it, then run once (Luna, $0.005):
+
+| papers found | amounts and days right | all fields | near misses kept | rows mixed |
+|---|---|---|---|---|
+| **27/28** | 69/71 | 159/166 | 0 of 8 | 0 |
+
+- The two wrong totals are how the set writes them ("5000", read as "5000.00").
+- The one lost never reached a model: a car test certificate whose number stands in groups of four. The plain rules count such a number since, so the set says nothing more about that.
+- A length of time counts when its number stands in the mail, or the words the model copied for it do ("twee maanden", "un mes"). What follows from it is worked out by plain code and says so.
+- The four older sets, asked again with this prompt: 40/40, 19/19, 22/22 and 71/71 papers, amounts and days 100%, 100%, 100% and 99.4%, no rows mixed.

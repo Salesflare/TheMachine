@@ -38,6 +38,7 @@ const statusPayload = () => ({
 });
 
 let gpt = false; // talk_start gives GPT-Live
+let ask = null; // another answer to talk_ask_send
 const actions = [];
 let focus = null, asked = null, openWhere = '';
 const server = createServer(async (req, res) => {
@@ -72,7 +73,7 @@ const server = createServer(async (req, res) => {
         if (a.name === 'recall') return {output: {found: [{from: 'Earlier talk', when: 'Mon', text: 'Decided on Lisbon.'}]}};
         return {output: {title: cards.find(c => c.id === focus)?.title || '', drafts: []}};
       },
-      talk_ask_send: () => { asked = 'r1'; return {question: 'Send this reply to Dana by email?', revision: 'r1', say: 'Ask exactly this.'}; },
+      talk_ask_send: () => { asked = 'r1'; return ask || {question: 'Send this reply to Dana by email?', revision: 'r1', say: 'Ask exactly this.'}; },
       talk_send: () => {
         if (!asked) return {status: 'not_asked'};
         asked = null;
@@ -81,7 +82,7 @@ const server = createServer(async (req, res) => {
       },
       talk_undo: () => ({ok: true}),
       talk_end: () => ({ok: true}),
-      decide: () => { if (card && a.choice === 'accept') { card.status = 'accepted'; card.preparation_status = 'running'; } return {ok: true}; },
+      decide: () => { if (card && a.choice === 'accept') { card.status = 'accepted'; card.preparation_status = 'running'; } return {ok: true, ...(a.choice === 'snooze' ? {snoozed_until: '2027-01-04T08:00:00Z'} : {})}; },
       bug_send: () => ({ok: true, sent: true}),
     }[r.action];
     res.end(JSON.stringify(answer ? answer() : {}));
@@ -359,6 +360,62 @@ try {
   await words('input', 'And what is next then', 9000);
   await page.evaluate(() => new Promise(r => setTimeout(r, 900)));
   assert.equal(await clears(), 2);
+  // --- 2c. Both sides' words on the watch: only for one that asks for them (words in its start), and never a draft's text ---
+  assert.equal(await page.evaluate(() => window.__watchEvents.filter(e => e.type === 'words').length), 0, 'an older watch app is sent none');
+  await page.evaluate(() => { __fromWatch({op: 'end'}); window.__watchEvents.length = 0; window.__dc = null; window.__loud = 0; });
+  actions.length = 0;
+  await page.evaluate(() => __fromWatch({op: 'start', main: true, todo_id: '', languages: ['en'], words: true}));
+  await page.waitForFunction(() => window.__dc?.readyState === 'open');
+  await page.evaluate(() => __say({type: 'session.started'}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.state === 'live' && e.typing === true));
+  // What the watch holds after the frames so far, as the phone and the watch keep it: a known key takes its line's place
+  const held = () => page.evaluate(() => {
+    const lines = new Map();
+    let doing = '';
+    for (const e of window.__watchEvents) if (e.type === 'words') { doing = e.doing; for (const i of e.items) lines.set(i.k, i); }
+    return {doing, lines: [...lines.values()].filter(i => i.did || i.text)};
+  });
+  const holds = async (test, why) => {
+    for (const end = Date.now() + 6000; Date.now() < end;) { if (test(await held())) return; await new Promise(r => setTimeout(r, 60)); }
+    assert.fail(`${why}: ${JSON.stringify(await held())}`);
+  };
+  const backend = (name, args, id) => page.evaluate(([name, args, id]) => {
+    __say({type: 'session.delegation.created', delegation: {id}});
+    __say({type: 'response.event', event: {type: 'response.created', response: {id}}});
+    __say({type: 'response.event', event: {type: 'response.output_item.done', item: {type: 'function_call', name, call_id: id, arguments: JSON.stringify(args)}}});
+    __say({type: 'response.event', event: {type: 'response.completed', response: {id}}});
+  }, [name, args, id]);
+  await words('input', 'What do I have today', 1000);
+  await holds(h => h.lines.some(l => l.mine && l.text === 'What do I have today'), 'the owner’s words');
+  await backend('open_todo', {id: A}, 'w1');
+  await holds(h => h.doing === 'todos' && h.lines.some(l => l.did === 'about' && l.title === 'Reply to Dana about Thursday'), 'the step, and the to-do in focus');
+  await words('output', 'Dana asks about Thursday.', 3000);
+  await holds(h => h.doing === '' && h.lines.some(l => !l.mine && l.text === 'Dana asks about Thursday.'), 'the voice’s words end the step');
+  // Typed words go to the voice, kept as typed: never as said, the only thing a yes is judged from
+  await page.evaluate(() => __fromWatch({op: 'typed', text: ' Which  day was it? '}));
+  await holds(h => h.lines.some(l => l.typed && l.mine && l.text === 'Which day was it?'), 'typed words');
+  await page.waitForFunction(() => window.__dc.sent.some(x => x.type === 'session.thinking.append' && x.content.includes('"Which day was it?"')));
+  assert.deepEqual(actions.filter(x => x.action === 'talk_line' && /Which day/.test(x.args.text)).map(x => [x.args.role, x.args.from]), [['typed', undefined]]);
+  // A send question waits for a spoken yes: a typed one stays away from the voice, and the watch is told
+  ask = {question: 'Send this reply to Dana by email?', revision: 'r1', readout: [`Read exactly: <say>${DRAFT.body}</say>`, 'Ask this: <say>Send this reply to Dana by email?</say>']};
+  await backend('ask_to_send', {}, 'w2');
+  await page.waitForFunction(() => window.__dc.sent.some(x => x.type === 'session.instructions.append'));
+  await words('output', DRAFT.body, 6000);
+  await page.waitForFunction(() => window.__dc.sent.filter(x => x.type === 'session.instructions.append').length === 2, null, {timeout: 10000});
+  await words('output', 'Send this reply to Dana by email?', 9000);
+  await holds(h => h.lines.some(l => l.text === 'Send this reply to Dana by email?') && h.lines.some(l => l.did === 'read'), 'read out, then the question');
+  assert.ok(!JSON.stringify(await page.evaluate(() => window.__watchEvents)).includes('Thursday works'), 'the draft’s own words never go to the watch');
+  const before2 = await page.evaluate(() => window.__dc.sent.length);
+  await page.evaluate(() => __fromWatch({op: 'typed', text: 'yes'}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'typed' && e.how === 'aloud'));
+  assert.equal(await page.evaluate(() => window.__dc.sent.length), before2, 'nothing reached the voice');
+  assert.ok(!actions.some(x => x.action === 'talk_send') && !actions.some(x => x.action === 'talk_line' && x.args.text === 'yes'));
+  // What was done, and since when it comes back
+  await page.evaluate(() => { talk.asked = null; });
+  await backend('todo_action', {action: 'snooze', snooze: 'tomorrow'}, 'w3');
+  await holds(h => h.lines.some(l => l.did === 'snooze' && l.title === 'Reply to Dana about Thursday' && l.until === '2027-01-04T08:00:00Z'), 'snoozed');
+  ask = null;
+
   // End on the watch: the session is told, and the Talk ends on the Machine
   await page.evaluate(() => { window.__loud = 0; __fromWatch({op: 'end'}); });
   assert.equal(await page.evaluate(() => window.__dc.sent.at(-1).type), 'session.close', 'nothing goes on being paid for');

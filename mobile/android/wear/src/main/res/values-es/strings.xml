@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">The Machine</string>
     <string name="talk_button">Hablar</string>
-    <string name="talk_live_subtitle">Hablar en vivo</string>
     <string name="talk_live_label">En marcha</string>
     <string name="talk_connecting">Conectando…</string>
     <string name="talk_mute">Silenciar</string>
@@ -181,4 +180,33 @@
     <string name="talk_reconnecting">Reconectando…</string>
     <string name="talk_open_elsewhere">Talk está abierto en otro dispositivo.</string>
     <string name="talk_take_over">Terminarlo y empezar aquí</string>
+    <string name="todos_all">Todas las tareas · %1$d</string>
+    <string name="listen_since">Activa desde %1$s</string>
+    <string name="talk_type">Escribir</string>
+    <string name="talk_type_prompt">Escribe tu mensaje</string>
+    <string name="talk_typed">Escrito</string>
+    <string name="talk_say_aloud">Di sí en voz alta para enviar.</string>
+    <string name="talk_not_passed_on">No se pasó. Inténtalo de nuevo.</string>
+    <string name="talk_on_phone">Seguir en el móvil</string>
+    <string name="talk_on_phone_done">Abierto en tu móvil</string>
+    <string name="talk_step_look">Buscándolo</string>
+    <string name="talk_step_calendar">Mirando el calendario</string>
+    <string name="talk_step_messages">Buscando en tus mensajes</string>
+    <string name="talk_step_todos">Mirando tus tareas</string>
+    <string name="talk_step_ask">Preguntando a tu Machine</string>
+    <string name="talk_did_read">Borrador leído</string>
+    <string name="talk_did_read_step">Leído lo que hará</string>
+    <string name="talk_did_draft">Hay un borrador esperando</string>
+    <string name="talk_did_draft_to">El borrador para %1$s espera</string>
+    <string name="talk_did_dismiss">Marcada como no necesaria</string>
+    <string name="talk_did_snooze_until">Pospuesta hasta %1$s</string>
+    <string name="talk_did_rename">Renombrada</string>
+    <string name="talk_did_back">De vuelta en la lista</string>
+    <string name="talk_did_started">En marcha</string>
+    <string name="talk_did_added">Añadida: %1$s</string>
+    <string name="listen_short">Escuchando</string>
+    <string name="listen_from">desde %1$s</string>
+    <string name="listen_row_off_wrist">Reloj quitado</string>
+    <string name="listen_row_bedtime">Hora de dormir</string>
+    <string name="listen_row_mic_off">micro apagado</string>
 </resources>

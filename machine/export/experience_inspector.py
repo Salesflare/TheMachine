@@ -748,7 +748,7 @@ def decisions(r):
         r.gap('decided', 'todo.status', 'never_recorded', 'No status move is kept up to then, so the status it had is not known.')
     for line in r.rows('SELECT * FROM talk_lines WHERE suggestion_id=? ORDER BY at,id', (sid,)):
         if r.before(line['at']):
-            r.add('decided', 'talk.line', when(line['at']).isoformat(), 'owner' if line['role'] == 'user' else 'machine', 'talk_lines', 'recorded', text=line['text'])
+            r.add('decided', 'talk.line', when(line['at']).isoformat(), 'machine' if line['role'] == 'assistant' else 'owner', 'talk_lines', 'recorded', text=line['text'])
 
 
 # ------------------------------------------------------------------ how the work was done

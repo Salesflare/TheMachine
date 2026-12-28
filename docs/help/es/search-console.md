@@ -5,7 +5,7 @@ summary: Consulta el rendimiento de tus sitios en Google Search con Google Searc
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: a7ca5d96adecf19f
+translated: 07f0357171e8d56a
 ---
 ## Qué datos lee
 
@@ -30,13 +30,17 @@ Funciona en una Machine que tengas en tu propio ordenador, cuando conectas Gmail
 1. En el panel: **Conexiones**, **Analítica**, Google Search Console. En tu propio ordenador, `assistant connect search_console` hace lo mismo.
 2. Deja **Trabajo** seleccionado (o elige **Personal**) y pulsa **Conectar**.
 3. Elige la cuenta de Google con la que accedes a Search Console, pulsa **Abrir Google** y permite el acceso allí.
-4. Elige tus sitios. Si Search Console incluye un dominio completo, sus direcciones independientes forman parte de él y no aparecen en la lista.
+4. Marca tantos sitios como quieras seguir y pulsa **Seguir**. Ya están marcados los que han recibido clics en los últimos 28 días.
+
+Una **Propiedad de dominio** incluye todo un dominio y todas sus direcciones. Un **Prefijo de URL** solo incluye las direcciones que empiezan exactamente por esa dirección. Si una dirección pertenece a un dominio de la lista, aparece debajo sin marcar: las cifras del dominio ya cuentan sus visitas. Márcala también para verla por separado. Cada una tiene sus propias cifras, así que no las sumes.
 
 En un navegador del ordenador de tu Machine, el proceso continúa automáticamente cuando hayas permitido el acceso. En tu móvil o en otro ordenador, el navegador acaba en una página que no se abre. Es normal: copia la dirección de esa página, vuelve al panel y pulsa **Pegar**. ¿Has cerrado la página de Google o has vuelto más tarde? La configuración sigue abierta: pulsa **Abrir Google de nuevo**.
 
 Si aparece un mensaje que indica que la API de Search Console está desactivada en tu proyecto de Google Cloud, pulsa **Abrir Google Cloud** allí. Inicia sesión con la cuenta con la que creaste tu aplicación de Google, pulsa **Habilitar**, espera un minuto y pulsa **Reintentar**. Si Google finaliza el inicio de sesión más adelante, Search Console te pedirá que vuelvas a iniciar sesión en **Conexiones**.
 
-Para seguir otros sitios, abre Search Console en **Conexiones**, pulsa **Detalles** y luego **Reconectar**.
+## Cambiar tus sitios
+
+Abre Search Console desde **Conexiones**, **Detalles** y pulsa **Cambiar** junto a **Sitios**. No tienes que volver a iniciar sesión. Los sitios que desmarques dejarán de recibir datos nuevos, pero los que ya están aquí se conservan. **Reconectar** solo sirve para volver a iniciar sesión.
 
 ## Desconectarla
 

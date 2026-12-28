@@ -5,7 +5,7 @@ summary: 集中查看所有来源的状态，添加新来源或断开连接。
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 45417cf128af02e6
+translated: f6e47ccdc4d87e82
 ---
 ## 状态
 
@@ -45,7 +45,11 @@ Microsoft Teams会显示两次：在**聊天**下显示聊天，在**会议**下
 
 在托管版Machine上，需要单独登录的来源可直接在这里登录：Google、Microsoft（Outlook、OneDrive和Teams）、Google Meet、Google Docs、Slack、Zoom、Stripe、Intercom、Salesforce和Trello。
 
-选择**工作**或**个人**，然后点击登录按钮，例如**使用Google登录**。你会回到这个表单，查看登录结果。GitHub、WhatsApp、Codex、Telegram聊天和你的Android手机也会在这里显示设置码。
+点击登录按钮，例如**使用Google登录**。登录时使用的地址或工作区会决定归类为工作还是个人。表单会说明归类结果，旁边有**更改**。
+
+如果登录方式无法说明账号属于哪一类，例如WhatsApp或GitHub，你可以选择**工作**并指定公司，或选择**个人**。WhatsApp默认归为**个人**。登录未完成时，点击**重试**会保留你的选择，并继续登录同一个账号。
+
+登录后，此表单会显示登录结果。GitHub、WhatsApp、Codex、Telegram聊天和你的Android手机也会在这里显示设置码。
 
 如果LinkedIn或X仍在等待你登录，另一个连接仍会显示自己的设置码或结果。点击该表单中的**返回**，即可继续等待中的登录。如果你尝试添加另一个也需要在你的Machine上运行设置流程的来源，系统会让你完成或停止当前等待中的流程。
 
@@ -55,7 +59,7 @@ Microsoft Teams会显示两次：在**聊天**下显示聊天，在**会议**下
 
 ## 工作还是个人
 
-每个来源都要归类为工作（并指定公司）或个人。在**详情**中更改：菜单会列出你添加的每家公司、**个人**和**工作，另一家公司…**。**根据地址判断**表示你的Machine是根据地址推断的。工作待办会等到你的工作日再处理。
+每个来源都会归类为工作（对应你指定的公司）或个人。可在**详情**中更改：菜单会列出你的每家公司、**个人**和**工作，另一家公司…**。**推测**表示你的Machine根据地址判断了分类。工作待办会等到工作日再处理。在工作Fleet中，你的团队可以看到你分享的[客户工作](team-graph.md)。个人内容仍由你自己保留。
 
 如果能从地址判断，Google和Microsoft的邮件及日历会自动归类：Gmail或Outlook.com等邮件服务商会归为个人，团队使用的域名会归为工作。如果地址中包含你已添加为工作公司的名称，例如acme.io和acme.com，就会归到对应公司。
 

@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: ff7703fa78d69b88
+translated: a6080798b9fa0f34
 ---
 Weniger Benachrichtigungen oder andere? Wähle unter **Einstellungen** und **Benachrichtigungen** aus, wo dich die einzelnen Arten erreichen:
 
@@ -46,6 +46,7 @@ Es wird geprüft, ob du das Dashboard tatsächlich verwendest, nicht nur, ob es 
 - Gibt dir ein Teammitglied eine Aufgabe und deine Machine kann dich weder per Handy noch über Telegram erreichen, erhältst du eine E-Mail mit dem Titel und einem Link. Sie kommt nach 15 Minuten, wenn du die Aufgabe dann noch nicht gesehen hast. Deaktiviere **E-Mail** für **Ergebnisse und Fragen**, um das auszuschalten.
 - Deine KI-Anmeldung läuft ab: Während deiner Arbeitszeiten kommt eine Benachrichtigung über die Kanäle, die du für **Ergebnisse und Fragen** ausgewählt hast. Die Push-Benachrichtigung erklärt, was pausiert wird. Wenn deine Machine eine Einrichtungsseite oder einen Dashboard-Link hat, enthält die E-Mail die Schaltfläche **Erneut anmelden**. Ist ein bekanntes Ablaufdatum für deine Claude-Anmeldung hinterlegt, kann die einmalige E-Mail bis zu 3 Tage früher kommen.
 - Eine Quelle wird angehalten, bis du dich erneut anmeldest, oder ihr Zugriff wurde entzogen: Eine Stunde später kommt eine Benachrichtigung über dieselben Kanäle. Sie nennt den Zeitpunkt, seit dem nichts Neues mehr eingegangen ist. Drei Tage später folgt eine Erinnerung. Mehr dazu unter [Verbindungen](connections.md).
+- Eine LinkedIn-Sequenz wird automatisch angehalten: Du erhältst eine Benachrichtigung, die die zugehörige Aufgabe öffnet, und drei Arbeitstage später eine Erinnerung. Mehr dazu unter [LinkedIn](linkedin.md).
 - Außerhalb deiner Arbeitszeiten kommt nichts. Die morgendliche Zusammenfassung enthält die Benachrichtigung.
 - Eine neue Arbeitsaufgabe an einem freien Tag wartet bis zum Zeitpunkt deiner Zusammenfassung am nächsten Arbeitstag. Bei der Aufgabe steht, wann sie dich erreicht, zum Beispiel „Benachrichtigung Mo., 2. Nov. · 08:30“.
 

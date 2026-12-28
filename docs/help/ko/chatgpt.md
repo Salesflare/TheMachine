@@ -5,7 +5,7 @@ summary: ChatGPT로 로그인하면 내 ChatGPT 요금제로 Machine을 실행�
 covers: chatgpt
 code: dashboard/shell-ai-signin.js, docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2dbc9b8f65470855
+translated: f2f2781293fd906b
 ---
 ## 용도
 
@@ -16,6 +16,8 @@ ChatGPT로 로그인하면 내 Machine이 내 ChatGPT 요금제로 ChatGPT를 �
 호스팅된 Machine에서는 설정 페이지에서 **ChatGPT로 로그인**을 누르세요.
 
 나중에 로그아웃되었나요? 할 일 상단이나 관련 이메일 또는 Telegram 메시지에서 **다시 로그인**을 누르세요. 한 창에서 모두 진행돼요. **코드 복사하고 OpenAI 열기**를 누르고, OpenAI 페이지에 코드를 붙여 넣은 다음 돌아오세요. 그러면 내 Machine이 ChatGPT에 짧은 질문을 보내고 작동 여부를 알려줘요. 코드가 만료되면 **새 코드 받기**를 누르세요. 새 로그인이 승인될 때까지 기존 로그인은 유지돼요.
+
+할 일 상단의 카드에 **ChatGPT로 로그인**하라는 안내가 표시되나요? 이 방법은 코드를 사용하지 않아요. 내 Machine 앱에서는 ChatGPT 페이지에서 승인한 다음 돌아오면 돼요. 브라우저에서는 열리지 않는 페이지로 이동해요. 주소를 복사해 돌아온 다음 **주소를 붙여 넣어요**를 누르세요. 유료 요금제가 필요해요.
 
 기본 제공 AI를 선택했다면 계속 작업을 처리해요. 전환하려면 **내 ChatGPT 사용하기**를 누르세요.
 

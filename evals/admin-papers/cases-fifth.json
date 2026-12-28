@@ -1,0 +1,556 @@
+[
+ {
+  "id": 1,
+  "lang": "nl",
+  "row": "one-1",
+  "on": "2026-03-03",
+  "from": "Boekhandel De Lantaarn <winkel@delantaarn.example>",
+  "title": "Je cadeaubon van € 50",
+  "body": "Dag Alex,\n\nBedankt voor je aankoop. Hierbij je cadeaubon.\n\nWaarde: € 50,00\nCode: LNT-4471-8820\nGeldig tot en met 3 maart 2028\n\nIn te wisselen in al onze winkels.\nBoekhandel De Lantaarn",
+  "want": {
+   "about": "document",
+   "document": "voucher",
+   "contract": "LNT-4471-8820",
+   "total": "50.00",
+   "currency": "EUR",
+   "ends": "2028-03-03"
+  }
+ },
+ {
+  "id": 2,
+  "lang": "en",
+  "row": "one-2",
+  "on": "2026-05-18",
+  "from": "Harbour Spa <hello@harbourspa.example>",
+  "title": "Your store credit",
+  "body": "Hi Alex,\n\nWe are sorry the massage of 16 May had to be canceled. We have put store credit on your account.\n\nCredit: £85.00\nCredit code HS-20931\nUse it before 18 May 2027.\n\nHarbour Spa",
+  "want": {
+   "about": "document",
+   "document": "voucher",
+   "contract": "HS-20931",
+   "total": "85.00",
+   "currency": "GBP",
+   "ends": "2027-05-18"
+  }
+ },
+ {
+  "id": 3,
+  "lang": "fr",
+  "row": "one-3",
+  "on": "2026-04-22",
+  "from": "Air Celeste <avoirs@airceleste.example>",
+  "title": "Votre bon à valoir",
+  "body": "Bonjour Alex,\n\nSuite à l'annulation de votre vol, voici votre bon à valoir.\n\nNuméro du bon : AV 7719 3302\nMontant : 214,60 €\nValable jusqu'au 21 avril 2027\n\nCe bon est utilisable en une ou plusieurs fois.\nAir Celeste",
+  "want": {
+   "about": "document",
+   "document": "voucher",
+   "contract": "AV77193302",
+   "total": "214.60",
+   "currency": "EUR",
+   "ends": "2027-04-21"
+  }
+ },
+ {
+  "id": 4,
+  "lang": "de",
+  "row": "one-4",
+  "on": "2026-02-11",
+  "from": "Kletterhalle Nordwand <info@nordwand.example>",
+  "title": "Dein Gutschein ist da",
+  "body": "Hallo Alex,\n\ndein 10er-Block ist bezahlt und freigeschaltet.\n\nGutscheinnummer: NW-55018\n10 Eintritte im Wert von 120,00 €\nEinlösbar bis 31.12.2026\n\nBis bald in der Halle",
+  "want": {
+   "about": "document",
+   "document": "voucher",
+   "contract": "NW-55018",
+   "total": "120.00",
+   "currency": "EUR",
+   "ends": "2026-12-31"
+  }
+ },
+ {
+  "id": 5,
+  "lang": "ja",
+  "row": "one-5",
+  "on": "2026-06-01",
+  "from": "みどり百貨店 <shop@midori.example>",
+  "title": "ギフトカードのお届け",
+  "body": "アレックス様\n\nギフトカードをお届けします。\n\n金額：5,000円\nカード番号：MD-88213-004\n有効期限：2027年5月31日\n\n全店舗でご利用いただけます。\nみどり百貨店",
+  "want": {
+   "about": "document",
+   "document": "voucher",
+   "contract": "MD-88213-004",
+   "total": "5000",
+   "currency": "JPY",
+   "ends": "2027-05-31"
+  }
+ },
+ {
+  "id": 6,
+  "lang": "pt",
+  "row": "one-6",
+  "on": "2026-05-05",
+  "from": "Lojas Oliveira <clientes@oliveira.example>",
+  "title": "O seu vale de devolução",
+  "body": "Olá Alex,\n\nRecebemos os sapatos que devolveu. Em troca, aqui está o seu vale.\n\nVale n.º VO-30177\nValor: 64,90 €\nVálido até 5 de novembro de 2026\n\nLojas Oliveira",
+  "want": {
+   "about": "document",
+   "document": "voucher",
+   "contract": "VO-30177",
+   "total": "64.90",
+   "currency": "EUR",
+   "ends": "2026-11-05"
+  }
+ },
+ {
+  "id": 7,
+  "lang": "nl",
+  "row": "one-7",
+  "on": "2026-04-14",
+  "from": "Keuringsstation Zuidpoort <keuring@zuidpoort.example>",
+  "title": "Keuringsbewijs van je wagen",
+  "body": "Beste,\n\nJe wagen is vandaag goedgekeurd.\n\nNummerplaat: 1-ABC-234\nKeuringsbewijs nr. ZP-2026-118204\nVolgende keuring vóór 14 april 2027\n\nBewaar dit bewijs in je wagen.\nKeuringsstation Zuidpoort",
+  "want": {
+   "about": "document",
+   "document": "inspection",
+   "contract": "ZP-2026-118204",
+   "ends": "2027-04-14"
+  }
+ },
+ {
+  "id": 8,
+  "lang": "en",
+  "row": "one-8",
+  "on": "2026-03-20",
+  "from": "Castle Street Garage <bookings@castlestreet.example>",
+  "title": "Your MOT test certificate",
+  "body": "Hello Alex,\n\nGood news, your car passed its MOT.\n\nVehicle: AB12 CDE\nMOT test number: 4471 2093 8816\nExpires: 19 March 2027\n\nThanks,\nCastle Street Garage",
+  "want": {
+   "about": "document",
+   "document": "inspection",
+   "contract": "447120938816",
+   "ends": "2027-03-19"
+  }
+ },
+ {
+  "id": 9,
+  "lang": "fr",
+  "row": "one-9",
+  "on": "2026-01-28",
+  "from": "Chauffage Morel <contact@chauffage-morel.example>",
+  "title": "Attestation d'entretien de votre chaudière",
+  "body": "Bonjour,\n\nNous avons entretenu votre chaudière ce jour. Vous trouverez l'attestation en pièce jointe.\n\nAttestation n° CM-0918\nProchain entretien à faire avant le 28 janvier 2027\n\nChauffage Morel",
+  "want": {
+   "about": "document",
+   "document": "inspection",
+   "contract": "CM-0918",
+   "ends": "2027-01-28"
+  }
+ },
+ {
+  "id": 10,
+  "lang": "sv",
+  "row": "one-10",
+  "on": "2026-05-27",
+  "from": "Bilprovning Väst <info@bilprovningvast.example>",
+  "title": "Godkänd besiktning",
+  "body": "Hej!\n\nDin bil är godkänd vid kontrollbesiktningen.\n\nRegistreringsnummer: XYZ 789\nProtokoll nr 20260527-114\nBesiktiga igen senast 2027-07-31\n\nBilprovning Väst",
+  "want": {
+   "about": "document",
+   "document": "inspection",
+   "contract": "20260527-114",
+   "ends": "2027-07-31"
+  }
+ },
+ {
+  "id": 11,
+  "lang": "pl",
+  "row": "one-11",
+  "on": "2026-04-02",
+  "from": "Elektryk Nowak <biuro@elektryknowak.example>",
+  "title": "Protokół przeglądu instalacji elektrycznej",
+  "body": "Dzień dobry,\n\nw załączeniu protokół z przeglądu instalacji elektrycznej w Państwa domu. Wynik: pozytywny.\n\nProtokół nr EN/041/2026\nNastępny przegląd do: 02.04.2031\n\nElektryk Nowak",
+  "want": {
+   "about": "document",
+   "document": "inspection",
+   "contract": "EN/041/2026",
+   "ends": "2031-04-02"
+  }
+ },
+ {
+  "id": 12,
+  "lang": "en",
+  "row": "one-12",
+  "on": "2026-02-09",
+  "from": "Riverside First Aid <training@riversidefirstaid.example>",
+  "title": "Your first aid certificate",
+  "body": "Dear Alex,\n\nCongratulations on completing the course. Your certificate is attached.\n\nCertificate number: RFA-66120\nValid until 9 February 2029\n\nRiverside First Aid",
+  "want": {
+   "about": "document",
+   "document": "certificate",
+   "contract": "RFA-66120",
+   "ends": "2029-02-09"
+  }
+ },
+ {
+  "id": 13,
+  "lang": "nl",
+  "row": "one-13",
+  "on": "2026-05-12",
+  "from": "Stad Meerhout <parkeren@meerhout.example>",
+  "title": "Je bewonersvergunning is klaar",
+  "body": "Beste bewoner,\n\nJe parkeervergunning is toegekend.\n\nVergunning: BP-2026-3381\nZone: 2\nGeldig van 1 juni 2026 tot en met 31 mei 2028\n\nStad Meerhout",
+  "want": {
+   "about": "document",
+   "document": "certificate",
+   "contract": "BP-2026-3381",
+   "ends": "2028-05-31"
+  }
+ },
+ {
+  "id": 14,
+  "lang": "es",
+  "row": "one-14",
+  "on": "2026-03-16",
+  "from": "Ayuntamiento de Valdeluz <licencias@valdeluz.example>",
+  "title": "Licencia concedida",
+  "body": "Estimado/a vecino/a:\n\nSe le ha concedido la licencia para la terraza de su vivienda.\n\nExpediente: LV-2026/772\nVálida hasta el 15 de marzo de 2028\n\nAyuntamiento de Valdeluz",
+  "want": {
+   "about": "document",
+   "document": "certificate",
+   "contract": "LV-2026/772",
+   "ends": "2028-03-15"
+  }
+ },
+ {
+  "id": 15,
+  "lang": "de",
+  "row": "one-15",
+  "on": "2026-06-08",
+  "from": "Energieberatung Falk <post@energieberatung-falk.example>",
+  "title": "Ihr Energieausweis",
+  "body": "Guten Tag,\n\nanbei erhalten Sie den Energieausweis für Ihr Haus.\n\nRegistriernummer: NW-2026-004417820\nGültig bis: 07.06.2036\n\nEnergieberatung Falk",
+  "want": {
+   "about": "document",
+   "document": "certificate",
+   "contract": "NW-2026-004417820",
+   "ends": "2036-06-07"
+  }
+ },
+ {
+  "id": 16,
+  "lang": "it",
+  "row": "one-16",
+  "on": "2026-04-29",
+  "from": "Circolo Vela Laguna <segreteria@velalaguna.example>",
+  "title": "La tua patente nautica è stata rinnovata",
+  "body": "Ciao Alex,\n\nla tua patente nautica è stata rinnovata.\n\nNumero: VL 88204\nScadenza: 28 aprile 2031\n\nPuoi ritirarla in segreteria.\nCircolo Vela Laguna",
+  "want": {
+   "about": "document",
+   "document": "certificate",
+   "contract": "VL88204",
+   "ends": "2031-04-28"
+  }
+ },
+ {
+  "id": 17,
+  "lang": "nl",
+  "row": "atlas",
+  "on": "2026-01-12",
+  "from": "Verzekeringen Atlas <klant@atlasverzekert.example>",
+  "title": "Je autoverzekering voor het nieuwe jaar",
+  "body": "Beste Alex,\n\nJe autoverzekering loopt weer een jaar door.\n\nPolisnummer: AT-771820\nPeriode: 1 februari 2026 tot 31 januari 2027\nPremie: € 612,40 per jaar\nOpzeggen kan tot twee maanden voor de einddatum, anders wordt de polis met een jaar verlengd.\n\nVerzekeringen Atlas",
+  "want": {
+   "about": "subscription",
+   "contract": "AT-771820",
+   "total": "612.40",
+   "currency": "EUR",
+   "period": "year",
+   "ends": "2027-01-31",
+   "notice_months": 2,
+   "renews": true
+  }
+ },
+ {
+  "id": 18,
+  "lang": "fr",
+  "row": "one-18",
+  "on": "2026-03-02",
+  "from": "Assurances Beaumont <contrats@beaumont.example>",
+  "title": "Votre avis d'échéance habitation",
+  "body": "Bonjour,\n\nVotre contrat habitation arrive à échéance le 30 avril 2026.\n\nContrat n° HB 40918\nCotisation annuelle : 248,00 €\nPréavis de résiliation : 2 mois. Sans résiliation, le contrat est reconduit pour un an.\n\nAssurances Beaumont",
+  "want": {
+   "about": "subscription",
+   "contract": "HB40918",
+   "total": "248.00",
+   "currency": "EUR",
+   "period": "year",
+   "ends": "2026-04-30",
+   "notice_months": 2,
+   "renews": true
+  }
+ },
+ {
+  "id": 19,
+  "lang": "de",
+  "row": "one-19",
+  "on": "2026-05-04",
+  "from": "FitHaus Mitte <service@fithaus.example>",
+  "title": "Deine Mitgliedschaft beginnt",
+  "body": "Hallo Alex,\n\nwillkommen! Hier die Daten deines Vertrags.\n\nVertragsnummer: FH-20418\nBeginn: 01.05.2026\nMindestlaufzeit: 12 Monate\nBeitrag: 34,90 € pro Monat\nKündigungsfrist: 1 Monat zum Ende der Laufzeit\n\nFitHaus Mitte",
+  "want": {
+   "about": "subscription",
+   "contract": "FH-20418",
+   "total": "34.90",
+   "currency": "EUR",
+   "period": "month",
+   "starts": "2026-05-01",
+   "term_months": 12,
+   "notice_months": 1
+  }
+ },
+ {
+  "id": 20,
+  "lang": "en",
+  "row": "one-20",
+  "on": "2026-04-07",
+  "from": "Larkfield Broadband <help@larkfield.example>",
+  "title": "Your new broadband contract",
+  "body": "Hi Alex,\n\nThanks for joining us. Your contract at a glance:\n\nAccount number: 5520183\nStart date: 20 April 2026\nMinimum term: 24 months\nPrice: £29.00 a month\nAfter that it carries on month by month. You can leave with 30 days' notice.\n\nLarkfield Broadband",
+  "want": {
+   "about": "utility",
+   "utility": "internet",
+   "customer": "5520183",
+   "total": "29.00",
+   "currency": "GBP",
+   "period": "month",
+   "starts": "2026-04-20",
+   "term_months": 24,
+   "notice_days": 30
+  }
+ },
+ {
+  "id": 21,
+  "lang": "es",
+  "row": "one-21",
+  "on": "2026-02-19",
+  "from": "Seguros Miralta <polizas@miralta.example>",
+  "title": "Póliza de su mascota",
+  "body": "Hola Alex:\n\nAdjuntamos la póliza de su perro.\n\nPóliza: MT-30951\nInicio: 01/03/2026\nDuración: un año, prorrogable automáticamente\nPrima: 142,80 € al año\nPuede cancelarla avisando con un mes de antelación al vencimiento.\n\nSeguros Miralta",
+  "want": {
+   "about": "subscription",
+   "contract": "MT-30951",
+   "total": "142.80",
+   "currency": "EUR",
+   "period": "year",
+   "starts": "2026-03-01",
+   "term_months": 12,
+   "notice_months": 1,
+   "renews": true
+  }
+ },
+ {
+  "id": 22,
+  "lang": "it",
+  "row": "one-22",
+  "on": "2026-05-25",
+  "from": "Assicura Lago <clienti@assicuralago.example>",
+  "title": "Rinnovo polizza moto",
+  "body": "Gentile Alex,\n\nla polizza della tua moto scade il 30 giugno 2026.\n\nPolizza n. AL-7710\nPremio: 318,50 € all'anno\nLa polizza non si rinnova da sola.\n\nAssicura Lago",
+  "want": {
+   "about": "subscription",
+   "contract": "AL-7710",
+   "total": "318.50",
+   "currency": "EUR",
+   "period": "year",
+   "ends": "2026-06-30"
+  }
+ },
+ {
+  "id": 23,
+  "lang": "da",
+  "row": "one-23",
+  "on": "2026-03-30",
+  "from": "Nordkyst Forsikring <kunde@nordkyst.example>",
+  "title": "Din indboforsikring",
+  "body": "Hej Alex\n\nDin indboforsikring er fornyet.\n\nPolice: NK-118820\nPris: 1.284,00 kr. om året\nGælder til 31. marts 2027\nDu kan opsige med 30 dages varsel til udløb. Ellers fornyes den for et år.\n\nNordkyst Forsikring",
+  "want": {
+   "about": "subscription",
+   "contract": "NK-118820",
+   "total": "1284.00",
+   "period": "year",
+   "ends": "2027-03-31",
+   "notice_days": 30,
+   "renews": true
+  }
+ },
+ {
+  "id": 24,
+  "lang": "ko",
+  "row": "one-24",
+  "on": "2026-06-03",
+  "from": "한빛렌탈 <help@hanbitrental.example>",
+  "title": "정수기 렌탈 계약 안내",
+  "body": "알렉스 님, 안녕하세요.\n\n정수기 렌탈 계약이 시작되었습니다.\n\n계약번호: HB-440182\n시작일: 2026년 6월 1일\n약정 기간: 36개월\n월 요금: 29,900원\n\n한빛렌탈",
+  "want": {
+   "about": "subscription",
+   "contract": "HB-440182",
+   "total": "29900",
+   "currency": "KRW",
+   "period": "month",
+   "starts": "2026-06-01",
+   "term_months": 36
+  }
+ },
+ {
+  "id": 25,
+  "lang": "fr",
+  "row": "one-25",
+  "on": "2026-04-10",
+  "from": "Lumière Verte <factures@lumiereverte.example>",
+  "title": "Votre nouveau contrat d'électricité",
+  "body": "Bonjour,\n\nVotre contrat est actif.\n\nRéférence client : 771 204\nPDL : 14 2208 7731 9940\nOffre : Verte Fixe, option Base\nPuissance souscrite : 9 kVA\nPrix : 118,00 € par mois\nDébut : 15 avril 2026\n\nLumière Verte",
+  "want": {
+   "about": "utility",
+   "utility": "electricity",
+   "customer": "771204",
+   "meter": "14220877319940",
+   "total": "118.00",
+   "currency": "EUR",
+   "period": "month",
+   "power": "9 kVA",
+   "starts": "2026-04-15"
+  }
+ },
+ {
+  "id": 26,
+  "lang": "es",
+  "row": "one-26",
+  "on": "2026-05-08",
+  "from": "Energía Sierra <facturas@energiasierra.example>",
+  "title": "Su factura de la luz",
+  "body": "Hola Alex:\n\nFactura: ES-2026-88104\nContrato: 60177\nPotencia contratada: 4,6 kW\nConsumo del 1 de abril de 2026 al 30 de abril de 2026: 286 kWh\nImporte: 71,35 €\nSe cargará el 15 de mayo de 2026.\n\nEnergía Sierra",
+  "want": {
+   "about": "utility",
+   "utility": "electricity",
+   "invoice": "ES-2026-88104",
+   "contract": "60177",
+   "total": "71.35",
+   "currency": "EUR",
+   "power": "4.6 kW",
+   "usage": "286",
+   "next": "2026-05-15"
+  }
+ },
+ {
+  "id": 27,
+  "lang": "pt",
+  "row": "one-27",
+  "on": "2026-04-16",
+  "from": "Luz do Tejo <faturas@luzdotejo.example>",
+  "title": "Fatura de eletricidade de abril",
+  "body": "Olá Alex,\n\nFatura n.º LT 2026/4410\nPotência contratada: 6,9 kVA\nTarifa: Simples\nConsumo: 241 kWh\nTotal: 58,12 €\n\nLuz do Tejo",
+  "want": {
+   "about": "utility",
+   "utility": "electricity",
+   "invoice": "LT2026/4410",
+   "total": "58.12",
+   "currency": "EUR",
+   "power": "6.9 kVA",
+   "usage": "241"
+  }
+ },
+ {
+  "id": 28,
+  "lang": "nl",
+  "row": "atlas",
+  "on": "2026-04-20",
+  "from": "Verzekeringen Atlas <klant@atlasverzekert.example>",
+  "title": "Je nieuwe groene kaart",
+  "body": "Beste Alex,\n\nJe groene kaart zit in de bijlage.\n\nPolisnummer: AT-771820\nGeldig tot 31 januari 2027\n\nVerzekeringen Atlas",
+  "want": {
+   "about": "subscription",
+   "contract": "AT-771820",
+   "ends": "2027-01-31"
+  }
+ },
+ {
+  "id": 29,
+  "lang": "nl",
+  "row": "one-29",
+  "on": "2026-05-02",
+  "from": "Schoenen Vermeer <nieuws@vermeer.example>",
+  "title": "€ 10 korting voor jou",
+  "body": "Dag Alex,\n\nOmdat je klant bent: € 10 korting vanaf € 50 met code LENTE10.\nGeldig tot 31 mei 2026.\n\nSchoenen Vermeer",
+  "want": {}
+ },
+ {
+  "id": 30,
+  "lang": "en",
+  "row": "one-30",
+  "on": "2026-04-11",
+  "from": "Bright Kitchen <offers@brightkitchen.example>",
+  "title": "Your exclusive 20% voucher",
+  "body": "Hi Alex,\n\nHere is 20% off everything. Use code SPRING20 at the checkout before 30 April 2026.\n\nBright Kitchen",
+  "want": {}
+ },
+ {
+  "id": 31,
+  "lang": "de",
+  "row": "one-31",
+  "on": "2026-03-14",
+  "from": "Mode Kaiser <news@modekaiser.example>",
+  "title": "Dein Geburtstagsgutschein: 15 % Rabatt",
+  "body": "Hallo Alex,\n\nzum Geburtstag schenken wir dir 15 % auf deinen nächsten Einkauf. Code: BDAY15, gültig bis 14.04.2026.\n\nMode Kaiser",
+  "want": {}
+ },
+ {
+  "id": 32,
+  "lang": "en",
+  "row": "one-32",
+  "on": "2026-05-20",
+  "from": "Castle Street Garage <bookings@castlestreet.example>",
+  "title": "Time to book your next MOT",
+  "body": "Hello Alex,\n\nMOT slots are filling up. Book now from £39.99.\n\nCastle Street Garage",
+  "want": {}
+ },
+ {
+  "id": 33,
+  "lang": "fr",
+  "row": "one-33",
+  "on": "2026-02-25",
+  "from": "Assurances Beaumont <info@beaumont.example>",
+  "title": "Et si vous assuriez votre vélo ?",
+  "body": "Bonjour,\n\nDécouvrez notre assurance vélo dès 6,90 € par mois. Offre valable jusqu'au 31 mars 2026.\n\nAssurances Beaumont",
+  "want": {}
+ },
+ {
+  "id": 34,
+  "lang": "en",
+  "row": "one-34",
+  "on": "2026-06-05",
+  "from": "Priya Shah <priya@friends.example>",
+  "title": "My first aid certificate",
+  "body": "Hey Alex,\n\nI finally got mine, number 88120, valid until 2029! You should do the course too.\n\nPriya",
+  "want": {}
+ },
+ {
+  "id": 35,
+  "lang": "nl",
+  "row": "one-35",
+  "on": "2026-04-23",
+  "from": "Theater De Bron <tickets@debron.example>",
+  "title": "Je tickets voor zaterdag",
+  "body": "Dag Alex,\n\nJe hebt 2 tickets voor zaterdag 9 mei 2026, 20 uur.\nTicketnummer 771-204.\n\nTheater De Bron",
+  "want": {}
+ },
+ {
+  "id": 36,
+  "lang": "en",
+  "row": "one-36",
+  "on": "2026-05-29",
+  "from": "Northwind Webinars <events@northwind.example>",
+  "title": "Get certified in project planning",
+  "body": "Hi Alex,\n\nJoin our course and earn a certificate valid for three years. Early price €190 until 15 June 2026.\n\nNorthwind",
+  "want": {}
+ }
+]

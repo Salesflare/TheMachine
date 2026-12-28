@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 5350db37eae6dfba
+translated: 82a52eff6d442e4a
 ---
 ## Een routine maken
 
@@ -79,9 +79,11 @@ Wil je alleen geen to-do's van een mailinglijst, maar de mail wel blijven ontvan
 
 Ontvangstbewijzen, bestellingen en betaalmeldingen worden overgeslagen. Mail die via een groepsadres binnenkomt, zoals een Google Group, staat bij de afzender en meldt je nooit af voor de groep. Heeft de afzender geen eigen afmeldmogelijkheid, dan staat er bij de nieuwsbrief **Zelf afmelden**.
 
-**Spam opruimen** controleert elk uur op mail van onbekende afzenders die door je spamfilter is gekomen. Duidelijke spam wordt vanzelf naar je spammap verplaatst (Ongewenste e-mail in Outlook): aanbiedingen die naar iedereen zijn gestuurd, oplichting, phishing, neppe facturen en elke afzender die je eerder in die mailbox als spam hebt gemarkeerd. Er wordt niets verwijderd.
+**Spam opruimen** controleert elk uur op mail van onbekende afzenders die door je spamfilter is gekomen. Mail die op spam lijkt, komt op één to-do te staan. Kies daar **Spam** of **Geen spam**: Outlook verplaatst spam naar Ongewenste e-mail, Gmail markeert de mail als spam. Zolang de to-do openstaat, komen nieuwe berichten erbij. Bij een afzender die je eerder als spam hebt gemarkeerd, is **Spam** alvast geselecteerd.
 
-Mail die misschien het bekijken waard is, komt op één to-do te staan. Bij elk bericht staat in een korte regel waarom: het gaat over jouw vakgebied, de pers, een evenement of een echt persoon die jou heeft geschreven. Kies daar **Spam** of **Geen spam**. Zolang de to-do openstaat, komen nieuwe berichten erbij. Mail van iemand die je kent, wordt nooit verplaatst. Dat geldt ook voor mail via een mailinglijst of groep.
+Automatisch verplaatsen van spam wordt getest, dus misschien kun je dit nog niet gebruiken. Duidelijke spam wordt dan zonder te vragen naar je spammap verplaatst (in Outlook naar Ongewenste e-mail): reclame die naar iedereen wordt gestuurd, oplichting, phishing, valse facturen en mail van afzenders die je in die mailbox eerder als spam hebt gemarkeerd. Er wordt niets verwijderd. Mail van iemand die je kent wordt nooit verplaatst, net zomin als mail via een mailinglijst of groep.
+
+Wat misschien het bekijken waard is, komt op de to-do te staan, telkens met een korte uitleg: iets uit je vakgebied, een artikel uit de media, een evenement of iets dat iemand speciaal voor je heeft geschreven.
 
 Wat is verplaatst, staat 30 dagen op de kaart van de routine onder **Verplaatst naar spam**, met de nieuwste berichten bovenaan. Je ziet de afzender, het onderwerp en waarom het bericht is verplaatst. Met **Geen spam** zet je het terug in je inbox. Berichten van die afzender worden daarna nooit meer verplaatst. Hetzelfde gebeurt als je het bericht zelf uit je spammap haalt. Na **Geen spam** vraagt de routine een week lang opnieuw naar dat soort mail.
 
@@ -95,7 +97,7 @@ Naar een afzender waarvoor je **Geen spam** hebt gekozen, wordt in die mailbox n
 
 Met **Spam** wordt alleen die e-mail verplaatst, nooit de rest van het gesprek. Mail via een groep of mailinglijst wordt elke keer opnieuw beoordeeld.
 
-Er verandert niets aan een to-do voor het opruimen totdat je daar bevestigt of ja zegt in [Praten](talk-live.md). Tik op een afzender om eerst de e-mail te lezen. Hij blijft ongelezen en er verandert niets. Je kunt een nieuwsbrief lezen terwijl de afbeeldingen worden geladen. Vanuit Spam opruimen worden afbeeldingen van het web niet geladen, zodat de afzender niet kan zien dat je de mail hebt geopend.
+Er verandert niets aan een opruim-to-do totdat je je keuze daar bevestigt of ja zegt in [Praten](talk-live.md). Tik op een afzender om de e-mail eerst te lezen. Die blijft ongelezen en er verandert niets. Als je een nieuwsbrief opent, worden de afbeeldingen geladen. Bij Spam opruimen blijven afbeeldingen van internet uitgeschakeld, zodat de afzender niet kan zien dat je de mail hebt geopend.
 
 Over afzenders waarover je een keuze hebt gemaakt, wordt niet opnieuw gevraagd. Een dag zonder nieuwsbrieven of spam levert geen to-do op. Deze to-do's sturen nooit een melding.
 
@@ -121,7 +123,7 @@ Vrienden die niet in je Graph staan, worden meegeteld en er worden een paar name
 
 Met **Ongedaan maken** op de to-do verwijder je precies die personen weer, ook na **Opnieuw importeren**.
 
-**Abonnementen en proefperiodes** leest één keer per maand je ontvangstbewijzen, facturen en verlengingsberichten en zet je abonnementen op één to-do. Je ziet wat elk abonnement kost, wanneer er weer wordt afgeschreven en een markering als een proefperiode afloopt of de prijs omhooggaat. Alleen abonnementen waar de routine zeker van is, worden getoond. Als er niets wordt gevonden, wordt er geen to-do gemaakt.
+**Abonnementen en proefperiodes** leest één keer per maand je ontvangstbewijzen, facturen en berichten over verlengingen. Je abonnementen komen samen op één to-do, met de prijs, de volgende afschrijfdatum en een melding als een proefperiode afloopt of de prijs stijgt. Alleen abonnementen waar de routine zeker van is, worden getoond. Als er niets wordt gevonden, komt er geen to-do. Als [Administratie](admin.md) is ingeschakeld, staan ze ook allemaal in de lijst daar.
 
 Kies voor elk abonnement **Houden** of **Opzeggen**. Naar een abonnement dat je houdt, wordt niet opnieuw gevraagd, tenzij de prijs verandert. Met **Opzeggen** krijg je de opzegpagina of een conceptbericht waarin je om opzegging vraagt. Dat wordt alleen verstuurd als jij dat doet. Tussen de maandelijkse uitvoeringen controleert de routine elke dag of er binnen 7 dagen een proefperiode of verlenging wordt afgeschreven. In dat geval wordt er een to-do gemaakt.
 
@@ -169,6 +171,8 @@ Een functie die je hebt uitgebracht, kan een bezwaar van een koper wegnemen. Een
 
 Op een to-do staat duidelijk wat er is veranderd en ten opzichte waarvan, zoals "Acme zegt nu dat de export beschikbaar is; in de e-mail van maart stond dat die ontbrak" of "je WhatsApp-bericht van maart", met beide berichten en een concept of vergelijking.
 
+Ook een nieuwe baan telt mee als LinkedIn aangeeft dat iemand bij een ander bedrijf is gaan werken en diegene eerder zelf een reden heeft gegeven om nu iets te schrijven, zoals „mijn manager keurde het budget niet goed”. Dit gebeurt hoogstens één keer per week, met een kort bericht als concept. Alleen een nieuwe baan levert hier geen to-do op. Dit werkt alleen op plekken waar [LinkedIn](linkedin.md#job-changes-and-birthdays) Bijpraten leest.
+
 Er wordt nooit automatisch iets verstuurd. Check-ins, jubilea, nieuwsbrieven en nieuws zonder verandering leveren geen to-do op. Met **Niet nodig** wordt die eerdere thread uitgesloten, ook als er een nieuwe update binnenkomt. De routine controleert een selectie en maakt maximaal vier to-do's per week. Daardoor kan hij een overeenkomst missen. Met **Stoppen** beëindig je de controles.
 
 **Ontdekkingen** zoekt één keer per week op het web naar dingen die kunnen veranderen hoe je werkt: een subsidie of deadline die bij je werk past, een regel die van invloed is op een project of een beter hulpmiddel voor een probleem op je to-do's. De routine gebruikt je projecten, to-do's die al dagen openstaan, wat hij over je heeft geleerd en je interesses in je overzicht. Het komt vaak voor dat er niets wordt gevonden. In dat geval wordt er geen to-do gemaakt.
@@ -189,7 +193,7 @@ Nieuwsbrieven opruimen en Spam opruimen blijven één to-do maken met een keuze 
 
 Op het ingestelde tijdstip leest je Machine wat nodig is, zoals je berichten, meetings en de Graph, en zet hij het resultaat op de pagina Routines. Elk resultaat heeft de status **Klaargezet**, **Niets nieuws** (met uitleg) of **Lukte niet** (met uitleg). Een uitvoering die eindigt zonder resultaat, geldt als mislukt, nooit als voltooid.
 
-Routines lezen alleen: je berichten, webpagina's, GitHub en sites zoals X in de browser. Ze versturen, beantwoorden en plaatsen niets en veranderen niets. Ze openen pagina's die ze hebben gevonden in wat ze lezen of in een zoekopdracht, gewone webadressen en bekende sites. Ze openen nooit een adres dat is samengesteld om de gelezen informatie mee te sturen. Alleen een sjabloon verandert mail: wat je op de bijbehorende to-do bevestigt en duidelijke spam.
+Routines lezen alleen: je berichten, webpagina's, GitHub en sites zoals X in de browser. Ze versturen, beantwoorden of plaatsen niets en veranderen niets. Ze openen pagina's die ze vinden in wat ze lezen of in een zoekopdracht, gewone webadressen en bekende sites. Ze openen nooit een zelf samengesteld adres waarin de gelezen informatie is verwerkt. Alleen een sjabloon verandert iets aan mail: wat je op de to-do bevestigt en duidelijke spam als die automatisch wordt verplaatst.
 
 Als een routine een bericht of post moet plaatsen, voert hij alles tot die stap uit en toont hij het concept, bijvoorbeeld **Zou plaatsen op X:**. Na een echte uitvoering krijg je dit als to-do om goed te keuren. Een test toont het alleen.
 

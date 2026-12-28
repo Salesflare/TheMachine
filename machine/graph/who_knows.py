@@ -10,10 +10,12 @@ from __future__ import annotations
 import collections
 import datetime as dt
 import json
+import time
 
 import timeutil
 from machine import feature_flags, own_addresses
 from machine.graph import core as graph, lists, together
+from machine.turns import turn
 
 FLAG = 'people_known'
 SINCE_DAYS, HALF_LIFE, DAYS = together.SINCE_DAYS, together.HALF_LIFE, together.DAYS
@@ -24,7 +26,9 @@ ALWAYS = 4       # on so many mails of one person, and on more than half of them
 COPIED_DAYS = 2  # different days on which someone had a colleague on their mail to the owner
 MOST = 3         # shown per part
 THREADS_MOST = 3000  # conversations read for one page, the newest
-BROUGHT_MOST = 3     # new people on a mail that brings someone in
+BROUGHT_MOST = 3     # others on a mail that puts two people in touch, and others its sender brings in within a day
+TURN = 0.08          # seconds the count looks at people before it lets the database go
+ANSWER_DAYS = 30     # both write in its thread within so many days
 START_DAYS = 30      # what was first within so many days of the oldest message may well have been known before
 OWNER, THEM, MET = 0, 1, 2  # lists.ROLES
 
@@ -40,6 +44,12 @@ COPIED = ('SELECT f.n,m.day,(SELECT COUNT(DISTINCT o.n) FROM graph_on o WHERE o.
 WRITTEN = 'SELECT COUNT(*) FROM graph_on WHERE n=? AND at>=? AND at<=? AND bits&1 AND bits&4 AND bits&131072 AND role IN (1,3)'
 FIRST = 'SELECT at,event_id,bits FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&1 ORDER BY at,event_id LIMIT 1'
 ON_IT = 'SELECT n,seq,role,bits,at FROM graph_on WHERE event_id=? AND bits&1 ORDER BY seq'
+WROTE_BEFORE = 'SELECT 1 FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&1 AND role=0 AND at<? LIMIT 1'
+SAME_DAY = ('SELECT DISTINCT o.n FROM graph_on f JOIN graph_on o ON o.event_id=f.event_id WHERE f.n IN (SELECT value FROM json_each(?)) AND f.at BETWEEN ? AND ? '
+            'AND f.bits&4 AND f.bits&131072 AND o.bits&1')
+IN_THREAD = ('SELECT me.role,me.bits FROM graph_on me JOIN graph_message m ON m.event_id=me.event_id WHERE me.n IN (SELECT value FROM json_each(?)) '
+             'AND me.at>? AND me.at<=? AND me.bits&1 AND m.talk=(SELECT talk FROM graph_message WHERE event_id=?)')
+MET_AT = 'SELECT DISTINCT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&1 AND bits&262144 ORDER BY at LIMIT 20'
 EARLIER = 'SELECT 1 FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&1 AND at<? LIMIT 1'
 OLDEST = 'SELECT MIN(at) FROM graph_message'
 
@@ -198,8 +208,8 @@ def introducers(db, who, ids, now):
 
 def person(db, row, now=None):
     """What a person's page adds: 'introduce' [{'id', 'name', 'days', 'last'}], who could introduce the owner to someone the owner
-    was never in touch with, seen together with them; and 'first_through' {'id', 'name', 'on'}: whose mail first had this
-    person on it."""
+    was never in touch with, seen together with them; and 'first_through' {'id', 'name', 'on', 'event_id'}: whose mail put
+    them in touch."""
     now, info = now or timeutil.clock(), json.loads(row['info'] or '{}')
     if info.get('colleague') or not ready(db):
         return {}
@@ -207,10 +217,11 @@ def person(db, row, now=None):
     mine = numbers(who, row['id'], info)
     if not mine:
         return {}
+    if first := first_through(db, who, row['id'], mine, info):
+        return {'first_through': first}
     had = contact(db, {row['id']: mine}, now).get(row['id'])
     if had and had['both']:
-        first = first_through(db, who, row['id'], mine)
-        return {'first_through': first} if first else {}
+        return {}
     pairs = {other: seen for (_, other), seen in seen_with(db, who, {row['id']: mine}, now).items()}
     for other, seen in (works_with(db, who, row['id'], mine, info['org'], now) if info.get('org') else {}).items():
         pairs.setdefault(other, seen)
@@ -237,39 +248,96 @@ def works_with(db, who, node, mine, org, now):
             for o, on_days in days.items() if len(on_days) >= COPIED_DAYS and name and o in rows and rows[o][1].get('org') == org}
 
 
-def first_through(db, who, node, mine):
-    """Who wrote the first mail that had this person on it, when that was neither the owner nor they themselves."""
-    own = json.dumps(mine)
+def first_through(db, who, node, mine, info, chats=None):
+    """Whose mail put the owner in touch with this person, by the mail alone, or None. Their first message of any kind is a mail from someone
+    else, to both and at most BROUGHT_MOST others, by a person of another organization whom the owner had written before; and within
+    ANSWER_DAYS both wrote in its thread. Never an invitation to a meeting, nor one of many put in touch at once. chats: _first_names."""
+    own, day = json.dumps(mine), 86_400_000_000
     first, oldest = db.execute(FIRST, (own,)).fetchone(), db.execute(OLDEST).fetchone()[0]
-    if not first or not first['bits'] & lists.MAIL or first['at'] < oldest + START_DAYS * 86_400_000_000:
+    if not first or not first['bits'] & lists.MAIL or first['at'] < oldest + START_DAYS * day:
         return None
-    there = db.execute(ON_IT, (first['event_id'],)).fetchall()
+    at, event, there = first['at'], first['event_id'], db.execute(ON_IT, (first['event_id'],)).fetchall()
     sender = there[0]
     if not sender['bits'] & lists.FIRST or sender['role'] not in (THEM, together.SEEN) or sender['n'] in mine or any(r['bits'] & lists.LIST_ID for r in there):
         return None  # the owner wrote it, or they did, or it came through a list
-    persons, new = together._Persons(db, who), 0
-    by = persons[sender['n']]
-    row = _people(db, [by]).get(by)
-    if by == node or not row:
+    if len({r['n'] for r in there} - {sender['n'], *mine}) > BROUGHT_MOST:
         return None
-    for r in there[1:]:
-        if not db.execute(EARLIER, (json.dumps([r['n']]), first['at'])).fetchone():
-            new += 1
-    if new > BROUGHT_MOST or _known_by_chat(db, who, node, first['at']):
+    after = db.execute(IN_THREAD, (own, at, at + ANSWER_DAYS * day, event)).fetchall()
+    if not any(r['role'] == OWNER for r in after) or not any(r['role'] != OWNER and r['bits'] & lists.FIRST for r in after):
         return None
-    return {'id': by, 'name': row[0], 'on': lists.moment(first['at']).date().isoformat()}
+    by = together._Persons(db, who)[sender['n']]
+    name, theirs = _people(db, [by]).get(by) or ('', None)
+    if by == node or theirs is None or theirs.get('org') and theirs['org'] == info.get('org') or mailbox(name, theirs, together._name(db, theirs['org']) or '' if theirs.get('org') else ''):
+        return None
+    sent = json.dumps(numbers(who, by, theirs))
+    if not db.execute(WROTE_BEFORE, (sent, at)).fetchone():
+        return None
+    brought = [n for n, in db.execute(SAME_DAY, (sent, at - day, at + day)) if n not in mine and not db.execute(EARLIER, (json.dumps([n]), at - day)).fetchone()]
+    if len(brought) > BROUGHT_MOST or _invitation(db, event, own) or _known_by_chat(db, who, node, at, chats):
+        return None
+    return {'id': by, 'name': name, 'on': lists.moment(at).date().isoformat(), 'event_id': event}
 
 
-def _known_by_chat(db, who, node, at):
+def _invitation(db, event, own):
+    """Whether this mail is an invitation to a meeting: a calendar's file or sender, or the title of a meeting they are on."""
+    row = db.execute('SELECT title,metadata FROM events WHERE id=?', (event,)).fetchone()
+    m = json.loads(row['metadata'] or '{}')
+    if any(str(a).lower().endswith('.ics') for a in m.get('attachments') or ()) or 'calendar-notification@google.com' in str(m.get('sender') or ''):
+        return True
+    title = ' '.join(str(row['title'] or '').split()).casefold()
+    return any(' '.join(str(r['title'] or '').split()).casefold() == title for r in db.execute(
+        'SELECT title FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([r[0] for r in db.execute(MET_AT, (own,))]),)))
+
+
+def _first_names(db):
+    """{first name: [(id, name, info)]} of the people known by no email address."""
+    out = collections.defaultdict(list)
+    for r in db.execute("SELECT id,name,info FROM graph_nodes WHERE kind='person' AND id NOT LIKE 'email:%'"):
+        out[next(iter(graph.name_words(r['name']) or ()), '')].append((r['id'], r['name'], r['info']))
+    return out
+
+
+def _known_by_chat(db, who, node, at, chats=None):
     """Whether somebody with the same first name was in a chat before: that may be them, the Graph can't tell."""
-    word = lambda name: next(iter(graph.name_words(name) or ()), '')
-    first = word(db.execute('SELECT name FROM graph_nodes WHERE id=?', (node,)).fetchone()['name'])
+    first = next(iter(graph.name_words(db.execute('SELECT name FROM graph_nodes WHERE id=?', (node,)).fetchone()['name']) or ()), '')
     if len(first) < 2:
         return False
-    for r in db.execute("SELECT id,name,info FROM graph_nodes WHERE kind='person' AND id<>? AND id NOT LIKE 'email:%'", (node,)):
-        if word(r['name']) == first and (mine := numbers(who, r['id'], json.loads(r['info'] or '{}'))) and db.execute(EARLIER, (json.dumps(mine), at)).fetchone():
-            return True
-    return False
+    return any(i != node and (mine := numbers(who, i, json.loads(info or '{}'))) and db.execute(EARLIER, (json.dumps(mine), at)).fetchone()
+               for i, _, info in (chats if chats is not None else _first_names(db)).get(first, ()))
+
+
+def first_counts(connect, now=None):
+    """How many people's page would say whose mail put them in touch, and how many of those in the last two years: numbers only, to
+    judge by (`assistant raw first_through_counts`), also with the flag off."""
+    now = now or timeutil.clock()
+    with connect() as db:
+        if not ready(db):
+            return {'ready': False}
+    chats, found, people, after = collections.defaultdict(list), [], 0, ''
+    while rows := _some(connect, "SELECT id,name,info FROM graph_nodes WHERE kind='person' AND id>? ORDER BY id LIMIT ?", after):
+        for r in rows:
+            if not r['id'].startswith('email:'):
+                chats[next(iter(graph.name_words(r['name']) or ()), '')].append((r['id'], r['name'], r['info']))
+        after = rows[-1]['id']
+    after = ''
+    while rows := _some(connect, "SELECT id,info FROM graph_nodes WHERE kind='person' AND id>? ORDER BY id LIMIT ?", after):
+        with turn(connect) as db:
+            who, until = lists.Who(db), time.monotonic() + TURN
+            for r in rows:
+                info = json.loads(r['info'] or '{}')
+                mine = [] if info.get('colleague') else numbers(who, r['id'], info)
+                if mine and (first := first_through(db, who, r['id'], mine, info, chats)):
+                    found.append(first)
+                people, after = people + 1, r['id']
+                if time.monotonic() > until:
+                    break
+    return {'ready': True, 'people': people, 'first_through': len(found), 'last_two_years': sum(f['on'] >= (now - dt.timedelta(days=730)).date().isoformat() for f in found),
+            'through': len({f['id'] for f in found})}
+
+
+def _some(connect, sql, after):
+    with turn(connect) as db:
+        return db.execute(sql, (after, 500)).fetchall()
 
 
 # What they are to each other

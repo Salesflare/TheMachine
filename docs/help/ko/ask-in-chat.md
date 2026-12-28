@@ -3,7 +3,7 @@ title: Slack과 Telegram에서 The Machine에 질문하기
 area: connections
 summary: Slack 채팅이나 내 Telegram 봇에서 메시지, 회의, 사람에 대해 물어보거나 일을 맡겨 보세요.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: fa3878c5cf3077cd
+translated: 4a9e870c20fe99b0
 ---
 ## 무엇을 물어볼 수 있나요?
 
@@ -41,5 +41,5 @@ Slack 워크스페이스에서 봇을 삭제하려면 Fleet 소유자나 관리�
 ## 참고 사항
 
 - 답변이 오래 걸리면 아직 확인 중이라고 알려줘요. Machine이 재시작되면 답변은 그 후에 와요.
-- Slack에서는 아직 파일을 읽을 수 없어요. 내 Slack을 연결하면 메시지 링크가 포함된 할 일을 제안해요.
+- 메시지에 사진, PDF, 스캔 파일, Office 파일 또는 텍스트 파일을 추가하면 그것도 읽어요. 긴 표는 모든 행을 살펴보고 합계도 내줘요. Slack에서는 워크스페이스에서 봇의 파일 읽기를 허용한 경우에만 작동해요. 그렇지 않으면 내 Slack이 연결되어 있을 때 메시지 링크가 포함된 할 일을 제안해요.
 - 결과가 길면 처음 부분을 보여주고, 나머지는 할 일 링크에서 확인할 수 있어요.

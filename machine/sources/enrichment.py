@@ -1012,8 +1012,14 @@ def download_photo(url, timeout=10):
     return (got[0], kind) if kind else None
 
 
+def page_there(url, timeout=8):
+    """The address a page ends at when it opens, or None (_download's checks); nothing of it is read."""
+    got = _download(url, 'text/html,application/pdf', None, timeout, redirects=3)
+    return got[2] if got else None
+
+
 def _download(url, accept, limit, timeout=10, redirects=0):
-    """(bytes, content type, final url) of a 200 answer of at most limit bytes, or None: https only, each hop to a
+    """(bytes, content type, final url) of a 200 answer of at most limit bytes (limit None: any, and none are read), or None: https only, each hop to a
     public address (checked, then pinned), at most `redirects` redirects, each one checked the same way."""
     for _ in range(redirects + 1):
         parts = urllib.parse.urlsplit(url)
@@ -1041,15 +1047,15 @@ def _download(url, accept, limit, timeout=10, redirects=0):
                 if response.status in (301, 302, 303, 307, 308) and redirects:
                     moved = urllib.parse.urljoin(url, response.getheader('Location') or '')
                     break
-                if response.status != 200 or int(response.getheader('Content-Length') or 0) > limit:
+                if response.status != 200 or limit is not None and int(response.getheader('Content-Length') or 0) > limit:
                     return None
-                data = response.read(limit + 1)
+                data = b'' if limit is None else response.read(limit + 1)
                 kind = (response.getheader('Content-Type') or '').split(';')[0].strip().lower()
             except (OSError, ValueError, http.client.HTTPException):
                 return None
             finally:
                 connection.close()
-            return (data, kind, url) if len(data) <= limit else None
+            return (data, kind, url) if limit is None or len(data) <= limit else None
         if not moved:
             return None
         url = moved
@@ -2080,11 +2086,12 @@ def drop_facts(db, identifiers, field, source, keep=None):
 
 
 def people_facts(db, fields=None, ids=None):
-    """{identifier: {field: (value, rank, source, seen_at)}}; ids: only these identifiers (a person's page), by the key."""
+    """{identifier: {field: (value, rank, source, seen_at)}}; ids: only these identifiers (a person's page), by the key. In one
+    order either way: a build of only some people writes what one over everyone does."""
     try:
-        rows = (db.execute('SELECT identifier,field,value,rank,source,seen_at FROM person_facts WHERE identifier IN (SELECT value FROM json_each(?))',
+        rows = (db.execute('SELECT identifier,field,value,rank,source,seen_at FROM person_facts WHERE identifier IN (SELECT value FROM json_each(?)) ORDER BY rowid',
                            (json.dumps(sorted({str(i) for i in ids})),)).fetchall() if ids is not None else
-                db.execute('SELECT identifier,field,value,rank,source,seen_at FROM person_facts').fetchall())
+                db.execute('SELECT identifier,field,value,rank,source,seen_at FROM person_facts ORDER BY rowid').fetchall())
     except Exception:
         return {}
     out = {}

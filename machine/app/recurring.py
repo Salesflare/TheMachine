@@ -131,7 +131,12 @@ class RecurringApp:
             raise OwnerError('Repeats are set by the owner, on the dashboard')
         sid = str(args.get('suggestion_id') or '')
         today, stamp = self.recurring_today(), self.recurring_stamp()
-        repeat = args.get('repeat')
+        repeat, first = args.get('repeat'), None
+        if args.get('anchor'):  # the day the words of Custom… named ("every Friday"), read by repeat_read
+            try:
+                first = dt.date.fromisoformat(str(args['anchor']))
+            except ValueError:
+                raise ValueError('anchor is YYYY-MM-DD') from None
         if args.get('words') is not None:
             words = str(args.get('words') or '')
             if recurring.STOP.search(words):
@@ -140,7 +145,7 @@ class RecurringApp:
                 got = recurring.parse(words, today, self.recurring_region())
                 if not got:
                     raise OwnerError('I can’t read that rhythm yet. Try every week, every first Monday or every 3 months.')
-                repeat = got['rule']
+                repeat, first = got['rule'], got['anchor'] if got['named'] else None
         with self.recurring_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             card = db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone()
@@ -154,12 +159,12 @@ class RecurringApp:
                 return {'id': sid, 'repeats': None}
             rule = recurring.clean_rule(self.recurring_where(repeat))
             if running:
-                recurring.change(db, running, rule, stamp, today)
+                recurring.change(db, running, rule, stamp, today, first)
             else:
                 if card['status'] in recurring.CLOSED:
                     raise OwnerError('Only an open to-do can repeat')
                 try:
-                    anchor = dt.date.fromisoformat(str(card['due'])[:10]) if card['due'] else today
+                    anchor = first or (dt.date.fromisoformat(str(card['due'])[:10]) if card['due'] else today)
                 except ValueError:
                     anchor = today
                 if recurring.by_day(rule):
@@ -207,7 +212,7 @@ class RecurringApp:
         got = recurring.parse(text, today, region)
         if not got and not re.match(r'(?:every|each)\b', text, re.I):
             got = recurring.parse('every ' + text, today, region)
-        return {'rule': got['rule'], 'anchor': got['anchor'].isoformat()} if got else {'rule': None}
+        return {'rule': got['rule'], 'anchor': got['anchor'].isoformat(), 'named': got['named']} if got else {'rule': None}
 
     def recurring_offer_action(self, name, args, owner_dashboard):
         """Make this a recurring to-do? Yes repeats the open to-do it is about, or adds one that repeats; No thanks

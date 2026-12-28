@@ -35,14 +35,16 @@ class Reading(unittest.TestCase):
 
     def test_one_step_reads_everything_two_calls_at_a_time(self):
         self.orders(30)
-        at_once, most, lock = [0], [0], threading.Lock()
+        at_once, most, lock, met = [0], [0], threading.Lock(), threading.Event()
         model = self.app.admin_model
 
         def slow(prompt):
             with lock:
                 at_once[0] += 1
                 most[0] = max(most[0], at_once[0])
-            time.sleep(.05)
+                if at_once[0] == admin_reading.LANES:
+                    met.set()
+            met.wait(10)  # until they are there together, however busy the computer is
             with lock:
                 at_once[0] -= 1
                 return model(prompt)

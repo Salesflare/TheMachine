@@ -55,6 +55,9 @@ sealed class LiveTalkUiState {
         val audioOutputBluetooth: Boolean = false,
         /** The channel to the phone dropped; the Talk goes on on the Machine while the watch gets it back. */
         val reconnecting: Boolean = false,
+        /** The Machine takes typed words, and the phone app opens a to-do's chat. */
+        val typing: Boolean = false,
+        val opensOnPhone: Boolean = false,
     ) : LiveTalkUiState()
 
     data class Ended(
@@ -88,6 +91,8 @@ data class PhoneTalkStateUpdate(
     val askingConfirm: Boolean = false,
     val perUse: Boolean = false,
     val undo: TalkUndoState? = null,
+    val typing: Boolean = false,
+    val opensOnPhone: Boolean = false,
     val error: String = "",
     val reason: String = "",
     val message: String = "",
@@ -160,6 +165,8 @@ object LiveTalkLogic {
                     undo = update.undo,
                     startedElapsedMs = started,
                     audioOutputBluetooth = bluetoothOut,
+                    typing = update.typing,
+                    opensOnPhone = update.opensOnPhone,
                 )
             }
             "ended" -> LiveTalkUiState.Ended(

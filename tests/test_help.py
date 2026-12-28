@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import dashboard_parts
+from machine import feature_flags, kinds
 
 HERE = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('help_check', HERE / 'scripts' / 'help_check.py')
@@ -54,6 +55,18 @@ class HelpArticles(unittest.TestCase):
 
     def test_a_good_article_passes(self):
         self.assertEqual(self.problems(GOOD), [])
+
+    def test_send_later_names_every_channel_that_can_wait(self):
+        text = (HERE / 'docs' / 'help' / 'send-later.md').read_text(encoding='utf-8').split('Not for LinkedIn')[0]
+        self.assertEqual([kinds.SENDS[k]['name'] for k in kinds.SEND_LATER if kinds.SENDS[k]['name'].lower() not in text.lower()], [])
+
+    def test_what_a_flag_still_hides_is_said_to_be_tried_out(self):
+        for flag, slug, words in (('people_facts_sorted', 'people', '**Keep the first**'), ('own_loop_first', 'model', 'fails twice in a row'),
+                                  ('routines_by_default', 'routines', 'can already be on')):
+            with self.subTest(flag):
+                self.assertFalse(feature_flags.on({}, flag), 'on for everyone now: take the words out of the article, and this row')
+                block = next(b for b in (HERE / 'docs' / 'help' / f'{slug}.md').read_text(encoding='utf-8').split('\n\n') if words in b)
+                self.assertRegex(block, '(?i)being tried out')
 
     def test_no_article_name_has_an_underscore(self):
         # the site's help sync and the translator skip such names, so the site could not link them

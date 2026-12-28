@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">The Machine</string>
     <string name="talk_button">Falar</string>
-    <string name="talk_live_subtitle">Falar ao vivo</string>
     <string name="talk_live_label">Ao vivo</string>
     <string name="talk_connecting">Conectando…</string>
     <string name="talk_mute">Silenciar</string>
@@ -180,4 +179,33 @@
     <string name="talk_reconnecting">Reconectando…</string>
     <string name="talk_open_elsewhere">O Talk está aberto em outro dispositivo.</string>
     <string name="talk_take_over">Encerrar e começar aqui</string>
+    <string name="todos_all">Todas as tarefas · %1$d</string>
+    <string name="listen_since">Ativo desde %1$s</string>
+    <string name="talk_type">Digitar</string>
+    <string name="talk_type_prompt">Digite sua mensagem</string>
+    <string name="talk_typed">Digitado</string>
+    <string name="talk_say_aloud">Diga sim em voz alta para enviar.</string>
+    <string name="talk_not_passed_on">Não foi passado. Tente de novo.</string>
+    <string name="talk_on_phone">Continuar no celular</string>
+    <string name="talk_on_phone_done">Aberto no seu celular</string>
+    <string name="talk_step_look">Procurando</string>
+    <string name="talk_step_calendar">Vendo a agenda</string>
+    <string name="talk_step_messages">Procurando nas suas mensagens</string>
+    <string name="talk_step_todos">Vendo suas tarefas</string>
+    <string name="talk_step_ask">Perguntando à sua Machine</string>
+    <string name="talk_did_read">Rascunho lido</string>
+    <string name="talk_did_read_step">Leu o que vai fazer</string>
+    <string name="talk_did_draft">Um rascunho está esperando</string>
+    <string name="talk_did_draft_to">O rascunho para %1$s está esperando</string>
+    <string name="talk_did_dismiss">Marcada como desnecessária</string>
+    <string name="talk_did_snooze_until">Adiada até %1$s</string>
+    <string name="talk_did_rename">Renomeada</string>
+    <string name="talk_did_back">De volta à lista</string>
+    <string name="talk_did_started">Em andamento</string>
+    <string name="talk_did_added">Adicionada: %1$s</string>
+    <string name="listen_short">Ouvindo</string>
+    <string name="listen_from">desde %1$s</string>
+    <string name="listen_row_off_wrist">Fora do pulso</string>
+    <string name="listen_row_bedtime">Hora de dormir</string>
+    <string name="listen_row_mic_off">mic. desligado</string>
 </resources>

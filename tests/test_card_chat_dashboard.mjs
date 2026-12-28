@@ -246,6 +246,11 @@ try{
  assert.deepEqual(await page.locator('#chat-picks [data-chat-say]').allTextContents(),['Check both and draft a reply for Alex','Offer Tuesday 10:00 instead','Ask Alex for the venue’s price list']);
  await page.locator('#chat-picks [data-chat-say]').nth(1).click();
  assert.equal(await page.locator('#chat-input').inputValue(),'Offer Tuesday 10:00 instead');
+ // Another tap takes its place; words of the owner's own stay above it
+ await page.locator('#chat-picks [data-chat-say]').nth(2).click();
+ assert.equal(await page.locator('#chat-input').inputValue(),'Ask Alex for the venue’s price list');
+ await page.locator('#chat-input').fill('Not before noon');await page.locator('#chat-picks [data-chat-say]').nth(1).click();
+ assert.equal(await page.locator('#chat-input').inputValue(),'Not before noon\nOffer Tuesday 10:00 instead');
  await page.locator('#chat-input').fill('');
  // A draft result shows the draft: copy-only leads with Copy draft (and says why); the result file is a chip, never a bare title
  await page.locator('.side-cards a',{hasText:'60 mailboxes'}).click();await page.locator('#chat-log .chat-result.current').waitFor();

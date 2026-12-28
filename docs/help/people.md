@@ -2,7 +2,7 @@
 title: People
 area: graph
 summary: Everyone you're in touch with: their page, summary and timeline, and how to add, edit, merge or delete someone.
-code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
 ---
 Everyone you're in touch with, closest first, from your messages and meetings. Newsletters, receipts and other mailings don't add anyone until you write back. They are under Hidden senders, below the list: Show as a person brings one in. Fields, tags and import work the same on all three lists, and each list has its own filters: see [The Graph](graph.md).
@@ -68,7 +68,7 @@ A group, channel or email to several people shows its own name at the top (a Sla
 
 In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it. Up and Down move between conversations. If you can't reply, a line at the bottom says why.
 
-In a [Slack channel or group DM](slack.md#what-it-can-send), type in the box to post to the conversation, or choose **Reply in thread** on a message. Close the thread reply with **×** to return to the channel. Your message appears at the bottom after you press **Send**.
+In a [Slack channel or group DM](slack.md#what-it-can-send), type in the box to post to the conversation, or choose **Reply in thread** on a message. An answer to a thread reply starts in its thread. Close the thread reply with **×** to return to the conversation. After you press **Send**, your message appears at the bottom, or in its thread.
 
 Your WhatsApp messages show [check marks beside the time](whatsapp.md#what-it-reads) when their status is known. Other apps don't show these marks.
 
@@ -181,13 +181,19 @@ If a filter hides a delivery report, the bounce still counts. The report stays o
 When you've written to the same person at two addresses from the same mailbox and one bounces, a follow-up uses their working address and its email thread.
 Even if People doesn't link those addresses, [a resend can show which address to use](follow-ups.md).
 
+## Left an organization
+
+This is being tried out, so you may not see it yet. When someone's automatic reply says they no longer work there, their page says so under their name: **Left Oak Ltd, last day 12 Dec**. Press it to see where it comes from and to read the reply, or to say **Not right**. When the reply names who to write to instead, that person is a link next to it.
+
+An email you're about to send to that address shows the same line: on the to-do, above the email in the send sheet, and in a reply when they left since that message. You can still send it. A new draft goes to their newer address once they've written from it, and a conversation you already have keeps its address.
+
+A holiday or a leave doesn't count, and it never makes a to-do. The line goes when they write from that address again.
+
 ## Job title and photo
 
 People with a company address get a job title, photo, LinkedIn and city, looked up like [organization details](organization-data.md). On a hosted Machine the look-up gets only their name and company domain. For a photo, Gravatar gets a hash of their work address, never the address itself. Turn it off in **Settings**, under Security: **Look up work contacts**.
 
-That also stops the [web search before a first meeting](calendar.md#ready-for-your-meetings).
-
-That switch also stops the website read before a first meeting, and the web search (see [Ready for your meetings](calendar.md#ready-for-your-meetings)).
+That switch also stops the website read and the web search before a first meeting (see [Ready for your meetings](calendar.md#ready-for-your-meetings)).
 
 When the look-up has them, their page also shows their about text, since when they're in their current role and their two roles before it. Preparations read them too, the about text only when they have no bio of their own.
 
@@ -229,7 +235,9 @@ Facts about them live on their page, under **Known about**; Learning keeps the g
 - **Not about** them makes it a general fact again, under **Learning**, **Facts**.
 - **Remove** deletes it everywhere.
 
-Health and food come first. How to write to them has its own small group, **When you write to** them. When two facts can't both be true, the second one stands under the first: press **Keep the first**, **Use this one** or **Both are right**. What you correct stays corrected. Under a fact is where it came from: press **From your notes** to change it.
+What you correct stays corrected. Under a fact is where it came from: press **From your notes** to change it.
+
+Sorting them is being tried out, so you may not see it yet. Health and food come first, and how to write to them has its own small group, **When you write to** them. When two facts can't both be true, the second one stands under the first: press **Keep the first**, **Use this one** or **Both are right**.
 
 A bank account number is under **Contact**, as **Bank**: only its last digits show, and **Copy** gives you the whole number. A wrong one goes with **⋯**, **Remove**.
 

@@ -71,7 +71,7 @@ const first=!drawnWhole&&!view&&/^(#todos|#chat=[a-f0-9]{16})?$/.test(location.h
 scopeSync(state.locale);try{talkFromStatus();if(lazyIn('talk'))talkViewPaint()}catch{}applyLocale(state.locale);renderNeedsYou();if(!first&&lazyIn('settings'))renderNotify();fixedLoad();try{palAskShow()}catch{}
 const finishedOpen=listOpen('finished-list'),laterOpen=listOpen('later-list'),promisesOpen=listOpen('promises-list'),waitOpen=listOpen('waiting-list'),olderOpen=listOpen('older-list');
 const keptBack=redrawKeep();
-const shown=scopeShown(state.suggestions,scopeFilter);
+const shown=scopeShown(self.wentIn?.(state.suggestions)||state.suggestions,scopeFilter);
 const fleetCards=scopeFilter==='personal'?[]:fleetCardsOf(fleetData);
 // A new owner's first view leads with the to-do their hello names (Store.greeting): first in For you
 const {outstanding,later,finished,lookDone,waitingOn,open,older,needs,ready,fuv,leadFirst}=todoLists(shown,fleetCards,state.greeting?.line?.card);

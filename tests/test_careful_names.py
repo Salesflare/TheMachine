@@ -1,0 +1,143 @@
+"""One name, one person? What speaks against it (machine/graph/by_name.py), from the messages and from the lists."""
+import datetime as dt
+import tempfile
+import unittest
+from pathlib import Path
+
+import graph_equality as g
+import machine.main as machine_main
+from machine.graph import core as graph, fill
+
+ANN, WORK, OTHER = 'email:ann.lee@gmail.com', 'email:ann.lee@globex.example', 'email:a.lee@initech.example'
+CHAT = 'li:ann'
+
+
+class CarefulNames(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.store, self.rows = machine_main.Store(Path(folder.name) / 'events.sqlite', protect=True), g.Rows('mail')
+        self.config = {**g.CONFIG, 'accounts': [*g.CONFIG['accounts'], {'id': 'linkedin', 'service': 'linkedin', 'email': 'LinkedIn'}]}
+        self.n = 0
+
+    def mail(self, sender, to=(), cc=(), thread=None, name='Ann Lee'):
+        self.n += 1
+        said = lambda i: g.OWNER if i == 'me' else f'{name} <{i[6:]}>'
+        g.put(self.store, {}, [self.rows.mail(g.NOW - dt.timedelta(days=9, minutes=-self.n), said(sender), ', '.join(map(said, to or ('me',))), ', '.join(map(said, cc)),
+                                              labels=('SENT',) if sender == 'me' else ('INBOX',), thread=thread)])
+
+    def chat(self, headline=None, name='Ann Lee', chat=CHAT):
+        self.n += 1
+        g.put(self.store, {}, [{**self.rows.mail(g.NOW - dt.timedelta(days=5, minutes=-self.n), '', ''), 'account_id': 'linkedin', 'kind': 'linkedin.message', 'metadata': {
+            'conversation_id': chat[3:], 'from_me': False, 'from': name, 'chat_name': name, 'name': name, **({'headline': headline} if headline else {})}}])
+
+    def crowd(self, firsts, lasts, others=0):
+        """So many others called Ann, and so many called Lee, among so many more."""
+        letters = lambda n: 'q' + ''.join('abcdefghij'[int(d)] for d in str(n))
+        for n, name in enumerate([f'Ann {letters(n)}' for n in range(firsts)] + [f'{letters(n)} Lee' for n in range(lasts)] + [f'{letters(n)}x {letters(n)}y' for n in range(others)]):
+            self.mail(f'email:{letters(n)}@crowd.example', name=name)
+
+    def fact(self, who, field, value, source='google'):
+        with self.store.connect() as db:
+            db.execute('INSERT OR REPLACE INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,1,?,?)', (who, field, value, source, g.NOW.isoformat()))
+
+    def build(self, careful, lists):
+        with self.store.connect() as db:
+            db.commit()
+            graph.build(db, {**self.config, 'careful_names': careful}, g.NOW.isoformat(), history=True, lists=lists)
+
+    def one(self, a, b, careful=True):
+        """Whether these are one person, from an empty Graph; the same from the messages and from the lists."""
+        while not fill.some(self.store.connect, self.config, g.NOW.isoformat(), 5):
+            pass
+        found = set()
+        for lists in (False, True):
+            with self.store.connect() as db:
+                db.execute('DELETE FROM graph_nodes')
+            self.build(careful, lists)
+            found.add(self.now(a, b))
+        self.assertEqual(len(found), 1)
+        return found.pop()
+
+    def now(self, a, b):
+        with self.store.connect() as db:
+            return graph.resolve(db, a)['id'] == graph.resolve(db, b)['id']
+
+    def asked(self, a, b):
+        with self.store.connect() as db:
+            return db.execute('SELECT count(*) FROM graph_same WHERE a IN (?,?) AND b IN (?,?)', (a, b, a, b)).fetchone()[0]
+
+    def test_someone_who_copies_their_other_address_in_or_is_written_to_at_both(self):
+        self.mail(WORK, cc=[ANN], thread='a')
+        self.mail('me', to=[WORK, OTHER], thread='b')
+        self.assertTrue(self.one(WORK, ANN))
+        self.assertTrue(self.one(WORK, OTHER))
+
+    def test_two_who_write_in_one_conversation_with_both_on_it(self):
+        self.mail(WORK, cc=[OTHER], thread='a')
+        self.mail(OTHER, cc=[WORK], thread='a')
+        self.assertTrue(self.one(WORK, OTHER, careful=False))
+        self.assertFalse(self.one(WORK, OTHER))
+
+    def test_someone_who_goes_on_from_another_address(self):
+        self.mail(WORK, thread='a')
+        self.mail(ANN, thread='a')
+        self.assertTrue(self.one(WORK, ANN))
+
+    def test_a_rare_name_on_two_channels_is_one_person_also_after_another_job(self):
+        self.mail(WORK)
+        self.chat('CEO at Initech')
+        self.assertTrue(self.one(WORK, CHAT))
+
+    def test_a_name_that_is_not_rare_here_with_another_employer_is_a_question(self):
+        self.crowd(5, 5, 100)
+        self.mail(WORK)
+        self.chat('CEO at Initech')
+        self.assertFalse(self.one(WORK, CHAT))
+        self.assertTrue(self.asked(WORK, CHAT))
+        self.chat('CEO at Globex')
+        self.assertTrue(self.one(WORK, CHAT))
+
+    def test_a_common_name_here_is_a_question(self):
+        self.crowd(9, 9)
+        self.mail(WORK)
+        self.chat('CEO at Globex')
+        self.assertFalse(self.one(WORK, CHAT))
+        self.assertTrue(self.asked(WORK, CHAT))
+
+    def test_two_addresses_of_a_common_name_on_one_message_are_a_question_too(self):
+        self.crowd(9, 9)
+        self.mail(WORK, cc=[OTHER], thread='a')
+        self.assertFalse(self.one(WORK, OTHER))
+        self.assertTrue(self.asked(WORK, OTHER))
+
+    def test_what_is_on_record_says_they_are_two(self):
+        self.mail(WORK)
+        self.chat()
+        for field, one, other in (('birthday', '1980-01-02', '1981-03-04'), ('linkedin_url', 'https://linkedin.com/in/ann', 'https://linkedin.com/in/ann-2')):
+            with self.subTest(field):
+                self.fact(WORK, field, one)
+                self.fact(CHAT, field, other, 'linkedin')
+                self.assertFalse(self.one(WORK, CHAT))
+                self.assertFalse(self.asked(WORK, CHAT))
+                self.fact(WORK, field, one, 'linkedin')  # what LinkedIn has was put there for the name alone
+                self.assertTrue(self.one(WORK, CHAT))
+                self.fact(WORK, field, other)
+                self.assertTrue(self.one(WORK, CHAT))
+
+    def test_who_is_one_already_stays_so_until_something_says_they_are_two(self):
+        self.crowd(9, 9)
+        self.mail(WORK)
+        self.chat('CEO at Initech')
+        self.assertTrue(self.one(WORK, CHAT, careful=False))
+        for lists in (True, False, True):
+            self.build(True, lists)
+            self.assertTrue(self.now(WORK, CHAT))
+        self.fact(WORK, 'birthday', '1980-01-02')
+        self.fact(CHAT, 'birthday', '1981-03-04', 'linkedin')
+        self.build(True, True)
+        self.assertFalse(self.now(WORK, CHAT))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -116,7 +116,10 @@ class ListenService : Service() {
         }
         ListenResume.setChoice(this, ListenResume.Choice.ON)
         ListenResume.clear(this)
-        if (!restarted) ListenBattery.started(this)
+        if (!restarted) {
+            ListenBattery.started(this)
+            ListenResume.setSince(this, System.currentTimeMillis())
+        }
         watch()
         publishState()
         thread = Thread({ loop() }, "MachineListen").apply { start() }

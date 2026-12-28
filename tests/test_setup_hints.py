@@ -77,7 +77,7 @@ class SetupHints(unittest.TestCase):
             nudge = a.phone_app_nudge(self.store)
             self.assertEqual(sorted(nudge), ['ios', 'phones', 'qr_ios'])  # an insecure link: neither the link nor its code
             with self.store.connect() as db:  # the mobile app's phones (its push), once a Machine has them
-                db.execute('CREATE TABLE IF NOT EXISTS notify_app_devices(id TEXT PRIMARY KEY)')
+                db.execute('CREATE TABLE IF NOT EXISTS notify_app_devices(id TEXT PRIMARY KEY,gone_at TEXT)')
                 db.execute("INSERT INTO notify_app_devices(id) VALUES('p1')")
             self.assertEqual(a.phone_app_nudge(self.store)['phones'], 1)
 

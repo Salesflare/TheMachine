@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: f7b99461adad6ca8
+translated: 543427df881685d3
 ---
 ## Cosa può fare un’altra IA
 
@@ -176,9 +176,15 @@ In entrambi i casi decide la tua Machine. Può accedere solo un’IA che hai app
 
 Una connessione vede solo la propria area. Work include le attività e le promesse dei tuoi account di lavoro, i contatti di lavoro, le aziende, i progetti e il briefing del team della Fleet di lavoro. Personal include tutto il resto. Il testo dei messaggi resta sulla tua Machine se non attivi **Messaggi**: senza questa opzione, l’IA vede solo mittente, oggetto e data delle fonti di un’attività.
 
-Un’attività la cui **Area** è ancora **Non hai ancora deciso** è visibile solo a una connessione con entrambe le aree, finché non viene assegnata.
+Un’attività con **Area** impostata su **Non ancora definita** è visibile solo alle connessioni con accesso a entrambe le aree, finché non le viene assegnata un’area.
 
 I record del Graph del team dei tuoi colleghi non vengono mai condivisi con un’IA esterna.
+
+## Fai una domanda
+
+Chiedi alla tua IA qualsiasi cosa ti stia chiedendo, ad esempio «quando atterra mio fratello?» o «cosa ci siamo accordati con Marta?». Può inoltrare la domanda a The Machine, che cerca tra messaggi, persone, promesse, attività e calendario e risponde indicando le fonti.
+
+Usa solo le informazioni che la connessione è autorizzata a vedere. Se **Messaggi** è disattivato, la risposta si basa sulle tue attività, promesse, calendario, persone e note di Obsidian, e lo specifica. La risposta viene generata dal modello che hai scelto in The Machine, quindi rientra nella quota del tuo piano o dell’IA inclusa, fino a 100 domande al giorno per connessione e 20 all’ora complessive.
 
 ## Messaggi
 

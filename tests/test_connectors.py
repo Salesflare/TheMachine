@@ -398,7 +398,7 @@ class BrokenOwnConnector(unittest.TestCase):
             with self.subTest(broken), self.assertLogs('personal-assistant', 'ERROR') as log:
                 self.write(broken)
                 self.assertEqual(self.failed(), 'connector_code')
-                self.assertIn('ModuleNotFoundError a_module_that_moved', log.output[0])
+                self.assertIn('ModuleNotFoundError a_module_that_moved', '\n'.join(log.output))
                 self.write(good)
                 self.assertEqual(self.sync(), {'mode': 'incremental', 'events': 0})
                 machine_sources_connectors.forget_connector('my_notes')
@@ -407,7 +407,7 @@ class BrokenOwnConnector(unittest.TestCase):
         self.write('raise ValueError("a private thing")\n')
         with self.assertLogs('personal-assistant', 'ERROR') as log:
             self.failed()
-        self.assertNotIn('private', log.output[0])
+        self.assertNotIn('private', '\n'.join(log.output))
 
     def test_its_card_says_what_helps(self):
         self.write('import a_module_that_moved\n')

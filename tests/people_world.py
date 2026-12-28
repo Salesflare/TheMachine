@@ -1,8 +1,10 @@
 """Measures what the Graph says about people against made-up worlds (JSON files) whose writer didn't know its rules:
-python3 people_world.py worlds.json [--wrong]. Prints, per kind of statement, how many were shown, how many are right, and how many
-true ones were not shown."""
+python3 people_world.py worlds.json [--wrong | --one out.json]. Prints, per kind of statement, how many were shown, how many are right, and how many
+true ones were not shown. --one: only who the build takes for one person (--careful=on or later: with that flag), kept in out.json to hold two versions of the code against each
+other (python3 people_world.py worlds.json --lost before.json after.json)."""
 import collections
 import datetime as dt
+import itertools
 import json
 import os
 import re
@@ -18,20 +20,29 @@ NOW = dt.datetime(2026, 12, 20, 23, tzinfo=dt.timezone.utc)
 
 
 class World:
-    def __init__(self, world, folder):
+    def __init__(self, world, folder, one=False, careful=None):
         self.w, owner = world, world['owner']
         timeutil.pin(NOW)
         companies = {d for group in world['truth']['companies'] for d in group} | {owner['email'].lower().split('@')[1]}
+        moved = {}
         for who in world['identities'].values():  # a made-up mail provider is one here too: a domain that is nobody's company
             name, _, domain = str(who.get('email') or '').lower().partition('@')
             if domain and domain not in companies:
-                who['email'] = f"{name}.{domain.split('.')[0]}@gmail.com" if 'gmail' not in domain else f'{name}@gmail.com'
+                was = who['email'].lower()
+                who['email'] = moved[was] = f"{name}.{domain.split('.')[0]}@gmail.com" if 'gmail' not in domain else f'{name}@gmail.com'
+        for who in (*world['identities'].values(), *world['events']):  # wherever it is written too
+            for field in ('text', 'reply_to', 'profile_email'):
+                for was, is_ in moved.items() if '@' in (who.get(field) or '') else ():
+                    who[field] = re.sub(r'(?i)(?<![\w.+-])' + re.escape(was), is_, who[field])
         self.owner = owner['email'].lower()
         accounts = [{'id': 'work', 'service': 'gmail', 'email': self.owner, 'boundary': 'work:Home', 'scope': 'work'},
-                    {'id': 'phone', 'service': 'whatsapp', 'email': 'WhatsApp', 'boundary': 'personal:', 'scope': 'personal'}]
-        self.config = {'accounts': accounts, 'owner_name': owner['name'], 'people_known': True, 'people_doubles': True, 'database': str(Path(folder) / 'events.sqlite')}
+                    {'id': 'phone', 'service': 'whatsapp', 'email': 'WhatsApp', 'boundary': 'personal:', 'scope': 'personal'},
+                    {'id': 'slack', 'service': 'slack', 'email': self.owner, 'user_id': 'U0OWNER', 'scope': 'work'},
+                    {'id': 'linkedin', 'service': 'linkedin', 'email': 'LinkedIn', 'scope': 'work'}]
+        self.config = {'accounts': accounts, 'owner_name': owner['name'], 'people_known': True, 'people_doubles': True, 'careful_names': careful == 'on', 'database': str(Path(folder) / 'events.sqlite')}
         self.store = machine_main.Store(Path(self.config['database']), protect=True)
         self.store.accounts, self.store.config = accounts, self.config
+        self.chat_with = {x['chat']: x['from'] for x in reversed(world['events']) if x['kind'] == 'chat' and x['from'] != 'owner'}
         events = [self.event(n, e) for n, e in enumerate(world['events'])]
         for account in accounts:
             self.store.commit_page(account['id'], {}, [e for e in events if e['account_id'] == account['id']])
@@ -39,9 +50,22 @@ class World:
         with self.store.connect() as db:  # as a CRM or a contact card says it
             db.executemany("INSERT OR REPLACE INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,'linkedin_url',?,1,'google',?)",
                            [(self.identifier(i), p['linkedin'], timeutil.stamp()) for i, p in world['identities'].items() if p.get('linkedin')])
+            db.executemany("INSERT OR REPLACE INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,'phone',?,1,'google',?)",
+                           [(self.identifier(i), str(p['phone']), timeutil.stamp()) for i, p in world['identities'].items() if p.get('phone')])
+            db.executemany('INSERT OR REPLACE INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,1,?,?)',
+                           [(self.identifier(i), field, p[field], 'linkedin' if p.get('linkedin_chat') else 'google', timeutil.stamp())
+                            for i, p in world['identities'].items() for field in ('location', 'birthday') if p.get(field)])
+            db.executemany('INSERT OR REPLACE INTO identity_names(identifier,name,email,checked_at) VALUES(?,?,?,?)',
+                           [(self.identifier(i), p.get('name'), (p.get('profile_email') or '').lower() or None, timeutil.stamp())
+                            for i, p in world['identities'].items() if p.get('slack')])
         self.build()
+        if careful == 'later':  # turned on over a Graph made without it
+            self.config['careful_names'] = True
+            self.build()
         with self.store.connect() as db:
             self.before = {node: ids for node, ids in self.people(db).items()}
+        if one:
+            return
         while doubles.step(self.store.connect, self.config, timeutil.stamp()):
             self.build()
         while not fill.some(self.store.connect, self.config, timeutil.stamp(), 5):
@@ -62,7 +86,8 @@ class World:
 
     def identifier(self, i):
         who = self.w['identities'][i]
-        return 'email:' + who['email'].lower() if who.get('email') else 'wa:' + str(who['whatsapp'])
+        return ('email:' + who['email'].lower() if who.get('email') else 'slack:' + who['slack'] if who.get('slack') else 'li:' + who['linkedin_chat']
+                if who.get('linkedin_chat') else 'wa:' + str(who['whatsapp']))
 
     def said(self, i):
         if i == 'owner':
@@ -77,15 +102,24 @@ class World:
             return {**out, 'kind': 'gmail.message', 'metadata': {
                 'from': self.said(e['from']), 'to': ', '.join(map(self.said, e.get('to') or ())), 'cc': ', '.join(map(self.said, e.get('cc') or ())),
                 'thread_id': e.get('thread') or f't{n}', 'message-id': f'<{n}@x>', 'labels': ['SENT'] if e['from'] == 'owner' else ['INBOX'],
+                **({'reply-to': self.w['identities'].get(e['reply_to'], {}).get('email') or e['reply_to']} if e.get('reply_to') else {}),
                 **({'list-id': '<list.example>', 'list-unsubscribe': '<mailto:off@list.example>'} if e.get('list') else {})}}
         if e['kind'] == 'meeting':
-            there = [self.w['identities'][i] for i in e['people'] if i != 'owner']
+            there = [self.w['identities'][i] for i in dict.fromkeys((*e['people'], *filter(None, [e.get('booked_by')]))) if i in self.w['identities']]
             return {**out, 'kind': 'calendar.event', 'metadata': {
                 'attendees': [{'email': self.owner, 'self': True}, *({'email': p['email'], 'displayName': p.get('name')} for p in there if p.get('email'))],
                 **({'recurring_event_id': str(e['series'])} if e.get('series') else {})}}
         mine = e['from'] == 'owner'
-        other = next((x['from'] for x in self.w['events'] if x['kind'] == 'chat' and x['chat'] == e['chat'] and x['from'] != 'owner'), None)
+        other = self.chat_with.get(e['chat'])
         who = self.w['identities'][e['from'] if not mine else other] if not mine or other else {}
+        if e.get('app') == 'slack':
+            return {**out, 'account_id': 'slack', 'kind': 'slack.message', 'metadata': {
+                'conversation_type': 'channel' if e.get('group') else 'dm', 'channel_name': e.get('group') or f"DM {who.get('slack')}", 'channel_id': 'D' + e['chat'],
+                'user_id': 'U0OWNER' if mine else who.get('slack')}}
+        if e.get('app') == 'linkedin':
+            return {**out, 'account_id': 'linkedin', 'kind': 'linkedin.message', 'metadata': {
+                'conversation_id': who.get('linkedin_chat'), 'from_me': mine, 'from': 'You' if mine else who.get('name'), 'chat_name': who.get('name'), 'name': who.get('name'),
+                **({'headline': said} if not mine and (said := who.get('headline') or who.get('company') and f"{who.get('title') or 'Manager'} at {who['company']}") else {})}}
         number = str(who.get('whatsapp') or '')
         chat = f"{sum(map(ord, e['chat'])):018d}@g.us" if e.get('group') else number + '@s.whatsapp.net'
         return {**out, 'account_id': 'phone', 'kind': 'whatsapp.message', 'metadata': {
@@ -154,10 +188,52 @@ class World:
         return said, missed
 
 
+def worlds(path):
+    text = re.sub(r'\.([a-z]{2})\.example', lambda m: '.co.uk' if m[1] == 'co' else '.' + m[1], Path(path).read_text())  # made-up country endings as real ones read
+    return json.loads(text)
+
+
+def one(path, out, wrong=False, careful=None):
+    """Who the build makes one person: each pair of identities that is, or should be. careful: careful_names 'on' from the start, or
+    turned on 'later'."""
+    kept, people = [], 0
+    for n, world in enumerate(worlds(path)):
+        with tempfile.TemporaryDirectory(dir=os.environ.get('WORLD_TMP')) as folder:
+            w = World(world, folder, one=True, careful=careful)
+        of = {w.identifier(i): (k, i) for k, group in enumerate(world['truth']['people']) for i in group}
+        people += len(world['truth']['people'])
+        node = {i: node for node, ids in w.before.items() for i in ids if i in of}
+        why = {frozenset(pair.split()): text for pair, text in (world['truth'].get('same_why') or {}).items()}
+        groups = [[i for i in ids if i in of] for ids in w.before.values()] + [[w.identifier(i) for i in group] for group in world['truth']['people']]
+        for a, b in sorted({tuple(sorted(pair, key=lambda i: of[i][1])) for group in groups for pair in itertools.combinations(group, 2)}):
+            (one, i), (other, j) = of[a], of[b]
+            nodes, true = [node.get(a), node.get(b)], one == other
+            joined = None not in nodes and nodes[0] == nodes[1]
+            said = why.get(frozenset((i, j)), '')
+            trace = 'name only' if said.lower().startswith('only the name') else 'trace' if said else 'not said'
+            kept.append({'pair': f'{n} {i} {j}', 'true': true, 'joined': joined, 'trace': trace, 'there': None not in nodes})
+            if wrong and joined != true:
+                print('wrong' if joined else 'not joined', n, a, b, said)
+    Path(out).write_text(json.dumps(kept))
+    count = lambda **want: sum(all(k[f] == v for f, v in want.items()) for k in kept)
+    print(f"wrong joins: {count(true=False)}, {1000 * count(true=False) / people:.2f} per 1,000 people ({people})")
+    for trace in ('trace', 'name only', 'not said'):
+        print(f"{trace}: {count(true=True, joined=True, trace=trace)} of {count(true=True, trace=trace, there=True)} right joins made")
+
+
+def lost(before, after):
+    """The right joins one version made and the other doesn't, and the wrong ones."""
+    was, is_ = ({k['pair']: k for k in json.loads(Path(p).read_text()) if k['joined']} for p in (before, after))
+    right = [k for k in was.values() if k['true']]
+    gone = collections.Counter(k['trace'] for k in right if k['pair'] not in is_)
+    print(f"wrong joins: {len(was) - len(right)} before, {sum(not k['true'] for k in is_.values())} after")
+    print(f"right joins: {len(right)} before, {sum(k['true'] for k in is_.values())} after; lost {sum(gone.values())} {dict(gone)}; "
+          f"new {sum(k['true'] and k['pair'] not in was for k in is_.values())}")
+
+
 def main(path, wrong=False):
     total = collections.defaultdict(lambda: [0, 0, 0])
-    text = re.sub(r'\.([a-z]{2})\.example', lambda m: '.co.uk' if m[1] == 'co' else '.' + m[1], Path(path).read_text())  # made-up country endings as real ones read
-    for n, world in enumerate(json.loads(text)):
+    for n, world in enumerate(worlds(path)):
         with tempfile.TemporaryDirectory(dir=os.environ.get('WORLD_TMP')) as folder:
             said, missed = World(world, folder).statements()
         for kind, right, text in said:
@@ -174,4 +250,9 @@ def main(path, wrong=False):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], '--wrong' in sys.argv)
+    if '--lost' in sys.argv:
+        lost(*sys.argv[-2:])
+    elif '--one' in sys.argv:
+        one(sys.argv[1], sys.argv[3], '--wrong' in sys.argv, next((x[10:] for x in sys.argv if x.startswith('--careful=')), None))
+    else:
+        main(sys.argv[1], '--wrong' in sys.argv)

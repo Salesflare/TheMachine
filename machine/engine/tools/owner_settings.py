@@ -54,6 +54,7 @@ class Settings:
         self.skills = ''  # the skills OpenClaw offers, for the start of a run that has `read` (tools/skill_list.py)
         self.skills_there = []  # and the names of those only OpenClaw can open
         self.lends = []  # those with variables or a key of their own, for the run's commands (tools/skill_env.py)
+        self.browser_whole = False  # `browser_whole_answers` (tools/browser.py)
         self.openclaw = False  # whether a run can be handed to OpenClaw (tools/hand_over.py)
         self.fetch = {}  # the limits of web_fetch the owner set: maxRedirects, maxResponseBytes, timeoutSeconds
         self.rules, self.closed, self.unmapped = [], set(), {}  # unmapped: {setting: the tools it is about, None for all}
@@ -91,6 +92,7 @@ def of(config, way=None, skills=True):
     """This Machine's, for a run on that model (route.Route; only web_search depends on it). skills: whether the run is offered any; a list of them we can't follow keeps no other run there. Without an openclaw.json nothing was switched off; one that can't be read keeps every run there."""
     out = Settings()
     out.openclaw = not (config or {}).get('openclaw_off') and bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
+    out.browser_whole = feature_flags.on(config, 'browser_whole_answers')
     state = openclaw_gateway.state_dir(config)
     out.notes = any(a.get('service') in notes.SERVICES for a in (config or {}).get('accounts') or ())
     out.lookups = [(a['service'], str(a['id'])) for a in live_lookup.accounts(config)] + [(google_lookup.SERVICE, str(a['id'])) for a in google_lookup.accounts(config)] \

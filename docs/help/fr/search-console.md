@@ -5,7 +5,7 @@ summary: Suivez les performances de vos sites dans Google Search avec Google Sea
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: a7ca5d96adecf19f
+translated: 07f0357171e8d56a
 ---
 ## Données consultées
 
@@ -30,13 +30,17 @@ L’intégration fonctionne sur une Machine installée sur votre ordinateur, une
 1. Dans le tableau de bord : **Connexions**, **Statistiques**, Google Search Console. Sur votre ordinateur, `assistant connect search_console` permet aussi d’y accéder.
 2. Gardez **Travail** ou choisissez **Perso**, puis appuyez sur **Connecter**.
 3. Choisissez le compte Google avec lequel vous ouvrez Search Console, appuyez sur **Ouvrir Google**, puis autorisez l’accès.
-4. Choisissez vos sites. Si Search Console dispose d’un domaine complet, ses différentes adresses en font partie et ne sont pas répertoriées séparément.
+4. Cochez les sites à suivre, autant que vous voulez, puis appuyez sur **Suivre**. Ceux qui ont enregistré des clics au cours des 28 derniers jours sont déjà cochés.
+
+Une **propriété de domaine** couvre tout un domaine et toutes ses adresses. Un **Préfixe d’URL** ne couvre que les adresses qui commencent exactement par celle-ci. Une adresse incluse dans un domaine de votre liste apparaît en dessous, sans être cochée : les chiffres du domaine incluent déjà ses visites. Cochez-la aussi pour la consulter séparément. Chaque élément conserve ses propres chiffres, ne les additionnez pas.
 
 Si vous utilisez un navigateur sur l’ordinateur où se trouve la Machine, la connexion s’effectue automatiquement une fois l’accès autorisé. Sur votre téléphone ou un autre ordinateur, votre navigateur arrive sur une page qui ne s’ouvre pas. C’est normal : copiez l’adresse de cette page, revenez au tableau de bord et appuyez sur **Coller**. Vous avez fermé la page de Google ou êtes revenu trop tard ? La configuration est toujours en cours : appuyez sur **Rouvrir Google**.
 
 Si un message indique que l’API Search Console est désactivée dans votre projet Google Cloud, appuyez sur **Ouvrir Google Cloud**. Connectez-vous avec le compte qui a créé votre application Google, appuyez sur **Activer**, attendez une minute, puis appuyez sur **Réessayer**. Si Google met fin à la connexion par la suite, Search Console vous demandera de vous reconnecter dans **Connexions**.
 
-Pour suivre d’autres sites, ouvrez Search Console dans **Connexions**, puis **Détails**, et appuyez sur **Reconnecter**.
+## Modifier vos sites
+
+Ouvrez Search Console dans **Connexions**, **Détails**, puis appuyez sur **Modifier** à côté de **Sites**. Pas besoin de vous reconnecter. Un site que vous décochez ne reçoit plus de nouvelles données, mais celles déjà présentes restent. **Reconnecter** sert uniquement à vous reconnecter.
 
 ## Suppression
 
