@@ -49,8 +49,9 @@ function connDraw(){const cs=state.connectors||[],of=g=>cs.filter(c=>healthGroup
  if(!$('#conn-title'))h.querySelector('.conn-pane').prepend(make('button',{type:'button',class:'conn-back','data-conn-back':'',hidden:''},make('span',{'aria-hidden':'true'},'‹'),' ',make('span',{},t('Connections'))),make('h2',{class:'conn-title',id:'conn-title'}));
  const title=$('#conn-title');title.textContent=t([...cats,...extra].find(p=>p[0]===current)?.[1]||'');
  h.querySelector('[data-conn-back]').hidden=!(phone&&open);$('#conn-suggested').hidden=!!flow||phone&&open||!phone&&!isCat;
- // the list of sources: only once Connections shows
- if(isCat||index){if(connectList&&!flow)renderConnectAdd();if(!h.hidden)connectAdd()}
+ // the list of sources: only once Connections shows. Not with a setup about to show: drawn from in here, its own move from
+ // the list to its step would be dropped, and on a phone the step stayed behind the list
+ if(isCat||index){if(connectList&&!flow&&!connectNow()&&!connectGbrain)renderConnectAdd();if(!h.hidden)connectAdd()}
  if(!connectResumed&&!healthPicked&&!h.hidden){connectResumed=true;connectResume().then(found=>{if(found&&!healthPicked){healthPane='add';healthPicked=true;renderHealthTabs();renderConnectRun()}})}}
 CONN_PHONE.addEventListener('change',()=>{if(!$('#health').hidden)renderHealthTabs()});
 // The list's own Connections link (the nav, tapped) on a phone: back to the list, not the category last open
