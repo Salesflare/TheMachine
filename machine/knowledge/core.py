@@ -227,18 +227,20 @@ def held_check(db, area=None, few=False, own=None):
 
     def call(r):
         """(verdict, hand) of the row's thread (share_threads), (None, None) when none was made."""
-        if not loaded:
-            try:
-                loaded['calls'] = {} if few else {t[0]: (t[1], t[2]) for t in db.execute('SELECT thread,verdict,hand FROM share_threads')}
-            except sqlite3.OperationalError:
-                loaded['calls'] = {}  # no Shared Graph here
         meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
         thread = shared_graph.thread_of(r['kind'], meta, r['id'])
-        if few and thread not in loaded['calls']:
+        if few:  # asked for each row, never kept from an earlier one: it may have changed
             try:
-                loaded['calls'][thread] = tuple(db.execute('SELECT verdict,hand FROM share_threads WHERE thread=?', (thread,)).fetchone() or (None, None))
+                return thread, tuple(db.execute('SELECT verdict,hand FROM share_threads WHERE thread=?', (thread,)).fetchone() or (None, None))
+            except sqlite3.OperationalError as error:
+                if 'no such table' not in str(error):
+                    raise  # a look that failed is no answer: who asks keeps the message to itself
+                return thread, (None, None)  # no Shared Graph here
+        if not loaded:
+            try:
+                loaded['calls'] = {t[0]: (t[1], t[2]) for t in db.execute('SELECT thread,verdict,hand FROM share_threads')}
             except sqlite3.OperationalError:
-                loaded['calls'][thread] = (None, None)  # no Shared Graph here
+                loaded['calls'] = {}  # no Shared Graph here
         return thread, loaded['calls'].get(thread, (None, None))
 
     def only_you(r, thread):
