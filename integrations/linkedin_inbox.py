@@ -428,7 +428,7 @@ async () => {
       target = {conversationUrn: P.conversation, name: [...new Set(people.filter(Boolean))].join(', ') || 'this conversation'};
     } else if (P.profile) {
       const j = await get('/voyager/api/identity/dash/profiles?q=memberIdentity&memberIdentity=' + enc(P.profile));
-      const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '') && x.publicIdentifier === P.profile);
+      const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '') && String(x.publicIdentifier || '').toLowerCase() === P.profile.toLowerCase());
       if (!p) return {error: 'no-match'};
       target = {recipientUrn: p.entityUrn, name: [txt(p.firstName), txt(p.lastName)].filter(Boolean).join(' '),
                 headline: txt(p.headline) || null};

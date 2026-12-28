@@ -270,6 +270,9 @@ class MessageScript(unittest.TestCase):
         said = {code: self.run_js(refused=code) for code in (429, 401, 403)}
         self.assertEqual([(s['sent'], s.get('error')) for s in said.values()], [('failed', 'limit'), ('failed', 'signed-out'), ('failed', None)])
 
+    def test_a_profile_link_is_the_same_in_capitals_as_for_an_invite(self):
+        self.assertEqual(self.run_js(profile='Ada-Example', post={'value': {'entityUrn': 'urn:li:msg_message:(urn:li:fsd_profile:ME,1)'}})['sent'], 'sent')
+
     def test_a_check_before_the_write_is_named(self):
         self.assertEqual(self.run_js(read='checkpoint')['error'], 'security-check')
 
