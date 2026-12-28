@@ -261,6 +261,23 @@ class Trouble(Rig):
             db.execute('INSERT INTO milestones(name,at,detail) VALUES(?,?,?)', (source_stopped.NAME + ref, TUESDAY.isoformat(), json.dumps({'told': TUESDAY.isoformat()})))
         self.assertEqual(self.tell(TUESDAY + HOUR), {})
 
+    def test_resume_on_the_to_do_starts_them_and_closes_it(self):
+        self.fails(SIGNED_OUT)
+        self.step(TUESDAY)
+        with pinned((TUESDAY + HOUR).isoformat()):
+            self.app.sequence_todos()  # as the sequences' worker does after each pass
+        [card] = self.todos(TUESDAY + HOUR)
+        self.assertEqual(card['status'], 'pending')
+        args = {'why': 'signed-out', 'account': 'li'}
+        self.assertEqual(self.app.ACTION_HANDLERS['linkedin_sequences_resume'], 'linkedin_sequences_resume')
+        with self.assertRaises(ValueError):
+            self.app.linkedin_sequences_resume('linkedin_sequences_resume', args)  # not from the owner's dashboard
+        for wrong in ({'why': 'changed', 'account': 'li'}, {'why': 'signed-out', 'account': 'other'}, {}):
+            with self.assertRaises(ValueError):
+                self.app.linkedin_sequences_resume('linkedin_sequences_resume', wrong, owner_dashboard=True)
+        self.assertEqual(self.app.linkedin_sequences_resume('linkedin_sequences_resume', args, owner_dashboard=True), {'resumed': 1})
+        self.assertEqual((self.state(), self.todos(TUESDAY + HOUR)[0]['status']), (('on', None), 'completed'))
+
     def test_the_card_counts_them(self):
         self.fails(SIGNED_OUT)
         self.step(TUESDAY)
