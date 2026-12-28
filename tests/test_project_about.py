@@ -193,6 +193,9 @@ class ProjectAbout(unittest.TestCase):
         self.assertEqual(self.run_pass(), 1)
         self.assertIsNone(self.about())
         self.assertIsNone(self.app.about_step(), 'the next try waits for the pass interval')
+        for _ in range(5):
+            self.run_pass()
+        self.assertEqual(len(self.prompts), 3, 'a few times a day, then the other projects')
 
     def test_the_page_reads_it_without_a_model_turn(self):
         self.app.about_model = lambda config, prompt: self.fail('a page read never asks the model')
