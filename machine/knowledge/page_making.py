@@ -22,6 +22,7 @@ MEASURED = ('openai/gpt-6.2-sol', 'openai-codex/gpt-6.2-sol')  # the models it w
 OLD = 24 * 3600     # seconds after which a page that is opened is made again
 ASKED = 4           # sentences that are kept: the first, and the last changes
 NOW = {}            # job -> what is being made (Making), the round it is in, the look on screen, what it does now
+OWN = ('text', 'list')  # blocks that hold the owner's own words
 LOCK = threading.Lock()
 
 
@@ -42,7 +43,12 @@ def on(app):
 
 def fits(page):
     """A page that is empty or was made this way is changed this way; one shaped before from ready-made parts stays with those."""
-    return not page['blocks'] or bool(page.get('made'))
+    return not page['blocks'] or bool(page.get('made') or (page.get('making') or {}).get('job'))
+
+
+def older(page):
+    """Whether a page is one from ready-made parts, that “Make it again” makes this way."""
+    return not fits(page) and any(b['type'] not in OWN for b in page['blocks']) and not page_work.active(page) and not page_work.waits(page)
 
 
 def said(asked, off=()):
@@ -57,8 +63,8 @@ def taken_off(page):
     return list(dict.fromkeys([*(made.get('off') or ()), *(title for key, title in made.get('parts') or () if title and key not in there)]))[-6:]
 
 
-def begin(app, node, sentence=None, quiet=False):
-    """Starts a page's run: with a new sentence, or once more with those it was made from. False when it can't go now."""
+def begin(app, node, sentence=None, quiet=False, asked=None):
+    """Starts a page's run: with a new sentence, once more with those it was made from, or with asked, those of a page from before. False when it can't go now."""
     held = app.background_pause(owner=not quiet, job=KIND)
     if held and quiet:
         return False
@@ -66,8 +72,10 @@ def begin(app, node, sentence=None, quiet=False):
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         page = living_pages.kept(db, node)
-        before = (page.get('made') or {}).get('asked') or []
-        asked = ([*before[:1], *before[1:][-(ASKED - 2):], sentence] if before else [sentence]) if sentence else before or (page.get('making') or {}).get('asked')
+        making = page.get('making') or {}
+        before = making['asked'] if making.get('job') and not making.get('quiet') else (page.get('made') or {}).get('asked') or []  # said while it is being made: that goes along
+        if not asked:
+            asked = ([*before[:1], *before[1:][-(ASKED - 2):], sentence] if before else [sentence]) if sentence else before or making.get('asked')
         if not asked:
             return False
         page.update(making=dict(job=job, asked=asked, quiet=quiet, began=timeutil.now()), wants=None)
@@ -138,10 +146,11 @@ def done(app, job):
                 b.pop(k, None)
             if b['type'] == 'chart':
                 b.update(own=b['series'][0]['name'], others=[], change=None, **{'with': [x['name'] for x in b['series'][1:]], 'as': 'line'})
-        own = [b for b in kept['blocks'] if not b.get('made')]  # what they wrote themselves
+        own = [b for b in kept['blocks'] if not b.get('made') and b['type'] in OWN]  # what they wrote themselves
         parts = [[b['key'], b.get('title') or ''] for b in blocks]
         off = [x for x in taken_off(kept) if x not in {title for _, title in parts}]
-        after = dict(kept, title=kept['title'] if kept.get('named') else page['title'], blocks=[*blocks, *own], last=max(kept.get('last') or 0, len(blocks)), made=dict(asked=making['asked'], at=timeutil.now(), missing=page['not_found'], parts=parts, off=off), making=None)
+        named = bool(kept.get('named') or older(dict(kept, making=None)) and kept['title'] and kept['title'] != kept.get('auto'))  # a name of their own
+        after = dict(kept, named=named, title=kept['title'] if named else page['title'], blocks=[*blocks, *own], last=max(kept.get('last') or 0, len(blocks)), made=dict(asked=making['asked'], at=timeutil.now(), missing=page['not_found'], parts=parts, off=off), making=None)
         return living_pages.changed(kept, after) if not making.get('quiet') and kept['blocks'] else after
     if update(app, now['node'], job, ready):
         page_work.done(app, now['node'])

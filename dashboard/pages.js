@@ -2,7 +2,7 @@
 // (both pages-change.js). Its blocks (pages-blocks.js) say what to show; their numbers come with the page and are never typed
 // over. Every change goes through pgDo and comes back as the whole page, with Undo. Those two parts load with this one.
 // Drawn with the Graph's part in (lazyPeer): its times (sinceTime, closeDay) and its ⋯ menus (.fact-menu).
-const pgView=$('#pages');let pagesShown=null,pagesList=null,pgAsk=0,pgBusy=0,pgSaid='',pgSay=null,pgStarts=[],pgLate=false,pgTimer=0,pgRead=0,pgPlace=0;
+const pgView=$('#pages');let pagesShown=null,pagesList=null,pgAsk=0,pgBusy=0,pgSaid='',pgSay=null,pgOffer=false,pgStarts=[],pgLate=false,pgTimer=0,pgRead=0,pgPlace=0;
 const pgParts=()=>Promise.all([lazyPart('pageblocks'),lazyPart('pagechange')]);
 addEventListener('hashchange',()=>{if(!$('#pages').hidden&&/^#pages\b/.test(location.hash))pagesView()});
 const pgPost=a=>sharePost('living_page',a);
@@ -11,7 +11,7 @@ const pgDays=n=>PG_DAYS().find(([d])=>d===n)?.[1]||t('Last {} days',n);
 const pgNum=(v,u)=>Number(v).toLocaleString(DL,u==='%'?{minimumFractionDigits:1,maximumFractionDigits:1}:{maximumFractionDigits:1})+u;
 const pgBlock=key=>pagesShown.blocks.find(b=>b.key===key);
 const pgOops=e=>{errCaught(e);toast(e.message,true)};
-async function pagesDraw(again){const v=pgView,id=/^#pages\/(\d+)$/.exec(location.hash)?.[1],ask=++pgAsk;if(!again){pgSay=null;pgSaid=''}
+async function pagesDraw(again){const v=pgView,id=/^#pages\/(\d+)$/.exec(location.hash)?.[1],ask=++pgAsk;if(!again){pgSay=null;pgSaid='';pgOffer=false}
  try{const [got]=await Promise.all([pgPost(id?{op:'read',id:'note:'+id}:{op:'list'}),pgParts()]);if(ask!==pgAsk)return;
   if(id)pgTake(got);else{pagesShown=null;pagesList=got;setHTML(v,pagesIndex(got))}
   if(!again){scrollTo(0,id?0:pgPlace);if(!id)pgPlace=0}}  // a page opens at its top, the list where it was left
@@ -22,7 +22,7 @@ async function pagesDraw(again){const v=pgView,id=/^#pages\/(\d+)$/.exec(locatio
 // when something on it changed, so an open menu and what they scrolled stay
 const pgMaking=n=>!!n?.work&&!n.work.quiet&&['waiting','running'].includes(n.work.state),pgSame=n=>JSON.stringify({...n,work:n?.work&&{...n.work,doing:0}});
 function pgTake(got){const was=pagesShown;pagesShown=got.page;pgStarts=got.starts||[];pgRead=Date.now();const w=pagesShown.wants,making=pgMaking(pagesShown);if(w?.why==='data'&&!pgSay)pgSaid=w.say;
- if(was?.id===pagesShown.id&&pgMaking(was)&&!pagesShown.work&&!pgSay)pgSay=t('The page is ready');
+ if(was?.id===pagesShown.id&&pgMaking(was)&&!pagesShown.work&&!pgSay)pgSay=html`${t('The page is ready')}${was.work.fast&&was.blocks.length&&!was.look&&pagesShown.undo?html` <button type="button" class="link" data-pg="undo">${t('Undo')}</button>`:''}`;
  if(was!==pagesShown&&was?.id===pagesShown.id&&pgSame(was)===pgSame(pagesShown)&&pgView.querySelector('.pg-say'))pgTell();else{pgPaint();pageHead()}
  clearTimeout(pgTimer);if(pagesShown.work||['connect','reading','working'].includes(w?.why)||pagesShown.services.some(s=>s.state==='reading'))pgTimer=setTimeout(pgAgain,making?pagesShown.work?.fast?1200:3000:15000)}
 const pgAgain=()=>{if(pgView.hidden||!pagesShown)return;if(pgBusy||pgEditing()||document.hidden||document.querySelector('#pages details[open],.pg-top details[open]')){clearTimeout(pgTimer);pgTimer=setTimeout(pgAgain,3000);return}pagesDraw(true)};
@@ -37,7 +37,7 @@ function pagesHead(){const n=pagesShown;
  return html`<div class="pg-top"><a class="page-back" href="#pages">${t('Pages')}</a>
  <div class="pg-name"><textarea class="page-title" rows="1" data-pg-title maxlength="120" aria-label="${t('Page name')}" placeholder="${t('New page')}">${n.title}</textarea>
  <details class="fact-menu"><summary aria-label="${t('Page actions')}" title="${t('Actions')}">⋯</summary><div class="fact-menu-list" role="menu">
- ${n.undo?html`<button type="button" role="menuitem" data-pg="undo">${t('Undo last change')}</button>`:''}<button type="button" role="menuitem" class="danger" data-pg="drop">${t('Delete page')}</button></div></details></div>
+ ${n.again?html`<button type="button" role="menuitem" data-pg="remake">${t('Make it again')}</button>`:''}${n.undo?html`<button type="button" role="menuitem" data-pg="undo">${t('Undo last change')}</button>`:''}<button type="button" role="menuitem" class="danger" data-pg="drop">${t('Delete page')}</button></div></details></div>
  <div class="pg-sub">${pgBoard(n)}${pgSources(n)}${n.timed?pgPeriod(n.days):''}</div></div>`}
 // Never redrawn under the owner's hands: while they type in it, the page waits until they leave the field (pgLate)
 function pgPaint(){const n=pagesShown,on=document.activeElement,keep=on?.id==='pg-ask'&&!pgBusy;
@@ -49,6 +49,7 @@ const pgFit=()=>{pgView.style.setProperty('--pg-top',Math.round(pgView.getBoundi
 const pagesNew=self.pagesNew=()=>pgPost({op:'new'}).then(p=>{location.hash='pages/'+p.id.slice(5)},pgOops);  // the phone's + menu too (new-todo.js)
 const PG_ACT={new:pagesNew,again:()=>pagesDraw(),resend:()=>pgAskSend(),
  go:el=>{location.hash=el.dataset.to},source:el=>{const m=pagesShown.messages.find(m=>m.id===+el.dataset.id);msgOpen({id:m.id,kind:m.kind,title:m.title})},
+ remake:async()=>{pgSay=null;pgOffer=false;pgTake(await pgPost({op:'again',id:pagesShown.id}))},
  undo:async()=>{const r=await pgPost({op:'undo',id:pagesShown.id});pgSay=t('Undone');pgTake(r);pgFit()},
  stop:async()=>{pgSay=null;pgTake(await pgPost({op:'stop',id:pagesShown.id}))},go_on:async()=>{pgSay=null;pgTake(await pgPost({op:'go',id:pagesShown.id}))},
  start:el=>{$('#pg-ask').value=el.textContent;pgAskSend()},

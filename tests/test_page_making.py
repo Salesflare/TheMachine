@@ -144,6 +144,71 @@ class PageMakingTests(unittest.TestCase):
         self.act('shape', id=node, say='add what is due')
         self.assertRegex(self.loop.asked[-1]['message'], 'took these parts off the page[^:]*: To do')
 
+    def older_page(self, **more):
+        blocks = [dict(key='b1', type='table', title='Quotes for the fence', find='quotes for the garden fence', terms=[], sources=[], columns=['Firm', 'Price'], rows=[['Oak', '900']], at=timeutil.now(), missing=True),
+                  dict(key='b2', type='text', text='Ask Ada first.')]
+        with self.app.store.connect() as db:
+            node = living_pages.new(db, 'Garden')
+            living_pages.save(db, dict(living_pages.kept(db, node), title='Garden', blocks=blocks, last=2, **more))
+        return node
+
+    def test_a_page_from_before_is_made_again_when_they_ask(self):
+        """Its name and what its parts show are the request, their own words stay, and one Undo brings the last one back."""
+        node = self.older_page(auto='Garden')
+        self.assertTrue(self.act('read', id=node)['page']['again'])
+        page = self.act('again', id=node)['page']
+        self.assertEqual((page['work']['state'], [b['key'] for b in page['blocks']]), ('running', ['b1', 'b2']))  # what was there stays
+        self.assertNotIn('again', page)
+        self.assertIn('Garden: quotes for the garden fence', self.loop.asked[-1]['message'])
+        self.call(1, 'query', QUERY)
+        self.assertTrue(self.call(2, 'hand_in', PAGE)['over'])
+        page = self.act('read', id=node)['page']
+        self.assertEqual((page['title'], [b.get('text') or b['title'] for b in page['blocks']]), ('Open to-dos', ['To do', 'Ask Ada first.']))
+        self.assertNotIn('again', page)
+        page = self.act('undo', id=node)['page']
+        self.assertEqual((page['title'], [b['key'] for b in page['blocks']], page['again']), ('Garden', ['b1', 'b2'], True))
+
+    def test_the_sentences_of_a_page_from_before_are_what_it_is_made_from(self):
+        node = self.older_page(said=['compare the fence quotes', 'with the dates'], auto='Else')
+        self.act('again', id=node)
+        self.assertRegex(self.loop.asked[-1]['message'], 'compare the fence quotes.*the last one goes first where they differ: with the dates')
+        self.act('shape', id=node, say='and who sent them')  # while it is being made: goes along
+        self.assertRegex(self.loop.asked[-1]['message'], 'compare the fence quotes.*with the dates / and who sent them')
+        self.call(1, 'query', QUERY)
+        self.call(2, 'hand_in', PAGE)
+        self.assertEqual(self.act('read', id=node)['page']['title'], 'Garden')  # a name of their own
+
+    def test_a_page_from_before_whose_new_run_fails_stays(self):
+        node = self.older_page()
+        self.act('again', id=node)
+        page_making.over(self.app, self.loop.asked[-1]['job_id'])
+        page = self.act('read', id=node)['page']
+        self.assertEqual((page['work']['why'], [b['key'] for b in page['blocks']], page['again']), ('failed', ['b1', 'b2'], True))
+        self.act('go', id=node)
+        self.assertEqual(len(self.loop.asked), 2)
+
+    def test_make_it_again_only_where_it_can(self):
+        node = self.older_page()
+        with mock.patch.object(models, 'openclaw_model', return_value='claude-cli/opus'):
+            self.assertNotIn('again', self.act('read', id=node)['page'])
+            with self.assertRaises(living_pages.OwnerError):
+                self.act('again', id=node)
+        self.assertNotIn('again', self.act('read', id=self.act('new')['id'])['page'])
+        self.assertEqual(self.loop.asked, [])
+
+    def test_what_a_column_means_stays_after_the_second_reading(self):
+        """It asked for the company's last contact, and that took the place of the person's."""
+        self.made()
+        model_service.run = lambda *a, **k: '{"wrong": ["Show what each is about, not only the day."]}'
+        self.assertIn('Not yet', self.call(3, 'hand_in', PAGE)['answer'])
+        other = {'queries': [{'name': 'about', 'sql': "SELECT title,upper(title) AS about,'x' AS due FROM todo"}],
+                 'blocks': [{'at': 1, 'title': 'To do', 'from': 'about', 'columns': [{'name': 'Task', 'show': '{title}'}, {'name': 'About', 'show': '{about}'}]}]}
+        said = self.call(4, 'hand_in', other)
+        self.assertFalse(said['over'])
+        self.assertRegex(said['answer'], r'filled otherwise now: Due\.')  # What shows the same under another name
+        both = dict(PAGE['blocks'][0], at=1, columns=[*PAGE['blocks'][0]['columns'], {'name': 'About', 'show': 'about {title}'}])
+        self.assertTrue(self.call(5, 'hand_in', {'blocks': [both]})['over'])
+
     def test_a_page_changed_by_hand_is_not_made_again_by_itself(self):
         node = self.made()
         self.call(3, 'hand_in', PAGE)

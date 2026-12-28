@@ -488,7 +488,7 @@ class Desk:
     def query(self, sql, name=None):
         """{name, columns, rows, cut, views} of one SELECT, kept under its name."""
         sql = str(sql or '').strip().rstrip(';').strip()
-        if re.search(r'''(?ix)\b(?:date|julianday|strftime\s*\(\s*'[^']*'\s*,)\s*\(?\s*(?:\(\s*select\s+)?(?:\w+\.)?(?:month|year)\b(?!_)(?!\s*\|\|)''', sql):  # it would be NULL, and every count with it 0
+        if re.search(r'''(?ix)\b(?:date|julianday|strftime\s{0,9}\(\s{0,9}'[^']{0,60}'\s{0,9},)\s{0,9}\(?\s{0,9}(?:\(\s{0,9}select\s{1,9})?(?:\w{1,40}\.)?(?:month|year)\b(?!_)(?!\s{0,9}\|\|)''', sql):  # it would be NULL, and every count with it 0
             raise Off("month and year aren't days, so date() of them is nothing: use month_start or year_start of now")
         if not re.match(r'(?:select|with)\b', sql, re.I):
             raise Off('one SELECT over the views')
@@ -711,7 +711,7 @@ class Desk:
         group = str(meta.get('chat_name') or meta.get('chat') or '') if meta.get('chat_kind') not in (None, 'dm') or meta.get('group') else ''
         to = str(meta.get('to') if isinstance(meta.get('to'), str) else ', '.join(map(str, meta.get('to') or ())) or meta.get('chat_name') or '')
         who = to if mine else living_pages.sender(r)
-        who = tally.clean_name(node[0]['name']) if len(node) == 1 and not group else tally.clean_name(re.sub(r'\s*<[^>]*>', '', who).strip(' "') or who)
+        who = tally.clean_name(node[0]['name']) if len(node) == 1 and not group else tally.clean_name(re.sub(r'\s{0,9}<[^>]{0,300}>', '', who).strip(' "') or who)
         at = page_work.local(r)
         return (r['id'], at.date().isoformat(), at.strftime('%H:%M'), names.service_name(services[r['account_id']]), int(mine), who, node[0]['id'] if len(node) == 1 else None, none(group), r['title'], str(r['body'])[:BODY],
                 int(not mine and page_work.answered(self.app, db, r)), node[0]['org'] if len(node) == 1 else None, r.get('side'), f'event:{r["id"]}')
@@ -852,7 +852,7 @@ def put(desk, text, result=None, row=None, used=None, allowed=frozenset()):
     if any(empty) and not all(empty) and not own.replace('·', ' ').replace(',', ' ').replace('—', ' ').strip():  # values next to each other: those there are
         known = iter(empty[:])
         out = HOLE.sub(lambda m: '' if next(known) else one(m), text)
-        out = re.sub(r'(?:\s*[·,—]\s*)+(?=[·,—]|$)|^(?:\s*[·,—]\s*)+', '', ' '.join(out.split())).strip()
+        out = re.sub(r'(?: ?[·,—] ?)+(?=[·,—]|$)|^(?: ?[·,—] ?)+', '', ' '.join(out.split())).strip()
         return out, False
     return out, bool(empty) and all(empty)
 
@@ -1149,7 +1149,7 @@ def block_of(desk, one, used, n):
             raise Off('columns: 1 to 3, each with a name and what it shows. Two values can share one: "{city}, {country}"')
         out['shows'] = [(str(c.get('name') or '')[:60], str(c.get('show') or '')[:120], result['name']) for c in columns]
         heads = [put(desk, str(c.get('name') or '')[:60])[0] for c in columns]  # “Invoiced / paid” over two values keeps both its words
-        out['columns'] = [re.sub(r'\s*(?:/|\||—|–|\()\s*', ', ', head).strip(' ,)') if len(HOLE.findall(str(c.get('show')))) > 1 else shape.plain_head(head) for c, head in zip(columns, heads)]
+        out['columns'] = [re.sub(r'\s{0,9}(?:/|\||—|–|\()\s{0,9}', ', ', head).strip(' ,)') if len(HOLE.findall(str(c.get('show')))) > 1 else shape.plain_head(head) for c, head in zip(columns, heads)]
         for row in result['rows'][:SHOWN]:
             out['rows'].append([put(desk, c.get('show'), result, row, used)[0] for c in columns])
         out['total'], out['more'] = len(result['rows']), max(0, len(result['rows']) - SHOWN)
@@ -1160,7 +1160,7 @@ def block_of(desk, one, used, n):
         many = 2 if re.search(r'(?i)group_concat|string_agg', result['sql']) else 3
         if joined := next((c for r in out['rows'] for c in r if re.search(rf'(?:[A-ZÀ-Ý][\w.’\'-]+ [A-ZÀ-Ý][\w.’\'-]+(?:, |、|; | / )){{{many},}}', c + ', ')), None):
             raise Off(f'“{joined[:60]}”: names in one cell. A row each (calendar_person), or one name and how many more (calendar.others)')
-        out['rows'] = [[re.sub(r'\s*;\s*', ' · ', c) if c.count(';') > 1 else c for c in r] for r in out['rows']]
+        out['rows'] = [[re.sub(r'\s{0,9};\s{0,9}', ' · ', c) if c.count(';') > 1 else c for c in r] for r in out['rows']]
         out['rows'] = [[' · '.join(c.split(' · ')[:2] + [', '.join(c.split(' · ')[2:])]) if c.count(' · ') > 2 else c for c in r] for r in out['rows']]  # more than three things in a cell read badly
         if long := next((c for r in out['rows'] for c in r if len(c) > 140), None):
             raise Off(f'“{long[:60]}…” is over 140 characters')
@@ -1313,7 +1313,7 @@ sentence that says what to change; {"wrong": []} when the owner would be glad wi
 - a value that isn't what its column's words say. Go through COLUMNS one by one: next to whom or what does it stand, and whose is it by the joins of its query? The last contact, birthday or city next to a person is that person's own, not their company's; for people they asked about by a tag or a job the row is the person, with the name;
 - rows that aren't what REQUEST is about, like companies that only sent mail in a list of their companies;
 - something on it that has nothing to do with REQUEST.
-What nearly fits REQUEST (somebody who asked about the job without applying, an offer among requests) and stands apart under a heading that says how it differs is right: never ask to take it off. Translated words, style, order, more detail and other ways to write the same query are not wrong. What follows plainly from what a message says (dogs are welcome, and theirs is a dog) is known, not unconfirmed. Only what would mislead the owner, or leave something they asked for unanswered, counts; most pages have nothing wrong. Don't guess what the data has.'''
+What nearly fits REQUEST (somebody who asked about the job without applying, an offer among requests) and stands apart under a heading that says how it differs is right: never ask to take it off. A column that is true and answers REQUEST keeps what it means: ask for something else next to it, never instead of it. Translated words, style, order, more detail and other ways to write the same query are not wrong. What follows plainly from what a message says (dogs are welcome, and theirs is a dog) is known, not unconfirmed. Only what would mislead the owner, or leave something they asked for unanswered, counts; most pages have nothing wrong. Don't guess what the data has.'''
 
 
 def context(desk):
@@ -1480,6 +1480,13 @@ def found_in(was, given, desk):
     return [str(b.get('title') or b.get('from') or '')[:80] for b in gone if (desk.results.get(b.get('from')) or {}).get('rows')]
 
 
+def lost_columns(was, now, dropped=()):
+    """The columns of a page that aren't on the next one: not by their name, and not by what they show. Those of a block that was taken off are found_in's."""
+    columns = lambda b: [(head, tuple(sorted({r[n] for r in b['rows']}))) for n, head in enumerate(b['columns'])]  # noqa: E731
+    there = [(head.casefold(), values) for b in now['blocks'] for head, values in columns(b)]
+    return [head[:60] for n, b in enumerate((was or {}).get('blocks') or [], 1) if n not in dropped for head, values in columns(b) if not any(head.casefold() == h or values == v for h, v in there)]
+
+
 def merged(was, given):
     """What a hand_in says, over what the one before it said."""
     if not was:
@@ -1509,7 +1516,7 @@ class Making:
         self.desk.context = context(self.desk)
         self.page = self.looked = self.again = self.draft = None
         self.twice = twice
-        self.unseen, self.handed, self.shown, self.tried, self.told_off = '', [], False, 0, False
+        self.unseen, self.handed, self.shown, self.tried, self.told_off, self.told_columns = '', [], False, 0, False, False
         self.rules = GUIDE + '\n\nVIEWS (dates are days like 2026-12-31 in the owner’s time; src says where a row comes from; NULL is not known)\n' + '\n'.join(VIEWS.values()) + '\nhas(text, \'words\') is 1 when text says it, whatever the capitals and accents; commas mean or.'
         self.first = f'{self.desk.context}\n\nREQUEST {json.dumps(request, ensure_ascii=False)}'
         if show:
@@ -1556,11 +1563,18 @@ class Making:
         if TROUBLE.search(ran):
             raise Off(f'not shown yet, first the queries:\n{ran}\n{ONLY}')
         try:
-            self.page = hand_in(self.desk, self.draft)
+            page = hand_in(self.desk, self.draft)
         except Off as error:
             raise Off(f'{error}\n{ran}\n{ONLY}') from None
-        if self.looked is not None:
+        if self.looked is not None:  # read already: what the reader said may add to the page, not change what a column on it means
+            lost = [] if self.told_columns else lost_columns(self.page, page, given.get('drop') or ())
+            if lost:
+                self.told_columns = True
+                raise Off(f'not shown yet. These columns were on the page and are gone, or are named and filled otherwise now: {", ".join(lost)}. What answered REQUEST stays as it was: give the block again with them, each with its own name and its '
+                          f'own values, and what you add next to them. Only when what they showed was wrong, or REQUEST has no use for them, hand_in with same true. {ONLY}')
+            self.page = page
             return ''
+        self.page = page
         if self.show:
             self.show(dict(self.page, making=True))
         asked = [(review(self.desk, self.page), wrong_in)] + ([(look_again(self.desk, self.page), lost_in)] if self.twice else [])
@@ -1568,7 +1582,7 @@ class Making:
             found = [read(reply) for (_, read), reply in zip(asked, pool.map(self.ask_plain, [words for words, _ in asked]))]
         self.looked, self.again = found[:1], found[1] if self.twice else []
         said = [*self.looked[0], *self.again]
-        return 'Not yet. Somebody who read it next to REQUEST and the data says:\n- ' + '\n- '.join(said) + f'\nWhere that is so and it matters to the owner, put it right, shortly. {ONLY}' if said else ''
+        return 'Not yet. Somebody who read it next to REQUEST and the data says:\n- ' + '\n- '.join(said) + f'\nWhere that is so and it matters to the owner, put it right, shortly. A column that answers REQUEST keeps what it means: what is missing goes next to it. {ONLY}' if said else ''
 
     def ready(self):
         """The page, also when the turns ran out: then the last one that was handed in, or that nothing could be made."""
