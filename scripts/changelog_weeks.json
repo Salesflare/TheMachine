@@ -301,7 +301,9 @@
      "o3139"
     ],
     "app": "settings/apps",
-    "help": "ai-connections"
+    "help": "ai-connections",
+    "image": "assistants.webp",
+    "alt": "Settings, with “Add in ChatGPT” and “Add in Claude” under “Use The Machine in your AI”"
    },
    {
     "title": "I dressed up for the holidays",
@@ -309,7 +311,9 @@
     "refs": [
      "o3299"
     ],
-    "help": "dashboard"
+    "help": "dashboard",
+    "image": "holidays.webp",
+    "alt": "The robot in a Santa hat, and “Happy holidays, Alex”"
    },
    {
     "title": "Tell me what you’re working toward",
@@ -317,7 +321,9 @@
     "refs": [
      "o3208"
     ],
-    "app": "learning"
+    "app": "learning",
+    "image": "goal.webp",
+    "alt": "Two goals: run the half marathon in April, and win five new customers this quarter"
    },
    {
     "title": "I write my own meeting notes",
@@ -326,7 +332,9 @@
      "o3051"
     ],
     "app": "calendar",
-    "help": "calendar"
+    "help": "calendar",
+    "image": "minutes.webp",
+    "alt": "The Machine’s notes of a meeting: a summary, what was decided, and who does what"
    },
    {
     "title": "Take my skills with you",
@@ -552,7 +560,9 @@
      "o2888"
     ],
     "app": "conversations",
-    "help": "inbox"
+    "help": "inbox",
+    "image": "inbox.webp",
+    "alt": "The Inbox, with email, Slack and WhatsApp in one list"
    },
    {
     "title": "I start when something happens",
@@ -561,7 +571,9 @@
      "o2947"
     ],
     "app": "routines",
-    "help": "routines"
+    "help": "routines",
+    "image": "whenever.webp",
+    "alt": "A routine that starts when a customer reports a bug, with a test run on the last 14 days"
    },
    {
     "title": "I fill in the long forms",
@@ -591,7 +603,9 @@
      "o2629"
     ],
     "app": "calendar",
-    "help": "desktop-app"
+    "help": "desktop-app",
+    "image": "record.webp",
+    "alt": "The + menu in the Android app, with “Record meeting”"
    }
   ],
   "also": {
@@ -788,6 +802,7 @@
   ]
  },
  "2026-11-30": {
+  "by": "hand",
   "stamp": "e3477c5471463e32e1d5d203ef2967e38057d94301f43a83bbe1c6a3078c9187",
   "days": [
    "2026-12-06",
@@ -814,7 +829,9 @@
      "o2457",
      "c935"
     ],
-    "app": "todos"
+    "app": "todos",
+    "image": "tasks.webp",
+    "alt": "Google Tasks, Microsoft To Do and Todoist, each syncing both ways"
    },
    {
     "title": "Your Obsidian notes",
@@ -823,7 +840,9 @@
      "o2455"
     ],
     "app": "connections",
-    "help": "obsidian"
+    "help": "obsidian",
+    "image": "obsidian.webp",
+    "alt": "“Where do we keep the boiler manual?” in Search, answered from two Obsidian notes"
    },
    {
     "title": "Browser extension",
@@ -851,7 +870,9 @@
      "o2414",
      "c920"
     ],
-    "help": "desktop-app"
+    "help": "desktop-app",
+    "image": "desktop.webp",
+    "alt": "The apps in Settings, with the Mac App Store button for a Mac"
    }
   ],
   "pointers": {
@@ -1038,6 +1059,7 @@
   }
  },
  "2026-11-23": {
+  "by": "hand",
   "stamp": "43a1a758a030dc6044aa895625f6586602492290bb6a72ee953b58e0dbe85669",
   "days": [
    "2026-11-29",
@@ -1059,7 +1081,9 @@
      "o2092"
     ],
     "app": "todos",
-    "help": "cards"
+    "help": "cards",
+    "image": "docedit.webp",
+    "alt": "A to-do that changes “week 2” to “week 3” in a Google Doc, before and after"
    },
    {
     "title": "Send later",
@@ -1068,7 +1092,9 @@
      "o2016"
     ],
     "app": "conversations",
-    "help": "send-later"
+    "help": "send-later",
+    "image": "later.webp",
+    "alt": "When to send: in 2 hours, tomorrow, Monday, or a date you choose"
    },
    {
     "title": "Briefings that remember earlier meetings",
@@ -1078,7 +1104,9 @@
      "o2017"
     ],
     "app": "calendar",
-    "help": "calendar"
+    "help": "calendar",
+    "image": "briefing.webp",
+    "alt": "A briefing for a call: who it is with, what was agreed earlier, and what is still open"
    },
    {
     "title": "Ask a family member’s Machine",
@@ -1089,7 +1117,9 @@
      "c783"
     ],
     "app": "connections",
-    "help": "family"
+    "help": "family",
+    "image": "family.webp",
+    "alt": "“When does the plumber come?” to Robin’s Machine, answered: “On Thursday at 8.”"
    },
    {
     "title": "The Machine on your desktop",
@@ -1387,6 +1417,7 @@
   }
  },
  "2026-11-16": {
+  "by": "hand",
   "stamp": "c87417c0ede9658c76ec71f9a210367cf7765551b45c6d505248b6519a490f47",
   "days": [
    "2026-11-22",
@@ -1422,7 +1453,9 @@
      "o1736"
     ],
     "app": "calendar",
-    "help": "granola"
+    "help": "granola",
+    "image": "granola.webp",
+    "alt": "A meeting’s notes and 32-minute transcript, marked “From Granola”"
    },
    {
     "title": "Trips in one journey",
@@ -1431,7 +1464,9 @@
      "o1727"
     ],
     "app": "calendar",
-    "help": "calendar"
+    "help": "calendar",
+    "image": "trip.webp",
+    "alt": "A trip to Lisbon: the flight, a missing transfer to the hotel, and the hotel"
    },
    {
     "title": "Import knowledge from another AI",
@@ -1441,7 +1476,9 @@
      "c693"
     ],
     "app": "learning",
-    "help": "knowledge-export"
+    "help": "knowledge-export",
+    "image": "otherai.webp",
+    "alt": "What ChatGPT knows, line by line, with a choice where it disagrees with what I know"
    },
    {
     "title": "Do it learns a site",
@@ -1450,7 +1487,9 @@
      "o1750"
     ],
     "app": "todos",
-    "help": "skills"
+    "help": "skills",
+    "image": "learned.webp",
+    "alt": "A skill learned from a task: download an invoice from the supplier portal"
    }
   ],
   "pointers": {
@@ -1521,6 +1560,7 @@
   }
  },
  "2026-11-09": {
+  "by": "hand",
   "stamp": "ad12e415eea2e15a6bb084bc9a0a5b2ad3aa2227ad3dbaca37f6046690cd8474",
   "days": [
    "2026-11-15",
@@ -1541,7 +1581,9 @@
      "c577"
     ],
     "app": "connections",
-    "help": "signal-chats"
+    "help": "signal-chats",
+    "image": "signal.webp",
+    "alt": "Three Signal chats in the Inbox"
    },
    {
     "title": "Watch a web page",
@@ -1550,7 +1592,9 @@
      "o1531"
     ],
     "app": "routines",
-    "help": "web-page"
+    "help": "web-page",
+    "image": "webpage.webp",
+    "alt": "The address of a page to watch, for changes that matter"
    },
    {
     "title": "Write an email from any address",
@@ -1560,7 +1604,9 @@
      "c567"
     ],
     "app": "conversations",
-    "help": "email-composer"
+    "help": "email-composer",
+    "image": "compose.webp",
+    "alt": "A new email to Hanne, written in The Machine"
    },
    {
     "title": "Bills to pay by hand",
@@ -1570,7 +1616,9 @@
      "o1336"
     ],
     "app": "todos",
-    "help": "cards"
+    "help": "cards",
+    "image": "invoice.webp",
+    "alt": "A to-do to pay the water bill, with the amount, the account and the reference"
    }
   ],
   "pointers": {
@@ -1637,6 +1685,7 @@
   }
  },
  "2026-11-02": {
+  "by": "hand",
   "stamp": "6b937f17d22359909a3971bbc5d61cee0da61784856695b9b9f35512e0f8de52",
   "days": [
    "2026-11-08",
@@ -1660,7 +1709,9 @@
      "c314",
      "c319"
     ],
-    "help": "phone-app"
+    "help": "phone-app",
+    "image": "phone.webp",
+    "alt": "The phone apps in Settings, for iPhone, iPad and Android"
    },
    {
     "title": "Search a year back",
@@ -1671,7 +1722,9 @@
      "o713"
     ],
     "app": "conversations",
-    "help": "inbox"
+    "help": "inbox",
+    "image": "yearback.webp",
+    "alt": "A search for “lisbon” in the Inbox, with emails and a WhatsApp message from months ago"
    },
    {
     "title": "Microsoft Teams connection",
@@ -1681,7 +1734,9 @@
      "c409"
     ],
     "app": "connections",
-    "help": "teams"
+    "help": "teams",
+    "image": "teams.webp",
+    "alt": "Three Microsoft Teams chats in the Inbox"
    },
    {
     "title": "Google Docs in to-dos",
@@ -1693,7 +1748,9 @@
      "c419"
     ],
     "app": "todos",
-    "help": "docs"
+    "help": "docs",
+    "image": "gdocs.webp",
+    "alt": "A to-do that adds a line to a Google Doc once you approve it"
    }
   ],
   "pointers": {
@@ -1714,6 +1771,7 @@
   }
  },
  "2026-10-26": {
+  "by": "hand",
   "stamp": "000d75f585ec924f77ba7535eaa916a333c47fc29d8effea52aaf0951222a12e",
   "days": [
    "2026-11-01",
@@ -1734,7 +1792,9 @@
      "c259"
     ],
     "app": "settings/apps",
-    "help": "ai-connections"
+    "help": "ai-connections",
+    "image": "connected.webp",
+    "alt": "ChatGPT and Claude under Connected AIs, each with what it may read or edit"
    },
    {
     "title": "Talk live",
@@ -1758,7 +1818,9 @@
      "c260"
     ],
     "app": "todos",
-    "help": "recurring"
+    "help": "recurring",
+    "image": "weekly.webp",
+    "alt": "Two to-dos that come back: one every 3 days, one weekly"
    },
    {
     "title": "Calendar booking link",
@@ -1772,7 +1834,9 @@
      "c281"
     ],
     "app": "calendar",
-    "help": "calendar-link"
+    "help": "calendar-link",
+    "image": "picktime.webp",
+    "alt": "A reply to Carol with a “Pick a time” booking link in the draft"
    }
   ],
   "pointers": {
