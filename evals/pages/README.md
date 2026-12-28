@@ -83,3 +83,24 @@ The model writes read-only SELECTs over a few documented views in memory (`machi
 25 are left. Of those that version 32 failed at least once, the first 15 by number; of those it did well both times, the first 5. That is harder than the set they come from (75% failed before, 66% there).
 The 40 of the two look sets, and what is left of the third set, are for trying things out; these 20 are not run before the code is frozen. Their right answers were read for the paper test, so this is no blind score.
 Needed: 16 of 20 good in both runs by the judge, no wrong number, median under 25 seconds, under $0.10 a page.
+
+### Paper test
+
+Of 110 requests that failed at least once in the last rounds, 81 can be answered from the views alone, 24 need what messages say (`find`, then `write_down`), 5 can't be known. 24 were written out as SQL by hand (`sql.py`).
+657 (whom they were in touch with on LinkedIn in December): by its plain meaning the nine who only sent birthday wishes there on 3 December belong in it, so 20 people. Its right answer has 11 and allows the nine apart; it stays as it was, and the judge's mark is given as it is.
+
+### The 20 requests, twice (gpt-6.1-terra at low effort, code of f8326446f)
+
+| | needed | got |
+|---|---|---|
+| good in both runs | 16 | 13 (14 in each run) |
+| wrong numbers | none | 2 requests, in both runs (641, 649) |
+| median time | under 25 s | 22 s (slowest 48 s; 16 of 40 over 25 s) |
+| cost of a page | under $0.10 | $0.031 on average, $0.081 at most |
+
+Not passed, so no blind set was run. What went wrong:
+- 641, both runs: “my resellers: company, country, last contact” gave the last contact with the company, not with the person tagged reseller. The check of the page against the request let it pass.
+- 649, both runs: “my companies by country” had the 12 companies, right, and 26 or 28 more without a country, most of them only the sender of one mail or a line in a LinkedIn profile.
+- 638, both runs, and 615 once: “not found” named things nobody asked for. 639 once: it named a second person of that name.
+- 644, both runs: didn't say that the birthdays of six others aren't known. The six it had are right.
+- 614, both runs: didn't say what earlier talks were about, and the judge calls the mails it shows made up; they are in the made-up world.
