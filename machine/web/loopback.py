@@ -6,8 +6,16 @@ the lookup."""
 import http.server
 import socketserver
 
+from machine import busy_threads
+
 
 class Server(http.server.ThreadingHTTPServer):
     def server_bind(self):
         socketserver.TCPServer.server_bind(self)
         self.server_name, self.server_port = 'localhost', self.server_address[1]  # what HTTPServer sets, without the lookup
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            busy_threads.gone('requests')

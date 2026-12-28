@@ -19,6 +19,7 @@ except ImportError:  # Windows has none
 LAYER = 0
 KEEP_S, KEPT, SHOWN = 5.0, 30, 4  # a new picture this long after the last; how many are kept; how many threads a line names
 _pictures, _lock = collections.deque(maxlen=KEPT), threading.Lock()
+_gone = collections.deque(maxlen=400)  # threads that said they end (when, thread, word, CPU s)
 _steps, _doing = collections.deque(maxlen=200), {}  # a worker's steps that ended (when, thread, part, CPU s), and those going on
 
 
@@ -137,6 +138,11 @@ def ended(part, cpu):
         _steps.append((time.monotonic(), here, part, cpu))
 
 
+def gone(word):
+    """This thread is about to end: what it used goes by this fixed word, not among the threads nobody can name any more."""
+    _gone.append((time.monotonic(), threading.get_native_id(), word, time.thread_time()))
+
+
 def _word(name):
     """A thread's name without its number: 'Thread-12 (graph_worker)' is graph_worker."""
     inner = re.fullmatch(r'Thread-\d+ \((\w+)\)', name)
@@ -146,7 +152,7 @@ def _word(name):
 def line(started):
     """' busy=history/mail:9.1,collector:5.2 app_wait=3.0s computer_cpu_wait=4.0s computer_disk_wait=1.0s' for a request that
     started then, by its own thread's line; '' where nothing is counted. The picture is from up to KEEP_S before it.
-    ended: threads that are gone by now."""
+    ended: threads that are gone by now; ended/requests: those that answered other requests."""
     before = next((p for p in reversed(list(_pictures)) if p['at'] <= started + 0.1), None) or (_pictures[0] if _pictures else None)
     if not before or not before['threads']:
         return ''
@@ -164,7 +170,10 @@ def line(started):
         if thread != here:
             part = (step.get(thread) or (_doing.get(thread),))[0]
             used[names.get(thread, 'other') + (f'/{part}' if part else '')] += ran - was[0]
-    used['ended'] = now['cpu'] - before['cpu'] - total
+    for at, thread, word, cpu in list(_gone):
+        if at >= before['at'] and thread not in now['threads']:
+            used['ended/' + word] += cpu - before['threads'].get(thread, (0.0, 0.0))[0]
+    used['ended'] = now['cpu'] - before['cpu'] - total - sum(cpu for name, cpu in used.items() if name.startswith('ended/'))
     busy = ','.join(f'{name}:{cpu:.1f}' for name, cpu in used.most_common(SHOWN) if cpu >= 0.05)
     waits = ''.join(f' {name}={now[key] - before[key]:.1f}s' for name, key in (('computer_cpu_wait', 'cpu_wait'), ('computer_disk_wait', 'disk_wait'))
                     if now[key] is not None and before[key] is not None)

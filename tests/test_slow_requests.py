@@ -378,6 +378,36 @@ class SlowRequests(unittest.TestCase):
         line = next(x for x in logged.output if 'to-do list built slowly' in x)
         self.assertRegex(line, r'seconds=\d+\.\ds cpu=\d+\.\ds read=\d+MB faults=\d+ no_core=\d+\.\ds swapped=\d+MB parts=promises:0\.[3-9]/0\.\d/\d+/\d+,')
 
+    @unittest.skipUnless(Path('/proc/self/task').exists() and Path('/proc/self/schedstat').exists(), 'Linux counts it per thread')
+    def test_requests_answered_meanwhile_are_told_apart_from_other_work_that_ended(self):
+        """A page's other requests and a job that finished both used to be one word, "ended"."""
+        port = self.serve()
+
+        def busy_for(seconds):
+            until = time.thread_time() + seconds
+            while time.thread_time() < until:
+                sum(range(500))
+
+        def action(name, *_args, **_kwargs):
+            if name == 'notify_active':
+                other = threading.Thread(target=self.post, args=(port, 'notify_seen', {}), daemon=True)
+                job = threading.Thread(target=busy_for, args=(0.2,), daemon=True)
+                other.start(); job.start(); other.join(); job.join()
+                time.sleep(0.3)  # the other request's thread is over
+            else:
+                busy_for(0.4)
+            return {'ok': True}
+        busy_threads._pictures.clear()
+        with patch_everywhere(a, 'SLOW_REQUEST_SECONDS', 0.1), patch.object(a.App, 'action', side_effect=action), self.assertLogs(a.LOG, 'WARNING') as logged:
+            self.post(port, 'notify_active', {})
+            deadline = time.time() + 10
+            while not (lines := [x for x in logged.output if 'slow request' in x and 'notify_active' in x]) and time.time() < deadline:
+                time.sleep(0.02)
+        busy = dict(x.rsplit(':', 1) for x in lines[0].split(' busy=')[1].split(' ')[0].split(','))
+        self.assertGreaterEqual(float(busy['ended/requests']), 0.35, lines[0])
+        self.assertGreaterEqual(float(busy['ended']), 0.15, lines[0])
+        self.assertLess(float(busy['ended']), 0.35, lines[0])
+
     def test_a_part_that_comes_twice_is_added_up_and_nothing_is_timed_outside(self):
         busy_threads.part('nobody times this')
         with busy_threads.Parts() as parts:
