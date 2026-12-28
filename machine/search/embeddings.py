@@ -284,8 +284,9 @@ def lines(body):
 def passages(title, body, settings=None):
     """[(start, chars, document)] for what the first vector (document) leaves out of a long body, in order; [] when
     that one covers it all. Deterministic for a body, so a pass can stop anywhere and go on later."""
-    per_input, _, _, per_token = limits(settings or {})
-    covered = len(fit(document(title, body), per_input, per_token)) - len(document(title, ''))
+    if len(body or '') <= BODY_CHARS:
+        return []  # as passage_pass: a short one has its first vector and its words
+    covered = len(cut(document(title, body), settings or {})) - len(document(title, ''))
     rest, own = [], 0
     for line in lines(body or ''):
         own += len(line[1]) + 1
@@ -353,6 +354,38 @@ def fit(text, per_input, bytes_per_token=1.0):
     return text if len(data) <= budget else data[:budget].decode('utf-8', 'ignore')
 
 
+# A program here takes about 1 MB of memory for each token of the longest request it ever got, and never gives it back. 2,000
+# letters are some 500 tokens in most languages, and 2,000 figures 2,000.
+TOKENS_MOST = 800
+PIECES = re.compile(r'[^\W\d_]+|\s*\d|[^\w\s]|_')
+
+
+def lighter(text, most=TOKENS_MOST):
+    """The text up to where it is about `most` tokens, counted as this model's tokenizer splits: a figure or a sign each, a
+    word one for every four letters, a code of mixed letters more. Counted on the high side for other scripts."""
+    if len(text) <= most:
+        return text
+    count = 0
+    for piece in PIECES.finditer(text):
+        word = piece[0]
+        if not word.isalpha():
+            count += len(word)
+        elif not word.isascii():
+            count += len(word) if ord(word[0]) >= 0x2e80 else (len(word) + 1) // 2
+        else:
+            count += (len(word) + 3) // 4 if len(word) <= 24 and (word.islower() or word.istitle()) else -(-len(word) * 2 // 3)
+        if count > most:
+            return text[:piece.start()] or text[:most]
+    return text
+
+
+def cut(text, settings):
+    """The text as it is sent: within the server's limit (fit), and for a program here no more than it should take at once."""
+    per_input, _, _, per_token = limits(settings)
+    text = fit(text, per_input, per_token)
+    return text if urllib.parse.urlsplit(settings.get('url') or '').hostname == 'api.openai.com' else lighter(text)
+
+
 def tokens(text, bytes_per_token=1.0):
     """Worst-case tokens for one input."""
     return math.ceil(len(text.encode()) / bytes_per_token) + SPECIAL_TOKENS
@@ -360,9 +393,9 @@ def tokens(text, bytes_per_token=1.0):
 
 def batches(texts, settings):
     """The (fitted) texts in consecutive groups, each within the request limits."""
-    per_input, per_request, inputs, per_token = limits(settings)
+    _, per_request, inputs, per_token = limits(settings)
     group, used = [], 0
-    for text in (fit(t, per_input, per_token) for t in texts):
+    for text in (cut(t, settings) for t in texts):
         cost = tokens(text, per_token)
         if group and (used + cost > per_request or len(group) >= inputs):
             yield group
@@ -732,20 +765,26 @@ def has_index(db, name):
     return db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name=?", (name,)).fetchone() is not None
 
 
-def pending(db, settings, limit, newest=True, history=False, but=None):
+def pending(db, settings, limit, newest=True, history=False, but=None, ids=None, text=True):
     """Live signals without a vector for their current version, model and size. history: history rows instead
     (machine/store/history.py), newest first, which the service embeds only once no signal waits, at a slower pace
-    (machine/app/history.py history_embed_step). but: a kind left out, whose turn comes later. Found by id first: only the few that are left have their text read."""
+    (machine/app/history.py history_embed_step). but: a kind left out, whose turn comes later. ids: only among these.
+    Found by id first: only the few that are left have their text read (text=False: the ids alone)."""
     order = ('e.occurred_at' if history else 'e.id') + (' DESC' if newest else ' ASC')
     small = 'INDEXED BY event_vectors_current ' if has_index(db, 'event_vectors_current') else ''  # or SQLite takes the rows, vectors and all
     return [dict(r) for r in db.execute(
-        'SELECT e.id,e.version,e.title,e.body FROM events e WHERE e.id IN ('
+        f"SELECT e.id{',e.version,e.title,e.body' if text else ''} FROM events e WHERE e.id IN ("
         f'SELECT e.id FROM events e LEFT JOIN event_vectors v {small}ON v.event_id=e.id '
         'LEFT JOIN event_vector_skips s ON s.event_id=e.id AND s.version=e.version AND s.model=? AND s.at>? '
         f'WHERE e.deleted=0 AND {NEVER_EMBEDDED} AND e.history={int(bool(history))} AND (v.event_id IS NULL OR v.version<>e.version OR v.model<>? OR v.dims<>?) AND s.event_id IS NULL '
-        'AND e.kind<>? '
+        f"AND e.kind<>? {'' if ids is None else 'AND e.id IN (SELECT value FROM json_each(?)) '}"
         f'ORDER BY {order} LIMIT ?) ORDER BY {order}',
-        (settings.get('model', ''), time.time() - SKIP_SECONDS, settings.get('model', ''), int(settings.get('dims', 256)), but or '', limit))]
+        (settings.get('model', ''), time.time() - SKIP_SECONDS, settings.get('model', ''), int(settings.get('dims', 256)), but or '', *([] if ids is None else [json.dumps(ids)]), limit))]
+
+
+def pending_ids(connect, settings, limit, **which):
+    with connect() as db:
+        return [r['id'] for r in pending(db, settings, limit, text=False, **which)]
 
 
 def save(db, settings, rows, vectors):
@@ -790,11 +829,11 @@ def skip(db, settings, failed):
                    [(r['id'], r['version'], settings.get('model', ''), reason, time.time(), r['id'], r['version']) for r, reason in failed])
 
 
-def embed_pending(connect, settings, limit=16, newest=True, history=False, but=None):
+def embed_pending(connect, settings, limit=16, newest=True, history=False, but=None, ids=None):
     """One small pass: read, embed outside any transaction, write. Returns the number of events done
     (embedded, or set aside because the server refused that one input while it took the others)."""
     with connect() as db:
-        rows = pending(db, settings, limit, newest, history, but)
+        rows = pending(db, settings, limit, newest, history, but, ids)
     if not rows:
         return 0
     done, failed = embed_isolating(settings, rows, [document(r['title'], r['body']) for r in rows])

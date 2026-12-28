@@ -153,10 +153,15 @@ class Passages(unittest.TestCase):
         held.assert_not_called()
         with patch.object(machine_main.App, 'history_hold', return_value=None):
             self.assertEqual(self.app.passage_step(SETTINGS), app_history.PASSAGE_GAP_SECONDS)
+            done = len(self.stored())
+            self.assertGreater(self.app.passage_step(SETTINGS), app_history.PASSAGE_GAP_SECONDS - 5)  # called sooner, for history: it rests on
+            self.assertEqual(len(self.stored()), done)
+            self.app.passages_at = 0
             with patch.object(app_history, 'time', wraps=app_history.time) as clock:  # its own clock only: the database times its writes
                 clock.monotonic.side_effect = [100.0, 109.0]
                 self.assertEqual(self.app.passage_step(SETTINGS), 9.0 * app_history.PASSAGE_REST)
             self.split()
+            self.app.passages_at = 0
             self.assertEqual(self.app.passage_step(SETTINGS), app_history.WAIT_SECONDS)
 
     def test_a_passage_the_server_refuses_ends_that_split_and_not_the_rest(self):

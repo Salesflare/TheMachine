@@ -1116,7 +1116,9 @@ differently, the same topic in another source, an answer that already came in.
   a rest of at least 20 seconds and ten times the pass. It waits while a history import, a first look or a review is
   running. A changed signal drops its old passages and is split again.
 - **Fitting the server.** Each input is cut to `max_input_tokens` (2,048 by default; 8,191 for api.openai.com), counted
-  as one token per UTF-8 byte, the worst case (`bytes_per_token` raises that). A request holds up to
+  as one token per UTF-8 byte, the worst case (`bytes_per_token` raises that). A text with many figures or codes is cut at about
+  800 tokens (`embeddings.lighter`): the server keeps about 1 MB of memory for each token of the longest request it ever got. A
+  long message goes on in its passages from there. Ordinary text of 2,000 characters is about 500 tokens. A request holds up to
   `max_batch_tokens` (4,096; 300,000 for OpenAI) and `max_batch_inputs` (16; 2,048). A signal the server still refuses
   is set aside (`event_vector_skips`) and tried again after a day or when it changes.
 - **One request at a time.** The service sends the server one request at a time from all its parts, and a search
@@ -1203,6 +1205,28 @@ there, the Machine counts where the messages it cites stood in each.
   20,000 vectors a background thread reads it first, while searches compare every vector as before.
   A search that never lists history (the messages a to-do's start may name) scores only the signals and what came since,
   which stand first in that copy.
+
+### How fast the messages you have come in
+
+New and changed messages always go first, then the older ones, newest first (`machine/search/embed_pace.py`). After 10 seconds of
+older ones the Machine looks for new messages again. How fast it goes depends on what else the computer does:
+
+| What goes on | Older messages |
+|---|---|
+| Nobody asks anything, less than half of the processors busy, the disk free | One batch after the other, with half a second between them. On a computer with 4 cores or fewer, a rest of half the time the batch took, so it works two thirds of the time at most |
+| A Do it or a Graph build runs, someone clicked or searched in the last 20 seconds, the processors or the disk are busy | 30 seconds between two batches. The program that comes with `meaning_search` stops for a Do it and a Graph build |
+| A request took over 2 seconds in the last minute | Nothing, until a minute has passed |
+| A review, a first import or the first look runs, or memory or disk space is short | Nothing |
+
+- **What others use** is measured in the rest after a batch, so the Machine never takes its own work for someone else's.
+  Outside Linux it can't be measured: a server of your own then gets the pause of 30 seconds, the program that comes with
+  `meaning_search` goes on.
+- **An open page** that asks for the list by itself is nobody asking.
+- **In the log:** `search by meaning fill messages=… minutes=… rests=…`, once an hour: how many came in, and the seconds
+  it rested for each reason.
+- **Measured** (December 2026, 6 cores of a shared x86 server, a llama-server of its own, made-up messages, a few minutes each):
+  about 6,600 messages an hour with nobody there, about 700 while someone clicked every few seconds. Real messages, and the
+  program that comes with `meaning_search` on a small Arm server, haven't been measured at this pace.
 
 ### OpenClaw's memory search on the same server
 
