@@ -234,9 +234,13 @@ def fields(block, op, data):
                 if not op.get('found'):  # one just looked up is shown as it came
                     raise Refused('sort')
     elif kind == 'table':
-        block['table'] = op.get('table', block.get('table'))
+        block['table'], kept_part = op.get('table', block.get('table')), op.get('only')
         if block['table'] not in tables:
             raise Refused('table')
+        same = kept_part.get(op.get('by')) if isinstance(kept_part, dict) and isinstance(op.get('by'), str) else None
+        listed = str(block['table']).removesuffix('/count') + '/list'
+        if same and listed != f'{block["table"]}/list' and listed in tables and len(same if isinstance(same, list) else str(same).split(',')) == 1:
+            block['table'] = listed  # those of one country counted by country is one bar: who they are is the answer
         clean = tables[block['table']]['tables'][block['table']].get('clean')
         for k in ('by', 'only'):
             was[k] = block.pop(k, None)

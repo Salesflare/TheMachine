@@ -35,6 +35,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   if(a.op==='new'){made=blank();return send({id:made.id})}
   if(a.op==='read'&&down){down=0;res.statusCode=502;return send({error:'no'})}
   if(a.op==='read')return send({page:now,done:[],cannot:null,starts:now.blocks.length?[]:['AI visibility against Harbor Desk, last 30 days']});
+  if(a.op==='who'){const all=Array.from({length:a.group==null?40:75},(_,i)=>[{to:'email:p'+i+'@example.com',text:'Person '+i},i?'Founder':'','2026-11-14']);return send({rows:all,total:all.length})}
   if(a.op==='stop'||a.op==='go'){now.work={...now.work,state:a.op==='stop'?'part':'running',why:a.op==='stop'?'stopped':null,doing:null};return send({page:now,done:[],cannot:null})}
   if(a.op==='undo'){const was=past.pop();a.id==='note:2'?made=was:page1=was;return send({page:was,done:[],cannot:null})}
   if(a.op==='shape'){if(a.say!=null){const [wait,answer]=next;await new Promise(r=>setTimeout(r,wait));if(answer==='fail'){res.statusCode=500;return send({error:'no'})}if(answer.slow)return send({slow:true});if(answer.work){Object.assign(now,answer);return send({page:now,done:[['renamed','Garden'],['added','b1']],cannot:null})}if(answer.wants){now.wants=answer.wants;now.title='Failed payments';return send({page:now,done:[],cannot:null})}
@@ -132,6 +133,18 @@ try{
   await note.filter({hasText:'The page is ready'}).waitFor({timeout:8000});await card('b1').getByText('Not found: the first plan').waitFor();await card('b2').getByText('Nothing was found about “customers who complained”.').waitFor();await shot('missing');const year=new Date().getFullYear(),read={n:14,first:year+'-03',last:year+'-12',other:false};made.blocks[0]={...table,unsure:true,read};made.blocks[1]={...made.blocks[1],read:{n:1,first:year-1+'-11',last:year-1+'-11',other:false}};
   await page.reload();await card('b1').getByText('There may be more than this.').waitFor();await card('b1').getByText('From 14 messages, March to December.').waitFor();await card('b2').getByText(`Looked in 1 message, November ${year-1}.`).waitFor();await shot('unsure');
   await card('b2').getByRole('button',{name:'Look again'}).click();await page.waitForFunction(()=>pagesShown.work);assert.equal(posts.at(-1).op==='go'||posts.some(a=>a.op==='go'),true);
+  // what the Machine keeps: a count opens its names, a list says how many of all it shows, and a meeting opens itself
+  const person=i=>[{to:'email:p'+i+'@example.com',text:'Person '+i},'Founder','2026-11-14'],kept={type:'table',title:''},group=(key,n)=>({key,name:key==='founder'?'Founders and CEOs':key,n});
+  made=null;page1={...whole(),blocks:[{...kept,key:'b1',name:'People by position',what:'309 people · LinkedIn',counts:[group('founder',75),...Array.from({length:17},(_,i)=>group('group '+i,20-i))],note:'Some have more than one.'},
+   {...kept,key:'b2',name:'People',what:'40 people',columns:['Person','Position','Last contact'],rows:Array.from({length:30},(_,i)=>person(i)),total:40,more:10},
+   {...kept,key:'b3',name:'Meetings',columns:['Meeting','Who','When'],rows:[[{event:7,kind:'calendar.event',text:'Harbor check-in'},'Ada','2026-11-14 11:00']],total:1,more:0},
+   {key:'b4',type:'numbers',title:'',name:'Five',tiles:['One','Two','Three','Four','Five'].map((name,i)=>({name,unit:'',value:i,good:'',before:1}))},{...chart({with:[]}),key:'b5',ends:days[24]}]};
+  await page.goto(base+'#pages/1');await page.reload();const founders=card('b1').locator('.pg-bar').first();await founders.waitFor();assert.equal(await card('b1').locator('.pg-bars').first().locator(':scope>.pg-bar').count(),15);
+  await card('b1').getByText('309 people · LinkedIn').waitFor();await card('b1').getByText('And 3 more').waitFor();await card('b5').getByText(/^Its last numbers are from /).waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('kept');
+  await founders.locator('summary').click();await founders.getByRole('link',{name:'Person 74'}).waitFor();assert.equal(await founders.getByRole('link').count(),75);assert.equal(posts.findLast(a=>a.op==='who').group,'founder');await shot('kept-open');
+  await card('b2').getByText('30 of 40 shown').waitFor();await card('b2').getByRole('button',{name:'Show all'}).click();await card('b2').getByRole('link',{name:'Person 39'}).waitFor();assert.equal(await card('b2').getByText('shown').count(),0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await card('b3').getByRole('button',{name:'Harbor check-in'}).waitFor();
   await context.close()}
  assert.deepEqual(errors,[]);
 }catch(e){for(const c of browser?.contexts()||[])for(const p of c.pages())console.error('Error on the page:',errors,(await p.locator('main').innerText()).slice(0,600).replace(/\n+/g,' | '));throw e}

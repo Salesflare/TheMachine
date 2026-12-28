@@ -66,6 +66,12 @@ class Kept(Boards):
         _, block = self.shown('own/people/count', 'organization')
         self.assertEqual({c['name']: c['n'] for c in block['counts']}, {'Oak': 3, 'Fern Works': 1, 'Organization not known': 2})
 
+    def test_one_group_is_a_list_and_more_organizations_can_be_named(self):
+        self.assertEqual(self.shown('own/people/count', 'country', country='be')[1]['total'], 2)
+        self.assertEqual(self.shown('own/people/count', 'country', country='be')[1]['table'], 'own/people/list')
+        _, block = self.shown('own/people/count', 'organization', organization='oak, fern works')
+        self.assertEqual({c['name']: c['n'] for c in block['counts']}, {'Oak': 3, 'Fern Works': 1})
+
     def test_a_part_says_that_it_is_a_part(self):
         _, block = self.shown('own/people/list', quiet=90)
         self.assertEqual([page_shape.said(r[0]) for r in block['rows']], ['Dario Lund', 'Elin Moss', 'Femi Reed'])  # as people say their names

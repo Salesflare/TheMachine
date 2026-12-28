@@ -135,7 +135,8 @@ def only(rows, wanted, today, kinds=None):
             elif key == 'title':
                 ok = describe.said(row['line'], value)
             elif key in ('organization', 'industry'):
-                ok = describe.folded(value) in describe.folded(row.get('company', row['name']) if key == 'organization' else row['industry'])
+                has = describe.folded(row.get('company', row['name']) if key == 'organization' else row['industry'])
+                ok = describe.folded(value) in has or describe.said(has, value)  # or one of more
             elif key in ('quiet', 'recent'):
                 days = days_since(row, today)
                 ok = days is not None and (days > value if key == 'quiet' else days <= value)
