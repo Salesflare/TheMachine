@@ -455,8 +455,8 @@ def kept(path):
         found = json.loads(record(path).read_text(encoding='utf-8'))
         if not (isinstance(found, dict) and found.get('unit')):
             return {}
-        if str(found['unit']).endswith('.service') == (service.manager() == 'launchd'):  # it came along from Linux to a Mac, or back
-            found['unit'] = None  # looked up here instead
+        if str(found['unit']).endswith('.service') if service.manager() == 'launchd' else str(found['unit']).startswith('ai.openclaw.'):
+            found['unit'] = openclaw_gateway.unit()  # it came along from Linux to a Mac, or back: the one here
         return found
     except (OSError, ValueError):
         return {}

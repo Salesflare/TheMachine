@@ -111,11 +111,12 @@ class StandIn(Agent):
 
     def test_a_switch_made_on_linux_and_moved_here_finds_this_macs_gateway(self):
         path = self.home / 'config.json'
-        for unit, found in (('openclaw-gateway.service', None), (LABEL, LABEL)):
+        for unit in ('openclaw-gateway.service', LABEL):
             openclaw_switch.keep(path, to='off', unit=unit, enabled=True, done=True)
-            self.assertEqual((openclaw_switch.kept(path)['unit'], openclaw_switch.finished_off(path)), (found, True))
-        with mock.patch.dict(os.environ, ASSISTANT_SERVICE_MANAGER='systemd'):
-            self.assertIsNone(openclaw_switch.kept(path)['unit'])  # and the other way
+            self.assertEqual((openclaw_switch.kept(path)['unit'], openclaw_switch.finished_off(path)), (LABEL, True))
+        with mock.patch.dict(os.environ, ASSISTANT_SERVICE_MANAGER='systemd'), \
+                mock.patch.object(openclaw_switch.openclaw_gateway, 'unit', return_value='openclaw-gateway.service'):
+            self.assertEqual(openclaw_switch.kept(path)['unit'], 'openclaw-gateway.service')  # and the other way
 
     def test_a_restart_reads_its_file_again(self):
         self.assertTrue(openclaw_switch.gateway(self.run_, LABEL, True, True, anew=True))

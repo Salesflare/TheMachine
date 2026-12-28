@@ -23,6 +23,7 @@ from pathlib import Path
 from machine.setup import service
 import timeutil
 from machine import openclaw_cli, openclaw_off
+from machine.credentials import openclaw_side
 from machine.scrub import HOME, PATTERNS, scrub  # noqa: F401 (handed out as support.<name> too)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -285,9 +286,9 @@ def snapshot(config_path, doctor=None):
            'settings': config_settings(config)}
     try:
         import onboarding
-        from machine.engine import route
-        out['openclaw'] = clean_settings(route.settings(config) if openclaw_off.ours(config)  # the AI chosen in The Machine: our own file
-                                         else onboarding.json5((onboarding.openclaw_dir() / 'openclaw.json').read_text()))
+        # the AI chosen in The Machine: our own file
+        file = openclaw_side.settings_file(openclaw_off.ai(config)) if openclaw_off.ours(config) else onboarding.openclaw_dir() / 'openclaw.json'
+        out['openclaw'] = clean_settings(onboarding.json5(file.read_text()))
     except (OSError, ValueError, ImportError) as error:
         out['openclaw'] = {'not_read': type(error).__name__}
     if doctor:
