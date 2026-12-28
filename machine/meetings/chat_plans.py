@@ -19,6 +19,10 @@ RULE = ('Plans: when a message settles that the owner and someone else will do s
         'Count the day from that message\'s own local_time; just after midnight, "tomorrow" may still mean the coming daytime. '
         'Copy `asked` and `yes` word for word, in their own language. For a plan that moves, give the old day in `was`; for one called off, also `off`: true. '
         'When unsure, leave it out. A plan makes no to-do and changes no other key.')
+# On Included AI the review only names the chat; a better model reads that chat and decides (machine/app/plan_look.py)
+LOOSE = ('"plans": [{"event_id": id}],',
+         'Plans: when a chat might settle that the owner and someone else will do something together or be somewhere on a particular day, add its latest message to `plans`. '
+         'Only a first pick, someone else decides: when in doubt, add it. A plan makes no to-do and changes no other key.')
 WHAT_MAX = 90
 AHEAD_DAYS = 366
 WEEKDAYS = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')
@@ -33,7 +37,7 @@ def says(quote, text):
     return bool(quote) and quote in _folded(text)
 
 
-def _day(value):
+def day_in(value):
     try:
         return dt.date.fromisoformat(value) if re.fullmatch(r'\d{4}-\d\d-\d\d', str(value or '')) else None
     except ValueError:
@@ -44,7 +48,7 @@ def checked(entry, chat, current):
     """(the plan, None) or (None, why not). chat: the messages of the chat it is in, oldest first, {id, at (an aware datetime in the
     owner's zone), who, owner, text}; current: the moment now, alike. The message that settles it is the one that says `yes`:
     the one it names, else another of that chat (a model that quotes both right sometimes names the question)."""
-    what, was = ' '.join(str(entry.get('what') or '').split())[:WHAT_MAX], _day(entry.get('was'))
+    what, was = ' '.join(str(entry.get('what') or '').split())[:WHAT_MAX], day_in(entry.get('was'))
     said = [n for n, m in enumerate(chat) if says(entry.get('yes'), m['text'])]
     if not said:
         return None, 'yes'
@@ -53,7 +57,7 @@ def checked(entry, chat, current):
     base = {'event_id': message['id'], 'at': message['at'].isoformat(), 'what': what, 'was': was and was.isoformat()}
     if entry.get('off') is True:
         return ({**base, 'off': True}, None) if was else (None, 'shape')
-    day, clock = _day(entry.get('day')), str(entry.get('time') or '')
+    day, clock = day_in(entry.get('day')), str(entry.get('time') or '')
     clock = clock if re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', clock) else None
     if not what or not day:
         return None, 'shape'

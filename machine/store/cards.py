@@ -24,7 +24,7 @@ from machine.briefings import prep as meeting_prep
 from machine.todos import priority
 from machine.store import decision_rows, done_checks, graph_identifiers, message_view, outcomes, result_checks
 from machine import notify_again
-from machine.cards import current_title, delivery_time, group_sender
+from machine.cards import blocker_questions, current_title, delivery_time, group_sender
 from machine.config import LOG
 from machine.sources.android import android_app_shown
 from machine.store import phone_previews
@@ -776,7 +776,7 @@ class CardsStore:
     def set_bill(self, db, suggestion_id, bill):
         return set_bill(db, suggestion_id, bill)
 
-    def code_draft(self, suggestion_id, next_action):
+    def code_draft(self, suggestion_id, next_action, body=None):
         """A draft plain code wrote for a to-do it just made (a refund's chase, refunds.draft): the to-do is ready with
         it, as one prepared ahead, without a run or a model. Nothing is sent: Send stays the owner's. No outcome, so no
         "Needs you" line: Review and send says it. Only while the to-do is still new (pending)."""
@@ -787,8 +787,18 @@ class CardsStore:
                 return {'skipped': 'no longer new'}
             decision_rows.write(db, 'code-draft:' + suggestion_id, suggestion_id, 'prepare_ahead', '', 'assistant', now(), who=decision_rows.BY_RULE)
             todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'prepare_ahead')
-            body = row['body']
+            body = body or row['body']
         return self.prepare(suggestion_id, body, next_action=next_action)
+
+    def code_ask(self, suggestion_id, reason, questions):
+        """What plain code can't decide about a to-do it just made (an agreed day that can be two, plan_todos.py), asked on it as a
+        run's own question: nothing runs, and whoever made it takes the answer. Only while the to-do is still new."""
+        questions = blocker_questions(questions, strict=True)
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if db.execute(f"SELECT 1 FROM suggestions WHERE id=? AND status='{todo_states.PENDING}' AND id NOT IN (SELECT suggestion_id FROM preparations)", (suggestion_id,)).fetchone():
+                db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,reason,questions,created_at,updated_at) VALUES(?,?,?,'blocked',?,?,?,?)",
+                           (suggestion_id, 'code-ask:' + suggestion_id, uuid.uuid4().hex, reason, encoded(questions), now(), now()))
 
     def suggest(self, dedupe_key, title, body, event_ids, when='now', digest_at='08:30', work=False, urgent=False, due=None, ahead=False, awaiting=None, project=None,
                 card_id=None, separate=False, reopen=False, match=False, _db=None, suggestion_id=None, owner_step=None, expires_at=None, expires_what=None,

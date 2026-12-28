@@ -1,0 +1,484 @@
+[
+ {
+  "id": "count-01",
+  "lang": "de",
+  "scene": "Sauna heute in 8 Tagen, 19 Uhr?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-01-12T12:10:00",
+    "text": "Sauna heute in 8 Tagen, 19 Uhr?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-01-12T12:16:00",
+    "text": "Gern, bin dabei"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-01-19"
+   ],
+   "time": "19:00"
+  }
+ },
+ {
+  "id": "count-02",
+  "lang": "de",
+  "scene": "Kommt ihr Freitag in acht Tagen um 18 Uhr zum Essen?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-02-09T12:10:00",
+    "text": "Kommt ihr Freitag in acht Tagen um 18 Uhr zum Essen?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-02-09T12:16:00",
+    "text": "Ja, wir kommen!"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-02-19"
+   ],
+   "time": "18:00"
+  }
+ },
+ {
+  "id": "count-03",
+  "lang": "de",
+  "scene": "Heute in 14 Tagen Kegeln, 20 Uhr?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-03-04T12:10:00",
+    "text": "Heute in 14 Tagen Kegeln, 20 Uhr?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-04T12:16:00",
+    "text": "Passt, ich bin da"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-03-18"
+   ],
+   "time": "20:00"
+  }
+ },
+ {
+  "id": "count-04",
+  "lang": "de",
+  "scene": "Treffen wir uns in 10 Tagen um 17 Uhr?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-04-13T12:10:00",
+    "text": "Treffen wir uns in 10 Tagen um 17 Uhr?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-04-13T12:16:00",
+    "text": "Ja, machen wir"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-04-23"
+   ],
+   "time": "17:00"
+  }
+ },
+ {
+  "id": "count-05",
+  "lang": "fr",
+  "scene": "On dîne ensemble dans huit jours, 20h ?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-01-20T12:10:00",
+    "text": "On dîne ensemble dans huit jours, 20h ?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-01-20T12:16:00",
+    "text": "Oui, avec plaisir !"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-01-27"
+   ],
+   "time": "20:00"
+  }
+ },
+ {
+  "id": "count-06",
+  "lang": "fr",
+  "scene": "Aujourd'hui en huit, 19h, un verre chez moi ?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-02-17T12:10:00",
+    "text": "Aujourd'hui en huit, 19h, un verre chez moi ?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-02-17T12:16:00",
+    "text": "Parfait, je viens"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-02-24"
+   ],
+   "time": "19:00"
+  }
+ },
+ {
+  "id": "count-07",
+  "lang": "fr",
+  "scene": "Mardi en huit à 14h pour le tennis ?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-03-18T12:10:00",
+    "text": "Mardi en huit à 14h pour le tennis ?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-18T12:16:00",
+    "text": "Ça marche"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-03-30"
+   ],
+   "time": "14:00"
+  }
+ },
+ {
+  "id": "count-08",
+  "lang": "fr",
+  "scene": "On se voit dans quinze jours à 12h30 ?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-05-11T12:10:00",
+    "text": "On se voit dans quinze jours à 12h30 ?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-05-11T12:16:00",
+    "text": "Oui, c’est noté"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-05-25"
+   ],
+   "time": "12:30"
+  }
+ },
+ {
+  "id": "count-09",
+  "lang": "nl",
+  "scene": "Vandaag over 8 dagen gaan zwemmen, om 19u?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-01-27T12:10:00",
+    "text": "Vandaag over 8 dagen gaan zwemmen, om 19u?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-01-27T12:16:00",
+    "text": "Ja, leuk, ik ben erbij"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-02-03"
+   ],
+   "time": "19:00"
+  }
+ },
+ {
+  "id": "count-10",
+  "lang": "nl",
+  "scene": "Komen jullie vrijdag over acht dagen eten, om 18u30?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-02-23T12:10:00",
+    "text": "Komen jullie vrijdag over acht dagen eten, om 18u30?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-02-23T12:16:00",
+    "text": "Ja graag, we komen!"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-03-05"
+   ],
+   "time": "18:30"
+  }
+ },
+ {
+  "id": "count-11",
+  "lang": "nl",
+  "scene": "Over 14 dagen samen fietsen, om 10 uur?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-06-08T12:10:00",
+    "text": "Over 14 dagen samen fietsen, om 10 uur?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-06-08T12:16:00",
+    "text": "Doen we!"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-06-22"
+   ],
+   "time": "10:00"
+  }
+ },
+ {
+  "id": "count-12",
+  "lang": "it",
+  "scene": "Oggi a otto pizza da noi alle 20?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-03-10T12:10:00",
+    "text": "Oggi a otto pizza da noi alle 20?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-10T12:16:00",
+    "text": "Volentieri, ci siamo"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-03-17"
+   ],
+   "time": "20:00"
+  }
+ },
+ {
+  "id": "count-13",
+  "lang": "it",
+  "scene": "Ci vediamo tra quindici giorni alle 18?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-04-20T12:10:00",
+    "text": "Ci vediamo tra quindici giorni alle 18?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-04-20T12:16:00",
+    "text": "Sì, perfetto"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-05-04",
+    "2027-05-05"
+   ],
+   "time": "18:00"
+  }
+ },
+ {
+  "id": "count-14",
+  "lang": "es",
+  "scene": "¿De hoy en ocho vamos al cine a las 21:00?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-01-19T12:10:00",
+    "text": "¿De hoy en ocho vamos al cine a las 21:00?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-01-19T12:16:00",
+    "text": "Va, ahí estaré"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-01-26"
+   ],
+   "time": "21:00"
+  }
+ },
+ {
+  "id": "count-15",
+  "lang": "es",
+  "scene": "¿Mañana en ocho comemos juntos a las 14:00?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-02-24T12:10:00",
+    "text": "¿Mañana en ocho comemos juntos a las 14:00?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-02-24T12:16:00",
+    "text": "Sí, claro"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-03-04"
+   ],
+   "time": "14:00"
+  }
+ },
+ {
+  "id": "count-16",
+  "lang": "es",
+  "scene": "¿Quedamos en quince días a las 19:00?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-09-07T12:10:00",
+    "text": "¿Quedamos en quince días a las 19:00?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-09-07T12:16:00",
+    "text": "Perfecto, quedamos"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-09-21",
+    "2027-09-22"
+   ],
+   "time": "19:00"
+  }
+ },
+ {
+  "id": "count-17",
+  "lang": "pt-BR",
+  "scene": "De hoje a oito, churrasco lá em casa às 13h?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-03-02T12:10:00",
+    "text": "De hoje a oito, churrasco lá em casa às 13h?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-02T12:16:00",
+    "text": "Bora, tô dentro"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-03-09"
+   ],
+   "time": "13:00"
+  }
+ },
+ {
+  "id": "count-18",
+  "lang": "en",
+  "scene": "Tennis Saturday week at 10 am?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-04-06T12:10:00",
+    "text": "Tennis Saturday week at 10 am?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-04-06T12:16:00",
+    "text": "Yes, count me in"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-04-17"
+   ],
+   "time": "10:00"
+  }
+ },
+ {
+  "id": "count-19",
+  "lang": "en",
+  "scene": "Dinner in 8 days, 7:30 pm at ours?",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-06-16T12:10:00",
+    "text": "Dinner in 8 days, 7:30 pm at ours?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-06-16T12:16:00",
+    "text": "Lovely, we’ll be there"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-06-24"
+   ],
+   "time": "19:30"
+  }
+ },
+ {
+  "id": "count-20",
+  "lang": "ja",
+  "scene": "8日後の19時に飲みに行かない？",
+  "group": false,
+  "messages": [
+   {
+    "from": "Robin",
+    "at": "2027-05-18T12:10:00",
+    "text": "8日後の19時に飲みに行かない？"
+   },
+   {
+    "from": "owner",
+    "at": "2027-05-18T12:16:00",
+    "text": "いいね、行こう！"
+   }
+  ],
+  "plan": {
+   "days": [
+    "2027-05-26"
+   ],
+   "time": "19:00"
+  }
+ }
+]

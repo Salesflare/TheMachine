@@ -1,0 +1,1340 @@
+[
+ {
+  "id": "two-01",
+  "lang": "nl",
+  "scene": "Dinner on Friday, and a day later a call on Tuesday is agreed as well",
+  "group": false,
+  "messages": [
+   {
+    "from": "Fien",
+    "at": "2027-01-13T18:12:00",
+    "text": "hey! hoe was je eerste week op het nieuwe werk?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-01-13T18:20:00",
+    "text": "vermoeiend maar leuk haha. die koffiemachine alleen al"
+   },
+   {
+    "from": "Fien",
+    "at": "2027-01-13T18:21:00",
+    "text": "zalig. zeg kom je vrijdag bij ons eten? tegen half 8, Stijn maakt lasagne"
+   },
+   {
+    "from": "owner",
+    "at": "2027-01-13T18:25:00",
+    "text": "ja graag! ik breng dessert mee"
+   },
+   {
+    "from": "Fien",
+    "at": "2027-01-13T18:25:00",
+    "text": "top 😋"
+   },
+   {
+    "from": "Fien",
+    "at": "2027-01-14T12:40:00",
+    "text": "trouwens ik snap niks van die brief van de belastingen.. kunnen we daar dinsdag eens over bellen? 20u ofzo"
+   },
+   {
+    "from": "owner",
+    "at": "2027-01-14T12:58:00",
+    "text": "dinsdag 20u is goed, leg de brief al klaar"
+   },
+   {
+    "from": "Fien",
+    "at": "2027-01-14T12:59:00",
+    "text": "doe ik, merci!!"
+   }
+  ],
+  "cuts": [
+   4,
+   7,
+   8
+  ],
+  "stand": [
+   {
+    "day": "2027-01-15",
+    "time": "19:30",
+    "words": [
+     "eten",
+     "lasagne"
+    ]
+   },
+   {
+    "day": "2027-01-19",
+    "time": "20:00",
+    "words": [
+     "bellen",
+     "brief"
+    ]
+   }
+  ],
+  "gone": []
+ },
+ {
+  "id": "two-02",
+  "lang": "fr",
+  "scene": "The same activity twice: a run on Thursday evening and another on Sunday morning",
+  "group": false,
+  "messages": [
+   {
+    "from": "owner",
+    "at": "2027-03-09T12:02:00",
+    "text": "T'as vu ce soleil ? ça donne envie de bouger"
+   },
+   {
+    "from": "Lucie",
+    "at": "2027-03-09T12:05:00",
+    "text": "Grave ! On va courir jeudi ? 18h30 au parc"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T12:09:00",
+    "text": "Ok pour jeudi 18h30, mais doucement hein, j'ai rien fait depuis noël 😅"
+   },
+   {
+    "from": "Lucie",
+    "at": "2027-03-09T12:10:00",
+    "text": "mdr promis"
+   },
+   {
+    "from": "Lucie",
+    "at": "2027-03-09T12:14:00",
+    "text": "Et dimanche matin aussi ? 10h, comme ça on prend le rythme"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T12:20:00",
+    "text": "Allez soyons fous, dimanche 10h aussi"
+   },
+   {
+    "from": "Lucie",
+    "at": "2027-03-09T12:21:00",
+    "text": "Tu vas me détester 😂"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T12:22:00",
+    "text": "c'est déjà fait"
+   }
+  ],
+  "cuts": [
+   8
+  ],
+  "stand": [
+   {
+    "day": "2027-03-11",
+    "time": "18:30",
+    "words": [
+     "courir"
+    ]
+   },
+   {
+    "day": "2027-03-14",
+    "time": "10:00",
+    "words": [
+     "courir"
+    ]
+   }
+  ],
+  "gone": []
+ },
+ {
+  "id": "two-03",
+  "lang": "de",
+  "scene": "Two plans on the same Saturday: picking up a shelf in the morning, a game night in the evening",
+  "group": false,
+  "messages": [
+   {
+    "from": "Jonas",
+    "at": "2027-04-15T17:31:00",
+    "text": "Moin, hast du am Samstag kurz Zeit? Muss ein Regal bei meiner Tante abholen und alleine krieg ich das nicht in den Bus"
+   },
+   {
+    "from": "owner",
+    "at": "2027-04-15T17:40:00",
+    "text": "klar, wann denn?"
+   },
+   {
+    "from": "Jonas",
+    "at": "2027-04-15T17:41:00",
+    "text": "10 Uhr bei mir?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-04-15T17:44:00",
+    "text": "passt, bin um 10 da"
+   },
+   {
+    "from": "Jonas",
+    "at": "2027-04-15T17:45:00",
+    "text": "Du bist super. Was macht eigentlich dein Knie?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-04-15T17:52:00",
+    "text": "geht wieder, treppen sind noch doof"
+   },
+   {
+    "from": "Jonas",
+    "at": "2027-04-15T17:53:00",
+    "text": "Dann nimmst du die leichte Seite 😄"
+   },
+   {
+    "from": "Jonas",
+    "at": "2027-04-16T09:15:00",
+    "text": "Ach ja, und Samstagabend kommen Nele und Timo zum Spieleabend, 19:30. Bist du da auch dabei?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-04-16T09:33:00",
+    "text": "Gerne! ich bring chips mit"
+   }
+  ],
+  "cuts": [
+   4,
+   9
+  ],
+  "stand": [
+   {
+    "day": "2027-04-17",
+    "time": "10:00",
+    "words": [
+     "Regal",
+     "abholen"
+    ]
+   },
+   {
+    "day": "2027-04-17",
+    "time": "19:30",
+    "words": [
+     "Spieleabend"
+    ]
+   }
+  ],
+  "gone": []
+ },
+ {
+  "id": "two-04",
+  "lang": "es",
+  "scene": "Group of three: a film on Wednesday, and besides that lunch at the new flat on Saturday",
+  "group": true,
+  "messages": [
+   {
+    "from": "Marta",
+    "at": "2027-05-10T19:02:00",
+    "text": "holaa, echan la peli de los pulpos el miércoles a las 21:00 en el cine del barrio, vamos?"
+   },
+   {
+    "from": "Iván",
+    "at": "2027-05-10T19:06:00",
+    "text": "yo me apunto"
+   },
+   {
+    "from": "owner",
+    "at": "2027-05-10T19:11:00",
+    "text": "Y yo! compro yo las entradas si queréis"
+   },
+   {
+    "from": "Marta",
+    "at": "2027-05-10T19:11:00",
+    "text": "porfa 🙏"
+   },
+   {
+    "from": "Iván",
+    "at": "2027-05-10T19:30:00",
+    "text": "alguien ha visto mi paraguas? creo que lo dejé en casa de alguno"
+   },
+   {
+    "from": "owner",
+    "at": "2027-05-10T19:34:00",
+    "text": "en la mía no está"
+   },
+   {
+    "from": "Iván",
+    "at": "2027-05-10T19:41:00",
+    "text": "vaya. bueno, y además de la peli: el sábado 15 hago comida en casa para estrenar el piso. A las 14h, venís?"
+   },
+   {
+    "from": "Marta",
+    "at": "2027-05-10T19:42:00",
+    "text": "síii por fin lo vemos"
+   },
+   {
+    "from": "owner",
+    "at": "2027-05-10T19:50:00",
+    "text": "Cuenta conmigo, llevo el postre"
+   }
+  ],
+  "cuts": [
+   9
+  ],
+  "stand": [
+   {
+    "day": "2027-05-12",
+    "time": "21:00",
+    "words": [
+     "peli",
+     "cine"
+    ]
+   },
+   {
+    "day": "2027-05-15",
+    "time": "14:00",
+    "words": [
+     "comida"
+    ]
+   }
+  ],
+  "gone": []
+ },
+ {
+  "id": "two-05",
+  "lang": "ja",
+  "scene": "A phone call on Friday evening; two days later, separate from it, curry on Sunday",
+  "group": false,
+  "messages": [
+   {
+    "from": "美咲",
+    "at": "2027-06-07T20:10:00",
+    "text": "おつかれ〜！金曜の夜って電話できる？引っ越しのこと相談したくて"
+   },
+   {
+    "from": "owner",
+    "at": "2027-06-07T20:18:00",
+    "text": "いいよー 21時でどう？"
+   },
+   {
+    "from": "美咲",
+    "at": "2027-06-07T20:19:00",
+    "text": "21時でお願い！助かる"
+   },
+   {
+    "from": "owner",
+    "at": "2027-06-09T12:32:00",
+    "text": "そういえば駅前のカレー屋さん、まだ一緒に行ってないよね"
+   },
+   {
+    "from": "美咲",
+    "at": "2027-06-09T12:35:00",
+    "text": "ない！ずっと気になってる"
+   },
+   {
+    "from": "owner",
+    "at": "2027-06-09T12:36:00",
+    "text": "じゃあ電話とは別に、日曜のお昼に行かない？12時とか"
+   },
+   {
+    "from": "美咲",
+    "at": "2027-06-09T12:40:00",
+    "text": "行く行く！日曜12時ね🍛"
+   },
+   {
+    "from": "owner",
+    "at": "2027-06-09T12:41:00",
+    "text": "お腹すかせてきてね笑"
+   }
+  ],
+  "cuts": [
+   8
+  ],
+  "stand": [
+   {
+    "day": "2027-06-11",
+    "time": "21:00",
+    "words": [
+     "電話"
+    ]
+   },
+   {
+    "day": "2027-06-13",
+    "time": "12:00",
+    "words": [
+     "カレー",
+     "カレー屋"
+    ]
+   }
+  ],
+  "gone": []
+ },
+ {
+  "id": "two-06",
+  "lang": "en",
+  "scene": "Colleagues: a call on Monday, and for another topic also a meeting in person on Wednesday, 'rather not by phone'",
+  "group": false,
+  "messages": [
+   {
+    "from": "Tessa",
+    "at": "2027-09-16T09:04:00",
+    "text": "Morning! Budget sheet is a mess again lol"
+   },
+   {
+    "from": "owner",
+    "at": "2027-09-16T09:10:00",
+    "text": "of course it is. want to go through it on a call monday?"
+   },
+   {
+    "from": "Tessa",
+    "at": "2027-09-16T09:11:00",
+    "text": "Yes please, 9:30?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-09-16T09:12:00",
+    "text": "9:30 monday works"
+   },
+   {
+    "from": "Tessa",
+    "at": "2027-09-16T09:12:00",
+    "text": "👍 also did you ever get your parking badge back"
+   },
+   {
+    "from": "owner",
+    "at": "2027-09-16T09:15:00",
+    "text": "nope. the guard and I are on first name terms now"
+   },
+   {
+    "from": "Tessa",
+    "at": "2027-09-16T09:15:00",
+    "text": "haha"
+   },
+   {
+    "from": "Tessa",
+    "at": "2027-09-17T11:20:00",
+    "text": "The hiring stuff I'd rather not do by phone, that's a longer one. Can we also sit down in person on Wednesday the 22nd? 2pm, my office"
+   },
+   {
+    "from": "owner",
+    "at": "2027-09-17T11:26:00",
+    "text": "Sure, Wednesday 2pm at yours. I'll bring the CVs"
+   },
+   {
+    "from": "Tessa",
+    "at": "2027-09-17T11:27:00",
+    "text": "perfect"
+   },
+   {
+    "from": "Tessa",
+    "at": "2027-09-17T11:27:00",
+    "text": "and coffee pls"
+   }
+  ],
+  "cuts": [
+   4,
+   9,
+   11
+  ],
+  "stand": [
+   {
+    "day": "2027-09-20",
+    "time": "09:30",
+    "words": [
+     "call",
+     "budget",
+     "budget sheet"
+    ]
+   },
+   {
+    "day": "2027-09-22",
+    "time": "14:00",
+    "words": [
+     "hiring",
+     "sit down",
+     "in person"
+    ]
+   }
+  ],
+  "gone": []
+ },
+ {
+  "id": "two-07",
+  "lang": "zh-CN",
+  "scene": "The same activity twice: badminton on Thursday evening and again on Saturday afternoon",
+  "group": false,
+  "messages": [
+   {
+    "from": "晓雯",
+    "at": "2027-10-11T18:20:00",
+    "text": "周四晚上有空吗？一起打羽毛球，七点"
+   },
+   {
+    "from": "owner",
+    "at": "2027-10-11T18:26:00",
+    "text": "有空！七点见"
+   },
+   {
+    "from": "晓雯",
+    "at": "2027-10-11T18:27:00",
+    "text": "好嘞，记得带水"
+   },
+   {
+    "from": "owner",
+    "at": "2027-10-11T18:30:00",
+    "text": "上次你把我拍子弄坏了还没赔呢😂"
+   },
+   {
+    "from": "晓雯",
+    "at": "2027-10-11T18:31:00",
+    "text": "哈哈哈那是它自己老化了"
+   },
+   {
+    "from": "晓雯",
+    "at": "2027-10-11T18:40:00",
+    "text": "对了，周六下午三点我也订到场地了，再打一场？"
+   },
+   {
+    "from": "owner",
+    "at": "2027-10-11T18:44:00",
+    "text": "行，那周六下午三点继续虐你"
+   },
+   {
+    "from": "晓雯",
+    "at": "2027-10-11T18:45:00",
+    "text": "谁虐谁还不一定呢"
+   }
+  ],
+  "cuts": [
+   8
+  ],
+  "stand": [
+   {
+    "day": "2027-10-14",
+    "time": "19:00",
+    "words": [
+     "羽毛球",
+     "打羽毛球"
+    ]
+   },
+   {
+    "day": "2027-10-16",
+    "time": "15:00",
+    "words": [
+     "羽毛球",
+     "打羽毛球"
+    ]
+   }
+  ],
+  "gone": []
+ },
+ {
+  "id": "two-08",
+  "lang": "pt-BR",
+  "scene": "Dinner on Friday, and also help painting the living room on the 28th (no hour said)",
+  "group": false,
+  "messages": [
+   {
+    "from": "Renata",
+    "at": "2027-08-18T21:03:00",
+    "text": "oii, quanto tempo!!"
+   },
+   {
+    "from": "owner",
+    "at": "2027-08-18T21:10:00",
+    "text": "nossa verdade, o trabalho tá puxado"
+   },
+   {
+    "from": "Renata",
+    "at": "2027-08-18T21:11:00",
+    "text": "vamo jantar sexta então? 20h naquele japonês perto de casa"
+   },
+   {
+    "from": "owner",
+    "at": "2027-08-18T21:12:00",
+    "text": "bora! sexta 20h"
+   },
+   {
+    "from": "Renata",
+    "at": "2027-08-18T21:12:00",
+    "text": "fechado 🍣"
+   },
+   {
+    "from": "owner",
+    "at": "2027-08-18T21:15:00",
+    "text": "ah e preciso de uma ajuda sua tb: já peguei a chave do ap novo e queria pintar a sala no dia 28, sábado. topa?"
+   },
+   {
+    "from": "Renata",
+    "at": "2027-08-18T21:19:00",
+    "text": "topo sim, adoro pintar parede kkk. dia 28 tô lá"
+   }
+  ],
+  "cuts": [
+   7
+  ],
+  "stand": [
+   {
+    "day": "2027-08-20",
+    "time": "20:00",
+    "words": [
+     "jantar",
+     "japonês"
+    ]
+   },
+   {
+    "day": "2027-08-28",
+    "time": null,
+    "words": [
+     "pintar"
+    ]
+   }
+  ],
+  "gone": []
+ },
+ {
+  "id": "two-09",
+  "lang": "it",
+  "scene": "Drinks on Thursday become Friday at the same hour, because of a late meeting",
+  "group": false,
+  "messages": [
+   {
+    "from": "owner",
+    "at": "2027-02-16T13:05:00",
+    "text": "Ciao! aperitivo giovedì alle 19?"
+   },
+   {
+    "from": "Chiara",
+    "at": "2027-02-16T13:20:00",
+    "text": "Siii ci sta, giovedì alle 19 👍"
+   },
+   {
+    "from": "owner",
+    "at": "2027-02-16T13:21:00",
+    "text": "perfetto, offri tu ovviamente 😏"
+   },
+   {
+    "from": "Chiara",
+    "at": "2027-02-16T13:22:00",
+    "text": "ahah sogna"
+   },
+   {
+    "from": "Chiara",
+    "at": "2027-02-17T17:48:00",
+    "text": "Senti domani sera mi hanno messo una riunione che finisce tardissimo... facciamo venerdì? sempre alle 19"
+   },
+   {
+    "from": "owner",
+    "at": "2027-02-17T17:55:00",
+    "text": "Nessun problema, venerdì alle 19 va benissimo"
+   },
+   {
+    "from": "Chiara",
+    "at": "2027-02-17T17:56:00",
+    "text": "grande, scusa ancora!!"
+   }
+  ],
+  "cuts": [
+   2,
+   6,
+   7
+  ],
+  "stand": [
+   {
+    "day": "2027-02-19",
+    "time": "19:00",
+    "words": [
+     "aperitivo"
+    ]
+   }
+  ],
+  "gone": [
+   {
+    "day": "2027-02-18",
+    "time": "19:00"
+   }
+  ]
+ },
+ {
+  "id": "two-10",
+  "lang": "nl",
+  "scene": "Colleagues: Thursday turns out to be impossible, so another day and hour, without the word move",
+  "group": false,
+  "messages": [
+   {
+    "from": "Wouter",
+    "at": "2027-03-15T10:02:00",
+    "text": "Dag, zullen we donderdag om 14u de presentatie voor het bestuur samen overlopen?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-15T10:15:00",
+    "text": "Ja prima, donderdag 14u"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-16T09:40:00",
+    "text": "Wouter, ik zie net dat ik donderdag de hele namiddag bij een klant zit.. Maandag 22 maart om 10u30 lukt mij wel, jou ook?"
+   },
+   {
+    "from": "Wouter",
+    "at": "2027-03-16T09:52:00",
+    "text": "Ja hoor, dan doen we het dan. Staat genoteerd"
+   }
+  ],
+  "cuts": [
+   2,
+   4
+  ],
+  "stand": [
+   {
+    "day": "2027-03-22",
+    "time": "10:30",
+    "words": [
+     "presentatie",
+     "overlopen"
+    ]
+   }
+  ],
+  "gone": [
+   {
+    "day": "2027-03-18",
+    "time": "14:00"
+   }
+  ]
+ },
+ {
+  "id": "two-11",
+  "lang": "ko",
+  "scene": "Dinner on Friday stays on Friday but starts an hour later",
+  "group": false,
+  "messages": [
+   {
+    "from": "지훈",
+    "at": "2027-04-21T12:10:00",
+    "text": "금요일에 저녁 먹을래? 7시에 강 옆 고깃집"
+   },
+   {
+    "from": "owner",
+    "at": "2027-04-21T12:14:00",
+    "text": "좋아 금요일 7시!"
+   },
+   {
+    "from": "지훈",
+    "at": "2027-04-21T12:14:00",
+    "text": "ㅇㅋ 배 비우고 와 ㅋㅋ"
+   },
+   {
+    "from": "owner",
+    "at": "2027-04-21T12:16:00",
+    "text": "요즘 맨날 야근이라 고기 필요했어 ㅠㅠ"
+   },
+   {
+    "from": "owner",
+    "at": "2027-04-22T18:03:00",
+    "text": "미안 ㅠ 내일 회의가 늦게 끝날 것 같아. 8시에 봐도 돼?"
+   },
+   {
+    "from": "지훈",
+    "at": "2027-04-22T18:07:00",
+    "text": "괜찮아 그럼 8시에 보자"
+   },
+   {
+    "from": "지훈",
+    "at": "2027-04-22T18:07:00",
+    "text": "내가 먼저 가서 자리 잡아놓을게"
+   }
+  ],
+  "cuts": [
+   2,
+   6,
+   7
+  ],
+  "stand": [
+   {
+    "day": "2027-04-23",
+    "time": "20:00",
+    "words": [
+     "저녁",
+     "고깃집",
+     "고기"
+    ]
+   }
+  ],
+  "gone": [
+   {
+    "day": "2027-04-23",
+    "time": "19:00"
+   }
+  ]
+ },
+ {
+  "id": "two-12",
+  "lang": "ru",
+  "scene": "Group of three: the barbecue on Saturday goes to Sunday, an hour later, because of rain",
+  "group": true,
+  "messages": [
+   {
+    "from": "Катя",
+    "at": "2027-07-05T19:12:00",
+    "text": "Народ, в субботу шашлыки у нас на даче? К 13:00"
+   },
+   {
+    "from": "Олег",
+    "at": "2027-07-05T19:15:00",
+    "text": "Я за! мясо с меня"
+   },
+   {
+    "from": "owner",
+    "at": "2027-07-05T19:22:00",
+    "text": "Я тоже буду, к часу приеду"
+   },
+   {
+    "from": "Катя",
+    "at": "2027-07-05T19:23:00",
+    "text": "Супер 🔥"
+   },
+   {
+    "from": "Олег",
+    "at": "2027-07-05T19:40:00",
+    "text": "у кого-нибудь есть лишние шампуры? мои куда-то делись"
+   },
+   {
+    "from": "Катя",
+    "at": "2027-07-07T08:55:00",
+    "text": "Смотрю прогноз, в субботу ливень весь день 😩 Давайте лучше в воскресенье, к 14:00?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-07-07T09:01:00",
+    "text": "Мне воскресенье даже удобнее, в 14 буду"
+   },
+   {
+    "from": "Олег",
+    "at": "2027-07-07T09:10:00",
+    "text": "Ок, и я"
+   }
+  ],
+  "cuts": [
+   3,
+   7,
+   8
+  ],
+  "stand": [
+   {
+    "day": "2027-07-11",
+    "time": "14:00",
+    "words": [
+     "шашлыки"
+    ]
+   }
+  ],
+  "gone": [
+   {
+    "day": "2027-07-10",
+    "time": "13:00"
+   }
+  ]
+ },
+ {
+  "id": "two-13",
+  "lang": "en",
+  "scene": "Brunch on Sunday stays on Sunday but later, because the sister drops off the dog",
+  "group": false,
+  "messages": [
+   {
+    "from": "Owen",
+    "at": "2027-10-22T16:30:00",
+    "text": "brunch sunday? 11 at that pancake place"
+   },
+   {
+    "from": "owner",
+    "at": "2027-10-22T16:33:00",
+    "text": "yes!! 11 on sunday, I'm starving already"
+   },
+   {
+    "from": "Owen",
+    "at": "2027-10-22T16:33:00",
+    "text": "its friday lol"
+   },
+   {
+    "from": "owner",
+    "at": "2027-10-22T16:34:00",
+    "text": "and?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-10-23T14:12:00",
+    "text": "ok so turns out my sister's dropping her dog off tomorrow morning and she's never on time. could you do 12:30?"
+   },
+   {
+    "from": "Owen",
+    "at": "2027-10-23T14:20:00",
+    "text": "yeah no worries, I get to sleep in. 12:30 then"
+   },
+   {
+    "from": "Owen",
+    "at": "2027-10-23T14:20:00",
+    "text": "bring the dog!!"
+   }
+  ],
+  "cuts": [
+   2,
+   6,
+   7
+  ],
+  "stand": [
+   {
+    "day": "2027-10-24",
+    "time": "12:30",
+    "words": [
+     "brunch",
+     "pancake place"
+    ]
+   }
+  ],
+  "gone": [
+   {
+    "day": "2027-10-24",
+    "time": "11:00"
+   }
+  ]
+ },
+ {
+  "id": "two-14",
+  "lang": "fr",
+  "scene": "A concert on Thursday is cancelled because the singer is ill",
+  "group": false,
+  "messages": [
+   {
+    "from": "Karim",
+    "at": "2027-05-24T18:40:00",
+    "text": "Salut ! J'ai deux places pour le concert de jeudi, 20h. Ça te dit ?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-05-24T18:47:00",
+    "text": "Carrément, j'en suis !"
+   },
+   {
+    "from": "Karim",
+    "at": "2027-05-24T18:48:00",
+    "text": "Nickel"
+   },
+   {
+    "from": "Karim",
+    "at": "2027-05-25T17:05:00",
+    "text": "Mauvaise nouvelle, le chanteur est malade, ils ont tout annulé. Au moins on est remboursés"
+   },
+   {
+    "from": "owner",
+    "at": "2027-05-25T17:12:00",
+    "text": "Oh non 😕 tant pis, merci de me prévenir"
+   }
+  ],
+  "cuts": [
+   2,
+   4,
+   5
+  ],
+  "stand": [],
+  "gone": [
+   {
+    "day": "2027-05-27",
+    "time": "20:00"
+   }
+  ]
+ },
+ {
+  "id": "two-15",
+  "lang": "de",
+  "scene": "Coffee and cake on Saturday (no hour said) falls through because the owner is ill, no new day",
+  "group": false,
+  "messages": [
+   {
+    "from": "Mira",
+    "at": "2027-11-02T20:01:00",
+    "text": "Huhu, Samstag Kaffee und Kuchen bei mir?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-11-02T20:09:00",
+    "text": "Oh ja, Samstag passt super, freu mich!"
+   },
+   {
+    "from": "Mira",
+    "at": "2027-11-02T20:10:00",
+    "text": "Gibt Apfelkuchen nach Omas Rezept"
+   },
+   {
+    "from": "owner",
+    "at": "2027-11-02T20:10:00",
+    "text": "da sag ich nie nein"
+   },
+   {
+    "from": "owner",
+    "at": "2027-11-04T08:22:00",
+    "text": "Du Mira, mich hats voll erwischt, Fieber und alles. Das wird am Samstag leider nix"
+   },
+   {
+    "from": "Mira",
+    "at": "2027-11-04T08:30:00",
+    "text": "Ach Mensch, gute Besserung! Ruh dich aus, wir holen das irgendwann nach"
+   },
+   {
+    "from": "owner",
+    "at": "2027-11-04T08:31:00",
+    "text": "danke dir 🤒"
+   }
+  ],
+  "cuts": [
+   2,
+   5,
+   7
+  ],
+  "stand": [],
+  "gone": [
+   {
+    "day": "2027-11-06",
+    "time": null
+   }
+  ]
+ },
+ {
+  "id": "two-16",
+  "lang": "ja",
+  "scene": "Colleagues: drinks after work on Thursday are called off because of a business trip",
+  "group": false,
+  "messages": [
+   {
+    "from": "健太",
+    "at": "2027-08-24T12:15:00",
+    "text": "木曜、仕事のあと飲みに行きません？19時から"
+   },
+   {
+    "from": "owner",
+    "at": "2027-08-24T12:21:00",
+    "text": "いいですね、行きましょう！19時で"
+   },
+   {
+    "from": "健太",
+    "at": "2027-08-24T12:22:00",
+    "text": "了解です！店は探しておきます"
+   },
+   {
+    "from": "owner",
+    "at": "2027-08-24T12:24:00",
+    "text": "ありがとうございます。今日ほんと暑いですね…"
+   },
+   {
+    "from": "健太",
+    "at": "2027-08-24T12:25:00",
+    "text": "溶けそうです笑"
+   },
+   {
+    "from": "健太",
+    "at": "2027-08-25T10:40:00",
+    "text": "すみません、木曜の件なんですが、急に出張が入ってしまって…今回はなしでお願いします🙇"
+   },
+   {
+    "from": "owner",
+    "at": "2027-08-25T10:48:00",
+    "text": "了解です、気にしないでください！出張お気をつけて"
+   }
+  ],
+  "cuts": [
+   2,
+   6,
+   7
+  ],
+  "stand": [],
+  "gone": [
+   {
+    "day": "2027-08-26",
+    "time": "19:00"
+   }
+  ]
+ },
+ {
+  "id": "two-17",
+  "lang": "es",
+  "scene": "Padel on Thursday and dinner on Saturday; padel goes to Friday because the court is closed, dinner stands",
+  "group": false,
+  "messages": [
+   {
+    "from": "Nuria",
+    "at": "2027-06-15T11:02:00",
+    "text": "Hola!! jugamos al pádel el jueves a las 18h?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-06-15T11:10:00",
+    "text": "Venga, jueves a las 18h. esta vez gano yo"
+   },
+   {
+    "from": "Nuria",
+    "at": "2027-06-15T11:10:00",
+    "text": "jajaja ya veremos"
+   },
+   {
+    "from": "Nuria",
+    "at": "2027-06-15T11:12:00",
+    "text": "Y el sábado hago cena en casa con mi hermana, vente! 21:30"
+   },
+   {
+    "from": "owner",
+    "at": "2027-06-15T11:19:00",
+    "text": "Me apunto a la cena, llevo vino"
+   },
+   {
+    "from": "Nuria",
+    "at": "2027-06-15T11:20:00",
+    "text": "genial"
+   },
+   {
+    "from": "Nuria",
+    "at": "2027-06-16T16:33:00",
+    "text": "oye me dicen que la pista está cerrada mañana por obras 🙄 me dan hueco el viernes a la misma hora"
+   },
+   {
+    "from": "owner",
+    "at": "2027-06-16T16:41:00",
+    "text": "Pues el viernes, sin problema"
+   },
+   {
+    "from": "Nuria",
+    "at": "2027-06-16T16:42:00",
+    "text": "hecho, reservada"
+   }
+  ],
+  "cuts": [
+   2,
+   5,
+   8,
+   9
+  ],
+  "stand": [
+   {
+    "day": "2027-06-18",
+    "time": "18:00",
+    "words": [
+     "pádel"
+    ]
+   },
+   {
+    "day": "2027-06-19",
+    "time": "21:30",
+    "words": [
+     "cena"
+    ]
+   }
+  ],
+  "gone": [
+   {
+    "day": "2027-06-17",
+    "time": "18:00"
+   }
+  ]
+ },
+ {
+  "id": "two-18",
+  "lang": "it",
+  "scene": "Group of three: bowling on Wednesday and the lake on Sunday; bowling falls through, the lake stands",
+  "group": true,
+  "messages": [
+   {
+    "from": "Paolo",
+    "at": "2027-09-06T18:01:00",
+    "text": "Raga bowling mercoledì alle 20:30?"
+   },
+   {
+    "from": "Giulia",
+    "at": "2027-09-06T18:03:00",
+    "text": "io ci sono"
+   },
+   {
+    "from": "owner",
+    "at": "2027-09-06T18:10:00",
+    "text": "Anch'io, mercoledì 20:30 ok"
+   },
+   {
+    "from": "Giulia",
+    "at": "2027-09-06T18:12:00",
+    "text": "e domenica tutti al lago? partenza alle 8, guido io"
+   },
+   {
+    "from": "owner",
+    "at": "2027-09-06T18:15:00",
+    "text": "Alle 8 di domenica?? vabbè dai ci sto 😂"
+   },
+   {
+    "from": "Paolo",
+    "at": "2027-09-06T18:16:00",
+    "text": "ok anche per me, portate la crema solare"
+   },
+   {
+    "from": "Paolo",
+    "at": "2027-09-07T13:27:00",
+    "text": "Brutte notizie per domani, il bowling è chiuso per lavori tutto il mese. Quindi niente bowling 😭"
+   },
+   {
+    "from": "Giulia",
+    "at": "2027-09-07T13:30:00",
+    "text": "Noo vabbè. Per il lago tutto confermato però!"
+   },
+   {
+    "from": "owner",
+    "at": "2027-09-07T13:38:00",
+    "text": "Certo, ho già puntato la sveglia"
+   }
+  ],
+  "cuts": [
+   3,
+   5,
+   7,
+   9
+  ],
+  "stand": [
+   {
+    "day": "2027-09-12",
+    "time": "08:00",
+    "words": [
+     "lago"
+    ]
+   }
+  ],
+  "gone": [
+   {
+    "day": "2027-09-08",
+    "time": "20:30"
+   }
+  ]
+ },
+ {
+  "id": "two-19",
+  "lang": "zh-CN",
+  "scene": "Hotpot on Friday and a hike on Sunday; the hike goes to Saturday the 20th, hotpot stands",
+  "group": false,
+  "messages": [
+   {
+    "from": "阿杰",
+    "at": "2027-11-10T19:05:00",
+    "text": "周五晚上七点半吃火锅去不去"
+   },
+   {
+    "from": "owner",
+    "at": "2027-11-10T19:08:00",
+    "text": "去！必须去，周五七点半"
+   },
+   {
+    "from": "阿杰",
+    "at": "2027-11-10T19:10:00",
+    "text": "那周日早上八点再去爬个山，把肉消耗掉哈哈"
+   },
+   {
+    "from": "owner",
+    "at": "2027-11-10T19:13:00",
+    "text": "可以，周日八点我在山脚等你"
+   },
+   {
+    "from": "阿杰",
+    "at": "2027-11-10T19:14:00",
+    "text": "你那双鞋行不行啊，上次一路打滑"
+   },
+   {
+    "from": "owner",
+    "at": "2027-11-10T19:15:00",
+    "text": "换新的了，放心"
+   },
+   {
+    "from": "阿杰",
+    "at": "2027-11-11T12:20:00",
+    "text": "刚发现周日我得送我妈去机场，爬山改成20号周六行吗？还是早上八点"
+   },
+   {
+    "from": "owner",
+    "at": "2027-11-11T12:28:00",
+    "text": "行，20号我也有空。火锅照旧吧？"
+   },
+   {
+    "from": "阿杰",
+    "at": "2027-11-11T12:29:00",
+    "text": "当然照旧，火锅不能少"
+   }
+  ],
+  "cuts": [
+   2,
+   4,
+   8,
+   9
+  ],
+  "stand": [
+   {
+    "day": "2027-11-12",
+    "time": "19:30",
+    "words": [
+     "火锅",
+     "吃火锅"
+    ]
+   },
+   {
+    "day": "2027-11-20",
+    "time": "08:00",
+    "words": [
+     "爬山",
+     "爬个山"
+    ]
+   }
+  ],
+  "gone": [
+   {
+    "day": "2027-11-14",
+    "time": "08:00"
+   }
+  ]
+ },
+ {
+  "id": "two-20",
+  "lang": "pt-BR",
+  "scene": "Thursday at Diego's is agreed (never said for what); he asks for Friday, that is turned down, Thursday stands",
+  "group": false,
+  "messages": [
+   {
+    "from": "Diego",
+    "at": "2027-01-25T20:14:00",
+    "text": "e aí, quinta às 19h aqui em casa?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-01-25T20:20:00",
+    "text": "fechou, quinta 19h"
+   },
+   {
+    "from": "Diego",
+    "at": "2027-01-25T20:20:00",
+    "text": "massa"
+   },
+   {
+    "from": "Diego",
+    "at": "2027-01-26T12:31:00",
+    "text": "cara, e se fosse na sexta? ia ficar mais tranquilo pra mim"
+   },
+   {
+    "from": "owner",
+    "at": "2027-01-26T12:44:00",
+    "text": "sexta não consigo, trabalho até tarde 😬"
+   },
+   {
+    "from": "Diego",
+    "at": "2027-01-26T12:46:00",
+    "text": "ah beleza, então deixa como tava, eu me viro"
+   },
+   {
+    "from": "owner",
+    "at": "2027-01-26T12:47:00",
+    "text": "valeu! até quinta"
+   }
+  ],
+  "cuts": [
+   2,
+   6,
+   7
+  ],
+  "stand": [
+   {
+    "day": "2027-01-28",
+    "time": "19:00",
+    "words": []
+   }
+  ],
+  "gone": []
+ }
+]

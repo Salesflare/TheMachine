@@ -48,6 +48,7 @@ ALLOWED = [
     ('evals/learning-own/blind.json', 'neighbour'), ('evals/learning-own/blind3.json', 'neighbour'), ('evals/learning-own/cases.json', 'colours'), ('evals/learning-own/make_cases.py', 'colours'), ('evals/learning-own/make_swaps.py', 'favours'),  # their writers' own words, frozen before their first run (evals/learning-own/FROZEN)
     ('evals/pages/requests-final.json', 'mes organisations par secteur'),  # French
     ('evals/pages/requests-final-2.json', 'favourite'),  # its writer's own words, measured as they are
+    ('evals/chat-plans/two-plans/cases.json', 'cancelled'), ('evals/chat-plans/two-plans-2/cases.json', 'cancelled'),  # their writers' own words, frozen before its first run (evals/chat-plans/FROZEN)
     ('q3.json', 'Earl Grey'),  # a tea's name, in evals/todo-quality's frozen held-out set
 ]
 

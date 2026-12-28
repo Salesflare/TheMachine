@@ -26,9 +26,6 @@ OWNER = {'name': 'Sam Rivers', 'email': 'sam@rivers.example', 'company': 'Rivers
 
 
 # --loose: the first of two steps only names the chats another model should look at (second_look.py --loose)
-LOOSE = ('"plans": [{"event_id": id}],',
-         'Plans: when a chat might settle that the owner and someone else will do something together or be somewhere on a particular day, add its latest message to `plans`. '
-         'Only a first pick, someone else decides: when in doubt, add it. A plan makes no to-do and changes no other key.')
 
 
 def moment(text):
@@ -126,8 +123,11 @@ def score(cases, got):
             'no plan there': sum(not c['plan'] for c, _ in shown), 'plans': len(wanted), 'found': len(hit), 'own': len(own), 'own found': sum(c['id'] in hit for c in own)}
 
 
+SETS = ('held-out', 'blind', 'blind-2', 'day-counts')  # two-plans, of another shape: two_plans.py
+
+
 def cases_of(name):
-    """The chats of a set (held-out, blind, blind-2), which must be the ones that were frozen."""
+    """The chats of a set, which must be the ones that were frozen."""
     raw = (HERE / name / 'cases.json').read_bytes()
     if hashlib.sha256(raw).hexdigest() not in (HERE / 'FROZEN').read_text().split():
         sys.exit(f'the {name} set differs from FROZEN')
@@ -136,7 +136,7 @@ def cases_of(name):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--set', default='held-out', choices=('held-out', 'blind', 'blind-2'))
+    p.add_argument('--set', default='held-out', choices=SETS)
     p.add_argument('--model', required=True, choices=PRICES)
     p.add_argument('--cap', type=float, required=True, help='list-price dollars, over every run with this --spend file')
     p.add_argument('--spend', required=True)
@@ -167,7 +167,7 @@ def main():
     spend, report = Spend(a.spend, a.cap, a.effort), {}
     if a.loose:
         from machine.meetings import chat_plans
-        chat_plans.FIELD, chat_plans.RULE = LOOSE
+        chat_plans.FIELD, chat_plans.RULE = chat_plans.LOOSE
     for arm in a.arms.split(','):
         got, left, lost = {}, 0, []
         for group in groups:
