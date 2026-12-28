@@ -31,6 +31,8 @@ class Chat(own.Own):
         self.number = 100
 
     def model(self, _config, prompt):
+        if 'asking you on Telegram' not in prompt:  # Ask, started ahead beside the first turn (owner_tools.Ahead): it takes none of the replies
+            return '{}'
         self.prompts.append(prompt)
         reply = self.replies.pop(0) if self.replies else {'is': 'question', 'answer': 'Nothing today.'}
         if isinstance(reply, Exception):

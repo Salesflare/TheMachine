@@ -175,7 +175,7 @@ class Questions(Case):
         with self.store.connect() as db:
             db.execute("UPDATE suggestions SET status='pending' WHERE id=?", ('c' * 16,))
         replies = []
-        self.app.ask_model = lambda _config, text: replies.pop(0)
+        self.app.ask_model = lambda _config, text: replies.pop(0) if looped(text) else '{}'  # not Ask, started ahead beside it
         start = '{"is": "question", "calls": [{"tool": "do_todo", "args": {"id": "' + 'c' * 16 + '"}}]}'
         replies[:] = [start]
         self.send('j1', text='do it')
