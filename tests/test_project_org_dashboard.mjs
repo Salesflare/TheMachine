@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {leaveAsks} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A project's organization: its page, its board card and its row link to it; the Edit form picks one from the Graph
@@ -62,6 +63,12 @@ try{
   await page.locator('#people-view [data-proj-edit]').first().click();const d=page.locator('#project-dialog[open]');await d.waitFor();
   assert.match(await d.locator('.ed-org li').textContent(),/Umicore\s*From its people/);
   assert.ok(await d.locator('button.primary').isDisabled(),'nothing changed yet');
+  // Closed with nothing typed: no question. With something typed: Escape and the × ask once, and No keeps it
+  await page.keyboard.press('Escape');await d.waitFor({state:'detached'});
+  for(const close of [()=>page.keyboard.press('Escape'),()=>d.locator('[data-pj-close]').first().click()]){
+   await page.locator('#people-view [data-proj-edit]').first().click();await d.waitFor();await d.locator('textarea[name="notes"]').fill('Kickoff soon');
+   await leaveAsks(page,d,close)}
+  await page.locator('#people-view [data-proj-edit]').first().click();await d.waitFor();
   await d.locator('textarea[name="notes"]').fill('Kickoff soon');
   calls=[];await d.locator('button.primary').click();await page.locator('#project-dialog[open]').waitFor({state:'detached'});
   assert.equal(calls.filter(c=>c.action==='project_save').length,1);assert.ok(!('org' in calls[0].args),'an untouched organization is not sent');

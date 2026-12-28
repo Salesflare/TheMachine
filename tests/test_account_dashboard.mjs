@@ -158,6 +158,7 @@ try{
   if(process.env.SHOTS)await page.locator('#settings-acct').screenshot({path:`${process.env.SHOTS}/account-address-${width}-${scheme}.png`});
   await page.locator('[data-acct-name] input').fill('taken');await page.locator('[data-acct-name] button').click();
   await page.locator('#acct-list .acct-error',{hasText:'That name is taken.'}).waitFor();
+  assert.equal(await page.locator('[data-acct-name] input').inputValue(),'taken','what was typed stays, to change it');
   await page.locator('[data-acct-name] input').fill('Robin');await page.locator('[data-acct-name] button').click();
   await page.locator('#acct-list .acct-body',{hasText:'Moving to robin.themachine.example in a minute or so.'}).waitFor();
   assert.deepEqual(changes.filter(c=>c[0]==='username').at(-1)[1],{name:'robin'});

@@ -100,6 +100,8 @@ try{
   await card.locator('.more-actions>summary').click();await card.locator('[data-rt-do="when"]').click();await when.press('Escape');assert.equal(await card.locator('.rt-form').count(),0);
   await card.locator('.more-actions>summary').click();await card.locator('[data-rt-do="when"]').click();await page.locator('#routines-view>.fine').click();
   assert.equal(await card.locator('.rt-form').count(),0,'a click outside leaves it');
+  await card.locator('.more-actions>summary').click();await card.locator('[data-rt-do="when"]').click();await when.fill('Every weekday at 7');await page.locator('#routines-view>.fine').click();
+  assert.equal(await when.inputValue(),'Every weekday at 7','not with something typed in it');await card.locator('[data-rt-cancel]').click();
   await card.locator('.more-actions>summary').click();await card.locator('[data-rt-do="when"]').click();await when.fill('Every weekday at 8');await when.press('Enter');
   for(let i=0;i<60&&!sent('routine_when').length;i++)await page.waitForTimeout(50);
   assert.deepEqual(sent('routine_when'),[{action:'routine_when',id:ID,words:'Every weekday at 8'}]);assert.equal(sent('routine_try').length,0);

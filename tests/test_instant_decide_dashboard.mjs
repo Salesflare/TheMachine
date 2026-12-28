@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Not needed and Snooze answer at once, as Mark done does (decideAtOnce): the to-do leaves the list before the Machine
@@ -57,10 +58,14 @@ try{
   assert.deepEqual(decides,[[A,'reject'],[A,'undo']]);await back(page,A);
   // A refused Not needed: the to-do comes back as it was, with the error
   delay=300;refuse=true;decides.length=0;
-  await page.locator(`#task-${B} [data-choice="reject"]`).evaluate(b=>b.click());await page.locator(`#task-${B} [data-choice="dismiss-typed"]`).evaluate(b=>b.click());
+  await page.locator(`#task-${B} [data-choice="reject"]`).evaluate(b=>b.click());
+  await page.locator(`#task-${B} [data-reason="Wrong facts"]`).evaluate(b=>b.click());await page.locator('#dismiss-'+B).fill('It is next year');
+  await page.locator(`#task-${B} [data-choice="dismiss-typed"]`).evaluate(b=>b.click());
   assert.ok(!await shown(page,B));
   await page.waitForFunction(()=>document.querySelector('#toast.error')?.textContent.includes('This to-do changed meanwhile'),null,{timeout:10000});
   await back(page,B);assert.equal(cards[B].status,'pending');
+  // with the reason still there
+  await settled(()=>page.evaluate(id=>[document.querySelector('#dismiss-'+id)?.value,document.querySelector(`#task-${id} .reason[aria-pressed="true"]`)?.dataset.reason],B),['It is next year','Wrong facts'],'the reason stays');
   // Snooze, the Machine slow: the dialog closes and the to-do leaves at once; the message says when it is back once saved
   delay=3000;refuse=false;decides.length=0;
   await page.evaluate(id=>openSnooze(id),C);n0=answered;await page.locator('#snooze-dialog [data-snooze]').first().evaluate(b=>b.click());

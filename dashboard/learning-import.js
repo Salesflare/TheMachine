@@ -11,7 +11,7 @@ let mi={from:'chatgpt',prompt:'',text:'',review:null,ticked:new Set(),edits:{},p
 function miDialog(){let d=$('#memory-import');if(d)return d;
  d=document.createElement('dialog');d.id='memory-import';d.setAttribute('aria-labelledby','memory-import-title');document.body.append(d);
  d.addEventListener('click',miClick);d.addEventListener('input',miInput);d.addEventListener('change',miChange);
- d.addEventListener('close',()=>{if(!mi.busy){mi.review=null;mi.error=''}});return d}
+ d.addEventListener('close',()=>{if(!mi.busy)mi.error=''});return d}  // the review and what was edited in it are there when it opens again
 const miPost=(action,args)=>request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action,args})});
 const miHead=title=>html`<div class="snooze-heading"><h2 id="memory-import-title">${title}</h2><button type="button" data-mi-close aria-label="${t('Close')}">×</button></div>`;
 function miPaste(){const name=AI_NAMES[mi.from];
@@ -65,6 +65,6 @@ async function miClick(e){const b=e.target.closest('button');if(!b)return;const 
  if(b.matches('[data-mi-save]')){const r=mi.review;if(!r)return;
   const picks=r.items.filter(i=>i.conflict?mi.pick[i.n]==='new':mi.ticked.has(i.n)).map(i=>({n:i.n,text:String(mi.edits[i.n]??i.text).replace(/\s+/g,' ').trim(),kind:i.kind,...(i.conflict?{replace:true}:{})}));
   if(!picks.length)return;mi.busy=true;mi.error='';miDraw();
-  try{const done=await miPost('memory_import_save',{from:r.from,token:r.token,picks});mi.busy=false;mi.text='';d.close();
+  try{const done=await miPost('memory_import_save',{from:r.from,token:r.token,picks});mi.busy=false;mi.text='';mi.review=null;d.close();
    toast(done.saved?t(['Imported {} line. It’s in Learning.','Imported {} lines. They’re in Learning.'],done.saved):t('Nothing new to import.'));refresh()}
   catch(err){errCaught(err);mi.busy=false;mi.error=err.message;miDraw()}}}

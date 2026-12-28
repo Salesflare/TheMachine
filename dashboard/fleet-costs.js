@@ -72,9 +72,10 @@ async function fcClick(e){const d=$('#fc-dialog');
  const r=await fcPost({do:what,fleet},b);if(!r)return;
  if(r.hop)return fcHopNow(r.hop,fleet);
  toast(t({'ask-pay':'Asked. Its owner confirms it.','ask-withdraw':'Withdrawn.',resume:'Kept. It renews as before.',leave:'Left it.'}[what]));
- if(what==='leave'){d.close();fleetFresh()}else fcDraw()}
+ if(what==='leave'){d.close();fleetFresh()}
+ else{const typed=[...d.querySelectorAll('.fc-details input')].map(i=>i.value);fcDraw();if(d.typed)d.querySelectorAll('.fc-details input').forEach((i,n)=>{i.value=typed[n]??i.value})}}  // billing details typed and not saved stay
 async function fcSubmit(e){const f=e.target;if(!f.matches('.fc-details,.fc-start'))return;e.preventDefault();const v=n=>f.elements[n]?.value.trim()||'',btn=f.querySelector('button:not([type=button])');
- if(f.matches('.fc-details')){const r=await fcPost({do:'billing',fleet:fcOpen.fleet,bill_email:v('bill_email'),bill_name:v('bill_name'),vat:v('vat')},btn);if(r){toast(t('Saved.'));fcDraw()}return}
+ if(f.matches('.fc-details')){const r=await fcPost({do:'billing',fleet:fcOpen.fleet,bill_email:v('bill_email'),bill_name:v('bill_name'),vat:v('vat')},btn);if(r){$('#fc-dialog').typed=0;toast(t('Saved.'));fcDraw()}return}
  const r=await fcPost({do:'create',kind:f.querySelector('[name=kind]:checked')?.value||v('kind'),name:v('name'),bill_email:v('bill_email'),bill_name:v('bill_name'),vat:v('vat')},btn);if(!r)return;
  if(r.hop)return fcHopNow(r.hop);
  $('#fc-dialog').close();toast(t('Started. Invite people next.'));await fleetFresh();showFleetPane('manage')}
