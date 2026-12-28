@@ -409,8 +409,14 @@ def personal_cards(db, ids, accounts):
 
 def _fact_card(db, ref):
     """The to-do a fact came from: a fact id, or 'fact:<id>' (a condense), else None (a rule the learning loop drew
-    from many to-dos, a voice, a filter)."""
+    from many to-dos, a filter). A voice saved from one edit or note carries that one's id."""
     ref = str(ref or '')
+    if ref.startswith('edit:'):
+        row = db.execute('SELECT suggestion_id FROM draft_edits WHERE id=?', (ref[5:],)).fetchone()
+        return row[0] if row else None
+    if ref.startswith('decision:'):
+        row = db.execute('SELECT suggestion_id FROM decisions WHERE id=?', (ref[9:],)).fetchone()
+        return row[0] if row else None
     ref = ref[5:] if ref.startswith('fact:') else ref
     if not ref.isdigit():
         return None
@@ -434,6 +440,26 @@ def _learned_on_personal(db, refs, accounts):
             changes.setdefault((r['change'], r['basis']), set()).add(r['card'])
     personal = personal_cards(db, set().union(*changes.values()), accounts) if changes else set()
     return any(cards & personal if basis == 'cited' else cards <= personal for (_, basis), cards in changes.items())
+
+
+def _voice_refs(db, voice):
+    """What a channel's voice was learned from: its own ref, and those of the learned voices it was built on, back to one the
+    owner wrote or that was read from their sent mail. However long ago: the voice itself is read by every run."""
+    out, at = [], dict(voice)
+    changes = _rows(db, "SELECT run_id,before FROM learning_changes WHERE kind='voice' AND status='applied' AND lower(target)=lower(?) ORDER BY id DESC", (voice['channel'],))
+    for change in [None, *changes]:
+        if change:
+            if at.get('ref') != 'tune:' + str(change['run_id']):
+                continue
+            try:
+                at = json.loads(change['before'] or 'null')
+            except ValueError:
+                at = None
+        if not isinstance(at, dict) or at.get('source') not in ('learned', 'assistant'):
+            break
+        if at.get('ref'):
+            out.append(at['ref'])
+    return out
 
 
 def _from_personal(db, read, accounts):
@@ -484,10 +510,12 @@ def evidence(db, quality=None, current=None, accounts=None):
     facts = [r['text'][:300] for r in _not_private(fact_rows)]
     rule_rows = _rows(db, 'SELECT text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
     rules = [r['text'][:300] for r in rule_rows]
-    cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, r['ref']) for r in rule_rows]
-    read = {'cards': sorted({c for c in cards if c}), 'facts': [r['id'] for r in fact_rows], 'refs': [r['ref'] for r in rule_rows if r['ref']]}
+    voice_rows = _rows(db, 'SELECT channel,text,source,ref FROM voices LIMIT 8')
+    refs = list(dict.fromkeys([r['ref'] for r in rule_rows if r['ref']] + [ref for v in voice_rows for ref in _voice_refs(db, v)]))
+    cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, ref) for ref in refs]
+    read = {'cards': sorted({c for c in cards if c}), 'facts': [r['id'] for r in fact_rows], 'refs': refs}
     personal = _from_personal(db, read, accounts) or bool(_rows(db, _PRIVATE_NOTE, (start,)))
-    voices = [{'channel': r['channel'], 'text': r['text'][:400]} for r in _rows(db, 'SELECT channel,text FROM voices LIMIT 8')]
+    voices = [{'channel': r['channel'], 'text': r['text'][:400]} for r in voice_rows]
     edits = _rows(db, "SELECT kind,count(*) n FROM draft_edits WHERE created_at>=? AND source!='agent' GROUP BY kind", (start,))
     faults = _rows(db, 'SELECT fingerprint,kind,location,max(version) version,sum(count) n,max(message) message FROM faults WHERE day>=? '
                        'GROUP BY fingerprint ORDER BY n DESC LIMIT 15', (week[:10],))
