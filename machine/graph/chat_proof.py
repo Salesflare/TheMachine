@@ -404,6 +404,13 @@ def company_in(text, domain):
     return _names(text, {n for n in _company_names(domain)[1] if len(n) >= 4})
 
 
+def is_company(text, domain):
+    """Whether a text names the company of this domain with all of its letters, or is a shorter name of it and nothing more ("Acme" at
+    acmegroup.example, not "Acme Works")."""
+    label, names = _company_names(domain)
+    return len(label) >= 4 and _names(text, {label}) or ''.join(re.findall(r'[a-z0-9]+', folded_words(text))) in names
+
+
 def _names(text, names):
     """Whether a text names one of these companies: a domain's own letters, as one to three words ("Blue Harbor" at
     blueharbor.example) or as its address."""

@@ -14,7 +14,7 @@ from machine import spelled
 from machine.graph.join_keys import channel
 
 WHY = 'spelling'  # why two identities are one (core.JOINED_WHY)
-ASKED = 'Another spelling of the same name'
+ASKED, SAME = 'Another spelling of the same name', 'Same name'
 OTHERS = (spelled.KOREAN, spelled.CHINESE, spelled.CYRILLIC, spelled.GREEK)
 
 
@@ -37,11 +37,14 @@ def marks(names, there):
 
 
 def _alike(names, there):
-    """[(name, name)] of these that are one name written in two ways, in order."""
+    """[(name, name)] of these that are one name written in two ways, in order. One written as a single word (김민준) also with itself:
+    the rules for the same full name know names of two words (people_names.plain_name)."""
     by_key, latin, out = collections.defaultdict(list), {}, set()
     for name in names:
         if found := keys(name, there):
             latin[name] = spelled.words(name)[0] == spelled.LATIN
+            if ' ' not in name:
+                out.add((name, name))
             for key in found:
                 by_key[key].append(name)
     for key, group in by_key.items():
@@ -59,6 +62,7 @@ def join(db, union, known, best, keys_, held):
             of[name].append(identifier)
     there, mine = scripts(of), {n for n in keys_.owner.names if n}
     pairs, near, agree = _alike({*of, *mine}, there), collections.defaultdict(set), set()
+    word = {}  # of a pair, whether it is a question about one spelling or two
     owners = {n for pair in pairs if mine & set(pair) for n in pair}  # the owner's own name, written otherwise
     for a, b in pairs:
         if a in owners or b in owners or plain(a) and plain(a) == plain(b):
@@ -68,6 +72,7 @@ def join(db, union, known, best, keys_, held):
             if x != y:
                 near[x].add(y)
                 near[y].add(x)
+                word[x, y] = SAME if a == b else word.get((x, y), ASKED)
     ids = lambda root: union.members[root]
     held.spelled = {i for root in near for i in ids(root)}
     for x, y in sorted({tuple(sorted((x, y))) for x, others in near.items() for y in others}):
@@ -84,4 +89,4 @@ def join(db, union, known, best, keys_, held):
         if x not in several and y not in several:
             union.join(first[x], first[y], WHY)
     alone = {(x, *others) for x, others in near.items() if len(others) == 1}
-    return {(x, y): ASKED for x, y in alone if x < y and (y, x) in alone and union.find(first[x]) != union.find(first[y])}
+    return {(x, y): word[x, y] for x, y in alone if x < y and (y, x) in alone and union.find(first[x]) != union.find(first[y])}

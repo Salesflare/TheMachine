@@ -80,7 +80,12 @@ class ByName:
         here, there = self._sides(one, other)
         if why := self._two(here, there, one, other):
             return self._noted(one, other, NO, why)
-        agrees = not self._differ(here, there, 'country') and (self._agree(here, there, one, other) or self._apart_sites(one, other) and self.keys.on_one_message(one, other))
+        if self._differ(here, there, 'country'):
+            return ASK
+        sites = [set().union(*(s['site'] for s in side)) for side in (here, there)]
+        if sites[0] & sites[1]:  # each has an address at that company: two colleagues, unless what is one person's own says otherwise
+            return None if self._own(here, there) else ASK
+        agrees = self._agree(here, there, one, other, whole=True) or self._apart_sites(one, other) and self.keys.on_one_message(one, other)
         return None if agrees else ASK
 
     def _sides(self, one, other):
@@ -132,13 +137,15 @@ class ByName:
         return all(sites) and not sites[0] & sites[1]
 
     @staticmethod
-    def _company(here, there):
-        """Whether one side's company is the one the other writes from, None when that isn't known of both."""
+    def _company(here, there, whole=False):
+        """Whether one side's company is the one the other writes from, None when that isn't known of both. whole: by all of its name,
+        not how it begins (River Works at riverlabs.example)."""
         every = lambda side, what: set().union(*(s[what] for s in side))
         known = None
         for texts, sites in ((here, there), (there, here)):
             at, said, headlines = every(sites, 'site'), every(texts, 'works'), every(texts, 'headline')
-            if any(chat_proof.names_company(text, site) for text in said for site in at) or any(chat_proof.company_in(text, site) for text in headlines for site in at):
+            names, inside = (chat_proof.is_company, chat_proof.is_company) if whole else (chat_proof.names_company, chat_proof.company_in)
+            if any(names(text, site) for text in said for site in at) or any(inside(text, site) for text in headlines for site in at):
                 return True
             known = False if at and (said or headlines) else known
         return known
@@ -147,13 +154,16 @@ class ByName:
         """The same of two identities, in words, to count (machine/graph/parted.py)."""
         return {True: 'the same', False: 'another', None: 'not known'}[self._company([self._says(one)], [self._says(other)])]
 
-    def _agree(self, here, there, one, other):
+    @staticmethod
+    def _own(here, there):
+        """Whether both have one birthday, LinkedIn profile or phone number."""
+        every = lambda side, what: set().union(*(s[what] for s in side))
+        return any(every(here, what) & every(there, what) for what in ('born', 'profile', 'phones'))
+
+    def _agree(self, here, there, one, other, whole=False):
         """Whether one thing besides the name is the same on both sides: a birthday, profile or phone number, the company one says and
         the other writes from, a small project, or who it is to the owner (join_keys.Keys.agree). Not a city: too many live there."""
-        every = lambda side, what: set().union(*(s[what] for s in side))
-        if any(every(here, what) & every(there, what) for what in ('born', 'profile', 'phones')):
-            return True
-        if self._company(here, there):
+        if self._own(here, there) or self._company(here, there, whole):
             return True
         return self.keys.small_together(self.db, one, other)
 

@@ -46,6 +46,8 @@ NOT = """Tina Berg|Dina Berg
 Karl Berg|Carl Berk
 Kim Min-jun|Kim Min-joon
 Ann Lee|Ann Li
+Kim Min-ji|Ji-min Kim
+김민지|Ji-min Kim
 김민준|김민정
 김민준|Minjung Kim
 王伟|王薇
@@ -59,7 +61,7 @@ Jan|Jan Peeters
 def keys_alike(a, b):
     """As the Graph holds two names against each other (machine/graph/spellings.py)."""
     from machine.graph import spellings
-    return bool(spellings._alike([a, b], spellings.scripts([a, b])))
+    return any(one != other for one, other in spellings._alike([a, b], spellings.scripts([a, b])))
 
 
 class Spelled(unittest.TestCase):

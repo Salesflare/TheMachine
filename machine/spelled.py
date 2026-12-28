@@ -79,8 +79,8 @@ def _latin(words, script):
 
 
 def _pairs(words, script):
-    """A name's words in no order: its first and its last word, each with all others as one (Kim Min-jun, Minjun Kim), and, of more than
-    two, as a set (Anh Thi Nguyen)."""
+    """A name's words in no order: its first and its last word, each with all others as one (Kim Min Jun, Minjun Kim), and, of more than
+    two, as a set (Anh Thi Nguyen). Not in Korean and Chinese: Min-ji and Ji-min are two names."""
     if script == CYRILLIC:  # a rule there is about how a word ends
         words = [_one_way(w, script) for w in words]
     way = (lambda text: text) if script == CYRILLIC else lambda text: _one_way(text, script)
@@ -89,7 +89,7 @@ def _pairs(words, script):
     if script in (KOREAN, CHINESE) and len(words) == 4:  # a last name of two syllables
         cuts.append((words[0] + words[1], words[2:]))
     out = {'|'.join(sorted((last(one), last(rest[0]) if len(rest) == 1 else way(''.join(rest))))) for one, rest in cuts}
-    if len(words) > 2:
+    if len(words) > 2 and script not in (KOREAN, CHINESE):
         out.add(' '.join(sorted(map(way, words))))
     return frozenset(f'{script}:{pair}' for pair in out)
 
@@ -97,9 +97,9 @@ def _pairs(words, script):
 @functools.lru_cache(maxsize=8192)
 def words(name):
     """(the script of a person's full name, its words), or None when it isn't one in a script known here."""
-    if name.isascii():
+    if name.isascii() and '-' not in name:
         return (LATIN, tuple(plain.split())) if (plain := people_names.plain_name(name)) else None
-    said = people_names.person_name(name)
+    said = people_names.person_name(name).replace('-', '')  # Min-jun is one word
     found = re.findall(r'[^\W\d_]+', folding.fold(said))
     in_ = script(said)
     if in_ in (KOREAN, CHINESE):  # mostly written as one word

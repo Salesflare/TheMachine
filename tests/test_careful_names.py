@@ -135,6 +135,18 @@ class CarefulNames(unittest.TestCase):
         self.assertFalse(self.now(WORK, 'li:bo'))
         self.assertEqual(self.asked(WORK, CHAT), 0)  # nor a question: which of them it is, nobody can tell from a name
 
+    def test_another_spelling_and_an_address_each_at_one_company_is_a_question(self):
+        self.mail(WORK, name='Minjun Kim')
+        self.mail('email:m.kim@globex.example', name='김민준')
+        self.chat('CEO at Globex', name='김민준')
+        self.assertFalse(self.one(WORK, 'email:m.kim@globex.example'))
+        self.assertFalse(self.now(WORK, CHAT))
+
+    def test_a_company_that_only_begins_alike_is_no_sign(self):
+        self.mail('email:m.kim@riverlabs.example', name='Minjun Kim')
+        self.chat('CEO at River Works', name='김민준')
+        self.assertFalse(self.one('email:m.kim@riverlabs.example', CHAT))
+
     def test_another_spelling_and_something_against_it_is_two_people(self):
         self.mail(WORK, name='Minjun Kim')
         self.chat('CEO at Globex', name='김민준')
