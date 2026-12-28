@@ -18,7 +18,7 @@ def main():
     global SET
     SET = 'cases-came-blind.json' if '--blind' in sys.argv else 'cases-came.json'
     one.SET = SET
-    one.OWNER[SET] = 'Robin Owner'
+    one.OWNER[SET] = '' if '--blind' in sys.argv else 'Robin Owner'  # the blind set greets another buyer in each language
     one.score = lambda *_: None  # its own is of orders with several senders
     step, file, *more = [a for a in sys.argv[1:] if a != '--blind']
     from machine.admin import page, papers, rows, same

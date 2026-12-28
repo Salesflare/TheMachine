@@ -343,15 +343,33 @@ def _until(papers, what, term, bought, delivered):
     return out
 
 
+SENT = ('shipped', 'out', 'pickup', 'delayed')  # on its way
+
+
 def parcels(papers):
     """Each parcel as its messages say it, by tracking number: the last word on its state, the last day given for it.
     Delivered stays, unless it went back; a message without a number is about the one parcel there is, or the one still on its way.
-    When that can be more than one, it says nothing about any of them; when all have come, it is of a new one."""
+    When that can be more than one, it says nothing about any of them; when all have come, it is of a new one. What came before another
+    was sent isn't that one. Two in one message without a number are two, and the one due first comes first."""
     out = {}
     for p in papers:
+        bares = [i for i in p.get('parcels', ()) if not bare(i.get('number'))]
         for i in p.get('parcels', ()):
             key = bare(i.get('number'))
-            if not key:
+            parts = sorted((k for k, one in out.items() if k.startswith('part ') and one.get('state') not in lines.OVER), key=lambda k: (out[k].get('expected') or '9999', k))
+            before = next(iter(out.values())) if len(out) == 1 else {}
+            if before.get('delivered_on', '9') < p['at'][:10] and (not key or '' in out) and (
+                    i.get('state') in SENT or not i.get('state') and (i.get('expected') or '') > before['delivered_on'] or key and i.get('state') == 'delivered'):
+                out = {f'before {p["at"]}': before}  # that one came: this is the next
+            elif not key and len(bares) > 1:
+                key = f'part {next(n for n, one in enumerate(bares) if one is i)}'
+                if key not in out and '' in out:
+                    out[key] = out.pop('')
+            elif key and key not in out and parts:
+                out[key] = out.pop(parts[0])
+            elif not key and parts and '' not in out:
+                key = parts[0]
+            elif not key:
                 open_ = [k for k, one in out.items() if one.get('state') not in ('delivered', 'returned')]
                 if '' not in out and len(out) > 1 and (len(open_) > 1 or not open_ and i.get('state') in (None, 'delivered', 'returned')):
                     continue

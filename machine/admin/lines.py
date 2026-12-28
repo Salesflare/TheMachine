@@ -29,7 +29,10 @@ def on(day, days=0):
 
 def _paid_back(row):
     """Whether all of it was refunded."""
-    back = sum(Decimal(x['total']) for x in row.get('refunds', ()) if x['currency'] == row.get('currency'))
+    refunds, items = row.get('refunds', ()), row.get('items', ())
+    if not row.get('total') and items and all(i.get('price') for i in items):  # an order that names no total
+        return len({x['currency'] for x in refunds}) == 1 and sum(Decimal(x['total']) for x in refunds) >= sum(Decimal(i['price']) * Decimal(str(i.get('qty') or 1)) for i in items)
+    back = sum(Decimal(x['total']) for x in refunds if x['currency'] == row.get('currency'))
     return bool(back and row.get('total') and back >= Decimal(row['total']))
 
 

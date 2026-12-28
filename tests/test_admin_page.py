@@ -385,5 +385,42 @@ class ProbablyArrived(unittest.TestCase):
     def test_news_after_its_day_brings_it_back(self):
         self.assertEqual(self.way(state='shipped', at='2026-12-20', expected='2026-12-08'), '2026-12-27')
 
+
+class NextParcel(unittest.TestCase):
+    """One that came says nothing about one that was sent later (rows.parcels)."""
+
+    def states(self, *said):
+        return [(i.get('number'), i.get('state'), i.get('expected')) for i in rows.parcels([{'at': f'2026-12-{day:02d}T09:00:00+00:00', 'event': n, 'parcels': [i]} for n, (day, i) in enumerate(said, 1)])]
+
+    def test_a_delivery_isnt_of_a_parcel_sent_after_it(self):
+        self.assertEqual(self.states((8, {'state': 'delivered'}), (13, {'number': 'LM66210433', 'state': 'shipped', 'expected': '2026-12-17'})),
+                         [(None, 'delivered', None), ('LM66210433', 'shipped', '2026-12-17')])
+
+    def test_the_rest_of_an_order_follows_later(self):
+        self.assertEqual(self.states((8, {'state': 'delivered'}), (10, {'state': 'shipped'})), [(None, 'delivered', None), (None, 'shipped', None)])
+        self.assertEqual(self.states((8, {'number': 'LM66210433', 'state': 'delivered'}), (10, {'expected': '2026-12-20'})), [('LM66210433', 'delivered', None), (None, None, '2026-12-20')])
+
+    def two(self, *more):
+        said = [{'at': '2026-12-09T09:00:00+00:00', 'event': 1, 'parcels': [{'state': 'shipped', 'expected': '2026-12-11'}, {'expected': '2026-12-26'}]}]
+        return [(i.get('number'), i.get('state'), i.get('expected')) for i in rows.parcels(said + [{'at': f'2026-12-{day}T09:00:00+00:00', 'event': n, 'parcels': [i]} for n, (day, i) in enumerate(more, 2)])]
+
+    def test_two_in_one_message_are_two(self):
+        self.assertEqual(self.two((11, {'state': 'delivered'})), [(None, 'delivered', '2026-12-11'), (None, None, '2026-12-26')])
+        self.assertEqual(self.two((11, {'state': 'delivered'}), (26, {'state': 'delivered'})), [(None, 'delivered', '2026-12-11'), (None, 'delivered', '2026-12-26')])
+        self.assertEqual(sorted(self.two((10, {'number': 'LM66210433', 'state': 'out'}), (11, {'number': 'LM66210433', 'state': 'delivered'})), key=str),
+                         [('LM66210433', 'delivered', '2026-12-11'), (None, None, '2026-12-26')])
+
+    def test_one_parcel_stays_one(self):
+        self.assertEqual(self.states((5, {'state': 'shipped', 'expected': '2026-12-08'}), (6, {'number': 'LM66210433', 'state': 'out'}), (6, {'state': 'delivered'}), (6, {'number': 'LM66210433', 'state': 'delivered'}),
+                                     (9, {'expected': '2026-12-06'})), [('LM66210433', 'delivered', '2026-12-06')])
+
+
+class PaidBack(unittest.TestCase):
+    def test_all_of_an_order_that_named_no_total(self):
+        row = {'bought_on': '2026-12-01', 'papers': [{'at': '2026-12-03'}], 'items': [{'name': 'Lamp', 'price': '94.00'}, {'name': 'Bulb', 'price': '3.50', 'qty': '2'}], 'parcels': [{'state': 'shipped', 'at': '2026-12-03'}]}
+        self.assertEqual(lines.coming({**row, 'refunds': [{'total': '101.00', 'currency': 'USD'}]}), [])
+        self.assertTrue(lines.coming({**row, 'refunds': [{'total': '94.00', 'currency': 'USD'}]}))
+
+
 if __name__ == '__main__':
     unittest.main()
