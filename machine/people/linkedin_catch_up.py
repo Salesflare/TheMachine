@@ -150,7 +150,7 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
         error = failed.category
     if not connected():
         return {'wait': 'disconnected'}
-    pace.after(state, current, failed=error)
+    pace.after(state, current, failed=error, own=False)
     state['catch_up'] = mine
     if error in SIGN_IN:
         mine['off'] = 'sign_in'

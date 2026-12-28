@@ -378,6 +378,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     away) is told once an hour later and once more after 3 days, with a link to its Reconnect (`#reconnect=`).
   - `machine/app/sequence_stops.py`: LinkedIn sequences that stopped by themselves: one to-do per reason with its button, told
     the same way, closed once they run again. When a failure is tried again, pauses or ends: `machine/people/linkedin_trouble.py`.
+  - `machine/app/silent_stops.py`: reads that are off for days, a learned skill that switched itself off, a phone or Mac not heard
+    from: told once each, the same way (`source_stopped.tell_once`).
   - `machine/app/ask_memory.py`: what Ask reads besides messages, as four blocks on the `ask` recall: promises, facts,
     the asked-about record's summary and meeting notes that match the question, cited as what they are.
   - `machine/app/recall.py` (`recall(app, purpose, about, budget)`): the one way a prompt reads memory. The review,
