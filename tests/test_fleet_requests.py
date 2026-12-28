@@ -450,7 +450,7 @@ class Requests(unittest.TestCase):
         self.with_kim()
         for email in ('robin@client.example', TEAM):  # someone outside, a teammate without their own Machine
             with self.subTest(email=email):
-                self.assertIsNone(self.card_row(self.reviewed(key='k-' + email, handoff_to=email))['handoff_to'])
+                self.assertIsNone(self.card_row(self.reviewed(key='k-' + email, handoff_to=email)['id'])['handoff_to'])
 
     def test_an_older_to_do_that_names_a_teammates_machine_starts_its_hand_off_with_them(self):
         self.with_kim()
