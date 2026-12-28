@@ -130,6 +130,14 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
             self.assertEqual(tuple(p), (1, 'ada-example', 'accept', 'waiting', 't0k3n'))
             self.assertEqual(db.execute('SELECT kind FROM linkedin_welcome_steps').fetchone()[0], 'invite')
 
+    def test_linkedins_limit_on_messages_pauses_and_nobody_is_dropped(self):
+        sid = self.make('existing', ['Hi {first_name}', 'Two'], **{'ada-example': ('Ada Example', 'connected'), 'bob-example': ('Bob Example', 'connected')})
+        self.reader.answers['send'] = (4, {'sent': 'failed', 'status': 429, 'error': 'limit'}, '')
+        self.assertEqual(self.step(TUESDAY), {'pause': 'limit'})
+        self.assertIn('wait', self.step(TUESDAY + dt.timedelta(hours=1)))
+        self.assertEqual(len(self.sends()), 1)
+        self.assertEqual({p['state'] for p in self.people(sid).values()}, {'waiting'})
+
     # ---- A: two messages to existing connections
 
     def test_a_two_messages_in_order(self):

@@ -468,7 +468,9 @@ async () => {
     // A security check in the middle: whether it went is unknown, it is never sent again, and the caller stops.
     if (checkpoint(r)) return {sent: 'uncertain', error: 'security-check', target, ...measured};
     const t = await r.text();
-    if (!r.ok) return {sent: r.status >= 500 ? 'uncertain' : 'failed', status: r.status, target, detail: t.slice(0, 300), ...measured};
+    // Signed out or too many: about the account, not this person, so whoever sends in a row stops (as INVITE_JS says it).
+    const account = P.reply ? null : r.status === 401 ? 'signed-out' : r.status === 429 ? 'limit' : null;
+    if (!r.ok) return {sent: r.status >= 500 ? 'uncertain' : 'failed', status: r.status, ...(account ? {error: account} : {}), target, detail: t.slice(0, 300), ...measured};
     const urn = (t.match(/urn:li:msg_message:[^"]+/) || [])[0] || null;
     if (!urn) return {sent: 'uncertain', ...(P.reply ? {} : {target}), ...measured};  // a page, or no message in the answer: verify by origin token; never post again
     const conv = (t.match(/urn:li:msg_conversation:[^"]+/) || [])[0] || target.conversationUrn || null;

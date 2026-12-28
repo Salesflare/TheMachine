@@ -239,7 +239,7 @@ const json = (j) => ({ok: true, status: 200, redirected: false, url: '', headers
 const page = {ok: true, status: 200, redirected: true, url: 'https://www.linkedin.com/checkpoint/challenge/x', headers: new Headers({'content-type': 'text/html'}),
   json: async () => JSON.parse('<html>'), text: async () => '<html>'};
 globalThis.fetch = async (u, o) => {
-  if (o && o.method === 'POST') return A.post === 'checkpoint' ? page : A.post === 'page' ? {...page, redirected: false, url: u} : json(A.post);
+  if (o && o.method === 'POST') return A.refused ? {...json({}), ok: false, status: A.refused} : A.post === 'checkpoint' ? page : A.post === 'page' ? {...page, redirected: false, url: u} : json(A.post);
   if (A.read === 'checkpoint') return page;
   if (u === '/voyager/api/me') return json({data: {'*miniProfile': 'urn:li:fs_miniProfile:ME'}});
   return json({included: [{entityUrn: 'urn:li:fsd_profile:ADA', publicIdentifier: 'ada-example', firstName: 'Ada', lastName: 'Example'}]});
@@ -252,8 +252,8 @@ eval(script)().then(r => console.log(JSON.stringify(r)));
 class MessageScript(unittest.TestCase):
     """A message is sent only when LinkedIn's answer names the message."""
 
-    def run_js(self, **answer):
-        params = {'which': '', 'profile': 'ada-example', 'conversation': '', 'text': 'Hi', 'token': 't', 'send': True, 'ids': {}}
+    def run_js(self, profile='ada-example', **answer):
+        params = {'which': '', 'profile': profile, 'conversation': '', 'text': 'Hi', 'token': 't', 'send': True, 'ids': {}}
         out = subprocess.run(['node', '-e', MESSAGE, '--', json.dumps(answer), reader.SEND_JS.replace('__PARAMS__', json.dumps(params))],
                              capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr)
@@ -265,6 +265,10 @@ class MessageScript(unittest.TestCase):
         self.assertEqual(self.run_js(post='page')['sent'], 'uncertain')
         self.assertEqual(self.run_js(post={'value': {}})['sent'], 'uncertain')
         self.assertEqual(self.run_js(post={'value': {'entityUrn': 'urn:li:msg_message:(urn:li:fsd_profile:ME,1)'}})['sent'], 'sent')
+
+    def test_too_many_or_signed_out_is_about_the_account_not_the_person(self):
+        said = {code: self.run_js(refused=code) for code in (429, 401, 403)}
+        self.assertEqual([(s['sent'], s.get('error')) for s in said.values()], [('failed', 'limit'), ('failed', 'signed-out'), ('failed', None)])
 
     def test_a_check_before_the_write_is_named(self):
         self.assertEqual(self.run_js(read='checkpoint')['error'], 'security-check')
