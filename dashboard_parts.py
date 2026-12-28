@@ -216,6 +216,7 @@ LAZY = {
     'chatgptown': ('settings-chatgpt.js',),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it
     'aisheet': ('shell-ai-signin.js',),  # signing in to ChatGPT, Claude or Codex, in one sheet (aiSheet)
     'aiswitch': ('shell-ai-switch.js',),  # that sheet after a sign-in while Included AI does the work; not in 'aisheet', which is at its budget
+    'aiown': ('shell-ai-own.js',),  # that sheet for The Machine's own ChatGPT sign-in: its steps and the pasted address
     'ownai': ('settings-own-ai.js',),  # Settings, Model: choosing the AI on a Machine that never had OpenClaw
     'telegramown': ('settings-telegram-own.js',),  # Settings, Notifications: The Machine's own Telegram bot, only with Telegram on
     'toolsignin': ('connections-tool-signin.js',),  # Connections: The Machine's own sign-ins to the owner's tools, only without OpenClaw
@@ -317,7 +318,8 @@ LAZY_WITH = {
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
     'chatgptown': ('settings', 'chatgptask'),  # asked for only once Settings is in (renderModelUsage)
     'aiswitch': ('aisheet',),  # asked for only by the sheet's asTest
-    'aisheet': ('chatgptask', 'chatgptown'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for both before it draws
+    'aisheet': ('chatgptask', 'chatgptown', 'aiown'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for all three before it draws
+    'aiown': ('aisheet', 'chatgptask', 'chatgptown'),  # asked for only by aiSheet('own'), once those are in
     'telegramown': ('settings',),  # asked for only by renderNotify
     'ownai': ('settings',),  # asked for only once Settings is in (renderModelUsage)
     'aisource': ('settings',),  # asked for only by Settings' upkeepRender, with the account's view it reads
