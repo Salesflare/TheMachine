@@ -207,6 +207,18 @@ def spent(db, tokens, used):
         state(db, 'all', f'{calls} {max(0, all_used - tokens) + took}')
 
 
+def forget(db, name):
+    db.execute('DELETE FROM admin_state WHERE name=?', (name,))
+
+
+def put_contract(db, row_id, kind, next_on, ends_on, said, events):
+    """In a write transaction: a row that isn't worked out from papers (subs.py: what the Subscriptions routine confirmed), with the
+    messages it rests on, in place of the one it had."""
+    db.execute('DELETE FROM admin_uses WHERE row_id=?', (row_id,))  # its row goes with them (admin_use_gone)
+    db.execute('INSERT INTO admin_contracts(id,kind,next_on,ends_on,said) VALUES(?,?,?,?,?)', (row_id, kind, next_on, ends_on, said))
+    db.executemany('INSERT INTO admin_uses(event_id,row_id) VALUES(?,?)', [(e, row_id) for e in events])
+
+
 def _copy_keys(db, r, meta, **sealed):
     """What two copies of one mail share: its Message-ID, or its text and files within the hour."""
     files = sorted(f"{a.get('name')}\0{a.get('size')}\0{a.get('mime')}" for a in meta.get('attachments') or () if isinstance(a, dict))

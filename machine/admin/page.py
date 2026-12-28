@@ -1,13 +1,16 @@
 """The Admin page (dashboard/admin.js): what is on its way, can go back or is under warranty (admin_lines), then every purchase,
-newest first, with search. Plain code over the rows rows.py worked out; no model.
+newest first, with search, and the subscriptions and contracts (subs.py). Plain code over the rows rows.py worked out; no model.
 
 A line taken off is a correction of the owner's (rows.correct), so it stays away however the row is worked out again: one
 section only ('hide_way', 'hide_back', 'hide_kept'), or the whole purchase ('not'). Undo takes that correction back."""
 import datetime as dt
 import json
 
-from machine.admin import find, lines, papers, rows
+from machine import owner_name
+from machine.admin import find, lines, papers, rows, subs
+from machine.routines import subscriptions
 from machine.admin.checks import plain
+from machine.graph import core as graph
 from machine.store import first_pass
 
 SHOWN = 30        # purchases one answer of the list has
@@ -107,7 +110,7 @@ def reading(db, stamp):
 def shown(db, stamp):
     """The page as it opens."""
     today = stamp[:10]
-    return {'today': today, **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'all': listed(db), 'reading': reading(db, stamp)}
+    return {'today': today, **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': subs.section(db, today, FIRST), 'all': listed(db), 'reading': reading(db, stamp)}
 
 
 def files(db, row_id):
@@ -141,6 +144,17 @@ def change(app, row_id, said, stamp):
     return {'undo': kept} if kept else {}
 
 
+def choose(app, row_id, choice, stamp):
+    """Keep or Cancel, or none to take it back. Cancel only hands over the way out (subscriptions.draft): nothing is sent."""
+    with app.store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        refs, way = subs.choose(db, row_id, choice, stamp)
+    if refs:
+        _again(app, refs, stamp[:10])
+    signature = graph.person_name(owner_name.full_name(app.config)).strip()[:80]
+    return {'choice': choice, **({'draft': subscriptions.draft(way, signature)} if choice == 'cancel' else {})}
+
+
 def act(app, args, stamp):
     """What the page asks (AdminApp.admin_action): op and its values. Reading and the owner's own corrections, nothing else."""
     op, row_id = args.get('op'), str(args.get('id') or '')[:80]
@@ -153,11 +167,20 @@ def act(app, args, stamp):
                 return listed(db, (_day(after[0]), str(after[1])[:80]) if isinstance(after, list) and len(after) == 2 else None)
             if op == 'section' and args.get('kind') in lines.KINDS:
                 return section(db, args['kind'], stamp[:10])
+            if op == 'section' and args.get('kind') == 'subs':
+                return subs.section(db, stamp[:10], SECTION)
             if op == 'search':
                 return search(db, str(args.get('text') or '')[:200])
             if op == 'files':
                 return {'files': files(db, row_id)}
-    if op == 'off' and args.get('kind') in (*lines.KINDS, 'all'):
+    if op == 'choose':
+        return choose(app, row_id, args.get('choice') or None, stamp)
+    if row_id.startswith('r:') and (op == 'off' and args.get('kind') == 'subs' or op == 'undo'):
+        with app.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            done = subs.off(db, row_id, op == 'off')
+        return {'done': done, **({'undo': row_id} if done and op == 'off' else {})}
+    if op == 'off' and args.get('kind') in (*lines.KINDS, 'subs', 'all'):
         return change(app, row_id, None if args['kind'] == 'all' else {'hide_' + args['kind']: True}, stamp)
     if op == 'mine':
         return change(app, row_id, {'mine': True}, stamp)

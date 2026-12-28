@@ -1,9 +1,9 @@
 ---
 title: Admin
 area: graph
-summary: What you ordered, what can still go back and until when, what is under warranty and every purchase, from your email.
+summary: What you ordered, what can still go back, what is under warranty, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
 ---
 **Admin** is an experiment. When it's on for your Machine, it shows in the sidebar. It stays private: nothing in it is shared with a team or a Fleet.
@@ -15,15 +15,24 @@ Your Machine finds the orders, invoices, receipts, parcels and warranties in you
 - **On its way**: parcels that aren't there yet, what to pick up on top, with the day the shop gave and a link to follow the parcel where the carrier has one. A parcel nobody wrote about for a month leaves this list.
 - **Can go back**: until which day a purchase can be returned, the first to end on top. When an email only says "30 days from delivery", the day is worked out, and the line says so.
 - **Under warranty**: until when, with the warranty and the invoice one press away.
+- **Subscriptions and contracts**: what you pay for again and again, with the next charge, the price and what it all costs a year. What needs you soonest is on top: a trial that ends, a last day to cancel, a price going up.
 - **All purchases**: the newest first. Search by thing, shop, order number or serial number.
 
 Press a line to see what is known about it and which email says it. Its files open from there too.
 
 At first your Machine reads the past year a little at a time, the last two months first. That takes a few weeks, and the page says how far it came.
 
+## Subscriptions
+
+The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once. Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
+
+Open a subscription and press **Keep** or **Cancel it**. It is one decision with the to-do of the routine: what you keep here isn't asked about there, until its price changes. **Cancel it** gives their cancel page or a draft asking them to cancel, which goes only when you send it.
+
+One that ended, or that stopped charging, leaves the list by itself.
+
 ## When something isn't right
 
-Press ✕ on a line, or open the line and press **Not right**. In the first three lists that takes it off that list only. Under **All purchases** it takes off the whole purchase. It stays away, also when more email comes in. **Undo** brings it back.
+Press ✕ on a line, or open the line and press **Not right**. In the lists above **All purchases** that takes it off that list only. Under **All purchases** it takes off the whole purchase. It stays away, also when more email comes in. **Undo** brings it back.
 
 **Not sure** shows where you can settle it yourself. Open the line:
 

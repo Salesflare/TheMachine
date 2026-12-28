@@ -402,7 +402,7 @@ def _same(a, b):
 def asked_before(db, row):
     """Is this subscription decided already? Kept at this price (a price change asks again), or canceled and not
     charged since."""
-    kept = db.execute('SELECT * FROM subs_kept WHERE key=?', (row['key'],)).fetchone()
+    kept = row.get('kept') or db.execute('SELECT * FROM subs_kept WHERE key=?', (row['key'],)).fetchone()
     if not kept:
         return False
     price = (row.get('change') or {}).get('to') if (row.get('change') or {}).get('kind') == 'up' else row.get('amount')
@@ -425,6 +425,12 @@ def fresh(db, found, soon=False, today=None):
                 continue
         out.append(c)
     return out[:CANDIDATES]
+
+
+def mark_open(db, key, choice, stamp):
+    """A decision made on the Admin page (machine/admin/subs.py), on the to-dos still open about the same merchant."""
+    db.execute(f"UPDATE subs_items SET choice=?,updated_at=? WHERE key=? AND suggestion_id IN (SELECT id FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)})",
+               (choice, stamp, key))
 
 
 def remember(db, key, choice, amount, currency, stamp):

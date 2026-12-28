@@ -2,6 +2,7 @@
 /* Admin (admin.js): lists of lines, each one title, one quiet line and one value on the right edge. A touch on a line opens it. */
 .pu{display:flex;flex-direction:column;gap:var(--sp-5)}.pu section{margin:0}
 .pu h3{display:flex;align-items:baseline;gap:8px;margin:0 0 var(--sp-2);font:var(--fw-heading) var(--fs-lg)/1.3 var(--serif)}
+.pu h3 small{margin-left:auto;color:var(--c-text-2);font:400 var(--fs-sm)/1.3 var(--sans);text-align:right}
 .pu h3 span{font:var(--fw-medium) var(--fs-xs)/1 var(--sans);color:var(--c-text-3);font-variant-numeric:tabular-nums}
 .pu-list{margin:0;padding:0;list-style:none;border:1px solid var(--c-line);border-radius:var(--r-lg);background:var(--c-surface);box-shadow:var(--shadow-sm);overflow:hidden}
 .pu-list li{position:relative;margin:0}.pu-list li+li::before{content:"";position:absolute;z-index:1;top:0;left:20px;right:20px;border-top:1px solid var(--c-line)}
@@ -25,7 +26,7 @@
 /* the opened line: what is known and which message says so */
 .pu-in{padding:2px 20px 16px}.pu-in dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 20px;margin:0;font-size:var(--fs-sm);line-height:1.45}
 .pu-in dt{color:var(--c-text-3)}.pu-in dd{margin:0;color:var(--c-text);overflow-wrap:anywhere}.pu-in dd small{color:var(--c-text-2);font-size:inherit}.pu-in dd>span{display:block}
-.pu-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 0}.pu-ask label{flex:1 0 100%;color:var(--c-text-2);font-size:var(--fs-sm)}.pu-ask input{width:auto;margin:0}.pu-ask button{margin:0}.pu-ask .quiet:first-child{margin-left:-12px;padding-inline:12px}
+.pu-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 0}.pu-ask label{flex:1 0 100%;color:var(--c-text-2);font-size:var(--fs-sm)}.pu-ask input{width:auto;margin:0}.pu-ask button{margin:0}.pu-ask .quiet,.pu-ask .ghost{padding-inline:12px}.pu-ask>:is(.quiet,.ghost):first-child{margin-left:-12px}.pu-ask .primary+.pu-a{margin-left:12px}
 .pu-list button.pu-more{display:block;width:100%;min-height:44px;margin:0;padding:0 20px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--c-text-2);font:var(--fw-medium) var(--fs-sm)/1 var(--sans);text-align:left}
 .pu input.pu-find{display:block;width:100%;margin:0 0 var(--sp-3)}
 .pu-month{margin:var(--sp-4) 0 var(--sp-2);color:var(--c-text-3);font:var(--fw-medium) var(--fs-sm)/1.3 var(--sans)}.pu-month:first-child{margin-top:0}
@@ -33,5 +34,5 @@
 .pu-box strong{display:block;color:var(--c-text);font:var(--fw-strong) var(--fs-md)/1.4 var(--sans)}
 .pu-none{display:flex;align-items:center;gap:var(--sp-4);font-size:var(--fs-md)}.pu-none img{width:64px;height:64px;object-fit:contain}.pu-none strong{margin-bottom:4px;font:var(--fw-heading) var(--fs-lg)/1.3 var(--serif)}
 @media(hover:none){.pu-line{grid-template-columns:minmax(0,1fr) auto;padding-right:20px}.pu-list button.pu-x{display:none}}
-@media(max-width:560px){.pu-line{column-gap:10px;padding-left:16px}.pu-list li+li::before{left:16px;right:16px}.pu-in{padding-inline:16px}.pu-list button.pu-more,.pu-box{padding-inline:16px}.pu-in dl{column-gap:14px}}
+@media(max-width:560px){.pu h3{flex-wrap:wrap}.pu-ask .primary+.pu-a{margin-left:0}.pu h3 small{flex:1 0 100%;margin:0;text-align:left}.pu-line{column-gap:10px;padding-left:16px}.pu-list li+li::before{left:16px;right:16px}.pu-in{padding-inline:16px}.pu-list button.pu-more,.pu-box{padding-inline:16px}.pu-in dl{column-gap:14px}}
 @media(max-width:560px) and (hover:none){.pu-line{padding-right:16px}.pu-in .pu-a{display:inline-block;padding:4px 0}}
