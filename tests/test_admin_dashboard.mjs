@@ -117,7 +117,10 @@ try{
    data={...household(),reading:reads(hours,more)};await open();const said=await page.locator('#pu-top').innerText();assert.match(said,/Back to Nov\s14 so far\. /);assert.match(said,says)}
   data={...household(),reading:reads(5)};data.kept=empty().kept;await open();await shot('reading',true);
   // what it finds shows up by itself while it reads, not under someone who fills something in
-  data={...household(),reading:reads(4)};data.all.rows[0]={...data.all.rows[0],id:'b:fresh',items:[{name:'Fresh umbrella',qty:1}]};await page.evaluate(()=>puLoad());await line('all','Fresh umbrella').waitFor();
+  data={...household(),reading:reads(4)};data.all.rows[0]={...data.all.rows[0],id:'b:fresh',items:[{name:'Fresh umbrella',qty:1}]};await page.evaluate(()=>puLoad(true));await line('all','Fresh umbrella').waitFor();
+  // and what was opened further stays open meanwhile
+  data={...household(),reading:reads(4)};await open();await press(page.getByText('Show all 5'));await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();const had=await page.locator('[data-pu^="all:"]').count();
+  await page.evaluate(()=>puLoad(true));await quiet(page);assert.equal(await page.locator('[data-pu^="kept:"]').count(),5);assert.equal(await page.locator('[data-pu^="all:"]').count(),had);await page.getByText('May 2025').waitFor();
   // it doesn't load: the error stays, with Try again, also when it comes at once
   fails=true;await page.goto('about:blank');await page.goto(url+'#admin');await page.locator('[data-pu-again]').waitFor();await page.evaluate(()=>new Promise(r=>lateShow(r)));assert.equal((await page.locator('#admin').innerText()).replace(/\s+/g,' ').trim(),'Not now Try again');
   fails=false;data=household();await press(page.locator('[data-pu-again]'));await line('all','Wool coat').waitFor();

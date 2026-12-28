@@ -104,8 +104,8 @@ function puSection(kind,name){const s=puData[kind];if(!s.rows.length)return '';c
 // When the rest is in, by the pace so far (machine/admin/pace.py)
 function puRest({by,waits}){if(waits)return t('It goes on when your AI plan has room again.');const at=new Date(by||NaN),day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()),n=Math.round((day(at)-day(new Date()))/864e5);
  return at-Date.now()<36e5?t('The rest of the past year follows within the hour.'):n<1?t('The rest of the past year follows today.'):n===1?t('The rest of the past year follows tomorrow.'):n<15?t(['The rest of the past year follows in about {} day.','The rest of the past year follows in about {} days.'],n):t('The rest of the past year follows over the next weeks.')}
-// While it reads, what it found shows up by itself; not under someone who fills something in
-setInterval(()=>{if(puData?.reading&&!document.hidden&&!$('#admin').hidden&&!$('#pu-top')?.contains(document.activeElement?.closest('input,textarea,select')))puLoad()},15e3);
+// While it reads, what it found shows up by itself; not under someone who fills something in. Lists opened further stay open
+setInterval(()=>{if(puData?.reading&&!document.hidden&&!$('#admin').hidden&&!$('#pu-top')?.contains(document.activeElement?.closest('input,textarea,select')))puLoad(true)},15e3);
 const puReading=()=>puData.reading?html`<div class="pu-box" role="status"><strong>${t('Reading your mail')}</strong><p>${puData.reading.to?t('Back to {} so far.',puDay(puData.reading.to))+' ':''}${puRest(puData.reading)}</p></div>`:'';
 function puLists(){const rows=(puFound||puData.all).rows;if(puFound&&!rows.length)return html`<div class="pu-box"><p>${t('Nothing found')}</p></div>`;
  if(puFound)return html`<ul class="pu-list">${rows.map(r=>puRow(r,'all'))}</ul>`;
@@ -118,9 +118,13 @@ function puDraw(){const d=puData,any=d.all.rows.length||d.way.rows.length||d.bac
  const top=$('#pu-top');setHTML(top,html`${puReading()}${puSection('way',t('On its way'))}${puSection('back',t('Can be returned'))}${puSection('kept',t('Under warranty'))}${puSection('subs',t('Subscriptions and contracts'))}`);top.hidden=!top.childElementCount;puListDraw()}
 addEventListener('resize',puFit);document.fonts?.addEventListener('loadingdone',puFit);
 function puListDraw(){$('#pu-n').textContent=puFound?puFound.rows.length+(puFound.more?'+':''):'';setHTML($('#pu-list'),html`${puLists()}`);puFit()}
-async function puLoad(){const ask=++puAsk;HELP_FOR.admin='admin';KB_LISTS.admin='#admin .pu-t';helpLink();const early=puData?()=>{}:lateShow(()=>{if(!puData&&ask===puAsk)setHTML(puView,html`<p class="pager-loading" role="status">${t('Loading…')}</p>`)});
- try{const got=await puPost({op:'page'});early();if(ask!==puAsk)return;puData=got;puWhole.clear();if(puFound)puFind();puDraw()}
- catch(e){early();if(ask!==puAsk)return;if(puData)return puOops(e);errCaught(e);setHTML(puView,html`<div class="pu-box" role="alert"><p>${e.message}</p><p><button type="button" class="pu-a" data-pu-again>${t('Try again')}</button></p></div>`)}}
+// A refresh keeps what "Show all" and "Show more" brought: the new rows go on top of the purchases already there
+async function puKeepOpen(got){const old=puData.all.rows,last=got.all.rows.at(-1),fresh=new Set(got.all.rows.map(r=>r.id)),at=r=>r.bought_on+' '+r.id;
+ if(last&&got.all.next&&old.length&&at(old.at(-1))<at(last))got.all={rows:[...got.all.rows,...old.filter(r=>!fresh.has(r.id)&&at(r)<at(last))],next:puData.all.next};
+ for(const kind of puWhole)if(got[kind].n>got[kind].rows.length)got[kind]=await puPost({op:'section',kind})}
+async function puLoad(quiet){const ask=++puAsk;HELP_FOR.admin='admin';KB_LISTS.admin='#admin .pu-t';helpLink();const early=puData?()=>{}:lateShow(()=>{if(!puData&&ask===puAsk)setHTML(puView,html`<p class="pager-loading" role="status">${t('Loading…')}</p>`)});
+ try{const got=await puPost({op:'page'});early();if(quiet===true&&puData)await puKeepOpen(got);if(ask!==puAsk)return;puData=got;if(quiet!==true)puWhole.clear();if(puFound)puFind();puDraw()}
+ catch(e){early();if(ask!==puAsk)return;if(puData)return quiet===true?errCaught(e):puOops(e);errCaught(e);setHTML(puView,html`<div class="pu-box" role="alert"><p>${e.message}</p><p><button type="button" class="pu-a" data-pu-again>${t('Try again')}</button></p></div>`)}}
 async function puFind(){const text=$('#pu-find').value.trim(),ask=++puFindAsk;if(!text){puFound=null;return puListDraw()}
  try{const got=await puPost({op:'search',text});if(ask===puFindAsk){puFound=got;puListDraw()}}catch(e){if(ask===puFindAsk)puOops(e)}}
 const puOf=el=>{const key=el.closest('[data-pu]')?.dataset.pu;if(!key)return null;const at=key.indexOf(':'),kind=key.slice(0,at),id=key.slice(at+1);return {key,kind,id,r:[...(puFound?.rows||[]),...(kind==='all'?puData.all:puData[kind]).rows].find(x=>x.id===id)}};
