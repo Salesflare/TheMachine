@@ -267,7 +267,7 @@ async function pjOpen(o={}){try{await pjData();
 // counts once it has a name.
 const pjSnap=p=>JSON.stringify([p.name.trim(),(p.about||'').trim(),p.board_id??null,p.board_id?p.stage||'':'',p.org_node?.id||'',p.orgq,String(p.value??'').trim(),p.close_date||'',p.notes||'',p.people.map(x=>x.id),(p.condition||'').trim(),p.proof||'link']);
 // What to fill in first; an organization or person typed but not picked counts too, so it is never dropped in silence
-const pjMissing=p=>!p.name.trim()?t('Give the project a name.'):p.board_id==='new'&&!p.newBoard.trim()?t('Give the board a name.'):p.orgq.trim()?t('Pick an organization from the list.'):$('#project-form').elements.person?.value.trim()?t('Pick someone from the list.'):'';
+const pjMissing=p=>!p.name.trim()?t('Give the project a name.'):p.board_id==='new'&&!p.newBoard.trim()?t('Give the board a name.'):p.orgq.trim()&&!p.org_node?t('Pick an organization from the list.'):$('#project-form').elements.person?.value.trim()?t('Pick someone from the list.'):'';
 const pjDirty=p=>p.board_id==='new'?!!p.newBoard.trim():pjSnap(p)!==p.snap;
 const pjChk=()=>{if(!pj)return;pjSync();const b=$('#project-form button.primary'),h=$('#pj-nb-hint');if(h)h.hidden=!!pj.newBoard.trim();if(b&&pj.mode==='edit')b.disabled=!pjDirty(pj)};
 const BOARD_STAGES=['Started','In progress','Done'];
