@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body),more={};if(action!=='chatgpt_own'){res.end('{}');return}posts.push(args);
   if(args.do==='answer'&&refuse){res.statusCode=400;res.end(JSON.stringify({error:'That isn’t the address of this sign-in. Copy all of it, from http://127.0.0.1 on.'}));return}
   if(args.do==='sign_in'){own={...own,waiting:true,away:args.away===true};more.url=openai}else if(args.do==='answer')own={...IN,welcome:false};else if(args.do==='cancel')own={...own,waiting:false};else if(args.do==='background')own={...own,background:args.on};
-  else if(args.do==='seen')own={...own,welcome:false};else{own=OUT;more.confirmed=true}
+  else if(args.do==='seen')own={...own,welcome:false};else if(args.do==='use')own={...own,taking:true,not_taken:null};else{own=OUT;more.confirmed=true}
   res.end(JSON.stringify({...more,chatgpt_own:own}));return}
  res.statusCode=404;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -76,6 +76,9 @@ try{
   await press('Open in The Machine’s app').click();await sheet.getByText('Go on in the app.').waitFor();await shot('hand-sent');
   assert.deepEqual(await page.evaluate(()=>went),[small?'computer.themachine.app://connected?h=connect%3Dchatgpt':'computer.themachine.desktop://open?connect=chatgpt']);
   assert.equal(await sheet.locator('strong').count(),0);own={...OUT,start:true};await page.evaluate(()=>refresh().then(()=>asDraw()));await sheet.locator('strong').first().waitFor();  // a first one says what it means, before the press
+  own={...IN,welcome:false,start:true,taking:true};await sheet.getByText('Trying it with a short question.').waitFor({timeout:15000});assert.equal(await press('Done').count(),0);  // signed in, not in use yet
+  own={...own,taking:false,not_taken:'ChatGPT didn’t answer.'};await sheet.getByRole('alert').getByText('ChatGPT didn’t answer.').waitFor({timeout:15000});await shot('hand-not-taken');
+  await press('Try again').click();await sheet.getByText('Trying it with a short question.').waitFor();assert.deepEqual(posts,[{do:'use'}]);
   own={...IN,welcome:false};await sheet.getByText('You’re signed in to ChatGPT.').waitFor({timeout:15000});await press('Done').click();  // done in the app: this page follows
   own={...OUT};await page.evaluate(()=>refresh());await page.evaluate(()=>{location.hash='#connect=chatgpt'});await press('Paste an address instead').click();
   await sheet.getByText('Copy that page’s address, come back here and paste it.').waitFor();
