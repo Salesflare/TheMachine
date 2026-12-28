@@ -42,7 +42,6 @@ from machine.cards import (
     waits_on_others,
 )
 from machine.config import LOG
-from machine.sources.calendar import event_start
 from machine.sources.gmail import LATE_DAYS as mail_late_days
 from machine.store import browsing_refs, card_explanations
 from machine.store.cards import rename_in, return_waiting, source_line, wait_until, waiting_due
@@ -990,8 +989,7 @@ class DecisionsStore:
             db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
                 return {'skipped': True, 'reason': 'already_back'}
-            latest = db.execute('SELECT id,source,choice,created_at FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1',
-                                (suggestion_id,)).fetchone()
+            latest = db.execute('SELECT id,source,choice,created_at FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1', (suggestion_id,)).fetchone()
             card = db.execute('SELECT status FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if not latest or not card:
                 return {'skipped': True, 'reason': 'no_card'}
@@ -999,12 +997,7 @@ class DecisionsStore:
             if card['status'] == 'snoozed' and own and own['source'] == 'fleet' and own['id'] == 'fleet-handoff-wait-' + request_id:
                 return self._decide(db, suggestion_id, 'accept', '', decision_id, 'fleet')
             if card['status'] in todo_states.OPEN and own and own['source'] == 'fleet' and own['id'] == 'fleet-handoff-result-' + request_id:
-                # They had taken it on and it waited for their result (handoff_result_wait): the owner's own step again
-                db.execute('UPDATE suggestions SET outcome=NULL,owner_step=1,snoozed_until=NULL,resume_status=NULL WHERE id=?', (suggestion_id,))
-                todo_moves.transition(db, suggestion_id, todo_states.PENDING, 'handoff_back')
-                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
-                decision_rows.write(db, decision_id, suggestion_id, 'update', '', 'fleet', now(), who=decision_rows.AS_NAMED)
-                return {'status': todo_states.PENDING}
+                return outcomes.result_given_back(db, suggestion_id, decision_id, now())
             try:
                 after = dt.datetime.fromisoformat(latest['created_at']) >= dt.datetime.fromisoformat(str(handed_at))
             except (TypeError, ValueError):
@@ -1243,8 +1236,7 @@ class DecisionsStore:
     def expire_passed(self, undo_hours=24):
         """To-dos whose whole point was a moment that has passed (a confirmation or reminder before a meeting: the review's
         expires_at) close by themselves: Done, "No longer needed", with Undo for a day. Not while a send of theirs is
-        under way, nor when the meeting it is about now starts later (moved in the calendar): its new start is the moment
-        then. Returns the closed ids."""
+        under way, nor when its meeting moved to later (outcomes.moment_moved). Returns the closed ids."""
         stamp, closed = now(), []
         with self.connect() as db:
             due = ("expires_at IS NOT NULL AND expires_at<=? AND expired_at IS NULL "
@@ -1257,13 +1249,8 @@ class DecisionsStore:
                               (encoded(ids), stamp)).fetchall()
             for row in rows:
                 sid = row['id']
-                if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
+                if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone() or outcomes.moment_moved(db, row, stamp):
                     continue  # a send on its way settles first
-                start = event_start(db.execute('SELECT e.kind,e.metadata FROM json_each(?) j JOIN events e ON e.id=j.value WHERE e.deleted=0 ORDER BY j.key',
-                                               (row['event_ids'],)).fetchall())
-                if start and start > stamp:
-                    db.execute('UPDATE suggestions SET expires_at=? WHERE id=?', (start, sid))
-                    continue
                 decision_id = 'expired:' + uuid.uuid4().hex
                 close_by_itself(db, row, decision_id, 'No longer needed: its moment passed.', 'expiry', stamp, undo_hours, lapsed=True)
                 action_outcomes.closed(db, sid, decision_id, 'not_needed', 'rule:moment_passed', 'likely', at=stamp)  # the moment a review set

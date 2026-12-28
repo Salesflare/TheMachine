@@ -1643,8 +1643,8 @@ class CardsStore:
                     # not a version: only which to-do the owner's words belong to, after a merge
                     db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**meta, 'card_id': other['id']}), event['id']))
             chat_files.move(db, own['id'], other['id'])  # the files the owner made their to-do with
-            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fleet_requests'").fetchone():
-                db.execute('UPDATE fleet_requests SET card_id=? WHERE card_id=?', (other['id'], own['id']))  # a teammate's handoff follows it
+            from machine.fleet import requests as fleet_asks  # here: it reads the Store's modules itself
+            fleet_asks.card_merged(db, own['id'], other['id'])  # a teammate's handoff follows it
             task_sync.merged(db, own['id'], other['id'], at=stamp)  # done in Todoist then closes the one that stays
             db.execute('UPDATE suggestions SET closed_from=status,merge_offer=NULL WHERE id=?', (own['id'],))
             todo_moves.transition(db, own['id'], todo_states.REJECTED, 'merged', at=stamp)

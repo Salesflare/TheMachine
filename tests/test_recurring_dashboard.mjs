@@ -76,7 +76,7 @@ try{
   assert.equal(sent('card_repeat').at(-1).anchor,'2026-11-06');
   // The 31st, first in a month without one: it says the 31st
   await page.locator('#task-'+P1+' .more-actions summary').click();await page.locator('#task-'+P1+' .more-menu [data-repeat]').click();
-  await pbox.getByText('Custom…').click();await pbox.locator('.rp-custom input').fill('every month on the 31st');
+  await pbox.getByText('Custom…').click();await pbox.locator('.rp-custom input').fill('monthly on the 31st');
   await pbox.getByText('Repeats monthly on day 31').waitFor();await pbox.locator('.rp-custom input').press('Enter');await pbox.waitFor({state:'detached'});
   assert.deepEqual(sent('card_repeat').at(-1).repeat,{unit:'month',n:1,day:31});
   // Skip this one

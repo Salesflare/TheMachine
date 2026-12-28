@@ -250,7 +250,7 @@ def clean(raw, stage_names=()):
 
 # ------------------------------------------------------------------ work days
 
-HOLIDAYS = re.compile(r'[a-z-]+\.(?P<where>.+?)(?P<official>\.official)?(?P<end>#holiday@group\.v\.calendar\.google\.com)', re.I)
+HOLIDAYS_END = '#holiday@group.v.calendar.google.com'  # en.be#holiday@…, nl.be.official#holiday@…: language, country, kind
 PUBLIC = 'Public holiday'    # how the English one describes a day off; Valentine's Day and the like are an "Observance"
 HOLIDAY_DAYS = 90            # how far ahead they are read
 HOLIDAYS_EVERY = 12 * 3600   # seconds between two reads, and after one that failed:
@@ -261,10 +261,11 @@ def holidays_calendar(calendar_id):
     """(the calendar to read, whether every day on it is a public holiday) for one of Google's holidays calendars the owner
     follows, in any language; None for any other calendar. The usual one mixes days off with observances and says which is
     which in its own language, so its English version is read; its "official" version has days off only."""
-    found = HOLIDAYS.fullmatch(str(calendar_id or ''))
-    if not found:
+    whole = str(calendar_id or '')
+    language, dot, where = whole[:-len(HOLIDAYS_END)].partition('.')
+    if not whole.lower().endswith(HOLIDAYS_END) or not language or not where:
         return None
-    return (str(calendar_id), True) if found['official'] else ('en.' + found['where'] + found['end'], False)
+    return (whole, True) if where.lower().endswith('.official') else ('en.' + where + HOLIDAYS_END, False)
 
 
 def holidays_in(items, official=False):

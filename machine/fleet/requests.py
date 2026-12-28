@@ -99,6 +99,12 @@ def retire_splits(db):
     db.execute("UPDATE fleet_in SET status='expired' WHERE kind IN (%s) AND status='waiting'" % ','.join('?' * len(RETIRED)), RETIRED)
 
 
+def card_merged(db, card_id, into):
+    """A to-do joined another one: a teammate's handoff that made it follows it there. Nothing on a Machine without a Fleet."""
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fleet_requests'").fetchone():
+        db.execute('UPDATE fleet_requests SET card_id=? WHERE card_id=?', (into, card_id))
+
+
 def _day(value):
     return value[:10] if isinstance(value, str) and DAY.fullmatch(value[:10]) else None
 
