@@ -76,6 +76,13 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
     @Volatile
     private var startedSent = false
 
+    @Volatile
+    private var words = false
+
+    override fun wantWords() {
+        words = true
+    }
+
     private val loadTimeoutRunnable = Runnable {
         if (!closed.get() && !bridgeReady.get()) {
             callbacks?.onError("Couldn't reach your Machine. Try again.")
@@ -113,6 +120,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
             .put("todo_title", todoTitle)
             .put("languages", langArr)
             .put("replace", replace)
+            .put("words", words)
 
         mainHandler.post { initWebView(baseUrl, origin) }
         mainHandler.postDelayed(loadTimeoutRunnable, LOAD_TIMEOUT_MS)
@@ -258,16 +266,24 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
                     val msg = obj.optString("error", "").ifBlank { "Talk live couldn't start. Try again." }
                     callbacks?.onError(msg)
                 } else {
-                    val out = JSONObject(obj.toString()).put("op", "state")
+                    val out = JSONObject(obj.toString()).put("op", "state").put("opens", true) // the app opens a to-do's chat from the watch (AppLink)
                     callbacks?.onStateJson(out.toString())
                 }
             }
+            "words" -> {
+                val list = obj.optJSONArray("items")
+                val items = (0 until (list?.length() ?: 0)).mapNotNull { n ->
+                    list?.optJSONObject(n)?.let { item -> item.optString("k", "").takeIf { it.isNotEmpty() }?.let { it to item.toString() } }
+                }
+                afterWords { it.onWords(items, obj.optString("doing", "")) }
+            }
+            "typed" -> callbacks?.onTyped(obj.optString("how", ""))
             "numbers" -> {
                 val numbers = obj.optJSONObject("audio")?.let { GeminiLink.plain(it) }.orEmpty()
                 report.page(obj.optString("id", ""), numbers)
             }
             "ended" -> {
-                callbacks?.onEnded(obj.optString("reason", "user"), obj.optString("message", ""))
+                afterWords { it.onEnded(obj.optString("reason", "user"), obj.optString("message", "")) }
             }
             "error" -> {
                 val msg = obj.optString("message", "").ifBlank { "Talk live couldn't start. Try again." }
@@ -285,6 +301,14 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
     private fun toWatch(pcm: ByteArray) {
         val cb = callbacks ?: return
         runCatching { audioWriter.execute { if (!closed.get()) cb.onAudio(pcm) } }
+    }
+
+    /** The words, and the end that comes after the last of them: off the main thread like the voice, but never dropped. */
+    private val wordsWriter = Executors.newSingleThreadExecutor()
+
+    private fun afterWords(write: (WearTalkSessionLogic.HostCallbacks) -> Unit) {
+        val cb = callbacks ?: return
+        runCatching { wordsWriter.execute { write(cb) } }
     }
 
     private val dropped = AtomicInteger(0)
@@ -320,6 +344,10 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
 
     override fun setMuted(muted: Boolean) {
         postString(JSONObject().put("op", "mute").put("muted", muted).toString())
+    }
+
+    override fun typed(text: String) {
+        postString(JSONObject().put("op", "typed").put("text", text).toString())
     }
 
     override fun undoSend() {
@@ -362,6 +390,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
         if (!destroyed.compareAndSet(false, true)) return
         replyProxy.set(null)
         audioWriter.shutdownNow()
+        wordsWriter.shutdown()
         reportWorker.shutdown()
         gone.countDown()
         mainHandler.post {

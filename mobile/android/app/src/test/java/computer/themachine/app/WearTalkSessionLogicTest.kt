@@ -62,6 +62,17 @@ class WearTalkSessionLogicTest {
             undoCalls.add(Unit)
         }
 
+        val typed = CopyOnWriteArrayList<String>()
+        val wantsWords = AtomicBoolean(false)
+
+        override fun typed(text: String) {
+            typed.add(text)
+        }
+
+        override fun wantWords() {
+            wantsWords.set(true)
+        }
+
         override fun end() {
             endCalled.set(true)
         }
@@ -324,6 +335,61 @@ class WearTalkSessionLogicTest {
         assertFalse(runner.isAlive)
         assertFalse(resumer.isAlive)
         assertFalse(sessions.busy())
+    }
+
+    @Test
+    fun theWordsComeAgainAfterADropAndTypedOnesReachTheHost() {
+        val host = FakeTalkHost()
+        val sessions = WearTalkSessions(
+            create = { WearTalkSessionLogic({ true }, host, ::simpleParse, ::simpleEncode, resumeGraceMs = 1_500) },
+            parseJson = ::simpleParse,
+            encodeJson = ::simpleEncode,
+        )
+        val first = Pipe()
+        val runner = Thread { sessions.handle("talk_cccccccccccc", first.phoneIn, first.phoneOut) }.apply { start() }
+        WearTalkProtocol.writeJsonFrame(first.watchOut, 0, 1, """{"op":"start","main":true,"words":true}""")
+        assertTrue(host.started.await(5, TimeUnit.SECONDS))
+        assertTrue(host.wantsWords.get())
+        val cb = host.callbacksRef.get()!!
+        cb.onStateJson("""{"op":"state","state":"live"}""")
+        WearTalkProtocol.readFrame(first.watchIn)
+        cb.onWords(listOf("t1" to """{"k":"t1","text":"What is"}"""), "")
+        cb.onWords(listOf("t1" to """{"k":"t1","text":"What is next"}"""), "calendar")
+        assertEquals("""{"op":"words","doing":"","items":[{"k":"t1","text":"What is"}]}""", WearTalkProtocol.readFrame(first.watchIn)!!.jsonText())
+        assertEquals("""{"op":"words","doing":"calendar","items":[{"k":"t1","text":"What is next"}]}""", WearTalkProtocol.readFrame(first.watchIn)!!.jsonText())
+        WearTalkProtocol.writeJsonFrame(first.watchOut, 1, 2, """{"op":"typed","text":"yes"}""")
+        val deadline = System.currentTimeMillis() + 3000
+        while (host.typed.isEmpty() && System.currentTimeMillis() < deadline) Thread.sleep(5)
+        assertEquals(listOf("yes"), host.typed.toList())
+
+        // Lines said while the watch was away come once it is back, after the state
+        first.drop()
+        Thread.sleep(200)
+        cb.onWords(listOf("t2" to """{"k":"t2","text":"Two things"}"""), "not a step")
+        val second = Pipe()
+        val resumer = Thread { sessions.handle("talk_cccccccccccc", second.phoneIn, second.phoneOut) }.apply { start() }
+        WearTalkProtocol.writeJsonFrame(second.watchOut, 0, 3, """{"op":"resume"}""")
+        assertTrue(WearTalkProtocol.readFrame(second.watchIn)!!.jsonText().contains("live"))
+        assertEquals(
+            """{"op":"words","doing":"","items":[{"k":"t1","text":"What is next"},{"k":"t2","text":"Two things"}]}""",
+            WearTalkProtocol.readFrame(second.watchIn)!!.jsonText(),
+        )
+        WearTalkProtocol.writeJsonFrame(second.watchOut, 1, 4, """{"op":"end"}""")
+        runner.join(3000)
+        resumer.join(3000)
+        assertFalse(runner.isAlive)
+    }
+
+    @Test
+    fun manyWordsGoInFramesThatFit() {
+        val words = WearTalkSessionLogic.Words()
+        val long = "あ".repeat(1500)
+        val frames = words.add((1..12).map { "t$it" to """{"k":"t$it","text":"$long"}""" }, "")
+        assertTrue(frames.size > 1)
+        assertTrue(frames.all { it.toByteArray(Charsets.UTF_8).size <= WearTalkProtocol.MAX_CONTROL_PAYLOAD_BYTES })
+        assertEquals(12, frames.sumOf { it.split("\"k\":").size - 1 })
+        words.clear()
+        assertEquals(1, words.add(emptyList(), "").size)
     }
 
     @Test

@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">The Machine</string>
     <string name="talk_button">Sprechen</string>
-    <string name="talk_live_subtitle">Live sprechen</string>
     <string name="talk_live_label">Live</string>
     <string name="talk_connecting">Verbinde…</string>
     <string name="talk_mute">Stumm</string>
@@ -179,4 +178,28 @@
     <string name="talk_reconnecting">Neu verbinden…</string>
     <string name="talk_open_elsewhere">Talk ist auf einem anderen Gerät offen.</string>
     <string name="talk_take_over">Dort beenden und hier starten</string>
+    <string name="todos_all">Alle Aufgaben · %1$d</string>
+    <string name="listen_since">An seit %1$s</string>
+    <string name="talk_type">Tippen</string>
+    <string name="talk_type_prompt">Nachricht tippen</string>
+    <string name="talk_typed">Getippt</string>
+    <string name="talk_say_aloud">Sag laut Ja zum Senden.</string>
+    <string name="talk_not_passed_on">Nicht weitergegeben. Versuch es erneut.</string>
+    <string name="talk_on_phone">Auf dem Handy weiter</string>
+    <string name="talk_on_phone_done">Auf deinem Handy geöffnet</string>
+    <string name="talk_step_look">Schaut nach</string>
+    <string name="talk_step_calendar">Prüft den Kalender</string>
+    <string name="talk_step_messages">Sucht in deinen Nachrichten</string>
+    <string name="talk_step_todos">Schaut auf deine Aufgaben</string>
+    <string name="talk_step_ask">Fragt deine Machine</string>
+    <string name="talk_did_read">Entwurf vorgelesen</string>
+    <string name="talk_did_read_step">Vorgelesen, was passiert</string>
+    <string name="talk_did_draft">Ein Entwurf wartet</string>
+    <string name="talk_did_draft_to">Entwurf an %1$s wartet</string>
+    <string name="talk_did_dismiss">Als nicht nötig markiert</string>
+    <string name="talk_did_snooze_until">Zurückgestellt bis %1$s</string>
+    <string name="talk_did_rename">Umbenannt</string>
+    <string name="talk_did_back">Wieder auf der Liste</string>
+    <string name="talk_did_started">Damit begonnen</string>
+    <string name="talk_did_added">Hinzugefügt: %1$s</string>
 </resources>

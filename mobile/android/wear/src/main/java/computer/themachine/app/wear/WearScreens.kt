@@ -3,6 +3,7 @@ package computer.themachine.app.wear
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +13,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +41,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.Button
@@ -51,6 +57,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.LocalContentColor
+import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OutlinedButton
@@ -121,13 +128,22 @@ private object FirstList {
 @Composable
 fun WearListScreen(
     modifier: Modifier = Modifier,
+    topShare: Float? = null,
     content: ScalingLazyListScope.() -> Unit,
 ) {
-    val columnState = rememberResponsiveColumnState(
-        contentPadding = ScalingLazyColumnDefaults.padding(
+    val responsive = ScalingLazyColumnDefaults.padding(
             first = ScalingLazyColumnDefaults.ItemType.Text,
             last = ScalingLazyColumnDefaults.ItemType.Chip,
-        ),
+        )
+    val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val columnState = rememberResponsiveColumnState(
+        contentPadding = {
+            val room = responsive()
+            if (topShare == null) room else PaddingValues(
+                start = room.calculateLeftPadding(LayoutDirection.Ltr), end = room.calculateRightPadding(LayoutDirection.Ltr),
+                top = (width * topShare).dp, bottom = room.calculateBottomPadding(),
+            )
+        },
     )
     LaunchedEffect(columnState) {
         snapshotFlow { columnState.state.layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
@@ -263,8 +279,9 @@ private fun StatusChip(text: String, tint: Color, iconRes: Int) {
 }
 
 /**
- * Main screen: Add a to-do by voice first and biggest, then Talk, the To-dos summary with its count, and Record meeting
- * (or the live recording banner).
+ * Main screen: the to-dos. On top the robot with how many there are, Add a to-do and Talk beside him; under the first
+ * to-dos the whole list, Record meeting, Listen all day and the watch face. What runs (Talk, a recording, listening) has a
+ * row of its own above it all, with Stop.
  */
 @Composable
 fun HomeScreen(
@@ -276,6 +293,7 @@ fun HomeScreen(
     onTalkClick: () -> Unit,
     onTodosClick: () -> Unit,
     onRecordClick: () -> Unit,
+    onTodoClick: (WatchTodo) -> Unit = {},
     liveTalkState: LiveTalkUiState = LiveTalkUiState.Idle,
     notice: String? = null,
     onNoticeClick: () -> Unit = {},
@@ -287,128 +305,61 @@ fun HomeScreen(
     onListenToggle: () -> Unit = {},
     onListenStart: () -> Unit = {},
     onListenStop: () -> Unit = {},
+    onRecordStop: () -> Unit = {},
     listenBattery: String? = null,
+    listenSince: String? = null,
 ) {
-    WearListScreen {
-        item {
-            ListHeader {
-                // The little Machine instead of the app's name; screen readers still say "The Machine"
-                Image(
-                    painter = painterResource(R.drawable.robot_wave),
-                    contentDescription = stringResource(R.string.app_name),
-                    modifier = Modifier.size(34.dp),
-                )
-            }
-        }
+    WearListScreen(topShare = 0.13f) {
         if (notice != null) {
             item { NoticeChip(notice, onNoticeClick) }
         }
-        if (liveTalkState is LiveTalkUiState.Live) {
-            item {
-                ActiveLiveTalkBanner(
-                    live = liveTalkState,
-                    onClick = onTalkClick,
-                )
-            }
+        if (recordingState is RecordingUiState.Recording) {
+            item { ActiveRecordingRow(recordingState, nowElapsedMsProvider, onRecordClick, onRecordStop) }
         }
         if (listenState != ListenState.OFF) {
-            item { ListeningBanner(state = listenState, onClick = onListenToggle) }
+            item { ListeningRow(listenState, onListenToggle, onListenStop) }
         }
-        if (recordingState is RecordingUiState.Recording) {
-            item {
-                ActiveRecordingBanner(
-                    recording = recordingState,
-                    nowElapsedMsProvider = nowElapsedMsProvider,
-                    onClick = onRecordClick,
-                )
-            }
+        if (liveTalkState is LiveTalkUiState.Live) {
+            item { ActiveLiveTalkBanner(live = liveTalkState, onClick = onTalkClick) }
         }
-        item {
-            // Add a to-do (the main action: one press, say it, added)
-            Button(
-                onClick = onAddClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = WearColors.Primary,
-                    contentColor = WearColors.OnPrimary,
-                ),
-                label = {
-                    ActionLabel(
-                        stringResource(R.string.add_todo),
-                        fontWeight = FontWeight.SemiBold,
-                        icon = R.drawable.ic_add,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                },
-            )
-        }
-        // Under the main button, which works without the phone too (the to-do waits on the watch)
+        item { MainHeader(todosState, onAddClick, onTalkClick) }
         if (!phoneConnected || !todosState.signedIn || queuedCount > 0) {
-            item {
-                ConnectionBanner(phoneConnected, todosState.signedIn, queuedCount)
+            item { ConnectionBanner(phoneConnected, todosState.signedIn, queuedCount) }
+        }
+        val todos = if (todosState.signedIn) todosState.todos.take(MAIN_TODOS) else emptyList()
+        items(todos, key = { it.id }) { todo ->
+            Card(onClick = { onTodoClick(todo) }, modifier = Modifier.fillMaxWidth()) {
+                TodoRowText(todo, summary = false, lines = 2)
             }
         }
-        if (liveTalkState !is LiveTalkUiState.Live) {
+        if (todosState.signedIn && todos.isEmpty() && todosState.count == 0) {
             item {
-                // Talk live: starts sidebar Talk through For you
-                FilledTonalButton(
-                    onClick = onTalkClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        ActionLabel(
-                            stringResource(R.string.talk_button),
-                            fontWeight = FontWeight.SemiBold,
-                            icon = R.drawable.ic_wave,
-                            tint = WearColors.Primary,
-                        )
-                    },
-                    secondaryLabel = {
-                        ActionNote(stringResource(R.string.talk_live_subtitle))
-                    },
+                Text(
+                    text = stringResource(if (todosState.updating) R.string.todos_updating else R.string.todos_empty),
+                    color = WearColors.OnSurfaceDim,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 10.dp).roundSafeText(),
                 )
             }
         }
-        item {
-            val sub = when {
-                !todosState.signedIn -> stringResource(R.string.sign_in_on_phone)
-                todosState.todos.isNotEmpty() -> todosState.todos.first().title
-                !phoneConnected -> stringResource(R.string.phone_not_connected)
-                todosState.updating -> stringResource(R.string.todos_updating)
-                else -> stringResource(R.string.todos_empty)
+        if (todosState.signedIn && todosState.count > 0) {
+            item {
+                FilledTonalButton(
+                    onClick = onTodosClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { ActionLabel(stringResource(R.string.todos_all, todosState.count), icon = R.drawable.ic_todos, tint = WearColors.Primary) },
+                )
             }
-            val countBadge = if (todosState.signedIn && !todosState.updating) "${stringResource(R.string.todos_label)} · ${todosState.count}" else stringResource(R.string.todos_label)
-            FilledTonalButton(
-                onClick = onTodosClick,
-                modifier = Modifier.fillMaxWidth(),
-                label = {
-                    ActionLabel(countBadge, icon = R.drawable.ic_todos, tint = WearColors.Primary)
-                },
-                secondaryLabel = {
-                    ActionNote(sub)
-                },
-            )
         }
         if (recordingState !is RecordingUiState.Recording) {
             item {
                 FilledTonalButton(
                     onClick = onRecordClick,
                     modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        ActionLabel(
-                            stringResource(R.string.record_meeting),
-                            icon = R.drawable.ic_record,
-                            tint = WearColors.RecordRed,
-                        )
-                    },
+                    label = { ActionLabel(stringResource(R.string.record_meeting), icon = R.drawable.ic_record, tint = WearColors.RecordRed) },
                     secondaryLabel = if (pendingRecordings > 0) {
-                        {
-                            ActionNote(
-                                pluralStringResource(R.plurals.record_pending_count, pendingRecordings, pendingRecordings),
-                                color = WearColors.OfflineAmber,
-                            )
-                        }
+                        { ActionNote(pluralStringResource(R.plurals.record_pending_count, pendingRecordings, pendingRecordings), color = WearColors.OfflineAmber) }
                     } else {
                         null
                     },
@@ -418,24 +369,21 @@ fun HomeScreen(
         if (todosState.listen || listenState != ListenState.OFF) {
             item {
                 val on = listenState != ListenState.OFF
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = if (on) onListenStop else onListenStart,
                     modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        ActionLabel(
-                            stringResource(if (on) R.string.listen_stop else R.string.listen_button),
-                            icon = if (on) R.drawable.ic_stop else R.drawable.ic_mic,
-                            tint = WearColors.Primary,
-                        )
-                    },
-                    // What listening costs: battery then and now, and per hour (ListenBattery), also after it stopped
+                    label = { ActionLabel(stringResource(if (on) R.string.listen_stop else R.string.listen_button), icon = if (on) R.drawable.ic_stop else R.drawable.ic_mic, tint = WearColors.Primary) },
+                    // Since when, and what listening costs: battery then and now, and per hour (ListenBattery), also after it stopped
                     secondaryLabel = {
-                        ActionNote(
-                            // "92% → 84%" stays on one line
-                            listenBattery?.replace(" → ", "\u00A0→\u00A0") ?: stringResource(R.string.listen_experiment),
-                            color = WearColors.OnSurfaceDim,
-                            maxLines = 3,
-                        )
+                        Column {
+                            if (on && listenSince != null) ActionNote(stringResource(R.string.listen_since, listenSince), color = WearColors.Primary)
+                            ActionNote(
+                                // "92% → 84%" stays on one line
+                                listenBattery?.replace(" → ", "\u00A0→\u00A0") ?: stringResource(R.string.listen_experiment),
+                                color = WearColors.OnSurfaceDim,
+                                maxLines = 3,
+                            )
+                        }
                     },
                 )
             }
@@ -443,61 +391,96 @@ fun HomeScreen(
         if (showWatchFaceOffer) {
             item {
                 // Optional: the Machine face is in the face picker already; this makes it the face in one press.
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = onUseWatchFace,
                     modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        ActionLabel(stringResource(R.string.watch_face_use), icon = R.drawable.robot_wave, tint = Color.Unspecified)
-                    },
+                    label = { ActionLabel(stringResource(R.string.watch_face_use), icon = R.drawable.robot_wave, tint = Color.Unspecified) },
                 )
             }
         }
     }
 }
 
+private const val MAIN_TODOS = 5
+
+/** The robot with how many to-dos there are, Add a to-do on his left and Talk on his right. */
+@Composable
+private fun MainHeader(state: WatchTodosState, onAdd: () -> Unit, onTalk: () -> Unit) {
+    val w = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val button = roundIconSize()
+    Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        RoundIcon(R.drawable.ic_add, stringResource(R.string.add_todo), button, onAdd, container = WearColors.Primary, tint = WearColors.OnPrimary)
+        Box(Modifier.size((w * 0.29f).dp, (w * 0.215f).dp)) {
+            Image(painterResource(R.drawable.robot_calm), contentDescription = stringResource(R.string.app_name), modifier = Modifier.align(Alignment.Center).size((w * 0.265f).dp, (w * 0.215f).dp))
+            if (state.signedIn && !state.updating && state.count > 0) {
+                val count = if (state.count > 99) "99+" else "${state.count}"
+                Box(Modifier.align(Alignment.TopEnd).height(21.dp).widthIn(min = 21.dp).clip(CircleShape).background(WearColors.RecordRed).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
+                    Text(count, color = WearColors.OnRecordRed, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        RoundIcon(R.drawable.ic_wave, stringResource(R.string.talk_button), button, onTalk, tint = WearColors.Primary)
+    }
+}
+
+/** Something that runs: what it is, and Stop at its right. High on the round screen, so with some room at the sides. */
+@Composable
+private fun RunningRow(text: String, note: String, noteColor: Color, icon: Int, container: Color, content: Color, iconTint: Color, stop: String, onClick: () -> Unit, onStop: () -> Unit) {
+    val w = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    Row(Modifier.fillMaxWidth().padding(horizontal = (w * 0.05f).dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(container).clickable(onClick = onClick).padding(horizontal = 11.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                // The narrow side of a small watch: no word is broken in two for a large font
+                val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.let { if (it > 1.1f) 1.1f / it else 1f }
+                Text(
+                    text, color = content, fontSize = (if (w < 215) 13 else 15).sp * scale, lineHeight = 17.sp * scale, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(icon), contentDescription = null, tint = iconTint, modifier = Modifier.size(12.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(note, color = noteColor, style = MaterialTheme.typography.labelSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        RoundIcon(R.drawable.ic_stop, stop, roundIconSize(), onStop, container = container, tint = content)
+    }
+}
+
 /**
- * Listen all day is on: always first on Home while it is, a red dot while the microphone is on; one tap pauses it (the
- * microphone goes off at once), another tap goes on. Off the wrist or at bedtime it says so, without the red dot: the
- * microphone is off until the watch is back on the wrist (a tap still pauses it for good).
+ * Listen all day is on: a red dot while the microphone is on; one tap pauses it (the microphone goes off at once),
+ * another tap goes on. Off the wrist or at bedtime it says so, without the red dot: the microphone is off until the
+ * watch is back on the wrist (a tap still pauses it for good).
  */
 @Composable
-private fun ListeningBanner(state: ListenState, onClick: () -> Unit) {
-    val paused = state == ListenState.PAUSED
-    val idle = paused || state == ListenState.OFF_WRIST || state == ListenState.BEDTIME
-    Button(
+private fun ListeningRow(state: ListenState, onClick: () -> Unit, onStop: () -> Unit) {
+    val on = state == ListenState.LISTENING
+    RunningRow(
+        text = stringResource(if (state == ListenState.PAUSED) R.string.listen_paused else R.string.listen_on),
+        note = stringResource(
+            when (state) {
+                ListenState.PAUSED -> R.string.listen_tap_resume
+                ListenState.OFF_WRIST -> R.string.listen_off_wrist
+                ListenState.BEDTIME -> R.string.listen_bedtime
+                else -> R.string.listen_tap_pause
+            },
+        ),
+        noteColor = WearColors.OnSurfaceDim,
+        icon = if (on) R.drawable.ic_record else R.drawable.ic_pause,
+        container = WearColors.SurfaceRaised,
+        content = WearColors.OnSurface,
+        iconTint = if (on) WearColors.RecordRed else WearColors.OnSurfaceDim,
+        stop = stringResource(R.string.listen_stop),
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.filledTonalButtonColors(),
-        label = {
-            ActionLabel(
-                stringResource(if (paused) R.string.listen_paused else R.string.listen_on),
-                icon = if (idle) R.drawable.ic_pause else R.drawable.ic_record,
-                tint = if (idle) WearColors.OnSurfaceDim else WearColors.RecordRed,
-                style = MaterialTheme.typography.labelSmall, // a long label, high on the screen where the round is narrower
-            )
-        },
-        secondaryLabel = {
-            ActionNote(
-                stringResource(
-                    when (state) {
-                        ListenState.PAUSED -> R.string.listen_tap_resume
-                        ListenState.OFF_WRIST -> R.string.listen_off_wrist
-                        ListenState.BEDTIME -> R.string.listen_bedtime
-                        else -> R.string.listen_tap_pause
-                    },
-                ),
-                color = WearColors.OnSurfaceDim,
-            )
-        },
+        onStop = onStop,
     )
 }
 
 @Composable
-private fun ActiveRecordingBanner(
-    recording: RecordingUiState.Recording,
-    nowElapsedMsProvider: () -> Long,
-    onClick: () -> Unit,
-) {
+private fun ActiveRecordingRow(recording: RecordingUiState.Recording, nowElapsedMsProvider: () -> Long, onClick: () -> Unit, onStop: () -> Unit) {
     var elapsed by remember(recording) { mutableLongStateOf(recording.recordedMs(nowElapsedMsProvider())) }
     LaunchedEffect(recording) {
         while (true) {
@@ -505,20 +488,17 @@ private fun ActiveRecordingBanner(
             delay(1000L)
         }
     }
-    Button(
+    RunningRow(
+        text = stringResource(if (recording.paused) R.string.record_paused else R.string.record_active),
+        note = WatchProtocol.formatElapsed(elapsed),
+        noteColor = WearColors.OnRecordRed,
+        icon = if (recording.paused) R.drawable.ic_pause else R.drawable.ic_record,
+        container = WearColors.RecordRed,
+        content = WearColors.OnRecordRed,
+        iconTint = WearColors.OnRecordRed,
+        stop = stringResource(R.string.record_stop),
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = WearColors.RecordRed,
-            contentColor = WearColors.OnRecordRed,
-        ),
-        label = {
-            ActionLabel(
-                "${stringResource(if (recording.paused) R.string.record_paused else R.string.record_active)} · ${WatchProtocol.formatElapsed(elapsed)}",
-                fontWeight = FontWeight.Bold,
-                icon = R.drawable.ic_record,
-            )
-        },
+        onStop = onStop,
     )
 }
 
@@ -555,10 +535,8 @@ private fun ActiveLiveTalkBanner(
 }
 
 /**
- * Full Talk live screen on Wear OS:
- * - Live state badge + elapsed clock (with last-minute countdown before 30-min / 10-min limit).
- * - Current to-do title, spoken-yes prompt, prominent Undo button with countdown after a spoken yes, Mute, and End.
- * - Plain "Phone not connected" refusal when the phone is away (never starts mic or foreground service).
+ * Talk live: a chat while it goes on (TalkChat.kt), and plain screens around it: connecting, no phone (never starts the
+ * mic or the foreground service), refused with the reason, ended.
  */
 @Composable
 fun LiveTalkScreen(
@@ -570,16 +548,41 @@ fun LiveTalkScreen(
     onRequestMic: (main: Boolean, todoId: String, todoTitle: String) -> Unit,
     onDone: () -> Unit,
     onTakeOver: (main: Boolean, todoId: String, todoTitle: String) -> Unit = { _, _, _ -> },
+    words: TalkWords = TalkWords(),
+    talking: Boolean = false,
+    wordsVisible: Boolean = true,
+    typedNote: WatchStore.TypedNote? = null,
+    listenState: ListenState = ListenState.OFF,
+    onType: () -> Unit = {},
+    onOnPhone: () -> Unit = {},
+    onListenStop: () -> Unit = {},
 ) {
-    when (state) {
-        is LiveTalkUiState.Live -> {
-            LiveTalkActiveContent(
-                live = state,
+    val live = state as? LiveTalkUiState.Live
+    val ended = (state as? LiveTalkUiState.Ended)?.takeIf { words.lines.isNotEmpty() } // with nothing to read: the plain screen below
+    if (live != null || ended != null) {
+        TalkChatScreen(
+            live = live,
+            words = words,
+            talking = talking,
+            wordsVisible = wordsVisible,
+            note = typedNote,
+            endedNote = ended?.message.orEmpty(),
+            listenState = listenState,
+            actions = TalkChatActions(
                 onMuteToggle = onMuteToggle,
                 onEnd = onEnd,
                 onUndo = onUndo,
-            )
-        }
+                onType = onType,
+                onOnPhone = onOnPhone,
+                onAgain = { ended?.let { onStartAgain(it.main, it.todoId, it.todoTitle) } },
+                onTodos = onDone,
+                onListenStop = onListenStop,
+            ),
+        )
+        return
+    }
+    when (state) {
+        is LiveTalkUiState.Live -> Unit
         is LiveTalkUiState.PhoneNotConnected -> {
             WearListScreen {
                 item {
@@ -792,237 +795,21 @@ fun LiveTalkScreen(
     }
 }
 
-@Composable
-private fun LiveTalkActiveContent(
-    live: LiveTalkUiState.Live,
-    onMuteToggle: (Boolean) -> Unit,
-    onEnd: () -> Unit,
-    onUndo: () -> Unit,
-) {
-    val near = LiveTalkLogic.isLastMinute(live.elapsedSecs, live.limitSecs, live.warnSecs)
-    val remaining = LiveTalkLogic.remainingSecs(live.elapsedSecs, live.limitSecs)
-    val timeLabel = if (near) {
-        stringResource(R.string.talk_time_left, LiveTalkLogic.formatClock(remaining))
-    } else {
-        LiveTalkLogic.formatClock(live.elapsedSecs)
-    }
-    val statusColor = when {
-        live.reconnecting || near -> WearColors.OfflineAmber
-        live.muted -> WearColors.OnSurfaceDim
-        else -> WearColors.Primary
-    }
-    val statusWord = when {
-        live.reconnecting -> stringResource(R.string.talk_reconnecting)
-        live.muted -> stringResource(R.string.talk_muted)
-        else -> stringResource(R.string.talk_live_label)
-    }
-    val titleText = live.todoTitle.ifBlank {
-        stringResource(if (live.main) R.string.talk_for_you else R.string.talk_button)
-    }
-    val undo = live.undo
-    val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-
-    ScreenScaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(WearColors.Background),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    top = (screenWidth * 0.13f).dp,
-                    bottom = (screenWidth * 0.1f).dp,
-                    start = (screenWidth * 0.08f).dp,
-                    end = (screenWidth * 0.08f).dp,
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            // Top: Live status dot + timer / last-minute countdown
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (near) Color(0xFF3A2B16) else WearColors.Surface)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(statusColor),
-                    )
-                    Spacer(Modifier.width(5.dp))
-                    Text(
-                        text = statusWord,
-                        color = statusColor,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                    )
-                    if (!live.reconnecting) {
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = timeLabel,
-                            color = if (near) WearColors.OfflineAmber else WearColors.OnSurface,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (near) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-
-            // Middle: current to-do title + confirmation hint or Undo countdown
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = titleText,
-                    color = WearColors.OnSurface,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    maxLines = if (undo?.kind == TalkUndoKind.UNDO) 1 else 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (undo != null) {
-                    Spacer(Modifier.height(5.dp))
-                    if (undo.kind == TalkUndoKind.UNDO) {
-                        val undoDesc = undo.label.ifBlank {
-                            stringResource(R.string.talk_sending_in, undo.secondsLeft)
-                        }
-                        Text(
-                            text = undoDesc,
-                            color = WearColors.OfflineAmber,
-                            style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(5.dp))
-                        Button(
-                            onClick = onUndo,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .height(36.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = WearColors.OfflineAmber,
-                                contentColor = WearColors.OnPrimary,
-                                iconColor = WearColors.OnPrimary,
-                            ),
-                            label = {
-                                ActionLabel(
-                                    stringResource(R.string.talk_undo),
-                                    fontWeight = FontWeight.Bold,
-                                    icon = R.drawable.ic_undo,
-                                    tint = WearColors.OnPrimary,
-                                )
-                            },
-                        )
-                    } else {
-                        val statusTint = when (undo.kind) {
-                            TalkUndoKind.SENT, TalkUndoKind.UNDONE -> WearColors.Primary
-                            TalkUndoKind.FAILED -> WearColors.RecordRed
-                            else -> WearColors.OnSurfaceDim
-                        }
-                        val statusText = undo.label.ifBlank {
-                            when (undo.kind) {
-                                TalkUndoKind.GOING -> stringResource(R.string.talk_sending)
-                                TalkUndoKind.SENT -> stringResource(R.string.talk_sent)
-                                TalkUndoKind.FAILED -> stringResource(R.string.talk_send_failed)
-                                TalkUndoKind.UNDONE -> stringResource(R.string.talk_undo_canceled)
-                                TalkUndoKind.UNDO -> ""
-                            }
-                        }
-                        Text(
-                            text = statusText,
-                            color = statusTint,
-                            style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                } else if (live.askingConfirm) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.talk_say_yes),
-                        color = WearColors.Primary,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                    )
-                }
-            }
-
-            // Bottom: Mute + End as round icon buttons side by side; their names go to screen readers. While Undo
-            // counts down it is the one action, so a small watch keeps room for it.
-            if (undo?.kind == TalkUndoKind.UNDO) {
-                Spacer(Modifier.height(1.dp))
-            } else Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val muteContent = if (live.muted) WearColors.OfflineAmber else WearColors.OnSurface
-                FilledIconButton(
-                    onClick = { onMuteToggle(!live.muted) },
-                    modifier = Modifier.size(48.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = if (live.muted) WearColors.SurfaceRaised else WearColors.Surface,
-                        contentColor = muteContent,
-                    ),
-                ) {
-                    Icon(
-                        painter = painterResource(if (live.muted) R.drawable.ic_mic_off else R.drawable.ic_mic),
-                        contentDescription = stringResource(if (live.muted) R.string.talk_unmute else R.string.talk_mute),
-                        tint = muteContent,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                FilledIconButton(
-                    onClick = onEnd,
-                    modifier = Modifier.size(48.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = WearColors.RecordRed,
-                        contentColor = WearColors.OnRecordRed,
-                    ),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_stop),
-                        contentDescription = stringResource(R.string.talk_end),
-                        tint = WearColors.OnRecordRed,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
 /** A to-do's title, summary and due day on its row: centered with side room, so a round edge never cuts a letter. */
 @Composable
-private fun TodoRowText(todo: WatchTodo, summary: Boolean) {
+private fun TodoRowText(todo: WatchTodo, summary: Boolean, lines: Int = 3) {
     Column(
-        modifier = Modifier.fillMaxWidth().roundSafeText(),
+        // as high as a card is at least, so one short line stands in its middle
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).roundSafeText(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
         Text(
             text = todo.title,
             color = WearColors.OnSurface,
             style = MaterialTheme.typography.titleSmall,
             textAlign = TextAlign.Center,
-            maxLines = 3,
+            maxLines = lines,
             overflow = TextOverflow.Ellipsis,
         )
         if (summary && !isCrowded() && todo.summary.isNotEmpty() && todo.summary != todo.title) {
