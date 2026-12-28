@@ -6533,8 +6533,7 @@
  "Provide the concrete Teams message, at most {} characters": "Provide the concrete Teams message, at most {} characters",
  "Provide the concrete Telegram message, at most 4096 characters": "Provide the concrete Telegram message, at most 4096 characters",
  "Provide the concrete WhatsApp message, at most 4000 characters": "Provide the concrete WhatsApp message, at most 4000 characters",
- "Provide the concrete X message, at most {} characters (links count 23)": "Provide the concrete X message, at most {} characters (links count 23)",
- "Provide the concrete X reply, at most {} characters (links count 23)": "Provide the concrete X reply, at most {} characters (links count 23)",
+ "Provide the concrete X text, at most {} characters (links count 23)": "Provide the concrete X text, at most {} characters (links count 23)",
  "Provide the concrete demo email": "Provide the concrete demo email",
  "Provide the concrete iMessage text, at most {} characters": "Provide the concrete iMessage text, at most {} characters",
  "Provide the concrete next preparation, at most 2000 characters": "Provide the concrete next preparation, at most 2000 characters",
@@ -12006,17 +12005,17 @@
  "{} from {} moved to {}.": "{} from {} moved to {}.",
  "{} from {}: bought about every {} days, last on {} for {}.": "{} from {}: bought about every {} days, last on {} for {}.",
  "{} from {}: bought about every {} weeks, last on {} for {}.": "{} from {}: bought about every {} weeks, last on {} for {}.",
- "{} get this thread, also if it is sensitive. Personal never goes.": "{} get this thread, also if it is sensitive. Personal never goes.",
- "{} get {} projects with their full timelines, deals too. Personal and other companies never go.": {
+ "{} get these {} projects with their full timelines, deals too. Personal and other companies never go.": {
   "one": "{} get {} project with its full timeline, deals too. Personal and other companies never go.",
-  "other": "{} get {} projects with their full timelines, deals too. Personal and other companies never go."
+  "other": "{} get these {} projects with their full timelines, deals too. Personal and other companies never go."
  },
+ "{} get this thread, also if it is sensitive. Personal never goes.": "{} get this thread, also if it is sensitive. Personal never goes.",
  "{} gets exactly this:": "{} gets exactly this:",
- "{} gets this thread, also if it is sensitive. Personal never goes.": "{} gets this thread, also if it is sensitive. Personal never goes.",
- "{} gets {} projects with their full timelines, deals too. Personal and other companies never go.": {
+ "{} gets these {} projects with their full timelines, deals too. Personal and other companies never go.": {
   "one": "{} gets {} project with its full timeline, deals too. Personal and other companies never go.",
-  "other": "{} gets {} projects with their full timelines, deals too. Personal and other companies never go."
+  "other": "{} gets these {} projects with their full timelines, deals too. Personal and other companies never go."
  },
+ "{} gets this thread, also if it is sensitive. Personal never goes.": "{} gets this thread, also if it is sensitive. Personal never goes.",
  "{} gets “no”.": "{} gets “no”.",
  "{} gets, without asking you: {}.": "{} gets, without asking you: {}.",
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{} gives only the latest numbers for “{}”, so there is no period before to compare with.",

@@ -898,8 +898,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             to_shown(result, chat)
         body = value.get('body')
         if not isinstance(body, str) or not body.strip() or '\x00' in body or text_length(result, body.strip()) > result['max_length']:
-            raise OwnerError(f"Provide the concrete X reply, at most {result['max_length']} characters (links count 23)" if value.get('reply_to') else
-                             f"Provide the concrete X message, at most {result['max_length']} characters (links count 23)")
+            raise OwnerError(f"Provide the concrete X text, at most {result['max_length']} characters (links count 23)")
         result['body'] = body.strip()
     elif value.get('kind') == 'slack':
         # A Slack direct message from the owner's own Slack account, mostly to hand a task to a
