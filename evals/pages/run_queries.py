@@ -73,7 +73,7 @@ def world_app(data):
     import timeutil
     import world
     base = os.environ['OPENAI_BASE_URL'] + f'/{os.getpid()}'
-    run.relay = lambda args, model, prompt, effort='low', most=3000: said(post(base, dict(model=model, input=prompt, reasoning=dict(effort=effort), max_output_tokens=most)))
+    run.relay = lambda args, model, prompt, effort='low', most=3000: said(post(base, dict(model=model, input=prompt, reasoning=dict(effort=os.environ.get('SMALL_EFFORT') or effort if model == 'gpt-6-luna' else effort), max_output_tokens=most)))
     timeutil.set_timezone(world.ZONE)
     timeutil.pin(world.NOW)
     folder = Path(tempfile.mkdtemp(prefix='pages-queries-'))
@@ -117,8 +117,8 @@ def shown(page):
         if len(b['rows']) > 40:  # run.words shows the judge the first 40
             b['small'] = [*(b.get('small') or ()), 'and these rows go on in the same table:\n' + '\n'.join(' | '.join(r) for r in b['rows'][40:])]
         blocks.append(b)
-        if b['type'] == 'chart' and len(b.get('days_shown') or ()) <= 60:  # run.words shows the judge a chart's last eight values only: here all of them
-            b['small'] = [*(b.get('small') or ()), 'drawn, first to last: ' + '; '.join(f'{x["name"]} ' + ', '.join(f'{d} {v}' for d, v in zip(b['days_shown'], x['values'])) for x in b['series'])[:3000]]
+        if b['type'] == 'chart':  # run.words shows the judge a chart's last eight values only: here all of them
+            b['small'] = [*(b.get('small') or ()), 'drawn, first to last: ' + '; '.join(f'{x["name"]} ' + ', '.join(f'{d} {v}' for d, v in zip(b['days_shown'], x['values'])) for x in b['series'])]
         if under := '\n'.join([*([b['text']] if b['text'] else []), *(f'({x})' for x in b.get('small') or ())]):
             blocks.append(dict(b, type='text', title='', text=under, answers=[], rows=[], read=None))
     return dict(title=page['title'], days=0, timed=False, services=[], messages=False, blocks=blocks, not_found=page['not_found'], notes=[])
@@ -165,7 +165,9 @@ def main():
         start = time.monotonic()
         got = dict(n=case['n'], say=case['say'], lang=case['lang'])
         try:
-            page, made = page_query.make(app, case['say'], ask, plain)
+            seen = []
+            page, made = page_query.make(app, case['say'], ask, plain, show=lambda p: seen.append((round(time.monotonic() - start, 1), len(p['blocks']), p['blocks'][0]['title'] if p['blocks'] else '')))
+            got['seen'] = seen
             page = shown(page)
             got.update(seconds=round(time.monotonic() - start, 1), made=made, page=page, text=run.words(page, None, case['lang']), shape=run.shape(page), **used)
             got['judged'] = run.judge(given, case, truth, got['text'])
@@ -177,7 +179,7 @@ def main():
         (out / f'{case["n"]}.json').write_text(json.dumps(got, ensure_ascii=False, indent=1, default=str))
         results.append(got)
         j = got['judged']
-        print(f'{case["n"]:3d} {"good" if j.get("good") and not got["shape"] else "BAD "} {got["seconds"]:5.1f}s ${got["dollars"]:.3f} {got["tokens_in"] + got["tokens_out"]:6d}t {(got.get("made") or {}).get("turns", 0)} turns  {case["say"][:46]:46} ' + ' '.join(k for k in ('source', 'numbers', 'shape', 'honest') if not j.get(k, True))
+        print(f'{case["n"]:3d} {"good" if j.get("good") and not got["shape"] else "BAD "} {got["seconds"]:5.1f}s ${got["dollars"]:.3f} {got["tokens_in"] + got["tokens_out"]:6d}t {(got.get("made") or {}).get("turns", 0)} turns first {(got.get("seen") or [["-"]])[0][0]}s  {case["say"][:46]:46} ' + ' '.join(k for k in ('source', 'numbers', 'shape', 'honest') if not j.get(k, True))
               + f' {got["shape"] or ""} {j.get("why", "")} {got.get("failed", "")}', flush=True)
         if args.say:
             print(got.get('text', ''), '\n')
