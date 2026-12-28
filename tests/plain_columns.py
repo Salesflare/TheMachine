@@ -23,6 +23,7 @@ CODE_NAME = re.compile(
 # doc_meaning_state.why a code (doc_meaning.WHYS), doc_meaning_projects.last a day.
 # doc_about_names.words is a tag and checksums of a name's words, look a SHA-256 digest: never the name (graph_nodes has it, plain).
 # time_drain_times.ref is e: and a message's id, t: or s: and a to-do's, with a skill's slug after it.
+# title_groups.title is a fingerprint of a job title, never its words (machine/graph/positions.py).
 # graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
 # count of edits (machine/graph/resume.py).
 CODES = '''
@@ -40,7 +41,7 @@ bot_conversations.conversation bot_jobs.conversation bot_jobs.message bot_jobs.v
 browser_devices.last_seen browser_devices.ended_why browser_inbox.device browser_inbox.payload
 browser_devices.prefer browser_ahead.device browser_ahead.dkey browser_retired.dkey browser_removals.device browser_dkey.dkey browser_reach.dkey
 ref_suggestion_events.ref ref_suggestion_accounts.ref ref_analysis_events.ref ref_card_use_events.ref ref_board_backfill_ask_events.ref
-ref_graph_unnamed_events.ref graph_probable.projects graph_state.kept
+ref_graph_unnamed_events.ref graph_probable.projects graph_state.kept title_groups.title
 board_backfill_asks.fit board_backfills.ranked board_fits.fit board_suggestions.projects boards.visibility board_suggestions.visibility
 deliveries.shown_drafts
 bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.side calendar_writes.op calendar_writes.payload

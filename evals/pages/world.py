@@ -223,7 +223,7 @@ def build(app, folder_clock):
             due = str(day(-due).date()) if due is not None else None
             db.execute('INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)', (direction, who, what, due, now, some[n], 'work', status, day(10 + n).isoformat(), now))
         graph.build(db, app.config, now)
-    from machine.store import decision_rows  # of the app that is measured (run.py --app)
+    from machine.store import decision_rows, todo_moves  # of the app that is measured (run.py --app)
     for n, (back, ended, title) in enumerate(todos()):
         folder_clock.pin(day(back))
         store.suggest(f'eval-{n}', title, 'Something to do.', [some[n]])
@@ -232,7 +232,8 @@ def build(app, folder_clock):
             if ended is not None:
                 at = day(ended).astimezone(dt.timezone.utc).isoformat()
                 decision_rows.write(db, f'd{n}', card[0], 'complete', '', 'dashboard', at, who=('owner', 'dashboard'))
-                db.execute("UPDATE suggestions SET status='completed',closed_decision_id=? WHERE id=?", (f'd{n}', card[0]))
+                todo_moves.transition(db, card[0], 'completed', 'complete', at=at)
+                db.execute('UPDATE suggestions SET closed_decision_id=? WHERE id=?', (f'd{n}', card[0]))
     folder_clock.pin(NOW)
     with store.connect() as db:
         db.execute("UPDATE checkpoints SET last_success=?", (folder_clock.now(),))

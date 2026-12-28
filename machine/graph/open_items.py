@@ -53,8 +53,8 @@ def naming(db, node_id, have, named):
     first = plain(card_lead._shown(row['name'] if row else '')).split()[:1]
     if not first:
         return []
-    cards = db.execute(f"SELECT id,title,status,due FROM suggestions WHERE status IN ({','.join('?' * len(OPEN_CARD))}) AND id NOT IN (SELECT value FROM json_each(?)) "
-                       'ORDER BY coalesce(due,created_at)', (*OPEN_CARD, json.dumps(have)))
+    cards = db.execute('SELECT id,title,status,due FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) AND id NOT IN (SELECT value FROM json_each(?)) '
+                       'ORDER BY coalesce(due,created_at)', (json.dumps(list(OPEN_CARD)), json.dumps(have)))
     return [dict(c) for c in cards if first[0] in plain(c['title']).split() and node_id in named(db, c['title'])][:LOOKED]
 
 

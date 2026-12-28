@@ -283,10 +283,11 @@ def documents(app, db):
 
     def rows(days, by, only):
         with app.store.connect() as db:
-            found = db.execute("SELECT id,title,occurred_at,json_extract(metadata,'$.from_name') who,json_extract(metadata,'$.from') sender FROM events "
+            found = db.execute("SELECT id,title,occurred_at,metadata FROM events "
                                "WHERE account_id IN (SELECT value FROM json_each(?)) AND kind='docs.shared' AND deleted=0 ORDER BY occurred_at DESC,id DESC", (accounts,)).fetchall()
+        sender = lambda meta: tally.clean_name(meta.get('from_name') or email.utils.parseaddr(str(meta.get('from') or ''))[0])  # noqa: E731
         return dict(columns=[t('Document'), t('From'), t('Shared')], total=len(found),
-                    rows=[[dict(event=r['id'], kind='docs.shared', text=r['title']), tally.clean_name(r['who'] or email.utils.parseaddr(str(r['sender'] or ''))[0]), timeutil.local_day(r['occurred_at']).isoformat()] for r in found])
+                    rows=[[dict(event=r['id'], kind='docs.shared', text=r['title']), sender(tally.loaded(r['metadata'])), timeutil.local_day(r['occurred_at']).isoformat()] for r in found])
     return dict(name=t('Documents'), tables={'shared': dict(name=t('Shared with you'), read=rows, fixed=True)})
 
 

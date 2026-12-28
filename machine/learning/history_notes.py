@@ -1001,7 +1001,7 @@ def unsaid(rows, before=()):
         return ' '.join(w for w in re.findall(r'[^\W_]+', sentence.casefold()) if w not in to)
 
     def told(r):
-        to = {w for w in re.findall(r'[^\W_]+', (str(r.get('to') or '') + ' ' + str(r.get('heard') or '')).casefold()) if len(w) > 2}
+        to = {w for w in re.findall(r'[^\W_]+', f"{r.get('to') or ''} {r.get('heard') or ''}".casefold()) if len(w) > 2}
         pieces = SENTENCES.split(r['text'])
         return pieces, [spoken(s, to) for s in pieces]
     said, whole = {}, {}
