@@ -2232,6 +2232,7 @@ class DecisionsStore:
                     follow_ups.queued(db,suggestion_id,previous['id'],action,now())  # an automated follow-up: spaced with its batch
                     decision_rows.write(db, approval_id,suggestion_id,'send','',source,now(), who=decision_rows.AS_NAMED)
                     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(suggestion_id,))
+                    return {'status':'queued'}
                 return {'status':previous['status'],'duplicate':True}
             job_id=uuid.uuid4().hex;stamp=now()
             send_later.insert_job(db,job_id,suggestion_id,revision,action,'local_preparation' if action['kind'] in ('prepare','finish') else 'queued',stamp,approval_id,source,
