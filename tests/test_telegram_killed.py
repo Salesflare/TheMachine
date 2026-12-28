@@ -460,7 +460,10 @@ class Troubled(unittest.TestCase):
                 time.sleep(.6)
                 case.kill()
                 case.start() if way == 'stop' and not case.said() else None
-                time.sleep(.6)
+                until = time.time() + MOST
+                while time.time() < until and (times('welcome', case.said()) or case.seen()[0]['news']):  # said, and Telegram knows we have it
+                    time.sleep(.05)
+                time.sleep(.6)  # and not once more
                 self.assertEqual(times('welcome', case.said()), [])
                 self.assertEqual(case.seen()[0]['news'], [])
 
