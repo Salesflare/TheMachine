@@ -331,6 +331,38 @@ class PageMakingTests(unittest.TestCase):
         self.assertTrue(self.call(2, 'hand_in', PAGE)['over'])
         self.assertEqual(told, [node])
 
+    def test_what_they_change_while_it_is_made_again_by_itself_stays(self):
+        two = dict(PAGE, blocks=[*PAGE['blocks'], dict(PAGE['blocks'][0], title='Later')])
+        for change in ([{'op': 'remove', 'key': 'q2'}], [{'op': 'set', 'key': 'q1', 'title': 'Mine'}], [{'op': 'move', 'key': 'q2', 'to': 0}]):
+            with self.subTest(change[0]['op']):
+                node = self.made()
+                self.call(3, 'hand_in', two)
+                self.aged(node)
+                n = len(self.loop.asked)
+                self.act('read', id=node)
+                self.assertEqual(len(self.loop.asked), n + 1)
+                was = [b['title'] for b in self.act('shape', id=node, ops=change)['page']['blocks']]
+                self.assertNotEqual(was, ['To do', 'Later'])
+                self.call(1, 'query', QUERY)
+                self.assertTrue(self.call(2, 'hand_in', two)['over'])
+                page = self.act('read', id=node)['page']
+                self.assertEqual(([b['title'] for b in page['blocks']], page['work']), (was, None))
+                self.aged(node, tried=None)
+                self.act('read', id=node)
+                self.assertEqual(len(self.loop.asked), n + 1)  # and not again by itself
+
+    def test_their_own_words_stay_where_they_put_them(self):
+        node = self.made()
+        self.call(3, 'hand_in', PAGE)
+        self.act('shape', id=node, ops=[{'op': 'add', 'type': 'text', 'text': 'Below.'}])
+        page = self.act('shape', id=node, ops=[{'op': 'add', 'type': 'text', 'text': 'On top.'}])['page']
+        self.act('shape', id=node, ops=[{'op': 'move', 'key': page['blocks'][-1]['key'], 'to': 0}])
+        self.aged(node)
+        self.act('read', id=node)
+        self.call(1, 'query', QUERY)
+        self.assertTrue(self.call(2, 'hand_in', dict(PAGE, blocks=[*PAGE['blocks'], dict(PAGE['blocks'][0], title='Later')]))['over'])
+        self.assertEqual([b.get('text') or b['title'] for b in self.act('read', id=node)['page']['blocks']], ['On top.', 'To do', 'Later', 'Below.'])
+
     def test_only_selects_over_the_views(self):
         desk = page_query.Desk(self.app, 'x')
         for sql in ("ATTACH 'x.db' AS x", 'SELECT * FROM sqlite_master', 'DELETE FROM person', 'SELECT 1; SELECT 2', "SELECT readfile('/etc/passwd')", "SELECT load_extension('x')",
