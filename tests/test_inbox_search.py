@@ -136,7 +136,7 @@ class Search(unittest.TestCase):
         """What the word index finds shows with the word marked: inside a sentence without spaces, and with marks in it."""
         store = a.Store(self.path, protect=True)
         app, _ = setup(store)
-        said = {'会議': '明日の会議は三時からです。', '预算': '季度预算会议改到星期四下午', 'Zoom会議': 'Zoom会議のリンクです', 'नमस्ते': 'नमस्ते, कल मिलते हैं',
+        said = {'会議': '明日の会議は三時からです。', '预算': '季度预算会议改到星期四下午', 'Zoom招待': 'Zoom招待のリンクです', 'नमस्ते': 'नमस्ते, कल मिलते हैं',
                 'السلام': 'السَّلام عليكم', '회의': '내일 회의 시간이 바뀌었어요'}
         store.commit_page('home', {}, [chat(text, f'other{n}') for n, text in enumerate(said.values())])
         with patch.object(unspaced_step, 'free_disk', return_value=True), patch.object(unspaced_step, 'NIGHT', ('', '')):
