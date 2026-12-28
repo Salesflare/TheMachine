@@ -79,6 +79,23 @@ class CarefulNames(unittest.TestCase):
         self.assertTrue(self.one(WORK, OTHER, careful=False))
         self.assertFalse(self.one(WORK, OTHER))
 
+    def test_someone_who_goes_on_from_their_private_address_with_the_other_on_it_is_a_question(self):
+        self.mail(WORK, thread='a')
+        self.mail(ANN, cc=[WORK], thread='a')
+        self.assertFalse(self.one(WORK, ANN))
+        self.assertTrue(self.asked(WORK, ANN))
+        self.assertTrue(self.one(WORK, ANN, careful=False))  # and one already stays one
+        for lists in (True, False):
+            self.build(True, lists)
+            self.assertTrue(self.now(WORK, ANN))
+
+    def test_someone_whose_company_got_another_website_is_a_question(self):
+        moved = 'email:ann.lee@northwind.example'
+        self.mail(WORK, thread='a')
+        self.mail(moved, cc=[WORK], thread='a')
+        self.assertFalse(self.one(WORK, moved))
+        self.assertTrue(self.asked(WORK, moved))
+
     def test_two_people_stay_two_with_a_third_address_of_one_of_them(self):
         private = 'email:ann.lee@gmail.com'
         self.mail(WORK, cc=[OTHER], thread='a')
