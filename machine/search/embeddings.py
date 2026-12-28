@@ -284,8 +284,7 @@ def lines(body):
 def passages(title, body, settings=None):
     """[(start, chars, document)] for what the first vector (document) leaves out of a long body, in order; [] when
     that one covers it all. Deterministic for a body, so a pass can stop anywhere and go on later."""
-    per_input, _, _, per_token = limits(settings or {})
-    covered = len(fit(document(title, body), per_input, per_token)) - len(document(title, ''))
+    covered = len(cut(document(title, body), settings or {})) - len(document(title, ''))
     rest, own = [], 0
     for line in lines(body or ''):
         own += len(line[1]) + 1
@@ -353,6 +352,38 @@ def fit(text, per_input, bytes_per_token=1.0):
     return text if len(data) <= budget else data[:budget].decode('utf-8', 'ignore')
 
 
+# A program here takes about 1 MB of memory for each token of the longest request it ever got, and never gives it back. 2,000
+# letters are some 500 tokens in most languages, and 2,000 figures 2,000.
+TOKENS_MOST = 800
+PIECES = re.compile(r'[^\W\d_]+|\s*\d|[^\w\s]|_')
+
+
+def lighter(text, most=TOKENS_MOST):
+    """The text up to where it is about `most` tokens, counted as this model's tokenizer splits: a figure or a sign each, a
+    word one for every four letters, a code of mixed letters more. Counted on the high side for other scripts."""
+    if len(text) <= most:
+        return text
+    count = 0
+    for piece in PIECES.finditer(text):
+        word = piece[0]
+        if not word.isalpha():
+            count += len(word)
+        elif not word.isascii():
+            count += len(word) if ord(word[0]) >= 0x2e80 else (len(word) + 1) // 2
+        else:
+            count += (len(word) + 3) // 4 if len(word) <= 24 and (word.islower() or word.istitle()) else -(-len(word) * 2 // 3)
+        if count > most:
+            return text[:piece.start()] or text[:most]
+    return text
+
+
+def cut(text, settings):
+    """The text as it is sent: within the server's limit (fit), and for a program here no more than it should take at once."""
+    per_input, _, _, per_token = limits(settings)
+    text = fit(text, per_input, per_token)
+    return text if urllib.parse.urlsplit(settings.get('url') or '').hostname == 'api.openai.com' else lighter(text)
+
+
 def tokens(text, bytes_per_token=1.0):
     """Worst-case tokens for one input."""
     return math.ceil(len(text.encode()) / bytes_per_token) + SPECIAL_TOKENS
@@ -360,9 +391,9 @@ def tokens(text, bytes_per_token=1.0):
 
 def batches(texts, settings):
     """The (fitted) texts in consecutive groups, each within the request limits."""
-    per_input, per_request, inputs, per_token = limits(settings)
+    _, per_request, inputs, per_token = limits(settings)
     group, used = [], 0
-    for text in (fit(t, per_input, per_token) for t in texts):
+    for text in (cut(t, settings) for t in texts):
         cost = tokens(text, per_token)
         if group and (used + cost > per_request or len(group) >= inputs):
             yield group
