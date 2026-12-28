@@ -7,7 +7,7 @@
    "highlights": [
     {
      "title": "Talk to me like you’d talk to a person",
-     "text": "Talk now runs on GPT-Live, OpenAI’s newest live voice model. I listen while I speak, so cut in any time and I stop. Stop halfway through a sentence and I wait for the rest. Say “tell Pat Thursday works”: I write it, read it to you, and send it once you say yes. A clear yes also puts a meeting in your calendar. On a Machine we host you need no key, and 60 minutes a month are included.",
+     "text": "Talk now runs on GPT-Live, OpenAI’s newest live voice model. I listen while I speak, so cut in any time and I stop. Stop halfway through a sentence and I wait for the rest. Say “tell Pat Thursday works”: I write it, read it to you, and send it once you say yes. On a Machine we host you need no key, and 60 minutes a month are included.",
      "help": "talk-live",
      "refs": [
       "o3903",
@@ -168,7 +168,7 @@
      "help": "cards"
     },
     {
-     "text": "On a Machine we host, a yes in Talk also approves a calendar event or a change to a Linear issue",
+     "text": "On a Machine we host, a yes in Talk also approves a change to a Linear issue",
      "day": "2026-12-27",
      "refs": [
       "o3942"

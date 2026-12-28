@@ -1,7 +1,7 @@
 {
  "2026-12-21": {
   "by": "hand",
-  "stamp": "17da48b576596c2da6345970baa8a088055c00c86cf6bd6d8f40c25bf1a7f14f",
+  "stamp": "99c2386f0d4f42c1314546c9cb6f5a5c0ea88c705a01a671cf89276dbcd73b29",
   "days": [
    "2026-12-27",
    "2026-12-26",
@@ -16,7 +16,7 @@
   "highlights": [
    {
     "title": "Talk to me like you’d talk to a person",
-    "text": "Talk now runs on GPT-Live, OpenAI’s newest live voice model. I listen while I speak, so cut in any time and I stop. Stop halfway through a sentence and I wait for the rest. Say “tell Pat Thursday works”: I write it, read it to you, and send it once you say yes. A clear yes also puts a meeting in your calendar. On a Machine we host you need no key, and 60 minutes a month are included.",
+    "text": "Talk now runs on GPT-Live, OpenAI’s newest live voice model. I listen while I speak, so cut in any time and I stop. Stop halfway through a sentence and I wait for the rest. Say “tell Pat Thursday works”: I write it, read it to you, and send it once you say yes. On a Machine we host you need no key, and 60 minutes a month are included.",
     "refs": [
      "o3903",
      "o3942"
