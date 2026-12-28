@@ -309,12 +309,27 @@ incremental lists (`machine/graph/lists.py`), so a new message counts at once an
 A connected AI and the prompts don't get any of this. Before it goes on for someone, `assistant raw graph_people_check`
 prints what the pages would say (50 pairs, and the roles that name an organization); it changes nothing.
 
-**Known about them** then has two groups: about them, and **How you work with them** (terms, tone, who handles what). An
-arrangement read in your own messages goes there by itself. With `people_facts_sorted` on (off by default), the other
-facts kept before are read once by the background model (`machine/people/fact_sort.py`, about 7,000 tokens for 100 facts):
-those that were only for one to-do leave the page and stay in Learning, Facts, and each without a mark is read for
-whether it is about private life. What you added or edited yourself never leaves a page. One entry under Learning,
-Changes puts it all back.
+**Known about them** is one list. With `people_facts_sorted` on (off by default), the background model reads the facts on
+people's pages (`machine/people/fact_sort.py`): everything kept before once (about 7,000 tokens for 100 facts), then what is new,
+once a day at most.
+
+- Health and food come first. Only how to write to someone or act with them ("Write to Omar in French") is a small group of its own,
+  **When you write to** them.
+- What was only for one to-do, or what an app or bank shows ("a saved payee"), leaves the page and stays in Learning, Facts. What you
+  added or edited yourself never leaves a page.
+- Two facts that say the same become one with both sources. Two that contradict each other: yours is shown, else the newest, with
+  the other under it, until one press settles it (`machine/people/fact_pairs.py`). No prompt gets the other meanwhile.
+- Each without a mark is read for whether it is about private life, the first time only.
+
+One entry under Learning, Changes puts it all back.
+
+**Your correction stays.** What you corrected in a fact, and what a fact that was joined into another one said, never comes back
+from a later pass, another source or a connected AI (`facts.stands`; in other words: the notes' own check and the sorting pass). Only a newer
+message of yours to The Machine changes it.
+
+**A bank account number** in a fact is a detail: masked at Contact, as **Bank**, with **Copy** (`machine/people/accounts.py`). An IBAN is
+found by its check digits, any other number once the sorting pass read its fact as one. The page's data and the prompts only
+have it masked; a to-do for a bill to pay gets it whole.
 
 ### Filtering a list by describing it
 
@@ -587,7 +602,9 @@ one organization; the next build files them apart, and what you put on the share
   Machine · Work Fleet (Acme) · Friend"). See [In your Graph](fleet.md#in-your-graph) (`graph.fleet_marks`,
   `graph.with_fleet`).
 - **Open between you.** Open promises both ways (Done and Drop) and open to-dos on their signals (for a project also
-  to-dos with its name). Preparation context adds one "open:" part per person and project, with only what is in the
+  to-dos with its name). The page lists only what is really open (`machine/graph/open_items.py`): not what looks done or is past,
+  a promise and its to-do as one line, and what is set aside at the end with the day it is back. On a person's page a to-do
+  is there when it is with or about them, also when its title names them and they are on none of its messages, not when they are only on the message. Preparation context adds one "open:" part per person and project, with only what is in the
   to-do's area by the summary lines' rule (`graph.open_in_sides`): a Work to-do never carries a Personal promise,
   to-do or fact, and the other way round. A to-do's area is the one its label shows (Work when any of its accounts
   is Work, or pinned Personal; one with no placed account has none and is judged by nothing); a promise's is the

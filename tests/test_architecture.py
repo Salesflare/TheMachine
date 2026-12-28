@@ -434,6 +434,7 @@ OTHER_WRITERS = {
     'facts': {'machine/learning/kept_lessons.py', 'machine/learning/loop.py', 'machine/app/skills.py',
               'evals/dismissals/run.py',  # the eval's made-up Machine: reasons from twelve days ago, beside notes from old messages
               'evals/review-contradictions/run.py',  # the eval's made-up Machine: a year of saved facts, each from its own day
+              'evals/people-facts/run.py',  # the eval's made-up Machine: facts on people's pages, as kept before the pass
               'evals/marketplace-skills/run.py'},  # and rules other AIs saved, dated in the past
     'fault_versions': {'machine/store/faults.py'},
     'faults': {'machine/store/faults.py'},
@@ -456,6 +457,7 @@ OTHER_WRITERS = {
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
                     'evals/graph-filters/run.py',  # a made-up Graph to filter
                     'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
+                    'evals/people-facts/run.py',  # the people its made-up facts are about
                     'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: the people its owner knows
     'graph_offers': {'assistant.py'},
     'graph_org_asks': {'assistant.py'},

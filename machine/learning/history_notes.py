@@ -157,7 +157,8 @@ the standing ways of working in them, so it can help the way they like:
   budget while volumes are low"). Never infer a choice from a proposal, a vote or someone else's decision;
 - rule: how a kind of task should be done (only when they state it as a standing way of working).
 The test: would the assistant need this to answer a message next month? Only what the owner states in their own words; a request from someone else is not the owner's way of working. Skip one-offs
-("this time", "for this order", "send it tomorrow", "call me after lunch"), passing events, tasks, promises and dates that are over;
+("this time", "for this order", "send it tomorrow", "call me after lunch"), passing events, tasks, promises and dates that are over,
+and what an app, bank or other system shows or has saved (a saved payee, a login, a setting);
 never keep what is private, also when it is said as something standing: {private}. When a message holds
 something private and something else, the item and its quote have only the something else. A message that only
 hints at something private has nothing to keep, however practical it sounds: what to do, hide, say or not say around someone, what to tell others
@@ -496,6 +497,14 @@ def closest_by_meaning(store, items, current, settings):
 
 REMOVED_SHOWN = 40  # REVIEW: the removed notes it checks the new ones against, the closest in meaning first
 REMOVED_PER_NOTE = 8  # of them, the closest to each new note before any other
+
+
+def corrected(db):
+    """What the owner's corrections replaced, as removed notes: no message of theirs brings those words back."""
+    from machine.store.facts import corrected_words  # it imports this module
+    was = corrected_words(db)
+    of = {r['id']: r for r in db.execute('SELECT id,side,scope FROM facts WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([i for i, _, _ in was]),))}
+    return [{'id': i, 'text': text, 'quote': None, 'side': of[i]['side'], 'scope': of[i]['scope'], 'decision_id': None} for i, text, _ in was]
 
 
 def removed_near(db, removed, items, settings=None):
@@ -1341,6 +1350,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         # one what came in, in order of arrival, as many batches as its turns take; the rest waits for the next pass.
         # Past REMOVED_SHOWN removed notes, turns are kept for REMOVED_CHECK, which may have to read them all (removed_near)
         removed = [dict(r) for r in db.execute('SELECT id,text,quote,side,scope,decision_id FROM facts WHERE removed_at IS NOT NULL AND merged_into IS NULL ORDER BY removed_at DESC')]
+        removed += corrected(db)
         checks = min(MAX_TURNS - 3, -(-len(removed) // REMOVED_SHOWN) - 1) if len(removed) > REMOVED_SHOWN else 0
         everything = own_newest(db, account_ids, owner_emails, accounts)
         fresh_text, copies = unsaid(rows, [] if after is None else [r for r in everything if (r['ingested_at'], r['id']) <= tuple(after) and r['key'] not in pending])

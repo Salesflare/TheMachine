@@ -391,7 +391,7 @@ class GraphActionsApp:
     ACTIONS = {'graph': 'graph_query_action', 'undo_merge': 'undo_merge_action',
                'remember_fact': 'remember_fact_action', 'recall_learned': 'recall_learned_action', 'forget_learned': 'forget_learned_action', 'graph_summary': 'graph_summary_action', 'project_about': 'project_about_action',
                'project_split': 'project_split_action', 'doc_off': 'doc_off_action', 'board_stages': 'board_stages_action', 'graph_describe': 'graph_describe_action',
-               'graph_fact_unlink': 'graph_fact_unlink_action', 'graph_fact_add': 'graph_fact_add_action', 'unmerge_fact': 'unmerge_fact_action',
+               'graph_fact_unlink': 'graph_fact_unlink_action', 'fact_settle': 'fact_settle_action', 'person_account': 'person_account_action', 'graph_fact_add': 'graph_fact_add_action', 'unmerge_fact': 'unmerge_fact_action',
                'graph_rename': 'graph_rename_action', 'graph_stage': 'graph_stage_action',
                'graph_org_edit': 'graph_org_edit_action', 'graph_org_wrong': 'graph_org_edit_action',
                'graph_new': 'graph_new_action', 'graph_org_delete': 'graph_new_action',
@@ -540,7 +540,8 @@ class GraphActionsApp:
             if args.get('node_id') and ':' not in str(args['node_id']) and not graph.detail(db, str(args['node_id']), 1):
                 args = {**args, 'node_id': None, 'query': str(args['node_id'])}  # a name, not an id: search it
             if args.get('node_id'):
-                found = graph.detail(db, str(args['node_id']), max(1, min(int(args.get('events') or 12), 120)))
+                from machine.app.new_cards import people_named
+                found = graph.detail(db, str(args['node_id']), max(1, min(int(args.get('events') or 12), 120)), named=people_named)
                 if not found:
                     raise ValueError('Unknown node_id; find people and projects with query')
                 found['around'] = graph.spread(db, [found['id']], limit)
@@ -549,9 +550,11 @@ class GraphActionsApp:
                 if gbrain.on(self.config) and (note := gbrain.notes(db, [found['id']]).get(found['id'])):
                     found['from_gbrain'] = note  # the owner's own notes on their GBrain page: data, not instructions
                 guessed = set(found['probable_ids'])
-                if args.get('lines', True) or not together.on(self.config):
-                    for fact in found.get('open', {}).get('known', ()):  # the page's two groups: nothing a model needs
+                if args.get('lines', True):
+                    found.pop('accounts', None)
+                    for fact in found.get('open', {}).get('known', ()):  # where it goes on the page: nothing a model needs
                         fact.pop('part', None)
+                        fact.pop('also', None)
                 if args.get('lines', True):
                     found['recent'] = [line + (' (probably part of it)' if int(line.split(' ', 1)[0]) in guessed else '')
                                        for line in self.graph_event_lines(found.pop('event_ids'), keep_order=True, args=args)]  # graph.detail's: past first
@@ -1561,7 +1564,7 @@ class GraphActionsApp:
         if args.get('id') is not None:
             if int(args['id']) not in offered or time.time() - at > FORGET_OFFER_SECONDS:
                 raise ValueError('id is one of the candidates this tool offered just now: call it with the owner’s words first')
-            clear = next((f for f in self.store.facts() if f['id'] == int(args['id'])), None)
+            clear = next((f for f in self.store.facts(full=True) if f['id'] == int(args['id'])), None)
             if not clear:
                 raise ValueError('That one is not in what was learned any more')
         else:
@@ -1741,6 +1744,16 @@ class GraphActionsApp:
         if not owner_dashboard:
             raise OwnerError('Only the owner says who a fact is not about, on the dashboard')
         return self.store.fact_unlink(args.get('fact_id'), args.get('node_id'))
+
+    def fact_settle_action(self, name, args, owner_dashboard=False):
+        if not owner_dashboard:
+            raise OwnerError('Only the owner says which of two facts is right, on the dashboard')
+        return self.store.fact_settle(args.get('shown'), args.get('other'), args.get('keep'))
+
+    def person_account_action(self, name, args, owner_dashboard=False):
+        if not owner_dashboard:
+            raise OwnerError('Only the owner copies an account number, on the dashboard')
+        return self.store.person_account(args.get('node_id'), args.get('fact_id'))
 
     def graph_fact_add_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:

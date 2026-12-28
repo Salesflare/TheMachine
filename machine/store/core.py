@@ -525,7 +525,7 @@ class StoreCore:
             # Who a fact is about: a person, organization or project in the graph (its node id), never the owner, who is no node.
             # A fact without one is about the owner or the world and shows on nobody's page. removed_at: the owner said it isn't about them.
             db.execute('CREATE TABLE IF NOT EXISTS fact_about(fact_id INTEGER NOT NULL,node_id TEXT NOT NULL,by TEXT NOT NULL,created_at TEXT NOT NULL,removed_at TEXT,PRIMARY KEY(fact_id,node_id))')
-            # part: where it goes on their page (machine/people/fact_sort.py): 'them', 'rule' (how the owner works with them) or 'once' (off it)
+            # part: where it goes on their page (machine/people/fact_sort.py): 'care', 'about', 'write', 'account' or 'off' it; 'them', 'rule' and 'once' are from its first version
             if 'part' not in {r[1] for r in db.execute('PRAGMA table_info(fact_about)')}:
                 db.execute('ALTER TABLE fact_about ADD COLUMN part TEXT')
             # What each Change note was: a style fix, a missing fact, keep going, or a new ask.
