@@ -26,7 +26,7 @@ import i18n
 import models
 from machine.app.graph_actions import account_services
 from machine.app.obsidian import PREP_NOTES_CHARS
-from machine.app.prep_reads import browsing_block, inline_block, newest, own_held, review_brief, start_outdated, thread_chars
+from machine.app.prep_reads import browsing_block, held_messages, newest, review_brief, start_outdated, thread_chars
 from machine.app.recall import recall
 from machine.app import booking_link, days_ahead, prep_context, reply_place, start_lookups, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
@@ -1306,6 +1306,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 start.add('newer',newer_activity_lines(found),start_message.NEWER,lambda:request.pop('_newer_reads',None))
         except Exception as error:LOG.error('newer activity error=%s',type(error).__name__)
         start.mark('newer')
+        # Its messages, read while the parts below wait for what is late; they still come last (inline)
+        newer=request.get('_newer_reads') or ()
+        start.reads['messages']=prep_context.Read()
+        held=prep_context.beside(held_messages,self,job['suggestion_id'],newer,start_lookups.on(self.config),start.reads['messages'])
         try:  # an automated follow-up: which one, its channel, what earlier ones said (machine/people/follow_ups.py)
             start.add('follow_up',self.follow_up_lines(job['suggestion_id'])+changing,start_message.OWNER)
         except Exception as error:LOG.error('follow-up lines error=%s',type(error).__name__)
@@ -1350,9 +1354,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block);
             # after a confirmed step too, which says what else they ask (FINISH_LEFT).
             # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
-            newer=request.get('_newer_reads') or ()
-            text,views=inline_block(self,job['suggestion_id'],newer,part=True,sources=start_lookups.on(self.config))
-            start.own=own_held(self,job['suggestion_id'],views,start_lookups.on(self.config))
+            text,views,start.own=held.result()
             start.mark('messages')  # apart from the days they name, in the timing line
             if text:  # what it holds goes with the request: the start that is sent marks them read
                 request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]

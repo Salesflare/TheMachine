@@ -29,13 +29,14 @@ from machine.runs import preparation_state
 from machine import todo_areas
 from machine.todos import org as todo_org
 from machine.mail_senders import recipients, to_people
-from machine.app import message_reads
+from machine.app import message_reads, start_message
 from machine.shared_graph.private import with_fleet
 from machine.sources import browser_history
 from machine.store import browsing_refs
 from machine.store.decisions import owner_area_open
 from machine.store.review import local_when
 from machine.text import clamp, encoded
+from machine.timing import round_connections
 from timeutil import now
 
 SOURCES = 12          # source messages listed in the brief at most
@@ -312,6 +313,19 @@ def start_outdated(app, job):
     where = inline_accounts(app.config, dict(row))
     now_read = {r['id']: r['version'] for r in app.read_rows(where[0], where[1], [v['id'] for v in held], sources=True)} if where else {}
     return any(now_read.get(v['id']) != v.get('version') for v in held)
+
+
+def held_messages(app, suggestion_id, newer, sources, read):
+    """(inline_block's text, its views, own_held) for a start, on a thread of its own: read while the start waits for what is late. read: a
+    prep_context.Read, for the timing line."""
+    begun = start_message.used()
+    try:
+        with round_connections():
+            text, views = inline_block(app, suggestion_id, newer, part=True, sources=sources)
+            return text, views, own_held(app, suggestion_id, views, sources)
+    finally:
+        read.took = time.monotonic() - read.asked
+        read.spent = tuple(a - b for a, b in zip(start_message.used(), begun))
 
 
 def own_held(app, suggestion_id, views, sources=False):
