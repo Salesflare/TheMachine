@@ -11,8 +11,3 @@ class Cut(str):
         made = super().__new__(cls, start + rest)
         made.fixed = len(start)
         return made
-
-    def __add__(self, more):  # what is said after it leaves its start as it was
-        made = Cut(str(self) + more)
-        made.fixed = self.fixed
-        return made
