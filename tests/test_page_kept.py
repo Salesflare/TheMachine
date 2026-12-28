@@ -118,6 +118,17 @@ class WhatIsMissing(unittest.TestCase):
                          [['Oak', '€14,250', '1.250'], ['Elm', '€12,480', '2,300'], ['Fern', '€1,300.50 fitted', ''], ['Moss', '€16,900.00', '']])
         self.assertEqual(page_work.one_way([['Oak', '€14.250'], ['Elm', '€12.480 until 14.02.2027']]), [['Oak', '€14.250'], ['Elm', '€12.480 until 14.02.2027']])
 
+    def test_the_owner_is_no_row_and_a_name_is_one_persons(self):
+        mail = lambda who, title='Hello', body='Happy birthday': dict(title=title, body=body, metadata={'from': who})  # noqa: E731
+        for name, given, fine in (('Cleo Yarrow', [mail('Cleo Yarrow <c@example.com>')], True), ('Cleo Vance', [mail('Cleo Yarrow <c@example.com>')], False), ('Cleo', [mail('Cleo Yarrow')], True),
+                                  ('Cleo Vance', [mail('Cleo Yarrow', body='Married now: Cleo Vance')], True), ('Robin Vale', [mail('Robin Vale')], False), ('Garden Quote', [mail('Oak Studio')], True)):
+            with self.subTest(name=name, given=given):
+                try:
+                    page_work.named(name, given, {'robin vale'})
+                    self.assertTrue(fine)
+                except ValueError:
+                    self.assertFalse(fine)
+
     def test_only_what_they_asked_for(self):
         page = dict(title='Energy bills', work=dict(asked=['my energy bills this year and the quote of Oak']), blocks=[dict(find='energy bills per month')])
         for said, kept in (('December', 'December'), ('dezember', 'dezember'), ('the quote of Oak', 'the quote of Oak'), ('December, no other messages reviewed', 'December'), ('currency not confirmed', ''),

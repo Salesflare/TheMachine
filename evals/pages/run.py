@@ -85,7 +85,7 @@ def machine(args, folder, path):
 
 def words(page, cannot, spoken):
     """The page as text, as it is on the screen; ** around what the app says by itself (dashboard/pages*.js)."""
-    cell = lambda c: c['text'] if isinstance(c, dict) else f'{c[0]}->{c[1]}{c[3]}' if isinstance(c, list) else str(c)  # noqa: E731
+    cell = lambda c: (c['text'] if 'text' in c else f'€{c["money"]:,.0f}') if isinstance(c, dict) else f'{c[0]}->{c[1]}{c[3]}' if isinstance(c, list) else str(c)  # noqa: E731
     out = [f'TITLE {page["title"]}', f'PERIOD {page["days"]} days' if page.get('timed') else '', 'FROM ' + ', '.join([s['name'] for s in page['services']] + (['messages'] if page['messages'] else []))]
     for b in page['blocks']:
         out.append(f'\nBLOCK {b["type"]}: {b.get("title") or b.get("name") or ""}')

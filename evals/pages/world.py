@@ -226,10 +226,9 @@ def build(app, folder_clock):
     from machine.store import decision_rows  # of the app that is measured (run.py --app)
     for n, (back, ended, title) in enumerate(todos()):
         folder_clock.pin(day(back))
-        made = store.suggest(f'eval-{n}', title, 'Something to do.', [some[n]])
+        store.suggest(f'eval-{n}', title, 'Something to do.', [some[n]])
         with store.connect() as db:
             card = db.execute('SELECT id FROM suggestions WHERE dedupe_key=?', (f'eval-{n}',)).fetchone()
-            assert card, made
             if ended is not None:
                 at = day(ended).astimezone(dt.timezone.utc).isoformat()
                 decision_rows.write(db, f'd{n}', card[0], 'complete', '', 'dashboard', at, who=('owner', 'dashboard'))

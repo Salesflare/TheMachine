@@ -45,8 +45,9 @@ title or in BEFORE, else it is what DATA has numbers on.
 services starts with what the owner's Machine keeps itself: their boards (projects going through stages: a pipeline, a funnel, testers, candidates,
 deals), projects, everyone they know with their organizations, birthdays, promises, their whole calendar, documents shared with them, to-dos, goals and routines. Look there first, by meaning, not by the same words: "the tester pipeline" is a board
 called "Alpha testers", in whatever language they ask. When two boards fit, take the likelier one. Who or what is moving through a board gets its
-numbers (now, moved, new, reached), then its tables stages, moves, still and reached, and value when it has that; a narrower question gets only the table that answers it, like "each" for which stage each one is in now, or "worth" for the amount of each.
-What didn't move, without a board they name, is own/projects/still. Metrics without a brand are counts: numbers, never a chart.
+numbers (now, moved, new, reached), then its tables stages, each, moves, still and reached. A question about only one of these gets that table alone: each (which stage each project is in), value (the amount per stage),
+worth (the amount of each project), still (what doesn't move).
+What others still owe the owner, like an answer or a document, is own/promises/theirs. What didn't move, without a board they name, is own/projects/still. Metrics without a brand are counts: numbers, never a chart.
 One table with the right "by" and "only" answers a question about people, organizations, birthdays, promises, meetings or documents: never a "find" for
 those, and no second table they didn't ask for. Which companies, countries, positions or industries people have, or how many of each, is own/people/count by that, also when they
 ask no number ("at which companies do they work"); own/people/list is only for who they are. "by" is what a count goes by. "only" keeps a part, with these keys:
@@ -428,7 +429,7 @@ def view(page, data, there=lambda ids: {}):
                 block = dict(block, rows=[r for r, ids in zip(block['rows'], block['rests']) if any(i in found for i in ids)])
             b['beside'] = len(block.get('beside') or ())
             b.update(name=block['title'], rows=[r for _, r in rows_of(block)], keys=[k for k, _ in rows_of(block)], find=True, at=block['at'])
-            for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language', 'sort', 'order', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'given', 'told'):
+            for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language', 'sort', 'order', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'given', 'told', 'should'):
                 b.pop(k, None)
         elif block['type'] in ('chart', 'numbers', 'table'):
             ids = [block['metric']] if block['type'] == 'chart' else block['metrics'] if block['type'] == 'numbers' else [block['table']]
@@ -465,7 +466,7 @@ def view(page, data, there=lambda ids: {}):
 
 def outline(page, data):
     """What the model gets: the page's blocks as they are set, and what there is to show, with the latest of each number."""
-    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'unsure', 'read', 'given', 'service', 'service_name', 'beside', 'told')
+    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'unsure', 'read', 'given', 'service', 'service_name', 'beside', 'told', 'should')
     blocks = [dict({k: v for k, v in b.items() if k not in skip}, name=name(b, data), **({'items': [i['text'] for i in b['items']]} if b['type'] == 'list' else {}),
                    **({'text': b['text'][:200]} if b['type'] == 'text' else {})) for b in page['blocks']]
     services = [dict(name=s['name'], **({'own': s['own']} if s['own'] else {}), **({'about': s['about']} if s.get('about') else {}), metrics={k: dict(name=m['name'], unit=m['unit'], latest=latest(m, page['days']), **({'compares': True} if m.get('count') else {})) for k, m in s['metrics'].items()},

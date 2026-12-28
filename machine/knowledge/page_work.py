@@ -542,10 +542,12 @@ def save(app, args):
                 raise ValueError('Search first: at least two times, with other words, also in the other languages their messages are in, and with the names of firms or people that send such messages')
         read = visible(app, db, [*sorted(ids)[:400], *sorted({*whole(args.get('_page_ids')), *whole(block.get('given'))} - ids)[:600]])
         there = {i: r for i, r in read.items() if i in ids}
+    own = {living_pages.sender(r).split('<')[0].strip().casefold() for r in there.values() if own_message(r, app.store.owner_user_ids)} - {''}
     rows, rests_on, left_out, rested = [], [], [], set()  # rested: every message a kept row rests on, more than are kept with it
     for n, row in enumerate(given[:ROWS]):
         try:
             cells, rests = checked(row, len(columns), there)
+            named(cells[0], [there[i] for i in rests], own)
             if any(JOINED.search(c + ', ') for c in cells):
                 raise ValueError('one row for each name, never a list of them in a cell')
         except ValueError as error:
@@ -623,7 +625,7 @@ def beside(app, node, job, block, rested):
     """What a table should have had as well: the messages found for it that no row rests on, looked at with one small question once a run. The run
     hears which ones are one more of what was asked for; those it still leaves out are counted on the page."""
     told, more = block.get('told') == job, None
-    ids = block.get('beside') or [] if told else [m['id'] for m in living_pages.evidence(app, block, most=60)[0]]
+    ids = block.get('should') or [] if told else [m['id'] for m in living_pages.evidence(app, block, most=60)[0]]
     with app.store.connect() as db:
         rows = visible(app, db, [*ids, *rested])
     talk = lambda r: (r['account_id'], routine_triggers.thread_key(r))  # noqa: E731 - not their own answers, nor what is in a conversation the table has already
@@ -642,9 +644,11 @@ def beside(app, node, job, block, rested):
     def note(page):
         for b in page['blocks']:
             if b['key'] == block['key']:
-                b.update(beside=more or [], told=job, **({'unsure': True} if more is None else {}))
+                b.update(beside=more or [], told=job, **({} if told else {'should': [*(more or ()), *rested]}), **({'unsure': True} if more is None else {}))
     update(app, node, note)
-    return [] if told else [dict(id=m['id'], sender=m['sender'], title=m['title'][:80], text=m['body']) for m in briefs if m['id'] in (more or ())]
+    if told and len(more) <= len(block.get('beside') or ()):  # heard before; not when a row fell out since
+        return []
+    return [dict(id=m['id'], sender=m['sender'], title=m['title'][:80], text=m['body']) for m in briefs if m['id'] in (more or ())]
 
 
 def marked(app, node, key):
@@ -673,6 +677,19 @@ def numbers_in(row):
     """The message ids a row names, for itself and for its counts."""
     cells = row.get('cells') if isinstance(row.get('cells'), list) else []
     return {*whole(row.get('from')), *(i for c in cells if isinstance(c, dict) for i in whole(c.get('count')) + whole([c.get('sent')]))}
+
+
+def named(name, given, own):
+    """The first cell of a row as a person: never the owner, and never one name made of two people's. own: the owner's names on their messages."""
+    if name.casefold() in own:
+        raise ValueError('that is the owner’s own message: no row, but it can say something in the row of who they wrote to')
+    words = [w for w in name.split() if w.isalpha()]
+    text = {w for r in given for w in re.findall(r'\w+', describe.folded(' '.join([living_pages.sender(r), r['title'], r['body']])))}
+    if len(words) == len(name.split()) == 2 and all(w[0].isupper() for w in words):
+        for r in given:
+            sender = re.findall(r'\w+', describe.folded(living_pages.sender(r).split('<')[0]))
+            if len(sender) == 2 and len(set(sender) & {describe.folded(w) for w in words}) == 1 and any(describe.folded(w) not in text for w in words):
+                raise ValueError(f'the sender of that message is {living_pages.sender(r).split("<")[0].strip()}')
 
 
 def checked(row, width, there):
