@@ -686,6 +686,21 @@ class Requests:
         return next((a for a in acts if a.get('kind') == 'handoff'), None) or \
             next((a for a in acts if a.get('delegate') and self.teammate(a)), None)
 
+    def claims_back(self):
+        """A to-do that became Personal since the owner took it on: its claim is withdrawn, so teammates no longer see the
+        owner on that email. Not while another to-do of theirs, still Work, is on the same one."""
+        with self.connect() as db:
+            rows = db.execute("SELECT c.suggestion_id,c.key,c.fleet,EXISTS(SELECT 1 FROM fleet_claims o JOIN suggestions w ON w.id=o.suggestion_id "
+                              "WHERE o.key=c.key AND o.mine=1 AND coalesce(w.area,'')<>'personal') other "
+                              "FROM fleet_claims c JOIN suggestions s ON s.id=c.suggestion_id WHERE c.mine=1 AND s.area='personal'").fetchall()
+        here = self.work_fleets() if rows else ()
+        for row in rows:
+            fleet = self.ref(row['fleet'] or 'work')
+            if fleet in here and not row['other']:
+                self.relay.call('POST', '/claim', {'fleet': fleet, 'key': row['key'], 'release': True})
+            with self.connect() as db:
+                self.claim_dropped(db, row['suggestion_id'])
+
     def handoff_people(self):
         """Teammates with their own Machine in the Work Fleets that take handoffs: {email: name}."""
         people = {}
