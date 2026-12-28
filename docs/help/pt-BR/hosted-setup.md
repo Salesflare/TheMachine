@@ -24,13 +24,13 @@ Veio da The Machine no ChatGPT ou no Claude? Depois de criar a chave de acesso, 
 A configuração tem uma etapa por tela: seu plano, sua chave de acesso, depois **E-mail e Calendário** e **Sua IA**. No topo, você vê em qual etapa está. Sua Machine começa a funcionar em segundo plano, então você não precisa esperar.
 
 1. **E-mail e Calendário**: selecione **Conectar Google** ou **Conectar Microsoft**. A configuração começa com a conta que você usou para se cadastrar. Autorizou o Gmail e o Calendário ao se cadastrar com o Google? Então, a configuração pula esta etapa e segue para sua IA. A configuração identifica se o endereço é profissional ou pessoal; você pode alterar isso depois na conta. Veja [Gmail](gmail.md) e [Microsoft](microsoft.md).
-2. **Sua IA**: **Use a IA incluída** não exige login, então sua Machine começa a funcionar na hora, com modelos menores que atendem bem ao uso diário. Tem um plano do ChatGPT ou Claude? Faça login para usar modelos mais avançados, agora ou depois em **Configurações**, **Modelo**. Com o Claude, cole o código da página do Claude. Veja [ChatGPT](chatgpt.md).
-   Uma chave do seu provedor de IA fica em **Outras opções**, e o provedor cobra pelo uso. **Salvar chave** verifica a chave antes. Se o provedor não a aceitar, a etapa explica o motivo logo abaixo da chave, e ela não é salva.
+2. **Sua IA**: **Usar a IA incluída** não exige login, então sua Machine começa a funcionar na hora, com modelos menores que atendem bem ao uso diário. Tem um plano do ChatGPT ou Claude? Faça login para usar modelos mais avançados, agora ou depois em **Configurações**, **Modelo**. Com o Claude, cole o código da página do Claude. Veja [ChatGPT](chatgpt.md).
+   A opção de usar uma chave do seu provedor de IA fica em **Outras opções**, e o provedor cobra pelo uso. **Salvar chave** verifica a chave antes. Se o provedor não a aceitar, a etapa explica o motivo logo abaixo da chave, e ela não é salva.
 **Voltar** e o botão Voltar do navegador levam à etapa anterior. Quando o e-mail e a IA estiverem funcionando, você chegará ao painel.
 
 Sua Machine começa a análise inicial assim que sua IA passa por um teste rápido e o primeiro e-mail chega. Primeiro, ela verifica as mensagens mais recentes e, depois, os últimos 7 dias. Em Tarefas, você verá a análise inicial até que o resumo fique pronto. Se uma verificação falhar e precisar ser refeita, Tarefas avisará.
 
-A configuração não pede nada opcional. Depois, **Adicionar mais quando quiser** na página de configuração dá acesso a **Mais fontes**, como Slack, WhatsApp, GitHub, [Telegram](telegram.md) e [Codex](hand-to-agent.md). Seu painel também sugere uma fonte quando isso é útil, como o GitHub, quando você começar a receber e-mails sobre ele com frequência.
+A configuração não pede nada opcional. Depois, **Adicione mais quando quiser** na página de configuração dá acesso a **Mais fontes**, como Slack, WhatsApp, GitHub, [Telegram](telegram.md) e [Codex](hand-to-agent.md). Seu painel também sugere uma fonte quando isso é útil, como o GitHub, quando você começar a receber e-mails sobre ele com frequência.
 
 Quando sua Machine estiver pronta, **Abrir seu painel** aparecerá no topo. Para receber notificações, adicione The Machine à tela inicial do seu celular. Veja [Instalar o app e ativar notificações](phone-app.md).
 

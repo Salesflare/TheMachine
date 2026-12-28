@@ -58,7 +58,7 @@ Para detener esto, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus ta
 
 ## Conectar
 
-1. En el panel de control: **Conexiones**, **+ Añadir**, Todoist. También puedes hacerlo en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Todoist. Si usas tu propio ordenador, primero vincúlalo a tu cuenta.
+1. En el panel: **Conexiones**, **+ Añadir**, Todoist. También puedes hacerlo en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Todoist. Si usas tu propio ordenador, primero vincúlalo a tu cuenta.
 2. Pulsa **Iniciar sesión con Todoist** y autoriza el acceso.
 3. Al volver a The Machine, se comprueba el inicio de sesión enseguida y aparece tu cuenta de Todoist.
 
@@ -70,7 +70,7 @@ En **O pega un token de API**, pulsa **Consigue tu token**. Todoist abre **Ajust
 
 ## Quitar la conexión
 
-- En el panel de control: **Conexiones**, abre Todoist, pulsa **Detalles** y luego **Desconectar**. Lo que ya se haya importado se queda, y nada cambia en Todoist. Tu Machine olvida el inicio de sesión.
+- En el panel: **Conexiones**, abre Todoist, pulsa **Detalles** y luego **Desconectar**. Lo que ya se haya importado se queda, y nada cambia en Todoist. Tu Machine olvida el inicio de sesión.
 - En una Machine alojada, también puedes pulsar **Quitar** junto a Todoist en la página de configuración.
 
 ## Revocar el acceso en Todoist

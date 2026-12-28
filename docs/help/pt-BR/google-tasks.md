@@ -46,8 +46,8 @@ Para impedir isso, desative **Adicionar e concluir tarefas** em **Detalhes**. Su
 
 ## Conecte o Google Tasks
 
-Em **Conexões**, toque em **+ Adicionar**, escolha Google Tasks, toque em **Fazer login com o Google** e permita o acesso às suas tarefas. O Google pede essa permissão por conta própria, somente quando você adiciona o Google Tasks. No seu primeiro login do Google, essa permissão nunca é incluída. Se você não permitir, nada mais muda: o Gmail e o Calendar continuam conectados como antes. Se você mesmo executa a The Machine, primeiro vincule sua conta.
+Em **Conexões**, toque em **+ Adicionar**, escolha Google Tasks, toque em **Entrar com o Google** e permita o acesso às suas tarefas. O Google pede essa permissão separadamente, somente quando você adiciona o Google Tasks. No seu primeiro login do Google, essa permissão nunca é incluída. Se você não permitir, nada mais muda: o Gmail e o Google Agenda continuam conectados como antes. Se você mesmo executa a The Machine, primeiro pareie-a com sua conta.
 
 ## Remova o Google Tasks
 
-Em **Conexões**, abra o Google Tasks, toque em **Detalhes** e em **Desconectar**. Isso remove apenas o acesso às suas tarefas. O Gmail e o Calendar continuam conectados. As tarefas que já foram importadas continuam aqui, e suas listas do Google Tasks permanecem como estão.
+Em **Conexões**, abra o Google Tasks, toque em **Detalhes** e em **Desconectar**. Isso remove apenas o acesso às suas tarefas. O Gmail e o Google Agenda continuam conectados. As tarefas que já foram importadas continuam aqui, e suas listas do Google Tasks permanecem como estão.

@@ -45,7 +45,7 @@ A restauração nunca recupera o que você apagou ou desativou depois do backup.
 
 Para restaurar mesmo assim, adicione `--restricted`. As alterações em que ela ainda pode confiar são aplicadas, mas algumas coisas que você apagou desde então podem voltar. Por isso, as IAs conectadas ficam desativadas, os follow-ups e aprendizados aguardam você, e a opção **Sempre** de um Fleet pede sua confirmação primeiro, enquanto fatos breves vão para **Nunca**.
 
-O compartilhamento também fica desativado: o compartilhamento do Graph da equipe, a Network, o trabalho no segundo cérebro, o que outras Machines podem perguntar, a busca por contatos de trabalho e o compartilhamento do que é perguntado ao Help. Nada é apagado, e Fazer continua como você configurou. O que foi mantido ou desativado aparece em **Backup**, com o nome de cada item: **Manter** ou **Restaurar**.
+O compartilhamento também fica desativado: o compartilhamento do Graph da equipe, a Network, o trabalho no segundo cérebro, o que outras Machines podem perguntar, a busca por contatos de trabalho e o compartilhamento do que é perguntado à Ajuda. Nada é apagado, e Fazer continua como você configurou. O que foi mantido ou desativado aparece em **Backup**, com o nome de cada item: **Manter** ou **Restaurar**.
 
 Uma exportação de **Tudo** com uma frase secreta também funciona: guarde-a em outro disco e importe-a para restaurar. Veja [Primeiros passos](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
 
@@ -53,7 +53,7 @@ Uma exportação de **Tudo** com uma frase secreta também funciona: guarde-a em
 
 **Padrão** mantém as configurações padrão atuais. **Cuidadoso** não mostra texto nas notificações, não salva dados de acesso e compartilha menos. Ele mantém todo o seu histórico, como o Padrão. O administrador de um Fleet de Trabalho pode definir o Fleet como Cuidadoso. Veja [Níveis de segurança](security-levels.md).
 
-## Entrar
+## Login
 
 Para acessar um painel hospedado, você precisa de uma chave de acesso ou entrar com o Google ou a Microsoft e usar um código de autenticação.
 

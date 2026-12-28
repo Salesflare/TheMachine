@@ -1,7 +1,7 @@
 ---
 title: Conversas do Signal
 area: connections
-summary: Suas conversas e grupos do Signal, lidos como em um dispositivo vinculado ao seu celular. As respostas só são enviadas depois que você aprova.
+summary: Suas conversas e grupos do Signal, lidos como em um dispositivo conectado ao seu celular. As respostas só são enviadas depois que você aprova.
 covers: connector:signal
 code: onboarding.py, machine/setup/signal_setup.py, signal_mirror.py, machine/chat_stores/signal_store.py, machine/sending/signal_send.py
 keywords: Signal, linked device, QR code
@@ -9,7 +9,7 @@ translated: 79a5eb335203c5b4
 ---
 ## O que ela lê
 
-Suas conversas e grupos, como em um dispositivo vinculado ao seu celular, igual ao Signal Desktop. O Signal não envia mensagens antigas para um novo dispositivo vinculado, então ela começa a ler a partir do momento em que você faz a vinculação. Uma nova mensagem chega à sua Machine em cerca de 15 segundos.
+Suas conversas e grupos, como em um dispositivo conectado ao seu celular, igual ao Signal Desktop. O Signal não envia mensagens antigas para um novo dispositivo conectado, então ela começa a ler a partir do momento em que você faz a vinculação. Uma nova mensagem chega à sua Machine em cerca de 15 segundos.
 
 Na [Caixa de entrada](inbox.md), marcas de confirmação circuladas aparecem ao lado do horário das mensagens que você envia. Uma significa que foi enviada, duas que foi entregue e duas marcas preenchidas que foi lida. Em um grupo, essas confirmações podem vir de apenas um dos membros. O Signal só compartilha confirmações de leitura quando as duas pessoas ativaram esse recurso.
 
@@ -36,7 +36,7 @@ As reações aparecem na mensagem. Passe o cursor sobre ela ou toque e segure pa
 
 Para escanear, você precisa de uma segunda tela: o Signal só permite vincular um dispositivo por código QR. Ou execute `assistant connect signal` em um terminal e escaneie o código exibido.
 
-A sua Machine mantém as chaves do dispositivo vinculado nela. Elas nunca saem dela.
+A sua Machine mantém as chaves do dispositivo conectado nela. Elas nunca saem dela.
 
 ## Quando a conexão para de funcionar
 

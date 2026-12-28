@@ -24,7 +24,7 @@ A lista inclui mensagens e respostas, alterações em documentos e calendários,
 Cada mensagem, alteração em documento ou calendário, etapa na web e correção mesclada mostra o que permitiu a ação no momento em que aconteceu:
 
 - **Aprovado na tarefa** ou **Aprovado no Telegram**: você tocou em Enviar, Confirmar ou Mesclar
-- **Aprovado por voz**: você disse que sim no Talk
+- **Aprovado por voz**: você disse que sim em Falar
 - No caso de uma [IA conectada](ai-connections.md#send-when-i-say-so), a Atividade informa qual IA pediu o envio e cita as palavras que ela relatou. Você pode desfazer o envio aqui até ele começar. As palavras relatadas não aparecem na exportação de conhecimento.
 - **Aprovado com a Siri**: você confirmou na própria Siri, no app para iPhone
 - **“Fazer” tocado**: você tocou em Fazer na tarefa

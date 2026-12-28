@@ -17,11 +17,11 @@ Cada linha leva à tarefa correspondente em **Para você**, mesmo que a notifica
 Os e-mails do Salesflare aparecem com o nome do cliente, e o assunto é exibido como no Gmail. Uma conversa interna mostra o nome da outra pessoa. Se o e-mail mais recente gerou uma tarefa marcada como feita ou como não necessária, a linha ainda leva até ela com esse rótulo. Outras fontes não mostram tarefas encerradas.
 
 - **Caixa de entrada** mostra todas as conversas em aberto, começando pelas mais recentes.
-- **Tarefa** mostra conversas em aberto com uma tarefa ou promessa que você precisa cumprir.
+- **A fazer** mostra conversas em aberto com uma tarefa ou promessa que você precisa cumprir.
 - **Aguardando** mostra conversas em aberto em que alguém precisa responder ou dar o próximo passo.
 - **Adiada**, **Feito** e **Todos** ficam no botão **⋯** no fim da linha. Depois que você escolhe uma opção, o botão mostra o nome dela. Em telas estreitas, **Aguardando** também pode aparecer ali. A lista **Adiada** mostra, abaixo da prévia, quando cada conversa vai voltar, começando pela que volta primeiro.
 
-**Tarefa** e **Aguardando** se baseiam no que ainda falta, independentemente de quem escreveu por último. O seletor de canal filtra qualquer visualização. **Todos** inclui conversas em aberto, adiadas e concluídas.
+**A fazer** e **Aguardando** se baseiam no que ainda falta, independentemente de quem escreveu por último. O seletor de canal filtra qualquer visualização. **Todos** inclui conversas em aberto, adiadas e concluídas.
 
 A opção **Trabalho** ou **Pessoal** na barra lateral também filtra a Caixa de entrada. Quando uma delas está ativada, aparece uma linha acima das conversas, como **Só trabalho**. Toque em **Mostrar todas** para voltar a ver todas as conversas.
 
@@ -39,11 +39,11 @@ A busca inclui conversas em aberto, adiadas e concluídas. Os filtros de canal e
 
 No celular, deslize uma linha para a direita para marcá-la como feita ou para a esquerda para adiá-la. Deslize até o ícone aumentar ou faça o movimento rapidamente e solte. Um deslize mais curto faz a linha voltar ao lugar. Ao adiar, o seletor de horário é aberto. Se você fechá-lo sem escolher um horário, a linha volta. Em uma conversa adiada ou concluída, deslize para a esquerda para trazê-la de volta.
 
-No computador, passe o cursor sobre uma linha ou selecione-a com o teclado e escolha **Marcar como feito** ou **Adiar**. Em uma conversa aberta, as duas ações ficam no cabeçalho, ao lado do menu **⋮**, quando ele aparece. Use **Desfazer** depois de qualquer uma dessas ações ou **Reabrir** em uma conversa concluída.
+No computador, passe o cursor sobre uma linha ou selecione-a com o teclado e escolha **Marcar como feita** ou **Adiar**. Em uma conversa aberta, as duas ações ficam no cabeçalho, ao lado do menu **⋮**, quando ele aparece. Use **Desfazer** depois de qualquer uma dessas ações ou **Reabrir** em uma conversa concluída.
 
 Marcar uma conversa como feita ou adiá-la também faz o mesmo com as [tarefas](cards.md) em aberto vinculadas a ela. Concluir a última tarefa vinculada também marca uma conversa de e-mail como feita. Um chat, como os do WhatsApp, Signal, Telegram ou Slack, continua na Caixa de entrada até você marcá-lo como feito.
 
-Adiar uma tarefa adia apenas a tarefa, não importa onde você faça isso: em Tarefas, no Telegram, no app de tarefas ou em um chat. A conversa continua no lugar determinado pelas mensagens, com uma linha como "Tarefa adiada até seg. às 09:00 · Enviar a apresentação". Uma tarefa adiada não conta para **Tarefa** nem para **Aguardando** até voltar.
+Adiar uma tarefa adia apenas a tarefa, não importa onde você faça isso: em Tarefas, no Telegram, no app de tarefas ou em um chat. A conversa continua no lugar determinado pelas mensagens, com uma linha como "Tarefa adiada até seg. às 09:00 · Enviar a apresentação". Uma tarefa adiada não conta para **A fazer** nem para **Aguardando** até voltar.
 
 Quando o adiamento de uma conversa termina, ela volta perto do topo da Caixa de entrada. A posição depende do horário em que voltou, que também é exibido. Até você abrir a conversa, ela aparece como nova, com uma linha informando quando você a adiou, como "Adiada há 3 dias".
 
@@ -53,7 +53,7 @@ Em uma conversa aberta, você vê o que fez entre as mensagens e quando fez: "Co
 
 Uma tarefa concluída continua feita, a menos que uma nova mensagem exija que você volte a agir.
 
-Se a conexão com o Gmail já tiver permissão para mover mensagens, **Marcar como feito** arquiva a conversa nele, e **Adiar** a remove da caixa de entrada do Gmail até que volte. Sem essa permissão, e nas contas do Outlook e de outros serviços de e-mail, a alteração vale apenas na The Machine.
+Se a conexão com o Gmail já tiver permissão para mover mensagens, **Marcar como feita** arquiva a conversa nele, e **Adiar** a remove da caixa de entrada do Gmail até que volte. Sem essa permissão, e nas contas do Outlook e de outros serviços de e-mail, a alteração vale apenas na The Machine.
 
 ## Abrir e responder
 
@@ -65,7 +65,7 @@ Os anexos de uma mensagem do [LinkedIn](linkedin.md) aparecem abaixo do texto. S
 
 Os balões de chat e os e-mails deixam um espaço entre parágrafos. Uma quebra de linha simples começa uma nova linha sem adicionar espaço. E-mails antigos salvos podem demorar para aparecer com esse espaçamento: a The Machine os atualiza em segundo plano, começando pelos mais recentes. No e-mail, selecione os três pontos abaixo de uma resposta para ler o histórico citado quando ele estiver recolhido.
 
-No e-mail, escolha **Responder** ou **Responder a todos**. Em um chat em que você pode responder, digite na caixa na parte de baixo. Ao pressionar **Enviar**, a resposta vai para a mesma conversa, mesmo que você tenha escrito por último. Em uma mensagem direta do Slack, ela vai para a própria mensagem, não para uma conversa em thread. Se não for possível responder, a conversa informa o motivo.
+No e-mail, escolha **Responder** ou **Responder a todos**. Em um chat em que você pode responder, digite na caixa na parte de baixo. Ao pressionar **Enviar**, a resposta vai para a mesma conversa, mesmo que você tenha escrito por último. Em uma mensagem direta do Slack, ela vai para a própria conversa, não como resposta separada a uma mensagem. Se não for possível responder, a conversa informa o motivo.
 
 Em um Fleet de Trabalho, uma linha acima da caixa pode avisar que [uma pessoa da equipe acabou de falar](team-graph.md#before-you-write-to-someone) com a pessoa para quem você está respondendo.
 

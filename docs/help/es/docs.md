@@ -26,7 +26,7 @@ Tu Machine guarda el texto de tus documentos para saber qué contienen cuando tr
 
 Los mantiene al día: incorpora los cambios cuando el documento lleva unos 15 minutos sin modificarse. Después de la primera sincronización, también incorpora documentos antiguos, poco a poco.
 
-Guarda los documentos largos enteros, divididos en partes, y sabe dónde está cada parte: en qué encabezado, página de un PDF o celdas de una hoja. En las tareas, las respuestas y las IA conectadas con **Mensajes** activado reciben la parte que responde a la pregunta, no solo el principio.
+Guarda los documentos largos enteros, divididos en partes, y sabe dónde está cada parte: en qué encabezado, página de un PDF o celdas de una hoja. Preguntar, el trabajo en una tarea y las IA conectadas con **Mensajes** activado reciben la parte que responde a la pregunta, no solo el principio.
 
 La Búsqueda los encuentra. Al trabajar en una tarea, solo usa documentos de su propia área, Trabajo o Personal. Un documento nunca se convierte en una tarea por sí solo.
 
@@ -57,7 +57,7 @@ Tu Machine puede crear un documento nuevo o modificar uno relacionado con una ta
 - Puede crear un documento nuevo en el momento si la tarea o una habilidad lo pide. Es privado y se guarda en tu propio OneDrive o Google Drive. La tarea muestra **Abrir el documento**. Compartirlo o enviar el enlace espera tu visto bueno.
 - Los cambios en un documento existente se preparan primero. Pulsa **Revisar cambios** para ver cada párrafo antes y después, y luego **Guardar**. Los cambios que pidas en el chat de la tarea se hacen en el momento.
 - Solo escribe en el documento tal como lo has visto. Si alguien lo ha modificado mientras tanto, no escribe nada y la tarea te lo indica. Pide un borrador nuevo.
-- En Talk, lee en voz alta todos los cambios y espera un sí claro.
+- En Hablar, lee en voz alta todos los cambios y espera un sí claro.
 - Si Microsoft o Google no permite crear un documento, la tarea explica el motivo y muestra **Revisar y crear** para volver a intentarlo.
 
 Puede reemplazar y añadir texto, párrafos y encabezados. En Google Docs también puede aplicar formato: negrita, cursiva, subrayado, enlaces, encabezados, listas con viñetas y numeradas, saltos de página y espacio después de los párrafos. Los documentos nuevos de Google Docs incluyen ese espacio automáticamente. **Revisar cambios** muestra cada cambio.
@@ -78,7 +78,7 @@ Si más adelante retiras ese visto bueno, Microsoft OneDrive muestra **Esperando
 
 ## Conectarlo
 
-En una Machine alojada o en tu ordenador emparejado con tu cuenta:
+En una Machine alojada o en tu ordenador vinculado a tu cuenta:
 
 - Abre **Conexiones**, luego **Documentos y archivos**, y elige **Microsoft OneDrive**.
 - Pulsa **Iniciar sesión con Microsoft** y permite que lea y edite tus archivos.
@@ -129,7 +129,7 @@ En tu ordenador, tu Machine puede crear un documento de Google Docs en una cuent
 Si esa cuenta ya puede leer tu Drive, tu Machine también puede leer tus Google Docs:
 
 1. Abre **Conexiones** y luego **Documentos y archivos**.
-2. En Google Docs, pulsa **Lee mis Google Docs** en la cuenta que quieras.
+2. En Google Docs, pulsa **Leer mis Google Docs** en la cuenta que quieras.
 
 No hace falta volver a iniciar sesión y no se solicita ningún permiso nuevo a Google. Si no aparece el botón, esa cuenta no puede leer tu Drive.
 
@@ -144,7 +144,7 @@ También lee un archivo de Google Sheets o Slides enlazado en una tarea o pegado
 
 ## Personas y proyectos
 
-La página de una persona, organización o proyecto muestra sus **Documentos**, empezando por los más recientes. Cada documento se abre en su propia aplicación. Un archivo adjunto abre el mensaje en el que llegó y una nota sin enlace se abre aquí mismo.
+La página de una persona, organización o proyecto muestra sus **Documentos**, empezando por los más recientes. Cada documento se abre en su propia app. Un archivo adjunto abre el mensaje en el que llegó y una nota sin enlace se abre aquí mismo.
 
 Documentos de tus mensajes, sin permisos adicionales:
 

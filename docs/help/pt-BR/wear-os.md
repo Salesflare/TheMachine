@@ -39,7 +39,7 @@ O relógio reconhece essas perguntas no próprio idioma. Toque em uma tarefa da 
 
 ## Converse ao vivo no pulso
 
-Toque em **Conversar** na tela principal ou no bloco **Conversar**, ou faça outra pergunta ao assistente de acesso rápido, para iniciar a conversa completa na barra lateral. Ela percorre **Para você** tarefa por tarefa, lê e altera rascunhos, adia tarefas, marca como feitas, adiciona tarefas, busca pessoas, projetos, reuniões e promessas, lembra de conversas anteriores e aceita pedidos como “faça isso” e “relate um bug”. Saiba mais em [Conversa ao vivo](talk-live.md#on-your-watch).
+Toque em **Conversar** na tela principal ou no bloco **Conversar**, ou faça outra pergunta ao assistente de acesso rápido, para iniciar a conversa completa na barra lateral. Ela percorre **Para você** tarefa por tarefa, lê e altera rascunhos, adia tarefas, marca como feitas, adiciona tarefas, busca pessoas, projetos, reuniões e promessas, lembra de conversas anteriores e aceita pedidos como “faça isso” e “relate um bug”. Saiba mais em [Falar ao vivo](talk-live.md#on-your-watch).
 
 Quando outro app abre The Machine, a conversa espera até você tocar em **Conversar**.
 
@@ -131,7 +131,7 @@ Em **Parar de ouvir**, o relógio mostra o consumo de bateria por hora depois de
 
 ## Quando o celular não estiver por perto
 
-Se o celular não estiver por perto, o relógio mostra **Celular desconectado**. A **Conversa** ao vivo precisa do celular e só começa depois que ele se reconecta. Ações como **Adicionar uma tarefa**, **Marcar como feita**, **Adiar** e trechos de reuniões gravadas ficam na fila privada do relógio e são enviadas automaticamente quando o celular se reconecta. Se não for possível acessar sua Machine, elas continuam na fila e tentam novamente.
+Se o celular não estiver por perto, o relógio mostra **Celular desconectado**. **Falar** ao vivo precisa do celular e só começa depois que ele se reconecta. Ações como **Adicionar uma tarefa**, **Marcar como feita**, **Adiar** e trechos de reuniões gravadas ficam na fila privada do relógio e são enviadas automaticamente quando o celular se reconecta. Se não for possível acessar sua Machine, elas continuam na fila e tentam novamente.
 
 Uma gravação que está esperando para ser enviada nunca é excluída automaticamente. **Gravar reunião** mostra a gravação com as opções **Enviar agora** e **Descartar**.
 

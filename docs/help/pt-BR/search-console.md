@@ -23,7 +23,7 @@ Nada no Search Console. Ela só consulta dados e nunca altera seus sites, sitema
 
 Permissão para consultar os dados do Search Console na Conta do Google que você escolher. Esse login é separado: o que essa conta já faz aqui, como gerenciar e-mails e agenda, continua igual.
 
-Ela funciona em uma Machine no seu próprio computador, desde que o Gmail ou o Google Calendar esteja conectado nela com seu próprio app do Google. Machines hospedadas por nós ainda não oferecem esse recurso.
+Ela funciona em uma Machine no seu próprio computador, desde que o Gmail ou o Google Agenda esteja conectado nela com seu próprio app do Google. Machines hospedadas por nós ainda não oferecem esse recurso.
 
 ## Conectar
 

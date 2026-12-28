@@ -13,7 +13,7 @@ Conecta Google Tasks para importar las tareas abiertas de tus listas. También s
 
 Si mueves una tarea entre esas dos listas, también se mueve su tarea correspondiente. Google Tasks nunca se comparte con un Fleet de trabajo.
 
-Las listas grandes pueden tardar varios intentos en importarse. **Actividad** muestra cuántas tareas se han importado cuando termina el proceso. Después, se importan las tareas nuevas y las que vencen hoy o llevan poco tiempo vencidas, cuando sea necesario. Si creaste una tarea desde un mensaje de Gmail, incluye un enlace al mensaje. Si esa conversación ya tiene una tarea abierta de la misma dirección de Gmail, la tarea se añade a ella.
+Las listas grandes pueden necesitar varias pasadas para importarse. **Actividad** muestra cuántas tareas se han importado cuando termina el proceso. Después, se importan las tareas nuevas y las que vencen hoy o llevan poco tiempo vencidas, cuando sea necesario. Si creaste una tarea desde un mensaje de Gmail, incluye un enlace al mensaje. Si esa conversación ya tiene una tarea abierta de la misma dirección de Gmail, la tarea se añade a ella.
 
 ## Qué se mantiene sincronizado
 
@@ -42,11 +42,11 @@ Los mensajes de la tarea se quedan aquí. Si mueves una copia a otra lista, se c
 
 Si conectas varias apps de tareas, como Google Tasks y Todoist, o dos cuentas de Google Tasks, cada una recibe todas tus tareas. Si completas una tarea en una app, se cierra aquí y también se cierran sus copias en las demás apps.
 
-Para evitarlo, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus tareas seguirán importándose. Si vuelves a activarlo, solo se enviarán a Google Tasks las tareas que decidas a partir de ese momento.
+Para evitarlo, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus tareas seguirán importándose. Si vuelves a activarlo, solo se enviará a Google Tasks lo que decidas a partir de ese momento.
 
 ## Conéctalo
 
-En **Conexiones**, pulsa **+ Añadir**, elige Google Tasks, pulsa **Iniciar sesión con Google** y permite el acceso a tus tareas. Google solo te lo pide por su cuenta cuando añades Google Tasks. La primera vez que inicies sesión en Google, no se incluye este permiso. Si dices que no, no cambia nada más: Gmail y Calendar siguen conectados como antes. Si ejecutas The Machine por tu cuenta, primero vincúlala a tu cuenta.
+En **Conexiones**, pulsa **+ Añadir**, elige Google Tasks, pulsa **Iniciar sesión con Google** y permite el acceso a tus tareas. Google te lo pide por separado, solo cuando añades Google Tasks. La primera vez que inicies sesión en Google, no se incluye este permiso. Si dices que no, no cambia nada más: Gmail y Calendar siguen conectados como antes. Si ejecutas The Machine por tu cuenta, primero vincúlala a tu cuenta.
 
 ## Desconéctalo
 

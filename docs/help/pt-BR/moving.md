@@ -26,7 +26,7 @@ O arquivo é sempre criptografado. Em seguida, Configurações mostra o que est�
 ## Importar
 
 1. Em **Configurações** › **Geral** › **Exportar**, clique em **Escolher arquivo** ao lado de Importar e selecione o arquivo de exportação.
-2. Digite a senha ou o código de exportação e clique em **Abrir**. A Machine verifica o arquivo inteiro primeiro.
+2. Digite a senha ou o código de exportação e clique em **Abrir**. The Machine verifica o arquivo inteiro primeiro.
 3. Em uma Machine hospedada, clique em **Importar agora**. No seu próprio computador, clique em **Substituir por esta exportação** e depois em **Substituir**. Em alguns minutos, a Machine reinicia com os dados importados e Configurações mostra **Importada**.
 
 Exportações antigas ainda podem ser abertas com o código ou a senha originais. A importação substitui o que está na Machine, mas antes guarda uma cópia. Nada é enviado automaticamente: os envios na fila aguardam você.

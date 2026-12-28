@@ -42,6 +42,6 @@ En una Machine alojada, elige la opción en la página de configuración, en **A
 - **Otras opciones**, **En mi ordenador**: el trabajo se ejecuta en tu ordenador, con la sesión de Codex iniciada allí. Se transmite cifrado y solo para ese ordenador. Instala The Machine allí, vincúlala desde la página de Cuenta, ejecuta `codex login` y deja The Machine en marcha. El resultado aparece en la tarea. Si el ordenador está apagado, los trabajos esperan.
 - **Otras opciones**, **Codex cloud**: el trabajo se ejecuta en la nube de OpenAI. Pulsa **Conectar Codex**. Usa el mismo plan de ChatGPT que tu modelo y OpenAI te pide otro código para Codex. Después, introduce el entorno de Codex cloud en Ajustes.
 
-También puedes iniciar sesión desde el panel: **Conexiones**, **Código**, **Codex** y, después, **Copiar el código y abrir OpenAI**. Una Machine autohospedada inicia sesión por sí misma de la misma manera.
+También puedes iniciar sesión desde el panel: **Conexiones**, **Código**, **Codex** y, después, **Copiar el código y abrir OpenAI**. Una Machine autoalojada inicia sesión por sí misma de la misma manera.
 
 En una Machine alojada, **Codex y Claude Code** aparece en Ajustes cuando conectas GitHub o Codex. Para desarrolladores: la [guía de agentes](https://github.com/Salesflare/TheMachine/blob/main/docs/agents.md).

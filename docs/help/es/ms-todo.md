@@ -28,7 +28,7 @@ Tus tareas pendientes abiertas también aparecen en Microsoft To Do, incluidas l
 
 Los mensajes de la tarea pendiente se quedan aquí. Si ya había una lista llamada **The Machine**, pasa a llamarse **Trabajo - The Machine**, junto con sus tareas.
 
-Microsoft To Do no puede respetar el orden de otras aplicaciones. Por eso, las copias que requieren tu atención se marcan como importantes, y las que están en espera o pospuestas no. Ordena una lista por importancia para verlas arriba. Si cambias la importancia manualmente, se mantiene así hasta que se mueva la tarea pendiente.
+Microsoft To Do no puede respetar el orden de otras apps. Por eso, las copias que requieren tu atención se marcan como importantes, y las que están en espera o pospuestas no. Ordena una lista por importancia para verlas arriba. Si cambias la importancia manualmente, se mantiene así hasta que se mueva la tarea pendiente.
 
 Cuando pospones una tarea pendiente, su copia sigue abierta y se mueve al día en que vuelve a estar activa. Si está a la espera de otras personas, su copia recibe la categoría **En espera** y se mueve al momento en que toca hacer seguimiento. La fecha límite original se conserva en la tarea pendiente de The Machine. Tus notas se mantienen tal como las escribiste.
 
@@ -42,7 +42,7 @@ Si una de estas listas está compartida, no se envían copias a ella. Si mueves 
 - Si eliminas una copia en Microsoft To Do, su tarea pendiente se cierra aquí como No hace falta, con la opción **Deshacer**.
 - Si marcas una tarea como completada en Microsoft To Do, su tarea pendiente se cierra aquí, igual que ocurre con tus propias tareas.
 
-Si tienes conectadas varias aplicaciones de tareas (Microsoft To Do y Todoist, o dos cuentas de Microsoft To Do), cada una recibe todas las tareas pendientes. Si completas una tarea en una aplicación, se cierra aquí y también se cierran sus copias en las demás aplicaciones.
+Si tienes conectadas varias apps de tareas (Microsoft To Do y Todoist, o dos cuentas de Microsoft To Do), cada una recibe todas las tareas pendientes. Si completas una tarea en una app, se cierra aquí y también se cierran sus copias en las demás apps.
 
 Para detener esto, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus tareas seguirán importándose. Si vuelves a activarlo, solo se enviará a Microsoft To Do lo que decidas a partir de ese momento.
 

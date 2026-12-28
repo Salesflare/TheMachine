@@ -18,7 +18,7 @@ Sua caixa de entrada do Linear e os problemas atribuídos a você. Ela importa:
 
 Cada item vira uma tarefa somente quando precisa da sua atenção, com base no que diz. Suas próprias alterações nunca são importadas. A primeira sincronização considera os últimos 7 dias. As pessoas são vinculadas ao seu [Graph](graph.md) pelo endereço de e-mail que o Linear mostra para elas.
 
-Para usar a integração apenas para executar ações, desative **Ler problemas** em **Detalhes**.
+Para usar a integração apenas para executar ações, desative **Ler issues** em **Detalhes**.
 
 ## O que ela pode fazer
 

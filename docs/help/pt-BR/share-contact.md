@@ -9,7 +9,7 @@ translated: ce30b3d96546ca42
 ---
 ## Compartilhar o contato de alguém
 
-Na página da pessoa, abra **⋯** e toque em **Compartilhar contato…**. Escolha quem vai receber: alguém da sua Fleet de Trabalho, uma amizade ou alguém da sua família. O envio é para uma pessoa por vez.
+Na página da pessoa, abra **⋯** e toque em **Compartilhar contato…**. Escolha quem vai receber: alguém da seu Fleet de Trabalho, uma amizade ou alguém da sua família. O envio é para uma pessoa por vez.
 
 Marque o que quer compartilhar: o nome é obrigatório. Depois, escolha quais endereços de e-mail e números de telefone da pessoa quer incluir, além da organização e do cargo. Se quiser, adicione uma nota curta em **Por que vocês dois deveriam conversar**.
 

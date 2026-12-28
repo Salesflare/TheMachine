@@ -25,7 +25,7 @@ La mayoría de las actualizaciones fallidas no requieren que hagas nada: se vuel
 
 Cuando The Machine se actualiza y una de sus propias correcciones ya no encaja con la nueva versión, la actualización la aparta y sigue adelante. Así, tu Machine nunca se queda con una versión antigua. Una tarea, **Rehacer una corrección que la actualización dejó a un lado**, indica de qué corrección se trata.
 
-Con **Rehacer**, tu Machine vuelve a crearla para la nueva versión, como con cualquier corrección propia: verás el cambio y podrás pulsar **Integrar corrección**. Cuando se integre, se eliminará la copia anterior. También puedes cerrar la tarea.
+Con **Rehacer**, tu Machine vuelve a crearla para la nueva versión, como con cualquier corrección propia: verás el cambio y podrás pulsar **Fusionar corrección**. Cuando se fusione, se eliminará la copia anterior. También puedes cerrar la tarea.
 
 ## Archivos tuyos que conservó una actualización
 

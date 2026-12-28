@@ -57,7 +57,7 @@ El reloj no muestra los borradores ni los marca como vistos. Puedes leerlos en e
 
 Añade la complicación **Tareas** a la esfera para ver cuántas tareas hay en **Para ti**. Es el mismo número que muestra **Para ti** en la app. Tócala para abrir la app del reloj. El mosaico **Tareas** muestra los tres primeros títulos, y la app del reloj muestra todas las tareas de **Para ti** en el mismo orden que la app. Las preguntas de tu Fleet y las tareas que queden después de las 100 primeras siguen en el teléfono. Al final de la lista se indica cuántas quedan.
 
-Toca una tarea para leer su título, un resumen de una línea y cuándo vence («Vence mañana», «Vence el jue»). Luego pulsa **Hablar**, **Marcar como hecho** o **Posponer**. No hay un botón directo para enviar desde el reloj. Solo se puede enviar con la lectura y confirmación de Hablar, o desde el teléfono o el ordenador.
+Toca una tarea para leer su título, un resumen de una línea y cuándo vence («Vence mañana», «Vence el jue»). Luego pulsa **Hablar**, **Marcar como hecha** o **Posponer**. No hay un botón directo para enviar desde el reloj. Solo se puede enviar con la lectura y confirmación de Hablar, o desde el teléfono o el ordenador.
 
 Para ahorrar batería, el reloj nunca consulta si hay novedades siguiendo un horario. El teléfono envía las tareas nuevas cuando tu Machine manda una actualización, después de una acción y cada 15 minutos mientras haya un reloj emparejado, incluso si la app del teléfono está cerrada. Si abres la app del reloj, el mosaico o la complicación y las tareas tienen más tiempo, el reloj pide otras nuevas al teléfono.
 
@@ -131,7 +131,7 @@ En **Dejar de escuchar**, el reloj muestra el consumo por hora cuando han pasado
 
 ## Cuando no tienes el teléfono cerca
 
-Si no tienes el teléfono cerca, el reloj muestra **Teléfono desconectado**. La función **Hablar** en directo necesita el teléfono y no se inicia hasta que vuelva a conectarse. Las acciones como **Añadir una tarea**, **Marcar como hecho**, **Posponer** y los clips grabados de reuniones se quedan guardados de forma privada en el reloj y se envían automáticamente cuando el teléfono vuelve a conectarse. Si no se puede acceder a tu Machine, se quedan en cola y se vuelven a intentar.
+Si no tienes el teléfono cerca, el reloj muestra **Teléfono desconectado**. La función **Hablar** en directo necesita el teléfono y no se inicia hasta que vuelva a conectarse. Las acciones como **Añadir una tarea**, **Marcar como hecha**, **Posponer** y los clips grabados de reuniones se quedan guardados de forma privada en el reloj y se envían automáticamente cuando el teléfono vuelve a conectarse. Si no se puede acceder a tu Machine, se quedan en cola y se vuelven a intentar.
 
 Las grabaciones pendientes de envío nunca se eliminan automáticamente. En **Grabar reunión** aparecen con las opciones **Enviar ahora** y **Descartar**.
 
