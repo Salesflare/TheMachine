@@ -68,7 +68,7 @@ A group, channel or email to several people shows its own name at the top (a Sla
 
 In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it. Up and Down move between conversations. If you can't reply, a line at the bottom says why.
 
-In a [Slack channel or group DM](slack.md#what-it-can-send), type in the box to post to the conversation, or choose **Reply in thread** on a message. Close the thread reply with **×** to return to the channel. Your message appears at the bottom after you press **Send**.
+In a [Slack channel or group DM](slack.md#what-it-can-send), type in the box to post to the conversation, or choose **Reply in thread** on a message. An answer to a thread reply starts in its thread. Close the thread reply with **×** to return to the conversation. After you press **Send**, your message appears at the bottom, or in its thread.
 
 Your WhatsApp messages show [check marks beside the time](whatsapp.md#what-it-reads) when their status is known. Other apps don't show these marks.
 

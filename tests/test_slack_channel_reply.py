@@ -20,7 +20,8 @@ ROOT, REPLY, LATER, SENT = '1796917800.000001', '1796917860.000001', '1796917920
 
 
 class SlackAPI:
-    def __init__(self):
+    def __init__(self, name='Casey'):
+        self.name = name
         self.calls = []
         self.channels = {
             CHANNEL['id']: {'is_member': True},
@@ -42,7 +43,7 @@ class SlackAPI:
         if method == 'conversations.open':
             return {'ok': True, 'channel': {'id': DM['id'], 'user': params['users'], 'is_im': True}}
         if method == 'users.info':
-            return {'ok': True, 'user': {'id': params['user'], 'real_name': 'Casey', 'profile': {'real_name': 'Casey'}}}
+            return {'ok': True, 'user': {'id': params['user'], 'real_name': self.name, 'profile': {'real_name': self.name}}}
         if method == 'chat.postMessage':
             self.posts.append(params)
             if self.unknown:

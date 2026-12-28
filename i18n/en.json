@@ -643,6 +643,7 @@
  "Also for work it does by itself": "Also for work it does by itself",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.",
  "Also in personal chats": "Also in personal chats",
+ "Also in the conversation": "Also in the conversation",
  "Also needs you": "Also needs you",
  "Also next week": "Also next week",
  "Also noted: {}": "Also noted: {}",
@@ -1008,7 +1009,6 @@
  "Back on {}": "Back on {}",
  "Back online. Your waiting changes are saved.": "Back online. Your waiting changes are saved.",
  "Back to Only you. Taken back from their Machines.": "Back to Only you. Taken back from their Machines.",
- "Back to channel": "Back to channel",
  "Back to review.": "Back to review.",
  "Back to sleep now.": "Back to sleep now.",
  "Back to the list": "Back to the list",
@@ -3866,6 +3866,7 @@
  "Last paid {}": "Last paid {}",
  "Last phone check: {}": "Last phone check: {}",
  "Last price": "Last price",
+ "Last reply {}": "Last reply {}",
  "Last run": "Last run",
  "Last run {} {}; it retries.": "Last run {} {}; it retries.",
  "Last seen {}": "Last seen {}",
@@ -6809,6 +6810,7 @@
  "Replaced. Teammates get the new one.": "Replaced. Teammates get the new one.",
  "Replaces the saved {} sign-in": "Replaces the saved {} sign-in",
  "Replied once, not twice": "Replied once, not twice",
+ "Replied to a thread:": "Replied to a thread:",
  "Replied to {} on {}. Kept open in case the work is still to do.": "Replied to {} on {}. Kept open in case the work is still to do.",
  "Replied to {} on {}. The work is still to do.": "Replied to {} on {}. The work is still to do.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.",
@@ -9221,6 +9223,7 @@
  "This message can’t be answered from here": "This message can’t be answered from here",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "This message is not the one sent for that request, so nothing was done. Please use the dashboard.",
  "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.",
+ "This message was deleted": "This message was deleted",
  "This model can’t use tools well.": "This model can’t use tools well.",
  "This model couldn’t read a picture.": "This model couldn’t read a picture.",
  "This model gave no good answer.": "This model gave no good answer.",
@@ -12063,6 +12066,10 @@
   "other": "{} new to-dos since yesterday."
  },
  "{} new/changed": "{} new/changed",
+ "{} newer messages in the conversation": {
+  "one": "{} newer message in the conversation",
+  "other": "{} newer messages in the conversation"
+ },
  "{} newsletters": {
   "one": "{} newsletter",
   "other": "{} newsletters"
@@ -12263,6 +12270,14 @@
   "other": "{} related messages"
  },
  "{} replied, so I closed this.": "{} replied, so I closed this.",
+ "{} replies": {
+  "one": "{} reply",
+  "other": "{} replies"
+ },
+ "{} replies in thread": {
+  "one": "{} reply in thread",
+  "other": "{} replies in thread"
+ },
  "{} replies out in {}": {
   "one": "{} reply out in {}",
   "other": "{} replies out in {}"

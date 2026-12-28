@@ -658,6 +658,7 @@
  "Also for work it does by itself": "Также для задач, которые она выполняет сама",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "Также для работы, которую она выполняет сама: обзоры, брифы и черновики, которые она готовит. Связанные с ними сообщения тоже отправляются в OpenAI.",
  "Also in personal chats": "Также в личных чатах",
+ "Also in the conversation": "Также в беседе",
  "Also noted: {}": "Также отмечено: {}",
  "Also on": "Также в",
  "Also send it to me": "Отправить и мне",
@@ -1018,7 +1019,6 @@
  "Back on {}": "Вернётся {}",
  "Back online. Your waiting changes are saved.": "Снова в сети. Отложенные изменения сохранены.",
  "Back to Only you. Taken back from their Machines.": "Снова доступно только вам. Отозвано у их Machine.",
- "Back to channel": "Назад в канал",
  "Back to review.": "Снова на проверке.",
  "Back to sleep now.": "Пора снова спать.",
  "Back to the list": "Назад к списку",
@@ -3896,6 +3896,7 @@
  "Last night’s update did not go in.": "Обновление прошлой ночью не установилось.",
  "Last phone check: {}": "Последняя проверка телефона: {}",
  "Last price": "Последняя цена",
+ "Last reply {}": "Последний ответ: {}",
  "Last run": "Последний запуск",
  "Last run {} {}; it retries.": "Последний запуск {0} ({1}), будет повторная попытка.",
  "Last seen {}": "Последнее упоминание: {}",
@@ -6873,6 +6874,7 @@
  "Replaced. Teammates get the new one.": "Заменено. У участников команды теперь новая версия.",
  "Replaces the saved {} sign-in": "Заменяет сохранённый логин {}",
  "Replied once, not twice": "Ответили один раз, не дважды",
+ "Replied to a thread:": "Ответ в ветке:",
  "Replied to {} on {}. Kept open in case the work is still to do.": "Ответ отправлен {0} {1}. Задача оставлена открытой на случай, если её ещё нужно выполнить.",
  "Replied to {} on {}. The work is still to do.": "Ответили {0} {1}. Задача ещё не выполнена.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "Для этого аккаунта Intercom ответы отключены. Владелец должен войти в Intercom и включить их сам. Токен, которым поделились через Fleet, даёт доступ только на чтение. Вместо этого укажите текст ответа в теле сообщения.",
@@ -6890,7 +6892,7 @@
  "Reply from any message": "Ответить на любое сообщение",
  "Reply in a doc": "Ответить в документе",
  "Reply in a thread in {}": "Ответить в треде в {}",
- "Reply in thread": "Ответить в треде",
+ "Reply in thread": "Ответить в ветке",
  "Reply mode": "Режим ответа",
  "Reply not sent.": "Ответ не отправлен.",
  "Reply on X as @{}?": "Ответить в X от имени @{}?",
@@ -6909,7 +6911,7 @@
  "Reply to a comment in Drive": "Ответить на комментарий на Диске",
  "Reply to this message": "Ответить на это сообщение",
  "Reply to {}": "Ответить {}",
- "Replying in thread to {}": "Ответ в треде на сообщение {}",
+ "Replying in thread to {}": "Ответ в ветке на сообщение {}",
  "Replying to": "В ответ на",
  "Report a bug": "Сообщить об ошибке",
  "Report a problem": "Сообщить о проблеме",
@@ -9317,6 +9319,7 @@
  "This message can’t be answered from here": "На это сообщение нельзя ответить отсюда",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "Это не то сообщение, которое было отправлено по этому запросу, поэтому ничего не сделано. Используйте панель управления.",
  "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "В этом сообщении показана более ранняя версия черновика. Прочитайте черновик в обновлённом сообщении или в The Machine, а затем отправьте его там.",
+ "This message was deleted": "Это сообщение удалено",
  "This model can’t use tools well.": "Эта модель плохо справляется с инструментами.",
  "This model couldn’t read a picture.": "Эта модель не смогла прочитать изображение.",
  "This model gave no good answer.": "Эта модель не дала хорошего ответа.",
@@ -12265,6 +12268,12 @@
   "other": "С вчерашнего дня появилось {} новой задачи."
  },
  "{} new/changed": "Новых или изменённых: {}",
+ "{} newer messages in the conversation": {
+  "few": "{} более новых сообщения в беседе",
+  "many": "{} более новых сообщений в беседе",
+  "one": "{} более новое сообщение в беседе",
+  "other": "{} более нового сообщения в беседе"
+ },
  "{} newsletters": {
   "few": "{} рассылки",
   "many": "{} рассылок",
@@ -12527,6 +12536,18 @@
   "other": "{} связанного сообщения"
  },
  "{} replied, so I closed this.": "{} ответил(а), поэтому я это закрыла.",
+ "{} replies": {
+  "few": "{} ответа",
+  "many": "{} ответов",
+  "one": "{} ответ",
+  "other": "{} ответа"
+ },
+ "{} replies in thread": {
+  "few": "{} ответа в ветке",
+  "many": "{} ответов в ветке",
+  "one": "{} ответ в ветке",
+  "other": "{} ответа в ветке"
+ },
  "{} replies out in {}": {
   "few": "{0} ответа будут отправлены через {1}",
   "many": "{0} ответов будет отправлено через {1}",

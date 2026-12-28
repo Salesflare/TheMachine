@@ -46,7 +46,7 @@ from machine.sources.calendar import calendar_account_owner, company_domains, in
 from machine.sources.connectors import writable_calendars
 from machine.sources import ai_chats, browser_history, gmail, phone_app
 from machine.store import message_delivery
-from machine.store import card_explanations, decision_rows, message_view
+from machine.store import card_explanations, conversation, decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, code_text, encoded, shown_body
@@ -194,15 +194,17 @@ def event_glance(event, accounts, chars=240):
     text = SLACK_LINK.sub(lambda g: g.group(2) or g.group(1), MAIL_HEAD.sub('', text, count=1) if text.startswith('From: ') else text)
     text = ' '.join(text.split())
     out = {'from': who[:80] or None, 'from_me': mine, 'preview': text[:chars] + ('…' if len(text) > chars else '')}
+    reply = ''
     if event.get('kind') == 'slack.message':  # a direct message, or the channel it was said in
         out['dm'] = m.get('conversation_type') == 'dm'
         if not out['dm'] and m.get('channel_name'):
-            out['place'] = '#' + str(m['channel_name'])[:80]
+            reply = conversation.slack_reply_to(m)  # a thread is a conversation of its own: its replies are one row, never in with the channel's
+            out['place'] = i18n.t('In thread in #{}', str(m['channel_name'])[:80]) if reply else '#' + str(m['channel_name'])[:80]
     # The conversation a chat message is part of, so the Graph shows a run of them as one row. Mail and meetings: none.
     thread = {'whatsapp.message': m.get('chat_id'), 'telegram.message': m.get('chat_id'), 'signal.message': m.get('chat_id'), 'imessage.message': m.get('chat_id'), 'teams.message': m.get('chat_id'), 'slack.message': m.get('channel_id'), 'linkedin.message': m.get('conversation_id'),
               'x.dm': m.get('conversation_id'), 'intercom.conversation': m.get('conversation_id')}.get(event.get('kind'))
     if thread:
-        out['thread'] = f"{event.get('account_id')}:{event.get('kind')}:{thread}"
+        out['thread'] = f"{event.get('account_id')}:{event.get('kind')}:{thread}{':' + reply if reply else ''}"
     return out
 
 
@@ -1098,8 +1100,12 @@ def make_handler(app):
                 if (card or event) and args.get('before', [''])[0]:  # Show earlier: older messages of that same conversation
                     self.output(200, {'around': app.message_context(card, int(args['before'][0]), None if card else int(event))})
                     return
+                thread, later = (args.get(k, [''])[0] for k in ('thread', 'later'))
+                if event and (thread or later):  # a Slack thread, or what the channel said after it, opened in place
+                    self.output(200, app.slack_opened(int(event), thread, later))
+                    return
                 if event and args.get('after', [''])[0]:
-                    found = {'after': app.messages_after(int(event), int(args['after'][0])),
+                    found = {'after': app.messages_after(int(event), int(args['after'][0])), **app.slack_news(int(event), int(args['after'][0])),
                              **app.phone_context(int(event), wake=args.get('phone_open') == ['1'])}
                     if receipts := args.get('receipts', [''])[0]:
                         ids = [int(i) for i in receipts.split(',', message_delivery.REFRESH_LIMIT)[:message_delivery.REFRESH_LIMIT]]
