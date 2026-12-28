@@ -9132,6 +9132,7 @@
  "This comes from the owner’s controls": "This comes from the owner’s controls",
  "This computer": "This computer",
  "This computer already has its own {} chats store in {}. Nothing was imported. Move that folder somewhere else, or disconnect {} here, then import again.": "This computer already has its own {} chats store in {}. Nothing was imported. Move that folder somewhere else, or disconnect {} here, then import again.",
+ "This computer’s disk is full. Free some space, and the next nightly update goes in.": "This computer’s disk is full. Free some space, and the next nightly update goes in.",
  "This connection can send {} drafts an hour. Try again at {}.": "This connection can send {} drafts an hour. Try again at {}.",
  "This connection cannot share all of the to-do’s source material. Hand it off from the to-do.": "This connection cannot share all of the to-do’s source material. Hand it off from the to-do.",
  "This connection can’t be shared: connect it for the team first": "This connection can’t be shared: connect it for the team first",

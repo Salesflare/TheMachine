@@ -27,6 +27,7 @@ import datetime as dt
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -496,15 +497,33 @@ NAMED = ('-c', 'user.name=m', '-c', 'user.email=m@localhost')  # for git runs th
 SHA = re.compile(r'[0-9a-f]{40}')
 
 
+LOCK_AGE = 600  # seconds
+ROOM = 500_000_000  # bytes free for a release, its engine and what the app rewrites when it starts
+
+
 def undo_cut_off():
     """A run cut off halfway (a restart, a crash) can leave a rebase or a cherry-pick going, with HEAD detached on the
     release: undo it, so HEAD is the Machine's own branch again and none of its own commits is left only in the reflog.
     Before anything looks at HEAD."""
+    drop_old_locks()
     where = lambda name: ROOT / git('rev-parse', '--git-path', name, check=False).stdout.strip()
     if where('rebase-merge').exists() or where('rebase-apply').exists():
         git('rebase', '--abort', check=False)
     if where('CHERRY_PICK_HEAD').exists():
         git('cherry-pick', '--abort', check=False)
+
+
+def drop_old_locks():
+    """A power cut while git moved the checkout leaves its lock files, and every later update would then stop on them. One
+    that is LOCK_AGE old is nobody's any more: git holds them for seconds."""
+    branch = git('symbolic-ref', '-q', 'HEAD', check=False).stdout.strip()
+    for name in ('index.lock', 'HEAD.lock', *([branch + '.lock'] if branch else [])):
+        lock = ROOT / git('rev-parse', '--git-path', name).stdout.strip()
+        try:
+            if time.time() - lock.stat().st_mtime > LOCK_AGE:
+                lock.unlink()
+        except OSError:
+            pass  # there is none
 
 
 # Where an update notes each file the owner added that it moved aside (keep_local_files): one tab-separated line per
@@ -693,7 +712,7 @@ UNATTENDED = ('--non-interactive', '--unattended')
 # same file): one JSON object {tried, outcome: current|busy|failed, step, current_at, install_pending}. current_at is
 # when this checkout was last on the newest signed release, fully installed; a failure keeps the one before.
 # install_pending: git moved to a signed release whose ./install.sh has not gone through yet, so the next run installs
-# it again in full (not only a waiting bridge) and only then counts as current. Steps: fetch, verify, move, install, bridge;
+# it again in full (not only a waiting bridge) and only then counts as current. Steps: fetch, verify, room, move, install, bridge;
 # part: which part of the install failed (machine/update_watch.py INSTALL_PARTS).
 STATE = 'machine-update'
 
@@ -784,6 +803,9 @@ def update(args):
             print(f'{tag} is ready, but {why}: trying again next time.')
             note_update('busy', waited_for=setup)
             return
+        step = 'room'
+        if shutil.disk_usage(ROOT).free < ROOM:  # git would stop halfway, with files of both versions
+            raise SystemExit(f'{tag} needs {ROOM // 10**6} MB free on this disk. Nothing changed.')
         step = 'move'
         before = git('rev-parse', 'HEAD').stdout.strip()
         result = move_to(sha)
