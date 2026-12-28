@@ -53,9 +53,9 @@ class CalendarClashesApp:
         since = (current - dt.timedelta(days=1)).isoformat()
         made = []
         with self.store.connect() as db:
-            plan = calendar_clashes.plan(db, calendar_clashes.pairs(db, sides, current, calendar_owned), lambda sid: self.store.clash_untouched(db, sid))
+            plan = calendar_clashes.plan(db, calendar_clashes.pairs(db, sides, current, calendar_owned), lambda sid: self.store.clash_untouched(db, sid), current)
             room = calendar_clashes.PER_DAY - calendar_clashes.raised_today(db, since)
-        if any(plan[step] for step in ('join', 'quiet', 'drop', 'gone')):
+        if any(plan[step] for step in ('join', 'quiet', 'drop', 'gone', 'left')):
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 for clash, side, sid in plan['join']:
@@ -66,6 +66,8 @@ class CalendarClashesApp:
                     calendar_clashes.drop(db, clash)
                 for sid, why in plan['gone']:
                     self.store.clash_gone(db, sid, why)
+                for key in plan['left']:
+                    calendar_clashes.left(db, key, now())
         for group in plan['raise'][:max(room, 0)]:
             side, about, key = group['side'], group['about'], next(c['key'] for c in group['pairs'] if not c.get('row'))
             title, body = clash_text(group)
@@ -74,7 +76,7 @@ class CalendarClashesApp:
             try:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
-                    saved = self.store.suggest(key, title, body, [about['id']], 'now', self.config.get('digest_at', '08:30'),
+                    saved = self.store.suggest(calendar_clashes.free_key(db, key), title, body, [about['id']], 'now', self.config.get('digest_at', '08:30'),
                                                work=side == 'work', personal=side == 'personal', ahead=ahead, _db=db,
                                                expires_at=about['start'].isoformat(), expires_what=title[:80])
                     for clash in group['pairs']:
