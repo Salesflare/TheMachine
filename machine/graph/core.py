@@ -2797,7 +2797,7 @@ def person_edit(db, node_id, fields, now, actor='owner'):
                 if not text:
                     continue
                 if len(text) > limit or not (PHONE if field == 'phones' else EMAIL).fullmatch(text):
-                    raise OwnerError(f'{text[:60]} is not {"a phone number" if field == "phones" else "an email address"}')
+                    raise OwnerError(f'{text[:60]} is not a phone number' if field == 'phones' else f'{text[:60]} is not an email address')
                 if contact_key(field, text) not in keys:
                     keys.add(contact_key(field, text))
                     values.append(text)

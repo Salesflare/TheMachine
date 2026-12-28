@@ -898,7 +898,8 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             to_shown(result, chat)
         body = value.get('body')
         if not isinstance(body, str) or not body.strip() or '\x00' in body or text_length(result, body.strip()) > result['max_length']:
-            raise OwnerError(f"Provide the concrete X {'reply' if value.get('reply_to') else 'message'}, at most {result['max_length']} characters (links count 23)")
+            raise OwnerError(f"Provide the concrete X reply, at most {result['max_length']} characters (links count 23)" if value.get('reply_to') else
+                             f"Provide the concrete X message, at most {result['max_length']} characters (links count 23)")
         result['body'] = body.strip()
     elif value.get('kind') == 'slack':
         # A Slack direct message from the owner's own Slack account, mostly to hand a task to a
@@ -1842,7 +1843,7 @@ class XTransport:
         except (ValueError, KeyError, TypeError):
             ok = False
         if not ok:
-            raise OwnerError('I couldn’t check the X ' + ('post' if action.get('reply_to') else 'conversation') + '. Nothing was sent.')
+            raise OwnerError('I couldn’t check the X post. Nothing was sent.' if action.get('reply_to') else 'I couldn’t check the X conversation. Nothing was sent.')
 
     def send(self, action, job, immediate=False):
         try:

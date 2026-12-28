@@ -1,4 +1,4 @@
-const sharedWhen=at=>{if(!at)return 'soon';const d=new Date(at);return isNaN(d)||d<=new Date()?'soon':'from '+localeDate(d,DL,{weekday:'short'})+' '+fmtHM(d)};
+const sharedFrom=at=>{const d=new Date(at||NaN);return isNaN(d)||d<=new Date()?'':localeDate(d,DL,{weekday:'short'})+' '+fmtHM(d)};  // '' = soon
 // What the sharing review sorted the Work threads into (shared_graph), each with where it goes; the title says what it is
 const SHARED_TILES=[['client','Client','goes to the team','Threads with clients and partners'],['sensitive','Sensitive','not shared','Deals, HR, legal, health, money or security'],
  ['unsure','Not sure','you choose','Could be client work. Stays with you until you choose.'],['personal','Personal','not shared','Personal mail'],

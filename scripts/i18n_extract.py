@@ -257,8 +257,17 @@ def literals(code):
     return sorted(out, key=lambda x: x[1])
 
 
+PAIR = re.compile(r"""\b(?:t|tr)\(\[\s*('(?:[^'\\]|\\.)*'|"[^"]*")\s*,\s*('(?:[^'\\]|\\.)*'|"[^"]*")\s*\]""")
+
+
+def pairs(code):
+    """[(one, other)] for every count in some JS: t(['{} guest','{} guests'], n). The catalog keys it by the other form."""
+    return [tuple(form[1:-1].replace("\\'", "'") for form in m.groups()) for m in PAIR.finditer(_uncomment(code))]
+
+
 def script_strings(code):
-    found, code = [], _uncomment(code)
+    found, code = [other for _one, other in pairs(code)], _uncomment(code)
+    counted = [m.span() for m in PAIR.finditer(code)]
     for literal, start in literals(code):
         before = code[max(0, start - 40):start]
         # selectors, keys and events: $('#x'), .querySelector('x'), {key:'x'}, addEventListener('click'
@@ -266,7 +275,7 @@ def script_strings(code):
                      r"removeItem|classList\.\w+|getAttribute|setAttribute|dataset\.?\w*|request|fetch|startsWith|"
                      r"endsWith|includes|split|replace|join|cachedGet|createElement|toggle|location\.\w+)\(\s*$", before):
             continue
-        if re.search(r"\b(?:t|tr)\(\[\s*$", before):  # t(['{} guest','{} guests'],n): the catalog keys the plural by its other form
+        if any(a <= start < b for a, b in counted):  # t(['{} guest','{} guests'],n): in `pairs` already
             continue
         if re.search(r"\b(?:t|tr)\(\s*$", before) and "${" not in literal and re.search(r'[A-Za-z]{2}', literal):
             found.append(literal.replace("\\'", "'"))  # t('{} new/changed', n): a key as written, whatever its words
