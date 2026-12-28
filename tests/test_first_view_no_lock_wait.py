@@ -95,6 +95,34 @@ class FirstViewNoLockWait(unittest.TestCase):
         self.assertEqual(set(order), {*press, *rest})
         self.assertEqual(order.count('action_worker'), 1)
 
+    def test_what_nobody_waits_for_starts_after_the_pages(self):
+        order, made = [], threading.Event()
+        made.set()
+        noted = [patch.object(a.App, name, lambda app, *args, name=name: order.append(name)) for name in ('review_worker', 'graph_worker', 'history_worker')]
+        with patch('machine.app.serve.PAGES_QUIET', 1.5), patch('machine.store.first_look.first_magic_done', lambda db: True):
+            port = served.serve(self, patches=[*self.workers(), *noted, patch.object(a.App, 'first_list', lambda app: made)])
+            began = time.monotonic()
+            while time.monotonic() - began < 3:  # someone is on a page
+                self.view(port, ('/healthz',))
+                time.sleep(0.1)
+            self.assertEqual(order, ['review_worker'], 'new messages are looked at meanwhile')
+            end = time.monotonic() + 20
+            while len(order) < 3 and time.monotonic() < end:
+                time.sleep(0.02)
+        self.assertEqual(sorted(order), ['graph_worker', 'history_worker', 'review_worker'])
+
+    def test_a_new_owner_waits_for_nothing(self):
+        self.app.workers_since = self.app.page_asked = time.monotonic()
+        began = time.monotonic()
+        self.app.pages_first()  # no first look yet: their page waits for that work
+        self.assertLess(time.monotonic() - began, 5)
+
+    def test_pages_that_go_on_hold_it_up_for_a_while_only(self):
+        with patch('machine.app.serve.PAGES_FIRST', 1), patch('machine.store.first_look.first_magic_done', lambda db: True):
+            self.app.workers_since, self.app.page_asked = time.monotonic(), time.monotonic() + 999
+            self.app.pages_first()
+            self.assertGreaterEqual(time.monotonic() - self.app.workers_since, 1)
+
     def test_a_first_list_that_never_comes_holds_up_nobody_for_good(self):
         order = []
         with patch('machine.app.serve.WHOLE_LIST', 0.3):

@@ -276,6 +276,8 @@ def make_handler(app):
                     rest = self.path[len(prefix):]
                     self.path = rest if rest.startswith('/') else '/' + rest
             _REQUEST_TIMING.value['read'] = ok and self.command == 'GET'  # a read: what it reads twice can be kept (Fleet.meta)
+            if _REQUEST_TIMING.value['read']:
+                app.page_asked = time.monotonic()  # what works in the background after a start waits for the pages (App.pages_first)
             return ok
 
         def handle_one_request(self):

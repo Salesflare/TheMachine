@@ -41,6 +41,8 @@ PACKED_KEEP = 2 * (len(dashboard_parts.LAZY) + 2)
 FIRST_LIST = 10  # seconds what carries out a press waits at most for the first to-do list after a start (App.first_list)
 FIRST_LIST_SLOW = 5  # seconds: a first list that took longer is in the log
 WHOLE_LIST = 60  # and everything else (App.start_workers)
+PAGES_FIRST = 120  # seconds since the start that what nobody waits for lets the pages go first, at most (App.pages_first)
+PAGES_QUIET = 15  # and it starts sooner when no page asked anything for this long
 
 # How long a busy thread keeps Python's one lock while another waits for it. A request gives the lock back at each of its
 # hundreds of database reads and then waited out a whole turn of a busy background thread (Python's own: 5 ms), so a
@@ -170,7 +172,8 @@ class ServeApp:
         """What works in the background, after the to-do list for the first page. On a thread of its own, so a page is
         answered meanwhile: with many accounts the starts alone took 5 s, beside everything that had started already.
         What sends and runs what the owner pressed waits FIRST_LIST seconds for that list at most. The rest waits longer:
-        started beside a list that was not ready yet, it made a list of some ten seconds take over a minute."""
+        started beside a list that was not ready yet, it made a list of some ten seconds take over a minute. What nobody
+        waits for starts last, after the pages (pages_first)."""
         self.workers_since = time.monotonic()
         self.presses_resume()  # a press the last stop cut off (presses.py)
         began = time.monotonic()
@@ -202,9 +205,7 @@ class ServeApp:
             threading.Thread(target=coding_chats.collect, args=(self,), name='coding-chats', daemon=True).start()
         threading.Thread(target=self.live_arrival_worker, name='live-arrival', daemon=True).start()  # chats within seconds
         threading.Thread(target=self.preparation_worker, daemon=True).start()
-        threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
         threading.Thread(target=self.voice_warm_worker, name='voice-warm', daemon=True).start()
-        threading.Thread(target=self.follow_worker, name='follow', daemon=True).start()
         # each routine template's part of the start, never stopping it (an older Import birthdays from Facebook to-do: the
         # friends nobody in the Graph has, read once in the background)
         self.routine_templates_start()
@@ -215,7 +216,6 @@ class ServeApp:
         except Exception as error:  # noqa: BLE001 - never stops the service; the next start tries again
             LOG.error('failed saves requeue error=%s', type(error).__name__)
         threading.Thread(target=self.review_worker, daemon=True).start()
-        threading.Thread(target=self.graph_worker, daemon=True).start()
         paired = fleet and getattr(self, 'fleet', None) is fleet  # else unpaired (and paired again) while this started
         if paired:
             threading.Thread(target=fleet.run, args=(self.fleet_stop,), daemon=True).start()
@@ -225,30 +225,50 @@ class ServeApp:
         threading.Thread(target=self.model_usage_worker, daemon=True).start()
         if paired:
             threading.Thread(target=self.bug_queue_worker, name='bug-queue', daemon=True).start()
-        threading.Thread(target=self.retention_worker, daemon=True).start()
-        threading.Thread(target=self.grant_sweep_worker, name='grant-sweep', daemon=True).start()  # sign-ins no connection uses
-        threading.Thread(target=self.plain_keys_worker, name='plain-keys', daemon=True).start()  # once (machine/store/plain_keys.py)
-        threading.Thread(target=self.run_import_worker, name='run-import', daemon=True).start()  # once (machine/runs/run_import.py)
-        threading.Thread(target=self.result_files_worker, name='result-files', daemon=True).start()  # once (machine/runs/result_files.py)
-        threading.Thread(target=self.history_worker, name='history', daemon=True).start()  # older messages, as history (machine/app/history.py)
         self.meeting_write_resume()  # The Machine's meeting notes that were going when the service stopped
         self.gbrain_start()  # GBrain (machine/knowledge/gbrain.py): only when the owner turned it on
-        if getattr(self, 'skills', None) and self.skills.catalog:  # what OpenClaw has, for Learning > Skills and skill hints
-            threading.Thread(target=self.skills.catalog.worker, args=(self.stop,), daemon=True).start()
-        if self.makes_vectors():
-            threading.Thread(target=self.embedding_worker, daemon=True).start()
-        threading.Thread(target=self.recall_worker, name='recall', daemon=True).start()  # for memory_search of our own engine; idle while own_loop is off
         threading.Thread(target=self.claude_trial_worker, name='claude-trial', daemon=True).start()  # a Claude plan proves itself to our own engine; idle while own_loop is off
         threading.Thread(target=self.model_trial_worker, name='model-trial', daemon=True).start()  # an unchecked model proves itself; idle unless our engine is the default
-        # Always: photos and facts from the owner's own connections need no look-up service (its steps skip themselves).
-        threading.Thread(target=self.enrichment_worker, daemon=True).start()
-        threading.Thread(target=self.linkedin_connections_worker, name='linkedin-connections', daemon=True).start()  # machine/people/linkedin_connections.py
         threading.Thread(target=self.mail_wake_worker, name='mail-wake', daemon=True).start()  # Outlook new-mail wakes (machine/fleet/mail_wake.py)
         threading.Thread(target=self.linkedin_sequences_worker, name='linkedin-sequences', daemon=True).start()  # linkedin_sequences.py
         threading.Thread(target=self.recurring_worker, name='recurring', daemon=True).start()  # recurring to-dos (machine/app/recurring.py)
         threading.Thread(target=self.routines_worker, name='routines', daemon=True).start()  # routines (machine/app/routines.py)
         if getattr(self, 'protection_waits', False):
             threading.Thread(target=self.protection_waiter, daemon=True).start()
+        self.pages_first()
+        if self.stop.is_set():
+            return
+        threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
+        threading.Thread(target=self.follow_worker, name='follow', daemon=True).start()
+        threading.Thread(target=self.graph_worker, daemon=True).start()
+        threading.Thread(target=self.retention_worker, daemon=True).start()
+        threading.Thread(target=self.grant_sweep_worker, name='grant-sweep', daemon=True).start()  # sign-ins no connection uses
+        threading.Thread(target=self.plain_keys_worker, name='plain-keys', daemon=True).start()  # once (machine/store/plain_keys.py)
+        threading.Thread(target=self.run_import_worker, name='run-import', daemon=True).start()  # once (machine/runs/run_import.py)
+        threading.Thread(target=self.result_files_worker, name='result-files', daemon=True).start()  # once (machine/runs/result_files.py)
+        threading.Thread(target=self.history_worker, name='history', daemon=True).start()  # older messages, as history (machine/app/history.py)
+        if getattr(self, 'skills', None) and self.skills.catalog:  # what OpenClaw has, for Learning > Skills and skill hints
+            threading.Thread(target=self.skills.catalog.worker, args=(self.stop,), daemon=True).start()
+        if self.makes_vectors():
+            threading.Thread(target=self.embedding_worker, daemon=True).start()
+        threading.Thread(target=self.recall_worker, name='recall', daemon=True).start()  # for memory_search of our own engine; idle while own_loop is off
+        # Always: photos and facts from the owner's own connections need no look-up service (its steps skip themselves).
+        threading.Thread(target=self.enrichment_worker, daemon=True).start()
+        threading.Thread(target=self.linkedin_connections_worker, name='linkedin-connections', daemon=True).start()  # machine/people/linkedin_connections.py
+
+    def pages_first(self):
+        """After a start, until no page asked anything for PAGES_QUIET seconds, PAGES_FIRST at most: whoever opened one
+        then waited 5 to 23 s for each beside the first round of everything that works in the background. Not before the
+        first look is done: a new owner is on a page waiting for just that work."""
+        end = self.workers_since + PAGES_FIRST
+        try:
+            with self.store.connect() as db:
+                if not self.store.first_magic_done(db):
+                    return
+        except sqlite3.Error:
+            return
+        while time.monotonic() < min(end, self.__dict__.get('page_asked', float('-inf')) + PAGES_QUIET) and not self.stop.wait(0.5):
+            pass
 
     def late_indexes(self):
         """What an update brings that reads a table that can be large: made while pages are answered."""
