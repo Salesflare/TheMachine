@@ -11221,6 +11221,7 @@
  },
  "{} channel": "{}개 채널",
  "{} characters left for the personal line": "개인화 문구에 {}자 남았어요",
+ "{} chat": "{} 채팅",
  "{} checked": "{}개 확인됨",
  "{} client threads": {
   "other": "고객 대화 {}개"

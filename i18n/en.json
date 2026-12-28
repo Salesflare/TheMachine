@@ -8431,6 +8431,7 @@
  "That is not the address Google sent you to": "That is not the address Google sent you to",
  "That is the same organization already": "That is the same organization already",
  "That is too long": "That is too long",
+ "That is too long for one message: 20,000 characters at most. Add it as a file instead.": "That is too long for one message: 20,000 characters at most. Add it as a file instead.",
  "That is too long, or has a line break": "That is too long, or has a line break",
  "That isn't a .skill or .zip file": "That isn't a .skill or .zip file",
  "That isn't a ClawHub skill": "That isn't a ClawHub skill",
@@ -11536,6 +11537,7 @@
  },
  "{} channel": "{} channel",
  "{} characters left for the personal line": "{} characters left for the personal line",
+ "{} chat": "{} chat",
  "{} checked": "{} checked",
  "{} client threads": {
   "one": "{} client thread",

@@ -11614,6 +11614,7 @@
  },
  "{} channel": "{} каналов",
  "{} characters left for the personal line": "Для персональной фразы осталось символов: {}",
+ "{} chat": "Чат {}",
  "{} checked": "Проверено: {}",
  "{} client threads": {
   "few": "{} клиентские ветки",

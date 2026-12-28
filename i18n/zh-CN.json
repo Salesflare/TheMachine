@@ -11221,6 +11221,7 @@
  },
  "{} channel": "{} 个频道",
  "{} characters left for the personal line": "个性化开场白还可输入{}个字符",
+ "{} chat": "{}聊天",
  "{} checked": "{}项已检查",
  "{} client threads": {
   "other": "{}个客户对话"

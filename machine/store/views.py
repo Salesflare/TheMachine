@@ -276,7 +276,7 @@ def chat_view(kind, m, body, occurred_at):
         if turns:
             out['turns'] = turns
     else:
-        out['chat'] = str(m.get('chat_name') or '')
+        out['chat'] = mail_senders.chat_said(m.get('chat_name'))
     out['chat'] = out['chat'][:200]
     return out
 

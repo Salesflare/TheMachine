@@ -11221,6 +11221,7 @@
  },
  "{} channel": "{}チャンネル",
  "{} characters left for the personal line": "個別メッセージの残り{}文字",
+ "{} chat": "{}チャット",
  "{} checked": "{}件確認済み",
  "{} client threads": {
   "other": "クライアントとのスレッド{}件"

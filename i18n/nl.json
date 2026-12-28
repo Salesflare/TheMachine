@@ -11352,6 +11352,7 @@
  },
  "{} channel": "{} kanaal",
  "{} characters left for the personal line": "{} tekens over voor de persoonlijke regel",
+ "{} chat": "{}-chat",
  "{} checked": "{} gecheckt",
  "{} client threads": {
   "one": "{} klantthread",
