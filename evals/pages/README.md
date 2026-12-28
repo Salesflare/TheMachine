@@ -279,3 +279,26 @@ The nine others once: no wrong number seen; the code sent back 3 of the 13 pages
 - Median to done 102 s, to the first part 16 s; one page took 180 s. On average 102,000 tokens in (54,000 cached), 3,100 out, 8.6 calls.
 
 These 20 are harder than the 60 before (more of them ask who waits for whom, and what is still open) and the code isn't the same, so the two results don't show which of the two made the difference.
+
+### One more round, and the end of this way (code frozen at 82651a641, 2026-12-28)
+
+What changed: one person across apps is one row (`folk`), what happened after an event (`wrote_after`, `stage_now`), last week next to "this week" on a Monday morning, private calendar items said in one line,
+two names allowed in a cell. The known 20: 17 good, before 13. Then `requests-blind-10.json`: 20 requests by a new writer over a new world (`world-10/world.py`), each made once per side, three votes a page.
+The bar, set before: 14 good and no wrong number. **Not reached: 11 of 20 good by the judge, 13 read by hand, a wrong number on 2 pages by the judge and on 1 or 2 by hand. This way stops here.**
+
+| | New way | Today's (app bbbb8bea5) |
+|---|---|---|
+| Good, by the judge | 11 | 1 |
+| Pages with something wrong stated, by the judge | 1406, 1413 | 1405, 1407 |
+| Median to the first part | 7.8 s | 9.0 s |
+| Median to done, slowest | 116 s, 246 s | 9 s, 46 s |
+
+- By hand: all 20 of the new way read next to the right answers; of today's only the start of each page, so no count by hand there. No page of either side was hit by a refusal of the plan.
+- Wrong: 1406 gives 09:00 as the confirmed start of a move, when that is what someone still asks. 1413 puts the payouts at the month they were paid, not the month they are for, so best and worst month shift too;
+  it calls the column "Payment month", which the answer allows when it is said, but doesn't say what it means for the question.
+- Left out without a word: 1404 (what happened before the call: the drifting map and the tour taken out), 1411 (three who wait for an answer; it also lists some who don't).
+- In the wrong place: 1402 (two testers who wait stand apart from the others who wait), 1419 (a to-do about an aquarium in Porto, which is a tester, in the plans for a trip to Porto).
+- Marked bad and good by hand: 1405 (it does say that six minutes was too long and they weren't convinced), 1407 (a refund without the word sorry), 1414 (split votes; "before" for "by" 29 January).
+- Marked good and bad by hand: 1417 (five people without an answer are missing, those who ordered nothing or were still to say).
+- Two of the general causes of this round came back in another form: who belongs in a list (1402, 1411, 1417, 1419), and what is left out isn't said (1404, 1411).
+- Time: the model wrote for most of it (about 50 of 65 s on the known set, more turns here). 14 of 20 took over 75 s. On average 104,000 tokens in (53,000 cached), 2,800 out, 8.3 calls.
