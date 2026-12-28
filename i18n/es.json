@@ -986,7 +986,6 @@
  "Back on {}": "Vuelve el {}",
  "Back online. Your waiting changes are saved.": "De nuevo en línea. Tus cambios pendientes se guardaron.",
  "Back to Only you. Taken back from their Machines.": "De vuelta a Solo tú. Retirado de sus Machines.",
- "Back to channel": "Volver al canal",
  "Back to review.": "De vuelta para revisar.",
  "Back to sleep now.": "Vuelve a dormir ahora.",
  "Back to the list": "Volver a la lista",
@@ -12045,6 +12044,10 @@
   "other": "{} mensajes relacionados"
  },
  "{} replied, so I closed this.": "{} respondió, así que la cerré.",
+ "{} replies in thread": {
+  "one": "{} respuesta en el hilo",
+  "other": "{} respuestas en el hilo"
+ },
  "{} replies out in {}": {
   "one": "{0} respuesta enviada en {1}",
   "other": "{0} respuestas enviadas en {1}"
