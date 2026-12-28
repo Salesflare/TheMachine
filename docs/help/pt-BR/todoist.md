@@ -34,7 +34,7 @@ O Todoist reúne Trabalho e Pessoal, então cada tarefa vai para Trabalho ou Pes
 
 Suas tarefas em aberto também aparecem no Todoist, inclusive as adiadas e as que estão aguardando, com o título e o prazo: as pessoais no projeto **Personal - The Machine** e as de trabalho em **Work - The Machine**. Você pode renomear esses projetos. Uma tarefa cuja área ainda não está definida vai para Trabalho e muda de projeto quando a área é identificada.
 
-No plano gratuito do Todoist, quando não há espaço para outro projeto, as tarefas vão para a Caixa de entrada. Isso também acontece quando você compartilha o projeto. Cada tarefa tem um link **Abrir na The Machine** na descrição. Uma cópia criada sem esse link recebe a etiqueta **machine**.
+No plano gratuito do Todoist, quando não há espaço para outro projeto, as tarefas vão para a Caixa de entrada. Isso também acontece quando você compartilha o projeto. Cada tarefa tem um link **Open in The Machine** na descrição. Uma cópia criada sem esse link recebe a etiqueta **machine**.
 
 Quando você adia uma tarefa, a cópia continua aberta e passa para o dia em que ela volta. Quando ela está aguardando outras pessoas, a cópia passa para o dia em que é hora de acompanhar. O prazo original continua na The Machine e no campo de prazo do Todoist nos planos Pro e Business, a menos que você já tenha definido um prazo lá.
 
