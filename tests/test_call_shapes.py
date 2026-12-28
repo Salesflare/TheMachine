@@ -10,6 +10,7 @@ from unittest import mock
 from machine.sending import calendar_writes
 from machine.sending import doc_writes
 from machine.sending import linear_writes
+import i18n
 import next_actions as n
 import test_doc_writes
 from machine.runs import preparation_state
@@ -225,6 +226,12 @@ class CallShapes(unittest.TestCase):
         for said in (job, (ROOT / 'source-notes/docs.md').read_text()):
             self.assertRegex(said, r'A new doc is made[^.]* as soon as you save the result')
             self.assertRegex(said, r"[Aa]n edit [^.]*waits for the owner's OK")
+
+    def test_the_rules_leave_the_language_to_the_owner_s_setting(self):
+        # "Use US English" stood in the rules of every review and Do it, beside the line that names the owner's own language
+        self.assertIn('in Dutch', i18n.prompt_rule('nl'))
+        for name in ('AGENTS.md', 'PREPARATION.md'):
+            self.assertNotIn('US English', (ROOT / name).read_text())
 
 
 if __name__ == '__main__':
