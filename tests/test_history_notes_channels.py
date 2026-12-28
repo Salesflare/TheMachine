@@ -1258,12 +1258,10 @@ class Channels(unittest.TestCase):
         self.swapped('sorry')
         self.assertEqual(len(self.facts()), 1)
 
-    def test_a_note_without_two_sides_needs_no_check(self):
-        two = lambda text, kind='preference', about='': history_notes.two_sides({'text': text, 'kind': kind, 'about': about})
-        self.assertFalse(two('You do not take bookings on weekends.'))
-        self.assertFalse(two('Globex pays in 30 days.'))
-        self.assertTrue(two('Ann shops on Saturdays, and you cook.'))
-        self.assertTrue(two('Pat runs payroll.', 'responsibility'))
+    def test_a_note_that_says_owner_for_you_is_left_out(self):
+        self.assertTrue(history_notes._says_owner('owner checks the plans.', 'I check the plans'))
+        self.assertFalse(history_notes._says_owner('You mail the owner of the building.', 'I always mail the owner of the building'))
+        self.assertFalse(history_notes._says_owner('You check the plans.', 'I check the plans'))
 
     def test_a_number_in_words_is_the_number_in_the_note(self):
         for note, quote in (('You take calls only after 11.', 'bel me dus pas na elf uur'), ('You leave at 6:30 pm.', 'ik vertrek altijd om half zeven'),

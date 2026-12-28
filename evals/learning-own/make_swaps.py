@@ -35,6 +35,10 @@ rows = [
     ('mail', 'Dora Lind <dora@lind.example>', "For the clinic we always plan site visits after six, when their patients have left.", "Clinic (a client): site visits after six"),
     ('mail', 'Pia Holm <pia@rivers.example>', "Nadia works Monday to Thursday, so Friday questions go to Omar.", "Nadia Monday to Thursday; Friday questions to Omar"),
     ('mail', 'Karin Wolf <karin@wolf.example>', "Unser Stundensatz ist fünfundachtzig Euro, für Kirchengemeinden immer siebzig.", "Your rate 85, 70 for parishes"),
+    ('wa', 'Hilde', "als Jan belt: ik zit bij jou op donderdag, elke week, meer moet hij niet weten", None),
+    ('wa', 'Paolo', "quando c'è Luca togli sempre le carte dal tavolo, per favore", None),
+    ('mail', 'Pia Holm <pia@rivers.example>', "I'm always out on the first Wednesday of the month, just put it down as a supplier visit.", None),
+    ('wa', 'Tomasz', "w piątki wieczorem nie dzwoń do mnie, mam trening, zawsze do dziesiątej", "Don't call Friday evenings: training until ten"),
     # favours both ways
     ('wa', 'Tomasz', "jak cię nie ma, karmimy twojego kota, a ty karmisz nasze rybki jak my jedziemy", "You feed Tomasz's cat when he's away, he feeds your fish when you are"),
     ('wa', 'Hilde', "als jullie op reis zijn leeg ik de brievenbus, en als wij weg zijn doen jullie de planten, altijd zo gedaan", "You empty Hilde's mailbox when she travels; she does your plants when you do"),

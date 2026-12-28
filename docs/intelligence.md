@@ -2197,9 +2197,9 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
 - Notes from before that rule are read once (`machine/learning/private_out.py`): what is private is set aside
   (`merged_into` `private:<id>`), so no prompt, page, search, connected AI or team gets it. One line under Learning, Changes says how
   many, with Undo; the log has only counts. A note you kept or edited isn't read.
-- Who does what for whom gets a check of its own (`CHECK`, one small turn at `CHECK_THINKING`), for notes with a part for the owner and
-  one for someone else ("Ann shops, and you cook"), and for those whose words don't show in the quote. It reads "OWNER" for "you",
-  who is someone else in the message. What it calls wrong is dropped (`not_what_was_said`).
+- One small turn (`CHECK`, at `CHECK_THINKING`) reads the pass's new notes against their messages: who does what for whom ("Ann shops, and you
+  cook"), and whether a note gives away something private. It reads "OWNER" for "you", who is someone else in the message. What it
+  calls wrong is dropped (`not_what_was_said`).
 - A number in a note must be in its quote, in digits or words ("elf uur", "half zeven" for 6:30). The words come from Unicode CLDR
   (`machine/learning/said_numbers.py`; `scripts/number_words.py` writes the table). In a language it has no words for, the quote alone decides.
 - Extract, one turn per batch (at most 20 messages and some 9,000 characters each, so a turn has room for a note

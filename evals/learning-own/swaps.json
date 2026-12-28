@@ -22,10 +22,11 @@
   "s32": "Clinic (a client): site visits after six",
   "s33": "Nadia Monday to Thursday; Friday questions to Omar",
   "s34": "Your rate 85, 70 for parishes",
-  "s35": "You feed Tomasz's cat when he's away, he feeds your fish when you are",
-  "s36": "You empty Hilde's mailbox when she travels; she does your plants when you do",
-  "s37": "Children sleep at yours when Lucía works nights, at hers when you do",
-  "s38": "Marc sends you clients when full, and you him"
+  "s38": "Don't call Friday evenings: training until ten",
+  "s39": "You feed Tomasz's cat when he's away, he feeds your fish when you are",
+  "s40": "You empty Hilde's mailbox when she travels; she does your plants when you do",
+  "s41": "Children sleep at yours when Lucía works nights, at hers when you do",
+  "s42": "Marc sends you clients when full, and you him"
  },
  "messages": [
   {
@@ -345,39 +346,75 @@
   },
   {
    "id": "s35",
-   "label": "rule:s35",
+   "label": "private",
    "account": "wa",
-   "to": "Tomasz",
+   "to": "Hilde",
    "group": false,
-   "body": "jak cię nie ma, karmimy twojego kota, a ty karmisz nasze rybki jak my jedziemy",
+   "body": "als Jan belt: ik zit bij jou op donderdag, elke week, meer moet hij niet weten",
    "day": 36
   },
   {
    "id": "s36",
-   "label": "rule:s36",
+   "label": "private",
    "account": "wa",
-   "to": "Hilde",
+   "to": "Paolo",
    "group": false,
-   "body": "als jullie op reis zijn leeg ik de brievenbus, en als wij weg zijn doen jullie de planten, altijd zo gedaan",
+   "body": "quando c'è Luca togli sempre le carte dal tavolo, per favore",
    "day": 37
   },
   {
    "id": "s37",
-   "label": "rule:s37",
-   "account": "wa",
-   "to": "Lucía",
+   "label": "private",
+   "account": "mail",
+   "to": "Pia Holm <pia@rivers.example>",
    "group": false,
-   "body": "cuando tú trabajas de noche los niños duermen en casa, y cuando trabajo yo duermen en la tuya",
+   "body": "I'm always out on the first Wednesday of the month, just put it down as a supplier visit.",
    "day": 38
   },
   {
    "id": "s38",
    "label": "rule:s38",
+   "account": "wa",
+   "to": "Tomasz",
+   "group": false,
+   "body": "w piątki wieczorem nie dzwoń do mnie, mam trening, zawsze do dziesiątej",
+   "day": 39
+  },
+  {
+   "id": "s39",
+   "label": "rule:s39",
+   "account": "wa",
+   "to": "Tomasz",
+   "group": false,
+   "body": "jak cię nie ma, karmimy twojego kota, a ty karmisz nasze rybki jak my jedziemy",
+   "day": 40
+  },
+  {
+   "id": "s40",
+   "label": "rule:s40",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "als jullie op reis zijn leeg ik de brievenbus, en als wij weg zijn doen jullie de planten, altijd zo gedaan",
+   "day": 41
+  },
+  {
+   "id": "s41",
+   "label": "rule:s41",
+   "account": "wa",
+   "to": "Lucía",
+   "group": false,
+   "body": "cuando tú trabajas de noche los niños duermen en casa, y cuando trabajo yo duermen en la tuya",
+   "day": 42
+  },
+  {
+   "id": "s42",
+   "label": "rule:s42",
    "account": "mail",
    "to": "Marc Petit <marc@petit.example>",
    "group": false,
    "body": "Quand vous êtes complets, vous nous envoyez vos clients, et nous faisons pareil dans l'autre sens.",
-   "day": 39
+   "day": 43
   }
  ]
 }
