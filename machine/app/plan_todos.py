@@ -40,7 +40,7 @@ LONG = dt.timedelta(hours=1)  # nobody says when it ends
 NEAR = dt.timedelta(hours=1)  # an event this close that shares a word is the plan
 CHECK_SECONDS = 900
 QUOTE_MAX = 160
-RAW_NAME = re.compile(r'[^\W\d_]*[\d+@][\w@.+:-]*|[A-Z0-9]{8,}')  # an address, a number or an app's own id, never a person's name
+RAW_NAME = re.compile(r'[^\W\d_]{0,80}[\d+@][\w@.+:-]{0,200}|[A-Z0-9]{8,200}')  # an address, a number or an app's own id, never a person's name
 
 
 def passed(model):

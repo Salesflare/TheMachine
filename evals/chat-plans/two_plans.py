@@ -13,7 +13,10 @@ from unittest.mock import patch
 
 import run as chats
 
-sys.path.insert(0, str(chats.HERE.parent.parent))
+sys.path[:0] = [str(chats.HERE.parent.parent), str(chats.HERE.parent)]
+if __name__ == '__main__':
+    import fence
+    fence.close()
 import next_actions  # noqa: E402
 import timeutil  # noqa: E402
 from machine import locale_prefs, main as machine_main, todo_states  # noqa: E402
