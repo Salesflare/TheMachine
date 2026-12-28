@@ -6,12 +6,12 @@ import {quiet} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // + Add, a source that signs in on its own page first and takes a key as the other way (Trakkr): one main button, the
-// key behind a text link, and then that page, which comes back by itself (the dashboard's own address, or 127.0.0.1) or
-// whose address is pasted. SHOTS=<folder> saves screenshots.
+// key behind a text link, and then that page, which always comes back by itself, to the dashboard's own address
+// or to a browser on the Machine's own computer: never an address to paste. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
-const PAGE='https://signin.example/authorize?'+new URLSearchParams({redirect_uri:'http://127.0.0.1:23456/auth/callback',state:'abcdefghijklmnopqrstuvwxyz0123456789_-'});
+const PAGE='https://signin.example/authorize?'+new URLSearchParams({redirect_uri:'https://machine.example/tool-sign-in',state:'abcdefghijklmnopqrstuvwxyz0123456789_-'});
 const run=(more={})=>({session:'s1',state:'running',label:'Trakkr',source:'trakkr',lines:[],question:{id:1,kind:'ask',prompt:'The address Trakkr sent you to',default:'',
- google:{url:PAGE,email:'',again:false,here:false,why:'',name:'Trakkr',home:false,...more}}});
+ google:{url:PAGE,email:'',again:false,here:false,why:'',name:'Trakkr',home:true,...more}}});
 let calls=[],now=run(),connected=0;
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -23,7 +23,6 @@ const server=createServer(async(req,res)=>{
     form:{ask:[],secret:'Trakkr API key',sign_in:true,scope:true,company:'Acme',note:'In Trakkr: Exports, API keys (Scale plan). Only reads.',token_url:'https://trakkr.ai/exports/api-keys',token_label:'Get your API key'}}]}));return}
   if(action==='connect_start'){res.end(JSON.stringify(now));return}
   if(action==='connect_poll'){res.end(JSON.stringify(now));return}
-  if(action==='connect_answer'){now={session:'s1',state:'done',label:'Trakkr',source:'trakkr',lines:[],account:'trakkr',restarting:false};res.end(JSON.stringify(now));return}
   if(action==='connect_cancel'){now=run();res.end(JSON.stringify({...now,state:'cancelled',question:null}));return}
  }
  res.end('{}');
@@ -63,22 +62,17 @@ try{
   await main.click();
   await pane.locator('.connect-google').waitFor();
   assert.deepEqual(started(),{name:'trakkr',form:true,answers:{},secret:'',scope:'work',company:'Acme'});
-  // from another device: the page's address is pasted
-  assert.match((await pane.innerText()).replace(/\s+/g,' '),/Allow read-only access on Trakkr’s page\..*Open Trakkr ↗.*paste it/);
-  assert.doesNotMatch(await pane.innerText(),/Google/);
-  await shot('paste');
-  await pane.locator('#connect-answer').fill('http://127.0.0.1:23456/auth/callback?code=c&state=s');
-  await pane.locator('#connect-answer').press('Enter');
-  await pane.getByText('Connected.').waitFor();
   // it comes back by itself: no paste step
-  now=run({home:true});await open();await main.click();
-  await pane.getByRole('link',{name:'Open Trakkr'}).waitFor();
+  assert.match((await pane.innerText()).replace(/\s+/g,' '),/Allow read-only access on Trakkr’s page\. This goes on by itself once you’re in\. Open Trakkr ↗/);
+  assert.doesNotMatch(await pane.innerText(),/Google|paste|copy/i);
   assert.equal(await pane.locator('#connect-answer').count(),0);
   await shot('page');
   const [tab]=await Promise.all([context.waitForEvent('page'),pane.getByRole('link',{name:'Open Trakkr'}).click()]);
   assert.match(tab.url(),/^https:\/\/signin\.example\//);await tab.close();
   await pane.getByText('Waiting for Trakkr…').waitFor();
   await shot('waiting');
+  now={session:'s1',state:'done',label:'Trakkr',source:'trakkr',lines:[],account:'trakkr',restarting:false};  // its page came back to the Machine
+  await pane.getByText('Connected.').waitFor();
   // with the key
   now=run();await open();await pane.getByRole('button',{name:'Use an API key instead'}).click();
   await pane.locator('input[name="secret"]').fill('sk_typed');await main.click();
@@ -87,5 +81,5 @@ try{
   await context.close();
  }
  assert.deepEqual(errors,[]);
- console.log('ok sign-in page first, key second, paste and return at 1440 and 390 in light and dark');
+ console.log('ok sign-in page first, key second, and its page comes back by itself at 1440 and 390 in light and dark');
 }finally{await browser?.close();server.close()}

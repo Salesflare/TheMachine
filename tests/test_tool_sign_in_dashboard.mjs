@@ -62,7 +62,7 @@ try{
   if(process.env.SHOT_DIR)await page.screenshot({path:`${process.env.SHOT_DIR}/link-done-390-${scheme}.png`,animations:'disabled'});
   // a tool that can't come back here says so, and opens nothing
   tools=tools.map(x=>({...x,state:'none'}));refuse=true;await page.evaluate(()=>refresh());await box.getByRole('button',{name:'Sign in',exact:true}).first().click();
-  await page.locator('#toast').getByText(REFUSED).waitFor();assert.equal(page.url(),link);assert.equal(await box.locator('input').count(),0);
+  await page.locator('#toast').getByText(REFUSED).waitFor();assert.equal(page.url().split('#')[0],'https://machine.example/');assert.equal(context.pages().length,1);assert.equal(await box.locator('input').count(),0);
   await context.close();
  }
  assert.deepEqual(errors,[]);
