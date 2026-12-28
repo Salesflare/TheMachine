@@ -75,6 +75,9 @@ try{
   const text=(await inside.innerText()).replace(/\s+/g,' ');for(const part of['356938035643809','BR-1001','€704.95','Delivered Jun 9','until Jun 9, 2028 · 2 years from delivery','Invoice','Not right'])assert.ok(text.includes(part),part+' in '+text);
   assert.equal(await inside.getByText('invoice-2026-88.pdf').getAttribute('href'),'api/attachment?id=&event=2001&part=2');
   await line('kept','Phone').scrollIntoViewIfNeeded();await shot('open');await press(line('kept','Phone').first().locator('.pu-t'));assert.equal(await page.locator('.pu-in').count(),0);
+  // a parcel to pick up says where, the code and until when, with no dot before the first part; two more are offered, one more is shown
+  await press(line('way','Floor lamp').first().locator('.pu-t'));const pick=(await line('way','Floor lamp').locator('.pu-in dd').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim());
+  assert.ok(pick.some(x=>/Corner Kiosk · Code 4821 · by Sat, Jan 2/.test(x)),pick.join('|'));assert.ok(pick.every(x=>!x.startsWith('·')),pick.join('|'));await press(line('way','Floor lamp').first().locator('.pu-t'));
   // off one section only, with Undo; it goes at once
   posts.length=0;if(phone){await press(coat.locator('.pu-t'));await press(coat.locator('.pu-in [data-pu-off]'))}else{await coat.hover();await x.click()}
   assert.equal(await line('back','Wool coat').count(),0);assert.equal(await line('all','Wool coat').count(),1);assert.match(await page.locator('#toast').innerText(),/^Wool coat taken off\s+Undo$/);await shot('taken-off');
@@ -98,6 +101,7 @@ try{
   await press(line('all','Garden').locator('.pu-t'));await press(line('all','Garden').getByText('This is mine'));await quiet(page);assert.ok(posts.some(p=>p.op==='mine'));
   // the rest of a section, the next purchases, a search that goes on typing through a redraw
   await open();await press(page.getByText('Show all 5'));assert.equal(await page.locator('[data-pu^="kept:"]').count(),5);await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();
+  data=household();data.kept.rows=data.kept.rows.slice(0,4);data.kept.n=4;await open();assert.equal(await page.locator('[data-pu^="kept:"]').count(),4);assert.equal(await page.getByText('Show all 4').count(),0);data=household();await open();
   await page.locator('#pu-find').fill('phone');await page.waitForFunction(()=>document.querySelector('#pu-n').textContent==='1');assert.ok(await page.locator('#pu-find').evaluate(e=>e===document.activeElement));await page.locator('#pu-all').scrollIntoViewIfNeeded();await shot('search');
   await page.locator('#pu-find').fill('zebra');await page.getByText('Nothing found').waitFor();await page.locator('#pu-find').fill('');await line('all','Wool coat').waitFor();
   // nothing yet, and while the first reading goes on

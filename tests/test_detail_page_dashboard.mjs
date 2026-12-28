@@ -96,7 +96,7 @@ try{
   await page.locator('#toast button',{hasText:'Undo'}).click();await card.locator('[data-known=title]',{hasText:'Head of Sales'}).waitFor();
   assert.equal(calls.at(-1).args.undo,true);
   // Two dates: one press picks
-  await card.locator('[data-pick=birthday]').nth(1).click();await card.locator('.bday-row .sub',{hasText:'Added by you'}).waitFor();
+  await card.locator('[data-pick=birthday]').nth(1).click();await card.locator('.bday-row [data-known=birthday]').waitFor();assert.equal(await card.locator('.bday-row .sub').count(),0);  // its source is one press away, as every detail's
   assert.deepEqual(calls.at(-1),{action:'graph_birthday',args:{node_id:ID,month:4,day:3,year:''}});
   // The Picture dialog: one line on who gave it
   await card.locator('[data-pic-edit]').first().click();await page.locator('#crm-form [data-pic-known]',{hasText:/^Google contacts, December 20$/}).waitFor();
