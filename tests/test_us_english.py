@@ -44,6 +44,7 @@ ALLOWED = [
     ('evals/one-turn/cases-words-reasons.json', 'licence'), ('evals/one-turn/make_words.py', 'licence'),  # as British senders write it; frozen (evals/one-turn/FROZEN-words)
     ('evals/regeneration/words_only_cases.py', 'programme'),  # the French word
     ('evals/chat-plans/blind/cases.json', 'cancelled'), ('evals/chat-plans/blind-2/cases.json', 'centre'),  # their writers' own words, frozen before its first run (evals/chat-plans/FROZEN)
+    ('evals/chat-plans/two-plans/cases.json', 'cancelled'), ('evals/chat-plans/two-plans-2/cases.json', 'cancelled'),  # their writers' own words, frozen before its first run (evals/chat-plans/FROZEN)
     ('q3.json', 'Earl Grey'),  # a tea's name, in evals/todo-quality's frozen held-out set
 ]
 
