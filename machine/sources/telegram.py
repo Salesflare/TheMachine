@@ -79,7 +79,7 @@ class Telegram:
         ts, db, seal = self.open()
         with contextlib.closing(db):
             rows = db.execute("SELECT m.*, c.name chat_name, c.kind chat_kind FROM messages m JOIN chats c ON c.id=m.chat_id "
-                              "WHERE m.occurred_at>=? AND m.occurred_at<? AND c.skipped='' ORDER BY m.occurred_at DESC LIMIT 20000", (after, before)).fetchall()
+                              "WHERE m.occurred_at>=? AND m.occurred_at<? AND c.skipped='' ORDER BY m.occurred_at DESC,m.msg_id DESC LIMIT 20000", (after, before)).fetchall()
         rows.reverse()
         return [{**dict(r), 'text': seal.open(r['text']) if r['text'] is not None else None,
                  'reactions': json.loads(seal.open(r['reactions'])) if 'reactions' in r.keys() and r['reactions'] else None,

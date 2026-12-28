@@ -758,6 +758,17 @@ class Collector(unittest.TestCase):
         mine = a.telegram_event(account, {'chat_id': '7', 'msg_id': 2, 'from_me': 1, 'text': 'Probably', 'occurred_at': ts.now(), 'chat_name': 'Sam Whitlock'})
         self.assertEqual((mine['metadata']['from'], mine['metadata']['sender_id']), ('You', None))
 
+    def test_messages_in_the_same_second_keep_their_order(self):
+        # Telegram says whole seconds, and a read back saves the newest first
+        account, at = mirror_store(self.folder), ts.now()
+        seal = ts.sealer(self.folder)
+        with contextlib.closing(ts.connect(self.folder)) as db:
+            for mid, text in ((12, 'third'), (11, 'second'), (10, 'first')):
+                db.execute('INSERT INTO messages(chat_id, msg_id, from_me, sender_id, sender_name, text, occurred_at) VALUES (?,?,?,?,?,?,?)',
+                           ('7', mid, 0, '7', seal.seal('Sam Whitlock'), seal.seal(text), at))
+            db.commit()
+        self.assertEqual([m['text'] for m in a.Telegram({}, account).messages(at) if m['msg_id'] >= 10], ['first', 'second', 'third'])
+
     def test_a_stop_is_said_never_a_silent_gap(self):
         for error, label in (('app_blocked', 'telegram_app_blocked'), ('signed_out', 'telegram_logged_out'), ('logged_out', 'telegram_logged_out')):
             folder = tempfile.mkdtemp(dir=self.tmp.name)
