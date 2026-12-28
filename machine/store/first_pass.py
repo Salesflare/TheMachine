@@ -52,6 +52,12 @@ List only the signals to set aside; leave out every other one. An empty list is 
 
 Signals:
 '''
+# With trip_line on, the same answer also names the booking mail (booked), in any language: trip_notes.queue has the model read those
+BOOKED_KEY = ('List only the signals to set aside; leave out every other one. An empty list is a fine answer.',
+              'List only the signals to set aside; leave out every other one. An empty list is a fine answer.\n\n'
+              'Separately, and without any bearing on what you set aside, add "booked": [<ids>]: the emails that confirm, change, remind of or cancel a booking '
+              'or ticket the owner has, for a flight, train, bus, boat, stay, rental car, transfer, parking, tour or event. '
+              'Not an offer, a shop order, a restaurant, a review request or an account\'s points.')
 
 
 def ensure(db):
@@ -155,10 +161,12 @@ def line(row):
             + (f"further on in it: {quoted(more)}\n" if more else ''))
 
 
-def prompt(rows, own=()):
-    """The call's prompt; own: the owner's addresses, so mail about their own company or product is known as such."""
+def prompt(rows, own=(), bookings=False):
+    """The call's prompt; own: the owner's addresses, so mail about their own company or product is known as such. bookings: it
+    names the booking mail too (booked)."""
+    ask = PROMPT.replace(*BOOKED_KEY) if bookings else PROMPT
     owner = sorted({str(a).lower() for a in own if '@' in str(a)})[:OWN_ADDRESSES]
-    return PROMPT.replace('Signals:\n', ("The owner's own addresses: " + ', '.join(owner) + '\n\n' if owner else '') + 'Signals:\n') \
+    return ask.replace('Signals:\n', ("The owner's own addresses: " + ', '.join(owner) + '\n\n' if owner else '') + 'Signals:\n') \
         + '\n'.join(line(r) for r in rows)
 
 
@@ -180,6 +188,16 @@ def aside(reply, ids):
             what = str(item.get('what') or '').strip().lower()
             out[event_id] = what if what in WHAT else 'other'
     return out
+
+
+def booked(reply, ids):
+    """The ids of this batch the reply names as booking mail."""
+    try:
+        found = model_reply.read(reply).get('booked')
+    except model_reply.Unreadable:
+        return []
+    said = {str(i).strip() for i in found} if isinstance(found, list) else set()
+    return [i for i in ids if str(i) in said]
 
 
 def record(db, rows, verdict, by, at, what=None):

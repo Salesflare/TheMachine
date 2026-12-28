@@ -30,7 +30,8 @@ from machine.store import action_outcomes, judged_words, outcomes
 from machine import locale_prefs
 from machine import todo_areas
 from timeutil import local_tz, now
-from machine import owner_name
+from machine import feature_flags, owner_name
+from machine.knowledge import trip_notes
 from machine import model_reply, todo_states
 from machine.owner_error import OwnerError
 
@@ -626,6 +627,8 @@ class PromiseChecksApp:
                     return None  # closed or rescheduled since the worker selected it
                 return self.promise_card(dict(current), _db=db, ahead=ahead, quiet=quiet)
         title, body = promise_text(promise_who_named(_db, p))
+        if p.get('refund') and feature_flags.on(self.config, 'trip_line') and (trip := trip_notes.refund_trip(_db, p)):
+            body += ' ' + i18n.t('It is for your trip: {}.', trip)
         from machine.sources import coding_chats
         private = p['account_id'] in coding_chats.ACCOUNT_IDS
         home = None if private else promise_home(_db, p)

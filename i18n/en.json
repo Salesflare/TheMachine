@@ -1220,6 +1220,7 @@
  "Canceled. It won’t be sent.": "Canceled. It won’t be sent.",
  "Canceled. The draft waits in the to-do.": "Canceled. The draft waits in the to-do.",
  "Canceled: it ends on {}.": "Canceled: it ends on {}.",
+ "Canceled: {}": "Canceled: {}",
  "Canceling": "Canceling",
  "Canceling…": "Canceling…",
  "Cancellation requested": "Cancellation requested",
@@ -3589,6 +3590,7 @@
  "It has install steps: The Machine may install tools for it.": "It has install steps: The Machine may install tools for it.",
  "It has no search page. Stop it and add the template again.": "It has no search page. Stop it and add the template again.",
  "It is called “{}” already.": "It is called “{}” already.",
+ "It is for your trip: {}.": "It is for your trip: {}.",
  "It is in that area already": "It is in that area already",
  "It is in the calendar already": "It is in the calendar already",
  "It is no longer down: systemd no longer lists it as failed.": "It is no longer down: systemd no longer lists it as failed.",
@@ -12224,6 +12226,8 @@
   "one": "{} reference",
   "other": "{} references"
  },
+ "{} refund expected by {}": "{} refund expected by {}",
+ "{} refund is late": "{} refund is late",
  "{} refunded": "{} refunded",
  "{} refused": {
   "one": "{} refused",

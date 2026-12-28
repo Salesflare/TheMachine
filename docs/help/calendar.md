@@ -59,7 +59,6 @@ For a trip still ahead, your Machine says what is missing, like **No place to st
 - Each line says who the booking came from, like **From Example Tickets**, and opens that mail.
 - If a to-do came from the mail, like paying for the tickets, **Open the to-do** shows it.
 - A changed booking updates its line, and a canceled one goes. When every booking is canceled, the trip or event goes too.
-- A refund that is late has its own to-do. When it names the booking code of something on the trip, **Open the to-do** is on that line.
 - A booking for someone else, like a colleague's flight sent on to you, stays off your trips.
 
 ### Your next trip above your to-dos
@@ -67,6 +66,11 @@ For a trip still ahead, your Machine says what is missing, like **No place to st
 From a week before a trip until it ends, one line above your to-dos shows it: its dates, then tomorrow's or today's flight, train, bus or ferry with its time and seat. When a mail changes a time, the line says the new and the old one for two days.
 
 If some nights have a stay and others don't, the line comes two weeks ahead and counts them, like **1 night without a stay**. The Calendar's band shows that count too.
+
+With this line on, a trip's page also keeps up with what was canceled:
+
+- A canceled booking stays on the page, muted, as **Canceled: …**, while the rest of the trip goes on.
+- A [refund](promises.md#refunds) promised for a booking is on that booking's line: when it is expected, that it is late, or that it came in. A late one has one to-do, which names the trip. **Open the to-do** opens it.
 
 Tap the line to open the trip. **×** hides it for that trip, on all your devices. It isn't a to-do and never sends a notification. On a Machine you run yourself, `trip_line` in `config.json` turns it on.
 
