@@ -626,7 +626,7 @@ ENTRIES = [
     {'id': 'recovery-key', 'date': '2026-11-29', 'weight': 2, 'title': 'A key to your own backup',
      'text': 'Backup in Settings, General now gives you a recovery key. With it, your Machine’s backup opens without '
              'us.',
-     'action': {'label': 'Open Settings', 'run': 'go-settings-general'}, 'art': 'backup'},
+     'action': {'label': 'Open Settings', 'run': 'go-settings-general'}},
     {'id': 'history-all', 'date': '2026-11-29', 'weight': 2, 'title': 'History as far back as you like',
      'text': 'Pick how far back each connection’s history goes, up to all of it. It comes in slowly, after new messages.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'mail'},

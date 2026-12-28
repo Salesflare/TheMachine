@@ -128,12 +128,6 @@ const WN_ART={
   +[0,1,2].map(i=>{const y=86+i*26;return (i===1?wnR('f',84,y-11,272,22,6):'')+wnBar(96,y-3,[52,40,60][i],'s',5)+wnBar(166,y-3,[100,84,112][i],'b',5)
    +`<path class="l" d="M309 ${y+5}l2-4 6-6 2 2-6 6z"/><path class="q" d="M334 ${y-4}l8 8m0-8-8 8"/>`}).join(''),
  kept:()=>wnKept(false),
- // The recovery key (its groups) and the nightly backups it opens: the newest in front, under its moon
- backup:()=>wnR('c',30,50,150,80,12)+wnC('m',66,90,18)+wnKey(55,80)
-  +wnBar(96,80,64,'s')+[0,1,2].map(i=>wnBar(96+i*24,96,18)).join('')+wnGo(190,90,16)
-  +[2,1,0].map(i=>wnR(i?'c':'f',226+i*12,58-i*12,140,100,12)).join('')
-  +wnBar(244,78,80,'s')+wnBar(244,94,100)
-  +`<g class="l" transform="translate(336 126) scale(.8)"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></g>`+wnBar(244,136,72),
  // The team brief's lines as to-dos: who waits, a line on what they asked, what's at stake, the teammates in touch
  brief:()=>[[270,60],[282,48],[262,68]].map(([x,w],i)=>{const y=14+i*52;
   return wnR('c',50,y,340,44,10)+wnC(i===1?'f':'m',74,y+22,11)+wnBar(96,y+12,[150,120,138][i],'s')+wnBar(96,y+26,[110,140,96][i])
