@@ -920,6 +920,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         if not locked:  # what the publish will write, found in the snapshot too
             compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows, bool(gathered and gathered.some_rows), part and part.scope(nodes, links))
             graph_history.compare(db, bool(gathered and gathered.some_rows))
+            entity_plan = entities.plan(db, nodes, gone, keys.signals, links) if entities.on(config) else None
             lap('compare')
         took = int((timeutil.clock() - started).total_seconds() * 1000)
     except sqlite3.DatabaseError as error:
@@ -961,7 +962,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
             pre, noted, private = write_turns.turns(write_turns.begun(db), writes, last=patient)
         except write_turns.TooSlow:
             raise TooSlow() from None
-    stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
+    stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links, None if locked else entity_plan) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
     graph_joins.keep_private(db, *private, owner)
     mailings.publish(db, hidden, part and part.fresh)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, read, took))
