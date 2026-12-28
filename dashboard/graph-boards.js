@@ -266,6 +266,7 @@ async function pjOpen(o={}){try{await pjData();
 // Edit's Save stays off until something changes, so a Save that would do nothing never looks like it did. A new board
 // counts once it has a name.
 const pjSnap=p=>JSON.stringify([p.name.trim(),(p.about||'').trim(),p.board_id??null,p.board_id?p.stage||'':'',p.org_node?.id||'',String(p.value??'').trim(),p.close_date||'',p.notes||'',p.people.map(x=>x.id),(p.condition||'').trim(),p.proof||'link']);
+const pjMissing=p=>!p.name.trim()?t('Give the project a name.'):p.board_id==='new'&&!p.newBoard.trim()?t('Give the board a name.'):'';
 const pjDirty=p=>p.board_id==='new'?!!p.newBoard.trim():pjSnap(p)!==p.snap;
 const pjChk=()=>{if(!pj)return;pjSync();const b=$('#project-form button.primary'),h=$('#pj-nb-hint');if(h)h.hidden=!!pj.newBoard.trim();if(b&&pj.mode==='edit')b.disabled=!pjDirty(pj)};
 const BOARD_STAGES=['Started','In progress','Done'];
@@ -303,6 +304,16 @@ async function pjDone(r,say){$('#project-dialog').close();graphMineBoards=null;t
  if(graphNode&&r?.deleted){graphNode='';history.replaceState(null,'','#graph=projects');await people('');return}
  await people(graphNode,true);if(!graphNode)boardRedraw()}
 async function pjEnd(node,outcome,reason){const r=await graphPost('project_outcome',{node_id:node,outcome,reason});return r}
+// Saves what the form says: a new board first, then the project goes on it
+async function pjKeep(p){if(p.board_id==='new'){
+  const i=$('#project-form [name="newstage"]');if(i)pjStageAdd(i);  /* a stage typed but not added yet counts */
+  const stages=p.newStages.map(name=>({name})),nb=await graphPost('board_save',{name:p.newBoard.trim(),stages,side:true,about:''});
+  p.board_id=nb.board_id;p.stage='';  /* none: the project goes on the board's first stage, whatever its stages */(graphMineBoards||=[]).push({id:nb.board_id,name:nb.name,stages})}
+ const r=await graphPost('project_save',{...(p.node_id?{node_id:p.node_id}:{}),name:p.name.trim(),board_id:p.board_id||null,stage:p.board_id?p.stage:'',...(p.orgSet?{org:p.org_node?.id||''}:{}),value:String(p.value??'').trim(),close_date:p.close_date||'',notes:p.notes,people:p.people.map(x=>x.id),...(((p.condition||'').trim()!==(p.condition0||'')||(p.condition&&(p.proof||'link')!==(p.proof0||'link')))?{condition:(p.condition||'').trim(),proof:p.proof||'link'}:{})});
+ if(p.node_id&&p.about.trim()!==(p.about0?.text||''))await graphPost('project_about',{node_id:p.node_id,op:'edit',text:p.about.trim()});  // the owner's, until Keep it updated
+ return r}
+// Won, Lost, Done, Reopen and Archive in the form: what was changed there is saved first, never dropped
+const pjKeepEdits=async p=>{if(p.node_id&&pjSnap(p)!==p.snap){await pjKeep(p);p.snap=pjSnap(p)}};
 async function pjArchive(node,archived){const r=await graphPost('project_archive',{node_id:node,archived});toast(archived?'Archived. A new message about it brings it back.':'Restored.');graphMineBoards=null;await people(graphNode,true);return r}
 $('#project-form').addEventListener('change',e=>{if(!pj)return;const t=e.target;if(t.name==='newstage')pjStageAdd(t);
  if(t.name==='board'){pjSync();pj.board_id=t.value==='new'?'new':t.value?+t.value:null;const b=(graphMineBoards||[]).find(x=>x.id===pj.board_id);pj.stage=b?.stages[0]?.name||'';pjDraw();
@@ -330,22 +341,18 @@ $('#project-form').addEventListener('click',async e=>{const b=e.target.closest('
   if(b.hasAttribute('data-pj-org-drop')){pj.org_node=null;pj.orgSet=true;pj.orgHits=[];pjDraw();pjFocus('[name="orgq"]');return}
   if(b.hasAttribute('data-pj-org-new')){const q=(pj.orgq||'').trim(),site=/^[^\s@]+\.[a-z]{2,}$/i.test(q)?q:'';if(!q)return;b.disabled=true;
    const r=await graphPost('graph_new',{kind:'org',name:site?cap(site.replace(/^(https?:\/\/)?(www\.)?/i,'').split('.')[0]):q,website:site});graphMineBoards=null;if(pj===p){pjOrgPick({id:r.node_id,name:r.name});pjFocus('[data-pj-org-drop]')}return}
+  if(b.matches('[data-pj-outcome],[data-pj-reopen],[data-pj-archive]')){const m=pjMissing(p);if(m)return say(m)}
   if(b.dataset.pjOutcome){pj.mode=b.dataset.pjOutcome;pjDraw();pjFocus('[name="reason"]');return}
   if(b.hasAttribute('data-pj-ask-delete')){pj.mode='delete';pjDraw();pjFocus('[data-pj-delete]');return}
   if(b.hasAttribute('data-pj-about-auto')){b.disabled=true;const r=await graphPost('project_about',{node_id:p.node_id,op:'auto'});p.about0=r.about||null;p.about=r.about?.text||'';if(pj===p)pjDraw();people(graphNode,true);return}
-  if(b.hasAttribute('data-pj-reopen')){await pjEnd(pj.node_id,null,'');pjDone(null,'Reopened.');return}
-  if(b.hasAttribute('data-pj-archive')){const was=pj.archived;$('#project-dialog').close();await pjArchive(pj.node_id,!was);return}
+  if(b.hasAttribute('data-pj-reopen')){b.disabled=true;await pjKeepEdits(p);await pjEnd(p.node_id,null,'');pjDone(null,'Reopened.');return}
+  if(b.hasAttribute('data-pj-archive')){b.disabled=true;await pjKeepEdits(p);if(pj===p)$('#project-dialog').close();await pjArchive(p.node_id,!p.archived);return}
   if(b.hasAttribute('data-pj-delete')){b.disabled=true;const r=await graphPost('project_delete',{node_id:pj.node_id});pjDone(r,`Deleted ${r.deleted}.`)}}catch(x){errCaught(x);b.disabled=false;say(x.message)}});
 $('#project-form').addEventListener('submit',async e=>{e.preventDefault();const p=pj;if(!p)return;const err=$('#project-form [data-pj-error]'),say=t=>{err.textContent=t;err.hidden=false};
  const btn=e.submitter||$('#project-form button.primary');btn.disabled=true;
- try{if(p.mode==='won'||p.mode==='lost'){const reason=$('#project-form').elements.reason.value.trim(),r=await pjEnd(p.node_id,p.mode,reason);pjDone(r,p.mode==='lost'?'Marked lost.':r?.deal===false?t('Project marked done.'):'Marked won.');return}
-  pjSync();if(!p.name.trim())return say('Give the project a name.');
-  if(p.board_id==='new'){if(!p.newBoard.trim())return say('Give the board a name.');  /* the board first, then the project goes on it */
-   const i=$('#project-form [name="newstage"]');if(i)pjStageAdd(i);  /* a stage typed but not added yet counts */
-   const stages=p.newStages.map(name=>({name})),nb=await graphPost('board_save',{name:p.newBoard.trim(),stages,side:true,about:''});
-   p.board_id=nb.board_id;p.stage='';  /* none: the project goes on the board's first stage, whatever its stages */(graphMineBoards||=[]).push({id:nb.board_id,name:nb.name,stages})}
-  const r=await graphPost('project_save',{...(p.node_id?{node_id:p.node_id}:{}),name:p.name.trim(),board_id:p.board_id||null,stage:p.board_id?p.stage:'',...(p.orgSet?{org:p.org_node?.id||''}:{}),value:String(p.value??'').trim(),close_date:p.close_date||'',notes:p.notes,people:p.people.map(x=>x.id),...(((p.condition||'').trim()!==(p.condition0||'')||(p.condition&&(p.proof||'link')!==(p.proof0||'link')))?{condition:(p.condition||'').trim(),proof:p.proof||'link'}:{})});
-  if(p.node_id&&p.about.trim()!==(p.about0?.text||''))await graphPost('project_about',{node_id:p.node_id,op:'edit',text:p.about.trim()});  // the owner's, until Keep it updated
+ try{if(p.mode==='won'||p.mode==='lost'){const reason=$('#project-form').elements.reason.value.trim();await pjKeepEdits(p);const r=await pjEnd(p.node_id,p.mode,reason);pjDone(r,p.mode==='lost'?'Marked lost.':r?.deal===false?t('Project marked done.'):'Marked won.');return}
+  pjSync();const m=pjMissing(p);if(m)return say(m);
+  const r=await pjKeep(p);
   if(r.created&&p.board_id){const b=(graphMineBoards||[]).find(x=>x.id===p.board_id);if(b){boardShown=b.name;sideStore.set('board-shown',b.name)}}
   if(r.created&&p.from!=='board'){$('#project-dialog').close();graphMineBoards=null;toast(`Added ${r.name}.`);return recShow(r.node_id)}
   pjDone(r,r.created?`Added ${r.name}.`:'Saved.')}catch(x){errCaught(x);say(x.message)}finally{btn.disabled=false}});
