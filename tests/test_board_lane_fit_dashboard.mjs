@@ -17,7 +17,7 @@ const at=new Date(Date.now()-14*864e5).toISOString();
 const projects=Array.from({length:916},(_,i)=>({
  id:'project:'+(i+1),name:i===0?'Warehouse trial':'Pilot '+(i+1),stage:stages[i<242?0:1+(i%6)].name,
  at,last_at:at,by:'review',reason:'They requested a sample before signing the agreement',event_id:301+i,
- next:i===1?'Call on Mon, Dec 21':undefined, no_reply_days:i===0?14:0, todos:i===0?1:0,
+ next:i===1?'Call: Mon, Dec 21':undefined, no_reply_days:i===0?14:0, todos:i===0?1:0,
  org:i===0?{name:'International Industrial Distribution and Logistics Organization',node_id:'org:freight.example'}:null,
  card:i===0?{id:'0123456789abcdef',title:'Send the full warehouse inventory and distribution proposal with a separate timeline'}:null,
  same:i===0?{id:'project:2',name:'Freight evaluation'}:null
