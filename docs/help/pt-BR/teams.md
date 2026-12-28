@@ -23,15 +23,15 @@ Bots, aplicativos e mensagens do sistema ficam de fora.
 
 ## O que ela pode fazer
 
-Responder em um chat individual, em grupo ou de reunião em que surgiu uma tarefa. The Machine prepara a resposta, que só é enviada depois que você a revisa e pressiona **Enviar agora**. Ela é enviada como se fosse você, naquele chat. The Machine nunca inicia um chat novo.
+Responder em um chat individual, em grupo ou de reunião em que surgiu uma tarefa. A The Machine prepara a resposta, que só é enviada depois que você a revisa e pressiona **Enviar agora**. Ela é enviada como se fosse você, naquele chat. A The Machine nunca inicia um chat novo.
 
-The Machine não publica em canais. Para responder em uma conversa de canal, abra-a com **Abrir no Teams**.
+A The Machine não publica em canais. Para responder em uma conversa de canal, abra-a com **Abrir no Teams**.
 
 Enviar e remover reações nos chats em que a conexão do Teams pode enviar respostas. As mensagens de canal não têm seletor de reações porque a conexão não tem permissão para enviar mensagens nesses canais.
 
 ## O que ela pede
 
-A Microsoft pede permissão para que The Machine leia seus chats e seu perfil e envie mensagens de chat como se fosse você. Não é necessária a aprovação do administrador.
+A Microsoft pede permissão para que a The Machine leia seus chats e seu perfil e envie mensagens de chat como se fosse você. Não é necessária a aprovação do administrador.
 
 Se você conectou o Teams antes de a conexão poder enviar mensagens, o cartão mostra **Reconectar para enviar respostas.** Pressione **Reconectar** e aprove o acesso novamente. Até lá, o rascunho fica disponível para você enviar pelo Teams.
 

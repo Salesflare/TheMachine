@@ -12,14 +12,14 @@ Este artigo é para quem tem uma Machine instalada com OpenClaw em um computador
 ## Se você usa OpenClaw e quer que a The Machine funcione sem ele
 
 1. No terminal, execute `assistant openclaw unused`. Nada muda ainda: o comando lista o que será mantido, o que não será e o que terá menos recursos.
-2. Se aparecer uma solicitação de login, execute `assistant openclaw sign-ins` e abra o link. Para usar um **Plano do ChatGPT**, você precisa entrar na própria The Machine e ativar **Também para o trabalho que ela faz por conta própria**. Um **Plano do Claude** é conectado pelo Claude Code nesse computador.
-3. Tudo certo com a lista? Execute `assistant openclaw unused --yes`. Sua Machine faz uma pergunta rápida sobre cada chave e endereço. Se algum não responder, ela continua usando OpenClaw e explica o motivo.
+2. Se aparecer uma solicitação de login, execute `assistant openclaw sign-ins` e abra o link. Para usar um **Plano do ChatGPT**, você precisa entrar na própria The Machine e ativar **Também para o trabalho que ela faz por conta própria**. Um **Plano do Claude** continua funcionando pelo Claude Code nesse computador.
+3. Tudo certo com a lista? Execute `assistant openclaw unused --yes`. Primeiro, sua Machine faz uma pergunta rápida a cada chave e endereço. Se algum não responder, ela continua usando OpenClaw e explica o motivo.
 
 Um modelo que só entra em ação quando o principal falha e que não está conectado aqui fica de fora. A lista informa qual é.
 
 A partir daí, escolha a IA em **Configurações**, **Modelo**. O que você mudar no OpenClaw não terá mais efeito na The Machine.
 
-Mantenha a pasta do OpenClaw, `~/.openclaw`. As anotações e habilidades da sua assistente, as regras para as ferramentas e os servidores de ferramentas continuam lá. O próprio OpenClaw pode parar de funcionar. Se a pasta não estiver lá, o painel informa o que está faltando.
+Mantenha a pasta do OpenClaw, `~/.openclaw`. As anotações e habilidades do seu assistente, as regras para as ferramentas e os servidores de ferramentas continuam lá. O programa OpenClaw em si pode ser encerrado. Se a pasta não estiver lá, o painel informa o que está faltando.
 
 ## Use a The Machine no seu OpenClaw
 

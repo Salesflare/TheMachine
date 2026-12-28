@@ -27,7 +27,7 @@ Si no tienes el teléfono cerca, el reloj guarda la tarea y la envía a tu Machi
 
 ## Respuestas al instante
 
-Configura The Machine como la app de asistente digital del reloj al mantener pulsado el botón, mantenlo pulsado y pregunta. Algunas preguntas habituales reciben respuesta en un segundo, a partir de las tareas y reuniones que ya están en el reloj, sin llamar a la IA:
+Configura The Machine como la app de asistente digital del reloj al mantener pulsado el botón, mantenlo pulsado y pregunta. Algunas preguntas habituales reciben respuesta en más o menos un segundo, a partir de las tareas y reuniones que ya están en el reloj, sin llamar a la IA:
 
 - «¿Qué tengo en mi lista?»: cuántas tareas hay en **Para ti** y las tres primeras.
 - «¿Qué toca ahora?»: la primera tarea de **Para ti**.
@@ -101,7 +101,7 @@ El audio se elimina del reloj y del teléfono en cuanto tu Machine confirma que 
 
 ## Escuchar todo el día
 
-Es un experimento, desactivado de forma predeterminada. Solo se activa si lo enciendes tú con `"wear_listen_all_day": true` en los `config.json` de tu Machine. No está disponible en ningún otro sitio. Cuando está activado, la pantalla principal del reloj muestra **Escuchar todo el día**.
+Es un experimento, desactivado de forma predeterminada. Solo se activa si lo enciendes tú con `"wear_listen_all_day": true` en el `config.json` de tu Machine. No está disponible en ningún otro sitio. Cuando está activado, la pantalla principal del reloj muestra **Escuchar todo el día**.
 
 Mientras escucha, **Escuchando todo el día** aparece al principio de la pantalla principal, con un punto rojo, y la esfera muestra el icono de actividad. Toca una vez para pausar y apagar el micrófono. **Dejar de escuchar** lo desactiva.
 
@@ -111,11 +111,11 @@ El resto se guarda discretamente como conversaciones: los fragmentos separados p
 
 El silencio, los ruidos como el roce, los pasos o el tráfico, los sonidos constantes como los de un ventilador o una nevera y los sonidos breves nunca salen del reloj. Tampoco lo hace un fragmento con muy poca voz ni la música que casi no se interrumpe, como mucha música pop. Se conserva la conversación que suena en la tele o con música de fondo suave. Si la música suena casi tan alta como la conversación, puede que no se conserve. El audio de cada fragmento se elimina del reloj y del teléfono cuando tu Machine lo recibe.
 
-Después de actualizar la app, reiniciar el reloj o si el reloj la detiene para liberar memoria, Android no permite que una app vuelva a activar el micrófono por sí sola. En ese caso, la esfera y las notificaciones muestran **La escucha se ha detenido tras una actualización** (o tras un reinicio). Toca una vez para volver a empezar. Si pausaste o detuviste la escucha, se mantiene así y no se muestra ningún aviso.
+Después de actualizar la app, reiniciar el reloj o si el reloj la detiene para liberar memoria, Android no permite que una app vuelva a activar el micrófono por sí sola. En ese caso, la esfera y las notificaciones muestran **Escucha detenida tras una actualización** (o tras un reinicio). Toca una vez para volver a empezar. Si pausaste o detuviste la escucha, se mantiene así y no se muestra ningún aviso.
 
-Tener el micrófono abierto consume batería, así que cuando no hay ruido el reloj solo toma muestras: escucha medio segundo cada 5 segundos y mantiene el micrófono apagado y el reloj en reposo entre muestras. En cuanto detecta algo que podría ser una voz, el micrófono permanece encendido hasta que termina ese fragmento. Por eso, normalmente se pierden los primeros 2 o 3 segundos de una conversación, y a veces hasta unos 5. De todas formas, esos comentarios breves nunca se conservan.
+Tener el micrófono abierto consume batería, así que cuando no hay ruido el reloj solo toma muestras: escucha medio segundo cada 5 segundos y mantiene el micrófono apagado y el reloj en reposo entre muestras. En cuanto detecta algo que podría ser una voz, el micrófono permanece encendido hasta que termina ese fragmento. Por eso, normalmente se pierden los primeros 2 o 3 segundos de una conversación, y a veces hasta unos 5. De todas formas, los comentarios breves nunca se conservan.
 
-El micrófono también se apaga automáticamente cuando te quitas el reloj, activas el modo descanso o el modo cine. En ese caso, la pantalla principal muestra **Sin el reloj puesto: micrófono apagado** o **Modo descanso: micrófono apagado**. La escucha se reanuda automáticamente cuando vuelves a ponerte el reloj. No todos los relojes avisan a las apps cuando te los quitas.
+El micrófono también se apaga automáticamente cuando te quitas el reloj, activas el modo descanso o el modo cine. En ese caso, la pantalla principal muestra **Fuera de la muñeca: micrófono apagado** u **Hora de dormir: micrófono apagado**. La escucha se reanuda automáticamente cuando vuelves a ponerte el reloj. No todos los relojes avisan a las apps cuando te los quitas.
 
 Para reducir el coste del envío, el reloj comprime el audio hasta dejarlo en una décima parte de su tamaño (si la app del teléfono está actualizada) y lo envía en lotes cada pocos minutos, en vez de cada 30 segundos. Si está cargando, lo envía enseguida. Por eso las notas tardan unos minutos en llegar.
 
@@ -131,7 +131,7 @@ En **Dejar de escuchar**, el reloj muestra el consumo por hora cuando han pasado
 
 ## Cuando no tienes el teléfono cerca
 
-Si no tienes el teléfono cerca, el reloj muestra **Teléfono desconectado**. La función **Hablar** en directo necesita el teléfono y no se inicia hasta que vuelva a conectarse. Las acciones como **Añadir una tarea**, **Marcar como hecha**, **Posponer** y los clips grabados de reuniones se quedan guardados de forma privada en el reloj y se envían automáticamente cuando el teléfono vuelve a conectarse. Si no se puede acceder a tu Machine, se quedan en cola y se vuelven a intentar.
+Si no tienes el teléfono cerca, el reloj muestra **Móvil no conectado**. La función **Hablar** en directo necesita el teléfono y no se inicia hasta que vuelva a conectarse. Las acciones como **Añadir una tarea**, **Marcar como hecha**, **Posponer** y los clips grabados de reuniones se quedan guardados de forma privada en el reloj y se envían automáticamente cuando el teléfono vuelve a conectarse. Si no se puede acceder a tu Machine, se quedan en cola y se vuelven a intentar.
 
 Las grabaciones pendientes de envío nunca se eliminan automáticamente. En **Grabar reunión** aparecen con las opciones **Enviar ahora** y **Descartar**.
 

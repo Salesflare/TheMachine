@@ -129,7 +129,7 @@ Toque na linha para ver cada conversa de e-mail, chat e notificação, com o íc
 
 As primeiras 10 aparecem automaticamente. Toque abaixo delas para ver o restante. Um número depois do nome, como (3), indica quantas mensagens novas o chat tem. Uma notificação do Android sobre uma mensagem que já está na lista aparece apenas uma vez. A linha fica visível por 12 horas após a verificação.
 
-A contagem inclui apenas os e-mails enviados para você. Suas respostas são lidas para dar contexto e identificar promessas, mas não contam como novos e-mails. Os e-mails que The Machine envia para você, como o resumo da manhã ou um aviso de correção, nunca são lidos nem exibidos na lista. E-mails sobre cobrança, período de teste ou convite são lidos normalmente.
+A contagem inclui apenas os e-mails enviados para você. Suas respostas são lidas para dar contexto e identificar promessas, mas não contam como novos e-mails. Os e-mails que a The Machine envia para você, como o resumo da manhã ou um aviso de correção, nunca são lidos nem exibidos na lista. E-mails sobre cobrança, período de teste ou convite são lidos normalmente.
 
 ## Os botões
 
@@ -172,7 +172,7 @@ Depois de **Fazer**, o rascunho aparece imediatamente, com "Verificando o Slack"
 
 Se outra pessoa escreveu na mesma conversa depois que seu rascunho foi criado, **Enviar** pausa o envio e mostra: "Não enviado: há uma nova mensagem na conversa". A tarefa mostra essa mensagem com **Ler** e **Refazer para esta mensagem**. Uma resposta enviada por **Ler** conta para a mesma tarefa. Pressione **Enviar** novamente para enviar o rascunho como está.
 
-Quando uma mensagem mais recente muda os planos, como uma festa transferida para outro local ou uma reserva cancelada, The Machine atualiza as tarefas automaticamente. Uma tarefa que ainda importa acompanha o novo plano. Uma tarefa sem nenhuma etapa restante vai para **Feito / descartado** como "Não precisa". O chat informa "Atualizado:" e o motivo, e **Desfazer** traz a tarefa de volta por um dia.
+Quando uma mensagem mais recente muda os planos, como uma festa transferida para outro local ou uma reserva cancelada, a The Machine atualiza as tarefas automaticamente. Uma tarefa que ainda importa acompanha o novo plano. Uma tarefa sem nenhuma etapa restante vai para **Feito / descartado** como "Não precisa". O chat informa "Atualizado:" e o motivo, e **Desfazer** traz a tarefa de volta por um dia.
 
 Nas primeiras tarefas, uma dica curta mostra as principais ações: **Pedir mudanças** e **Não precisa**, além de lembrar que nada é enviado até você pressionar **Enviar**. A dica desaparece definitivamente quando você usa o botão correspondente ou pressiona ×.
 
@@ -238,4 +238,4 @@ Feche a tela antes de adicionar a tarefa e seu texto e suas escolhas estarão l�
 - Ícone de mensagem: anexe a mensagem relacionada à tarefa, como um e-mail, uma mensagem do Slack, Teams, WhatsApp, Telegram ou qualquer outra mensagem que sua Machine tenha. Pesquise pelo texto ou remetente. Cada resultado mostra a origem, quem enviou e quando.
 - **Arquivos**: toque no clipe de papel, cole uma captura de tela ou arraste arquivos para o formulário. No celular, use a câmera ao lado para tirar uma foto. É possível adicionar até 5 arquivos, como no chat. Veja [Adicionar arquivos](card-chat.md#add-files). × remove um arquivo.
 
-Os arquivos ficam com a tarefa, e The Machine os lê enquanto trabalha nela. Só os arquivos já são suficientes: ela preenche a tarefa com base em um PDF ou arquivo de texto. Uma foto aparece como uma imagem pequena. Toque nela para ver em tamanho real.
+Os arquivos ficam com a tarefa, e a The Machine os lê enquanto trabalha nela. Só os arquivos já são suficientes: ela preenche a tarefa com base em um PDF ou arquivo de texto. Uma foto aparece como uma imagem pequena. Toque nela para ver em tamanho real.

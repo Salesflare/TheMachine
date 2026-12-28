@@ -13,7 +13,7 @@ A Mistral é uma provedora europeia de IA. Com uma chave de API da Mistral, sua 
 
 ## Criar uma chave
 
-A Mistral não permite entrar em outros apps, então é preciso usar uma chave de API. No [console da Mistral](https://console.mistral.ai/), acesse as chaves de API e crie uma. O Le Chat Pro inclui créditos mensais de API. Quando eles acabarem, a Mistral cobrará por uso.
+A Mistral não oferece login para outros apps, então é preciso usar uma chave de API. No [console da Mistral](https://console.mistral.ai/), acesse as chaves de API e crie uma. O Le Chat Pro inclui créditos mensais de API. Quando eles acabarem, a Mistral cobrará por uso.
 
 ## Conectar
 

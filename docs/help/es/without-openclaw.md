@@ -12,14 +12,14 @@ Para una Machine que instalaste con OpenClaw en tu propio ordenador. Puede hacer
 ## Si usas OpenClaw y quieres que The Machine trabaje sin él
 
 1. En un terminal, ejecuta `assistant openclaw unused`. Todavía no cambia nada: muestra qué se mantiene, qué no y qué funciona con limitaciones.
-2. Si te pide iniciar sesión, ejecuta `assistant openclaw sign-ins` y abre el enlace. Para usar un **Plan de ChatGPT**, tienes que iniciar sesión en The Machine y activar **También para el trabajo que hace por su cuenta**. El **Plan de Claude** se configura con Claude Code en ese ordenador.
-3. ¿Te parece bien la lista? Ejecuta `assistant openclaw unused --yes`. Tu Machine te hace primero una pregunta breve sobre cada clave y dirección. Si alguna no recibe respuesta, sigue usando OpenClaw y te explica por qué.
+2. Si te pide iniciar sesión, ejecuta `assistant openclaw sign-ins` y abre el enlace. Para usar un **Plan de ChatGPT**, tienes que iniciar sesión en The Machine y activar **También para el trabajo que hace por su cuenta**. El **Plan de Claude** sigue funcionando a través de Claude Code en ese ordenador.
+3. ¿Te parece bien la lista? Ejecuta `assistant openclaw unused --yes`. Tu Machine hace primero una pregunta breve a cada clave y dirección. Si alguna no responde, sigue usando OpenClaw y te explica por qué.
 
 Un modelo que solo interviene si falla el principal y que no tiene una sesión iniciada aquí se queda atrás. La lista lo indica.
 
 A partir de entonces, elige la IA en **Ajustes**, **Modelo**. Los cambios que hagas en OpenClaw ya no se aplican a The Machine.
 
-Conserva la carpeta de OpenClaw, `~/.openclaw`. Las notas y habilidades de tu asistente, sus reglas para las herramientas y los servidores de herramientas siguen ahí. Es posible que el programa de OpenClaw deje de funcionar. Si ya no está la carpeta, el panel te indica qué falta.
+Conserva la carpeta de OpenClaw, `~/.openclaw`. Las notas y habilidades de tu asistente, sus reglas para las herramientas y los servidores de herramientas siguen ahí. El programa OpenClaw en sí puede detenerse. Si ya no está la carpeta, el panel te indica qué falta.
 
 ## Usa The Machine desde OpenClaw
 

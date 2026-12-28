@@ -1,5 +1,5 @@
 ---
-title: Salud de Machine
+title: Salud de tu Machine
 area: connections
 summary: El registro propio de tu Machine, para que detecte sus propios problemas. Solo lo consulta.
 covers: connector:gateway
@@ -13,9 +13,9 @@ El registro propio de tu Machine: ejecuciones fallidas, traspasos rechazados, me
 
 Puede aparecer una tarea cuando los registros locales confirman que nadie respondió a tu mensaje en el chat privado del bot de Telegram. Puede que The Machine se haya detenido antes de enviar una respuesta o que Telegram no haya podido entregarla. La tarea indica la fecha y la hora en que escribiste. Abre ese chat y responde a tu mensaje original. El texto de la solicitud no se incluye en la revisión.
 
-Mientras todavía se pueda reintentar una respuesta o no se sepa con certeza si se entregó, la alerta permanece en Salud de Machine. Si más tarde se confirma la respuesta, la tarea se cierra automáticamente.
+Mientras todavía se pueda reintentar una respuesta o no se sepa con certeza si se entregó, la alerta permanece en Salud de tu Machine. Si más tarde se confirma la respuesta, la tarea se cierra automáticamente.
 
-En tu propio ordenador, Salud de Machine también puede mostrarte **Termina de instalar la última actualización**: una parte de una actualización necesita un breve reinicio por la noche, pero durante algunas noches no se pudo hacer. Pregunta en su chat y The Machine termina de instalarla. La tarea se cierra automáticamente cuando esa parte está instalada.
+En tu propio ordenador, Salud de tu Machine también puede mostrarte **Termina de instalar la última actualización**: una parte de una actualización necesita un breve reinicio por la noche, pero durante algunas noches no se pudo hacer. Pregunta en su chat y The Machine termina de instalarla. La tarea se cierra automáticamente cuando esa parte está instalada.
 
 Si falla la actualización nocturna o tu Machine lleva más de una semana sin actualizarse (porque el ordenador está apagado o en reposo todas las noches, porque algo se ejecuta todas las noches o porque la actualización está desactivada), recibirás una tarea, **Hay que revisar la actualización**, que indica el motivo. Se cierra automáticamente cuando se instala la actualización.
 
@@ -37,12 +37,12 @@ Comprueba los registros locales. No vuelve a enviar mensajes.
 
 ## Conectarla
 
-- En una Machine alojada, está en la página de configuración, en **Más fuentes**, como Salud de Machine. Hay una por Machine.
-- En tu propio ordenador: **Conexiones**, **Otras**, Salud de Machine. O ejecuta `assistant connect gateway`.
+- En una Machine alojada, está en la página de configuración, en **Más fuentes**, como Salud de tu Machine. Hay una por Machine.
+- En tu propio ordenador: **Conexiones**, **Otras**, Salud de tu Machine. O ejecuta `assistant connect gateway`.
 
 ## Quitarla
 
-- En el panel: **Conexiones**, abre Salud de Machine y pulsa **Detalles** y luego **Desconectar**.
-- En una Machine alojada, también puedes pulsar **Quitar** junto a Salud de Machine en la página de configuración.
+- En el panel: **Conexiones**, abre Salud de tu Machine y pulsa **Detalles** y luego **Desconectar**.
+- En una Machine alojada, también puedes pulsar **Quitar** junto a Salud de tu Machine en la página de configuración.
 
 No hace falta desinstalar nada en ningún otro sitio.

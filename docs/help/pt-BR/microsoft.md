@@ -59,9 +59,9 @@ Para o administrador, no Microsoft Entra:
 
 1. Abra os logs de entrada da pessoa e procure o aplicativo **The Machine** em entradas não interativas.
 2. A tentativa de entrada que falhou indica a política de Acesso Condicional que a bloqueou. Permita o aplicativo ou a pessoa nessa política.
-3. Se nenhuma política aparecer, verifique em Aplicativos empresariais se The Machine está ativada e se a pessoa tem permissão para usá-la.
+3. Se nenhuma política aparecer, verifique em Aplicativos empresariais se a The Machine está ativada e se a pessoa tem permissão para usá-la.
 
-The Machine lê seus e-mails pelo próprio computador ou servidor, não pelo computador do trabalho. Uma política que exige um dispositivo da empresa ou acesso pela rede do escritório impede a conexão.
+A The Machine lê seus e-mails pelo próprio computador ou servidor, não pelo computador do trabalho. Uma política que exige um dispositivo da empresa ou acesso pela rede do escritório impede a conexão.
 
 ## Remover a conexão
 

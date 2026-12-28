@@ -53,7 +53,7 @@ Não existe um endereço para encaminhar e-mails, e você não precisa de um: el
 
 ## Ausência e respostas automáticas
 
-Não dá para fazer isso: The Machine não configura respostas automáticas. Configure essa opção no próprio Gmail ou Outlook. The Machine continua preparando rascunhos enquanto você está fora, e eles ficam aguardando você.
+Não dá para fazer isso: The Machine não configura respostas automáticas. Configure essa opção no próprio Gmail ou Outlook. A The Machine continua preparando rascunhos enquanto você está fora, e eles ficam aguardando você.
 
 ## Reservar, pedir ou pagar algo
 
@@ -65,4 +65,4 @@ Não dá para fazer isso: The Machine não participa de chamadas. Ela ajuda voc�
 
 ## Imprimir
 
-The Machine não tem botão de impressão. Use a função de impressão do navegador para imprimir a página que está vendo.
+A The Machine não tem botão de impressão. Use a função de impressão do navegador para imprimir a página que está vendo.

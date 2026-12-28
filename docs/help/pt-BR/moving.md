@@ -15,8 +15,8 @@ Tudo o que sua Machine aprende pertence a você: mensagens, tarefas, rascunhos, 
 No seu próprio computador:
 
 1. Em **Configurações** › **Geral** › **Exportar**, clique em **Exportar** ao lado de **Tudo**.
-2. Se quiser, escolha uma senha. Sem ela, você recebe um código de exportação dividido em nove grupos de quatro caracteres. Anote o código, pois você vai precisar dele para importar.
-3. Se quiser, ative **Incluir chaves e tokens** (é preciso definir uma senha) para não precisar conectar suas fontes novamente.
+2. Se quiser, escolha uma frase secreta. Sem ela, você recebe um código de exportação dividido em nove grupos de quatro caracteres. Anote o código, pois você vai precisar dele para importar.
+3. Se quiser, ative **Incluir chaves e tokens** (é preciso definir uma frase secreta) para não precisar conectar suas fontes novamente.
 4. Clique em **Iniciar exportação** e depois em **Baixar**. O arquivo é excluído após 24 horas ou imediatamente se você clicar em **Excluir**.
 
 Em uma Machine hospedada, as etapas são as mesmas. Enquanto ela estiver pausada ou encerrada, use **Exportar tudo** na página da sua conta e depois clique em **Baixar**.
@@ -26,10 +26,10 @@ O arquivo é sempre criptografado. Em seguida, Configurações mostra o que est�
 ## Importar
 
 1. Em **Configurações** › **Geral** › **Exportar**, clique em **Escolher arquivo** ao lado de Importar e selecione o arquivo de exportação.
-2. Digite a senha ou o código de exportação e clique em **Abrir**. The Machine verifica o arquivo inteiro primeiro.
+2. Digite a frase secreta ou o código de exportação e clique em **Abrir**. A The Machine verifica o arquivo inteiro primeiro.
 3. Em uma Machine hospedada, clique em **Importar agora**. No seu próprio computador, clique em **Substituir por esta exportação** e depois em **Substituir**. Em alguns minutos, a Machine reinicia com os dados importados e Configurações mostra **Importada**.
 
-Exportações antigas ainda podem ser abertas com o código ou a senha originais. A importação substitui o que está na Machine, mas antes guarda uma cópia. Nada é enviado automaticamente: os envios na fila aguardam você.
+Exportações antigas ainda podem ser abertas com o código ou a frase secreta originais. A importação substitui o que está na Machine, mas antes guarda uma cópia. Nada é enviado automaticamente: os envios na fila aguardam você.
 
 Se Configurações não conseguir reiniciar a The Machine no seu computador, ela mostrará os comandos para executar.
 

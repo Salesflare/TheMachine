@@ -11,13 +11,13 @@ translated: bdd4089feebbc102
 
 Tus menciones, respuestas y mensajes directos de X, en el navegador de tu Machine, con tu sesión iniciada. No marca nada como leído y no puede leer los mensajes cifrados de X Chat.
 
-Un mensaje de las [Notificaciones de Android](android.md) puede adelantar la siguiente comprobación durante tus horas de vigilia. Si coincide con un chat de la [Bandeja de entrada](inbox.md), se muestra una vista previa hasta que llega el mensaje completo.
+Un mensaje de las [Notificaciones de Android](android.md) puede adelantar la siguiente comprobación durante el día. Si coincide con un chat de la [Bandeja de entrada](inbox.md), se muestra una vista previa hasta que llega el mensaje completo.
 
 ## Qué puede enviar
 
 Un mensaje directo cuando pulsas **Enviar** en la [Bandeja de entrada](inbox.md), o una respuesta o un mensaje directo que apruebas en una tarea. Tu Machine usa la cuenta conectada a la conversación y espera si todavía está cambiando de cuenta para atender otra solicitud de X.
 
-X está pasando las cuentas a una nueva aplicación web. Si ya tienes acceso, tu Machine aún no puede enviar respuestas. Por eso, una respuesta que apruebes se detiene antes de publicarse y te lo indica. Los mensajes directos sí se envían.
+X está pasando las cuentas a una nueva aplicación web. Si la tuya ya la usa, tu Machine aún no puede enviar respuestas. Por eso, una respuesta que apruebes se detiene antes de publicarse y te lo indica. Los mensajes directos sí se envían.
 
 Esto no se hace a través de la API oficial de X. Leer y enviar de vez en cuando una respuesta que hayas aprobado es muy poco probable que cause problemas. Los envíos masivos o automatizados pueden hacer que bloqueen una cuenta.
 

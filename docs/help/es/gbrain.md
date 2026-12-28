@@ -1,7 +1,7 @@
 ---
 title: GBrain
 area: connections
-summary: Opcional. Mantén sincronizada la memoria de tu agente GBrain y permite que las comprobaciones la consulten.
+summary: Opcional. Mantén sincronizada con The Machine la memoria de tu agente GBrain y permite que las comprobaciones la consulten.
 covers: gbrain
 code: machine/knowledge/gbrain.py, dashboard.html
 order: 90

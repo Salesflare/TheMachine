@@ -25,7 +25,7 @@ Stories, chamadas e Note to Self são ignorados. Nada é marcado como lido.
 
 Envie uma mensagem de texto para uma conversa existente. Quando você digita na conversa, a mensagem é enviada sem citação. Um rascunho de tarefa cita a mensagem original somente se outra pessoa tiver escrito na mesma conversa desde então. As mensagens são enviadas uma de cada vez, com uma pausa entre elas.
 
-Se uma tarefa chegou por e-mail, mas você conversa com essa pessoa pelo Signal, diga isso no chat da tarefa. The Machine encontra a conversa existente com essa pessoa e muda o rascunho para o Signal, para você revisar e enviar. Ela nunca inicia uma conversa nova.
+Se uma tarefa chegou por e-mail, mas você conversa com essa pessoa pelo Signal, diga isso no chat da tarefa. A The Machine encontra a conversa existente com essa pessoa e muda o rascunho para o Signal, para você revisar e enviar. Ela nunca inicia uma conversa nova.
 
 As reações aparecem na mensagem. Passe o cursor sobre ela ou toque e segure para reagir pela sua conta vinculada do Signal. Escolha o mesmo emoji novamente para removê-lo ou escolha outro para substituí-lo.
 

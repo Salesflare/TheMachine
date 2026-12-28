@@ -36,7 +36,7 @@ Quando sua Machine estiver pronta, **Abrir seu painel** aparecerá no topo. Para
 
 ## Pedir uma fonte
 
-Faltou uma fonte? Em **Fontes**, na seção **Pedir uma fonte**, diga o nome do serviço e o que você quer ler. Depois, selecione **Criar**. Sua própria IA cria e testa a fonte na sua Machine. Se você optar por compartilhá-la, The Machine a disponibiliza para todo mundo no GitHub. Não precisa ter uma conta do GitHub. [Conecte o GitHub](github.md) para receber os créditos.
+Faltou uma fonte? Em **Fontes**, na seção **Pedir uma fonte**, diga o nome do serviço e o que você quer ler. Depois, selecione **Criar**. Sua própria IA cria e testa a fonte na sua Machine. Se você optar por compartilhá-la, a The Machine a disponibiliza para todo mundo no GitHub. Não precisa ter uma conta do GitHub. [Conecte o GitHub](github.md) para receber os créditos.
 
 ## Voltar mais tarde
 

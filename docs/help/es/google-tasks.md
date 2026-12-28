@@ -9,7 +9,7 @@ translated: 67d671646ed82eba
 ---
 ## Pasa tus tareas
 
-Conecta Google Tasks para importar las tareas abiertas de tus listas. También se importan sus títulos y fechas de vencimiento. Cada tarea se asigna a Trabajo o Personal según el tema, igual que las tareas que añades. Si pones una tarea en **Trabajo - The Machine** o **Personal - The Machine**, se asigna a esa área y su tarjeta muestra **Trabajo y personal**. Las tareas completadas hace poco se conservan como contexto, pero no se convierten en tareas.
+Conecta Google Tasks para importar las tareas abiertas de tus listas. También se importan sus títulos y fechas de vencimiento. Cada tarea se asigna a Trabajo o Personal según el tema, igual que las tareas que añades. Si pones una tarea en **Work - The Machine** o **Personal - The Machine**, se asigna a esa área y su tarjeta muestra **Trabajo y personal**. Las tareas completadas hace poco se conservan como contexto, pero no se convierten en tareas.
 
 Si mueves una tarea entre esas dos listas, también se mueve su tarea correspondiente. Google Tasks nunca se comparte con un Fleet de trabajo.
 
@@ -24,7 +24,7 @@ Las listas grandes pueden necesitar varias pasadas para importarse. **Actividad*
 
 ## Tus tareas en Google Tasks
 
-Tus tareas abiertas también aparecen en Google Tasks, incluidas las pospuestas y las que están en espera. Incluyen su fecha de vencimiento y un enlace a la tarea en The Machine, en las notas de la tarea: las personales aparecen en una lista llamada **Personal - The Machine** y las de trabajo, en **Trabajo - The Machine**. Puedes cambiar el nombre de estas listas. Si todavía no se sabe a qué área pertenece una tarea, se asigna a Trabajo y se mueve cuando se determina el área.
+Tus tareas abiertas también aparecen en Google Tasks, incluidas las pospuestas y las que están en espera. Incluyen su fecha de vencimiento y un enlace a la tarea en The Machine, en las notas de la tarea: las personales aparecen en una lista llamada **Personal - The Machine** y las de trabajo, en **Work - The Machine**. Puedes cambiar el nombre de estas listas. Si todavía no se sabe a qué área pertenece una tarea, se asigna a Trabajo y se mueve cuando se determina el área.
 
 Las copias mantienen el mismo orden que tus tareas en The Machine: primero, las que requieren tu atención; después, las que están en espera; y, por último, las pospuestas, cada una con la fecha en que vuelve a aparecer. Si arrastras una a otro sitio, se queda allí hasta que cambie el orden en The Machine.
 
