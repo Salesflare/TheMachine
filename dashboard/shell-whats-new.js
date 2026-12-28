@@ -42,13 +42,13 @@ const WN_ART={
  // A clock at its hour, then done
  // Two voices at once: one speaks while the other's line comes in under it
  talk:()=>wnC('m',84,66,20)+wnC('f',356,122,20)
-  +[14,30,46,24,52,34,18,40,26,12].map((h,i)=>`<path class="l" stroke-width="4" d="M${126+i*13} ${66-h/2}v${h}"/>`).join('')
-  +[12,26,38,20,44,30,16].map((h,i)=>`<path class="q" stroke-width="4" d="M${236+i*13} ${122-h/2}v${h}"/>`).join(''),
+  +[14,30,46,24,52,34,18,40,26,12].map((h,i)=>`<path class="l" d="M${126+i*13} ${66-h/2}v${h}"/>`).join('')
+  +[12,26,38,20,44,30,16].map((h,i)=>`<path class="q" d="M${236+i*13} ${122-h/2}v${h}"/>`).join(''),
  // A bill: the account it had before crossed out, the other one lit up with a warning
  bill:()=>wnR('c',110,12,220,156,12)+wnBar(130,32,70,'s',8)+wnBar(130,52,150)+wnBar(130,76,116)+'<path class="q" d="M124 79h128"/>'
   +wnR('f',122,96,196,40,8)+wnBar(134,113,116,'m')+wnC('m',296,116,11)+'<path class="k" d="M296 110v6.5m0 4.6v.1"/>'+wnBar(130,150,90),
  // A round watch: the time, the robot, and the count of what needs you
- face:()=>'<path class="e" d="M188 6h64l8 24h-80zM188 174h64l8-24h-80z"/>'+wnC('c',220,90,72)+wnBar(192,44,56,'s',12)+wnR('m',194,72,52,42,13)+wnC('t',209,93,5)+wnC('t',231,93,5)
+ face:()=>'<path class="c" d="M188 6h64l8 24h-80zM188 174h64l8-24h-80z"/>'+wnC('c',220,90,72)+wnBar(192,44,56,'s',12)+wnR('m',194,72,52,42,13)+wnC('t',209,93,5)+wnC('t',231,93,5)
   +wnC('f',250,70,10)+wnBar(196,128,48,'m',5),
  // A list of events with their days, and the one button for all of them
  calsteps:()=>wnR('c',90,10,260,160,12)+[0,1,2].map(i=>wnR('f',108,26+i*32,24,22,6)+wnBar(114,34+i*32,12,'m')+wnBar(146,30+i*32,[110,84,132][i],'s')+wnBar(146,40+i*32,70)+wnTick(328,37+i*32,8)).join('')
