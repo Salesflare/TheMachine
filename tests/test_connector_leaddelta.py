@@ -17,7 +17,7 @@ from unittest.mock import Mock, patch
 from connectors import leaddelta
 from seams import patch_everywhere
 from test_connectors import Response
-from machine.people import crm
+from machine.people import crm, job_news
 from machine.sources import enrichment
 from machine.people import leaddelta as leaddelta_people
 from machine.app import graph_actions
@@ -100,7 +100,7 @@ class LeadDeltaTests(unittest.TestCase):
 
     def job_lines(self, node):
         with self.store.connect() as db:
-            return [(json.loads(r[0]) if r[0] else None, json.loads(r[1])) for r in
+            return [(json.loads(r[0]) if r[0] else None, {k: v for k, v in json.loads(r[1]).items() if k != 'routes'}) for r in
                     db.execute("SELECT old,new FROM record_changes WHERE field='job' AND node_id=? ORDER BY id", (node,))]
 
     # Read only: one endpoint, GET, the key in its header
@@ -240,12 +240,12 @@ class LeadDeltaTests(unittest.TestCase):
                          [({'title': 'Engineer', 'company': 'Globex'}, {'title': 'CTO', 'company': 'Initech', 'via': 'LeadDelta'})])
         self.assertIsNone(self.rows()['c1']['moved_from'])
         with self.store.connect() as db:  # LinkedIn sees the same move later: no second line
-            self.assertFalse(crm.job_change(db, 'email:ada@globex.example', {'title': 'Engineer'}, {'title': 'cto', 'company': 'Initech'}, 'LinkedIn', LATER))
+            self.assertEqual(job_news.moved(db, 'email:ada@globex.example', {'title': 'cto', 'company': 'Initech'}, LATER, 'connections', old={'title': 'Engineer'}, now=LATER), 'same')
         self.assertEqual(len(self.job_lines('email:ada@globex.example')), 1)
 
     def test_a_move_linkedin_noted_first_is_not_noted_again(self):
         with self.store.connect() as db:
-            self.assertTrue(crm.job_change(db, 'email:ada@globex.example', {'title': 'Engineer'}, {'title': 'CTO', 'company': 'Initech'}, 'LinkedIn', NOW))
+            self.assertEqual(job_news.moved(db, 'email:ada@globex.example', {'title': 'CTO', 'company': 'Initech'}, NOW, 'connections', old={'title': 'Engineer'}, now=NOW), 'new')
         self.pages = [[person(1, 'Ada Quill', 'ada@globex.example', title='Engineer', company='Globex')]]
         self.sync()
         self.clock = LATER
