@@ -210,4 +210,20 @@
     <string name="listen_row_off_wrist">Hors du poignet</string>
     <string name="listen_row_bedtime">Coucher</string>
     <string name="listen_row_mic_off">micro coupé</string>
+    <string name="todo_open_phone">Ouvrir sur le téléphone</string>
+    <string name="todo_chat">Chat</string>
+    <string name="todo_read_all">Tout lire</string>
+    <string name="todo_voice">Dire quelque chose</string>
+    <string name="todo_voice_stop">Arrêter</string>
+    <string name="todo_no_reach">Votre Machine est injoignable.</string>
+    <string name="todo_old_machine">Le lancement et le chat arrivent ici dès que votre Machine et l\'app du téléphone sont à jour.</string>
+    <string name="todo_more_phone">Les messages précédents sont sur votre téléphone.</string>
+    <string name="action_not_needed">Pas nécessaire</string>
+    <string name="draft_send">Envoyer</string>
+    <string name="draft_to">À</string>
+    <string name="draft_file">Joint</string>
+    <string name="draft_too_long">Trop long à lire ici.</string>
+    <string name="draft_changed">Il a changé. Relisez-le.</string>
+    <string name="draft_unsure">Envoi incertain. Vérifiez sur votre téléphone.</string>
+    <string name="todo_more">Plus</string>
 </resources>

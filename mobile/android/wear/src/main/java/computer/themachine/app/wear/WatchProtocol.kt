@@ -9,7 +9,8 @@ import java.nio.ByteOrder
  *
  * Security invariants:
  * - The watch never holds Machine URLs, cookies, or tokens; it talks only to the phone app over Wearable Data Layer.
- * - Watch to-do actions only permit "done" and "snooze" (never Send or Do it).
+ * - What may wait on the watch for the phone is only "done" and "snooze" (never Send or Do it). A to-do's page (TodoLink)
+ *   is live: one press at a time, for what the Machine offers at that moment, and a draft only after it was read here.
  */
 object WatchProtocol {
     const val CAPABILITY_PHONE = "machine_phone"
@@ -18,6 +19,8 @@ object WatchProtocol {
     const val DATA_TODOS = "/machine/todos"
     const val PATH_DECIDE = "/machine/wear/decide"
     const val PATH_ACTION_ACK = "/machine/wear/action/ack"
+    const val PATH_TODO = "/machine/wear/todo"
+    const val PATH_TODO_ANSWER = "/machine/wear/todo/answer"
     const val PATH_REFRESH = "/machine/wear/refresh"
     const val PATH_ADD = "/machine/wear/add"
     const val PATH_UNDO_ADD = "/machine/wear/add/undo"
@@ -182,6 +185,8 @@ data class WatchTodo(
     /** The Machine works on it now: what its robot does (read, type or think; null: no run) and the step in words. */
     val look: String? = null,
     val step: String = "",
+    /** The words of its Do it, when the list knows them already. */
+    val lead: String = "",
 )
 
 /** A coming calendar meeting, as the Machine gave it (ISO times with their offset), for the watch's own answers. */

@@ -208,4 +208,20 @@
     <string name="listen_row_off_wrist">Niet om je pols</string>
     <string name="listen_row_bedtime">Bedtijd</string>
     <string name="listen_row_mic_off">microfoon uit</string>
+    <string name="todo_open_phone">Open op telefoon</string>
+    <string name="todo_chat">Chat</string>
+    <string name="todo_read_all">Alles lezen</string>
+    <string name="todo_voice">Zeg iets</string>
+    <string name="todo_voice_stop">Stop</string>
+    <string name="todo_no_reach">Je Machine is niet bereikbaar.</string>
+    <string name="todo_old_machine">Doen en de chat werken hier zodra je Machine en telefoonapp bijgewerkt zijn.</string>
+    <string name="todo_more_phone">Eerdere berichten staan op je telefoon.</string>
+    <string name="action_not_needed">Niet nodig</string>
+    <string name="draft_send">Versturen</string>
+    <string name="draft_to">Aan</string>
+    <string name="draft_file">Bijlage</string>
+    <string name="draft_too_long">Deze is te lang om hier te lezen.</string>
+    <string name="draft_changed">Hij is veranderd. Lees hem opnieuw.</string>
+    <string name="draft_unsure">Niet zeker of het weg is. Kijk op je telefoon.</string>
+    <string name="todo_more">Meer</string>
 </resources>

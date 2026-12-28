@@ -211,4 +211,20 @@
     <string name="listen_row_off_wrist">Не на руке</string>
     <string name="listen_row_bedtime">Время сна</string>
     <string name="listen_row_mic_off">микрофон выкл.</string>
+    <string name="todo_open_phone">Открыть на телефоне</string>
+    <string name="todo_chat">Чат</string>
+    <string name="todo_read_all">Прочитать всё</string>
+    <string name="todo_voice">Сказать</string>
+    <string name="todo_voice_stop">Стоп</string>
+    <string name="todo_no_reach">Нет связи с Machine.</string>
+    <string name="todo_old_machine">Запуск и чат появятся здесь, когда Machine и приложение на телефоне обновятся.</string>
+    <string name="todo_more_phone">Более ранние сообщения на телефоне.</string>
+    <string name="action_not_needed">Не нужно</string>
+    <string name="draft_send">Отправить</string>
+    <string name="draft_to">Кому</string>
+    <string name="draft_file">Вложение</string>
+    <string name="draft_too_long">Слишком длинно, чтобы читать здесь.</string>
+    <string name="draft_changed">Текст изменился. Прочитайте снова.</string>
+    <string name="draft_unsure">Неясно, ушло ли. Проверьте на телефоне.</string>
+    <string name="todo_more">Ещё</string>
 </resources>

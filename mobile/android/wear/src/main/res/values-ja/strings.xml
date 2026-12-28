@@ -201,4 +201,20 @@
     <string name="listen_row_off_wrist">未装着</string>
     <string name="listen_row_bedtime">おやすみ時間</string>
     <string name="listen_row_mic_off">マイクオフ</string>
+    <string name="todo_open_phone">スマホで開く</string>
+    <string name="todo_chat">チャット</string>
+    <string name="todo_read_all">全文を読む</string>
+    <string name="todo_voice">話す</string>
+    <string name="todo_voice_stop">停止</string>
+    <string name="todo_no_reach">Machineに接続できませんでした。</string>
+    <string name="todo_old_machine">Machineとスマホのアプリが最新になると、ここで実行とチャットが使えます。</string>
+    <string name="todo_more_phone">以前のメッセージはスマホにあります。</string>
+    <string name="action_not_needed">不要</string>
+    <string name="draft_send">送信</string>
+    <string name="draft_to">宛先</string>
+    <string name="draft_file">添付</string>
+    <string name="draft_too_long">ここで読むには長すぎます。</string>
+    <string name="draft_changed">内容が変わりました。もう一度読んでください。</string>
+    <string name="draft_unsure">送信できたか不明です。スマホで確認してください。</string>
+    <string name="todo_more">続き</string>
 </resources>

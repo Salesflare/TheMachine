@@ -75,7 +75,7 @@ import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.Text
 
 /** What the robot does under the words. */
-private enum class TalkPose(val picture: Int) {
+internal enum class TalkPose(val picture: Int) {
     LISTENS(R.drawable.robot_calm), TALKS(R.drawable.robot_talks), LOOKS_UP(R.drawable.robot_laptop)
 }
 
@@ -246,7 +246,7 @@ internal fun TalkChatScreen(
 
 /** The robot under the words: he sways a little while he talks or looks something up, and stands still while he listens. */
 @Composable
-private fun TalkRobot(pose: TalkPose, moves: Boolean, modifier: Modifier) {
+internal fun TalkRobot(pose: TalkPose, moves: Boolean, modifier: Modifier) {
     val resolver = LocalContext.current.contentResolver
     val animated = remember { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
     var phase by remember { mutableFloatStateOf(0f) }
@@ -340,7 +340,7 @@ private fun stepText(doing: String): String = stringResource(
 )
 
 @Composable
-private fun Note(text: String) {
+internal fun Note(text: String) {
     Text(text, color = WearColors.OnSurfaceDim, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 8.dp))
 }
 

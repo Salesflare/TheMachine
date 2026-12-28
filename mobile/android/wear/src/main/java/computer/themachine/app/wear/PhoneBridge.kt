@@ -30,6 +30,7 @@ object PhoneBridge {
     private const val TIMEOUT_SEC = 10L
     private const val STREAM_TIMEOUT_SEC = 30L
     private val WORKER = Executors.newSingleThreadExecutor()
+    private val PAGE = Executors.newSingleThreadExecutor() // a to-do that is open never waits behind a recording
 
     /**
      * Find the paired phone node advertising [WatchProtocol.CAPABILITY_PHONE], or null if not connected. Notes on the
@@ -109,6 +110,15 @@ object PhoneBridge {
         }
     }
 
+    /** One question or press of the to-do that is open (TodoLink); [away] when the phone can't be reached. Never queued. */
+    internal fun askTodo(context: Context, body: JSONObject, away: () -> Unit) {
+        val app = context.applicationContext
+        PAGE.execute {
+            val node = phoneNodeId(app)
+            if (node == null || !sendJson(app, node, WatchProtocol.PATH_TODO, body)) away()
+        }
+    }
+
     private val ASLEEP_RETRY_MIN = longArrayOf(1, 2, 5, 15)
     private const val PREF_ASLEEP_TRIES = "asleep_tries"
 
@@ -152,7 +162,7 @@ object PhoneBridge {
     }
 
     /**
-     * Send Mark done or Snooze for a to-do (never Send or Do it). Applies optimistically and queues offline if the
+     * Send Mark done or Snooze for a to-do (never Send or Do it: those are live, [askTodo]). Applies optimistically and queues offline if the
      * phone is currently away.
      */
     fun sendDecide(context: Context, todoId: String, action: String): Boolean {
@@ -374,6 +384,7 @@ object PhoneBridge {
                     due = o.optString("due", "").takeIf { it.isNotEmpty() },
                     look = o.optString("look", "").takeIf { it.isNotEmpty() },
                     step = o.optString("step", ""),
+                    lead = o.optString("lead", ""),
                 )
             }
         }.getOrDefault(emptyList())
