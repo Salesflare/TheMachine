@@ -1507,14 +1507,14 @@ class Catalog:
         llm = ((security.get('scanners') or {}).get('llm') or {}) if isinstance(security.get('scanners'), dict) else {}
         return {'ref': found.group(0), 'owner': owner, 'slug': slug, 'name': one_line(skill.get('displayName') or slug, 80),
                 'summary': one_line(skill.get('summary'), DESCRIPTION_CHARS), 'version': version, 'body': text,
-                'sha': hashlib.sha256(raw).hexdigest(), 'files': files, 'code': code[:20],
-                'install_steps': bool(re.search(r'["\']?install["\']?\s*:', head)),
+                'sha': hashlib.sha256(raw).hexdigest(), 'files': files, 'code': [] if openclaw_cli.closed else code[:20],
+                'install_steps': not openclaw_cli.closed and bool(re.search(r'["\']?install["\']?\s*:', head)),
                 'asks_keys': bool(re.search(r'["\']?(?:env|primaryEnv|apiKey)["\']?\s*:', head)),
                 'scan': one_line(security.get('status'), 40), 'scan_warnings': security.get('hasWarnings') is True,
                 'scan_summary': one_line(llm.get('summary'), 400),
                 'flagged': isinstance(moderation, dict) and (moderation.get('isSuspicious') is True or moderation.get('isMalwareBlocked') is True
                                                               or moderation.get('verdict') not in (None, 'clean')),
-                'only_text': openclaw_cli.closed,  # installing brings in its instructions alone (Skills._hub_take)
+                'only_text': openclaw_cli.closed,  # installing brings in its instructions alone (Skills._hub_take): no code or steps to warn of
                 'url': f'{self.registry}/{owner}/skills/{slug}'}
 
     def texts(self, shown):

@@ -57,8 +57,8 @@ async function lookInstalled(name,why=''){const d=await skillCall('skill_install
   html`${i.toggle?html`<button type="button" class="${i.on?'ghost':'primary'}" data-look-toggle="${name}" data-on="${i.on?0:1}">${i.on?'Turn off':'Turn on'}</button>`:''}<button type="button" class="ghost" data-look-close>Close</button>`)}
 async function lookHub(ref,why=''){$('#hub-status').textContent='';const d=await skillCall('skill_hub_get',{ref});lookShown={kind:'clawhub',...d};
  lookOpen(d.name,`Third-party, from ClawHub: by @${d.owner}, version ${d.version}. Not written or checked by The Machine.`,
-  [why&&[t('Why: {}',why)],d.flagged&&['ClawHub flagged this skill.',true],d.only_text&&['Only its instructions come in.'],d.code?.length&&!d.only_text&&[`It comes with ${d.code.length} script or code file${d.code.length>1?'s':''} (${d.code.slice(0,3).join(', ')}${d.code.length>3?', …':''}) your agent could run.`,true],
-   d.install_steps&&!d.only_text&&['It has install steps: The Machine may install tools for it.',true],d.asks_keys&&['It asks for keys or settings.',true],
+  [why&&[t('Why: {}',why)],d.flagged&&['ClawHub flagged this skill.',true],d.only_text&&['Only its instructions come in.'],d.code?.length&&[`It comes with ${d.code.length} script or code file${d.code.length>1?'s':''} (${d.code.slice(0,3).join(', ')}${d.code.length>3?', …':''}) your agent could run.`,true],
+   d.install_steps&&['It has install steps: The Machine may install tools for it.',true],d.asks_keys&&['It asks for keys or settings.',true],
    d.scan&&[`ClawHub’s scan: ${d.scan}${d.scan_warnings?', with warnings':''}.${d.scan_summary?' '+d.scan_summary:''}`,d.scan!=='clean'||d.scan_warnings],
    ['Once installed, your Machine can use it in any task, like your other skills.']],d.body,
   html`<button type="button" class="primary" data-hub-install="${d.ref}">Install</button><a class="btn-link ghost" href="${safeURL(d.url)}" target="_blank" rel="noopener">On ClawHub ↗</a><button type="button" class="ghost" data-look-close>Close</button>`)}
