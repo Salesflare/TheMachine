@@ -769,6 +769,26 @@ class SlackHistory(SlackSetUp):
         connector = next(c for c in self.app.store.snapshot([SLACK])['connectors'] if c['id'] == 'slack')
         self.assertEqual(connector['backfill'], {'back_to': '2026-03', 'done': True, 'kept': 4})  # the card's History line
 
+    def test_a_deletion_it_comes_across_takes_the_kept_message_and_its_thread_is_still_read(self):
+        self.first_look_over()
+        root, named, new = ts(self.KICKOFF), ts('2026-04-20T10:00:00+00:00'), ts('2026-04-10T10:00:00+00:00')
+        kept = [a.slack_event(SLACK, {'id': 'C0SALES001', 'name': 'sales', 'type': 'channel'}, m) for m in (
+            slack_msg(self.KICKOFF, 'U0ROBIN01', 'Kickoff heron'), slack_msg('2026-04-20T10:00:00+00:00', 'U0ROBIN01', 'Second heron'))]
+        self.store.commit_page('slack', None, kept, record_sync=False, history=True)
+        gone = {'type': 'message', 'subtype': 'tombstone', 'user': 'USLACKBOT', 'text': 'This message was deleted.', 'hidden': True}
+        first = {**gone, 'ts': root, 'thread_ts': root, 'reply_count': 1}
+        self.client.pages[('conversations.history', 'C0SALES001', None, None)] = {'messages': [
+            first, {'type': 'message', 'subtype': 'message_deleted', 'ts': ts('2026-04-21T10:00:00+00:00'), 'deleted_ts': named}, {**gone, 'ts': new}]}
+        self.client.pages[('conversations.replies', 'C0SALES001', root, None)]['messages'][0] = first
+        while self.app.history_step():
+            pass
+        rows = {r[0]: tuple(r)[1:] for r in self.rows("SELECT source_id,deleted,title,body,history FROM events WHERE source_id LIKE 'C0%'")}
+        reply = rows.pop('C0SALES001:' + ts('2026-05-02T10:00:00+00:00'))
+        self.assertEqual((reply[0], reply[2]), (0, 'Looks good'))
+        self.assertEqual(rows, {'C0SALES001:' + t: (1, '', '', 1) for t in (root, named)})  # still history; the one never kept isn't there
+        self.assertEqual(len(self.rows('SELECT event_id FROM source_deletions')), 2)
+        self.assertEqual(self.rows("SELECT 1 FROM event_search WHERE event_search MATCH 'heron'"), [])
+
     def test_a_conversation_slack_refuses_never_holds_up_the_others(self):
         # An answer about one conversation that isn't "gone" (a label Slack.read doesn't know, a missing scope for its
         # kind) kept that conversation first in line, so this connection's history never went on.
