@@ -597,7 +597,7 @@ class Removal(unittest.TestCase):
         self.slack('T2', 'work:Acme')
         config = onboarding.load(self.path)
         self.assertNotIn('own_id', onboarding.new_account(config, 'slack', 'work-given', onboarding.AnswersUI({})))
-        with mock.patch.object(onboarding.left_accounts, '_ask', return_value=None):  # the messages can't be read just now
+        with mock.patch.object(onboarding.left_accounts, 'asked', return_value=None):  # the messages can't be read just now
             unread = onboarding.new_account(config, 'slack', ui=onboarding.AnswersUI({}))
             onboarding.left_accounts.settle(config, unread)
         self.assertNotIn('own_id', unread)

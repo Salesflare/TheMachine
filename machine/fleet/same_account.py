@@ -38,7 +38,14 @@ def same(one, other):
 
 def twin(config, account):
     """The connection already here that reads the same account as this one, the oldest first, else None."""
-    return next((a for a in config.get('accounts') or [] if isinstance(a, dict) and not a.get('retired') and same(a, account)), None)
+    return next((a for a in config.get('accounts') or [] if isinstance(a, dict) and not a.get('retired') and (same(a, account) or _same_brand(config, a, account))), None)
+
+
+def _same_brand(config, kept, account):
+    """A Trakkr connection from before one said whose it is (connectors/trakkr.py check): its overview of that brand is here."""
+    brand = account.get('workspace_id')
+    return bool(brand) and kept.get('service') == account.get('service') == 'trakkr' and kept.get('id') != account.get('id') and not received(kept) \
+        and bool(left_accounts.asked(config, 'SELECT 1 FROM events WHERE account_id=? AND source_id=? LIMIT 1', kept['id'], 'trend:' + brand))
 
 
 def key_file(config, account):

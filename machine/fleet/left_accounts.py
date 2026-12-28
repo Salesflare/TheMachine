@@ -44,7 +44,7 @@ def everyone(config):
     return sorted((n for n in (found.values() if isinstance(found, dict) else ()) if isinstance(n, dict) and n.get('id')), key=lambda n: n.get('order') or 0)
 
 
-def _ask(config, sql, *args):
+def asked(config, sql, *args):
     """The rows, none when there is no database yet, None when it can't be read."""
     path = Path(str(config.get('database') or '')).expanduser()
     if not config.get('database') or not path.is_file():
@@ -58,7 +58,7 @@ def _ask(config, sql, *args):
 
 def _used(config, account_id):
     """Whether messages are kept under this id; None when they can't be read."""
-    rows = _ask(config, 'SELECT 1 FROM events WHERE account_id=? LIMIT 1', account_id)
+    rows = asked(config, 'SELECT 1 FROM events WHERE account_id=? LIMIT 1', account_id)
     return None if rows is None else bool(rows)
 
 

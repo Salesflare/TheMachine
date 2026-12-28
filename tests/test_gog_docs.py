@@ -361,7 +361,7 @@ class Ids(Base):
     def test_documents_nobody_noted_block_the_id_too_and_an_unreadable_store_stops_it(self):
         self.keep({**DOCS, 'id': 'work-docs'})
         self.assertNotEqual(self.connect({**MAIL, 'id': 'work-gmail'})['id'], 'work-docs')
-        with patch.object(onboarding.left_accounts, '_ask', return_value=None), self.assertRaises(onboarding.SetupError):
+        with patch.object(onboarding.left_accounts, 'asked', return_value=None), self.assertRaises(onboarding.SetupError):
             self.connect({**MAIL, 'id': 'work-gmail'})
 
     def test_disconnecting_gmail_stops_its_docs_and_disconnecting_docs_leaves_gmail(self):

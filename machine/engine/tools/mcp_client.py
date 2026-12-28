@@ -32,7 +32,13 @@ LOADERS = ('NODE_OPTIONS', 'PYTHONSTARTUP', 'PYTHONHOME', 'PYTHONPATH', 'PERL5OP
 
 
 class Trouble(ValueError):
-    """In words the model may read."""
+    """In words the model may read. For a caller that is no model: `status` of the HTTP answer behind it, and the seconds it said to wait."""
+    status = retry_after = None
+
+    def of(self, response):
+        wait = response.getheader('Retry-After') or ''
+        self.status, self.retry_after = response.status, int(wait) if wait.isdecimal() and len(wait) < 7 else None
+        return self
 
 
 class SignIn(Trouble):
@@ -283,11 +289,11 @@ class Address(Connection):
         if response.status == 401 and token and token != rejected:
             return self.open(method, url, body, until, headers, moved, token)  # refused before anything was done: once more with a fresh one
         if response.status in (401, 403):
-            raise SignIn(f'{self.name} did not accept the sign-in.')
+            raise SignIn(f'{self.name} did not accept the sign-in.').of(response)
         if response.status == 404 and self.session:
             self.over = True
             raise Away(f'{self.name} ended the session, so this was not done. Call it again.')
-        raise Trouble(f'{self.name} answered with error {response.status}.')
+        raise Trouble(f'{self.name} answered with error {response.status}.').of(response)
 
     def trust(self):
         given = self.settings

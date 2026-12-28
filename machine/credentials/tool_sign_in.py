@@ -14,6 +14,7 @@ import contextlib
 import hashlib
 import hmac
 import json
+import logging
 import re
 import secrets
 import threading
@@ -154,6 +155,8 @@ def tokens(record, form, opener=None, now=time.time):
     if status >= 500 or status == 429:
         raise Refused('unreachable')
     if status != 200:
+        said = answer.get('error') if re.fullmatch('[a-z_]{1,40}', str(answer.get('error'))) else '-'
+        logging.getLogger('personal-assistant').info('sign-in refused by its server grant=%s status=%s error=%s', form.get('grant_type'), status, said)
         raise Refused('ended' if answer.get('error') in ENDED else 'refused')  # only when it says so: a gate in between can answer 401 too
     access, life = answer.get('access_token'), answer.get('expires_in')
     if not isinstance(access, str) or not access or re.search(r'[\r\n]', access) or str(answer.get('token_type') or 'bearer').lower() != 'bearer':
@@ -245,23 +248,34 @@ def forget(config, name):
         _save(store, name, None)
 
 
+def tidy(config, start, used):
+    """Forgets the sign-ins whose name begins with `start` and that nothing uses: of a setup that didn't finish, or replaced since."""
+    store = own_chatgpt.vault(config)
+    with store.locked(name=LOCK):
+        for name in [n for n in _records(store) if n.startswith(start) and n not in used]:
+            _save(store, name, None)
+
+
 class Attempt:
     """One sign-in: `url` is what the owner's browser opens, `outcome` how it ended. The one before stays until this one is whole.
     away: the browser is on another device, and the owner brings the address back. home: the dashboard's own https address for it (HOME), where
-    the tool's page sends that browser itself; a tool that takes no such address gets the other way."""
+    the tool's page sends that browser itself; a tool that takes no such address gets the other way.
+    keep: a name to keep this Machine's registration there under, for the next attempt (with away or home, whose address stays the same)."""
 
-    def __init__(self, config, name, url, given=None, away=False, opener=None, now=time.time, home=''):
+    def __init__(self, config, name, url, given=None, away=False, opener=None, now=time.time, home='', keep=''):
         self.config, self.name, self.at, self.opener, self.now, self.away = config, name, url, opener, now, away
         self.outcome, self.done, self.taking = None, threading.Event(), threading.Lock()
         self.state, self.verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
         self.ways = found(url, opener)
-        self.home, self.client = home, None
-        if home and self.ways['register']:
+        known = record_of(config, keep, url) if keep else {}
+        known = known if known.get('asked') == home and known.get('token') == self.ways['token'] else {}
+        self.home, self.client, self.redirect = home, tuple(known['client']) if known else None, known.get('redirect', '')
+        if home and self.ways['register'] and not known:
             with contextlib.suppress(Refused):
                 self.redirect, self.client = home, register(self.ways, home, opener)
-        self.home = home if self.client else ''
+        self.home = home if self.client and self.redirect == home else ''
         self.server = None if away or self.home else own_chatgpt._Listener(('127.0.0.1', 0), own_chatgpt._Callback)
-        self.redirect = self.home or f'http://127.0.0.1:{secrets.choice(own_chatgpt.PORTS) if away else self.server.server_address[1]}{own_chatgpt.CALLBACK}'
+        self.redirect = self.home or known.get('redirect') or f'http://127.0.0.1:{secrets.choice(own_chatgpt.PORTS) if away else self.server.server_address[1]}{own_chatgpt.CALLBACK}'
         try:
             own = given if isinstance(given, dict) else {}
             # a client the owner set up there by hand only where new ones can't make themselves known: it was made for OpenClaw
@@ -270,6 +284,10 @@ class Attempt:
             if self.server:
                 self.server.server_close()
             raise
+        if keep and not known:
+            store = own_chatgpt.vault(config)
+            with store.locked(name=LOCK):
+                _save(store, keep, {'url': url, 'asked': home, 'redirect': self.redirect, 'client': list(self.client), 'token': self.ways['token']})
         scope = str(own.get('scope') or self.ways['scope'])
         challenge = base64.urlsafe_b64encode(hashlib.sha256(self.verifier.encode()).digest()).decode().rstrip('=')
         parts = urllib.parse.urlsplit(self.ways['authorize'])
