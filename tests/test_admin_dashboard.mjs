@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
-import {quiet,trackRequests} from './page-calls.mjs';
+import {quiet,settled,trackRequests} from './page-calls.mjs';
 import {base} from './head-states.mjs';
 import {NOW,empty,household,companies} from './admin-household.mjs';
 const {chromium}=await import('./browser.mjs');
@@ -164,7 +164,9 @@ try{
   // what comes near: quiet lines over the to-dos, told once, that open their line here; no count
   near=[{id:data.docs.rows.find(r=>r.supplier==='Harbor Books').id,kind:'voucher',section:'docs',day:'2027-01-08',name:'Harbor Books',side:'personal'},{id:data.back.rows[0].id,kind:'return',section:'back',day:'2026-12-29',name:'A very long name of a thing bought in a shop far away that goes on',side:'personal'}];
   posts.length=0;await page.goto('about:blank');await page.goto(url);await page.locator('.trip-line').nth(1).waitFor();assert.match((await page.locator('.trip-line').first().innerText()).replace(/\s+/g,' '),/^Harbor Books Voucher, valid until /);
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.waitForTimeout(1700);assert.equal(posts.filter(p=>p.op==='shown').length,1);await shot('near');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await settled(()=>posts.filter(p=>p.op==='shown').length,1,'told once');
+  // drawn again, it sets no second one going
+  assert.equal(await page.evaluate(()=>{const real=setTimeout;let set=0;window.setTimeout=(f,ms,...a)=>{if(ms===1500)set++;return real(f,ms,...a)};try{nearLines();render()}finally{window.setTimeout=real}return set}),0);await shot('near');
   await press(page.locator('[data-near-x]').nth(1));await quiet(page);assert.equal(await page.locator('.trip-line').count(),1);assert.equal(posts.findLast(p=>p.op==='close').kind,'return');
   await press(page.locator('[data-near]').first());await line('docs','Harbor').locator('.pu-in').waitFor();near=[];
   // refused: it comes back, with the error

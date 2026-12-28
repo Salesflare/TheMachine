@@ -71,7 +71,7 @@ try{
  assert.equal(plain(await end.locator('.fl-read').innerText()),'Read 212 emails since December 18. Nothing needs you so far.');
  assert.ok((await end.innerText()).includes('I also looked through the past month for open questions, bills and bookings.'));
  if(process.env.SHOTS)for(const theme of ['light','dark'])for(const width of [390,1440]){await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme});
-  await page.waitForTimeout(400);await page.screenshot({path:`${process.env.SHOTS}/empty-${width}-${theme}.png`})}
+  await quiet(page);await page.screenshot({path:`${process.env.SHOTS}/empty-${width}-${theme}.png`})}
  await page.setViewportSize({width:390,height:844});
  done={...done,since:undefined,month:undefined,kinds:{email:8,meeting:2}};
  // A service that mails the owner often and isn't connected (first_look_connect) comes first, as a concrete offer
