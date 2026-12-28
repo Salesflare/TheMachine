@@ -246,7 +246,7 @@ class PersonSummary(unittest.TestCase):
         timeutil.pin('2026-10-05T03:00:00+00:00')
         with patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('America/Los_Angeles')):
             with self.store.connect() as db:
-                person = {'id': ANN, 'info': {'identifiers': [ANN]}}
+                person = {'id': ANN, 'name': 'Ann Example', 'info': {'identifiers': [ANN]}}
                 shown = lambda: [f['id'] for f in person_summary.evidence(db, graph.Owner({'accounts': self.accounts}, db), person, graph.person_evidence)['facts']]
                 for last, there in (('2026-10-04', [f'F{self.fact}']), ('2026-10-03', [])):
                     db.execute('UPDATE facts SET valid_until=? WHERE id=?', (last, self.fact))
