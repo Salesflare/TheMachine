@@ -16,7 +16,7 @@ import re
 from decimal import Decimal
 
 from machine.admin import carriers, papers
-from machine.admin.checks import bare, flat, plain
+from machine.admin.checks import bare, flat, plain, sums_meet
 from machine.routines import mail_cleanup
 from machine.store import first_pass
 import timeutil
@@ -87,6 +87,7 @@ def left(db):
 
 def sweep(db):
     """Once a day: what is about messages that are no more."""
+    left(db)  # before the pair is forgotten: nothing else knows what else was in its row
     held = known(db)
     there = {r[0] for r in db.execute('SELECT event_id FROM admin_papers WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted({e for k in held for e in k})),))}
     for a, b in held:
@@ -180,7 +181,7 @@ def _amounts(a, b):
     """True when an amount of one is the other's (its total, or what one of its things costs), False when they differ, None when one says none."""
     if not a.sums or not b.sums:
         return None
-    if a.sums & b.sums:
+    if sums_meet(a.sums, b.sums):
         return True
     if not {c for c, _ in a.sums} & {c for c, _ in b.sums}:
         return False

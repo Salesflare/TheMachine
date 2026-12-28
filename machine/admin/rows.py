@@ -23,7 +23,7 @@ from decimal import Decimal
 
 from machine import todo_areas
 from machine.admin import carriers, lines, papers as admin_papers, same
-from machine.admin.checks import SHARED, bare, flat, months_on, plain
+from machine.admin.checks import SHARED, bare, flat, months_on, plain, sums_meet
 
 SAME_DAYS = 14       # an order, its invoice and its receipt without a number: this close
 SHIP_DAYS = 45       # a shipping notice without a number: this long after its order
@@ -160,7 +160,7 @@ def _without_number(g, others):
     back = g.roles <= {'refund', 'return', 'canceled'}
     if g.sums:
         days = REFUND_DAYS if back else SAME_DAYS
-        return _only([h for h in near if h.sums & g.sums and not h.roles & g.roles and abs((h.day - g.day).days) <= days])
+        return _only([h for h in near if sums_meet(h.sums, g.sums) and not h.roles & g.roles and abs((h.day - g.day).days) <= days])
     if g.roles <= {'parcel', 'warranty', 'return', 'canceled'}:
         names = {plain(i['name']).casefold() for p in g.papers for i in p.get('items', ())}
         fit = [h for h in near if 0 <= (g.day - h.day).days <= SHIP_DAYS and not (g.tracks and h.tracks and 'parcel' in g.roles and not names)]
@@ -337,13 +337,17 @@ def _until(papers, what, term, bought, delivered):
 
 def parcels(papers):
     """Each parcel as its messages say it, by tracking number: the last word on its state, the last day given for it.
-    Delivered stays, unless it went back; a message without a number is about the one parcel there is."""
+    Delivered stays, unless it went back; a message without a number is about the one parcel there is, or the one still on its way.
+    When that can be more than one, it says nothing about any of them; when all have come, it is of a new one."""
     out = {}
     for p in papers:
         for i in p.get('parcels', ()):
             key = bare(i.get('number'))
             if not key:
-                key = next(iter(out)) if len(out) == 1 else ''
+                open_ = [k for k, one in out.items() if one.get('state') not in ('delivered', 'returned')]
+                if '' not in out and len(out) > 1 and (len(open_) > 1 or not open_ and i.get('state') in (None, 'delivered', 'returned')):
+                    continue
+                key = next(iter(out)) if len(out) == 1 else '' if '' in out or not open_ else open_[0]
             elif '' in out and len(out) == 1:  # the notice before it had no number yet
                 out[key] = out.pop('')
             one = out.setdefault(key, {})
@@ -404,6 +408,8 @@ def _buy(db, g, area, shops, clear, called):
     papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
     number = _first(papers, 'order') or _first(papers, 'invoice')
     main = next((p for role in ('order', 'invoice', 'receipt') for p in papers if p['role'] == role and p.get('total')), None)
+    if main and main['role'] == 'invoice' and len({p['invoice'] for p in papers if p['role'] == 'invoice' and p.get('invoice')}) > 1 and len({p['total'] for p in papers if p['role'] == 'invoice' and p.get('total')}) > 1:
+        main = next((p for p in papers if p['role'] == 'receipt' and p.get('total')), None)  # invoices of parts: none of them is what the order cost
     proves = _proof(papers, shops)
     proof = next((p for p in papers if p['id'] in g.proven or proves(p)), None)
     stated = _first(papers, 'date', ('order',)) or _first(papers, 'date', ('receipt', 'invoice')) or next((p['date'] for p in papers if p.get('by') == 'shop'), None)

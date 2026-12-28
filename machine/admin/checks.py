@@ -69,6 +69,13 @@ def plain(text):
     return ' '.join(text.split())
 
 
+def sums_meet(a, b):
+    """Whether two sets of (currency, amount) share one: "$24.00" is also what another mail writes as USD 24.00 or CAD 24.00."""
+    def wide(sums):
+        return {(code, total) for currency, total in sums for code in (currency, *SHARED.get(currency, ()))}
+    return bool(wide(a) & wide(b))
+
+
 def bare(value):
     """A number as compared: letters and digits only ("INV-2026/00 12" is "INV20260012")."""
     return ''.join(c for c in plain(value).upper() if c.isalnum())

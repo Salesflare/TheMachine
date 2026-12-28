@@ -154,7 +154,7 @@ try{
   await page.locator('#pu-find').fill('phone');await page.waitForFunction(()=>document.querySelector('#pu-n').textContent==='1');assert.ok(await page.locator('#pu-find').evaluate(e=>e===document.activeElement));await page.locator('#pu-all').evaluate(e=>e.scrollIntoView({block:'nearest'}));await shot('search');
   await page.locator('#pu-find').fill('zebra');await page.getByText('Nothing found').waitFor();await page.locator('#pu-find').fill('');await line('all','Wool coat').waitFor();
   // nothing yet, and while the first reading goes on
-  data=empty(null);await open();assert.equal((await page.locator('.pu').innerText()).replace(/\s+/g,' '),'Nothing here yet Orders, parcels, returns, warranties and subscriptions from your email show up here by themselves.');await shot('empty');
+  data=empty(null);await open();assert.equal((await page.locator('.pu').innerText()).replace(/\s+/g,' '),'Nothing here yet Orders, parcels, returns, warranties and subscriptions from your email show up here by themselves. Add a purchase');await shot('empty');
   data=empty({});await open();assert.match(await page.locator('.pu').innerText(),/^Reading your mail/);
   const reads=(hours,more)=>({to:'2026-11-14',by:new Date(+NOW+hours*36e5).toISOString(),...more});
   for(const[hours,says,more]of[[.4,/follows within the hour\./],[5,/follows today\./],[24,/follows tomorrow\./],[24*6,/follows in about 6 days\./],[24*40,/over the next weeks\./],[5,/when your AI plan has room again\./,{waits:true}]]){

@@ -132,6 +132,58 @@ class Same(unittest.TestCase):
         self.assertEqual((len(row['papers']), row['supplier'], row['parcels'][0]['state'], bool(row['paid'])), (3, 'Van Dam', 'out', True))
         self.assertEqual(len(self.ask()['way']['rows']), 1)
 
+    def paid(self, total='31.90', currency='EUR', on='2026-06-03', text='Je hebt € 31,90 betaald aan Van Dam'):
+        return self.mail('Betaling ' + on, text, {'role': 'receipt', 'supplier': 'Van Dam', 'total': total, 'currency': currency}, sender='PayPal <service@paypal.com>', on=on)
+
+    def bill(self, on='2026-06-03'):
+        return self.mail('Je bon ' + on, 'Van Dam. Betaald € 31,90', {'role': 'receipt', 'supplier': 'Van Dam', 'total': '31.90', 'currency': 'EUR'}, sender=SELLER, on=on)
+
+    def test_the_shops_receipt_and_the_payment_services_are_one_purchase(self):
+        self.bill()
+        self.paid()
+        self.read()
+        self.assertEqual([len(r['papers']) for r in self.rows()], [2])
+
+    def test_two_equal_purchases_never_become_one(self):
+        for on in ('2026-06-03', '2026-06-04'):
+            self.bill(on)
+            self.paid(on=on)
+        self.read()
+        with self.store.connect() as db:
+            shop = {r[0] for r in db.execute("SELECT id FROM events WHERE title LIKE 'Je bon%'")}
+        self.assertTrue(all(len(shop & {p['event'] for p in r['papers']}) < 2 for r in self.rows()), self.rows())
+        self.assertGreater(len(self.rows()), 1)
+
+    def test_a_dollar_sign_and_its_code_are_one_amount(self):
+        self.mail('Order DVD-9', 'Van Dam DVD-9 shampoo $24.00', {'role': 'order', 'supplier': 'Van Dam', 'order': 'DVD-9', 'total': '24.00', 'currency': '$', 'items': [{'name': 'Verla shampoo', 'is': 'shampoo'}]}, sender=SELLER, on='2026-06-03')
+        self.paid('24.00', 'USD', text='You paid USD 24.00 to Van Dam')
+        self.read()
+        self.assertEqual([(r['total'], r['currency'], len(r['papers'])) for r in self.rows()], [('24.00', 'USD', 2)])
+
+    def test_the_invoice_of_a_part_is_not_what_the_order_cost(self):
+        self.mail('Bestelling DVD-9', 'Van Dam DVD-9 shampoo en zeep', {'role': 'order', 'supplier': 'Van Dam', 'order': 'DVD-9', 'items': [{'name': 'Shampoo'}, {'name': 'Zeep'}]}, sender=SELLER, on='2026-06-03')
+        for number, total in (('2026-88121', '10.00'), ('2026-88122', '21.00')):
+            self.mail('Factuur ' + number, f'Van Dam DVD-9 factuur {number} € {total}', {'role': 'invoice', 'supplier': 'Van Dam', 'order': 'DVD-9', 'invoice': number, 'total': total, 'currency': 'EUR'}, sender=SELLER, on='2026-06-05')
+        self.read()
+        (row,) = self.rows()
+        self.assertEqual((row.get('total'), len(row['papers'])), (None, 3))
+
+    def parcels(self, *said):
+        self.order(SELLER, 'DVD-9')
+        for n, (number, state) in enumerate(said):
+            self.mail(f'Pakket {n}', f'Van Dam DVD-9 {number}', {'role': 'parcel', 'supplier': 'Van Dam', 'order': 'DVD-9', 'parcels': [{'number': number or None, 'state': state}]}, sender=SELLER, on=f'2026-06-0{4 + n}')
+        self.read()
+        (row,) = self.rows()
+        return [(i.get('number'), i['state']) for i in row['parcels']]
+
+    def test_a_message_without_a_number_makes_no_third_parcel(self):
+        one, two = '3SKHNO123456789', '3SKHNO987654321'
+        self.assertEqual(self.parcels((one, 'shipped'), (two, 'shipped'), ('', 'out')), [(one, 'shipped'), (two, 'shipped')])
+
+    def test_and_is_of_the_one_still_on_its_way(self):
+        one, two = '3SKHNO123456789', '3SKHNO987654321'
+        self.assertEqual(self.parcels((one, 'delivered'), (two, 'shipped'), ('', 'delivered')), [(one, 'delivered'), (two, 'delivered')])
+
     def test_a_later_mail_never_takes_a_state_back(self):
         self.order(text='Verkocht door Van Dam')
         self.mail('Komt vandaag', 'Verla shampoo 6 x 250 ml, bestelling 7741902386, wordt vandaag bezorgd', {'role': 'parcel', 'supplier': 'Marktplein', 'order': '7741902386', 'parcels': [{'state': 'out'}]}, sender=MARKET, on='2026-06-04')
