@@ -1,7 +1,7 @@
 ---
 title: Zoom
 area: connections
-summary: Os resumos e as transcrições do AI Companion das reuniões que você organiza, além das suas anotações do My Notes. Ele só lê.
+summary: Os resumos e as transcrições do AI Companion das reuniões que você organiza, além das suas anotações do My Notes. A integração só lê.
 covers: connector:zoom
 code: connectors/zoom.py, machine/meetings/meeting_notes.py, machine/meetings/meeting_mail.py, onboarding.py
 site: Connect Zoom, More sources, Remove, Sign in with Zoom

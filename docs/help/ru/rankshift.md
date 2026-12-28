@@ -1,7 +1,7 @@
 ---
 title: Rankshift
 area: connections
-summary: Ежедневные данные о том, как часто AI-ответы упоминают ваш бренд. Rankshift только считывает данные.
+summary: Ежедневные данные о том, как часто AI-ответы упоминают ваш бренд. Данные из Rankshift только считываются.
 covers: connector:rankshift
 code: connectors/rankshift.py, onboarding.py
 site: Connect, Remove
@@ -17,7 +17,7 @@ translated: 53f08d61096c45e5
 
 ## Что можно делать
 
-Ничего в Rankshift. Он только считывает данные и не меняет ваши промпты, бренды или настройки.
+Ничего в Rankshift. Подключение только считывает данные и не меняет ваши промпты, бренды или настройки.
 
 ## Что потребуется
 

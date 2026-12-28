@@ -48,7 +48,7 @@ Um das zu beenden, deaktiviere unter **Details** die Option **Aufgaben hinzufüg
 
 ## Verbinden
 
-Tippe unter **Verbindungen** auf **+ Hinzufügen**, wähle Microsoft To Do und tippe dann auf **Mit Microsoft anmelden** und erlaube den Zugriff. Du kannst ein persönliches, geschäftliches oder Schulkonto verwenden. Du musst nicht zwischen Arbeit und Privates wählen: Auf der Karte steht **Arbeit und Privates**. Bei einer gehosteten Machine findest du Microsoft To Do auch unter **Weitere Quellen** auf der Einrichtungsseite. Wenn du The Machine selbst betreibst, verknüpfe sie zuerst mit deinem Konto.
+Tippe unter **Verbindungen** auf **+ Hinzufügen**, wähle Microsoft To Do und tippe dann auf **Mit Microsoft anmelden** und erlaube den Zugriff. Du kannst ein persönliches, geschäftliches oder Schulkonto verwenden. Du musst nicht zwischen „Arbeit“ und „Privat“ wählen: Auf der Karte steht **Arbeit und Privates**. Bei einer gehosteten Machine findest du Microsoft To Do auch unter **Weitere Quellen** auf der Einrichtungsseite. Wenn du The Machine selbst betreibst, verknüpfe sie zuerst mit deinem Konto.
 
 ## Entfernen
 
