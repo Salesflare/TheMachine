@@ -161,6 +161,42 @@ class StatesTest(unittest.TestCase):
                     self.assertEqual(db.execute("SELECT count(*) FROM suggestions WHERE dedupe_key LIKE 'goal:%'").fetchone()[0], 2)
 
 
+    def test_features_behind_a_flag_each_have_a_state(self):
+        # sandbox/ahead.py: in `all` (the site's demo) only once their flag is on for everyone
+        code = ('''import sys, json; sys.path.insert(0, "sandbox"); import ahead, load
+print(json.dumps([list(ahead.FLAGS), sorted(ahead.on_for_everyone()), sorted(load.parse_states("all") & set(ahead.FLAGS))]))
+ahead.feature_flags.ON_BY_DEFAULT |= {"trip_line"}
+print(json.dumps(sorted(load.parse_states("all") & set(ahead.FLAGS))))
+config, path = load.load(sys.argv[1], load.parse_states(",".join(ahead.FLAGS)))
+from machine.admin import page
+from machine.app import recap
+from machine.knowledge import trip_notes
+from machine.people import detail_page
+from machine.routines import spam_auto
+import assistant, datetime as dt
+store, now = assistant.Store(config["database"]), dt.datetime.now(dt.timezone.utc)
+app = type("App", (recap.RecapApp,), {"store": store, "config": config})()
+with store.connect() as db:
+    said = detail_page.answer(db, "email:mila@northwindanalytics.example", "title")
+    out = {"flags": [config.get(f) for f in ahead.FLAGS], "trips": [t["name"] for t in trip_notes.ahead(db, now)], "spam": [m["why"] for m in spam_auto.moved(db)],
+           "admin": [page.section(db, k, now.date().isoformat())["n"] for k in ("way", "back", "kept")], "bought": len(page.listed(db)["rows"]),
+           "said": [v["value"] for v in said["values"]], "before": [b["value"] for b in said["before"]],
+           "plans": [r[0] for r in db.execute("SELECT title FROM suggestions WHERE dedupe_key LIKE 'chat-plan:%'")]}
+week = app.recap_page_action("recap_page", {}, True)
+print(json.dumps({**out, "lead": week["lead"], "needs": len(week["needs"]), "next": len(week["next"])}))''')
+        with tempfile.TemporaryDirectory() as folder:
+            env = {**os.environ, 'HOME': folder}
+            done = subprocess.run([sys.executable, '-c', code, folder + '/box'], cwd=ROOT, capture_output=True, text=True, timeout=180, env=env)
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        (flags, on, shown), later, got = (json.loads(line) for line in done.stdout.splitlines())
+        self.assertEqual(on, shown)
+        self.assertEqual(later, sorted({*on, 'trip_line'}))
+        self.assertRegex(got.pop('lead'), r'^A busy week: \d+ to-dos done, \d+ more than usual\.')
+        self.assertEqual(got, {'flags': [True] * len(flags), 'trips': ['Lisbon'], 'spam': ['Cold sales pitch', 'Phishing', 'Fake invoice', 'Marked as spam before', 'Scam'],
+                               'admin': [3, 4, 5], 'bought': 9, 'said': ['Head of Data', 'Data Analyst'], 'before': ['Senior Data Lead'],
+                               'plans': ['Add to your calendar: Dinner with Elise'], 'needs': 3, 'next': 3})
+
+
 class MeetingsTest(unittest.TestCase):
     def test_moving_off_a_weekend_keeps_a_meeting_on_its_side_of_now(self):
         # Loaded early on a Monday, yesterday's meeting moved from Sunday to later that Monday: it had not happened yet,

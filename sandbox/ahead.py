@@ -1,0 +1,182 @@
+"""Features still behind a flag (machine/feature_flags.py), each a sandbox state named after its flag, with a made-up day for it:
+
+    trip_line       the line above the to-dos about the Lisbon trip
+    chat_plans      dinner agreed in a chat, offered for the calendar
+    spam_auto       what Spam cleanup moved to spam by itself, on its routine's card
+    detail_sources  where the details on Mila's page come from
+    admin           the Admin page: what is on its way, can go back and is under warranty
+
+`all` has only those that are on for everyone (on_for_everyone), so the site's demo, recorded from `all`, shows a feature
+from the release that turns its flag on. All of it goes through the app's own code; no model runs."""
+import datetime as dt
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(1, str(ROOT))
+from machine import feature_flags  # noqa: E402 - reads no config, so it may come before the sandbox's HOME
+
+FLAGS = ('trip_line', 'chat_plans', 'spam_auto', 'detail_sources', 'admin')
+DAY = 24 * 60
+
+
+def on_for_everyone():
+    return {flag for flag in FLAGS if feature_flags.on({}, flag)}
+
+
+def load(store, config, base, states):
+    """Turns on the flags of these states and loads what each shows. Before the Graph is built again (load.load)."""
+    flags = [flag for flag in FLAGS if flag in states]
+    config.update(dict.fromkeys(flags, True))
+    for flag in flags:
+        if flag in LOADERS:
+            LOADERS[flag](store, config, base)
+    return bool(flags)
+
+
+def app_of(store, config):
+    return type('SandboxApp', (), {'store': store, 'config': config})()
+
+
+def mail(key, minutes, account, title, sender, body, **meta):
+    to = 'alex@lumenlabs.example' if account.startswith('work') else 'alex.morgan@mail.example'
+    return {'key': key, 'account_id': account, 'kind': 'gmail.message', 'minutes_ago': minutes, 'title': title, 'body': body,
+            'metadata': {'from': sender, 'to': to, 'labels': ['INBOX'], 'thread_id': 't-' + key.replace(':', '-'), 'message-id': f'<{key.replace(":", ".")}@mail.example>',
+                         'source_url': 'https://mail.example/#inbox/t-' + key.replace(':', '-'), **meta}}
+
+
+def load_plan(store, config, base):
+    """Dinner with Elise, agreed on WhatsApp for the day after tomorrow, as a review's answer has it (machine/app/plan_todos.py)."""
+    from load import insert_events
+    from machine.app import plan_todos
+    from machine.sending import calendar_writes
+    day = (base + dt.timedelta(days=2)).date()
+    name = day.strftime('%A')
+    ask, yes = f'Dinner on {name} at 19:30? Trattoria Sole has a table by the window.', 'Sounds good, see you there!'
+    chat = {'chat_name': 'Elise Marchetti', 'chat_id': 'elisemarchetti', 'group': False}
+    with store.connect() as db:
+        ids = insert_events(db, [
+            {'key': 'plan:0', 'account_id': 'home-whatsapp', 'kind': 'whatsapp.message', 'minutes_ago': 95, 'title': 'Elise Marchetti', 'body': ask,
+             'metadata': {**chat, 'from_me': False, 'sender_display': 'Elise Marchetti', 'message_id': 'wa-plan-0'}},
+            {'key': 'plan:1', 'account_id': 'home-whatsapp', 'kind': 'whatsapp.message', 'minutes_ago': 88, 'title': 'Elise Marchetti', 'body': yes,
+             'metadata': {**chat, 'from_me': True, 'sender_display': 'Alex Morgan', 'message_id': 'wa-plan-1'}}], base)
+    kept = calendar_writes.may_write
+    calendar_writes.may_write = lambda *a, **k: True  # the made-up calendars take a change; no sign-in to ask
+    try:
+        made = plan_todos.keep(app_of(store, config), [{'event_id': ids['plan:1'], 'what': 'Dinner with Elise', 'where': 'Trattoria Sole', 'day': day.isoformat(),
+                                                        'weekday': name[:3], 'time': '19:30', 'asked': f'Dinner on {name} at 19:30', 'yes': 'Sounds good'}],
+                               set(ids.values()), base)
+    finally:
+        calendar_writes.may_write = kept
+    if len(made) != 1:
+        raise SystemExit('sandbox: the plan from a chat made no to-do')
+
+
+SPAM = (('Growth Rocket', 'nina@growthrocket.example', 'Get 40 new leads a week, guaranteed', 'pitch', 70),
+        ('Parcel Service', 'notice@parcel-hold.example', 'Your parcel is on hold: pay the $1.99 fee', 'phishing', 190),
+        ('Global Business Register', 'billing@global-register.example', 'Invoice 88213: your yearly registry listing', 'invoice', 560),
+        ('Ranking Pros', 'tom@rankingpros.example', 'Your site is missing from page one', 'again', 1330),
+        ('Crypto Desk', 'win@crypto-desk.example', 'You have been picked for our winners list', 'scam', 1900))
+
+
+def load_spam(store, config, base):
+    """Spam cleanup, added last week, and what it moved to spam by itself since (machine/routines/spam_auto.py)."""
+    from load import insert_events, stamp
+    from machine.routines import core as routines
+    from machine.routines import spam_auto, templates
+    now = base.replace(tzinfo=None)
+    template = templates.TEMPLATES['spam']['auto']
+    with store.connect() as db:
+        spam_auto.ensure(db)
+        ids = insert_events(db, [mail(f'spam:{n}', minutes, 'work-gmail', title, f'{name} <{address}>', f'Hello,\n\n{title}. Reply today to find out more.\n\n{name}', labels=['SPAM'])
+                                 for n, (name, address, title, _, minutes) in enumerate(SPAM)], base)
+        for n, (_, address, _, kind, minutes) in enumerate(SPAM):
+            spam_auto.claim(db, {'event': ids[f'spam:{n}'], 'account': 'work-gmail', 'address': address}, kind, stamp(minutes - 25, base), stamp(DAY, base))
+        routine = routines.create(db, template['words'], routines.HOURLY, now.date(), '09:00', now, stamp(8 * DAY, base), name='Spam cleanup', origin='template:spam')
+        run = routines.begin(db, routine, 'event:sandbox:spam', stamp(45, base))
+        routines.finish(db, run, 'nothing', stamp(44, base), why='Moved 1 to spam. Nothing worth a look.')
+
+
+def load_details(store, config, base):
+    """What four sources say about Mila, one of them changed last month and one not agreeing (machine/people/detail_page.py)."""
+    from load import stamp
+    from machine.sources import enrichment
+    enrichment.detail_sources_step(store.connect, config, base.isoformat())
+    mila = ['email:mila@northwindanalytics.example']
+    with store.connect() as db:
+        said = db.execute("SELECT id FROM events WHERE source_id='sandbox:story:pricing:2'").fetchone()[0]
+        for source, days, rank, fields, event in (
+                ('linkedin', 70, enrichment.STATED, {'title': 'Senior Data Lead', 'company': 'Northwind Analytics', 'location': 'Boston, United States'}, None),
+                ('google', 41, enrichment.RECORD, {'title': 'Head of Data', 'phones': [('+1 617 555 0142', 'mobile')]}, None),
+                ('linkedin', 33, enrichment.STATED, {'title': 'Head of Data', 'company': 'Northwind Analytics', 'location': 'Boston, United States'}, None),
+                ('salesflare', 12, enrichment.RECORD, {'title': 'Data Analyst', 'phones': [('+1 617 555 0100', 'work')]}, None),
+                ('signature', 0, enrichment.STATED, {'title': 'Head of Data'}, said)):
+            enrichment.offer_facts(db, [(mila, fields, rank, None, event)], source, stamp(days * DAY + 45, base))
+
+
+def purchases(base):
+    """[(the mail, the papers a model would read in it)]: a household's shopping. Every shop and thing is invented."""
+    day = lambda n: (base + dt.timedelta(days=n)).date()  # noqa: E731
+    says = lambda d: f'{d:%B} {d.day}, {d.year}'  # noqa: E731
+    out = []
+
+    def order(key, shop, site, number, ago, item, total, kind, back='', keeps='', **more):
+        on = day(-ago)
+        body = (f'Thank you for your order with {shop}.\nOrder {number}, {says(on)}\n{item}  ${total}\nTotal ${total}'
+                + (f'\nReturns: within {back} days of your order.' if back else '') + (f'\nWarranty: {keeps} months.' if keeps else ''))
+        paper = {'role': 'order', 'about': 'purchase', 'supplier': shop, 'order': number, 'date': on.isoformat(), 'total': total, 'currency': 'USD', 'items': [{'name': item, 'is': kind, 'qty': 1}],
+                 **({'return_days': int(back), 'return_from': 'order'} if back else {}), **({'warranty_months': int(keeps), 'warranty_from': 'order'} if keeps else {}), **more}
+        out.append((mail(f'admin:{key}', ago * DAY, 'home-gmail', f'Your {shop} order {number}', f'{shop} <orders@{site}>', body), [paper]))
+
+    def parcel(key, shop, site, number, ago, line, **state):
+        out.append((mail(f'admin:{key}:parcel', ago * DAY - 90, 'home-gmail', f'Order {number}: {line}', f'{shop} <orders@{site}>',
+                         f'{shop} order {number}\n{line}.' + (f"\nExpected on {says(dt.date.fromisoformat(state['expected']))}." if state.get('expected') else '')
+                         + (f"\nPickup point: {state['place']}. Code {state['code']}. Pick it up by {says(dt.date.fromisoformat(state['until']))}." if state.get('code') else '')),
+                    [{'role': 'parcel', 'supplier': shop, 'order': number, 'parcels': [state]}]))
+
+    order('lamp', 'Nordlight Home', 'nordlight.example', 'NL-3071', 8, 'Floor lamp', '79.00', 'lamp', back='30')
+    parcel('lamp', 'Nordlight Home', 'nordlight.example', 'NL-3071', 1, 'Your parcel is ready to pick up', state='pickup', place='Corner Kiosk', code='4821', until=day(5).isoformat())
+    order('shoes', 'Stridewell', 'stridewell.example', 'SW-20481', 5, 'Running shoes', '94.95', 'shoes', back='30')
+    parcel('shoes', 'Stridewell', 'stridewell.example', 'SW-20481', 0.2, 'Out for delivery today', state='out', expected=day(0).isoformat())
+    order('grinder', 'Kettle & Kin', 'kettleandkin.example', 'KK-1187', 4, 'Coffee grinder', '129.00', 'coffee grinder', keeps='24')
+    parcel('grinder', 'Kettle & Kin', 'kettleandkin.example', 'KK-1187', 2, 'Your order is on its way', state='shipped', expected=day(3).isoformat())
+    order('coat', 'Fjordline', 'fjordline.example', 'FL-5520', 24, 'Wool coat', '189.00', 'coat', back='30')
+    order('chair', 'Holm & Elm', 'holmandelm.example', 'HE-9034', 16, 'Desk chair', '249.00', 'chair', back='30', keeps='60')
+    order('phone', 'Voltaro', 'voltaro.example', 'VO-1001', 205, 'Voltaro P9 phone', '699.00', 'phone', keeps='24')
+    order('drill', 'Tern Tools', 'terntools.example', 'TT-4417', 260, 'Cordless drill', '134.50', 'drill', keeps='24')
+    order('washer', 'Brightwash', 'brightwash.example', 'BW-7702', 320, 'Washing machine', '619.00', 'washing machine', keeps='60')
+    order('books', 'Pine & Paper', 'pineandpaper.example', 'PP-2260', 47, 'Two sketchbooks', '24.00', 'notebooks')
+    return out
+
+
+def load_admin(store, config, base):
+    """The mail read as machine/app/admin.py does, with what a model would answer written beside each mail."""
+    from load import insert_events
+    from machine.admin import lines, papers, rows, sieve
+    found, today = purchases(base), base.date().isoformat()
+    with store.connect() as db:
+        papers.ensure(db)
+        ids = insert_events(db, [{**m, 'minutes_ago': int(m['minutes_ago'])} for m, _ in found], base)
+        reply = {ids[m['key']]: said for m, said in found}
+        days = db.execute('SELECT id,occurred_at FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(reply)),)).fetchall()
+        # what it would look at next: nothing, so no step asks a model
+        done = {'top': max(reply) + 1, 'bottom': 1, 'near': 'done', 'day': today, 'shop': today}
+        sieve.collect(db, (done, [(event, at, 1) for event, at in days]), base.isoformat())
+        while lines.fill(db):
+            pass
+    accounts = config['accounts']
+    while True:
+        with store.connect() as db:
+            mails, copies = papers.pending(db, base.isoformat(), papers.areas(accounts))
+            if not mails:
+                break
+            kept = papers.answered(db, mails, papers.parse(json.dumps({str(m['id']): reply[m['id']] for m in mails}), mails, config.get('owner_name', '')), base.isoformat())
+        if kept != len(mails):
+            raise SystemExit(f'sandbox: {len(mails) - kept} made-up purchases did not hold up against their mail')
+    while rows.settle(store, accounts, today):
+        pass
+
+
+LOADERS = {'chat_plans': load_plan, 'spam_auto': load_spam, 'detail_sources': load_details, 'admin': load_admin}
