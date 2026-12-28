@@ -304,6 +304,7 @@ class Help(unittest.TestCase):
         # the link in a task app is English in every language: a page about it may say so
         with mock.patch.object(T, 'load', return_value={'Open in The Machine': 'In The Machine öffnen'}):
             self.assertEqual(T.app_labels('de', 'Each task in Todoist has **Open in The Machine**.'), {})
+            self.assertEqual(T.app_labels('nl', 'In Todoist your Machine adds three sections: **Needs you**, **Later**.', ({'Needs you': 'Wacht op jou', 'Later': 'Later'}, set())), {})
             self.assertEqual(T.app_labels('de', 'The card has **Open in The Machine**.'), {'Open in The Machine': 'In The Machine öffnen'})
 
     def test_a_missing_article_is_translated_with_the_english_front_matter_and_a_stamp(self):
