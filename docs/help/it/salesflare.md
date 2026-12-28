@@ -9,7 +9,7 @@ translated: 364dc0cd354a00f2
 ---
 ## Cosa legge
 
-I tuoi account, contatti e trattative in Salesflare, e il feed di ogni account: le email dei colleghi a cui non hai partecipato e le riunioni con i relativi appunti.
+I tuoi account, contatti e trattative in Salesflare, e il feed di ogni account: le email dei colleghi di cui non eri destinatario e le riunioni con i relativi appunti.
 
 Nella [Posta in arrivo](inbox.md), una conversazione email di Salesflare compare sotto il nome del cliente e ne mostra l’oggetto, come in Gmail. Apri la conversazione per leggere i messaggi inviati. Se dall’email più recente è nata un’attività contrassegnata come Fatto o Non serve, la relativa riga conserva il link. Le attività contrassegnate come **Sembra fatto** non compaiono nella riga della Posta in arrivo.
 

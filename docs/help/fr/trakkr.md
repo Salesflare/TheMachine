@@ -17,11 +17,11 @@ Posez des questions sur ces chiffres dans le chat ou retrouvez-les dans la reche
 
 ## Ce que l’intégration peut faire
 
-Rien de plus. Trakkr se contente de lire et ne modifie jamais vos marques, vos prompts ni vos paramètres.
+Rien dans Trakkr. Elle se contente de lire et ne modifie jamais vos marques, vos prompts ni vos paramètres.
 
 ## Ce qu’il vous faut
 
-Votre compte Trakkr, avec n’importe quelle formule payante. Sans la formule Scale, vous n’avez pas besoin de clé API. L’intégration lit jusqu’à cinq marques actives auxquelles vous avez accès.
+Votre accord dans Trakkr, avec n’importe quelle formule payante. Sans la formule Scale, vous n’avez pas besoin de clé API. L’intégration lit jusqu’à cinq marques actives auxquelles vous avez accès.
 
 Si votre formule n’inclut pas les concurrents ou les sites cités, ils ne seront pas inclus ici non plus. Avec la formule Scale, vous pouvez utiliser une clé API.
 

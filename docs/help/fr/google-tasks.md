@@ -1,7 +1,7 @@
 ---
 title: Google Tasks
 area: connections
-summary: Importez vos tâches Google Tasks en cours dans The Machine et retrouvez-y aussi vos tâches. Une tâche terminée dans l’une l’est aussi dans l’autre.
+summary: Importez vos tâches Google Tasks en cours dans The Machine et retrouvez-y aussi vos tâches. Une tâche terminée d’un côté l’est aussi de l’autre.
 covers: connector:google_tasks
 code: connectors/google_tasks.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
@@ -9,7 +9,7 @@ translated: 67d671646ed82eba
 ---
 ## Déplacer vos tâches
 
-Connectez Google Tasks pour importer les tâches en cours de vos listes. Leurs titres et leurs échéances sont importés aussi. Chaque tâche est classée dans Travail ou Personnel selon son contenu, comme une tâche que vous ajoutez. Une tâche placée dans **Travail - The Machine** ou **Personnel - The Machine** va dans la catégorie correspondante, et sa fiche affiche **Professionnel et personnel**. Les tâches terminées récemment sont conservées pour donner du contexte, mais ne deviennent pas des tâches à faire.
+Connectez Google Tasks pour importer les tâches en cours de vos listes. Leurs titres et leurs échéances sont importés aussi. Chaque tâche est classée dans Travail ou Perso selon son contenu, comme une tâche que vous ajoutez. Une tâche placée dans **Work - The Machine** ou **Personal - The Machine** va dans la catégorie correspondante, et sa carte affiche **Professionnel et personnel**. Les tâches terminées récemment sont conservées pour donner du contexte, mais ne deviennent pas des tâches à faire.
 
 Déplacez une tâche entre ces deux listes pour déplacer aussi la tâche à faire correspondante. Google Tasks n’est jamais partagé avec une Fleet Travail.
 
@@ -24,7 +24,7 @@ Les grandes listes peuvent nécessiter plusieurs cycles d’importation. **Activ
 
 ## Vos tâches à faire dans Google Tasks
 
-Vos tâches à faire en cours apparaissent aussi dans Google Tasks, y compris celles mises en attente et celles en attente d’une réponse, avec leur échéance et un lien vers la tâche à faire dans les notes de la tâche : celles de la catégorie Personnel dans une liste nommée **Personnel - The Machine**, et celles de la catégorie Travail dans **Travail - The Machine**. Vous pouvez renommer ces listes. Une tâche dont la catégorie n’est pas encore connue va dans Travail, puis est déplacée une fois sa catégorie déterminée.
+Vos tâches à faire en cours apparaissent aussi dans Google Tasks, y compris celles mises en attente et celles en attente d’une réponse, avec leur échéance et un lien vers la tâche à faire dans les notes de la tâche : celles de la catégorie Perso dans une liste nommée **Personal - The Machine**, et celles de la catégorie Travail dans **Work - The Machine**. Vous pouvez renommer ces listes. Une tâche dont la catégorie n’est pas encore connue va dans Travail, puis est déplacée une fois sa catégorie déterminée.
 
 Les copies suivent le même ordre que vos tâches à faire dans The Machine : d’abord celles qui nécessitent votre attention, puis celles en attente d’une réponse, puis celles mises en attente, avec pour chacune la date à laquelle elle réapparaît. Faites glisser une copie ailleurs et elle y reste jusqu’à ce que l’ordre change dans The Machine.
 
@@ -42,11 +42,11 @@ Le contenu des messages associés à la tâche à faire reste ici. Déplacer une
 
 Si plusieurs applications de tâches sont connectées, par exemple Google Tasks et Todoist, ou deux comptes Google Tasks, chacune reçoit toutes vos tâches à faire. Une tâche terminée dans une application clôture la tâche à faire ici et ses copies dans les autres applications.
 
-Pour désactiver cette option, désactivez **Ajouter et clôturer des tâches** sous **Détails**. Vos tâches continueront d’être importées. Si vous réactivez l’option, seules les tâches que vous choisirez à partir de ce moment seront envoyées dans Google Tasks.
+Pour désactiver cette option, désactivez **Ajouter et clôturer des tâches** sous **Détails**. Vos tâches continueront d’être importées. Si vous réactivez l’option, seul ce que vous décidez à partir de ce moment est envoyé dans Google Tasks.
 
 ## Connecter Google Tasks
 
-Dans **Connexions**, appuyez sur **+ Ajouter**, choisissez Google Tasks, puis **Se connecter avec Google** et autorisez l’accès à vos tâches. Google vous le demande directement, uniquement lorsque vous ajoutez Google Tasks. Votre première connexion à Google n’inclut jamais cette autorisation. Si vous refusez, rien d’autre ne change : Gmail et Agenda restent connectés comme avant. Si vous utilisez The Machine sur votre propre serveur, associez-le d’abord à votre compte.
+Dans **Connexions**, appuyez sur **+ Ajouter**, choisissez Google Tasks, puis **Se connecter avec Google** et autorisez l’accès à vos tâches. Google demande cet accès séparément, uniquement lorsque vous ajoutez Google Tasks. Votre première connexion à Google n’inclut jamais cette autorisation. Si vous refusez, rien d’autre ne change : Gmail et Agenda restent connectés comme avant. Si vous utilisez The Machine sur votre propre serveur, associez-la d’abord à votre compte.
 
 ## Supprimer la connexion
 

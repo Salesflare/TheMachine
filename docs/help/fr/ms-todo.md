@@ -9,7 +9,7 @@ translated: 59997092f0868d94
 ---
 ## Importer vos tâches
 
-Connectez Microsoft To Do pour importer les tâches ouvertes de vos propres listes. Pas besoin de les exporter au préalable. Leurs titres et leurs dates d’échéance sont aussi importés. Les listes partagées ne sont pas importées. Chaque tâche est classée dans Travail ou Personnel selon son contenu, comme une tâche que vous ajoutez. Une tâche que vous placez dans **Travail - The Machine** ou **Personnel - The Machine** est classée dans la catégorie correspondante. Les tâches récemment terminées sont conservées pour le contexte et ne deviennent pas des tâches.
+Connectez Microsoft To Do pour importer les tâches ouvertes de vos propres listes. Pas besoin de les exporter au préalable. Leurs titres et leurs dates d’échéance sont aussi importés. Les listes partagées ne sont pas importées. Chaque tâche est classée dans Travail ou Perso selon son contenu, comme une tâche que vous ajoutez. Une tâche que vous placez dans **Work - The Machine** ou **Personal - The Machine** est classée dans la catégorie correspondante. Les tâches récemment terminées sont conservées pour le contexte et ne deviennent pas des tâches.
 
 Déplacez une tâche entre ces deux listes et la tâche correspondante est déplacée aussi. Microsoft To Do n’est jamais partagé avec une Fleet Travail.
 
@@ -24,11 +24,11 @@ Les grandes listes peuvent nécessiter plusieurs passages. **Activité** indique
 
 ## Vos tâches dans Microsoft To Do
 
-Vos tâches ouvertes apparaissent aussi dans Microsoft To Do, y compris celles en attente et celles qui attendent une réponse, avec leur date d’échéance et un lien vers la tâche correspondante : les tâches personnelles dans une liste appelée **Personnel - The Machine**, celles du travail dans **Travail - The Machine**. Vous pouvez renommer ces listes. Une tâche dont la catégorie n’est pas encore certaine est classée dans Travail, puis déplacée lorsque sa catégorie est connue.
+Vos tâches ouvertes apparaissent aussi dans Microsoft To Do, y compris celles en attente et celles qui attendent une réponse, avec leur date d’échéance et un lien vers la tâche correspondante : les tâches personnelles dans une liste appelée **Personal - The Machine**, celles du travail dans **Work - The Machine**. Vous pouvez renommer ces listes. Une tâche dont la catégorie n’est pas encore certaine est classée dans Travail, puis déplacée lorsque sa catégorie est connue.
 
-Les messages de la tâche restent ici. Une liste appelée **The Machine** qui existait déjà devient **Travail - The Machine**, avec ses tâches.
+Les messages de la tâche restent ici. Une liste appelée **The Machine** qui existait déjà devient **Work - The Machine**, avec ses tâches.
 
-Microsoft To Do ne peut pas recevoir de consignes d’autres applications. Les copies qui nécessitent votre attention sont donc marquées comme importantes, contrairement à celles en attente ou mises en attente. Triez une liste par importance pour les voir en haut. Si vous modifiez ce réglage vous-même, il reste en place jusqu’au déplacement de la tâche.
+Microsoft To Do ne permet pas aux autres applications de définir l’ordre des tâches. Les copies qui nécessitent votre attention sont donc marquées comme importantes, contrairement à celles en attente ou mises en attente. Triez une liste par importance pour les voir en haut. Si vous modifiez ce réglage vous-même, il reste en place jusqu’au déplacement de la tâche.
 
 Lorsque vous mettez une tâche en attente, sa copie reste ouverte et est déplacée au jour où elle revient. Lorsqu’elle attend une réponse, sa copie reçoit la catégorie **En attente** et est déplacée à la date de la prochaine vérification. La date limite initiale reste sur la tâche dans The Machine. Vos notes personnelles restent telles quelles.
 
@@ -44,11 +44,11 @@ Si l’une de ces listes est partagée, aucune copie n’y est envoyée. Déplac
 
 Si plusieurs applications de tâches sont connectées (Microsoft To Do et Todoist, ou deux comptes Microsoft To Do), chacune reçoit toutes les tâches. Une tâche terminée dans une application clôture la tâche correspondante ici, ainsi que ses copies dans les autres applications.
 
-Pour désactiver cette fonction, désactivez **Ajouter et clôturer des tâches** dans **Détails**. Vos tâches continueront d’être importées. Si vous réactivez l’option, seules les tâches que vous choisirez à partir de ce moment seront envoyées à Microsoft To Do.
+Pour désactiver cette fonction, désactivez **Ajouter et clôturer des tâches** dans **Détails**. Vos tâches continueront d’être importées. Si vous réactivez l’option, seul ce que vous décidez à partir de ce moment est envoyé à Microsoft To Do.
 
 ## Connecter l’application
 
-Dans **Connexions**, appuyez sur **+ Ajouter**, choisissez Microsoft To Do, puis **Se connecter avec Microsoft** et autorisez l’accès. Vous pouvez utiliser un compte personnel, professionnel ou scolaire. L’application ne vous demande pas de choisir entre Travail et Personnel : sa fiche affiche **Professionnel et personnel**. Sur une Machine hébergée, vous pouvez aussi la trouver dans **Autres sources** sur la page de configuration. Si vous hébergez The Machine vous-même, associez-la d’abord à votre compte.
+Dans **Connexions**, appuyez sur **+ Ajouter**, choisissez Microsoft To Do, puis **Se connecter avec Microsoft** et autorisez l’accès. Vous pouvez utiliser un compte personnel, professionnel ou scolaire. L’application ne vous demande pas de choisir entre Travail et Perso : sa carte affiche **Professionnel et personnel**. Sur une Machine hébergée, vous pouvez aussi la trouver dans **Plus de sources** sur la page de configuration. Si vous hébergez The Machine vous-même, associez-la d’abord à votre compte.
 
 ## Supprimer la connexion
 

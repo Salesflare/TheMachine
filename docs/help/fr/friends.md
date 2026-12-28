@@ -35,7 +35,7 @@ Quand une personne qui a une Machine écrit « retrouvons-nous la semaine procha
 
 Seules les disponibilités sont transmises, chiffrées de bout en bout, pour une période maximale de 14 jours et arrondies à 15 minutes. Les événements privés sont considérés comme occupés. Une Machine ne peut faire une demande que si vous vous êtes envoyé des e-mails l’un à l’autre. Configurez cette option sous **Ce que d’autres Machines peuvent demander à la mienne** : **Libre/occupé pour planifier** ou **Désactivé**, ainsi que la durée de vos réunions, le délai entre elles et vos horaires préférés. Chaque demande apparaît dans Activité, sous Agenda.
 
-Un horaire est considéré comme libre uniquement si votre agenda l’indique. Votre Machine ne propose aucun horaire si aucun agenda n’est connecté, si elle n’a pas pu le consulter pendant une journée ou pour une date située à plus de 30 jours. Les événements sur toute la journée sont considérés comme occupés s’ils sont marqués Occupé. Ceux marqués Libre ne le sont jamais. Un événement sur toute la journée ajouté par une tâche est marqué Libre, sauf si vous êtes absent ou avez déjà bloqué ces jours. Dans ce cas, l’événement est indiqué comme « occupé » avant que vous l’ajoutiez.
+Un horaire est considéré comme libre uniquement si votre agenda l’indique. Votre Machine ne propose aucun horaire si aucun agenda n’est connecté, s’il n’a pas pu être lu depuis un jour ou pour une date située à plus de 30 jours. Les événements sur toute la journée sont considérés comme occupés s’ils sont marqués Occupé. Ceux marqués Libre ne le sont jamais. Un événement sur toute la journée ajouté par une tâche est marqué Libre, sauf si vous êtes absent ou avez déjà bloqué ces jours. Dans ce cas, l’événement est indiqué comme « occupé » avant que vous l’ajoutiez.
 
 S’il n’y a pas de Machine en face ou si elle ne répond pas, le brouillon d’e-mail contient un lien qui permet à la personne de choisir l’un de vos horaires libres. Son choix devient une tâche avec l’option **Réserver**. Rien n’est réservé avant que vous ne touchiez cette option.
 
@@ -46,7 +46,7 @@ Le lien ne montre que les horaires libres, selon les mêmes règles, et aucune a
 Pour rejoindre le Network depuis une Machine que vous gérez vous-même :
 
 1. Dans le tableau de bord de votre Machine, ouvrez **Paramètres** et cliquez sur **Rejoindre le Network**.
-2. Sur la page qui s’ouvre, connectez-vous (ou créez votre compte), puis confirmez. Votre Machine la détecte automatiquement, sans redémarrage.
+2. Sur la page qui s’ouvre, connectez-vous (ou créez votre compte), puis confirmez. Votre Machine s’associe toute seule, sans redémarrage.
 
 Si le Network ne reconnaît plus une Machine que vous avez déjà associée, ouvrez **Fleet** et cliquez sur **Associer à nouveau**. Connectez-vous et confirmez sur la page qui s’ouvre.
 

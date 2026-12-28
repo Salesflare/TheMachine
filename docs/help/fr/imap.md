@@ -21,7 +21,7 @@ Elle envoie des e-mails uniquement avec votre accord, via le serveur de messager
 
 Une réaction emoji de Gmail peut apparaître sur son e-mail. IMAP ne permet pas d’envoyer des réactions aux e-mails.
 
-## La connecter
+## Connecter le compte
 
 1. Dans le tableau de bord, ouvrez **Connexions**, puis **E-mail**, et choisissez **Autre e-mail**.
 2. Saisissez votre adresse e-mail et votre mot de passe.
@@ -38,7 +38,7 @@ De nombreux fournisseurs exigent un mot de passe d’application pour les applic
 
 Les réglages du serveur sont préremplis pour la plupart des fournisseurs. Vous ne trouvez pas les vôtres ? Ouvrez **Réglages du serveur** et saisissez les paramètres fournis par votre fournisseur pour les applications de messagerie : les serveurs IMAP et SMTP, leurs ports et le type de sécurité (SSL/TLS ou STARTTLS). The Machine ne se connecte jamais sans TLS.
 
-Vous utilisez Gmail ou la messagerie Microsoft, y compris avec votre propre domaine ? Choisissez plutôt **Gmail** ou **Outlook**. La connexion se fait sans mot de passe. Les serveurs saisis dans Réglages du serveur s’appliquent aussi à ces connexions : Microsoft n’accepte plus les mots de passe des applications de messagerie.
+Vous utilisez Gmail ou la messagerie Microsoft, y compris avec votre propre domaine ? Choisissez plutôt **Gmail** ou **Outlook**. La connexion se fait sans mot de passe. Si vous saisissez leurs serveurs dans Réglages du serveur, vous arrivez aussi à cette connexion : Microsoft n’accepte plus les mots de passe des applications de messagerie.
 
 Vous avez saisi une adresse Microsoft 365 ? Le formulaire l’indique et affiche **Se connecter avec Microsoft** à la place du mot de passe. Cela ouvre la page de connexion Outlook. Si l’adresse n’est pas reconnue en quelques secondes, le formulaire du mot de passe reste affiché.
 
@@ -51,6 +51,6 @@ Vous avez saisi une adresse Microsoft 365 ? Le formulaire l’indique et affiche
 - **Le serveur de messagerie est injoignable** : elle réessaie automatiquement. Si le problème persiste, vérifiez le nom du serveur dans Réglages du serveur.
 - **Le certificat du serveur de messagerie est émis pour** un autre nom : c’est fréquent avec l’hébergement mutualisé, qui répond souvent avec le nom de son propre serveur. Saisissez le nom indiqué dans Réglages du serveur. The Machine ne passe jamais outre la vérification du certificat.
 
-## La supprimer
+## Supprimer le compte
 
 Ouvrez **Connexions**, sélectionnez le compte, puis **Détails** et **Déconnecter**. Elle cesse de lire vos e-mails, mais ceux qu’elle a déjà importés restent disponibles. Supprimez aussi le mot de passe d’application chez votre fournisseur.

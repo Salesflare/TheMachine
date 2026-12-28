@@ -30,7 +30,7 @@ Dans **Paramètres** :
 
 - **Rédaction** : vos signatures et les consignes sur votre façon d’écrire pour chaque canal. Vous pouvez modifier chaque consigne avec vos propres mots. Consultez [Rédaction](writing.md).
 - **Notifications** : ce que vous recevez, où et pendant quelles **Heures de travail**. Consultez [Notifications](notifications.md) et [Heures de travail](work-hours.md).
-- **Sécurité** : les niveaux Standard ou prudent, qui déterminent ce qui s’affiche sur votre téléphone et ce qui est partagé. Les deux conservent tout votre historique. Consultez [Niveaux de sécurité](security-levels.md).
+- **Sécurité** : les niveaux Standard ou Prudent, qui déterminent ce qui s’affiche sur votre téléphone et ce qui est partagé. Les deux conservent tout votre historique. Consultez [Niveaux de sécurité](security-levels.md).
 - **Langue et région** : la langue qu’elle utilise avec vous et le format des dates. Consultez [Paramètres](settings.md#general).
 
 Ce que votre équipe voit est expliqué dans [Règles de partage](sharing-rules.md) et [Sécurité et confidentialité](security-and-privacy.md).

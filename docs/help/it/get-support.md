@@ -17,10 +17,10 @@ Apri **Aiuto**, poi **Segnala un bug**. Anche un messaggio di errore include il 
 
 1. Descrivi il problema.
 2. Se può essere utile, aggiungi uno screenshot: **Fai uno screenshot** della dashboard oppure **Allega un’immagine**.
-3. Se puoi, lascia attiva l’opzione **Includi un report per il supporto**. Il report include versioni, controlli ed errori recenti, ma non messaggi, chiavi o indirizzi. Inoltre, permette al nostro team di leggere i log e le impostazioni della tua Machine per 24 ore. Scopri di più in [Accesso al supporto](get-support.md#support-access). Se deselezioni l’opzione, ci arriveranno solo il testo che hai scritto e lo screenshot.
+3. Se puoi, lascia attiva l’opzione **Includi un report per il supporto**. Il report include versioni, controlli ed errori recenti, ma non messaggi, chiavi o indirizzi. Inoltre, permette al nostro team di leggere i log e le impostazioni della tua Machine per 24 ore. Scopri di più in [Accesso per l’assistenza](get-support.md#support-access). Se deselezioni l’opzione, ci arriveranno solo il testo che hai scritto e lo screenshot.
 4. Tocca **Invia**. Il modulo si chiude subito e il report per il supporto viene inviato automaticamente.
 
-Poi ce ne occupiamo noi. Una Machine self-hosted può inviare un report quando è collegata al Network. Altrimenti, il modulo te lo segnala e **Scrivi un'email** apre un messaggio per contattarci con il testo che hai scritto.
+Poi ce ne occupiamo noi. Una Machine self-hosted può inviare un report quando è collegata al Network. Altrimenti, il modulo te lo segnala e **Scrivi un’email** apre un messaggio per contattarci con il testo che hai scritto.
 
 Puoi anche dire alla tua Machine in chat che c’è un problema. Aprirà **Segnala un bug** per te, con le tue parole e un breve riepilogo già inseriti. Non viene inviato nulla finché non tocchi **Invia**.
 
@@ -30,9 +30,9 @@ La notifica ti chiede se ora funziona davvero. Tocca **Ora funziona** oppure **N
 
 Se sei offline o invii molte segnalazioni di seguito, non perderai nulla. La tua Machine le conserva e le invia automaticamente più tardi. Nel frattempo, le trovi sotto **In attesa di invio**.
 
-## Accesso al supporto
+## Accesso per l’assistenza
 
-Il nostro team può controllare la tua Machine, ma solo se lo autorizzi. Quando segnali un bug con **Includi un report per il supporto** attivo, l’accesso si attiva quando premi **Invia**. Sul tuo computer, la tua Machine deve essere [collegata al tuo account](friends.md).
+Il nostro team può controllare la tua Machine, ma solo se lo autorizzi. Quando segnali un bug con **Includi un report per il supporto** attivo, l’accesso si attiva quando premi **Invia**. Sul tuo computer, la tua Machine deve essere [abbinata al tuo account](friends.md).
 
 - Sola lettura: log, impostazioni, versioni, modalità di sincronizzazione di ogni connessione ed errori recenti, ripuliti come nel report per il supporto. Mai i tuoi messaggi, le tue chiavi, le tue password o l’identità dei tuoi contatti.
 - L’accesso si attiva solo dopo la conferma del tuo account e viene disattivato subito sulla tua Machine. Scade automaticamente dopo 24 ore. Quando è attivo, lo trovi in **Impostazioni**, **Sicurezza**: tocca **Disattiva** per interromperlo subito.

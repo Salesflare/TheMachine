@@ -15,13 +15,13 @@ translated: 2eca25792460cc5d
 
 L’attività mostra che è in corso, poi il risultato con **Cosa ha fatto** e **Mostra modifiche**. **Chiedi modifiche** indica cosa cambiare. **Passa…** in **…** ricomincia da capo. **Nascondi** mette da parte il risultato. Se passi un’attività bloccata, durante il lavoro viene mostrato **In corso…** invece di **Bloccata**.
 
-Un lavoro non invia mai nulla al posto tuo. Quando ti lascia un passaggio di pubblicazione o distribuzione, **Fallo** nell’attività esegue quel passaggio. Una risposta che ha scritto resta una bozza, da inviare personalmente.
+Un lavoro non invia mai nulla al posto tuo. Quando ti lascia un passaggio di pubblicazione o distribuzione, **Fallo** nell’attività esegue quel passaggio. Una risposta che ha scritto resta una bozza che invii tu.
 
 ## Nell’app Codex
 
 - **Apri in Codex** apre la conversazione del lavoro nell’app Codex, una volta terminato.
 - **Chiedi modifiche** continua nella stessa conversazione di Codex e l’attività la segue.
-- Se l’assistente riscrive una bozza, può anche aggiornare una descrizione che non è più coerente. La bozza resta da leggere e inviare personalmente.
+- Se l’agente riscrive una bozza, può anche aggiornare una descrizione che non è più coerente. Sei comunque tu a leggere e inviare la bozza.
 - Un lavoro si interrompe dopo 30 minuti senza progressi, o dopo 6 ore in totale. Un riavvio non lo interrompe.
 
 ## Configurazione
@@ -38,10 +38,10 @@ Claude invia il risultato tramite il connettore The Machine. Aggiungilo una volt
 
 Su una Machine ospitata, scegli l’opzione nella pagina di configurazione, sotto **Aggiungi altre opzioni in qualsiasi momento**, **Codex**:
 
-- **Sulla tua Machine** (predefinito): premi **Collega Codex** e inserisci il codice mostrato da OpenAI. Usa lo stesso piano ChatGPT del tuo modello e i lavori vengono eseguiti sulla tua Machine. Non serve un terminale. Se hai effettuato l’accesso allo stesso account ChatGPT, la tua Machine può anche vedere e usare i ripristini del tuo limite di utilizzo.
-- **Altri modi**, **Sul mio computer**: il lavoro viene eseguito sul tuo computer, con Codex collegato lì. La connessione è crittografata ed è valida solo per quel computer. Installa The Machine lì, associala dalla pagina Account, esegui `codex login` e lascia The Machine in esecuzione. Il risultato torna nell’attività. Quando il computer è spento, i lavori restano in attesa.
+- **Sulla tua Machine** (predefinito): premi **Collega Codex** e inserisci su OpenAI il codice mostrato. Usa lo stesso piano ChatGPT del tuo modello e i lavori vengono eseguiti sulla tua Machine. Non serve un terminale. Se hai effettuato l’accesso allo stesso account ChatGPT, la tua Machine può anche vedere e usare gli azzeramenti dei tuoi limiti di utilizzo.
+- **Altri modi**, **Sul mio computer**: il lavoro viene eseguito sul tuo computer, con Codex collegato lì. Il lavoro viaggia crittografato, solo per quel computer. Installa The Machine lì, abbinala dalla pagina Account, esegui `codex login` e lascia The Machine in esecuzione. Il risultato torna nell’attività. Quando il computer è spento, i lavori restano in attesa.
 - **Altri modi**, **Codex cloud**: il lavoro viene eseguito nel cloud di OpenAI. Premi **Collega Codex**. Usa lo stesso piano ChatGPT del tuo modello e OpenAI chiede un altro codice, per Codex. Poi inserisci l’ambiente Codex cloud nelle Impostazioni.
 
-Oppure accedi dalla dashboard: **Connessioni**, **Codice**, **Codex**, poi **Copia il codice e apri OpenAI**. Una Machine ospitata in autonomia esegue direttamente la stessa procedura di accesso.
+Oppure accedi dalla dashboard: **Connessioni**, **Codice**, **Codex**, poi **Copia il codice e apri OpenAI**. Una Machine self-hosted esegue direttamente la stessa procedura di accesso.
 
 Su una Machine ospitata, **Codex e Claude Code** appare nelle Impostazioni quando GitHub o Codex è collegato. Per gli sviluppatori: la [guida agli agenti](https://github.com/Salesflare/TheMachine/blob/main/docs/agents.md).

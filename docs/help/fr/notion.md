@@ -13,12 +13,12 @@ Les pages auxquelles votre connexion Notion a accès. Elle récupère :
 
 - Les commentaires sur vos pages, les réponses aux discussions auxquelles vous participez et les commentaires qui vous mentionnent. Ceux qui nécessitent votre attention deviennent des tâches.
 - Les éléments de base de données qui vous sont attribués, avec leur date d’échéance et leur statut. Chacun devient une tâche, et sa date d’échéance apparaît dans **Agenda**. Quand l’élément est marqué comme terminé dans Notion, la tâche se ferme automatiquement. **Annuler** la rouvre.
-- Les pages que vous avez écrites ou modifiées au cours des 2 derniers jours, avec leur texte. Une case non cochée, une action à faire ou un suivi après une réunion peut devenir une tâche. Le reste sert de contexte.
+- Les pages que vous avez écrites ou modifiées au cours des 2 derniers jours, avec leur texte. Une case non cochée, une action à faire ou une suite à donner après une réunion peut devenir une tâche. Le reste sert de contexte.
 - Les nouvelles pages que d’autres personnes ajoutent et que vous pouvez consulter, avec leur texte. Dans une base de données, seules les lignes créées par une application, comme une application de prise de notes, sont récupérées.
 - Les notes de réunion : les notes de réunion Notion AI et les pages de transcription créées par une application de prise de notes, par exemple sous forme de lignes dans une base de données de réunions. Elles apparaissent dans la réunion correspondante dans **Agenda**, avec la mention **Depuis Notion**, comme les notes de Zoom ou Granola. Seules les actions qui vous sont attribuées deviennent des tâches. Les cases cochées et les éléments attribués à d’autres personnes servent de contexte.
 - Une notification discrète quand quelqu’un modifie une page que vous avez demandé de modifier. Elle ne déclenche jamais de sonnerie.
 
-Les pages fonctionnent comme les notes [Obsidian](obsidian.md). Quand vous modifiez une page, c’est cette même page qui est mise à jour. Quand votre Machine travaille sur une tâche, elle consulte uniquement les pages qui s’y rapportent, dans l’espace de la tâche. Pour un fichier présent sur une page, elle ne voit que son nom. Elle trouve les pages à partir de leur titre, pas des fichiers qu’elles contiennent.
+Les pages fonctionnent comme les notes [Obsidian](obsidian.md). Quand vous modifiez une page, c’est cette même page qui est mise à jour. Quand votre Machine travaille sur une tâche, elle consulte uniquement les pages qui s’y rapportent, dans l’espace de la tâche. Lors de la première connexion, vos pages servent uniquement de contexte, afin de ne pas remplir vos tâches.
 
 Quand vous supprimez une page, la déplacez dans la corbeille ou cessez de la partager avec The Machine, votre Machine l’oublie lors d’une vérification ultérieure : son texte, ses versions précédentes et ses commentaires.
 
@@ -43,7 +43,7 @@ Elle ne supprime, ne partage ni ne déplace jamais de page.
 
 ## Connecter l’intégration
 
-1. Dans le tableau de bord : **Connexions**, **Documents et fichiers**, Notion. Ou, sur la page de configuration d’une Machine hébergée, à l’adresse app.themachine.computer/setup : **Autres sources**, Notion. Sur votre propre ordinateur, associez d’abord votre compte.
+1. Dans le tableau de bord : **Connexions**, **Documents et fichiers**, Notion. Ou, sur la page de configuration d’une Machine hébergée, à l’adresse app.themachine.computer/setup : **Plus de sources**, Notion. Sur votre propre ordinateur, associez d’abord la Machine à votre compte.
 2. Appuyez sur **Se connecter avec Notion**, choisissez votre espace de travail et les pages auxquelles l’intégration peut accéder, puis autorisez l’accès.
 3. De retour dans The Machine, l’intégration vérifie aussitôt la connexion et affiche le nom de l’espace de travail.
 
@@ -53,7 +53,7 @@ Pour connecter un autre espace de travail, ajoutez Notion à nouveau.
 
 Sous **Ou collez un jeton d’intégration**, appuyez sur **Obtenir votre jeton**. Notion ouvre sa page d’intégrations : créez une intégration interne, autorisez la lecture et l’ajout de contenu et de commentaires, ainsi que la lecture des informations utilisateur avec les adresses e-mail. Copiez son jeton, collez-le, puis appuyez sur **Connecter**.
 
-Partagez ensuite vos pages avec l’intégration dans Notion, sous **Connexions** sur chaque page. Les pages imbriquées dans une page partagée sont également accessibles. Si elle ne trouve presque aucune page, sa fiche dans **Connexions** vous l’indique. Sur votre propre ordinateur, `assistant connect notion` vous le demande également.
+Partagez ensuite vos pages avec l’intégration dans Notion, sous **Connexions** sur chaque page. Les pages imbriquées dans une page partagée sont également accessibles. Si elle ne trouve presque aucune page, sa carte dans **Connexions** vous l’indique. Sur votre propre ordinateur, `assistant connect notion` vous le demande également.
 
 ## Supprimer l’intégration
 

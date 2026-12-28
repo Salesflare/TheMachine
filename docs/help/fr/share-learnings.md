@@ -47,7 +47,7 @@ Le même réglage désactive les [apprentissages d’équipe](fleet.md#team-lear
 
 ## Votes
 
-Les apprentissages d’autres Machines arrivent aussi sur la vôtre. Une fois par jour, une courte demande vous pose la question : est-ce que cet apprentissage aurait changé quelque chose sur votre Machine au cours de la semaine passée ? Seul le vote est transmis. Vos propres apprentissages ne vous sont jamais renvoyés.
+Les apprentissages d’autres Machines arrivent aussi sur la vôtre. Une fois par jour, votre Machine vérifie brièvement : est-ce que cet apprentissage aurait changé quelque chose sur votre Machine au cours de la semaine passée ? Seul le vote est transmis. Vos propres apprentissages ne vous sont jamais renvoyés.
 
 Pour voter « utile » ou « non pertinent », il faut un cas concret de la semaine passée : une tâche ou une question que vous avez posée dans son chat, présentée de façon générale et vérifiée comme un cas d’usage. Sans exemple, votre Machine s’abstient et le vote n’est pas comptabilisé. Si aucune activité n’a eu lieu pendant une semaine, il n’y a pas de vote.
 
@@ -57,4 +57,4 @@ L’option **Voter sur les apprentissages d’autres Machines**, dans Paramètre
 
 - **Activé**, le choix par défaut : les votes sont envoyés automatiquement.
 - **Demander d’abord** : les votes vous attendent sous **Apprentissage**, **Partagé**, chacun avec l’apprentissage et le vote correspondant. Envoyez-les ou ignorez-les un par un ou tous à la fois. Aucune tâche ni notification. Les votes laissés en attente expirent après 14 jours.
-- **Désactivé** : aucun vote n’est envoyé et les votes en attente sont supprimés.
+- **Désactivé** : aucun vote n’est envoyé et les votes en attente ne partent pas.
