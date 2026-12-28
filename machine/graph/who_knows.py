@@ -10,10 +10,12 @@ from __future__ import annotations
 import collections
 import datetime as dt
 import json
+import time
 
 import timeutil
 from machine import feature_flags, own_addresses
 from machine.graph import core as graph, lists, together
+from machine.turns import turn
 
 FLAG = 'people_known'
 SINCE_DAYS, HALF_LIFE, DAYS = together.SINCE_DAYS, together.HALF_LIFE, together.DAYS
@@ -25,6 +27,7 @@ COPIED_DAYS = 2  # different days on which someone had a colleague on their mail
 MOST = 3         # shown per part
 THREADS_MOST = 3000  # conversations read for one page, the newest
 BROUGHT_MOST = 3     # others on a mail that puts two people in touch, and others its sender brings in within a day
+TURN = 0.08          # seconds the count looks at people before it lets the database go
 ANSWER_DAYS = 30     # both write in its thread within so many days
 START_DAYS = 30      # what was first within so many days of the oldest message may well have been known before
 OWNER, THEM, MET = 0, 1, 2  # lists.ROLES
@@ -310,16 +313,31 @@ def first_counts(connect, now=None):
     with connect() as db:
         if not ready(db):
             return {'ready': False}
-        who, chats = lists.Who(db), _first_names(db)
-        rows = db.execute("SELECT id,info FROM graph_nodes WHERE kind='person'").fetchall()
-        found = []
+    chats, found, people, after = collections.defaultdict(list), [], 0, ''
+    while rows := _some(connect, "SELECT id,name,info FROM graph_nodes WHERE kind='person' AND id>? ORDER BY id LIMIT ?", after):
         for r in rows:
-            info = json.loads(r['info'] or '{}')
-            mine = [] if info.get('colleague') else numbers(who, r['id'], info)
-            if mine and (first := first_through(db, who, r['id'], mine, info, chats)):
-                found.append(first)
-    return {'ready': True, 'people': len(rows), 'first_through': len(found), 'last_two_years': sum(f['on'] >= (now - dt.timedelta(days=730)).date().isoformat() for f in found),
+            if not r['id'].startswith('email:'):
+                chats[next(iter(graph.name_words(r['name']) or ()), '')].append((r['id'], r['name'], r['info']))
+        after = rows[-1]['id']
+    after = ''
+    while rows := _some(connect, "SELECT id,info FROM graph_nodes WHERE kind='person' AND id>? ORDER BY id LIMIT ?", after):
+        with turn(connect) as db:
+            who, until = lists.Who(db), time.monotonic() + TURN
+            for r in rows:
+                info = json.loads(r['info'] or '{}')
+                mine = [] if info.get('colleague') else numbers(who, r['id'], info)
+                if mine and (first := first_through(db, who, r['id'], mine, info, chats)):
+                    found.append(first)
+                people, after = people + 1, r['id']
+                if time.monotonic() > until:
+                    break
+    return {'ready': True, 'people': people, 'first_through': len(found), 'last_two_years': sum(f['on'] >= (now - dt.timedelta(days=730)).date().isoformat() for f in found),
             'through': len({f['id'] for f in found})}
+
+
+def _some(connect, sql, after):
+    with turn(connect) as db:
+        return db.execute(sql, (after, 500)).fetchall()
 
 
 # What they are to each other

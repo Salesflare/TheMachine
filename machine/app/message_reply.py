@@ -27,7 +27,7 @@ import shutil
 from machine import chat_files
 from machine.sources import chat_groups
 from machine.todos import check_now
-from machine.people import follow_ups
+from machine.people import departures, follow_ups
 from machine.help import chat as help_chat
 import i18n
 from machine.sources import mail_attachments
@@ -322,6 +322,9 @@ class MessageReplyApp:
             with self.store.connect() as db:
                 nodes = message_view.address_people(db, addresses)
                 names = message_view.address_names(db, addresses, people=nodes)
+                at = db.execute('SELECT occurred_at FROM events WHERE id=?', (event_id,)).fetchone()[0]
+                if left := {a: x for a, x in departures.left(db, addresses).items() if x['said_on'] >= at[:10]}:  # since this message
+                    out['left'] = left
             out['to'] = message_view.named(out['to'], names)
         # the head shows who it's with as a chat app does: their photo ('pic') and Graph person ('node'); a group, a
         # channel or an email to several people shows the group ('group': true, an email's its people's first names), never
