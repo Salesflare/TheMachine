@@ -709,7 +709,7 @@ def held_up(args):
 UNATTENDED = ('--non-interactive', '--unattended')
 
 # How the last update went, in the checkout's git folder, for the service (machine/update_watch.py, which names the
-# same file): one JSON object {tried, outcome: current|busy|failed, step, current_at, install_pending}. current_at is
+# same file): one JSON object {tried, outcome: current|moving|busy|failed, step, current_at, install_pending}. current_at is
 # when this checkout was last on the newest signed release, fully installed; a failure keeps the one before.
 # install_pending: git moved to a signed release whose ./install.sh has not gone through yet, so the next run installs
 # it again in full (not only a waiting bridge) and only then counts as current. Steps: fetch, verify, disk, move, install, bridge;
@@ -807,10 +807,13 @@ def update(args):
         if shutil.disk_usage(ROOT).free < ROOM:  # git would stop halfway, with files of both versions
             raise SystemExit(f'{tag} needs {ROOM // 10**6} MB free on this disk. Nothing changed.')
         step = 'move'
-        before = git('rev-parse', 'HEAD').stdout.strip()
+        before, pending_now = git('rev-parse', 'HEAD').stdout.strip(), bool(read_update().get('install_pending'))
+        note_update('moving', step, pending=True)  # before the first file: cut off anywhere from here, its install is still due
         result = move_to(sha)
+        pending_now = None
         note = moved(tag, result)
-        note_update('moved', step, pending=True)  # until its install goes through (a manual update: ./install.sh)
+        if not args.install:
+            note_update('moved', step, pending=True)  # until its install goes through (./install.sh)
         print(f'Updated to {tag} ({sha[:7]}), signature verified.' + note + ('' if args.install else ' Now run ./install.sh'))
         if args.install:
             step = 'install'

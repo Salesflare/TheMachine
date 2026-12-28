@@ -20,6 +20,7 @@ from machine.sources import google_api
 from machine.learning import facts_once
 from machine.learning import history_untie
 from machine.learning import private_out
+from machine.setup import service
 from machine.skills import learned_renames
 from machine.help import chat as help_chat
 import model_check
@@ -855,7 +856,11 @@ class WorkersApp:
             return None
         self._update_watch_at = time.monotonic() + every
         try:
-            found = update_watch.check(self.config, next_actions.app_dir(self.config), timeutil.clock())
+            app = next_actions.app_dir(self.config)
+            if update_watch.cut_off(self.config, app, timeutil.clock()):  # a power cut in the middle: its install runs now, not tonight
+                LOG.info('update was cut off, so it runs again')
+                service.start_soon(service.UPDATE_UNIT)
+            found = update_watch.check(self.config, app, timeutil.clock())
             self.store.update_watch_card(own_notes_account(self.config), found)
             if (found or {}).get('status') == 'needs':
                 with self.store.connect() as db:
