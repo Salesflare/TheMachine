@@ -759,7 +759,7 @@ def main(argv):
         en = catalog('en')
         for strings in gone.values():
             for s in strings:
-                en.setdefault(s, s)
+                en.setdefault(s, re.sub(r' \(an? [a-z]+\)$', '', s))  # a key's hint is never shown (shell-kit-i18n.js)
         write_catalog(CATALOG / 'en.json', en)
     print(json.dumps(gone, ensure_ascii=False, indent=1))
     return 1 if '--check' in argv and gone else 0

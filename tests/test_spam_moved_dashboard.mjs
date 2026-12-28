@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/routines'){res.end(all());return}
- if(url.pathname==='/api/originals'){res.end(JSON.stringify({originals:[{kind:'email',event_id:32,from:'Parcel Desk <desk@parcel.example>',to:'owner@example.com',occurred_at:now,title:'Your parcel is on hold',body:'Pay the fee today.'}]}));return}
+ if(url.pathname==='/api/originals'){res.end(JSON.stringify({originals:[{kind:'email',event_id:32,from:'Parcel Desk <desk@parcel.example>',to:'owner@example.com',occurred_at:now,title:'Your parcel is on hold',body:'Pay the fee today.',reply:'reply'}]}));return}
  if(req.method==='POST'&&body){const b=JSON.parse(body);posts.push(b);
   if(b.action==='spam_back'){moved=moved.map(x=>x.event===b.args.event?{...x,back:true}:x);res.end(all());return}}
  res.end('{}')});
@@ -54,6 +54,12 @@ try{
   assert.equal(await list.locator('ul').isVisible(),true,'it stays open');await shot('back');
   await page.locator('.toast').first().waitFor({state:'hidden'}).catch(()=>{});await list.locator('[data-rt-moved="32"]').click();
   await page.getByText('Pay the fee today.').waitFor();await shot('mail');
+  // there, Not spam is the main button, and Reply a quiet one; it closes the mail
+  const bar=page.locator('#email-content .ed-actions');assert.equal(await bar.locator('button.primary').innerText(),'Not spam');assert.equal(await bar.locator('button.ghost[data-reply]').innerText(),'Reply');
+  posts.length=0;await bar.locator('button.primary').click();await page.locator('#email-dialog').waitFor({state:'hidden'});assert.deepEqual(posts.filter(p=>p.action==='spam_back').map(p=>p.args),[{event:32}]);
+  await page.waitForFunction(()=>document.querySelector('.rt-moved summary')?.textContent.includes('· 1'));assert.match(await page.locator('#toast').innerText(),/Back in your inbox/);
+  // one already back has no Not spam
+  await list.locator('[data-rt-moved="34"]').click();await page.getByText('Pay the fee today.').waitFor();assert.equal(await page.locator('#email-content [data-rt-notspam]').count(),0);
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}

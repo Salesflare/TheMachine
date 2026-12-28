@@ -36,7 +36,7 @@
 .person-page .person-job .node{display:inline;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px}.person-page .person-job .node:hover{text-decoration-color:currentColor}
 /* A detail that says where it comes from when pressed (known()): looks like the text it is, with a quiet line under it on hover */
 .person-page button.known{position:relative;display:inline;margin:0;padding:0;min-height:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;text-align:start;white-space:normal;overflow-wrap:anywhere;cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
-.person-page button.known:is(:hover,:focus-visible,[aria-expanded=true]){text-decoration-color:var(--border-strong);background:none}@media(pointer:coarse){.person-page button.known::before{content:"";position:absolute;inset:-5px 0}}
+.person-page button.known:is(:hover,:focus-visible,[aria-expanded=true]){text-decoration-color:var(--border-strong);background:none}.person-page button.known:focus-visible{border-radius:var(--r-xs);box-shadow:var(--ring)}@media(pointer:coarse){.person-page button.known::before{content:"";position:absolute;inset:-5px 0}}
 /* How do you know this? (graph-record.js): one quiet line under the detail that was pressed, its sources as a list on one more press */
 .known-box{margin:4px 0 6px;color:var(--muted);font-size:var(--fs-sm);line-height:1.5;overflow-wrap:anywhere}.known-box p{display:flex;flex-wrap:wrap;gap:0 14px;margin:0}.known-box .known-acts{display:inline-flex;gap:14px}
 .kv+.known-box{margin:0 0 8px calc(5.2rem + 12px)}.name-row+.known-box{margin:10px 0 0}.org-editing .name-row+.known-box{display:none}.pf-from{margin-top:-4px;font-size:var(--fs-sm);color:var(--muted)}.pf-from button.known{text-decoration-color:var(--border-strong)}.pf-from+.known-box{margin:0}
@@ -190,7 +190,7 @@ body.m-person-trail #page-head{display:none}
 /* The Shared Graph: Mine or Team, a quiet "via <name>", a thread's Team or Only you, what the team shared about someone */
 .head-modes{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}.head-modes .view-mode{margin-left:0}
 /* + New person (organization, project) is a quiet text button: its text ends on the list's edge, the hover tint reaches past it */
-.head-modes>.head-new:last-child{margin-right:-15px}
+.head-modes>.head-new:last-child{margin-right:-15px}.head-modes>.head-new:only-child{margin-block:-4px}
 /* A phone or tablet: New person, organization or project is in the top bar's + menu, so a Graph head is the title, its
    count and the switches on one line (the switches drop under the title only when they can't fit) */
 @media(max-width:1023px){.head-modes .head-new{display:none}.page-head:has(.head-modes){flex-wrap:wrap;row-gap:10px}.page-head:has(.head-modes) .page-sub{white-space:nowrap}}

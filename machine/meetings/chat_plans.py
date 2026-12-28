@@ -44,11 +44,17 @@ def day_in(value):
         return None
 
 
+def short(text, limit=WHAT_MAX):
+    """At most limit characters, cut after a whole word: it is read as a to-do's title and written in a calendar."""
+    text = ' '.join(str(text or '').split())
+    return text if len(text) <= limit else (text[:limit - 1].rsplit(' ', 1)[0] if ' ' in text[:limit - 1] else text[:limit - 1]) + '…'
+
+
 def checked(entry, chat, current):
     """(the plan, None) or (None, why not). chat: the messages of the chat it is in, oldest first, {id, at (an aware datetime in the
     owner's zone), who, owner, text}; current: the moment now, alike. The message that settles it is the one that says `yes`:
     the one it names, else another of that chat (a model that quotes both right sometimes names the question)."""
-    what, was = ' '.join(str(entry.get('what') or '').split())[:WHAT_MAX], day_in(entry.get('was'))
+    what, was = short(entry.get('what')), day_in(entry.get('was'))
     said = [n for n, m in enumerate(chat) if says(entry.get('yes'), m['text'])]
     if not said:
         return None, 'yes'
@@ -71,7 +77,7 @@ def checked(entry, chat, current):
     for moment in (message['at'], current):
         if day < moment.date() or day == moment.date() and clock and clock <= moment.strftime('%H:%M'):
             return None, 'past'
-    return {**base, 'asked_id': asked['id'], 'day': day.isoformat(), 'time': clock, 'where': ' '.join(str(entry.get('where') or '').split())[:WHAT_MAX] or None}, None
+    return {**base, 'asked_id': asked['id'], 'day': day.isoformat(), 'time': clock, 'where': short(entry.get('where')) or None}, None
 
 
 def current(found):
