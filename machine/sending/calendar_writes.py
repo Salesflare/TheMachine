@@ -127,6 +127,17 @@ def checking():
     return bool(_CHECKING)
 
 
+def by_name(config, words):
+    """The id of the connected calendar these words name: its id, or its address or exact name when that is one calendar only.
+    A run is told both ("cal-1 (robin@…)") and a small model often gives the second. Anything else comes back as it was."""
+    there = [a for a in (config or {}).get('accounts') or () if isinstance(a, dict) and a.get('service') == 'calendar']
+    if not isinstance(words, str) or any(a.get('id') == words for a in there):
+        return words
+    wanted = words.strip().casefold()
+    hits = [a['id'] for a in there if wanted and wanted in (str((a.get('email') if own(a) else a.get('calendar_id')) or '').casefold(), name(a).casefold())]
+    return hits[0] if len(hits) == 1 else words
+
+
 def account_for(config, account_id):
     account = next((a for a in config.get('accounts', []) if a.get('id') == account_id), None)
     if not writable(account):
@@ -246,6 +257,8 @@ def validate(value, config, events=None, invite=False):
     invite: the Calendar form, whose owner typed the guests. A card's guests have to be in events[('guests',)]: {address: name}
     of who is certain (calendar_guests.certain)."""
     value = dict(value)
+    if 'calendar' in value and not (events or {}).get(('calendar', value['calendar']) if isinstance(value['calendar'], str) else None):
+        value['calendar'] = by_name(config, value['calendar'])
     guests, gone = value.pop('guests', None), None if invite else value.pop('remove_guests', None)
     names = (events or {}).get(('guests',)) or {}
     if set(value) - KEYS:
