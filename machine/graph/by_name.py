@@ -75,15 +75,16 @@ class ByName:
             self.two.update({frozenset((a, b)): why for a in one for b in other})
         return found
 
-    def sign(self, one, other):
-        """The same for two whose names are only alike (machine/graph/spellings.py): NO, ASK, or None when one thing more agrees."""
+    def sign(self, one, other, only=True):
+        """The same for two whose names are only alike (machine/graph/spellings.py): NO, ASK, or None when one thing more agrees. only:
+        nobody else has either's name; else a company or a mail in common may be the other's, and only what is one person's own counts."""
         here, there = self._sides(one, other)
         if why := self._two(here, there, one, other):
             return self._noted(one, other, NO, why)
         if self._differ(here, there, 'country'):
             return ASK
         sites = [set().union(*(s['site'] for s in side)) for side in (here, there)]
-        if sites[0] & sites[1]:  # each has an address at that company: two colleagues, unless what is one person's own says otherwise
+        if not only or sites[0] & sites[1]:  # each has an address at that company: two colleagues, unless what is one person's own says otherwise
             return None if self._own(here, there) else ASK
         agrees = self._agree(here, there, one, other, whole=True) or self._apart_sites(one, other) and self.keys.on_one_message(one, other)
         return None if agrees else ASK

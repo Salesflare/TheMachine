@@ -81,7 +81,7 @@ def join(db, union, known, best, keys_, held):
     ids = lambda root: union.members[root]
     held.spelled = {i for root in near for i in ids(root)}
     for x, y in sorted({tuple(sorted((x, y))) for x, others in near.items() for y in others}):
-        if not union.kept_apart(x, y) and not held.sign(ids(x), ids(y)):
+        if not union.kept_apart(x, y) and not held.sign(ids(x), ids(y), only=len(near[x]) == len(near[y]) == 1):
             agree.add((x, y))
     signs = collections.defaultdict(set)
     for x, y in agree:
