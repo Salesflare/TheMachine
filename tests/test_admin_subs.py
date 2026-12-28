@@ -154,7 +154,7 @@ class Subs(unittest.TestCase):
         self.read()
         self.assertEqual(self.subs()['n'], 0)
         for k, i in mine.items():
-            self.ask('undo', id=i, undo=undo[k])
+            self.ask('undo', undo=undo[k])  # all the page sends (puOff in dashboard/admin.js)
         self.assertEqual(self.subs()['n'], 2)
 
     def test_keep_on_the_page_is_kept_for_the_routine_and_its_open_to_do(self):

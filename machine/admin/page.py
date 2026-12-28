@@ -162,6 +162,8 @@ def choose(app, row_id, choice, stamp):
 def act(app, args, stamp):
     """What the page asks (AdminApp.admin_action): op and its values. Reading and the owner's own corrections, nothing else."""
     op, row_id = args.get('op'), str(args.get('id') or '')[:80]
+    if op == 'undo' and str(args.get('undo')).startswith('r:'):  # the page sends back only what 'off' gave it
+        row_id = str(args['undo'])[:80]
     if op in ('page', 'list', 'section', 'search', 'files'):
         with app.store.connect() as db:
             if op == 'page':
