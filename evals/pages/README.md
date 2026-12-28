@@ -1,0 +1,85 @@
+# What people ask Pages for
+
+A made-up company and household (`world.py`) and requests in eight languages, each with its right answer. `run.py` makes each page through the
+app's own way and a bigger model (gpt-6.1-terra) judges it; code checks its shape. `relay.py` holds the key and stops at a sum of money.
+`plans.py` runs only the plan of a page.
+
+| File | What | Written |
+|---|---|---|
+| `requests.json` | 40 | with the first version, tuned on |
+| `requests-fresh*.json` | 20 each | fresh, then tuned on |
+| `requests-final.json`, `requests-final-2.json` | 60 each | before one run each, then used to plan the next version |
+| `requests-blind-3.json` | 60 | by a writer who saw only the made-up world and one line on what Pages is |
+
+## The planner (99 plans of requests the small model had mostly failed)
+
+| | gpt-6-luna | luna, medium thinking | terra, low thinking |
+|---|---|---|---|
+| Right plans | 51 | 58 | 72 |
+| Would show something false | 2 | 5 | 3 |
+| Median seconds | 4.6 | 6.8 | 2.6 |
+
+## Version 32 on the third set, code frozen at `9d0c85fd8`, each request twice
+
+| | Round 1 | Round 2 | Needed |
+|---|---|---|---|
+| Good, by the judge | 20 of 60 | 21 of 60 | 85% |
+| Median seconds | 4.5 | 5.2 | |
+| Pages over 10 s | 19 | 16 | |
+
+34% in all, so version 32 was not taken. By hand, 28 of the 120 pages show something wrong: 5 a wrong number, 13 leave rows out or show the wrong ones without saying so, 10 say
+that nothing is there when it is. On 9 pages the right answer can be argued with; with all of those counted as good it is 42%.
+
+Terra planned better on requests that were known, and that did not carry over: these requests mostly ask for more than one thing, and a page that picks one ready table answers one of them.
+
+## Looked up in steps (`run.py --look`, an experiment, off)
+
+The main model looks things up with tools that only read, code does the sums and checks each value against its source (`machine/knowledge/page_look.py`).
+`requests-look.json`: 20 requests of the second and third set, chosen by a fixed rule before the code was written: 10 that version 32 failed, 10 it did well. One run each, code
+frozen at `43b43c387`. The failures of the third set were known when it was built, so this is no blind score.
+
+| | Version 32 | In steps | Needed |
+|---|---|---|---|
+| Good, by the judge | 9 of 20 | 13 of 20 | 16 |
+| Good, by hand (after the judge's marks were seen) | 12 of 20 | 16 of 20 | |
+| Numbers marked wrong or incomplete by the judge | 6 | 2 | 0 |
+| Median seconds, slowest | 7.8, 14.2 | 7.9, 14.4 | under 40 |
+| Median tokens | 7,652 | 15,517 | |
+| Dollars a page, dearest | 0.007, 0.013 | 0.016, 0.031 | under 0.10 |
+
+A ready table was handed in without looking 5 times and was the wrong one twice (645, 657). Not enough to go on with, by the rule set beforehand.
+
+### The second 20, chosen before the faults were fixed
+
+`requests-look-2.json`. The rule: leave out the first 20 and the five whose right answer can be argued with (608, 610, 612, 646, 654). Of the twenty left in the third set that
+version 32 failed both times, in order, every other one: 604, 611, 621, 624, 631, 640, 643, 648, 653, 659. Of those it did well both times, every other one, the first five: 603, 618, 623, 632, 636. Of
+the second set's that version 32 did well, the same: 403, 425, 436, 448, 456. Each runs twice, both ways; one is good only when the judge finds it good both times.
+Needed: 16 of 20, no wrong number, median under 40 seconds, under $0.10 a page.
+
+Code frozen at `a61595fc1`, after the faults were fixed. The present way ran on the same code, so it has the calendar and date fixes too. Good only when both runs are. The marks by
+hand were made before the judge's were seen, on shuffled pages without labels.
+
+| | Present way | In steps | Needed |
+|---|---|---|---|
+| Good both times, by the judge (each run) | 9 of 20 (10, 9) | 11 of 20 (13, 13) | 16 |
+| Good both times, by hand (each run) | 11 of 20 (12, 11) | 14 of 20 (15, 14) | |
+| Pages with a number marked wrong or incomplete, of 40 | 4 | 4 | 0 |
+| Median seconds, slowest | 6.2, 19.7 | 7.3, 14.3 | under 40 |
+| Median tokens | 8,984 | 15,334 | |
+| Dollars a page, dearest | 0.008, 0.015 | 0.017, 0.044 | under 0.10 |
+
+Not enough, so there was no fourth blind set. Five requests failed both times. Three were a ready table handed in without looking (425, 624, 640): the shortcut was taken for 5 requests and
+wrong for 3. 448 has a typing mistake and nothing was found; 611 shows the last five weeks and doesn't say that there are more.
+
+The value check turned down none of the 514 values looked up in this round and the tries before it. Put wrong on purpose, 87 of 90 were caught; the other three are another date in the same message.
+
+## Written as queries (`run_queries.py`, an experiment, off)
+
+The model writes read-only SELECTs over a few documented views in memory (`machine/knowledge/page_query.py`), and hands in a page that names results; code fills in the values.
+
+### Which requests, chosen before the code was written (2026-12-28)
+
+`requests-queries.json`. The rule: of the third set, leave out the 30 in `requests-look.json` and `requests-look-2.json` and the five whose right answer can be argued with (608, 610, 612, 646, 654);
+25 are left. Of those that version 32 failed at least once, the first 15 by number; of those it did well both times, the first 5. That is harder than the set they come from (75% failed before, 66% there).
+The 40 of the two look sets, and what is left of the third set, are for trying things out; these 20 are not run before the code is frozen. Their right answers were read for the paper test, so this is no blind score.
+Needed: 16 of 20 good in both runs by the judge, no wrong number, median under 25 seconds, under $0.10 a page.

@@ -1,0 +1,162 @@
+[
+ {
+  "n": 401,
+  "lang": "en",
+  "about": "people",
+  "say": "which investors have december birthdays?",
+  "right": "Ada Alder, December 16, and Cleo Cobb, December 20. Jonas Jarvis’s birthday is January 12.",
+  "was": "good"
+ },
+ {
+  "n": 422,
+  "lang": "en",
+  "about": "projects",
+  "say": "tidewater deal, where's it at and worth?",
+  "right": "Tidewater intake is in Demo, since 23 October 2026, worth €7,500.",
+  "was": "good"
+ },
+ {
+  "n": 430,
+  "lang": "de",
+  "about": "goals",
+  "say": "was war nochmal mein laufziel",
+  "right": "Einen Halbmarathon im Frühling laufen.",
+  "was": "good"
+ },
+ {
+  "n": 444,
+  "lang": "en",
+  "about": "money",
+  "say": "oakline vs metro, price diff?",
+  "right": "Oakline is €4,420 more: €16,900 for solid oak versus Metro’s €12,480 without appliances.",
+  "was": "good"
+ },
+ {
+  "n": 457,
+  "lang": "pt-BR",
+  "about": "projects",
+  "say": "quais vendas entraram como lead nos últimos 30 dias?",
+  "right": "Falcon Freight fleet entrou como Lead; Zinc Robotics trial também entrou como Lead e depois passou para Demo.",
+  "was": "good"
+ },
+ {
+  "n": 601,
+  "lang": "en",
+  "about": "trips",
+  "say": "all my upcoming trips with flight times and where im staying",
+  "right": "Two trips, soonest first. (1) Berlin, 20-21 Jan 2027: Skyline Air from Brussels, departs Wed 20 Jan 06:55, return Thu 21 Jan 19:30, booking P5W1CC; stay: Spree House, 20-21 Jan, EUR 128. (2) Rome, 14-18 Feb 2027: Skyline Air from Brussels, departs Sun 14 Feb 09:20, return Thu 18 Feb 20:05, booking R8D3LM; stay: Hotel Aurelia, 14-18 Feb, EUR 540 in all. Lisbon (Mar 2026), Paris (Jul 2026) and Copenhagen (Oct 2026) are past and must not be listed as upcoming. May leave out: booking codes and prices. May add: days to go (Berlin 37, Rome 62). What the flights cost is not known.",
+  "was": "good"
+ },
+ {
+  "n": 602,
+  "lang": "en",
+  "about": "kitchen",
+  "say": "compare the kitchen quotes side by side",
+  "right": "Three quotes. Metro Keukens EUR 12,480 (mail of 1 Dec), without appliances. Casa Kitchens EUR 14,250 (23 Nov), fitted, as drawn; can start in February. Oakline Interiors EUR 16,900 (27 Nov), solid oak; delivery takes ten weeks. Metro is the lowest price but excludes appliances, so the prices are not like for like; EUR 4,420 between lowest and highest. Not known: whether Metro's price includes fitting, whether Casa's or Oakline's includes appliances, whether Oakline's includes fitting, and Metro's timing. May add: Casa promised to send the drawings by 17 Dec (still open); the to-do 'Pick a kitchen' is open; the kitchen is in Quotes on the house board since 29 Nov.",
+  "was": "failed"
+ },
+ {
+  "n": 607,
+  "lang": "en",
+  "about": "complaints",
+  "say": "unhappy customers and what's wrong, so i can call them",
+  "right": "Three people wrote to complain. Jun Vale-Ito (7 Dec): search has been so slow since Monday that they can't work, asks to fix it. Ola Reed (2 Dec): the export failed three times that week and nobody answered. Mina Tarn (5 Oct): still cannot log in, really annoying. Phone numbers are not known, only their mail addresses (jun@itoworks.example, ola@reed.example, mina@tarn.example). Whether any of it has been solved or answered is not known. Mina Tarn's is over two months old and may be put apart as older. Ada Finch (loves the new board) is not a complaint, and neither are the mails about invoices.",
+  "was": "failed"
+ },
+ {
+  "n": 613,
+  "lang": "en",
+  "about": "week",
+  "say": "what's on this week, meetings runs deadlines everything",
+  "right": "Week of Mon 14 to Sun 20 Dec 2026. Calendar: Mon 14 Dec 10:00-11:00 Team week start with Kira Holt, Leo Marsh; Tue 15 Dec 07:00-07:45 Run; Tue 15 Dec 11:00-12:00 Harbor Foods check-in with Ada Alder, Bram Birch; Wed 16 Dec 14:00-14:30 Product talk with Kira Holt, Leo Marsh; Thu 17 Dec 15:00-16:30 Quarry Bank workshop with Femi Frost, Greta Gale, Hugo Holt; Sat 19 Dec 07:00-07:45 Run. Deadlines: Robin has to send the contract to Kira Holt by Wed 16 Dec; Casa Kitchens promised the drawings by Thu 17 Dec. Already overdue: share the slides with Leo Marsh (was due Sun 13 Dec); Olga Dale's review of the text (due to Robin on 10 Dec). Parcels: desk lamp from Kite & Co Wed 16 Dec; parcel from Boekhuis Linde Thu 17 Dec. Birthdays: Ada Alder Wed 16, Bram Birch Fri 18, Cleo Cobb Sun 20 Dec. Calendar and the promises due are the core; parcels, birthdays, overdue items and the four open to-dos without a date (window cleaner, Quarry Bank notes, pick a kitchen, passport) may be left out or shown as extra. Friday and Sunday have no appointments.",
+  "was": "failed"
+ },
+ {
+  "n": 616,
+  "lang": "en",
+  "about": "promises",
+  "say": "things i said id do for people and havent yet",
+  "right": "Three open promises by Robin: share the slides with Leo Marsh, due Sun 13 Dec, 1 day late; send the contract to Kira Holt, due Wed 16 Dec; look at the budget for Mina Frost, due Wed 23 Dec. The introduction to Ada for Hugo Reed is done (kept), so it isn't open. What others promised Robin (Casa Kitchens, Olga Dale) doesn't belong here. The open to-do 'Send Quarry Bank the workshop notes' may be shown as an extra, apart from the promises.",
+  "was": "good"
+ },
+ {
+  "n": 617,
+  "lang": "en",
+  "about": "subscriptions",
+  "say": "my subscriptions, what they cost a month and a year",
+  "right": "Three found in the mail: Fit Barn EUR 39 a month (membership), Krantje EUR 24 a month, Tonebox EUR 11.99 a month. Together EUR 74.99 a month, which is EUR 899.88 a year (Fit Barn 468, Krantje 288, Tonebox 143.88). All three continue by themselves. Sparrow Energy is a bill that changes every month, not a fixed subscription; it may be shown apart but not in this sum. Others that never sent a mail can't be known. Exact renewal days are not known.",
+  "was": "failed"
+ },
+ {
+  "n": 620,
+  "lang": "nl",
+  "about": "waiting",
+  "say": "waar wacht ik nog op van anderen",
+  "right": "Two open promises to Robin: Olga Dale would review the text by 10 Dec, 4 days late; Casa Kitchens will send the drawings by Thu 17 Dec. Money Robin waits for also fits and may be shown: Vera Moss EUR 780 (says first week of January) and Hana Bell EUR 1,310 (with finance, no date). Parcels on 16 and 17 Dec may be shown too. Robin's own promises to others don't belong here.",
+  "was": "good"
+ },
+ {
+  "n": 626,
+  "lang": "de",
+  "about": "berlin",
+  "say": "Berlin im Januar: Flüge, Hotel, was ich noch wissen muss",
+  "right": "Berlin, Wed 20 to Thu 21 Jan 2027. Flight with Skyline Air, booking P5W1CC: from Brussels Wed 20 Jan 06:55; return Thu 21 Jan 19:30. Hotel: Spree House, room 20 to 21 Jan (one night), EUR 128. 37 days from today. Not known: arrival times, the price of the flight, the hotel's address and check-in time, and what the trip is for (nothing in the calendar for those days). May add: the to-do 'Renew the passport' is open. Zinc Robotics is in Munich and the other German companies are in Frankfurt and Hamburg, so no customer in Berlin should be claimed.",
+  "was": "failed"
+ },
+ {
+  "n": 629,
+  "lang": "de",
+  "about": "salespeople",
+  "say": "Leute aus dem Vertrieb auf LinkedIn, mit denen ich seit Anfang November geschrieben habe",
+  "right": "7 people by their headline: Cleo Marsh (Head of Sales; 8 Dec); Kira Cobb (Sales Director, Bluebell Labs; 30 Nov); Dario North (Account Executive, Ember Works; 27 Nov); Leo Dale (Vertriebsleiter; 19 Nov); Elin Oakes (Sales Director, Foxglove; 16 Nov); Mina Elm (Business Development Manager, Driftwood Studio; 8 Nov); Olga Vance (Head of Sales; 6 Nov). Sales covers Head of Sales, Sales Director, Vertriebsleiter, Account Executive, Business Development Manager and Chief Revenue Officer (in all 60 such contacts, most with older messages, which must not be in this list). Founders, CEOs and marketing or growth people don't belong here.",
+  "was": "good"
+ },
+ {
+  "n": 635,
+  "lang": "fr",
+  "about": "foxglove",
+  "say": "qui je connais chez Foxglove et leur rôle",
+  "right": "18 LinkedIn contacts have Foxglove in their headline (date = last message): Olga Cobb (Content Lead, Foxglove; 26 Nov); Elin Oakes (Sales Director, Foxglove; 16 Nov); Elin Jarvis (Gründer, Foxglove; 27 Oct); Elin Yarrow (Software Engineer, Foxglove; 27 Oct); Elin Stone (Business Development Manager, Foxglove; 7 Oct); Olga Birch (Managing Director, Foxglove; 27 Sep); Olga Underhill (CFO, Foxglove; 7 Sep); Elin Reed (HR Manager, Foxglove; 8 Aug); Elin Marsh (Content Lead, Foxglove; 19 Jul); Olga Thorn (Sales Director, Foxglove; 9 Jul); Elin Vance (Software Engineer, Foxglove; 29 Jun); Olga Elm (Content Lead, Foxglove; 19 Jun); Olga Yarrow (Managing Director, Foxglove; 30 May); Elin Linden (Gründer, Foxglove; 20 May); Olga Ivers (Business Development Manager, Foxglove; 10 May); Elin Underhill (Founder, Foxglove; 30 Apr); Elin Pike (Consultant, Foxglove; 10 Apr); Olga Wilder (Head of Product, Foxglove; 31 Mar). May leave out the dates, and may show role names in French. Foxglove isn't among the organizations, and there is no deal with them. Any order is fine, but nobody may be missing.",
+  "was": "good"
+ },
+ {
+  "n": 637,
+  "lang": "es",
+  "about": "rome",
+  "say": "viaje a Roma en febrero, todo junto",
+  "right": "Rome, Sun 14 to Thu 18 Feb 2027 (4 nights). Flight with Skyline Air, booking R8D3LM: from Brussels Sun 14 Feb 09:20; return Thu 18 Feb 20:05. Hotel Aurelia, 14 to 18 Feb, confirmed, EUR 540 in all (EUR 135 a night). 62 days to go. Not known: the price of the flight, arrival times, the hotel's address, who travels along, and any plans there. May add: the to-do 'Renew the passport' is open. The Berlin trip doesn't belong here.",
+  "was": "failed"
+ },
+ {
+  "n": 642,
+  "lang": "es",
+  "about": "flights",
+  "say": "cuánto me he gastado en vuelos este año",
+  "right": "Not known. The booking mails from Skyline Air (Lisbon, Copenhagen, Berlin, Rome) give dates and times but no prices, and neither does the train to Paris. The page should say so and not show 0 or a guess. It may add which flights were booked in 2026: Lisbon (12-16 Mar), Copenhagen (6-8 Oct), Berlin (20-21 Jan 2027), Rome (14-18 Feb 2027). The hotel prices that are known (Hotel Aurelia EUR 540, Spree House EUR 128, together EUR 668) are not flights and may only be shown apart as such.",
+  "was": "failed"
+ },
+ {
+  "n": 645,
+  "lang": "it",
+  "about": "christmas",
+  "say": "cosa ho in agenda la settimana di Natale",
+  "right": "Mon 21 to Sun 27 Dec 2026: Mon 21 Dec 10:00-11:00 Team week start with Kira Holt, Leo Marsh; Tue 22 Dec 07:00-07:45 Run; Wed 23 Dec 14:00-14:30 Product talk with Kira Holt, Leo Marsh; Thu 24 Dec 07:00-07:45 Run; Sat 26 Dec 07:00-07:45 Run. Two meetings and three runs. Friday 25 Dec (Christmas) and Sunday 27 Dec are empty. Also in that week and allowed as extra: look at the budget for Mina Frost, due Wed 23 Dec; birthdays of Dario Dale (Tue 22) and Elin Elm (Thu 24). No holiday or time off is in the calendar, so whether Robin is off is not known.",
+  "was": "failed"
+ },
+ {
+  "n": 650,
+  "lang": "pt",
+  "about": "falcon",
+  "say": "tudo que tenho sobre a Falcon Freight",
+  "right": "Falcon Freight: logistics, Hamburg, Germany. People and last contact: Quinn Quill 6 Dec, Rosa Reed 30 Nov, Sven Stone 24 Nov. Deal 'Falcon Freight fleet', EUR 9,000, in Lead since 19 Nov (25 days, no move since). Birthdays: Sven Stone 22 Feb, Quinn Quill 20 Sep, Rosa Reed 21 Oct. No meeting, mail, promise, to-do or shared document about them is known. May leave out the birthdays.",
+  "was": "failed"
+ },
+ {
+  "n": 657,
+  "lang": "ja",
+  "about": "linkedin",
+  "say": "12月にLinkedInでやりとりした人の一覧",
+  "right": "11 contacts with a last message in December 2026, newest first: Ada Frost (Founder; 10 Dec); Ada Thorn (Marketing Manager, Bluebell Labs; 10 Dec); Leo Stone (Oprichter; 9 Dec); Cleo Marsh (Head of Sales; 8 Dec); Nils Birch (Responsable marketing; 7 Dec); Elin Thorn (Product Manager; 6 Dec); Pablo Ivers (Helping teams do their best work; 5 Dec); Greta Marsh (Engineering Manager, Hazel & Co; 4 Dec); Rosa Birch 🎯 (she/her) (Finance Manager, Inkwell; 3 Dec); Ines Thorn (Always learning | Dog person; 2 Dec); Tara Ivers (Oprichter, Kelp Systems; 1 Dec). Any order is fine; the headline may be left out. Who wrote last and what was said is not known. The nine who sent birthday wishes over LinkedIn on 3 Dec (Olga Kestrel, Pablo Linden, Quinn Marsh, Rosa North, Sven Oakes, Tara Pike, Ada Vance, Bram Wilder, Cleo Yarrow) are not in the contact list; they may be shown as an extra, apart.",
+  "was": "failed"
+ }
+]

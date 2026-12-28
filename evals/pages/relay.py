@@ -14,11 +14,16 @@ from pathlib import Path
 
 PRICES = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5), 'text-embedding-3-small': (.02, 0)}  # dollars per million tokens, in and out
 MOST_OUT = 8000
+EMPTY = dict(dollars=0.0, calls=0, tokens_in=0, tokens_out=0, cached=0)
 
 
 def serve(port, cap, folder):
     base, key, lock, kept = os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY'], threading.Lock(), Path(folder) / 'spent.json'
     seen = json.loads(kept.read_text()) if kept.exists() else dict(dollars=0.0, calls=0, tokens_in=0, tokens_out=0, refused=0, errors=[])
+
+    def name(self):
+        return self.path.strip('/').removesuffix('responses').strip('/')
+    apart = {}
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -30,14 +35,15 @@ def serve(port, cap, folder):
             self.end_headers()
             self.wfile.write(raw)
 
-        def do_GET(self):
-            self.reply(200, json.dumps(seen).encode())
+        def do_GET(self):  # /<name>: only what came in there, so that pages made side by side each have their own sum
+            self.reply(200, json.dumps(apart.setdefault(name(self), dict(EMPTY)) if name(self) else seen).encode())
 
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
             if body.get('model') not in PRICES:
                 return self.reply(404, b'{"error":{"message":"not this model"}}')
             body['max_output_tokens'] = min(body.get('max_output_tokens') or MOST_OUT, MOST_OUT)
+            mine = apart.setdefault(name(self), dict(EMPTY))
             raw, (given, got), used = json.dumps(body).encode(), PRICES[body['model']], None
             most = (len(raw) / 2.5 * given + MOST_OUT * got) / 1e6
             with lock:
@@ -74,7 +80,10 @@ def serve(port, cap, folder):
                     seen['dollars'] += (counts[0] * given + counts[1] * got) / 1e6 - most
                     seen['tokens_in'] += counts[0]
                     seen['tokens_out'] += counts[1]
+                    for k, v in dict(dollars=(counts[0] * given + counts[1] * got) / 1e6, tokens_in=counts[0], tokens_out=counts[1], cached=(used.get('input_tokens_details') or {}).get('cached_tokens') or 0).items():
+                        mine[k] += v
                 seen['calls'] += 1
+                mine['calls'] += 1
                 kept.write_text(json.dumps(seen))
     http.server.ThreadingHTTPServer(('127.0.0.1', port), Handler).serve_forever()
 
