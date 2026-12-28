@@ -9807,6 +9807,9 @@
  "Use {} in the texts. Wait 0 sends right away.": "文本中使用{}。等待0表示立即发送。",
  "Used": "已使用",
  "Used a team learning: {}": "已使用团队心得：{}",
+ "Used by {} people on your team": {
+  "other": "你的团队中有{}人在使用"
+ },
  "Used the browser": "已使用浏览器",
  "Used the browser on {}": "已在{}上使用浏览器",
  "Used up. New minutes on the 1st.": "已用完。1日会有新的分钟数。",

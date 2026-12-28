@@ -9968,6 +9968,10 @@
  "Use {} in the texts. Wait 0 sends right away.": "Nei testi, usa {}. Con un’attesa di 0, l’invio è immediato.",
  "Used": "Utilizzato",
  "Used a team learning: {}": "Usato un apprendimento del team: {}",
+ "Used by {} people on your team": {
+  "one": "Usato da {} persona del tuo team",
+  "other": "Usato da {} persone del tuo team"
+ },
  "Used the browser": "Ha usato il browser",
  "Used the browser on {}": "Ha usato il browser su {}",
  "Used up. New minutes on the 1st.": "Esauriti. Nuovi minuti il primo del mese.",
