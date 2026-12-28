@@ -23,7 +23,7 @@ from machine.sending import calendar_writes
 from machine import chat_files
 from machine.sources import chat_groups
 from machine.people import crm
-from machine.app import embed_pace
+from machine.search import embed_pace
 from machine.search import embeddings, word_ranking
 from machine.sources import enrichment
 from machine.fleet import core as fleet

@@ -1198,7 +1198,7 @@ there, the Machine counts where the messages it cites stood in each.
 
 ### How fast the messages you have come in
 
-New and changed messages always go first, then the older ones, newest first (`machine/app/embed_pace.py`). After 10 seconds of
+New and changed messages always go first, then the older ones, newest first (`machine/search/embed_pace.py`). After 10 seconds of
 older ones the Machine looks for new messages again. How fast it goes depends on what else the computer does:
 
 | What goes on | Older messages |

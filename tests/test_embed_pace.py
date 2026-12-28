@@ -1,4 +1,4 @@
-"""How fast history gets its vectors for search by meaning (machine/app/embed_pace.py)."""
+"""How fast history gets its vectors for search by meaning (machine/search/embed_pace.py)."""
 import tempfile
 import threading
 import unittest
@@ -6,8 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import machine.main as machine_main
-from machine.app import embed_pace, history
-from machine.search import embeddings
+from machine.app import history
+from machine.search import embed_pace, embeddings
 
 SERVER = {'url': 'http://127.0.0.1:9', 'model': 'm', 'dims': 2}
 

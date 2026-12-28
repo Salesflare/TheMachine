@@ -25,7 +25,7 @@ import threading
 import time
 
 from machine import abilities
-from machine.app import embed_pace
+from machine.search import embed_pace
 from machine.child_oom import lowest_priority
 from machine.search import attachment_passages
 from machine import peak_work
@@ -85,7 +85,7 @@ EMBED_BATCH = 8  # history events per embedding request: small, so a live one ne
 WARM_DAYS = 7  # the vectors are read in after a start where someone searched by meaning this recently (warm_search_step)
 EMBED_AHEAD = 400  # how many history messages are looked up at once: finding the next ones passes every one that is done
 # With the program on this computer (`meaning_search`): fewer at a time, so it is out of the way in seconds when work starts,
-# and hardly a rest. It has the lowest priority; how fast history goes: machine/app/embed_pace.py.
+# and hardly a rest. It has the lowest priority; how fast history goes: machine/search/embed_pace.py.
 OWN_BATCH, OWN_GAP_SECONDS = 4, 0.1
 FILES_REFUSED_SECONDS = 86400  # a file that is not the one the release names is asked for again a day later
 # Passages of long meetings and conversations (embeddings.passage_pass, a few per pass): the next pass waits at least

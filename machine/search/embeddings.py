@@ -284,6 +284,8 @@ def lines(body):
 def passages(title, body, settings=None):
     """[(start, chars, document)] for what the first vector (document) leaves out of a long body, in order; [] when
     that one covers it all. Deterministic for a body, so a pass can stop anywhere and go on later."""
+    if len(body or '') <= BODY_CHARS:
+        return []  # as passage_pass: a short one has its first vector and its words
     covered = len(cut(document(title, body), settings or {})) - len(document(title, ''))
     rest, own = [], 0
     for line in lines(body or ''):
