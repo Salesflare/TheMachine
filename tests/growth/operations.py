@@ -117,6 +117,21 @@ def arriving(app):
             'chat names, looking back': lambda: settle({'names_back': 400}, lambda chats: {})}
 
 
+def job_change(app):
+    """LinkedIn said the closest person moved: whether it is worth a to-do."""
+    from machine.app import linkedin_catch_up
+    from machine.people import crm
+    with app.store.connect() as db:
+        crm.ensure(db)
+        node = db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC,id LIMIT 1").fetchone()[0]
+        crm.change(db, node, 'job', '{"company": "Globex"}', '{"company": "Hooli", "routes": [{"route": "catch_up"}]}', data.NOW.astimezone(data.dt.timezone.utc).isoformat())
+
+    def look():
+        with app.store.connect() as db:
+            return linkedin_catch_up.worth(db, data.NOW, ('U00OWNER',))
+    return {'a job change': look}
+
+
 def drains_counted(app):
     """A day's count of what the owner does again and again, in this process so it is seen, on a store where the first count is done."""
     from machine.routines import drains
@@ -212,6 +227,7 @@ def operations(app, ask, at):
     for name, call in app_profile.background(app).items():
         out.append(('worker', name, call))
     out += [('worker', n, c) for n, c in arriving(app).items()]
+    out += [('worker', n, c) for n, c in job_change(app).items()]
     out.append(('worker', 'time drains, a day', drains_counted(app)))
     out.append(('worker', 'graph build', lambda: app.graph_build(apart=False)))
     out.append(('tool', 'events, files on email, one area', files_search(app, common)))  # late: its first call adds files and a to-do

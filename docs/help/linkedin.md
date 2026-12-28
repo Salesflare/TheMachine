@@ -3,7 +3,7 @@ title: LinkedIn
 area: connections
 summary: Your LinkedIn messages, read in your Machine's own signed-in browser. Replies only after you approve.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
 ---
 ## What it reads
@@ -25,6 +25,18 @@ It also keeps the titles and companies of your LinkedIn connections up to date o
 The title comes from their headline, like "Head of Sales at Acme" or "VP Sales and Strategy", never a slogan. It finds them by their profile link, or by name and company. Without a company to compare, a full name only one person in your Graph has is enough. Their page also shows since when you're connected.
 
 It reads very slowly: one page at a time, minutes apart, a few dozen pages a day, only during the day. About 3,000 connections take some four days. If LinkedIn pushes back, it stops until the next day.
+
+## Job changes and birthdays
+
+Once a day it also reads LinkedIn's Catch up page: who changed jobs and whose birthday it is. That goes onto people already in your Graph. Work anniversaries are left out.
+
+A job change becomes a to-do only when someone you're really in touch with went to another company and you haven't talked since. It comes with a short draft where you usually write to them, and goes out only when you send it. That is at most one a day and two a week, and most weeks none.
+
+Where they went comes from their headline, so a to-do can follow up to a week later. The first time it reads the page, nothing on it becomes a to-do.
+
+If LinkedIn refuses three days in a row, it stops reading that page. LinkedIn’s card on Connections then says so, with **Turn back on**. If LinkedIn asks you to sign in, it waits until you have.
+
+A birthday counts for the **Birthdays** routine in [Routines](routines.md), like one from your calendar. It never replaces one you filled in yourself.
 
 ## What it can send
 

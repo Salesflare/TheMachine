@@ -15,7 +15,7 @@ const shots=process.env.SHOT_DIR;
 const assets=JSON.parse(execFileSync('python3',['-c',
  'import json; from machine.config import BRAND_ASSETS; print(json.dumps({k: str(v) for k, v in BRAND_ASSETS.items()}))'],{encoding:'utf8'}));
 const assetType={woff2:'font/woff2',webp:'image/webp',svg:'image/svg+xml'};
-const connector={id:'linkedin',service:'linkedin',group:'chat',card_title:'LinkedIn',li_welcome:true};
+const connector={id:'linkedin',service:'linkedin',group:'chat',card_title:'LinkedIn',li_welcome:true},posted=[];
 const key={id:'signup',name:'Signup workflow'},view={texts:{},cap:20,source:null,state:'off',people:[],note_max:200};
 let hasKey=false;const refused='Keep the note under 200 characters.';
 const server=createServer(async(req,res)=>{
@@ -30,7 +30,8 @@ const server=createServer(async(req,res)=>{
  if(path==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],decisions:[],connectors:[connector],suggestion_counts:{}}));return}
  if(path==='/api/action'){
   let body='';for await(const chunk of req)body+=chunk;
-  const {action}=JSON.parse(body);
+  const {action,args}=JSON.parse(body);
+  if(action==='linkedin_catch_up_on'){posted.push(args);delete connector.catch_up_off;res.end('{"on":true}');return}
   if(action==='linkedin_welcome_view'){res.end(JSON.stringify({...view,has_key:hasKey,connections:hasKey?[key]:[]}));return}
   if(action==='linkedin_welcome_save'){res.statusCode=400;res.end(JSON.stringify({error:refused}));return}
   if(action==='ai_connections'){
@@ -46,7 +47,7 @@ let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[390,844],[1440,900],[1440,700]])for(const colorScheme of ['light','dark']){
-  hasKey=false;
+  hasKey=false;connector.catch_up_off='LinkedIn refused three times in a row.';posted.length=0;
   const mobile=width===390,context=await browser.newContext({viewport:{width,height},colorScheme,
    isMobile:mobile,hasTouch:mobile,locale:'en-US',reducedMotion:'reduce'}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
@@ -55,7 +56,15 @@ try{
   const row=page.locator('[data-conn-open="linkedin"]'),edit=page.getByRole('button',{name:text('Set up'),exact:true});
   const openCard=async()=>{await row.waitFor();await quiet(page);if(await row.getAttribute('aria-expanded')!=='true')await row.click();
    const fold=page.locator('#fold-liw>summary');await fold.waitFor();assert.equal(await fold.innerText(),'LinkedIn welcome · off');if(!await edit.isVisible())await fold.click()};
-  await openCard();await edit.click();
+  await openCard();
+  // Catch up, refused: the card says so in one line, inside the card, with the way back; once pressed, the line goes
+  const off=page.locator('[data-catch-up-on]');
+  assert.match(await off.locator('..').innerText(),/^LinkedIn refused three times in a row\. Turn back on$/);
+  assert.ok(await off.evaluate(b=>{const a=b.getBoundingClientRect(),c=b.closest('article').getBoundingClientRect();return a.left>=c.left&&a.right<=c.right}));
+  if(shots)await page.screenshot({path:join(shots,`catch-up-${width}-${height}-${colorScheme}.png`)});
+  await off.click();await off.waitFor({state:'detached'});
+  assert.deepEqual(posted,[{account:'linkedin'}]);
+  await edit.click();
   const dialog=page.getByRole('dialog',{name:text('LinkedIn welcome')}),fields=dialog.locator('textarea');
   const counter=dialog.locator('#liw-count'),select=dialog.getByLabel(text('Adds people'));
   await dialog.waitFor();await quiet(page);

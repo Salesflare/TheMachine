@@ -22,7 +22,7 @@ from timeutil import local_tz
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
-FROM = {'google': 'Google contacts', 'google_calendar': 'Google Calendar', 'facebook': 'Facebook', 'notes': 'your notes'}  # whose date it is, where two differ
+FROM = {'google': 'Google contacts', 'google_calendar': 'Google Calendar', 'linkedin_catch_up': 'LinkedIn', 'facebook': 'Facebook', 'notes': 'your notes'}  # whose date it is, where two differ
 CALENDAR_READ = 'https://www.googleapis.com/auth/calendar.readonly'  # the scope the calendar already has
 
 
