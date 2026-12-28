@@ -83,6 +83,15 @@ try{
   assert.ok(await form.isHidden()&&await edit.isVisible());assert.deepEqual(calls,[]);
   await edit.click();assert.equal(await form.locator('[name=location]').inputValue(),'Example City');assert.equal(await form.locator('#org-err-location').textContent(),'');
   const sizes=await page.evaluate(()=>({page:document.documentElement.scrollWidth,viewport:innerWidth}));assert.ok(sizes.page<=sizes.viewport,'overflow at '+width);
+  await cancel.click();
+  // Edit pressed on the page's head, the whole page in while the form was open: Cancel shows that page, not "Loading…" for good
+  const loading=page.locator('#people-view .pager-loading');let whole,answered=0;const held=new Promise(r=>whole=r);
+  await page.route(/\/api\/graph\?.*node=/,async route=>{if(route.request().url().includes('part=head')){await route.fulfill({json:{...org,head_only:true}});return}await held;await route.fulfill({json:org});answered++});
+  await page.evaluate(id=>{people('me').catch(()=>{});graphPeek.clear();people(id)},org.id);await loading.waitFor();
+  await edit.click();await form.locator('[name=industry]').fill('Not saved');whole();
+  for(const end=Date.now()+5000;!answered&&Date.now()<end;)await page.evaluate(()=>new Promise(r=>requestAnimationFrame(r)));
+  assert.ok(answered>0&&await form.isVisible()&&await form.locator('[name=industry]').inputValue()==='Not saved','the whole page never takes the open form away');
+  await cancel.click();await loading.waitFor({state:'detached',timeout:5000});assert.ok(await form.isHidden()&&await edit.isVisible());
   await context.close();
  }
  assert.deepEqual(errors,[]);
