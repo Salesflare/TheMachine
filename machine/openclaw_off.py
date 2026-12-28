@@ -83,6 +83,11 @@ def note(config, text):
     return 'Sign in from your dashboard: Connections, + Add.' if on(config) and 'OpenClaw' in text else text
 
 
+def logs(config):
+    """The command that shows what an AI run did: OpenClaw's own log, or The Machine's."""
+    return 'assistant service logs' if on(config) else 'openclaw logs'
+
+
 def doctor(config, command):
     """The doctor's line (mark, words, fix) on a Machine that starts nothing of OpenClaw's. command None: it isn't on this computer."""
     if never(config):

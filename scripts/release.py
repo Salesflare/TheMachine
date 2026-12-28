@@ -712,7 +712,7 @@ UNATTENDED = ('--non-interactive', '--unattended')
 # same file): one JSON object {tried, outcome: current|busy|failed, step, current_at, install_pending}. current_at is
 # when this checkout was last on the newest signed release, fully installed; a failure keeps the one before.
 # install_pending: git moved to a signed release whose ./install.sh has not gone through yet, so the next run installs
-# it again in full (not only a waiting bridge) and only then counts as current. Steps: fetch, verify, room, move, install, bridge;
+# it again in full (not only a waiting bridge) and only then counts as current. Steps: fetch, verify, disk, move, install, bridge;
 # part: which part of the install failed (machine/update_watch.py INSTALL_PARTS).
 STATE = 'machine-update'
 
@@ -803,7 +803,7 @@ def update(args):
             print(f'{tag} is ready, but {why}: trying again next time.')
             note_update('busy', waited_for=setup)
             return
-        step = 'room'
+        step = 'disk'
         if shutil.disk_usage(ROOT).free < ROOM:  # git would stop halfway, with files of both versions
             raise SystemExit(f'{tag} needs {ROOM // 10**6} MB free on this disk. Nothing changed.')
         step = 'move'

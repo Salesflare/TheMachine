@@ -3062,7 +3062,7 @@ def doctor(config_path, workspace=None):
     if not on:
         add('!', 'checks and to-dos in Telegram are off', 'try one: assistant preview; turn them on: ./install.sh --activate')
     elif not last_review or last_review < (timeutil.clock() - dt.timedelta(days=2)).isoformat():
-        add('!', 'no check in the last 2 days' if last_review else 'no check yet', 'assistant reviews; openclaw logs')
+        add('!', 'no check in the last 2 days' if last_review else 'no check yet', 'assistant reviews; ' + openclaw_off.logs(config))
     else:
         add('✓', f'checks on, last one {ago(last_review)}')
     results += importlib.import_module('machine.run_counts').doctor(config)

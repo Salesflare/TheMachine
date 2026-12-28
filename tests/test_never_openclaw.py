@@ -434,6 +434,7 @@ class Words(Home):
             with self.assertRaises(onboarding.SetupError) as said:
                 onboarding.step_android({**self.config, 'openclaw_off': off}, {}, None)
             self.assertNotIn('OpenClaw', str(said.exception) + str(vars(said.exception)))
+        self.assertEqual((openclaw_off.logs(self.config), openclaw_off.logs({})), ('assistant service logs', 'openclaw logs'))
         self.assertEqual(openclaw_off.doctor(self.config, False), ('✗', 'no AI chosen yet', 'assistant ai'))
         self.choose('anthropic', KEY)
         self.assertEqual(openclaw_off.doctor(self.config, False), ('✓', 'AI: anthropic/claude-sonnet-5'))

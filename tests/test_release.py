@@ -386,7 +386,7 @@ class Releases(unittest.TestCase):
         with mock.patch.object(release.shutil, 'disk_usage', lambda place: full), self.assertRaisesRegex(SystemExit, 'MB free'):
             release.main(['update'])
         self.assertEqual(run('git', 'rev-parse', 'HEAD', cwd=self.app), before)
-        self.assertEqual(release.read_update()['step'], 'room')
+        self.assertEqual(release.read_update()['step'], 'disk')
         release.main(['update'])
         self.assertEqual(run('git', 'rev-parse', 'HEAD', cwd=self.app), sha)
 
