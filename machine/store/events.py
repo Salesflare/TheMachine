@@ -910,7 +910,7 @@ class EventsStore:
                 if 'passages' in event:
                     event = {k: v for k, v in event.items() if k != 'passages'}
                 if how:  # deleted or revoked at its source: its words go here too, the subject or first line with them
-                    event = {**event, 'title': '', 'body': ''}
+                    event = event_versions.emptied(event)
                 if event['deleted'] and event['kind'] == 'calendar.event' and 'attachments' in (event.get('metadata') or {}):
                     # canceled or gone at its source: the files on the invite go with its description (earlier readings below)
                     event = {**event, 'metadata': {k: v for k, v in event['metadata'].items() if k != 'attachments'}}
@@ -1631,6 +1631,33 @@ class EventsStore:
             shown = [{'node_id': k, 'name': str(v)[:80]} for k, v in projects.items() if k not in (personal & doubtful.get(row['id'], set()))][:6]
             if shown:
                 row['projects'] = shown
+
+    def slack_deleted(self, account_id):
+        """Slack messages kept from before 2026-12-28 with Slack's own words for a deleted one ("This message was
+        deleted.") as if that were an edit: deleted, so what they said before goes from their earlier readings too."""
+        with self.connect() as db:
+            rows = db.execute("SELECT source_id,metadata FROM events WHERE kind='slack.message' AND account_id=? AND deleted=0", (account_id,)).fetchall()
+            return [tombstone(db, account_id, r['source_id']) for r in rows if json.loads(r['metadata'] or '{}').get('subtype') == 'tombstone']
+
+    def slack_absent(self, account_id, channel_id, since, until, page, thread=''):
+        """The stamps of a Slack conversation's stored messages between two stamps that Slack's page of them (page: its
+        stamps) no longer has: its top-level messages, or a thread's replies."""
+        from machine.store import conversation  # it reads this store
+        anchor = {'kind': 'slack.message', 'account_id': account_id, 'metadata': {'channel_id': channel_id}}
+        start = dt.datetime.fromtimestamp(float(since), dt.timezone.utc).replace(microsecond=0).isoformat()
+        found = []
+        with self.connect() as db:
+            for row in conversation.slack_rows(db, anchor, start):
+                m = json.loads(row['metadata'] or '{}')
+                ts = str(m.get('message_ts') or '')
+                if not ts or m.get('sent_echo'):
+                    continue  # just sent from here: Slack's own copy is still to come
+                if float(ts) > float(until):
+                    break
+                reply = conversation.slack_reply_to(m)
+                if float(ts) >= float(since) and ts not in page and (reply == thread if thread else not reply or m.get('subtype') == 'thread_broadcast'):
+                    found.append(ts)
+        return found
 
     def name_slack_titles(self, account_id, ids=None):
         """Writes stored Slack titles again with people's names in place of member ids ("#DM U02AB3CD4: hi" becomes
