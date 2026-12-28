@@ -37,6 +37,9 @@ ALLOWED = [
     ('hy-3.json', 'Fiona Grey'),  # a made-up surname
     ('cases.json', 'otherwise it is cancelled or moved'),  # evals/learning-channels, frozen before its first run
     ('make-any-skill-proactive.json', 'nobody who cancelled a subscription'),  # evals/marketplace-skills, frozen before its first run
+    # British senders' own words, French ones (programme, catalogue, licence) and what was written about their mail
+    ('evals/same-ask/cases.json', 'cancelled'), ('evals/same-ask/cases.json', 'programme'), ('evals/same-ask/cases.json', 'analyse'), ('evals/same-ask/cases.json', 'licence'),
+    ('evals/same-ask/cases.json', 'catalogue'), ('evals/same-ask/cases.json', 'organiser'), ('evals/same-ask/cases.json', 'Organiser'),
     ('evals/own-loop/cases.json', 'colour'), ('evals/own-loop/cases.json', 'grey'),  # as British senders write it; frozen before its first run
     ('evals/own-loop/cases2.json', 'grey'), ('evals/own-loop/make_cases.py', 'colour'), ('evals/own-loop/make_cases2.py', 'grey'),  # what makes them
     ('evals/admin-papers/cases.json', 'Wool scarf, grey'),  # a British shop's mail; frozen before its first run
