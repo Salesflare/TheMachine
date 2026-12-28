@@ -1,13 +1,13 @@
 ---
 title: Trakkr
 area: connections
-summary: Dagelijkse scores van Trakkr over hoe AI-antwoorden je merk noemen. Trakkr leest alleen.
+summary: Dagelijkse scores van Trakkr over hoe AI-antwoorden je merk noemen. De koppeling leest alleen.
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
 site: Connect, Remove, API and MCP
 translated: d7453e9a607e5249
 ---
-## Wat Trakkr leest
+## Wat er wordt gelezen
 
 De scores die Trakkr bijhoudt voor je merken in AI-antwoorden van onder andere ChatGPT, Claude, Perplexity en Gemini: de laatste 30 dagen op het moment dat je koppelt, en daarna elke nieuwe dag.
 
@@ -15,13 +15,13 @@ Per dag zie je je zichtbaarheidsscore (0 tot 100, hoger als AI-antwoorden je eer
 
 Vraag in de chat naar deze cijfers of zoek ze op via Zoeken. Ze leiden nooit tot to-do's.
 
-## Wat Trakkr kan doen
+## Wat de koppeling kan doen
 
-Niets in Trakkr. Hij leest alleen en wijzigt nooit je merken, prompts of instellingen.
+Niets in Trakkr. De koppeling leest alleen en wijzigt nooit je merken, prompts of instellingen.
 
 ## Wat je nodig hebt
 
-Je Trakkr-account moet een betaald abonnement hebben. Elk betaald abonnement is geschikt. Zonder het Scale-abonnement heb je geen API-sleutel nodig. Trakkr leest maximaal vijf actieve merken die je daar kunt zien.
+Je toestemming bij Trakkr, met een betaald abonnement naar keuze. Zonder het Scale-abonnement heb je geen API-sleutel nodig. De koppeling leest maximaal vijf actieve merken die je daar kunt zien.
 
 Als je abonnement geen concurrenten of geciteerde websites bevat, ontbreken die hier ook. Met het Scale-abonnement kun je in plaats daarvan een API-sleutel gebruiken.
 
@@ -33,7 +33,7 @@ Als je abonnement geen concurrenten of geciteerde websites bevat, ontbreken die 
 
 Een API-sleutel gebruiken? Klik op **Gebruik in plaats daarvan een API-sleutel**. Maak er een aan in Trakkr onder **Exporteren**, **API-sleutels**, plak de sleutel en klik op **Koppelen**.
 
-Trakkr leest meteen je merken en geeft de koppeling de naam van je merken. Als Trakkr je login beëindigt of je sleutel weigert, vraagt Trakkr je in **Koppelingen** om opnieuw te koppelen. Een andere Trakkr-werkruimte is een aparte koppeling. Voeg die toe met **+ Toevoegen**.
+De koppeling leest meteen je merken en krijgt de naam ervan. Als Trakkr je login beëindigt of je sleutel weigert, vraagt Trakkr je in **Koppelingen** om opnieuw te koppelen. Een andere Trakkr-werkruimte is een aparte koppeling. Voeg die toe met **+ Toevoegen**.
 
 Al gekoppeld met een API-sleutel? Log op dezelfde manier in. De koppeling behoudt de geschiedenis en er wordt niets dubbel geïmporteerd.
 

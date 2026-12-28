@@ -48,7 +48,7 @@ Wil je dit stoppen, schakel dan **Taken toevoegen en afronden** uit onder **Deta
 
 ## Koppelen
 
-Ga naar **Koppelingen**, druk op **+ Toevoegen** en kies Microsoft To Do. Kies daarna **Inloggen met Microsoft** en geef toegang. Je kunt een persoonlijk, werk- of schoolaccount gebruiken. Je hoeft niet te kiezen tussen Werk en Persoonlijk: op de kaart staat **Werk en privé**. Op een gehoste Machine vind je Microsoft To Do ook onder **Meer bronnen** op je installatiepagina. Als je The Machine zelf beheert, koppel die dan eerst aan je account.
+Ga naar **Koppelingen**, druk op **+ Toevoegen** en kies Microsoft To Do. Kies daarna **Inloggen met Microsoft** en geef toegang. Je kunt een persoonlijk, werk- of schoolaccount gebruiken. Je hoeft niet te kiezen tussen Werk en Privé: op de kaart staat **Werk en privé**. Op een gehoste Machine vind je Microsoft To Do ook onder **Meer bronnen** op je installatiepagina. Als je The Machine zelf beheert, koppel die dan eerst aan je account.
 
 ## Verwijderen
 

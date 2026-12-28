@@ -1,7 +1,7 @@
 ---
 title: Google Search Console
 area: connections
-summary: So schneiden deine Websites in der Google-Suche ab, mit Google Search Console. Sie liest nur.
+summary: So schneiden deine Websites in der Google-Suche ab, mit Google Search Console. Die Verbindung liest nur.
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove

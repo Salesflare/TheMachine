@@ -80,6 +80,12 @@ def fit(result, limit=None):
     return result
 
 
+def left(status):
+    """How many done lines fit dropped and how many open to-dos it shortened, for the log: LEFT's two numbers."""
+    done, short = (re.findall(r'\d+', status.get('left_out') or '') + ['0', '0'])[:2]
+    return {'done_dropped': int(done), 'open_shortened': int(short)}
+
+
 def read_once(reads, session, result, again=False):
     """A second status in the same review: only the to-dos new or changed since it read them (each keyed by its
     content, so one a save changed shows again). again:true reads it whole."""
