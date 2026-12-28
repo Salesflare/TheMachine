@@ -13,7 +13,7 @@ import time
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
-from machine import ai_training, chatgpt_plan, claude_plan, claude_signin, feature_flags, openclaw_off, ours_first
+from machine import ai_training, chatgpt_plan, claude_plan, claude_signin, feature_flags, openclaw_off, ours_first, todo_states
 from machine.app.card_chat import save_hours
 from machine.credentials import openclaw_side, own_chatgpt
 from machine.engine import gateway_ask
@@ -25,6 +25,7 @@ from machine.models import budget as model_budget
 import model_check
 import model_fallback
 from machine.runs import preparation_state
+from machine.store import decision_rows
 from models import INCLUDED, claude_plan_route, included as models_included, included_beside, main_model, openclaw_model
 from machine.upkeep import pacing
 from timeutil import now
@@ -53,6 +54,7 @@ def hold(pause):
     return {'why': why, 'until': said_reset(pause), **({'name': pause.get('name') or 'ChatGPT'} if why == 'signin' else {})}
 
 
+TRY_GAP = 60  # seconds between two tries of what the owner pressed at a usage limit
 SWITCH_WAIT = 30  # seconds a start waits for the AI the owner just switched to
 SWITCH_SETTLE = 4  # after the new main model is in its config: OpenClaw has read it by then (2 s measured)
 SWITCH_FAILED = 600  # a run that began on the AI before the switch and failed this soon after it starts again on the new one
@@ -312,6 +314,43 @@ class ModelPacingApp:
         if tracker and not (signals and not found and model_budget.pause(usage, now_s, first=first)):
             tracker.note(found, job, first=first, now_s=now_s, db=db)  # db: a caller's write transaction (preparation_step)
         return {**found, 'limited': False} if found else None
+
+    def tries_now(self, limited):
+        """Whether what the owner presses at this limit is tried at once (pressed_at_limit)."""
+        limit, tried = getattr(self, 'usage_limit', None) or {}, getattr(self, 'limit_try', None) or {}
+        return bool(limited and limited.get('limited')) and not limit.get('month') and time.time() - tried.get('at', 0) >= TRY_GAP
+
+    def pressed_at_limit(self, db, limited):
+        """The to-do the owner pressed (Do it, a word in its chat) since the limit was last heard: it is tried at once, one a minute, as a
+        limit can be over before the time we had. None: what waits goes by the planned time. Not at the end of Included AI's month: its
+        account says itself when there is room again."""
+        if not self.tries_now(limited):
+            return None
+        limit, tried = getattr(self, 'usage_limit', None) or {}, getattr(self, 'limit_try', None) or {}
+        since = dt.datetime.fromtimestamp(max(limit.get('at', -1) + 1, tried.get('at', 0)), dt.timezone.utc).isoformat()
+        row = db.execute(f"""SELECT p.suggestion_id FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id JOIN decisions d ON d.suggestion_id=p.suggestion_id
+            WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)} AND s.early=0 AND d.actor=?
+              AND d.choice IN ('accept','other','retry','reopen') AND d.created_at>? ORDER BY d.created_at DESC LIMIT 1""",
+                         (decision_rows.OWNER, since)).fetchone()
+        if not row:
+            return None
+        for plan in (chatgpt_plan, claude_print):  # else a turn of it is refused here, before anyone is asked
+            plan.ask_again()
+        return row[0]
+
+    def limit_lifted(self, db):
+        """Once the AI answers the run tried at the limit (it called a tool, or ended well), what waited for the limit goes on. A run on a
+        model picked for its chat says nothing of the rest."""
+        tried = getattr(self, 'limit_try', None) or {}
+        if not tried.get('job') or not db.execute("""SELECT 1 FROM preparation_runs r WHERE r.job_id=? AND (r.status='ok'
+                OR EXISTS(SELECT 1 FROM preparation_calls c WHERE c.job_id=r.job_id))""", (tried['job'],)).fetchone():
+            return
+        self.limit_try = None
+        if self.chat_turn_args(tried['suggestion']).get('model'):
+            return
+        self.usage_limit = None
+        preparation_state.limit_over(db)
+        getattr(self, 'model_usage_wake', threading.Event()).set()  # the plan's own reading can still say full
 
     def signed_out_hold(self, db=None):
         """Claude Code is signed out and nothing else can stand in (first_look.claude_signed_out_hold): every background

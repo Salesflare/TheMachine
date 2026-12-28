@@ -3,9 +3,9 @@ title: LinkedIn
 area: connections
 summary: Je LinkedIn-berichten worden gelezen in de eigen browser van je Machine, waar je bent ingelogd. Antwoorden worden pas verstuurd nadat je ze hebt goedgekeurd.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 7e2284cf2bd6f888
+translated: 1d56bc7078827fbf
 ---
 ## Wat er wordt gelezen
 
@@ -26,6 +26,18 @@ Je Machine houdt ook de functies en bedrijven van je LinkedIn-connecties up-to-d
 De functie komt uit de kopregel van het profiel, bijvoorbeeld "Head of Sales at Acme" of "VP Sales and Strategy", nooit uit een slogan. Je Machine vindt iemand via de profiellink of via naam en bedrijf. Als er geen bedrijf is om mee te vergelijken, volstaat een volledige naam die maar bij één persoon in je Graph voorkomt. Op de profielpagina staat ook hoelang je al verbonden bent.
 
 Je Machine leest heel langzaam: één pagina per keer, met minuten ertussen, enkele tientallen pagina's per dag en alleen overdag. Ongeveer 3.000 connecties kosten zo'n vier dagen. Als LinkedIn bezwaar maakt, stopt hij tot de volgende dag.
+
+## Functiewijzigingen en verjaardagen
+
+Eén keer per dag leest hij ook de pagina Catch up van LinkedIn: wie van baan is veranderd en wie jarig is. Die informatie komt terecht bij mensen die al in je Graph staan. Werkjubilea worden overgeslagen.
+
+Een functiewijziging wordt alleen een to-do als iemand met wie je echt contact hebt naar een ander bedrijf is gegaan en je sindsdien niet met die persoon hebt gesproken. Je krijgt er een kort concept bij op de plek waar je meestal met die persoon schrijft. Het wordt pas verstuurd als jij dat doet. Dat gebeurt maximaal één keer per dag en twee keer per week, en de meeste weken helemaal niet.
+
+Naar welk bedrijf iemand is gegaan, haalt hij uit de kopregel. Daardoor kan een to-do tot een week later volgen. De eerste keer dat hij de pagina leest, wordt er niets een to-do.
+
+Als LinkedIn drie dagen achter elkaar geen toegang geeft, stopt hij met het lezen van die pagina. Op de LinkedIn-kaart onder **Koppelingen** staat dat dan, met **Weer inschakelen**. Vraagt LinkedIn je om in te loggen, dan wacht hij tot je dat hebt gedaan.
+
+Een verjaardag telt mee voor de routine **Verjaardagen** in [Routines](routines.md), net als een verjaardag uit je agenda. Een verjaardag die je zelf hebt ingevuld, wordt nooit vervangen.
 
 ## Wat je Machine kan versturen
 
@@ -62,7 +74,24 @@ LinkedIn-reeksen zijn beschikbaar zodra je LinkedIn koppelt. Elke nieuwe reeks b
 
 Open op de LinkedIn-kaart in **Koppelingen** **LinkedIn-reeksen**. In de gesloten weergave staat hoeveel reeksen actief of gepauzeerd zijn en wanneer het volgende bericht wordt verstuurd. De weergave opent vanzelf als een reeks je aandacht nodig heeft. Anders blijft hij zoals je hem hebt achtergelaten.
 
-Als de browser van je Machine bezig is of opnieuw opstart, wacht een reeks en probeert hij het vanzelf opnieuw. Een reeks wordt alleen gepauzeerd als jij actie moet ondernemen. Open hem met **Bewerken** om te zien waarom en druk op **Hervatten** zodra het probleem is opgelost.
+Als de browser van je Machine bezig is of LinkedIn niet bereikbaar is, probeert een reeks het vanzelf opnieuw: na een halfuur, na twee uur en de volgende werkdag. Pas daarna wordt de reeks gepauzeerd. Er wordt nooit iets dubbel verstuurd. Als niet duidelijk is of iets is verstuurd, wordt het niet opnieuw verstuurd.
+
+### Wanneer een reeks vanzelf stopt
+
+Op een werkdag krijg je één to-do en melding met de naam van de reeks, de reden, het aantal mensen dat wacht en de knop waarmee je het oplost. Na drie werkdagen krijg je één herinnering. De to-do wordt automatisch gesloten zodra de reeks weer loopt. Je ziet het ook op de LinkedIn-regel onder **Koppelingen**, bijvoorbeeld: "2 reeksen gepauzeerd".
+
+- LinkedIn was een werkdag lang niet bereikbaar: hij controleert het één keer per dag opnieuw en gaat verder zodra dat lukt. **Hervatten** probeert het meteen.
+- Je bent uitgelogd bij LinkedIn: druk op **Inloggen bij LinkedIn**. Binnen een paar uur nadat je bent ingelogd, gaat de reeks vanzelf verder.
+- De limiet van LinkedIn is bereikt: na een week gaat de reeks vanzelf verder. Eerst wordt de dagelijkse limiet van je account gehalveerd. Verhoog die daarna weer onder **Limieten**.
+- LinkedIn vraagt om een beveiligingscontrole: druk op **LinkedIn openen**, rond de controle af en druk daarna op **Hervatten**. De reeks gaat nooit vanzelf verder. Alle reeksen voor dat LinkedIn-account wachten, net als het lezen van functiewijzigingen en verjaardagen, totdat LinkedIn weer normaal werkt.
+- Als je **Pauzeren** indrukt bij een reeks die vanzelf is gestopt, blijft die uitgeschakeld totdat je op **Hervatten** drukt.
+
+- **Kan dingen doen** voor LinkedIn was uitgeschakeld: de reeks gaat verder zodra de instelling weer is ingeschakeld.
+- Het LinkedIn-account is niet meer gekoppeld: koppel LinkedIn opnieuw en keur de reeks daarna opnieuw goed via **Bewerken**.
+
+Een reeks die je zelf hebt gepauzeerd, blijft gepauzeerd totdat je die hervat.
+
+Als het profiel van één persoon steeds niet bereikbaar is, gaat de reeks verder zonder die persoon. Onder **Mensen** staat dan "Niet bereikbaar, 2 pogingen". Voeg de link opnieuw toe om het nog een keer te proberen.
 
 Druk op **Nieuwe reeks** en kies een van de drie opties:
 

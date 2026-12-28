@@ -54,7 +54,7 @@ const SIGNIN_STALL=120000;
 async function signinCheck(run,now){const page=signinApproving;if(!page)return;const since=Date.now();
 for(let first=true;run===signinRun&&$('#signin-dialog').open&&signinApproving===page;first=false){
  if(!(now&&first))await new Promise(r=>setTimeout(r,3000));if(run!==signinRun||signinApproving!==page)return;
- let r;try{r=await signinPost('browser_login_pages',{watch:page.id,host:page.host,...(signinTask?{suggestion_id:signinTask}:{})})}catch(err){errCaught(err);if(run===signinRun){signinApproving=null;signinFail(err.message)}return}
+ let r;try{r=await signinPost('browser_login_pages',{watch:page.id,host:page.host,...(signinTask?{suggestion_id:signinTask}:{})})}catch(err){errCaught(err);if(err.offline)continue;  /* the phone went to the site's app meanwhile, and its call broke: asked again */if(run===signinRun){signinApproving=null;signinFail(err.message)}return}
  if(run!==signinRun||signinApproving!==page)return;
  if(r.state==='done'){signinDone(r.resumed);return}
  if(r.state==='form'){signinApproving=null;signinShow(r.page,'');return}

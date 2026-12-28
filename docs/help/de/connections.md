@@ -5,7 +5,7 @@ summary: Alle deine Quellen an einem Ort: ihr Status, wie du eine neue hinzufüg
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 45417cf128af02e6
+translated: f6e47ccdc4d87e82
 ---
 ## So läuft es
 
@@ -45,7 +45,11 @@ Mit **Abbrechen** wird das Hinzufügen beendet. Hast du die Einrichtung vorher v
 
 Auf einer gehosteten Machine meldest du dich direkt hier bei Quellen an, die eine eigene Anmeldung haben: Google, Microsoft (Outlook, OneDrive und Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce und Trello.
 
-Wähle **Arbeit** oder **Privat** und drücke auf die Anmeldeschaltfläche, zum Beispiel **Mit Google anmelden**. Du kehrst zu diesem Formular zurück, wo das Ergebnis angezeigt wird. Bei GitHub, WhatsApp, Codex, Telegram-Chats und deinem Android-Handy wird hier ebenfalls ein Code angezeigt.
+Drücke auf die Anmeldeschaltfläche, zum Beispiel **Mit Google anmelden**. Anhand der Adresse oder des Workspaces, mit dem du dich anmeldest, wird festgelegt, ob es **Arbeit** oder **Privat** ist. Im Formular steht, welche Zuordnung gilt. Daneben kannst du auf **Ändern** drücken.
+
+Wenn bei der Anmeldung nicht klar ist, wem das Konto gehört, etwa bei WhatsApp oder GitHub, wählst du **Arbeit** mit dem Namen deines Unternehmens oder **Privat**. Bei WhatsApp ist zunächst **Privat** ausgewählt. Wenn die Anmeldung nicht abgeschlossen wird, behält **Erneut versuchen** deine Auswahl bei und meldet dich beim selben Konto an.
+
+Nach der Anmeldung zeigt dieses Formular, wie sie verlaufen ist. Bei GitHub, WhatsApp, Codex, Telegram-Chats und deinem Android-Handy wird hier auch der jeweilige Code angezeigt.
 
 Wenn LinkedIn oder X noch auf deine Anmeldung wartet, zeigt die andere Verbindung weiterhin ihren eigenen Code oder ihr Ergebnis an. Drücke in diesem Formular auf **Zurück**, um mit der ausstehenden Anmeldung weiterzumachen. Wenn du versuchst, eine andere Quelle hinzuzufügen, deren Einrichtung ebenfalls auf deiner Machine läuft, wirst du gefragt, ob du die ausstehende Einrichtung abschließen oder beenden möchtest.
 
@@ -55,7 +59,7 @@ Auf deinem eigenen Computer melden sich dieselben Quellen an, sobald deine Machi
 
 ## Arbeit oder privat
 
-Jede Quelle wird als Arbeit (für ein Unternehmen, das du angibst) oder privat eingestuft. Ändere die Einstellung unter **Details**: Das Menü listet deine Unternehmen, **Privat** und **Arbeit, andere Firma…** auf. **Geschätzt** bedeutet, dass deine Machine die Zuordnung anhand der Adresse gewählt hat. Aufgaben für die Arbeit warten bis zu deinen Arbeitstagen.
+Jede Quelle wird als **Arbeit** für ein Unternehmen, das du angibst, oder als **Privat** eingestuft. Unter **Details** kannst du die Zuordnung ändern. Das Menü enthält jedes deiner Unternehmen, **Privat** und **Arbeit, andere Firma…**. **Geschätzt** bedeutet, dass deine Machine die Zuordnung anhand der Adresse ermittelt hat. Arbeitsaufgaben warten auf deine Arbeitstage. In einer Work Fleet sieht dein Team die [Kundenarbeit, die du teilst](team-graph.md). Privates bleibt bei dir.
 
 Bei Google- und Microsoft-E-Mails und -Kalendern wird die Zuordnung anhand der Adresse vorgenommen, wenn sie eindeutig ist: Ein E-Mail-Anbieter wie Gmail oder Outlook.com zählt als privat, die Domain deines Teams als Arbeit. Eine Adresse, die den Namen eines Unternehmens enthält, das du bereits für die Arbeit verbunden hast, etwa acme.io neben acme.com, wird diesem Unternehmen zugeordnet.
 

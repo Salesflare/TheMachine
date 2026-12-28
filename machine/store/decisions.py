@@ -640,7 +640,7 @@ def _not_done(db, row, feedback, decision_id, source):
         said = {}
     why = (said.get('reason') if isinstance(said, dict) else '') or first_sentence(row['body'])
     note = ' '.join(str(feedback or '').split()) or 'Not done yet. It looked done because: ' + why
-    decision_rows.write(db, decision_id, row['id'], 'not_done', note[:5000], source, now(), who=decision_rows.AS_NAMED)
+    decision_rows.write(db, decision_id, row['id'], 'not_done', note[:decision_rows.SAID_MAX], source, now(), who=decision_rows.AS_NAMED)
     status = 'pending' if row['status'] == 'prepared' and outcome_state(row) == 'already_done' else row['status']
     db.execute("UPDATE suggestions SET handled_hint=NULL,outcome=CASE WHEN ?='pending' THEN NULL ELSE outcome END,undo_until=NULL WHERE id=?",
                (status, row['id']))
@@ -1084,7 +1084,7 @@ class DecisionsStore:
                     return {'status': row['status'], 'duplicate': True, 'skipped': True, 'reason': 'stale_undo'}
                 raise error
             restored = row['closed_from'] or 'pending'
-            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
+            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:decision_rows.SAID_MAX],source,now(), who=decision_rows.AS_NAMED)
             previous=json.loads(row['closed_state'] or '{}')
             db.execute('UPDATE suggestions SET snoozed_until=?,resume_status=?,undo_until=NULL,feedback_until=NULL WHERE id=?',
                        (previous.get('snoozed_until'),previous.get('resume_status'),suggestion_id))
@@ -1129,7 +1129,7 @@ class DecisionsStore:
                 # Closed, snoozed or never started meanwhile: a stale tap, not an error (and never one in the ordered
                 # Telegram ingress queue). The card redraws as it is now.
                 return {'status':row['status'],'duplicate':True,'skipped':True,'reason':'stale_retry','already':'closed'}
-            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
+            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:decision_rows.SAID_MAX],source,now(), who=decision_rows.AS_NAMED)
             if ahead:  # Try again accepts it first: a run works only on an accepted to-do (preparation_state.tool_intent)
                 db.execute('UPDATE suggestions SET undo_until=NULL WHERE id=?',(suggestion_id,))
                 todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'retry')
@@ -1153,7 +1153,7 @@ class DecisionsStore:
                 restored = json.loads(row['closed_state'] or '{}').get('resume_status') or todo_states.PENDING
             if restored not in todo_states.OPEN_NOT_SNOOZED:
                 restored = 'accepted'
-            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
+            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:decision_rows.SAID_MAX],source,now(), who=decision_rows.AS_NAMED)
             db.execute('UPDATE suggestions SET completed_from=?,snoozed_until=NULL,resume_status=NULL,feedback_until=NULL,feedback_request_id=NULL,undo_until=NULL WHERE id=?',
                        (restored,suggestion_id))
             db.execute('UPDATE suggestions SET expires_at=NULL,expired_at=NULL WHERE id=? AND expired_at IS NOT NULL',(suggestion_id,))
@@ -1185,7 +1185,7 @@ class DecisionsStore:
         # A note while the to-do waits on a question answers it: the question is kept beside the answer (decision_asks),
         # so the chat shows it as its own line and the run reads it as its question, never glued into the owner's words.
         asked = waiting_questions(db, row) if choice == 'other' else []
-        decision_rows.write(db, decision_id, suggestion_id, choice, feedback[:5000], source, now(), who=decision_rows.AS_NAMED, until=until)
+        decision_rows.write(db, decision_id, suggestion_id, choice, feedback[:decision_rows.SAID_MAX], source, now(), who=decision_rows.AS_NAMED, until=until)
         if asked:
             db.execute('INSERT OR IGNORE INTO decision_asks(decision_id,suggestion_id,questions,created_at) VALUES(?,?,?,?)',
                        (decision_id, suggestion_id, encoded(asked), now()))

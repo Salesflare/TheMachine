@@ -39,6 +39,22 @@ class ConversationApp:
     def messages_after(self, event, after):
         return readable(self.store.messages_after(event, after))
 
+    def slack_opened(self, event, thread='', later=''):
+        """What a Slack view opens in place: a thread's replies, or what the channel said after the thread (later: '0' or
+        the oldest of those shown)."""
+        if thread:
+            return {'items': readable(self.store.slack_thread(event, thread))}
+        found = self.store.slack_later(event, int(later))
+        return {**found, 'items': readable(found['items'])}
+
+    def slack_news(self, event, after):
+        return self.slack_parents(self.store.slack_news(event, after))
+
+    @staticmethod
+    def slack_parents(found):
+        readable([t['parent'] for t in found.get('threads', ()) if t.get('parent')])
+        return found
+
     def phone_context(self, event, wake=True):
         try:
             result = self.store.phone_context(event)
@@ -64,6 +80,8 @@ class ConversationApp:
         for part in [found, *found.get('rest', ())]:
             readable(part['before'])
             readable(part['after'])
+        readable(found.get('opened', []))
+        self.slack_parents(found)
         if before is None:
             found.update(self.phone_context(found['event_id']))
         account = self.mail_account_of(found)

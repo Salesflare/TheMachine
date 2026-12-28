@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">The Machine</string>
     <string name="talk_button">Сказать</string>
-    <string name="talk_live_subtitle">Разговор</string>
     <string name="talk_live_label">В эфире</string>
     <string name="talk_connecting">Подключение…</string>
     <string name="talk_mute">Без звука</string>
@@ -183,4 +182,33 @@
     <string name="talk_reconnecting">Переподключение…</string>
     <string name="talk_open_elsewhere">Talk открыт на другом устройстве.</string>
     <string name="talk_take_over">Завершить и начать здесь</string>
+    <string name="todos_all">Все задачи · %1$d</string>
+    <string name="listen_since">Включено с %1$s</string>
+    <string name="talk_type">Написать</string>
+    <string name="talk_type_prompt">Напишите сообщение</string>
+    <string name="talk_typed">Набрано</string>
+    <string name="talk_say_aloud">Скажите «да» вслух для отправки.</string>
+    <string name="talk_not_passed_on">Не передано. Попробуйте ещё раз.</string>
+    <string name="talk_on_phone">Продолжить на телефоне</string>
+    <string name="talk_on_phone_done">Открыто на телефоне</string>
+    <string name="talk_step_look">Ищет</string>
+    <string name="talk_step_calendar">Смотрит календарь</string>
+    <string name="talk_step_messages">Ищет в сообщениях</string>
+    <string name="talk_step_todos">Смотрит ваши задачи</string>
+    <string name="talk_step_ask">Спрашивает вашу Machine</string>
+    <string name="talk_did_read">Черновик зачитан</string>
+    <string name="talk_did_read_step">Зачитано, что будет сделано</string>
+    <string name="talk_did_draft">Черновик ждёт</string>
+    <string name="talk_did_draft_to">Черновик для %1$s ждёт</string>
+    <string name="talk_did_dismiss">Отмечено как ненужное</string>
+    <string name="talk_did_snooze_until">Отложено до %1$s</string>
+    <string name="talk_did_rename">Переименовано</string>
+    <string name="talk_did_back">Снова в списке</string>
+    <string name="talk_did_started">Начато</string>
+    <string name="talk_did_added">Добавлено: %1$s</string>
+    <string name="listen_short">Слушает</string>
+    <string name="listen_from">с %1$s</string>
+    <string name="listen_row_off_wrist">Не на руке</string>
+    <string name="listen_row_bedtime">Время сна</string>
+    <string name="listen_row_mic_off">микрофон выкл.</string>
 </resources>

@@ -135,6 +135,7 @@ class WearTalkService : Service() {
             ACTION_UNDO -> {
                 sendUndo()
             }
+            ACTION_TYPED -> sendTyped(intent.getStringExtra(EXTRA_TEXT).orEmpty())
             ACTION_END -> {
                 endSession(sendEndToPhone = true, reason = "user", message = "")
             }
@@ -204,6 +205,7 @@ class WearTalkService : Service() {
             .put("todo_title", todoTitle)
             .put("languages", JSONArray().put(Locale.getDefault().toLanguageTag()))
             .put("replace", replace)
+            .put("words", true)
             .toString()
 
         val side = object : TalkLink.Side {
@@ -413,6 +415,8 @@ class WearTalkService : Service() {
                     askingConfirm = obj.optBoolean("asking", false),
                     perUse = obj.optBoolean("per_use", false),
                     undo = undo,
+                    typing = obj.optBoolean("typing", false),
+                    opensOnPhone = obj.optBoolean("opens", false),
                     error = obj.optString("error", ""),
                 )
                 val wasLive = current is LiveTalkUiState.Live
@@ -431,6 +435,10 @@ class WearTalkService : Service() {
                     running.set(false)
                 }
             }
+            "words" -> WatchStore.addTalkWords(TalkWords.parse(obj), obj.optString("doing", ""))
+            "typed" -> WatchStore.setTypedNote(
+                if (obj.optString("how") == "aloud") WatchStore.TypedNote.SAY_YES_ALOUD else WatchStore.TypedNote.NOT_PASSED_ON,
+            )
             "ended" -> {
                 val reason = obj.optString("reason", "user")
                 val message = obj.optString("message", "")
@@ -480,6 +488,18 @@ class WearTalkService : Service() {
         }
         CONTROL_WORKER.execute {
             writeControl(JSONObject().put("op", "mute").put("muted", muted).toString())
+        }
+    }
+
+    /** Typed words go to the voice, which answers aloud. While it waits for a spoken yes they stay here: typing never sends. */
+    private fun sendTyped(text: String) {
+        val said = text.trim().take(TYPED_MOST)
+        val live = WatchStore.liveTalkState.value as? LiveTalkUiState.Live
+        if (said.isEmpty() || live == null) return
+        if (live.askingConfirm) return WatchStore.setTypedNote(WatchStore.TypedNote.SAY_YES_ALOUD)
+        WatchStore.setTypedNote(null)
+        CONTROL_WORKER.execute {
+            if (!writeControl(JSONObject().put("op", "typed").put("text", said).toString())) WatchStore.setTypedNote(WatchStore.TypedNote.NOT_PASSED_ON)
         }
     }
 
@@ -585,6 +605,7 @@ class WearTalkService : Service() {
             null
         }
 
+        stats.set("app", runCatching { packageManager.getPackageInfo(packageName, 0).longVersionCode }.getOrDefault(0L)) // which build a Talk in the log was
         stats.set("rec_hz", recorder.sampleRate)
         stats.set("rec_buf", recorder.bufferSizeInFrames * 1000 / recorder.sampleRate.coerceAtLeast(1))
         stats.set("aec", if (aec == null) -1 else if (aec.enabled) 1 else 0)
@@ -712,10 +733,13 @@ class WearTalkService : Service() {
         playbackThread = Thread({
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
             val chunk = ShortArray(WatchTalkProtocol.FRAME_SAMPLES)
+            var quiet = 0
             while (!Thread.currentThread().isInterrupted) {
                 val track = audioTrack ?: break
                 val queued = playout.queuedSamples
                 val voiced = playout.pull(chunk)
+                quiet = if (voiced && chunk.any { it > TalkPlayout.HUSH_PEAK }) 0 else quiet + 1
+                WatchStore.setTalking(quiet < QUIET_FRAMES)
                 val before = SystemClock.elapsedRealtime()
                 val wrote = track.write(chunk, 0, chunk.size, AudioTrack.WRITE_BLOCKING)
                 if (wrote < 0) break
@@ -932,6 +956,7 @@ class WearTalkService : Service() {
         const val ACTION_TOGGLE_MUTE = "computer.themachine.app.wear.ACTION_TALK_TOGGLE_MUTE"
         const val ACTION_SET_MUTE = "computer.themachine.app.wear.ACTION_TALK_SET_MUTE"
         const val ACTION_UNDO = "computer.themachine.app.wear.ACTION_TALK_UNDO"
+        const val ACTION_TYPED = "computer.themachine.app.wear.ACTION_TALK_TYPED"
         const val ACTION_END = "computer.themachine.app.wear.ACTION_TALK_END"
 
         const val EXTRA_NODE_ID = "node_id"
@@ -940,6 +965,7 @@ class WearTalkService : Service() {
         const val EXTRA_TODO_TITLE = "todo_title"
         const val EXTRA_MUTED = "muted"
         const val EXTRA_REPLACE = "replace"
+        const val EXTRA_TEXT = "text"
 
         private const val CHANNEL_ID = "wear_live_talk"
         private const val NOTIFICATION_ID = 7402
@@ -950,6 +976,8 @@ class WearTalkService : Service() {
         private const val RECONNECT_PAUSE_MS = 1_000L
         private const val PREF_TARGET = "target_ms"
         private const val START_MOST_MS = 500
+        private const val TYPED_MOST = 300
+        private const val QUIET_FRAMES = 25 // half a second: the robot stops talking
         private const val HEARTBEAT_MS = 1_000L
         private const val STATS_EVERY_BEATS = 6 // the audio numbers every 6 s, so a lost link still leaves recent ones
         private const val SILENT_LOST_MS = 10_000L
@@ -1020,6 +1048,11 @@ class WearTalkService : Service() {
                 action = ACTION_SET_MUTE
                 putExtra(EXTRA_MUTED, muted)
             }
+            runCatching { context.startService(intent) }
+        }
+
+        fun type(context: Context, text: String) {
+            val intent = Intent(context, WearTalkService::class.java).setAction(ACTION_TYPED).putExtra(EXTRA_TEXT, text)
             runCatching { context.startService(intent) }
         }
 

@@ -5,7 +5,7 @@ summary: A semana à frente em um só lugar: reuniões, tarefas com prazo, taref
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
-translated: 50bedc27a3d1dd4a
+translated: 318b2417ff1d1345
 ---
 ## O que aparece
 
@@ -121,13 +121,15 @@ Ainda não tem reuniões? Se não houver um calendário conectado, **Conecte seu
 
 ## Planos dos seus chats
 
-Quando você combina com alguém pelo chat de fazer algo em um dia, como “sábado às 14h lá em casa” e “sim!”, sua Machine pode criar uma tarefa que oferece adicionar o plano ao Google Calendar. **Adicionar ao calendário** adiciona o plano. Nada é adicionado até você tocar no botão, ninguém recebe um convite e nenhuma notificação é enviada.
+Quando você combina com alguém em um chat de fazer algo em determinado dia, como “sábado às 14h lá em casa” e “sim!”, sua Machine pode criar uma tarefa para adicionar esse compromisso ao Google Calendar. Ela mostra o dia por extenso, como “terça-feira, 12 de janeiro”, ao lado da mensagem de origem. **Adicionar ao calendário** adiciona o compromisso. Nada é adicionado até você tocar no botão, ninguém é convidado e nenhuma notificação é enviada.
 
-É preciso que uma pessoa confirme e a outra faça uma pergunta, e uma das duas precisa ser você. As duas mensagens precisam estar no mesmo chat. Um talvez, uma piada ou um plano entre outras pessoas em um grupo não cria nada. Cada plano aparece uma vez só, e não aparece se já estiver no calendário. Se o plano for cancelado, mudar de horário ou você o adicionar por conta própria, a tarefa é encerrada. Um evento que você já adicionou continua no calendário. Altere-o por lá.
+É preciso que uma pessoa aceite e a outra faça uma pergunta, e uma delas precisa ser você. Isso deve acontecer no mesmo chat. Um talvez, uma brincadeira ou um compromisso combinado entre outras pessoas de um grupo não gera uma tarefa. Dois compromissos no mesmo chat geram duas tarefas. Cada compromisso aparece uma única vez, e não aparece se já estiver em um calendário. Se o compromisso for cancelado, mudar de dia ou você mesmo adicioná-lo, a tarefa será encerrada. Um evento que você já adicionou continua no calendário: altere-o por lá.
+
+Algumas expressões podem indicar dois dias: em alemão, francês e holandês, “daqui a 8 dias” pode significar uma semana a partir de hoje. Nesse caso, a tarefa pergunta em qual dia vocês combinaram. Escolha um dia para adicionar o compromisso ao calendário com **Adicionar ao calendário**.
 
 Se ninguém disser por quanto tempo, o evento dura uma hora. Se não houver horário, dura o dia todo.
 
-Esse recurso ainda está em teste e está desativado. Em uma Machine que você hospeda, `chat_plans` em `config.json` ativa o recurso. Ele funciona enquanto o GPT-6.2 Sol lê suas mensagens. Esse foi o único [modelo](model.md) que teve resultados bons o bastante nos nossos testes.
+Este recurso ainda está em teste e vem desativado. Em uma Machine que você hospeda, `chat_plans` em `config.json` ativa o recurso. Ele funciona enquanto o GPT-6.2 Sol lê suas mensagens ou com a [IA incluída](model.md): os [modelos](model.md) que tiveram resultados bons o bastante nos nossos testes. Com a IA incluída, um chat que possa ter um compromisso é lido mais uma vez. Isso conta para o seu limite mensal e para quando 80% dele já tiver sido usado.
 
 ## Conflitos com seu outro calendário
 

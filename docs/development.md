@@ -119,7 +119,7 @@ A demo Machine (the app directories' review account) is a real Machine with the 
 
 To add data, edit `sandbox/fixture.py`: new names come from its invented pools, and new addresses use `.example`. To add a state, extend `sandbox/load.py` (`STATES` and `load`) and, for the Network, `sandbox/stub_network.py`.
 
-A feature still behind a flag gets a state named after its flag, with its own made-up data, in `sandbox/ahead.py` (`trip_line`, `chat_plans`, `spam_auto`, `detail_sources`, `admin`). `all` has it from the moment the flag is on for everyone (`machine/feature_flags.py`), so the site's demo shows a feature with the release that turns it on.
+A feature still behind a flag gets a state named after its flag, with its own made-up data, in `sandbox/ahead.py` (`trip_line`, `school_days`, `chat_plans`, `spam_auto`, `detail_sources`, `admin`). `all` has it from the moment the flag is on for everyone (`machine/feature_flags.py`), so the site's demo shows a feature with the release that turns it on.
 
 ## Click speed
 

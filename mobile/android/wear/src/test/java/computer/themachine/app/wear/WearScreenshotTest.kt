@@ -121,20 +121,18 @@ class WearScreenshotTest {
                 onRecordClick = {},
             )
         }
-        rule.onNodeWithText("Add a to-do").assertIsDisplayed()
-        rule.onNodeWithText("Talk").assertIsDisplayed()
-        // Add a to-do is the first and biggest button, above Talk
-        val add = rule.onNodeWithText("Add a to-do").fetchSemanticsNode().boundsInRoot
-        val talk = rule.onNodeWithText("Talk").fetchSemanticsNode().boundsInRoot
-        assertTrue(add.top < talk.top && add.height > talk.height)
-        // For you and Record meeting follow, a scroll away
+        // The first to-do is in view, with Add and Talk above it; Record meeting is a scroll away
+        val add = rule.onNodeWithContentDescription("Add a to-do").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val todo = rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        rule.onNodeWithContentDescription("Talk").assertIsDisplayed()
+        assertTrue(add.bottom <= todo.top)
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Record meeting"))
-        rule.onNodeWithText("For you · 3").assertIsDisplayed()
+        rule.onNodeWithText("All to-dos · 3").assertIsDisplayed()
         rule.onNodeWithText("Record meeting").assertIsDisplayed()
     }
 
     @Test
-    fun listeningAllDayIsFirstOnHomeWithOneTapPause() {
+    fun listeningAllDayHasItsRowOnHomeWithOneTapPause() {
         var toggled = 0
         renderRound("wear-listen-on.png") {
             HomeScreen(
@@ -150,8 +148,9 @@ class WearScreenshotTest {
                 onListenToggle = { toggled++ },
             )
         }
-        rule.onNodeWithText("Listening all day").assertIsDisplayed()
-        rule.onNodeWithText("Tap to pause").performClick()
+        val row = rule.onNodeWithText("Listening").assertIsDisplayed()
+        assertTrue(row.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].label == "Tap to pause") // said, not shown
+        row.performClick()
         assertTrue(toggled == 1)
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Stop listening"))
         rule.onNodeWithText("Stop listening").assertIsDisplayed()
@@ -327,8 +326,7 @@ class WearScreenshotTest {
                 onDone = {},
             )
         }
-        rule.onNodeWithText("Live").assertIsDisplayed()
-        rule.onNodeWithText("4:12").assertIsDisplayed()
+        rule.onNodeWithText("4:12", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
         rule.onNodeWithContentDescription("Mute").assertIsDisplayed()
         rule.onNodeWithContentDescription("End").assertIsDisplayed()
@@ -355,8 +353,7 @@ class WearScreenshotTest {
                 onDone = {},
             )
         }
-        rule.onNodeWithText("Live").assertIsDisplayed()
-        rule.onNodeWithText("0:42 left").assertIsDisplayed()
+        rule.onNodeWithText("0:42 left", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithText("Review Q4 budget notes").assertIsDisplayed()
         rule.onNodeWithContentDescription("Mute").assertIsDisplayed()
         rule.onNodeWithContentDescription("End").assertIsDisplayed()
@@ -392,8 +389,8 @@ class WearScreenshotTest {
         }
         rule.onNodeWithText("Sending to Sam in 8 s").assertIsDisplayed()
         rule.onNodeWithText("Undo").assertIsDisplayed()
-        // Undo is the one action while it counts down; Mute and End come back after
-        rule.onNodeWithContentDescription("End").assertDoesNotExist()
+        // Undo is the one action at the bottom while it counts down; Mute comes back after
+        rule.onNodeWithContentDescription("Mute").assertDoesNotExist()
     }
 
     @Test
@@ -836,7 +833,7 @@ class WearScreenshotTest {
             )
         }
         rule.onNodeWithText("Phone not connected").assertIsDisplayed()
-        rule.onNodeWithText("Add a to-do").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Add a to-do").assertIsDisplayed()
     }
 
     @Test
@@ -866,7 +863,6 @@ class WearScreenshotTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithText("Live").assertIsDisplayed()
         rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
         rule.onNodeWithContentDescription("Mute").assertIsDisplayed()
         rule.onNodeWithContentDescription("End").assertIsDisplayed()

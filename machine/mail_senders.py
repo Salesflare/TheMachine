@@ -8,6 +8,7 @@ import json
 import re
 import sqlite3
 
+import i18n
 from machine.kinds import CHAT, KINDS
 
 LAYER = 0  # who sent a mail and who it went to (a leaf)
@@ -56,10 +57,23 @@ def chat_named(m):
     return '' if UNNAMED_CHAT.fullmatch(name) else name
 
 
+def chat_said(name):
+    """A chat's name as the owner reads it. One nobody named is kept in English ("WhatsApp group", "WhatsApp group: Ana, Yuri"):
+    those words come in the owner's language, any other name as it is."""
+    name = ' '.join(str(name or '').split())
+    found = UNNAMED_CHAT.fullmatch(name)
+    if not found:
+        return name
+    what, _, members = name.partition(': ')
+    via, kind = what.rsplit(' ', 1)
+    said = i18n.t('{} group', via) if kind == 'group' else i18n.t('{} chat', via)
+    return f'{said}: {members}' if members else said
+
+
 def chat_shown(m):
     """chat_named, or for a group nobody named what it is with a few members ("WhatsApp group: Ana, Yuri, Ivo"); '' for neither."""
     name = ' '.join(str(m.get('chat_name') or '').split())
-    return chat_named(m) or (name if ': ' in name else '')
+    return chat_named(m) or (chat_said(name) if ': ' in name else '')
 
 
 def to_people(m):

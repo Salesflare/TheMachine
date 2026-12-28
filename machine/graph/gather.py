@@ -6,7 +6,8 @@ import json
 import math
 import types
 
-from machine.graph import chat_proof, core as graph, fill, follow, join_keys, lists, part as parts, setup
+from machine import feature_flags
+from machine.graph import by_name, chat_proof, core as graph, fill, follow, join_keys, lists, part as parts, setup
 from machine.graph.identities import Rules, count_name
 from machine.graph.lists import HEADLINE, LIVE, MEETING, ONCE  # the other bits are in the SQL, as numbers
 from machine.graph.same_person import PROJECT_EVIDENCE
@@ -37,6 +38,12 @@ class Keys(join_keys.Keys):
     def __init__(self, found, config, owner):
         super().__init__(config, owner, graph.plain_name, graph.account_side, graph.FREEMAIL)
         self.found, self.signals = found, Earliest(found)
+
+    def every_name(self):
+        names = [r[0] for r in self.found.plain('SELECT DISTINCT name FROM graph_names_on')]
+        self.found.who.read(set(names))
+        texts = (self.found.id(n).removeprefix('name:') for n in names)
+        return {full for text in texts if '@' not in text and (full := self.plain_name(text)) and full not in self.owner.names}
 
     def joined(self, ids):
         labels = self._labels
@@ -95,7 +102,8 @@ class Earliest:
 class Gathered:
     """One build's reader of the lists: core._build_in asks it what it asks of the messages otherwise."""
 
-    def __init__(self, db, every=False):
+    def __init__(self, db, every=False, earlier=False):
+        self.earlier = earlier  # lists an earlier version filled will do: only for counting (parted.dry_run), never for a build
         self.every = every  # everyone's rows, not only those of what changed since the last build from the lists (unless it is a part's)
         self.db, self._on, self._labelled, self._written = db, {}, None, {}
         self._due, self._days, self._made, self.booked = None, {}, {}, {}  # booked: chat -> the first name of a pair a meeting speaks for (chat_proof)
@@ -117,13 +125,15 @@ class Gathered:
         self.it = it = lists.Lists(db, owner, self.rules, config, current)
         self.who, self.current, self.tz, self.owner = it.who, current, it.tz, owner
         self.read_at = lists.state(db).get('read')
-        if lists.state(db).get('with') != fill.made_with(db, it):
+        if not self.earlier and lists.state(db).get('with') != fill.made_with(db, it):
             raise graph.Outdated()  # an address of the owner's was found just now (setup.prepare): their messages count another way
         self.cap = units(graph.DAY_CAP)
         self.names, self.raw, self.config = None, {}, config
         self.noted = follow.noted(db)
         self.keys = Keys(self, config, owner)
         self.met_before_this, self.met_already = lambda address, mailed: (), lambda address: None  # part.Part's, once there is one
+        if feature_flags.on(config, by_name.FLAG):
+            self.keys.careful = by_name.ByName(db, self, self.keys)
         self.part = parts.of(self, config, kin, before, wider)
         self._identities(config)
         return (self.rules.kept, self.mailings, self.listed, self.rules.warmup, self.rules.gone, None, self.names, self.x_names, self.crm_names,
@@ -417,6 +427,18 @@ class Gathered:
     def met_before(self, identifier, before):
         return self.db.execute('SELECT 1 FROM graph_on WHERE n=? AND at<? AND role=2 AND bits&1 LIMIT 1',
                                (self.number(identifier), lists.micros(before))).fetchone() is not None
+
+    def talk_together(self, one, other):
+        """chat_proof.Read.talk_together."""
+        a, b = self.number(one), self.number(other)
+        return self.plain('SELECT 1 FROM (SELECT DISTINCT m.account,m.talk FROM graph_on o JOIN graph_message m ON m.event_id=o.event_id WHERE o.n=? AND o.bits&2048 AND m.exact '
+                          'INTERSECT SELECT m.account,m.talk FROM graph_on o JOIN graph_message m ON m.event_id=o.event_id WHERE o.n=? AND o.bits&2048 AND m.exact) t '
+                          'CROSS JOIN graph_message m ON m.talk=t.talk AND m.account IS t.account CROSS JOIN graph_on x ON x.event_id=m.event_id AND x.n=? AND x.bits&1 '
+                          'CROSS JOIN graph_on y ON y.event_id=m.event_id AND y.n=? AND y.bits&1 LIMIT 1', (a, b, a, b)).fetchone() is not None
+
+    def headline_of(self, chat):
+        row = self.plain('SELECT event_id FROM graph_on WHERE n=? AND bits&4 AND bits&512 AND role IN (0,1) ORDER BY at DESC,event_id DESC LIMIT 1', (self.number(chat),)).fetchone()
+        return row and self._metadata([row[0]]).get(row[0], {}).get('headline')
 
     def between(self, start, end):
         rows = self.db.execute('SELECT DISTINCT o.n FROM graph_message m JOIN graph_on o ON o.event_id=m.event_id WHERE m.at BETWEEN ? AND ? '

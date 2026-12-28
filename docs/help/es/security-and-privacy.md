@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 7c9c264c4fbcf1fd
+translated: 3d4997d33addc7e1
 ---
 ## En resumen
 
@@ -17,7 +17,7 @@ translated: 7c9c264c4fbcf1fd
 - No se usa para entrenar IA: no entrenamos modelos de IA. Tu proveedor trabaja con tu cuenta y según sus condiciones. Si eliges la IA incluida, funciona en Microsoft Azure OpenAI. Las solicitudes también pueden procesarse fuera de la UE.
 - Aprendizajes para el equipo, salvo que los desactives: de vez en cuando, se envían unos pocos consejos generales, nada personal, tras revisarlos. Consulta [Compartir aprendizajes](share-learnings.md).
 - Informes de errores, salvo que los desactives: cuando algo falla, se envía el tipo de error y el lugar del código donde se produjo. Nunca tus mensajes, nombres ni direcciones. Consulta [Informes de errores](error-reports.md).
-- Datos de uso en una Machine alojada: recuentos diarios de lo que has hecho, como las tareas abiertas o los correos enviados, nunca su contenido; la hora de tu último uso de The Machine y de la última tarea gestionada; cuánto tarda en abrirse tu panel, solo los tiempos de carga, por móvil u ordenador, app o navegador; y cuánto tardan en completarse las tareas de tu Machine, unos pocos datos al día sobre su frecuencia y duración, y solo una estimación de si contiene pocos o muchos mensajes.
+- Una Machine alojada envía cifras de uso diarias: qué has hecho (por ejemplo, tareas abiertas o correos enviados), nunca su contenido; la hora de tu último uso de The Machine y de la última vez que gestionaste una tarea; cuánto tarda en abrirse el panel (solo los tiempos de carga, desde un móvil o un ordenador, en la app o el navegador); y cuánto tarda el trabajo que hace tu Machine (unas pocas cifras al día: con qué frecuencia y cuánto tarda, y solo una estimación aproximada de si contiene pocos o muchos mensajes). También envía los nombres de los ajustes que no tienen el valor predeterminado, nunca lo que hayas escrito o elegido. En los interruptores, el nombre indica si están activados o desactivados. Solo conservamos la lista más reciente.
 - Llévatelo o bórralo: exporta todo desde **Ajustes** › **General** o elimina tu Machine y sus copias de seguridad con un solo botón. Consulta [Cancelar o eliminar](cancel-and-delete.md).
 - Registramos nuestros accesos: cada vez que nuestro equipo lee el informe o los registros de tu Machine alojada. Los propietarios y administradores de Fleet pueden verlo en **Actividad**. Consulta [Fleets](fleet.md).
 

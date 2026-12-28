@@ -220,6 +220,12 @@ def fields(block, op, data):
     kind, was = block['type'], dict(table=block.get('table'))
     if 'title' in op and kind != 'text':
         block['title'] = line(op['title'], 100, need=False)
+    if block.get('made'):
+        if set(op) - {'op', 'key', 'title', 'as'} or op.get('as', 'line') not in ('line', 'table'):
+            raise Refused('made')
+        if 'as' in op:
+            block['as'] = op['as']
+        return
     if 'days' in op and kind == 'chart':
         if op['days'] is None:
             block.pop('days', None)  # the page's period again
@@ -270,7 +276,7 @@ def fields(block, op, data):
         loose = {k: v for k, v in op.items() if k in (tables[block['table']]['tables'][block['table']].get('only') or ()) and k != 'title' and v}
         if loose and 'only' not in op:  # a filter given next to the table instead of in `only`
             op = dict(op, only=loose)
-        if clean:  # what it counts by and the part it keeps (machine/app/page_kept.py)
+        if clean:  # what it counts by and the part it keeps (machine/knowledge/page_kept.py)
             block.update({k: v for k, v in clean(op, was if was['table'] == block['table'] else {}).items() if v})
     elif kind == 'text':
         block['text'] = str(op.get('text', block.get('text', ''))).strip()[:8000]
@@ -309,6 +315,8 @@ def apply(page, ops, data):
             if title != page['title']:
                 done.append(['renamed', title])
             page['title'] = title
+            if page.get('made'):
+                page['named'] = True  # it keeps the owner's name when it is made again
             continue
         if kind == 'period':
             days = days_of(op.get('days'))
@@ -514,6 +522,9 @@ def view(page, data, there=lambda ids: {}):
     timed, lost = False, ''
     for block in page['blocks']:
         b, days = dict(block), block.get('days') or page['days']
+        if block.get('made'):  # its values are those of when it was made (machine/knowledge/page_making.py)
+            out.append(b)
+            continue
         if block['type'] == 'table' and 'columns' in block:
             found = there(block['sources'])
             if not found and not block.get('wait') and not block.get('missing'):

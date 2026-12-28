@@ -670,7 +670,7 @@ class WearApp:
         run = (lambda prompt: stand_in(self.config, prompt)) if stand_in else self.meeting_write_model
         lang = locale_prefs.language_of(self.config)
         with self.store.connect() as db:  # the owner recorded it: a step nobody took is theirs (meeting_writer._recorder)
-            meeting = {'title': title, 'start': started_at, 'attendees': [], 'recorded_by': owner_name.full_name(self.config, db),
+            meeting = {'title': title, 'start': started_at, 'attendees': [], 'recorded_by': owner_name.told(self.config, db),
                        'heard': session_id.startswith(LISTEN_PREFIX)}  # Listen all day: theirs only when clearly so
         meeting['voices'] = meeting['heard'] and bool(meeting_writer.VOICES.search(transcript))  # who said what, by voice
         meeting['name_it'] = meeting['heard'] and self._wear_richer()   # a short title in place of "Conversation (...)"

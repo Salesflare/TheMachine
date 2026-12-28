@@ -3,9 +3,9 @@ title: LinkedIn
 area: connections
 summary: Suas mensagens do LinkedIn, lidas no navegador da sua Machine, conectado à sua conta. As respostas só são enviadas depois que você aprova.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 7e2284cf2bd6f888
+translated: 1d56bc7078827fbf
 ---
 ## O que ela lê
 
@@ -26,6 +26,18 @@ Ela também mantém atualizados os cargos e as empresas das suas conexões do Li
 O cargo vem do título do perfil, como "Head of Sales na Acme" ou "VP Sales and Strategy", nunca de um slogan. Ela identifica a pessoa pelo link do perfil ou pelo nome e pela empresa. Se não houver uma empresa para comparar, basta que o nome completo seja de uma única pessoa no seu Graph. A página dessa pessoa também mostra há quanto tempo vocês estão conectados.
 
 A leitura é bem lenta: uma página de cada vez, com intervalos de alguns minutos, algumas dezenas de páginas por dia e somente durante o dia. Cerca de 3.000 conexões levam aproximadamente quatro dias. Se o LinkedIn bloquear o acesso, ela para até o dia seguinte.
+
+## Mudanças de cargo e aniversários
+
+Uma vez por dia, ela também lê a página Catch up do LinkedIn: quem mudou de cargo e quem está fazendo aniversário. Essas informações são adicionadas às pessoas que já estão no seu Graph. Aniversários de trabalho não são incluídos.
+
+Uma mudança de cargo só vira uma tarefa quando alguém com quem você realmente mantém contato foi para outra empresa e vocês ainda não conversaram desde então. A tarefa inclui um rascunho curto no lugar em que você costuma escrever para essa pessoa e só é enviado quando você envia. São no máximo uma por dia e duas por semana, e na maioria das semanas não há nenhuma.
+
+O novo cargo vem do título do perfil, então uma tarefa pode aparecer até uma semana depois. Na primeira vez que ela lê a página, nada vira tarefa.
+
+Se o LinkedIn recusar o acesso por três dias seguidos, ela para de ler essa página. O cartão do LinkedIn em **Conexões** informa isso e mostra **Reativar**. Se o LinkedIn pedir para você entrar, ela espera até você fazer isso.
+
+Um aniversário conta para a rotina **Aniversários** em [Rotinas](routines.md), assim como um aniversário do seu calendário. Ele nunca substitui um aniversário que você adicionou por conta própria.
 
 ## O que ela pode enviar
 
@@ -62,7 +74,24 @@ As sequências do LinkedIn ficam disponíveis quando você conecta o LinkedIn. C
 
 No cartão do LinkedIn em **Conexões**, abra **Sequências do LinkedIn**. Quando está fechada, ela mostra quantas sequências estão ativadas ou pausadas e quando será o próximo envio. Ela abre automaticamente quando uma sequência precisa da sua atenção; caso contrário, permanece como você deixou.
 
-Se o navegador da sua Machine estiver ocupado ou reiniciando, uma sequência aguarda e tenta de novo automaticamente. Ela só pausa quando você precisa agir. Abra-a com **Editar** para ver o motivo e toque em **Retomar** depois de resolver.
+Se o navegador da sua Machine estiver ocupado ou não for possível acessar o LinkedIn, a sequência tenta de novo automaticamente: depois de meia hora, de duas horas e no próximo dia útil. Só então ela é pausada. Nada é enviado duas vezes: se não der para saber se algo foi enviado, não será enviado de novo.
+
+### Quando uma sequência é pausada automaticamente
+
+Ela avisa você uma vez, com uma tarefa e uma notificação em um dia útil: qual sequência foi pausada, o motivo, quantas pessoas estão aguardando e o botão para resolver o problema. Depois de três dias úteis, há um lembrete. A tarefa é fechada automaticamente quando a sequência volta a funcionar. A linha do LinkedIn em **Conexões** também mostra isso, por exemplo, "2 sequências pausadas".
+
+- Não foi possível acessar o LinkedIn por um dia útil: ela tenta de novo uma vez por dia e continua quando conseguir. **Retomar** tenta imediatamente.
+- Você saiu da conta do LinkedIn: toque em **Entrar no LinkedIn**. A sequência continua automaticamente algumas horas depois que você entrar.
+- O limite definido pelo próprio LinkedIn foi atingido: a sequência continua automaticamente depois de uma semana. Primeiro, o limite diário da conta é reduzido pela metade. Aumente-o novamente em **Limites**.
+- O LinkedIn pediu uma verificação de segurança: toque em **Abrir LinkedIn**, conclua a verificação e depois toque em **Retomar**. A sequência nunca continua sem você. Todas as sequências dessa conta do LinkedIn ficam pausadas, assim como a leitura de mudanças de cargo e aniversários, até o LinkedIn voltar a funcionar normalmente.
+- Se você tocar em **Pausar** em uma sequência que foi pausada automaticamente, ela continuará pausada até você tocar em **Retomar**.
+
+- **Pode fazer coisas** foi desativado para o LinkedIn: a sequência continua quando essa opção for ativada novamente.
+- A conta do LinkedIn da sequência não está mais conectada: conecte o LinkedIn e aprove a sequência novamente em **Editar**.
+
+Uma sequência que você pausou fica pausada até você retomá-la.
+
+Se não for possível acessar repetidamente o perfil de apenas uma pessoa, a sequência continua sem ela. Em **Pessoas**, aparece "Não foi possível acessar, 2 tentativas". Adicione o link da pessoa novamente para tentar mais uma vez.
 
 Toque em **Nova sequência** e escolha uma das três opções:
 

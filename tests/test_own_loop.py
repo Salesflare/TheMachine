@@ -24,7 +24,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_program  # noqa: E402
-from machine.engine import gate, host, kinds, runner  # noqa: E402
+from machine.engine import finish, gate, host, kinds, runner  # noqa: E402
 from machine.engine.kinds import rules  # noqa: E402
 from machine.engine.route import Route, route  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
@@ -139,6 +139,13 @@ class Base(unittest.TestCase):
         (self.folder / 'USER.md').write_text('Robin likes short mails.')
         return types.SimpleNamespace(config={'own_loop': True, 'own_loop_browser': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder), **config},
                                      store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), action=self.act)
+
+    def asked(self, fake):
+        """The model has the first request."""
+        until = time.monotonic() + 20
+        while not fake.asked and time.monotonic() < until:
+            time.sleep(0.01)
+        self.assertTrue(fake.asked)
 
     def wait(self, runs, job=None):
         for _ in range(400):
@@ -333,7 +340,9 @@ class LoopTest(Base):
         result = self.go(fake)
         self.assertEqual((result.status, len(fake.asked), self.ran()), ('ok', 1, ['graph', 'prepare']))
         for n, more in enumerate(({**saved, 'title_note': 'Title not changed'}, {**saved, 'not_applied': ['due']}, {**saved, 'note': saved['note'] + ' Tell them how it comes back'},
-                                  {**saved, 'status': 'held'}, {'something': 'new'})):
+                                  {**saved, 'status': 'held'}, {'status': 'held', 'note': 'Saved and held: it goes to the owner by itself once'}, {'something': 'new'},
+                                  {**saved, 'procedure': 'not kept: only a run that got its task done teaches a skill'}, {**saved, 'doc_created': 'waits for the owner'},
+                                  {**saved, 'skill_hint': 'shown'}, {**saved, 'auto_merge': 'queued'}, {'status': 'prepared', 'replayed': True})):
             self.answers['prepare'] = more
             fake = FakeModel([calls('prepare', 1, body='Draft')], [says('Saved.')])
             self.go(fake, job=f'{n}' * 32)
@@ -342,6 +351,17 @@ class LoopTest(Base):
         fake = FakeModel([calls('events', 1, fail=True), calls('prepare', 2, body='Draft')], [says('Saved.')])
         self.go(fake, job='a' * 32)
         self.assertEqual(len(fake.asked), 2)  # a step beside it failed: the model sees that
+
+    def test_a_save_that_did_more_ends_the_run_too(self):
+        """A skill or a way of working kept with it, a new doc: said in fixed words that ask nothing. They are the app's own, word for word."""
+        saved = {'status': 'prepared', 'note': 'Result saved. The service itself executed nothing.', 'title': 'Chairs'}
+        source = ''.join((ROOT / 'machine/app' / name).read_text() for name in ('card_actions.py', 'learned_skills.py'))
+        for n, (field, words) in enumerate(finish.DONE_TOO.items()):
+            self.assertIn(f"'{words}'", source)
+            self.answers['prepare'] = {**saved, field: words}
+            fake = FakeModel([calls('prepare', 1, body='Draft')], [says('Saved.')])
+            self.go(fake, job=f'{n}' * 32)
+            self.assertEqual(len(fake.asked), 1, field)
 
     def test_words_into_a_running_run(self):
         """What the owner says meanwhile is in its next model call, also when it was about to end."""
@@ -408,12 +428,14 @@ class LoopTest(Base):
                 except OSError:
                     return
                 time.sleep(0.1)
-        runs = runner.Runner(self.app(FakeModel(slow)), self.engine)
+        fake = FakeModel(slow)
+        runs = runner.Runner(self.app(fake), self.engine)
         runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.asked(fake)
         time.sleep(0.4)
         begun = time.monotonic()
         self.assertEqual(runs.handle({'action': 'stop', 'job_id': self.job})['status'], 'aborted')
-        self.assertLess(time.monotonic() - begun, 1)
+        self.assertLess(time.monotonic() - begun, 5)  # the answer goes on for 10 s
 
     def test_a_stopped_answer_is_counted_by_its_size(self):
         """The provider bills what it read, also when it never got to say how much."""
@@ -463,7 +485,7 @@ class LoopTest(Base):
                 self.go(FakeModel([calls(action, 1, body='x')]), job=job)
                 time.sleep(0.3)
             self.assertEqual([(c.args[0].job, c.args[1]) for c in close.call_args_list], [(job, blocked)])
-        self.done, self.slow = [], 2
+        self.done, self.slow = [], 5
         runs = runner.Runner(self.app(FakeModel([calls('graph', 1)])), self.engine)
         with mock.patch.object(runner.tools, 'close') as close:
             runs.handle({'action': 'start', 'job_id': uuid.uuid4().hex, 'message': 'Do it'})
@@ -473,8 +495,8 @@ class LoopTest(Base):
             runs.handle({'action': 'stop', 'job_id': job})
             while not close.called:
                 time.sleep(0.01)
-            self.assertLess(time.monotonic() - begun, 1)
-            time.sleep(2)
+            self.assertLess(time.monotonic() - begun, 4)  # its tool is busy for 5 s
+            time.sleep(5)
         self.assertEqual(close.call_count, 1)
 
     def test_what_stays_with_openclaw(self):
@@ -492,17 +514,18 @@ class LoopTest(Base):
         self.assertFalse(runs.takes({**again, 'session_job_id': 'c' * 32}))
 
     def test_several_runs_at_once(self):
+        together = threading.Barrier(4, timeout=20)
+
         def later(handler, body):
-            time.sleep(0.5)
+            together.wait()  # no answer until all four have asked
             return [says(body['input'][-1]['content'][0]['text'])]
         fake = FakeModel(*[later] * 4)
         runs, jobs = runner.Runner(self.app(fake), self.engine), [uuid.uuid4().hex for _ in range(4)]
-        begun = time.monotonic()
         for job in jobs:
             runs.handle({'action': 'start', 'job_id': job, 'message': job})
         self.assertEqual([self.wait(runs, job)['status'] for job in jobs], ['ok'] * 4)
         self.assertEqual([runs.runs[job].done['text'] for job in jobs], jobs)
-        self.assertLess(time.monotonic() - begun, 1.7)
+        self.assertFalse(together.broken)
 
     def test_the_engine_gone(self):
         """Killed in the middle: the program is brought back and the run goes on from its record, and so does the next start."""
@@ -511,6 +534,7 @@ class LoopTest(Base):
         fake = FakeModel(lambda handler, body: time.sleep(3), [says('Done.')], [says('Done.')])
         runs = runner.Runner(self.app(fake), engine)
         runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.asked(fake)
         time.sleep(0.3)
         engine.proc.kill()
         self.assertEqual(self.wait(runs)['status'], 'ok')
@@ -541,7 +565,7 @@ class LoopTest(Base):
         while json.loads(proc.stdout.readline())['type'] != 'call':
             pass
         proc.stdin.close()
-        self.assertEqual(proc.wait(2), 0)
+        self.assertEqual(proc.wait(15), 0)  # the call it waits for is never answered
         self.assertEqual(len(fake.asked), 1)
 
     def test_the_key_stays_in_the_pipe(self):

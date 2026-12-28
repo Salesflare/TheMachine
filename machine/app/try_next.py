@@ -103,7 +103,7 @@ def signals(db, config, current):
     """What this Machine already knows about how its owner works, as counts (the module's docstring)."""
     week = (current - dt.timedelta(days=WEEK)).isoformat()
     month = (current - dt.timedelta(days=30)).isoformat()
-    phones = dict(db.execute('SELECT platform,count(*) FROM notify_app_devices GROUP BY platform').fetchall()) if _count(
+    phones = dict(db.execute('SELECT platform,count(*) FROM notify_app_devices WHERE gone_at IS NULL GROUP BY platform').fetchall()) if _count(
         db, "SELECT count(*) FROM sqlite_master WHERE name='notify_app_devices'") else {}
     try:
         surfaces = dict(db.execute("SELECT surface,count(*) FROM decisions WHERE created_at>=? AND surface IS NOT NULL GROUP BY surface",

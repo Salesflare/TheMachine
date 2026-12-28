@@ -16,10 +16,10 @@ import androidx.wear.input.wearableExtender
 object VoiceAddInput {
     const val RESULT_KEY = "todo_text"
 
-    /** [asking]: the long-press assistant's ask (an instant answer, else Talk), not a new to-do. */
-    fun remoteInput(context: Context, asking: Boolean = false): Intent {
+    /** [talk]: words for the voice while Talk goes on; [asking]: the long-press assistant's ask (an instant answer, else Talk), not a new to-do. */
+    fun remoteInput(context: Context, asking: Boolean = false, talk: Boolean = false): Intent {
         val input = RemoteInput.Builder(RESULT_KEY)
-            .setLabel(context.getString(if (asking) R.string.ask_prompt else R.string.add_prompt))
+            .setLabel(context.getString(if (talk) R.string.talk_type_prompt else if (asking) R.string.ask_prompt else R.string.add_prompt))
             .wearableExtender {
                 setInputActionType(EditorInfo.IME_ACTION_SEND)
                 setEmojisAllowed(false)
@@ -27,7 +27,7 @@ object VoiceAddInput {
             .build()
         return RemoteInputIntentHelper.createActionRemoteInputIntent().also {
             RemoteInputIntentHelper.putRemoteInputsExtra(it, listOf(input))
-            if (!asking) RemoteInputIntentHelper.putTitleExtra(it, context.getString(R.string.add_todo))
+            if (!asking && !talk) RemoteInputIntentHelper.putTitleExtra(it, context.getString(R.string.add_todo))
         }
     }
 

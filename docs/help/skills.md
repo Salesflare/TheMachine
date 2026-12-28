@@ -43,7 +43,7 @@ Pick the ones you want and press **Import selected**. Only instructions come in;
 
 ## Search ClawHub
 
-Find skills other people publish. Read one before you install it: they're made by others, not The Machine.
+Find skills other people publish. Read one before you install it: they're made by others, not The Machine. This works only on a Machine with OpenClaw.
 
 ## When one waits for your OK
 

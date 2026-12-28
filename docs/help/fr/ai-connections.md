@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: f7b99461adad6ca8
+translated: 543427df881685d3
 ---
 ## Ce qu’une autre IA peut faire
 
@@ -176,9 +176,15 @@ Dans les deux cas, c’est votre Machine qui décide. Seule une IA que vous avez
 
 Une connexion ne voit que son domaine. Travail comprend les tâches et les promesses de vos comptes professionnels, les personnes et les entreprises liées au travail, les projets et le brief d’équipe de votre Fleet Travail. Personnel comprend le reste. Le contenu des messages reste sur votre Machine, sauf si vous activez **Messages**. Sans cette option, une IA ne voit les sources d’une tâche que par leur expéditeur, leur objet et leur date.
 
-Une tâche dont le **Domaine** indique encore **Je ne sais pas encore** n’est accessible qu’à une connexion qui couvre les deux domaines, jusqu’à ce qu’elle soit classée.
+Une tâche dont le **Domaine** indique encore **Pas encore défini** n’est visible que par une connexion qui a accès aux deux domaines, jusqu’à ce qu’elle soit attribuée.
 
 Les informations des collègues dans le Graph d’équipe ne sont jamais transmises à une IA externe.
+
+## Poser une question
+
+Posez à votre IA une question en suspens, comme « à quelle heure mon frère atterrit ? » ou « qu’est-ce qu’on a convenu avec Marta ? ». Elle peut transmettre votre question à The Machine, qui consulte vos messages, vos contacts, vos promesses, vos tâches et votre agenda, puis vous répond avec ses sources.
+
+Elle utilise uniquement les informations auxquelles cette connexion a accès. Si **Messages** est désactivé, la réponse s’appuie sur vos tâches, vos promesses, votre agenda, vos contacts et vos notes Obsidian, et elle vous le précise. La réponse est rédigée par le modèle que vous avez choisi dans The Machine. Elle est donc comptabilisée dans votre forfait ou votre quota d’IA incluse, dans la limite de 100 questions par jour et par connexion, et de 20 questions par heure pour l’ensemble des connexions.
 
 ## Messages
 

@@ -1,7 +1,7 @@
 const slotIn=group=>(lazyRun(group,render),'');
 const mailCheckSlot=()=>state?.reset_nudge?lazyIn('mailcheck')?mailCheckTop():slotIn('mailcheck'):'';
 const milestoneSlot=()=>state?.done_milestone?lazyIn('milestone')?milestoneCard():slotIn('milestone'):'';
-const tripSlot=()=>state?.trips?.length?lazyIn('trips')?tripLines():slotIn('trips'):'';
+const tripSlot=()=>state?.trips?.length||state?.school?.length?lazyIn('trips')?tripLines():slotIn('trips'):'';
 const tallySlot=()=>{if(state?.done_tally)lazyIn('tally')?tallySync():lazyRun('tally',render)};  // the counters over the list (todos-tally.js)
 const SKELETON=nodeHTML($('#suggestions .skeleton'));  // the page's own loading outline
 // The kind of screen a kept outline shape is for (skeleton-head, skeleton-setup): shell-main.html reads it the same way
@@ -65,13 +65,13 @@ function render(view){
 // What stands over the to-dos (dashboard_parts.LAZY_EARLY: the limit reset line, a milestone, the row for more than three; and an unsent email's row, todos-kept.js) comes with the first
 // drawing: while its file, fetched with the page, is still on its way, the loading outline stays (once, a moment)
 // The row waits only with two extras known from the status already: Just done and notifications add two at most
-if(!earlyWaited&&!drawnWhole&&!view&&/^(#todos)?$/.test(location.hash)){const wait=[[state.setup_card,state.done_milestone,state.recurring_offer||state.routine_offer,state.reset_nudge,state.digest_row,state.first_look_done,self.keptOn].filter(Boolean)[1]&&'extras',state.done_milestone&&'milestone',setupFirstMay()&&'setupfirst',state.reset_nudge&&'mailcheck',state.trips?.length&&'trips',state.done_tally?.week&&'tally',self.keptOn].filter(g=>g&&!lazyIn(g));
+if(!earlyWaited&&!drawnWhole&&!view&&/^(#todos)?$/.test(location.hash)){const wait=[[state.setup_card,state.done_milestone,state.recurring_offer||state.routine_offer,state.reset_nudge,state.digest_row,state.first_look_done,self.keptOn].filter(Boolean)[1]&&'extras',state.done_milestone&&'milestone',setupFirstMay()&&'setupfirst',state.reset_nudge&&'mailcheck',(state.trips?.length||state.school?.length)&&'trips',state.done_tally?.week&&'tally',self.keptOn].filter(g=>g&&!lazyIn(g));
  if(wait.length){earlyWaited=true;Promise.allSettled(wait.map(lazyPart)).then(()=>self.keptRead?.()).then(()=>render());return}}
 const first=!drawnWhole&&!view&&/^(#todos|#chat=[a-f0-9]{16})?$/.test(location.hash),onScreen=first&&plainOpen&&/^(#todos)?$/.test(location.hash);  // a page's first drawing on To-dos (below)
 scopeSync(state.locale);try{talkFromStatus();if(lazyIn('talk'))talkViewPaint()}catch{}applyLocale(state.locale);renderNeedsYou();if(!first&&lazyIn('settings'))renderNotify();fixedLoad();try{palAskShow()}catch{}
 const finishedOpen=listOpen('finished-list'),laterOpen=listOpen('later-list'),promisesOpen=listOpen('promises-list'),waitOpen=listOpen('waiting-list'),olderOpen=listOpen('older-list');
 const keptBack=redrawKeep();
-const shown=scopeShown(state.suggestions,scopeFilter);
+const shown=scopeShown(self.wentIn?.(state.suggestions)||state.suggestions,scopeFilter);
 const fleetCards=scopeFilter==='personal'?[]:fleetCardsOf(fleetData);
 // A new owner's first view leads with the to-do their hello names (Store.greeting): first in For you
 const {outstanding,later,finished,lookDone,waitingOn,open,older,needs,ready,fuv,leadFirst}=todoLists(shown,fleetCards,state.greeting?.line?.card);

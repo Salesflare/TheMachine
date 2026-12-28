@@ -56,4 +56,12 @@ public class AppLinkTest {
         assertNull(AppLink.browser(own, Arrays.asList(own, "android"), own));
         assertNull(AppLink.browser(null, Collections.emptyList(), own));
     }
+
+    @Test
+    public void continueOnPhoneOpensOnlyAToDosChat() {
+        assertEquals("chat=" + ID, AppLink.chat(ID));
+        assertNull(AppLink.chat(null));
+        assertNull(AppLink.chat(ID + "&x=1"));
+        assertNull(AppLink.chat("settings"));
+    }
 }

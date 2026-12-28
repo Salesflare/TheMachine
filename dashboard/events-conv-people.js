@@ -71,7 +71,7 @@ function mailHead(o,shown){const [f]=mailPeople(o.from),name=f?.name||sender(o.f
 function appendChat(thread,items){
  const next=htmlNodes(chatThreadHTML(items,{head:false})).firstElementChild,source=thread.querySelector('.convo-source');
  next.querySelector('.convo-source')?.remove();
- // its first line is its day's: gone when the last day line shown (its class alone: not "In thread"; not a reaction's,
+ // its first line is its day's: gone when the last day line shown (its class alone; not a reaction's,
  // whose words are in a span of their own) says the same
  const f=next.firstElementChild;
  if(f&&f.textContent===[...thread.children].findLast(e=>e.className===f.className&&!e.querySelector('[translate]'))?.textContent)f.remove();

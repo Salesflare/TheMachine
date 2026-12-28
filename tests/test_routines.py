@@ -315,6 +315,32 @@ class Runs(unittest.TestCase):
                     pass
         self.assertEqual([c.args[1] for c in made.call_args_list], [ids[1]])
 
+    def test_a_draft_outlives_the_run_and_the_app_that_made_it(self):
+        self.make('every day at 7 draft a reply about the chairs')
+        args = {'text': 'A draft is ready.', 'draft': {'title': 'Reply about the chairs', 'text': 'Fourteen chairs is fine.'}}
+
+        def todos():
+            with self.store.connect() as db:
+                return db.execute("SELECT title,body FROM suggestions WHERE dedupe_key LIKE 'routine-draft:%' ORDER BY rowid").fetchall()
+        for day, voice, end in ((9, 'Short and plain.', 'runtime_lost'), (10, None, None)):
+            with self.subTest(voice=voice), patch.object(machine_main.App, 'routine_draft_voice', lambda *a: voice):
+                self.now = T(2026, 11, day, 7, 1)
+                self.app.routines_step()
+                run = self.runs()[-1]['id']
+                report = lambda: self.app.action('routine_result', {**args, '_routine_session': f'agent:main:assistant-review-routine-{run}'})  # noqa: E731,B023
+                before = len(todos())
+                if voice:  # told to say it once more in the owner's voice, and killed before it does
+                    self.assertFalse(report()['saved'])
+                    self.ends(end, T(2026, 11, day, 7, 2))
+                else:  # the app is killed between the report and the to-do
+                    with patch.object(machine_main.App, 'routine_draft_kept', side_effect=SystemExit), self.assertRaises(SystemExit):
+                        report()
+                self.assertEqual((self.runs()[-1]['id'], self.runs()[-1]['state'], len(todos())), (run, 'ready', before))
+                for _ in range(2):
+                    self.app.routines_step()
+                self.assertEqual((len(todos()), todos()[-1]['body']), (before + 1, 'Fourteen chairs is fine.'))
+                self.assertIsNone(self.runs()[-1]['draft'])
+
     def test_the_clock_that_changes_neither_breaks_nor_doubles_it(self):
         """Every hour, on the night the clock goes back (the same hour comes twice) and the one it goes forward."""
         self.make('every hour check my deals')
@@ -666,7 +692,7 @@ class Runs(unittest.TestCase):
         # The to-do says it is the routine's, by the routine's name (its name now: this run named it), with a link to it
         # while the routine is on the Routines page, and its button names the step
         # (the day is the day the draft was made, by the real clock: any day, not the one this test was written on)
-        self.assertRegex(card['source_line'], r'^Source: your routine Check what shipped in the · [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}$')
+        self.assertRegex(card['source_line'], r'^Source: your routine Check what shipped · [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}$')
         self.assertEqual(view['routine'], {'id': rid, 'name': 'Check what shipped', 'live': True})
         self.assertEqual(view['labels'], {'accept': 'Prepare post'})
         self.now = T(2026, 11, 10, 9, 30)
@@ -678,7 +704,7 @@ class Runs(unittest.TestCase):
         self.act('routine_state', id=rid, to='stop')
         with self.store.connect() as db:
             view = self.store.suggestion_result(card, db)
-        self.assertEqual(view['routine'], {'id': rid, 'name': 'Check what shipped in the', 'live': False})
+        self.assertEqual(view['routine'], {'id': rid, 'name': 'Check what shipped', 'live': False})
 
     def test_a_draft_starts_in_the_area_of_the_account_it_goes_out_from(self):
         # A Personal routine whose post is a company's product news, from that company's X account: its to-do starts in

@@ -21,10 +21,11 @@ async function fcPost(body,btn){if(btn)btn.disabled=true;$('#fc-error')?.remove(
   let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||t('That did not work. Try again.'));if(Array.isArray(d.fleets))fcData=d;return d}
  catch(err){errCaught(err);const p=document.createElement('p');p.id='fc-error';p.className='fc-error';p.setAttribute('role','alert');p.textContent=err.message;(btn?.closest('form,.actions')||$('#fc-dialog .fc-body'))?.after(p);if(btn)btn.disabled=false;return null}}
 // From the row under a Fleet's name: its window, after the control plane's answer; without one, the account's step
-async function fleetCostsGo({facct:to,fleet}){fcOpen={to,fleet};
+async function fleetCostsGo({facct:to,fleet}){const me=fcOpen={to,fleet};
  const titles={fleet_costs:t('What it costs'),fleet_start:t('Start a Fleet'),fleet_leave:t('Leave this Fleet')};
  fcShell(titles[to],html`<p class="muted">${t('Loading…')}</p>`);
- try{await fcLoad()}catch{$('#fc-dialog').close();return fcHopNow(to,fleet)}fcDraw()}
+ // closed meanwhile, or offline: never away from the page
+ try{await fcLoad()}catch{if(fcOpen!==me)return;$('#fc-dialog').close();return navigator.onLine?fcHopNow(to,fleet):toast(t('Can’t reach your account right now.'),true)}if(fcOpen===me)fcDraw()}
 function fcDraw(){if(!fcOpen)return;const {to,fleet}=fcOpen,x=fcData.fleets.find(f=>f.id===fleet);
  if(to==='fleet_start'?!fcData.start:!x){$('#fc-dialog').close();return fcHopNow(to,fleet)}
  if(to==='fleet_start')return fcShell(t('Start a Fleet'),fcStart(fcData.start));

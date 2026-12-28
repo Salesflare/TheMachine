@@ -45,6 +45,6 @@ When a shop, airline, landlord or insurer promises you money back, like a refund
 
 When the money comes back first, like a "refund processed" email, a payment service's notice or your bank app's notification on your phone, it closes by itself, with no to-do.
 
-Not in by that day? One quiet to-do comes: "Chase the €42 refund from …", with a short email to them that names the order or case number. Nothing is sent until you send it. If the money comes in after all, the to-do closes by itself. **Undo** brings it back for a day.
+Not in by that day? One quiet to-do comes: "Chase the €42 refund from …", with a short email to them that names the order or case number. Nothing is sent until you send it. If it is for a booking on one of your [trips](calendar.md#your-next-trip-above-your-to-dos), it can name the trip. If the money comes in after all, the to-do closes by itself. **Undo** brings it back for a day.
 
 The [weekly recap](weekly-recap.md) counts kept and open ones. On your own computer, `assistant promises` lists them in a terminal.

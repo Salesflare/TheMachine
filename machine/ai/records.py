@@ -142,7 +142,7 @@ def settled(db, rules, visible, direction=None, event_ids=None, skip=(), days=SE
         f"(SELECT 1 FROM suggestions s WHERE s.id=p.suggestion_id AND s.status IN {todo_states.sql(todo_states.CLOSED)} "
         "AND (coalesce((SELECT d.created_at FROM decisions d WHERE d.id=s.closed_decision_id),p.updated_at)>=? "
         "OR EXISTS (SELECT 1 FROM decisions m WHERE m.suggestion_id=s.id AND m.choice='merge'))))) "  # merged: the other to-do says when
-        "AND NOT EXISTS (SELECT 1 FROM promise_log l WHERE l.promise_id=p.id AND l.kind='merged')"
+        "AND NOT EXISTS (SELECT 1 FROM promise_log l WHERE l.promise_id=p.id AND l.kind='merged') AND " + promise_store.NOT_ASIDE
         + ('' if event_ids is None else ' AND p.event_id IN (SELECT value FROM json_each(?))'),
         (*CLOSED, since, since, *(() if event_ids is None else (json.dumps(sorted(event_ids)),)))).fetchall()
     found = []

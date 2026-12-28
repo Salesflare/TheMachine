@@ -5,7 +5,7 @@ summary: De komende week op één plek: meetings, to-do’s met een deadline, ge
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
-translated: 50bedc27a3d1dd4a
+translated: 318b2417ff1d1345
 ---
 ## Wat je ziet
 
@@ -121,13 +121,15 @@ Nog geen meetings? Als je geen agenda hebt, opent **Koppel je agenda** de Koppel
 
 ## Plannen uit je chats
 
-Als je in een chat met iemand afspreekt om iets op een bepaalde dag te doen, bijvoorbeeld ‘zaterdag om 2 uur bij ons’ en ‘ja!’, kan je Machine een to-do maken met een voorstel voor je Google Calendar. Met **Toevoegen aan agenda** voeg je het toe. Er wordt pas iets toegevoegd als je erop tikt. Niemand krijgt een uitnodiging of melding.
+Wanneer je in een chat met iemand afspreekt om op een bepaalde dag iets te doen, bijvoorbeeld ‘Zaterdag om 14.00 uur bij ons’ en ‘ja!’, kan je Machine een to-do maken waarmee je de afspraak aan je Google Calendar kunt toevoegen. Naast het bericht waar de afspraak uit komt, staat de dag voluit, bijvoorbeeld ‘dinsdag 12 januari’. Met **Toevoegen aan agenda** voeg je de afspraak toe. Er wordt niets toegevoegd voordat je erop tikt, niemand wordt uitgenodigd en er wordt geen melding verstuurd.
 
-Daarvoor is een ja van de ene kant en een vraag van de andere kant nodig, en een van jullie moet jij zijn. Dat moet in dezelfde chat gebeuren. Een misschien, een grap of een plan tussen anderen in een groepschat levert niets op. Elk plan verschijnt één keer en verschijnt niet als het al in een agenda staat. Als het plan wordt afgezegd of verplaatst, of als je het zelf toevoegt, wordt de bijbehorende to-do gesloten. Een afspraak die je al hebt toegevoegd, blijft in je agenda staan. Wijzig die daar.
+Hiervoor moet de één ja zeggen en de ander iets voorstellen, en een van hen moet jij zijn. Een misschien, een grapje of een afspraak tussen anderen in een groep levert niets op. Twee afspraken in één chat leveren twee to-do’s op. Elke afspraak komt één keer tevoorschijn, en helemaal niet als die al in een agenda staat. Als de afspraak wordt afgezegd of verplaatst, of als je die zelf toevoegt, wordt de to-do gesloten. Een afspraak die je al hebt toegevoegd, blijft in je agenda staan. Wijzig die daar.
+
+Sommige woorden kunnen naar twee verschillende dagen verwijzen: ‘over 8 dagen’ betekent in het Duits, Frans en Nederlands een week vanaf vandaag. De to-do vraagt dan op welke dag jullie hebben afgesproken. Kies een dag, dan verschijnt **Toevoegen aan agenda** bij de to-do.
 
 Als niemand heeft gezegd hoe lang het duurt, wordt één uur gerekend. Als er geen tijd is genoemd, geldt het voor de hele dag.
 
-Deze functie wordt nog getest en staat uit. Op een Machine die je zelf beheert, schakel je deze in met `chat_plans` in `config.json`. De functie werkt wanneer GPT-6.2 Sol je berichten leest, het enige [model](model.md) dat goed genoeg presteerde in onze tests.
+Deze functie wordt nog getest en staat uit. Op een Machine die je zelf beheert, schakel je deze in met `chat_plans` in `config.json`. De functie werkt wanneer GPT-6.2 Sol je berichten leest, of met [Inbegrepen AI](model.md): de [modellen](model.md) die goed genoeg scoorden in onze tests. Met Inbegrepen AI wordt een chat waarin mogelijk een afspraak wordt gemaakt nog een keer gelezen. Dat telt mee voor je maandlimiet en stopt zodra je 80% daarvan hebt verbruikt.
 
 ## Botsingen met je andere agenda
 

@@ -27,7 +27,7 @@ import shutil
 from machine import chat_files
 from machine.sources import chat_groups
 from machine.todos import check_now
-from machine.people import follow_ups
+from machine.people import departures, follow_ups
 from machine.help import chat as help_chat
 import i18n
 from machine.sources import mail_attachments
@@ -204,7 +204,7 @@ class MessageReplyApp:
             found = row and reply_target.slack_channel(row['kind'], row['account_id'], json.loads(row['metadata']), self.config['accounts'])
             if not found:
                 return None
-            if args.get('thread_event') is not None:
+            if args.get('thread_event'):  # 0 or none: the conversation itself
                 event_id = int(args['thread_event'])
                 ts, _ = self.slack_thread_of(db, event_id, found['account_id'], found['channel_id'])
                 found['thread_ts'] = ts
@@ -322,6 +322,9 @@ class MessageReplyApp:
             with self.store.connect() as db:
                 nodes = message_view.address_people(db, addresses)
                 names = message_view.address_names(db, addresses, people=nodes)
+                at = db.execute('SELECT occurred_at FROM events WHERE id=?', (event_id,)).fetchone()[0]
+                if left := {a: x for a, x in departures.left(db, addresses).items() if x['said_on'] >= at[:10]}:  # since this message
+                    out['left'] = left
             out['to'] = message_view.named(out['to'], names)
         # the head shows who it's with as a chat app does: their photo ('pic') and Graph person ('node'); a group, a
         # channel or an email to several people shows the group ('group': true, an email's its people's first names), never
@@ -537,7 +540,7 @@ class MessageReplyApp:
             import model_service
             model, thinking = self.search_ask_model()
             turn = lambda text: model_service.run(self.config, text, model, thinking, timeout=TIMEOUT, purpose='message_reply', asked=True)  # noqa: E731
-        text = reply_prompt.prompt(owner_name.full_name(self.config), channel, found['name'], messages, view['reply'] == 'follow_up',
+        text = reply_prompt.prompt(owner_name.told(self.config), channel, found['name'], messages, view['reply'] == 'follow_up',
                                    voice, bias.plain_writing(model), i18n.prompt_rule())
         try:
             return model_reply.ask(turn, text, reply_prompt.parse)

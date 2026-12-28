@@ -514,7 +514,7 @@ class FirstReviewDig(unittest.TestCase):
         self.step(Runner('admitted'))
         with self.assertLogs(a.LOG, 'WARNING') as logs:
             self.review(8, cards=1, status='error', counted='ok')  # saved, reported failed
-        self.assertIn('error=runtime_error phase=runtime saved_claims=1 counted=ok', logs.output[-1])
+        self.assertIn('error=runtime_error phase=runtime saved_claims=1 counted=ok', '\n'.join(logs.output))
         first = self.runs()[0]
         self.assertEqual((first['status'], first['error'], first['last_error']), ('ok', None, 'runtime_error'))
         with self.store.connect() as db:  # the error class still reaches the error reports

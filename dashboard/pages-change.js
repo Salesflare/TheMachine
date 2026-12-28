@@ -3,17 +3,18 @@
 PAGE_MARKS.push(['m-page','#pages:not([hidden])>.pg-say']);pageMarks();  // "Update ready" stays above the field
 // The field at the bottom, with a few sentences to start from while the page is empty
 const PG_SEND=raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-const pgSayForm=(n,said)=>html`<form class="pg-say" data-pg-say>${n.blocks.length||n.wants||pgBusy||pgSay||!pgStarts.length?'':html`<div class="chat-picks">${pgStarts.map(s=>html`<button type="button" class="chat-say" data-pg="start">${s}</button>`)}</div>`}
+const pgSayForm=(n,said)=>html`<form class="pg-say" data-pg-say>${n.blocks.length||n.wants||n.work||pgBusy||pgSay||!pgStarts.length?'':html`<div class="chat-picks">${pgStarts.map(s=>html`<button type="button" class="chat-say" data-pg="start">${s}</button>`)}</div>`}
  <div class="pg-note" role="status"></div>
  <div class="chat-box"><textarea id="pg-ask" rows="1" maxlength="1000" placeholder="${n.blocks.length?t('Say what to change'):t('What should this page show?')}" aria-label="${t('Say what to change')}"${pgBusy?html` readonly`:''}>${said}</textarea>
  <button class="chat-send" aria-label="${t('Change')}" title="${t('Change')}">${PG_SEND}</button></div></form>`;
 // The line above the field: what is going on, what a change did (with Undo), or why it didn't
-const pgTell=()=>{const x=pgView.querySelector('.pg-note');if(x)setHTML(x,pgBusy?html`<span class="pg-work">${pgBusy>1?t('Still working. You can go on with the page.'):pagesShown.blocks.length?t('Changing the page…'):t('Making the page…')}</span>`:html`${pgSay?html`<div>${pgSay}</div>`:''}${pgWork(pagesShown.work)}`)};
+const pgTell=()=>{const x=pgView.querySelector('.pg-note');if(x)setHTML(x,pgBusy?html`<span class="pg-work">${pgBusy>1?t('Still working. You can go on with the page.'):pagesShown.blocks.length?t('Changing the page…'):t('Making the page…')}</span>`:html`${pgSay?html`<div>${pgSay}</div>`:''}${pgWork(pagesShown.work)}${pgOffer&&pagesShown.again?html`<small>${t('Not quite right?')} <button type="button" class="link" data-pg="remake">${t('Make it again')}</button></small>`:''}`)};
 // The work on the page: what it does now, with Stop; why it waits; or what is left of it, with the way on
-const pgStep=d=>!d?t('Looking in your messages…'):d.do==='search'?t('Searching for “{}”…',d.what):t('Reading your messages…');
+const pgStep=(d,fast)=>!d&&fast?pagesShown.blocks.length?t('Changing the page…'):t('Making the page…'):!d||d.do==='look'?t('Looking in your messages…'):d.do==='search'?t('Searching for “{}”…',d.what):d.do==='data'?t('Looking up what the page needs…'):d.do==='check'?t('Checking the page…'):t('Reading your messages…');
 function pgWork(w){if(!w||w.quiet)return '';const act=(what,label)=>html`<button type="button" class="link" data-pg="${what}">${label}</button>`;
- if(w.state==='part')return html`<div>${w.why==='stopped'?t('Stopped. Part of the page isn’t filled.'):w.why==='failed'?t('It stopped halfway.'):t('Part of the page isn’t filled yet.')} ${act('go_on',w.why==='failed'?t('Try again'):t('Go on'))}</div>`;
- return html`<div>${w.why==='limit'?t('Your AI is at its limit. Goes on after {}.',fmtHM(new Date(w.until*1000))):html`<span class="pg-work">${w.behind?t('Waits for another page to be ready…'):pgStep(w.doing)}</span>`} ${act('stop',t('Stop'))}</div>${w.why==='limit'?'':html`<small>${t('This can take a few minutes. You can leave the page.')}</small>`}`}
+ const there=pagesShown.blocks.length;
+ if(w.state==='part')return html`<div>${w.fast&&w.why!=='limit'?w.why==='stopped'?there?t('Stopped, so nothing changed.'):t('Stopped.'):there?t('That didn’t work, so nothing changed.'):t('That didn’t work out.'):w.why==='stopped'?t('Stopped. Part of the page isn’t filled.'):w.why==='failed'?t('It stopped halfway.'):t('Part of the page isn’t filled yet.')} ${act('go_on',w.why==='failed'?t('Try again'):t('Go on'))}</div>`;
+ return html`<div>${w.why==='limit'?t('Your AI is at its limit. Goes on after {}.',fmtHM(new Date(w.until*1000))):html`<span class="pg-work">${w.behind?t('Waits for another page to be ready…'):pgStep(w.doing,w.fast)}</span>`} ${act('stop',t('Stop'))}</div>${w.why==='limit'?'':html`<small>${w.long?t('This one takes longer. You can leave the page and get a notification when it’s ready.'):w.fast?t('This takes about a minute. You can leave the page.'):t('This can take a few minutes. You can leave the page.')}</small>`}`}
 // What a change did, in a few words, next to Undo
 function pgDone(done,fresh){if(fresh&&done.some(d=>d[0]==='added'))return t('Page made');if(done.length>1)return t('{} changes made',done.length);
  const [what,x]=done[0];if(what==='period')return pgDays(x);if(what==='source')return t('Now about {}',x);const b=pgBlock(x),name=b&&pgName(b);
@@ -24,7 +25,7 @@ async function pgDo(ask,quiet){const id=pagesShown.id,empty=!pagesShown.blocks.l
  if(r.slow){pgSaid=ask.say;pgSay=pgFailed(t('That took too long, so nothing changed.'));pgBusy=0;pgPaint();return r}
  pagesShown=r.page;if(quiet&&!pgLate){pageHead();return r}
  const did=r.done.length&&!(ask.say&&pgMaking(r.page))?html`${pgDone(r.done,ask.say&&empty)} <button type="button" class="link" data-pg="undo">${t('Undo')}</button>`:'';
- if(ask.say){pgBusy=0;pgAsked=ask.say;if(!did&&r.cannot&&r.cannot.why!=='unclear')pgSaid=ask.say}pgSay=r.page.wants?null:did&&r.cannot?html`<div>${did}</div><div>${pgCannot(r.cannot)}</div>`:did||(r.cannot?pgCannot(r.cannot):null);pgTake(r);pgFit();
+ if(ask.say){pgBusy=0;pgOffer=true;pgAsked=ask.say;if(!did&&r.cannot&&r.cannot.why!=='unclear')pgSaid=ask.say}pgSay=r.page.wants?null:did&&r.cannot?html`<div>${did}</div><div>${pgCannot(r.cannot)}</div>`:did||(r.cannot?pgCannot(r.cannot):null);pgTake(r);pgFit();
  const el=r.done.map(d=>pgView.querySelector(`[data-key="${CSS.escape(String(d[1]))}"]`)).find(Boolean);
  if(el&&!empty){el.scrollIntoView({block:'nearest'});if(ask.say){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1700)}}
  return r}
@@ -47,10 +48,10 @@ async function pgAskSend(){const f=$('#pg-ask'),say=f.value.trim(),id=pagesShown
  catch(e){errCaught(e);pgBusy=0;if(pagesShown?.id===id){pgSaid=say;pgSay=pgFailed(t('That didn’t work, so nothing changed.'));pgPaint()}}
  finally{clearTimeout(slow);pgBusy=0;if(pagesShown?.id===id&&$('#pg-ask')){$('#pg-ask').readOnly=false;pgTell();pgFit()}}}
 // By hand
-const pgMenu=(b,i)=>html`<details class="fact-menu pg-grip"><summary aria-label="${t('Actions for: {}',b.type==='text'?b.text.slice(0,40):pgName(b))}" title="${t('Drag to move, tap for more')}">⋯</summary><div class="fact-menu-list" role="menu">
+const pgMenu=(b,i)=>pagesShown.look?'':html`<details class="fact-menu pg-grip"><summary aria-label="${t('Actions for: {}',b.type==='text'?b.text.slice(0,40):pgName(b))}" title="${t('Drag to move, tap for more')}">⋯</summary><div class="fact-menu-list" role="menu">
  ${i?html`<button type="button" role="menuitem" data-pg="up">${t('Move up')}</button>`:''}${i<pagesShown.blocks.length-1?html`<button type="button" role="menuitem" data-pg="down">${t('Move down')}</button>`:''}
  ${b.type==='text'?'':html`<button type="button" role="menuitem" data-pg="name">${t('Rename')}</button>`}
- ${b.type==='chart'?html`<button type="button" role="menuitem" data-pg="as">${b.as==='table'?t('Show as a line'):t('Show as a table')}</button><button type="button" role="menuitem" data-pg="own">${b.days?t('Same period as the page'):t('Its own period')}</button>`:''}
+ ${b.type==='chart'?html`<button type="button" role="menuitem" data-pg="as">${b.as==='table'?t('Show as a line'):t('Show as a table')}</button>${b.made?'':html`<button type="button" role="menuitem" data-pg="own">${b.days?t('Same period as the page'):t('Its own period')}</button>`}`:''}
  ${b.type==='list'&&b.items.some(x=>!x.done&&!x.todo)?html`<button type="button" role="menuitem" data-pg="todos">${t('Add open ones to To-dos')}</button>`:''}
  <button type="button" role="menuitem" class="danger" data-pg="remove">${t('Remove')}</button></div></details>`;
 const PG_ON={up:(b,i)=>({op:'move',to:i-1}),down:(b,i)=>({op:'move',to:i+1}),remove:()=>({op:'remove'}),own:b=>({op:'set',days:b.days?null:pagesShown.days}),as:b=>({op:'set',as:b.as==='table'?'line':'table'}),

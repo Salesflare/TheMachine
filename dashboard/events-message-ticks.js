@@ -17,13 +17,14 @@ function threadUpdates(key,content,current,update){let opened=false;
    opened=true;update(phoneArrivals(c,r))});
  }
 }
-function phoneArrivals(c,{after=[],phone,phone_matches}){
+function phoneArrivals(c,r){const {after=[],phone,phone_matches}=r;
  const changed=phone&&c&&JSON.stringify([phone,phone_matches])!==JSON.stringify([c.phone,c.phone_matches]);
  const seen=id=>c?.phone?.some(o=>o.phone===id||o.phone_match?.includes(id));
+ const threads=c&&r.threads&&slackMerge(c,r.threads);
  const added=after.some(o=>!(phone_matches?.[o.event_id]||[]).some(seen))||phone?.some(o=>!seen(o.phone));
  if(phone&&c)Object.assign(c,{phone,phone_matches});
  for(const o of after)o.phone_match=phone_matches?.[o.event_id];
- return {after,changed,added}
+ return {after,changed:changed||threads,added}
 }
 function replyRows(box,items){const rows=new Map(),live=[],used=new Set();
  if(!box.pend)replyPending(box,sendDraft);
@@ -31,13 +32,15 @@ function replyRows(box,items){const rows=new Map(),live=[],used=new Set();
   const id=o.event_id;
   if(id==null)live.push(o);else if(!box.replaced?.has(id)&&(!o.send_local||!rows.has(id)))rows.set(id,o)
  }
+ // One that went in a Slack thread that isn't in view isn't shown apart from it
+ const own=new Set(items.map(o=>o.event_id)),here=ts=>!ts||items.some(o=>o.slack_ts===ts||o.slack_thread===ts);
  // Only a confirmed send can match, and a stored message can cover only one optimistic bubble.
  box.shown=(box.pend||[]).filter(p=>{
   if(p.pend)return true;if(rows.has(p.copy)){used.add(p.copy);return false}
   const o=[...rows.values()].find(o=>!used.has(o.event_id)&&(o.send_refs||[o.send_ref]).some(r=>p.refs?.includes(r)));
-  if(!o)return true;used.add(o.event_id);return false
+  if(!o)return here(p.slack_thread);used.add(o.event_id);return false
  });
- return [...live,...rows.values()].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)).concat(box.shown)
+ return [...live,...[...rows.values()].filter(o=>own.has(o.event_id)||here(o.slack_thread))].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)).concat(box.shown)
 }
 function replySentMark(box){replySendMarks(box,p=>replyGo(p,sendDraft,box),(why,redraw)=>{
  $('#send-error').textContent=why;if(redraw)box.rd()

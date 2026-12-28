@@ -5,7 +5,7 @@ summary: Eén to-do per ding waarvoor je nodig bent, klaar om door jou goedgekeu
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 9245ee530fac7257
+translated: a6cecbc5f0db2f5f
 ---
 Je Machine leest alles wat nieuw is en maakt alleen een to-do als er iets van je nodig is. Eén to-do per kwestie, hoeveel berichten er ook bij horen.
 
@@ -89,7 +89,7 @@ Met **Gebied** onder **Details** verplaats je een to-do naar je andere gebied. D
 
 Als een to-do je andere gebied nodig heeft om verder te gaan en alle bijbehorende berichten daar staan, wordt hij automatisch daarheen verplaatst en gaat hij verder. Anders staat er **Naar Werk verplaatsen** en wordt er niets verplaatst totdat je erop tikt.
 
-Een to-do die je zelf hebt toegevoegd zonder Werk of Privé te kiezen, wordt automatisch verplaatst zodra je Machine weet waar hij thuishoort. Tot die tijd staat er bij **Gebied** **Nog niet zeker** en blijft de to-do privé. Tik erop om zelf een keuze te maken. Als je iemand noemt die je goed kent, zoals je broer, wordt het gebied vaak meteen bepaald.
+Een to-do die je hebt toegevoegd zonder **Werk** of **Privé** te kiezen, wordt automatisch verplaatst zodra duidelijk is waar hij thuishoort. Tot die tijd staat er bij **Gebied** **Nog niet ingedeeld** en blijft de to-do privé. Tik erop om zelf een gebied te kiezen. Als je mensen noemt die je goed kent, zoals je broer, wordt de to-do vaak meteen ingedeeld.
 
 Een to-do kan de berichten lezen waar hij vandaan komt. Als je Machine andere berichten uit je andere gebied nodig heeft, vraagt hij met **Deze mail voor deze to-do gebruiken** om toegang. Een werkmailbox die je als Privé hebt gemarkeerd, telt als Privé. Mail voor een ander bedrijf van jou hoort bij de to-do's van dat bedrijf. Een to-do over je privéleven, zoals familie die naar je werkadres mailt, is vanaf het begin Privé.
 

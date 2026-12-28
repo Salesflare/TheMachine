@@ -5,7 +5,7 @@ summary: So schneiden deine Websites in der Google-Suche ab, mit Google Search C
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: a7ca5d96adecf19f
+translated: 07f0357171e8d56a
 ---
 ## Was sie liest
 
@@ -30,13 +30,17 @@ Sie funktioniert auf einer Machine auf deinem eigenen Computer, sobald Gmail ode
 1. Im Dashboard: **Verbindungen**, **Statistiken**, Google Search Console. Auf deinem eigenen Computer erledigt `assistant connect search_console` dasselbe.
 2. Lass **Arbeit** ausgewählt oder wähle **Privat**, und klicke auf **Verbinden**.
 3. Wähle das Google-Konto aus, mit dem du Search Console öffnest. Klicke auf **Google öffnen** und erlaube den Zugriff.
-4. Wähle deine Websites aus. Wenn Search Console eine ganze Domain enthält, gehören ihre einzelnen Adressen dazu und werden nicht aufgeführt.
+4. Wähle die Websites aus, denen du folgen möchtest. Du kannst beliebig viele auswählen. Klicke auf **Folgen**. Websites mit Klicks in den letzten 28 Tagen sind bereits ausgewählt.
+
+Eine **Domain-Property** umfasst eine ganze Domain mit allen zugehörigen Adressen. Ein **URL-Präfix** umfasst nur Adressen, die mit genau dieser Adresse beginnen. Eine Adresse innerhalb einer Domain in deiner Liste steht darunter und ist nicht ausgewählt: Die Zahlen der Domain enthalten ihre Besuche bereits. Wähle sie ebenfalls aus, wenn du sie auch einzeln sehen möchtest. Für jede Adresse werden eigene Zahlen erfasst. Addiere sie also nicht.
 
 In einem Browser auf dem Computer deiner Machine wird die Verbindung automatisch hergestellt, sobald du den Zugriff erlaubt hast. Auf deinem Handy oder einem anderen Computer landest du im Browser auf einer Seite, die sich nicht öffnen lässt. Das ist richtig: Kopiere die Adresse dieser Seite, kehre zum Dashboard zurück und klicke auf **Einfügen**. Hast du die Google-Seite geschlossen oder bist du zu spät zurückgekommen? Die Einrichtung ist noch offen: Klicke auf **Google noch einmal öffnen**.
 
 Wenn angezeigt wird, dass die Search Console API in deinem Google Cloud-Projekt deaktiviert ist, klicke dort auf **Google Cloud öffnen**. Melde dich mit dem Konto an, mit dem du deine Google-App erstellt hast. Klicke auf **Aktivieren**, warte eine Minute und klicke dann auf **Erneut versuchen**. Wenn Google die Anmeldung später beendet, fordert dich Search Console unter **Verbindungen** auf, dich erneut anzumelden.
 
-Um anderen Websites zu folgen, öffne Search Console unter **Verbindungen**, dann **Details**, und klicke auf **Neu verbinden**.
+## Websites ändern
+
+Öffne Search Console unter „**Verbindungen**“ und „**Details**“ und klicke neben „**Websites**“ auf „**Ändern**“. Du musst dich nicht erneut anmelden. Für eine Website, die du abwählst, werden keine neuen Daten mehr erfasst. Die vorhandenen Daten bleiben erhalten. Mit „**Neu verbinden**“ meldest du dich nur erneut an.
 
 ## Entfernen
 

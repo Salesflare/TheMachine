@@ -5,13 +5,18 @@ name: iOS app build
 # Without "upload" it builds for the simulator without signing, to check the native code compiles. With "upload" it
 # archives a signed build and sends it to TestFlight instead (one run, not two): Xcode's automatic signing through the
 # App Store Connect API key in the repo secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 and APPLE_TEAM_ID. The build
-# number is the run number, so each upload is new. The development certificate signing makes on the runner is revoked
+# number is the run number, so each upload is new. With "walk" it runs the app in a simulator on made-up data
+# (mobile/ios/walk) and keeps the pictures. The development certificate signing makes on the runner is revoked
 # at the end, so they never reach Apple's limit.
 on:
   workflow_dispatch:
     inputs:
       upload:
         description: Archive a signed build and upload it to TestFlight
+        type: boolean
+        default: false
+      walk:
+        description: Walk the app in the simulator, with stand-ins (mobile/ios/walk)
         type: boolean
         default: false
       review_version:
@@ -89,13 +94,28 @@ jobs:
           swiftc -o "$RUNNER_TEMP/sign-in-answer-test" Shared/SignInAnswer.swift tests/SignInAnswerTest.swift
           "$RUNNER_TEMP/sign-in-answer-test"
       - name: Build for the simulator
-        if: ${{ !inputs.upload }}
+        if: ${{ !inputs.upload && !inputs.walk }}
         working-directory: mobile/ios/App
         run: |
           set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build | tail -n 60
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        if: ${{ inputs.walk && !inputs.upload }}
+        with:
+          python-version: '3.12'
+      - name: Walk it in the simulator
+        if: ${{ inputs.walk && !inputs.upload }}
+        run: |
+          python -m pip install --quiet cryptography==46.0.3
+          bash mobile/ios/walk/walk.sh "$RUNNER_TEMP/walk"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ always() && inputs.walk && !inputs.upload }}
+        with:
+          name: iphone-walk
+          path: ${{ runner.temp }}/walk/out
+          retention-days: 7
       - name: Archive and upload to TestFlight
         if: ${{ inputs.upload && github.repository == 'Salesflare/TheMachine' }}
         working-directory: mobile/ios/App

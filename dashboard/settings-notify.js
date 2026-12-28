@@ -46,10 +46,12 @@ function renderNotify(){const n=state?.notify,box=$('#settings-notify');
   :desktopApp?'Choose in the app’s Settings: the robot or notifications.':on?'Push is on here.':!can?'This browser can’t show push here.':n.push_devices?t(['Push is off here, on for {} other device.','Push is off here, on for {} other devices.'],n.push_devices):'Push is off here.';
  // Phones with the mobile app (machine/notify.py, app_push): each with Remove, which stops its notifications
  const phones=(n.app_devices||[]).filter(p=>p!==mine).map(p=>html`<div><span class="grow"><strong>${p.label}</strong><small>Phone with the app</small></span><button type="button" data-app-remove="${p.id}">Remove</button></div>`);
+ // A phone whose notifications stopped by themselves (notify.app_devices_gone): since when, and how to get them back
+ const gone=(n.gone_devices||[]).map(p=>html`<div><span class="grow"><strong>${p.label||t('A phone’s browser')}</strong><small>${t(p.platform==='web'?'Notifications stopped on {}. Open the dashboard on that phone, then turn them on here.':'Notifications stopped on {}. Open The Machine app on that phone and allow them again.',localeDate(p.gone_at,DL,{day:'numeric',month:'short'}))}</small></span><button type="button" data-app-remove="${p.id}">${t('Remove')}</button></div>`);
  // Which column this device is: the apps by what they are, a browser by its User-Agent as the Machine reads it
  // (desk.computer 'other', notify.device_kind)
  const kind=phone||!desktopApp&&/Android|iPhone|iPad|iPod|Mobi/.test(navigator.userAgent)?'Phone':'Desktop';
- putHTML($('#notify-more'),html`<div><span class="grow"><strong>This device</strong><small><span>${kind}</span><span aria-hidden="true"> · </span><span>${device}</span></small></span>${mine&&!app?html`<button type="button" class="ghost" data-app-test="${mine.id}">Send a test</button>`:''}${!on&&can?html`<button type="button" data-device="push-on">Turn on</button>`:''}${app==='blocked'?html`<button type="button" data-app-settings>Open settings</button>`:app==='off'?html`<button type="button" data-app-on>Turn on</button>`:''}</div>${phones}`);if(n.telegram_own||$('#telegram-own'))lazyRun('telegramown',()=>telegramOwnDraw());settingsMailShow()}
+ putHTML($('#notify-more'),html`<div><span class="grow"><strong>This device</strong><small><span>${kind}</span><span aria-hidden="true"> · </span><span>${device}</span></small></span>${mine&&!app?html`<button type="button" class="ghost" data-app-test="${mine.id}">Send a test</button>`:''}${!on&&can?html`<button type="button" data-device="push-on">Turn on</button>`:''}${app==='blocked'?html`<button type="button" data-app-settings>Open settings</button>`:app==='off'?html`<button type="button" data-app-on>Turn on</button>`:''}</div>${phones}${gone}`);if(n.telegram_own||$('#telegram-own'))lazyRun('telegramown',()=>telegramOwnDraw());settingsMailShow()}
 $('#settings-notify').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
  const d=b.dataset,out=$('#notify-preview');
  if('appSettings' in d){window.machinePhone?.settings().catch(()=>{});return}
@@ -61,7 +63,7 @@ $('#settings-notify').addEventListener('click',async e=>{const b=e.target.closes
   else if(d.appTest){await sendPushTest({app_device:d.appTest});return}
   else if('appOn' in d){await appPushOn();return}
   else if(d.appRemove){await notifyPost('app_push_unregister',{id:d.appRemove});
-   const n=state.notify;n.app_devices=(n.app_devices||[]).filter(p=>p.id!==d.appRemove);n.push_devices=Math.max(0,(n.push_devices||1)-1);toast('Removed')}
+   const n=state.notify;if((n.gone_devices||[]).some(p=>p.id===d.appRemove))n.gone_devices=n.gone_devices.filter(p=>p.id!==d.appRemove);else{n.app_devices=(n.app_devices||[]).filter(p=>p.id!==d.appRemove);n.push_devices=Math.max(0,(n.push_devices||1)-1)}toast('Removed')}
   else if(d.device){try{await deviceRun(d.device)}finally{renderNotify()}return}
   else if('notifyPreview' in d){const r=await notifyPost('notify_preview');out.textContent=r.empty?'Nothing for a digest right now.':r.text;out.hidden=false;
    // Keep the opened preview in view, even in a short window.

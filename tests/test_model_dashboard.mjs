@@ -53,11 +53,17 @@ try{
  await page.locator('#model-panel [data-model-reset]').first().click();
  assert.match(asked,/This uses 1 of your 2 resets/);
  assert.equal(posts.filter(p=>p.action==='model_reset').length,0);
+ // One whose answer got lost: the next press sends the same key, so it can't use a second reset.
+ let lost;await page.route('**/api/action',route=>{const {action,args}=route.request().postDataJSON();if(action!=='model_reset'||lost)return route.fallback();lost=args.key;return route.abort()});
+ page.once('dialog',d=>d.accept());
+ await page.locator('#model-panel [data-model-reset]').first().click();
+ await page.waitForFunction(()=>!document.querySelector('#model-panel [data-model-reset]').disabled&&!document.querySelector('#notice').hidden);
+ assert.ok(lost);
  // Accepting it uses one, with a key so a repeat is the same request.
  page.once('dialog',d=>d.accept());
  await page.locator('#model-panel [data-model-reset]').first().click();
  await page.locator('#notice',{hasText:'Usage reset'}).waitFor();
- const reset=posts.find(p=>p.action==='model_reset');assert.match(reset.args.key,/^[0-9a-f-]{36}$/);
+ const reset=posts.find(p=>p.action==='model_reset');assert.match(reset.args.key,/^[0-9a-f-]{36}$/);assert.equal(reset.args.key,lost);
  assert.match(await page.locator('#model-panel').textContent(),/Resets available: 1/);
  assert.doesNotMatch(await page.locator('#model-panel').textContent(),/limit reached/);
  // The reading updates by itself (the server checks every few minutes); when, sits in the model row, not under the panel.

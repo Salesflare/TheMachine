@@ -51,7 +51,7 @@ from machine import reply_target
 from machine.app import handled_check
 from machine.owner_error import OwnerError
 from machine.sources.slack import slack_name_table, slack_named
-from machine.store import inbox_areas, inbox_state, list_refs, message_delivery, message_view, review_whys
+from machine.store import conversation, inbox_areas, inbox_state, list_refs, message_delivery, message_view, review_whys
 from machine.store.facts import suggestion_scope
 from machine.store.promises import who_named
 from machine.store.inbox_threads import (COLUMNS, EMAIL, KINDS, THREAD_IDS, THREAD_SQL,
@@ -702,8 +702,11 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=(), judged=None):
         if place:  # a group or channel is titled by its own name; who wrote the newest message leads its words
             what, by, who = unnamed(what, who), ('' if mine else who), place
         what = unnamed(what, who)
+        what = unnamed(what, by) if by and by != UNKNOWN_SENDER else what
+        if row['kind'] == 'slack.message' and conversation.slack_reply_to(meta) and meta.get('subtype') != 'thread_broadcast':
+            what = f"{i18n.t('In thread')} · {what}"  # the newest was said in a thread, not in the channel's flow
         if by and by != UNKNOWN_SENDER:
-            what = f'{by.split()[0]}: {unnamed(what, by)}'
+            what = f'{by.split()[0]}: {what}'
         # why: what keeps a reply here from it, the line under it opened read-only (in the owner's language)
         target, why = reply_target.answer(row['kind'], row['account_id'], meta, row['title'], mine, accounts)
         channel = reply_target.slack_channel(row['kind'], row['account_id'], meta, accounts)

@@ -1777,13 +1777,28 @@ def gone(s, config):
     return bool(config is not None and s['account'] and s['state'] != 'off' and not account(config, s['account']))
 
 
+def _goes_on(s):
+    """When a sequence that paused by itself goes on, in a sentence, or None when it waits for the owner (_may_look)."""
+    why, known, t = s['why'], s['trouble'] or {}, i18n.t
+    if s['state'] != 'paused' or why not in linkedin_trouble.LIFTS or s['approved'] != s['revision']:
+        return None
+    if why == 'signed-out':
+        return t('It goes on by itself once LinkedIn is signed in.')
+    if why == 'off':
+        return t('It goes on by itself once {} is on.', t('Can do things')) if known.get('paused') else None
+    if not known.get('look'):
+        return None
+    when = i18n.locale_prefs.at_text(next_open(hours_of(s), max(_at(known['look']), _at(now_iso())).astimezone(local_tz())))
+    return t('It goes on by itself {}.', when) if why == 'limit' else t('It tries again {}.', when)
+
+
 def _shown(s, config):
     """Its state as the dashboard shows it: one whose account is gone waits for the owner's approval."""
     if not flag_on(s, config):
         return {'state': 'off', 'why': _why(s['why']), 'approved': s['approved'] == s['revision']}
     if gone(s, config):
         return {'state': 'paused', 'why': _why('gone'), 'approved': False}
-    return {'state': s['state'], 'why': _why(s['why']), 'approved': s['approved'] == s['revision']}
+    return {'state': s['state'], 'why': _why(s['why']), 'approved': s['approved'] == s['revision'], 'goes_on': _goes_on(s)}
 
 
 def counts(db, sid):
@@ -1892,8 +1907,7 @@ def detail(db, sid, connections=(), at=None, config=None):
                          {'step_type': next((x['type'] for x in joined(steps) + steps if x['key'] == p['step']), None), 'step_no': no(p['step'])})})
     plist.sort(key=lambda p: (0, '') if p['needs_line'] or p['why'] and p['messages'] else
                (1, p['send_at']) if p['send_at'] else (2, ''))
-    s.pop('trouble')
-    return {**s, 'steps': joined(steps), **_shown(s, config), 'goes_on': s['state'] == 'paused' and s['why'] in linkedin_trouble.LIFTS,
+    return {**{k: v for k, v in s.items() if k != 'trouble'}, 'steps': joined(steps), **_shown(s, config),
             'counts': counts(db, sid), 'next_at': min(times.values(), default=None),
             'people': plist, 'limits': limits(db, s['account']), 'allowed': allowed(s, limits(db, s['account'])),
             'work_hours': {k: timeutil.WORK_HOURS[k] for k in ('days', 'start', 'end')}, 'note_max': NOTE_MAX, 'line_max': LINE_MAX, 'vars': VARS,

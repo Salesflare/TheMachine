@@ -5,7 +5,7 @@ summary: Bekijk hoe je sites presteren in Google Search met Google Search Consol
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: a7ca5d96adecf19f
+translated: 07f0357171e8d56a
 ---
 ## Wat de koppeling leest
 
@@ -30,13 +30,17 @@ De koppeling werkt op een Machine op je eigen computer zodra Gmail of Google Cal
 1. Ga in het dashboard naar **Koppelingen**, **Statistieken**, Google Search Console. Op je eigen computer doet `assistant connect search_console` hetzelfde.
 2. Laat **Werk** staan (of kies **Privé**) en klik op **Koppelen**.
 3. Kies het Google-account waarmee je Search Console opent, klik op **Google openen** en geef daar toegang.
-4. Kies je sites. Als Search Console een heel domein bevat, vallen de afzonderlijke adressen daar ook onder en staan ze niet in de lijst.
+4. Vink zoveel sites aan als je wilt en klik op **Volgen**. Sites met klikken in de afgelopen 28 dagen zijn al aangevinkt.
+
+Een **Domeineigenschap** omvat een heel domein met alle bijbehorende adressen. Een **URL-prefix** omvat alleen URL's die met dat exacte adres beginnen. Een adres binnen een domein in je lijst staat eronder en is niet aangevinkt: de cijfers van het domein tellen de bezoeken eraan al mee. Vink het ook aan om de cijfers ervan apart te bekijken. Elk heeft eigen cijfers, dus tel ze niet bij elkaar op.
 
 In een browser op de computer van de Machine gaat het vanzelf verder zodra je toegang hebt gegeven. Op je telefoon of een andere computer kom je in je browser op een pagina terecht die niet opent. Dat klopt: kopieer het adres van die pagina, ga terug naar het dashboard en klik op **Plakken**. Heb je de Google-pagina gesloten of ben je later teruggekomen? De installatie staat nog open: klik op **Google opnieuw openen**.
 
 Krijg je de melding dat de Search Console API is uitgeschakeld in je Google Cloud-project? Klik daar op **Google Cloud openen**. Log in met het account waarmee je je Google-app hebt gemaakt, klik op **Inschakelen**, wacht een minuut en klik daarna op **Opnieuw proberen**. Als je Google-login later verloopt, vraagt Search Console in **Koppelingen** je om opnieuw in te loggen.
 
-Wil je andere sites volgen? Open Search Console in **Koppelingen**, ga naar **Details** en klik op **Opnieuw koppelen**.
+## Je sites wijzigen
+
+Open Search Console bij **Koppelingen**, **Details** en klik naast **Websites** op **Wijzigen**. Je hoeft niet opnieuw in te loggen. Voor een site die je uitvinkt, worden geen nieuwe gegevens meer opgehaald. Wat er al staat, blijft staan. **Opnieuw koppelen** is alleen bedoeld om opnieuw in te loggen.
 
 ## De koppeling verwijderen
 

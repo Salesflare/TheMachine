@@ -12,7 +12,14 @@ final class AppLink {
     /** A to-do's place in the dashboard, as task_sync's copies write it: #card=&lt;id&gt; or #chat=&lt;id&gt;. */
     static final Pattern PLACE = Pattern.compile("(?:card|chat)=[a-f0-9]{16}");
 
+    private static final Pattern ID = Pattern.compile("[a-f0-9]{16}");
+
     private AppLink() {}
+
+    /** The to-do's chat for the watch's "Continue on phone" (computer.themachine.app://chat?id=...), or null. */
+    static String chat(String id) {
+        return id != null && ID.matcher(id).matches() ? "chat=" + id : null;
+    }
 
     /**
      * Where the saved Machine opens for this link: "card=&lt;id&gt;" or "chat=&lt;id&gt;", or "" for its bare front

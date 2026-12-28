@@ -198,7 +198,7 @@ function renderImport(){const v=importView,list=$('#import-list'),status=$('#imp
  $('#import-signin').hidden=!out.length;
  $('#import-go').hidden=!items.some(i=>!importNo(i));importCount();
  clearTimeout(importTimer);if(running)importTimer=setTimeout(async()=>{try{importView=await importCall('skill_import_status',{token:v.token});renderImport()}
-  catch(err){errCaught(err);$('#import-progress').hidden=true;$('#import-status').textContent=err.message;$('#import-status').className='warn'}},5000);
+  catch(err){errCaught(err);if(err.offline)return renderImport();$('#import-progress').hidden=true;$('#import-status').textContent=err.message;$('#import-status').className='warn'}},5000);
  else if(importPending.size)importLookAgain()}
 function importCount(){const n=importPicked.size;$('#import-go').disabled=!n;$('#import-go').textContent=n?`Import selected (${n})`:'Import selected'}
 // After signing in: the same list, and a look in just that account (once the turn that may still run is done).
@@ -238,7 +238,7 @@ $('#import-search').addEventListener('input',()=>renderImport());
 $('#skill-import').addEventListener('change',e=>{if(e.target.name==='import-from')importNote()});
 $('#skill-import').addEventListener('toggle',e=>{const g=e.target.dataset?.group;if(g)e.target.open?importOpen.add(g):importOpen.delete(g)},true);
 $('#skill-import').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
- try{if(t.id==='import-find'){t.disabled=true;$('#import-status').textContent='Looking…';$('#import-status').className='';importAll=false;importPending.clear();importView=await importCall('skill_import_find',{sites:[importFrom()]});$('#import-own').open=false;renderImport();$('#skill-import').scrollIntoView({block:'nearest'});return}
+ try{if(t.id==='import-find'){t.disabled=true;$('#import-status').textContent='Looking…';$('#import-status').className='';importAll=false;importPending.clear();importView=await importCall('skill_import_find',{sites:[importFrom()]});$('#import-own').open=t.disabled=false;renderImport();$('#skill-import').scrollIntoView({block:'nearest'});return}
   if(t.id==='import-zip-pick')return $('#import-zip').click();
   if(t.id==='import-folder-pick')return $('#import-folder').click();
   if(t.id==='import-paste-open'){$('#import-paste').hidden=false;$('#import-paste-text').focus();return}
@@ -250,7 +250,7 @@ $('#skill-import').addEventListener('click',async e=>{const t=e.target.closest('
   if(t.dataset.importView)return skillShow(t.dataset.importView);
   if(t.dataset.importReplace){t.disabled=true;await importRun([t.dataset.importReplace],true);return}
   if(t.dataset.importSignin)return await importSignin(t.dataset.importSignin);
- }catch(err){errCaught(err);$('#import-status').textContent=err.message;$('#import-status').className='warn'}finally{if(t.id==='import-find')t.disabled=false}});
+ }catch(err){errCaught(err);t.disabled=false;$('#import-status').textContent=err.message;$('#import-status').className='warn'}});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-import-one],[data-import-install]');if(!t||!importShown)return;
  try{t.disabled=true;if(t.dataset.importOne){await importRun([t.dataset.importOne],t.dataset.replace==='1');$('#skill-look').close();return}
   const v=await importCall('skill_import_install',{token:importView.token,key:importShown.key,sha:importShown.sha});importView=v.list;renderImport();installedView=v;renderInstalled();$('#skill-look').close();

@@ -90,13 +90,15 @@ try{
   await page.locator('#project-form button.primary').click();await page.locator('#project-dialog[open]').waitFor({state:'detached'});
   const saved=calls.find(c=>c.action==='project_save').args;assert.deepEqual([saved.board_id,saved.condition,saved.proof],[null,'The guest post is live','link']);
   // Done by hand: "Mark it done", outcome won underneath
-  calls=[];await editor(page);await page.locator('#project-form [data-pj-outcome="won"]').click();
+  calls=[];await editor(page);await page.locator('#project-form [name=notes]').fill('They sent the link');  // an edit made before Done is saved with it
+  await page.locator('#project-form [data-pj-outcome="won"]').click();
   assert.equal(await page.locator('#project-dialog-title').textContent(),'Done');
   assert.equal(await page.locator('#project-form button.primary').textContent(),'Mark it done');
   if(process.env.PO_SHOT)await page.locator('#project-dialog').screenshot({path:`${shots}/editor-mark-done-1440-light.png`});
   await page.locator('#project-form [name=reason]').fill('It went live');await page.locator('#project-form button.primary').click();
   await page.locator('#project-dialog[open]').waitFor({state:'detached'});
   assert.deepEqual(calls.find(c=>c.action==='project_outcome').args,{node_id:'project:9',outcome:'won',reason:'It went live'});
+  assert.equal(calls.find(c=>c.action==='project_save')?.args.notes,'They sent the link','what was typed before Done is kept');
   assert.equal(await page.locator('#toast').textContent(),'Project marked done.');
   // A deal on no board (it has a value) ends Won, and its Undo reopens it
   await project(page,'project:10');

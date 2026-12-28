@@ -47,6 +47,7 @@ const say=['Could you send the booth quote?','Sure, it is on its way.','Does it 
 // the newest from Mila, answered; Theo on Cc (Reply all adds him)
 data.originals[`event=${ID}`].originals[0].from='Mila Under <mila@north.example>';
 const R=data.reply[ID];R.people={to:['Mila Under <mila@north.example>'],cc:['Theo Park <theo@north.example>'],all:false};
+R.left={'mila@north.example':{address:'mila@north.example',organization:'North',last_day:'2026-12-04',said_on:'2026-12-08',event_id:9,write_to_instead:[{name:'Theo Park',email:'theo@north.example',id:null}]}};
 R.subject='Re: The booth quote for the spring fair';R.signatures={work:'Booth team'};
 const SENDERS=[{account_id:'work',from:R.from},{account_id:'home',from:'me@home.example'}];
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
@@ -233,6 +234,7 @@ try{
 
   // one mailbox: no From in the card
   R.senders=SENDERS.slice(0,1);await open();await win.locator('#send-thread .reply-acts [data-reply=""]').click();await card.waitFor();
+  assert.match(await win.locator('.mg-cbox .reply-left dd').innerText(),/^Left North, last day Dec 4 · Write to Theo Park \(theo@north\.example\) instead$/,`${why}: they left since`);
   assert.equal(await win.locator('.mg-cbox [data-from]').count()+await win.locator('.mg-cbox #send-head dt',{hasText:'From'}).count(),0,`${why}: no From with one mailbox`);
   // A window outside the Inbox's pane (a to-do's, the message viewer's: a modal) narrowed to a phone's: the whole-screen
   // compose, the words and focus kept; widened, the card again. (The Inbox's own pane closes below its split's width.)

@@ -5,7 +5,7 @@ summary: Uma tarefa para cada coisa que precisa de você, pronta para receber su
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 9245ee530fac7257
+translated: a6cecbc5f0db2f5f
 ---
 Sua Machine lê tudo que chega e cria uma tarefa só quando algo precisa de você. Uma tarefa por assunto, mesmo que envolva várias mensagens.
 
@@ -89,7 +89,7 @@ Uma tarefa de projeto mostra o nome do projeto abaixo do título. Toque nele par
 
 Quando uma tarefa precisa da sua outra área para continuar e todas as mensagens de origem estão nela, a tarefa é movida para essa área automaticamente e continua. Caso contrário, ela mostra **Mover para Trabalho**, e nada muda até você tocar nessa opção.
 
-Uma tarefa que você adicionou sem escolher Trabalho ou Pessoal é movida automaticamente assim que sua Machine identifica onde ela pertence. Até lá, **Área** mostra **Ainda não sei**, e a tarefa permanece privada. Toque nessa opção para escolher. Mencionar pessoas que você conhece bem, como seu irmão, geralmente ajuda a definir a área na hora.
+Uma tarefa que você criou sem escolher Trabalho ou Pessoal é movida automaticamente assim que sua Machine identifica a área certa. Até lá, **Área** mostra **Ainda não definida**, e a tarefa continua privada. Toque nela para escolher a área. Mencionar pessoas que você conhece bem, como seu irmão, muitas vezes define a área na hora.
 
 Uma tarefa sempre pode ler as mensagens de onde veio. Quando ela precisa de outras mensagens da sua outra área, pergunta com **Usar este e-mail para esta tarefa**. Uma caixa de e-mail de trabalho que você marcou como Pessoal conta como Pessoal. E-mails de outra empresa sua vão para as tarefas dessa empresa, e uma tarefa sobre sua vida pessoal, como uma mensagem da família enviada para seu endereço de trabalho, é Pessoal desde o início.
 

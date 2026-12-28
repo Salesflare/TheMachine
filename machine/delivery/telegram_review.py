@@ -58,7 +58,9 @@ def review(draft, root=''):
         lines = [t('Send this WhatsApp message?'), t('To: {}', draft['to_name']), *([t('Attachments: {}', files(attached))] if attached else []), *(['', draft['body']] if draft.get('body') else [])]
         rows = sends
     elif kind == 'slack':
-        lines = [t('Send this Slack message?'), t('To: {}', draft['to_name']) + (f' ({draft["to_email"]})' if draft.get('to_email') else ''), '', draft['body'], *([''] + waits if waits else [])]
+        thread = draft.get('thread') or {}  # where it lands, as the dashboard's draft says it (todos-cards.js replyWhere)
+        where = [t('In thread') if thread.get('dm') else t('In thread in #{}', thread.get('channel_name') or '')] if thread else []
+        lines = [t('Send this Slack message?'), t('To: {}', draft['to_name']) + (f' ({draft["to_email"]})' if draft.get('to_email') else ''), *where, '', draft['body'], *([''] + waits if waits else [])]
         rows = sends
     else:
         demo, options = kind == 'email_demo', draft.get('to_options') or []

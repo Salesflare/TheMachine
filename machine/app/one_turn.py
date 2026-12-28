@@ -167,7 +167,7 @@ class OneTurnApp:
         model = '/'.join(x for x in (request.get('provider'), request.get('model')) if x) or None
         profile = self.batch_owner_md() if hasattr(self, 'batch_owner_md') else ''
         text = prompts.prompt(
-            owner_name.full_name(self.config), todo['title'], todo['body'],
+            owner_name.told(self.config), todo['title'], todo['body'],
             [(i, SENDS[found['kind']]['name'] if found['kind'] != 'email' else 'email', found['name'] or 'them') for i, found in targets.items()],
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),

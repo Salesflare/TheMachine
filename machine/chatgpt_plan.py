@@ -51,7 +51,7 @@ OWN = frozenset('''
     admin_papers ai_draft batch_review board_stages bot bring_in bug_gate change_lesson discoveries done_elsewhere draft_check draft_language
     experiments fact_ties first_pass goals graph_describe handled_step help history_notes kept_lessons lasting learned_skills
     meeting_notes meeting_prep memory_import message_reply missed_work model_check notes_people one_turn one_turn_change
-    opportunities owed_check own_question person_summary photo plan_look project_about project_split project_stalled promise_check promise_twins
+    opportunities owed_check own_question page_review person_summary photo plan_look project_about project_split project_stalled promise_check promise_look promise_twins
     reading_digest recurring reorder result_check routine_claim routine_trigger same_ask same_item search_answer search_plan secondhand
     settled shop_rank spam_pass stay_in_touch subscriptions trip_extract unsubscribe_page
     words_only
@@ -108,6 +108,13 @@ def pause(config):
     if not (view.get('plan') and view.get('background')):
         return None  # that work goes through OpenClaw
     return {'window': 'limit', 'until': int(time.time() + left) + 1, 'limited': True}
+
+
+def ask_again():
+    """The next turn asks, also before the limit's rest is over: the owner pressed something."""
+    with _lock:
+        for state in _state.values():
+            state.pop('limited', None)
 
 
 def forget():
