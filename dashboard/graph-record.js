@@ -22,7 +22,7 @@ const orgActions=n=>html`<span class="org-actions"><button class="ghost" data-pr
 // What the server would refuse, for the fields the owner changed only: [field, message] pairs.
 const orgCheck=changed=>ORG_FIELDS.flatMap(([k,,max])=>{const t=changed[k];if(!t)return[];
  if(k==='founded')return /^(1[5-9]\d\d|20\d\d)$/.test(t)?[]:[[k,'A year, like 2014']];return t.length>max?[[k,`Up to ${max} characters (now ${t.length})`]]:[]});
-const orgOpen=(f,open)=>{const a=f.closest('.graph-detail');f.hidden=!open;if(a){const cs=getComputedStyle(a);a.style.setProperty('--org-pt',cs.paddingTop);a.style.setProperty('--org-px',cs.paddingLeft);a.classList.toggle('org-editing',open)}if(!open){f.reset();f.matches('.person-form')?personErrors(f,[]):orgErrors(f,[])}orgStuck()};
+const orgOpen=(f,open)=>{const a=f.closest('.graph-detail');f.hidden=!open;if(a){const cs=getComputedStyle(a);a.style.setProperty('--org-pt',cs.paddingTop);a.style.setProperty('--org-px',cs.paddingLeft);a.classList.toggle('org-editing',open)}if(!open){f.reset();f.matches('.person-form')?personErrors(f,[]):orgErrors(f,[]);if($('#people-view .pager-loading'))people(graphNode,true)}orgStuck()};
 // The editing header, once stuck under the top bar: square corners and a hairline under it.
 const orgStuck=()=>{const h=document.querySelector('#people-view .graph-detail.org-editing>.name-row');if(h)h.classList.toggle('stuck',h.getBoundingClientRect().top<=parseFloat(getComputedStyle(h).top)+1)};
 addEventListener('scroll',orgStuck,{passive:true});
@@ -106,13 +106,15 @@ function bdayEditor(node,value){const m=/^(\d{4}|-)-(\d\d)-(\d\d)$/.exec(value||
 function bdayOpen(node,value){const view=$('#people-view .person-view');if(!view)return;let row=view.querySelector('.bday-row');
  if(!row){let sec=view.querySelector('.person-contact');if(!sec){sec=htmlNodes(html`<section class="detail-section person-contact"><h4>${t('Contact')}</h4></section>`).firstElementChild;const at=view.querySelector('.person-about');at?at.before(sec):view.append(sec)}
   row=htmlNodes(kv(t('Birthday'),'','','bday-row')).firstElementChild;const also=[...sec.querySelectorAll('.kv')].find(k=>k.querySelector('.k')?.textContent===t('Also on'));also?also.before(row):sec.append(row)}
- for(const b of view.querySelectorAll('[data-bday-add]'))b.hidden=true;row.querySelector('.acts')?.remove();setHTML(row.querySelector('.v'),bdayEditor(node,value));row.classList.add('editing');(row.querySelector('select[name=month]').value?row.querySelector('input[name=day]'):row.querySelector('select,input')).focus()}
+ for(const b of view.querySelectorAll('[data-bday-add]'))b.hidden=true;row.was??=row.cloneNode(true);row.querySelector('.acts')?.remove();setHTML(row.querySelector('.v'),bdayEditor(node,value));row.classList.add('editing');(row.querySelector('select[name=month]').value?row.querySelector('input[name=day]'):row.querySelector('select,input')).focus()}
 function bdayCheck(w){const v=k=>String(w.querySelector(`[name=${k}]`).value||'').trim(),month=+v('month'),day=+v('day'),year=v('year');
  if(!month||!/^\d{1,2}$/.test(v('day')))return[t('Pick a month and a day'),month?'day':'month'];
  if(year&&!/^\d{4}$/.test(year))return[t('Year: four digits, like 1990'),'year'];
  if(new Date(+year||2000,month-1,day).getDate()!==day)return[t('That day isn’t in that month'),'day'];
  if(year&&(+year<1900||+year>new Date().getFullYear()))return[t('Year: not in the future, from 1900'),'year'];
  return[null,{month,day,year}]}
+// Cancel or Esc: the row as it was at once, also offline; one opened by Add birthday goes with the page's next drawing
+function bdayBack(w){const row=w.closest('.bday-row'),was=row.was;was.querySelector('.acts')?row.replaceWith(was):row.remove();for(const b of document.querySelectorAll('#people-view [data-bday-add]'))b.hidden=false;(was.querySelector('[data-bday-edit]')||$('#people-view [data-bday-add]'))?.focus();people(graphNode,true)}
 async function bdaySave(w,remove){if(w.dataset.busy)return;const say=m=>{w.querySelector('.field-error').textContent=m||''};let args={remove:true};
  if(!remove){const [err,got]=bdayCheck(w);if(err){say(err);const i=w.querySelector(`[name=${got}]`);i.setAttribute('aria-invalid','true');i.focus();return}args=got}
  w.dataset.busy='1';w.querySelectorAll('button,input,select').forEach(x=>x.disabled=true);
@@ -122,10 +124,10 @@ document.addEventListener('click',e=>{const open=e.target.closest('[data-bday-ed
  const w=e.target.closest('.bday-edit');if(!w)return;
  if(e.target.closest('[data-bday-save]'))return bdaySave(w,false);
  if(e.target.closest('[data-bday-remove]'))return bdaySave(w,true);
- if(e.target.closest('[data-bday-cancel]'))return people(graphNode,true)});
+ if(e.target.closest('[data-bday-cancel]'))bdayBack(w)});
 document.addEventListener('input',e=>{const w=e.target.closest?.('.bday-edit');if(w){w.querySelector('.field-error').textContent='';w.querySelectorAll('[aria-invalid]').forEach(i=>i.removeAttribute('aria-invalid'))}});
 document.addEventListener('keydown',e=>{const w=e.target.closest?.('.bday-edit');if(!w||e.isComposing)return;
- if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();bdaySave(w,false)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();people(graphNode,true)}},true);
+ if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();bdaySave(w,false)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();bdayBack(w)}},true);
 function personAbout(n){const rows=[],f=n.fleet,work=f?.in?.find(x=>x.kind==='work');
  rows.push(roleKv(n));
  if(n.side)rows.push(kv('Type',n.side==='work'?'Work contact':'Personal contact'));

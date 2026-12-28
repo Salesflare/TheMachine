@@ -635,6 +635,7 @@ class CardChatApp:
         owner.extend(card_chat_handoffs(db, suggestion_id))
         owner.extend({**x, 'at': chat_ms(x['at'])} for x in fleet_reviews.chat_lines(db, suggestion_id))
         owner.extend(self.card_chat_learned(db, suggestion_id))
+        owner.extend({**x, 'at': chat_ms(x['at'])} for x in send_later.chat_items(db, suggestion_id))  # a scheduled message that never went
         recipe = recurring.method_item(db, suggestion_id)  # a repeating to-do's way of doing it, saved from here: Edit and Undo
         if recipe:
             owner.append({**recipe, 'at': chat_ms(recipe['at'])})
@@ -659,7 +660,7 @@ class CardChatApp:
                 wait = action_basis.can_undo_send(r, now())
                 via = (action_basis.read(r['basis']) or {}).get('via')
                 said = 'Sent from the card in ChatGPT' if r['source'] == 'ai_card' else \
-                    {action_basis.SIRI: 'Approved with Siri', action_basis.ANDROID: 'Approved with the Android assistant'}.get(via, 'Approved by voice')
+                    {action_basis.SIRI: 'Approved with Siri', action_basis.ANDROID: 'Approved with the Android assistant', 'watch': 'Approved on the watch'}.get(via, 'Approved by voice')
                 owner.append({'kind': 'event', 'text': said, 'mine': True, 'at': chat_ms(r['created_at']) - 1,
                               **({'undo_voice': r['approval_id'], 'undo_until': chat_ms(r['retry_at'])} if wait else {})})
             # The live draft shows the Outlook check or warning. Don't also record it as a sent message.

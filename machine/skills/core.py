@@ -56,6 +56,8 @@ from machine import todo_states
 from machine.owner_error import OwnerError
 from machine import openclaw_cli
 from machine.credentials import openclaw_side
+from machine.skills import files as skill_files
+from machine.skills.files import FRONTMATTER, header
 
 LOG = logging.getLogger('personal-assistant')
 SCHEMA = '''
@@ -75,7 +77,6 @@ MAX_SKILLS, OPEN_PROPOSALS, OPEN_PER_SENDER = 100, 3, 5
 MAX_SOURCE_EVENTS = preparation_state.MAX_SOURCE_EVENTS
 SLUG = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 SHA = re.compile(r'[0-9a-f]{64}')
-FRONTMATTER = re.compile(r'\A---\s*\n(.*?)\n---\s*\n?', re.S)
 
 EXAMPLES = {
     'customer-inquiries': {
@@ -166,32 +167,6 @@ def rename_learned(db, row, name, description, at):
     change_log.change(db, 'skills', (row['id'],), {'name': name, 'description': description}, at, 'learning')
     return bool(db.execute("UPDATE skills SET name=?,description=?,sha=? WHERE id=? AND origin='learned' AND sha=?",
                            (name, description, digest(name, description, row['body']), row['id'], row['sha'])).rowcount)
-
-
-def header(text):
-    """A SKILL.md's top-level header fields as text: `key: value`, quoted values, and `>` or `|` blocks. Nested fields
-    (metadata, tools) come back as the key with an empty value, so their presence shows; they are never used."""
-    found = FRONTMATTER.match(text or '')
-    fields, key, block = {}, None, None
-    for line in (found.group(1).splitlines() if found else []):
-        if block is not None and (line.startswith((' ', '\t')) or not line.strip()):
-            block.append(line.strip())
-            fields[key] = ' '.join(b for b in block if b) if style == '>' else '\n'.join(block).strip()
-            continue
-        block = None
-        if line.startswith((' ', '\t', '#', '-')) or ':' not in line:
-            continue
-        key, _, value = line.partition(':')
-        key, value = key.strip(), value.strip()
-        if value[:1] in ('>', '|'):
-            style, block, fields[key] = value[0], [], ''
-            continue
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in '"\'':
-            value = value[1:-1]
-            if line.strip().endswith('"'):
-                value = value.replace('\\"', '"')
-        fields[key] = value
-    return fields
 
 
 def from_skill_md(text):
@@ -1176,6 +1151,7 @@ class Catalog:
         self.fetch = fetch or self._fetch
         self.lock = threading.Lock()
         self.raw, self.at, self.error, self.searches = None, 0.0, '', {}
+        self.chosen = {}  # on or off by the owner while there is no OpenClaw to keep it (files.py)
         self.loading = False
         # The last good list, kept next to the database: after a restart the page shows it at once while OpenClaw is
         # asked again in the background (that read took 8-16 s right after a restart, 2026-11-10).
@@ -1195,6 +1171,7 @@ class Catalog:
             self.raw = [r for r in found if isinstance(r, dict) and isinstance(r.get('name'), str)][:500]
             self.at, self.stale = at, True  # shown at once, read again soon
             self.stamp, self.asked = data.get('stamp'), float(data.get('asked') or 0)
+            self.chosen = data['chosen'] if isinstance(data.get('chosen'), dict) else {}
 
     def _save(self, raw, at):
         if not self.saved:
@@ -1203,8 +1180,9 @@ class Catalog:
         try:
             fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, 'w') as stream:
-                json.dump({'at': at, 'skills': raw, 'stamp': self.stamp, 'asked': self.asked}, stream)
+                json.dump({'at': at, 'skills': raw, 'stamp': self.stamp, 'asked': self.asked, **({'chosen': self.chosen} if self.chosen else {})}, stream)
             os.replace(temporary, self.saved)
+            return True
         except (OSError, TypeError, ValueError) as error:
             LOG.warning('skills catalog save error=%s', type(error).__name__)
             with contextlib.suppress(OSError):
@@ -1251,24 +1229,29 @@ class Catalog:
             raise ValueError(self._reason(done) if done.returncode else 'The answer could not be read. Try again.')
         return data
 
-    def _folders(self):
-        """Where OpenClaw keeps the skills that didn't come with it."""
+    def _settings(self):
+        """OpenClaw's settings, {} when they are not there or not to be read."""
         try:
             theirs = openclaw_side.settings_file(self.config)
             found = json.loads(theirs.read_text(encoding='utf-8'))
-            found = found if isinstance(found, dict) else {}
+            return found if isinstance(found, dict) else {}
         except (OSError, ValueError):  # not there, or with comments: then OpenClaw's usual folders
-            found = {}
-        workspace = Path(((found.get('agents') or {}).get('defaults') or {}).get('workspace') or openclaw_side.state_dir(self.config) / 'workspace').expanduser()
-        more = (((found.get('skills') or {}).get('load') or {}).get('extraDirs')) or ()
-        return [workspace / 'skills', workspace / '.agents/skills', openclaw_side.state_dir(self.config) / 'skills', Path.home() / '.agents/skills',
-                *(Path(str(folder)).expanduser() for folder in more)]
+            return {}
 
-    def _off_info(self, name):
-        """What `skills info` would say of the file, without OpenClaw (openclaw_cli.closed)."""
-        package = self.config.get('openclaw_package_dir')
-        folders = [*self._folders(), *([Path(str(package)).expanduser() / 'skills'] if package else ())]
-        return {'filePath': next((str(file) for folder in folders if (file := folder / name / 'SKILL.md').is_file()), '')}
+    def _workspace(self, found):
+        return Path(((found.get('agents') or {}).get('defaults') or {}).get('workspace') or openclaw_side.state_dir(self.config) / 'workspace').expanduser()
+
+    def _file(self, row, found):
+        """The SKILL.md of one of the list, or None: found where its source keeps them, without OpenClaw."""
+        workspace = Path(self.config['openclaw_workspace']).expanduser() if self.config.get('openclaw_workspace') else self._workspace(found)
+        at = skill_files.place(row['name'], skill_files.folders(row.get('source'), self.config, found, openclaw_side.state_dir(self.config), workspace))
+        return at and at[0] / at[1] / 'SKILL.md'
+
+    def _here(self):
+        """The list without OpenClaw (openclaw_cli.closed): the skills whose file is still there, on or off as the owner chose since."""
+        found = self._settings()
+        entries = (found.get('skills') or {}).get('entries') or {}
+        return [skill_files.as_chosen(row, self.chosen, entries) for row in self.raw or [] if self._file(row, found)]
 
     def _stamp(self):
         """Changes when what OpenClaw would list may have: its settings, sign-ins or program, a skill in one of its folders, or a program
@@ -1278,7 +1261,11 @@ class Catalog:
                 return path.stat().st_mtime_ns
             except OSError:
                 return 0
-        files = sorted(path for folder in self._folders() if folder.is_dir() for path in (folder, *folder.glob('*'), *folder.glob('*/SKILL.md')))[:2000]
+        found = self._settings()
+        workspace, state = self._workspace(found), openclaw_side.state_dir(self.config)
+        more = (((found.get('skills') or {}).get('load') or {}).get('extraDirs')) or ()
+        folders = [workspace / 'skills', workspace / '.agents/skills', state / 'skills', Path.home() / '.agents/skills', *(Path(str(folder)).expanduser() for folder in more)]
+        files = sorted(path for folder in folders if folder.is_dir() for path in (folder, *folder.glob('*'), *folder.glob('*/SKILL.md')))[:2000]
         return json.loads(json.dumps([openclaw_side.stamp(self.config), [[str(path), when(path)] for path in files],
                                       [when(Path(folder)) for folder in os.environ.get('PATH', '').split(os.pathsep) if folder]]))
 
@@ -1302,7 +1289,7 @@ class Catalog:
         if openclaw_cli.closed:
             with self.lock:
                 self.raw, self.error, self.stale = self.raw or [], '', False
-            return self.raw
+            return self._here()
         if not wait and self._same():
             return self.raw
         try:
@@ -1327,6 +1314,7 @@ class Catalog:
                 self.raw = [r for r in found if isinstance(r, dict) and isinstance(r.get('name'), str)][:500]
                 self.at, self.error, self.stale = self.clock(), '', False
                 self.stamp, self.asked = stamp, self.at
+                self.chosen = {}  # OpenClaw says again
                 raw, at = self.raw, self.at
             self._save(raw, at)
         except openclaw_cli.SlotBusy:
@@ -1356,7 +1344,7 @@ class Catalog:
     def installed(self, refresh=False):
         if refresh or self.raw is None or self.clock() - self.at > CATALOG_SECONDS and not self._same():
             self.load()
-        return self.raw or []
+        return self._here() if openclaw_cli.closed else self.raw or []
 
     def find(self, name):
         return next((r for r in self.installed() if r.get('name') == name), None)
@@ -1392,12 +1380,10 @@ class Catalog:
             if self.stale or self.clock() - self.at > CATALOG_SECONDS:
                 self.load_soon()
             updating = self.loading
-            raw = self.raw or []
+            raw = self._here() if openclaw_cli.closed else self.raw or []
         else:
             raw = self.installed(refresh)
         items = [installed_item(r, mine) for r in raw]
-        if openclaw_cli.closed:  # on and off is OpenClaw's own setting
-            items = [{**i, 'toggle': False} for i in items]
         order = {'yours': 0, 'workspace': 1, 'bundled': 2, 'other': 3}
         items.sort(key=lambda i: (order[i['group']], i['name'].lower()))
         return {'installed': items, 'checked_at': dt.datetime.fromtimestamp(self.at, dt.timezone.utc).isoformat(timespec='seconds') if self.at else None,
@@ -1405,23 +1391,32 @@ class Catalog:
 
     def read(self, name):
         """One installed skill's SKILL.md, to read. Only read; nothing is written."""
-        if not self.find(name):
+        row = self.find(name)
+        if not row:
             raise OwnerError('No skill by that name')
-        info = self._off_info(name) if openclaw_cli.closed else self._json(['skills', 'info', name])
+        info = {'filePath': self._file(row, self._settings()) or ''} if openclaw_cli.closed else self._json(['skills', 'info', name])
         path = Path(str(info.get('filePath') or '')) if isinstance(info, dict) else Path()
         body = ''
         if path.name == 'SKILL.md' and path.is_file() and path.stat().st_size <= 256 * 1024:
             body = path.read_text(errors='replace')
         steps = [one_line(s.get('label') or s.get('kind'), 120) for s in (info.get('install') or []) if isinstance(s, dict)][:5]
-        item = installed_item({**self.find(name)}, set())
+        item = installed_item(row, set())
         return {'name': name, 'description': item['description'], 'source': item['source'], 'state': item['state'], 'needs': item['needs'],
                 'body': clean_body(body)[:BODY_CHARS * 2] or item['description'], 'install_steps': [s for s in steps if s],
                 'homepage': info.get('homepage') if str(info.get('homepage') or '').startswith('https://') else ''}
 
     def toggle(self, name, on):
-        """OpenClaw's own on/off for a skill (skills.entries.<key>.enabled): applied without a Gateway restart."""
+        """OpenClaw's own on/off for a skill (skills.entries.<key>.enabled): applied without a Gateway restart. Without
+        OpenClaw our own, for the runs of our engine (machine/engine/tools/skill_list.py); its settings stay as they are."""
         if not self.find(name):
             raise OwnerError('No skill by that name')
+        if openclaw_cli.closed:
+            with self.lock:
+                before, self.chosen = self.chosen, {**self.chosen, name: on}
+                if self.saved and not self._save(self.raw, self.at):
+                    self.chosen = before
+                    raise OwnerError('That could not be saved. Try again.')
+            return
         info = self._json(['skills', 'info', name])
         key = str(info.get('skillKey') or name) if isinstance(info, dict) else name
         if not KEY.fullmatch(key):
@@ -1580,7 +1575,7 @@ class Hints:
         self.connect, self.catalog = connect, catalog
 
     def room(self, db=None):
-        if openclaw_cli.closed:  # turning one on and installing one are OpenClaw's
+        if openclaw_cli.closed:  # installing one with its scripts and setting one up are OpenClaw's
             return False
         since = (timeutil.clock() - dt.timedelta(days=7)).isoformat(timespec='seconds')
         if db is None:

@@ -86,7 +86,7 @@ try{
   if(shots)await page.screenshot({path:`${shots}/form-linkedin-signin-dialog-${tag}.png`});
   await page.keyboard.press('Escape');
   await shot(page,`form-linkedin-signin-${tag}`);
-  await pane.getByRole('button',{name:'Cancel'}).click();
+  await pane.getByRole('button',{name:'Back'}).click();
   // Trello: its board and key in one go, the key as a password; Personal sends no company
   await open(page,'trello');
   assert.equal(await pane.locator('input[name="secret"]').getAttribute('type'),'password');
@@ -107,7 +107,7 @@ try{
   assert.equal(await pane.getByRole('link',{name:'Open GitHub ↗'}).getAttribute('href'),'https://github.com/login/device');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   await shot(page,`form-github-code-${tag}`);
-  await pane.getByRole('button',{name:'Cancel'}).click();
+  await pane.getByRole('button',{name:'Back'}).click();
   // WhatsApp: personal to start with, the phone number, then the pairing code for Linked devices
   await open(page,'whatsapp');
   assert.equal(await pane.locator('input[name="scope"][value="personal"]').isChecked(),true);
@@ -122,7 +122,7 @@ try{
   assert.match(await pane.innerText(),/Link with phone number instead\. Enter this code:\s+K7PQ-2M9X/);
   assert.equal(await pane.getByRole('link',{name:'Open GitHub ↗'}).count(),0);
   await shot(page,`form-whatsapp-code-${tag}`);
-  await pane.getByRole('button',{name:'Cancel'}).click();
+  await pane.getByRole('button',{name:'Back'}).click();
   // Gmail: no Work or Personal before Google's consent; a gmail.com address is Personal, shown with Change once its card is there
   connectors=[];
   await open(page,'gmail');

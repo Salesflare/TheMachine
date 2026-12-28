@@ -1,7 +1,7 @@
 ---
 title: Google Meet
 area: connections
-summary: Транскрипты и заметки Gemini со встреч Google Meet, которые вы организуете. Она только читает.
+summary: Транскрипты и заметки Gemini со встреч Google Meet, которые вы организуете. Только чтение.
 covers: connector:google_meet
 code: connectors/google_meet.py, onboarding.py
 site: Sign in with Google

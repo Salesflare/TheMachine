@@ -920,6 +920,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         if not locked:  # what the publish will write, found in the snapshot too
             compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows, bool(gathered and gathered.some_rows), part and part.scope(nodes, links))
             graph_history.compare(db, bool(gathered and gathered.some_rows))
+            entity_plan = entities.plan(db, nodes, gone, keys.signals, links) if entities.on(config) else None
             lap('compare')
         took = int((timeutil.clock() - started).total_seconds() * 1000)
     except sqlite3.DatabaseError as error:
@@ -951,7 +952,6 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
         graph_history.publish(db, history_rows, holds)
         graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
-        fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
         return pre, noted, private
     if locked:
         pre, noted, private = writes(db)
@@ -961,7 +961,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
             pre, noted, private = write_turns.turns(write_turns.begun(db), writes, last=patient)
         except write_turns.TooSlow:
             raise TooSlow() from None
-    stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
+    stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links, None if locked else entity_plan) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
     graph_joins.keep_private(db, *private, owner)
     mailings.publish(db, hidden, part and part.fresh)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, read, took))
@@ -978,6 +978,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         raise Outdated()
     db.execute('COMMIT')
     lap('publish')
+    mark = fill_orgs(db, now, mark)  # projects with no organization yet get their people's, where that is clear
     if rest:
         rest()
         lap('kept')
@@ -3259,20 +3260,27 @@ def org_from_people(db, weight, cache=None):
     return key if top >= ORG_SHARE * total and key in engaged else None
 
 
-def fill_orgs(db, now):
+def fill_orgs(db, now, mark=None):
     """Sets the organization of each project that has none and that nobody set, where infer_org is sure; the first
-    run after an update is the one-time backfill ('backfill'), later ones 'auto'. Each is kept in project_org_fills."""
+    run after an update is the one-time backfill ('backfill'), later ones 'auto'. Each is kept in project_org_fills.
+    After a build's publish: hundreds of projects are gone through without the write lock, and only what was found is written
+    under it (a stop in between: the next build finds it again). Returns the build's mark with these writes as its own."""
+    from machine.graph import setup
     pending = db.execute('SELECT done_at FROM project_org_backfill WHERE id=1').fetchone()
-    source = 'backfill' if pending and not pending['done_at'] else 'auto'
-    filled, cache = 0, {}
-    for (pid,) in db.execute('SELECT id FROM projects WHERE org IS NULL AND org_by IS NULL ORDER BY id').fetchall():
-        key = infer_org(db, pid, cache)
-        if key:
-            set_inferred_org(db, pid, key, source, now)
-            filled += 1
+    source, cache = 'backfill' if pending and not pending['done_at'] else 'auto', {}
+    found = [(pid, infer_org(db, pid, cache)) for (pid,) in db.execute('SELECT id FROM projects WHERE org IS NULL AND org_by IS NULL ORDER BY id').fetchall()]
+    found = [(pid, key) for pid, key in found if key]
+    if not found and source == 'auto':
+        return mark
+    db.execute('BEGIN IMMEDIATE')
+    pre = setup.counters(db)
+    for pid, key in found:
+        set_inferred_org(db, pid, key, source, now)
     if source == 'backfill':
-        db.execute('UPDATE project_org_backfill SET done_at=?,filled=? WHERE id=1', (now, filled))
-    return filled
+        db.execute('UPDATE project_org_backfill SET done_at=?,filled=? WHERE id=1', (now, len(found)))
+    mark = setup.mark(mark, pre, setup.counters(db))
+    db.execute('COMMIT')
+    return mark
 
 
 def set_inferred_org(db, pid, key, source, now):

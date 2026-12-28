@@ -258,7 +258,7 @@ function calRender(){const box=$('#calendar-view');if(!box||!state)return;const 
  if(!(list&&!items.length&&!cals))html+=note;if(!calMeetings&&!items.length&&cals&&!failed)html='<p class="cal-note">Loading…</p>';
  // Earlier days coming in above, or a week's meetings arriving, never move what is on screen; the time grid keeps its hour
  const keep=list&&!$('#calendar').hidden?calAnchor(box):null,pane=box.querySelector('.cal-tg-scroll'),hash=calHash(),y=pane&&calGridShown===hash?pane.scrollTop:null;
- if(box.innerHTML!==html){box.innerHTML=html;if(keep){const el=box.querySelector(`[data-day="${keep.day}"]`),d=el?el.getBoundingClientRect().top-keep.top:0;if(Math.abs(d)>.5)scrollBy(0,d)}calObserve(box)}
+ if(box.innerHTML!==html){const focus=focusIn(box);box.innerHTML=html;focus();if(keep){const el=box.querySelector(`[data-day="${keep.day}"]`),d=el?el.getBoundingClientRect().top-keep.top:0;if(Math.abs(d)>.5)scrollBy(0,d)}calObserve(box)}
  const p=box.querySelector('.cal-tg-scroll');calFill(p);if(p){if(y!=null)p.scrollTop=y;else if(calMeetings&&p.clientHeight){p.scrollTop=calFirstHour(box,p.clientHeight/CAL_HOUR)*CAL_HOUR;calGridShown=hash}}  // a hidden pane can't scroll: wait until it shows
  calBadge();pageHead()}
 // The time grid opens a little before the range's first timed meeting, or 08:00 when that is earlier; later in
@@ -514,7 +514,7 @@ function calEditor(id){const m=id?(calMeetings||[]).find(x=>x.id===id):null;if(i
  else{const now=new Date(),a=m?new Date(m.edit.start):new Date(now.getFullYear(),now.getMonth(),now.getDate()+(now.getHours()>=22?1:0),now.getHours()>=22?9:now.getHours()+1),b=m?new Date(m.edit.end):new Date(a.getTime()+36e5);
   const day=m?localDay(a):(calList()||calMode==='month'?localDay(a):localDay(calOnNow()?a:calMode==='week'&&!calThree()?calAt:calStart));
   $('#cal-f-date').value=day;$('#cal-f-start').value=calHM(a);$('#cal-f-end').value=calHM(b);$('#cal-f-until').value=m?localDay(b):day;calAllDay(false)}
- calEdit.before=calFormValues();calEdit.day=$('#cal-f-date').value;calGuestsShow();
+ calEdit.before=calFormValues();calEdit.day=$('#cal-f-date').value;calLength();calGuestsShow();
  $('#cal-dialog').showModal();if(!m)$('#cal-f-title').focus()}
 // Invite: only on the owner's own calendar. Who gets an invite is listed above the button, and the button says how
 // many ("Add and invite 2"): Google sends the invitations on that tap, never before and never without it.
@@ -576,13 +576,17 @@ async function calSave(op){const v=calFormValues(),e=calEdit,err=$('#cal-f-error
   if(r.status!=='done'){err.textContent=r.error||'That didn’t go through.';return}
   if(op==='create')sideStore.set('cal-new-cal',args.calendar);
   $('#cal-dialog').close();{const cal=r.calendar||t('the calendar'),o=CAL_DID[op]?op:'update';toast(r.invited?t(CAL_DID_INV[o],cal,r.invited):t(CAL_DID_DOT[o],cal))}
-  for(const ms of [2500,8000])setTimeout(()=>{if(!$('#calendar').hidden)calAgain()},ms)}
+  for(const ms of [2500,8000])setTimeout(()=>{if(!$('#calendar').hidden)calAgain();else for(const w of calWeeks.values())w.at=0},ms)}  // not in view: asked again when it opens
  catch(x){errCaught(x);err.textContent=x.message}finally{btn.disabled=false}}
 $('#cal-form').addEventListener('input',()=>{$('#cal-f-error').textContent=''});
 $('#cal-form').addEventListener('submit',e=>{e.preventDefault();calSave(calEdit?.id?'update':'create')});
 $('#cal-f-allday').onchange=e=>{calAllDay(e.target.checked);if(e.target.checked&&$('#cal-f-until').value<$('#cal-f-date').value)$('#cal-f-until').value=$('#cal-f-date').value};
 $('#cal-f-date').onchange=()=>{const date=$('#cal-f-date').value,until=$('#cal-f-until');if(until.value===calEdit?.day||until.value<date)until.value=date;if(calEdit)calEdit.day=date};
-$('#cal-f-start').onchange=()=>{const a=$('#cal-f-start').value,b=$('#cal-f-end').value;if(a&&(!b||b<=a&&$('#cal-f-until').value===$('#cal-f-date').value)){const [h,mi]=a.split(':').map(Number),t=Math.min(h*60+mi+60,23*60+55);$('#cal-f-end').value=calPad(Math.floor(t/60))+':'+calPad(t%60)}};
+// A start moved to or past the end takes the end along, the event as long as it was (also past midnight), until the end is changed by hand
+const calStartsAt=()=>Date.parse(calIso($('#cal-f-date').value,$('#cal-f-start').value)),calEndsAt=()=>Date.parse(calIso($('#cal-f-until').value,$('#cal-f-end').value));
+function calLength(){const n=calEndsAt()-calStartsAt();calEdit.along=false;if(n>0)calEdit.long=n}
+$('#cal-f-end').onchange=$('#cal-f-until').onchange=calLength;
+$('#cal-f-start').onchange=()=>{const a=calStartsAt();if(!a||!calEdit.along&&calEndsAt()>a)return;const b=new Date(a+(calEdit.long||36e5));calEdit.along=true;$('#cal-f-end').value=calHM(b);$('#cal-f-until').value=localDay(b)};
 $('#cal-f-delete').onclick=()=>{const b=$('#cal-f-delete');if(!calEdit?.sure){calEdit.sure=true;b.textContent='Delete it';b.classList.add('sure');return}calSave('delete')};
 for(const b of document.querySelectorAll('#cal-dialog [data-cal-close]'))b.onclick=()=>$('#cal-dialog').close();
 $('#calendar').addEventListener('keydown',e=>{const ed=e.target.closest?.(CAL_OPEN);if(ed&&(e.key==='Enter'||e.key===' ')){e.preventDefault();calOpen(ed)}});

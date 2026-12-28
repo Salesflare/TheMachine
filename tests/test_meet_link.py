@@ -161,6 +161,25 @@ class BookingLinks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'no longer open'):
             self.ann.box.meet_decide(card, 'book')
 
+    def test_a_calendar_that_can_only_be_read_still_gets_a_link_and_the_pick_an_email_draft(self):
+        self.drafts['c1'] = ('carol@three.example', 'Hi Carol,\n\nHappy to meet next week.\n\nBest,\nAnn')
+        self.ann.box.meet_start('c1', 'carol@three.example', 'Carol Sample', minutes=30, start='2026-11-03', days=3, book=False)
+        self.ann.box.meet_round()
+        slot = self.links.page(self.link())['slots'][0]
+        self.links.pick(self.link(), slot)
+        self.ann.box.meet_round()
+        card, emails, tries = next(iter(self.ann.cards)), [], []
+        self.ann.box.meet_book = lambda session: tries.append(1) or {'status': 'refused'}
+        self.ann.box.meet_email = lambda *args: emails.append(args) or True
+        self.assertEqual(self.ann.box.meet_decide(card, 'book'), {'state': 'email'})
+        (to_do, session), = emails
+        self.assertEqual((to_do, session['email'], json.loads(session['slot'])[0]), (card, 'carol@three.example', slot))
+        self.assertEqual((self.links.links, self.record()[0]), ({}, 'closed'))
+        self.assertNotIn(card, self.ann.closed)
+        with self.assertRaisesRegex(ValueError, 'no longer open'):
+            self.ann.box.meet_decide(card, 'book')
+        self.assertEqual(len(tries), 1)
+
     def test_not_needed_ends_the_link_without_booking(self):
         link = self.start()
         self.links.pick(link, self.links.page(link)['slots'][0])

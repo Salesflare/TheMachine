@@ -204,18 +204,19 @@ const fieldsOf=new Map();
 function fieldEditOpen(b){const f=(fieldsOf.get(b.dataset.fieldNode)||[]).find(x=>String(x.id)===b.dataset.fieldEdit);if(!f)return;
  const w=document.createElement('span');w.className='field-inline';w.dataset.fieldNode=b.dataset.fieldNode;w.dataset.fieldId=f.id;
  setHTML(w,html`${fieldInput(f,f.value)}<button type="button" class="primary" data-field-save>Save</button><button type="button" class="ghost" data-field-cancel>Cancel</button>${f.value==null||f.value===''?'':html`<button type="button" class="link" data-field-clear>Remove</button>`}`);
- b.replaceWith(w);const i=w.querySelector('input,select');i.setAttribute('aria-label',f.name);i.focus();i.select?.()}
+ w.was=b;b.replaceWith(w);const i=w.querySelector('input,select');i.setAttribute('aria-label',f.name);i.focus();i.select?.()}
+const fieldBack=w=>{w.replaceWith(w.was);w.was.focus();people(graphNode,true)};
 async function fieldEditSave(w,value){if(w.dataset.busy)return;const f=(fieldsOf.get(w.dataset.fieldNode)||[]).find(x=>String(x.id)===w.dataset.fieldId);const v=String(value??'').trim();
- if(f&&v===String(f.value??''))return people(graphNode,true);w.dataset.busy='1';w.querySelectorAll('button,input,select').forEach(x=>x.disabled=true);
+ if(f&&v===String(f.value??''))return fieldBack(w);w.dataset.busy='1';w.querySelectorAll('button,input,select').forEach(x=>x.disabled=true);
  try{await graphPost('graph_field_set',{node_id:w.dataset.fieldNode,field_id:+w.dataset.fieldId,value:v});pagerDrop('graph');await people(graphNode,true)}
  catch(x){errCaught(x);delete w.dataset.busy;w.querySelectorAll('button,input,select').forEach(x=>x.disabled=false);toast(x.message,true)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-field-edit]');if(b){e.preventDefault();return fieldEditOpen(b)}
  const w=e.target.closest('.field-inline');if(!w)return;
  if(e.target.closest('[data-field-save]'))return fieldEditSave(w,w.querySelector('input,select').value);
  if(e.target.closest('[data-field-clear]'))return fieldEditSave(w,'');
- if(e.target.closest('[data-field-cancel]'))return people(graphNode,true)});
+ if(e.target.closest('[data-field-cancel]'))fieldBack(w)});
 document.addEventListener('keydown',e=>{const w=e.target.closest?.('.field-inline');if(!w||e.isComposing)return;
- if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();fieldEditSave(w,e.target.value)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();people(graphNode,true)}},true);
+ if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();fieldEditSave(w,e.target.value)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fieldBack(w)}},true);
 document.addEventListener('change',e=>{const w=e.target.closest?.('.field-inline');if(w&&e.target.matches('select'))fieldEditSave(w,e.target.value)});
 // The picture: upload one or pick one found for them, cropped (and made small) here before it leaves the browser
 // (graph-crop.js), or remove it.

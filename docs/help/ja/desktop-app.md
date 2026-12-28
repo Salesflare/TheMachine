@@ -55,9 +55,9 @@ Linux版のAppImageと.debには、署名ファイルも付属します（ファ
 
 Machineのページから専用リンク`computer.themachine.desktop://open`を使うと、アプリを前面に表示できます。このリンクで開けるのは、アプリまたはアプリ内のToDoだけです。
 
-Todoist、Microsoft To Do、Google Tasksのタスクにある**The Machineで開く**または**チャット**をブラウザーで開くと、デスクトップアプリを使っているコンピューターでは、**このToDoをデスクトップアプリで開きますか？**と表示されます。**開く**を選ぶと、デスクトップアプリで開きます。ブラウザーのページもそのまま使えます。
+Todoist、Microsoft To Do、Google Tasksのタスクにある**Open in The Machine**または**チャット**をブラウザーで開くと、デスクトップアプリを使っているコンピューターでは、**このToDoをデスクトップアプリで開きますか？**と表示されます。**開く**を選ぶと、デスクトップアプリで開きます。ブラウザーのページもそのまま使えます。
 
-TickTickのコピー本文にある**The Machineで開く**リンクも同じように動作します。
+TickTickのコピー本文にある**Open in The Machine**リンクも同じように動作します。
 
 ChromeやEdgeのアプリとしてダッシュボードを使うには、[アプリをインストールする](phone-app.md)をご覧ください。
 

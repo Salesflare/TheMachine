@@ -55,11 +55,12 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
     held = keys.careful = (keys.careful or by_name.ByName(db, read, keys)) if careful else None
     unsure = {}
     for one, other, where in keys.together():
-        speaks = held and held.against(keys.name_of(one, other), {one}, {other}, met=True)
+        speaks = held and held.joining(union, keys.name_of(one, other), one, other, met=True)
         if not speaks:
             union.join(one, other, where)
         elif speaks == by_name.ASK:  # two addresses on one message, of a name that is common here: nothing else asks about those
             unsure[one, other] = 'Same name'
+    union.apart |= held.two.keys() if held else set()  # nor through a profile, or the number a father and a son both write under their mail
     keys.named_on = None  # together() is its only reader: the name groups go before the passes after this one, and a later read fails
     # ... the same LinkedIn profile, found for both by a lookup, and their WhatsApp number in mail they wrote themselves.
     by_profile = collections.defaultdict(set)
@@ -88,7 +89,7 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
         ids = [i for i in ids if not gone(i) and not keys.shared(i) and i[6:] not in keys.owner.emails
                and (i not in known or best(i) is None or plain_name(best(i)) == full)]
         for other in ids if node in known and full else ():
-            if held is None or not held.against(full, {node}, {other}):
+            if held is None or not held.joining(union, full, node, other):
                 union.join(node, other, 'leaddelta')
     # The same full name on different channels is one person, unless two people carry it on one channel, someone said
     # they differ, or it is a work contact and a personal chat with nothing but the name in common: then it is a question.

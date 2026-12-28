@@ -152,9 +152,9 @@ const projectsPane=g=>{graphBoards=g.boards||[];boardShown=sideStore.get(boardKe
  return html`${suggestBox()}<div class="proj-list"${v==='list'?'':html` hidden`}>${graphTabs('projects')}</div><div class="proj-board"${v==='board'?'':html` hidden`}>${boardView()}</div>`};
 function boardRedraw(){const el=$('#people-view .proj-board');if(el){const x=el.querySelector('.pboard')?.scrollLeft||0;setHTML(el,boardView());const nb=el.querySelector('.pboard');if(nb)nb.scrollLeft=x;tabsShow(el.querySelector('.stage-tabs'))}}
 function projectsViewSet(v){sideStore.set('projects-view',v);const view=$('#people-view');view.querySelector('.proj-list')?.toggleAttribute('hidden',v!=='list');view.querySelector('.proj-board')?.toggleAttribute('hidden',v!=='board');pageHead();tabsShow(view.querySelector('.stage-tabs'))}
-async function boardMove(node,stage){const b=boardNow(),p=b?.projects.find(x=>x.id===node);if(!p||p.stage===stage)return;const was=p.stage;
+async function boardMove(node,stage){const b=boardNow(),p=b?.projects.find(x=>x.id===node);if(!p||p.stage===stage)return;const was={...p};
  Object.assign(p,{stage,by:'owner',at:new Date().toISOString(),event_id:null,days:0});boardRedraw();
- try{await graphPost('graph_stage',{node_id:node,stage});toast('Moved to '+stage+'.');if(!graphNode)await people('',true)}  /* a page opened meanwhile stays open */catch(err){errCaught(err);Object.assign(p,{stage:was});boardRedraw();toast(err.message,true)}}
+ try{await graphPost('graph_stage',{node_id:node,stage});toast('Moved to '+stage+'.');if(!graphNode)await people('',true)}  /* a page opened meanwhile stays open */catch(err){errCaught(err);Object.assign(p,was);boardRedraw();toast(err.message,true)}}
 $('#page-head').addEventListener('click',e=>{const b=e.target.closest('[data-proj-view]');if(b)projectsViewSet(b.dataset.projView)});
 // Mine, Needs me or All: one choice for the team's List and Board
 function teamPickSet(v){boardTeamPick=v;sideStore.set('board-team-pick',v);graphTabsPaint('projects');boardRedraw()}
@@ -232,7 +232,7 @@ $('#people-view').addEventListener('click',async e=>{const t=e.target.closest('[
   else if(t.dataset.boardShare)boardShareOpen(graphBoards.find(b=>String(b.id)===t.dataset.boardShare));
   else if(t.hasAttribute('data-suggest-edit'))edOpen({suggestion:s});
   else if(t.hasAttribute('data-suggest-save')){t.disabled=true;await boardSave({suggestion_id:s.id,name:s.name,stages:s.stages,side:true,about:s.about||'',projects:s.projects.map(p=>p.id),visibility:s.visibility||'team'})}
-  else if(t.hasAttribute('data-suggest-dismiss')){await graphPost('board_dismiss',{suggestion_id:s.id});toast('Not now. It won’t be suggested again.');await people('',true)}}catch(err){errCaught(err);t.disabled=false;toast(err.message,true)}},true);
+  else if(t.hasAttribute('data-suggest-dismiss')){t.disabled=true;await graphPost('board_dismiss',{suggestion_id:s.id});toast('Not now. It won’t be suggested again.');await people('',true)}}catch(err){errCaught(err);t.disabled=false;toast(err.message,true)}},true);
 document.addEventListener('click',e=>{for(const m of document.querySelectorAll('.tile-menu[open],.board-menu[open]'))if(!m.contains(e.target))m.open=false});
 // A column takes a drop over its whole height and in the gaps beside it (the lane under the pointer's x); near the edge
 // of a board that scrolls sideways, a held tile scrolls it (snapping is off while a tile is held, graph-pages.css)

@@ -43,7 +43,7 @@ from xml.parsers import expat
 
 from machine.search import passages
 import timeutil
-from machine import ai_text, kinds
+from machine import ai_text, kinds, write_turns
 
 LOG = logging.getLogger('personal-assistant')
 
@@ -510,9 +510,9 @@ def index_email(app, account, event_id, budget):
         if found:
             blocks += found
             rows.append((key, 1))
-    with app.account_fence(account) as live, store.connect() as db:
-        if not live:
-            return  # disconnected while it read: nothing kept
+    made = passages.parts(row['title'], blocks, sealer)  # split, hashed and sealed before the write lock
+
+    def keep(db):
         db.execute('BEGIN IMMEDIATE')
         still = db.execute('SELECT 1 FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
         db.execute('DELETE FROM attachment_files WHERE event_id=?', (event_id,))
@@ -520,7 +520,10 @@ def index_email(app, account, event_id, budget):
             return
         db.executemany('INSERT OR IGNORE INTO attachment_files(event_id,account_id,digest,held) VALUES(?,?,?,?)',
                        [(event_id, account['id'], key, held) for key, held in rows])
-        passages.write(db, event_id, row['title'], blocks, sealer)
+        passages.write(db, event_id, row['title'], blocks, sealer, made)
+    with app.account_fence(account) as live:
+        if live:  # else disconnected while it read: nothing kept
+            write_turns.turns(store.connect, keep)  # a slow disk made everyone else wait 13 seconds for one email's files
 
 
 def step(app, seconds=SECONDS):

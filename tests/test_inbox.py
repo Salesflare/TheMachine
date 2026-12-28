@@ -56,6 +56,7 @@ class Inbox(unittest.TestCase):
         app.config = self.store.config
         app.store = self.store
         app.after_decision = lambda *_: None
+        app.owner_emails = lambda: [OWNER]
         return app.inbox_change('inbox_change', dict(event=event, choice=choice, **kwargs), True)
 
     def kinds(self, show='inbox', **kwargs):
@@ -96,6 +97,17 @@ class Inbox(unittest.TestCase):
             for event in (letter, talk):
                 self.store.decide(self.todo(event), 'complete', '', f'done:{event}', 'telegram')
             self.assertEqual((self.kinds(), self.kinds('done')), ([talk], [letter]))
+
+    def test_the_last_todo_done_leaves_an_email_no_check_has_read_yet(self):
+        with pinned(NOW):
+            for n, (minutes, stays) in enumerate(((5, True), (5, False))):
+                asked, = self.add(mail('Quinn <quinn@example.com>', 'Updated estimate', f't{n}', 30))
+                todo = self.todo(asked)
+                newest, = self.add(mail('Quinn <quinn@example.com>', 'Re: Updated estimate', f't{n}', minutes) if stays else
+                                   mail(OWNER, 'Re: Updated estimate', f't{n}', minutes, to='quinn@example.com', labels=('SENT',)))
+                self.store.decide(todo, 'complete', '', f'done{n}', 'dashboard')
+                self.assertEqual(newest in self.kinds(), stays)
+                self.assertEqual(newest in self.kinds('done'), not stays)
 
     def test_chats_a_finished_todo_moved_to_done_come_back_once(self):
         with pinned(NOW):
@@ -180,6 +192,49 @@ class Inbox(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'conversation has changed'):
                 self.move(first, 'done')
             self.assertEqual(self.kinds('me', current=clock.at), [reply])
+
+    def test_done_and_snooze_after_the_owners_own_reply(self):
+        """An open conversation keeps the message it was opened on: a reply sent from it is newer, and no reason to refuse."""
+        with pinned(NOW):
+            for n, choice in enumerate(({'choice': 'done'}, {'choice': 'snooze', 'snooze_option': 'tomorrow'})):
+                asked, = self.add(chat('Can you come?', f'c{n}', 9))
+                said, = self.add(chat('Yes', f'c{n}', 5, from_me=True))
+                self.assertTrue(self.move(asked, 'times')['choices'])
+                self.move(asked, **choice)
+                self.assertNotIn(said, self.kinds())
+            asked, = self.add(chat('And Sam?', 'c3', 9))
+            self.add(chat('Also', 'c3', 5, from_me=True), chat('Wait, not today', 'c3', 4))
+            with self.assertRaisesRegex(ValueError, 'conversation has changed'):
+                self.move(asked, 'done')
+
+    def test_a_snoozed_conversation_whose_newest_message_is_deleted_stays_and_comes_back(self):
+        with pinned(NOW) as clock:
+            first, last = self.add(chat('Dinner on Friday?', 'one', 20), chat('Wrong chat, sorry', 'one', 10))
+            alone, = self.add(chat('Oops', 'two', 10))
+            for event in (last, alone):
+                self.move(event, 'snooze', snooze_option='2h')
+            self.delete(last, alone)
+            self.assertEqual((self.kinds('snoozed'), self.page()['counts']['snoozed']), ([first], 1))
+            clock.move(hours=3)
+            self.assertEqual((self.kinds(current=clock.at), self.kinds('snoozed', current=clock.at)), ([first], []))
+
+    def test_conversations_left_on_a_deleted_message_are_put_right_at_the_start(self):
+        with pinned(NOW):
+            first, last = self.add(chat('Dinner on Friday?', 'one', 20), chat('Wrong chat, sorry', 'one', 10))
+            self.move(last, 'snooze', snooze_option='2h')
+            with self.store.connect() as db:
+                db.execute('UPDATE events SET deleted=1 WHERE id=?', (last,))
+            self.assertEqual(self.kinds('snoozed'), [])
+            with self.store.connect() as db:
+                inbox.inbox_state.end_gone(db)
+            self.assertEqual(self.kinds('snoozed'), [first])
+
+    def delete(self, *events):
+        """Deleted at the source, as a connector reports it."""
+        with self.store.connect() as db:
+            rows = [db.execute('SELECT account_id,source_id FROM events WHERE id=?', (e,)).fetchone() for e in events]
+        for r in rows:
+            self.store.commit_page(r['account_id'], {}, [self.store.tombstone(r['account_id'], r['source_id'])])
 
     def test_gmail_archive_finishing_after_undo_is_restored(self):
         with pinned(NOW):

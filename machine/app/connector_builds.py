@@ -51,7 +51,7 @@ class ConnectorBuildsApp:
         if ended := builds.result(job):  # it put it in place while this was asked
             return ended
         error = 'runtime_timeout' if late else receipt.get('error')
-        LOG.info('connector build failed status=%s error=%s', receipt.get('status'), error)
+        LOG.warning('connector build failed status=%s error=%s', receipt.get('status'), error)
         return builds.ended(job, state='failed', error=WHY.get(error, 'Your AI stopped before the connector was done.'), tests=builds.tests_said(job))
 
     def connector_begin(self, key):

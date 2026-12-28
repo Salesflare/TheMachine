@@ -28,7 +28,7 @@ Vos tâches à faire en cours apparaissent aussi dans Google Tasks, y compris ce
 
 Les copies suivent le même ordre que vos tâches à faire dans The Machine : d’abord celles qui nécessitent votre attention, puis celles en attente d’une réponse, puis celles mises en attente, avec pour chacune la date à laquelle elle réapparaît. Faites glisser une copie ailleurs et elle y reste jusqu’à ce que l’ordre change dans The Machine.
 
-Quand vous mettez une tâche à faire en attente, sa copie reste ouverte et passe au jour où elle réapparaît. Quand elle est en attente d’une réponse, sa copie passe à la date à laquelle vous devez faire le point. L’échéance d’origine reste sur la tâche à faire dans The Machine. Les notes d’une copie contiennent une ligne **Ouvrir dans The Machine**, ainsi que tout ce que vous y avez ajouté.
+Quand vous mettez une tâche à faire en attente, sa copie reste ouverte et passe au jour où elle réapparaît. Quand elle est en attente d’une réponse, sa copie passe à la date à laquelle vous devez faire le point. L’échéance d’origine reste sur la tâche à faire dans The Machine. Les notes d’une copie contiennent une ligne **Open in The Machine**, ainsi que tout ce que vous y avez ajouté.
 
 Google Tasks ne conserve que le jour. Si vous déplacez vous-même une copie à un jour ultérieur, la tâche à faire suit, ainsi que ses autres copies. Une date définie par The Machine ne déclenche jamais une nouvelle mise en attente.
 

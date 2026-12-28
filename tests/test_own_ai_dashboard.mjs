@@ -43,6 +43,9 @@ try{
   ai={...ai,failed:null,problem:null,claude:false};await read();await box.getByRole('link',{name:'Get Claude Code ↗'}).waitFor();assert.equal(await button('Use Claude').count(),0);
   await box.locator('select').selectOption('google');assert.equal(await box.locator('[data-oa-link]').getAttribute('href'),'https://google.example/keys');
   await field.fill(KEY);await read();assert.equal(await field.inputValue(),KEY);  // a refresh leaves what is being typed
+  // The Machine doesn't take it: the pasted key is still there
+  const lost=r=>r.request().postData().includes('own_ai')?r.abort():r.fallback();await page.route('**/api/action',lost);
+  await button('Use this key').click();await page.locator('#toast.show.error').waitFor();assert.equal(await field.inputValue(),KEY);await page.unroute('**/api/action',lost);
   await button('Use this key').click();await box.getByText('Trying it with a short question.').waitFor();assert.deepEqual(posts.at(-1),{provider:'google',key:KEY});
   assert.ok(!(await page.content()).includes(KEY));assert.equal(await field.inputValue(),'');
   ai={...ai,trying:null,uses:'google'};model={model:'google/gemini-3.8-flash',provider:'google',windows:[],checked_at:new Date().toISOString()};await read();await box.getByText('Your Machine uses your Google Gemini key.').waitFor();await shot('in-use');

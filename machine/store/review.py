@@ -1727,8 +1727,6 @@ class ReviewStore:
                                       + f"; {r['why']}" for r in dated))
         if counts is not None:
             counts.update(people=len(named), recent=len(named) - len(older), orgs=len(firms), stale=len(dated))
-        for r in named + firms + dated:
-            db.execute('INSERT OR REPLACE INTO graph_role_asks(identifier,run_id,asked_at,people_shown) VALUES(?,?,?,1)', (r['id'], run_id, now()))
         # Where someone works, when a source may state it: people with no organization who have a LinkedIn headline.
         # Each asked once a month at most, and again by the next run when the run that asked failed (ORG_ASKED).
         unplaced = db.execute(f"SELECT DISTINCT n.* FROM graph_nodes n WHERE n.kind='person' AND {live('n')}>=0.1 AND json_extract(n.info,'$.org') IS NULL "
@@ -1742,9 +1740,12 @@ class ReviewStore:
                          'that say it, copied from their message or their headline on it). Not from who they write with or what about, and nothing more '
                          'than the organization; when the headline or messages don\'t say it, leave it:\n'
                          + '\n'.join(line(r, headed(db, r)) for r in unplaced))
-            for r in unplaced:
-                db.execute('INSERT OR REPLACE INTO graph_org_asks(identifier,run_id,asked_at) VALUES(?,?,?)', (r['id'], run_id, now()))
         fixed = graph.corrections_lines(db) if parts else ''
+        # Written last: everything above reads the whole Graph, seconds on a large store, before the write lock is taken
+        if (named or firms or dated or unplaced) and not db.in_transaction:
+            db.execute('BEGIN IMMEDIATE')
+        db.executemany('INSERT OR REPLACE INTO graph_role_asks(identifier,run_id,asked_at,people_shown) VALUES(?,?,?,1)', [(r['id'], run_id, now()) for r in named + firms + dated])
+        db.executemany('INSERT OR REPLACE INTO graph_org_asks(identifier,run_id,asked_at) VALUES(?,?,?)', [(r['id'], run_id, now()) for r in unplaced])
         if fixed:
             parts.append("The owner corrected these review roles before; learn what the owner means by a role:\n" + fixed)
         return '\n\n'.join(parts)

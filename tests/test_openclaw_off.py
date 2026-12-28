@@ -1113,6 +1113,25 @@ class WhileOff(Here):
         self.assertEqual([a for a in asked if 'plugins' in a], [])
 
 
+    def test_nothing_on_the_dashboard_or_in_the_doctor_asks_for_an_openclaw_command(self):
+        from machine.app import status
+        from machine.delivery import telegram_bot
+        for off in (True, 'lean', 'unused', 'never'):
+            self.config[openclaw_off.FLAG] = off
+            item = status.oauth_signin_item('claude', '', self.config)
+            self.assertEqual((item['url'], item['action']), ('#settings/model', 'Sign in again'))
+            self.assertEqual(openclaw_off.offers(self.config, 'gateway'), off == 'lean')
+        self.assertIn('openclaw models', status.oauth_signin_item('claude', '', {**self.config, openclaw_off.FLAG: False})['action'])
+        self.config.update({openclaw_off.FLAG: True, 'telegram_owner': '123'})
+        path = self.folder / 'config.json'
+        for reads, mark in ((True, '✓'), (False, '✗')):
+            path.write_text(json.dumps(self.config))
+            with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(openclaw_cli.subprocess, 'run', return_value=done(1)), \
+                    mock.patch.object(telegram_bot, 'reads', return_value=reads):
+                checks = onboarding.doctor(str(path))
+            self.assertEqual([m for m, text, _ in checks if text.startswith('Telegram')], [mark])
+            self.assertNotIn('openclaw pairing', str(checks))
+
     def test_a_browser_setting_added_while_off_keeps_only_the_browser_shut(self):
         """The to-do runs, since it may need no browser. A call to the browser opens nothing, and names the setting we don't follow."""
         ours = runner.Runner(SimpleNamespace(config=self.config, store=self.store()), engine=object())

@@ -368,6 +368,31 @@ class SharedGraph(unittest.TestCase):
             rows = [dict(r) for r in db.execute('SELECT id,account_id,kind,title,metadata FROM events WHERE id=?', (meeting,))]
             self.assertEqual(self.own.thread_labels(db, rows)[meeting].get('line_only'), True)
 
+    def test_a_to_do_moved_to_personal_leaves_its_projects_timeline_at_the_team(self):
+        """A shared project's Timeline has its to-dos' titles. A Personal one's never (docs/help/cards.md), and one
+        moved there later is taken back, also when the client email it came from stays shared."""
+        self.olive_mail()
+        stamp = timeutil.now()
+        with self.own.store.connect() as db:
+            graph.label(db, [self.event_id(self.own, 'work-1')], 'Renewal: Lee', 'review', stamp)
+            for card, title, area in (('c1', 'Send Lee the quote', None), ('c2', 'Bring Lee the borrowed tent', 'personal')):
+                db.execute('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,project,area) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                           (card, card, title, '', json.dumps([self.event_id(self.own, 'work-1')]), '["work"]', 'pending', stamp, 'Renewal: Lee', area))
+        with self.own.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, self.own.config, stamp)
+        self.rounds()
+        lines = lambda box: {x['line'] for x in self.projects_of(box)['Renewal: Lee']['timeline']}
+        for box in (self.adm, self.mem):
+            self.assertIn('To-do: Send Lee the quote', lines(box))
+            self.assertNotIn('borrowed tent', json.dumps(self.team(box)))
+        with self.own.store.connect() as db:
+            db.execute("UPDATE suggestions SET area='personal',account_ids='[\"home\"]' WHERE id='c1'")  # Area, Personal (Store.move_card)
+        self.rounds()
+        for box in (self.adm, self.mem):
+            self.assertIn('Lee asked for the renewal quote', lines(box))  # the client email stays
+            self.assertNotIn('Send Lee the quote', json.dumps(self.team(box)))
+
     def test_a_client_meeting_on_no_board_without_a_line_never_goes_as_its_title_to_someone_a_board_was_shared_with(self):
         """A board shared by name gives that teammate its items' titles as lines. A client meeting on no board is no
         item of it: without a review line nothing of it goes to them, not even "Meeting: <title>"."""

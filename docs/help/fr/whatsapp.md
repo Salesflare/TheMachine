@@ -7,7 +7,7 @@ code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/s
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
 translated: 23247c0d63f6cc38
 ---
-## Ce que WhatsApp lit
+## Ce que la connexion lit
 
 Vos discussions WhatsApp, en tant qu’appareil connecté au WhatsApp de votre téléphone, comme WhatsApp sur un ordinateur. Quand vous connectez WhatsApp, l’application envoie aussi vos anciennes discussions, parfois plusieurs années d’historique. Votre Machine les conserve toutes, mais seuls les messages des 7 derniers jours deviennent des tâches. Un nouveau message arrive sur votre Machine en 15 secondes environ.
 
@@ -51,7 +51,7 @@ Avec l’IA incluse, vos notes vocales sont envoyées à Microsoft Azure OpenAI 
 
 Les notes peuvent durer jusqu’à 10 minutes et peser jusqu’à 3 Mo. Limite de 200 par jour. Seules les notes vocales reçues après l’activation sont concernées. Si vous désactivez l’un des deux boutons, les photos et les notes vocales encore en attente sont supprimées, même si vous réactivez l’option ensuite. Les codes à usage unique présents dans une note vocale sont ignorés.
 
-## Ce que WhatsApp peut envoyer
+## Ce que la connexion peut envoyer
 
 Envoyez un texte ou un fichier de 18 Mo maximum, avec une légende facultative, dans une discussion existante. Avant d’envoyer un fichier depuis une tâche, vous pouvez l’ouvrir à partir du brouillon.
 

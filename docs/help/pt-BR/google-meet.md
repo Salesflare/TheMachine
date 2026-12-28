@@ -1,7 +1,7 @@
 ---
 title: Google Meet
 area: connections
-summary: Transcrições e notas do Gemini das reuniões do Meet que você organiza. Ele só lê.
+summary: Transcrições e notas do Gemini das reuniões do Meet que você organiza. A integração só lê.
 covers: connector:google_meet
 code: connectors/google_meet.py, onboarding.py
 site: Sign in with Google
@@ -17,7 +17,7 @@ Cada uma aparece na reunião correspondente do seu Calendário: as notas do Gemi
 
 ## O que ele pode fazer
 
-Nada no Meet, no Docs ou no Drive. Ele só lê e nunca ativa transcrições sozinho.
+Nada no Meet, no Docs ou no Drive. A integração só lê e nunca ativa transcrições sozinha.
 
 ## O que ele pede
 

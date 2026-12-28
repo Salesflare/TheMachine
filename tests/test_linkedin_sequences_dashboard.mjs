@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {join} from 'node:path';
 import {dashboardPage} from './dashboard-page.mjs';
-import {catalogText,readCatalog} from './i18n-catalog.mjs';
+import {catalogText,fillCatalogText,readCatalog} from './i18n-catalog.mjs';
 import {quiet} from './page-calls.mjs';
 import {chromium} from './browser.mjs';
 
@@ -263,7 +263,7 @@ try{
   // ---- {personal_line}: the note says how much room is left for it, and Approve that it goes out as written
   shown=own;await edit();asked.length=0;
   const left=200-note('').replace('{first}','Maximiliana').length;
-  assert.equal(await dialog.locator('[data-count]').textContent(),text('{} characters left for the personal line',left));
+  assert.equal(await dialog.locator('[data-count]').textContent(),fillCatalogText(en['{} characters left for the personal line'].other,left));
   const says1=text('{} is written for each person by whoever adds them. It goes out without a separate approval. People shows each message before it goes.','{personal_line}');
   assert.equal(await dialog.locator('#lsq-own').textContent(),says1);
   await dialog.locator('.lsq-step').nth(1).scrollIntoViewIfNeeded();await shot('line-editor');

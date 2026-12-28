@@ -2203,7 +2203,7 @@ class DecisionsStore:
             previous=db.execute('SELECT * FROM action_jobs WHERE suggestion_id=? AND revision=?',(suggestion_id,revision)).fetchone()
             if previous and action['kind'] in MESSAGE_KINDS:action=send_later.tried_before(action,json.loads(previous['payload']),send_retry_ok(previous,action['kind']))
             if later:
-                if previous and previous['status'] not in send_later.RESEND:return {'status':previous['status'],'duplicate':True}
+                if previous and previous['status'] not in send_later.RESEND and not send_retry_ok(previous,action['kind']):return {'status':previous['status'],'duplicate':True}
                 return send_later.schedule(db,row,revision,action,approval_id,source,self.based(db,basis,source,approval_id),later,now())
             if previous and action['kind'] in ('prepare','finish') and previous['status'] in ('needs_input','finish_uncertain','cancelled','failed','blocked','paused') and previous['approval_id']!=approval_id:
                 # The same approved step resumes, not a new operation. An unknown outcome

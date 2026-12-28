@@ -3,8 +3,8 @@
 - Talk on the watch is the dashboard's own Talk live, run by the phone app (wear-talk-bridge.js): nothing here.
 - wear_todos: returns the "For you" count and its whole list (title, one-line summary, due) using the same rules as
   the dashboard and phone notifications, plus the next meetings (_next_meetings), so the watch answers "What's next?"
-  or "What's my next meeting?" by itself, without a model. Never exposes Send or Do it actions; the watch only marks
-  done or snoozes via the existing decide action (surface 'wear').
+  or "What's my next meeting?" by itself, without a model. Each says its lead (do or draft) when that is plain from its
+  row, so its button is there at once; what one to-do offers, its chat and its draft are machine/app/wear_todo.py.
 - wear_add / wear_undo_add: Add a to-do by voice on the watch: the spoken words become a to-do as New to-do makes it,
   once per watch id however often the phone asks again; its Undo takes it back while it is still new.
 - wear_meeting_chunk: accepts one 16 kHz mono 16-bit WAV audio chunk from a watch meeting recording, transcribes it
@@ -47,6 +47,7 @@ from concurrent.futures import Future
 
 from machine.agents import jobs as agent_jobs
 import i18n
+import next_actions
 from machine import locale_prefs
 from machine.meetings import meeting_mail
 from machine.meetings import meeting_notes
@@ -59,6 +60,7 @@ from machine.voice import voice_input
 from machine.voice import voice_labels
 from machine.actions import WEAR_ACTIONS
 from machine.app.new_cards import owner_card_area
+from machine.app.wear_todo import WearTodo
 from machine.credentials import quiet
 from machine.cards import NOT_FOR_OWNER_SQL
 from machine.text import code_text
@@ -66,7 +68,7 @@ from machine.delivery import desk
 from machine.delivery.push import app_next_step, app_wake
 from machine.sources.calendar import calendar_owned
 from machine.owner_error import OwnerError
-from machine import owner_name, table_names, todo_states
+from machine import owner_name, table_names, todo_kinds, todo_states
 from models import has_model
 from machine.sources.reading import CALENDAR_SERVICES
 from timeutil import local_tz, now
@@ -231,13 +233,21 @@ def _working(db, current):
     return frozenset(r[0] for r in runs if r[1] and dt.datetime.fromisoformat(r[1]) > since)
 
 
+def _first_look(row, blocked):
+    """The words of a waiting to-do's Do it as the dashboard names it, from its row alone, and whether it writes something; None when more decides it (wear_todo)."""
+    if row['status'] != 'pending' or blocked or row.get('owner_step') or row.get('skill_proposal') or row.get('preparation_status') or todo_kinds.close_only(row):
+        return None
+    label = next_actions.do_label(next_actions.visible_actions(row.get('next_action'), for_todo=True))
+    return i18n.t(label), label != 'Do it'
+
+
 # The open to-dos the watch may show, with coding agents' jobs or not (agent_jobs.shown_preparation)
 _ON_WATCH = {handing: f'SELECT s.*,{agent_jobs.shown_sql(handing, card="s.id")} preparation_status,p.reason preparation_reason '
              f'FROM (SELECT * FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} AND NOT {NOT_FOR_OWNER_SQL} LIMIT 2000) s '
              'LEFT JOIN preparations p ON p.suggestion_id=s.id' for handing in (True, False)}
 
 
-class WearApp:
+class WearApp(WearTodo):
     _wear_told = None  # (when the phone last asked for the watch, what was being worked on then): wear_wake_step
     _wear_woken = None  # when wear_wake_step last woke it
     ACTIONS = dict.fromkeys(WEAR_ACTIONS, 'wear_action')
@@ -307,8 +317,8 @@ class WearApp:
         dashboard's order: the dashboard's For you count (dashboard/todos-for-you.js), so the watch and the phone app
         say the same number. That list has every open to-do, also one prepared ahead for later (deliver_after, shown
         with its time chip), and the Fleet's asks (the To-dos badge's own stand-in for them, fleet.summary; counted,
-        not listed: the watch says how many wait on the phone). Never exposes Send or Do it actions: the watch only
-        marks done or snoozes via decide."""
+        not listed: the watch says how many wait on the phone). lead: its first button, only a first look at the row for
+        the watch to draw at once; wear_todo says what it really offers."""
         ordered, asks = self.for_you()
         current = now()
         items = []
@@ -318,6 +328,8 @@ class WearApp:
             item = {'id': row['id'], 'title': notify.clip(code_text(row.get('title')), TITLE_CHARS), 'summary': summary}
             if row.get('due'):
                 item['due'] = str(row['due'])[:10]
+            if lead := _first_look(row, blocked):
+                item['lead'], item['writes'] = lead
             items.append(item)
         with self.store.connect() as db:
             working = _working(db, current)
@@ -669,31 +681,39 @@ class WearApp:
     def wear_notes_left(self):
         """With the notes scan (meeting_notes_step): a recording without a calendar meeting whose notes a usage limit, a
         failed turn or a restart cut off gets them now, one at a time, NOTES_TRIES turns at most. Its transcript was saved
-        at once. Not Listen all day's: the review reads what was said there. The session it writes, or None."""
+        at once. A Listen all day conversation too, also when only its first pieces are in its notes: as background
+        work, within the budget. The session it writes, or None."""
         if self._wear_writing() or self.background_pause(owner=True):
             return None
         since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=meeting_writer.RECENT_DAYS)).isoformat()
         try:
             with self.store.connect() as db:
-                rows = db.execute(f'SELECT account_id,source_id,title,body,occurred_at,metadata FROM events AS t WHERE account_id IN {table_names.ACCOUNTS} '
-                                  "AND kind='meeting.transcript' AND deleted=0 AND occurred_at>=? AND NOT EXISTS (SELECT 1 FROM events AS n "
-                                  "WHERE n.account_id=t.account_id AND n.source_id=replace(t.source_id,':transcript',':notes')) ORDER BY occurred_at DESC LIMIT 50", (since,)).fetchall()
+                rows = db.execute(f'SELECT t.id,t.account_id,t.source_id,t.title,t.body,t.occurred_at,t.metadata,n.id AS notes_id,n.deleted AS notes_gone,n.metadata AS notes_meta '
+                                  "FROM events AS t LEFT JOIN events AS n ON n.account_id=t.account_id AND n.source_id=replace(t.source_id,':transcript',':notes') "
+                                  f"WHERE t.account_id IN {table_names.ACCOUNTS} AND t.kind='meeting.transcript' AND t.deleted=0 AND t.occurred_at>=? "
+                                  'ORDER BY t.occurred_at DESC LIMIT 200', (since,)).fetchall()
+                for row in rows:
+                    via, session_id = (row['source_id'].split(':') + [''])[:2]
+                    listen, meta = session_id.startswith(LISTEN_PREFIX), json.loads(row['metadata'] or '{}')
+                    ended = meta.get('end_at') or row['occurred_at']
+                    behind = listen and not row['notes_gone'] and str(json.loads(row['notes_meta'] or '{}').get('end_at') or '') < ended
+                    if (via in meeting_notes.OWN_RECORDINGS and (row['notes_id'] is None or behind)
+                            and meeting_writer.misses(db, row['id'], len(row['body'])) < NOTES_TRIES
+                            and not (listen and self.background_pause(job='meeting-notes'))):
+                        break
+                else:
+                    return None
         except sqlite3.Error as error:
             LOG.warning('recordings without notes not looked for error=%s', type(error).__name__)
             return None
-        for row in rows:
-            via, session_id = (row['source_id'].split(':') + [''])[:2]
-            if via not in meeting_notes.OWN_RECORDINGS or session_id.startswith(LISTEN_PREFIX) or self._wear_tries().get(session_id, 0) >= NOTES_TRIES:
-                continue
-            meta = json.loads(row['metadata'] or '{}')
-            self._wear_write_unmatched_async(session_id, row['account_id'], row['title'], row['occurred_at'], meta.get('end_at') or row['occurred_at'],
-                                             meta.get('duration_seconds') or 0, row['body'], via)
-            return session_id
-        return None
+        self._wear_write_unmatched_async(session_id, row['account_id'], row['title'], row['occurred_at'], ended, meta.get('duration_seconds') or 0, row['body'], via)
+        return session_id
 
-    def _wear_tries(self):
-        """{session: turns that failed for its notes} since the app started."""
-        return self.__dict__.setdefault('_wear_notes_tried', {})
+    def _wear_missed(self, account_id, source_id, transcript, tries=1):
+        with self.store.connect() as db:
+            row = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
+            if row:
+                meeting_writer.missed(db, row['id'], len(transcript), now(), tries)
 
     def _wear_write_unmatched(self, session_id, account_id, title, started_at, ended_at, duration, transcript, via='wear'):
         stand_in = getattr(self, 'notes_model', None)
@@ -718,10 +738,10 @@ class WearApp:
         except Exception as error:  # noqa: BLE001 - transcript is already saved
             LOG.warning('wear unmatched meeting notes failed error=%s', type(error).__name__)
             if not self.background_pause(owner=True):   # a usage limit is waited out, it is no try (wear_notes_left)
-                self._wear_tries()[session_id] = self._wear_tries().get(session_id, 0) + 1
+                self._wear_missed(account_id, f'{via}:{session_id}:transcript', transcript)
             return
         if not notes:
-            self._wear_tries()[session_id] = NOTES_TRIES   # nothing in it to note
+            self._wear_missed(account_id, f'{via}:{session_id}:transcript', transcript, NOTES_TRIES)   # nothing in it to note
             return
         named = meeting['name_it'] and meeting_writer._line((meeting_writer._json(reply) or {}).get('title'), 60)
         if named:   # the notes keep the time they started at, as the plain title has it

@@ -18,7 +18,7 @@ Lees het concept helemaal door en scroll zo nodig naar het einde om **Versturen*
 
 Gebruik **Snoozen** om te kiezen wanneer de taak terugkomt, of **Niet nodig** om die af te wijzen. Met **Ongedaan maken** maak je die keuze ongedaan. Druk op Escape of klik buiten het pop-upvenster om het te sluiten.
 
-Zolang de extensie is gekoppeld, vervangt de status de regel **Openen in The Machine** in de notities van de taak. Zonder de extensie opent de link de to-do nog steeds. Oudere vermeldingen worden tijdens het synchroniseren opgeruimd. Je eigen notities blijven behouden.
+Zolang de extensie is gekoppeld, vervangt de status de regel **Open in The Machine** in de notities van de taak. Zonder de extensie opent de link de to-do nog steeds. Oudere vermeldingen worden tijdens het synchroniseren opgeruimd. Je eigen notities blijven behouden.
 
 De extensie werkt met de taakapps die je hebt gekoppeld: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) of [Google Tasks](google-tasks.md). Bij een taak die je Machine nog niet heeft opgehaald, verschijnt geen knop. Probeer het een paar minuten nadat je de taak hebt toegevoegd opnieuw.
 

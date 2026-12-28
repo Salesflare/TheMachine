@@ -195,6 +195,13 @@ def _lines(found, room, line_of):
     return lines, entries
 
 
+def stands(state, due, settled=''):
+    """How a promise stands, in words a model can't take for open: "kept, due Friday" read as one still to keep, so a closed one has no due date. settled: when it was
+    marked so, which is not the day it was done."""
+    closed, on = {'kept': ('done', 'nothing left to do'), 'dropped': ('dropped', 'no longer owed'), 'answered': ('answered', 'nothing left to do')}, f' on {settled[:10]}' if settled else ''
+    return f"{'marked ' if on else ''}{closed[state][0]}{on}, {closed[state][1]}" if state in closed else ('open, a to-do now' if state == 'card' else 'open') + (f', due {due}' if due else ', no date')
+
+
 def promises(app, about, room):
     """Open and lately closed promises on the question's records or on a message the search found for it."""
     accounts, nodes, hits = about['accounts'], [s['id'] for s in about['subjects']], set(about['best'])
@@ -228,13 +235,11 @@ def promises(app, about, room):
         if r['event_id'] in kept and (_within(r['made_at'], about['days']) or (day and _within(day, about['days']))):
             found.append(r)
     found.sort(key=lambda r: (r['event_id'] not in on, r['state'] not in ('open', 'card')))  # on the record first, open first, newest first
-    states = {'open': 'open', 'card': 'open, a to-do now', 'kept': 'kept', 'dropped': 'dropped', 'answered': 'answered'}
-
     def line_of(n, p):
         tag = f'P{n}'
         who = f"the owner together with {_data(p['who'])}" if p.get('together') else \
             f"the owner to {_data(p['who'])}" if p['direction'] == 'mine' else f"{_data(p['who'])} to the owner"
-        line = (f"[{tag}] Promise by {who}, {states.get(p['state'], p['state'])}, {'due ' + p['due'] if p['due'] else 'no date'}, "
+        line = (f"[{tag}] Promise by {who}, {stands(p['state'], p['due'])}, "
                 f"said {str(p['made_at'])[:10]}: <<<{_data(p['what'])[:PROMISE_CHARS]}>>>")
         note = lambda: memory_use.note('promise', p['id'], line, 'about' if p['event_id'] in on else 'search', about=nodes if p['event_id'] in on else (),
                         source='signal', at=p['made_at'])

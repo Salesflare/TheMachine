@@ -314,11 +314,13 @@ prints what the pages would say (50 pairs, and the roles that name an organizati
 With `careful_names` on (off by default), a build looks at what speaks against it before one full name makes two addresses or chats one
 person (`machine/graph/by_name.py`): plain code, worked out again each build.
 
-- **Two people**: both addresses write in one conversation and stand on one mail there. Someone who copies their other address in, or is
-  written to at both, doesn't answer themself. Also with a different birthday or LinkedIn profile on record, or another country when the name is
-  not a rare one among your contacts. They are not asked about either.
+- **Two people**: both addresses write in one conversation and stand on one mail there, at one company or at two. Someone who copies their
+  other address in, or is written to at both, doesn't answer themself. Also with a different birthday or LinkedIn profile on record, or another country when the name is
+  not a rare one among your contacts. They are not asked about either. Nor does a third address, or a phone number both write under
+  their mail, make them one.
 - **Can't tell**, so they stay two: a name that is common among your own contacts, with nothing else that agrees; or a rare one in two
-  countries. How common a name is, is counted in your own contacts: how many share the first name and how many the last. No list of names is used.
+  countries. Also when both write in one conversation, but one of the two is a private address, or both are the same before the @: people go
+  on from their other address, and a company gets another website. How common a name is, is counted in your own contacts: how many share the first name and how many the last. No list of names is used.
 - **One person**: a rare name, as without the setting, or a common one and one thing more on both sides: the company their LinkedIn headline
   names and the other writes from, a phone number, LinkedIn profile or birthday (their email signature says some of these), or a small project.
   Another employer alone says little: people change jobs, and a company's website is often called otherwise than the company.
@@ -2922,7 +2924,8 @@ front of you.
   (`draft_on_screen`: on a to-do, in its chat or on Talk's card; in a browser or inside the desktop or phone app, which
   of those it cannot say), Talk live read the whole draft out (`draft_read_aloud`), or Siri on the iPhone app showed
   and said the whole draft before the owner confirmed it (`draft_on_siri`), or The Machine in Slack posted the whole
-  draft as the to-do's result (`draft_on_slack`; a yes written there sends only that text). Gemini on the Android app is not one:
+  draft as the to-do's result (`draft_on_slack`; a yes written there sends only that text), or the watch showed it to
+  its last line (`draft_on_watch`, `machine/app/wear_todo.py`; its Send, and a yes in the chat there, send only that text). Gemini on the Android app is not one:
   the app hands the draft to a model, which proves no reader, so no showing is kept. Sending a to-do to a page or a
   phone proves nothing about a reader and is not recorded. Everything else is unknown, never "not shown": a to-do's
   title and text on any surface, a next action that is not a message with recipients, a notification or digest in

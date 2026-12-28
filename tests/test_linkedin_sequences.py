@@ -179,6 +179,54 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.assertIn('sent', self.step(TUESDAY + dt.timedelta(minutes=31)))
         self.assertEqual(self.people(sid)['ada-example']['state'], 'waiting')
 
+    def test_an_accept_during_a_long_pause_counts_and_nobody_expires_unlooked(self):
+        sid = self.make('connect', ['Hi', 'Hi {first_name}', 'Thanks {first_name}'], **{'ada-example': ('Ada Example', None), 'bob-example': ('Bob Example', None)})
+        for m in range(0, 80, 10):
+            self.step(TUESDAY + dt.timedelta(minutes=m))
+        self.assertEqual({p['step'] for p in self.people(sid).values()}, {'accept'})
+        with self.store.connect() as db:
+            seq.pause(db, sid, by='owner', at=(TUESDAY + dt.timedelta(hours=2)).isoformat())
+        later = TUESDAY + dt.timedelta(days=28)
+        self.step(later)
+        self.assertEqual({p['state'] for p in self.people(sid).values()}, {'waiting'})  # paused: nobody expires
+        with self.store.connect() as db:
+            seq.resume(db, sid, later.isoformat())
+        self.reader.profiles['ada-example']['relationship'] = 'connected'  # not among the newest connections any more
+        with patch.object(seq, '_profile', return_value=(None, {'wait': 'busy'})):
+            self.step(later)
+        self.assertEqual({p['state'] for p in self.people(sid).values()}, {'waiting'})  # not looked at: not expired
+        self.step(later + dt.timedelta(minutes=31))
+        people = self.people(sid)
+        self.assertEqual((people['ada-example']['state'], people['bob-example']['state']), ('done', 'expired'))
+        self.assertEqual([(c[0], c[2], c[4]) for c in self.sends()][2:], [('send', 'ada-example', 'Thanks Ada')])  # what follows her accept
+        asked = [c for c in self.reader.calls if c[0] == 'relationship']
+        self.assertLessEqual(int(asked[-2][asked[-2].index('--since') + 1]), int((TUESDAY + dt.timedelta(hours=1)).timestamp() * 1000))
+
+    def test_activity_says_a_deleted_sequence_sent_it_not_the_welcome(self):
+        sid = self.make('existing', ['Hi {first_name}', 'Two'], **{'ada-example': ('Ada Example', 'connected')})
+        self.assertIn('sent', self.step(TUESDAY))
+        with self.store.connect() as db:
+            self.assertEqual(seq.activity_lines(db, 5)[0]['by'], 'Existing, approved once')
+            seq.delete(db, sid)
+            self.assertEqual(seq.activity_lines(db, 5)[0]['by'], 'A deleted LinkedIn sequence, approved once')
+
+    def test_a_link_with_linkedins_own_id_works_and_never_doubles_someone(self):
+        own = 'ACoAABcDeFgHiJkLmNoPqRsTuVwXyZ012345678'
+        self.assertEqual(seq.slug_of(f'https://www.linkedin.com/in/{own}?mini=1'), own)
+        self.assertEqual(seq.slug_of('https://www.linkedin.com/in/Ada-Example/'), 'ada-example')
+        sid = self.make('existing', ['Hi {first_name}'], **{own: ('Ada Example', 'connected')})
+        self.assertIn('sent', self.step(TUESDAY))
+        self.assertEqual(self.sends()[0][2], own)
+        self.reader.profiles['ada-example'] = person('ada-example', 'Ada Example', 'connected')
+        with self.store.connect() as db:
+            self.assertEqual(seq.add(db, sid, 'Ada Example', 'ada-example', 'owner', TUESDAY.isoformat()), 'added')
+        self.assertEqual(self.step(TUESDAY + dt.timedelta(hours=1))['why'], 'double')
+        self.assertEqual(len(self.sends()), 1)
+        other = self.make('connect', ['Hi', 'Hi {first_name}', 'Thanks'], **{own: ('Ada Example', None)})
+        self.reader.profiles[own]['slug'] = 'Ada-Example'
+        self.step(TUESDAY + dt.timedelta(hours=2))
+        self.assertEqual(list(self.people(other)), ['ada-example'])  # by their name in links from the first look on
+
     # ---- A: two messages to existing connections
 
     def test_a_two_messages_in_order(self):

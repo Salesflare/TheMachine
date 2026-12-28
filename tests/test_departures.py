@@ -248,6 +248,17 @@ class Said(unittest.TestCase):
             for key in ('thread_id', 'in_reply_to'):
                 self.assertEqual(bounces.steer(db, {**self.DRAFT, key: 'x'}, [])[0]['to'], self.DRAFT['to'], 'a thread stays as it is')
 
+    def test_a_bounce_never_sends_to_an_address_they_left(self):
+        self.gone()
+        with self.store.connect() as db:
+            graph.person_edit(db, KIM, {'emails': ['kim@globex.example', self.NEW]}, tg.NOW.isoformat())
+        self.build()
+        with self.store.connect() as db:
+            bounces.ensure(db)
+            db.execute("INSERT INTO email_bounces(address,kind,bounced_at,updated_at) VALUES(?,'hard',?,?)", (self.NEW, tg.NOW.isoformat(), tg.NOW.isoformat()))
+            draft = {**self.DRAFT, 'to': [self.NEW]}
+            self.assertEqual((bounces.working(db, self.NEW), bounces.steer(db, draft, [])[0]), (None, draft))
+
     def test_a_mailbox_at_a_mail_provider_is_no_organization(self):
         who = 'Pat Low <pat.low@gmail.com>'
         self.add(tg.mail(30, 'Sam <sam@acme.com>', 'pat.low@gmail.com', labels=['SENT']), tg.mail(29, who, 'sam@acme.com'))

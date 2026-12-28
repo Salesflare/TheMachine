@@ -26,9 +26,9 @@ Android에서는 **설정**의 **계정**에서 **로그아웃**을 누르면 �
 
 ## 링크를 앱에서 열기
 
-호스팅된 Machine을 사용하는 경우 휴대폰에서 대시보드 링크를 누르면 앱에서 열려요. 예를 들어 Todoist, Microsoft To Do 또는 Google Tasks의 할 일에 있는 **The Machine에서 열기**나 **채팅**을 누르면 해당 할 일이나 채팅이 열려요.
+호스팅된 Machine을 사용하는 경우 휴대폰에서 대시보드 링크를 누르면 앱에서 열려요. 예를 들어 Todoist, Microsoft To Do 또는 Google Tasks의 할 일에 있는 **Open in The Machine**나 **채팅**을 누르면 해당 할 일이나 채팅이 열려요.
 
-TickTick 복사본 본문에 있는 **The Machine에서 열기** 링크를 눌러도 해당 할 일이 앱에서 열려요.
+TickTick 복사본 본문에 있는 **Open in The Machine** 링크를 눌러도 해당 할 일이 앱에서 열려요.
 
 그 밖의 대시보드 링크, 다른 사람의 Machine 링크, 앱이 설치되지 않은 상태에서 누른 링크는 이전처럼 브라우저에서 열려요. 직접 호스팅하는 Machine의 링크는 계속 브라우저에서 열려요. 앱은 함께 제작된 주소만 열 수 있어요.
 

@@ -20,7 +20,7 @@ The text lands in the box, where your cursor was. Nothing is sent: read it, chan
 Pick it in **Settings**, **General**, under **Voice input**. A short line there says which one is in use.
 
 - **Automatic** (the default): OpenAI turns it into text when your Machine uses OpenAI (an OpenAI key, or a ChatGPT plan that allows audio). Otherwise your Machine does it itself and the recording never leaves it.
-- **On this Machine**: always on your Machine, even when OpenAI is set up.
+- **On this Machine**: always on your Machine, even when OpenAI is set up. Voice messages to [your own Telegram bot](telegram.md) too.
 - **With OpenAI**: always OpenAI.
 
 Without OpenClaw, a speech-to-text model you listed for your own AI address is used first, once it has written down a short test recording. A ChatGPT plan alone can't do it then, so your Machine does.

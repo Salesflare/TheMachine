@@ -84,8 +84,8 @@ PLACEHOLDERS = {'email': 'alex@example.com', 'connection_id': '00000000-0000-000
 # Per-account identity: never copied when a new account starts from one you already have.
 IDENTITY = {'id', 'email', 'signin', 'owner_emails', 'display_name', 'connection_id', 'team_id', 'user_id', 'slack_host', 'node_id',
             'identity_sha256', 'store', 'calendar_id', 'handle', 'login', 'url', 'workspace_id', 'brand_ids', 'workspace_name', 'admin_id', 'region', 'stripe_account', 'account_name', 'shared',
-            'exclude', 'excluded_terms', 'scope', 'browser_profile', 'browser_cdp', 'connected_at', 'boundary_by', 'tenant_id',
-            'scope_check', 'workspace', 'member_name', 'member_id', 'member_email'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
+            'exclude', 'excluded_terms', 'scope', 'browser_profile', 'browser_cdp', 'connected_at', 'boundary_by', 'tenant_id', 'signals', 'actions', 'writes_since',
+            'scope_check', 'workspace', 'member_name', 'member_id', 'member_email', 'ticktick_taken_over', 'intercom_oauth', 'reply_credential', 'reply_admin_id', 'reply_admin_name'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
 # The source is set up but can't serve right now (shared browser in use, rate limit): saved anyway, and the
 # collector's own retry reads it, instead of failing setup over a moment's contention.
 BUSY = ('x_browser_busy', 'linkedin_browser_busy', 'x_rate_limited', 'outlook:microsoft_signin_pending', 'microsoft_broker_busy', 'microsoft_signin_blocked')
@@ -125,7 +125,7 @@ HINTS = (
     ('android_offline', 'the phone is not connected to OpenClaw right now; open the OpenClaw app on it'),
     ('android_notifications_unavailable', 'allow notification access for the OpenClaw app on the phone'),
     ('android_identity_mismatch', 'that phone is not paired with OpenClaw any more; pick it again'),
-    ('android', 'the OpenClaw Gateway could not reach the phone'),
+    ('android_needs_app', 'connect your phone again, from The Machine app on it'), ('android', 'the OpenClaw Gateway could not reach the phone'),
     ('x_browser_busy', 'your Machine’s browser was busy; it retries by itself'),
     ('linkedin_browser_busy', 'your Machine’s browser was busy; it retries by itself'),
     ('x_rate_limited', 'X asked to slow down; it retries by itself'),
@@ -2981,14 +2981,14 @@ def doctor(config_path, workspace=None):
     owner = str(config.get('telegram_owner') or '')
     if not owner:
         add('✓', 'Telegram off: to-dos reach you through the dashboard app (add it to your home screen and turn on notifications)')
+    elif openclaw_off.on(config) and not openclaw_off.unused(config): add(*importlib.import_module('machine.delivery.telegram_bot').doctor(config))
     elif not owners:
         add('!', 'could not confirm your Telegram ID in OpenClaw', 'message your bot; if it asks for pairing: openclaw pairing approve telegram <code>')
-    elif owner in owners:
-        add('✓', f'Telegram {owner} is approved in OpenClaw')
+    elif owner in owners: add('✓', f'Telegram {owner} is approved in OpenClaw')
     else:
         add('✗', f'telegram_owner {owner} is not an approved Telegram sender in OpenClaw (found {", ".join(owners)})',
             'set telegram_owner in config.json to your own ID, or approve it: openclaw pairing list telegram')
-    bots = telegram_accounts(openclaw_settings()) if owner else []
+    bots = telegram_accounts(openclaw_settings()) if owner and not openclaw_off.on(config) else []
     configured = str(config.get('telegram_account') or 'default')
     if bots and configured not in bots:
         add('✗', f'telegram_account {configured} is not a Telegram account in OpenClaw (there: {", ".join(bots)})',

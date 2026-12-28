@@ -28,7 +28,7 @@ Tus tareas abiertas también aparecen en Google Tasks, incluidas las pospuestas 
 
 Las copias mantienen el mismo orden que tus tareas en The Machine: primero, las que requieren tu atención; después, las que están en espera; y, por último, las pospuestas, cada una con la fecha en que vuelve a aparecer. Si arrastras una a otro sitio, se queda allí hasta que cambie el orden en The Machine.
 
-Cuando pospones una tarea, su copia sigue abierta y se mueve al día en que vuelve a aparecer. Si está en espera de otras personas, su copia se mueve al momento en que toca hacer seguimiento. La fecha límite original se mantiene en la tarea de The Machine. Las notas de una copia incluyen una línea de **Abrir en The Machine**, junto a cualquier otra nota que hayas añadido.
+Cuando pospones una tarea, su copia sigue abierta y se mueve al día en que vuelve a aparecer. Si está en espera de otras personas, su copia se mueve al momento en que toca hacer seguimiento. La fecha límite original se mantiene en la tarea de The Machine. Las notas de una copia incluyen una línea de **Open in The Machine**, junto a cualquier otra nota que hayas añadido.
 
 Google Tasks solo conserva el día. Si mueves una copia a un día posterior, la tarea también se mueve, junto con sus otras copias. Una fecha asignada por The Machine nunca cuenta como una nueva posposición.
 

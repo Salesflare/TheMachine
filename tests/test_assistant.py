@@ -943,7 +943,7 @@ class SlackInvariants(unittest.TestCase):
         parent = {'ts': f'{now - 3600:.6f}', 'text': 'Prepare a proposal', 'reply_count': 1}
         reply = {'ts': f'{now - 1800:.6f}', 'thread_ts': parent['ts'], 'text': 'Updated deadline'}
         source, calls = self.source([{'messages': [parent]}, {'messages': [{'ts': f'{now - 60:.6f}', 'text': 'Hello'}]},
-                                     {'messages': []}, {'messages': [parent, reply]}])
+                                     {'messages': [parent]}, {'messages': [parent, reply]}])
         machine_app_sync.sync_slack(self.store, RESTLESS, self.account, source)
         machine_app_sync.sync_slack(self.store, RESTLESS, self.account, source)
         self.assertEqual([(m, p['channel']) for m, p in calls], [('conversations.history', 'C1'), ('conversations.history', 'C2')])

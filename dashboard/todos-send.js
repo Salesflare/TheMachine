@@ -194,7 +194,8 @@ function replyRestore(box,s){for(const o of s.recent||[]){
  o.thread=s.thread;o.cancelled=()=>replyDrop(o);
  box.pend.push(o);replyTrack(o);lazyRun('replysent',()=>replyGo(o,s,box,true))
 }}
-function replyKeep(k,b,missing){ktWrite(k,x=>missing&&x||(b.trim()?{k,id:'reply',rev:'',at:Date.now(),by:ktTab,open:false,v:{b},o:[]}:null))}
+// r: an email's To, Cc, Bcc, subject and From, when they were changed (gmBox)
+function replyKeep(k,b,missing,r){ktWrite(k,x=>missing&&x||(b.trim()?{k,id:'reply',rev:'',at:Date.now(),by:ktTab,open:false,v:{b,...r?{r}:{}},o:[]}:null))}
 // A reply kept before 2026-12-22 was kept under the chat's name: it moves to its conversation when no other one has
 // that name; otherwise it stays out, as it could be the other's
 async function replyOld(s){const e=ktGet(s.named);if(!e||ktGet(s.key))return;

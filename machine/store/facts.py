@@ -395,10 +395,17 @@ def linked_since(db, nodes, since):
     return out
 
 
-def move_link(db, fact_id, node, to):
-    """A fact learned while two people were taken for one is about the other of them, or nobody can tell whom (to None):
-    machine/graph/doubles.py and parted.py."""
-    to and db.execute('INSERT OR IGNORE INTO fact_about(fact_id,node_id,by,created_at,removed_at,part) SELECT fact_id,?,by,created_at,removed_at,part FROM fact_about '
+NOBODY = 'person:unknown'  # whom a fact is about when nobody can tell: no page has it, and it is no general one that goes to connected AIs or the team
+
+
+def move_link(db, fact_id, node, to, private=False):
+    """A fact learned while two people were taken for one is about the other of them, or nobody can tell whom (to None; private:
+    one of them is personal, so it stays out of Work): machine/graph/doubles.py and parted.py."""
+    if private and not to:
+        db.execute("UPDATE facts SET side='personal' WHERE id=? AND side IS NULL", (fact_id,))
+    to = to or NOBODY
+    db.execute("UPDATE facts SET scope='with:'||? WHERE id=? AND scope='with:'||?", (to, fact_id, node))  # what holds with them only
+    db.execute('INSERT OR IGNORE INTO fact_about(fact_id,node_id,by,created_at,removed_at,part) SELECT fact_id,?,by,created_at,removed_at,part FROM fact_about '
                'WHERE fact_id=? AND node_id=?', (to, fact_id, node))
     db.execute('DELETE FROM fact_about WHERE fact_id=? AND node_id=?', (fact_id, node))
 
@@ -536,7 +543,7 @@ def sorted_facts(db, moves, texts):
     for fact_id, part, private in moves:
         if part:
             db.execute("UPDATE fact_about SET part=? WHERE fact_id=? AND removed_at IS NULL AND (part IS NULL OR part IN ('them','rule')) "
-                       "AND node_id IN (SELECT id FROM graph_nodes WHERE kind='person')", (part, int(fact_id)))
+                       "AND EXISTS (SELECT 1 FROM graph_nodes n WHERE n.id=fact_about.node_id AND n.kind='person')", (part, int(fact_id)))  # looked up: a list of everyone was made for each fact
         if private is not None:
             read_private(db, {fact_id: private}, texts)
 

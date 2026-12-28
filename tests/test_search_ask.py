@@ -716,7 +716,7 @@ class AskMemory(unittest.TestCase):
         found = self.ask('what is open with kim vale?', 'work')
         text = self.memory()
         self.assertIn('<<<send the signed contract>>>', text)
-        self.assertIn(', kept, no date, said', text)  # closed in the last 30 days: still told, as kept
+        self.assertIn(', done, nothing left to do, said', text)  # closed in the last 30 days: still told, as kept
         self.assertNotIn('book the table', text)
         self.assertIn('Summary of Kim Vale', text)
         self.assertIn('<<<Moving the pilot to March with the budget unchanged.>>>', text)
