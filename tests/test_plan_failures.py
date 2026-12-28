@@ -160,10 +160,15 @@ class Bench:
         if self.app is not None:
             self.app.stop.set()  # as systemd stops it: the app and its engine at one moment
             self.app.own_loop().engine.close()
+            self.kept.close()
             chatgpt_plan.forget()
         app = self.app = object.__new__(main.App)
         app.config, app.store = self.config, main.Store(self.config['database'])
         app.store.accounts = self.config['accounts']
+        # As the service has it (machine/app/serve.py): a new connection reads the whole schema, and 25,000 of them were most of the time here
+        self.kept = contextlib.ExitStack()
+        self.kept.enter_context(app.store.keep_open())
+        self.test.addCleanup(self.kept.close)
         app.status_helper, app.usage_limit, app.stop = True, None, threading.Event()
         app.batch_review_on = (lambda: False) if self.kind == 'review' else (lambda: True)
         app.quick_first_review = lambda db: 0
