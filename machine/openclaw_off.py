@@ -73,6 +73,18 @@ def chooses_ai(config):
     return ours(config) and not str(config.get('manage_url') or '').startswith('https://')
 
 
+def takes_over(config):
+    """Whether choosing another AI here first moves the choice into our own file (own_move.choose): a hosted Machine that was told to work
+    without OpenClaw and does. The hosting service kept its AI in OpenClaw's file, which stays as it is."""
+    config = config or {}
+    return config.get(FLAG) is True and config.get(WANT) == 'off' and not config.get(AI) and str(config.get('manage_url') or '').startswith('https://')
+
+
+def can_choose(config):
+    """Whether The Machine itself can change which AI does the work, without OpenClaw."""
+    return ours(config) or takes_over(config)
+
+
 def offers(config, service):
     """Whether a source can be connected here: the Gateway's own log can't without a Gateway."""
     return not (never(config) and service == 'gateway')

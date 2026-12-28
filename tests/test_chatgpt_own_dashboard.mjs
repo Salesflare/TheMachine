@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body),more={};if(action!=='chatgpt_own'){res.end('{}');return}posts.push(args);
   if(args.do==='answer'&&refuse){res.statusCode=400;res.end(JSON.stringify({error:'That isn’t the address of this sign-in. Copy all of it, from http://127.0.0.1 on.'}));return}
   if(args.do==='sign_in'){own={...own,waiting:true,away:args.away===true};more.url=openai}else if(args.do==='answer')own={...IN,welcome:false};else if(args.do==='cancel')own={...own,waiting:false};else if(args.do==='background')own={...own,background:args.on};
-  else if(args.do==='seen')own={...own,welcome:false};else{own=OUT;more.confirmed=true}
+  else if(args.do==='seen')own={...own,welcome:false};else if(args.do==='use')own={...own,taking:true,not_taken:null};else{own=OUT;more.confirmed=true}
   res.end(JSON.stringify({...more,chatgpt_own:own}));return}
  res.statusCode=404;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -116,6 +116,14 @@ try{
   assert.equal(await flip.count(),0);
   own={...IN,plan:false};await read();await button('Continue with ChatGPT').waitFor();await button('Sign out').waitFor();await shot('no-plan');
   own={...OUT,ended:true};await read();await box.getByText('ChatGPT ended this sign-in. Sign in again.').waitFor();
+  // A Machine without OpenClaw on another AI: the sign-in makes their plan its AI, so what that means stands above the button and goes along as the yes
+  const starts='Your Machine then works on your ChatGPT plan: what you ask it, and the reviews, briefs and drafts it does by itself. The messages for these go to OpenAI.';
+  own={...OUT,start:true};through=false;await read();await box.getByText(starts).waitFor();await shot('start');
+  {const [tab]=await Promise.all([context.waitForEvent('page'),button('Continue with ChatGPT').click()]);await tab.close();await press('Close').click();assert.deepEqual(posts.at(-1),{do:'sign_in',another:false,background:true})}
+  own={...IN,welcome:false,start:true,taking:false,not_taken:'ChatGPT did not answer, so nothing changed.'};await read();await box.getByText('ChatGPT did not answer, so nothing changed.').waitFor();assert.equal(await flip.count(),0);assert.equal(await box.getByText('Using ChatGPT plan').count(),0);await shot('start-again');
+  await button('Use ChatGPT').click();for(let i=0;i<100&&posts.at(-1).do!=='use';i++)await new Promise(ok=>setTimeout(ok,50));assert.deepEqual(posts.at(-1),{do:'use'});
+  own={...IN,welcome:false,start:true,taking:true};await read();await box.getByText('Trying it with a short question. This can take a minute.').waitFor();assert.ok(await button('Use ChatGPT').isDisabled());
+  through=true;
   own=null;await read();await box.waitFor({state:'hidden'});
   await context.close();
  }

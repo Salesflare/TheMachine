@@ -7,7 +7,7 @@ import threading
 import i18n
 from machine import openclaw_off
 from machine.config import LOG
-from machine.engine import claude_program, own_ai
+from machine.engine import claude_program, own_ai, own_move
 from machine.owner_error import OwnerError
 
 
@@ -51,7 +51,7 @@ class OwnAiApp:
     def own_ai_try(self, provider, key, lock):
         problem = None
         try:
-            own_ai.choose(self.config, provider, key)
+            own_move.choose(getattr(self, 'config_path', None), self.config, provider, key)
         except own_ai.Refused as refused:
             problem = str(refused)
         except Exception as error:  # noqa: BLE001 - whatever it is, the screen must not wait on it for ever

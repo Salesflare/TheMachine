@@ -794,17 +794,19 @@ def cmd_telegram(config, args):
 
 def cmd_ai(config, args):
     """Which AI a Machine without OpenClaw uses. The key comes over a prompt that shows nothing, or stdin; never an argument."""
-    from machine.engine import own_ai
+    from machine import openclaw_off
+    from machine.engine import own_ai, own_move
     try:
         if not args.use:
-            own_ai.place(config)
+            if not openclaw_off.takes_over(config):
+                own_ai.place(config)
             found = own_ai.chosen(config)
             return out_json({'model': found}) if args.json else print(f'Your Machine uses {found}.' if found else 'No AI chosen yet. Choose one: assistant ai ' + ' or '.join(own_ai.NAMES))
         ui = onboarding.UI(sys.stdin.isatty())
         key = None
         if args.use in own_ai.KEYS:
             key = ui.secret(f'Your key from {own_ai.KEYS[args.use]} (it doesn’t show)') if ui.interactive else sys.stdin.read(2000).strip()
-        model = own_ai.choose(config, args.use, key, args.model)
+        model = own_move.choose(args.config, config, args.use, key, args.model)
     except own_ai.Refused as refused:
         raise CliError(str(refused)) from None
     out_json({'model': model}) if args.json else print(f'Your Machine uses {own_ai.NAMES[args.use]} now ({model}).')

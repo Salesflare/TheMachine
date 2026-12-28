@@ -238,7 +238,7 @@ def own_sign_in(config, args, browse=None):
             if outcome == 'signed_in' and args.use:
                 own_ai = importlib.import_module('machine.engine.own_ai')
                 try:
-                    own_ai.choose(config, 'chatgpt')
+                    importlib.import_module('machine.engine.own_move').choose(args.config, config, 'chatgpt')
                 except own_ai.Refused:
                     outcome = 'no_answer'
         except KeyboardInterrupt:

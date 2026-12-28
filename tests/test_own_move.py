@@ -338,6 +338,40 @@ class Moving(Home):
         self.unused()
         self.assertEqual(({k for k in own_move.NAMES if k in self.now()}, self.asked, self.ours()), ({'openclaw_off'}, [], set()))
 
+    def hosted_off(self):
+        entry = {'baseUrl': 'https://ai.example.com/v1', 'api': 'openai-responses', 'apiKey': OTHER, 'models': [{'id': 'gpt-6-luna'}]}
+        self.openclaw('included/gpt-6-luna', models={'providers': {'included': entry}})
+        self.path.write_text(json.dumps({**self.config, 'manage_url': 'https://host.example/x', 'openclaw_off': True, 'openclaw_want': 'off'}))
+        return self.now(), (self.theirs / 'openclaw.json').read_bytes()
+
+    def test_a_hosted_machine_that_is_off_takes_another_ai_without_openclaw(self):
+        config, before = self.hosted_off()
+        with self.assertRaises(own_ai.Refused):
+            own_move.choose(self.path, config, 'anthropic', KEY, 'claude-sonnet-5', check=lambda *a: (False, None))
+        self.assertEqual((self.now(), self.ours(), own_ai.chosen(config)), (config, set(), 'included/gpt-6-luna'))  # one that doesn't answer changes nothing
+        own_move.choose(self.path, config, 'anthropic', KEY, 'claude-sonnet-5', check=lambda config, provider: (route.way_to(config).key == KEY, None))
+        self.assertEqual((config, own_ai.chosen(config), route.way_to(config).key), (self.now(), 'anthropic/claude-sonnet-5', KEY))  # the running app too, and after a restart
+        self.assertEqual(route.way_to(config, 'included', 'gpt-6-luna').key, OTHER)  # there to choose again
+        self.assertEqual((openclaw_off.on(config), (self.theirs / 'openclaw.json').read_bytes(), self.ran), (True, before, []))
+        self.assertEqual({stat.S_IMODE(file.stat().st_mode) for file in (self.data / 'ai').iterdir()}, {0o600})
+        own_move.choose(self.path, config, 'mistral', 'm' * 30, 'mistral-medium-latest', check=lambda *a: (True, None))
+        self.assertEqual(own_ai.chosen(self.now()), 'mistral/mistral-medium-latest')
+
+    def test_openclaw_does_not_come_back_by_itself_for_an_ai_chosen_there(self):
+        config, _ = self.hosted_off()
+        own_move.choose(self.path, config, 'anthropic', KEY, 'claude-sonnet-5', check=lambda *a: (True, None))
+        with mock.patch.object(openclaw_switch, 'stays_needed', lambda *a: ['no answer']), mock.patch.object(openclaw_switch, 'back') as back:
+            self.assertEqual(openclaw_switch.toward(self.path, 'off', self.run_it, lambda s: None, {}), ['no answer'])
+            back.assert_not_called()
+
+    def test_ops_can_still_put_openclaw_back_with_its_own_ai(self):
+        config, before = self.hosted_off()
+        own_move.choose(self.path, config, 'anthropic', KEY, 'claude-sonnet-5', check=lambda *a: (True, None))
+        with mock.patch.object(openclaw_switch, 'begin'), mock.patch.object(openclaw_switch, 'whole'), mock.patch.object(openclaw_switch.service, 'stop'), \
+                mock.patch.object(openclaw_switch.service, 'start'):
+            self.back()
+        self.assertEqual(({k for k in own_move.NAMES if k in self.now()}, self.ours(), (self.theirs / 'openclaw.json').read_bytes()), (set(), set(), before))
+
     def test_a_machine_without_our_own_settings_reads_openclaws_as_before(self):
         for config in (self.config, {**self.config, 'openclaw_off': 'unused'}, {**self.config, 'openclaw_off': True}, {}, None):
             self.assertIs(openclaw_off.ai(config), config)

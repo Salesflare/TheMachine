@@ -10540,6 +10540,7 @@
  "Your Machine rewrote it with what it learned. Nothing else changes.": "Your Machine rewrote it with what it learned. Nothing else changes.",
  "Your Machine still works. Sign in again and answers come faster.": "Your Machine still works. Sign in again and answers come faster.",
  "Your Machine stops asking and answering in it.": "Your Machine stops asking and answering in it.",
+ "Your Machine then works on your ChatGPT plan: what you ask it, and the reviews, briefs and drafts it does by itself. The messages for these go to OpenAI.": "Your Machine then works on your ChatGPT plan: what you ask it, and the reviews, briefs and drafts it does by itself. The messages for these go to OpenAI.",
  "Your Machine uses it to do tasks on websites for you. Sign in to a site here so it can act there. Nothing runs in it until you ask.": "Your Machine uses it to do tasks on websites for you. Sign in to a site here so it can act there. Nothing runs in it until you ask.",
  "Your Machine uses your {} key.": "Your Machine uses your {} key.",
  "Your Machine was busy. The next run checks the rest.": "Your Machine was busy. The next run checks the rest.",

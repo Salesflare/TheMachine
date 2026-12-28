@@ -868,9 +868,13 @@ def back(path, run=onboarding.run, sleep=time.sleep, force=False, **wait):
     finally:
         if ours:
             service.start(run=run)
-    write(path)
+    taken = config.get(openclaw_off.AI)
+    settle(path, {}, (openclaw_off.FLAG, openclaw_off.AI))  # one chosen here meanwhile (own_move.choose) stays behind: OpenClaw has its own
     if not app_up(run, sleep):
         raise Refused(['OpenClaw runs again, but The Machine did not start. Try again: assistant openclaw back'])
+    if taken:
+        from machine.engine import own_move
+        own_move.forget(path)
     record(path).unlink(missing_ok=True)
 
 
@@ -937,6 +941,8 @@ def toward(path, want, run, sleep, wait, force=False):
     now, cut = here(config), last.get('to') if last and not last.get('done') else None
     anew = False
     why = [] if want == 'on' or now == 'on' or cut else stays_needed(config, now == 'lean', sleep)
+    if why and not cut and now == 'off' and config.get(openclaw_off.AI):  # the owner connected an AI of their own here: OpenClaw never comes back for that
+        return why
     if cut and want != 'on' and cut != 'back':
         turn(path, True if cut == 'off' else openclaw_off.LEAN, run, agreed=True, sleep=sleep, **wait)
         now = cut
