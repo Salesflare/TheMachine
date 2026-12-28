@@ -55,7 +55,7 @@ from machine.routines import core as routines
 from machine.shared_graph import core as shared_graph
 from machine import todo_areas
 from machine import mail_quotes, todo_states
-from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, passkey_notice
+from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, first_look, passkey_notice
 from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, outcome_state, said_day, todo_state
 from machine.runs.preparation_state import provider_wait_note
@@ -1786,7 +1786,7 @@ class AiApp:
         elif over:
             phase = 'done'
             if ended:
-                out['read'], out['days'] = sum(ended['kinds'].values()), ended['days']
+                out.update(read=sum(ended['kinds'].values()), **{k: ended[k] for k in ('days', 'since', 'month') if k in ended})
         elif model == 'failed':
             phase = 'check_model'
         else:
@@ -2458,21 +2458,21 @@ def started_text(phase, facts):
         first = 'Checking that the AI model answers.' if facts['model'] != 'ok' else 'Mail is coming in.'
         text, nxt = f'{first} The first look starts by itself. {later}', later
     elif phase == 'looking':
-        text = f"Taking a first look: {facts['read']} of {facts['of']} messages read, {f'{found} so far' if todos else 'no to-dos yet'}."
+        text = f"Taking a first look: {facts['read']} of {facts['of']} messages read, {f'{found} so far' if todos else 'no to-dos yet'}.{'' if todos else ' ' + later}"
         nxt = 'Call list_todos to show the first ones; more may follow.' if todos else later
-        text += '' if todos else ' ' + later
     elif todos:
         text = (f"First look done: read {facts['read']} messages from the last {facts['days']} days. {found} open."
                 if 'read' in facts else f'The Machine checks new mail as it comes in. {found} open.')
         nxt = 'Call list_todos to show them.'
+    elif facts.get('since') and facts.get('read'):
+        text, nxt = first_look.read_since(facts), 'Tell the owner nothing needs them so far; new to-dos come as mail arrives.'
     else:
         text = (f"Looked at {facts['read']} messages from the last {facts['days']} days: nothing needs you right now."
                 if 'read' in facts else 'The Machine checks new mail as it comes in. Nothing needs you right now.')
         nxt = 'Tell the owner nothing needs them now; new to-dos come as mail arrives.'
-    if phase != 'connect_mail' and not facts['calendar']:
-        text += " Calendar isn't connected."
-    for service in facts['needs_access']:
-        text += f" {services.field('name').get(service, service)} is missing access: connect it again in The Machine."
+    text += first_look.LOOKED_BACK if facts.get('month') else ''  # only once the first look is done
+    text += " Calendar isn't connected." if phase != 'connect_mail' and not facts['calendar'] else ''
+    text += ''.join(f" {services.field('name').get(s, s)} is missing access: connect it again in The Machine." for s in facts['needs_access'])
     return {'text': text, 'next': nxt}
 
 

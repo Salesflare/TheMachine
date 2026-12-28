@@ -70,6 +70,7 @@ FIRST_DIG_HOURS = 24  # a first review that started longer ago than this digs no
 # The first look's ending on the dashboard (App.first_look_done): shown this long after it stopped digging. What its
 # reviewer sorted each signal into, by meaning (finish_analysis read), for a summary in counts only.
 FIRST_LOOK_DONE_HOURS = 24
+FIRST_LOOK_EMPTY_DAYS = 7  # and this long for someone who never had a to-do, with what was read since
 # A first look that found this many to-dos or fewer: once the list is empty, its ending shows with its connect offers
 # (the dashboard's firstLookEnd), not only after one that found none
 FIRST_LOOK_FEW = 1
@@ -117,6 +118,15 @@ def first_day_waits(db, settings, current):
 
 
 SYSTEM_SERVICES = {'gateway'}  # The Machine's own logs: not a source of the owner's
+
+
+LOOKED_BACK = ' I also looked through the past month for open questions, bills and bookings.'
+
+
+def read_since(facts):
+    """What a connected AI says while someone never had a to-do: the page's own words (firstLookEnd)."""
+    since = dt.datetime.fromisoformat(facts['since']) - dt.timedelta(days=facts['days'])
+    return f"Read {facts['read']} messages since {locale_prefs.day_text(since.astimezone(local_tz()).date(), weekday=False)}. Nothing needs you so far."
 
 
 def first_look_batch(left):
@@ -584,20 +594,24 @@ class FirstLookApp:
                 'first': {'id': first['id'], 'title': first['title']} if first else None, 'failing': self.store.reviews_failing(db)}
 
     def first_look_ending(self, db, current=None):
-        """An ending still shown in To-dos. An expired look only shows if it failed."""
+        """An ending still shown in To-dos: a day, or FIRST_LOOK_EMPTY_DAYS until the first to-do ever. An expired look only
+        shows if it failed."""
         current = current or dt.datetime.fromisoformat(now())
         row = db.execute("SELECT at,detail FROM milestones WHERE name='first_dig_done' AND at>=?",
-                         ((current - dt.timedelta(hours=FIRST_LOOK_DONE_HOURS)).isoformat(),)).fetchone()
+                         ((current - dt.timedelta(days=FIRST_LOOK_EMPTY_DAYS)).isoformat(),)).fetchone()
+        if row and row['at'] < (current - dt.timedelta(hours=FIRST_LOOK_DONE_HOURS)).isoformat() and db.execute('SELECT 1 FROM suggestions LIMIT 1').fetchone():
+            return None
         return row if row and (row['detail'] != 'expired' or self.first_look_failing(db)) else None
 
     def first_look_done(self, current=None):
         """The first look's ending, for the dashboard: what it read and what came of it, so an empty list says what the
-        Machine did instead of only "Nothing to report". Shown for FIRST_LOOK_DONE_HOURS after it stopped digging
+        Machine did instead of only "Nothing to report". Shown for FIRST_LOOK_DONE_HOURS after it stopped digging, longer without a to-do (first_look_ending)
         (first_dig: found its to-dos, looked through the week, used its share or failed). Counts
         and codes only, never a message's text: {'at', 'days', 'kinds': {email, meeting, message, other}, 'read': the
         groups its reviewer sorted them into (FIRST_LOOK_READ, finish_analysis read; empty when it gave none), 'todos',
         'acted' (the owner decided a to-do since), 'next': the setup steps that would help most ('calendar': no calendar
-        connected; 'inbox': one mailbox only), 'connect': with FIRST_LOOK_FEW to-dos or fewer, sources that mail the owner
+        connected; 'inbox': one mailbox only), 'since': when its reading began, once later reviews' messages count along (no to-do
+        yet), 'month': the look back ran (machine/store/look_back.py), 'connect': with FIRST_LOOK_FEW to-dos or fewer, sources that mail the owner
         often and aren't connected (first_look_connect)}. None before, after, or on an install that had no first look."""
         current = current or dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
@@ -627,13 +641,24 @@ class FirstLookApp:
             todos = db.execute('SELECT count(*) FROM suggestions WHERE created_at>=? AND created_at<=?', (start, max(ended, last or ''))).fetchone()[0]
             acted = bool(db.execute('SELECT 1 FROM decisions WHERE source IN (' + ','.join('?' * len(TIP_SOURCES)) + ') AND choice IN ('
                                     + ','.join('?' * len(FIRST_ACTIONS)) + ') AND created_at>=? LIMIT 1', (*TIP_SOURCES, *FIRST_ACTIONS, start)).fetchone())
+            # After its first day, someone who never had a to-do sees what was read up to now: the regular reviews' messages
+            # count along, by kind (they sort none into groups)
+            since, older = None, look_back.chosen(db)
+            if not todos and ended < (current - dt.timedelta(hours=FIRST_LOOK_DONE_HOURS)).isoformat():  # shown that long: none ever (first_look_ending)
+                more = {int(i['id']) for r in db.execute("SELECT items FROM analyses WHERE status='complete' AND finished_at>?", (ended,))
+                        for i in json.loads(r['items'] or '[]') if not (i.get('deferred') or i.get('excluded'))} - set(seen) - (older or set())
+                if more:
+                    kinds.update(signal_family(r[0]) for r in db.execute('SELECT kind FROM events WHERE id IN (SELECT value FROM json_each(?))', (encoded(sorted(more)),))
+                                 if not str(r[0]).startswith(('machine.', 'gateway.')))
+                    read, since = collections.Counter(), start
             failed = (not seen or ending['detail'] == 'expired') and self.first_look_failing(db)
         services = [a.get('service') for a in self.config.get('accounts', []) if a.get('service') not in SYSTEM_SERVICES]
         nxt = [step for step, missing in (('calendar', not any(s in CALENDAR_SERVICES for s in services)),
                                           ('inbox', sum(s in MAIL_SERVICES for s in services) == 1)) if missing]
         connect = self.first_look_connect(services) if todos <= FIRST_LOOK_FEW else []
         return {'at': ended, 'days': PREVIEW_DAYS, 'kinds': dict(kinds), 'read': dict(read), 'todos': todos, 'acted': acted, 'next': nxt,
-                'connect': connect, **({'failed': True} if failed else {})}
+                'connect': connect, **({'since': since} if since else {}),
+                **({'month': True} if older is not None and not todos else {}), **({'failed': True} if failed else {})}
 
     def first_look_connect(self, services):
         """For an ending with few to-dos: the services that mail the owner often and aren't connected (mailing_sources), at
