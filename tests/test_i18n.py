@@ -78,6 +78,12 @@ class CatalogTest(unittest.TestCase):
                and any(sorted(HOLE.findall(form)) != sorted(HOLE.findall(k)) for form in v.values())]
         self.assertEqual(bad, [])
 
+    def test_a_keys_hint_is_not_in_its_english(self):
+        """"Admin (a page)" reads "Admin": in a language without it yet, the page shows the English value."""
+        for key, value in load('en.json').items():
+            if isinstance(value, str):
+                self.assertNotRegex(value, r' \(an? [a-z]+\)$', key)
+
     def test_the_catalogs_are_sorted(self):
         # Sorted keys, one per line: pull requests that add different strings merge without conflicts.
         bad = [p.name for p in i18n_extract.unsorted()]
