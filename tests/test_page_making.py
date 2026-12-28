@@ -311,6 +311,26 @@ class PageMakingTests(unittest.TestCase):
         self.assertTrue(said['over'])
         self.assertIn('no longer being made', said['answer'])
 
+    def aged(self, node, **more):
+        with self.app.store.connect() as db:
+            page = living_pages.kept(db, node)
+            page['made']['at'] = (timeutil.clock() - timedelta(days=2)).isoformat()
+            living_pages.save(db, dict(page, **more))
+
+    def test_only_a_page_they_asked_for_gives_a_notification(self):
+        told = []
+        self.app.page_ready = told.append
+        node = self.made()
+        self.app._page_seen = {}  # they left
+        self.call(3, 'hand_in', PAGE)
+        self.assertEqual(told, [node])
+        self.aged(node)
+        self.act('read', id=node)  # made again by itself
+        self.app._page_seen = {}
+        self.call(1, 'query', QUERY)
+        self.assertTrue(self.call(2, 'hand_in', PAGE)['over'])
+        self.assertEqual(told, [node])
+
     def test_only_selects_over_the_views(self):
         desk = page_query.Desk(self.app, 'x')
         for sql in ("ATTACH 'x.db' AS x", 'SELECT * FROM sqlite_master', 'DELETE FROM person', 'SELECT 1; SELECT 2', "SELECT readfile('/etc/passwd')", "SELECT load_extension('x')",

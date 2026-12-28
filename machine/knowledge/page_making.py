@@ -145,10 +145,12 @@ def done(app, job):
         now = NOW.pop(job, None)
     if not now:
         return
-    page = now['made'].ready()
+    page, quiet = now['made'].ready(), False
 
     def ready(db, kept):
+        nonlocal quiet
         making = kept['making']
+        quiet = bool(making.get('quiet'))
         blocks = [dict(b, key=f'q{n}', made=True, names=list(b['names']), sources=[i for i in b['sources'] if i > 0]) for n, b in enumerate(page['blocks'], 1)]
         for b in blocks:
             for k in ('results', 'shows', 'handed', 'read', 'bars'):
@@ -161,7 +163,7 @@ def done(app, job):
         named = bool(kept.get('named') or older(dict(kept, making=None)) and kept['title'] and kept['title'] != kept.get('auto'))  # a name of their own
         after = dict(kept, named=named, title=kept['title'] if named else page['title'], blocks=[*blocks, *own], last=max(kept.get('last') or 0, len(blocks)), made=dict(asked=making['asked'], at=timeutil.now(), missing=page['not_found'], parts=parts, off=off), making=None)
         return living_pages.changed(kept, after) if not making.get('quiet') and kept['blocks'] else after
-    if update(app, now['node'], job, ready):
+    if update(app, now['node'], job, ready) and not quiet:  # one made again by itself: nobody waits for it
         page_work.done(app, now['node'])
 
 
