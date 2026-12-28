@@ -12,11 +12,14 @@ import sys
 import tempfile
 import time
 import types
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent.parent), str(HERE), str(HERE.parent)]
+if os.environ.get('WORLD'):  # the folder of another made-up world.py
+    sys.path.insert(0, os.environ['WORLD'])
 
 
 # How the blind set is judged: run.py's words, with these three put in their place. Written before its requests were.
@@ -42,8 +45,17 @@ def by_rule(judged):
 
 def post(base, body, seconds=150):
     asked = urllib.request.Request(base + '/responses', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': os.environ['OPENAI_API_KEY']})
-    with urllib.request.urlopen(asked, timeout=seconds) as answer:
-        return json.load(answer)
+    for again in range(3):  # a fault of the model's service isn't the page's: asked again, as the app does
+        try:
+            with urllib.request.urlopen(asked, timeout=seconds) as answer:
+                return json.load(answer)
+        except urllib.error.HTTPError as error:
+            if error.code < 500 or again == 2:
+                raise
+        except OSError:
+            if again == 2:
+                raise
+        time.sleep(1 + again)
 
 
 def said(got):
@@ -55,7 +67,8 @@ def world_app(data):
     import fence
     os.environ.setdefault('OPENAI_BASE_URL', 'http://127.0.0.1:9')
     os.environ.setdefault('OPENAI_API_KEY', 'none')
-    fence.close()
+    meant = os.environ.get('MEANING_URL')  # evals/pages/meaning.py: search by meaning; without it the search is by words
+    fence.close([meant] if meant else ())
     import run
     import timeutil
     import world
@@ -76,6 +89,17 @@ def world_app(data):
             ready.parent.mkdir(parents=True, exist_ok=True)
             with app.store.connect() as db:
                 db.execute('VACUUM INTO ?', (str(ready),))
+    if meant:
+        import meaning
+        from machine.search import embeddings
+        app.config['embeddings'], made = meaning.block(meant), False
+        while embeddings.embed_pending(app.store.connect, app.config['embeddings'], limit=64):
+            made = True
+        if made and ready:
+            with tempfile.TemporaryDirectory(dir=ready.parent) as own:
+                with app.store.connect() as db:
+                    db.execute('VACUUM INTO ?', (own + '/x',))
+                os.replace(own + '/x', ready)
     return app, args, run, world, base
 
 
@@ -89,8 +113,8 @@ def shown(page):
         if b['type'] == 'table' and not b['rows']:
             b = dict(b, handed=True)
         blocks.append(b)
-        if b['text']:
-            blocks.append(dict(b, type='text', title='', answers=[], rows=[], read=None))
+        if under := '\n'.join([*([b['text']] if b['text'] else []), *(f'({x})' for x in b.get('small') or ())]):
+            blocks.append(dict(b, type='text', title='', text=under, answers=[], rows=[], read=None))
     return dict(title=page['title'], days=0, timed=False, services=[], messages=False, blocks=blocks, not_found=page['not_found'], notes=[])
 
 
@@ -112,7 +136,7 @@ def main():
         run.JUDGED = by_rule(run.JUDGED)
     from machine.knowledge import page_query
     cost = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5)}
-    truth, wanted, results = world.truth(), {int(n) for n in args.only.split(',') if n}, []
+    truth, wanted, results = world.truth() if hasattr(world, 'truth') else {}, {int(n) for n in args.only.split(',') if n}, []
     for case in json.loads((HERE / args.requests).read_text()):
         if wanted and case['n'] not in wanted:
             continue
