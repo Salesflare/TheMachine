@@ -90,7 +90,7 @@ function sideRow(x,cur){const here=id=>id===cur?html` aria-current="page"`:'';
 // none loaded yet ('~' sorts after every time) all of them wait: drawn here before the first page, a linked one's row
 // went away when that page came, its highlight with it. Until then it has its own row (doneDrawn).
 const lookDoneNow=()=>(state?.suggestions||[]).filter(s=>looksDone(s)&&(scopeFilter==='all'||s.scope===scopeFilter));
-function doneRows(items){const p=pagers.get(doneKey()),last=p?.next!=null?items.length?doneAt(items.at(-1)):'~':'',looks=lookDoneNow().filter(s=>doneAt(s)>=last);
+function doneRows(items){if(self.wentHas)items=items.filter(s=>!wentHas(s.id));const p=pagers.get(doneKey()),last=p?.next!=null?items.length?doneAt(items.at(-1)):'~':'',looks=lookDoneNow().filter(s=>doneAt(s)>=last);
  const rows=[...looks,...doneFold(items)].sort((a,b)=>doneAt(b).localeCompare(doneAt(a)));
  return html`${rows.map(x=>x.fuFold?doneFoldCard(x):looksDone(x)?lookDoneCard(x):suggestionCard(x))}`}
 // Whether Done's loaded part draws this one (doneRows): a link to one past it gets its own row at the top of Done

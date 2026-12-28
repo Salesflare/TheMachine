@@ -17,7 +17,7 @@ const hours={days:[0,1,2,3,4],start:'08:00',end:'18:00',morning:'09:00',digest_a
 const off={hosted:false,on:false,restic:true,running:false,nightly:null,last_failure:null,recovery_key:null};
 const on={...off,on:true,recovery_key:'a1b2c3d4',nightly:{kind:'nightly',ok:true,at:'2026-11-29T02:12:00+00:00'}};
 const hostedNone={hosted:true,recovery_key:null,made_at:null,waiting:false},hostedMade={hosted:true,recovery_key:'a1b2c3d4',made_at:'2026-11-29T13:00:00+00:00',waiting:true};
-const views={hostedNone,hostedMade,off,norestic:{...off,restic:false},on,failed:{...on,last_failure:{kind:'nightly',ok:false,at:'2026-11-29T02:40:00+00:00',error:'restic backup failed (exit 1)'}}};
+const views={hostedNone,hostedMade,off,norestic:{...off,restic:false,install:'sudo apt install restic'},nomanager:{...off,restic:false,install:''},on,failed:{...on,last_failure:{kind:'nightly',ok:false,at:'2026-11-29T02:40:00+00:00',error:'restic backup failed (exit 1)'}}};
 const review=[{id:2,why:'kept',setting:'rule',question:'relationships',asked:'Who knows someone',what:'Acme Rockets',who:'',now:'ask',back:'always',can_back:true},
  {id:1,why:'restricted',setting:'ai_level',question:'',what:'Robin Example',who:'',now:'off',back:'read',can_back:true},
  {id:3,why:'kept',setting:'agent',question:'',what:'',who:'',now:'set',back:null,can_back:false},
@@ -67,8 +67,9 @@ try{
   // Off, without restic: no Set up, it says what is missing
   await open('norestic');
   assert.equal(await page.locator('#export-list [data-export-option]').first().getAttribute('data-export-option'),'backup');
-  assert.equal(await page.locator(`${row} small`).first().innerText(),'Needs restic on this computer first.');
+  assert.equal(await page.locator(`${row} small`).first().innerText(),'Backups need a small program called restic. Install it with: sudo apt install restic');assert.ok(await fits(page),tag);await shot(page,`backup-norestic-${tag}`);
   assert.equal(await page.locator(`${row} button`).count(),0);
+  await open('nomanager');assert.equal(await page.locator(`${row} a[href="https://restic.net"]`).count(),1);
   // Off: Set up asks where; Turn on sends it and shows the key once
   await open('off');
   assert.ok((await page.locator(`${row} small`).first().innerText()).startsWith('Every night, encrypted'));

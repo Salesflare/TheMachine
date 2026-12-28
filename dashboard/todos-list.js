@@ -63,6 +63,7 @@ document.addEventListener('click',e=>{const a=e.target.closest?.('a[href^="mailt
 // The one way a draft goes out from the dashboard: the send dialog's Send and Go through's (todos-clear.js), for exactly
 // the revision the owner saw. The server sends that revision or refuses (Store.confirm_action).
 async function sendConfirmed(id,revision,kind,extra={},reply=false){await sharePost('confirm_action',{suggestion_id:id,rev:cardOf(id)?.rev,revision,approval_id:crypto.randomUUID(),...extra});self.keptGone?.(id,revision);
+ if(['calendar','doc_write','linear','drive'].includes(kind)){const card=cardOf(id);if(card)lazyRun('sentwhere',()=>wentWatch(id,revision,card))}
  if(!extra.later&&SENT_WATCH.includes(kind))sentWatch.set(id,{revision,kind,reply:reply||cardOf(id)?.next_action?.reply_event,at:Date.now()})}
 // Once its step is sent or done, a toast says where the to-do went, with Open; never over another to-do or a dialog.
 const SENT_WATCH=[...SENDS,'finish'],sentWatch=new Map();
