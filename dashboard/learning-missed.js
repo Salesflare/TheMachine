@@ -149,5 +149,7 @@ $('#facts').addEventListener('submit',async e=>{const form=e.target.closest('[da
  try{await factPost(id,text);const f=learnFacts().find(x=>x.id===id);if(f)f.text=text;learnEdit=learnEditText=null;setHTML($('#facts'),learnedList());toast('Saved.');refresh()}catch(err){errCaught(err);save.disabled=false;toast(err.message,true)}});
 // Served as a part that loads when first needed (dashboard_parts.LAZY): a page drawn before it came draws Learning's
 // own parts (render skipped them) when Learning shows (tabDraw). An open editor keeps what was typed until Save or Cancel.
-function learnDraw(){renderQuality();if(learnEdit==null)setHTML($('#facts'),learnedList());setHTML($('#learn-changes'),learnChanges());renderShare();renderVotes();learnTabs()}
+// A goal's open form too, and an answer typed under its question (learning-goals.js)
+const learnHeld=()=>learnEdit!=null||!!$('#facts [data-goal-form]')||!!$('#facts [data-goal-success] input')?.value;
+function learnDraw(){renderQuality();if(!learnHeld())setHTML($('#facts'),learnedList());setHTML($('#learn-changes'),learnChanges());renderShare();renderVotes();learnTabs()}
 if(drawnWhole)try{tabDraw('feedback','learn',learnDraw)}catch(e){errCaught(e);console.error(e)}
