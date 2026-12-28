@@ -3849,7 +3849,7 @@ def merge(db, a, b, same, now, source='agent', keep=None):
     gone = forgotten(db)
     if gone(a) or gone(b):
         raise OwnerError('That person was deleted permanently')
-    said = db.execute('SELECT source FROM graph_merges WHERE a=? AND b=?', (a, b)).fetchone()
+    said = db.execute('SELECT source,same,created_at FROM graph_merges WHERE a=? AND b=?', (a, b)).fetchone()
     if said and said['source'] == 'owner' and source != 'owner':
         raise OwnerError('The owner already decided about these two; their word stays')
     if same and source != 'owner':  # a review never makes one person of an address and its imitation (machine/people/lookalike.py)
@@ -3861,8 +3861,8 @@ def merge(db, a, b, same, now, source='agent', keep=None):
     change_log.replace(db, 'graph_merges', (a, b), int(bool(same)), now, source)  # an earlier word on these two, kept first
     db.execute('INSERT OR REPLACE INTO graph_merges(a,b,same,created_at,source) VALUES(?,?,?,?,?)', (a, b, int(bool(same)), now, source))
     db.execute('DELETE FROM graph_same WHERE a=? AND b=?', (a, b))
-    if not same:
-        __import__('machine.graph.doubles', fromlist=['x']).apart(db, a, b, now)  # what came since a merge made there goes back too
+    doubles = __import__('machine.graph.doubles', fromlist=['x'])  # it imports this module
+    doubles.remember(db, a, b, source, now) if same else doubles.apart(db, a, b, now, said['created_at'] if said and said['same'] else None)
     for node, other in ((a, b), (b, a)):  # their pages stop asking too, before the rebuild that joins them (graph_later)
         db.execute("UPDATE graph_nodes SET info=json_set(info,'$.same',(SELECT json_group_array(json(j.value)) FROM json_each(info,'$.same') j "
                    "WHERE json_extract(j.value,'$.id') IS NOT ?)) WHERE id=? AND json_type(info,'$.same')='array'", (other, node))
@@ -3902,6 +3902,7 @@ def merge_all(db, pairs, now):
 
 def unmerge(db, a, b, at):
     """Undo one merge the owner's word made at this time (a contact detail's, machine/people/contact_facts.py); any other decision stays."""
+    __import__('machine.graph.doubles', fromlist=['x']).apart(db, *sorted((a, b)), timeutil.stamp(), at)
     change_log.keep_rows(db, 'graph_merges', db.execute("SELECT * FROM graph_merges WHERE a=? AND b=? AND same=1 AND source='owner' AND created_at=?",
                                                         (*sorted((a, b)), at)), timeutil.stamp(), 'owner', 'undo')
     db.execute("DELETE FROM graph_merges WHERE a=? AND b=? AND same=1 AND source='owner' AND created_at=?", (*sorted((a, b)), at))
@@ -3909,6 +3910,8 @@ def unmerge(db, a, b, at):
 
 def unmerge_all(db, batch):
     """Undo Merge all: the batch's merges go, so the pairs are separate people and asked again; any other decision stays."""
+    for r in db.execute("SELECT a,b FROM graph_merges WHERE created_at=? AND same=1 AND source='owner' ORDER BY rowid DESC", (str(batch),)).fetchall():
+        __import__('machine.graph.doubles', fromlist=['x']).apart(db, r['a'], r['b'], timeutil.stamp(), str(batch))
     change_log.keep_rows(db, 'graph_merges', db.execute("SELECT * FROM graph_merges WHERE created_at=? AND same=1 AND source='owner'", (str(batch),)), timeutil.stamp(), 'owner', 'undo')
     return db.execute("DELETE FROM graph_merges WHERE created_at=? AND same=1 AND source='owner'", (str(batch),)).rowcount
 

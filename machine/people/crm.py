@@ -77,9 +77,8 @@ def set_owner(db, node_id, owner, owner_name, now):
     was, was_name = info.get('owner') or ME, info.get('owner_name')
     if was == owner:
         return {'node_id': row['id'], 'owner': owner, 'kept': True}
-    group = group_of(row)
-    db.execute("DELETE FROM record_owners WHERE node_id IN (SELECT value FROM json_each(?))", (json.dumps(group),))
-    db.execute('INSERT INTO record_owners(node_id,owner,name,set_at) VALUES(?,?,?,?)', (row['id'], owner, owner_name if owner != ME else None, now))
+    # Someone merged keeps the pick on each of their ids: the last one counts (_owners), and each has their own again after a split
+    db.execute('INSERT OR REPLACE INTO record_owners(node_id,owner,name,set_at) VALUES(?,?,?,?)', (row['id'], owner, owner_name if owner != ME else None, now))
     change(db, row['id'], 'owner', json.dumps({'id': was, 'name': was_name}), json.dumps({'id': owner, 'name': owner_name if owner != ME else None}), now)
     # The graph is rebuilt by the caller; until then the node says it already
     info.update(owner=None if owner == ME else owner, owner_name=None if owner == ME else owner_name)

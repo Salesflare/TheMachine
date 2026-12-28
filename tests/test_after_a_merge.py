@@ -7,9 +7,9 @@ import test_doubles
 import test_people_around
 import timeutil
 from machine.app import review_facts
-from machine.graph import core as graph, show as graph_show
+from machine.graph import core as graph, doubles, show as graph_show
 from machine.learning import team_learnings
-from machine.people import crm, fact_links, record_log
+from machine.people import crm, crm_fields, edits_apart, fact_links, record_log
 from machine.store import facts as fact_store
 
 HOME, WORK = 'email:' + test_doubles.HOME, 'email:' + test_doubles.WORK
@@ -151,6 +151,118 @@ class AfterAMerge(unittest.TestCase):
         with self.store.connect() as db:  # and after a change that shows at once, before the next build
             graph_show.show_projects(db, {}, [int(node.split(':')[1])], timeutil.stamp(), self.config)
         self.assertEqual(on(), [left])
+
+    def split(self, batch=None):
+        with self.store.connect() as db:
+            if batch:
+                graph.unmerge_all(db, batch)
+            else:
+                graph.merge(db, HOME, WORK, False, '2026-12-05T10:00:00+00:00', 'owner')
+        self.build()
+
+    def wrote(self, node):
+        info = json.loads(self.row(node)['info'])
+        return {'phones': [p['value'] for p in info['phones'] if p['by'] == 'owner'], 'emails': [e['value'] for e in info['emails']], 'notes': info['notes'],
+                'title': (info.get('profile') or {}).get('title'), 'name': self.row(node)['name'], 'owner': info.get('owner')}
+
+    def on_both(self):
+        """The two with something of the owner's on each page, before a merge."""
+        gone = self.gone()
+        left = ({HOME, WORK} - {gone}).pop()
+        with self.store.connect() as db:
+            graph.person_edit(db, left, {'phones': ['+32 9 000 00 02'], 'notes': 'Likes short mails', 'title': 'Buyer'}, '2026-12-01T10:00:00+00:00')
+            graph.person_edit(db, gone, {'phones': ['+32 9 000 00 01'], 'notes': 'Met at the fair', 'title': 'Teacher'}, '2026-12-02T10:00:00+00:00')
+            graph.rename(db, left, 'Ann of Globex', '2026-12-02T10:00:00+00:00')
+            graph.rename(db, gone, 'Annie', '2026-12-02T11:00:00+00:00')
+            crm.set_owner(db, gone, 'a' * 32, 'Kim', '2026-12-02T10:00:00+00:00')
+            field = crm_fields.save_field(db, {'kind': 'person', 'name': 'Shirt'})['id']
+            crm_fields.set_value(db, left, field, 'M', '2026-12-02T10:00:00+00:00')
+            crm_fields.set_value(db, gone, field, 'S', '2026-12-02T10:00:00+00:00')
+        self.build()
+        return left, gone, field
+
+    def shirt(self, node, field):
+        with self.store.connect() as db:
+            return next(f['value'] for f in crm_fields.values_for(db, crm.node_row(db, node)) if f['id'] == field)
+
+    def test_not_the_same_after_all_gives_each_their_own_back(self):
+        for batch in (None, '2026-12-03T10:00:00+00:00'):  # Not the same, and Undo of a merge
+            for saved in (False, True):
+                with self.subTest(batch=batch, saved=saved):
+                    self.fresh()
+                    left, gone, field = self.on_both()
+                    told = [self.tell(left, 'Wants invoices as a PDF'), self.tell(gone, 'Teaches at the evening school')]
+                    before = [self.wrote(left), self.wrote(gone)]
+                    self.assertEqual([w['notes'] for w in before], ['Likes short mails', 'Met at the fair'])
+                    with self.store.connect() as db:
+                        graph.merge(db, HOME, WORK, True, '2026-12-03T10:00:00+00:00', 'owner')
+                    self.build()
+                    if saved:
+                        now = self.wrote(left)
+                        with self.store.connect() as db:
+                            graph.person_edit(db, left, {'phones': [*now['phones'], '+32 9 000 00 03'], 'notes': now['notes'] + '\n\nCalls back late', 'title': 'Head buyer',
+                                                         'emails': [e for e in now['emails'] if e != gone[6:]]}, '2026-12-04T10:00:00+00:00')
+                            crm.set_owner(db, left, 'b' * 32, 'Lou', '2026-12-04T10:00:00+00:00')
+                            crm_fields.set_value(db, left, field, 'L', '2026-12-04T10:00:00+00:00')
+                        self.build()
+                    self.split(batch)
+                    mine, theirs = before
+                    if saved:  # what came since is on the page it was written on, and what was taken off stays off
+                        mine = {**mine, 'phones': ['+32 9 000 00 02', '+32 9 000 00 03'], 'notes': 'Likes short mails\n\nCalls back late', 'title': 'Head buyer', 'owner': 'b' * 32}
+                        theirs = {**theirs, 'emails': []}
+                    self.assertEqual([self.wrote(left), self.wrote(gone)], [mine, theirs])
+                    self.assertEqual([self.shirt(left, field), self.shirt(gone, field)], ['L' if saved else 'M', 'S'])
+                    with self.store.connect() as db:
+                        self.assertEqual([[f['id'] for f in graph.open_between(db, n)['known']] for n in (left, gone)], [[told[0]], [told[1]]])
+
+    def test_a_split_of_a_merge_from_before_they_were_remembered(self):
+        left, gone, _ = self.on_both()
+        with self.store.connect() as db:
+            graph.merge(db, HOME, WORK, True, '2026-12-03T10:00:00+00:00', 'owner')
+            db.execute('DELETE FROM graph_doubles')
+        self.build()
+        with self.store.connect() as db:
+            graph.person_edit(db, left, {'notes': 'Likes calls'}, '2026-12-04T10:00:00+00:00')
+        self.build()
+        with self.store.connect() as db:  # joined another way too: nobody can say whose is whose, so nothing moves
+            db.execute("UPDATE graph_nodes SET info=json_insert(info,'$.joined[#]',json(?),'$.joined[#]',json(?)) WHERE id=?",
+                       (json.dumps({'a': HOME, 'b': 'app:ann'}), json.dumps({'a': 'app:ann', 'b': WORK}), left))
+            self.assertEqual(doubles.apart(db, HOME, WORK, '2026-12-05T10:00:00+00:00', '2026-12-03T10:00:00+00:00'), 0)
+            db.rollback()
+        self.split()
+        self.assertEqual([self.wrote(n)['notes'] for n in (left, gone)], ['Likes calls', 'Met at the fair'])
+
+    def test_what_a_message_said_after_the_owners_merge_goes_back_to_its_sender(self):
+        gone = self.gone()
+        left = self.merge()[0]
+        self.mail(0.4, 'Ann Lee', gone[6:], 'new')
+        self.build()
+        with self.store.connect() as db:
+            event = next(r['id'] for r in db.execute('SELECT id,metadata FROM events') if json.loads(r['metadata']).get('thread_id') == 'new')
+            fact = fact_store.history_fact(db, 'Moves the warehouse', False, False, event, '2026-12-20', 'warehouse', 'work', left)
+        self.split()
+        with self.store.connect() as db:
+            self.assertEqual([[f['id'] for f in graph.open_between(db, n).get('known', ())] for n in (left, gone)], [[], [fact]])
+
+    def test_what_a_save_dropped_unseen_from_a_page_merged_earlier_comes_back_once(self):
+        gone = self.gone()
+        left = ({HOME, WORK} - {gone}).pop()
+        first, last = {'phones': {'added': ['+32 9 000 00 01'], 'removed': []}, 'notes': 'Met at the fair'}, {'phones': {'added': ['+32 9 000 00 02'], 'removed': []}, 'notes': 'Likes short mails'}
+        with self.store.connect() as db:
+            db.executemany('INSERT INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?)',
+                           [(gone, json.dumps(first), '2026-12-01T10:00:00+00:00'), (left, json.dumps(last), '2026-12-02T10:00:00+00:00')])
+        self.merge()
+        with self.store.connect() as db:  # as the page was: the last one's number and note only, and one more number added
+            graph.person_edit(db, left, {'phones': ['+32 9 000 00 02', '+32 9 000 00 03'], 'notes': 'Likes calls'}, '2026-12-04T10:00:00+00:00')
+        self.build()
+        self.assertEqual(self.wrote(left)['phones'], ['+32 9 000 00 02', '+32 9 000 00 03'])
+        with self.store.connect() as db:
+            self.assertEqual(edits_apart.give_back_once(db, '2026-12-05T10:00:00+00:00'), [gone])
+        self.build()
+        self.assertEqual(sorted(self.wrote(left)['phones']), ['+32 9 000 00 01', '+32 9 000 00 02', '+32 9 000 00 03'])
+        self.assertEqual(self.wrote(left)['notes'], 'Likes calls\n\nMet at the fair')
+        with self.store.connect() as db:
+            self.assertIsNone(edits_apart.give_back_once(db, '2026-12-06T10:00:00+00:00'))
 
     def card(self, node):
         with self.store.connect() as db:
