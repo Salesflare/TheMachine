@@ -132,9 +132,6 @@ class StepsBack(test_own_loop.Base):
             self.assertEqual(self.one(runs)['error'], 'refused')
             runs = self.runs(fake)  # between the two as well
             self.assertEqual(self.one(runs)['error'], 'refused')
-            late = time.monotonic() + 10
-            while not any('goes to OpenClaw' in line for line in log.output) and time.monotonic() < late:  # said just after its row is written
-                time.sleep(0.01)
         self.assertEqual(['goes to OpenClaw' in line for line in log.output].count(True), 1)
         self.assertIn('kind=preparation goes to OpenClaw for a day', '\n'.join(log.output))
         for again in (runs, self.runs(fake)):
@@ -144,6 +141,17 @@ class StepsBack(test_own_loop.Base):
         self.now += dt.timedelta(hours=25)
         self.assertEqual(self.one(self.runs(fake))['status'], 'ok')
         self.assertTrue(self.runs(fake).takes(self.start()))
+
+    def test_how_a_run_ended_is_kept_before_anyone_hears_it(self):
+        """With a disk that takes its time: the start right after the second failure is not ours."""
+        runs, mark = self.runs(FakeModel(REFUSED, REFUSED)), runtime_items.mark
+
+        def slow(*args, **values):
+            time.sleep(0.3)
+            mark(*args, **values)
+        with mock.patch.object(runtime_items, 'mark', slow):
+            self.one(runs), self.one(runs)
+            self.assertFalse(runs.takes(self.start()))
 
     def test_nobody_to_go_to_or_the_owner_chose(self):
         fake = FakeModel(REFUSED, REFUSED)
