@@ -101,6 +101,12 @@ def approved(db, suggestion_id):
         "SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending','uncertain')", (suggestion_id,)).fetchone())
 
 
+def may_go(db, suggestion_id, status):
+    """Whether an approved message of a to-do in this status still goes: a ready one, or one that only sleeps because another
+    of its messages was scheduled."""
+    return status == todo_states.PREPARED or status == todo_states.SNOOZED and bool(waiting(db, suggestion_id))
+
+
 def tried_before(action, earlier, unclear):
     """A message sent again on the owner's new tap, with what its transport needs of the earlier try (its payload). unclear:
     that one was never confirmed (send_retry_ok)."""
@@ -316,11 +322,15 @@ def held(db, job_id, at):
     if row and db.execute("SELECT 1 FROM action_jobs WHERE id=? AND status='blocked'", (job_id,)).fetchone():
         db.execute("UPDATE scheduled_sends SET state='stopped',updated_at=? WHERE id=?", (at, row['id']))
         notice(db, row['suggestion_id'])
+    elif not row:
+        failed(db, job_id, at)
 
 
 def failed(db, job_id, at):
-    """It was refused, or it isn't clear it went: the owner hears of it."""
-    row = of_job(db, job_id)
+    """It was refused, or it isn't clear it went: the owner hears of it. Also of another message of a to-do that sleeps until
+    a scheduled one goes: nobody looks there now."""
+    row = of_job(db, job_id) or db.execute("SELECT w.suggestion_id FROM scheduled_sends w JOIN action_jobs j ON j.suggestion_id=w.suggestion_id "
+                                           "WHERE j.id=? AND w.state='waiting'", (job_id,)).fetchone()
     if row:
         notice(db, row['suggestion_id'])
 

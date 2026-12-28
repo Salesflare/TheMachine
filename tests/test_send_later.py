@@ -217,6 +217,34 @@ class SendLater(unittest.TestCase):
         self.run_step(plus(LATER, seconds=5))
         self.assertEqual(len(self.transport.sent), 2)
 
+    def two(self):
+        """Two drafts: the first, r1, was sent and waits its turn in the outbox when the second, r2, is scheduled."""
+        self.prepared()
+        second = {'kind': 'email', 'account_id': 'work', 'from': 'owner@example.com', 'to': ['kim@client.example'], 'subject': 'Pilot', 'body': 'Hi Kim.', 'revision': 'r2'}
+        with self.store.connect() as db:
+            first = json.loads(db.execute('SELECT next_action FROM suggestions WHERE id=?', (self.sid,)).fetchone()[0])
+            db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (json.dumps({'kind': 'menu', 'revision': 'm', 'actions': [first, second]}), self.sid))
+        self.schedule(later=None)
+        self.schedule(approval='a2', revision='r2')
+
+    def states(self):
+        with self.store.connect() as db:
+            return dict(db.execute('SELECT revision,status FROM action_jobs').fetchall())
+
+    def test_a_draft_on_its_way_still_goes_when_another_is_scheduled(self):
+        self.two()
+        self.run_step(plus(APPROVED, seconds=5))
+        self.assertEqual((self.states(), self.todo()['status'], self.row()['state']), ({'r1': 'sent'}, 'snoozed', 'waiting'))
+        self.run_step(plus(LATER, seconds=2))
+        self.assertEqual((self.states(), self.todo()['status']), ({'r1': 'sent', 'r2': 'sent'}, 'completed'))
+
+    def test_a_draft_that_didnt_go_while_another_is_scheduled_is_told(self):
+        self.two()
+        self.transport.refuse.add(self.sid)
+        self.run_step(plus(APPROVED, seconds=5))
+        self.assertEqual((self.states(), self.row()['state']), ({'r1': 'failed'}, 'waiting'))
+        self.assertEqual((self.delivery()['status'], self.delivery()['reminder']), ('queued', 1))
+
     def view(self):
         with self.store.connect() as db:
             return send_later.view(db, self.sid)
