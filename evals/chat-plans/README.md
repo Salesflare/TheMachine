@@ -170,3 +170,22 @@ the two they can mean, the to-do offers both (`either` in `machine/app/plan_look
 
 What the product adds to the way measured here: at most 30 messages of a week, `Plan with <name>` as its title, and no more than 40 chats a day. How the
 days turn out on real Machines is in the log once a day, as counts (`chat plans offered=… added=… other_day=…`, `plan_todos.days`).
+
+## Two plans in one chat, called off, moved (2026-12-28)
+
+Terra's prompt now also asks for `others` (every other plan agreed in the chat, and whether it still `stands`) and `what` (what they will do, in the
+chat's own words). `two_plans.py` runs the product's own code on a throwaway Machine and looks at the to-dos open at the end. Two fresh sets, each by an
+agent that had seen no prompt, code or result, frozen before their one run. `two-plans`: 20 chats, read again at each change (51 reads), 8 with two plans
+that both stand. `two-plans-2`: 20 chats read once at their end, 14 with a plan called off.
+
+| | Plans that stand, open | Closed wrongly | Called off or moved, still open | Named (of those that could be) |
+|---|---|---|---|---|
+| First wording, `two-plans` | 27 of 27 | 0 | 1 of 11 | 24 of 26 |
+| Second wording, `two-plans-2` (**fresh**) | 13 of 13 | 0 | 0 of 17 | 13 of 13 |
+| Second wording, `two-plans` again (no longer fresh) | 27 of 27 | 0 | 0 of 11 | 25 of 26 |
+
+- **The first wording lost something the older sets showed:** 6 plans that were called off (5 in `blind-2`, 1 in `blind`) counted as agreed, none before. One
+  sentence was added: a plan called off is no longer agreed. That is the only round.
+- **Second wording on the older sets:** `blind-2` 33 of 34, nothing shown where no plan stands; the one on a wrong day is "heute in 8 Tagen", which the to-do
+  now asks about. `blind`: the 21 chats without a plan, none shown. Its 41 with a plan were read only with the first wording (41 right).
+- A name is a word of the chat, so it can read oddly ("Provar with Larissa"). $0.30 in all, about $0.0008 a chat.
