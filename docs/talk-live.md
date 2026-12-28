@@ -100,7 +100,8 @@ session on time, whatever the page does; the sound still goes directly between t
 - Before the first one, every owner agrees to one sentence (`CONSENT`, the field `talk_consent`), also one on Included AI. The
   control plane keeps the day.
 - When the control plane ends one that goes on (its minutes are used up, it reached its longest time, or Talk was switched off), the
-  page asks why (`talk_end` with `closed`) and says it in one sentence (`ENDED`) instead of a lost connection.
+  page asks why (`talk_end` with `closed`) and says it in one sentence (`ENDED`) instead of a lost connection. One that went on elsewhere says that too.
+- When the app restarted under a talk, it doesn't know it anymore: the page hears so (`talk_alive`, `gone`) and ends it.
 - No minutes left, or too many at once: the page says why (`WHY`), when there are new ones, and that the microphone in a chat
   still works.
 - With 10 minutes of the month left a line says so once, during the talk or as it starts. **Settings**, **General**,
@@ -606,7 +607,8 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    about 10 s), then posts `talk_send`. The service reads its own record: the voice's line that asked (it must name the
    recipient), then the owner's last line, which must be a clear yes in their languages (`talk_live.clear_answer`: only
    words from `talk_live.YES`, no negation, no question). "yes, but change the date" sends nothing. `no` drops the
-   question. The question expires after `ASK_SECONDS` (3 minutes) and is dropped when the focus moves.
+   question. The question expires `ASK_SECONDS` (3 minutes) after the voice last spoke, so a long draft can be
+   read out first, at most `READ_SECONDS` (15 minutes) later, and is dropped when the focus moves.
    It has to be the draft's own question, in the voice's words (a step's is word for word, above): a yes to "Want me to read it again?" does nothing and
    the question is asked again (`own_question`). The words alone settle it only when the question has a verb of sending and nothing
    that isn't in a closed list per language (`asked_draft`, `SAYS`): a word that could change when, how, what or to whom ("later",
@@ -687,7 +689,8 @@ approvals; `voice:` comes only from `talk_send`.
   bug report." and never that it is being looked into.
 - **Unclear words.** Before `create_todo`, `todo_action`, `do_it`, `undo_last_action`, `report_bug`, `ask_machine` or
   `end_talk`, the page checks the owner's last words: a dropped noise or one odd word returns "Sorry, say that again?"
-  and nothing is done. The instructions say never to claim an action no tool result confirmed.
+  and nothing is done. One word that answers the voice's own question ("Until when?" "Tomorrow.") counts, and so does a
+  sentence in a language written without spaces. The instructions say never to claim an action no tool result confirmed.
 
 ## Tests
 
