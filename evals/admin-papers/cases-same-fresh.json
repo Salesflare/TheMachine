@@ -1,0 +1,677 @@
+[
+ {
+  "id": 1,
+  "lang": "nl",
+  "order": "S1",
+  "on": "2026-05-02",
+  "from": "Koopwijk <noreply@koopwijk.example>",
+  "title": "We gaan voor je aan de slag",
+  "body": "Hallo Sam,\nBedankt voor je bestelling!\n\nOral-Z Opzetborstels Sensitive Clean - Voordeelverpakking - 12 stuks\n€ 34,49\nVerkoop door PartnerPlus Verzorging\n\nVerzendkosten € 2,99\nTotaal € 37,48\n\nBestelnummer: A000F1XK92"
+ },
+ {
+  "id": 2,
+  "lang": "nl",
+  "order": "S1",
+  "on": "2026-05-02",
+  "from": "PartnerPlus Verzorging <no-reply@partnerplus.example>",
+  "title": "Uw order is verwerkt",
+  "body": "Geachte heer/mevrouw,\n\nWij hebben uw order 2600018823 verwerkt.\nArtikel: Oral-Z sensitive clean borstels 12st, 1 stuk, € 34,49\nUw referentie: A000F1XK92\n\nU ontvangt uw track & trace per mail."
+ },
+ {
+  "id": 3,
+  "lang": "nl",
+  "order": "S1",
+  "on": "2026-05-03",
+  "from": "DHL <noreply@dhlparcel.nl>",
+  "title": "Vandaag bezorgen we je pakket",
+  "body": "Hoi! We bezorgen vandaag tussen 12:00 en 14:00 een pakket van PartnerPlus Verzorging. JVGL05123456789012345678"
+ },
+ {
+  "id": 4,
+  "lang": "nl",
+  "order": "S2",
+  "on": "2026-05-04",
+  "from": "Koopwijk <noreply@koopwijk.example>",
+  "title": "Je bestelling is binnen",
+  "body": "Hallo Sam,\n\nTuinslang Flexi 25 m met spuitpistool € 29,95\nVerkoop door: Groen & Meer\nTotaal € 29,95\nBestelnummer: A000F2AB31"
+ },
+ {
+  "id": 5,
+  "lang": "nl",
+  "order": "S2",
+  "on": "2026-05-05",
+  "from": "Groen & Meer <team@groenenmeer.example>",
+  "title": "Yes, je pakket is onderweg!",
+  "body": "Hey Sam,\n\nJe tuinslang van 25 meter (Flexi) hebben we net aan de bezorger meegegeven. Veel plezier ermee in de tuin!\nVragen over je Koopwijk-bestelling? Antwoord op deze mail."
+ },
+ {
+  "id": 6,
+  "lang": "de",
+  "order": "S3",
+  "on": "2026-05-03",
+  "from": "Marktkauf Online <service@mko.example>",
+  "title": "Bestellbestätigung",
+  "body": "Hallo Sam,\n\ndeine Bestellung M-7781-20934 ist eingegangen.\n\n1 x Luftbefeuchter Nebula 4L weiß    64,90 EUR\n1 x Ersatzfilter Nebula 3er-Set    19,90 EUR\nVerkäufer: Klimashop24\nSumme    84,80 EUR"
+ },
+ {
+  "id": 7,
+  "lang": "de",
+  "order": "S3",
+  "on": "2026-05-04",
+  "from": "Klimashop24 <versand@klimashop24.example>",
+  "title": "Deine Bestellung wurde versendet",
+  "body": "Hallo Sam,\n\nInhalt: 1x Nebula 4 Liter Luftbefeuchter, 1x Filterset (3)\nGLS 41234567890\nMarktplatz-Referenz M-7781-20934"
+ },
+ {
+  "id": 8,
+  "lang": "de",
+  "order": "S3",
+  "on": "2026-05-05",
+  "from": "GLS <noreply@gls-pakete.de>",
+  "title": "Ihr GLS Paket",
+  "body": "Ihr Paket 41234567890 wird heute zugestellt."
+ },
+ {
+  "id": 9,
+  "lang": "de",
+  "order": "S4",
+  "on": "2026-05-06",
+  "from": "Sattelfest <info@sattelfest.example>",
+  "title": "Danke für deinen Einkauf! (#8841)",
+  "body": "Hey Sam,\n\nFahrradsattel Gel Comfort    44,90 €\nVersand    3,90 €\nGesamt    48,80 €"
+ },
+ {
+  "id": 10,
+  "lang": "de",
+  "order": "S4",
+  "on": "2026-05-06",
+  "from": "PayPal <service@paypal.de>",
+  "title": "Zahlung an Radteile Huber e.K.",
+  "body": "Sie haben 48,80 EUR an Radteile Huber e.K. gezahlt.\nHändlernotiz: Bestellung 8841\nTransaktionscode 77H88812KL0098123"
+ },
+ {
+  "id": 11,
+  "lang": "de",
+  "order": "S4",
+  "on": "2026-05-08",
+  "from": "DHL <noreply@dhl.de>",
+  "title": "Sendung zugestellt",
+  "body": "Ihre Sendung von Sattelfest wurde heute um 11:12 Uhr zugestellt. 00340434000000000017"
+ },
+ {
+  "id": 12,
+  "lang": "fr",
+  "order": "S5",
+  "on": "2026-05-05",
+  "from": "Tout-Ici <noreply@tout-ici.example>",
+  "title": "Merci pour votre achat",
+  "body": "Bonjour Sam,\n\nVotre achat n° TI90-338-127 :\nPorte-manteau mural en chêne, 5 crochets    38,00 €\nExpédié par Bois Doré\nTotal    38,00 €"
+ },
+ {
+  "id": 13,
+  "lang": "fr",
+  "order": "S5",
+  "on": "2026-05-06",
+  "from": "Bois Doré <contact@boisdore.example>",
+  "title": "Votre colis part aujourd’hui",
+  "body": "Bonjour Sam,\n\nLa patère murale chêne (5 crochets) part aujourd’hui. Merci d’être passé par Tout-Ici pour découvrir notre atelier.\n38,00 € - réglé"
+ },
+ {
+  "id": 14,
+  "lang": "fr",
+  "order": "S6",
+  "on": "2026-05-08",
+  "from": "Voltaïk <commande@voltaik.example>",
+  "title": "Commande 55021 validée",
+  "body": "Bonjour Sam,\n\nBatterie externe 20 000 mAh    45,00 €\nTotal    45,00 €"
+ },
+ {
+  "id": 15,
+  "lang": "fr",
+  "order": "S6",
+  "on": "2026-05-08",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Votre achat chez Voltaïk",
+  "body": "Votre achat de 45,00 € chez Voltaïk est confirmé. À payer avant le 7 juin 2026."
+ },
+ {
+  "id": 16,
+  "lang": "fr",
+  "order": "S6",
+  "on": "2026-06-05",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Paiement reçu",
+  "body": "Nous avons bien reçu votre paiement de 45,00 € pour votre achat chez Voltaïk."
+ },
+ {
+  "id": 17,
+  "lang": "en",
+  "order": "S7",
+  "on": "2026-05-02",
+  "from": "Bazario <no-reply@bazario.example>",
+  "title": "Order placed: \"Cast Iron Skillet 12 inch...\"",
+  "body": "Thanks, Sam!\n\nOrder # B-2201-5518\nCast Iron Skillet 12 inch Pre-Seasoned with Handle Cover, Black\nQty 1    $39.95 USD\nShips from and sold by Hearthside Co\nTax $3.30\nGrand total $43.25 USD"
+ },
+ {
+  "id": 18,
+  "lang": "en",
+  "order": "S7",
+  "on": "2026-05-03",
+  "from": "Hearthside Co <orders@hearthside.example>",
+  "title": "Good news - it shipped",
+  "body": "Hi Sam,\n\nYour 12\" cast iron pan is on the way via FedEx 770012345678.\nBazario order B-2201-5518."
+ },
+ {
+  "id": 19,
+  "lang": "en",
+  "order": "S7",
+  "on": "2026-05-05",
+  "from": "Bazario <no-reply@bazario.example>",
+  "title": "Delivered: \"Cast Iron Skillet 12 inch...\"",
+  "body": "Your package was delivered. Cast Iron Skillet 12 inch Pre-Seasoned with Handle Cover, Black."
+ },
+ {
+  "id": 20,
+  "lang": "en",
+  "order": "S8",
+  "on": "2026-05-07",
+  "from": "Fern & Folk <hello@fernandfolk.example>",
+  "title": "Order FF1093 confirmed",
+  "body": "Hi Sam,\n\nHanging planter, terracotta    £24.00\nShipping    £4.50\nTotal    £28.50 GBP"
+ },
+ {
+  "id": 21,
+  "lang": "en",
+  "order": "S8",
+  "on": "2026-05-07",
+  "from": "PayPal <service@paypal.com>",
+  "title": "You sent a payment to Emily Hart",
+  "body": "You paid £28.50 GBP to Emily Hart (hello@fernandfolk.example).\nTransaction ID 5AA00981KK331177X"
+ },
+ {
+  "id": 22,
+  "lang": "en",
+  "order": "S9",
+  "on": "2026-05-10",
+  "from": "Bazario <no-reply@bazario.example>",
+  "title": "Order placed: \"Kids Rain Boots...\"",
+  "body": "Thanks, Sam!\n\nOrder # B-2290-1187\nKids Rain Boots Frog Green Size 9    $22.00 USD\nShips from and sold by Puddle Jumpers\nGrand total $22.00 USD"
+ },
+ {
+  "id": 23,
+  "lang": "en",
+  "order": "S9",
+  "on": "2026-05-10",
+  "from": "Puddle Jumpers <hi@puddlejumpers.example>",
+  "title": "Thank you for your Bazario order",
+  "body": "Hi Sam, thanks for picking our frog wellies (green, 9)! They leave tomorrow. $22.00 USD."
+ },
+ {
+  "id": 24,
+  "lang": "es",
+  "order": "S10",
+  "on": "2026-05-04",
+  "from": "Zoco Uno <pedidos@zocouno.example>",
+  "title": "Pedido ZU-4410-882 confirmado",
+  "body": "Hola Sam,\n\nSilla plegable de camping Ruta, verde    31,00 €\nVendedor: Aire Libre SL\nEnvío 3,00 €\nTotal 34,00 €"
+ },
+ {
+  "id": 25,
+  "lang": "es",
+  "order": "S10",
+  "on": "2026-05-06",
+  "from": "Aire Libre SL <facturacion@airelibre.example>",
+  "title": "Factura simplificada 26/0451",
+  "body": "Factura simplificada 26/0451\nPedido marketplace ZU-4410-882\nSilla camping Ruta    25,62 € + IVA 21% 5,38 €\nTotal 31,00 €"
+ },
+ {
+  "id": 26,
+  "lang": "it",
+  "order": "S11",
+  "on": "2026-05-05",
+  "from": "Piazzale <ordini@piazzale.example>",
+  "title": "Ordine PZ/77/40921",
+  "body": "Ciao Sam,\n\nSet 3 contenitori vetro ermetici    26,90 €\nVenduto e spedito da Casa Bella Store\nTotale 26,90 €"
+ },
+ {
+  "id": 27,
+  "lang": "it",
+  "order": "S11",
+  "on": "2026-05-06",
+  "from": "Casa Bella Store <assistenza@casabellastore.example>",
+  "title": "Il tuo pacco è in viaggio",
+  "body": "Ciao Sam,\n\ni 3 contenitori in vetro sono partiti con BRT. Rif. PZ/77/40921."
+ },
+ {
+  "id": 28,
+  "lang": "pl",
+  "order": "S12",
+  "on": "2026-05-06",
+  "from": "Wielki Kram <info@wielkikram.example>",
+  "title": "Kupiłeś: Lampka nocna Księżyc",
+  "body": "Cześć Sam,\n\nLampka nocna Księżyc LED    59,00 zł\nSprzedający: Jasny Dom\nDostawa 8,99 zł\nDo zapłaty 67,99 zł\nZakup WK5510093"
+ },
+ {
+  "id": 29,
+  "lang": "pl",
+  "order": "S12",
+  "on": "2026-05-07",
+  "from": "Jasny Dom <biuro@jasnydom.example>",
+  "title": "Wysłaliśmy Twoje zamówienie",
+  "body": "Dzień dobry,\n\nlampka \"Księżyc\" w drodze. Nr zakupu: WK5510093. Nr przesyłki DPD 13111122223333."
+ },
+ {
+  "id": 30,
+  "lang": "pt",
+  "order": "S13",
+  "on": "2026-05-07",
+  "from": "Feira Grande <pedidos@feiragrande.example>",
+  "title": "Encomenda FG-20-88117 recebida",
+  "body": "Olá Sam,\n\nChaleira elétrica Onda 1,5 L    32,90 €\nVendido por Casa Lopes\nTotal 32,90 €"
+ },
+ {
+  "id": 31,
+  "lang": "pt",
+  "order": "S13",
+  "on": "2026-05-08",
+  "from": "Casa Lopes <loja@casalopes.example>",
+  "title": "A sua encomenda seguiu",
+  "body": "Olá Sam,\n\nA chaleira Onda seguiu hoje pelos CTT. Encomenda na Feira Grande: FG-20-88117."
+ },
+ {
+  "id": 32,
+  "lang": "da",
+  "order": "S14",
+  "on": "2026-05-08",
+  "from": "Torvet Online <ordre@torvetonline.example>",
+  "title": "Ordrebekræftelse 90233418",
+  "body": "Hej Sam,\n\nHåndklædesæt 4 stk. sand    249,00 DKK\nSælges af Nordisk Bad\nI alt 249,00 DKK"
+ },
+ {
+  "id": 33,
+  "lang": "da",
+  "order": "S14",
+  "on": "2026-05-08",
+  "from": "Nordisk Bad <hej@nordiskbad.example>",
+  "title": "Tak for din ordre!",
+  "body": "Hej Sam,\n\nVi pakker dine 4 håndklæder (sand), 249,00 DKK. Ordren er lagt hos Torvet Online."
+ },
+ {
+  "id": 34,
+  "lang": "sv",
+  "order": "S15",
+  "on": "2026-05-09",
+  "from": "Stora Gallerian <order@storagallerian.example>",
+  "title": "Tack för ditt köp",
+  "body": "Hej Sam,\n\nVattenflaska Fjäll 750 ml svart    199,00 SEK\nSäljare: Friluftsbutiken\nSumma 199,00 SEK\nKöp SG-3321-0098"
+ },
+ {
+  "id": 35,
+  "lang": "sv",
+  "order": "S15",
+  "on": "2026-05-10",
+  "from": "Friluftsbutiken <kundtjanst@friluftsbutiken.example>",
+  "title": "Kvitto 40091",
+  "body": "Kvitto 40091\n2026-05-10\nFjäll flaska 0,75 l svart    199,00 SEK\nBetalt via Stora Gallerian"
+ },
+ {
+  "id": 36,
+  "lang": "ja",
+  "order": "S16",
+  "on": "2026-05-09",
+  "from": "いちば広場 <order@ichibahiroba.example>",
+  "title": "ご注文ありがとうございます",
+  "body": "サム様\n\n注文番号：338201-20260509-0012\n電気ケトル 1.0L ホワイト　4,980円\n販売店：くらし雑貨堂\n合計　4,980円"
+ },
+ {
+  "id": 37,
+  "lang": "ja",
+  "order": "S16",
+  "on": "2026-05-10",
+  "from": "くらし雑貨堂 <shop@kurashizakka.example>",
+  "title": "商品を発送しました",
+  "body": "サム様\n\nいちば広場でのご注文（338201-20260509-0012）の電気ケトルを本日発送いたしました。"
+ },
+ {
+  "id": 38,
+  "lang": "en",
+  "order": "S17",
+  "on": "2026-05-12",
+  "from": "Bazario <no-reply@bazario.example>",
+  "title": "Order placed: 2 items",
+  "body": "Thanks, Sam!\n\nOrder # B-2331-7004\nYoga Mat 6mm Teal    $25.00 USD    sold by Stretch Supply\nFoam Roller 18 in    $18.00 USD    sold by Rollwell\nGrand total $43.00 USD"
+ },
+ {
+  "id": 39,
+  "lang": "en",
+  "order": "S17",
+  "on": "2026-05-13",
+  "from": "Stretch Supply <ship@stretchsupply.example>",
+  "title": "Shipped: Teal yoga mat",
+  "body": "Hi Sam, your teal yoga mat (6 mm) shipped. Reference B-2331-7004. $25.00 USD"
+ },
+ {
+  "id": 40,
+  "lang": "en",
+  "order": "S17",
+  "on": "2026-05-14",
+  "from": "Rollwell <care@rollwell.example>",
+  "title": "Your roller is coming",
+  "body": "Hi Sam, one 18\" foam roller is on its way. Bazario # B-2331-7004. $18.00 USD"
+ },
+ {
+  "id": 41,
+  "lang": "nl",
+  "order": "S18",
+  "on": "2026-05-15",
+  "from": "Knuffelbeer <shop@knuffelbeer.example>",
+  "title": "Bestelling KB-771 ontvangen",
+  "body": "Hoi Sam,\n\nKnuffel Otter 40 cm € 22,95\nVerzending € 3,95\nTotaal € 26,90"
+ },
+ {
+  "id": 42,
+  "lang": "nl",
+  "order": "S18",
+  "on": "2026-05-15",
+  "from": "Mollie <no-reply@mollie.com>",
+  "title": "Betaling gelukt",
+  "body": "Je betaling van € 26,90 aan Stichting Derdengelden inzake Knuffelbeer is gelukt."
+ },
+ {
+  "id": 43,
+  "lang": "nl",
+  "order": "S18",
+  "on": "2026-05-16",
+  "from": "PostNL <noreply@postnl.nl>",
+  "title": "Je pakket van Knuffelbeer",
+  "body": "Je pakket van Knuffelbeer komt vandaag. 3SKNUF000111222"
+ },
+ {
+  "id": 44,
+  "lang": "nl",
+  "order": "S19",
+  "on": "2026-05-18",
+  "from": "Koopwijk <noreply@koopwijk.example>",
+  "title": "Je bestelling is binnen",
+  "body": "Hallo Sam,\n\n2 x Kaarsenset Wit 20 cm € 12,50\nVerkoop door: Lichthuis\nTotaal € 25,00\nBestelnummer: A000F7QQ10"
+ },
+ {
+  "id": 45,
+  "lang": "nl",
+  "order": "S19",
+  "on": "2026-05-19",
+  "from": "Lichthuis <info@lichthuis.example>",
+  "title": "Factuur LH-3320",
+  "body": "Factuur LH-3320, 19 mei 2026\nKaarsen wit 20cm set, 2 stuks à € 12,50\nTotaal € 25,00\nOrder via Koopwijk A000F7QQ10"
+ },
+ {
+  "id": 46,
+  "lang": "fr",
+  "order": "S20",
+  "on": "2026-05-12",
+  "from": "Tout-Ici <noreply@tout-ici.example>",
+  "title": "Merci pour votre achat",
+  "body": "Bonjour Sam,\n\nVotre achat n° TI90-412-880 :\nPlaid polaire 150x200 gris    21,50 €\nExpédié par Maison Douce\nTotal    21,50 €"
+ },
+ {
+  "id": 47,
+  "lang": "fr",
+  "order": "S20",
+  "on": "2026-05-13",
+  "from": "Maison Douce <hello@maisondouce.example>",
+  "title": "Expédition",
+  "body": "Bonjour, votre plaid gris (150 x 200) a été remis au transporteur. Merci pour votre commande Tout-Ici, Sam."
+ },
+ {
+  "id": 48,
+  "lang": "de",
+  "order": "S21",
+  "on": "2026-05-14",
+  "from": "Marktkauf Online <service@mko.example>",
+  "title": "Bestellbestätigung",
+  "body": "Hallo Sam,\n\ndeine Bestellung M-7790-11832 ist eingegangen.\n\n1 x Schneidebrett Akazie groß    27,95 EUR\nVerkäufer: Holzliebe\nSumme    27,95 EUR"
+ },
+ {
+  "id": 49,
+  "lang": "de",
+  "order": "S21",
+  "on": "2026-05-14",
+  "from": "Holzliebe <moin@holzliebe.example>",
+  "title": "Moin! Deine Bestellung bei uns",
+  "body": "Moin Sam,\n\ndanke, dass du bei uns auf Marktkauf Online bestellt hast. Dein großes Akazienbrett (27,95 EUR) geht morgen raus. Interne Nr. HL-209"
+ },
+ {
+  "id": 50,
+  "lang": "es",
+  "order": "S22",
+  "on": "2026-05-15",
+  "from": "Papelería Sol <pedidos@papeleriasol.example>",
+  "title": "Gracias por tu pedido PS-3301",
+  "body": "Hola Sam,\n\nAgenda 2027 tapa dura    16,90 €\nTotal 16,90 €"
+ },
+ {
+  "id": 51,
+  "lang": "es",
+  "order": "S22",
+  "on": "2026-05-15",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Recibo de tu pago a Sol Escolar SL",
+  "body": "Has pagado 16,90 € EUR a Sol Escolar SL.\nDescripción: Pedido PS-3301\nId. de transacción 1KK00981LL220099V"
+ },
+ {
+  "id": 52,
+  "lang": "nl",
+  "order": "L1a",
+  "on": "2026-05-21",
+  "from": "Koopwijk <noreply@koopwijk.example>",
+  "title": "Je bestelling is binnen",
+  "body": "1 x Tuinslang Flexi 25 m € 29,95\nVerkoop door: Groen & Meer\nTotaal € 29,95\nBestelnummer: A000F9AA01"
+ },
+ {
+  "id": 53,
+  "lang": "nl",
+  "order": "L1b",
+  "on": "2026-05-21",
+  "from": "Groen & Meer <team@groenenmeer.example>",
+  "title": "Bedankt voor je bestelling in onze webshop",
+  "body": "Hey Sam,\n\nBestelling GM-5120 via groenenmeer.example\nTuinslang Flexi 25 m € 29,95\nTotaal € 29,95"
+ },
+ {
+  "id": 54,
+  "lang": "en",
+  "order": "L2a",
+  "on": "2026-05-20",
+  "from": "Bazario <no-reply@bazario.example>",
+  "title": "Order placed: \"Kids Rain Boots...\"",
+  "body": "Order # B-2400-1000\nKids Rain Boots Frog Green Size 9    $22.00 USD\nShips from and sold by Puddle Jumpers\nGrand total $22.00 USD"
+ },
+ {
+  "id": 55,
+  "lang": "en",
+  "order": "L2b",
+  "on": "2026-05-20",
+  "from": "Bazario <no-reply@bazario.example>",
+  "title": "Order placed: \"Kids Rain Boots...\"",
+  "body": "Order # B-2400-1044\nKids Rain Boots Frog Green Size 11    $22.00 USD\nShips from and sold by Puddle Jumpers\nGrand total $22.00 USD"
+ },
+ {
+  "id": 56,
+  "lang": "en",
+  "order": "L3a",
+  "on": "2026-05-22",
+  "from": "Fern & Folk <hello@fernandfolk.example>",
+  "title": "Order FF1120 confirmed",
+  "body": "Hanging planter, terracotta    £24.00\nTotal    £24.00 GBP"
+ },
+ {
+  "id": 57,
+  "lang": "en",
+  "order": "L3b",
+  "on": "2026-05-22",
+  "from": "PayPal <service@paypal.com>",
+  "title": "You sent a payment to Marlow Books",
+  "body": "You paid £24.00 GBP to Marlow Books.\nTransaction ID 5AA00981KK339900X"
+ },
+ {
+  "id": 58,
+  "lang": "de",
+  "order": "L4a",
+  "on": "2026-05-20",
+  "from": "Marktkauf Online <service@mko.example>",
+  "title": "Bestellbestätigung",
+  "body": "deine Bestellung M-7801-00001 ist eingegangen.\n\n1 x Fahrradsattel Gel Comfort    44,90 EUR\nVerkäufer: Zweirad Profi\nSumme    44,90 EUR"
+ },
+ {
+  "id": 59,
+  "lang": "de",
+  "order": "L4b",
+  "on": "2026-05-20",
+  "from": "Sattelfest <info@sattelfest.example>",
+  "title": "Danke für deinen Einkauf! (#8902)",
+  "body": "Fahrradsattel Gel Comfort    44,90 €\nGesamt    44,90 €"
+ },
+ {
+  "id": 60,
+  "lang": "fr",
+  "order": "L5a",
+  "on": "2026-05-22",
+  "from": "Tout-Ici <noreply@tout-ici.example>",
+  "title": "Merci pour votre achat",
+  "body": "Votre achat n° TI90-500-100 :\nPlaid polaire 150x200 gris    21,50 €\nExpédié par Tout-Ici\nTotal    21,50 €"
+ },
+ {
+  "id": 61,
+  "lang": "fr",
+  "order": "L5b",
+  "on": "2026-05-23",
+  "from": "Maison Douce <hello@maisondouce.example>",
+  "title": "Commande MD-884",
+  "body": "Plaid polaire gris 150x200    21,50 €\nTotal    21,50 €\nCommande passée sur maisondouce.example"
+ },
+ {
+  "id": 62,
+  "lang": "es",
+  "order": "L6a",
+  "on": "2026-05-22",
+  "from": "Zoco Uno <pedidos@zocouno.example>",
+  "title": "Pedido ZU-4500-001 confirmado",
+  "body": "Agenda 2027 tapa dura    16,90 €\nVendedor: Libros Rueda\nTotal 16,90 €"
+ },
+ {
+  "id": 63,
+  "lang": "es",
+  "order": "L6b",
+  "on": "2026-05-22",
+  "from": "Papelería Sol <pedidos@papeleriasol.example>",
+  "title": "Gracias por tu pedido PS-3390",
+  "body": "Agenda 2027 tapa dura    16,90 €\nTotal 16,90 €"
+ },
+ {
+  "id": 64,
+  "lang": "it",
+  "order": "L7a",
+  "on": "2026-05-20",
+  "from": "Piazzale <ordini@piazzale.example>",
+  "title": "Ordine PZ/80/00012",
+  "body": "Set 3 contenitori vetro    26,90 €\nVenduto e spedito da Casa Bella Store\nTotale 26,90 €"
+ },
+ {
+  "id": 65,
+  "lang": "it",
+  "order": "L7b",
+  "on": "2026-05-20",
+  "from": "Casa Bella Store <assistenza@casabellastore.example>",
+  "title": "Ordine CB-119 dal nostro sito",
+  "body": "Set 5 contenitori vetro    39,90 €\nTotale 39,90 €"
+ },
+ {
+  "id": 66,
+  "lang": "pl",
+  "order": "L8a",
+  "on": "2026-05-21",
+  "from": "Wielki Kram <info@wielkikram.example>",
+  "title": "Kupiłeś: Lampka nocna Księżyc",
+  "body": "Lampka nocna Księżyc LED    59,00 zł\nSprzedający: Jasny Dom\nDo zapłaty 59,00 zł\nZakup WK5600001"
+ },
+ {
+  "id": 67,
+  "lang": "pl",
+  "order": "L8b",
+  "on": "2026-05-22",
+  "from": "Jasny Dom <biuro@jasnydom.example>",
+  "title": "Zamówienie JD/2201 ze sklepu jasnydom.example",
+  "body": "Lampka nocna Gwiazda LED    59,00 zł\nRazem 59,00 zł"
+ },
+ {
+  "id": 68,
+  "lang": "ja",
+  "order": "L9a",
+  "on": "2026-05-21",
+  "from": "いちば広場 <order@ichibahiroba.example>",
+  "title": "ご注文ありがとうございます",
+  "body": "注文番号：338201-20260521-0001\n電気ケトル 1.0L ホワイト　4,980円\n販売店：家電のミナト\n合計　4,980円"
+ },
+ {
+  "id": 69,
+  "lang": "ja",
+  "order": "L9b",
+  "on": "2026-05-21",
+  "from": "くらし雑貨堂 <shop@kurashizakka.example>",
+  "title": "ご注文確認",
+  "body": "注文番号：KZ-8812\n電気ケトル 1.0L ホワイト　4,980円\n合計　4,980円"
+ },
+ {
+  "id": 70,
+  "lang": "sv",
+  "order": "L10a",
+  "on": "2026-05-21",
+  "from": "DHL <noreply@dhl.com>",
+  "title": "Din försändelse",
+  "body": "Din försändelse JJD000090000000000001 kommer i morgon."
+ },
+ {
+  "id": 71,
+  "lang": "sv",
+  "order": "L10b",
+  "on": "2026-05-20",
+  "from": "Friluftsbutiken <kundtjanst@friluftsbutiken.example>",
+  "title": "Order FB-771",
+  "body": "Sittunderlag    89,00 SEK\nSumma 89,00 SEK\nSkickas med PostNord"
+ },
+ {
+  "id": 72,
+  "lang": "da",
+  "order": "L11a",
+  "on": "2026-05-20",
+  "from": "Nordisk Bad <hej@nordiskbad.example>",
+  "title": "Ordre NB-10",
+  "body": "Badeforhæng hvid    149,00 DKK\nI alt 149,00 DKK"
+ },
+ {
+  "id": 73,
+  "lang": "da",
+  "order": "L11b",
+  "on": "2026-05-20",
+  "from": "Torvet Online <ordre@torvetonline.example>",
+  "title": "Ordrebekræftelse 90300001",
+  "body": "Badeforhæng hvid    149,00 DKK\nSælges af Hjem & Bad\nI alt 149,00 DKK"
+ },
+ {
+  "id": 74,
+  "lang": "nl",
+  "order": "L12a",
+  "on": "2026-05-23",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Je aankoop bij Schoenmaker",
+  "body": "Je aankoop van € 26,90 bij Schoenmaker is bevestigd."
+ },
+ {
+  "id": 75,
+  "lang": "nl",
+  "order": "L12b",
+  "on": "2026-05-22",
+  "from": "Knuffelbeer <shop@knuffelbeer.example>",
+  "title": "Bestelling KB-802 ontvangen",
+  "body": "Knuffel Vos 40 cm € 26,90\nTotaal € 26,90"
+ }
+]

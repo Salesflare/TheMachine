@@ -1,0 +1,1352 @@
+[
+ {
+  "id": 1,
+  "lang": "nl",
+  "order": "S1",
+  "on": "2026-01-03",
+  "from": "Alleswinkel <orders@alleswinkel.example>",
+  "title": "Bestätigung Ihrer Bestellung DD-3147-893",
+  "body": "Hallo Robin,\n\nvielen Dank für Ihre Bestellung bei Alleswinkel. Ihre Bestellung ist bestätigt.\n\nArtikel: Elektrische Zahnbürstenköpfe, Ersatz-Aufsteckbürsten, Packung mit 8 Stück\nVerkauft von: Blauwe Vink\nBestellnummer: DD-3147-893\nGesamtbetrag: 212,50 €\n\nBei Fragen helfen wir Ihnen gerne weiter. Antworten Sie einfach auf diese E-Mail.\n\nFreundliche Grüße\nIhr Alleswinkel-Team"
+ },
+ {
+  "id": 2,
+  "lang": "nl",
+  "order": "S1",
+  "on": "2026-01-03",
+  "from": "Blauwe Vink <info@blauwevink.example>",
+  "title": "Je bestelling bij Blauwe Vink is bevestigd",
+  "body": "Hallo Robin,\n\nWe bevestigen graag je bestelling van opzetborstels voor een elektrische tandenborstel. De bestelling is geplaatst via Alleswinkel.\n\nAlleswinkel-bestelnummer: DD-3147-893\nOns bestelnummer: 88040\nPrijs: € 212,50\n\nHeb je vragen over je bestelling? Reageer gerust op deze e-mail, dan helpen we je graag verder.\n\nMet vriendelijke groet,\nBlauwe Vink"
+ },
+ {
+  "id": 3,
+  "lang": "de",
+  "order": "S2",
+  "on": "2026-01-06",
+  "from": "Todomercado <orders@todomercado.example>",
+  "title": "Bestätigung Ihrer Bestellung C551B848",
+  "body": "Hallo Robin,\n\nvielen Dank für Ihre Bestellung bei Todomercado. Wir bestätigen den Eingang Ihrer Bestellung.\n\nArtikel: Laptophülle für 14-Zoll-Laptops\nVerkauft von: La Tienda de Pilar\nBestellnummer: C551B848\nGesamtbetrag: 210,99 €\n\nWenn Sie Fragen zu Ihrer Bestellung haben, antworten Sie einfach auf diese E-Mail. Wir helfen Ihnen gerne weiter.\n\nFreundliche Grüße\nIhr Todomercado-Team"
+ },
+ {
+  "id": 4,
+  "lang": "de",
+  "order": "S2",
+  "on": "2026-01-07",
+  "from": "La Tienda de Pilar <info@latiendadepilar.example>",
+  "title": "Ihre Bestellung wurde versandt",
+  "body": "Hallo Robin,\n\nIhre über Todomercado bestellte Laptophülle wurde versandt.\n\nVersanddienstleister: GLS\nSendungsnummer: 60079902594\nUnsere Bestellnummer: DD3113\n\nBei Fragen zu dieser Bestellung können Sie auf diese E-Mail antworten. Wir helfen Ihnen gerne weiter.\n\nFreundliche Grüße\nLa Tienda de Pilar"
+ },
+ {
+  "id": 5,
+  "lang": "de",
+  "order": "S2",
+  "on": "2026-01-08",
+  "from": "GLS <noreply@gls-group.eu>",
+  "title": "Ihr GLS-Paket kommt heute an",
+  "body": "Hallo Robin,\n\nIhr Paket mit der Sendungsnummer 60079902594 kommt heute an.\n\nBei Fragen zu dieser Paketbenachrichtigung helfen wir Ihnen gerne weiter. Antworten Sie einfach auf diese E-Mail.\n\nFreundliche Grüße\nIhr GLS-Team"
+ },
+ {
+  "id": 6,
+  "lang": "fr",
+  "order": "S3",
+  "on": "2026-01-09",
+  "from": "Allt Torg <orders@allttorg.example>",
+  "title": "Confirmation de votre commande Allt Torg",
+  "body": "Bonjour Robin,\n\nNous confirmons votre commande passée sur la marketplace Allt Torg. Article : Ensemble de 4 mugs en céramique bleus. Vendeur : Copper Kettle. Numéro de commande : 3511971814. Total : 188,95 €.\n\nPour toute aide concernant cette commande, répondez à ce message.\n\nMerci d’avoir choisi Allt Torg.\nCordialement,\nL’équipe Allt Torg"
+ },
+ {
+  "id": 7,
+  "lang": "fr",
+  "order": "S3",
+  "on": "2026-01-10",
+  "from": "Copper Kettle <info@copperkettle.example>",
+  "title": "Votre facture Copper Kettle",
+  "body": "Bonjour Robin,\n\nVoici les informations de votre facture émise par Copper Kettle. Numéro de facture : INVLJ1580. Référence : 3511971814. Article : ensemble de mugs en céramique. Total : 188,95 €.\n\nPour toute question ou demande d’aide concernant cette facture, répondez à ce message.\n\nCordialement,\nL’équipe Copper Kettle"
+ },
+ {
+  "id": 8,
+  "lang": "es",
+  "order": "S4",
+  "on": "2026-01-12",
+  "from": "Grå Ugla <info@grugla.example>",
+  "title": "Confirmación de tu pedido en Grå Ugla",
+  "body": "Hola, Robin:\n\nConfirmamos tu pedido realizado en la tienda en línea de Grå Ugla. Producto: reloj de pared de roble de 30 cm. Número de pedido: KM-70712. Total: 163,99 €.\n\nSi necesitas ayuda con este pedido, responde a este mensaje.\n\nGracias por elegir Grå Ugla.\nUn saludo,\nEl equipo de Grå Ugla"
+ },
+ {
+  "id": 9,
+  "lang": "es",
+  "order": "S4",
+  "on": "2026-01-12",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Recibo de tu pago",
+  "body": "Hola, Robin:\n\nPayPal confirma que has pagado 163,99 € a Grå Ugla. Este correo es el recibo de ese pago. Conserva este mensaje para tus registros.\n\nSi necesitas ayuda, responde a este mensaje.\n\nGracias por usar PayPal.\nAtentamente,\nEl equipo de PayPal"
+ },
+ {
+  "id": 10,
+  "lang": "es",
+  "order": "S4",
+  "on": "2026-01-14",
+  "from": "DPD <noreply@dpd.com>",
+  "title": "Aviso de tu paquete",
+  "body": "Hola, Robin:\n\nDPD te informa de que mañana llegará un paquete de Grå Ugla. Número del paquete: 01500071293137. Consulta este aviso para tener a mano los datos del paquete.\n\nSi necesitas ayuda sobre este aviso, responde a este mensaje.\n\nGracias.\nAtentamente,\nEl equipo de DPD"
+ },
+ {
+  "id": 11,
+  "lang": "it",
+  "order": "S5",
+  "on": "2026-01-15",
+  "from": "Grande Fiera <orders@grandefiera.example>",
+  "title": "Conferma del tuo ordine su Grande Fiera",
+  "body": "Ciao Robin,\n\nGrazie per il tuo ordine su Grande Fiera. Confermiamo l’acquisto di calze da corsa, taglia 42, confezione da 3 paia, vendute da Petit Atelier Roux. Numero dell’ordine: F690A720. Totale: 31,95 €.\n\nPer qualsiasi necessità, siamo a disposizione.\n\nCordiali saluti,\nGrande Fiera"
+ },
+ {
+  "id": 12,
+  "lang": "it",
+  "order": "S5",
+  "on": "2026-01-15",
+  "from": "Petit Atelier Roux <info@petitatelierroux.example>",
+  "title": "Grazie per il tuo ordine",
+  "body": "Ciao Robin,\n\nGrazie per aver effettuato il tuo ordine su Grande Fiera presso Petit Atelier Roux. Abbiamo ricevuto il tuo ordine per tre paia di calze sportive, taglia 42. Il prezzo è 31,95 €. Ti ringraziamo per aver scelto il nostro negozio.\n\nPer assistenza, siamo a disposizione.\n\nCordiali saluti,\nPetit Atelier Roux"
+ },
+ {
+  "id": 13,
+  "lang": "pl",
+  "order": "S6",
+  "on": "2026-01-18",
+  "from": "Kot i Pies <info@kotipies.example>",
+  "title": "Potwierdzenie zamówienia w Kot i Pies",
+  "body": "Cześć Robin,\n\nDziękujemy za zamówienie w sklepie internetowym Kot i Pies. Potwierdzamy zamówienie produktu: korkowy blok do jogi. Numer zamówienia: KB7964. Łączna kwota: 69,50 zł. Ta wiadomość zawiera potwierdzenie i podsumowanie zamówienia. Zachowaj ją, aby mieć te informacje pod ręką.\n\nPotrzebujesz pomocy? Jesteśmy do dyspozycji.\n\nPozdrawiamy,\nKot i Pies"
+ },
+ {
+  "id": 14,
+  "lang": "pl",
+  "order": "S6",
+  "on": "2026-01-18",
+  "from": "Mollie <no-reply@mollie.com>",
+  "title": "Potwierdzenie płatności dla Kot i Pies",
+  "body": "Cześć Robin,\n\nPłatność za zakup w Kot i Pies w wysokości 69,50 zł została zrealizowana. Numer referencyjny: KB7964. Ta wiadomość potwierdza, że płatność powiodła się. Zachowaj ją, jeśli zechcesz wrócić do tych informacji.\n\nW razie pytań jesteśmy do dyspozycji.\n\nPozdrawiamy,\nMollie"
+ },
+ {
+  "id": 15,
+  "lang": "sv",
+  "order": "S7",
+  "on": "2026-01-21",
+  "from": "Marché Neuf <orders@marcheneuf.example>",
+  "title": "Bekräftelse på din beställning hos Marché Neuf",
+  "body": "Hej Robin,\n\nTack för din beställning på Marché Neuf. Vi bekräftar din marknadsplatsbeställning av prickigt anteckningsblock i A5-format, sålt av Brico Mateo. Ordernummer: 9710020118. Totalsumma: 231,99 kr. Det här meddelandet innehåller en sammanfattning av beställningen.\n\nBehöver du hjälp? Vi finns här.\n\nVänliga hälsningar,\nMarché Neuf"
+ },
+ {
+  "id": 16,
+  "lang": "sv",
+  "order": "S7",
+  "on": "2026-01-22",
+  "from": "Brico Mateo <info@bricomateo.example>",
+  "title": "Din produkt har skickats",
+  "body": "Hej Robin,\n\nDin produkt har nu skickats. Det gäller marketplaceordern 9710020118. Behöver du hjälp eller har du frågor om försändelsen är du välkommen att svara på det här mejlet.\n\nVänliga hälsningar,\nBrico Mateo\nKundservice\n\nDetta är ett automatiskt meddelande."
+ },
+ {
+  "id": 17,
+  "lang": "sv",
+  "order": "S7",
+  "on": "2026-01-24",
+  "from": "Marché Neuf <orders@marcheneuf.example>",
+  "title": "Produkten har levererats",
+  "body": "Hej Robin,\n\nProdukten som anges i din orderbekräftelse har levererats idag. Vi hoppas att allt är i sin ordning. Behöver du hjälp eller har du frågor om leveransen är du välkommen att svara på det här mejlet.\n\nVänliga hälsningar,\nMarché Neuf\nKundservice\n\nDetta är ett automatiskt meddelande."
+ },
+ {
+  "id": 18,
+  "lang": "en",
+  "order": "S8",
+  "on": "2026-01-24",
+  "from": "Rynek24 <orders@rynek24.example>",
+  "title": "Order confirmation: D644B855",
+  "body": "Hi Robin,\n\nThanks for your order. This is your confirmation for Kids' Umbrella with Dinosaurs, sold by Tante Truus Wonen. Your order number is D644B855, and the total is £232.00.\n\nIf you need help, please reply to this email.\n\nKind regards,\nRynek24 Customer Service\n\nThis is an automatic email."
+ },
+ {
+  "id": 19,
+  "lang": "en",
+  "order": "S8",
+  "on": "2026-01-24",
+  "from": "Tante Truus Wonen <info@tantetruuswonen.example>",
+  "title": "Order confirmed",
+  "body": "Hi Robin,\n\nWe confirm your order for a kids' umbrella with dinosaurs through Rynek24. The marketplace order number is D644B855. If you need help or have a question, please reply to this email.\n\nKind regards,\nTante Truus Wonen\nCustomer Service\n\nThis is an automatic message."
+ },
+ {
+  "id": 20,
+  "lang": "en",
+  "order": "S8",
+  "on": "2026-01-25",
+  "from": "Rynek24 <orders@rynek24.example>",
+  "title": "Your order is out for delivery",
+  "body": "Hi Robin,\n\nYour Rynek24 order D644B855 is out for delivery today. Please refer to your order details for information about the items in your order. If you need help, reply to this email and we’ll be glad to assist.\n\nKind regards,\nRynek24 Customer Service\n\nThis is an automatic email."
+ },
+ {
+  "id": 21,
+  "lang": "nl",
+  "order": "S9",
+  "on": "2026-01-27",
+  "from": "Alleswinkel <orders@alleswinkel.example>",
+  "title": "Je bestelling bij Alleswinkel is bevestigd",
+  "body": "Hallo Robin,\n\nBedankt voor je bestelling bij Alleswinkel. We bevestigen hierbij je marketplacebestelling.\n\nProduct: Babydeken van katoen, 80 × 100 cm\nVerkocht door: Bottega Sole\nBestelnummer: 4122503998\nTotaal: € 104,50\n\nBewaar deze gegevens voor als je vragen hebt over je bestelling. Hulp nodig? Neem contact op met onze klantenservice.\n\nMet vriendelijke groet,\nAlleswinkel"
+ },
+ {
+  "id": 22,
+  "lang": "nl",
+  "order": "S9",
+  "on": "2026-01-27",
+  "from": "Bottega Sole <info@bottegasole.example>",
+  "title": "Bevestiging van je bestelling",
+  "body": "Hallo Robin,\n\nBedankt voor je bestelling bij Bottega Sole. We bevestigen hierbij je bestelling voor de babydeken.\n\nJe bestelling hoort bij Alleswinkel-bestelnummer 4122503998. Ons bestelnummer is LK-08091. De prijs is € 104,50.\n\nHulp nodig met deze bestelling? Neem gerust contact met ons op; we helpen je graag verder.\n\nMet vriendelijke groet,\nBottega Sole"
+ },
+ {
+  "id": 23,
+  "lang": "de",
+  "order": "S10",
+  "on": "2026-01-30",
+  "from": "Todomercado <orders@todomercado.example>",
+  "title": "Bestellung bei Todomercado bestätigt",
+  "body": "Guten Tag Robin,\n\nvielen Dank für Ihre Bestellung bei Todomercado. Hiermit bestätigen wir Ihre Marketplace-Bestellung.\n\nArtikel: Schreibtisch-Organizer aus Bambus\nVerkäufer: Tidewater Tools\nBestellnummer: AL-8996-141\nGesamtbetrag: 211,99 €\n\nBitte bewahren Sie diese Nachricht für Ihre Unterlagen auf. Bei Fragen zu Ihrer Bestellung hilft Ihnen unser Kundenservice gerne weiter.\n\nMit freundlichen Grüßen\nTodomercado"
+ },
+ {
+  "id": 24,
+  "lang": "de",
+  "order": "S10",
+  "on": "2026-01-31",
+  "from": "Tidewater Tools <info@tidewatertools.example>",
+  "title": "Ihre Bestellung wurde versandt",
+  "body": "Hallo Robin,\n\nIhre Bestellung wurde versandt. Der Schreibtisch-Organizer aus Bambus wurde über Todomercado bestellt.\n\nVersanddienstleister: DHL\nSendungsnummer: 00340434000066507965\nUnsere Bestellnummer: HL9007\n\nBei Fragen zu dieser Bestellung können Sie sich gerne an uns wenden. Bitte halten Sie dafür Ihre Bestellnummer bereit.\n\nFreundliche Grüße\nTidewater Tools"
+ },
+ {
+  "id": 25,
+  "lang": "de",
+  "order": "S10",
+  "on": "2026-02-01",
+  "from": "DHL <noreply@dhl.de>",
+  "title": "Ihr DHL-Paket kommt heute an",
+  "body": "Guten Tag Robin,\n\nIhr DHL-Paket mit der Sendungsnummer 00340434000066507965 kommt heute an.\n\nBitte bewahren Sie diese Nachricht auf, damit Sie die Sendungsnummer bei Fragen zur Hand haben. Hilfe zu Ihrer Sendung finden Sie über die DHL-Hilfe. Vielen Dank.\n\nWir wünschen Ihnen einen guten Tag.\n\nFreundliche Grüße\nDHL"
+ },
+ {
+  "id": 26,
+  "lang": "fr",
+  "order": "S11",
+  "on": "2026-02-02",
+  "from": "Marché Neuf <orders@marcheneuf.example>",
+  "title": "Confirmation de votre commande A106C049",
+  "body": "Bonjour Robin,\n\nNous confirmons la commande passée sur Marché Neuf.\nArticle : « Lot de 2 tasses à espresso », vendu par Mila Beauty.\nNuméro de commande : A106C049.\nTotal de la commande : 111,95 €.\n\nPour toute question concernant cette commande, vous pouvez répondre à ce message.\n\nMerci d’avoir choisi Marché Neuf.\nCordialement,\nL’équipe Marché Neuf"
+ },
+ {
+  "id": 27,
+  "lang": "fr",
+  "order": "S11",
+  "on": "2026-02-03",
+  "from": "Mila Beauty <info@milabeauty.example>",
+  "title": "Votre facture Mila Beauty INVLC8110",
+  "body": "Bonjour Robin,\n\nMila Beauty émet la facture INVLC8110 associée à la référence de commande A106C049. Article : lot de 2 tasses à espresso. Montant total : 111,95 €.\n\nPour toute question au sujet de cette facture, vous pouvez répondre à ce message.\n\nMerci,\nLe service client Mila Beauty"
+ },
+ {
+  "id": 28,
+  "lang": "es",
+  "order": "S12",
+  "on": "2026-02-05",
+  "from": "Chez Mireille <info@chezmireille.example>",
+  "title": "Confirmación de tu pedido LJ-36139",
+  "body": "Hola Robin:\n\nConfirmamos tu pedido realizado en la tienda en línea de Chez Mireille.\nProducto: set de tren de juguete de madera de 40 piezas.\nNúmero de pedido: LJ-36139.\nTotal: 190,95 €.\n\nSi necesitas ayuda con tu pedido, responde a este mensaje.\n\nGracias por comprar en Chez Mireille.\nAtentamente,\nEl equipo de Chez Mireille"
+ },
+ {
+  "id": 29,
+  "lang": "es",
+  "order": "S12",
+  "on": "2026-02-05",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Recibo de tu pago a Chez Mireille",
+  "body": "Hola Robin:\n\nPayPal confirma el pago de 190,95 € a Chez Mireille.\nCódigo de transacción: no indicado.\n\nEste recibo corresponde al pago indicado en este mensaje. Si necesitas ayuda con este recibo, ponte en contacto con el servicio de atención de PayPal.\n\nGracias,\nPayPal"
+ },
+ {
+  "id": 30,
+  "lang": "es",
+  "order": "S12",
+  "on": "2026-02-07",
+  "from": "DPD <noreply@dpd.com>",
+  "title": "Aviso de tu paquete de Chez Mireille",
+  "body": "Hola Robin:\n\nDPD te informa de que el paquete enviado por Chez Mireille, con número 01500086362083, llegará mañana.\n\nPara cualquier consulta sobre este envío, puedes contactar con el servicio de atención de DPD. Conserva este mensaje para tener a mano los datos del paquete mencionado.\n\nSaludos,\nDPD"
+ },
+ {
+  "id": 31,
+  "lang": "it",
+  "order": "S13",
+  "on": "2026-02-08",
+  "from": "Grande Fiera <orders@grandefiera.example>",
+  "title": "Conferma ordine su Grande Fiera",
+  "body": "Ciao Robin,\n\nconfermiamo il tuo ordine su Grande Fiera. Hai acquistato: Guanti da giardinaggio – taglia L. Venduto da Lilla Boden. Totale: 179,50 €.\n\nPer assistenza, puoi rispondere a questa email.\n\nGrazie,\nGrande Fiera\nEmail automatica relativa al tuo ordine."
+ },
+ {
+  "id": 32,
+  "lang": "it",
+  "order": "S13",
+  "on": "2026-02-08",
+  "from": "Lilla Boden <info@lillaboden.example>",
+  "title": "Grazie per il tuo ordine",
+  "body": "Ciao Robin,\n\ngrazie per aver effettuato il tuo ordine su Grande Fiera. Hai scelto i guanti da giardino, misura L. Prezzo: 179,50 €.\n\nSiamo lieti di ringraziarti per il tuo acquisto. Per assistenza, puoi rispondere a questa email.\n\nUn saluto,\nLilla Boden\nMessaggio automatico."
+ },
+ {
+  "id": 33,
+  "lang": "pl",
+  "order": "S14",
+  "on": "2026-02-11",
+  "from": "Studio Lumi <info@studiolumi.example>",
+  "title": "Potwierdzenie zamówienia GM-61785",
+  "body": "Cześć Robin,\n\npotwierdzamy przyjęcie zamówienia w sklepie internetowym Studio Lumi. Produkt: wkrętarka akumulatorowa 3,6 V. Numer zamówienia: GM-61785. Łączna kwota: 85,00 zł.\n\nW razie pytań możesz odpowiedzieć na tę wiadomość.\n\nPozdrawiamy,\nStudio Lumi\nWiadomość automatyczna dotycząca zamówienia."
+ },
+ {
+  "id": 34,
+  "lang": "pl",
+  "order": "S14",
+  "on": "2026-02-11",
+  "from": "Mollie <no-reply@mollie.com>",
+  "title": "Płatność w Studio Lumi zakończona",
+  "body": "Cześć Robin,\n\npłatność za zakup w Studio Lumi w wysokości 85,00 zł została zrealizowana. Numer referencyjny: GM-61785.\n\nW razie pytań dotyczących tej płatności możesz odpowiedzieć na tę wiadomość.\n\nPozdrawiamy,\nMollie\nAutomatyczna wiadomość dotycząca płatności."
+ },
+ {
+  "id": 35,
+  "lang": "sv",
+  "order": "S15",
+  "on": "2026-02-14",
+  "from": "Marché Neuf <orders@marcheneuf.example>",
+  "title": "Orderbekräftelse från Marché Neuf",
+  "body": "Hej Robin,\n\nvi bekräftar din beställning på Marché Neuf. Produkt: Bluetooth-högtalare, röd. Säljs av Nordlicht Technik. Totalt: 236,99 kr. Ordernummer: G869E094.\n\nOm du behöver hjälp kan du svara på det här mejlet.\n\nVänliga hälsningar,\nMarché Neuf\nAutomatiskt meddelande om din beställning."
+ },
+ {
+  "id": 36,
+  "lang": "sv",
+  "order": "S15",
+  "on": "2026-02-15",
+  "from": "Nordlicht Technik <info@nordlichttechnik.example>",
+  "title": "Din beställning har skickats",
+  "body": "Hej Robin,\n\nDin beställda vara har nu skickats. Det här gäller din beställning via marknadsplatsen med referensen G869E094. Om du har frågor eller behöver hjälp kan du svara på det här mejlet, så hjälper vi dig gärna.\n\nVänliga hälsningar,\nNordlicht Technik\nKundservice"
+ },
+ {
+  "id": 37,
+  "lang": "sv",
+  "order": "S15",
+  "on": "2026-02-17",
+  "from": "Marché Neuf <orders@marcheneuf.example>",
+  "title": "Din produkt har levererats",
+  "body": "Hej Robin,\n\nVi vill meddela att produkten som anges i din orderbekräftelse levererades i dag. Du hittar produktuppgifterna i orderbekräftelsen. Om du behöver hjälp med leveransen eller har frågor om din beställning kan du svara på det här mejlet, så hjälper vi dig gärna.\n\nVänliga hälsningar,\nMarché Neuf\nKundservice"
+ },
+ {
+  "id": 38,
+  "lang": "en",
+  "order": "S16",
+  "on": "2026-02-17",
+  "from": "Shopzilla Lane <orders@shopzillalane.example>",
+  "title": "Order confirmation: KB-5521-722",
+  "body": "Hi Robin,\n\nThanks for shopping with Shopzilla Lane. This email confirms your marketplace order for Cat Tree, 120 cm, Grey, sold by Ferramenta Bianchi. Your order number is KB-5521-722, and the total is £92.50.\n\nIf you need help, reply to this email and we’ll be glad to assist.\n\nKind regards,\nShopzilla Lane Customer Support"
+ },
+ {
+  "id": 39,
+  "lang": "en",
+  "order": "S16",
+  "on": "2026-02-17",
+  "from": "Ferramenta Bianchi <info@ferramentabianchi.example>",
+  "title": "Order confirmed: KB-5521-722",
+  "body": "Hello Robin,\n\nThank you for your order. Ferramenta Bianchi confirms your order for a grey cat tree through Shopzilla Lane. The marketplace order reference is KB-5521-722.\n\nIf you need help with your order, reply to this email and we’ll be happy to assist.\n\nKind regards,\nFerramenta Bianchi Customer Support"
+ },
+ {
+  "id": 40,
+  "lang": "en",
+  "order": "S16",
+  "on": "2026-02-18",
+  "from": "Shopzilla Lane <orders@shopzillalane.example>",
+  "title": "Your order is out for delivery",
+  "body": "Hi Robin,\n\nYour Shopzilla Lane marketplace order, KB-5521-722, is out for delivery today. We’re sending this update so you know your order is on its way for delivery today.\n\nIf you need help, reply to this email and we’ll be glad to assist.\n\nKind regards,\nShopzilla Lane Customer Support"
+ },
+ {
+  "id": 41,
+  "lang": "nl",
+  "order": "S17",
+  "on": "2026-02-20",
+  "from": "Alleswinkel <orders@alleswinkel.example>",
+  "title": "Bestelling bevestigd: thermosfles 0,5 l, zwart",
+  "body": "Hallo Robin,\n\nBedankt voor je bestelling bij Alleswinkel. Hierbij bevestigen we je marketplacebestelling voor de thermosfles 0,5 l, zwart, verkocht door Kleine Wolke. Je bestelnummer is 560-7918633-9071. Het totaalbedrag is 73,99 €.\n\nHulp nodig? We helpen je graag.\n\nMet vriendelijke groet,\nKlantenservice Alleswinkel"
+ },
+ {
+  "id": 42,
+  "lang": "nl",
+  "order": "S17",
+  "on": "2026-02-20",
+  "from": "Kleine Wolke <info@kleinewolke.example>",
+  "title": "Je bestelling bij Kleine Wolke is bevestigd",
+  "body": "Hallo Robin,\n\nBedankt voor je bestelling. Kleine Wolke bevestigt hierbij de bestelling van de zwarte thermosfles van 0,5 l. De bestelling is geplaatst via Alleswinkel. Het Alleswinkel-bestelnummer is 560-7918633-9071 en ons bestelnummer is GA-10057. De prijs is 73,99 €.\n\nHeb je hulp nodig? We helpen je graag.\n\nMet vriendelijke groet,\nKleine Wolke"
+ },
+ {
+  "id": 43,
+  "lang": "de",
+  "order": "S18",
+  "on": "2026-02-23",
+  "from": "Todomercado <orders@todomercado.example>",
+  "title": "Bestellung bestätigt: Sonnencreme SPF 50, 200 ml",
+  "body": "Hallo Robin,\n\nVielen Dank für deine Bestellung bei Todomercado. Hiermit bestätigen wir deine Marketplace-Bestellung für Sonnencreme SPF 50, 200 ml, verkauft von Rower Raj. Deine Bestellnummer lautet 858-3909228-3454. Der Gesamtbetrag beträgt 111,95 €.\n\nBrauchst du Hilfe? Wir helfen dir gerne weiter.\n\nFreundliche Grüße\nKundenservice Todomercado"
+ },
+ {
+  "id": 44,
+  "lang": "de",
+  "order": "S18",
+  "on": "2026-02-24",
+  "from": "Rower Raj <info@rowerraj.example>",
+  "title": "Deine Bestellung wurde versandt",
+  "body": "Hallo Robin,\n\nDeine Sonnencreme wurde versandt. Du hast sie über Todomercado bestellt. Der Versand erfolgt mit DPD. Deine Sendungsnummer lautet 01500085684853. Unsere Bestellnummer ist 88183.\n\nBrauchst du Hilfe? Wir helfen dir gerne weiter.\n\nFreundliche Grüße\nRower Raj"
+ },
+ {
+  "id": 45,
+  "lang": "de",
+  "order": "S18",
+  "on": "2026-02-25",
+  "from": "DPD <noreply@dpd.com>",
+  "title": "Dein DPD-Paket kommt heute an",
+  "body": "Hallo Robin,\n\nDein Paket mit der Sendungsnummer 01500085684853 kommt heute an. Dies ist die Paketbenachrichtigung zu deiner Sendung.\n\nBrauchst du Hilfe? Wir helfen dir gerne weiter.\n\nFreundliche Grüße\nDPD"
+ },
+ {
+  "id": 46,
+  "lang": "fr",
+  "order": "S19",
+  "on": "2026-02-26",
+  "from": "Allt Torg <orders@allttorg.example>",
+  "title": "Confirmation de votre commande Allt Torg",
+  "body": "Bonjour Robin,\n\nNous confirmons votre commande passée sur la marketplace Allt Torg.\n\nArticle : Tapis de bain, 60 × 90 cm, blanc\nVendu par : Casa Naranjo\nNuméro de commande : 187-7669715-2173\nTotal : 123,00 €\n\nPour toute question concernant cette commande, veuillez contacter notre service client.\n\nCordialement,\nL’équipe Allt Torg\nMessage automatique."
+ },
+ {
+  "id": 47,
+  "lang": "fr",
+  "order": "S19",
+  "on": "2026-02-27",
+  "from": "Casa Naranjo <info@casanaranjo.example>",
+  "title": "Facture INVJF4575 de Casa Naranjo",
+  "body": "Bonjour Robin,\n\nVoici la facture émise par le vendeur Casa Naranjo.\n\nNuméro de facture : INVJF4575\nRéférence : 187-7669715-2173\nArticle : tapis de bain\nTotal : 123,00 €\n\nPour toute question au sujet de cette facture ou de l’article, veuillez contacter Casa Naranjo.\n\nCordialement,\nCasa Naranjo\nMessage automatique."
+ },
+ {
+  "id": 48,
+  "lang": "es",
+  "order": "S20",
+  "on": "2026-03-01",
+  "from": "Skogens Skafferi <info@skogensskafferi.example>",
+  "title": "Confirmación de tu pedido HM-34531",
+  "body": "Hola Robin:\n\nHemos recibido y confirmado tu pedido en la tienda en línea de Skogens Skafferi.\n\nProducto: bomba de bicicleta con manómetro\nNúmero de pedido: HM-34531\nTotal: 239,95 EUR\n\nSi tienes alguna pregunta sobre este pedido, puedes solicitar ayuda a nuestro equipo de atención al cliente.\n\nUn saludo,\nEl equipo de Skogens Skafferi\nMensaje automático."
+ },
+ {
+  "id": 49,
+  "lang": "es",
+  "order": "S20",
+  "on": "2026-03-01",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Recibo de tu pago a Skogens Skafferi",
+  "body": "Hola Robin:\n\nPayPal confirma el pago de 239,95 EUR a Skogens Skafferi. Este mensaje es el recibo de la operación. Conserva esta notificación para consultar los datos del pago.\n\nSi necesitas ayuda con este pago, puedes acudir al centro de ayuda de PayPal.\n\nSaludos,\nPayPal\nMensaje automático."
+ },
+ {
+  "id": 50,
+  "lang": "es",
+  "order": "S20",
+  "on": "2026-03-03",
+  "from": "DPD <noreply@dpd.com>",
+  "title": "Aviso de tu paquete",
+  "body": "Hola Robin:\n\nDPD te informa de que mañana llegará un paquete de Skogens Skafferi.\n\nNúmero del paquete: 01500065595347\n\nSi necesitas ayuda con este aviso, puedes contactar con el servicio de atención de DPD.\n\nSaludos,\nDPD\nMensaje automático."
+ },
+ {
+  "id": 51,
+  "lang": "it",
+  "order": "S21",
+  "on": "2026-03-04",
+  "from": "Grande Fiera <orders@grandefiera.example>",
+  "title": "Conferma del tuo ordine su Grande Fiera",
+  "body": "Ciao Robin,\n\nGrazie per il tuo ordine. Confermiamo l’acquisto di Testine per spazzolino elettrico, confezione da 8, vendute da Papier Royal. Il numero dell’ordine è 676-2200020-5748. Il totale è 160,00 €.\n\nPer assistenza, puoi rispondere a questa email. Saremo lieti di aiutarti.\n\nCordiali saluti,\nIl team Grande Fiera"
+ },
+ {
+  "id": 52,
+  "lang": "it",
+  "order": "S21",
+  "on": "2026-03-04",
+  "from": "Papier Royal <info@papierroyal.example>",
+  "title": "Grazie per il tuo ordine",
+  "body": "Ciao Robin,\n\nGrazie per aver effettuato il tuo ordine su Grande Fiera. Abbiamo ricevuto l’acquisto del set di otto ricambi per spazzolino elettrico. Il prezzo è 160,00 €.\n\nSe hai bisogno di assistenza, rispondi a questa email e saremo lieti di aiutarti.\n\nGrazie per aver scelto Papier Royal.\n\nCordiali saluti,\nIl team Papier Royal"
+ },
+ {
+  "id": 53,
+  "lang": "pl",
+  "order": "S22",
+  "on": "2026-03-07",
+  "from": "Haus & Hebel <info@haushebel.example>",
+  "title": "Potwierdzenie zamówienia EA-24473",
+  "body": "Cześć Robin,\n\nDziękujemy za zamówienie w sklepie internetowym Haus & Hebel. Potwierdzamy zakup etui na laptopa 14 cali. Numer zamówienia: EA-24473. Łączna kwota wynosi 42,50 zł.\n\nW razie pytań lub potrzeby pomocy odpowiedz na tę wiadomość.\n\nPozdrawiamy,\nZespół Haus & Hebel"
+ },
+ {
+  "id": 54,
+  "lang": "pl",
+  "order": "S22",
+  "on": "2026-03-07",
+  "from": "Mollie <no-reply@mollie.com>",
+  "title": "Płatność w Haus & Hebel zakończona",
+  "body": "Cześć Robin,\n\nPłatność w wysokości 42,50 zł w Haus & Hebel przebiegła pomyślnie. Numer referencyjny: EA-24473.\n\nJeśli potrzebujesz pomocy dotyczącej tej płatności, odpowiedz na tę wiadomość.\n\nPozdrawiamy,\nZespół Mollie"
+ },
+ {
+  "id": 55,
+  "lang": "sv",
+  "order": "S23",
+  "on": "2026-03-10",
+  "from": "Marché Neuf <orders@marcheneuf.example>",
+  "title": "Orderbekräftelse från Marché Neuf",
+  "body": "Hej Robin,\n\nTack för din beställning på Marché Neuf. Vi bekräftar köpet av Keramiska muggar, set om 4, blå. Produkten säljs av Zielony Dom. Ordernummer: L200M663. Totalsumman är 52,95 kr.\n\nOm du behöver hjälp kan du svara på det här mejlet.\n\nVänliga hälsningar,\nMarché Neuf-teamet"
+ },
+ {
+  "id": 56,
+  "lang": "sv",
+  "order": "S23",
+  "on": "2026-03-11",
+  "from": "Zielony Dom <info@zielonydom.example>",
+  "title": "Din vara har skickats",
+  "body": "Hej Robin,\n\nVi vill meddela att din vara har skickats. Det gäller marketplace-beställning L200M663.\n\nBehöver du hjälp? Hör gärna av dig till oss.\n\nVänliga hälsningar,\nZielony Dom\n\nDet här meddelandet har skickats automatiskt."
+ },
+ {
+  "id": 57,
+  "lang": "sv",
+  "order": "S23",
+  "on": "2026-03-13",
+  "from": "Marché Neuf <orders@marcheneuf.example>",
+  "title": "Din produkt har levererats",
+  "body": "Hej Robin,\n\nProdukten enligt din orderbekräftelse har levererats idag.\n\nBehöver du hjälp? Hör gärna av dig till oss.\n\nVänliga hälsningar,\nMarché Neuf\n\nDet här meddelandet har skickats automatiskt."
+ },
+ {
+  "id": 58,
+  "lang": "en",
+  "order": "S24",
+  "on": "2026-03-13",
+  "from": "Rynek24 <orders@rynek24.example>",
+  "title": "Order confirmation: Oak Wall Clock, 30 cm",
+  "body": "Hi Robin,\n\nThank you for your order. Your marketplace order is confirmed.\n\nProduct: Oak Wall Clock, 30 cm\nSold by: Volt en Co\nOrder number: 846-1201890-2461\nTotal: £159.00\n\nIf you need help, please get in touch with us.\n\nKind regards,\nRynek24\n\nThis is an automated email."
+ },
+ {
+  "id": 59,
+  "lang": "en",
+  "order": "S24",
+  "on": "2026-03-13",
+  "from": "Volt en Co <info@voltenco.example>",
+  "title": "Your order is confirmed",
+  "body": "Hi Robin,\n\nWe confirm your order for the 30 cm oak wall clock through Rynek24. The Rynek24 order number is 846-1201890-2461.\n\nIf you need help, please get in touch with us.\n\nKind regards,\nVolt en Co\n\nThis is an automated email."
+ },
+ {
+  "id": 60,
+  "lang": "en",
+  "order": "S24",
+  "on": "2026-03-14",
+  "from": "Rynek24 <orders@rynek24.example>",
+  "title": "Your order is out for delivery",
+  "body": "Hi Robin,\n\nYour Rynek24 order 846-1201890-2461 is out for delivery today.\n\nIf you need help, please get in touch with us.\n\nKind regards,\nRynek24\n\nThis is an automated email."
+ },
+ {
+  "id": 61,
+  "lang": "nl",
+  "order": "S25",
+  "on": "2026-03-16",
+  "from": "Alleswinkel <orders@alleswinkel.example>",
+  "title": "Bevestiging van je bestelling",
+  "body": "Hallo Robin,\n\nBedankt voor je bestelling bij Alleswinkel. We bevestigen hierbij je marketplacebestelling: Hardloopsokken, maat 42, 3 paar. Het artikel wordt verkocht door Blauwe Vink. Je bestelnummer is 666-6033093-6611. Het totaalbedrag is € 189,50.\n\nHeb je vragen of hulp nodig? We helpen je graag.\n\nMet vriendelijke groet,\nAlleswinkel"
+ },
+ {
+  "id": 62,
+  "lang": "nl",
+  "order": "S25",
+  "on": "2026-03-16",
+  "from": "Blauwe Vink <info@blauwevink.example>",
+  "title": "Je bestelling is bevestigd",
+  "body": "Hallo Robin,\n\nBlauwe Vink bevestigt je bestelling van hardloopsokken, maat 42, 3 paar. Het bijbehorende Alleswinkel-bestelnummer is 666-6033093-6611. Ons bestelnummer is CJ-95989. De prijs is € 189,50.\n\nHeb je vragen over je bestelling? We helpen je graag verder. Je kunt op deze e-mail reageren.\n\nMet vriendelijke groet,\nBlauwe Vink"
+ },
+ {
+  "id": 63,
+  "lang": "de",
+  "order": "S26",
+  "on": "2026-03-19",
+  "from": "Kaufwelt <orders@kaufwelt.example>",
+  "title": "Bestätigung deiner Bestellung",
+  "body": "Hallo Robin,\n\nvielen Dank für deine Bestellung bei Kaufwelt. Hiermit bestätigen wir deine Marketplace-Bestellung: Yoga-Block aus Kork. Der Artikel wird von La Tienda de Pilar verkauft. Deine Bestellnummer lautet 181-1064642-8370. Der Gesamtbetrag beträgt 85,00 €.\n\nWenn du Fragen hast oder Hilfe benötigst, sind wir gerne für dich da.\n\nViele Grüße\nKaufwelt"
+ },
+ {
+  "id": 64,
+  "lang": "de",
+  "order": "S26",
+  "on": "2026-03-20",
+  "from": "La Tienda de Pilar <info@latiendadepilar.example>",
+  "title": "Deine Bestellung wurde versendet",
+  "body": "Hallo Robin,\n\ndie Bestellung des Kork-Yogablocks wurde versendet. Du hattest den Artikel über Kaufwelt bestellt. Der Versand erfolgt mit PostNL. Deine Sendungsnummer lautet 3SQ00031002306. Unsere Bestellnummer ist HG6450.\n\nWenn du Fragen hast oder Unterstützung benötigst, helfen wir dir gerne weiter. Du kannst auf diese E-Mail antworten.\n\nViele Grüße\nLa Tienda de Pilar"
+ },
+ {
+  "id": 65,
+  "lang": "de",
+  "order": "S26",
+  "on": "2026-03-21",
+  "from": "PostNL <noreply@postnl.nl>",
+  "title": "Dein Paket kommt heute an",
+  "body": "Hallo Robin,\n\ndein Paket mit der Sendungsnummer 3SQ00031002306 kommt heute an.\n\nWenn du Fragen zu dieser Paketbenachrichtigung hast oder Hilfe benötigst, sind wir gerne für dich da. Du kannst auf diese E-Mail antworten.\n\nViele Grüße\nPostNL"
+ },
+ {
+  "id": 66,
+  "lang": "fr",
+  "order": "S27",
+  "on": "2026-03-22",
+  "from": "Allt Torg <orders@allttorg.example>",
+  "title": "Confirmation de votre commande Allt Torg",
+  "body": "Bonjour Robin,\n\nNous confirmons votre commande sur la marketplace Allt Torg. Le produit commandé est : « Carnet A5 à pages pointillées – format A5 ». Article vendu par Copper Kettle. Numéro de commande : 4417636510. Total : 87,95 EUR.\n\nPour toute aide concernant cette commande, écrivez-nous à orders@allttorg.example.\n\nCordialement,\nL’équipe Allt Torg"
+ },
+ {
+  "id": 67,
+  "lang": "fr",
+  "order": "S27",
+  "on": "2026-03-23",
+  "from": "Copper Kettle <info@copperkettle.example>",
+  "title": "Votre facture Copper Kettle",
+  "body": "Bonjour Robin,\n\nVeuillez trouver les détails de votre facture Copper Kettle. Numéro de facture : INVGF4404. Référence de commande : 4417636510. Produit : carnet A5 pointillé. Total : 87,95 EUR.\n\nPour toute question au sujet de cette facture, contactez-nous à info@copperkettle.example.\n\nCordialement,\nCopper Kettle"
+ },
+ {
+  "id": 68,
+  "lang": "es",
+  "order": "S28",
+  "on": "2026-03-25",
+  "from": "Grå Ugla <info@grugla.example>",
+  "title": "Confirmación de tu pedido en Grå Ugla",
+  "body": "Hola Robin:\n\nGracias por comprar en la tienda en línea de Grå Ugla. Te confirmamos el pedido del producto «kids umbrella with dinosaurs». Número de pedido: 82930. Total: 29,99 EUR.\n\nSi necesitas ayuda con tu pedido, puedes escribirnos a info@grugla.example.\n\nUn saludo,\nEl equipo de Grå Ugla"
+ },
+ {
+  "id": 69,
+  "lang": "es",
+  "order": "S28",
+  "on": "2026-03-25",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Recibo de tu pago a Grå Ugla",
+  "body": "Hola Robin:\n\nPayPal confirma el pago de 29,99 EUR a Grå Ugla. Código de transacción: PP-GRUGLA.\n\nSi tienes preguntas sobre este pago, visita PayPal para obtener ayuda. Para cualquier consulta relacionada con el pedido, puedes contactar con Grå Ugla en info@grugla.example.\n\nGracias por usar PayPal.\n\nAtentamente,\nEl equipo de PayPal"
+ },
+ {
+  "id": 70,
+  "lang": "es",
+  "order": "S28",
+  "on": "2026-03-27",
+  "from": "GLS <noreply@gls-group.eu>",
+  "title": "Aviso de tu paquete de Grå Ugla",
+  "body": "Hola Robin:\n\nGLS te informa de que hay un paquete de Grå Ugla en camino. Número de paquete: 60065173622. La entrega está prevista para mañana.\n\nSi necesitas ayuda con el contenido del envío, ponte en contacto con Grå Ugla. Para consultas sobre el transporte, puedes dirigirte a GLS.\n\nSaludos,\nEl equipo de GLS"
+ },
+ {
+  "id": 71,
+  "lang": "it",
+  "order": "S29",
+  "on": "2026-03-28",
+  "from": "Grande Fiera <orders@grandefiera.example>",
+  "title": "Conferma del tuo ordine",
+  "body": "Ciao Robin,\n\nabbiamo ricevuto la conferma del tuo ordine su Grande Fiera. Il prodotto acquistato è la Copertina per neonato in cotone 80 × 100, venduta da Petit Atelier Roux. Il totale dell’ordine è 16,00 €.\n\nPer assistenza, puoi rispondere a questa email: saremo lieti di aiutarti.\n\nGrazie per il tuo acquisto,\nIl team Grande Fiera"
+ },
+ {
+  "id": 72,
+  "lang": "it",
+  "order": "S29",
+  "on": "2026-03-28",
+  "from": "Petit Atelier Roux <info@petitatelierroux.example>",
+  "title": "Grazie per il tuo acquisto",
+  "body": "Ciao Robin,\n\ngrazie per aver effettuato il tuo ordine su Grande Fiera e per aver scelto Petit Atelier Roux. Hai acquistato una copertina in cotone per neonato al prezzo di 16,00 €.\n\nSe hai bisogno di aiuto o desideri comunicarci qualcosa, puoi rispondere direttamente a questa email. Saremo felici di assisterti.\n\nUn caro saluto,\nPetit Atelier Roux"
+ },
+ {
+  "id": 73,
+  "lang": "pl",
+  "order": "S30",
+  "on": "2026-03-31",
+  "from": "Kot i Pies <info@kotipies.example>",
+  "title": "Potwierdzenie zamówienia",
+  "body": "Cześć Robin,\n\npotwierdzamy przyjęcie Twojego zamówienia w sklepie internetowym Kot i Pies. Zamówiony produkt to bambusowy organizer na biurko. Łączna kwota zamówienia wynosi 221,50 zł. Numer zamówienia: 09011.\n\nJeśli potrzebujesz pomocy, odpowiedz na tę wiadomość. Chętnie Ci pomożemy.\n\nDziękujemy za zakupy,\nZespół Kot i Pies"
+ },
+ {
+  "id": 74,
+  "lang": "pl",
+  "order": "S30",
+  "on": "2026-03-31",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Betalningen har gått igenom",
+  "body": "Hej Robin,\n\nbetalningen på 221,50 PLN till Kot i Pies har gått igenom. Referensen för betalningen är 09011.\n\nBehöver du hjälp med betalningen? Svara på det här mejlet, så hjälper vi dig gärna.\n\nVänliga hälsningar,\nKlarna"
+ },
+ {
+  "id": 75,
+  "lang": "sv",
+  "order": "S31",
+  "on": "2026-04-03",
+  "from": "Allt Torg <orders@allttorg.example>",
+  "title": "Orderbekräftelse",
+  "body": "Hej Robin,\n\ntack för din beställning hos Allt Torg. Vi bekräftar att din marknadsplatsorder har tagits emot. Produkten är Espressokoppar, set om 2, sålda av Brico Mateo. Det totala beloppet för beställningen är 94,50 kr. Ordernummer: DH-8252-855.\n\nOm du behöver hjälp kan du svara på det här mejlet.\n\nVänliga hälsningar,\nAllt Torg"
+ },
+ {
+  "id": 76,
+  "lang": "sv",
+  "order": "S31",
+  "on": "2026-04-04",
+  "from": "Brico Mateo <info@bricomateo.example>",
+  "title": "Din vara har skickats",
+  "body": "Robin,\n\nVi har skickat din produkt. Detta meddelande gäller marknadsplatsens order DH-8252-855. Tack för att du handlade med Brico Mateo. Vi hoppas att du blir nöjd med ditt köp.\n\nBehöver du hjälp med beställningen är vi här för dig. Tveka inte att höra av dig.\n\nVänliga hälsningar,\nBrico Mateo"
+ },
+ {
+  "id": 77,
+  "lang": "sv",
+  "order": "S31",
+  "on": "2026-04-06",
+  "from": "Allt Torg <orders@allttorg.example>",
+  "title": "Din leverans är markerad som levererad",
+  "body": "Robin,\n\nMarknadsplatsen meddelar att produkten som anges i orderbekräftelsen levererades idag. Tack för att du handlade via Allt Torg. Vi hoppas att allt är som det ska.\n\nBehöver du hjälp är vi här för dig. Tveka inte att höra av dig.\n\nVänliga hälsningar,\nAllt Torg"
+ },
+ {
+  "id": 78,
+  "lang": "en",
+  "order": "S32",
+  "on": "2026-04-06",
+  "from": "Rynek24 <orders@rynek24.example>",
+  "title": "Order confirmation C398C261",
+  "body": "Hi Robin,\n\nThank you for your order. This is your Rynek24 marketplace order confirmation for Wooden Toy Train Set, 40 Pieces. The item is sold by Tante Truus Wonen. Your order number is C398C261, and the total is £210.95.\n\nIf you need help, we’re here for you. Please get in touch with us if you have any questions about this confirmation.\n\nKind regards,\nRynek24"
+ },
+ {
+  "id": 79,
+  "lang": "en",
+  "order": "S32",
+  "on": "2026-04-06",
+  "from": "Tante Truus Wonen <info@tantetruuswonen.example>",
+  "title": "Your order is confirmed",
+  "body": "Hi Robin,\n\nWe confirm your wooden toy train set order placed through Rynek24. This is the seller confirmation for marketplace order C398C261. Thank you for choosing Tante Truus Wonen. We’re pleased to confirm your purchase.\n\nIf you need help with your order, we’re here for you. Please get in touch if you have any questions.\n\nKind regards,\nTante Truus Wonen"
+ },
+ {
+  "id": 80,
+  "lang": "en",
+  "order": "S32",
+  "on": "2026-04-07",
+  "from": "Rynek24 <orders@rynek24.example>",
+  "title": "Your order is out for delivery",
+  "body": "Hi Robin,\n\nRynek24’s marketplace update: order C398C261 is out for delivery today. We’re sharing this status so you know where things stand with your order.\n\nIf you need help, we’re here for you. Please get in touch if you have any questions about this update.\n\nKind regards,\nRynek24"
+ },
+ {
+  "id": 81,
+  "lang": "nl",
+  "order": "S33",
+  "on": "2026-04-09",
+  "from": "Alleswinkel <orders@alleswinkel.example>",
+  "title": "Bevestiging van uw bestelling bij Alleswinkel",
+  "body": "Hallo Robin,\n\nBedankt voor uw bestelling bij Alleswinkel. Hierbij bevestigen we uw marketplace-bestelling: Tuinhandschoenen voor tuinwerk, maat L. Dit artikel wordt verkocht door Bottega Sole.\n\nBestelnummer: J771A942\nTotaalbedrag: € 21,00\n\nHeeft u hulp nodig met deze bestelling? Neem dan contact op met onze klantenservice.\n\nMet vriendelijke groet,\nAlleswinkel"
+ },
+ {
+  "id": 82,
+  "lang": "nl",
+  "order": "S33",
+  "on": "2026-04-09",
+  "from": "Bottega Sole <info@bottegasole.example>",
+  "title": "Bevestiging van uw bestelling bij Bottega Sole",
+  "body": "Hallo Robin,\n\nBedankt voor uw bestelling. Bottega Sole bevestigt hierbij de bestelling voor tuinhandschoenen, maat L. De bestelling is geplaatst via Alleswinkel.\n\nAlleswinkel-bestelnummer: J771A942\nOns bestelnummer: EA0192\nPrijs: € 21,00\n\nHeeft u hulp nodig? Neem contact op met onze klantenservice.\n\nMet vriendelijke groet,\nBottega Sole"
+ },
+ {
+  "id": 83,
+  "lang": "de",
+  "order": "S34",
+  "on": "2026-04-12",
+  "from": "Todomercado <orders@todomercado.example>",
+  "title": "Bestellbestätigung von Todomercado",
+  "body": "Guten Tag Robin,\n\nvielen Dank für Ihre Bestellung bei Todomercado. Hiermit bestätigen wir Ihre Marketplace-Bestellung für einen kabellosen Schraubendreher, 3,6 V. Verkauft wird der Artikel von Tidewater Tools.\n\nBestellnummer: 6089321175\nGesamtbetrag: 101,50 €\n\nBenötigen Sie Hilfe zu Ihrer Bestellung? Bitte wenden Sie sich an unseren Kundenservice.\n\nFreundliche Grüße\nTodomercado"
+ },
+ {
+  "id": 84,
+  "lang": "de",
+  "order": "S34",
+  "on": "2026-04-13",
+  "from": "Tidewater Tools <info@tidewatertools.example>",
+  "title": "Ihre Bestellung wurde versandt",
+  "body": "Hallo Robin,\n\nIhre Bestellung wurde versandt. Der Artikel – ein kabelloser Schraubendreher, 3,6 V – wurde über Todomercado bestellt.\n\nVersanddienstleister: PostNL\nSendungsnummer: 3SQ00088175310\nUnsere Bestellnummer: BE-46754\n\nWenn Sie Hilfe zu Ihrer Sendung benötigen, wenden Sie sich bitte an unseren Kundenservice.\n\nFreundliche Grüße\nTidewater Tools"
+ },
+ {
+  "id": 85,
+  "lang": "de",
+  "order": "S34",
+  "on": "2026-04-14",
+  "from": "PostNL <noreply@postnl.nl>",
+  "title": "Ihr Paket kommt heute an",
+  "body": "Guten Tag Robin,\n\nIhr Paket mit der Sendungsnummer 3SQ00088175310 kommt heute an.\n\nWenn Sie Hilfe zu Ihrem Paket benötigen, nutzen Sie bitte die Hilfemöglichkeiten von PostNL. Diese Nachricht enthält die Zustellinformation zu Ihrem Paket. Vielen Dank für Ihre Aufmerksamkeit.\n\nFreundliche Grüße\nPostNL"
+ },
+ {
+  "id": 86,
+  "lang": "fr",
+  "order": "S35",
+  "on": "2026-04-15",
+  "from": "Allt Torg <orders@allttorg.example>",
+  "title": "Confirmation de votre commande marketplace L120E100",
+  "body": "Bonjour Robin,\n\nVotre commande marketplace est confirmée. Le produit commandé est : « Enceinte Bluetooth rouge – haut-parleur Bluetooth rouge ». Il est vendu par Mila Beauty.\n\nTotal de la commande : 198,00 €.\n\nPour toute question concernant votre commande, répondez simplement à cet e-mail.\n\nMerci d’avoir choisi Allt Torg.\nL’équipe Allt Torg"
+ },
+ {
+  "id": 87,
+  "lang": "fr",
+  "order": "S35",
+  "on": "2026-04-16",
+  "from": "Mila Beauty <info@milabeauty.example>",
+  "title": "Votre facture INVHG1873",
+  "body": "Bonjour Robin,\n\nVeuillez trouver les informations de votre facture émise par Mila Beauty.\n\nNuméro de facture : INVHG1873\nRéférence : L120E100\nProduit : enceinte Bluetooth rouge\nTotal : 198,00 €\n\nPour toute question au sujet de cette facture, vous pouvez répondre à cet e-mail.\n\nCordialement,\nL’équipe Mila Beauty"
+ },
+ {
+  "id": 88,
+  "lang": "es",
+  "order": "S36",
+  "on": "2026-04-18",
+  "from": "Chez Mireille <info@chezmireille.example>",
+  "title": "Confirmación de tu pedido 28783",
+  "body": "Hola, Robin:\n\nHemos recibido y confirmado tu pedido en la tienda en línea de Chez Mireille.\n\nProducto: árbol para gatos de 120 cm, gris\nNúmero de pedido: 28783\nTotal: 180,00 €\n\nSi tienes alguna pregunta sobre el pedido, responde a este correo y te ayudaremos.\n\nGracias por comprar en Chez Mireille.\nEl equipo de Chez Mireille"
+ },
+ {
+  "id": 89,
+  "lang": "es",
+  "order": "S36",
+  "on": "2026-04-18",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Recibo de tu pago a Chez Mireille",
+  "body": "Hola, Robin:\n\nEste es el recibo de PayPal por tu pago de 180,00 € a Chez Mireille.\n\nPuedes consultar los detalles del pago en tu cuenta de PayPal. Si necesitas ayuda con este recibo, responde a este correo o consulta el Centro de ayuda de PayPal.\n\nGracias por usar PayPal.\n\nAtentamente,\nEl equipo de PayPal"
+ },
+ {
+  "id": 90,
+  "lang": "es",
+  "order": "S36",
+  "on": "2026-04-20",
+  "from": "PostNL <noreply@postnl.nl>",
+  "title": "Aviso de tu envío 3SQ00021186192",
+  "body": "Hola, Robin:\n\nTenemos un aviso sobre tu paquete de Chez Mireille. El paquete, identificado con el número 3SQ00021186192, llegará mañana.\n\nSi necesitas ayuda con este envío, responde a este correo o ponte en contacto con PostNL.\n\nGracias por confiar en PostNL para mantenerte al tanto de tu paquete.\n\nUn saludo,\nEl equipo de PostNL"
+ },
+ {
+  "id": 91,
+  "lang": "it",
+  "order": "S37",
+  "on": "2026-04-21",
+  "from": "Grande Fiera <orders@grandefiera.example>",
+  "title": "Conferma dell’ordine 259-4060655-2199",
+  "body": "Gentile Robin,\n\nabbiamo ricevuto la conferma del tuo ordine sul marketplace Grande Fiera.\n\nProdotto: Thermos da 0,5 L, nero\nVenduto da: Lilla Boden\nTotale: 231,50 EUR\n\nPer assistenza, contatta il nostro servizio clienti.\n\nCordiali saluti,\nGrande Fiera"
+ },
+ {
+  "id": 92,
+  "lang": "it",
+  "order": "S37",
+  "on": "2026-04-21",
+  "from": "Lilla Boden <info@lillaboden.example>",
+  "title": "Grazie per il tuo ordine",
+  "body": "Ciao Robin,\n\ngrazie per aver effettuato il tuo ordine su Grande Fiera. Siamo lieti di occuparci del tuo thermos nero da mezzo litro.\n\nPrezzo: 231,50 EUR\n\nPer assistenza, contatta il nostro servizio clienti: saremo lieti di aiutarti.\n\nUn cordiale saluto,\nLilla Boden"
+ },
+ {
+  "id": 93,
+  "lang": "pl",
+  "order": "S38",
+  "on": "2026-04-24",
+  "from": "Studio Lumi <info@studiolumi.example>",
+  "title": "Potwierdzenie zamówienia LE2147",
+  "body": "Cześć Robin,\n\ndziękujemy za zakupy w sklepie internetowym Studio Lumi. Potwierdzamy przyjęcie zamówienia.\n\nProdukt: krem przeciwsłoneczny SPF50, 200 ml\nNumer zamówienia: LE2147\nŁącznie: 90,95 PLN\n\nW razie pytań skontaktuj się z naszym zespołem obsługi.\n\nPozdrawiamy,\nStudio Lumi"
+ },
+ {
+  "id": 94,
+  "lang": "pl",
+  "order": "S38",
+  "on": "2026-04-24",
+  "from": "Mollie <no-reply@mollie.com>",
+  "title": "Płatność w Studio Lumi została zrealizowana",
+  "body": "Cześć Robin,\n\ninformujemy, że płatność za zakup w Studio Lumi została zrealizowana.\n\nKwota: 90,95 PLN\nNumer referencyjny: LE2147\n\nJeśli potrzebujesz pomocy dotyczącej tej płatności, skontaktuj się z naszym zespołem obsługi.\n\nPozdrawiamy,\nMollie"
+ },
+ {
+  "id": 95,
+  "lang": "sv",
+  "order": "S39",
+  "on": "2026-04-27",
+  "from": "Marché Neuf <orders@marcheneuf.example>",
+  "title": "Orderbekräftelse 7681371727",
+  "body": "Hej Robin,\n\ntack för din beställning på marknadsplatsen Marché Neuf. Vi har tagit emot din orderbekräftelse.\n\nProdukt: Badrumsmatta, 60 × 90 cm, vit\nSäljs av: Nordlicht Technik\nTotalt: 174,99 SEK\n\nBehöver du hjälp? Kontakta vår kundtjänst.\n\nVänliga hälsningar,\nMarché Neuf"
+ },
+ {
+  "id": 96,
+  "lang": "sv",
+  "order": "S39",
+  "on": "2026-04-28",
+  "from": "Nordlicht Technik <info@nordlichttechnik.example>",
+  "title": "Din produkt har skickats",
+  "body": "Hej Robin,\n\nDin produkt har skickats. Detta gäller din beställning via marknadsplatsen, order 7681371727.\n\nBehöver du hjälp med försändelsen eller produkten? Svara på det här meddelandet, så hjälper Nordlicht Technik dig gärna.\n\nVänliga hälsningar,\nNordlicht Technik kundservice"
+ },
+ {
+  "id": 97,
+  "lang": "sv",
+  "order": "S39",
+  "on": "2026-04-30",
+  "from": "Marché Neuf <orders@marcheneuf.example>",
+  "title": "Din produkt har levererats",
+  "body": "Hej Robin,\n\nProdukten som anges i din orderbekräftelse levererades i dag. Tack för att du använder Marché Neuf.\n\nBehöver du hjälp med din beställning? Svara gärna på det här meddelandet, så hjälper vi dig.\n\nVänliga hälsningar,\nMarché Neuf kundservice"
+ },
+ {
+  "id": 98,
+  "lang": "en",
+  "order": "S40",
+  "on": "2026-04-30",
+  "from": "Rynek24 <orders@rynek24.example>",
+  "title": "Your Rynek24 order confirmation",
+  "body": "Hello Robin,\n\nThank you for your order. This email confirms your Rynek24 order for “Bike Pump with Gauge – Bicycle Pump with Pressure Gauge,” sold by Ferramenta Bianchi. Your order number is 669-4297534-7279, and the total is £143.00.\n\nIf you need help with your order, reply to this email.\n\nKind regards,\nRynek24 Customer Service"
+ },
+ {
+  "id": 99,
+  "lang": "en",
+  "order": "S40",
+  "on": "2026-04-30",
+  "from": "Ferramenta Bianchi <info@ferramentabianchi.example>",
+  "title": "Your bike pump order is confirmed",
+  "body": "Hello Robin,\n\nFerramenta Bianchi confirms your order for a bike pump with gauge through Rynek24. The Rynek24 order number is 669-4297534-7279.\n\nIf you need help with this order, reply to this email and we’ll be glad to assist.\n\nKind regards,\nFerramenta Bianchi Customer Service"
+ },
+ {
+  "id": 100,
+  "lang": "en",
+  "order": "S40",
+  "on": "2026-05-01",
+  "from": "Rynek24 <orders@rynek24.example>",
+  "title": "Your order is out for delivery",
+  "body": "Hello Robin,\n\nYour Rynek24 order 669-4297534-7279 is out for delivery today.\n\nIf you need help with your order, reply to this email and Rynek24 Customer Service will be glad to assist.\n\nKind regards,\nRynek24 Customer Service"
+ },
+ {
+  "id": 101,
+  "lang": "nl",
+  "order": "L1a",
+  "on": "2026-05-10",
+  "from": "Alleswinkel <orders@alleswinkel.example>",
+  "title": "Je bestelling bij Alleswinkel is bevestigd",
+  "body": "Beste Robin,\n\nBedankt voor je bestelling bij Alleswinkel. Hierbij bevestigen we je marketplacebestelling voor de accuschroevendraaier 3,6 V, verkocht door Blauwe Vink.\n\nBestelnummer: 720-2205376-6529\nTotaalbedrag: € 71,00\n\nHeb je hulp nodig met deze bestelling? Mail ons via orders@alleswinkel.example.\n\nMet vriendelijke groet,\nHet team van Alleswinkel"
+ },
+ {
+  "id": 102,
+  "lang": "nl",
+  "order": "L1b",
+  "on": "2026-05-10",
+  "from": "Ferramenta Bianchi <info@ferramentabianchi.example>",
+  "title": "Bevestiging van je bestelling — EJ5376",
+  "body": "Hallo Robin,\n\nJe bestelling bij Ferramenta Bianchi is bevestigd. Je hebt de accuschroevendraaier 3,6 V besteld via onze website ferramentabianchi.example.\n\nJe bestelnummer is EJ5376. Het totaalbedrag is € 71,00.\n\nHeb je een vraag of hulp nodig? Neem gerust contact met ons op via info@ferramentabianchi.example.\n\nHartelijke groet,\nFerramenta Bianchi"
+ },
+ {
+  "id": 103,
+  "lang": "de",
+  "order": "L2a",
+  "on": "2026-05-12",
+  "from": "Rynek24 <orders@rynek24.example>",
+  "title": "Bestellung bei Rynek24 bestätigt",
+  "body": "Guten Tag Robin,\n\nvielen Dank für Ihre Bestellung bei Rynek24. Wir bestätigen Ihre Marketplace-Bestellung des Espresso-Tassen-Sets (2 Stück), verkauft von Chez Mireille.\n\nBestellnummer: 032-0472168-1602\nGesamtbetrag: 184,95 €\n\nBenötigen Sie Hilfe zu dieser Bestellung? Schreiben Sie uns an orders@rynek24.example.\n\nFreundliche Grüße\nIhr Rynek24-Team"
+ },
+ {
+  "id": 104,
+  "lang": "de",
+  "order": "L2b",
+  "on": "2026-05-12",
+  "from": "Rynek24 <orders@rynek24.example>",
+  "title": "Ihre Bestellung ist bestätigt",
+  "body": "Hallo Robin,\n\nIhre Bestellung bei Rynek24 ist bestätigt. Zum Auftrag gehört ein Espresso-Tassen-Set mit 2 Tassen, verkauft von Chez Mireille.\n\nIhre Bestellnummer lautet 945-1556829-5506. Der Gesamtbetrag beträgt 184,95 €.\n\nFragen zu Ihrer Bestellung? Unser Team hilft Ihnen gerne weiter. Sie erreichen uns unter orders@rynek24.example.\n\nViele Grüße\nRynek24"
+ },
+ {
+  "id": 105,
+  "lang": "fr",
+  "order": "L3a",
+  "on": "2026-05-14",
+  "from": "Zielony Dom <info@zielonydom.example>",
+  "title": "Confirmation de votre commande chez Zielony Dom",
+  "body": "Bonjour Robin,\n\nNous vous confirmons votre commande passée sur zielonydom.example : un parapluie pour enfant avec des dinosaures.\n\nVotre numéro de commande est KG1567. Le montant total est de 136,95 €.\n\nBesoin d’aide au sujet de cette commande ? Écrivez-nous à info@zielonydom.example. Nous serons heureux de vous aider.\n\nCordialement,\nL’équipe Zielony Dom"
+ },
+ {
+  "id": 106,
+  "lang": "fr",
+  "order": "L3b",
+  "on": "2026-05-15",
+  "from": "Marché Neuf <orders@marcheneuf.example>",
+  "title": "Confirmation de votre commande 130-8130768-8477",
+  "body": "Bonjour Robin,\n\nNous confirmons votre commande sur la marketplace : un parapluie pour enfants avec des dinosaures, vendu par Zielony Dom. Le total de la commande 130-8130768-8477 est de 136,95 EUR.\n\nPour toute aide, veuillez contacter le service client.\n\nCordialement,\nL’équipe Marché Neuf"
+ },
+ {
+  "id": 107,
+  "lang": "es",
+  "order": "L4a",
+  "on": "2026-05-16",
+  "from": "Tidewater Tools <info@tidewatertools.example>",
+  "title": "Confirmación del pedido BG5382",
+  "body": "Hola Robin:\n\n¡Gracias por tu pedido en la tienda online de Tidewater Tools! Has pedido calcetines de running, talla 42, en un paquete de 3 pares. El número de pedido es BG5382 y el total es 175,50 EUR.\n\nSi necesitas ayuda, ponte en contacto con el equipo de atención al cliente.\n\nUn saludo,\nEl equipo de Tidewater Tools"
+ },
+ {
+  "id": 108,
+  "lang": "es",
+  "order": "L4b",
+  "on": "2026-05-16",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Recibo de pago",
+  "body": "Hola Robin:\n\nEste recibo confirma que el propietario ha pagado 175,50 EUR a Blauwe Vink. El recibo incluye un código de transacción.\n\nSi necesitas ayuda con este pago, ponte en contacto con el servicio de atención al cliente.\n\nAtentamente,\nPayPal"
+ },
+ {
+  "id": 109,
+  "lang": "it",
+  "order": "L5a",
+  "on": "2026-05-18",
+  "from": "Papier Royal <info@papierroyal.example>",
+  "title": "Conferma dell’ordine AH0012",
+  "body": "Ciao Robin,\n\nGrazie per aver scelto Papier Royal. La custodia per laptop da 14 pollici è stata confermata nel nostro negozio online. Il numero dell’ordine è AH0012 e il totale è 41,95 EUR.\n\nSe ti serve assistenza, contatta il servizio clienti.\n\nGrazie e buona giornata,\nIl team Papier Royal"
+ },
+ {
+  "id": 110,
+  "lang": "it",
+  "order": "L5b",
+  "on": "2026-05-18",
+  "from": "Papier Royal <info@papierroyal.example>",
+  "title": "Ordine 78023: conferma",
+  "body": "Gentile Robin,\n\nLa conferma del tuo ordine effettuato nel negozio online Papier Royal è pronta. L’articolo ordinato è una custodia per laptop da 14 pollici. Il totale dell’ordine 78023 è di 41,95 EUR.\n\nPer ricevere assistenza, contatta il servizio clienti.\n\nCordiali saluti,\nIl team Papier Royal"
+ },
+ {
+  "id": 111,
+  "lang": "pl",
+  "order": "L6a",
+  "on": "2026-05-20",
+  "from": "Kaufwelt <orders@kaufwelt.example>",
+  "title": "Potwierdzenie zamówienia na marketplace",
+  "body": "Dzień dobry, Robin,\n\nDziękujemy za złożenie zamówienia. Potwierdzamy zamówienie złożone na marketplace. Poniżej znajdziesz najważniejsze informacje dotyczące zakupu.\n\nProdukt: bath mat 60x90 white\nSprzedawca: Tante Truus Wonen\nNumer zamówienia: 434-6779011-9215\nŁączna kwota: 130,95 PLN\n\nW razie pytań dotyczących zamówienia jesteśmy do dyspozycji.\n\nPozdrawiamy,\nZespół Kaufwelt"
+ },
+ {
+  "id": 112,
+  "lang": "pl",
+  "order": "L6b",
+  "on": "2026-05-20",
+  "from": "Zielony Dom <info@zielonydom.example>",
+  "title": "Potwierdzenie zamówienia EH5099",
+  "body": "Robin, dzień dobry!\n\nMiło nam potwierdzić zamówienie złożone na naszej stronie zielonydom.example. Szczegóły zakupu znajdziesz poniżej.\n\nProdukt: bath mat 60x90 white\nNumer zamówienia: EH5099\nŁączna kwota: 130,95 PLN\n\nJeśli pojawią się pytania dotyczące tego zamówienia, służymy pomocą.\n\nDziękujemy za wybór Zielonego Domu.\nPozdrawiamy,\nZespół Zielony Dom"
+ },
+ {
+  "id": 113,
+  "lang": "sv",
+  "order": "L7a",
+  "on": "2026-05-22",
+  "from": "Allt Torg <orders@allttorg.example>",
+  "title": "Bekräftelse på din beställning",
+  "body": "Hej Robin,\n\nTack för din beställning hos Allt Torg. Vi bekräftar härmed marketplace-beställningen. Här är uppgifterna för ditt köp:\n\nProdukt: cat tree 120 cm grey\nSäljare: Casa Naranjo\nOrdernummer: 458-7664960-4701\nTotalt: 202,99 SEK\n\nHör gärna av dig om du har frågor om beställningen; vi hjälper dig gärna.\n\nVänliga hälsningar,\nAllt Torg"
+ },
+ {
+  "id": 114,
+  "lang": "sv",
+  "order": "L7b",
+  "on": "2026-05-22",
+  "from": "Allt Torg <orders@allttorg.example>",
+  "title": "Din beställning är bekräftad",
+  "body": "Robin,\n\nDin beställning via Allt Torgs marketplace är bekräftad. Kontrollera gärna att uppgifterna nedan stämmer.\n\nProdukt: cat tree 120 cm grey\nSäljs av: Casa Naranjo\nOrdernummer: 936-4599155-9456\nOrderns totalsumma: 202,99 SEK\n\nOm du har frågor om beställningen finns vi här för att hjälpa dig.\n\nMed vänliga hälsningar,\nAllt Torg"
+ },
+ {
+  "id": 115,
+  "lang": "en",
+  "order": "L8a",
+  "on": "2026-05-24",
+  "from": "Kot i Pies <info@kotipies.example>",
+  "title": "Your order is confirmed",
+  "body": "Hello Robin,\n\nThanks for placing your order with Kot i Pies. This email confirms the order placed on our website, kotipies.example. Here are the order details:\n\nProduct: garden gloves size L\nOrder: EC6812\nTotal: £102.95\n\nIf you have any questions about this order, we’re here to help.\n\nKind regards,\nKot i Pies"
+ },
+ {
+  "id": 116,
+  "lang": "en",
+  "order": "L8b",
+  "on": "2026-05-25",
+  "from": "Todomercado <orders@todomercado.example>",
+  "title": "Order confirmation: garden gloves size L",
+  "body": "Hello Robin,\nThanks for your order. This is confirmation of your marketplace order 008-8660041-4454. The item is garden gloves size L, sold by Kot i Pies. The total is £102.95. Keep this email for your records.\nNeed help? Please use our usual help channels.\nKind regards,\nTodomercado"
+ },
+ {
+  "id": 117,
+  "lang": "nl",
+  "order": "L9a",
+  "on": "2026-05-26",
+  "from": "Kleine Wolke <info@kleinewolke.example>",
+  "title": "Bevestiging van bestelling CL9708",
+  "body": "Hallo Robin,\nBedankt voor je bestelling. Dit is de bevestiging van je bestelling CL9708 in onze webshop. Het artikel is desk organizer bamboo. Het totaalbedrag is € 167,50. Bewaar deze e-mail voor je administratie.\nHulp nodig? Neem contact op via onze gebruikelijke helpkanalen.\nMet vriendelijke groet,\nKleine Wolke"
+ },
+ {
+  "id": 118,
+  "lang": "nl",
+  "order": "L9b",
+  "on": "2026-05-26",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Je PayPal-betalingsbewijs",
+  "body": "Hallo Robin,\nDit is je PayPal-betalingsbewijs. Je hebt € 167,50 betaald aan Tante Truus Wonen. Het betalingsbewijs bevat een transactiecode. Bewaar deze e-mail voor je administratie. Dank voor je vertrouwen.\nHulp nodig? Neem contact op via de gebruikelijke helpkanalen.\nMet vriendelijke groet,\nPayPal"
+ },
+ {
+  "id": 119,
+  "lang": "de",
+  "order": "L10a",
+  "on": "2026-05-28",
+  "from": "Grå Ugla <info@grugla.example>",
+  "title": "Bestellbestätigung GK6338",
+  "body": "Hallo Robin,\nVielen Dank für deine Bestellung. Dies ist die Bestätigung deiner Bestellung GK6338 im Grå Ugla-Webshop. Der Artikel ist notebook A5 dotted. Der Gesamtbetrag beträgt 210,50 €. Bewahre diese E-Mail für deine Unterlagen auf.\nBrauchst du Hilfe? Nutze bitte die üblichen Hilfekanäle.\nFreundliche Grüße,\nGrå Ugla"
+ },
+ {
+  "id": 120,
+  "lang": "de",
+  "order": "L10b",
+  "on": "2026-05-28",
+  "from": "Grå Ugla <info@grugla.example>",
+  "title": "Bestellbestätigung 80544",
+  "body": "Hallo Robin,\nVielen Dank für deine Bestellung. Dies ist die Bestätigung deiner Bestellung 80544 im Grå Ugla-Webshop. Der Artikel ist notebook A5 dotted. Der Gesamtbetrag beträgt 210,50 €. Bewahre diese E-Mail für deine Unterlagen auf.\nBrauchst du Hilfe? Nutze bitte die üblichen Hilfekanäle.\nFreundliche Grüße,\nGrå Ugla"
+ },
+ {
+  "id": 121,
+  "lang": "fr",
+  "order": "L11a",
+  "on": "2026-05-30",
+  "from": "Marché Neuf <orders@marcheneuf.example>",
+  "title": "Confirmation de votre commande 022-5743017-2606",
+  "body": "Bonjour Robin,\n\nNous vous confirmons la commande passée sur Marché Neuf. L’article « horloge murale en chêne, 30 cm », vendu par Nordlicht Technik, figure dans cette commande. Référence de commande : 022-5743017-2606. Total : 139,00 €.\n\nBesoin d’aide ? Vous pouvez contacter l’assistance Marché Neuf.\n\nMerci,\nL’équipe Marché Neuf"
+ },
+ {
+  "id": 122,
+  "lang": "fr",
+  "order": "L11b",
+  "on": "2026-05-30",
+  "from": "Kot i Pies <info@kotipies.example>",
+  "title": "Votre commande JE9285 est confirmée",
+  "body": "Bonjour Robin,\n\nMerci d’avoir passé commande sur kotipies.example. Nous vous confirmons votre commande JE9285 pour l’article « horloge murale en chêne, 30 cm ». Le total de votre commande est de 139,00 €.\n\nPour toute aide concernant votre commande, vous pouvez contacter Kot i Pies.\n\nCordialement,\nL’équipe Kot i Pies"
+ },
+ {
+  "id": 123,
+  "lang": "es",
+  "order": "L12a",
+  "on": "2026-06-01",
+  "from": "Shopzilla Lane <orders@shopzillalane.example>",
+  "title": "Pedido confirmado: 696-5146191-5091",
+  "body": "Hola, Robin:\n\nTu pedido realizado en Shopzilla Lane está confirmado. Incluye «cabezales para cepillo eléctrico, paquete de 8», vendido por La Tienda de Pilar. Número de pedido: 696-5146191-5091. Total: 215,99 €.\n\n¿Necesitas ayuda? Puedes ponerte en contacto con el servicio de atención de Shopzilla Lane.\n\nSaludos,\nEl equipo de Shopzilla Lane"
+ },
+ {
+  "id": 124,
+  "lang": "es",
+  "order": "L12b",
+  "on": "2026-06-01",
+  "from": "Shopzilla Lane <orders@shopzillalane.example>",
+  "title": "Confirmación del pedido 123-7652880-0114",
+  "body": "Hola, Robin:\n\nHemos confirmado tu pedido en Shopzilla Lane. El artículo «cabezales para cepillo eléctrico, paquete de 8» lo vende La Tienda de Pilar. Puedes identificar el pedido con esta referencia: 123-7652880-0114. El importe total es de 215,99 €.\n\nSi necesitas ayuda con este pedido, ponte en contacto con Shopzilla Lane.\n\nGracias,\nEl equipo de Shopzilla Lane"
+ },
+ {
+  "id": 125,
+  "lang": "it",
+  "order": "L13a",
+  "on": "2026-06-03",
+  "from": "Lilla Boden <info@lillaboden.example>",
+  "title": "Conferma dell’ordine AG1408",
+  "body": "Ciao Robin,\n\nLilla Boden conferma l’ordine AG1408 effettuato su lillaboden.example. Il prodotto ordinato è «crema solare SPF50, 200 ml». Il totale dell’ordine è 192,50 €.\n\nPer assistenza relativa all’ordine, puoi contattare Lilla Boden.\n\nGrazie per aver scelto Lilla Boden.\n\nUn saluto,\nIl team Lilla Boden"
+ },
+ {
+  "id": 126,
+  "lang": "it",
+  "order": "L13b",
+  "on": "2026-06-04",
+  "from": "Grande Fiera <orders@grandefiera.example>",
+  "title": "Conferma ordine 326-3517011-3309",
+  "body": "Ciao Robin,\n\nil tuo ordine sul marketplace è confermato. Hai acquistato sunscreen SPF50 200 ml, venduto da Lilla Boden. Il totale è 192,50 €.\n\nPer assistenza, contattaci.\n\nUn saluto,\nGrande Fiera\norders@grandefiera.example"
+ },
+ {
+  "id": 127,
+  "lang": "pl",
+  "order": "L14a",
+  "on": "2026-06-05",
+  "from": "Volt en Co <info@voltenco.example>",
+  "title": "Potwierdzenie zamówienia LE1050",
+  "body": "Dzień dobry Robin,\n\npotwierdzamy zamówienie złożone w sklepie internetowym Volt en Co. Produkt: bluetooth speaker red. Łączna wartość zamówienia wynosi 222,50 zł.\n\nPotrzebujesz pomocy? Skontaktuj się z nami.\n\nPozdrawiamy,\nVolt en Co\ninfo@voltenco.example"
+ },
+ {
+  "id": 128,
+  "lang": "pl",
+  "order": "L14b",
+  "on": "2026-06-05",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Potwierdzenie płatności PayPal",
+  "body": "Cześć Robin,\n\npotwierdzamy płatność PayPal. Właściciel zapłacił 222,50 zł na rzecz Nordlicht Technik. To potwierdzenie dotyczy tej transakcji.\n\nW razie pytań skontaktuj się z PayPal.\n\nPozdrawiamy,\nPayPal\nservice@paypal.com"
+ },
+ {
+  "id": 129,
+  "lang": "sv",
+  "order": "L15a",
+  "on": "2026-06-07",
+  "from": "Mila Beauty <info@milabeauty.example>",
+  "title": "Orderbekräftelse CL3250",
+  "body": "Hej Robin,\n\ntack för din beställning hos Mila Beauty. Vi bekräftar din order CL3250: wooden toy train set 40 pieces. Ordersumman är 192,00 kr.\n\nBehöver du hjälp? Kontakta oss.\n\nVänliga hälsningar,\nMila Beauty\ninfo@milabeauty.example"
+ },
+ {
+  "id": 130,
+  "lang": "sv",
+  "order": "L15b",
+  "on": "2026-06-07",
+  "from": "Mila Beauty <info@milabeauty.example>",
+  "title": "Din beställning 17099 är bekräftad",
+  "body": "Hej Robin,\n\ngoda nyheter – din beställning hos Mila Beauty är bekräftad. Ordernummer: 17099. Produkten är wooden toy train set 40 pieces och totalsumman är 192,00 kr.\n\nHar du frågor eller behöver hjälp? Kontakta oss.\n\nMed vänliga hälsningar,\nMila Beauty\ninfo@milabeauty.example"
+ },
+ {
+  "id": 131,
+  "lang": "en",
+  "order": "L16a",
+  "on": "2026-06-09",
+  "from": "Todomercado <orders@todomercado.example>",
+  "title": "Your Todomercado order is confirmed",
+  "body": "Hello Robin,\n\nThanks for shopping with Todomercado. Your marketplace order is confirmed.\n\nItem: baby blanket cotton 80x100\nSold by: Haus & Hebel\nOrder: 467-0308328-1743\nTotal: £95.50\n\nNeed help with this order? Please get in touch and include the order number so we can assist.\n\nKind regards,\nTodomercado Orders"
+ },
+ {
+  "id": 132,
+  "lang": "en",
+  "order": "L16b",
+  "on": "2026-06-09",
+  "from": "Lilla Boden <info@lillaboden.example>",
+  "title": "Your Lilla Boden order is confirmed",
+  "body": "Hello Robin,\n\nThank you for placing your order on lillaboden.example. We’re pleased to confirm it.\n\nItem: baby blanket cotton 80x100\nOrder: EM7611\nTotal: £95.50\n\nIf you need help with your order, please get in touch and include the order number so we can assist.\n\nWarm regards,\nLilla Boden"
+ },
+ {
+  "id": 133,
+  "lang": "nl",
+  "order": "L17a",
+  "on": "2026-06-11",
+  "from": "Alleswinkel <orders@alleswinkel.example>",
+  "title": "Bevestiging van je bestelling bij Alleswinkel",
+  "body": "Hallo Robin,\n\nJe bestelling via de Alleswinkel-marktplaats is bevestigd.\n\nProduct: yoga block cork\nVerkocht door: Bottega Sole\nBestelnummer: 688-7044390-4936\nTotaal: € 21,50\n\nHulp nodig met deze bestelling? Neem gerust contact met ons op en vermeld je bestelnummer, zodat we je kunnen helpen.\n\nMet vriendelijke groet,\nAlleswinkel"
+ },
+ {
+  "id": 134,
+  "lang": "nl",
+  "order": "L17b",
+  "on": "2026-06-11",
+  "from": "Alleswinkel <orders@alleswinkel.example>",
+  "title": "Bevestiging van je bestelling bij Alleswinkel",
+  "body": "Hallo Robin,\n\nJe bestelling via de Alleswinkel-marktplaats is bevestigd.\n\nProduct: yoga block cork\nVerkocht door: Bottega Sole\nBestelnummer: 129-7797030-5308\nTotaal: € 21,50\n\nHulp nodig met deze bestelling? Neem gerust contact met ons op en vermeld je bestelnummer, zodat we je kunnen helpen.\n\nMet vriendelijke groet,\nAlleswinkel"
+ },
+ {
+  "id": 135,
+  "lang": "de",
+  "order": "L18a",
+  "on": "2026-06-13",
+  "from": "Skogens Skafferi <info@skogensskafferi.example>",
+  "title": "Bestellung bei Skogens Skafferi bestätigt",
+  "body": "Hallo Robin,\n\nvielen Dank für deine Bestellung auf skogensskafferi.example. Wir bestätigen hiermit deinen Einkauf.\n\nArtikel: ceramic mug set of 4, blue\nBestellnummer: EJ3405\nGesamtbetrag: 86,99 €\n\nBrauchst du Hilfe zu deiner Bestellung? Melde dich gern bei uns und gib dabei deine Bestellnummer an, damit wir dir weiterhelfen können.\n\nViele Grüße\nSkogens Skafferi"
+ },
+ {
+  "id": 136,
+  "lang": "de",
+  "order": "L18b",
+  "on": "2026-06-14",
+  "from": "Rynek24 <orders@rynek24.example>",
+  "title": "Bestellbestätigung – 423-5306715-0853",
+  "body": "Hallo Robin,\n\nvielen Dank für deine Bestellung bei Rynek24. Hiermit bestätigen wir deine Marketplace-Bestellung 423-5306715-0853. Sie umfasst ein blaues Keramikbecher-Set mit 4 Bechern, verkauft von Skogens Skafferi. Der Gesamtbetrag beträgt 86,99 €.\n\nWenn du Fragen zu deiner Bestellung hast, helfen wir dir gern weiter.\n\nFreundliche Grüße\nDein Rynek24-Team"
+ },
+ {
+  "id": 137,
+  "lang": "fr",
+  "order": "L19a",
+  "on": "2026-06-15",
+  "from": "Brico Mateo <info@bricomateo.example>",
+  "title": "Confirmation de commande EL6587",
+  "body": "Bonjour Robin,\n\nMerci d’avoir commandé sur la boutique en ligne Brico Mateo. Nous confirmons votre commande EL6587 : une pompe à vélo avec manomètre. Le montant total de la commande est de 68,99 €.\n\nBesoin d’aide au sujet de cette commande ? Nous sommes à votre disposition.\n\nCordialement,\nL’équipe Brico Mateo"
+ },
+ {
+  "id": 138,
+  "lang": "fr",
+  "order": "L19b",
+  "on": "2026-06-15",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Reçu de paiement",
+  "body": "Bonjour Robin,\n\nNous vous adressons le reçu de paiement : 68,99 € ont été versés à Haus & Hebel. Un code de transaction est associé à ce paiement.\n\nPour toute question concernant ce reçu, notre équipe est là pour vous aider.\n\nCordialement,\nL’équipe PayPal"
+ },
+ {
+  "id": 139,
+  "lang": "es",
+  "order": "L20a",
+  "on": "2026-06-17",
+  "from": "Rower Raj <info@rowerraj.example>",
+  "title": "Confirmación de pedido FJ4034",
+  "body": "Hola, Robin:\n\n¡Gracias por comprar en la tienda en línea de Rower Raj! Confirmamos tu pedido FJ4034: un termo negro de 0,5 L. El importe total es de 13,00 €.\n\nSi necesitas ayuda con este pedido, estamos aquí para ayudarte.\n\nUn saludo,\nEl equipo de Rower Raj"
+ },
+ {
+  "id": 140,
+  "lang": "es",
+  "order": "L20b",
+  "on": "2026-06-17",
+  "from": "Rower Raj <info@rowerraj.example>",
+  "title": "Pedido confirmado: 59960",
+  "body": "Hola, Robin:\n\nTu pedido 59960 en la tienda en línea de Rower Raj está confirmado. Incluye un termo negro de 0,5 L y el importe total es de 13,00 €.\n\n¿Tienes alguna pregunta o necesitas ayuda? Estamos a tu disposición.\n\nGracias por elegir Rower Raj.\nEl equipo de Rower Raj"
+ },
+ {
+  "id": 141,
+  "lang": "it",
+  "order": "L21a",
+  "on": "2026-06-19",
+  "from": "Grande Fiera <orders@grandefiera.example>",
+  "title": "Conferma del tuo ordine",
+  "body": "Ciao Robin,\n\ngrazie per il tuo acquisto. Grande Fiera conferma il tuo ordine effettuato sul marketplace. Il prodotto ordinato è “cordless screwdriver 3.6 V”, venduto da Petit Atelier Roux.\n\nNumero dell’ordine: 417-5006973-7107\nTotale: 191,99 €\n\nSe hai bisogno di assistenza, puoi rispondere a questa email. Saremo lieti di aiutarti.\n\nCordiali saluti,\nIl team Grande Fiera"
+ },
+ {
+  "id": 142,
+  "lang": "it",
+  "order": "L21b",
+  "on": "2026-06-19",
+  "from": "Skogens Skafferi <info@skogensskafferi.example>",
+  "title": "Il tuo ordine è confermato",
+  "body": "Ciao Robin,\n\nabbiamo ricevuto il tuo ordine effettuato sul nostro sito, skogensskafferi.example. Confermiamo l’acquisto di “cordless screwdriver 3.6 V”.\n\nRiferimento dell’ordine: HD4904\nTotale: 191,99 €\n\nPer qualsiasi domanda o se ti serve aiuto, rispondi a questa email: saremo felici di assisterti.\n\nGrazie per aver scelto Skogens Skafferi.\n\nUn cordiale saluto,\nIl team Skogens Skafferi"
+ },
+ {
+  "id": 143,
+  "lang": "pl",
+  "order": "L22a",
+  "on": "2026-06-21",
+  "from": "Kaufwelt <orders@kaufwelt.example>",
+  "title": "Potwierdzenie zamówienia",
+  "body": "Cześć Robin,\n\ndziękujemy za zakupy. Potwierdzamy zamówienie złożone na marketplace. Zamówiony produkt to „espresso cups set of 2”, sprzedawany przez Ferramenta Bianchi.\n\nNumer zamówienia: 985-5494810-1554\nŁączna kwota: 196,50 zł\n\nJeśli potrzebujesz pomocy lub masz pytania, odpowiedz na tę wiadomość. Chętnie Ci pomożemy.\n\nPozdrawiamy,\nZespół Kaufwelt"
+ },
+ {
+  "id": 144,
+  "lang": "pl",
+  "order": "L22b",
+  "on": "2026-06-21",
+  "from": "Kaufwelt <orders@kaufwelt.example>",
+  "title": "Twoje zamówienie w Kaufwelt",
+  "body": "Cześć Robin,\n\nmiło nam potwierdzić Twoje zamówienie z marketplace. Obejmuje ono produkt „espresso cups set of 2”, sprzedawany przez Ferramenta Bianchi.\n\nNumer zamówienia: 808-8733299-7834\nDo zapłaty łącznie: 196,50 zł\n\nW razie pytań albo potrzeby uzyskania pomocy po prostu odpowiedz na tę wiadomość. Z przyjemnością pomożemy.\n\nDziękujemy za zakupy w Kaufwelt.\n\nPozdrawiamy,\nObsługa Kaufwelt"
+ },
+ {
+  "id": 145,
+  "lang": "sv",
+  "order": "L23a",
+  "on": "2026-06-23",
+  "from": "Copper Kettle <info@copperkettle.example>",
+  "title": "Orderbekräftelse",
+  "body": "Hej Robin,\n\ntack för din beställning! Vi bekräftar köpet som du gjorde på vår webbplats copperkettle.example. Produkten i din beställning är ”kids umbrella with dinosaurs”.\n\nOrdernummer: LA7617\nTotalt: 106,50 kr\n\nBehöver du hjälp eller har du någon fråga? Svara gärna på det här mejlet, så hjälper vi dig.\n\nTack för att du handlar hos Copper Kettle.\n\nVänliga hälsningar,\nCopper Kettle-teamet"
+ },
+ {
+  "id": 146,
+  "lang": "sv",
+  "order": "L23b",
+  "on": "2026-06-24",
+  "from": "Allt Torg <orders@allttorg.example>",
+  "title": "Orderbekräftelse – 617-1735961-6006",
+  "body": "Hej Robin,\n\nTack för din beställning hos Allt Torg. Vi bekräftar din marknadsplatsbeställning.\n\nProdukt: barnparaply med dinosaurier\nSäljs av: Copper Kettle\nOrdernummer: 617-1735961-6006\nTotalsumma: 106,50 kr\n\nSpara gärna bekräftelsen för dina uppgifter. Behöver du hjälp med beställningen? Kontakta Allt Torg, så hjälper vi dig gärna.\n\nVänliga hälsningar,\nAllt Torg\nDetta är ett automatiskt ordermeddelande."
+ },
+ {
+  "id": 147,
+  "lang": "en",
+  "order": "L24a",
+  "on": "2026-06-25",
+  "from": "Studio Lumi <info@studiolumi.example>",
+  "title": "Your Studio Lumi order is confirmed – EE7834",
+  "body": "Hello Robin,\n\nThanks for your order from Studio Lumi. This email confirms your webshop order.\n\nProduct: running socks size 42, 3 pairs\nOrder: EE7834\nTotal: £40.99\n\nPlease keep this confirmation for your records. If you need help with your order, contact Studio Lumi. We’ll be glad to assist.\n\nKind regards,\nStudio Lumi\nThis is an automatic order confirmation."
+ },
+ {
+  "id": 148,
+  "lang": "en",
+  "order": "L24b",
+  "on": "2026-06-25",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Your PayPal receipt",
+  "body": "Hello Robin,\n\nThis is your PayPal receipt. You paid £40.99 to Petit Atelier Roux. Please keep this message for your records. If you need help with this payment, contact PayPal. We’re happy to help with questions about your receipt.\n\nRegards,\nPayPal\nThis is an automated payment receipt."
+ },
+ {
+  "id": 149,
+  "lang": "nl",
+  "order": "L25a",
+  "on": "2026-06-27",
+  "from": "Blauwe Vink <info@blauwevink.example>",
+  "title": "Bestelbevestiging – FM9413",
+  "body": "Hallo Robin,\n\nBedankt voor je bestelling bij Blauwe Vink. Hierbij bevestigen we je bestelling via onze webshop.\n\nProduct: laptop sleeve 14 inch\nBestelnummer: FM9413\nTotaal: € 18,00\n\nHeb je hulp nodig met deze bestelling? Neem dan contact op met Blauwe Vink; we helpen je graag.\n\nMet vriendelijke groet,\nBlauwe Vink\nDit is een automatisch verzonden bestelbevestiging."
+ },
+ {
+  "id": 150,
+  "lang": "nl",
+  "order": "L25b",
+  "on": "2026-06-27",
+  "from": "Blauwe Vink <info@blauwevink.example>",
+  "title": "Bestelbevestiging – 48128",
+  "body": "Hallo Robin,\n\nBedankt voor je bestelling bij Blauwe Vink. Hierbij bevestigen we je bestelling via onze webshop.\n\nProduct: laptop sleeve 14 inch\nBestelnummer: 48128\nTotaal: € 18,00\n\nHeb je hulp nodig met deze bestelling? Neem dan contact op met Blauwe Vink; we helpen je graag.\n\nMet vriendelijke groet,\nBlauwe Vink\nDit is een automatisch verzonden bestelbevestiging."
+ }
+]

@@ -7,7 +7,7 @@ import datetime as dt
 import json
 
 from machine import chat_files, owner_name
-from machine.admin import by_hand, documents, find, lines, manuals, near, own, papers, rows, sieve, subs
+from machine.admin import by_hand, documents, find, lines, manuals, near, own, papers, rows, same, sieve, subs
 from machine.routines import subscriptions
 from machine.admin.checks import plain
 from machine.graph import core as graph
@@ -33,13 +33,16 @@ def _day(value):
 def _view(row_id, row):
     """What the page shows of a row: what its messages say, and which message says it."""
     keep = ('supplier', 'number', 'bought_on', 'bought_by', 'items', 'parcels', 'total', 'currency', 'paid', 'refunds', 'canceled', 'return', 'warranty',
-            'side', 'side_by', 'papers', 'unconfirmed', 'only_parcel', 'set', 'files', 'serial')
+            'side', 'side_by', 'papers', 'unconfirmed', 'only_parcel', 'set', 'files', 'serial', 'senders', 'numbers')
     return {'id': row_id, **{k: row[k] for k in keep if row.get(k)}, **({'loose': True} if own.loose(row) else {})}
 
 
 def _read(db, ids):
     held = {r['id']: json.loads(r['said']) for r in db.execute('SELECT id,said FROM admin_buys WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
-    return [_view(i, held[i]) for i in ids if i in held]
+    pairs = same.maybe(db)
+    others = {r['id']: json.loads(r['said']) for r in db.execute('SELECT id,said FROM admin_buys WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted({pairs[i] for i in ids if i in pairs})),))} if pairs else {}
+    return [{**_view(i, held[i]), **({'same': {'id': pairs[i], **{k: others[pairs[i]][k] for k in ('supplier', 'items', 'bought_on', 'total', 'currency', 'parcels') if others[pairs[i]].get(k)}}} if pairs.get(i) in others else {})}
+            for i in ids if i in held]
 
 
 def section(db, kind, today, limit=SECTION):
@@ -73,7 +76,7 @@ def listed(db, after=None):
 
 
 def _said(row):
-    return plain(' '.join((row.get('supplier') or '', row.get('number') or '', *(f"{i['name']} {i.get('is', '')} {i.get('serial', '')}" for i in row.get('items', ())),
+    return plain(' '.join((row.get('supplier') or '', row.get('number') or '', *row.get('numbers', ()), *(f"{i['name']} {i.get('is', '')} {i.get('serial', '')}" for i in row.get('items', ())),
                            *(i.get('number') or '' for i in row.get('parcels', ()))))).casefold()
 
 
@@ -242,6 +245,14 @@ def act(app, args, stamp):
         return change(app, row_id, lambda db: own.join(db, row_id, str(args.get('with') or '')[:80], stamp), stamp)
     if op == 'apart' and isinstance(args.get('event'), int):
         return change(app, row_id, {'event': args['event']}, stamp, 'apart')
+    if op == 'same':
+        other = str(args.get('with') or '')[:80]
+        with app.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            a, b = same.settle(db, row_id, other, args.get('yes') is True)
+        if args.get('yes') is not True:
+            return {'undo': f'same:{a}:{b}'}
+        return change(app, row_id, lambda db: rows.correct(db, row_id, 'with', {'event': b if db.execute('SELECT 1 FROM admin_uses WHERE event_id=? AND row_id=?', (a, row_id)).fetchone() else a}, stamp), stamp)
     if op == 'arrived':
         return change(app, row_id, {'arrived': stamp[:10]}, stamp)
     if op == 'unfile':
@@ -252,6 +263,9 @@ def act(app, args, stamp):
         return change(app, row_id, {args['field']: _day(args.get('day'))}, stamp)
     if op == 'undo' and str(args.get('undo')).startswith('own:'):
         return {'done': take_out(app, -int(args['undo'][4:]), stamp)}
+    if op == 'undo' and str(args.get('undo')).startswith('same:'):
+        with app.store.connect() as db:
+            return {'done': same.ask_again(db, *map(int, args['undo'].split(':')[1:3]))}
     if op == 'undo' and isinstance(args.get('undo'), int):
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')

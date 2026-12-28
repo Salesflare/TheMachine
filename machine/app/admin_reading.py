@@ -111,6 +111,8 @@ class AdminReadingApp:
             db.execute('BEGIN IMMEDIATE')
             sieve.stop(db, now())
             pace.note(db, now(), self.admin_since(now()), True, None, bool(self.admin_waits()))
+        while self.admin_same_ask():
+            pass
         self._admin_hour(seen)
 
     def _admin_near_read(self, flying, asking):
@@ -164,5 +166,5 @@ class AdminReadingApp:
     def admin_settle(self, today, seconds=5):
         """The rows a new paper or a change touched, worked out for `seconds` at most. One at a time: only this thread or admin_step does it."""
         until = time.monotonic() + seconds
-        while rows.settle(self.store, self.config.get('accounts') or [], today) and time.monotonic() < until:
+        while (rows.settle(self.store, self.config.get('accounts') or [], today) or self.admin_same()) and time.monotonic() < until:
             pass

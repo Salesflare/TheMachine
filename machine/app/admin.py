@@ -11,7 +11,7 @@ import time
 from connectors import shop as shop_connector
 import i18n
 from machine import chat_files, feature_flags, kinds, locale_prefs, openclaw_cli
-from machine.admin import by_hand, find, late, lines, manuals, near, own, pace, page, papers, rows, second, shop, sieve, subs
+from machine.admin import by_hand, find, late, lines, manuals, near, own, pace, page, papers, rows, same, second, shop, sieve, subs
 from machine.app import sent_files
 from machine.config import LOG
 from machine.learning import memory_use
@@ -175,10 +175,12 @@ class AdminApp:
             waits = fast and bool(self.admin_waits())
             with self.store.connect() as db:
                 second.begin(db, stamp)
+                same.begin(db)
             self.admin_look(stamp, sieve.BATCH, held=not fast)  # on their own plan admin_rounds looks at the older mail, once the last two months are read
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 sieve.stop(db, stamp)
+                same.left(db)
                 self.admin_day(db, today)
                 near.pick(db, today)
                 while lines.fill(db):  # once, after the update that brought the page
@@ -197,7 +199,7 @@ class AdminApp:
                 self._admin_thread.start()
                 return True
             with self.store.connect() as db:
-                reads = papers.waiting(db) and (papers.room(db, stamp) or papers.room(db, stamp, 0, 'asks', sieve.ASKS_DAY))
+                reads = same.waits(db) or papers.waiting(db) and (papers.room(db, stamp) or papers.room(db, stamp, 0, 'asks', sieve.ASKS_DAY))
             if not reads:
                 return self.admin_second()
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:  # the next round goes on from the same place
@@ -213,6 +215,43 @@ class AdminApp:
         self._admin_thread = threading.Thread(target=self.admin_read, name='admin-read', daemon=True)
         self._admin_thread.start()
         return True
+
+    def admin_same(self):
+        """A round over rows just worked out: the ones of different senders that are one order, as far as plain code can tell (same.py).
+        True when there were any to look at."""
+        with self.store.connect() as db:
+            marks, found, then = same.look(db, papers.areas(self.config.get('accounts') or []))
+        if marks:
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                same.note(db, marks, found, then)
+        return bool(marks)
+
+    def admin_same_ask(self):
+        """The question about the pairs plain code can't tell, one call. True when it was answered."""
+        from machine.help import chat as help_chat
+        with self.store.connect() as db:
+            pairs = same.asking(db, papers.areas(self.config.get('accounts') or []))
+        if not pairs:
+            return False
+        text, used, reply = same.question(pairs), [], None
+        tokens = papers.tokens_of(text) + same.ANSWER
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if not same.reserve(db, now(), pairs, tokens):
+                return False
+        try:
+            reply = self.admin_ask(text, used)
+        except help_chat.Unavailable:
+            LOG.info('admin same: no model now')
+        except (OSError, ValueError, TypeError) as error:
+            LOG.warning('admin same error=%s', type(error).__name__)
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            n = same.answered(db, pairs, reply, tokens, used)
+        LOG.info('admin same pairs=%d one=%d', len(pairs), n)
+        self.admin_settle(now()[:10])
+        return bool(reply)
 
     def admin_shop_due(self, today):
         """Once a day, only while a Personal purchase may still have to come: Shop is asked for the orders since that one, in
@@ -242,6 +281,7 @@ class AdminApp:
         subs.seed(db)
         rows.passed(db, today)
         own.sweep(db, self.config)
+        same.sweep(db)
 
     def admin_ask(self, text, usage=None, small=False):
         """The background model's answer; small: the small model's of the same sign-in (models.small_model), when it has one."""
@@ -314,6 +354,7 @@ class AdminApp:
     def admin_read(self):
         """The slow pace: the first question when mail waits for it, then one call over the newest mails to read, and their rows
         worked out. Returns how many papers it kept."""
+        self.admin_same_ask()
         self.admin_question()
         stamp = now()
         with self.store.connect() as db:

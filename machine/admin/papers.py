@@ -359,9 +359,9 @@ Answer: {{"<id after MAIL>": [{{"role": "...", ...}}], ...}} with every message'
 def parse(text, mails, owner=''):
     """{message id: [paper]} of the model's answer, every field checked against its message; None when it isn't one."""
     text = str(text or '')
-    start, end = text.find('{'), text.rfind('}')
-    try:
-        found = json.loads(text[start:end + 1]) if 0 <= start < end else None
+    start = text.find('{')
+    try:  # up to where it breaks off: what is behind that is asked again, the mails before it aren't
+        found = json.JSONDecoder().raw_decode(text, start)[0] if start >= 0 else None
     except ValueError:
         return None
     if not isinstance(found, dict):

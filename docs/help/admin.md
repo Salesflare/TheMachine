@@ -3,12 +3,14 @@ title: Admin
 area: graph
 summary: What you ordered, what can still be returned, what is under warranty, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
 ---
 **Admin** is an experiment. When it's on for your Machine, it shows in the sidebar. It stays private: nothing in it is shared with a team or a Fleet.
 
 Your Machine finds the orders, invoices, receipts, parcels and warranties in your email and puts what belongs together on one line. There is nothing to fill in.
+
+One order is one line, whoever writes: the marketplace, the shop that sells there, the payment service and the parcel company. The line names the marketplace first, then the shop.
 
 ## What is on the page
 
@@ -35,6 +37,7 @@ Open something you bought to add what no email says:
 - **It arrived**: for a parcel no email says arrived. A return or warranty term that starts at the delivery starts then.
 - **Put with a purchase**: a parcel or warranty that stands on its own goes with what you bought around that time.
 - **Separate**: an email that is about something else gets its own line.
+- **Same order?**: when a marketplace and a shop may have written about one order and nothing says it for sure, the line asks. Open it to see the other one, and say yes or no.
 
 **Undo** takes each of them back.
 
