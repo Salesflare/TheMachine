@@ -524,7 +524,7 @@ def cmd_preview(config, args):
     print('When you want this every day, with to-dos in Telegram and Do it: ./install.sh --activate')
     if failed:
         error = run.get('error') or run.get('last_error') or ('ended without saving its check' if run['status'] == 'ok' else run['status'])
-        raise CliError(f"The preview check didn't finish ({error}). See assistant reviews and openclaw logs, then run assistant preview again.")
+        raise CliError(f"The preview check didn't finish ({error}). See assistant reviews and {openclaw_off.logs(config)}, then run assistant preview again.")
 
 
 def cmd_profile(config, args):
@@ -563,7 +563,7 @@ def cmd_profile(config, args):
         if tty:
             print()
     if run['status'] != 'ok' or not run.get('draft'):
-        raise CliError(f"The profile draft didn't finish ({run.get('error') or run['status']}). See openclaw logs, then run assistant profile --again.")
+        raise CliError(f"The profile draft didn't finish ({run.get('error') or run['status']}). See {openclaw_off.logs(config)}, then run assistant profile --again.")
     if args.json:
         return out_json(run)
     save_draft(config, args, path, run)
@@ -628,7 +628,7 @@ def follow_roles(config, run_id, quiet=False):
         if tty:
             print()
     if run['status'] != 'ok':
-        raise CliError(f"Naming roles didn't finish ({run.get('error') or run['status']}). See openclaw logs, then run assistant roles --again.")
+        raise CliError(f"Naming roles didn't finish ({run.get('error') or run['status']}). See {openclaw_off.logs(config)}, then run assistant roles --again.")
     if not quiet and run.get('roles'):
         print('What your closest people and organizations are to you (confirm or change them in Who\'s who, in the dashboard\'s Graph tab):')
         print('\n'.join(f"  - {r['name']}: {r['role']}" for r in run['roles']))
