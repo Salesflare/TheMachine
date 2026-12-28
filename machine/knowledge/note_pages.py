@@ -375,6 +375,23 @@ def living_all(db):
     return list(db.execute("SELECT * FROM note_pages WHERE kind='living' AND removed_at IS NULL ORDER BY updated_at DESC,id DESC"))
 
 
+def living_every(db):
+    """Also the removed ones (machine/knowledge/page_gone.py)."""
+    return list(db.execute("SELECT * FROM note_pages WHERE kind='living'"))
+
+
+def living_lines_gone(db, lost):
+    """Lines of pages made before that rest on one of these messages go: no page shows them any more, and they hold its words."""
+    for row in db.execute("SELECT l.id,l.data FROM note_page_lines l JOIN note_pages p ON p.id=l.note_id WHERE p.kind='living'").fetchall():
+        try:
+            sources = json.loads(row['data'] or '{}').get('sources') or ()
+        except (ValueError, AttributeError):
+            continue
+        if any(i in lost for i in sources):
+            db.execute('DELETE FROM note_page_links WHERE line_id=?', (row['id'],))
+            db.execute('DELETE FROM note_page_lines WHERE id=?', (row['id'],))
+
+
 def living(db, number):
     return db.execute("SELECT * FROM note_pages WHERE kind='living' AND id=? AND removed_at IS NULL", (number,)).fetchone()
 

@@ -15,7 +15,7 @@ from machine.search import embeddings
 from machine.knowledge import note_pages
 from machine.knowledge import page_figures as figures
 from machine.knowledge import page_shape as shape
-from machine.knowledge import page_fill, page_making, page_work
+from machine.knowledge import page_fill, page_gone, page_making, page_work
 from machine.search import passages
 from machine.routines import triggers as routine_triggers
 import timeutil
@@ -596,7 +596,7 @@ def look_up(app, run, op, before=None, known=(), near=True):
         known |= shape.name_words([m['body'] for m in messages], [m['sender'].split('<')[0] for m in messages])
         columns = [shape.sentence(c, block.get('language', ''), known) for c in columns]
     title = (before or {}).get('title') or ' '.join(str(op.get('title') or got.get('title') or block['find']).split())[:100]
-    return dict(block, title=title if before else shape.sentence(title, block.get('language', ''), known), columns=columns, rows=rows[:16], sources=rests, read=page_work.read_of([r for r in there if r['id'] in rested]),
+    return dict(block, title=title if before else shape.sentence(title, block.get('language', ''), known), columns=columns, rows=rows[:16], sources=rests, used=rested, read=page_work.read_of([r for r in there if r['id'] in rested]),
                 mark=evidence(app, dict(block, sources=rests))[1], at=timeutil.now())
 
 
@@ -606,6 +606,7 @@ def tick(app):
     page_work.go(app)
     now = timeutil.clock()
     with app.store.connect() as db:
+        page_gone.sweep(db)
         rows = [(r['id'], json.loads(r['data'] or '{}')) for r in note_pages.living_all(db)]
         data = sources(app, db)[0] if any(p.get('wants') or 'blocks' not in p for _, p in rows) else None  # else no number is needed
         pages = [dict(p, id=note_pages.node_id(i)) if 'blocks' in p else read(db, note_pages.node_id(i), data) for i, p in rows]

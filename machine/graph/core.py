@@ -4128,6 +4128,8 @@ def delete_person(db, node_id, config, now):
     change_log.forget_mentions(db, matches, change_log.nodes('facts', facts),  # their notes' and to-dos' old words
                                dict(zip(change_log.nodes('suggestions', about_them), about_them.values())))
     openclaw_records.forget_person(db, matches, functools.partial(_scrub, needles=needles))  # an OpenClaw job's words
+    from machine.knowledge import page_gone  # a cycle at import time
+    page_gone.person_gone(db, matches, functools.partial(_scrub, needles=needles))  # a page's rows that name them
     # Every other row tied to them, their messages or their notes (inventory.LINKS)
     for kind, values in (('message', dropped), ('person', ids), ('fact', facts)):
         deletion_reach.gone(db, kind, values, origins=origins if kind == 'message' else None)
