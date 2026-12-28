@@ -31,10 +31,10 @@ const asked = [], got = [];
 let broken = false, sent = '', older = 60, missing = '';
 const idOf = n => ID.slice(0, -4) + String(n).padStart(4, '0');
 const page = `<!doctype html><title>Made-up site</title><h1>Made-up site</h1><script>
-// How often anything but the page itself took a copy of an answer
+// How often anything but the page itself read an answer
 window.copies = 0;
 const clone = Response.prototype.clone;
-Response.prototype.clone = function () { window.copies++; return clone.call(this); };
+Response.prototype.clone = function () { const copy = clone.call(this), text = copy.text; copy.text = () => { window.copies++; return text.call(copy); }; return copy; };
 window.org = '${ORG}';
 const api = id => location.host === 'claude.ai' ? '/api/organizations/' + window.org + '/chat_conversations/' + id + '?tree=True' : '/backend-api/conversation/' + id;
 window.show = async (id, go = true) => { if (go) history.pushState({}, '', (location.host === 'claude.ai' ? '/chat/' : '/c/') + id); const r = await fetch(api(id)); return (await r.text()).length; };
@@ -230,9 +230,14 @@ try {
   await site.goto('https://claude.ai/');
   assert.equal(await copies(), 1);
   const claudeSwitch = settings.getByRole('switch', {name: 'Keep my Claude chats'});
+  // Nor in a page that hasn't heard it yet: here what the background says to the pages is held
+  await worker.evaluate(() => { self.toPages = chrome.tabs.sendMessage; self.held = 0; chrome.tabs.sendMessage = async () => { self.held++; }; });
+  got.length = 0;
   await claudeSwitch.click();
   await until('Claude is off', async () => !await claudeSwitch.isChecked() && worker.evaluate(async () => !(await load()).sites.claude.on));
   assert.equal(await copies(), 1, 'off: nothing is read any more');
+  assert.ok(await worker.evaluate(() => { chrome.tabs.sendMessage = self.toPages; return self.held; }) > 0, 'the page was not told');
+  assert.deepEqual([got.filter(m => m.op === 'chat'), await worker.evaluate(async () => Object.keys((await load()).waiting))], [[], []], 'and nothing is kept or sent');
   await claudeSwitch.click();
   await until('Claude is on', () => worker.evaluate(async () => (await load()).sites.claude.on));
   await until('it is read again', async () => await copies() === 2);

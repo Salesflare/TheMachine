@@ -16,6 +16,7 @@ import chat_model
 import model_check
 import model_fallback
 import models
+import timeutil
 from machine import chatgpt_plan, openclaw_cli, openclaw_use, ours_first, signin_search
 from machine.app.model_pacing import ModelPacingApp
 from machine.app.talk import TalkApp
@@ -122,7 +123,7 @@ class Counted(unittest.TestCase):
         self.assertFalse(openclaw_use.file.exists())
 
     def test_one_line_a_day_also_a_zero(self):
-        old, older, today = (str(dt.date.today() - dt.timedelta(days=n)) for n in (1, 2, 0))
+        old, older, today = (str(timeutil.today() - dt.timedelta(days=n)) for n in (1, 2, 0))
         openclaw_use.file.write_text(f'{older} -\n{old} -\n{old} models.py:_read_model_ready\n{old} models.py:_read_model_ready\n{old} integrations/x_inbox.py:oc\n{today} model_check.py:call\n')
         with self.assertLogs('personal-assistant', 'INFO') as said:
             openclaw_use.daily()

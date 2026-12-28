@@ -34,7 +34,7 @@ failed, signed = [], {}
 
 class AI(Model):
     """Saves a to-do's result once it is given the tool for it, says one word to anything else, and refuses our engine when told to."""
-    who, refuses, seen = [], False, []
+    who, refuses, seen, told = [], False, [], []
 
     def do_GET(self):
         self.seen.append(self.headers.get('User-Agent', ''))
@@ -53,6 +53,7 @@ class AI(Model):
         tool = next((name for name in names if re.split('__', name or '')[-1] == 'assistant_signals'), None)
         ids = re.findall(r'suggestion_id=(\w+), job_id=(\w+)', text)
         page = re.search(r'http://127\.0\.0\.1:\d+/garden', text)
+        self.told.extend(str(item.get('output'))[:300] for item in body.get('input') or [] if page and isinstance(item, dict) and item.get('type') == 'function_call_output')
         if page and 'browser' in names and not any(item.get('type') == 'function_call' for item in body.get('input') or [] if isinstance(item, dict)):
             item = {'type': 'function_call', 'id': 'f', 'call_id': 'b' + uuid.uuid4().hex[:8], 'status': 'completed', 'name': 'browser', 'arguments': json.dumps({'action': 'open', 'url': page[0]})}
         elif ids and (tool or 'dispatch_action' in names) and 'Mind the tulips' not in text:
@@ -270,8 +271,15 @@ def main():
             assert (on == 'unused') == (words == 'unused'), on
             ask()
             if on:
-                end = do_it(f'Look at http://127.0.0.1:{server.server_port}/garden in the browser and say what is open')
-                assert any('Chrome' in who for who in AI.seen) and end[0] == 'done', (end, AI.seen)
+                look = f'Look at http://127.0.0.1:{server.server_port}/garden in the browser and say what is open'
+                start, end = time.time(), do_it(look)
+                if not any('Chrome' in who for who in AI.seen):  # how slow is it here, or does it never start?
+                    print('The browser said:', AI.told[:1], flush=True)
+                    until(lambda: urllib.request.urlopen(f'http://127.0.0.1:{PORT + 11}/json/version', timeout=5).read(), 120, 'Chrome never answered')
+                    print(f'Chrome answered within {time.time() - start:.0f} s of the press', flush=True)
+                    print('A second to-do:', do_it(look), AI.seen, flush=True)
+                    raise AssertionError('the first to-do had no browser')
+                assert end[0] == 'done', end
         assert json.loads(THEIRS.read_text())['models'] == before['models']
 
     if MAC and shutil.which('claude'):

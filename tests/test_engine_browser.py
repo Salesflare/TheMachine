@@ -1576,6 +1576,12 @@ class Start(unittest.TestCase):
             self.assertRaises(browser_start.Unsure, browser_start.begin, ['/x/chrome'])
             popen.assert_not_called()
 
+    def test_a_first_start_on_a_slow_computer_is_waited_for(self):
+        clock = [0.0]
+        with mock.patch.object(browser_start, 'time', SimpleNamespace(monotonic=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s))), \
+                mock.patch.object(browser_start, 'answers', side_effect=lambda base: clock[0] > 40):
+            self.assertTrue(browser_start.wait('http://127.0.0.1:9'))
+
     def test_openclaw_gets_the_profile_only_once_it_is_free(self):
         with mock.patch.object(browser_start, 'answers', return_value=True), mock.patch.object(browser_start, 'stop') as stop:
             self.assertTrue(browser_start.let_go(self.place))

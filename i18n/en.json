@@ -11936,6 +11936,7 @@
   "other": "{} conversations"
  },
  "{} could not be decided.": "{} could not be decided.",
+ "{} counted as one person, going by the name": "{} counted as one person, going by the name",
  "{} crashed": "{} crashed",
  "{} crashed {} times in a day": "{} crashed {} times in a day",
  "{} days": {
@@ -12382,6 +12383,7 @@
   "one": "{} more due today.",
   "other": "{} more due today."
  },
+ "{} more in your calendar these days, not shown here: {}": "{} more in your calendar these days, not shown here: {}",
  "{} more like this wait. Always shares them too.": {
   "one": "{} more like this waits. Always shares it too.",
   "other": "{} more like this wait. Always shares them too."
@@ -12501,6 +12503,7 @@
   "other": "{} of them have no photo yet: Save adds their Facebook pictures."
  },
  "{} of these names appear twice; they may be the same person": "{} of these names appear twice; they may be the same person",
+ "{} of these names were counted as one person each, going by the name": "{} of these names were counted as one person each, going by the name",
  "{} of your questions already wait for {}.": "{} of your questions already wait for {}.",
  "{} of {}": "{} of {}",
  "{} of {} calendars": "{} of {} calendars",

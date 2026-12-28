@@ -1,7 +1,7 @@
 // Runs in the site's own page, before its scripts: when the page asks its own server for a conversation, a copy of the
 // answer goes to relay.js. It makes no request, changes none and reads no headers, cookies or sign-in. The page gets its
-// own answer untouched, whatever happens here. It reads nothing unless relay.js says yes at that very moment: once the switch
-// is off, or the extension is gone, nobody says so any more.
+// own answer untouched, whatever happens here. It reads nothing unless relay.js says yes at that very moment, and the background
+// after it, right before the copy is read: once the switch is off, or the extension is gone, nobody says so any more.
 (function () {
   'use strict';
   const own = window.fetch;
@@ -14,6 +14,21 @@
   const pass = found => document.dispatchEvent(new CustomEvent('the-machine-chat', {detail: JSON.stringify(found)}));
 
   const wanted = () => !document.dispatchEvent(new CustomEvent('the-machine-chat-ask', {cancelable: true}));
+
+  // The background's own word, for a page that hasn't heard yet that the switch went off. No answer is a no
+  let asks = 0;
+  const allowed = () => new Promise(resolve => {
+    const mine = String(++asks);
+    const done = event => {
+      if (event && !String(event.detail).startsWith(mine + ' ')) return;
+      document.removeEventListener('the-machine-chat-answer', done);
+      clearTimeout(late);
+      resolve(!!event && event.detail === mine + ' yes');
+    };
+    const late = setTimeout(done, 10000);
+    document.addEventListener('the-machine-chat-answer', done);
+    document.dispatchEvent(new CustomEvent('the-machine-chat-may', {detail: mine}));
+  });
 
   async function look(input, init, answer) {
     const request = typeof input === 'object' && input !== null && 'url' in input ? input : null;
@@ -30,7 +45,9 @@
       if (response.status === 401) return pass({what: 'signin', id});
       if (response.status === 404 || response.status === 410) return pass({what: 'missing', id});
       if (!response.ok || Number(response.headers.get('content-length')) > MOST) return;
-      const text = await response.clone().text();
+      const copy = response.clone();  // now: the page reads its own next
+      if (!await allowed()) return copy.body?.cancel();
+      const text = await copy.text();
       if (text.length <= MOST && wanted()) pass({what: 'chat', id, who, text});
     } else if (method === 'DELETE' || method === 'PATCH') {
       // The person's own Delete: Claude's is a DELETE, ChatGPT's hides the conversation

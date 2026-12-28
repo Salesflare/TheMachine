@@ -28,6 +28,7 @@ from machine.knowledge.page_views import INSERTS, VIEWS
 from machine.people import crm_fields, person_birthday
 from machine.phone_numbers import calling_code
 from machine.routines import core as routines
+from machine.routines import triggers as routine_triggers
 from machine.search import embeddings
 from machine.store.promise_aside import NOT_ASIDE
 from machine.store.review import own_message
@@ -41,6 +42,8 @@ SAME = 8                            # messages with exactly the same words that 
 CLOSE = .5                          # how close in meaning a message is to one that was written down to be named
 FEW, SIFTED = 6, 60                 # so few are all shown; at most so many of those that were picked
 READS = 1200                        # the newest messages that are read for one search, next to what the search itself brings
+LATEST = 12                         # the last messages with one person that are looked at for what came after another
+LONG = 140                          # characters in one cell
 SPANS = 12                          # the parts a longer time is searched in
 SIFTS, AT_ONCE, BRIEF = 8, 80, 170  # searches of a page whose messages are read by the small model, messages in one question, letters of each
 AROUND = 400                        # days of the calendar, back and ahead
@@ -74,6 +77,9 @@ def has(text, wanted):
     return int(bool(text) and describe.said(str(text), str(wanted or '')))
 
 
+NEWER = 160                         # characters of a message that came after another
+
+
 # --- the views, filled -------------------------------------------------------------------------------------------------------
 
 def services_of(app):
@@ -90,8 +96,18 @@ def edge(day, more):
 
 
 def few(people):
-    """One name, and how many more: a cell is no list."""
-    return page_kept.with_whom([(None, p) for p in people])
+    """Both when there are two; with more, one name and how many more: a cell is no list."""
+    return ', '.join(people) if len(people) == 2 else page_kept.with_whom([(None, p) for p in people])
+
+
+def names_in_a_row(cell):
+    """How many names of people a cell has in a row, with only a comma or the like between them."""
+    most = row = 0
+    for n, part in enumerate(re.split(r', |、|; | / ', cell)):
+        words = part.split()
+        row = row + 1 if len(words) > 1 and (len(words) == 2 or not n) and all(w[:1].isupper() for w in words[-2:]) else 0
+        most = max(most, row)
+    return most
 
 
 MEANT = (  # words for a day that count from when a message was sent: (the words, the days after its Monday; None: after the day itself)
@@ -147,8 +163,56 @@ def period_rows(desk, db):
     return {'period': [(name, a.isoformat(), b.isoformat()) for name, a, b in out]}
 
 
+def folk(desk, db):
+    """{person: the one their messages, meetings and days count for}. The Graph joins what it is sure of; a pair it asks the owner about (Same person?),
+    with one full name and a mail address on one side at most, counts as one here, and the page says so (counted_as_one). Only when it can be nobody else:
+    three of one name are one when each pair is asked about. On a page of one side, only the people of that side."""
+    if desk.folk is None:
+        there = {r['id']: (tally.clean_name(r['name']), tally.loaded(r['info'])) for r in db.execute("SELECT id,name,info FROM graph_nodes WHERE kind='person'")}
+        there = {i: x for i, x in there.items() if not desk.area or x[1].get('side') == desk.area}
+        mail = lambda i: any(str(x).startswith('email:') for x in there[i][1].get('identifiers') or ())  # noqa: E731
+        asked = {frozenset((i, a['id'])) for i, (name, info) in there.items() for a in info.get('same') or () if isinstance(a, dict) and a.get('id') in there and str(a.get('why')).startswith('Same name')
+                 and ' ' in name and describe.folded(there[a['id']][0]) == describe.folded(name) and not (mail(i) and mail(a['id']))}
+        near = collections.defaultdict(set)
+        for a, b in (sorted(pair) for pair in asked if len(pair) == 2):
+            near[a].add(b)
+            near[b].add(a)
+        one = {i: i for i in there}
+        for i, others in near.items():
+            group = {i, *others}
+            if all(near[x] | {x} == group for x in group):
+                main = min(group, key=lambda x: (not mail(x), x))
+                one.update({x: main for x in group})
+        desk.folk = one
+    return desk.folk
+
+
+def lately(desk, db, nodes):
+    """{person: their last messages with the owner, the oldest first, in any app and at any address}: (id, day, moment, app, by the owner, conversation, words)."""
+    one = folk(desk, db)
+    nodes = {one.get(n) for n in nodes} - {None}
+    if new := nodes - desk.lately.keys():
+        services = {k: s for k, s in services_of(desk.app).items() if s != 'browser' and s not in page_figures.SERVICES}
+        of = collections.defaultdict(set)
+        for r in db.execute(f"""SELECT node_id,event_id FROM (SELECT g.node_id,g.event_id,row_number() OVER (PARTITION BY g.node_id ORDER BY e.occurred_at DESC,e.id DESC) place FROM graph_events g JOIN events e ON e.id=g.event_id
+                                WHERE g.direct=1 AND e.deleted=0 AND e.kind<>'calendar.event' AND e.occurred_at<=? AND g.node_id IN (SELECT value FROM json_each(?))) WHERE place<={LATEST}""",
+                            (timeutil.now(), json.dumps([i for i, main in one.items() if main in new]))):
+            of[one[r[0]]].add(r[1])
+        rows = page_work.visible(desk.app, db, sorted({i for ids in of.values() for i in ids}))
+        for main in new:
+            mine = sorted((rows[i] for i in of[main] if i in rows and rows[i]['account_id'] in services and (not desk.area or rows[i].get('side') == desk.area)), key=lambda r: (r['occurred_at'], r['id']))
+            desk.lately[main] = [(r['id'], timeutil.local_day_text(r['occurred_at']), r['occurred_at'], names.service_name(services[r['account_id']]), own_message(r, desk.app.store.owner_user_ids),
+                                  routine_triggers.thread_key(r), ' '.join(f'{r["body"] or r["title"]}'.split())[:NEWER]) for r in mine[-LATEST:]]
+    return {n: desk.lately[n] for n in nodes}
+
+
+def told(one, who):
+    """A message in a few words, as the views give what came after something."""
+    return f'{one[0]} · {one[1]} · {one[3]} · {"the owner to " if one[4] else ""}{who}: {one[6]}' if one else None
+
+
 def person_rows(desk, db):
-    app = desk.app
+    app, one, own = desk.app, folk(desk, db), core_own(desk)
     groups = positions.kept(db)
     info = {r['id']: dict(id=r['id'], name=r['name'], info=tally.loaded(r['info'])) for r in db.execute("SELECT id,name,info FROM graph_nodes WHERE kind='person'")}
     born = person_birthday.known(db, info, calling_code(app.config)) if db.execute("SELECT 1 FROM sqlite_master WHERE name='person_facts'").fetchone() else {}
@@ -163,9 +227,33 @@ def person_rows(desk, db):
             day = dt.date(year, 2, 28) if (b['month'], b['day']) == (2, 29) and year % 4 else dt.date(year, b['month'], b['day'])
             ahead = ahead or (day.isoformat() if day >= today() else None)
         out.append((p['name'], none(p['line']), none(p['title']), 'none' if not line else groups.get(positions.mark(line)), none(p['company']), p['org'], cities.get(p['org']), none(page_kept.COUNTRY.get(p['country'], p['country'].upper())),
-                    none(p['industry']), none(', '.join(p['tags'])), f'{b["month"]:02d}-{b["day"]:02d}' if b else None, ahead, b.get('year') if b else None, none(p['last']), *(at := reach(info[p['id']]['info'])), at[0] or at[1] or none(', '.join(sorted(apps.get(p['id'], ())))), p['side'], p['id']))
+                    none(p['industry']), none(', '.join(p['tags'])), f'{b["month"]:02d}-{b["day"]:02d}' if b else None, ahead, b.get('year') if b else None, none(p['last']), *(at := reach(info[p['id']]['info'])), at[0] or at[1] or none(', '.join(sorted(apps.get(p['id'], ())))), int(bool(at[0]) and at[0].rpartition('@')[2].casefold() in own), p['side'], p['id']))
+    groups_of = collections.defaultdict(list)
+    for r in out:
+        groups_of[one.get(r[-1], r[-1])].append(r)
+    out = [together(main, rows) for main, rows in groups_of.items()]
     many = collections.Counter(describe.folded(r[0]) for r in out)
     return {'person': [(*r[:-2], many[describe.folded(r[0])] - 1, *r[-2:]) for r in out]}
+
+
+CONTACT, KNOWN_BY = 13, 16  # where last_contact and known_by stand in a row of person
+
+
+def together(main, rows):
+    """One row of the rows of one person: the main one's, what it lacks from the others, the last contact with any and every way they are known."""
+    if len(rows) == 1:
+        return rows[0]
+    rows = sorted(rows, key=lambda r: r[-1] != main)
+    row = [next((r[n] for r in rows if r[n] not in (None, 'none', 0)), rows[0][n]) for n in range(len(rows[0]))]
+    row[CONTACT] = max((r[CONTACT] for r in rows if r[CONTACT]), default=None)
+    row[KNOWN_BY] = none(' + '.join(dict.fromkeys(r[KNOWN_BY] for r in rows if r[KNOWN_BY])))
+    return (*row[:-2], rows[0][-2], main)
+
+
+def core_own(desk):
+    """The domains of the owner's own company: not those everyone has mail at."""
+    config = desk.app.config
+    return {str(e).rpartition('@')[2].casefold() for a in (config, *(config.get('accounts') or ())) for v in (a.get('email'), a.get('owner_emails')) for e in (v if isinstance(v, list) else [v]) if '@' in str(e)} - graph.FREEMAIL
 
 
 def reach(info):
@@ -185,12 +273,13 @@ def city_of(db):
 
 
 def person_app_rows(desk, db):
-    services, by = services_of(desk.app), {}
+    services, by, one = services_of(desk.app), {}, folk(desk, db)
     known = {r['id']: (tally.clean_name(r['name']), tally.loaded(r['info']).get('side')) for r in db.execute("SELECT id,name,info FROM graph_nodes WHERE kind='person'")}
     for r in db.execute("SELECT g.node_id node,e.account_id account,count(*) n,max(e.occurred_at) last FROM graph_events g JOIN events e ON e.id=g.event_id WHERE e.deleted=0 AND e.occurred_at<=? GROUP BY 1,2", (timeutil.now(),)):
         if r['node'] in known and services.get(r['account'], 'browser') != 'browser':
-            kept = by.setdefault((r['node'], services[r['account']]), [0, ''])
-            by[r['node'], services[r['account']]] = [kept[0] + r['n'], max(kept[1], r['last'])]
+            node = one.get(r['node'], r['node'])
+            kept = by.setdefault((node, services[r['account']]), [0, ''])
+            by[node, services[r['account']]] = [kept[0] + r['n'], max(kept[1], r['last'])]
     return {'person_app': [(known[n][0], n, names.service_name(s), many, timeutil.local_day_text(last), known[n][1], n) for (n, s), (many, last) in by.items()]}
 
 
@@ -247,12 +336,16 @@ def project_rows(desk, db):
         listed = json.loads(b['stages'])
         boards[b['id']] = dict(name=b['name'], stages=[s['name'] for s in listed], ends=over.get(b['id'], {}))
         stages += [(b['name'], none(b['about']), n, s['name'], boards[b['id']]['ends'].get(s['name']), None, f'board:{b["id"]}') for n, s in enumerate(listed, 1)]
-    for p in db.execute('SELECT * FROM projects WHERE merged_into IS NULL ORDER BY id'):
+    listed_cards = db.execute('SELECT * FROM projects WHERE merged_into IS NULL ORDER BY id').fetchall()
+    called = {describe.folded(name): i for i, name in firms.items()}  # a card has its company by its id, or as somebody wrote it
+    firm = lambda p: p['org'] if p['org'] in firms else called.get(describe.folded(p['org'] or ''))  # noqa: E731
+    newest = newest_at(desk, db, {firm(p) for p in listed_cards if not p['closed_at']} - {None})
+    for p in listed_cards:
         b = boards.get(p['board_id']) or dict(name=None, stages=[], ends={})
         ended = {'won': 'won', 'lost': 'lost'}.get(p['outcome']) or b['ends'].get(p['stage'])
         since = p['stage_at'] or p['created_at']
         cards.append((p['name'], b['name'], p['stage'], b['stages'].index(p['stage']) + 1 if p['stage'] in b['stages'] else None, int(not ended and not p['closed_at']), ended, timeutil.local_day_text(since), timeutil.days_since(since, timeutil.now()),
-                      timeutil.local_day_text(p['created_at']), none(timeutil.local_day_text(p['closed_at'])), p['value'], firms.get(p['org'], p['org']), p['next_step'], side(p['id']), f'project:{p["id"]}'))
+                      timeutil.local_day_text(p['created_at']), none(timeutil.local_day_text(p['closed_at'])), p['value'], firms.get(p['org'], p['org']), p['next_step'], next((said for at, said in newest.get(firm(p), ()) if at > str(since)), None), side(p['id']), f'project:{p["id"]}'))
     was = {}
     for m in db.execute('SELECT m.id,m.project_id,m.stage,m.at,p.name,coalesce(m.board_id,p.board_id) board FROM project_moves m JOIN projects p ON p.id=m.project_id WHERE p.merged_into IS NULL ORDER BY m.at,m.id'):
         before, day = was.get(m['project_id']), timeutil.local_day(m['at'])
@@ -260,7 +353,24 @@ def project_rows(desk, db):
             continue
         moves.append((m['name'], f'project:{m["project_id"]}', (boards.get(m['board']) or {}).get('name'), before and before[0], m['stage'], day.isoformat(), (day - before[1]).days if before else None, side(m['project_id']), f'move:{m["id"]}'))
         was[m['project_id']] = m['stage'], day
+    at, after = {c[-1]: c[2] for c in cards}, {}
+    for n in range(len(moves) - 1, -1, -1):
+        m = moves[n]
+        moves[n] = (*m[:-2], at.get(m[1]), after.get(m[1]), *m[-2:])
+        after[m[1]] = m[5]
     return {'board': stages, 'project': cards, 'project_move': moves}
+
+
+def newest_at(desk, db, orgs):
+    """{organization: [(moment, the last message with anybody there, in a few words)]}."""
+    one = folk(desk, db)
+    people = {r['id']: (org, tally.clean_name(r['name'])) for r in db.execute("SELECT id,name,info FROM graph_nodes WHERE kind='person'") if one.get(r['id']) == r['id'] and (org := tally.loaded(r['info']).get('org')) in orgs}
+    out = {}
+    for node, rows in lately(desk, db, people).items():
+        if rows and node in people:
+            org, name = people[node]
+            out[org] = max(out.get(org) or [('', '')], [(rows[-1][2], told(rows[-1], name))])
+    return out
 
 
 def late(due, still):
@@ -281,20 +391,31 @@ def todo_rows(desk, db):
 def promise_rows(desk, db):
     # not one a second look found to be none, nor the same one given twice
     said = {'open': 'open', 'carded': 'open', 'kept': 'kept'}
-    return {'promise': [(int(r['direction'] == 'mine'), tally.clean_name(r['who']), r['what'], none(str(r['due'] or '')[:10]), said.get(r['status'], 'over'), timeutil.local_day_text(min(r['made_at'] or r['created_at'], r['created_at'])), late(str(r['due'] or '')[:10], said.get(r['status']) == 'open'), r['area'] or r['side'], f'promise:{r["id"]}')
-                        for r in db.execute("SELECT p.*,e.side,e.occurred_at made_at FROM promises p LEFT JOIN events e ON e.id=p.event_id WHERE NOT EXISTS (SELECT 1 FROM promise_log l WHERE l.promise_id=p.id AND l.kind='merged') AND " + NOT_ASIDE + ' ORDER BY p.id')]}
+    rows, named = db.execute("SELECT p.*,e.side,e.occurred_at made_at FROM promises p LEFT JOIN events e ON e.id=p.event_id WHERE NOT EXISTS (SELECT 1 FROM promise_log l WHERE l.promise_id=p.id AND l.kind='merged') AND " + NOT_ASIDE + ' ORDER BY p.id').fetchall(), collections.defaultdict(set)
+    whose = {describe.folded(tally.clean_name(r['who'])) for r in rows}
+    for r in db.execute("SELECT id,name FROM graph_nodes WHERE kind='person'"):
+        if (name := describe.folded(tally.clean_name(r['name']))) in whose and r['id'] in folk(desk, db):
+            named[name].add(folk(desk, db)[r['id']])
+    named = {name: next(iter(nodes)) for name, nodes in named.items() if len(nodes) == 1}  # two of that name: nobody knows which
+    past = lately(desk, db, named.values())
+
+    def newer(r):
+        after = past.get(named.get(describe.folded(tally.clean_name(r['who'])))) or ()
+        return told(next((x for x in reversed(after) if x[2] > str(min(r['made_at'] or r['created_at'], r['created_at'])) and x[0] != r['event_id']), None), tally.clean_name(r['who']))
+    return {'promise': [(int(r['direction'] == 'mine'), tally.clean_name(r['who']), r['what'], none(str(r['due'] or '')[:10]), said.get(r['status'], 'over'), timeutil.local_day_text(min(r['made_at'] or r['created_at'], r['created_at'])), late(str(r['due'] or '')[:10], said.get(r['status']) == 'open'), newer(r), r['area'] or r['side'], f'promise:{r["id"]}')
+                        for r in rows]}
 
 
 def calendar_rows(desk, db):
     found = page_kept.happening(desk.app, db, today() - dt.timedelta(days=AROUND), today() + dt.timedelta(days=AROUND))
     sides = {r['id']: r['side'] for r in db.execute("SELECT id,side FROM events WHERE kind='calendar.event' AND deleted=0")}
-    rows, others, now = [], [], timeutil.clock(timeutil.local_tz())
+    rows, others, now, one = [], [], timeutil.clock(timeutil.local_tz()), folk(desk, db)
     for f in found:
         day, end, src = f['start'].date(), f['start'] + dt.timedelta(hours=f['hours']), f'event:{f["id"]}'
         start = '' if f['whole'] else f['start'].strftime('%H:%M')
         rows.append((f['title'], day.isoformat(), WEEKDAYS[day.weekday()], monday(day), start, end.strftime('%H:%M') if f['hours'] else '', round(f['hours'], 2) if f['hours'] else None,
                      int(not f['people']), len(f['people']), few([n for _, n in f['people']]), int((day < now.date()) if f['whole'] else end <= now), sides.get(f['id']), src))
-        others += [(src, f['title'], day.isoformat(), start, name, node, sides.get(f['id']), src) for node, name in f['people']]
+        others += [(src, f['title'], day.isoformat(), start, name, one.get(node, node), sides.get(f['id']), src) for node, name in f['people']]
     return {'calendar': rows, 'calendar_person': others}
 
 
@@ -310,10 +431,18 @@ def goal_rows(desk, db):
     return {'goal': [(r['text'], r['status'], timeutil.local_day_text(r['created_at']), none(timeutil.local_day_text(r['done_at'])), r['area'], f'goal:{r["id"]}') for r in db.execute("SELECT * FROM goals WHERE status IN ('active','done')")]}
 
 
+def clock_of(at):
+    """The hour of a moment in the owner's day, or None."""
+    try:
+        return dt.datetime.fromisoformat(at).astimezone(timeutil.local_tz()).strftime('%H:%M')
+    except (TypeError, ValueError):
+        return None
+
+
 def routine_rows(desk, db):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE name='routines'").fetchone():
         return {'routine': []}
-    return {'routine': [(r['name'], r['state'], none(timeutil.local_day_text(routines.last_run(db, r['id']))), none(timeutil.local_day_text(r['next_due'])), 'work' if r['work'] else 'personal', f'routine:{r["id"]}')
+    return {'routine': [(r['name'], r['state'], none(timeutil.local_day_text(routines.last_run(db, r['id']))), none(timeutil.local_day_text(r['next_due'])), clock_of(r['next_due']), 'work' if r['work'] else 'personal', f'routine:{r["id"]}')
                         for r in db.execute("SELECT * FROM routines WHERE state IN ('on','paused')")]}
 
 
@@ -372,6 +501,7 @@ class Desk:
         self.pool, self.other = pool, {}  # words such messages have in them, in the languages of their mail: by what is looked for
         self.think([request])
         self.took, self.sifts = [], 0
+        self.folk, self.lately = None, {}  # who counts as one person, and their last messages: filled when a view needs them
         self.oldest, self.told_total, self.filled, self.results, self.finds, self.messages, self.calls, self.refused, self.checked = None, False, set(), {}, {}, {}, [], 0, []
 
     def put(self, view, rows):
@@ -508,7 +638,7 @@ class Desk:
         picked = self.sift(what or ', '.join(words), keep) if not whole and len(keep) > FEW else None
         found = keep if whole else [r for r in keep if r['id'] in picked][:SIFTED] if picked is not None else keep[:FOUND]
         with app.store.connect() as db:
-            made = {r['id']: self.message_row(db, r, services) for r in found}
+            made = self.message_rows(db, found, services)
         return asked, whole, every, keep, picked, found, made
 
     def taken(self, brought):
@@ -520,8 +650,11 @@ class Desk:
         self.db.executemany(INSERTS['found'], [(ref, r['id'], n) for n, r in enumerate(found, 1)])
         self.finds[ref] = dict(asked={k: v for k, v in asked.items() if v}, n=len(found), whole=whole and every)
         most = 60
+        listed = {r['id'] for r in found[:most]}
+        short = lambda x: ' · '.join(x.split(' · ')[:3]) if int(x.split(' ', 1)[0]) in listed else x  # noqa: E731 - its words are in this list already
+        after = lambda m: (f' | the owner wrote elsewhere: {short(m[11])}' if m[11] else '') + (f' | newer from them: {short(m[12])}' if m[12] else '')  # noqa: E731
         head = f'{ref}: {len(found)} messages, ' + ('all there are' if self.finds[ref]['whole'] else f'picked by reading all {len(keep)} there are' if picked is not None and every else f'picked by reading {len(keep)}; there are more' if picked is not None else 'the closest to it; there may be more' if not whole else f'the newest of more than {PERIOD}')
-        shown = [f'{r["id"]} | {m[1]} {m[2]} | {m[3]} | {"the owner to " if m[4] else ""}{m[5]}{f" ({m[11]})" if m[11] and m[11] != m[5] else ""} | {m[8]} | {" ".join(m[9].split())[:TEXT]}' + ('' if m[4] else ' | answered' if m[10] else '') for r in found[:most] for m in (made[r['id']],)]
+        shown = [f'{r["id"]} | {m[1]} {m[2]} | {m[3]} | {"the owner to " if m[4] else ""}{m[5]}{f" ({m[13]})" if m[13] and m[13] != m[5] else ""} | {m[8]} | {" ".join(m[9].split())[:TEXT]}' + ('' if m[4] else ' | answered' if m[10] else '') + after(m) for r in found[:most] for m in (made[r['id']],)]
         return '\n'.join([head, *shown, *([f'(the first {most}; all {len(found)} are in message)'] if len(found) > most else [])])
 
     def search(self, accounts, what, words, person, first, last):
@@ -607,12 +740,22 @@ class Desk:
         close = [i for i in self.by_meaning(list(services), event_ids=ids[:12], floor=CLOSE) if i not in have]
         with self.app.store.connect() as db:
             rows = page_work.visible(self.app, db, close)
-            made = {i: self.message_row(db, rows[i], services) for i in close if i in rows and rows[i]['account_id'] in services and rows[i]['kind'] != 'calendar.event'}
+            made = self.message_rows(db, [rows[i] for i in close if i in rows and rows[i]['account_id'] in services and rows[i]['kind'] != 'calendar.event'], services)
         made = {i: m for i, m in made.items() if not m[4] and (not self.area or m[-2] == self.area)}
         first = [i for i in made if i not in self.messages] + [i for i in made if i in self.messages]
         self.put('message', [made[i] for i in first[:LIKE] if i not in self.messages])
         self.messages.update({i: rows[i] for i in first[:LIKE]})
         return [f'{i} | {made[i][1]} | {made[i][3]} | {made[i][5]} | {made[i][8]} | {" ".join(made[i][9].split())[:200]}' for i in first[:LIKE]]
+
+    def message_rows(self, db, rows, services):
+        """{id: its row of message}, with what the owner wrote to that person elsewhere after it, and what they wrote last."""
+        made = {r['id']: self.message_row(db, r, services) for r in rows}
+        past, sent = lately(self, db, {m[6] for m in made.values() if m[6]}), {r['id']: (r['occurred_at'], routine_triggers.thread_key(r)) for r in rows}
+        for i, m in made.items():
+            after = [x for x in past.get(m[6]) or () if x[2] > sent[i][0] and x[0] != i]
+            wrote = None if m[4] else next((x for x in after if x[4] and x[5] != sent[i][1]), None)
+            made[i] = (*m[:11], told(wrote, m[5]), told(next((x for x in reversed(after) if not x[4]), None), m[5]), *m[11:])
+        return made
 
     def message_row(self, db, r, services):
         meta, mine = r['metadata'] or {}, own_message(r, self.app.store.owner_user_ids)
@@ -622,7 +765,7 @@ class Desk:
         who = to if mine else living_pages.sender(r)
         who = tally.clean_name(node[0]['name']) if len(node) == 1 and not group else tally.clean_name(re.sub(r'\s{0,9}<[^>]{0,300}>', '', who).strip(' "') or who)
         at = page_work.local(r)
-        return (r['id'], at.date().isoformat(), at.strftime('%H:%M'), names.service_name(services[r['account_id']]), int(mine), who, node[0]['id'] if len(node) == 1 else None, none(group), r['title'], str(r['body'])[:BODY],
+        return (r['id'], at.date().isoformat(), at.strftime('%H:%M'), names.service_name(services[r['account_id']]), int(mine), who, folk(self, db).get(node[0]['id']) if len(node) == 1 else None, none(group), r['title'], str(r['body'])[:BODY],
                 int(not mine and page_work.answered(self.app, db, r)), node[0]['org'] if len(node) == 1 else None, r.get('side'), f'event:{r["id"]}')
 
     def write_down(self, name, rows):
@@ -972,6 +1115,21 @@ def begins(desk, name):
     return first if asked < first else None
 
 
+def not_shown(desk, block):
+    """The titles of what else is in the calendar in the days a block lists, when its query left some out by their kind (alone, private) and not by who or what
+    they are about: the owner would read a part of the week as the whole."""
+    for r in block['results']:
+        result = desk.results[r]
+        sql = result['sql']
+        if 'calendar' not in result['views'] or not block['rows'] or not re.search(r'(?i)\b(?:alone|people|side)\s*(?:=|>|<|is\b)', sql) or re.search(r'(?i)\bhas\s*\(|\blike\b|title\s*(?:=|in\b)|\bperson\b|\blimit\b|group\s+by', sql):
+            continue
+        for first, last in spans(desk, r)[:1]:
+            there = '\n'.join('\n'.join(x) for x in block['rows'])
+            past = ' AND past=0' if re.search(r'(?i)past\s*=\s*0', sql) else ''
+            return [title for title, in desk.db.execute(f'SELECT title FROM calendar WHERE day BETWEEN ? AND ?{past} ORDER BY day,start', (first, last)) if title not in there]
+    return []
+
+
 def goes_on(desk, name):
     """The last day in the calendar when a result counts what lies ahead without an end: the calendar stops somewhere too."""
     result, whole = desk.results[name], desk.results[name]['sql']
@@ -1033,6 +1191,17 @@ def doubles(desk, block):
     if len(half) > 2:
         return t('{} of these names appear twice; they may be the same person', len(half))
     return '; '.join(t('{} appears more than once', n) + ': ' + ', '.join(f'{who or "?"} ({last or t("not known")})' for who, last in twice[n][:4]) for n in half)
+
+
+def counted_as_one(desk, block):
+    """One line on somebody on a block whose addresses count as one person by the name alone: the owner knows whether that is so."""
+    if not desk.folk or not any(set(desk.results[r]['views']) & {'person', 'person_app', 'message', 'calendar_person'} for r in block['results']):
+        return None
+    many = collections.Counter(desk.folk.values())
+    desk.fill('person')
+    cells = '\n'.join([*('\n'.join(r) for r in block['rows']), block['title'], *(f'{a["name"]} {a["value"]}' for a in block['answers'])])
+    those = [r for r in desk.db.execute('SELECT name,known_by,src FROM person ORDER BY name') if many[r[2]] > 1 and r[0] in cells]
+    return None if not those else t('{} of these names were counted as one person each, going by the name', len(those)) if len(those) > 2 else '; '.join(t('{} counted as one person, going by the name', f'{name} ({known})') for name, known, _ in those)
 
 
 def named_in(text):
@@ -1111,13 +1280,12 @@ def block_of(desk, one, used, n):
             cells = {r[n] for r in out['rows']}
             if len(out['rows']) > 2 and len(cells) == 1 and (cell := next(iter(cells))) and re.search(rf"(?i)coalesce\([^()]*,\s*'{re.escape(cell)}'|then\s*'{re.escape(cell)}'|else\s*'{re.escape(cell)}'", result['sql']) or len(out['rows']) > 2 and cells == {t('not known')}:
                 raise Off(f'the column {head} says the same in every row, that it is not known: leave it out')
-        many = 2 if re.search(r'(?i)group_concat|string_agg', result['sql']) else 3
-        if joined := next((c for r in out['rows'] for c in r if re.search(rf'(?:[A-ZÀ-Ý][\w.’\'-]+ [A-ZÀ-Ý][\w.’\'-]+(?:, |、|; | / )){{{many},}}', c + ', ')), None):
-            raise Off(f'“{joined[:60]}”: names in one cell. A row each (calendar_person), or one name and how many more (calendar.others)')
-        out['rows'] = [[re.sub(r'\s{0,9};\s{0,9}', ' · ', c) if c.count(';') > 1 else c for c in r] for r in out['rows']]
+        if joined := next((c for r in out['rows'] for c in r if names_in_a_row(c) > 2), None):
+            raise Off(f'“{joined[:60]}”: more than two names in one cell. A row each (calendar_person), or one name and how many more (calendar.others)')
+        out['rows'] = [[re.sub(r'\s{0,9};\s{0,9}', ' · ', c) if c.count(';') > 1 else c.replace('; ', ', ') if c.count('; ') + c.count(' · ') > 2 else c for c in r] for r in out['rows']]
         out['rows'] = [[' · '.join(c.split(' · ')[:2] + [', '.join(c.split(' · ')[2:])]) if c.count(' · ') > 2 else c for c in r] for r in out['rows']]  # more than three things in a cell read badly
-        if long := next((c for r in out['rows'] for c in r if len(c) > 140), None):
-            raise Off(f'“{long[:60]}…” is over 140 characters')
+        if long := next((c for r in out['rows'] for c in r if len(c) > LONG), None):
+            raise Off(f'“{long[:60]}…” is over {LONG} characters. Say it shorter, with how it stands now still in it')
     if not (out['rows'] or out['answers'] or out['text']):
         raise Off('nothing is in it: answer, from with columns, or text')
     return sourced(desk, out, used)
@@ -1152,7 +1320,11 @@ def sourced(desk, block, used):
     if day := next((d for d in (messages_since(desk, r) for r in block['results']) if d), None):
         block['small'].append(t('Messages go back to {}', day))
     block['small'] += list(dict.fromkeys(x for r in block['results'] for x in cut(desk, r)))[:4]
+    if gone := not_shown(desk, block):
+        block['small'].append(t('{} more in your calendar these days, not shown here: {}', len(gone), ', '.join(gone[:3]) + (' …' if len(gone) > 3 else '')))
     if line := doubles(desk, block):
+        block['small'].append(line)
+    if line := counted_as_one(desk, block):
         block['small'].append(line)
     if 'note' in views and not any(a['rests'] for a in block['answers']):
         ids = notes_of(desk, [r for r in block['results'] if 'note' in desk.results[r]['views']])
@@ -1206,8 +1378,14 @@ Every turn takes the owner seconds. Put all that doesn't wait for something you 
 Which rows belong: read REQUEST for who or what each row is, and take only those. Who has the tag, the job or the birthday is the row: "my investors" are the people tagged so, each with their own name, company and last contact (person.last_contact), never their company's.
 A company's last contact is for a page whose rows are companies. "My companies" are organization WHERE known=1. A list by country, birthday or industry has the rows where that is known; the others are no rows, one line in may_miss says so.
 Customers who wrote, complained or paid: known=1 is not enough, as a small customer's company isn't looked up. An empty page is not an answer when there is a fair one: “clients we haven't spoken to” are the companies with known=1 whose last_contact is long ago, with that said in the title (“Companies ...”). Read all the messages of that period and take everyone who writes as a customer does (call them by their company, message.organization, with the person next to it when that helps), besides the companies on the sales board; leave out shops, travel, parcels and friends. Pick them with write_down, never by typing words of their texts in a query.
-Two rows in person with exactly the same name (namesakes) may be one person or two: nobody knows. Never GROUP BY name, and never show only one of them: both are rows, each with its own last contact, and known_by in a column when the page is about them. The page says by itself that there are two.
+A person is one row in person, whatever addresses and apps they use: join on person_src, never on a name or an address. Two rows with exactly the same name (namesakes) may be one person or two: nobody knows. Never GROUP BY name, and never show only one of them: both are rows, each with its own last contact, and known_by in a column when the page is about them. The page says by itself that there are two.
 People with nearly the same name: take the one meant by what they have together (meetings, promises), and don't mention the other.
+
+How it stands now: what a message, a promise or a move says was true that day. Before the page says that somebody is gone, stopped, waiting, unanswered or late, or that something is open, look at what came after it: message.wrote_after and newer, promise.state and newer, project.newer, project_move.stage_now and moved_again, and in find “newer from them”.
+Where that changed it, take it out of the list, or say in the same row how it stands now ("back in Daily use since 2026-12-01"); when the text gets long, that is the part that stays. A promise that is kept is not open, also when what came of it didn't work: a new problem is a row of its own, and only when REQUEST asks for it.
+Who still waits for an answer: messages with answered=0 that ask something, and whose wrote_after doesn't answer it. One person who asked in two apps is one row.
+Who belongs in a list of people to answer, thank, nudge or wait for: not who left or is leaving (take who comes after them), nor who has had it already, nor a colleague (colleague=1) unless they ask about colleagues, nor an address that only sends notices.
+What is late is late by its own day: put "5 days late" next to that day, not next to the day of a meeting or a message.
 
 Counting: every count, sum, average, difference, period, order and "most" is done in SQL, also over note. Never type a value you saw into a query or a page, nor what a message says or a summary of it (translating a title or a stage is fine). Take a span of time from the view period, by its name: JOIN period p ON p.name='last month' AND day BETWEEN p.first AND p.last; the page then says its days by itself. Compute other days from the view now. Count with count(DISTINCT src) after a join.
 A project goes on when open=1; won and lost are in ended. That is right in every language: don't pick stages by name for it.
@@ -1240,8 +1418,8 @@ What has to be paid is open until a message says that it was paid: the page says
 ROWS = {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['message'], 'properties': {
     'message': {'type': 'integer'}, 'what': {'type': 'string', 'description': 'what it is, a few words'}, 'who': {'type': 'string', 'description': 'the firm or person'}, 'code': {'type': 'string', 'description': 'a booking or order number'},
     'amount': {'type': 'number'}, 'currency': {'type': 'string', 'description': 'EUR'}, 'per': {'type': 'string', 'enum': ['once', 'month', 'year', 'night', 'week']},
-    'day': {'type': 'string', 'description': '2026-12-31, a day the text names'}, 'time': {'type': 'string'}, 'until_day': {'type': 'string'}, 'until_time': {'type': 'string'}, 'said': {'type': 'string', 'description': 'the rest that matters, short, in the language of REQUEST'}}}}
-COLUMNS = {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['name', 'show'], 'properties': {'name': {'type': 'string'}, 'show': {'type': 'string', 'description': '{column}, {amount:money}, or some together: "{city}, {country}"'}}}}
+    'day': {'type': 'string', 'description': '2026-12-31, a day the text names'}, 'time': {'type': 'string'}, 'until_day': {'type': 'string'}, 'until_time': {'type': 'string'}, 'said': {'type': 'string', 'description': 'the rest that matters, in at most 100 characters, in the language of REQUEST'}}}}
+COLUMNS = {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['name', 'show'], 'properties': {'name': {'type': 'string'}, 'show': {'type': 'string', 'description': '{column}, {amount:money}, or some together: "{city}, {country}". What it gives is at most 140 characters'}}}}
 TOOLS = [
     dict(type='function', name='query', strict=False, description='Up to 8 SELECTs. Each answers with its rows under a name you give it.',
          parameters={'type': 'object', 'additionalProperties': False, 'required': ['queries'], 'properties': {'queries': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['name', 'sql'], 'properties': {'name': {'type': 'string', 'description': 'q1'}, 'sql': {'type': 'string'}, 'title': {'type': 'string', 'description': 'only when its rows surely are part of the page: the title over them, in the language of REQUEST. They are shown while you go on'}}}}}}),
@@ -1266,7 +1444,9 @@ sentence that says what to change; {"wrong": []} when the owner would be glad wi
 - NOT FOUND says something is missing that is on the page, that VIEWS has and nobody looked for, or that they didn't ask for by name or kind; its last line may say in a few words why a list, a preparation or a sum can't be complete;
 - a value that isn't what its column's words say. Go through COLUMNS one by one: next to whom or what does it stand, and whose is it by the joins of its query? The last contact, birthday or city next to a person is that person's own, not their company's; for people they asked about by a tag or a job the row is the person, with the name;
 - rows that aren't what REQUEST is about, like companies that only sent mail in a list of their companies;
+- somebody or something shown as gone, stopped, waiting, unanswered, late or open, while SINCE THEN says that it changed and the page doesn't say so in that row; somebody in a list of people to answer, thank, nudge or wait for who left, is leaving, has had it, or is a colleague;
 - something on it that has nothing to do with REQUEST.
+Never the other way round: what SINCE THEN or VIEWS has as kept, answered, paid or over is not open, and nobody is asked to add it to what is open, late or owed, also when a new problem came of it.
 What nearly fits REQUEST (somebody who asked about the job without applying, an offer among requests) and stands apart under a heading that says how it differs is right: never ask to take it off. A column that is true and answers REQUEST keeps what it means: ask for something else next to it, never instead of it. Translated words, style, order, more detail and other ways to write the same query are not wrong. What follows plainly from what a message says (dogs are welcome, and theirs is a dog) is known, not unconfirmed. Only what would mislead the owner, or leave something they asked for unanswered, counts; most pages have nothing wrong. Don't guess what the data has.'''
 
 
@@ -1283,7 +1463,9 @@ def context(desk):
     desk.results.clear()
     desk.fill('now')
     now = desk.db.execute('SELECT weekday,today FROM now').fetchone()
-    lines = [f'NOW {now[0]} {now[1]}', 'APPS ' + ', '.join(living_pages.talks(app).values()), 'BOARDS ' + json.dumps(boards, ensure_ascii=False), 'CARDS ' + '; '.join(f'{b or "no board"}: {n}' for b, n in projects), 'TAGS ' + ', '.join(tags),
+    begun = [f'{this} has just begun: only when REQUEST asks what already happened {this} (moved, came in, was done), the page gives {last} as well, each under its own name, and never only that nothing happened yet. What is planned, due or open {this} needs no {last}' for this, last, new in
+             (('this week', 'last week', today().weekday() == 0), ('this month', 'last month', today().day <= 2)) if new]
+    lines = [f'NOW {now[0]} {now[1]}', *begun, 'APPS ' + ', '.join(living_pages.talks(app).values()), 'BOARDS ' + json.dumps(boards, ensure_ascii=False), 'CARDS ' + '; '.join(f'{b or "no board"}: {n}' for b, n in projects), 'TAGS ' + ', '.join(tags),
              'IN THE CALENDAR ' + '; '.join(f'{title} ({"alone, " if alone else ""}{times}x, {first} to {last})' for title, alone, times, first, last in titles),
              'METRICS ' + '; '.join(f'{s} {n}: brands {b}; AI models {m}; from {f}, last measured {x}' for s, n, b, m, f, x in metrics), 'MAIL ' + ' | '.join(living_pages.subjects(app))]
     return '\n'.join(lines)
@@ -1338,7 +1520,20 @@ def review(desk, page):
     rest = [f'{r["id"]} | {living_pages.sender(r)[:50]} | {r["title"][:60]} | {" ".join(r["body"].split())[:110]}' for i, r in desk.messages.items() if i not in noted and not own(r) and not there(i)][:70] if noted or seen else []
     noted_down = desk.db.execute('SELECT list,message,what,who,code,amount,currency,per,day,time,until_day,until_time,said FROM note LIMIT 80')
     written = [dict(zip([c[0] for c in noted_down.description], r)) for r in noted_down]
-    return '\n\n'.join([LOOKED, 'VIEWS\n' + '\n'.join(VIEWS.values()), desk.context, 'REQUEST ' + json.dumps(desk.request, ensure_ascii=False), 'QUERIES\n' + '\n'.join([*queries, *others, *finds]), *(['WRITTEN DOWN (each value was found in its message by code)\n' + '\n'.join(f'{r["list"]}: ' + ', '.join(f'{k} {r[k]}' for k in r if k != 'list' and r[k] is not None) for r in written), 'MESSAGES FOUND AND NOT ON THE PAGE (data)\n' + '\n'.join(rest)] if noted or seen else []), 'COLUMNS\n' + '\n'.join(heads), 'PAGE\n' + text_of(page)])
+    then = since_then(desk, text_of(page))
+    return '\n\n'.join([LOOKED, 'VIEWS\n' + '\n'.join(VIEWS.values()), desk.context, 'REQUEST ' + json.dumps(desk.request, ensure_ascii=False), 'QUERIES\n' + '\n'.join([*queries, *others, *finds]), *(['WRITTEN DOWN (each value was found in its message by code)\n' + '\n'.join(f'{r["list"]}: ' + ', '.join(f'{k} {r[k]}' for k in r if k != 'list' and r[k] is not None) for r in written), 'MESSAGES FOUND AND NOT ON THE PAGE (data)\n' + '\n'.join(rest)] if noted or seen else []), *(['SINCE THEN (data)\n' + '\n'.join(then)] if then else []), 'COLUMNS\n' + '\n'.join(heads), 'PAGE\n' + text_of(page)])
+
+
+def since_then(desk, on):
+    """What came after the messages, promises and moves of a page, as the views have it: for the one who reads it."""
+    out = [f'{who}, after message {i} of {day}: {" / ".join(x for x in (wrote, newer) if x)}' for i, day, who, wrote, newer in desk.db.execute(
+        'SELECT id,day,person,wrote_after,newer FROM message WHERE mine=0 AND (wrote_after IS NOT NULL OR newer IS NOT NULL) ORDER BY day DESC') if who and who in on]
+    for ask, line in (("SELECT who,what||' (due '||coalesce(due,'no day')||')',state FROM promise WHERE state<>'open' ORDER BY made DESC LIMIT 200", 'promise {1} of or to {0}: {2}, so not open'),
+                      ("SELECT project,to_stage||' on '||day,stage_now||' since '||(SELECT p.since FROM project p WHERE p.src=project_src) FROM project_move WHERE moved_again IS NOT NULL ORDER BY day DESC LIMIT 200", 'card {0}: came in {1}, is now in {2}')):
+        rows = desk.query(ask, 'since_then')['rows']
+        desk.results.pop('since_then', None)
+        out += [line.format(*r) for r in rows if r[0] and str(r[0]) in on]
+    return [' '.join(x.split())[:260] for x in out[:45]]
 
 
 def wrong_in(reply):
