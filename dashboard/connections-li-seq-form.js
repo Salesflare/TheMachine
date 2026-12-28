@@ -34,7 +34,7 @@ async function lsqWork(b,run){const f=b.closest('form'),was=b.textContent;let er
 function lsqShell(title,body,fresh=true){const d=lsqDialog();setHTML(d,html`<form method="dialog"><div class="snooze-heading"><h2 id="lsq-title">${title}</h2><button aria-label="${t('Close')}">${lsqIcon('m4 4 8 8m0-8-8 8')}</button></div></form>${body}`);if(!d.open)d.showModal();lsqCount();if(fresh)lsqWas=lsqRead();return d}
 function lsqNew(){lsqMade=null;lsqShell(t('New sequence'),html`<form id="lsq-new" class="lsq-form">${lsqField('Name',html`<input name="name" maxlength="80" required>`)}
 ${lsqField('Start from',html`<select name="preset">${lsq.presets.map(p=>html`<option value="${p.id}">${p.name}</option>`)}</select>`)}
-<div class="actions"><button type="button" class="primary" data-lsqf="create">${t('Create')}</button></div></form>`);$('#lsq-new').name.focus()}
+<div class="actions"><button type="button" class="primary" data-lsqf="create">${t('Create')}</button></div></form>`);const f=$('#lsq-new');f.name.focus();f.onsubmit=e=>{e.preventDefault();e.stopPropagation();f.querySelector('.primary').click()}}  // Enter in the name creates it
 function lsqLimits(){const L=lsq.limits,M=lsq.limit_max,box=(k,label)=>lsqField(label,html`<input type="number" name="${k}" min="1" max="${M[k]}" value="${L[k]}">`);
  lsqShell(t('Account limits'),html`<form id="lsq-limits" class="lsq-form"><p class="muted">${t('For every sequence on this LinkedIn account, and for replies sent from Inbox.')}</p>
 <div class="lsq-pair">${box('invites_day','Invites a day')}${box('invites_hour','Invites an hour')}${box('messages_day','Messages a day')}${box('messages_hour','Messages an hour')}</div>
