@@ -10,16 +10,18 @@ function pgSources(n){const off=n.services.find(s=>s.state==='off'),again=n.gone
  const picked=pgPicks(n),from=[...picked?[picked.first?t('Moves since {}',closeDay(picked.first)):t('No moves are kept yet')]:n.services.map(s=>s.name),...n.messages.length?[t('Your messages')]:[]];if(!from.length)return '';
  const old=[n.read_at,...n.services.map(s=>s.updated)].filter(Boolean).sort()[0];
  return html`<details class="page-sub pg-src"><summary>${from.join(', ')}${old?html` · ${sinceTime(old)}`:''}</summary>
- <dl>${n.services.map(s=>html`<dt>${s.name}</dt><dd>${s.service==='board'?html`${s.first?t('Moves since {}',closeDay(s.first)):t('No moves are kept yet')} · <a href="#graph=projects">${t('Open Projects')}</a>`:s.service==='own'?t('Read just now, on this Machine'):html`${t('Numbers from {} to {}',closeDay(s.first),closeDay(s.last))} · <a href="#connect=${s.service}">${t('Open connection')}</a>`}</dd>`)}
+ <dl>${n.services.map(s=>html`<dt>${s.name}</dt><dd>${s.service==='made'?sinceTime(s.updated):s.service==='board'?html`${s.first?t('Moves since {}',closeDay(s.first)):t('No moves are kept yet')} · <a href="#graph=projects">${t('Open Projects')}</a>`:s.service==='own'?t('Read just now, on this Machine'):html`${t('Numbers from {} to {}',closeDay(s.first),closeDay(s.last))} · <a href="#connect=${s.service}">${t('Open connection')}</a>`}</dd>`)}
  ${n.messages.length?html`<dt>${t('Your messages')}</dt><dd>${n.messages.map(m=>html`<button type="button" class="link" data-pg="source" data-id="${m.id}">${m.title}</button>`)}</dd>`:''}</dl></details>`}
-const pgBody=n=>html`<div class="pg-body">${n.wants?pgWants(n.wants):''}${n.blocks.map(pgCard)}
+const pgBody=n=>html`<div class="pg-body">${n.wants?pgWants(n.wants):''}${n.blocks.map(pgCard)}${(n.missing||[]).map(x=>html`<p class="pg-wait">${t('Not found: {}',x)}</p>`)}
  <textarea class="pg-write" rows="1" data-pg-write placeholder="${n.blocks.length||n.wants?t('Write something'):t('Write here, or say below what this page should show')}" aria-label="${t('Write something')}"></textarea></div>`;
 // The page's period, once for all of it; a chart given its own shows that in its head
 const pgPeriod=now=>html`<select class="pg-days" data-pg-days aria-label="${t('Period')}">${PG_DAYS().some(([d])=>d===now)?'':html`<option value="${now}" selected>${pgDays(now)}</option>`}${PG_DAYS().map(([d,s])=>html`<option value="${d}"${d===now?html` selected`:''}>${s}</option>`)}</select>`;
+// A block of a page that was made in one go (machine/knowledge/page_making.py): its answers, its rows, a sentence, and what to know about them
+const pgMade=b=>html`${b.text?html`<p class="pg-lead">${pgCell(b.text)}</p>`:''}${b.type==='chart'?pgChart(b):b.rows.length?PG_BODY.table(b):''}${(b.small||[]).map(x=>html`<p class="pg-wait">${pgCell(x)}</p>`)}`;
 function pgCard(b,i){
  if(b.type==='text')return html`<section class="pg-b pg-text" data-key="${b.key}"><textarea rows="1" data-pg-text aria-label="${t('Your text')}">${b.text}</textarea>${pgMenu(b,i)}</section>`;
- return html`<section class="pg-b pg-card" data-key="${b.key}"><div class="pg-h"><h3>${pgName(b)}</h3>${b.days?pgPeriod(b.days):''}${pgMenu(b,i)}</div>${pgAnswers(b)}${b.type==='chart'?pgChart(b):PG_BODY[b.type](b)}</section>`}
-const pgName=b=>b.title||b.name||(b.type==='list'?t('List'):t('Text'));
+ return html`<section class="pg-b pg-card" data-key="${b.key}"><div class="pg-h"><h3>${pgName(b)}</h3>${b.days?pgPeriod(b.days):''}${pgMenu(b,i)}</div>${pgAnswers(b)}${b.made?pgMade(b):b.type==='chart'?pgChart(b):PG_BODY[b.type](b)}</section>`}
+const pgName=b=>b.title||b.name||(b.made?'':b.type==='list'?t('List'):t('Text'));
 // How a number moved, in words: "down from 21.2%"; whole: "Down from 21.2% to 8.0% in 30 days"
 function pgMoved(c,unit,good,whole){if(!c)return '';const [a,z,days]=c,way=z>a?'up':z<a?'down':'',from=pgNum(a,unit),to=pgNum(z,unit);
  return html`<span class="pg-way${!way||!good?'':way===good?' good':' bad'}">${way?html`<i aria-hidden="true">${way==='up'?'↑':'↓'}</i>`:''}${!way?whole?t('Unchanged at {} in {} days',to,days):t('unchanged'):whole?way==='up'?t('Up from {} to {} in {} days',from,to,days):t('Down from {} to {} in {} days',from,to,days):way==='up'?t('up from {}',from):t('down from {}',from)}</span>`}
@@ -58,7 +60,7 @@ const pgHues=new Map();function pgHue(b,name){if(name===b.own)return 0;const m=p
 const PG_X=raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'),PG_TICK=raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
 const pgChart=b=>html`<p class="pg-lead">${pgMoved(b.change,b.unit,b.good,true)}</p>
  ${b.as==='table'?html`<div class="pg-scroll pg-tall"><table><thead><tr><th>${t('Day')}</th>${b.series.map(s=>html`<th>${s.name}</th>`)}</tr></thead><tbody>${b.days_shown.map((d,i)=>html`<tr><td>${pgDay(d)}</td>${b.series.map(s=>html`<td>${s.values[i]==null?'':pgNum(s.values[i],b.unit)}</td>`)}</tr>`).reverse()}</tbody></table></div>`:html`<div class="pg-plot" data-plot="${b.key}"></div>`}
- <div class="pg-legend">${b.series.map((s,i)=>html`<span class="pg-line s${pgHue(b,s.name)}">${b.as==='table'?'':html`<i></i>`}<span>${s.name}</span>${b.as==='table'?'':html`<b data-at="${i}"></b>`}${i?html`<button type="button" data-pg="without" data-brand="${s.name}" aria-label="${t('Remove {} from the chart',s.name)}">${PG_X}</button>`:''}</span>`)}
+ <div class="pg-legend">${b.series.map((s,i)=>html`<span class="pg-line s${pgHue(b,s.name)}">${b.as==='table'?'':html`<i></i>`}<span>${s.name}</span>${b.as==='table'?'':html`<b data-at="${i}"></b>`}${i&&!b.made?html`<button type="button" data-pg="without" data-brand="${s.name}" aria-label="${t('Remove {} from the chart',s.name)}">${PG_X}</button>`:''}</span>`)}
  ${b.others.length>b.with.length&&b.with.length<3?html`<details class="fact-menu pg-with"><summary>+ ${t('Compare')}</summary><div class="fact-menu-list pg-pick" role="menu">${b.others.map(o=>{const on=b.with.includes(o);
   return html`<button type="button" role="menuitemcheckbox" aria-checked="${on}" data-pg="${on?'without':'with'}" data-brand="${o}">${PG_TICK}<span>${o}</span></button>`})}</div></details>`:''}</div>
  ${b.starts?html`<p class="pg-wait">${t('Its numbers start on {}.',closeDay(b.starts))}</p>`:''}${pgEnds(b)}`;

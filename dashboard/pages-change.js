@@ -13,7 +13,7 @@ const pgTell=()=>{const x=pgView.querySelector('.pg-note');if(x)setHTML(x,pgBusy
 const pgStep=d=>!d?t('Looking in your messages…'):d.do==='search'?t('Searching for “{}”…',d.what):t('Reading your messages…');
 function pgWork(w){if(!w||w.quiet)return '';const act=(what,label)=>html`<button type="button" class="link" data-pg="${what}">${label}</button>`;
  if(w.state==='part')return html`<div>${w.why==='stopped'?t('Stopped. Part of the page isn’t filled.'):w.why==='failed'?t('It stopped halfway.'):t('Part of the page isn’t filled yet.')} ${act('go_on',w.why==='failed'?t('Try again'):t('Go on'))}</div>`;
- return html`<div>${w.why==='limit'?t('Your AI is at its limit. Goes on after {}.',fmtHM(new Date(w.until*1000))):html`<span class="pg-work">${w.behind?t('Waits for another page to be ready…'):pgStep(w.doing)}</span>`} ${act('stop',t('Stop'))}</div>${w.why==='limit'?'':html`<small>${t('This can take a few minutes. You can leave the page.')}</small>`}`}
+ return html`<div>${w.why==='limit'?t('Your AI is at its limit. Goes on after {}.',fmtHM(new Date(w.until*1000))):html`<span class="pg-work">${w.behind?t('Waits for another page to be ready…'):w.fast?t('Making the page…'):pgStep(w.doing)}</span>`} ${act('stop',t('Stop'))}</div>${w.why==='limit'||w.fast?'':html`<small>${t('This can take a few minutes. You can leave the page.')}</small>`}`}
 // What a change did, in a few words, next to Undo
 function pgDone(done,fresh){if(fresh&&done.some(d=>d[0]==='added'))return t('Page made');if(done.length>1)return t('{} changes made',done.length);
  const [what,x]=done[0];if(what==='period')return pgDays(x);if(what==='source')return t('Now about {}',x);const b=pgBlock(x),name=b&&pgName(b);
@@ -50,7 +50,7 @@ async function pgAskSend(){const f=$('#pg-ask'),say=f.value.trim(),id=pagesShown
 const pgMenu=(b,i)=>html`<details class="fact-menu pg-grip"><summary aria-label="${t('Actions for: {}',b.type==='text'?b.text.slice(0,40):pgName(b))}" title="${t('Drag to move, tap for more')}">⋯</summary><div class="fact-menu-list" role="menu">
  ${i?html`<button type="button" role="menuitem" data-pg="up">${t('Move up')}</button>`:''}${i<pagesShown.blocks.length-1?html`<button type="button" role="menuitem" data-pg="down">${t('Move down')}</button>`:''}
  ${b.type==='text'?'':html`<button type="button" role="menuitem" data-pg="name">${t('Rename')}</button>`}
- ${b.type==='chart'?html`<button type="button" role="menuitem" data-pg="as">${b.as==='table'?t('Show as a line'):t('Show as a table')}</button><button type="button" role="menuitem" data-pg="own">${b.days?t('Same period as the page'):t('Its own period')}</button>`:''}
+ ${b.type==='chart'?html`<button type="button" role="menuitem" data-pg="as">${b.as==='table'?t('Show as a line'):t('Show as a table')}</button>${b.made?'':html`<button type="button" role="menuitem" data-pg="own">${b.days?t('Same period as the page'):t('Its own period')}</button>`}`:''}
  ${b.type==='list'&&b.items.some(x=>!x.done&&!x.todo)?html`<button type="button" role="menuitem" data-pg="todos">${t('Add open ones to To-dos')}</button>`:''}
  <button type="button" role="menuitem" class="danger" data-pg="remove">${t('Remove')}</button></div></details>`;
 const PG_ON={up:(b,i)=>({op:'move',to:i-1}),down:(b,i)=>({op:'move',to:i+1}),remove:()=>({op:'remove'}),own:b=>({op:'set',days:b.days?null:pagesShown.days}),as:b=>({op:'set',as:b.as==='table'?'line':'table'}),
