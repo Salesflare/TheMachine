@@ -1320,6 +1320,26 @@ class SharedGraphMore(base.SharedGraph):
         self.rounds()
         self.assertNotIn(HEALTH, self.received(self.adm))
 
+    def test_a_thread_narrowed_to_chosen_teammates_leaves_nothing_at_the_others_right_away(self):
+        """The whole team had it, with its files; now only Ada does, who has other things by name already. Mo's Machine lets
+        go of every copy with the next records it takes, not at the next daily snapshot."""
+        self.olive_mail()
+        self.files(self.own)
+        self.own.graph_thread_share(self.event_id(self.own, 'work-3'), [{'fleet': FLEET, 'member': 'adm2'}])
+        self.rounds()
+        had = lambda table, box=None: [r for r in self.team(box or self.mem, table) if r['member'] == 'own1']
+        [thread] = [r for r in had('team_mail') if BODY in r['body']]
+        files = {r['tag'] for r in had('team_files')}
+        self.assertTrue(files)
+        snapshot = had('team_sources')[0]['snapshot']
+        self.own.graph_threads_share([self.event_id(self.own, 'work-1')], [{'fleet': FLEET, 'member': 'adm2'}])
+        self.rounds()
+        self.assertEqual(had('team_sources')[0]['snapshot'], snapshot)  # only what changed went
+        for table in ('team_mail', 'team_files', 'team_blobs'):
+            self.assertFalse([r for r in had(table) if r['tag'] in {thread['tag'], *files}], table)
+        self.assertIn(BODY, self.received(self.adm))
+        self.assertTrue(had('team_files', self.adm))
+
     def test_only_the_share_sheet_shares_a_board_by_name(self):
         board = self.deal_board()
         with self.own.store.connect() as db:

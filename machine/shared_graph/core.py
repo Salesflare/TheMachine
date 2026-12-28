@@ -2494,6 +2494,10 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             threads = json.dumps(tags)
             listed = set()
             mail_scope = threads if kind == 'snapshot' and tags else None
+            if kind == 'delta':  # the threads this one takes off the list: their files go with them
+                gone = [r[0] for r in db.execute('SELECT tag FROM team_mail WHERE fleet=? AND member=? AND tag NOT IN (SELECT value FROM json_each(?))',
+                                                 (fleet, sender, threads))]
+                mail_scope = json.dumps(gone) if gone else None
             check_mail = mail_scope is not None or kind == 'file' and bool(body) and seq < before_seq
             if check_mail:
                 version = mail_version(db, fleet, sender, mail_scope)
@@ -2503,7 +2507,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                 if len(data) > MAX_FILE:
                     raise ValueError('a file over the limit')
                 file = (seal(_clean_text(body.get('name'), 120) or 'attachment'), _mime(body.get('mime')), len(data), seal(nc.b64(data)))
-            if kind == 'snapshot':
+            if kind in ('snapshot', 'delta'):
                 files = json.dumps(sorted(listed))
             if kind == 'mail' and body:
                 mail = seal(json.dumps(_clean_mail(body, tag)))
@@ -2579,6 +2583,13 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                 db.execute('UPDATE team_sources SET seq=?,threads=?,at=? WHERE fleet=? AND member=?', (seq, threads, now(), fleet, sender))
                 db.execute('DELETE FROM team_mail WHERE fleet=? AND member=? AND tag NOT IN (SELECT value FROM json_each(?))',
                            (fleet, sender, threads))
+                # and what was kept of them to pass on, now rather than at the next snapshot: a thread narrowed to other
+                # teammates by name comes with no removal of its own
+                db.execute("DELETE FROM team_blobs WHERE fleet=? AND member=? AND kind='mail' AND tag IN (SELECT value FROM json_each(?))",
+                           (fleet, sender, mail_scope or '[]'))
+                db.execute("DELETE FROM team_blobs WHERE fleet=? AND member=? AND kind='file' AND tag IN (SELECT value FROM json_each(?))",
+                           (fleet, sender, files))
+                db.execute('DELETE FROM team_files WHERE fleet=? AND member=? AND tag IN (SELECT value FROM json_each(?))', (fleet, sender, files))
             elif kind == 'mail':
                 old = db.execute('SELECT seq FROM team_mail WHERE fleet=? AND member=? AND tag=?', (fleet, sender, tag)).fetchone()
                 if old and old['seq'] >= seq:
