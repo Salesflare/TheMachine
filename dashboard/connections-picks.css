@@ -1,0 +1,13 @@
+/*@lazy*/
+/* A question with any number of answers (connections-picks.js), and its row under a card's Details */
+.pk-note{margin:4px 0 0}.pk-form{margin-top:12px}.pk-form .pk-find{max-width:none;margin:0 0 4px}.pk-form .actions{margin-top:8px}
+.pk-bar{display:flex;align-items:baseline;justify-content:space-between;gap:4px 16px;margin:0;font-size:var(--fs-sm);line-height:1.4}.pk-bar>span{white-space:nowrap}.pk-bar>.muted{padding-right:13px}
+.pk-bar .link{min-height:0;margin:0 16px 0 0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pk-list{max-height:min(52vh,440px);overflow:auto;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.pk-row{display:flex;align-items:center;gap:12px;margin:0;padding:10px 12px;color:var(--text);cursor:pointer}.pk-row+.pk-row{border-top:1px solid var(--border)}.pk-part{padding-left:42px}
+.pk-row input[type=checkbox]{flex:none;width:18px;height:18px;min-height:0;margin:0}.pk-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pk-text b{font-size:var(--fs-md);font-weight:600;line-height:20px;overflow-wrap:anywhere}.pk-text small{font-size:var(--fs-sm);line-height:1.4;color:var(--muted);overflow-wrap:anywhere}.pk-of{display:block}
+.pk-n{flex:none;font-variant-numeric:tabular-nums;font-size:var(--fs-sm);line-height:20px;color:var(--muted)}.pk-none{margin:0;padding:12px}
+.conn-picks{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.conn-picks b{font-weight:600}.conn-picks .head-link{margin:0;align-self:center;line-height:inherit}
+@media(pointer:coarse){.pk-bar .link{padding:10px 0}.pk-bar{margin:-6px 0}}
+/*@eager*/

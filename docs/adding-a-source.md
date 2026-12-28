@@ -61,6 +61,10 @@ can resume after a restart. When done, clear the page token, set `coverage_compl
 it to `False`. A connector built on a Machine gets at least a minute between ordinary reads. If three consecutive
 reads ask to continue without storing any new or changed signals, it tries again at its normal poll interval.
 
+A failed read waits `poll_seconds` too, unless the error says otherwise (`retry_after`). A new account that never read
+successfully is tried again sooner: after 5 minutes, 30 minutes and 2 hours (`FIRST_TRIES` in `machine/app/sync.py`),
+never later than its own poll, and not after a rate limit or a security check. Its card also has **Try now**.
+
 `helpers` has:
 
 | Helper | Use |
@@ -111,6 +115,10 @@ SETUP = {'label': 'RSS feed',                          # name in prompts, doctor
 1. adds the account from `account` and asks each `ask` key (an empty answer stops it);
 2. stores the secret (with `credential_variable` in `account`, as `VARIABLE=value`, leaving other lines in that file as they were);
 3. verifies a real read, saves `config.json` and shows the first sync. The running service takes a new account at once (`App.follow_config`), and a changed or removed one too (`live_changes`, `App.swap_accounts`: every read under way finishes first, within one deadline, then all of them swap in one turn and the new ones read at once). A sign-in again names its account (`accounts_follow` `signed_in`), so it reads now and drops its error's wait even when `config.json` did not change. A source in `LIVE_SKIP` (a bridge process), a changed setting, or a Fleet share that starts or stops resting behind the owner's own connection still restarts it. **Disconnect** stops one the same way (`App.retire_account`): its collector ends at its next look, with no restart. Other work that reads for an account and writes after it (history, bookings, ability checks, a run's mailbox search, a read's error) writes inside `App.account_fence` or the account's sync lock, and lighter passes ask `App.account_live` first, so nothing is kept for an account disconnected meanwhile. A source that keeps state of its own per account (a cached access token, a connection) drops it when Disconnect calls it (`App.forget_device_grant`, `imap_mail.forget`), since no restart clears it any more.
+
+**Any number of choices.** A setup step of its own (`STEPS` in `onboarding.py`, like `machine/sources/search_console_setup.py`) can ask for a list with ticks: `ui.choose_many(prompt, rows, button=('Follow {} site', 'Follow {} sites'), count='Clicks, last 28 days', note='')`. A row has `value` and `name`, and optionally `about`, `at` (its exact address), `part_of` (the name of the row above that holds it), `n` (its number: `None` while it is still being read, `False` when it can't be) and `on` (ticked at first). The dashboard shows checkboxes, Select all and none, a search field above 12 rows and one button with the count; a terminal takes `1 3 5`, `all` or Enter. The rows may fill in from another thread while they show. It returns the picked values, at least one.
+
+Save them as a list on the account and name it in `SETUP['picks']`, like `('sites', 'Sites')`: the card's Details then show how many, with **Change**. That runs the same step with `ui.changing` true, which should ask only this question and leave the sign-in alone.
 
 When the owner already has an account of this service, the new one starts from it instead of `account`, without the identity keys (`id`, `email`, `handle`, `login`, `url`, `connection_id`, … and your first `ask` key). `assistant doctor` treats a missing `ask` key or credential file as not set up.
 
