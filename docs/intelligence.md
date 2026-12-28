@@ -323,7 +323,7 @@ person (`machine/graph/by_name.py`): plain code, worked out again each build.
   names and the other writes from, a phone number, LinkedIn profile or birthday (their email signature says some of these), or a small project.
   Another employer alone says little: people change jobs, and a company's website is often called otherwise than the company.
 
-You are asked about a name alone (Same person?, on People) only when one of the two is on an open to-do, and about ten pairs in all at a time.
+You are asked about a name alone (Same person?, on People) only when one of the two is on an open to-do, and at most ten times in 30 days, your answers included.
 
 Who is one person already stays so, unless something says they are two. Then each gets their own back (`machine/graph/parted.py`):
 messages and projects by who is on them; a role, where they work, a relation or a fact by the message it came from. What came from no message

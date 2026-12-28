@@ -3,9 +3,11 @@ import datetime as dt
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import graph_equality as g
 import machine.main as machine_main
+import timeutil
 from machine.graph import core as graph, doubles, fill
 
 ANN, WORK, OTHER = 'email:ann.lee@gmail.com', 'email:ann.lee@globex.example', 'email:a.lee@initech.example'
@@ -140,7 +142,12 @@ class CarefulNames(unittest.TestCase):
                            (f'[{event}]', status, g.NOW.isoformat()))
                 self.assertEqual(said(db), (asked, asked))
                 self.assertEqual(doubles.questions(db), [])
-            doubles.step(self.store.connect, on, g.NOW.isoformat())
+            if asked:
+                with self.store.connect() as db, mock.patch.object(doubles, 'ASKED_MOST', 1):
+                    db.execute("INSERT INTO graph_merges(a,b,same,source,created_at) VALUES('email:x@acme.example','email:y@acme.example',1,'owner',?)", (timeutil.stamp(),))
+                    self.assertEqual(said(db)[1], [])  # as many as it asks in a month were answered
+                    db.execute("DELETE FROM graph_merges")
+            doubles.step(self.store.connect, on, timeutil.stamp())
             with self.store.connect() as db:
                 self.assertEqual(db.execute('SELECT count(*) FROM graph_doubles').fetchone()[0], len(asked))
 

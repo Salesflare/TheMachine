@@ -181,22 +181,24 @@ def _merged(db, a, b, which, now, undo):
 
 # Asked once
 
-def with_open_todos(db, pairs):
+def with_open_todos(db, pairs, others):
     """Of these pairs that have no more than a name in common (NAME), those where one of the two is on an open to-do: only then does it
-    matter now who is who (careful_names, machine/graph/by_name.py)."""
+    matter now who is who (careful_names, machine/graph/by_name.py). At most ASKED_MOST in ASKED_DAYS, with the owner's answers of those days and
+    `others`, how many are asked for a better reason."""
     people = {i for p in pairs for i in p[:2]}
     busy = {r[0] for r in db.execute(
         f"SELECT DISTINCT g.node_id FROM suggestions s JOIN ref_suggestion_events j ON j.suggestion_id=s.id JOIN graph_events g ON g.event_id=j.ref "
         f"WHERE s.status IN ({','.join('?' * len(todo_states.OPEN))}) AND g.probable=0 AND g.node_id IN (SELECT value FROM json_each(?))",
         (*todo_states.OPEN, json.dumps(sorted(people))))} if people else set()
-    return [p for p in pairs if busy & set(p[:2])]
+    answered = db.execute("SELECT count(*) FROM graph_merges WHERE source='owner' AND created_at>=?", (_before(timeutil.stamp()),)).fetchone()[0]
+    return [p for p in pairs if busy & set(p[:2])][:max(0, ASKED_MOST - answered - others)]
 
 
 def listed(db):
     """Same person? on People with careful_names on and this flag off: as before, a name alone only with an open to-do, ASKED_MOST in all."""
     found = graph.same_people(db, 300)
     named = [pair(r['a']['id'], r['b']['id']) for r in found if r['why'] == NAME]
-    busy = {p[:2] for p in with_open_todos(db, named)}
+    busy = {p[:2] for p in with_open_todos(db, named, min(ASKED_MOST, len(found) - len(named)))}
     return [r for r in found if r['why'] != NAME or pair(r['a']['id'], r['b']['id']) in busy][:ASKED_MOST]
 
 
@@ -222,7 +224,7 @@ def questions(db, names=False):
             two = pair(people[0][0], people[1][0])
             if two not in had and not decided(db, *two):
                 out.append((*two, SAME_PROFILE))
-    return out + with_open_todos(db, named)
+    return out + with_open_todos(db, named, len(out))
 
 
 def _all_asked(db, config):
