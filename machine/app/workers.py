@@ -28,7 +28,7 @@ import help_topics
 from machine.sources import imap_mail
 from machine.people import linkedin_connections
 import linkedin_sequences
-from machine.app import booking_link, joined_calls, reconnect_asks
+from machine.app import booking_link, joined_calls, reconnect_asks, sequence_stops
 from machine.browser import AGENT_DB
 from machine.runs import quotes_left
 from machine.cards import deadline_end, deadline_of
@@ -767,14 +767,24 @@ class WorkersApp:
         while not self.stop.wait(linkedin_sequences.PASS_SECONDS):
             if not linkedin_sequences.account(self.config) or not (
                     feature_flags.on(self.config, 'linkedin_sequences') or feature_flags.linkedin_welcome_on(self.config)):
+                self.sequence_todos()  # one from before closes itself
                 continue
             try:
                 did = linkedin_sequences.step(self.store.connect, self.config)
             except Exception as error:  # noqa: BLE001 - the next step tries again; never stops the service
                 LOG.error('linkedin sequences error=%s', type(error).__name__)
                 continue
+            finally:
+                self.sequence_todos()
             if did and not did.get('wait'):
                 LOG.info('linkedin sequences %s', json.dumps(did, sort_keys=True))
+
+    def sequence_todos(self):
+        """The to-dos about sequences that stopped by themselves (machine/app/sequence_stops.py)."""
+        try:
+            sequence_stops.todos(self.store, self.config)
+        except Exception as error:  # noqa: BLE001 - looked at again with the next pass
+            LOG.error('sequence to-dos error=%s', type(error).__name__)
 
     def background_spaced(self):
         """At most one background turn beyond the first look per BACKGROUND_GAP_SECONDS. While one of The Machine's own

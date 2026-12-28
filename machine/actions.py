@@ -376,6 +376,7 @@ LINKEDIN_SEQUENCE_ACTIONS = {
     'linkedin_sequence_person',
     'linkedin_sequence_save',
     'linkedin_sequence_state',
+    'linkedin_sequences_resume',
     'linkedin_sequences_view',
 }
 OWNER_ACTIONS |= LINKEDIN_SEQUENCE_ACTIONS

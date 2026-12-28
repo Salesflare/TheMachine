@@ -276,7 +276,7 @@ class Welcome(unittest.TestCase):
                 self.assertEqual(lw.settings(db)['state'], 'on')
             self.assertEqual(self.person()['state'], 'waiting')
         self.reader.answers['invite'] = (2, None, 'linkedin-inbox: browser command failed: something else')
-        self.assertEqual(self.step(TUESDAY), {'pause': 'failed'})  # anything unknown still waits for the owner
+        self.assertEqual(self.step(TUESDAY), {'wait': 'failed'})  # anything unknown is tried again later (test_linkedin_trouble.py)
 
     def test_a_shared_first_name_is_not_the_same_person(self):
         self.assertFalse(lw.same_person('Ada Example', 'Ada Lovelace'))

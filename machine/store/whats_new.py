@@ -42,6 +42,8 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'linkedin-sequence-stops', 'date': '2026-12-28', 'weight': 1, 'flag': 'linkedin_sequences', 'service': 'linkedin', 'title': 'When a LinkedIn sequence stops',
+     'text': 'A sequence that can’t reach LinkedIn tries again by itself. If it has to pause, you get a to-do that says why, with the button that fixes it.', 'art': 'liseq'},
     {'id': 'linkedin-catch-up', 'date': '2026-12-28', 'weight': 2, 'flag': 'linkedin_catch_up', 'service': 'linkedin', 'title': 'When someone you know changes jobs',
      'text': 'LinkedIn says when people change jobs or have a birthday. For someone you’re really in touch with, you get a to-do with a short draft.', 'art': 'profile'},
     {'id': 'email-signatures', 'date': '2026-12-28', 'weight': 1, 'flag': 'signatures', 'service': 'messages', 'title': 'Details from email signatures',
