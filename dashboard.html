@@ -2,7 +2,7 @@
 <title>The Machine · To-dos</title>
 <meta name="theme-color" content="#1b1c1f">
 <script>
-// Mobile, Mac App Store (NO_BUY, desktop/src/dash.rs): no buying ([data-buy]).
+// Mobile, Mac App Store (NO_BUY, desktop/src/dash.rs): no [data-buy].
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do (?compact=1#card=<id>, todos-compact.js), once in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
@@ -194,7 +194,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 <!--@include dashboard/shell-dialogs.html-->
 <!--@include dashboard/connections-dialogs.html-->
 <!--@include dashboard/shell-load-failed.html-->
-<script>// Inline: recovers when the main script fails.
+<script>// For when the main script fails.
 (()=>{const box=document.getElementById('load-failed');let at=0;
 const again=()=>{if(self.appStarted||Date.now()-at<5e3||navigator.onLine===false)return;at=Date.now();location.reload()};
 const fail=()=>{if(self.appStarted||!box.hidden)return;box.hidden=false;addEventListener('online',again);document.addEventListener('visibilitychange',()=>{if(!document.hidden)again()})};
