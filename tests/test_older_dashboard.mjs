@@ -77,7 +77,7 @@ try{
   if(await older.getAttribute('open')==null)await page.locator('#older-head').click();
   await older.getByRole('button',{name:'Dismiss all'}).click();await older.getByRole('button',{name:'Dismiss',exact:true}).click();
   await page.waitForFunction(()=>/Machine/.test(document.querySelector('#toast')?.textContent||''));
-  assert.equal((await page.locator('#older-head').textContent()).replace(/\s+/g,' ').trim(),'Older 2');
+  assert.match((await page.locator('#older-head').textContent()).trim(),/^Older\s*2$/);
   assert.equal(await older.locator('article[id]').count(),2);
   await context.close();
  }
