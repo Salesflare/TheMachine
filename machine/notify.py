@@ -431,6 +431,15 @@ def take_handoffs(db, clock=wall):
              'id': (r['ref'] or '').partition(':')[2], 'delivery': r['delivery']} for r in rows]
 
 
+def take_fleet(db):
+    """News about the owner's own Fleet requests that came outside their hours (App.fleet_tell), to tell now: [(text,
+    anchor)]. What they saw on the dashboard since is gone (take_due runs first)."""
+    ensure(db)
+    rows = db.execute("SELECT id,payload FROM notify_queue WHERE channel='fleet' ORDER BY id").fetchall()
+    db.execute("DELETE FROM notify_queue WHERE channel='fleet'")
+    return [(said['text'], said['anchor']) for said in (json.loads(r['payload']) for r in rows)]
+
+
 def handoff_mail(item, root=''):
     """The one email for a teammate's handoff to an owner their Machine can't ping (no phone or Telegram): who handed
     what, and a link to the dashboard. Only the title, and only where the security level shows it."""
