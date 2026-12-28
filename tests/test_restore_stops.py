@@ -23,6 +23,7 @@ import portable
 from machine.app import graph_actions
 from machine.export import home as home_export
 from machine.store import schema_version
+from seams import patch_everywhere
 from test_backup import LEE, NOW, Machine
 
 
@@ -195,7 +196,7 @@ class Stops(Machine):
                 mock.patch.object(backup, '_take_back'), self.assertRaises(KeyboardInterrupt):
             self.restore(self.key)  # as if the power went: nothing taken back
         with mock.patch.object(sys, 'argv', ['assistant.py', '--config', str(self.new_config), 'serve']), \
-                mock.patch.object(assistant, 'App') as app, self.assertRaisesRegex(SystemExit, 'stopped half way'):
+                patch_everywhere(assistant, 'App') as app, self.assertRaisesRegex(SystemExit, 'stopped half way'):
             assistant.main()  # the computer starts again, and its service with it
         app.assert_not_called()
         moving._staged_dir(self.new_config).mkdir(parents=True, exist_ok=True)  # as if its opened export stayed
