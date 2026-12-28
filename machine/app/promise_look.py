@@ -23,7 +23,7 @@ from machine.store.promises import promise_logged, promise_who_named, set_promis
 from machine.store.review import own_message
 from machine.store.voices import OWN_KINDS
 from models import small_model
-from timeutil import local_tz, now
+from timeutil import local_day_text, local_tz, now
 
 FIRST, THEN = 'gpt-6-luna', 'gpt-6.1-terra'  # the pair evals/promise-look measured
 SECONDS = 60
@@ -67,7 +67,7 @@ def prompt(app, db, promise):
         who = 'the owner' if own_message(dict(r), app.store.owner_user_ids) else message_view.sender_name(r['kind'], meta) or 'someone else'
         at = dt.datetime.fromisoformat(r['occurred_at']).astimezone(local_tz())
         said.append((f'{at:%Y-%m-%d %H:%M}', who, judged_words.words(r['kind'], meta, r['title'], r['body']), r['id'] == promise['event_id']))
-    return promise_look_prompt(owner_name.full_name(app.config), now()[:10], said, promise_who_named(db, promise), i18n.language_name())
+    return promise_look_prompt(owner_name.full_name(app.config), local_day_text(now()), said, promise_who_named(db, promise), i18n.language_name())
 
 
 def ask(app, text, model, thinking=None):

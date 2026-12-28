@@ -10,6 +10,7 @@ import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 import machine.main as machine_main
 from machine.app import mail_cleanup as mail_cleanup_app
 from machine.sources import reading as sources
@@ -342,6 +343,24 @@ class Birthdays(unittest.TestCase):
                         born('Sam Rivera', self.today - one, '15:00', 'Asia/Tokyo')]  # midnight of today in Tokyo
         self.assertEqual(self.app.template('birthdays').birthdays_outlook(self.today, local_tz()), ["Kim Park's birthday", "Sam Rivera's birthday"])
         self.assertEqual(len(self.app.template('birthdays').birthdays_outlook(self.today, local_tz(), days=366)), 4)
+
+    def test_a_birthday_is_on_its_own_date_not_the_day_next_to_it(self):
+        self.person('wa:15550100', 'Sam Rivera', 3.4, events=[self.chat('15550100', True, 3)])
+        self.person('wa:15550102', 'Kim Park', 2.0, events=[self.chat('15550102', True, 3)])
+        brussels, tokyo = ZoneInfo('Europe/Brussels'), ZoneInfo('Asia/Tokyo')
+        clocks, after = dt.date(2027, 3, 28), dt.date(2027, 3, 29)  # summer time starts: a day of 23 hours
+        self.event('cal', 'calendar.event', "Sam Rivera's birthday", {'all_day': True, 'start': {'date': '2027-03-29'}},
+                   at=dt.datetime.combine(after, dt.time(), brussels).astimezone(dt.timezone.utc).isoformat())
+        with self.store.connect() as db:
+            named = lambda day, tz: [n for n, _ in birthdays.calendar_names(db, day, tz)]
+            self.assertEqual((named(clocks, brussels), named(after, brussels)), ([], ['Sam Rivera']))
+            self.assertEqual((named(clocks, tokyo), named(after, tokyo)), ([], ['Sam Rivera']))  # read at home, now in Tokyo
+        # Outlook's view gives every event that touches the day; yesterday's ends at midnight UTC, an hour into today
+        yesterday = dt.date(2026, 12, 9)
+        page = {'value': [{'subject': f'{name} birthday', 'isAllDay': True, 'start': {'dateTime': f'{day}T00:00:00.0000000', 'timeZone': 'UTC'}}
+                          for name, day in (("Kim Park's", yesterday), ("Sam Rivera's", yesterday + dt.timedelta(days=1)))]}
+        with patch.object(ms_graph, 'call', lambda config, credential, account, method, params=None, **kw: page if method == 'calendars.view' else self.graph_call(config, credential, account, method, params)):
+            self.assertEqual(self.app.template('birthdays').birthdays_outlook(yesterday + dt.timedelta(days=1), brussels), ["Sam Rivera's birthday"])
 
     def test_offered_as_a_template(self):
         self.assertIn('birthdays', routine_templates.TEMPLATES)

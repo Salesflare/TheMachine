@@ -88,8 +88,7 @@ def on(day, value):
 
 def window(day, tz, days=1):
     """The day's start and end in UTC as stored (occurred_at); with days, the end of that many days from it."""
-    start = dt.datetime.combine(day, dt.time(), tz).astimezone(dt.timezone.utc)
-    return start.isoformat(), (start + dt.timedelta(days=days)).isoformat()
+    return tuple(dt.datetime.combine(d, dt.time(), tz).astimezone(dt.timezone.utc).isoformat() for d in (day, day + dt.timedelta(days=days)))
 
 
 # --- the people who count ----------------------------------------------------------------------------------------------
@@ -195,16 +194,21 @@ def _everyones_ids(db, people, code):
 # --- the sources -------------------------------------------------------------------------------------------------------
 
 def calendar_names(db, day, tz):
-    """[(name, source)] from the owner's calendars for this day: birthday events and all-day events named like one."""
-    start, end = window(day, tz)
+    """[(name, source)] from the owner's calendars for this day: birthday events and all-day events named like one. By an event's own
+    date: when it is stored to start is midnight in the zone the owner had when it was read, which they may have left since."""
+    start, end = window(day - dt.timedelta(days=1), tz, 3)
+    today = window(day, tz)
     out = []
-    for row in db.execute("SELECT title,metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=? AND occurred_at<?",
+    for row in db.execute("SELECT title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=? AND occurred_at<?",
                           (start, end)):
         try:
             meta = json.loads(row['metadata'] or '{}')
         except ValueError:
             continue
         if meta.get('status') == 'cancelled' or not meta.get('all_day'):
+            continue
+        date = (meta.get('start') or {}).get('date')
+        if date != day.isoformat() if date else not today[0] <= row['occurred_at'] < today[1]:
             continue
         kind = (meta.get('birthday') or {}).get('type') if isinstance(meta.get('birthday'), dict) else None
         if kind and kind != 'birthday':

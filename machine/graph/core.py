@@ -1965,7 +1965,7 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
             "AND (f.valid_until IS NULL OR f.valid_until>=?) "
             "AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND coalesce(a.part,'') NOT IN ('once','off') AND a.node_id IN (SELECT value FROM json_each(?))) "
             "AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN (SELECT value FROM json_each(?))) "
-            "ORDER BY f.created_at DESC LIMIT ?", (them, timeutil.clock().date().isoformat(), them, them, known or limit))]
+            "ORDER BY f.created_at DESC LIMIT ?", (them, timeutil.local_day_text(timeutil.now()), them, them, known or limit))]
         said = {f['id']: f for f in out['known']}
         out['known'] = [f for f in out['known'] if elses.get(f['id']) not in said]
         for other, shown in elses.items():
