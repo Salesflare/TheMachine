@@ -194,8 +194,9 @@ def own_title(db, suggestion_id, title):
 
 def send_retry_ok(job, kind):
     """An unconfirmed message send the owner may retry: it was checked for SEND_RETRY_AFTER without a trace. Never one
-    with a receipt (an Intercom reply found there without its files): that one arrived."""
-    return (job['status'] == 'uncertain' and kind in MESSAGE_KINDS and not job['message_id']
+    with a receipt (an Intercom reply found there without its files): that one arrived. A calendar change too: made again
+    it is the same event, never a second one (calendar_writes.event_id)."""
+    return (job['status'] == 'uncertain' and kind in (*MESSAGE_KINDS, 'calendar') and not job['message_id']
             and job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat())
 
 
