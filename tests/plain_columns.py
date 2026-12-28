@@ -25,6 +25,7 @@ CODE_NAME = re.compile(
 # time_drain_times.ref is e: and a message's id, t: or s: and a to-do's, with a skill's slug after it.
 # linkedin_sequences.trouble is JSON of how its reads go: times, counts, reason codes, and the last failure as which read, exit
 # code, step and error class (machine/people/linkedin_trouble.py failure), never the error's own words.
+# admin_queue.sender and line are hashes of who sent a mail and of its subject without numbers (machine/admin/sieve.py).
 # title_groups.title is a fingerprint of a job title, never its words (machine/graph/positions.py).
 # graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
 # count of edits (machine/graph/resume.py).
@@ -36,7 +37,7 @@ activity_accounts.service activity_seen.ref search_order_counts.what outcomes.ce
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area
 ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
 offers.via offers_shown.via offers_shown.conversation
-try_log.answer try_state.name try_state.value admin_state.name admin_state.value admin_lines.section
+try_log.answer try_state.name try_state.value admin_state.name admin_state.value admin_lines.section admin_queue.sender admin_queue.line
 analyses.items analyses.resumed_from android_feed_health.last_checked android_feed_health.last_recorded android_inbox.payload
 phone_devices.last_seen phone_devices.ended_why
 bot_conversations.conversation bot_jobs.conversation bot_jobs.message bot_jobs.verdict

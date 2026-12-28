@@ -2,6 +2,7 @@
 Made-up mail in a sealed store and a stand-in model: no model call, no send."""
 import datetime as dt
 import json
+import re
 import sqlite3
 import tempfile
 import unittest
@@ -71,6 +72,11 @@ class Carriers(unittest.TestCase):
         self.assertEqual(carriers.link('', ups), '')
 
 
+def papers_waiting(store):
+    with store.connect() as db:
+        return papers.waiting(db)
+
+
 class Admin(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -83,7 +89,7 @@ class Admin(unittest.TestCase):
         self.app.background_spaced = lambda: True
         self.app.background_started = lambda: None
         self.asked, self.says, self.n = [], {}, 0
-        self.questions, self.no = [], set()
+        self.questions, self.lines, self.no, self.running = [], [], set(), set()
         self.app.admin_model = self.model
         self.app.admin_small = self.small
         clock = mock.patch.object(app_admin, 'now', lambda: NOW)
@@ -91,9 +97,11 @@ class Admin(unittest.TestCase):
         self.addCleanup(clock.stop)
 
     def small(self, prompt):
-        """The stand-in for the first question: all of them, but the ones in self.no."""
+        """The stand-in for the first question: all of them, but the ones with a subject in self.no."""
         self.questions.append(prompt)
-        return json.dumps({'yes': [i for x in prompt.split('<<<MAIL ')[1:] if (i := int(x.split()[0])) not in self.no]})
+        lines = re.findall(r'(?m)^(\d+)\. (.*?) \| ', prompt)
+        self.lines += [title for _, title in lines]
+        return json.dumps({'yes': [int(n) for n, title in lines if title not in self.no], 'running': [int(n) for n, title in lines if title in self.running]})
 
     def model(self, prompt, *_):
         self.asked.append(prompt)
@@ -211,12 +219,11 @@ class Admin(unittest.TestCase):
             def look():
                 sieve.collect(db, sieve.look(db, '2025-05-16', 2, '2026-04-21', ['home', 'work']), NOW)
                 return {r[0]: r[1] for r in db.execute('SELECT event_id,sure FROM admin_queue')}
-            self.assertEqual(look(), {order: 0, parcel: 2})
-            db.execute('UPDATE admin_queue SET sure=1')  # the first question said yes
-            db.execute('UPDATE admin_queue SET sure=2 WHERE event_id=?', (parcel,))
+            self.assertEqual(look(), {order: 0, parcel: sieve.NEAR_PARCEL})
+            db.execute('UPDATE admin_queue SET sure=? WHERE event_id=?', (sieve.NEAR, order))  # the first question said yes
             for _ in range(5):
                 held = look()
-            self.assertEqual(held, {order: 1, parcel: 2, **dict.fromkeys(old, 1)})
+            self.assertEqual(held, {order: sieve.NEAR, parcel: sieve.NEAR_PARCEL, **dict.fromkeys(old, sieve.OLD_PARCEL)})
             mails, _ = papers.pending(db, NOW, {})
             self.assertEqual([m['id'] for m in mails][:2], [parcel, order])
             self.assertEqual(papers.state(db, 'near'), 'done')
@@ -287,7 +294,7 @@ class Admin(unittest.TestCase):
         self.mail('Lunch?', 'Are you free on Friday?')
         with self.store.connect() as db:
             before = db.total_changes
-            self.assertEqual(sieve.count(db, '2025-06-01'), {'since': '2025-06-01', 'messages': 2, 'read': 0, 'ask': 1, 'done': 0, 'tokens': [170, 1470], 'most': 3_500_000, 'days': [1, 1]})
+            self.assertEqual(sieve.count(db, '2025-06-01'), {'since': '2025-06-01', 'messages': 2, 'read': 0, 'ask': 1, 'senders': 1, 'done': 0, 'tokens': [80, 1380], 'most': 3_500_000, 'days': [1, 1]})
             self.assertEqual(db.total_changes, before)
             self.assertEqual(db.execute('SELECT count(*) FROM admin_queue').fetchone()[0], 0)
         out = StringIO()
@@ -323,7 +330,7 @@ class Admin(unittest.TestCase):
         self.assertEqual(len(self.asked), papers.TRIES // papers.BAD)
         with self.store.connect() as db:
             self.assertFalse(papers.waiting(db))
-            papers.state(db, 'calls', f'{NOW[:10]} {papers.CALLS_DAY}')
+            papers.state(db, 'calls', f'{NOW[:10]} {papers.HELD_CALLS_DAY}')
         self.mail('Order 9099', 'Order 9099 total €8.00')
         self.read(3)
         self.assertEqual(len(self.asked), papers.TRIES // papers.BAD)
@@ -652,9 +659,13 @@ class Admin(unittest.TestCase):
                 usage.append({'input': 1000, 'cached': 200, 'output': 300})
             return self.model(prompt)
         self.app.admin_ask = answer
-        known = mock.patch.object(sieve, 'judge', lambda *_: 'read')  # no first question here
+        real = sieve.seen
+        known = mock.patch.object(sieve, 'seen', lambda *a: {**real(*a), 'way': 'read'})  # no first question here
         known.start()
         self.addCleanup(known.stop)
+        passed = mock.patch.object(sieve, 'stop')  # what is left is passed then: not here
+        passed.start()
+        self.addCleanup(passed.stop)
         for n in range(3):
             self.mail(f'Order 90{n}1', f'Order 90{n}1 total €{n + 5}.00', on=f'2026-06-1{n}')
         with mock.patch.object(papers, 'MAILS', 1), mock.patch.object(papers.pending, '__defaults__', (1,)):
@@ -692,7 +703,7 @@ class Admin(unittest.TestCase):
 
     def test_a_clock_that_goes_back_gives_nothing_new(self):
         with self.store.connect() as db:
-            papers.state(db, 'calls', f'2026-08-01 {papers.CALLS_DAY}')
+            papers.state(db, 'calls', f'2026-08-01 {papers.HELD_CALLS_DAY}')
             self.assertFalse(papers.room(db, NOW))
             papers.new_day(db, NOW[:10])
             self.assertFalse(papers.room(db, NOW))
@@ -810,17 +821,23 @@ class Admin(unittest.TestCase):
         self.assertIsNone(self.judged('Sale', '-25%, now €19.90', labels=['INBOX', 'CATEGORY_PROMOTIONS']))
         self.assertEqual(self.judged('Order 88417', 'Total €19.90', labels=['INBOX', 'CATEGORY_PROMOTIONS']), 'ask')  # Gmail sorts some shops there
         self.assertIsNone(self.judged('Re: numbers', 'It was 5520191', sender='Robin <robin@gmail.com>'))
-        self.assertEqual(self.judged('Dinner', 'It was €19.90 each', sender='Robin <robin@gmail.com>'), 'ask')
+        self.assertIsNone(self.judged('Dinner', 'It was €19.90 each', sender='Robin <robin@gmail.com>'))
+        self.assertEqual(self.judged('Invoice 88417', 'It comes to €190.00', sender='Robin <robin@gmail.com>'), 'ask')
+        scan = {'attachments': [{'name': 'factuur.pdf', 'mime': 'application/pdf', 'size': 9}]}
+        self.assertIsNone(self.judged('The photos', 'See the file', sender='Robin <robin@gmail.com>', **scan))
+        with mock.patch.object(papers, '_files', lambda *_: 'Totaal € 190,00'):
+            self.assertEqual(self.judged('Factuur', 'Zie bijlage', sender='Robin <robin@gmail.com>', **scan), 'ask')
         self.assertIsNone(self.judged('Order 88417', 'Total €19.90', labels=['SENT']))
 
     def test_the_first_question_lets_a_yes_through_and_leaves_a_no(self):
-        yes, no = self.mail('Order 5551', 'Total €20.00'), self.mail('An offer 88417', 'Only €19.90')
-        self.no = {no}
+        yes, no = self.mail('Order 5551', 'Total €20.00'), self.mail('An offer 88417', 'Only €19.90 ' * 40)
+        self.no = {'An offer 88417'}
         self.read(2)
         self.assertEqual((len(self.questions), len(self.asked)), (1, 1))
+        self.assertEqual(self.questions[0].count('<<<FROM'), 1)  # one sender, two of its subjects
         self.assertIn(f'<<<MAIL {yes}\n', self.asked[0])
         self.assertNotIn(f'<<<MAIL {no}\n', self.asked[0])
-        self.assertLess(max(len(x) for x in self.questions[0].split('<<<MAIL ')[1:]), 700)
+        self.assertLess(max(map(len, self.questions[0].split('<<<FROM')[1].splitlines())), 400)
         self.assertEqual((self.state('asks'), self.state('calls'), self.state('all').split()[0]), (f'{NOW[:10]} 1', f'{NOW[:10]} 1', '2'))
 
     def test_a_question_nobody_answers_leaves_nothing_out(self):
@@ -830,11 +847,84 @@ class Admin(unittest.TestCase):
         self.assertEqual((len(self.questions), len(self.asked)), (2, 1))
 
     def test_the_first_question_has_a_day_cap_of_its_own(self):
-        for n in range(4):
-            self.mail(f'Order 555{n}', f'Total €2{n}.00')
-        with mock.patch.object(sieve, 'ASK_MAILS', 1), mock.patch.object(sieve.unsure, '__defaults__', (1,)), mock.patch.object(sieve, 'ASKS_DAY', 2):
+        for title in ('Order', 'Invoice', 'Receipt', 'Refund'):
+            self.mail(f'{title} 5551', 'Total €20.00')
+        with mock.patch.object(sieve, 'ASK_LINES', 1), mock.patch.object(sieve.unsure, '__defaults__', (1, 1)), mock.patch.object(papers, 'HELD_CALLS_DAY', 2):
             self.read(6)
         self.assertEqual(len(self.questions), 2)
+
+    def test_a_subject_is_asked_about_once_and_its_answer_holds(self):
+        kept = [self.mail(f'Order {n}', f'Total €{n}.00') for n in (5551, 6212, 7733)]
+        self.mail('An offer 88417', 'Only €19.90')
+        self.no = {'An offer 88417'}
+        self.read(2)
+        kept.append(self.mail('Order 9001', 'Total €9.00', on='2026-06-19'))
+        left = self.mail('An offer 90210', 'Only €21.90', on='2026-06-19')
+        self.read(3)
+        self.assertEqual(len(self.lines), 2)
+        read = ''.join(self.asked)
+        self.assertEqual([f'<<<MAIL {n}\n' in read for n in (*kept, left)], [True] * 4 + [False])
+
+    def test_a_sender_that_never_sells_is_done(self):
+        words = 'one two three four five six seven eight nine ten eleven twelve'.split()
+        self.no = {f'All about {w}' for w in words} | {f'Issue 77{n}10 about {w}' for n, w in enumerate(words)}
+        for w in words:
+            self.mail(f'All about {w}', 'Tickets €12.00', sender='News <news@letter.example>', list_unsubscribe='<https://letter.example>')
+        self.read(6)
+        self.assertEqual(len(self.lines), sieve.LINES)
+        self.assertFalse(papers_waiting(self.store))
+        bill = self.mail('Your invoice 99120', 'Total €12.00', sender='News <news@letter.example>', on='2026-06-19')  # the first time it bills
+        self.mail('All about winter', 'Nothing here', sender='News <news@letter.example>', list_unsubscribe='<https://letter.example>', on='2026-06-19')
+        self.read(3)
+        self.assertEqual(self.lines[sieve.LINES:], ['Your invoice 99120'])
+        self.assertIn(f'<<<MAIL {bill}\n', self.asked[-1])
+
+    def test_new_mail_of_a_known_seller_goes_straight_to_the_reader(self):
+        self.mail('Order 5551', 'Total €20.00')
+        self.read(2)
+        later = self.mail('Payment for 5551', 'Paid €20.00, order 5551', on='2026-06-21')
+        canceled = self.mail('Sorry to see you go', 'It stops at the end of the month.', on='2026-06-21', auto_submitted=True)
+        self.read(3)
+        self.assertEqual(self.lines, ['Order 5551', 'Sorry to see you go'])
+        self.assertTrue(all(any(f'<<<MAIL {n}\n' in x for x in self.asked) for n in (later, canceled)))
+
+    def test_what_runs_is_read_before_older_purchases(self):
+        old = self.mail('Order 5551', 'Total €20.00', on='2026-03-20')
+        runs = self.mail('Your plan 88417 renews', 'Total €9.00', on='2025-09-01', sender='Nimbus <billing@nimbus.example>')
+        new = self.mail('Order 6212', 'Total €30.00', on='2026-06-10', sender='Fair <orders@fair.example>')
+        self.running = {'Your plan 88417 renews'}
+        with mock.patch.object(papers.pending, '__defaults__', (1,)):
+            self.read(5)
+        self.assertEqual([int(x.split('<<<MAIL ')[1].split()[0]) for x in self.asked], [new, runs, old])
+
+    def test_what_was_asked_and_read_before_senders_is_not_asked_again(self):
+        read, left, waits = self.mail('Order 5551', 'Total €20.00'), self.mail('An offer 88417', 'Only €19.90'), self.mail('Order 6212', 'Total €21.00')
+        lunch = self.mail('Dinner', 'It was €19.90 each', sender='Robin <robin@gmail.com>')
+        with self.store.connect() as db:  # as version 30 left it
+            db.executemany("INSERT INTO admin_queue(event_id,occurred_at,since,sure,done_at) VALUES(?,'2026-06-03T10:00:00+00:00',?,?,?)",
+                           [(read, NOW, 1, NOW), (left, NOW, 0, NOW), (waits, NOW, 0, None), (lunch, NOW, 0, None)])
+            top = db.execute('SELECT max(id) FROM events').fetchone()[0] + 1
+            papers.state(db, 'top', top), papers.state(db, 'bottom', '1'), papers.state(db, 'near', 'done')
+        self.mail('An offer 90210', 'Only €21.90', on='2026-06-19')
+        self.read(3)
+        self.assertEqual(self.lines, [])  # both subjects were answered
+        self.assertEqual([x.count('<<<MAIL ') for x in self.asked], [1])
+        self.assertIn(f'<<<MAIL {waits}\n', self.asked[0])
+        self.assertFalse(papers_waiting(self.store))
+
+    def test_the_held_mail_has_its_tokens_a_day_and_new_mail_goes_on_after_the_total(self):
+        for n in range(3):
+            self.mail(f'Order 555{n}', f'Total €2{n}.00', on='2026-03-20')
+        with mock.patch.object(papers, 'HELD_TOKENS_DAY', 10):
+            self.read(3)
+        self.assertEqual((self.questions, self.asked), ([], []))
+        with mock.patch.object(papers, 'TOKENS_ALL', 10):
+            self.step()
+            self.assertFalse(papers_waiting(self.store))  # the held mail is passed
+            new = self.mail('Order 9001', 'Total €9.00', on='2026-06-21')
+            self.read(3)
+        self.assertEqual(len(self.asked), 1)
+        self.assertIn(f'<<<MAIL {new}\n', self.asked[0])
 
     # --- Shop ---------------------------------------------------------------------------------------------------------------
 
