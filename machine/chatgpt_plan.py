@@ -110,6 +110,13 @@ def pause(config):
     return {'window': 'limit', 'until': int(time.time() + left) + 1, 'limited': True}
 
 
+def ask_again():
+    """The next turn asks, also before the limit's rest is over: the owner pressed something."""
+    with _lock:
+        for state in _state.values():
+            state.pop('limited', None)
+
+
 def forget():
     """After a sign-in or sign-out: what was learned about the last one is over."""
     with _lock:

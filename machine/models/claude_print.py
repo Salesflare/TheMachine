@@ -69,6 +69,11 @@ def pause(config):
     return {'window': 'limit', 'until': int(_limit['until']) + 1, 'limited': True, 'at': _limit['at'], 'guess': _limit['guess']} if _limit['until'] > time.time() and ref(config) else None
 
 
+def ask_again():
+    """The next turn asks, also before the limit's time is up: the owner pressed something."""
+    _limit['until'] = 0.0
+
+
 def refused(error):
     """Whether a failed turn was Claude Code saying its sign-in can't be used (claude_signin.said_signed_out). Then it is
     noted as the AI's check notes it (claude_signin.refused), so background work holds (background_pause's `signin`)

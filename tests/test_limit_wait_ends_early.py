@@ -196,6 +196,67 @@ class Waits(unittest.TestCase):
         self.assertLessEqual(len(self.asked), 2)
         self.assertEqual({r['error'] for r in self.rows()}, {'usage_limited'})
 
+    def pressed(self, key, choice='accept', source='dashboard', sid=None):
+        sid = sid or self.app.store.suggest(f'task:{key}', f'Prepare draft {key}', 'I can draft this.', [1])['id']
+        self.app.store.decide(sid, choice, 'Make it shorter' if choice == 'other' else '', key, source)
+        return sid
+
+    def later(self, seconds):
+        """The limit was heard, and the last try made, this much longer ago."""
+        for name in ('usage_limit', 'limit_try'):
+            if getattr(self.app, name, None):
+                setattr(self.app, name, {**getattr(self.app, name), 'at': getattr(self.app, name)['at'] - seconds})
+
+    def test_what_the_owner_presses_at_a_limit_is_tried_at_once(self):
+        self.reset = model_budget.LIMIT_WAIT
+        self.stopped(2)
+        self.later(120)  # both were pressed before it was heard
+        with self.app.store.connect() as db:
+            db.execute("UPDATE decisions SET created_at=?", ('2026-01-01T00:00:00+00:00',))
+        self.step(2)
+        self.assertEqual(self.asked, [])
+        sid, self.full = self.pressed('now'), False
+        self.step()
+        self.assertEqual(len(self.asked), 1)
+        self.assertEqual({r['suggestion_id'] for r in self.rows() if r['status'] == 'running'}, {sid})
+        self.assertTrue(self.app.background_pause())  # nothing else goes before it is known
+        run = next(r['job_id'] for r in self.rows() if r['status'] == 'running')
+        self.intent(run, run)
+        self.save(sid, run)  # its save closes it: nobody asks how that run ended any more
+        self.step()
+        self.assertIsNone(self.app.background_pause(owner=True))
+        self.assertEqual(len(self.asked), 3)  # it went through: what waited goes on, half an hour early
+
+    def test_still_at_the_limit_a_press_is_one_try_a_minute(self):
+        self.stopped()
+        self.later(120)
+        first = self.pressed('one')
+        self.step(4)
+        self.assertEqual(len(self.asked), 1)
+        self.assertEqual({r['error'] for r in self.rows()}, {'usage_limited'})
+        with self.app.store.connect() as db:  # said after the limit was heard again, within the same minute
+            db.execute("UPDATE decisions SET created_at='2026-01-01T00:00:00+00:00'")
+        self.pressed('word', 'other', sid=first)
+        self.app.usage_limit['at'] -= 30
+        self.step(3)
+        self.assertEqual(len(self.asked), 1)
+        self.later(61)
+        self.step(3)
+        self.assertEqual(len(self.asked), 2)  # a word in the chat of one that waits
+
+    def test_only_the_owners_press_and_not_at_the_end_of_included_ais_month(self):
+        self.stopped()
+        self.later(120)
+        with self.app.store.connect() as db:
+            db.execute("UPDATE decisions SET created_at='2026-01-01T00:00:00+00:00'")
+        self.pressed('auto', source='auto')
+        self.step(2)
+        self.assertEqual(self.asked, [])
+        self.app.usage_limit['month'] = True
+        self.pressed('mine')
+        self.step(2)
+        self.assertEqual(self.asked, [])
+
     def test_a_wait_without_a_known_reset_runs_out(self):
         self.reset = model_budget.LIMIT_WAIT
         self.stopped()
