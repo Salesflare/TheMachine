@@ -163,6 +163,12 @@ def starts(data):
     return out[:3]
 
 
+def whole_of(what, request):
+    """Whether what couldn't be done is about all they said, not a part of it ("and mail it every Monday")."""
+    said, left = (set(re.findall(r'\w{2,}', x.casefold())) for x in (request, what))
+    return bool(said) and len(said & left) >= .7 * len(said)
+
+
 def why(cannot, data, page, request):
     """What couldn't be done, with what the page needs to say so and help. What the model says is checked against the page and the data first."""
     if not cannot:
@@ -271,6 +277,8 @@ def say(app, node, request, waited=False):
             cannot = cannot or dict(why='unclear', what=t('What should this page show?'))
         if done and cannot and cannot['why'] in ('data', 'unsaid'):
             cannot = None  # nothing it looked for is missing, and what is still looked for says so itself
+        if done and cannot and cannot['why'] in ('chat', 'page') and whole_of(str(cannot.get('what') or ''), request):
+            cannot = None  # a question the page answers: there is nothing else to do
         if not done and not cannot:
             named = next((shape.name(b, data) for o in filled for b in page['blocks'] if b['key'] == o.get('key')), '')
             cannot = dict(why='same', what=named) if filled and not unknown(filled, data) and page['blocks'] else dict(why='unsaid') if page['blocks'] else dict(why='unclear', what=t('What should this page show?'))

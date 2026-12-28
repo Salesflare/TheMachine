@@ -295,6 +295,11 @@ class Living(unittest.TestCase):
         messages, _ = living_pages.evidence(self.app, dict(find='my meetings next week', terms=[], **{'from': ['calendar']}))
         self.assertEqual({m['title']: m['sender'] for m in messages}, {f'Call {i}': f'Guest {i}' for i in range(30)})
 
+    def test_a_question_the_page_answers_gets_no_line_that_it_can_not(self):
+        for what, request, left in (('how often I go running', 'how often do I go running', None), ('email it every Monday', 'my garden quotes and email it every Monday', 'chat')):
+            got = self.say(self.new(), request, dict(ops=[dict(op='add', type='text', text='Mine')], cannot=dict(why='chat', what=what)))
+            self.assertEqual((len(got['done']), (got['cannot'] or {}).get('why')), (1, left))
+
     def test_a_brand_they_did_not_name_is_never_said_to_be_missing(self):
         got = self.say(self.new(), 'my words', dict(ops=[dict(op='add', type='text', text='Mine')], cannot=dict(why='brand', what='The request is not followed.')))
         self.assertEqual((len(got['done']), got['cannot']), (1, None))
