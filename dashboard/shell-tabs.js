@@ -64,7 +64,7 @@ const inClosedPanel=el=>!!el.closest('dialog:not([open])');
 const typedSomewhere=()=>[...document.querySelectorAll(TYPED)].some(t=>t.value&&t.value!==t.defaultValue&&!inClosedPanel(t))||[...document.querySelectorAll('[contenteditable=""],[contenteditable=true]')].some(t=>t.textContent.trim()&&!inClosedPanel(t));
 // Talk (built to go on with the phone locked), a recording, files waiting on a message and a message on its way are in
 // use too, whatever is typed or touched
-const pageInUse=()=>!!(talk||mic||chatPending.length||chatSaves.size)||typedSomewhere()||!localCache.on&&outbox.items.length>0||!!document.querySelector('dialog[open]')||placeBusy();
+const pageInUse=()=>!!(talk||mic||chatPending.length||[...chatHeld.values()].some(f=>f.length)||chatSaves.size)||typedSomewhere()||!localCache.on&&outbox.items.length>0||!!document.querySelector('dialog[open]')||placeBusy();
 // Safe to load the new version now: nothing typed or open, and the page is hidden, idle for a few minutes, only just
 // opened (an older copy the app started with, before anything was done on it), or a window in the background (another
 // window has the focus, as a desktop app's window often does for days) that nobody did anything in for a bit
