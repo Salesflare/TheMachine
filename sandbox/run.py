@@ -453,12 +453,22 @@ def proxy(public_port, app_port, config):
     return server
 
 
+def coming(question, today=None):
+    """A request with its fixture's date (due, start) on the next such weekday, so none asks about a day long gone."""
+    today, out = today or dt.date.today(), dict(question)
+    for key in ('due', 'start'):
+        if out.get(key):
+            day = dt.date.fromisoformat(out[key][:10])
+            out[key] = (today + dt.timedelta(days=(day - today).days % 7 or 7)).isoformat() + out[key][10:]
+    return out
+
+
 def seed_network(app, net, fixture):
     """What the Network had waiting: teammates' questions and requests, a seat request, and an answered question of the owner's."""
     groups_ids = {'work': fixture['network']['work']['id'], 'family': fixture['network']['family']['id']}
     names = {m['member_id']: m['name'] for g in ('work', 'family') for m in fixture['network'][g]['team']}
     asks = [{'id': a['id'], 'kind': a['kind'], 'fleet_id': groups_ids[a['fleet']], 'from': a['from'], 'name': names.get(a['from'], ''),
-             'question': a['question']} for a in fixture['network']['asks'] if a['fleet'] in ('work', 'family') and
+             'question': coming(a['question'])} for a in fixture['network']['asks'] if a['fleet'] in ('work', 'family') and
             {'work': 'work', 'family': 'family'}[a['fleet']] in net.groups]
     notices = [n for n in net.notices.values() if n['fleet'] in net.groups]
     net.queue(asks, notices)
