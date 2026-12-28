@@ -412,6 +412,8 @@ def checked(x, m, said, owner=''):
         found = said.named(behind[1] if behind else total, x.get('currency') or code or behind and behind[2], refs)
         if found and currency in (None, found[1]):
             p['total'], currency = found
+    if p['total'] and role in ('invoice', 'receipt') and re.match(r'\D{0,4}[-\u2212]', str(x.get('total')).strip()):
+        role = p['role'] = 'refund'  # a credit note: an invoice below zero gives money back
     p['currency'] = currency
     p['items'] = _items(x.get('items'), said, currency)
     p['parcels'] = _parcels(x, m, said, sent)

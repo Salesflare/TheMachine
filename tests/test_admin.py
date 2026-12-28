@@ -408,6 +408,13 @@ class Admin(unittest.TestCase):
         self.read()
         self.assertEqual(lines.coming(self.buys()[0]), [])
 
+    def test_a_credit_note_is_money_back(self):
+        self.buy('5001', '20.00', '2026-06-01')
+        self.mail('Credit note 77', 'Credit note 2026-77 for order 5001. Total -8.00 EUR', {'role': 'invoice', 'supplier': 'Brightshop', 'order': '5001', 'invoice': '2026-77', 'total': '-8.00', 'currency': 'EUR'}, on='2026-06-10')
+        self.read()
+        row, = self.buys()
+        self.assertEqual((row['total'], [r['total'] for r in row['refunds']]), ('20.00', ['8.00']))
+
     def test_an_invoice_is_not_a_payment_and_one_from_nowhere_is_not_confirmed(self):
         self.mail('Invoice 9', 'Invoice 9009 €950.00', {'role': 'invoice', 'supplier': 'Domain Desk', 'invoice': '9009', 'total': '950.00', 'currency': 'EUR'}, sender='Domain Desk <x@domains.example>')
         self.read()
