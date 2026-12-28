@@ -17,10 +17,12 @@ last name, and so how many others of both are to be expected.
 Who was one person already comes apart only on NO. Such a join is read from the Graph as the last build left it (before)."""
 import collections
 import json
+import re
 
 from machine.birth_dates import birthday_value
 from machine.graph import chat_proof
 from machine.people import linkedin_connections
+from machine.people_names import folded_words
 from machine.sources import enrichment
 
 FLAG = 'careful_names'
@@ -118,6 +120,7 @@ class ByName:
     def _elsewhere(self, texts, sites):
         """Whether one side says where they work, and the other writes from another company's website."""
         said, at = set().union(*(s['works'] for s in texts)), set().union(*(s['site'] for s in sites))
+        said = {text for text in said if re.search('[a-z]', folded_words(text))}  # one in another script is no other name than its website's
         return bool(said and at) and not any(chat_proof.names_company(text, site) for text in said for site in at)
 
 

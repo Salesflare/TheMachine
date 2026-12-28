@@ -129,6 +129,12 @@ class CarefulNames(unittest.TestCase):
         self.chat('CEO at Globex')
         self.assertTrue(self.one(WORK, CHAT))
 
+    def test_a_company_in_another_script_is_no_other_employer(self):
+        self.crowd(5, 5, 100)
+        self.mail(WORK)
+        self.chat('Директор at Глобекс')
+        self.assertTrue(self.one(WORK, CHAT))
+
     def test_a_common_name_here_is_a_question(self):
         self.crowd(9, 9)
         self.mail(WORK)
