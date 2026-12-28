@@ -36,5 +36,7 @@ $('#routines-view').addEventListener('keydown',e=>{if(!e.target.closest('#rt-tou
 // the web, as on the to-do; Not spam puts it back in the inbox, and its sender is never moved again
 const rtMoved=r=>html`<details class="rt-earlier rt-moved"><summary>${t('Moved to spam')} · ${r.moved.filter(x=>!x.back).length}</summary><ul>${r.moved.map(x=>html`<li><button type="button" class="rt-moved-what" data-rt-moved="${x.event}"><b translate="no">${x.from}</b><span translate="no">${x.title}</span><small>${x.why} · ${localeDate(x.at,DL,{day:'numeric',month:'short'})}</small></button>${x.back?html`<span class="rt-moved-back">${t('In your inbox')}</span>`:html`<button type="button" class="ghost" data-rt-notspam="${x.event}">${t('Not spam')}</button>`}</li>`)}</ul></details>`;
 $('#routines-view').addEventListener('click',e=>{const o=e.target.closest('[data-rt-moved]'),b=e.target.closest('[data-rt-notspam]');
- if(o)openEvent(+o.dataset.rtMoved,o.querySelector('span').textContent||o.querySelector('b').textContent,{local:true,read:true});
+ if(o)openEvent(+o.dataset.rtMoved,o.querySelector('span').textContent||o.querySelector('b').textContent,{local:true,read:o.parentNode.querySelector('[data-rt-notspam]')?'spam':true});
  else if(b)rtDo('spam_back',{event:+b.dataset.rtNotspam},b,t('Back in your inbox'))});
+// The same in the mail opened from there, its main button (emailOpen)
+$('#email-content').addEventListener('click',async e=>{const b=e.target.closest('[data-rt-notspam]');if(b&&await rtDo('spam_back',{event:+b.dataset.rtNotspam},b))$('#email-dialog').close(),toast(t('Back in your inbox'))});

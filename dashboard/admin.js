@@ -111,9 +111,9 @@ function puDraw(){const d=puData,any=d.all.rows.length||d.way.rows.length||d.bac
  const top=$('#pu-top');setHTML(top,html`${puReading()}${puSection('way',t('On its way'))}${puSection('back',t('Can go back'))}${puSection('kept',t('Under warranty'))}${puSection('subs',t('Subscriptions and contracts'))}`);top.hidden=!top.childElementCount;puListDraw()}
 addEventListener('resize',puFit);document.fonts?.addEventListener('loadingdone',puFit);
 function puListDraw(){$('#pu-n').textContent=puFound?puFound.rows.length+(puFound.more?'+':''):'';setHTML($('#pu-list'),html`${puLists()}`);puFit()}
-async function puLoad(){const ask=++puAsk;HELP_FOR.admin='admin';KB_LISTS.admin='#admin .pu-t';helpLink();if(!puData)lateShow(()=>{if(!puData&&ask===puAsk)setHTML(puView,html`<p class="pager-loading" role="status">${t('Loading…')}</p>`)});
- try{const got=await puPost({op:'page'});if(ask!==puAsk)return;puData=got;puWhole.clear();if(puFound)puFind();puDraw()}
- catch(e){if(ask!==puAsk)return;puOops(e);if(!puData)setHTML(puView,html`<div class="pu-box"><p>${e.message}</p><p><button type="button" class="pu-a" data-pu-again>${t('Try again')}</button></p></div>`)}}
+async function puLoad(){const ask=++puAsk;HELP_FOR.admin='admin';KB_LISTS.admin='#admin .pu-t';helpLink();const early=puData?()=>{}:lateShow(()=>{if(!puData&&ask===puAsk)setHTML(puView,html`<p class="pager-loading" role="status">${t('Loading…')}</p>`)});
+ try{const got=await puPost({op:'page'});early();if(ask!==puAsk)return;puData=got;puWhole.clear();if(puFound)puFind();puDraw()}
+ catch(e){early();if(ask!==puAsk)return;if(puData)return puOops(e);errCaught(e);setHTML(puView,html`<div class="pu-box" role="alert"><p>${e.message}</p><p><button type="button" class="pu-a" data-pu-again>${t('Try again')}</button></p></div>`)}}
 async function puFind(){const text=$('#pu-find').value.trim(),ask=++puFindAsk;if(!text){puFound=null;return puListDraw()}
  try{const got=await puPost({op:'search',text});if(ask===puFindAsk){puFound=got;puListDraw()}}catch(e){if(ask===puFindAsk)puOops(e)}}
 const puOf=el=>{const key=el.closest('[data-pu]')?.dataset.pu;if(!key)return null;const at=key.indexOf(':'),kind=key.slice(0,at),id=key.slice(at+1);return {key,kind,id,r:[...(puFound?.rows||[]),...(kind==='all'?puData.all:puData[kind]).rows].find(x=>x.id===id)}};
