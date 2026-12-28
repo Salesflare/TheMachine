@@ -30,7 +30,7 @@ from machine.help import search as help_search
 import i18n
 from machine import locale_prefs
 import timeutil
-from machine.app import ai_ask, ask_connections, ask_joined, ask_memory, ask_people, ask_time
+from machine.app import ai_ask, ask_connections, ask_further, ask_joined, ask_memory, ask_people, ask_time
 from machine.app.recall import recall
 from machine.text import shown_body
 from machine.learning import memory_use
@@ -1103,6 +1103,8 @@ class SearchAskApp:
                 with timing.phase('ask_plan_turn'):
                     read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken, self.admin_on())
                 counted = True
+                if ask_further.on(self) and read:
+                    read = ask_further.all_of_them(read, listed)
             if read is not None and not read['question']:
                 return {'none': True}
             if read and read.get('labels'):
@@ -1110,7 +1112,7 @@ class SearchAskApp:
             if read and read.get('which'):  # asking is better than naming the wrong one
                 more = len(read['which']) - search_ask.WHICH
                 names = ', '.join(read['which'][:search_ask.WHICH]) + (' …' if more > 0 else '')
-                return {'answer': i18n.t('More than one person fits “{}”: {}. Ask again with the name.', read['called'], names), 'sources': [], 'messages': [], 'which': True}
+                return {'answer': search_ask.say(read, 'More than one person fits “{}”: {}. Ask again with the name.', read['called'], names), 'sources': [], 'messages': [], 'which': True}
         except (search_ask.Unavailable, help_chat.Unavailable) as error:
             return ask_error('planned', error)
         over()
@@ -1161,8 +1163,17 @@ class SearchAskApp:
             over()
             with timing.phase('ask_bank_accounts'):
                 held, first_known = self.search_ask_accounts_held(rows or [], area, mine)
+            further = ask_further.on(self) and ask_further.fits(scope) and not ask_further.came_up_empty(scope)
             found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, first=first_known, scope=scope, counted=counted, mine=mine,
-                                memory=kept, kept=tags, before=before, refers=refers)
+                                memory=kept, kept=tags, before=before, refers=refers, **({'further': [w for w in dict.fromkeys([(read or {}).get('about') or '', *((read or {}).get('words') or ())]) if w] or ['']} if further else {}))
+            if not further and ask_further.on(self) and ask_further.nobody(self, scope, found, area):  # none of the people it might be: maybe a company, or a word for a group
+                further = True
+                found['short'], found['look'] = True, scope.get('unknown') or question
+            sure = found.pop('sure', None) if found else None  # while more is looked for (ask_further.py): only what is sure of it
+            hint = found.pop('look', '') if found else ''
+            if further and found and found.get('short') and not hint:
+                hint = ask_further.untried(scope)
+            further = bool(further and (hint or not found))  # only for something that was not looked for yet, by its own word
             short = found.pop('short', False) or not (found['sources'] or found.get('memory')) if found else not (rows or kept)  # None after a turn: NONE, no question
         except BaseException as error:
             let_go()
@@ -1175,9 +1186,31 @@ class SearchAskApp:
         def finish(first=None):
             """The whole answer. first: the one the page shows already, so only one that adds to it comes back."""
             nonlocal memory, kept, tags, found, rows, scope
-            failed = []
+            failed, looked = [], []
+
+            def later(wait):
+                """What the mailboxes had, once: when they are done, or waited for."""
+                if looked or not mailbox or not wait and not all(r.done() for r in mailbox['running'].values()):
+                    return ()
+                got, wrong = self.search_ask_mailbox(mailbox, area, scope, rows or [])
+                looked.append(got)
+                failed.extend(wrong)
+                return got
             try:
-                if short and mailbox:  # nothing kept here answers it, or not all of it
+                if short and further and not (said and search_ask.no_question(said[-1])):
+                    more = ask_further.answer(self, question, area, run, rows or [], (first or {}).get('answer') or '', hint, before or (), later, mine)
+                    if more and more.get('answer'):
+                        let_go()
+                        looked = more.pop('looked')
+                        memory_use.record(self.store, 'ask', [*memory.rows(), *more.pop('read')])
+                        if first and more['answer'] == first['answer']:
+                            return {'same': True}
+                        if first:  # it takes the place of an answer that was read: said, never swapped in silence
+                            more['answer'] = f"{looked}: {more['answer']}" if looked and not (read or {}).get('lang') else search_ask.say(read, 'I looked further: {}', more['answer'])
+                        return more
+                    if first and more and (looked or not mailbox):  # nothing to add: the rest of what it said, that something isn't there
+                        return {'same': True} if not found or found['answer'] == first['answer'] else self.search_ask_listed(found, rows, scope, mine, (read or {}).get('about'))
+                if short and mailbox and not looked:  # nothing kept here answers it, or not all of it
                     with timing.phase('ask_mailbox'):
                         more, failed = self.search_ask_mailbox(mailbox, area, scope, rows or [])
                     then = about and ask_memory.earlier(self, about)  # what held earlier, for one that names no days
@@ -1204,26 +1237,28 @@ class SearchAskApp:
                 found = self.search_ask_listed(found, rows, scope, mine, (read or {}).get('about'))
             if failed and not (found and (found['sources'] or found.get('memory'))):  # nothing found is then no proof: say what wasn't searched
                 names = ', '.join(failed)
-                found = {**found, 'answer': found['answer'] + ' ' + i18n.t('Older mail in {} could not be searched just now.', names)} if found else \
-                    {'answer': i18n.t('I found nothing about it. Older mail in {} could not be searched just now.', names), 'sources': []}
+                found = {**found, 'answer': found['answer'] + ' ' + search_ask.say(read, 'Older mail in {} could not be searched just now.', names)} if found else \
+                    {'answer': search_ask.say(read, 'I found nothing about it. Older mail in {} could not be searched just now.', names), 'sources': []}
             if found:
                 return found
-            if said and search_ask.NONE.match(search_ask.ABOUT.sub('', str(said[-1] or '')).strip()):  # no question after all
+            if said and search_ask.no_question(said[-1]):  # no question after all
                 return {'none': True}
-            return {'answer': i18n.t('I found nothing about it.'), 'sources': []}  # a question never ends in nothing; without 'messages' the page's own search stays
-        if not (staged and short and mailbox):
+            return {'answer': search_ask.say(read, 'I found nothing about it.'), 'sources': []}  # a question never ends in nothing; without 'messages' the page's own search stays
+        if not (staged and short and (mailbox or further)):
             return finish()
         token, waiting = secrets.token_hex(8), self.__dict__.setdefault('_ask_rest', {})
         while len(waiting) >= WAITING:  # pages that never asked on
             gone = waiting.pop(next(iter(waiting), ''), None)
             if gone:
                 gone[1]()  # its search stops: nobody waits for it
-        if not (found and (found['sources'] or found.get('memory'))):  # never "nothing found" while the mailboxes are still searched
+        # looked into further, only what is sure shows: what comes adds to it and never takes it back
+        shown = sure and {**{k: v for k, v in found.items() if k not in ('answer', 'sources', 'memory')}, **sure} if further else found
+        if not (shown and (shown['sources'] or shown.get('memory'))):  # never "nothing found" while more is searched
             waiting[token] = ask_joined.Once(finish), let_go, 1
-            return {'looking': True, 'more': token}
-        shown = self.search_ask_listed(found, rows, scope, mine, (read or {}).get('about'))
+            return {'looking': True, **({'further': True} if further else {}), 'more': token}
+        shown = self.search_ask_listed(shown, rows, scope, mine, (read or {}).get('about'))
         waiting[token] = ask_joined.Once(lambda: finish(shown)), let_go, 1
-        return {**shown, 'more': token}
+        return {**shown, **({'further': True} if further else {}), 'more': token}
 
     @staticmethod
     def search_ask_adds(first, found):

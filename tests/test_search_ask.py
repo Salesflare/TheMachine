@@ -12,6 +12,7 @@ from unittest import mock
 import test_graph as tg
 
 graph = tg.graph
+import i18n
 from machine.help import chat as help_chat  # noqa: E402
 import model_service  # noqa: E402
 from machine.search import ask as search_ask  # noqa: E402
@@ -387,6 +388,22 @@ class WebHistory(unittest.TestCase):
         got = search_ask.collapse(rows)
         self.assertEqual([(r['id'], r.get('times')) for r in got], [(1, ['1', '3']), (2, None), (4, None)])
         self.assertNotIn('times', rows[0])  # the rows given stay as they were
+
+
+class QuestionsLanguage(unittest.TestCase):
+    def read(self, **plan):
+        return search_ask.parse_plan(json.dumps({'question': True, **plan}))
+
+    def test_the_apps_own_lines_follow_the_question(self):
+        nothing = 'I found nothing about it.'
+        for lang, wanted in (('nl', 'nl'), ('NL-be', 'nl'), ('pt', 'pt-BR'), ('zh', 'zh-CN'), ('en', 'en')):
+            self.assertEqual(search_ask.say(self.read(lang=lang), nothing), i18n.t(nothing, lang=wanted), lang)
+        self.assertNotEqual(i18n.t(nothing, lang='nl'), nothing)
+
+    def test_an_unclear_or_unknown_one_is_as_the_app(self):
+        for plan in ({}, {'lang': None}, {'lang': 3}, {'lang': 'sv'}, {'lang': '-'}):
+            self.assertEqual(search_ask.say(self.read(**plan), 'I found nothing about it.'), 'I found nothing about it.', plan)
+        self.assertEqual(search_ask.say(None, 'I looked further: {}', 'Yes.'), 'I looked further: Yes.')
 
 
 class PersonAndDays(unittest.TestCase):

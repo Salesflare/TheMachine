@@ -96,10 +96,10 @@ const PAL_MEMORY={promise:['Promise',m=>{location.hash=promiseHref(m)}],fact:['L
 const palMemoryRow=m=>{const [name,go]=PAL_MEMORY[m.type]||PAL_MEMORY.meeting;
  return {a:{id:'ask:'+m.type+':'+m.id,run:()=>go(m),entity:true},label:m.title||t(name),sub:[t(name),m.from,m.at?humanTime(m.at):''].filter(Boolean).join(' · ')}};
 // While it works: three gentle dots (still with reduced motion), and Looking… for a screen reader
-const palDots='<span class="pal-dots" aria-hidden="true"><i></i><i></i><i></i></span>',palWhere=()=>`<span class="pal-where">${esc(t('Looking in your mailboxes…'))}</span></p>`;
-const palAnswer=a=>a.state==='done'?`<p class="pal-answer" id="pal-answer" translate="no" dir="auto">${esc(a.text.slice(0,a.shown))}</p>${a.on?`<p class="pal-answer pal-on muted" role="status">${palDots}${palWhere()}`:''}`
+const palDots='<span class="pal-dots" aria-hidden="true"><i></i><i></i><i></i></span>',palWhere=a=>`<span class="pal-where">${esc(a.further?t('Looking further…'):t('Looking in your mailboxes…'))}</span></p>`;
+const palAnswer=a=>a.state==='done'?`<p class="pal-answer" id="pal-answer" translate="no" dir="auto">${esc(a.text.slice(0,a.shown))}</p>${a.on?`<p class="pal-answer pal-on muted" role="status">${palDots}${palWhere(a)}`:''}`
  :a.state==='error'?`<p class="pal-answer muted" id="pal-answer">${esc(a.why||t('Couldn’t answer that right now.'))}</p>`
- :`<p class="pal-answer muted" id="pal-answer" role="status">${palDots}${a.mailboxes?palWhere():`<span class="pal-sr">${esc(t('Looking…'))}</span></p>`}`;
+ :`<p class="pal-answer muted" id="pal-answer" role="status">${palDots}${a.mailboxes?palWhere(a):`<span class="pal-sr">${esc(t('Looking…'))}</span></p>`}`;
 function palRender(){const d=$('#palette');if(!d?.open)return;palAskShow();const groups=palRows(),list=d.querySelector('#pal-list'),was=pal.items[pal.sel]?.a.id;pal.items=[];let html='';
  for(const [g,xs,ask] of groups){html+=`${g?`<div class="pal-group" role="presentation">${esc(g)}</div>`:''}${ask?palAnswer(ask):''}`;
   for(const x of xs){const i=pal.items.push(x)-1;const keys=x.a.review?'':x.a.keys;
@@ -152,7 +152,7 @@ function palAsk(q,seq,now){clearTimeout(pal.askTimer);if(pal.ask&&pal.ask.q!==q)
   let r=await post({staged:true,turn:PAL_PAGE+'.'+seq,...(plan?{plan}:{})});
   if(pal.ask!==a)return;
   // In two parts: what the messages here say at once, or that it looks in the mailboxes; then the rest, only when it adds something
-  if(r?.more){if(r.looking)a.mailboxes=a.asked=a.mark=true;else{palAnswered(a,r);a.on=true}
+  if(r?.more){a.further=!!r.further;if(r.looking)a.mailboxes=a.asked=a.mark=true;else{palAnswered(a,r);a.on=true}
    pal.keep=true;palRender();if(a.state==='done')palReveal(a);
    const rest=await post({more:r.more});
    if(pal.ask!==a)return;a.on=a.mailboxes=false;

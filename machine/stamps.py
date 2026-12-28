@@ -27,6 +27,11 @@ COUNTED = {op: f'CREATE TRIGGER {{new}} AFTER {op.upper()} ON {{table}} BEGIN UP
            for op in ('insert', 'update', 'delete')}
 
 
+def put(db, name, n):
+    """A number kept under a name that counts no table's changes: how far a step came (machine/store/said_days.py)."""
+    db.execute('INSERT OR REPLACE INTO data_stamps(name,n) VALUES(?,?)', (name, n))
+
+
 def watch(db, tables):
     """The triggers for these tables (those that exist), once."""
     db.execute('CREATE TABLE IF NOT EXISTS data_stamps(name TEXT PRIMARY KEY,n INTEGER NOT NULL)')
