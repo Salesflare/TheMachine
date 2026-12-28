@@ -664,6 +664,13 @@ class RunnerTest(Base):
         self.assertEqual(runs.handle(start)['status'], 'admitted')
         self.assertEqual((self.wait(runs)['status'], len(fake.asked)), ('ok', 1))
 
+    def test_a_count_the_database_refused_costs_no_run(self):
+        fake, busy = FakeModel([calls('events')], [says('Done.')]), sqlite3.OperationalError('database is locked')
+        runs = runner.Runner(self.app(fake), self.engine)
+        with mock.patch.object(runner.model_use, 'asked', side_effect=busy), mock.patch.object(runner.model_use, 'called', side_effect=busy):
+            runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+            self.assertEqual(self.wait(runs)['status'], 'ok')
+
     def test_what_stays_with_openclaw(self):
         fake = FakeModel()
         start = {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
