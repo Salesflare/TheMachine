@@ -80,6 +80,7 @@ SAID = {
     'ow1': (ODD, 26, ME, 'Sockets are on the left.', OWN), 'ow2': (ODD, 27, ME, 'And the carpet is gray.', OWN),
     'huddle': (ODD, 28, 'USLACKBOT', 'A huddle started', None, {'subtype': 'huddle_thread', 'room': {'id': 'R0HUDDLE1'}, 'reply_count': 1, 'latest_reply': at(36)}),
     'hu1': (ODD, 36, ROBIN, 'Notes: we order the lights today.', HUDDLE),
+    'unread': (ODD, 40, ROBIN, 'Who has the key of the storage room?', None, {'reply_count': 4, 'latest_reply': at(42)}),  # none of its replies came in
     'odd1': (ODD, 45, CASEY, 'Can you send Robin the measurements?', None),
     # A thread of days, longer than a page
     'long': (GROUP, -4300, SAM, 'Which songs do we play at the stand?', None, {'reply_count': 130, 'latest_reply': at(0)}),

@@ -177,15 +177,15 @@ const add=(o,turns)=>{const at=Date.parse(o.occurred_at),you=o.from==='You',me=y
  turns.at(-1).says.push(html`<div class="convo-say${kind}${marked?quiet?' convo-from':' convo-main':''}${o.note?' convo-note':''}" data-t="${fmtHM(at)}" data-rx-wrap${marked&&!quiet?html` aria-label="${mark||t('The message this to-do is about')}"`:''}${o.pend?html` data-pending-at="${o.occurred_at}"`:''}>${im?html`<div class="convo-said">${say}</div><span class="convo-t">${time}${self.msgTick?.(o)}</span>`:say}${rxBadge(o)}</div>`);prev=o};
 // away: the thread hangs further up, under its message: only its line, to there
 const hang=(ts,away)=>{const list=!away&&replies[ts]||[],root=roots.get(ts),turns=[],info=threads[ts],n=root&&Math.max(info?.n||0,root.slack_count||0,list.length);if(!away)delete replies[ts];if(!n&&!list.length&&!info)return;prev=null;
- const inside=list.filter(o=>!flows(o)),more=(!n||n>list.length)&&slack,link=label=>html`<button type="button" class="convo-open" data-slack-open="${ts}">${label}</button>`,count=n?t(['{} reply','{} replies'],n):t('In thread');
+ const inside=list.filter(o=>!flows(o)),more=(!n||n>list.length)&&slack,link=label=>html`<button type="button" class="convo-open" data-slack-open="${ts}">${label}</button>`,count=n?t(['{} reply','{} replies'],n):t('In thread'),
+  // what was never read here: in Slack
+  read=!away&&(slack?.all?.has(ts)||list.length>=info?.kept),url=safeURL(root?.url||''),out=more&&read&&url?html` · <a href="${url}" target="_blank" rel="noreferrer">${t('Open in {} ↗','Slack')}</a>`:'';
  // none of it here: its line, with when it was last answered
- if(!inside.length){const last=info?.at?' · '+(n===1?when(info.at):t('Last reply {}',when(info.at))):'';if(n||!list.length)days.at(-1).turns.push({ts:!away&&ts,thread:more?link(count+last):count+last,turns});prev=null;return}
+ if(!inside.length){const last=info?.at?' · '+(n===1?when(info.at):t('Last reply {}',when(info.at))):'';if(n||!list.length)days.at(-1).turns.push({ts:!away&&ts,thread:html`${more&&!read?link(count+last):count+last}${out}`,turns});prev=null;return}
  const label=n?t(['{} reply in thread','{} replies in thread'],n):t('In thread'),start=convoDay(inside[0].occurred_at);let on=start;
  for(const o of list){const d=convoDay(o.occurred_at);if(d!==on){on=d;turns.push({line:html`<p class="convo-at">${d}</p>`});prev=null}
   if(flows(o)){turns.push({line:html`<p class="convo-at">${o.from==='You'?t('You'):sender(o.from)} · ${fmtHM(o.occurred_at)} · ${t('Also in the conversation')}</p>`});prev=null}else add(o,turns)}
- // the rest of it: here on a press, and what was never read here in Slack
- const url=safeURL(root?.url||'');
- days.at(-1).turns.push({ts,thread:html`${start===day?label:label+' · '+start}${more&&!slack.all?.has(ts)&&!(list.length>=info?.kept)?html` · ${link(t('Show more'))}`:more&&url?html` · <a href="${url}" target="_blank" rel="noreferrer">${t('Open in {} ↗','Slack')}</a>`:''}`,turns});prev=null};
+ days.at(-1).turns.push({ts,thread:html`${start===day?label:label+' · '+start}${more&&!read?html` · ${link(t('Show more'))}`:out}`,turns});prev=null};
 for(const o of msgs){const ts=o.slack_thread;if(ts&&!flows(o)&&(roots.has(ts)||!replies[ts]))continue;
  day=convoDay(o.occurred_at);if(days.at(-1)?.day!==day){days.push({day,turns:[]});prev=null}
  if(o.old){const p=o.old.parent;if(p)days.at(-1).turns.push({line:html`<p class="convo-at convo-old"><span>${p.slack_gone?t('This message was deleted'):words(p)}</span><time datetime="${p.occurred_at}"> · ${localeDate(new Date(p.occurred_at),DL,{day:'numeric',month:'short'})}</time></p>`});hang(o.old.ts,o.here);prev=null}
