@@ -105,13 +105,21 @@ class Own(unittest.TestCase):
         self.read()
         row = self.ask()['way']['rows'][0]
         self.ask('join', id=row['id'], **{'with': self.ask('near', id=row['id'])['rows'][0]['id']})
+        self.read()  # nothing is left to work out
         with self.store.connect() as db:
-            db.execute('DROP TRIGGER admin_event_gone')  # as an update from version 31 finds them
-            db.execute("CREATE TRIGGER admin_event_gone AFTER DELETE ON events BEGIN DELETE FROM admin_papers WHERE event_id=old.id; END")
-            papers.ensure(db)
             db.execute('DELETE FROM events WHERE id=?', (stray,))
         self.read()
         self.assertEqual(self.names(self.ask()['all']), ['Wool coat'])
+
+    def test_an_update_replaces_the_triggers_version_31_made(self):
+        def held(db):
+            return dict(db.execute("SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name IN ('admin_event_gone','admin_event_deleted')").fetchall())
+        with self.store.connect() as db:
+            now = held(db)
+            db.execute('DROP TRIGGER admin_event_gone')
+            db.execute('CREATE TRIGGER admin_event_gone AFTER DELETE ON events BEGIN DELETE FROM admin_papers WHERE event_id=old.id; END')
+            papers.ensure(db)
+            self.assertEqual(held(db), now)
 
     def test_an_email_that_is_about_something_else_stands_apart(self):
         self.order()

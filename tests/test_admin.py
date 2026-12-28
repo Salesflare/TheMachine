@@ -960,6 +960,10 @@ class Admin(unittest.TestCase):
         self.assertIn(f'<<<MAIL {new}\n', self.asked[0])
 
     def test_a_rest_of_the_total_too_small_for_a_call_holds_nothing_up(self):
+        real = sieve.seen
+        known = mock.patch.object(sieve, 'seen', lambda *a: {**real(*a), 'way': 'read'})  # no first question here
+        known.start()
+        self.addCleanup(known.stop)
         for n in range(3):
             self.mail(f'Order 555{n}', f'Total €2{n}.00 ' + 'я' * 2500, on='2026-03-20')
         with mock.patch.object(papers, 'TOKENS_ALL', 2 * papers.ANSWER + 10):  # room for one, by the least a call takes

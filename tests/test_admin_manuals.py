@@ -82,7 +82,7 @@ class Find(unittest.TestCase):
     def test_one_kept_while_the_page_asks_is_shown(self):
         with self.store.connect() as db:
             stale = manuals.item_of(db, self.id, 0)
-        self.app.admin_looks[(self.id, stale['name'])] = ''
+        self.app.admin_looks = {(self.id, stale['name']): ''}
         with mock.patch.object(manuals, 'item_of', side_effect=[stale, {**stale, 'manual': {'url': GOOD['url']}}]):
             self.assertEqual(self.ask('manual', n=0, wait=True)['manual'], {'url': GOOD['url']})
 
