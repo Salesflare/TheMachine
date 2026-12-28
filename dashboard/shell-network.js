@@ -47,7 +47,16 @@ const statusFirst=(path,options)=>{const p=path==='api/status'&&typeof statusEar
 // and so do calls with restartWait:false: a decision (it waits on the device, decideOrWait), a read with a kept copy.
 const RESTART_WAIT=45000;
 const PAL_PAGE=Math.random().toString(36).slice(2,10).padEnd(8,'0');  // this page, for its searches as you type (machine/web/newest.py)
-async function request(path,options){const end=Date.now()+RESTART_WAIT,reading=!options?.method||options.method==='GET';
+// A button pressed shows it is busy (base-controls.css) while what its press asked the Machine for is on its way, also when
+// it opens a form or a page part; for an item in a menu that closed, the menu's own button. A disabled one says so already.
+let pressed;
+addEventListener('click',e=>{const b=e.target.closest?.('button:not([data-tab],[role=tab])');if(b)pressFor(b)},true);
+const pressFor=b=>{pressed=b;setTimeout(()=>{if(pressed===b)pressed=null})};
+// then: a read or a page part, whose answer may ask for the next thing right away
+function pressWait(p,then){const b=pressed;if(!b||b.ariaBusy!=null)return p;let on;
+ const stop=lateShow(()=>{on=b.closest('details:not([open])')?.querySelector('summary')||b;on.ariaBusy='true'}),end=()=>{stop();if(on)on.ariaBusy=null;if(then&&!pressed)pressFor(b)};p.then(end,end);return p}
+const request=(path,options)=>pressWait(requestAgain(path,options),!options?.method||options.method==='GET');
+async function requestAgain(path,options){const end=Date.now()+RESTART_WAIT,reading=!options?.method||options.method==='GET';
  // Any answer (a decision that went through too) is the Machine reached: not offline any more, and the page catches up
  for(let waited=false;;){try{const d=await requestOnce(path,options);if(netDown){netSet(false);if(typeof refreshWhenReady==='function')refreshWhenReady()}return d}
   catch(e){if(!e.offline||e.slow||!e.restarting||!(reading||e.restartSaid)||options?.restartWait===false||/^api\/(status|session)\b/.test(path)||options?.signal?.aborted||Date.now()>=end)throw e;

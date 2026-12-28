@@ -746,6 +746,17 @@ class InboxApp:
         readable = set(browser_history.readable(self.config['accounts']))
         return [a for a in self.config['accounts'] if a['id'] in readable]
 
+    def _written_since(self, db, event, accounts):
+        """Whether someone else wrote in this message's conversation after it: Done must not close over words the owner
+        hasn't seen. Their own reply since is no reason to refuse: they just wrote it."""
+        anchor = db.execute(f'SELECT {COLUMNS} FROM events WHERE id=?', (event,)).fetchone()
+        field = check_now.thread_field(anchor['kind'], _meta(anchor))
+        own, slack = self.owner_emails(), getattr(self.store, 'owner_user_ids', ()) or ()
+        intercom, primary = intercom_admin_ids(accounts), own_addresses.mail_primaries(accounts)
+        return any(r['id'] != event and last_word(r['kind'], meta := _meta(r), r['title'])
+                   and not owner_wrote(r['kind'], meta, slack, own, intercom, primary=primary)
+                   for r in (_thread_query(db, anchor, field, (anchor['occurred_at'], event)) if field else ()))
+
     def inbox_change(self, name, args, owner_dashboard=False):
         """Owner dashboard only. One transaction for a conversation and every linked To-do."""
         if not owner_dashboard or not on(self.config):
@@ -766,7 +777,7 @@ class InboxApp:
             if choice == 'area':  # Move to Work or Personal: the owner's word on this conversation, kept (inbox_areas)
                 inbox_areas.move(db, thread, row, args.get('area'), stamp)
                 return {'area': args['area'], 'line': i18n.t('Moved to Work' if args['area'] == 'work' else 'Moved to Personal')}
-            if choice in ('times', 'done', 'snooze') and event != row['id']:
+            if choice in ('times', 'done', 'snooze') and event != row['id'] and self._written_since(db, event, accounts):
                 raise OwnerError(i18n.t('This conversation has changed.'))
             if choice == 'times':
                 todos = linked(db, row, todo_states.OPEN)

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {leaveAsks} from './page-calls.mjs';
 import {toastOnTop} from './toast-seen.mjs';
 const {chromium}=await import('./browser.mjs');
 
@@ -95,7 +96,7 @@ try{
   // New board from scratch from the menu
   await page.locator('.board-menu summary').click();await page.locator('[data-board-new]').click();await page.locator('#board-dialog[open]').waitFor();
   assert.equal(await page.locator('#board-dialog-title').textContent(),'New board');assert.equal(await page.locator('#board-form [name="name"]').inputValue(),'');
-  await page.keyboard.press('Escape');await context.close()}
+  await page.locator('#board-form [name="name"]').fill('Hiring');await leaveAsks(page,page.locator('#board-dialog'),()=>page.locator('#board-dialog [data-ed-close]').first().click());await context.close()}
  // A long stage chain on a phone wraps without leaving one stage alone on its line
  for(const width of [390,360]){data=fresh();data.suggestions[0].stages=['Discovery','Demo','Trial','Decision','Won','Signed'].map(name=>({name}));
   const {context,page}=await open(width,780);

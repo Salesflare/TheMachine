@@ -50,6 +50,11 @@ export async function quiet(page,requests=TRACKED.get(page)||(()=>0),{frames=8,t
   if(Date.now()>end)assert.fail(`the page kept changing for ${timeout} ms`);
   await new Promise(r=>setTimeout(r,20))}}
 
+// A form with something typed: close() asks once and keeps it when the answer is no, and closes it when it is yes
+export async function leaveAsks(page,form,close){const said=[],no=d=>{said.push(d.message());return d.dismiss()};
+ page.on('dialog',no);await close();await settled(()=>said,['Close without saving your changes?'],'closing asks once');page.off('dialog',no);
+ assert.ok(await form.isVisible(),'No keeps the form');page.once('dialog',d=>d.accept());await close();await form.waitFor({state:'hidden'})}
+
 // What the page shows once it has caught up: get() again until it deep-equals want (or the time is up, then the usual
 // assertion with the last value). For a check right after a call is answered, while the page may still redraw.
 export async function settled(get,want,message,{timeout=30000}={}){const end=Date.now()+timeout;let got;

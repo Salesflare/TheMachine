@@ -24,8 +24,9 @@ function replyBox(d,chat,box){const s=sendDraft,text=$('#send-body'),said=$('#se
  else{put(go,$('#send-dialog .snooze-heading button'),'before');gmBox(d,s,box,head,rich,put,on)}
  // kept till it's sent
  lazyRun('kept',()=>ktReady.then(()=>chat&&replyOld(s)).then(()=>{if(!d.open||sendDraft!==s)return;const e=ktGet(s.key);
-  if(e?.v&&!box.pend.some(p=>p.body===e.v.b&&Date.parse(p.occurred_at)>=e.at)&&!(chat?text.value:rich.textContent).trim()){if(chat){text.value=e.v.b;text.dispatchEvent(new Event('input'))}else mailLoad(e.v.b,false)}
-  const keep=e=>{if(e.detail!=='reply-send'&&sendDraft===s)replyKeep(s.key,chat?text.value:mailBody(mailModel(rich)))};
+  if(e?.v&&!box.pend.some(p=>p.body===e.v.b&&Date.parse(p.occurred_at)>=e.at)&&!(chat?text.value:rich.textContent).trim()){if(chat){text.value=e.v.b;text.dispatchEvent(new Event('input'))}else{s.putRows?.(e.v.r);mailLoad(e.v.b,false)}}
+  const keep=e=>{if(e.detail!=='reply-send'&&sendDraft===s)replyKeep(s.key,chat?text.value:mailBody(mailModel(rich)),0,s.rows?.())};
+  s.rowsKept=()=>rich.textContent.trim()&&keep({});
   on(text,'input',keep);on(rich,'input',keep)}));
  // its title, Draft it for me, Send later, an email's thread (events-reply-more.js)
  lazyRun('replymore',()=>{if(d.open&&sendDraft===s)replyMore(d,chat,box,go)});

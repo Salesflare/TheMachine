@@ -63,7 +63,7 @@ const routineSource=s=>{const r=s.routine,day=sourceDay(sourceParts(s.source_lin
 const notesTodo=s=>/\.(notes|summary)$/.test(s.source_mark?.kind||'')&&hasOriginal(s);
 // the date never splits over two lines
 const sourceHtml=v=>{const t=sourceText(v),i=t.lastIndexOf(' · ');return html`<span class="src">${i<0?t:html`${t.slice(0,i+3)}<span class="src-date">${t.slice(i+3)}</span>`}</span>`};
-const syncError=v=>v==='android_feed_unavailable'?'Notification bridge unavailable':v==='android_offline'?'Phone disconnected':v==='android_notifications_unavailable'?'Android notifications unavailable':v==='android_gateway_unavailable'?'Connection to The Machine unavailable':/^network/.test(v)?'Connection problem':v==='timeout'?'Connection timed out':/^slack(:HTTP_429|_ratelimited)$/.test(v)?'Slack rate limit':readableError(v);
+const syncError=v=>v==='android_feed_unavailable'?'Notification bridge unavailable':v==='android_offline'?'Phone disconnected':v==='android_notifications_unavailable'?'Android notifications unavailable':v==='android_needs_app'?'Connect your phone again, from The Machine app on it':v==='android_gateway_unavailable'?'Connection to The Machine unavailable':/^network/.test(v)?'Connection problem':v==='timeout'?'Connection timed out':/^slack(:HTTP_429|_ratelimited)$/.test(v)?'Slack rate limit':readableError(v);
 // Error codes like linkedin_read_failed, in words: the source's name and what went wrong.
 // A source stopped until the owner fixes it, or their organization's admin (microsoft_signin_blocked): said on its card, never a silent gap (telegram_store.ERRORS)
 const TELEGRAM_STOP={telegram_logged_out:'Logged out of Telegram',telegram_app_blocked:'Telegram stopped accepting the app ID',signal_unlinked:'Signal unlinked this Machine',whatsapp_unlinked:'WhatsApp unlinked this Machine',signal_outdated:'Update The Machine for Signal',imessage_no_access:'Needs Full Disk Access on the Mac',microsoft_signin_blocked:'Blocked by your organization',connector_code:'Its code needs an update',rankshift_no_brand:'No brand to follow',trakkr_no_brand:'No brand to follow'};
@@ -620,7 +620,7 @@ const ownerStepChoices=(choices,s)=>[...(s?.origin==='machine'&&s.machine_fix?[[
 // Set by hand it stays; otherwise the review or the project its thread or people are on chose it.
 // The chip opens the project's page; Project under Details opens the picker. Its Save waits for a new choice.
 const projectChip=s=>s.project_node?html`<a class="chip project-link" href="${graphHash(s.project_node.node_id)}" title="${s.project_node.name}">${raw(CHIP_ICON.project)}<span>${s.project_node.name}</span></a>`:'';
-async function cardProjectPick(id,anchor){const inChat=!!anchor.closest('.chat-main');let names=[];try{const r=await request('api/graph?view=projects');names=r.projects||[]}catch{}
+async function cardProjectPick(id,anchor){const inChat=!!anchor.closest('.chat-main');let names=[];try{const r=await request('api/graph?view=projects');names=r.projects||[]}catch(e){errCaught(e);toast(e.message,true);return}
  // The chat or card may have been drawn again while the projects came: the picker goes where its button is now
  if(!anchor.isConnected)anchor=(inChat?document.querySelector(`.chat-layout[data-chat="${CSS.escape(id)}"]`):document.getElementById('task-'+id))?.querySelector('[data-card-project]')||anchor;
  const s=(state.suggestions||[]).find(x=>x.id===id)||{},cur=s.project_node?.node_id||'';document.querySelector('.project-picker')?.remove();

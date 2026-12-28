@@ -125,7 +125,7 @@ def resolve(app, db, plan, found, area, question):
             ids += same
         elif area and any(a['id'] not in in_view for a in own(config)):
             outside.append(w)
-        elif len(found) < LISTED and not _known(config, w):
+        elif len(found) < LISTED and not _known(config, w) and not _theirs(app, db, plan, w):
             missing.append(w)
     ids = list(dict.fromkeys(ids))
     if not (ids or missing or elsewhere or other or outside):
@@ -134,6 +134,13 @@ def resolve(app, db, plan, found, area, question):
     accounts = own_addresses.own_accounts(config)
     called = {a['id']: by_id.get(a['id']) or name(a, accounts) for a in accounts if a.get('id') in ids}
     return {'ids': ids, 'names': [called[i] for i in ids if i in called], 'missing': missing, 'elsewhere': elsewhere, 'other': other, 'outside': outside}
+
+
+def _theirs(app, db, plan, words):
+    """Whether that place is where the person asked about works ("Mila at Northwind Analytics"), and no mailbox: their organization goes by it."""
+    plain = lambda text: ''.join(re.findall(r'\w', str(text or ''))).casefold()
+    orgs = [app.search_ask_org(db, row) for row, _, _ in app.search_ask_people(db, plan['person'])[:TOLD]] if plan.get('person') else []
+    return any(o and plain(words) in (plain(o['name']), plain(o['id'].removeprefix('org:').split('.')[0])) for o in orgs)
 
 
 def health(view, account, t, tz):

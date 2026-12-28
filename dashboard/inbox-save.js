@@ -21,8 +21,10 @@ async function ibSaveNow(id,choice,more,d,taken){if(id in ibBusy)return;const go
  catch(e){errCaught(e);ibGive(gone);if(d?.open)$('#snooze-error').textContent=e.message;else toast(e.message,true)}finally{delete ibBusy[id]}}
 // the snooze dialog's code is its own part (dashboard_parts.py 'snooze'): loaded on the first press. closed: called
 // once the picker is gone, picked or not (a swiped row comes back unless it was snoozed), or didn't open
-function ibSnoozeNow(id,closed){lazyRun('snooze',async()=>{const d=$('#snooze-dialog'),quick=$('.snooze-presets'),was=[...quick.childNodes];try{
- const r=await ibPost(id,'times');if(d.open)return closed?.();setHTML(quick,html`${r.choices.map(([o,label])=>html`<button type="button" data-snooze="${o}">${label}</button>`)}`);
+function ibSnoozeNow(id,closed){lazyRun('snooze',async()=>{const d=$('#snooze-dialog'),quick=$('.snooze-presets'),was=[...quick.childNodes];if(d.open)return closed?.();let on=true;try{
+ setHTML(quick,html`<p class="muted" role="status">${t('Loading…')}</p>`);
  snoozePick=pick=>{try{const at=pick?!pick.includes('T')?null:pick:snoozeAt();if(at||pick)ibSaveNow(id,'snooze',at?{snoozed_until:at}:{snooze_option:pick},d)}catch(e){$('#snooze-error').textContent=e.message}};
- d.addEventListener('close',()=>{snoozePick=null;quick.replaceChildren(...was);closed?.()},{once:true});snoozeShow(r.until,false)
- }catch(e){errCaught(e);toast(e.message,true);closed?.()}})}
+ d.addEventListener('close',()=>{on=false;snoozePick=null;quick.replaceChildren(...was);closed?.()},{once:true});snoozeShow(null,false);  // open at once, its times when they are in
+ const r=await ibPost(id,'times');if(!on)return;setHTML(quick,html`${r.choices.map(([o,label])=>html`<button type="button" data-snooze="${o}">${label}</button>`)}`);
+ if(!$('#snooze-quick').hidden)snoozeShow(r.until,false)
+ }catch(e){errCaught(e);if(on){quick.replaceChildren();$('#snooze-error').textContent=e.message}}})}

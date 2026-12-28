@@ -2,7 +2,7 @@
 // It hands the whole outcome over as a goal (machine/routines/goals.py), whose progress shows on What I've learned; the owner stays where
 // they were. A goal's own editor there (learning-goals.js) has the same fields.
 function careOpen(text,area){let d=$('#goal-care');
- if(!d){d=make('dialog',{id:'goal-care','aria-labelledby':'goal-care-title'});document.body.append(d);d.addEventListener('submit',careSave);
+ if(!d){d=make('dialog',{id:'goal-care','data-leave':'','aria-labelledby':'goal-care-title'});document.body.append(d);d.addEventListener('submit',careSave);
   d.addEventListener('click',e=>{if(e.target.closest('[data-care-close]'))d.close()})}
  setHTML(d,html`<form><div class="snooze-heading"><h2 id="goal-care-title">${t('Take care of this')}</h2><button type="button" data-care-close aria-label="${t('Close')}">×</button></div>
  <label>${t('Goal')}<textarea name="text" rows="2" maxlength="180" required>${text}</textarea></label>

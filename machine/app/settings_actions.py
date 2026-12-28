@@ -17,7 +17,7 @@ from machine.fleet import core as fleet
 import help_topics
 from machine import load_speed
 from machine import locale_prefs
-from machine import ai_training, fast_paths, openclaw_cli, run_counts, speed_days, work_report
+from machine import ai_training, fast_paths, openclaw_cli, openclaw_off, run_counts, speed_days, work_report
 from machine.app.card_chat import save_hours
 from machine.config import LOG
 from machine.faults import code_version, running_release
@@ -197,7 +197,7 @@ class SettingsActionsApp:
         if not owner_dashboard:
             raise OwnerError('Only the owner can do this, on the dashboard')
         if name == 'model_reset':
-            reply = getattr(self, 'model_usage_reply', None) or usage_status(self.config, openclaw_cli.run)  # the owner waits
+            reply = getattr(self, 'model_usage_reply', None) or (self.plan_usage() if openclaw_off.on(self.config) else usage_status(self.config, openclaw_cli.run))  # the owner waits
             key = str(args.get('key') or '')
             if not re.fullmatch(r'[A-Za-z0-9-]{8,80}', key):
                 raise ValueError('Invalid request')

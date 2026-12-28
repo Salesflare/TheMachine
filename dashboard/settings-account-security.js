@@ -21,7 +21,7 @@ const acctWait=()=>`<div class="acct-body"><small${acctSec.err?' role="alert"':'
 // The address: the name before the Machines' domain, with names.claim's own limits and why not
 function acctNameBody(){const u=acctSec.u;if(!u)return acctWait();
  const note=u.moving_to?t('Moving to {} in a minute or so.',u.moving_to):u.wait?t('You can change it again from {}.',acctDay(u.wait)):t('Your old address forwards for 30 days. You can change it once a week.');
- return`<div class="acct-body"><form class="acct-name" data-acct-name><label class="acct-name-field"><input name="name" value="${esc(u.name||'')}" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(t('Username'))}" required><span translate="no">.${esc(u.domain)}</span></label><button class="primary">${esc(t('Save'))}</button></form>${acctSec.err?`<small class="acct-error" role="alert">${esc(acctSec.err)}</small>`:''}<small>${esc(note)}</small></div>`}
+ return`<div class="acct-body"><form class="acct-name" data-acct-name><label class="acct-name-field"><input name="name" value="${esc(acctSec.typed||u.name||'')}" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(t('Username'))}" required><span translate="no">.${esc(u.domain)}</span></label><button class="primary">${esc(t('Save'))}</button></form>${acctSec.err?`<small class="acct-error" role="alert">${esc(acctSec.err)}</small>`:''}<small>${esc(note)}</small></div>`}
 // Passkeys (Rename, Remove), the app's sign-ins (Sign out) and the phones that get notifications (Remove); then the two
 // ways that stay on the account's page, as text links
 function acctSecBody(d){const v=acctSec.v;if(!v)return acctWait();
@@ -34,12 +34,12 @@ function acctSecBody(d){const v=acctSec.v;if(!v)return acctWait();
  const phones=v.phones.map(p=>item(p.name,[t('Added {}',acctDay(p.added))],btn('phone_remove:'+p.id,'Remove')));
  const hop=label=>`<form method="post" action="/_machine/account-hop"><input type="hidden" name="to" value="security"><button class="acct-quiet">${esc(t(label))}</button></form>`;
  return`<div class="acct-body">${head('Passkeys')}${keys.join('')||`<div class="acct-item"><small>${esc(t('None yet'))}</small></div>`}${apps.length?head('Signed in to the app')+apps.join(''):''}${phones.length?head('Phones with notifications')+phones.join(''):''}${acctSec.err?`<small class="acct-error" role="alert">${esc(acctSec.err)}</small>`:''}${(d.actions||[]).includes('security')?`<div class="acct-links">${hop('Add a passkey')}${hop('New recovery codes')}</div>`:''}</div>`}
-async function acctOpen(k){acctSec={...acctSec,open:acctSec.open===k?'':k,edit:'',err:''};renderAccount();if(!acctSec.open)return;
+async function acctOpen(k){acctSec={...acctSec,open:acctSec.open===k?'':k,edit:'',err:'',typed:''};renderAccount();if(!acctSec.open)return;
  try{acctSec[k==='security'?'v':'u']=await acctCall(k)}catch(err){errCaught(err);acctSec.err=err.message}renderAccount();
  if(k==='username')$('[data-acct-name] input')?.focus()}
 // A change: the part's new state; the account's counts read again (loadAccount) so the row above says the same
 async function acctChange(part,body,done){acctSec.err='';
- try{acctSec[part==='security'?'v':'u']=await acctCall(part,body);if(done)notice(t(done));renderAccount();loadAccount(true)}
+ try{acctSec[part==='security'?'v':'u']=await acctCall(part,body);acctSec.typed='';if(done)notice(t(done));renderAccount();loadAccount(true)}
  catch(err){errCaught(err);acctSec.err=err.message;renderAccount()}}
 $('#acct-list').addEventListener('click',async e=>{const go=e.target.closest('[data-acct-in]'),b=e.target.closest('[data-sec]');
  if(go){if(go.dataset.acctIn==='data')settingsAt('settings-export');else acctOpen(go.dataset.acctIn);return}
@@ -50,4 +50,4 @@ $('#acct-list').addEventListener('click',async e=>{const go=e.target.closest('[d
 $('#acct-list').addEventListener('submit',async e=>{const f=e.target;if(!f.matches('[data-acct-name],[data-sec-rename]'))return;e.preventDefault();
  const name=f.elements.name.value.trim();if(!name)return;f.querySelector('button').disabled=true;
  if(f.dataset.secRename){acctSec.edit='';await acctChange('security',{action:'rename',id:f.dataset.secRename,name},'Renamed')}
- else await acctChange('username',{name:name.toLowerCase()},'Saved.')});
+ else{acctSec.typed=name;await acctChange('username',{name:name.toLowerCase()},'Saved.')}});  // refused: what was typed stays
