@@ -276,7 +276,7 @@ def fields(block, op, data):
         loose = {k: v for k, v in op.items() if k in (tables[block['table']]['tables'][block['table']].get('only') or ()) and k != 'title' and v}
         if loose and 'only' not in op:  # a filter given next to the table instead of in `only`
             op = dict(op, only=loose)
-        if clean:  # what it counts by and the part it keeps (machine/app/page_kept.py)
+        if clean:  # what it counts by and the part it keeps (machine/knowledge/page_kept.py)
             block.update({k: v for k, v in clean(op, was if was['table'] == block['table'] else {}).items() if v})
     elif kind == 'text':
         block['text'] = str(op.get('text', block.get('text', ''))).strip()[:8000]

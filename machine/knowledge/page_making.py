@@ -2,8 +2,8 @@
 (machine/engine/tools/page_maker.py); its page under construction lives here, in memory, and is gone with it.
 
 What is kept with a page: `made` {asked: what they said, at, missing: what wasn't found}, and its blocks, each with `made`: their values are those of that moment. While a run is on,
-`making` {job, asked, quiet, tries}; what is on screen meanwhile (a first look, then the page before it is read once more) isn't kept. A run that fails or takes longer than MOST:
-a new page is made the other way (living_pages.say), one that was there stays as it was. A page they open that is older than a day is made again behind it."""
+`making` {job, asked, quiet, tries}; what is on screen meanwhile (a first look, then the page before it is read once more) isn't kept. A run that fails or takes longer than MOST
+says so, with Try again, and what was there stays. What the owner wrote on a page themselves stays when it is made again, and what they took off stays off. A page they open that is older than a day is made again behind it."""
 import datetime as dt
 import threading
 import uuid
@@ -16,7 +16,9 @@ from machine.config import LOG
 from machine.knowledge import living_pages, note_pages, page_query, page_work
 
 KIND = 'pagemaker'
-MOST = 90           # seconds of one run (engine/kinds)
+MOST = 180          # seconds of one run (engine/kinds)
+LONG = 60           # seconds after which the page says that this one takes longer
+MEASURED = ('openai/gpt-6.2-sol', 'openai-codex/gpt-6.2-sol')  # the models it was measured with, on the owner's ChatGPT plan (evals/pages/README.md)
 OLD = 24 * 3600     # seconds after which a page that is opened is made again
 ASKED = 4           # sentences that are kept: the first, and the last changes
 NOW = {}            # job -> what is being made (Making), the round it is in, the look on screen, what it does now
@@ -31,6 +33,9 @@ def on(app):
     """Whether pages are made this way here: our own engine takes the run."""
     if app.config.get('pages_by_queries') is not True:  # evals/pages/README.md
         return False
+    model = str(models.openclaw_model(app.config) or '').partition('@')[0]
+    if model not in MEASURED or models.key_configured(app.config, model):  # Included AI, Claude and paid keys: not until it is measured there
+        return False
     loop = app.own_loop()
     return bool(loop and loop.takes(request(app, 'x')))
 
@@ -40,9 +45,16 @@ def fits(page):
     return not page['blocks'] or bool(page.get('made'))
 
 
-def said(asked):
-    """The request as the model gets it: the first sentence, and what they said about the page since."""
-    return asked[0] if len(asked) < 2 else asked[0] + '\nThe page is there. What they said about it since, the last one goes first where they differ: ' + ' / '.join(asked[1:])
+def said(asked, off=()):
+    """The request as the model gets it: the first sentence, what they said about the page since, and what they took off it."""
+    return asked[0] + ('\nThe page is there. What they said about it since, the last one goes first where they differ: ' + ' / '.join(asked[1:]) if len(asked) > 1 else '') \
+        + ('\nThey took these parts off the page, leave them out unless they ask for them now: ' + ' / '.join(off) if off else '')
+
+
+def taken_off(page):
+    """The names of the parts that were made and that the owner removed."""
+    made, there = page.get('made') or {}, {b['key'] for b in page.get('blocks') or ()}
+    return list(dict.fromkeys([*(made.get('off') or ()), *(title for key, title in made.get('parts') or () if title and key not in there)]))[-6:]
 
 
 def begin(app, node, sentence=None, quiet=False):
@@ -61,7 +73,7 @@ def begin(app, node, sentence=None, quiet=False):
         page.update(making=dict(job=job, asked=asked, quiet=quiet, began=timeutil.now()), wants=None)
         living_pages.save(db, page)
     try:
-        made = page_query.Making(app, said(asked), lambda prompt: review(app, prompt), show=lambda look: seen(job, look))
+        made = page_query.Making(app, said(asked, taken_off(page)), lambda prompt: review(app, prompt), show=lambda look: seen(job, look))
     except Exception as error:  # noqa: BLE001 - the page says that it didn't work, with a way on
         LOG.warning('page not begun error=%s', type(error).__name__)
         stopped(app, node, job, 'failed')
@@ -126,7 +138,10 @@ def done(app, job):
                 b.pop(k, None)
             if b['type'] == 'chart':
                 b.update(own=b['series'][0]['name'], others=[], change=None, **{'with': [x['name'] for x in b['series'][1:]], 'as': 'line'})
-        after = dict(kept, title=kept['title'] if kept.get('named') else page['title'], blocks=blocks, last=len(blocks), made=dict(asked=making['asked'], at=timeutil.now(), missing=page['not_found']), making=None)
+        own = [b for b in kept['blocks'] if not b.get('made')]  # what they wrote themselves
+        parts = [[b['key'], b.get('title') or ''] for b in blocks]
+        off = [x for x in taken_off(kept) if x not in {title for _, title in parts}]
+        after = dict(kept, title=kept['title'] if kept.get('named') else page['title'], blocks=[*blocks, *own], last=max(kept.get('last') or 0, len(blocks)), made=dict(asked=making['asked'], at=timeutil.now(), missing=page['not_found'], parts=parts, off=off), making=None)
         return living_pages.changed(kept, after) if not making.get('quiet') and kept['blocks'] else after
     if update(app, now['node'], job, ready):
         page_work.done(app, now['node'])
@@ -146,17 +161,11 @@ def over(app, job):
 
 
 def stopped(app, node, job, why):
-    other = []
-
     def ended(db, page):
         if page['making'].get('quiet'):
             return dict(page, making=None, tried=timeutil.now())
-        if why == 'failed' and not page['blocks']:
-            other.append(page['making']['asked'][-1])
-            return dict(page, making=None, wants=dict(say=other[0], why='working', service=None))
         return dict(page, making=dict(page['making'], job=None, why=why))
-    if update(app, node, job, ended) and other:  # tried again by living_pages.tick when this fails too
-        app.routine_spawn(lambda key: living_pages.say(app, node, other[0], waited=True), 'page:' + node)
+    update(app, node, job, ended)
 
 
 def stop(app, node):
@@ -202,6 +211,8 @@ def opened(app, page):
     made = page.get('made')
     if not made or page.get('making'):
         return
+    if {key: title for key, title in made.get('parts') or ()} != {b['key']: b.get('title') or '' for b in page['blocks'] if b.get('made')}:
+        return  # changed by hand since: made again only when they ask
     at = max(made['at'], page.get('tried') or '')
     if timeutil.clock().timestamp() - dt.datetime.fromisoformat(at.replace('Z', '+00:00')).timestamp() > OLD:
         app.routine_spawn(lambda key: begin(app, page['id'], quiet=True), 'page-old:' + page['id'])
@@ -220,7 +231,7 @@ def shown(page, out, there):
         found = there([i for b in page['blocks'] for i in b.get('sources') or ()])
         out['messages'] = sorted(found.values(), key=lambda m: m['occurred_at'], reverse=True)
     if making:
-        out['work'] = dict(state='running' if making.get('job') else 'part', why=making.get('why'), until=None, doing=now.get('doing'), say=making['asked'][-1], quiet=bool(making.get('quiet')), fast=True)
+        out['work'] = dict(state='running' if making.get('job') else 'part', why=making.get('why'), until=None, doing=now.get('doing'), say=making['asked'][-1], quiet=bool(making.get('quiet')), fast=True, long=bool(now) and timeutil.clock().timestamp() - now['at'] > LONG)
     return out
 
 

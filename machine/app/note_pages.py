@@ -12,7 +12,7 @@ from email.utils import parseaddr
 from time import monotonic
 
 from i18n import t
-from machine.app import page_kept
+from machine.knowledge import page_kept
 from machine.app import page_own
 from machine.app import passkey_notice
 from machine.experiments import questions
