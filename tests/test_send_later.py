@@ -429,6 +429,46 @@ class SendLater(unittest.TestCase):
         self.run_step(plus(LATER, minutes=5), self.app(machine_main.Store(self.path)))
         self.assertEqual((self.transport.attempts, self.transport.sent, self.job()['status']), ({self.sid: 1}, [], 'uncertain'))
 
+    def unconfirmed(self):
+        self.prepared()
+        self.schedule(later=None)
+        self.transport.send = lambda action, job: {}
+        self.run_step(plus(APPROVED, seconds=5))
+        self.assertEqual(self.job()['status'], 'uncertain')
+        del self.transport.send
+
+    def test_one_that_isnt_confirmed_yet_is_not_said_to_be_scheduled(self):
+        self.unconfirmed()
+        with self.assertRaisesRegex(OwnerError, 'An earlier try may have gone out'):
+            self.schedule(approval='a2')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM scheduled_sends').fetchone()[0], 0)
+
+    def test_one_already_on_its_way_is_not_said_to_be_scheduled(self):
+        self.prepared()
+        self.schedule(later=None)
+        with self.assertRaisesRegex(OwnerError, 'already on its way'):
+            self.schedule(approval='a2')
+
+    def test_one_without_a_trace_is_scheduled_again_and_goes_once(self):
+        self.unconfirmed()
+        with self.store.connect() as db:
+            db.execute("UPDATE action_jobs SET updated_at='2026-10-19T08:00:00+00:00',retry_at=?", (plus(LATER, days=1),))
+        self.assertEqual(self.schedule(approval='a2')['status'], 'scheduled')
+        self.run_step(plus(LATER, seconds=2))
+        self.assertEqual((self.job()['status'], len(self.transport.sent)), ('sent', 1))
+
+    def test_one_found_after_all_is_not_sent_again_at_its_time(self):
+        self.unconfirmed()
+        with self.store.connect() as db:
+            db.execute("UPDATE action_jobs SET updated_at='2026-10-19T08:00:00+00:00',retry_at=NULL")
+        self.schedule(approval='a2')
+        self.transport.in_sent_mail.add(self.sid)
+        self.run_step(plus(APPROVED, minutes=5))
+        self.assertEqual((self.job()['status'], self.row()['state'], self.todo()['status']), ('sent', 'canceled', 'completed'))
+        self.run_step(plus(LATER, seconds=2))
+        self.assertEqual(self.transport.sent, [])
+
     def test_a_failed_send_is_told(self):
         self.scheduled()
         self.transport.refuse.add(self.sid)

@@ -746,8 +746,8 @@ class CardActionsApp:
         # 2026-12-23 doesn't say which message was tapped; without card_send it puts no Send at once under a text of the app's
         check=(lambda db:refuse_unseen(db,args['suggestion_id'],args['revision'],str(args['message_id']))) if source=='telegram' and args.get('message_id') and args.get('review') is not True else None
         result=self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later,check=check)
-        if not later:
-            self.wake_approved_reply(args['suggestion_id'],args['revision'],args['approval_id'])
+        if later:return send_later.scheduled(result)
+        self.wake_approved_reply(args['suggestion_id'],args['revision'],args['approval_id'])
         return result
 
     def refresh_card_action(self, name, args, owner_dashboard=False):

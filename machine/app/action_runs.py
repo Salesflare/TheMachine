@@ -258,6 +258,7 @@ class ActionRunsApp:
                     if db.execute("UPDATE action_jobs SET status='sent',message_id=?,error=NULL,updated_at=? WHERE id=? AND status IN ('sending','uncertain')",(result['message_id'],now(),job['id'])).rowcount and action['kind'] in VERIFIED_KINDS:
                         note_first(db,'first_verified_action',action['kind'])  # the provider confirmed it (first_cards_report)
                     action_effects.executed(db,job['id'],result)  # its receipt and effect key, as found
+                    send_later.found_sent(db,job,now())
                     queue_thread_snooze(db,action,job);queue_delegate_wait(db,action,job,result);self.handoff_mail.sent(db,action,job,result)
                     if action['kind']=='doc_write':settle_doc_write(self.store,db,job['suggestion_id'],job['id'],action,result.get('url'))
                     elif action['kind']!='merge':settle_sent(self.store,db,job['suggestion_id'],job['id'],next_actions.label(action),calendar_writes.done(action) if action['kind']=='calendar' else doc_writes.done(action) if action['kind']=='doc_write' else linear_writes.done(action) if action['kind']=='linear' else drive_writes.done(action) if action['kind']=='drive' else None)

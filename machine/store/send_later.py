@@ -161,12 +161,13 @@ def _job(db, row, status, at, error=None):
     """The scheduled send's outbox job in this status: a new one, or the earlier one of this draft that didn't go. None
     when that one is on its way or went: never a second send."""
     action, stamp = json.loads(row['payload']), at
-    previous = db.execute('SELECT id,status FROM action_jobs WHERE suggestion_id=? AND revision=?', (row['suggestion_id'], row['revision'])).fetchone()
+    previous = db.execute('SELECT id,status,message_id FROM action_jobs WHERE suggestion_id=? AND revision=?', (row['suggestion_id'], row['revision'])).fetchone()
     if previous is None:
         job_id = uuid.uuid4().hex
         insert_job(db, job_id, row['suggestion_id'], row['revision'], action, status, stamp, row['approval_id'], row['source'], row['basis'], error=error)
         return job_id
-    if previous['status'] not in RESEND:
+    # An unconfirmed one was only scheduled once the owner might send it again (send_retry_ok), and nothing was found since
+    if previous['status'] not in RESEND and not (previous['status'] == 'uncertain' and not previous['message_id']):
         return None
     db.execute('UPDATE action_jobs SET status=?,retry_at=NULL,error=?,updated_at=?,approval_id=?,source=?,payload=?,basis=? WHERE id=?',
                (status, error, stamp, row['approval_id'], row['source'], encoded(action), row['basis'], previous['id']))
@@ -216,6 +217,27 @@ def schedule(db, suggestion, revision, action, approval_id, source, basis, send_
     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (sid,))
     _log(db, row, 'scheduled', at)
     return {'status': 'scheduled', 'send_at': send_at}
+
+
+def scheduled(result):
+    """The answer to a Send later (Store.confirm_action), or why nothing is scheduled: the page says when it goes."""
+    if result['status'] == 'scheduled':
+        return result
+    raise OwnerError(i18n.t('An earlier try may have gone out. I’m still checking, so this isn’t scheduled.' if result['status'] == 'uncertain' else
+                            'It was already sent, so this isn’t scheduled.' if result['status'] in ('sent', 'done') else
+                            'It’s already on its way, so this isn’t scheduled.'))
+
+
+def found_sent(db, job, at):
+    """An unconfirmed message turned out to have gone while the owner had it scheduled to go again: it isn't sent twice, and
+    its to-do is back to be settled as sent."""
+    rows = waiting(db, job['suggestion_id'])
+    mine = [r for r in rows if r['revision'] == job['revision']]
+    for row in mine:
+        db.execute("UPDATE scheduled_sends SET state='canceled',updated_at=? WHERE id=?", (at, row['id']))
+        _log(db, row, 'canceled', at)
+    if mine and len(mine) == len(rows):
+        _wake(db, job['suggestion_id'], 'send_later_canceled', at)
 
 
 def _one(db, suggestion_id):
