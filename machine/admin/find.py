@@ -192,7 +192,7 @@ def line(r):
         out += ['canceled'] if row.get('canceled') else []
         out += ['not confirmed: only an invoice from a sender that sent nothing else'] if row.get('unconfirmed') else []
         for i in row.get('parcels', ())[:4]:
-            state = STATES.get(i.get('state'), 'state not known')
+            state = 'went back to the shop, not delivered' if i.get('back') else STATES.get(i.get('state'), 'state not known')
             out.append(' '.join(x for x in ('parcel', i.get('carrier'), i.get('number'), state, f"since {i['at'][:10]}" if i.get('at') else '',
                                             f"expected {i['expected']}" if i.get('expected') and i.get('state') not in ('delivered', 'returned', 'pickup') else '',
                                             f"at {i['place']}" if i.get('place') and i.get('state') == 'pickup' else '',

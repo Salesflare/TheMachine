@@ -16,11 +16,11 @@ TODAY = '2026-06-20'
 
 def main():
     global SET
-    SET = 'cases-came-blind.json' if '--blind' in sys.argv else 'cases-came.json'
+    SET = 'cases-came-blind.json' if '--blind' in sys.argv else 'cases-came-blind2.json' if '--blind2' in sys.argv else 'cases-came.json'
     one.SET = SET
-    one.OWNER[SET] = '' if '--blind' in sys.argv else 'Robin Owner'  # the blind set greets another buyer in each language
+    one.OWNER[SET] = 'Robin Owner' if SET == 'cases-came.json' else ''  # the blind set greets another buyer in each language
     one.score = lambda *_: None  # its own is of orders with several senders
-    step, file, *more = [a for a in sys.argv[1:] if a != '--blind']
+    step, file, *more = [a for a in sys.argv[1:] if not a.startswith('--')]
     from machine.admin import page, papers, rows, same
     folder, store, by, batches = one.mailbox()
     one.BY.update(by)

@@ -415,6 +415,40 @@ class NextParcel(unittest.TestCase):
                                      (9, {'expected': '2026-12-06'})), [('LM66210433', 'delivered', '2026-12-06')])
 
 
+class WentBack(unittest.TestCase):
+    setUp, small, mail, step, ask, names = (getattr(Page, k) for k in ('setUp', 'small', 'mail', 'step', 'ask', 'names'))
+    model = test_admin.Admin.model
+
+    def tell(self, title, role, parcel=None, **more):
+        self.mail(f'{title}, order TT-7001', f'Order TT-7001: {title}. Total €40.00', {'role': role, 'supplier': 'Tea shop', 'order': 'TT-7001', **({'parcels': [parcel]} if parcel else {}), **more}, sender='Tea shop <orders@tea-shop.example>')
+        self.step()
+        return [(r['parcels'][0]['state'], r['parcels'][0].get('back')) for r in self.ask()['way']['rows']]
+
+    def sent(self):
+        self.tell('Thank you', 'order', total='40.00', currency='EUR', items=[{'name': 'Tea'}])
+        self.assertEqual(self.tell('It is on its way', 'parcel', {'state': 'shipped'}), [('shipped', None)])
+
+    def test_one_that_never_came_stays_until_another_is_sent(self):
+        self.sent()
+        self.assertEqual(self.tell('It came back to us', 'parcel', {'state': 'returned'}), [('problem', True)])
+        self.assertEqual(self.tell('Sent again', 'parcel', {'state': 'shipped'}), [('shipped', None)])
+
+    def test_or_until_the_money_is_back(self):
+        self.sent()
+        self.assertEqual(self.tell('It came back to us', 'parcel', {'state': 'returned'}), [('problem', True)])
+        self.assertEqual(self.tell('Your refund', 'refund', total='40.00', currency='EUR'), [])
+
+    def test_one_the_buyer_sent_back_is_done(self):
+        self.sent()
+        self.tell('Delivered', 'parcel', {'state': 'delivered'})
+        self.assertEqual(self.tell('Your return arrived', 'parcel', {'state': 'returned'}), [])
+
+    def test_with_a_return_that_was_asked_for_too(self):
+        self.sent()
+        self.tell('Your return label', 'return')
+        self.assertEqual(self.tell('Your return arrived', 'parcel', {'state': 'returned'}), [])
+
+
 class PaidBack(unittest.TestCase):
     def test_all_of_an_order_that_named_no_total(self):
         row = {'bought_on': '2026-12-01', 'papers': [{'at': '2026-12-03'}], 'items': [{'name': 'Lamp', 'price': '94.00'}, {'name': 'Bulb', 'price': '3.50', 'qty': '2'}], 'parcels': [{'state': 'shipped', 'at': '2026-12-03'}]}

@@ -128,6 +128,9 @@ try{
   assert.deepEqual(await page.locator('.pu h3').evaluateAll(l=>l.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['On its way 3','Should be here by now 1','Probably arrived 2']);assert.equal((await tabs())[0],'On its way 4');assert.match(await says('maybe','Garden hose'),/^Garden hose Tern To(ols|…) Shipped Dec 4 Track at DPD Still on its way was due Dec 8$/);await shot('maybe',true);
   await press(line('maybe','Garden hose').getByRole('button',{name:'Still on its way'}));await page.locator('#toast',{hasText:'Garden hose is on its way again'}).waitFor();assert.equal(posts.findLast(p=>p.op==='waiting').id,'b:maybe');
   data=household();data.way={rows:[],n:0};data.maybe={rows:[{id:'b:maybe',bought_on:'2026-12-01',supplier:'Tern Tools',items:[{name:'Garden hose'}],parcels:[{state:'shipped',at:'2026-12-04T10:00:00+00:00',event:4100,expected:'2026-12-08'}],papers:[{event:4100,role:'parcel',at:'2026-12-04'}]}],n:1};await open();assert.equal((await tabs())[0],'On its way');await tab('way');await line('maybe','Garden hose').waitFor();
+  // one that went back to the shop is still to come
+  data=household();data.way.rows=[{id:'b:back',bought_on:'2026-12-01',supplier:'Tern Tools',items:[{name:'Garden hose'}],parcels:[{state:'problem',back:true,at:'2026-12-14T10:00:00+00:00',event:4100}],papers:[{event:4100,role:'parcel',at:'2026-12-14'}]}];data.way.n=1;await open();await tab('way');
+  assert.equal(await says('way','Garden hose'),'Garden hose Tern Tools Went back to the shop on Dec 14 Problem');await shot('went-back');
   // the last one gone: the tab stays, and says so
   data=household();data.way.rows=data.way.rows.slice(0,1);data.way.n=1;await open();await tab('way');data=household();data.way={rows:[],n:0};await press(page.getByRole('button',{name:/^It arrived/}));await page.getByText('Nothing here now').waitFor();await tab('subs');
   data=household();await open();

@@ -388,6 +388,13 @@ def parcels(papers):
     return [one for one in out.values() if one]
 
 
+def _went_back(parts):
+    """One that never came and went back to the shop is still to come, until another is sent. In place."""
+    for i in parts:
+        if i.get('state') == 'returned' and not i.get('delivered_on') and not any(j is not i and (j.get('at') or '') > i['at'] for j in parts):
+            i.update(state='problem', back=True)
+
+
 def _clearest(names):
     """The name to show of one thing its senders word differently: enough words to know it by, not a whole advertisement."""
     return min(names, key=lambda n: (not 2 <= len(n.split()) <= 8, abs(len(n.split()) - 5), names.index(n)))
@@ -488,6 +495,8 @@ def _buy(db, g, area, shops, clear, called, wrote):
            'canceled': any(p['role'] == 'canceled' for p in papers), 'return': _until(terms, 'return', 'return_days', bought, delivered),
            'warranty': _until(terms, 'warranty', 'warranty_months', bought, delivered), **_side(papers, area), 'papers': _evidence(papers),
            'unconfirmed': _new_sender(g, wrote), 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
+    if not back and not row['refunds'] and not row['canceled'] and not row['only_parcel']:
+        _went_back(parts)
     return _row_id(db, 'b', g, number and bare(number), area), {k: v for k, v in row.items() if v not in (None, [], False)}
 
 

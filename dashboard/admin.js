@@ -45,7 +45,7 @@ const puLate=r=>{const i=puFirst(r);return !!i.expected&&i.expected<puData.today
 function puWay(r){const i=puFirst(r),shop=r.supplier||puCarrier(i),day=i.expected,at=i.at&&puDay(i.at),late=day&&day<puData.today,track=puTrack(i),place=puShort(i.place||'',innerWidth<560?20:30);
  if(i.state==='pickup')return [[shop,i.place?i.code?t('At {0}, code {1}',place,i.code):t('At {}',place):i.code?t('Code {}',i.code):t('Waits at a pickup point')],t('Pick up'),i.until?t('by {} (a day)',puDay(i.until,true)):'','soon'];
  if(i.state==='out')return [[shop,t('Out for delivery'),track],i.at.slice(0,10)===puData.today||day===puData.today?t('Today'):day&&!late?puDay(day,true):at,'','go'];
- const said=i.state==='delayed'?t('Delayed on {}',at):i.state==='problem'?t('Something went wrong on {}',at):i.state==='shipped'?t('Shipped {}',at):t('Ordered {}',puDay(r.bought_on));
+ const said=i.state==='delayed'?t('Delayed on {}',at):i.back?t('Went back to the shop on {}',at):i.state==='problem'?t('Something went wrong on {}',at):i.state==='shipped'?t('Shipped {}',at):t('Ordered {}',puDay(r.bought_on));
  if(late||!day&&i.state==='delayed'||i.state==='problem')return [[shop,said,track],late?t('Late'):i.state==='problem'?t('Problem'):t('Delayed'),late?t('was due {}',puDay(day)):'','bad'];
  return [[shop,said,track],day?puDays(day)===0?t('Today'):puDays(day)===1?t('Tomorrow'):puDay(day,true):'','','']}
 function puMaybe(r){const i=puFirst(r),at=i.at&&puDay(i.at);
