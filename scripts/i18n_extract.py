@@ -462,6 +462,7 @@ SERVER_TEXT = {
     'machine/store/message_view.py': ['LINKEDIN_MEDIA_NOTES'],  # Inbox preview when a LinkedIn message has no caption
     'machine/store/whats_new.py': ['ENTRIES'],  # What's new: each entry's title, text and button
     'machine/routines/examples.py': ['EXAMPLES'],  # and its examples of routines that run when something happens
+    'machine/routines/spam_auto.py': ['KINDS', 'WHY'],  # why a mail went to spam by itself, on the routine's card
     'machine/routines/templates.py': ['TEMPLATES'],  # the Routines page's Templates: each one's name and what it does
     'machine/app/secondhand.py': ['WALL_TEXT'],  # a Second-hand finds to-do: why a site stopped its search
     'machine/sending/doc_writes.py': ['FORMATS'],  # a doc edit's formatting change: what it does (todos-docwrite.js)

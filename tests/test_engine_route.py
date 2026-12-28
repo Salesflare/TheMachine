@@ -17,7 +17,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_program  # noqa: E402
-from machine import chatgpt_plan  # noqa: E402
+from machine import chatgpt_plan, claude_plan  # noqa: E402
 from machine.engine import host, kinds, runner  # noqa: E402
 from machine.engine import route as routes  # noqa: E402
 from machine.engine.route import after, route  # noqa: E402
@@ -373,6 +373,19 @@ class Route(Open):
         self.assertIsNone(route(self.config))  # a ChatGPT sign-in OpenClaw keeps: its runs are OpenClaw's
         self.openclaw('included/gpt-6-luna', providers=providers, profiles=profiles)
         self.assertEqual(name(route(self.config)), 'included/gpt-6-luna')
+
+    def test_a_key_whose_data_is_not_kept_goes_on_with_the_model_before(self):
+        self.addCleanup(claude_plan.reset)
+        self.openclaw('anthropic/claude-opus-5-6', ['openai/gpt-6.1-sol'], profiles={'a': ('anthropic', 'api_key')})
+        first = route(self.config)
+        self.assertIsNone(after(self.config, [first], 'provider_error'))
+        self.assertEqual(route(self.config).model, 'claude-opus-5-6')
+        second = after(self.config, [first], 'no_model')
+        self.assertEqual((second.provider, second.model, second.key), ('anthropic', 'claude-opus-5-5', first.key))
+        self.assertEqual(route(self.config).model, 'claude-opus-5-5')  # what starts next too
+        self.assertIsNone(after(self.config, [first, second], 'no_model'))  # nothing below it on a key
+        self.assertEqual(claude_plan.there(self.config, 'claude-opus-5-6', 'another-key'), 'claude-opus-5-6')
+        self.assertEqual(claude_plan.there(self.config, 'claude-opus-5-6'), 'claude-opus-5-6')  # nor does it say anything of a plan
 
     def test_after_the_chatgpt_plan(self):
         self.openclaw('openai/gpt-6.1-sol', ['anthropic/claude-haiku-5-5'], profiles={'a': ('anthropic', 'api_key')})

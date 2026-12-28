@@ -152,6 +152,36 @@ class ClaudePrint(unittest.TestCase):
             claude_print.run(config, 'Hi', 'claude-cli/claude-opus-5-5', call=call)
         self.assertEqual(asked, ['claude-opus-5-5'])
 
+    def test_without_the_data_kept_the_model_before_it_answers_also_beside_openclaw(self):
+        self.addCleanup(claude_plan.reset)
+        config, asked = self.config('claude-cli/claude-opus-5-6'), []
+        gone = {'type': 'result', 'is_error': True, 'result': 'API Error: 400 In order to access this model, your organization or workspace must have data retention enabled.'}
+
+        def call(args, **_):
+            asked.append(args[args.index('--model') + 1])
+            return Answer(1, json.dumps(gone)) if asked[-1] == 'claude-opus-5-6' else reply('Fine.')
+        for off in (False, True):
+            claude_plan.reset()
+            asked.clear()
+            with self.subTest(off=off), mock.patch.object(claude_plan.openclaw_off, 'on', return_value=off):
+                say = lambda: claude_print.run(config, 'Hi', 'claude-cli/claude-opus-5-6', call=call)  # noqa: E731
+                self.assertEqual([say(), say(), asked], ['Fine.', 'Fine.', ['claude-opus-5-6', 'claude-opus-5-5', 'claude-opus-5-5']])
+
+    def test_a_model_an_organization_keeps_from_its_people(self):
+        """The program answers with a Sonnet instead, and says so in one line: Opus 5.5 does the work, and the program's choice only once that is off too."""
+        self.addCleanup(claude_plan.reset)
+        config, asked, off = self.config('claude-cli/claude-opus-5-6'), [], {'claude-opus-5-6'}
+
+        def call(args, **_):
+            asked.append(name := args[args.index('--model') + 1])
+            line = {'type': 'system', 'subtype': 'informational', 'model_restriction': {'requested_model': name, 'effective_model': 'claude-sonnet-5-6', 'at': 'start'}}
+            return Answer(0, (json.dumps(line) + '\n' if name in off else '') + json.dumps({'type': 'result', 'is_error': False, 'result': 'Sonnet' if name in off else name}))
+        with mock.patch.object(claude_plan.openclaw_off, 'on', return_value=False):
+            say = lambda: claude_print.run(config, 'Hi', 'claude-cli/claude-opus-5-6', call=call)  # noqa: E731
+            self.assertEqual([say(), say(), asked], ['claude-opus-5-5', 'claude-opus-5-5', ['claude-opus-5-6', 'claude-opus-5-5', 'claude-opus-5-5']])
+            off.add('claude-opus-5-5')
+            self.assertEqual(say(), 'Sonnet')
+
     def test_a_limit_waits_until_the_end_the_program_names_else_a_while(self):
         config, now = self.config('claude-cli/claude-opus-5-5'), int(claude_print.time.time())
         self.addCleanup(claude_print._limit.update, until=0.0, at=0.0, guess=True)

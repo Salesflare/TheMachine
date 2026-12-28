@@ -257,6 +257,22 @@ app sends them itself (`WearTalkReport`), every 15 seconds and with the end, so 
 there when the phone goes away without a word. `end unsaid` is a talk nobody ended: the
 Machine forgot it after its limit. No end at all: it is still going, or the Machine restarted.
 
+Over Bluetooth the watch gets the sound in bursts, so both ends play it from a buffer (`TalkPlayout` on the watch, `playoutBuffer`
+in `wear-talk-audio.js` for the microphone). It follows how late the packets come: a little more than the latest one lately, it
+grows in the pauses between words, and it comes down 5 ms a second. It begins where the last talk's ended.
+
+What a good minute looks like in that line, stretch by stretch. The names say the direction: `dn` is the voice on its way to
+the watch, `up` the microphone on its way to the voice.
+
+| Stretch | Good | Otherwise |
+|---|---|---|
+| From the voice to the page | `j_rtc_made` under 5 (sound made up, per 1000), `j_rtc_lost` under 1% of `j_rtc_got` | the phone's network |
+| Through the page | `j_dn_gap95` under 60, `j_dn_gapmax` under 200 | the page was held up |
+| Over the watch link | `w_late95` under 300, `w_latemax` under 600 | the link stalls; if `w_rttv50` is also far above `w_rttq50`, the sound is too much for it |
+| What the owner hears | `w_mid_under` 0, at most 1; `w_trk_under`, `w_skip` and `w_drop` 0 | breaks in words |
+| The delay from the buffers | `w_fill50` under 400, `j_up_fill50` under 350 | answers that come late |
+| What the voice hears | `j_up_mid` at most 1, `j_up_late95` under 300 | breaks in the owner's words |
+
 **Not yet.** Showing something to the camera is a video track on the same connection ($0.07 a minute in all).
 
 ## How it sounds

@@ -431,7 +431,9 @@ def evidence(db, quality=None, current=None, accounts=None):
                       "AND coalesce(d.feedback,'')!='' AND d.created_at>=? ORDER BY d.created_at DESC LIMIT 80", (start,))
     for n in notes:
         n['note'] = str(n['note'])[:400]
-    fact_rows = _rows(db, _TAUGHT_SINCE[_fact_form(db)], (start,))
+    from machine.learning import private_out  # it imports this module
+    apart = private_out.ever(db)  # one the owner brought back is theirs alone
+    fact_rows = [r for r in _rows(db, _TAUGHT_SINCE[_fact_form(db)], (start,)) if r['id'] not in apart]
     facts = [r['text'][:300] for r in _not_private(fact_rows)]
     rule_rows = _rows(db, 'SELECT text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
     rules = [r['text'][:300] for r in rule_rows]
@@ -545,6 +547,8 @@ def finish(db, run_id):
         evidence = json.loads(row[1] or '{}')
     except ValueError:
         evidence = {}
+    if _rests_on(db, evidence, _set_aside(db)):
+        return None  # it read a note that was found too private since: the next run writes without it
     # A run from before this field: what it read is unknown, so it is treated as Personal and asks
     personal = evidence.get('personal') is not False
     carried = evidence.get('carried') if isinstance(evidence.get('carried'), list) else None
@@ -863,6 +867,69 @@ def withdraw(db_connect, config, batch_id, n, call):
         record.setdefault('withdrawn', {})[str(n)] = now()
         db.execute('UPDATE team_learnings SET sent=? WHERE id=?', (json.dumps(record), batch_id))
     return {'status': 'withdrawn'}
+
+
+
+# A note from the owner's own messages can turn out too private to keep (machine/learning/private_out.py) after a batch was
+# written from it. Which learning came from which note nobody noted, so the whole batch goes: at most MAX_ITEMS general lines.
+
+TAKE_BACK = 'take_back'  # pref: batches that were sent may still have to be withdrawn
+
+
+def _set_aside(db):
+    """The words of the notes set aside as too private, as a run's evidence has them."""
+    return {r['text'][:300] for r in _rows(db, "SELECT text FROM facts WHERE merged_into='private:'||id AND removed_at IS NOT NULL")}
+
+
+def _rests_on(db, evidence, texts, batches=()):
+    """Whether a run read one of these notes, or carried over a batch (their ids) whose run did."""
+    return any(r.get('what') == 'fact' and r.get('text') in texts for r in evidence.get('rows') or []) or any(c in batches for c in evidence.get('carried') or [])
+
+
+def _from_set_aside(db):
+    """[(id, status, sent)] of the batches written from a note that is set aside now, oldest first."""
+    texts, found, ids = _set_aside(db), [], set()
+    if not texts:
+        return []
+    for row in db.execute('SELECT t.id,t.status,t.sent,p.evidence FROM team_learnings t JOIN profile_runs p ON p.run_id=t.run_id ORDER BY t.created_at,t.rowid').fetchall():
+        try:
+            evidence = json.loads(row[3] or '{}')
+        except ValueError:
+            continue
+        if _rests_on(db, evidence, texts, ids):
+            ids.add(row[0])
+            found.append((row[0], row[1], row[2]))
+    return found
+
+
+def set_aside(db):
+    """Notes were just set aside as too private: batches from them that wait for the owner go; those sent are withdrawn (take_back)."""
+    ensure(db)
+    found = _from_set_aside(db)
+    db.executemany("UPDATE team_learnings SET status='replaced' WHERE id=? AND status IN ('ready','later')", [(b[0],) for b in found])
+    if any(b[1] in ('sent', 'sending') for b in found):
+        set_pref(db, TAKE_BACK, now())
+
+
+def take_back(db_connect, config, call):
+    """Withdraws what was sent from a note set aside since, one after another; what fails goes at a later step. The owner's Undo
+    brings back their own note, never what was withdrawn. How many went."""
+    with db_connect() as db:
+        ensure(db)
+        if not pref(db, TAKE_BACK):
+            return 0
+        found = [(b, status, json.loads(sent or '{}')) for b, status, sent in _from_set_aside(db) if status in ('sent', 'sending')]
+    gone = 0
+    for batch, status, record in found:
+        if status == 'sent':
+            for n in range(1, len(record.get('items') or []) + 1):
+                if str(n) not in (record.get('withdrawn') or {}):
+                    withdraw(db_connect, config, batch, n, call)
+                    gone += 1
+    if all(status == 'sent' for _, status, _ in found):  # one still on its way is withdrawn once it is confirmed
+        with db_connect() as db:
+            set_pref(db, TAKE_BACK, '')
+    return gone
 
 
 # ---------------------------------------------------------------- voting on other Machines' learnings

@@ -3036,7 +3036,6 @@
  "How they’re related": "서로 어떤 관계인지",
  "How to do things": "일을 하는 방법",
  "How to do this next time": "다음에 하는 방법",
- "How you work with {}": "{}와 일하는 방식",
  "How you write": "글 쓰는 방식",
  "How you write there": "그곳에서 글 쓰는 방식",
  "How you write there, a few short lines": "그곳에서 글 쓰는 방식, 짧은 문장 몇 개",
@@ -6369,6 +6368,9 @@
  "Removed on {}": "{}에 삭제됨",
  "Removed the line.": "줄을 삭제했어요.",
  "Removed {}": "{}에 삭제됨",
+ "Removed {} notes that were too private": {
+  "other": "너무 사적인 메모 {}개를 삭제했어요"
+ },
  "Removed {}’s role": "{}의 역할을 삭제했어요",
  "Removed “{}” from what I’ve learned": "배운 점에서 “{}”을(를) 삭제했어요",
  "Removed, confirmed": "삭제됨, 확인 완료",

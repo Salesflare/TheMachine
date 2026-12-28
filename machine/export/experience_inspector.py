@@ -953,7 +953,7 @@ def learned(r):
         ref = f"fact:{f['id']}"
         if not r.before(f['created_at']):
             continue
-        if f['removed_at'] and not f['merged_into']:
+        if f['removed_at'] and (not f['merged_into'] or f['merged_into'].startswith('private:')):
             r.gap('learned', 'fact', 'redacted', 'The owner removed what was learned here. It is not shown.', ref)
             continue
         changes = [c for c in r.rows('SELECT * FROM rule_changes WHERE ref=? ORDER BY id', (str(f['id']),)) if r.before(c['at'])]

@@ -389,11 +389,11 @@ class Works(unittest.TestCase):
 FAULTS = ('limit 5h', 'limit week', 'ended', 'renew', 'renew 503', 'renew 400', 'restart', 'model gone', 'model unlisted', 'down', 'limit before', 'ended before', 'signin away')
 
 
-SOME = ('limit 5h', 'ended', 'ended before', 'renew 400', 'restart')  # what the usual run of the tests does; FAULTS=all does every one
+SOME = ('limit 5h', 'restart')  # what the usual run does here, the sign-ins that end in test_plan_failures_signin.py; FAULTS=all does every one
 
 
 class Failures(Works):
-    test_with_nothing_wrong, ALL, NAMED = None, FAULTS, False  # NAMED: the provider says when a limit is over
+    test_with_nothing_wrong, ALL, NAMED, SOME = None, FAULTS, False, SOME  # NAMED: the provider says when a limit is over
 
     @staticmethod
     def of_the_work(asked):
@@ -488,7 +488,7 @@ class Failures(Works):
 
     def test_every_failure(self):
         asked = os.environ.get('FAULTS')
-        for fault in self.ALL if asked == 'all' else asked.split(',') if asked else SOME:
+        for fault in self.ALL if asked == 'all' else asked.split(',') if asked else self.SOME:
             for kind in KINDS if asked else (k for k in KINDS if k in ('todo', 'batch', 'profile', 'routine')):
                 if kind == 'chat' and (' before' in fault or fault == 'signin away'):
                     continue  # it is said on a draft, and there is none yet

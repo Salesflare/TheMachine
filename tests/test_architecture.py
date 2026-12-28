@@ -322,7 +322,8 @@ CLOCK_FILE = 'timeutil.py'
 CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
-LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'machine/sources/mail_grants.py', 'machine/message_seal.py',
+LOCAL_TIMEUTIL = frozenset({'evals/pages/run.py',  # that of the app it measures (--app)
+                            'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'machine/sources/mail_grants.py', 'machine/message_seal.py',
                             'machine/sources/ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
 
 
@@ -398,6 +399,9 @@ SHARED_SCHEMA = {
 OTHER_WRITERS = {
     'action_jobs': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                     'machine/export/hold.py', 'sandbox/load.py'},  # sandbox: the demo's sends made in one click
+    # one feature in two steps: papers.py reads a mail into papers, rows.py works the purchases and contracts out of them
+    **{f'admin_{t}': {'machine/admin/rows.py'} for t in ('buys', 'contracts', 'said', 'state', 'uses')},
+    'admin_queue': {'machine/admin/sieve.py'},  # which mail waits, and the first question's yes or no
     'agent_jobs': {'machine/agents/remote.py', 'assistant.py', 'sandbox/load.py'},
     'agent_result_receipts': {'machine/agents/remote.py'},
     'analyses': {'machine/graph/core.py', 'machine/app/review.py', 'sandbox/load.py', 'machine/work_removal.py'},
@@ -430,6 +434,7 @@ OTHER_WRITERS = {
     'facts': {'machine/learning/kept_lessons.py', 'machine/learning/loop.py', 'machine/app/skills.py',
               'evals/dismissals/run.py',  # the eval's made-up Machine: reasons from twelve days ago, beside notes from old messages
               'evals/review-contradictions/run.py',  # the eval's made-up Machine: a year of saved facts, each from its own day
+              'evals/people-facts/run.py',  # the eval's made-up Machine: facts on people's pages, as kept before the pass
               'evals/marketplace-skills/run.py'},  # and rules other AIs saved, dated in the past
     'fault_versions': {'machine/store/faults.py'},
     'faults': {'machine/store/faults.py'},
@@ -452,6 +457,7 @@ OTHER_WRITERS = {
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
                     'evals/graph-filters/run.py',  # a made-up Graph to filter
                     'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
+                    'evals/people-facts/run.py',  # the people its made-up facts are about
                     'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: the people its owner knows
     'graph_offers': {'assistant.py'},
     'graph_org_asks': {'assistant.py'},
@@ -538,6 +544,9 @@ STORE_PARTS = {'machine/store/cards.py', 'machine/store/core.py', 'machine/store
                'machine/store/review.py', 'machine/store/views.py', 'machine/store/voices.py', 'machine/store/whats_new.py',
                'machine/store/done_milestones.py', 'machine/store/done_tally.py', 'machine/store/trip_line.py', 'machine/store/outcomes.py', 'machine/store/reply_waits.py', 'machine/store/review_whys.py', 'machine/store/todo_moves.py', 'machine/store/send_later.py', 'machine/store/steering.py',
                'machine/store/done_checks.py', 'machine/store/result_checks.py', 'machine/store/decision_rows.py', 'machine/store/row_sides.py', 'machine/main.py'}  # Store and App themselves, out of assistant.py
+
+for made_up in ('checkpoints', 'goals', 'org_profiles', 'projects', 'promises', 'routines', 'suggestions'):  # the Pages eval's made-up company and household
+    OTHER_WRITERS.setdefault(made_up, set()).add('evals/pages/world.py')
 
 
 # Tables another program makes, never The Machine: the module that may write each, or the ones (and no module creates them).
@@ -1253,8 +1262,9 @@ class ChangesKept(unittest.TestCase):
         self.assertEqual(self.LATER - later, set(), 'kept now, or gone: take it out of LATER')
         self.assertGreaterEqual(kept, 44)  # the Graph's writers, seen
         # the import's Undo statements (4), a summary's dismissed suggestion and Delete permanently (2), the sandbox's
-        # skills (1); a new exemption is counted here on purpose
-        self.assertEqual(exempt, 7)
+        # skills (1), a deletion of details and their table given up (3), and look-ups that were another company's, hold nothing or
+        # only lose a link or a date (6); a new exemption is counted here on purpose
+        self.assertEqual(exempt, 16)
 
     def test_which_writes_count(self):
         """A COLUMNS table counts for its kept columns only: a promise's check time or status alone is bookkeeping."""
@@ -1397,7 +1407,7 @@ class JournalScrub(unittest.TestCase):
 # Every place that makes a one-shot model turn on OpenClaw, and so goes through model_service.run (tests/
 # test_model_service.py tests the helper itself). A new place adds itself here; one that starts the CLI fails below.
 MODEL_RUN_SITES = {
-    'machine/app/bring_in.py': 2, 'machine/todos/bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'machine/app/goals.py': 1, 'machine/app/history_notes.py': 1, 'machine/learning/kept_lessons.py': 1,
+    'machine/app/admin.py': 1, 'machine/app/bring_in.py': 2, 'machine/todos/bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'machine/app/goals.py': 1, 'machine/app/history_notes.py': 1, 'machine/learning/kept_lessons.py': 1,
     'machine/app/learned_skills.py': 1,
     'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'machine/learning/missed_work.py': 1, 'machine/app/reading_digest.py': 1,
     'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routine_chat.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,

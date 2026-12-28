@@ -140,14 +140,14 @@ class DashboardParts(unittest.TestCase):
         # (dashboard_parts.LAZY_WITH) may write them too: it can't draw them before the group is there either.
         parts = {p.name: p.read_text(encoding='utf-8') for p in (ROOT / 'dashboard').iterdir() if p.suffix in ('.js', '.html')}
         parts['dashboard.html'] = (ROOT / dashboard_parts.PAGE).read_text(encoding='utf-8')
-        named = lambda token, text: re.search(r'(?<![\w-])' + re.escape(token) + r'(?![\w-])', text)
+        words = lambda text: set(re.findall(r'(?<![\w-])(?:dataset\.)?[\w-]+', text)) | set(re.findall(r'[\w-]+', text))  # each text is read once
         for group, names in dashboard_parts.LAZY.items():
-            own = ''.join(parts[name] for name in names if name.endswith('.js'))
+            own = words('\n'.join(parts[name] for name in names if name.endswith('.js')))
             along = {n for g, ns in dashboard_parts.LAZY.items() if group in dashboard_parts.LAZY_WITH.get(g, ()) for n in ns}
-            others = '\n'.join(text for name, text in parts.items() if name not in names and name not in along)
+            others = words('\n'.join(text for name, text in parts.items() if name not in names and name not in along))
             def group_only(token):
                 spelled = [token] + (['dataset.' + re.sub(r'-([a-z])', lambda m: m[1].upper(), token[5:])] if token.startswith('data-') else [])
-                return any(named(t, own) for t in spelled) and not any(named(t, others) for t in spelled)
+                return not own.isdisjoint(spelled) and others.isdisjoint(spelled)
             for name in names:
                 if not name.endswith('.css'):
                     continue

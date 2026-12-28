@@ -46,6 +46,9 @@ PAGES = {
         cal.querySelector('button').onclick = () => draw(m + 1); cal.querySelectorAll('span').forEach(s => s.onclick = () => { d.value = s.textContent + ' ' + ['Nov','Dec','Jan'][m]; cal.hidden = true; say(d.value); }); }; draw(0);'''),
     '/restless': page('Restless', f'<h1>Never quiet</h1><div id="t">0</div><button onclick="say(\'ok\')">Go on</button>{SAID}',
                       'setInterval(() => { t.textContent = Date.now(); }, 40); fetch("/hang").catch(() => {}); setInterval(() => fetch("/plain"), 100);'),
+    '/inbox': page('Inbox', f'<h1>Inbox</h1><button id="go">Go on</button><button id="ask">Ask the server</button>{SAID}',
+                   '''fetch('/hang?first'); fetch('/stream');  // a chat's way: asks for news, and asks again after each answer or step
+      go.onclick = () => { fetch('/hang?again'); say('ok'); }; ask.onclick = () => fetch('/later').then(() => say('from the server'));'''),
     '/carousel': page('Carousel', f'<h1>Never quiet</h1><div id="t">0</div><button onclick="say(\'ok\')">Go on</button><button id="ask">Ask the server</button><button id="more">Fill the list</button><ul id="t2"></ul>{SAID}',
                       '''setInterval(() => { t.textContent = Date.now(); t2.style.left = Date.now() % 9 + 'px'; }, 40); ask.onclick = () => fetch('/later').then(() => say('from the server'));
       more.onclick = () => { let n = 0; const go = setInterval(() => { t2.insertAdjacentHTML('beforeend', `<li>Row ${++n}</li>`); if (n === 15) clearInterval(go); }, 100); };'''),
@@ -100,6 +103,13 @@ class Site(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path)
         self.server.asked.append(self.headers.get('Host', '') + self.path)
+        if path.path == '/stream':
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/event-stream')
+            self.end_headers()
+            self.wfile.flush()
+            time.sleep(20)
+            return
         if path.path == '/hang':
             time.sleep(20)
         if path.path == '/later':

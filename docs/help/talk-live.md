@@ -25,7 +25,7 @@ Talk has its own page: the to-do it's on sits on top, with its draft and **Open 
 
 Ask it to read a draft, change it, snooze it, mark it done or go to the next one. What you say about a to-do goes into its chat. It mentions new to-dos at a pause. Say "add a to-do to..." to add one without losing your place.
 
-On a spam or newsletter cleanup, it names each email in a few words and asks what to do. Answer as you would to a person: "all spam", "keep the second one", or "skip" to leave it. It reads your picks back and saves them only after a clear yes, like **Save picks**. Nothing changes before that.
+On a spam or newsletter cleanup, it names each email in a few words and asks what to do. Answer as you would to a person: "all spam", "keep the second one", or "skip" to leave it. It reads your picks back and saves them only after a clear yes, like **Save picks**. Nothing on the to-do changes before that.
 
 A step it can't do by voice, like Keep or Cancel on subscriptions, a sign-in, or a draft to copy, it says is one for the screen and moves on. Mark done and snooze still work.
 

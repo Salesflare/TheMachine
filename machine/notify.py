@@ -334,6 +334,14 @@ def hold(db, channel, kind, title, due, ref=None, payload=None, show=True, clock
                (channel, kind, ref, title[:200], json.dumps(payload) if payload is not None else None, 1 if show else 0, clock(), due, uuid.uuid4().hex))
 
 
+def push_forget(db, tag):
+    """A push that still waits (a dashboard in use) for something that solved itself: it never goes."""
+    ensure(db)
+    for row in db.execute("SELECT id,payload FROM notify_queue WHERE channel='push'").fetchall():
+        if json.loads(row['payload'] or '{}').get('tag') == tag:
+            db.execute('DELETE FROM notify_queue WHERE id=?', (row['id'],))
+
+
 def reached(db, tag, how):
     """A notification with this tag (a to-do's id, 'fleet-<question>') was shown to the owner: how is 'phone' (the phone
     app, or a phone's browser), 'telegram' or 'computer'. Its waiting email line goes, also one held for an earlier state
@@ -516,6 +524,12 @@ def digest_sent(db, day, at):
     ('failed') isn't, DIGEST_AGAIN after that try."""
     row = db.execute('SELECT status,created_at FROM notify_digests WHERE day=?', (day,)).fetchone()
     return bool(row) and not (row[0] == 'failed' and dt.datetime.fromisoformat(at) - dt.datetime.fromisoformat(row[1]) >= DIGEST_AGAIN)
+
+
+def digest_before(db, day):
+    """When the last digest before `day` was made (UTC, ISO), or None."""
+    row = db.execute('SELECT max(created_at) FROM notify_digests WHERE day<?', (day,)).fetchone()
+    return row[0] if row else None
 
 
 def digest_claim(db, day, at):
@@ -772,7 +786,7 @@ def headline(name, ready=0, replies=0, due=0, piled=0, minutes=0, first_at='', n
 
 
 def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso: iso[11:16], waiting=None, total=None,
-            top=None, ready=(), promised=(), per=None, name='', replies=(), asking=(), own=()):
+            top=None, ready=(), promised=(), per=None, name='', replies=(), asking=(), own=(), spam=0):
     """The morning summary from its parts, short and scannable: meetings [{at, title}], due and overnight [{id?, title}].
     Returns None when there is nothing to say, else {push: {title, body, url, tag}, text, subject}.
 
@@ -799,6 +813,7 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
     still snoozed (status 'snoozed': it comes back later today), or one not in top (The Machine still preparing it),
     isn't one of the waiting ones: listed and counted add up to total (tests/test_digest_completeness.py). total: how many to-dos wait
     (waiting_count); left out, the ones given here. waiting is kept for callers that pass it and not used.
+    spam: how many mails Spam cleanup moved by itself since the last one: a line of its own at the end, never a summary for that alone.
     Without show_text (Careful, or notify_text off) only counts and the meeting time: no titles anywhere. The push's
     body never names a meeting or a person's words beyond the to-do titles the lock screen already allows."""
     seen = set()
@@ -907,6 +922,8 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
         lines += [tail, '']
     if opening and not about_meeting:  # a headline about the first meeting already says it
         lines += [opening, '']
+    if spam:
+        lines += [t('Moved {} spam emails.', spam), '']
     # No Work and Personal recap below it: what got done is the evening digest's, and what is still open is the list
     # and its count above (To-dos' Digest shows each area's, Today so far)
     read = read_text(lines)

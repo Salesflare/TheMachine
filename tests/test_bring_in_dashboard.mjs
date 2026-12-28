@@ -6,7 +6,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Learning, What I've learned, Bring these in (machine/learning/bring_in.py): lines of the owner's OpenClaw notes to tick. Nothing is
-// kept without a tick, ticks survive a redraw, a kept one lands under Facts or How to do things with "From MEMORY.md",
+// kept without a tick, ticks survive a redraw, a kept one lands under Facts or How to do things with "From your notes",
 // the rest can be dismissed, and with nothing to bring in the page shows no trace of it. All mocked and made up;
 // SHOTS=dir saves screenshots.
 const dashboard=await dashboardPage();
@@ -65,8 +65,8 @@ try{
   assert.deepEqual(posts,[{action:'bring_in_decide',args:{keep:[1,3]}}]);
   assert.equal(await bring.locator('[data-bring]').count(),2);
   assert.equal(await bring.locator('[data-bring]:checked').count(),0);
-  assert.match(await page.locator('#facts [data-group="facts"] #learned-101').textContent(),/Mira at Lumenfold.*Preference · From MEMORY\.md/);
-  assert.match(await page.locator('#facts [data-group="rules"] #learned-103').textContent(),/Renewal mails.*From MEMORY\.md/);
+  assert.match(await page.locator('#facts [data-group="facts"] #learned-101').textContent(),/Mira at Lumenfold.*Preference · From your notes/);
+  assert.match(await page.locator('#facts [data-group="rules"] #learned-103').textContent(),/Renewal mails.*From your notes/);
   assert.equal(await page.locator('#learned-101 [data-forget]').count(),1);  // removed like any other
   assert.equal(await page.locator('#learned-21 .fact-meta').count(),0);  // a fact from a note says nothing about notes files
   await shot('3-saved');

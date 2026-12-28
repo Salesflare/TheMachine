@@ -34,6 +34,16 @@
 .field-inline,.bday-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center}:is(.field-inline,.bday-edit) :is(input,select){flex:1 1 10em;min-width:8em;height:32px;min-height:32px;padding:0 8px;font-size:var(--fs-sm)}:is(.field-inline,.bday-edit) button{min-height:32px;padding:0 10px;font-size:var(--fs-sm)}
 /* A person’s page: a calm header, then Contact, With you and Related as labeled rows and sections */
 .person-page .person-job .node{display:inline;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px}.person-page .person-job .node:hover{text-decoration-color:currentColor}
+/* A detail that says where it comes from when pressed (known()): looks like the text it is, with a quiet line under it on hover */
+.person-page button.known{position:relative;display:inline;margin:0;padding:0;min-height:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;text-align:start;white-space:normal;overflow-wrap:anywhere;cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
+.person-page button.known:is(:hover,:focus-visible,[aria-expanded=true]){text-decoration-color:var(--border-strong);background:none}@media(pointer:coarse){.person-page button.known::before{content:"";position:absolute;inset:-5px 0}}
+/* How do you know this? (graph-record.js): one quiet line under the detail that was pressed, its sources as a list on one more press */
+.known-box{margin:4px 0 6px;color:var(--muted);font-size:var(--fs-sm);line-height:1.5;overflow-wrap:anywhere}.known-box p{display:flex;flex-wrap:wrap;gap:0 14px;margin:0}.known-box .known-acts{display:inline-flex;gap:14px}
+.kv+.known-box{margin:0 0 8px calc(5.2rem + 12px)}.name-row+.known-box{margin:10px 0 0}.org-editing .name-row+.known-box{display:none}.pf-from{margin-top:-4px;font-size:var(--fs-sm);color:var(--muted)}.pf-from button.known{text-decoration-color:var(--border-strong)}.pf-from+.known-box{margin:0}
+:is(.person-page .known-box,.person-page .kv .sub,.graph-known .fact-meta) button.link{display:inline;text-align:start;border:0;background:none;box-shadow:none;margin:0;padding:0;min-height:0;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer}:is(.person-page .known-box,.person-page .kv .sub,.graph-known .fact-meta) button.link:hover{color:var(--text)}
+.known-all{list-style:none;margin:0;padding:0}.known-all li{padding:2px 0}.known-all .known-v{color:var(--text)}.known-all small{font-size:inherit}
+.pic-known{margin:0 0 8px;text-align:center}
+.person-either{margin:2px 0 0;color:var(--muted);font-size:var(--fs-sm)}.person-page :is(.person-either,.bday) button.link{display:inline;border:0;background:none;box-shadow:none;margin:0;padding:0;min-height:0;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer}
 .person-place{margin:2px 0 0;color:var(--faint);font-size:var(--fs-sm)}
 .person-rel{margin:14px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.5}
 /* A person's summary (machine/people/person_summary.py): its lines in the text color, each with its sources quietly after it; Edit opens the lines as one field */
@@ -56,7 +66,7 @@
 .kv>.k{color:var(--faint);font-size:var(--fs-sm)}.kv>.v{min-width:0;overflow-wrap:anywhere;color:var(--text)}
 .kv .v a{color:inherit;text-decoration:none}.kv .v a:hover{text-decoration:underline;text-underline-offset:3px}
 .kv .v .sub{display:block;margin-top:2px;color:var(--faint);font-size:var(--fs-sm);overflow-wrap:anywhere}.kv .v .sub .role-why{color:inherit}
-.kv>.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-1)}.kv>.acts button{margin:0;padding:3px var(--sp-2);min-height:0;font-size:var(--fs-sm);font-weight:var(--fw-medium);white-space:nowrap}
+.kv-bank{display:flex;align-items:center;gap:var(--sp-1)}.kv>.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-1)}.kv>.acts button{margin:0;padding:3px var(--sp-2);min-height:0;font-size:var(--fs-sm);font-weight:var(--fw-medium);white-space:nowrap}
 .kv>.acts button:last-child,.graph-known-head .known-add{padding-inline-end:0;border-inline-end:0}
 .kv-role{align-items:baseline}.kv-role:has([data-role-tap])>.acts{grid-column:2;justify-content:flex-start;gap:var(--sp-2);margin-top:var(--sp-1)}
 .kv-role>.acts button[data-role-tap]{min-height:28px;padding:0 12px;border:1px solid var(--border-strong);border-radius:999px}
@@ -152,7 +162,9 @@ body.m-person-trail #page-head{display:none}
 #people-view .person-crumbs+.graph-detail:not(.org-editing)>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}  /* no crumb to show a long name whole: it wraps */
 @media(max-width:560px){#people-view .person-crumbs+.graph-detail>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}}
 /* Known about them: plain lines, each with a small menu (Edit, Not about them, Remove), and Add in the head. */
-.known-rules{margin:var(--sp-3) 0 0;font-size:var(--fs-sm);color:var(--faint)}
+.known-write{margin:var(--sp-3) 0 0;font-size:var(--fs-sm);color:var(--faint)}
+.known-differs{margin-top:var(--sp-1);color:var(--muted)}.known-differs p{margin:0}.known-differs>span{display:flex;flex-wrap:wrap;gap:0 var(--sp-3)}
+.known-differs button{padding-inline:0;border-inline:0}
 .graph-known{list-style:none;margin:0;padding:0}
 .graph-known li{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-2) 0;border-top:1px solid var(--border);font-size:var(--fs-sm);line-height:1.45}
 .graph-known .fact-meta{display:block;color:var(--faint);font-size:var(--fs-xs);margin-top:2px}.graph-known li:first-child{border-top:0}.graph-known li>span{flex:1;min-width:0;overflow-wrap:anywhere;padding-top:4px}

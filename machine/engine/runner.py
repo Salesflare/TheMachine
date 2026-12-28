@@ -90,6 +90,7 @@ class Run:
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.spent = False  # it used what its kind may (Kind.tokens): it only saves now
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
+        self.no_answer = None  # why the last one gave none
         self.turns = turn_log.Turns()
         self.writing = writing.Writing()  # the draft in the save it is writing
         self.times = {'request': time.monotonic()}  # and when it went to the engine, and its first call came back
@@ -98,10 +99,14 @@ class Run:
     def way(self):
         return self.ways[-1] if self.ways else None
 
-    def end(self, said):
+    def ends(self, said):
+        """Nothing more of it is done. How it ended is asked for once that is kept too (end)."""
         if said.get('error') == 'usage_limited' and self.lifts:
             said = {**said, 'retry_at': self.lifts}  # as OpenClaw's runs say it: the app waits until then (model_pacing.note_usage_limit)
         self.done = self.done or said
+
+    def end(self, said):
+        self.ends(said)
         self.over.set()
 
     def let_go(self):
@@ -511,11 +516,12 @@ class Runner:
         kept = run.kept.left()[0]
         self.ask(run, ((NEXT_MODEL if steps else GO_ON) + (PICTURES_AGAIN if run.attached else '')) if kept else run.message, images=run.attached)
 
-    @staticmethod
-    def hear(run, said):
+    def hear(self, run, said):
         """On the one reader of all runs, so nothing here waits: not for the disk, not for a tool."""
         if said['type'] == 'writing':
             return run.writing.hear(said)
+        if said['type'] == 'asked':
+            run.no_answer = said.get('error')
         if said['type'] == 'route' and said['error'] == 'usage_limited' and said.get('wait'):
             run.lifts = run.lifts or int(time.time()) + said['wait']  # of more than one: its own model's
         if said['type'] == 'done' and said['status'] == 'lost' and not run.stopped and not run.resumed:
@@ -523,9 +529,21 @@ class Runner:
         elif said['type'] == 'done' and said.get('error') == 'no_model' and not run.stopped and run.way.api == claude_program.API and (claude_plan.there(run.config, run.way.model) or run.way.model) != run.way.model:
             run.broke = run.steps = True  # the owner's plan doesn't have that model: follow() goes on with the next one
         elif said['type'] == 'done' and said['status'] != 'ok' and (run.stopped or not run.held):
-            run.end(said)  # stopped or broken: known at once, also with a tool still busy
-            threading.Thread(target=run.let_go, name='engine-run-over', daemon=True).start()  # that tool ends too
+            run.ends(said)
+            threading.Thread(target=self.ended, args=(run, said), name='engine-run-over', daemon=True).start()
         run.lines.put(said)
+
+    def ended(self, run, said):
+        """Stopped or broken: known now, also with a tool still busy, and that tool ends too. Kept first: whoever hears of it may start the
+        next run at once, and where that one goes is read from how this one ended."""
+        try:
+            if said['status'] != 'lost':  # with its engine gone the app may be ending too: the next one sees what is left to do
+                self.keep_end(run, said)
+        except (OSError, sqlite3.Error) as error:
+            LOG.error('engine run end not kept error=%s', type(error).__name__)  # over() tries again
+        finally:
+            run.end(said)
+            run.let_go()
 
     def follow(self, run):
         """This run to its end, whatever breaks here: one nobody follows any more would read as running for good."""
@@ -625,11 +643,12 @@ class Runner:
             return None
 
     def over(self, run, said):
+        if run.done:
+            run.over.wait()  # ended() is keeping it
         self.save_held(run)
         if run.handed and not run.stopped and not commands.ended(run):
             said = CUT_OFF  # OpenClaw never starts beside a command of ours: the owner looks first
-        self.settled(run.job, run.kind.name, said['status'], said.get('error') or self.why(run, said['status']) or said.get('error'))
-        self.look_again(run, said.get('error'))
+        self.keep_end(run, said)
         LOG.info('engine run ended kind=%s status=%s error=%s', run.kind.name, said['status'], said.get('error'))
         if run.kind.name in TOLD:
             LOG.info('engine run turns job=%s %s', run.job, run.turns.line())
@@ -641,6 +660,11 @@ class Runner:
             ended(run.job)
         if run.kind.name == 'page':
             page_work.go(self.app)
+
+    def keep_end(self, run, said):
+        if not run.over.is_set():
+            self.look_again(run, said.get('error'))  # first: whoever reads how it ended finds the sign-in noted
+        self.settled(run.job, run.kind.name, said['status'], said.get('error') or self.why(run, said['status']) or said.get('error'))
 
     def look_again(self, run, error):
         """The check of the AI goes now, when a run ended on something it can tell: a sign-in that ended, a provider that is down."""
@@ -656,7 +680,7 @@ class Runner:
         waited for a model that gave no answer."""
         if status == 'ok' and run.kind.name == 'preparation' and not run.stopped and self.left_open(run):
             return steps_back.NOT_SAVED
-        return run.asked[-1].get('error') if status == 'timed_out' and run.asked else None
+        return run.no_answer if status == 'timed_out' else None
 
     def settled(self, job, kind, status, error):
         """How a run ended is kept, and said once when this one gives its kind of work to OpenClaw."""
@@ -684,7 +708,7 @@ class Runner:
             checks.after(run, said['name'], said['arguments'], output)
         with self.app.store.connect() as db:
             model_use.called(db, run.job, self.now().isoformat(), 'held' if held else said['name'], int((time.monotonic() - begun) * 1000), broke)
-        run.turns.called(said['name'], said['arguments'], time.monotonic() - begun, bool(broke))
+        run.turns.called(said['name'], said['arguments'], time.monotonic() - begun, bool(broke), getattr(output, 'slow', ''))
         run.outputs[said['call']] = output
         run.handed = run.handed or hand_over.went(said['name'], output)
         if run.handed:
@@ -752,7 +776,7 @@ class Runner:
         run = self.found(job)
         if run is None:  # the app ended in the middle of a step that may have been done
             return {'run_id': job, 'status': 'lost', 'error': 'runtime_lost', 'error_phase': 'runtime'}
-        if run.done is None:
+        if run.done is None or not run.over.is_set():
             return {'run_id': job, 'status': 'pending'}
         status = run.done['status']
         if status == 'aborted' and run.kind.name != 'preparation':
@@ -790,5 +814,6 @@ class Runner:
         if run is not None and run.done is None:
             run.stopped = True
             self.engine_of(run).send({'type': 'stop', 'run': request['job_id']})
+        if run is not None:
             run.over.wait(5)
         return self.status(request)

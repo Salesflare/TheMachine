@@ -23,6 +23,7 @@ CODE_NAME = re.compile(
 # doc_meaning_state.why a code (doc_meaning.WHYS), doc_meaning_projects.last a day.
 # doc_about_names.words is a tag and checksums of a name's words, look a SHA-256 digest: never the name (graph_nodes has it, plain).
 # time_drain_times.ref is e: and a message's id, t: or s: and a to-do's, with a skill's slug after it.
+# title_groups.title is a fingerprint of a job title, never its words (machine/graph/positions.py).
 # graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
 # count of edits (machine/graph/resume.py).
 CODES = '''
@@ -33,14 +34,14 @@ activity_accounts.service activity_seen.ref search_order_counts.what outcomes.ce
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area
 ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
 offers.via offers_shown.via offers_shown.conversation
-try_log.answer try_state.name try_state.value
+try_log.answer try_state.name try_state.value admin_state.name admin_state.value admin_lines.section
 analyses.items analyses.resumed_from android_feed_health.last_checked android_feed_health.last_recorded android_inbox.payload
 phone_devices.last_seen phone_devices.ended_why
 bot_conversations.conversation bot_jobs.conversation bot_jobs.message bot_jobs.verdict
 browser_devices.last_seen browser_devices.ended_why browser_inbox.device browser_inbox.payload
 browser_devices.prefer browser_ahead.device browser_ahead.dkey browser_retired.dkey browser_removals.device browser_dkey.dkey browser_reach.dkey
 ref_suggestion_events.ref ref_suggestion_accounts.ref ref_analysis_events.ref ref_card_use_events.ref ref_board_backfill_ask_events.ref
-ref_graph_unnamed_events.ref graph_probable.projects graph_state.kept
+ref_graph_unnamed_events.ref graph_probable.projects graph_state.kept title_groups.title
 board_backfill_asks.fit board_backfills.ranked board_fits.fit board_suggestions.projects boards.visibility board_suggestions.visibility
 deliveries.shown_drafts
 bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.side calendar_writes.op calendar_writes.payload
@@ -66,12 +67,12 @@ note_pages.area note_pages.starts note_pages.ends note_writeups.basis notify_app
 opportunity_items.threads
 goals.area goals.importance goals.step goals.suppress goal_runs.inputs experiment_steps.step
 notify_queue.batch notify_queue.channel notify_queue.delivery notify_queue.ref org_aliases.alias org_aliases.target org_apart.a org_apart.b
-own_addresses.sources pacing_starts.win person_facts.field person_orgs.via person_photos.type chat_groups.photo_type
+own_addresses.sources pacing_starts.win person_facts.field detail_sources.field detail_sources.ref detail_sources.how person_orgs.via person_photos.type chat_groups.photo_type
 preparations.use_events preparations.connect preparations.provider_wait preparations.update_retry preparations.move_to preparation_runs.held_end
 preparation_runs.explanation preparation_runs.words_asked
 project_org_checks.verdict project_splits.made project_success.proof promises.area projects.outcome projects.about_sources
 projects.visibility push_subscriptions.p256dh push_subscriptions.auth push_subscriptions.computer purchases.price purchases.currency
-purchases.area recap_items.week recap_items.ref recaps.week record_changes.field changes.tbl changes.field changes.actor changes.why recurring_offers.rule recurring_offers.anchor recurring_series.rule
+purchases.area recap_items.week recap_items.ref recaps.week record_changes.field changes.tbl changes.field changes.actor changes.why changes.rule changes.compared recurring_offers.rule recurring_offers.anchor recurring_series.rule
 routine_asks.did routines.todo recurring_series.anchor recurring_series.last_done recurring_series.method recurring_series.method_prev recurring_series.method_card
 retention_runs.report review_misses.origin review_missed_counts.numbers routines.rule routines.anchor routines.origin routines.old_job routines.name_check routines.watch routines.skill routines.waiting routine_runs.events routine_runs.tries
 prompt_parts.name rule_changes.ref run_attempts.asked_provider run_attempts.provider run_attempts.asked_effort run_attempts.effort run_attempts.basis
@@ -133,13 +134,13 @@ WORDS = {
         graph_nodes.name graph_nodes.info graph_org_asks.identifier graph_resources.identifier graph_resources.name graph_same.why graph_role_asks.identifier graph_unnamed.people
         hidden_domains.domain hidden_domains.name identity_names.identifier identity_names.name identity_names.email
         leaddelta_people.name leaddelta_people.emails share_private.identifiers
-        mail_cleanup_items.address mail_cleanup_senders.address mail_cleanup_spam.address mail_hidden.identifier mail_hidden.name mail_shown.identifier mail_met.who doc_mentions.who
+        mail_cleanup_items.address mail_cleanup_senders.address mail_cleanup_spam.address mail_spam_moved.address mail_hidden.identifier mail_hidden.name mail_shown.identifier mail_met.who doc_mentions.who
         manual_nodes.identifier manual_nodes.name meet_log.peer meet_log.name meet_log.args meet_pins.peer meet_sessions.peer
         meet_sessions.email meet_sessions.name meet_sessions.free meet_sessions.prefer ms_photo_accounts.email ms_photo_accounts.domains ms_photo_asks.identifier
         network_looked.email network_people.email network_people.username network_people.name network_people.hint network_people.reasons network_pins.name
         network_sealed.asker network_sealed.me notify_app_devices.label phone_devices.label browser_devices.label org_aliases.undo org_edits.domain org_edits.fields org_logo_retries.domain
         org_logo_tries.domain org_profiles.domain org_profiles.profile own_address_choices.address own_addresses.address own_domains.domain
-        owner_numbers.number person_edits.identifier person_edits.fields person_facts.identifier person_orgs.identifier person_orgs.org
+        owner_numbers.number person_edits.identifier person_edits.fields person_facts.identifier detail_sources.identifier person_orgs.identifier person_orgs.org
         person_photo_tries.identifier person_photos.identifier person_profiles.identifier person_profiles.profile person_roles.identifier
         project_org_checks.org project_org_fills.org projects.name projects.org promises.who push_subscriptions.endpoint notify_desks.endpoint
         reconnect_asks.ask record_owners.owner record_owners.name role_corrections.identifier role_corrections.name

@@ -32,7 +32,7 @@ import json
 import re
 import sqlite3
 
-from machine.people import fact_links
+from machine.people import accounts, fact_links
 from machine.graph import core as graph
 from machine.people import person_summary
 import timeutil
@@ -92,9 +92,9 @@ def _facts(db, node):
         return []
     has_end = graph._has_column(db, 'facts', 'valid_until')
     current = "AND (f.valid_until IS NULL OR f.valid_until >= date('now'))" if has_end else ''
-    return db.execute(f"SELECT f.id,f.text,f.suggestion_id FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' {current} "
+    return [{**dict(r), 'text': accounts.masked(r['text'])} for r in db.execute(f"SELECT f.id,f.text,f.suggestion_id FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' {current} "
                       "AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND a.node_id=?) "
-                      'ORDER BY f.created_at DESC LIMIT 8', (node,)).fetchall()
+                      'ORDER BY f.created_at DESC LIMIT 8', (node,)).fetchall()]
 
 
 def _promises(db, event_ids):

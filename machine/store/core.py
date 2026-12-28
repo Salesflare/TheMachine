@@ -57,7 +57,7 @@ from machine.bot import jobs as bot_jobs
 from machine.store import telegram_said
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
 from machine.timing import StoreConnection, _REQUEST_TIMING, _ROUND, aside
-from machine.routines import mail_cleanup
+from machine.routines import mail_cleanup, spam_auto
 from machine.routines import reading_digest
 from machine.routines import discoveries
 from machine.fleet import meet_link
@@ -73,9 +73,11 @@ from machine.briefings import prep as meeting_prep
 from machine.knowledge import note_pages
 from machine.search import passages
 from machine.search import attachment_passages
+from machine.admin import papers as admin_papers
 from machine.knowledge import trip_notes
 from machine.upkeep import pacing
 from machine.people import leaddelta as leaddelta_people
+from machine.sources import detail_sources
 from machine.people import person_summary
 import portable
 from machine.runs import preparation_state
@@ -523,7 +525,7 @@ class StoreCore:
             # Who a fact is about: a person, organization or project in the graph (its node id), never the owner, who is no node.
             # A fact without one is about the owner or the world and shows on nobody's page. removed_at: the owner said it isn't about them.
             db.execute('CREATE TABLE IF NOT EXISTS fact_about(fact_id INTEGER NOT NULL,node_id TEXT NOT NULL,by TEXT NOT NULL,created_at TEXT NOT NULL,removed_at TEXT,PRIMARY KEY(fact_id,node_id))')
-            # part: where it goes on their page (machine/people/fact_sort.py): 'them', 'rule' (how the owner works with them) or 'once' (off it)
+            # part: where it goes on their page (machine/people/fact_sort.py): 'care', 'about', 'write', 'account' or 'off' it; 'them', 'rule' and 'once' are from its first version
             if 'part' not in {r[1] for r in db.execute('PRAGMA table_info(fact_about)')}:
                 db.execute('ALTER TABLE fact_about ADD COLUMN part TEXT')
             # What each Change note was: a style fix, a missing fact, keep going, or a new ask.
@@ -600,6 +602,7 @@ class StoreCore:
             pacing.ensure(db)  # how often background work paced (machine/upkeep/pacing.py): made here, not inside someone's write
             learning_loop.ensure(db)  # the learning loop's changes, each undoable (machine/learning/loop.py)
             person_summary.ensure(db)  # the summary on top of a person's page (machine/people/person_summary.py)
+            detail_sources.ensure(db)  # each source's own value of a detail about someone (machine/sources/detail_sources.py)
             leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (machine/people/leaddelta.py)
             # The dashboard's first view reads it: made here, never by the view itself, which would wait for the
             # write lock behind a first import (tests/test_first_view_no_lock_wait.py)
@@ -777,6 +780,7 @@ class StoreCore:
             recurring.ensure(db)  # recurring to-dos (machine/todos/recurring.py): new tables only
             routines.ensure(db)  # routines (machine/routines/core.py): new tables only
             routine_asks.ensure(db)  # routines asked for in a chat (machine/routines/asked.py): a new table, empty
+            spam_auto.ensure(db)  # what Spam cleanup moved by itself (machine/routines/spam_auto.py): a new table, empty
             mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (machine/routines/mail_cleanup.py): new tables only
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (machine/routines/reading_digest.py): new tables only
             discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only
@@ -797,6 +801,7 @@ class StoreCore:
             grant_history.ensure(db)  # what was allowed and when (machine/grant_history.py): new tables, a record nothing reads to decide
             learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (machine/knowledge/note_pages.py): new tables only
+            admin_papers.ensure(db)  # what the owner bought and pays for (machine/admin/papers.py): new tables, empty while `admin` is off
             trip_notes.ensure(db)  # the bookings trips are built from (machine/knowledge/trip_notes.py): new tables only
             meeting_prep.ensure(db)  # which meetings have a briefing (machine/briefings/prep.py), which the to-dos' views read: an empty table
             # The question(s) a note of the owner's answered (Store._decide): its own line in the chat, the run's question

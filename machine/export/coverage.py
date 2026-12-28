@@ -101,17 +101,21 @@ LEFT_OUT = {
         'whatsapp_media_left_out',  # which messages' photos or voice notes the owner's rules left out: ids only
     },
     'derived from the Graph and rebuilt from it on import': {'graph_identifiers'},
+    'every source\'s own value of a detail; the one that counts is in the entities': {'detail_sources'},
     'who is on each message, for the Graph\'s builds (machine/graph/lists.py): made again from the messages': {
         'graph_who', 'graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts',
         'graph_talks', 'graph_flags', 'graph_says', 'graph_pairs', 'graph_own', 'graph_root',
         'graph_due', 'graph_person', 'graph_find', 'graph_who_due', 'graph_about', 'graph_noted', 'graph_touched', 'graph_kept', 'graph_left', 'graph_lists'},
+    'what kind of work each job title is, for a page\'s counts (machine/graph/positions.py): read again from the titles': {'title_groups'},
     'the ids of a JSON list as rows, an index rebuilt from the list (machine/store/list_refs.py)': {
         'ref_suggestion_events', 'ref_suggestion_accounts', 'ref_analysis_events', 'ref_card_use_events',
         'ref_board_backfill_ask_events', 'ref_graph_unnamed_events'},
     'permanent ids for people and organizations (entity_ids, off by default): kept by the full export, read by nothing yet': {
         'entities', 'entity_identifiers', 'entity_assertions', 'entity_returns'},
-    'Notes in the Graph: kept by the full export, not in the knowledge export yet': {'note_pages', 'note_page_lines', 'note_page_links', 'trip_bookings', 'trip_state', 'trip_pending','section_topics', 'section_state', 'topic_routes', 'topic_state', 'topic_aliases', 'note_writeups', 'folder_overviews',
+    'Notes in the Graph: kept by the full export, not in the knowledge export yet': {'note_pages', 'note_page_lines', 'note_page_links', 'trip_bookings', 'trip_state', 'trip_pending', 'section_topics', 'section_state', 'topic_routes', 'topic_state', 'topic_aliases', 'note_writeups', 'folder_overviews',
                                                                                      'memory_seed_pages', 'memory_seed_state'},
+    'what the owner bought and pays for (machine/admin): kept by the full export, not in the knowledge export yet': {
+        'admin_queue', 'admin_state', 'admin_papers', 'admin_refs', 'admin_buys', 'admin_contracts', 'admin_uses', 'admin_said', 'admin_lines'},
     'a connected AI\'s own private notes on a to-do, for its next visit: kept by the full export': {'todo_private_notes'},
     'earlier versions of the owner\'s notes files (USER.md, MEMORY.md): kept by the full export': {'note_versions'},
     'goals (machine/routines/goals.py): kept by the full export, not in the knowledge export yet': {'goals', 'goal_evidence', 'goal_runs', 'experiments', 'experiment_steps'},
@@ -146,7 +150,7 @@ LEFT_OUT = {
         'merge_effects', 'milestones', 'missed_audit_calibration', 'missed_audit_items', 'missed_audits', 'moved_in', 'note_kinds', 'notify_app_lines',
         'notify_digests', 'notify_queue', 'pacing_starts', 'person_summary_runs', 'preparation_calls', 'preparation_runs', 'preparations',
         'profile_runs', 'project_org_backfill', 'project_org_checks', 'project_splits', 'project_spread_kept', 'project_stall_items', 'project_stall_runs', 'opportunity_items', 'opportunity_runs', 'opportunity_facts', 'opportunity_asked', 'project_success', 'project_success_checks', 'promise_log', 'promises_next', 'recap_items', 'recaps', 'record_changes', 'review_misses',
-        'scheduled_send_log', 'scheduled_sends', 'recurring_cards', 'recurring_offers', 'offers', 'offers_shown', 'try_log', 'try_state', 'recurring_series', 'routine_asks', 'mail_cleanup_items', 'mail_cleanup_senders', 'mail_cleanup_spam', 'facebook_birthdays', 'digest_items', 'digest_spend', 'secondhand_seen', 'secondhand_spend', 'secondhand_todos', 'subs_items', 'subs_state', 'reorder_mail', 'purchases', 'reorder_todos', 'discover_topics', 'discover_finds', 'discover_seen', 'ms_photo_accounts', 'reconnect_asks', 'retention_runs', 'routine_changes', 'routine_offers', 'routine_runs', 'routines', 'review_runs', 'review_save_failures', 'review_given', 'review_cut', 'review_missed', 'review_missed_counts', 'first_pass','rule_changes', 'self_record_backups',
+        'scheduled_send_log', 'scheduled_sends', 'recurring_cards', 'recurring_offers', 'offers', 'offers_shown', 'try_log', 'try_state', 'recurring_series', 'routine_asks', 'mail_cleanup_items', 'mail_cleanup_senders', 'mail_cleanup_spam', 'mail_spam_moved', 'facebook_birthdays', 'digest_items', 'digest_spend', 'secondhand_seen', 'secondhand_spend', 'secondhand_todos', 'subs_items', 'subs_state', 'reorder_mail', 'purchases', 'reorder_todos', 'discover_topics', 'discover_finds', 'discover_seen', 'ms_photo_accounts', 'reconnect_asks', 'retention_runs', 'routine_changes', 'routine_offers', 'routine_runs', 'routines', 'review_runs', 'review_save_failures', 'review_given', 'review_cut', 'review_missed', 'review_missed_counts', 'first_pass','rule_changes', 'self_record_backups',
         'skill_task_decided', 'slipped', 'state', 'store_fixes', 'schema_migrations', 'search_order_counts', 'plain_key_pass', 'seal_backfills', 'suggestion_keys', 'sync_activity', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'task_links', 'task_pages',
         'thread_snoozes', 'voice_merges', 'linkedin_welcome_people', 'linkedin_welcome_steps',
     },

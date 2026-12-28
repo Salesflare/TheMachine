@@ -29,6 +29,8 @@ model, as Marked as spam before, with Spam already picked (pick). Nothing moves 
 from before picks were per mailbox (mail_cleanup_senders gone) is said, never picked. The owner's newest
 own marks go with the spam pass as examples of what they call spam (marked_examples). The newest pick wins.
 
+With `spam_auto` on, what is surely spam is moved without asking (machine/routines/spam_auto.py).
+
 Tables (this module owns them): mail_cleanup_items (one row per item of a to-do: its pick and how it went; the
 unsubscribe page's link, sealed, while the owner still has to open it), mail_cleanup_senders and mail_cleanup_spam."""
 import datetime as dt
@@ -442,13 +444,20 @@ def _marked_rows(db, accounts, days=MARKS_DAYS):
                       "AND account_id IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? AND version>1 "
                       "AND instr(json_extract(metadata,'$.labels'),'\"SPAM\"')>0 ORDER BY ingested_at DESC LIMIT 500",
                       (json.dumps(MAIL_KINDS), json.dumps(accounts), start)).fetchall()
-    proven = event_store.once_without(db, [r['id'] for r in rows], 'SPAM')
+    proven = event_store.once_without(db, [r['id'] for r in rows], 'SPAM') - _moved_by_itself(db)
     out = []
     for r in rows:
         m = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
         if r['id'] in proven and not m.get('from_me') and 'SENT' not in set(m.get('labels') or ()):
             out.append((r, m))
     return out
+
+
+def _moved_by_itself(db):
+    """The mail Spam cleanup moved to spam by itself (machine/routines/spam_auto.py): in spam by our hand, never the owner's mark."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='mail_spam_moved'").fetchone():
+        return set()
+    return {r[0] for r in db.execute("SELECT event_id FROM mail_spam_moved WHERE state!='back'")}
 
 
 def learn_marks(db, accounts, stamp, own=()):
@@ -466,6 +475,13 @@ def learn_marks(db, accounts, stamp, own=()):
                         "ON CONFLICT(account_id,address) DO UPDATE SET choice='mark',at=excluded.at WHERE excluded.at>mail_cleanup_spam.at "
                         "AND mail_cleanup_spam.choice='keep'", (r['account_id'], address, r['ingested_at'] or stamp)).rowcount
     return n
+
+
+def took_back(db, account, address, stamp):
+    """The owner took this sender's mail out of spam in their own mailbox: Not spam there, unless they said something newer."""
+    return db.execute("INSERT INTO mail_cleanup_spam(account_id,address,choice,at) VALUES(?,?,'keep',?) ON CONFLICT(account_id,address) "
+                      "DO UPDATE SET choice='keep',at=excluded.at WHERE excluded.at>mail_cleanup_spam.at AND mail_cleanup_spam.choice!='keep'",
+                      (account, address, stamp)).rowcount
 
 
 def marks_count(db, accounts, days, own=(), *, visible=None):
@@ -492,7 +508,7 @@ def marked_examples(db, accounts, own=()):
     return out
 
 
-def spam_candidates(db, accounts, since, own=()):
+def spam_candidates(db, accounts, since, own=(), text=SNIPPET):
     """Mail since then that could be spam that got through: in the inbox, from a sender the owner never wrote to, not a
     reply in a thread the owner wrote in, not a calendar's. Each is its real sender's (spam_sender): mail a list relayed
     is never judged by the list's address. Left out: a sender the owner said Not spam about in this mailbox, for mail
@@ -521,7 +537,7 @@ def spam_candidates(db, accounts, since, own=()):
         # and exact may be a list's: said, never picked
         picked = choice in SPAM_SENDERS
         spammed = picked or (choice is None and address in before)
-        out.append({**_item(r, m, name, address, via=via), 'snippet': ' '.join(str(r['body'] or '').split())[:SNIPPET],
+        out.append({**_item(r, m, name, address, via=via), 'snippet': ' '.join(str(r['body'] or '').split())[:text],
                     **({'reply': True} if reply else {}), **({'spammed': True} if spammed else {}), **({'pick': 'go'} if picked else {}),
                     **({'listed': True} if m.get('list_id') else {})})
         if len(out) >= SPAM_LOOK:
@@ -561,14 +577,14 @@ def spam_reply(reply):
     return found['spam'] if isinstance(found, dict) and isinstance(found.get('spam'), list) else None
 
 
-def picked_spam(candidates, picks):
+def picked_spam(candidates, picks, room=60):
     """The turn's picks (spam: [{event_id, why}] or [event_id]), kept only for candidates, in their order, each with its
     why; a sender the owner said Spam about before is on it without a pick."""
     why = {c['event']: i18n.t('Marked as spam before') for c in candidates if c.get('spammed')}
     for p in picks if isinstance(picks, list) else ():
         event, reason = (p.get('event_id'), p.get('why')) if isinstance(p, dict) else (p, '')
         try:
-            why.setdefault(int(event), ' '.join(str(reason or '').split())[:60])
+            why.setdefault(int(event), ' '.join(str(reason or '').split())[:room])
         except (TypeError, ValueError):
             continue
     return [{**{k: v for k, v in c.items() if k != 'snippet'}, 'why': why[c['event']]} for c in candidates if c['event'] in why][:MAX_ITEMS]

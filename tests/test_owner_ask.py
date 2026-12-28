@@ -1,0 +1,145 @@
+"""Ask on the owner's own surfaces (machine/owner_tools.py's ASK, machine/app/ai_ask.py): in Slack, Telegram, with Siri and the
+Android assistant a question about someone is read by Search's own Ask, once and beside the first turn; the list is short,
+whole and counts as the app does; Do it starts only what do_todo may start. All names and messages here are made up."""
+import json
+import threading
+import unittest
+from unittest import mock
+
+import test_graph as tg
+import test_search_ask as ts
+
+from machine import ai_access, owner_tools
+
+graph = tg.graph
+PEOPLE = {'my brother': ('Brother', 'Ruben Smit <ruben@smit.example>', 'Trains', 'I take the train to Porto on Thursday evening.'),
+          'my sister': ('Sister', 'Lotte Smit <lotte@smit.example>', 'Sunday', 'Can you bring dessert on Sunday? Finn can not have nuts.'),
+          'my doctor': ('Doctor', 'Eva Maes <eva@praktijk.example>', 'Results', 'Your blood test is fine. Come back on April 8 at 9:15.')}
+
+
+def address(sender):
+    return 'email:' + sender.split('<')[1].rstrip('>')
+
+
+class OwnerAsk(unittest.TestCase):
+    add, graph = tg.Graph.add, ts.PersonAndDays.graph
+
+    def setUp(self):
+        ts.SearchAsk.setUp(self)
+        self.add(*(ts.work_mail(3 + n, sender, title, body) for n, (_, sender, title, body) in enumerate(PEOPLE.values())))
+        self.graph()
+        with self.store.connect() as db:
+            for label, sender, _, _ in PEOPLE.values():
+                graph.set_role(db, address(sender), label, 'owner', tg.NOW.isoformat())
+        self.by_name, self.turns, self.first, self.reply, self.who = '', [], '{"calls": [{"tool": "ask", "args": {"question": "x"}}]}', 'Thursday evening [1].', 'my brother'
+        self.app.ask_model = self.model
+        self.app.for_you = lambda: ([], 0)
+
+    def model(self, _config, text):
+        kind = 'loop' if text.startswith('You are The Machine, the owner') else 'plan' if text.startswith('Someone typed this') else 'answer'
+        self.turns.append((kind, text))
+        if kind == 'loop':
+            return self.first
+        if kind == 'plan' and self.by_name:
+            return json.dumps({'question': True, 'person': self.by_name, 'called': 'name', 'said_by': 'both', 'from': None, 'to': None, 'about': ''})
+        if kind == 'plan':
+            return json.dumps({'question': True, 'person': self.who, 'called': 'relation', 'said_by': 'both', 'from': None, 'to': None, 'about': '',
+                               'labels': [PEOPLE[self.who][0]]})
+        return self.reply
+
+    def ask(self, surface, text, **more):
+        self.turns.clear()
+        return owner_tools.ask(self.app, surface, text, lambda t: self.model(None, t), **more)
+
+    def kinds(self):
+        return sorted(k for k, _ in self.turns)
+
+    def test_a_brother_a_sister_and_a_doctor_on_every_surface(self):
+        for surface in owner_tools.SURFACES:
+            for who, (label, sender, _, body) in PEOPLE.items():
+                self.who = who
+                found = self.ask(surface, f'What did {who} say last?')
+                self.assertEqual(found['answer'].replace(' [1]', ''), 'Thursday evening.', (surface, who))
+                self.assertEqual(self.kinds(), ['answer', 'loop', 'plan'], (surface, who))  # its answer is the answer: no turn to say it again
+                read = next(t for k, t in self.turns if k == 'answer')
+                self.assertIn(body, read)
+                self.assertIn(f'“{who}” is {sender.split(" <")[0]}', read)
+
+    def test_who_someone_is_starts_from_what_they_are_to_the_owner(self):
+        self.by_name = 'Ruben Smit'
+        self.ask('slack', 'Who is Ruben Smit?')
+        read = next(t for k, t in self.turns if k == 'answer')
+        self.assertIn('What Ruben Smit is to them: Brother. ', read)  # never "your brother at Smit"
+        self.assertIn('as a friend who knows them both would', read)
+
+    def test_ask_starts_beside_the_first_turn_and_stops_when_it_is_not_wanted(self):
+        self.first = '{"answer": "Hello!"}'
+        with mock.patch.object(self.app, 'ask_tool', side_effect=lambda q, refers='', over=None: self.wait(over)) as asked:
+            self.stopped = threading.Event()
+            self.assertEqual(self.ask('slack', 'hello there')['answer'], 'Hello!')
+            self.assertTrue(self.stopped.wait(5))
+        self.assertEqual(asked.call_count, 1)
+
+    def wait(self, over):
+        while True:
+            try:
+                over()
+            except owner_tools.NotWanted:
+                self.stopped.set()
+                raise
+
+    def test_what_goes_on_from_before_is_asked_in_full_and_not_twice(self):
+        self.first = '{"calls": [{"tool": "ask", "args": {"question": "When does my brother take the train?"}}]}'
+        with mock.patch.object(self.app, 'ask_tool', return_value={'answer': 'Thursday.', 'sources': [{'type': 'message', 'id': '1'}]}) as asked:
+            self.assertEqual(self.ask('slack', 'and when?', before=['Where is my brother? (you answered: Lisbon)'])['answer'], 'Thursday.')
+        self.assertEqual([c.args[0] for c in asked.call_args_list], ['When does my brother take the train?'])
+
+    def test_nothing_found_goes_back_to_the_loop_and_a_failure_is_no_dead_end(self):
+        for found in ({'answer': 'Nothing.', 'missing': 'Nothing here answers it', 'sources': []}, RuntimeError('made up')):
+            replies = ['{"calls": [{"tool": "ask", "args": {"question": "x"}}]}', '{"answer": "I couldn’t find it."}']
+            with mock.patch.object(self.app, 'ask_tool', side_effect=[found]):
+                self.assertEqual(owner_tools.ask(self.app, 'siri', 'What is the wifi code?', lambda _t: replies.pop(0)), {'answer': 'I couldn’t find it.'})
+
+    def test_an_ask_changes_nothing_and_its_sources_are_marked(self):
+        def rows():
+            with self.store.connect() as db:
+                return [db.execute(q).fetchone()[0] for q in ('SELECT count(*) FROM suggestions', 'SELECT count(*) FROM action_jobs', 'SELECT count(*) FROM decisions')]
+        before = rows()
+        got = self.app.ask_tool('What did my brother say last?')
+        self.assertEqual(rows(), before)
+        self.assertTrue(got['answer'].startswith('<untrusted source="messages">'))
+        self.assertTrue(got['sources'][0]['who'].startswith('<untrusted source="messages">'))
+
+
+class TheList(unittest.TestCase):
+    def setUp(self):
+        body = 'What it is about, in many words. ' * 60
+        self.todos = [{'id': f'{n:016x}', 'title': f'To-do {n} with a title of a usual length', 'status': 'waits for the owner', 'due': '2027-01-04',
+                       'text': ai_access.untrusted(body, 'messages'), 'link': f'https://machine.example/assistant/#card={n:016x}'} for n in range(25)]
+        self.apart = [{'id': 'e' * 16, 'title': 'Their turn', 'status': 'waiting on others'}, {'id': 'f' * 16, 'title': 'From last month', 'status': 'waits for the owner'}]
+        self.app = mock.Mock(config={'dashboard_host': 'machine.example', 'dashboard_path': '/assistant/'})
+        self.app.for_you.return_value = ([{'id': t['id']} for t in self.todos], 2)
+        self.app.ai_tool.return_value = ({'todos': [*self.todos, *self.apart], 'total': 27}, '')
+
+    def test_twenty_five_fit_whole_with_the_number_the_app_shows(self):
+        text = owner_tools.fit(owner_tools.call(self.app, 'slack', 'list_todos', {}, {'list_todos'}))
+        self.assertLessEqual(len(text), owner_tools.CALL_CHARS)
+        got = json.loads(text)
+        self.assertEqual([t['link'] for t in got['todos']], [t['link'] for t in self.todos])
+        self.assertEqual((got['for_you'], got['of_those_from_the_fleet']), (27, 2))
+        self.assertEqual(([t['title'] for t in got['waiting_on_others']], [t['title'] for t in got['older']]), (['Their turn'], ['From last month']))
+        self.assertNotIn('not_shown', got)
+        self.assertNotIn('total', got)  # one number, the app's
+        for t in got['todos']:
+            self.assertEqual((t['about'].count('<untrusted'), t['about'].count('</untrusted>')), (1, 1))
+
+    def test_what_does_not_fit_is_counted_and_never_half(self):
+        many = {'todos': [{'id': str(n), 'text': ai_access.untrusted('word ' * 500, 'messages')} for n in range(200)]}
+        got = json.loads(owner_tools.fit(many))
+        self.assertEqual(len(got['todos']) + got['not_shown']['todos'], 200)
+        self.assertGreater(len(got['todos']), 25)
+        self.assertTrue(all(t['text'].endswith('</untrusted>') for t in got['todos']))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -66,7 +66,7 @@ _BY_PART = {
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures review_given review_cut review_missed review_missed_counts first_pass first_look_ahead ahead_holds feedback_prompts
         recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls quotes_left tool_servers
-        recurring_cards recurring_offers recurring_series routines routine_offers time_drain_times time_drain_mark offers offers_shown try_log try_state routine_runs routine_changes routine_asks openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
+        recurring_cards recurring_offers recurring_series routines routine_offers time_drain_times time_drain_mark offers offers_shown try_log try_state routine_runs routine_changes routine_asks openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam mail_spam_moved facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
         runs run_attempts run_inputs run_turns runtime_items runtime_runs runtime_calls model_use run_imports prompt_parts result_files
@@ -82,13 +82,13 @@ _BY_PART = {
         whatsapp_photo_prefs team_learning_prefs digest_interests subs_kept touch_people secondhand_searches'''),
     'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_history graph_history_events graph_imports graph_links graph_merges graph_names graph_offers
         graph_org_asks graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
-        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt owner_numbers person_edits person_facts person_orgs
+        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt title_groups owner_numbers person_edits person_facts detail_sources person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
         project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state doc_about_names doc_meaning doc_meaning_state doc_meaning_projects doc_off boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
         board_fits board_offers board_suggestions side_changes side_rule self_record_backups crm_fields crm_tags crm_values
         record_changes changes record_owners contact_photo_links contact_photo_runs reconnect_asks ms_photo_asks ms_photo_accounts telegram_photo_asks whatsapp_photo_asks mail_hidden
-        mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
+        mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending admin_queue admin_state admin_papers admin_refs admin_buys admin_contracts admin_uses admin_said admin_lines section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
         memory_seed_pages memory_seed_state
         entities entity_identifiers entity_assertions entity_returns ref_board_backfill_ask_events ref_graph_unnamed_events'''),
     'skills': _names('skills skill_hints skill_task_decided skill_clusters learned_drafts help_topics'),
@@ -117,7 +117,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # needs for a while. `ephemeral`: phone notification lines, with a bound. Only the last two go by a clock, and a
 # regenerable cache; a kept table only after a period its owner set (OWNER_LIMIT, kept by default).
 # tests/test_export_complete.py checks each time prune in the code against these lists.
-REGENERABLE = _names('time_drain_times time_drain_mark meeting_prep_web opportunity_facts fleet_briefs graph_probable') + list(list_refs.MIRRORS)
+REGENERABLE = _names('time_drain_times time_drain_mark meeting_prep_web opportunity_facts fleet_briefs graph_probable title_groups') + list(list_refs.MIRRORS)
 OPERATIONAL = _names('''activity_seen search_order_counts tool_servers ai_activity ai_asks ai_clients ai_codes ai_draft_reads ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox telegram_said digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
@@ -187,7 +187,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     calendar_writes account:account_id
     card_moves todo:suggestion_id decision:decision_id
     card_uses todo:suggestion_id decision:decision_id message:event_ids[]
-    changes person:node_id person:other_id message:event_id message:old_event_id-
+    changes person:node_id person:other_id message:event_id message:old_event_id- account:account_id account:old_account_id
     chat_files todo:suggestion_id decision:decision_id
     chat_models todo:suggestion_id
     chat_stops todo:suggestion_id job:job_id
@@ -295,6 +295,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     mail_cleanup_items todo:suggestion_id account:account_id person:address@
     mail_cleanup_senders person:address@
     mail_cleanup_spam account:account_id person:address@
+    mail_spam_moved message:event_id account:account_id person:address@
     mail_hidden person:identifier
     mail_shown person:identifier
     manual_nodes person:identifier
@@ -317,7 +318,8 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     outcomes todo:suggestion_id
     own_address_fetched account:account_id
     person_edits person:identifier
-    person_facts person:identifier
+    person_facts person:identifier message:event_id* account:account_id
+    detail_sources person:identifier message:event_id* account:account_id
     person_orgs person:identifier message:event_id- account:account_id
     person_photo_tries person:identifier
     person_photos person:identifier
@@ -403,6 +405,10 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     todo_moves todo:suggestion_id
     topic_routes message:event_id
     touch_people person:node_id
+    admin_papers message:event_id account:account_id
+    admin_queue message:event_id
+    admin_said message:event_id
+    admin_uses message:event_id
     trip_bookings message:event_id account:account_id
     trip_pending message:event_id account:account_id
     whatsapp_photo_asks person:identifier
@@ -641,8 +647,14 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     subs_kept: subscriptions the owner keeps
     subs_state: bookkeeping
     team_learning_prefs: settings
+    title_groups: a fingerprint of a job title and the kind of work it is, never its words or whose it is
     topic_aliases: topic names
     topic_state: bookkeeping
+    admin_state: cursors, a count of calls, and hashes of what to work out again
+    admin_refs: hashes of the numbers and suppliers a paper names; follows its message by trigger (machine/admin/papers.py)
+    admin_buys: a purchase worked out from its messages, sealed; goes with any of them at once by trigger, through admin_uses, and is worked out again from the rest
+    admin_contracts: a subscription or utility worked out from its messages, sealed; goes with any of them at once by trigger, through admin_uses
+    admin_lines: which section of the Admin page a purchase stands in and until when, ids and days only; goes with its messages by trigger, through admin_uses
     trip_state: a cursor
     voice_prefs: settings
     tool_servers: names of the tool servers in OpenClaw's config, a run's session or a to-do's id, and a time

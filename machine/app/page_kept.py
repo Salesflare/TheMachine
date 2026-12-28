@@ -1,0 +1,409 @@
+"""The people, organizations, birthdays, promises, meetings and shared documents The Machine keeps, for a page (machine/app/page_own.py adds
+these to its own). Plain code reads and counts them each time the page is shown (machine/graph/tally.py): the counts and their lists
+are of the same records, and a page always knows how many there are in all.
+
+A table here is set by the block that shows it: `by` is what it counts by, `only` keeps a part ({'connection': 'linkedin', 'quiet': 90}).
+Its `read(days, by, only)` gives {columns, rows, total, note} or, counted, {counts: [{key, name, n}], total, what, note}.
+FIELDS checks what the model or a tap gives: a value that isn't there is refused, never shown as an empty list."""
+import datetime as dt
+import email.utils
+import functools
+import json
+import re
+
+import timeutil
+from i18n import t
+from machine import names
+from machine.graph import describe, positions, tally
+from machine.meetings import calendar_busy
+from machine.people import crm_fields, person_birthday
+from machine.phone_numbers import calling_code
+from machine.sources import enrichment
+
+LIST = ('connection', 'position', 'title', 'organization', 'country', 'industry', 'tag', 'quiet', 'recent')
+WHEN = ('today', 'tomorrow', 'this_week', 'next_week', 'this_month', 'next_month')
+MEETING = ('with', 'title', 'when', 'from', 'until')
+OWN_YEAR = 365  # days back and ahead that a question about somebody's meetings goes
+SOON = 60       # days ahead of the birthdays, when they name no time
+COUNTRY = {}
+for _name, _code in enrichment.COUNTRIES.items():
+    COUNTRY.setdefault(_code, _name.title())
+
+
+class NotThere(ValueError):
+    """A filter names something there isn't."""
+
+
+def today():
+    return timeutil.clock(timeutil.local_tz()).date()
+
+
+def link(node, text):
+    return dict(to=node, text=text)
+
+
+def words(value, most=80):
+    return ' '.join(str(value).split())[:most]
+
+
+def several(value):
+    return [words(v) for v in (value if isinstance(value, list) else [value]) if words(v)][:12]
+
+
+def fields(given, can, there):
+    """What a table is asked to keep, checked. there: {'connection': its ids, 'tag': the ones in use}."""
+    out = {}
+    for key, value in (given or {}).items() if isinstance(given, dict) else ():
+        if value in (None, '', []):
+            continue
+        if key not in can:
+            raise NotThere(f'only: {str(key)[:30]} is not one of {", ".join(can)}')
+        if key in ('quiet', 'recent', 'still'):
+            if not str(value).isdigit() or not 1 <= int(value) <= 3650:
+                raise NotThere(f'only: {key} is a number of days')
+            out[key] = int(value)
+        elif key in ('from', 'until'):
+            try:
+                out[key] = dt.date.fromisoformat(str(value)[:10]).isoformat()
+            except ValueError:
+                raise NotThere(f'only: {key} is a day, like 2026-12-31') from None
+        elif key == 'when':
+            if value not in WHEN:
+                raise NotThere('only: when is one of ' + ', '.join(WHEN))
+            out[key] = value
+        elif key == 'position':
+            out[key] = [v for v in several(value) if v in positions.KEYS]
+            if not out[key]:
+                raise NotThere('only: position is one of ' + ', '.join(positions.KEYS))
+        elif key == 'country':
+            out[key] = [c for c in (describe.country_of(v) for v in several(value)) if c]
+            if not out[key]:
+                raise NotThere('only: country is a two-letter code')
+        elif key in ('connection', 'tag'):
+            known = {describe.folded(x): x for x in there.get(key, ())}
+            out[key] = [known[describe.folded(v)] for v in several(value) if describe.folded(v) in known]
+            if not out[key]:
+                raise NotThere(f'only: {key} is one of {", ".join(list(known.values())[:30]) or "none, as there are none"}')
+        else:
+            out[key] = words(', '.join(several(value)), 200)
+    return out
+
+
+def span(only, first, last):
+    """(first day, last day) a filter means: a named week or month, two days, or the ones given here."""
+    now, when = today(), only.get('when')
+    monday, one = now - dt.timedelta(days=now.weekday()), now.replace(day=1)
+    after = (one + dt.timedelta(days=32)).replace(day=1)
+    if when:
+        first, last = {'today': (now, now), 'tomorrow': (now + dt.timedelta(days=1),) * 2, 'this_week': (monday, monday + dt.timedelta(days=6)),
+                       'next_week': (monday + dt.timedelta(days=7), monday + dt.timedelta(days=13)), 'this_month': (one, after - dt.timedelta(days=1)),
+                       'next_month': (after, (after + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1))}[when]
+    if only.get('from') or only.get('until'):
+        first = dt.date.fromisoformat(only['from']) if only.get('from') else first
+        last = dt.date.fromisoformat(only['until']) if only.get('until') else last
+    return first, last
+
+
+def once(app, read):
+    """Read with a connection of its own when a table first needs it, once for the page."""
+    @functools.lru_cache(1)
+    def found():
+        with app.store.connect() as db:
+            return read(db)
+    return found
+
+
+# --- people and organizations ---------------------------------------------------------------------------------------------
+
+def group_name(by, key):
+    if key == tally.WAIT:
+        return t('Not sorted yet')
+    if key == tally.UNKNOWN:
+        return {'position': t('Position not known'), 'organization': t('Organization not known'), 'country': t('Country not known'), 'industry': t('Industry not known'), 'tag': t('No tag'),
+                'since': t('Not known since when'), 'contact': t('No contact kept')}.get(by, t('Not known'))
+    if by == 'position':
+        return positions.groups().get(key, key)
+    if by == 'country':
+        return COUNTRY.get(key, key.upper())
+    if by == 'connection':
+        return names.service_name(key)
+    if by == 'people':
+        return t('{} people', int(key))
+    if by == 'contact':
+        return {'month': t('In the last 30 days'), 'quarter': t('1 to 3 months ago'), 'year': t('3 to 12 months ago'), 'older': t('More than a year ago')}[key]
+    return key
+
+
+def part(only):
+    """The part of the whole a filter keeps, in words, so a page never shows some as if it were all."""
+    say = dict(position=lambda v: ', '.join(positions.groups()[k] for k in v), connection=lambda v: ', '.join(map(names.service_name, v)), country=lambda v: ', '.join(COUNTRY.get(c, c.upper()) for c in v),
+               tag=', '.join, quiet=lambda v: t('no contact for more than {} days', v), recent=lambda v: t('contact in the last {} days', v))
+    return ' · '.join(say[k](v) if k in say else str(v) for k, v in only.items())
+
+
+def lead(what, only):
+    return ' · '.join(x for x in (what, part(only)) if x)
+
+
+def counted(rows, by, kinds, what):
+    counts = [dict(key=key, name=group_name(by, key), n=n) for key, n in tally.count(rows, by, today(), kinds)]
+    return dict(counts=counts, total=len(rows), what=what,
+                note=t('Some have more than one, so the counts add up to more than all of them.') if by in tally.MANY and sum(c['n'] for c in counts) > len(rows) else '')
+
+
+def person_row(r):
+    does = ', '.join(x for x in (r['title'], r['company']) if x) or (r['line'][:80] if not r['company'] else '')
+    return [link(r['id'], r['name']), does, r['last']]
+
+
+def graph_sources(app, db):
+    """People and organizations: each a list, and counted."""
+    if not db.execute("SELECT 1 FROM graph_nodes WHERE kind='person' LIMIT 1").fetchone():
+        return {}
+    services = {a['id']: names.account_service(a) for a in app.config['accounts']}
+    kept, everyone, firms = once(app, positions.kept), once(app, lambda db: tally.people(db, services)), once(app, tally.organizations)
+    tags = [x['tag'] for x in crm_fields.tags_in_use(db)] if db.execute("SELECT 1 FROM sqlite_master WHERE name='crm_tags'").fetchone() else []
+    there = dict(connection=sorted({s for s in services.values() if s != 'browser'}), tag=tags)
+    pick = lambda rows, only: tally.only(rows, only, today(), kept())  # noqa: E731
+    about = dict(zip(('connections', 'tags'), (there['connection'], tags[:20])))
+
+    def persons(days, by, only):
+        rows = pick(everyone(), only or {})
+        return dict(columns=[t('Person'), t('Position or organization'), t('Last contact')], rows=[person_row(r) for r in rows], total=len(rows), what=lead(people(rows), only))
+
+    def organizations(days, by, only):
+        rows = pick(firms(), only)
+        return dict(columns=[t('Organization'), t('People'), t('Last contact')], rows=[[link(r['id'], r['name']), str(r['people']), r['last']] for r in rows], total=len(rows), what=lead(t('{} organizations', len(rows)), only))
+
+    def most_people(only):
+        """Organizations by the people known there, also the ones only a headline names."""
+        rows, out = [r for r in pick(everyone(), only) if r['company']], []
+        for key, n in tally.count(rows, 'organization', today()):
+            out.append(dict(key=key, name=key, n=n))
+        return dict(counts=out, total=len(out), what=lead(t('{} organizations', len(out)), only), note='')
+    people = lambda rows: t('{} people', len(rows))  # noqa: E731
+
+    def count_people(days, by, only):
+        rows = pick(everyone(), only)
+        return counted(rows, by, kept(), lead(people(rows), only))
+
+    def count_firms(days, by, only):
+        if by == 'people':
+            return most_people({k: v for k, v in only.items() if k != 'organization'})
+        rows = pick(firms(), only)
+        return counted(rows, by, None, lead(t('{} organizations', len(rows)), only))
+
+    def who(rows, by, key):
+        return [[link(r['id'], r['name']), ', '.join(x for x in (r.get('title'), r.get('company')) if x), r['last']] for r in rows if tally.inside(r, by, key, today(), kept())]
+    called = dict(position=t('People by position'), organization=t('People by organization'), country=t('People by country'), industry=t('People by industry'), tag=t('People by tag'),
+                  connection=t('People by connection'), contact=t('People by last contact'), since=t('Connected on LinkedIn, by year'))
+    firm_called = dict(industry=t('Organizations by industry'), country=t('Organizations by country'), tag=t('Organizations by tag'), people=t('Organizations by people you know there'), contact=t('Organizations by last contact'))
+    firm_only = tuple(k for k in LIST if k not in ('position', 'title', 'connection'))
+    return {
+        'people': dict(name=t('People'), about=about, tables={
+            'list': dict(name=t('People'), only=LIST, there=there, read=persons, fixed=True),
+            # on pages made before 2026-12-28; not offered any more
+            'closest': dict(name=t('People you’re most in touch with'), read=persons, fixed=True, old=True),
+            'organizations': dict(name=t('Organizations you’re most in touch with'), read=organizations, fixed=True, old=True),
+            'count': dict(name=called['position'], names=called, by=tally.PEOPLE_BY, only=LIST, there=there, read=count_people, fixed=True,
+                          open=lambda by, only, key: who(pick(everyone(), only), by, key))}),
+        'organizations': dict(name=t('Organizations'), about=dict(tags=tags[:20]), tables={
+            'list': dict(name=t('Organizations'), only=firm_only, there=there, read=organizations, fixed=True),
+            'count': dict(name=firm_called['industry'], names=firm_called, by=tally.ORGANIZATIONS_BY, only=firm_only, there=there, read=count_firms, fixed=True,
+                          open=lambda by, only, key: who(pick(everyone(), only), 'organization', key) if by == 'people' else who(pick(firms(), only), by, key))})}
+
+
+def by_position(block):
+    """Whether this block needs the titles read (positions.sort_out)."""
+    return str(block.get('table')).startswith('own/people/') and (block.get('by') == 'position' or 'position' in (block.get('only') or {}))
+
+
+def read_titles(app, ask):
+    """Every title and headline not read before, by its meaning; how many are left."""
+    with app.store.connect() as db:
+        lines = [r['line'] for r in tally.people(db, {a['id']: names.account_service(a) for a in app.config['accounts']}) if r['line']]
+    return positions.sort_out(app.store.connect, lines, ask)
+
+
+# --- birthdays, promises, documents ----------------------------------------------------------------------------------------
+
+def birthdays(app, db):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='person_facts'").fetchone():
+        return None
+
+    def known(db):
+        people = {r['id']: dict(id=r['id'], name=r['name'], info=tally.loaded(r['info'])) for r in db.execute("SELECT id,name,info FROM graph_nodes WHERE kind='person'")}
+        return [(people[i], b) for i, b in person_birthday.known(db, people, calling_code(app.config)).items()]
+    found = once(app, known)
+    if not db.execute("SELECT 1 FROM person_facts WHERE field='birthday' LIMIT 1").fetchone():
+        return None
+
+    def following(b, day):
+        for year in (day.year, day.year + 1, day.year + 2):
+            try:
+                on = dt.date(year, b['month'], b['day'])
+            except ValueError:  # 29 February
+                on = dt.date(year, 2, 28)
+            if on >= day:
+                return on
+        return None
+
+    def rows(days, by, only):
+        first, last = span(only, today(), today() + dt.timedelta(days=SOON))
+        while last < today():  # "until the end of January" said in December: the next one
+            last = last.replace(year=last.year + 1, day=min(last.day, 28) if last.month == 2 else last.day)
+        first = max(first, today())
+        ahead = sorted(((on, p, b) for p, b in found() if (on := following(b, first)) and on <= last), key=lambda x: (x[0], x[1]['name']))
+        aged = any(b.get('year') for _, _, b in ahead)
+        return dict(columns=[t('Person'), t('Birthday'), *([t('Turns')] if aged else [])], total=len(ahead),
+                    rows=[[link(p['id'], tally.clean_name(p['name'])), on.isoformat(), *([str(on.year - b['year']) if b.get('year') else ''] if aged else [])] for on, p, b in ahead],
+                    note=t('Of everyone, {} birthdays are known.', len(found())))
+    return dict(name=t('Birthdays'), tables={'next': dict(name=t('Birthdays ahead'), only=('when', 'from', 'until'), read=rows, fixed=True)})
+
+
+def promises(app, db):
+    if not db.execute('SELECT 1 FROM promises LIMIT 1').fetchone():
+        return None
+
+    def open_ones(direction):
+        def rows(days, by, only):
+            with app.store.connect() as db:
+                found = db.execute("SELECT who,what,due FROM promises WHERE direction=? AND status IN ('open','carded') ORDER BY due IS NULL,due,id", (direction,)).fetchall()
+            late = today().isoformat()
+            return dict(columns=[t('Promise'), t('To') if direction == 'mine' else t('From'), t('Due')], total=len(found),
+                        rows=[[r['what'], tally.clean_name(r['who']), (t('{}, late', r['due'][:10]) if r['due'][:10] < late else r['due'][:10]) if r['due'] else ''] for r in found])
+        return rows
+    return dict(name=t('Promises'), tables={'mine': dict(name=t('What you promised'), read=open_ones('mine'), fixed=True), 'theirs': dict(name=t('What others promised you'), read=open_ones('theirs'), fixed=True)})
+
+
+def documents(app, db):
+    accounts = json.dumps([a['id'] for a in app.config['accounts']])
+    if not db.execute("SELECT 1 FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind='docs.shared' AND deleted=0 LIMIT 1", (accounts,)).fetchone():
+        return None
+
+    def rows(days, by, only):
+        with app.store.connect() as db:
+            found = db.execute("SELECT id,title,occurred_at,metadata FROM events "
+                               "WHERE account_id IN (SELECT value FROM json_each(?)) AND kind='docs.shared' AND deleted=0 ORDER BY occurred_at DESC,id DESC", (accounts,)).fetchall()
+        sender = lambda meta: tally.clean_name(meta.get('from_name') or email.utils.parseaddr(str(meta.get('from') or ''))[0])  # noqa: E731
+        return dict(columns=[t('Document'), t('From'), t('Shared')], total=len(found),
+                    rows=[[dict(event=r['id'], kind='docs.shared', text=r['title']), sender(tally.loaded(r['metadata'])), timeutil.local_day(r['occurred_at']).isoformat()] for r in found])
+    return dict(name=t('Documents'), tables={'shared': dict(name=t('Shared with you'), read=rows, fixed=True)})
+
+
+# --- the calendar ---------------------------------------------------------------------------------------------------------
+
+def happening(app, db, first, last):
+    """[{id, title, start, hours, day, people: [(node or None, name)], firms}] of what is in the owner's calendar in these days, once
+    when two calendars have it; people are the others there."""
+    tz = timeutil.local_tz()
+    edge = lambda day: dt.datetime.combine(day, dt.time(), tz).astimezone(dt.timezone.utc).isoformat()  # noqa: E731
+    found, seen = [], set()
+    for r in db.execute("SELECT id,title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND +account_id IN (SELECT value FROM json_each(?)) "
+                        'AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at,id', (json.dumps(calendar_busy.calendars(app.config)), edge(first), edge(last + dt.timedelta(days=1)))):
+        meta = tally.loaded(r['metadata'])
+        start, end = calendar_busy.moment(r['occurred_at']), calendar_busy.moment(meta.get('end_at'))
+        if not start or not calendar_busy.mine(meta) or (start, r['title']) in seen:
+            continue
+        seen.add((start, r['title']))
+        guests = [a for a in meta.get('attendees') or [] if isinstance(a, dict) and not a.get('self') and not a.get('resource')]
+        found.append(dict(id=r['id'], title=words(r['title'], 120) or t('No title'), start=start.astimezone(tz), whole=bool(meta.get('all_day')), blocks=calendar_busy.blocks(meta), guests=guests,
+                          hours=(end - start).total_seconds() / 3600 if end and end > start and not meta.get('all_day') else 0))
+    said = {}  # who is behind an address, as the Graph knows them
+    for r in db.execute("SELECT g.event_id,n.id,n.name,n.info,o.name org FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') "
+                        "WHERE n.kind='person' AND g.event_id IN (SELECT value FROM json_each(?))", (json.dumps([f['id'] for f in found]),)):
+        for i in tally.loaded(r['info']).get('identifiers') or ():
+            said[str(i).removeprefix('email:').casefold()] = (r['id'], tally.clean_name(r['name']), r['org'] or '')
+    for f in found:
+        f['people'], f['firms'] = [], set()
+        for g in f.pop('guests'):
+            address = str(g.get('email') or '').casefold()
+            node, name, firm = said.get(address) or (None, words(g.get('displayName') or address.partition('@')[0]), '')
+            f['people'].append((node, name))
+            f['firms'] |= {firm, address.partition('@')[2]}
+    return found
+
+
+def titled(title, wanted):
+    """Whether what is in the calendar is called one of these: "Harbor check-in" is also a "Harbor Foods check-in"."""
+    return any(describe.said(title, name) or (words := re.findall(r'\w+', name)) and all(describe.said(title, w) for w in words) for name in str(wanted).split(','))
+
+
+def fitting(found, only):
+    """Those with the person or organization, and with one of the words in the title, they ask for."""
+    def fits(f):
+        wide = ', '.join([f['title'], *(n for _, n in f['people']), *f['firms']])
+        return (not only.get('with') or describe.said(wide, only['with'])) and (not only.get('title') or titled(f['title'], only['title']))
+    return [f for f in found if fits(f)]
+
+
+def with_whom(people):
+    """Who else is there, short: one name, and how many more."""
+    if not people:
+        return ''
+    return t('{} and {} more', people[0][1], len(people) - 1) if len(people) > 1 else people[0][1]
+
+
+def meetings(app, db):
+    if not calendar_busy.calendars(app.config):
+        return None
+    read = functools.lru_cache(8)(lambda first, last: _happening(app, first, last))
+    about = lambda only: bool(only.get('with') or only.get('title'))  # noqa: E731
+    dated = lambda only: bool(only.get('when') or only.get('from') or only.get('until'))  # noqa: E731 - then the page's own period says nothing
+
+    def ahead(days, by, only):
+        now = today()
+        first, last = span(only, *((now - dt.timedelta(days=OWN_YEAR), now + dt.timedelta(days=OWN_YEAR)) if about(only) else (now, now + dt.timedelta(days=min(days, OWN_YEAR)))))
+        found = [f for f in fitting(read(first, last), only) if f['people'] or only.get('title')]
+        coming = first >= now or not about(only)
+        found = found if coming else list(reversed(found))
+        at = lambda f: f['start'].date().isoformat() + ('' if f['whole'] else f['start'].strftime(' %H:%M'))  # noqa: E731
+        return dict(columns=[t('Meeting'), t('When'), t('With')], rows=[[dict(event=f['id'], kind='calendar.event', text=f['title']), at(f), with_whom(f['people'])] for f in found], total=len(found), timed=not (about(only) or dated(only)))
+
+    def weeks(days, by, only):
+        now = today()
+        start = now - dt.timedelta(days=days - 1)
+        start -= dt.timedelta(days=start.weekday())
+        first, last = span(only, start, now)
+        found = [f for f in fitting(read(first, last), only) if (f['people'] or only.get('title')) and f['blocks'] and f['start'] <= timeutil.clock(timeutil.local_tz())]
+        monday, rows = last - dt.timedelta(days=last.weekday()), []
+        while monday + dt.timedelta(days=6) >= first:
+            these = [f for f in found if monday <= f['start'].date() <= monday + dt.timedelta(days=6)]
+            rows.append([monday.isoformat(), str(len(these)), f'{sum(f["hours"] for f in these):g}'])
+            monday -= dt.timedelta(days=7)
+        hours = sum(f['hours'] for f in found)
+        return dict(columns=[t('Week of'), t('Times') if only.get('title') else t('Meetings'), t('Hours')], rows=rows, total=len(rows), empty=not found, timed=not dated(only),
+                    note=t('{} times in these weeks, {} hours.', len(found), f'{hours:g}') if only.get('title') else t('{} meetings with others in these weeks, {} hours.', len(found), f'{hours:g}'))
+    return dict(name=t('Your calendar'), tables={'meetings': dict(name=t('Meetings'), only=MEETING, read=ahead), 'weeks': dict(name=t('Meetings per week'), only=MEETING, read=weeks)})
+
+
+def _happening(app, first, last):
+    with app.store.connect() as db:
+        return happening(app, db, first, last)
+
+
+def connected(app, db, wanted=None):
+    """{id: source} in the shape of page_own's, the ones a page uses or all there are."""
+    out, need = {}, lambda *ids: wanted is None or any('own/' + i in wanted for i in ids)
+    found = graph_sources(app, db) if need('people', 'organizations') else {}
+    for key, make in (('birthdays', birthdays), ('promises', promises), ('documents', documents), ('calendar', meetings)):
+        if need(key):
+            found[key] = make(app, db)
+    for key, source in found.items():
+        if source and need(key):
+            out['own/' + key] = dict(source, own='', metrics={}, tables={f'own/{key}/{k}': dict(v, columns=[], clean=functools.partial(clean, v)) for k, v in source['tables'].items()})
+    return out
+
+
+def clean(table, op, was):
+    """What a block keeps of `by` and `only`: checked against the table it shows. NotThere says what fits."""
+    out = {}
+    if table.get('by'):
+        by = op.get('by', was.get('by'))
+        if by is not None and by not in table['by']:
+            raise NotThere(f'by is one of {", ".join(table["by"])}')
+        out['by'] = by or table['by'][0]
+    if table.get('only'):
+        given = op.get('only', was.get('only'))
+        out['only'] = fields(given, table['only'], table.get('there') or {})
+    return out

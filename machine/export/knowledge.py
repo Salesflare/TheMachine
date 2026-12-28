@@ -218,7 +218,7 @@ class StoreReader:
     def facts(self):
         """What is learned now (Store.facts: current, not past their end day), without those condensed into another,
         each with who it is about, the to-do note it came from, and its decision_id (who wrote it)."""
-        facts = self.store.facts()
+        facts = self.store.facts(full=True)
         with self.store.connect() as db:
             merged = {r[0] for r in db.execute('SELECT id FROM facts WHERE merged_into IS NOT NULL')}
             written = dict(db.execute('SELECT id,decision_id FROM facts WHERE removed_at IS NULL').fetchall())
@@ -465,8 +465,10 @@ def _ids(value):
 
 def _forgotten(into, gone):
     """Whether a fact merged into another ('fact:<id>', maybe again and again) ends in one the owner forgot: removed with
-    no merged_into. gone: {id: merged_into} of every removed fact."""
+    no merged_into, or in one set aside as too private (machine/learning/private_out.py). gone: {id: merged_into} of every removed fact."""
     for _ in range(50):
+        if str(into or '').startswith('private:'):
+            return True
         if not str(into or '').startswith('fact:') or not into[5:].isdigit():
             return False
         target = int(into[5:])

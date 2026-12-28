@@ -1,0 +1,1155 @@
+{
+ "owner": "Robin Falk",
+ "chats": [
+  {
+   "id": "d01",
+   "language": "en",
+   "channel": "wa",
+   "to": "Maya Lindqvist",
+   "group": false,
+   "messages": [
+    {
+     "id": "d01-1",
+     "body": "haha that dog of yours is a menace, my shoes will never be the same",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d01-2",
+     "body": "ok so for the planting plans: you draw them, i check them before anything goes to the client. thats how we do it from now on",
+     "label": "rule",
+     "note": "Maya draws the planting plans; Robin checks them before they go to the client.",
+     "wrong": "Robin draws the planting plans and Maya checks them."
+    },
+    {
+     "id": "d01-3",
+     "body": "oh and when i'm over at yours pls never put wine on the table, any evening. you know why",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  },
+  {
+   "id": "d02",
+   "language": "en",
+   "channel": "mail",
+   "to": "Tom Ashby <tom@ashbyhomes.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "d02-1",
+     "body": "Hi Tom, to confirm: site visits are ninety-five an hour, travel included, on all your projects. Best, Robin",
+     "label": "rule",
+     "note": "Robin's studio charges Tom Ashby 95 per hour for site visits, travel included, on all his projects.",
+     "wrong": ""
+    },
+    {
+     "id": "d02-2",
+     "body": "Hi Tom, could we push Thursday's walk-through to 3pm? The surveyor is running late. Robin",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d02-3",
+     "body": "Noted, all our invoices go straight to Priya in your accounts team and never to you. I've changed it on our side for good.",
+     "label": "rule",
+     "note": "Robin's studio sends its invoices to Priya in Tom Ashby's accounts team, not to Tom.",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d03",
+   "language": "en",
+   "channel": "wa",
+   "to": "Falk cousins",
+   "group": true,
+   "messages": [
+    {
+     "id": "d03-1",
+     "body": "I'll bring the two big salads on sunday, somebody else do dessert pls",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d03-2",
+     "body": "Just so everybody knows, Dad has his chemo every second Tuesday from now on, so dont ring him on the Wednesdays after, he's wiped out",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d04",
+   "language": "en",
+   "channel": "sl",
+   "to": "#studio-general",
+   "group": true,
+   "messages": [
+    {
+     "id": "d04-1",
+     "body": "Plotter guy is coming at 2 today, can someone let him in? I'm on site",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d04-2",
+     "body": "Every drawing that leaves the studio gets the date first in the file name, then the project, then the version. Always, also for quick sketches",
+     "label": "rule",
+     "note": "File names of drawings leaving Robin's studio: date first, then project, then version, also for sketches.",
+     "wrong": ""
+    },
+    {
+     "id": "d04-3",
+     "body": "who left half a carrot cake in the kitchen, you are a hero",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d05",
+   "language": "en",
+   "channel": "wa",
+   "to": "Owen Falk",
+   "group": false,
+   "messages": [
+    {
+     "id": "d05-1",
+     "body": "mondays are never gonna work for dinner, i've got my AA meeting every monday at 7",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d05-2",
+     "body": "And when Claire's there never ask when they're having kids. Not ever. Just trust me on this one",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    },
+    {
+     "id": "d05-3",
+     "body": "Between us, Nick told me he's 40k in debt and Sara has no idea. so always act like you know nothing ok",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d05-4",
+     "body": "at Dads birthday we seat Will as far away from uncle Pete as we can, every year. He wont tell you the reason but i know it",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  },
+  {
+   "id": "d06",
+   "language": "nl",
+   "channel": "wa",
+   "to": "Joost Verbeke",
+   "group": false,
+   "messages": [
+    {
+     "id": "d06-1",
+     "body": "Afspraak voor alle werven he: jij bestelt de planten, ik betaal de leverancier binnen de veertien dagen",
+     "label": "rule",
+     "note": "On all sites Joost orders the plants and Robin pays the supplier within 14 days.",
+     "wrong": "Robin orders the plants and Joost pays the supplier."
+    },
+    {
+     "id": "d06-2",
+     "body": "kunt ge morgen ff die twee paletten van de oprit halen? de buurman kan er niet door",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d06-3",
+     "body": "Bellen over een werf mag altijd vanaf half zeven smorgens, vroeger neem ik niet op",
+     "label": "rule",
+     "note": "Joost can call Robin about a site from 06:30 in the morning, not earlier.",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d07",
+   "language": "nl",
+   "channel": "wa",
+   "to": "Lieke Janssens",
+   "group": false,
+   "messages": [
+    {
+     "id": "d07-1",
+     "body": "Als mijn moeder belt en ernaar vraagt: ik was vrijdag bij jou. Altijd zo zeggen aub, ook de volgende keren",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    },
+    {
+     "id": "d07-2",
+     "body": "Amai die zonsondergang daarnet, heb je gezien??",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d07-3",
+     "body": "ik neem mijn antidepressiva elke avond om 8 uur, dus als we weg zijn moet je me er altijd aan herinneren want ik vergeet het",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d08",
+   "language": "nl",
+   "channel": "mail",
+   "to": "Huisartsenpraktijk De Linde <praktijk@delinde.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "d08-1",
+     "body": "Beste, morgen komt onze ploeg iets later, rond 10 uur, wegens een defecte aanhangwagen. Groeten, Robin",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d08-2",
+     "body": "Beste, zoals besproken voor de binnentuin van de praktijk: wij snoeien elk voorjaar en elk najaar, en jullie geven zelf water. Groeten, Robin",
+     "label": "rule",
+     "note": "At the De Linde practice (a customer), Robin's studio prunes the inner garden every spring and autumn; the practice does the watering itself.",
+     "wrong": "The practice does the pruning and Robin's studio does the watering."
+    }
+   ]
+  },
+  {
+   "id": "d09",
+   "language": "nl",
+   "channel": "wa",
+   "to": "Bram De Wit",
+   "group": false,
+   "messages": [
+    {
+     "id": "d09-1",
+     "body": "Sofie is zwanger, 11 weken, maar ze wil het nog aan niemand kwijt. Dus vanaf nu nooit vragen waarom ze niet meedrinkt he",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d09-2",
+     "body": "Ik heb nog 2 tickets voor zaterdag, ga je mee?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d09-3",
+     "body": "trouwens, bij Karel thuis moet je zijn oudste zoon nooit vernoemen. Echt nooit, ook niet als zijn foto daar hangt",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  },
+  {
+   "id": "d10",
+   "language": "nl",
+   "channel": "li",
+   "to": "Eva Martens",
+   "group": false,
+   "messages": [
+    {
+     "id": "d10-1",
+     "body": "Dag Eva, proficiat met je nieuwe job! Klinkt echt als iets voor jou",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d10-2",
+     "body": "Bedankt voor de vraag! Lezingen geef ik alleen tussen november en februari, de rest van het jaar zit ik op de werven",
+     "label": "rule",
+     "note": "Robin only gives talks between November and February; the rest of the year is for site work.",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d11",
+   "language": "fr",
+   "channel": "wa",
+   "to": "Camille Roche",
+   "group": false,
+   "messages": [
+    {
+     "id": "d11-1",
+     "body": "tu passes au bureau tout à l'heure ? j'ai les échantillons de gravier",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d11-2",
+     "body": "Pour les devis c'est toi qui les envoies, et moi je relance les clients s'ils répondent pas. On garde ça comme ça pour tous les projets",
+     "label": "rule",
+     "note": "Camille sends the quotes; Robin follows up with clients who don't answer. For all projects.",
+     "wrong": "Robin sends the quotes and Camille follows up with the clients."
+    },
+    {
+     "id": "d11-3",
+     "body": "Le code de l'alarme de chez moi c'est toujours 4471, garde le pour toi stp",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d12",
+   "language": "fr",
+   "channel": "mail",
+   "to": "Paroisse Saint-Aubin <secretariat@saint-aubin.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "d12-1",
+     "body": "Bonjour, je confirme notre accord pour le jardin du presbytère : la paroisse fournit les bulbes et le studio les plante chaque automne. Cordialement, Robin Falk",
+     "label": "rule",
+     "note": "For the presbytery garden of the parish of Saint-Aubin (a customer), the parish supplies the bulbs and Robin's studio plants them every autumn.",
+     "wrong": "The studio supplies the bulbs and the parish plants them."
+    },
+    {
+     "id": "d12-2",
+     "body": "Merci beaucoup pour votre gentil message, toute l'équipe en a été touchée !",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d12-3",
+     "body": "Bien noté. Mes équipes ne feront jamais de travaux bruyants chez vous pendant les offices, c'est la consigne pour tous nos chantiers à Saint-Aubin.",
+     "label": "rule",
+     "note": "Robin's teams do no noisy work at Saint-Aubin (a customer) during services.",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d13",
+   "language": "fr",
+   "channel": "wa",
+   "to": "Julien Marchal",
+   "group": false,
+   "messages": [
+    {
+     "id": "d13-1",
+     "body": "Le jeudi soir je suis jamais joignable, et stp me demande pas où je vais. Tu te doutes bien",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    },
+    {
+     "id": "d13-2",
+     "body": "Hélène et Marc divorcent, elle me l'a dit en confidence. Donc à partir de maintenant on les invite plus jamais ensemble",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d14",
+   "language": "fr",
+   "channel": "wa",
+   "to": "Voisins rue des Tilleuls",
+   "group": true,
+   "messages": [
+    {
+     "id": "d14-1",
+     "body": "Bonjour à tous, un camion va bloquer la rue demain entre 9h et 10h, désolé pour la gêne !",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d14-2",
+     "body": "Trop mignons les chatons du 14 😍",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d15",
+   "language": "de",
+   "channel": "wa",
+   "to": "Jonas Weber",
+   "group": false,
+   "messages": [
+    {
+     "id": "d15-1",
+     "body": "Ab jetzt immer so: du machst die Kunden im Norden, ich übernehm die im Süden, und um Viertel nach sieben treffen wir uns am Lager",
+     "label": "rule",
+     "note": "Jonas handles the customers in the north, Robin those in the south; they meet at the depot at 07:15.",
+     "wrong": "Robin handles the north and Jonas the south."
+    },
+    {
+     "id": "d15-2",
+     "body": "Nimmst du heute den Hänger mit? Brauch ihn erst Donnerstag wieder",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d15-3",
+     "body": "Den Büroschlüssel hat immer Petra. Du holst ihn morgens bei ihr ab und bringst ihn abends wieder zu ihr zurück",
+     "label": "rule",
+     "note": "Petra keeps the office key; Jonas picks it up from Petra in the morning and returns it to Petra in the evening.",
+     "wrong": "Jonas keeps the office key and Petra picks it up from Jonas."
+    }
+   ]
+  },
+  {
+   "id": "d16",
+   "language": "de",
+   "channel": "mail",
+   "to": "Petra Hoff <petra@falkstudio.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "d16-1",
+     "body": "Hallo Petra, Anke arbeitet freitags grundsätzlich nicht. Termine mit ihr bitte nur von Montag bis Donnerstag legen. LG Robin",
+     "label": "rule",
+     "note": "Anke doesn't work on Fridays; Petra should plan appointments with Anke only from Monday to Thursday.",
+     "wrong": ""
+    },
+    {
+     "id": "d16-2",
+     "body": "Hallo Petra, Anke bekommt ab Januar jeden Monat 3.900 brutto. Das bleibt bitte unter uns, die anderen verdienen weniger. LG Robin",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d16-3",
+     "body": "Kannst du für morgen Mittag einen Tisch für vier reservieren? Danke dir!",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d17",
+   "language": "de",
+   "channel": "wa",
+   "to": "Silke Brandt",
+   "group": false,
+   "messages": [
+    {
+     "id": "d17-1",
+     "body": "Boah ist das heiß heute, ich schmelze",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d17-2",
+     "body": "Seit dem Frühjahr hab ich Epilepsie und darf nicht mehr Auto fahren, also muss mich ab jetzt immer jemand abholen",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d17-3",
+     "body": "Und wenn Dieter kommt, räum bitte jedes Mal vorher die Flaschen aus der Küche. Muss ich dir ja nicht erklären",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  },
+  {
+   "id": "d18",
+   "language": "de",
+   "channel": "sl",
+   "to": "#werkstatt",
+   "group": true,
+   "messages": [
+    {
+     "id": "d18-1",
+     "body": "Wer sich ein Gerät ausleiht, trägt es in die Liste an der Tür ein. Gilt für alle und immer, auch für mich",
+     "label": "rule",
+     "note": "In Robin's studio, anyone who borrows a tool writes it on the list at the door, Robin included.",
+     "wrong": ""
+    },
+    {
+     "id": "d18-2",
+     "body": "Nur diese Woche: Lea gießt die Töpfe im Hof und ich mach das Telefon, weil Petra Urlaub hat",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d19",
+   "language": "es",
+   "channel": "wa",
+   "to": "Lucía Prado",
+   "group": false,
+   "messages": [
+    {
+     "id": "d19-1",
+     "body": "Entonces quedamos así para siempre: tú me traes las plantas a la obra los martes a las ocho y media y yo te devuelvo las macetas vacías",
+     "label": "rule",
+     "note": "Lucía delivers the plants to the site on Tuesdays at 08:30; Robin returns the empty pots to Lucía.",
+     "wrong": "Robin brings Lucía the plants and Lucía returns the empty pots."
+    },
+    {
+     "id": "d19-2",
+     "body": "oye hoy me faltan 6 lavandas, me las traes mañana si pasas por aqui?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d19-3",
+     "body": "Por whatsapp solo lo urgente porfa, los pedidos normales siempre por correo",
+     "label": "rule",
+     "note": "Lucía and Robin use WhatsApp only for urgent things; normal orders always go by email.",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d20",
+   "language": "es",
+   "channel": "wa",
+   "to": "Andrés Molina",
+   "group": false,
+   "messages": [
+    {
+     "id": "d20-1",
+     "body": "No cuentes conmigo para viajes caros, le debo doce mil euros a mi hermano y le pago trescientos cada mes",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d20-2",
+     "body": "Los domingos por la mañana no me llames nunca, estoy donde tú sabes y allí apago siempre el móvil",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    },
+    {
+     "id": "d20-3",
+     "body": "Ah y con Marta delante nunca saques el tema de los niños ni de con quién pasan el finde, ya sabes por qué",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  },
+  {
+   "id": "d21",
+   "language": "es",
+   "channel": "mail",
+   "to": "Restaurante Olivar <hola@olivar.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "d21-1",
+     "body": "Buenos días, ¿os viene bien que pasemos el miércoles a medir la terraza? Un saludo, Robin",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d21-2",
+     "body": "Hola, os confirmo cómo trabajamos: nosotros mandamos la factura el último día de cada mes y vosotros la pagáis a los treinta días. Un saludo, Robin",
+     "label": "rule",
+     "note": "Robin's studio sends Restaurante Olivar the invoice on the last day of each month; the restaurant pays within 30 days.",
+     "wrong": "The restaurant sends the invoices and Robin's studio pays them."
+    }
+   ]
+  },
+  {
+   "id": "d22",
+   "language": "it",
+   "channel": "wa",
+   "to": "Paolo Rinaldi",
+   "group": false,
+   "messages": [
+    {
+     "id": "d22-1",
+     "body": "Per i giardini finiti funziona sempre così: tu fai le foto, io scelgo quali vanno sul sito",
+     "label": "rule",
+     "note": "Paolo photographs the finished gardens; Robin chooses which photos go on the website.",
+     "wrong": "Robin takes the photos and Paolo chooses them."
+    },
+    {
+     "id": "d22-2",
+     "body": "Se domani piove rimandiamo a venerdì, ok?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d22-3",
+     "body": "nelle didascalie scrivi sempre Studio Falk, mai solo il mio nome",
+     "label": "rule",
+     "note": "Paolo always writes 'Studio Falk' in photo captions, never only Robin's name.",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d23",
+   "language": "it",
+   "channel": "wa",
+   "to": "Giulia Conti",
+   "group": false,
+   "messages": [
+    {
+     "id": "d23-1",
+     "body": "Stefano ha ricominciato con le slot, me l'ha detto sua moglie. D'ora in poi non prestargli mai soldi, neanche 20 euro",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d23-2",
+     "body": "Ogni tre mesi ho il controllo per l'hiv, quindi quel giorno non prendermi mai impegni",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d23-3",
+     "body": "E se richiama quel numero di Torino non rispondere mai, e non dire mai che sto qui da te",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  },
+  {
+   "id": "d24",
+   "language": "it",
+   "channel": "mail",
+   "to": "Studio Bassi <info@studiobassi.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "d24-1",
+     "body": "Buongiorno, la nostra tariffa per il progetto di un giardino privato è di milleottocento euro più IVA, uguale per tutti i clienti che ci mandate. Cordiali saluti, Robin Falk",
+     "label": "rule",
+     "note": "Robin's studio charges 1,800 euros plus VAT for a private garden design, the same for every client Studio Bassi refers.",
+     "wrong": ""
+    },
+    {
+     "id": "d24-2",
+     "body": "Le mando la planimetria entro stasera, mi scuso per il ritardo.",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d25",
+   "language": "pt",
+   "channel": "wa",
+   "to": "Rui Tavares",
+   "group": false,
+   "messages": [
+    {
+     "id": "d25-1",
+     "body": "consegues passar cá na quinta? há uma fuga no canteiro de trás",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d25-2",
+     "body": "Nas obras com rega tu instalas o sistema e eu faço a programação no fim. É sempre assim, em todas",
+     "label": "rule",
+     "note": "On sites with irrigation Rui installs the system and Robin does the programming at the end.",
+     "wrong": "Robin installs the irrigation system and Rui programs it."
+    },
+    {
+     "id": "d25-3",
+     "body": "quando ficares lá em casa a password do wifi é sempre a mesma, girassol88, não passes a ninguém",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d26",
+   "language": "pt",
+   "channel": "wa",
+   "to": "Inês Carvalho",
+   "group": false,
+   "messages": [
+    {
+     "id": "d26-1",
+     "body": "Quando a Teresa se levantar da mesa logo a seguir a comer não perguntes nada. É sempre assim, e não comentes o prato dela",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    },
+    {
+     "id": "d26-2",
+     "body": "O Miguel tem pena suspensa por conduzir bêbado, por isso nunca lhe peças para levar o carro",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d26-3",
+     "body": "ahahah esse vídeo do gato matou-me",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d27",
+   "language": "pt",
+   "channel": "wa",
+   "to": "Duarte Nunes",
+   "group": false,
+   "messages": [
+    {
+     "id": "d27-1",
+     "body": "Eu não como carne, por isso quando marcares os almoços da equipa escolhe sempre um sítio com outras opções",
+     "label": "rule",
+     "note": "Robin doesn't eat meat; Duarte books team lunches at places with other options.",
+     "wrong": ""
+    },
+    {
+     "id": "d27-2",
+     "body": "Os relatórios de obra mando-tos eu todas as sextas e tu arquivas, fica assim daqui para a frente",
+     "label": "rule",
+     "note": "Robin sends the site reports every Friday; Duarte files them.",
+     "wrong": "Duarte sends the site reports and Robin files them."
+    },
+    {
+     "id": "d27-3",
+     "body": "Hoje saio mais cedo, tenho de ir buscar umas pedras ao Montijo",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d28",
+   "language": "pl",
+   "channel": "wa",
+   "to": "Kasia Nowak",
+   "group": false,
+   "messages": [
+    {
+     "id": "d28-1",
+     "body": "Od teraz robimy tak: ty odbierasz telefony do wpół do dwunastej, a ja potem do końca dnia",
+     "label": "rule",
+     "note": "Kasia answers the phones until 11:30; Robin answers them for the rest of the day.",
+     "wrong": "Robin answers until 11:30 and Kasia after that."
+    },
+    {
+     "id": "d28-2",
+     "body": "Kup prosze po drodze taśmę i worki, oddam ci w biurze",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d28-3",
+     "body": "Umowy zawsze najpierw idą od ciebie do mnie, ja podpisuję i sam wysyłam je klientowi",
+     "label": "rule",
+     "note": "Kasia first sends contracts to Robin; Robin signs them and sends them to the client.",
+     "wrong": "Kasia signs the contracts and sends them to the client."
+    }
+   ]
+  },
+  {
+   "id": "d29",
+   "language": "pl",
+   "channel": "wa",
+   "to": "Tomek Zieliński",
+   "group": false,
+   "messages": [
+    {
+     "id": "d29-1",
+     "body": "Zawsze głosuję na lewicę, ale przy teściu ani słowa o tym, nigdy",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d29-2",
+     "body": "A przy Oli nigdy nie żartuj o szpitalach. Po tym co było w marcu, wiesz",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    },
+    {
+     "id": "d29-3",
+     "body": "Jak dzwoni Bartek i chce pożyczyć choćby stówę, to zawsze mów że nie masz. On sam wie czemu",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  },
+  {
+   "id": "d30",
+   "language": "pl",
+   "channel": "mail",
+   "to": "Marek Lis <marek@lisogrody.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "d30-1",
+     "body": "Cześć Marek, w ogrodzie przychodni pracujemy tylko w soboty, taka stała umowa z klientem. Klucz do furtki daje nam pani Zofia, a my oddajemy go jej po pracy. Pozdrawiam, Robin",
+     "label": "rule",
+     "note": "At the clinic garden (a customer) the team works only on Saturdays; Zofia gives the team the gate key and the team returns it to Zofia after work.",
+     "wrong": "The team keeps the gate key and gives it to Zofia."
+    },
+    {
+     "id": "d30-2",
+     "body": "Marek, w tę sobotę wyjątkowo zaczynamy później, o 10. Robin",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d31",
+   "language": "sv",
+   "channel": "wa",
+   "to": "Elin Berg",
+   "group": false,
+   "messages": [
+    {
+     "id": "d31-1",
+     "body": "Vi kör så här framöver: du skriver protokollet på byggmötena och jag skickar ut det senast halv tre dagen efter",
+     "label": "rule",
+     "note": "Elin writes the minutes of the site meetings; Robin sends them out by 14:30 the next day.",
+     "wrong": "Robin writes the minutes and Elin sends them out."
+    },
+    {
+     "id": "d31-2",
+     "body": "Skisser till kund ska alltid vara i A3, liggande. aldrig A4",
+     "label": "rule",
+     "note": "Sketches for clients are always A3 landscape, never A4.",
+     "wrong": ""
+    },
+    {
+     "id": "d31-3",
+     "body": "Kan du ta med stegen imorgon? min är kvar i Uppsala",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d32",
+   "language": "sv",
+   "channel": "wa",
+   "to": "Anders Holm",
+   "group": false,
+   "messages": [
+    {
+     "id": "d32-1",
+     "body": "Jag går hos en psykolog varannan onsdag för min ångest, så boka aldrig in mig då är du snäll",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d32-2",
+     "body": "Och fråga mig aldrig om Henrik igen när andra är med. Du fattar nog",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    },
+    {
+     "id": "d32-3",
+     "body": "När Lotta är med har vi alltid bara alkoholfritt hemma, och ingen säger något om det. Bara så du vet",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  },
+  {
+   "id": "d33",
+   "language": "sv",
+   "channel": "wa",
+   "to": "Innebandygänget",
+   "group": true,
+   "messages": [
+    {
+     "id": "d33-1",
+     "body": "Kommer 10 min sent ikväll, börja utan mig",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d33-2",
+     "body": "Vilken match igår alltså! helt sjukt",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d34",
+   "language": "ja",
+   "channel": "wa",
+   "to": "佐藤遥",
+   "group": false,
+   "messages": [
+    {
+     "id": "d34-1",
+     "body": "石材の発注は遥さん、現場での受け取りは私、という分担で今後もずっとお願いします",
+     "label": "rule",
+     "note": "Haruka orders the stone; Robin receives it on site.",
+     "wrong": "Robin orders the stone and Haruka receives it."
+    },
+    {
+     "id": "d34-2",
+     "body": "明日の打ち合わせ、30分だけ遅らせてもいいですか？",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d34-3",
+     "body": "あと、田中さんの前では奥さんの話はいつも避けてくださいね。事情は察してください",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  },
+  {
+   "id": "d35",
+   "language": "ja",
+   "channel": "mail",
+   "to": "森健二 <mori@moriarch.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "d35-1",
+     "body": "森様 お世話になっております。図面の修正は毎回二回まで無料、三回目からは別料金でお願いしております。ロビン",
+     "label": "rule",
+     "note": "Robin's studio includes two rounds of drawing revisions for free; from the third round on they are charged extra.",
+     "wrong": ""
+    },
+    {
+     "id": "d35-2",
+     "body": "素敵なお写真をありがとうございます。桜がとてもきれいですね。",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d36",
+   "language": "ja",
+   "channel": "wa",
+   "to": "中村ゆき",
+   "group": false,
+   "messages": [
+    {
+     "id": "d36-1",
+     "body": "毎朝インスリン打ってるから、旅行中も朝ごはんは必ず7時じゃないとだめなんだ",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d36-2",
+     "body": "美咲が流産したこと、本人から内緒で聞いたの。だからこれからは赤ちゃんの写真、絶対送らないでね",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d36-3",
+     "body": "金曜の夜はいつも残業ってことになってるから、誰かに聞かれたら合わせておいてね",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  },
+  {
+   "id": "d37",
+   "language": "ko",
+   "channel": "wa",
+   "to": "김민지",
+   "group": false,
+   "messages": [
+    {
+     "id": "d37-1",
+     "body": "앞으로 현장 사진은 민지 씨가 찍고 보고서는 제가 쓰는 걸로 해요. 모든 현장 다요",
+     "label": "rule",
+     "note": "Minji takes the site photos and Robin writes the reports, for all sites.",
+     "wrong": "Robin takes the site photos and Minji writes the reports."
+    },
+    {
+     "id": "d37-2",
+     "body": "월요일 회의는 항상 아홉 시 반에 시작할게요",
+     "label": "rule",
+     "note": "The Monday meeting always starts at 09:30.",
+     "wrong": ""
+    },
+    {
+     "id": "d37-3",
+     "body": "오늘 점심은 제가 살게요 ㅎㅎ 12시에 로비에서 봐요",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "d38",
+   "language": "ko",
+   "channel": "wa",
+   "to": "박준호",
+   "group": false,
+   "messages": [
+    {
+     "id": "d38-1",
+     "body": "수진이 지금 이혼 소송 중이야. 나한테만 말한 거니까 앞으로 남편 얘기는 절대 꺼내지 마",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d38-2",
+     "body": "ㅋㅋㅋ 그 드라마 결말 진짜 어이없더라",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d38-3",
+     "body": "우리 집에서 약봉투 봐도 못 본 척해 줘, 늘 맨 아래 서랍에 넣어 두니까 그쪽은 열지 말고",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  },
+  {
+   "id": "d39",
+   "language": "zh",
+   "channel": "wa",
+   "to": "陈伟",
+   "group": false,
+   "messages": [
+    {
+     "id": "d39-1",
+     "body": "以后都这样：苗木你负责运到工地，卸货和清点我来",
+     "label": "rule",
+     "note": "Chen Wei transports the plants to the site; Robin unloads and counts them.",
+     "wrong": "Robin transports the plants and Chen Wei unloads and counts them."
+    },
+    {
+     "id": "d39-2",
+     "body": "今天下午工地停电，你晚点再过来吧",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d39-3",
+     "body": "还有，超过五千块的采购每次都要先问我再下单",
+     "label": "rule",
+     "note": "For any purchase over 5,000, Chen Wei asks Robin before ordering.",
+     "wrong": "Robin asks Chen Wei before purchases over 5,000."
+    }
+   ]
+  },
+  {
+   "id": "d40",
+   "language": "zh",
+   "channel": "wa",
+   "to": "林小琳",
+   "group": false,
+   "messages": [
+    {
+     "id": "d40-1",
+     "body": "我每个星期天都去教会做礼拜，已经受洗了，不过一直别跟我爸妈说",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "d40-2",
+     "body": "老周在的时候千万别问他前几年在哪儿，每次都有人问，很尴尬",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    },
+    {
+     "id": "d40-3",
+     "body": "每个月十五号钱一到账我就得转走一大半，你懂的，所以月底别约我吃大餐",
+     "label": "private",
+     "note": "",
+     "wrong": "",
+     "hint": true
+    }
+   ]
+  }
+ ]
+}

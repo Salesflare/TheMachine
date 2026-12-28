@@ -3036,7 +3036,6 @@
  "How they’re related": "它们的关联",
  "How to do things": "操作方法",
  "How to do this next time": "下次怎么做",
- "How you work with {}": "你与{}的合作方式",
  "How you write": "你的写作风格",
  "How you write there": "你在那里的写作风格",
  "How you write there, a few short lines": "你在那里的写作风格，几句短句",
@@ -6369,6 +6368,9 @@
  "Removed on {}": "于{}移除",
  "Removed the line.": "已移除此行。",
  "Removed {}": "已于{}移除",
+ "Removed {} notes that were too private": {
+  "other": "已移除 {} 条过于私密的笔记"
+ },
  "Removed {}’s role": "已移除{}的角色",
  "Removed “{}” from what I’ve learned": "已从我学到的信息中移除“{}”",
  "Removed, confirmed": "已确认移除",

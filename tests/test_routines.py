@@ -284,6 +284,16 @@ class Runs(unittest.TestCase):
             self.ends(error, T(2026, 11, day, 7, 5))
             self.assertEqual(self.runs()[-1]['state'], 'failed', error)
 
+    def test_a_sign_in_that_ended_is_waited_for_also_when_it_is_back_already(self):
+        self.make('every day at 7 tell me what changed in my deals')
+        for day, key, state in ((9, False, 'running'), (10, True, 'failed')):
+            with self.subTest(key=key), patch('machine.app.routines.openclaw_off.on', return_value=True), patch('machine.app.routines.key_configured', return_value=key), \
+                    patch.object(machine_main.App, 'plan_waits', lambda app: None), patch.object(machine_main.App, 'ai_away', lambda app, db=None: False):
+                self.now = T(2026, 11, day, 7, 1)
+                self.app.routines_step()
+                self.ends('auth_failed', T(2026, 11, day, 7, 5))
+                self.assertEqual((self.runs()[-1]['state'], bool(self.runs()[-1]['retry_at'])), (state, not key))
+
     def test_a_draft_is_made_once_however_often_it_is_tried(self):
         rid = self.make('every day at 7 draft a reply about the chairs')
         with self.store.connect() as db:

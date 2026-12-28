@@ -34,7 +34,7 @@ Other Machines may vote on a learning you shared, without knowing who sent it.
 
 Learnings from your Personal to-dos still ask first. If you had turned it on yourself before, they go by themselves too, as you chose.
 
-Every learning sent is listed, exactly as it went, in Settings, **Activity** and in Fleet, **Activity**. Tap **Withdraw** and the team no longer sees it.
+Every learning sent is listed, exactly as it went, in Settings, **Activity** and in Fleet, **Activity**. Tap **Withdraw** and the team no longer sees it. The Machine does that by itself when a note it learned from turns out too private.
 
 Your email and error logs never go automatically. **Careful**, a Careful Work Fleet, or turning off **Offer to share learnings** stops automatic sending. Turned back on, it asks each time again.
 

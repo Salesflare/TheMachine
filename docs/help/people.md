@@ -24,7 +24,7 @@ It starts with their photo, name, title, organization and place, and one line on
 - **Network** (under **With you**): if no Machine is found, **Invite to The Machine** lets you draft an invite. On a phone, the invite button is below the status.
 - **Documents**: the files and links you sent each other, and docs and notes that are theirs or about them, newest first. See [Docs](docs.md#on-people-and-projects).
 - **Also on**: the other places you talk with them. **Slack** opens them in Slack, or your newest Slack thread with them.
-- **People** and **Projects** they're part of, **Open between you** (promises both ways, with **Mark done** and **Drop**), and their **Timeline**.
+- **People** and **Projects** they're part of, **Open between you** (promises both ways, with **Mark done** and **Not happening**, and open to-dos with or about them; one you snoozed says when it's back), and their **Timeline**.
 
 Someone's addresses and chats are joined by themselves when it's clear they're one person, like a work email with their own address in CC. Or when someone you chat with books a call from the link you sent them there, and their company or surname matches.
 
@@ -140,7 +140,7 @@ The edit fields use the full width of the page content. Phone and email rows lea
 
 In **Contact**, the LinkedIn link shows their public handle when available. Otherwise it reads **LinkedIn profile**. Both open the saved profile.
 
-Your edits stay, also when their details are looked up again, and through **Merge** and **Undo**. Empty a field to use the looked-up value again. An empty name brings back the one from their messages.
+Your edits stay, also when their details are looked up again, and through **Merge** and **Undo**. Empty a field to use the looked-up value again; where you can press a detail to see where it comes from, a found value you empty stays away. An empty name brings back the one from their messages.
 
 To change their picture, click it: **Upload a picture**, pick one found for them, or **Remove picture**. Before it's saved, crop it: drag to move it in the circle, and zoom with the slider, your mouse wheel or a pinch, out until the whole picture fits. Big phone photos are made small for you and come out the right way up. **Save** shows the new picture everywhere at once. It stays on your Machine.
 
@@ -193,6 +193,14 @@ When the look-up has them, their page also shows their about text, since when th
 
 Your connections fill in more with what they already read: a title, phone and time zone from Slack, a bio and place from X, a headline and photo from LinkedIn, job titles from Google contacts and Salesflare, and a contact's picture from Salesflare when it keeps one itself. Hover over the line under their name to see where it came from.
 
+## How do you know this?
+
+This is being tried out, so you may not see it yet. Press a detail on someone's page: their name, title, place, birthday or address. For a phone, email or link, press the word in front of it. On a computer, a line under it shows it can be pressed. One line says where it comes from, who else says it and what it was before.
+
+**All sources** lists each value once, with who says it. **Read** opens the message it was read in. When two sources disagree and nothing settles it, both show with their source: press the right one.
+
+**Not right** takes a value away for good, also when another source repeats it. A new value can still come, but an older title, organization or place doesn't: press **Edit**, then **All sources**, to see those. **Undo** or typing it yourself in **Edit** brings it back. It works on an organization's page too.
+
 Outlook adds the photos of colleagues at your organization and of your Outlook contacts, plus your contacts' job titles and companies ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 
 People's WhatsApp and Telegram pictures come through your WhatsApp sync and your Telegram chats connection: up to 50 lookups a day each, only for people already in your Graph. WhatsApp groups share that daily limit. A Facebook birthdays import adds the profile picture of someone without a photo when you save it ([Routines](routines.md)). The pictures stay on your Machine.
@@ -218,6 +226,10 @@ Facts about them live on their page, under **Known about**; Learning keeps the g
 - **Edit** changes it right there.
 - **Not about** them makes it a general fact again, under **Learning**, **Facts**.
 - **Remove** deletes it everywhere.
+
+Health and food come first. How to write to them has its own small group, **When you write to** them. When two facts can't both be true, the second one stands under the first: press **Keep the first**, **Use this one** or **Both are right**. What you correct stays corrected. Under a fact is where it came from: press **From your notes** to change it.
+
+A bank account number is under **Contact**, as **Bank**: only its last digits show, and **Copy** gives you the whole number. A wrong one goes with **⋯**, **Remove**.
 
 ## Recent changes
 

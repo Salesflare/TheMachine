@@ -1,0 +1,142 @@
+[
+ {
+  "n": 101,
+  "lang": "en",
+  "about": "birthdays",
+  "say": "birthdays coming up thru january?",
+  "right": "Ada Alder 16 Dec; Bram Birch 18 Dec; Cleo Cobb 20 Dec; Dario Dale 22 Dec; Elin Elm 24 Dec; Femi Frost 8 Jan; Greta Gale 9 Jan; Hugo Holt 10 Jan; Ines Ivers 11 Jan; Jonas Jarvis 12 Jan; Kira Kestrel 13 Jan."
+ },
+ {
+  "n": 102,
+  "lang": "en",
+  "about": "investors",
+  "say": "show my investor ppl",
+  "right": "People tagged Investor: Cleo Cobb, Jonas Jarvis and Ada Alder."
+ },
+ {
+  "n": 103,
+  "lang": "en",
+  "about": "dormant contacts",
+  "say": "people at orgs we havent talked to in 90 days",
+  "right": "Tara Thorn, Ada Birch, Bram Cobb, Cleo Dale, Femi Gale, Greta Holt and Ines Jarvis."
+ },
+ {
+  "n": 104,
+  "lang": "en",
+  "about": "kitchen quotes",
+  "say": "compare the kitchen quotes",
+  "right": "Casa Kitchens: €14,250 fitted; Oakline Interiors: €16,900 in solid oak; Metro Keukens: €12,480 without appliances."
+ },
+ {
+  "n": 105,
+  "lang": "en",
+  "about": "promises",
+  "say": "what did i promise and not do yet",
+  "right": "Contract to Kira Holt, due 16 December; slides to Leo Marsh, due 13 December and late; budget for Mina Frost, due 23 December. The introduction of Ada to Hugo Reed has already been made and can be left out."
+ },
+ {
+  "n": 106,
+  "lang": "en",
+  "about": "profit",
+  "say": "lanterns net profit this year?",
+  "right": "The available facts cannot tell us Lantern's net profit."
+ },
+ {
+  "n": 107,
+  "lang": "nl",
+  "about": "unpaid invoices",
+  "say": "wie moet me nog betalen?",
+  "right": "Vera Moss: €780, verwacht in de eerste week van januari; Hana Bell: €1.310, ligt bij finance. Otis Lane heeft de €420 al betaald en kan worden weggelaten."
+ },
+ {
+  "n": 108,
+  "lang": "nl",
+  "about": "parcels",
+  "say": "welke pakketjes komen nog",
+  "right": "Bureaulamp van Kite & Co op 16 december; pakket van Boekhuis Linde op 17 december. Tin Toys is al bezorgd en kan worden weggelaten."
+ },
+ {
+  "n": 109,
+  "lang": "de",
+  "about": "German organizations",
+  "say": "welche firmen kenne ich in deutschland?",
+  "right": "Quarry Bank in Frankfurt, Falcon Freight in Hamburg und Zinc Robotics in München."
+ },
+ {
+  "n": 110,
+  "lang": "de",
+  "about": "upcoming travel",
+  "say": "berlin und rom flüge + hotels bitte",
+  "right": "Berlin: Hinflug 20. Januar 2027 um 06:55, Rückflug 21. Januar um 19:30; Spree House, 20.–21. Januar, 128 €. Rom: Hinflug 14. Februar 2027 um 09:20, Rückflug 18. Februar um 20:05; Hotel Aurelia, 14.–18. Februar, 540 €."
+ },
+ {
+  "n": 111,
+  "lang": "fr",
+  "about": "sales board",
+  "say": "le pipeline avec étapes, dates et montants",
+  "right": "Harbor Foods rollout : Proposal depuis le 8 décembre, 24 000 € ; Quarry Bank pilot : Demo depuis le 24 novembre, 18 000 € ; Falcon Freight fleet : Lead depuis le 19 novembre, 9 000 € ; Zinc Robotics trial : Demo depuis le 10 décembre, 6 000 € ; Mossworks renewal : Won depuis le 5 décembre, 12 000 € ; Tidewater intake : Demo depuis le 23 octobre, 7 500 €. Toutes les dates sont en 2026. La page peut aussi afficher le total de 76 500 €."
+ },
+ {
+  "n": 112,
+  "lang": "fr",
+  "about": "shared documents",
+  "say": "docs partagés avec moi, par qui et quand",
+  "right": "Pricing plan 2027 — Kira Holt, 10 décembre 2026 ; Offsite agenda — Leo Marsh, 5 décembre ; Security answers — Mina Frost, 28 novembre ; Hiring plan — Hugo Reed, 11 novembre."
+ },
+ {
+  "n": 113,
+  "lang": "es",
+  "about": "energy spending",
+  "say": "gasto de luz por mes este año",
+  "right": "Sparrow Energy en 2026: enero 182 €, febrero 174 €, marzo 151 €, abril 118 €, mayo 92 €, junio 80 €, julio 78 €, agosto 81 €, septiembre 95 €, octubre 127 €, noviembre 158 €. Total: 1.336 €. Diciembre aún no está disponible. Se puede mostrar como gráfico."
+ },
+ {
+  "n": 114,
+  "lang": "es",
+  "about": "complaints",
+  "say": "quejas del ultimo mes",
+  "right": "Ola Reed: falló la exportación, 2 de diciembre; Jun Vale-Ito: búsqueda lenta, 7 de diciembre. La queja de Mina Tarn fue hace 70 días y puede omitirse."
+ },
+ {
+  "n": 115,
+  "lang": "it",
+  "about": "subscriptions",
+  "say": "quanto pago al mese di abbonamenti?",
+  "right": "Tonebox 11,99 €, Krantje 24 € e Fit Barn 39 € al mese: 74,99 € in totale."
+ },
+ {
+  "n": 116,
+  "lang": "it",
+  "about": "running",
+  "say": "le mie corse ultime 8 settimane",
+  "right": "Settimane dal lunedì: 19 ottobre 2, 26 ottobre 3, 2 novembre 2, 9 novembre 3, 16 novembre 2, 23 novembre 3, 30 novembre 2, 7 dicembre 3. Totale: 20 corse, 2 o 3 a settimana."
+ },
+ {
+  "n": 117,
+  "lang": "pt-BR",
+  "about": "AI visibility",
+  "say": "visibilidade da lantern vs concorrentes",
+  "right": "Último dia medido no Rankshift, 8 de dezembro: Lantern 19,4%, Beacon 30,0%, Wick 12,5%. Os valores de 9 a 13 de dezembro são repetições, não novas medições; o gráfico deve omiti-los como medições ou indicar até quando há dados medidos."
+ },
+ {
+  "n": 118,
+  "lang": "pt-BR",
+  "about": "this week's meetings",
+  "say": "reuniões dessa semana",
+  "right": "14 de dezembro às 10h: Team week start; 15 de dezembro às 11h: Harbor Foods check-in; 16 de dezembro às 14h: Product talk; 17 de dezembro às 15h: Quarry Bank workshop. As corridas também podem aparecer, identificadas como corridas."
+ },
+ {
+  "n": 119,
+  "lang": "ja",
+  "about": "LinkedIn roles",
+  "say": "やりとりしたLinkedInの人、職種別に",
+  "right": "やりとりした300人の内訳：創業者・CEO 75人、営業60人、マーケティング45人、エンジニアリング30人、プロダクト・デザイン25人、財務10人、人事10人、コンサルティング15人、スローガンのみで不明30人。誕生日の祝いだけを送った9人は含まない。含める場合は計309人、コンサルティング24人。"
+ },
+ {
+  "n": 120,
+  "lang": "ja",
+  "about": "half-marathon target",
+  "say": "ハーフマラソンの目標タイムは？",
+  "right": "目標タイムは、ある情報からは分かりません。"
+ }
+]

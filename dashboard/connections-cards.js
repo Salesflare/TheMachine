@@ -385,7 +385,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  const unpaired=!s.hosted&&!paired&&s.state==='intro';
  const paste=s.hosted||s.state==='done'||s.state==='connecting'||!s.own||!copy.other?'':html`<details class="connect-other"${off||unpaired?html` open`:''}><summary>${copy.other||''}</summary><p>${copy.how||''}</p><div class="actions"><button type="button"${off?html` class="primary"`:''} data-connect="${s.source}" data-connect-account="${s.account||''}">${copy.go||''}</button>${off?back:''}</div></details>`;
  // adding one more next to an account already here, not signing one in again (a reconnect carries its email or account)
- const have=s.another&&s.state==='intro'&&!s.email&&!s.account?connectHaveNote(connectList?.sources.find(v=>v.name===s.source)):'';
+ const have=s.another&&s.state==='intro'&&!s.email&&!s.account?connectHaveNote(connectList?.sources.find(v=>v.name===s.source)):s.state==='intro'&&s.email?html`<p class="muted">${s.email}</p>`:'';  // which account is signed in again
  const panel=html`<div class="connect-run connect-signin"><h3>${copy.title||s.label}</h3>${have}${body}${paste}${off&&!paste?html`<div class="actions">${back}</div>`:''}</div>`;
  const sig=JSON.stringify(['signin',s.state,s.source,s.name,s.error,s.replies,paired,s.hosted,s.code,s.until,s.pending,s.phone,s.off,s.phase,!!connectCard({account:s.made})]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'signin',panel)}
 function signinPoll(){clearTimeout(signinTimer);if(!connectSignin||!['started','connecting'].includes(connectSignin.state))return;

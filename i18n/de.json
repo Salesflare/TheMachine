@@ -3080,7 +3080,6 @@
  "How they’re related": "Wie sie zueinander stehen",
  "How to do things": "Wie man Dinge erledigt",
  "How to do this next time": "Wie das nächstes Mal geht",
- "How you work with {}": "Wie du mit {} zusammenarbeitest",
  "How you write": "Wie du schreibst",
  "How you write there": "Wie du dort schreibst",
  "How you write there, a few short lines": "Wie du dort schreibst, ein paar kurze Zeilen",
@@ -6443,6 +6442,10 @@
  "Removed on {}": "Entfernt am {}",
  "Removed the line.": "Zeile entfernt.",
  "Removed {}": "{} entfernt",
+ "Removed {} notes that were too private": {
+  "one": "{} Notiz entfernt, die zu privat war",
+  "other": "{} Notizen entfernt, die zu privat waren"
+ },
  "Removed {}’s role": "Rolle von {} entfernt",
  "Removed “{}” from what I’ve learned": "„{}“ aus dem Gelernten entfernt",
  "Removed, confirmed": "Entfernt, bestätigt",

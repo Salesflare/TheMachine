@@ -309,12 +309,27 @@ incremental lists (`machine/graph/lists.py`), so a new message counts at once an
 A connected AI and the prompts don't get any of this. Before it goes on for someone, `assistant raw graph_people_check`
 prints what the pages would say (50 pairs, and the roles that name an organization); it changes nothing.
 
-**Known about them** then has two groups: about them, and **How you work with them** (terms, tone, who handles what). An
-arrangement read in your own messages goes there by itself. With `people_facts_sorted` on (off by default), the other
-facts kept before are read once by the background model (`machine/people/fact_sort.py`, about 7,000 tokens for 100 facts):
-those that were only for one to-do leave the page and stay in Learning, Facts, and each without a mark is read for
-whether it is about private life. What you added or edited yourself never leaves a page. One entry under Learning,
-Changes puts it all back.
+**Known about them** is one list. With `people_facts_sorted` on (off by default), the background model reads the facts on
+people's pages (`machine/people/fact_sort.py`): everything kept before once (about 7,000 tokens for 100 facts), then what is new,
+once a day at most.
+
+- Health and food come first. Only how to write to someone or act with them ("Write to Omar in French") is a small group of its own,
+  **When you write to** them.
+- What was only for one to-do, or what an app or bank shows ("a saved payee"), leaves the page and stays in Learning, Facts. What you
+  added or edited yourself never leaves a page.
+- Two facts that say the same become one with both sources. Two that contradict each other: yours is shown, else the newest, with
+  the other under it, until one press settles it (`machine/people/fact_pairs.py`). No prompt gets the other meanwhile.
+- Each without a mark is read for whether it is about private life, the first time only.
+
+One entry under Learning, Changes puts it all back.
+
+**Your correction stays.** What you corrected in a fact, and what a fact that was joined into another one said, never comes back
+from a later pass, another source or a connected AI (`facts.stands`; in other words: the notes' own check and the sorting pass). Only a newer
+message of yours to The Machine changes it.
+
+**A bank account number** in a fact is a detail: masked at Contact, as **Bank**, with **Copy** (`machine/people/accounts.py`). An IBAN is
+found by its check digits, any other number once the sorting pass read its fact as one. The page's data and the prompts only
+have it masked; a to-do for a bill to pay gets it whole.
 
 ### Filtering a list by describing it
 
@@ -587,7 +602,9 @@ one organization; the next build files them apart, and what you put on the share
   Machine · Work Fleet (Acme) · Friend"). See [In your Graph](fleet.md#in-your-graph) (`graph.fleet_marks`,
   `graph.with_fleet`).
 - **Open between you.** Open promises both ways (Done and Drop) and open to-dos on their signals (for a project also
-  to-dos with its name). Preparation context adds one "open:" part per person and project, with only what is in the
+  to-dos with its name). The page lists only what is really open (`machine/graph/open_items.py`): not what looks done or is past,
+  a promise and its to-do as one line, and what is set aside at the end with the day it is back. On a person's page a to-do
+  is there when it is with or about them, also when its title names them and they are on none of its messages, not when they are only on the message. Preparation context adds one "open:" part per person and project, with only what is in the
   to-do's area by the summary lines' rule (`graph.open_in_sides`): a Work to-do never carries a Personal promise,
   to-do or fact, and the other way round. A to-do's area is the one its label shows (Work when any of its accounts
   is Work, or pinned Personal; one with no placed account has none and is judged by nothing); a promise's is the
@@ -683,14 +700,18 @@ a CRM's or a teammate's copy, and pairs across them, each side on its own: both 
 (the row's own Work or Personal), so the two never meet. It uses only the local keyword index (including sealed
 indexes). Each connection gives up to 32 recent conversations from the past 14 days. Two of a new message's 12
 longest words found together (as prefixes when the index isn't sealed) find matches older than 60 days on any channel
-of that side, best ranked first; the same sender again (a check-in or anniversary) goes last, unless the older
-message is the owner's own choice. Channel pairs (email and email, email and WhatsApp, ...) take turns, so long mail
-never fills every slot. A mail thread qualifies only through its latest message; a chat by a message with at least
+of that side. Which pairs are judged first (`ordered`, plain code): the words two messages share count by how rare they
+are among all messages found, and every message has its best pair judged before any has its second, so one long mail
+never fills the slots; the same sender again (a check-in or anniversary) goes last, unless the older message is the
+owner's own choice. A mail thread qualifies only through its latest message; a chat by a message with at least
 two search words. Never a program's message (no-reply, receipts, notifications, a bot), a reaction or a notice, nor
 two messages the owner sent both (a template), and Slack members by name, never by id. No
 new pair, no model call. At most sixteen pairs per side go to two judgments in rounds of eight, so a pass takes no
 more turns than four mailboxes did. Each message is shown with its channel ("email", "WhatsApp message"). Both
-judgments must agree on a material change, cite both bodies and supply prepared work.
+judgments must agree on a material change, cite both bodies and supply prepared work; a pair only one of them has a
+valid finding for gets a third look on its own. What the new message asks for by
+itself is no finding: the older one must change what the owner does. One they call useful rather than
+clearly worth it counts too, at most two of those a week.
 Only a message the owner sent (Sent mail, a chat message the source marks as theirs) can establish their decision. The usual proposal checks, goal ranking, four-result cap
 and to-do controls apply; a finding over the cap is judged again the next week. A dismissed finding excludes the
 threads even after the ordinary repeat window. Off by default: config `what_changed` shows the template, and
@@ -1353,6 +1374,52 @@ scope or sign-in:
   says where each field came from.
 - Nothing from Outlook, Zoom, Intercom, Stripe, GitHub, WhatsApp or Telegram: what they read has no more than a name, an
   address or a number.
+
+### Where each detail comes from
+
+With `detail_sources` on (off by default), every value a source gives is kept with its source in `detail_sources`
+(`machine/sources/detail_sources.py`). `person_facts` keeps the one that counts, chosen by rules
+(`machine/sources/detail_rules.py`), and a person's page says where a detail comes from (`machine/people/detail_page.py`).
+No model decides or explains any of it.
+
+- **One row per person, detail, source and place it was read:** which account, which contact or message, first given, last
+  changed, last read and on how many days. A source changes only its own row.
+- **Kept that was lost before:** the value of a source that lost, a Google contact's second phone number and its postal
+  addresses (from your contacts, with the permission it already has), LeadDelta's other numbers, and whose a picture is.
+- **Which one counts:** your word; then their own words (LinkedIn, Slack, X), a record about them (Google contacts, a CRM),
+  a look-up. Among equals: what you picked on an import, then the value that changed last at its source, by day. For a company,
+  then the one whose address they write from. Then what more kinds of source say, then what was first heard later.
+  LeadDelta copies LinkedIn and Google Calendar copies Google contacts, so each pair counts once.
+- **Birthdays** don't change, so the last change and what was heard later say nothing there.
+- **Several can be right:** phones, emails, addresses, websites and profile links all stay.
+- **Still equal:** the page shows both values with their sources and one press picks. The Birthdays routine names both dates
+  on the first of the two and makes no greeting to-do.
+- **One person with several addresses** is judged over all of them, on their page and in the build. `person_facts` keeps each
+  address's own value, so undoing a merge gives each its own back.
+- **How do you know this?** (`graph_detail`): pressing a detail shows its source and day, who else says it and what it was
+  before. **All sources** lists each value once, with every source that says it and the message it was read in. Names are also counted from their latest 200
+  messages. Only you see this, on your own dashboard: it is never in the Graph's own rows or a shared record.
+- **Organizations:** their look-up, what you filled in and what you had before. A look-up's earlier values are kept from the day
+  this is on.
+- **Not right** (`graph_not_right`) is kept in `person_edits` and `org_edits` (`not_right`): that value stays away for this person,
+  whoever repeats it, through rebuilds, merges and with the setting off again. It is kept with the day a source last changed
+  to it: of a title, company or place, nothing older than that day comes up instead, nor a look-up, which has no day. Those
+  are only listed, under All sources in Edit. Another phone, address or birthday may come up at once. Undo, or typing the
+  value yourself in Edit, takes it back. Emptying a title, place or LinkedIn in Edit does the same as Not right.
+- **Written in parts:** at most 60 people a write, with the first read done before the write begins.
+- **Read and empty now** (an address taken off a contact): that record's row goes. A field that wasn't read leaves it.
+- **Switched on,** what is kept already gets its rows first: each fact, what it replaced (`changes`) and saved pictures. A
+  picture whose source can't be told says `unknown`, and an account or message that isn't known stays empty.
+- **Switched off,** the table is emptied within some minutes. An older release doesn't know it, so switch it off before
+  going back to one.
+- **The log** is [Changes kept](#changes-kept), which then also gets each source's own change, also when its value isn't the one
+  shown, a look-up's earlier details and a changed shown name. A line says by which rule the new value counts (`rule`) and
+  which rows it was chosen from (`compared`).
+- **Deletion:** a message deleted at its source takes its rows with it and empties the value in the log, before and after:
+  only the day, the detail, the source and the rule stay. The names in the log of the people it was from or to are emptied
+  too. Another source's value counts again at once. What you said "Not right" to is your own word and stays. A Work Fleet's
+  rows and log lines go by account, and a person's with them. Values are sealed.
+- **In a terminal:** `assistant details "<name>"`, with `--json`, lists all of it. Read-only.
 
 ### Where it shows
 
@@ -2096,7 +2163,7 @@ first next time. Only the prefix read in full counts as read: a note from a mess
 covered waits for the next pass. Each pass on the
 background model, after `background_pause` like all background work, never while a review or a preparation runs
 (both checked again before every turn: one that began mid-pass stops it, nothing saved and nothing marked read), in
-at most 8 turns (`MAX_TURNS`, which counts every model call of the pass; some 12,000 tokens in and 7,000 out per
+at most 9 turns (`MAX_TURNS`, which counts every model call of the pass; some 12,000 tokens in and 7,000 out per
 pass). It reads only what is stored: no source is asked anything. `history_notes: false` in config.json turns it off.
 Chats, other mail and the later passes run only with `history_notes_channels: true` (off by default, while it is
 tried out); without it, it is one pass per Gmail mailbox, as before.
@@ -2137,6 +2204,24 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   characters a pass: all of it when it fits, else the most telling across all of it, not only the newest. What is telling is read from structure, the same in every language, with no word
   list: a number, some length, words few of their messages use, and such words said to more than one recipient. A
   script written without spaces is read by its characters.
+- What the owner said before isn't sent again (`unsaid`): a mail sent to many is read once, whoever it goes to; another number or word
+  makes it new. The rest counts as read together with the message it repeats.
+- Never sent, by its shape (`nothing_in`): under three words, only links, or one question in one breath. An older message is
+  read like a new one: the most telling 60% held 87% of the rules (`evals/learning-own`).
+- Never kept (`PRIVATE`): health, love life, faith, politics, trouble with the law, pay, savings or debts, a password, code, card or
+  account number, what was said in confidence, and what only gives such a matter away. Of a message that also says something else, only
+  that is kept, with only those words as its quote (`evals/learning-own`).
+- Notes from before that rule are read once (`machine/learning/private_out.py`): what is private is set aside
+  (`merged_into` `private:<id>`), so no prompt, page, search, connected AI or team gets it. One line under Learning, Changes says how
+  many, with Undo; the log has only counts. A note you kept or edited isn't read. A Machine with five such notes or more waits for its
+  own moment in the first day after the update (`private_out.moment`), and none looks between 00:30 and 03:30 UTC.
+- What went to The Machine team from such a note is withdrawn (`team_learnings.take_back`): its whole batch, as nothing says which
+  learning came from which note. Undo brings back your own note only, and that note never feeds a learning for the team again.
+- One small turn (`CHECK`, at `CHECK_THINKING`) reads the pass's new notes against their messages: who does what for whom ("Ann shops, and you
+  cook"), and whether a note gives away something private. It reads "OWNER" for "you", who is someone else in the message. What it
+  calls wrong is dropped (`not_what_was_said`). It writes both down before it judges, as Included AI runs Luna without thinking.
+- A number in a note must be in its quote, in digits or words ("elf uur", "half zeven" for 6:30). The words come from Unicode CLDR
+  (`machine/learning/said_numbers.py`; `scripts/number_words.py` writes the table). In a language it has no words for, the quote alone decides.
 - Extract, one turn per batch (at most 20 messages and some 9,000 characters each, so a turn has room for a note
   from each; what the turns don't take waits for the next pass): at most 20 notes, each with the owner's exact words from one message, its kind, its area
   by the meaning of why it is so (family, health and hobbies are personal also when told to a client, time kept free
@@ -2151,14 +2236,14 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   (`shared_graph_kept.slack_places`: not a guest, not Slack Connect). The model's reading or a quote never widens it.
   A Slack channel never does either: its member list is today's, not who heard the message when it was sent. A
   group or channel never makes a rule for everyone, however well its members are known (its terms may be
-  that group's own): only a note for one person in it is kept. A guest's DM, a Teams chat with someone unknown and a
+  that group's own): only a note for one person in it is kept, or one only about the owner's own world (`is_about` `owner`), Personal unless the connection is Work. A guest's DM, a Teams chat with someone unknown and a
   mixed audience never widen it.
   Several recipients alone show nothing: they may all be one customer. The owner's own standing way told to one colleague holds for everyone when the note doesn't name
   them ("I read client mail on Mondays"); their duties stay theirs. The model says who does it, by meaning in any language: when the owner's "you" means
   who heard it ("Ravi, the invoices are yours"), the note names them and holds with them, else it is dropped. A deal for one person or company stays theirs, also when told to a colleague. One the
   message never names is not who it holds for: who heard it decides. Else it holds only with
   the one it holds for or was said to (scope `with:<node>`, on their Graph page, found by the source's own id for who
-  it was said to, by a name only when one record has it); one the Graph can't place is not kept,
+  it was said to, by a name only when one record has it); one the Graph can't place is not kept (nor put on the page of who heard it; one about the owner's own world is theirs),
   except a named colleague's duty ("Pat runs payroll") told to the owner's own colleagues only, which is kept in its
   area. A client's terms whose person the Graph can't place are dropped, never everyone's. A note kept with someone
   is said about them by name. One EXTRACT files as only about the owner's own world (`is_about` exactly `owner`: their
@@ -2625,7 +2710,8 @@ status alone is bookkeeping, and a column filled where it was empty replaces not
 - **Who and why:** the writer in its own word (`owner`, `review`, `agent`, a connector's name) and the kind of change:
   set, cleared, confirmed (the same value, now your word), merged, split, undo or import. The message the new value
   rests on and the one the old value rested on, and the run and try that wrote it when there is one
-  ([Run stamps](#run-stamps)).
+  ([Run stamps](#run-stamps)). For a detail about someone also the rule and the accounts
+  ([Where each detail comes from](#where-each-detail-comes-from)).
 - **Not a change:** a value written where none was, and the same value again from the same writer. Nothing is pruned
   by time.
 - **Sealed** like the rows they come from (old, new and the old row).

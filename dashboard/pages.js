@@ -4,6 +4,7 @@
 // Drawn with the Graph's part in (lazyPeer): its times (sinceTime, closeDay) and its ⋯ menus (.fact-menu).
 const pgView=$('#pages');let pagesShown=null,pagesList=null,pgAsk=0,pgBusy=0,pgSaid='',pgSay=null,pgStarts=[],pgLate=false,pgTimer=0,pgRead=0,pgPlace=0;
 const pgParts=()=>Promise.all([lazyPart('pageblocks'),lazyPart('pagechange')]);
+addEventListener('hashchange',()=>{if(!$('#pages').hidden&&/^#pages\b/.test(location.hash))pagesView()});
 const pgPost=a=>sharePost('living_page',a);
 const PG_DAYS=()=>[[7,t('Last 7 days')],[30,t('Last 30 days')],[90,t('Last 90 days')],[365,t('Last 12 months')]];
 const pgDays=n=>PG_DAYS().find(([d])=>d===n)?.[1]||t('Last {} days',n);
@@ -63,4 +64,4 @@ const pgRests=(b,none)=>{const r=b.read;if(!r)return '';const now=''+new Date().
  month=m=>localeDate(new Date(m+'-15T12:00'),DL,{month:'long',...(old?{year:'numeric'}:{})}),when=r.first===r.last?month(r.first):t('{} to {}',month(r.first),month(r.last));
  return html`<p class="pg-wait">${none?r.other?t(['Looked in {} message, note or meeting, {}.','Looked in {} messages, notes and meetings, {}.'],r.n,when):t(['Looked in {} message, {}.','Looked in {} messages, {}.'],r.n,when)
   :r.other?t(['From {} message, note or meeting, {}.','From {} messages, notes and meetings, {}.'],r.n,when):t(['From {} message, {}.','From {} messages, {}.'],r.n,when)}</p>`};
-const pgUnder=b=>html`${b.more?html`<p class="pg-lead">${t('And {} more',b.more)}</p>`:''}${b.missing?html`<p class="pg-wait">${t('Not found: {}',b.missing)}</p>`:b.unsure?html`<p class="pg-wait">${t('There may be more than this.')}</p>`:''}${pgRests(b)}`;
+const pgUnder=b=>html`${b.more?html`<p class="pg-lead">${b.find||b.whole?t('And {} more',b.more):html`${t('{} of {} shown',b.rows.length,b.total)} <button type="button" class="link" data-pg="whole">${t('Show all')}</button>`}</p>`:''}${pgNote(b)}${b.missing?html`<p class="pg-wait">${t('Not found: {}',b.missing)}</p>`:''}${b.beside?html`<p class="pg-wait">${t('{} more messages may belong here.',b.beside)}</p>`:b.unsure&&!b.missing?html`<p class="pg-wait">${t('There may be more than this.')}</p>`:''}${pgRests(b)}`;

@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # Evals that build the app and yet don't close the fence, and why. Never one more without a reason here.
 OPEN = {'own-loop/reviews.py': 'starts a Gateway and the engine in a home of its own',
+        'pages/run.py': 'starts the engine, so it closes the same doors with a fence of its own',
         'attachment-passages/run.py': 'asks no model: a local embedding only', 'doc-passages/run.py': 'the same', 'result-search/run.py': 'the same'}
 FROM_THE_APP = "import machine.main as main; app = object.__new__(main.App); app.config = {}; app.batch_ask('Say OK', (None, None))"
 

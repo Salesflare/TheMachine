@@ -8,6 +8,8 @@ order: 5
 ---
 **Settings**, **Model** shows which AI models do your work and how you're signed in, like with ChatGPT. Each model's line says what it's used for: **Reading and to-dos**, **Drafts**, or **Reading, to-dos and drafts** when one model does it all. If your ChatGPT or Claude plan doesn't have the chosen model, the next smaller one of your plan does the work, and the line says which one.
 
+Claude Opus 5.6 needs Anthropic to keep your data for [at least 30 days](https://support.claude.com/en/articles/15425695). If your organization doesn’t allow that, Claude Opus 5.5 does the work.
+
 The AIs you chat with, like Claude or ChatGPT connected to your Machine, are separate: adding, switching or removing one changes nothing here. See [Switch or add an AI](ai-connections.md#switch-or-add-an-ai).
 
 ## Included AI or your own

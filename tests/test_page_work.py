@@ -17,7 +17,7 @@ import timeutil
 from machine import actions, main
 from machine.engine import kinds
 from machine.engine.tools import policy
-from machine.knowledge import living_pages, page_work
+from machine.knowledge import living_pages, page_shape, page_work
 from machine.store import steering
 from test_own_loop import FakeModel, calls, says
 
@@ -35,6 +35,8 @@ def rows(*given, columns=('Firm', 'Price')):
 
 OAK = rows((['Oak', '$3,200'], [1]))
 
+LOOKED = [calls('filter_messages', n, account_ids=['all'], words=words, limit=5) for n, words in ((90, 'complaint'), (91, 'refund'))]  # it says nothing was found only after that
+
 
 class Work(test_own_loop.Base):
     def machine(self, fake, **config):
@@ -49,7 +51,8 @@ class Work(test_own_loop.Base):
         self.held, self.told, self.reply = None, [], ASK
         app.page_ready = self.told.append
         app.routine_spawn = lambda target, key: target(key)
-        app.routine_trigger_model = lambda prompt: json.dumps(self.reply)
+        self.belong = []
+        app.routine_trigger_model = lambda prompt: json.dumps(dict(more=self.belong) if prompt.startswith(page_shape.BELONG[:40]) else self.reply)
         self.addCleanup(lambda: app.own_loop() and app.own_loop().engine.close())
         self.mail(1, 'Quote from Oak', 'Our price is $3,200')
         return app
@@ -140,12 +143,24 @@ class Work(test_own_loop.Base):
         self.assertEqual(page['blocks'][0]['rows'], [['Oak', '$3,200']])
         self.assertTrue(app.own_loop())
 
+    def test_a_message_that_should_have_had_a_row_is_told_once_and_then_counted(self):
+        both = rows((['Oak', '$3,200'], [1]), (['Elm', '$2,900'], [2]))
+        for second, counted in ((saves(2, **both), 0), (says('Done.'), 1)):
+            with self.subTest(counted=counted):
+                fake = FakeModel([saves(1, **OAK)], [second], [says('Done.')])
+                self.machine(fake)
+                self.mail(2, 'Quote from Elm', 'Our price is $2,900')
+                self.belong = [2]
+                block = self.ended(self.ask()[0])['blocks'][0]
+                self.assertEqual((len(block['rows']), block['beside']), (2 - counted, counted))
+                self.assertIn('not_in_a_row', json.dumps(fake.asked[1]['input'], ensure_ascii=False))
+
     def test_part_of_it_missing_is_said_and_kept(self):
-        self.machine(FakeModel([saves(1, **OAK, missing='the first plan'), saves(2, block='b2', missing='customers who complained')]))
+        self.machine(FakeModel([saves(1, **OAK, missing='the first plan'), *LOOKED, saves(2, block='b2', missing='customers who complained')]))
         self.reply = TWO
         page = self.ended(self.ask()[0])
         self.assertIsNone(page['work'])
-        self.assertEqual([(len(b['rows']), b['missing']) for b in page['blocks']], [(1, 'the first plan'), (0, 'customers who complained')])
+        self.assertEqual([(len(b['rows']), b['missing']) for b in page['blocks']], [(1, ''), (0, 'Complaints')])  # what they never asked for is no news
 
     def test_a_row_goes_with_its_messages(self):
         fake = FakeModel([saves(1, **rows((['Oak', '$3,200'], [1]), (['Fern', '$4,100'], [2])))])
@@ -331,7 +346,7 @@ class Work(test_own_loop.Base):
             reading.set()
             gate.wait(5)
             return [saves(1, **OAK)]
-        fake = FakeModel(first, [saves(2, **OAK), saves(3, block='b2', missing='customers who complained')])
+        fake = FakeModel(first, [saves(2, **OAK), *LOOKED, saves(3, block='b2', missing='customers who complained')])
         self.machine(fake)
         with patch.object(steering, 'hears', return_value=True), patch.object(steering, 'on', return_value=True):
             node, _ = self.ask()
@@ -346,12 +361,12 @@ class Work(test_own_loop.Base):
         said = json.dumps(fake.asked[1]['input'], ensure_ascii=False)
         self.assertIn('and who complained', said)
         self.assertIn('something new while you worked', said)  # its save from before it knew isn't taken
-        self.assertEqual([b['missing'] for b in page['blocks']], ['', 'customers who complained'])
+        self.assertEqual([b['missing'] for b in page['blocks']], ['', 'Complaints'])
 
     def test_one_that_can_not_be_told_begins_again_with_what_is_left(self):
         gate = threading.Event()
         self.addCleanup(gate.set)
-        fake = FakeModel([saves(1, **OAK)], lambda handler, body: gate.wait(5) and None, [saves(2, block='b2', missing='x'), saves(3, block='b3', missing='y')])
+        fake = FakeModel([saves(1, **OAK)], lambda handler, body: gate.wait(5) and None, [*LOOKED, saves(2, block='b2', missing='x'), saves(3, block='b3', missing='y')])
         self.machine(fake)
         self.reply = TWO
         with patch.object(steering, 'hears', return_value=False):

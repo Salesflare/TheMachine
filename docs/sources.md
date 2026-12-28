@@ -653,7 +653,7 @@ Reorder to-dos can hand off to checkout at Shopify stores without connecting an 
 
 The [local Shop prototype](configuration.md#local-shop-prototype) adds a personal connection under **Connections → Other**. **Sign in with Shop** opens a Shop device code. The verified account email names the connection. The access token stays in a private credential file. Reconnect when it expires, and revoke access in Shop if needed.
 
-**Run now** on the Reorders routine imports up to 30 recent Shop orders as personal evidence and matches them with mail receipts. The routine doesn't read Shop in the background. A buying to-do searches the catalog without signing in and opens checkout only once the owner chooses an offer. When available, a personal checkout uses the saved delivery address; the owner chooses and approves payment on the checkout page. The Machine never pays or stores card data.
+**Run now** on the Reorders routine imports up to 30 recent Shop orders as personal evidence and matches them with mail receipts. The routine doesn't read Shop in the background. With the [`admin` setting](configuration.md) on, the same import also keeps where each parcel is: its state, carrier, tracking number and the shop's own words on when it comes, never the address. Shop is then also asked once a day, only while a Personal purchase may still have to come. A buying to-do searches the catalog without signing in and opens checkout only once the owner chooses an offer. When available, a personal checkout uses the saved delivery address; the owner chooses and approves payment on the checkout page. The Machine never pays or stores card data.
 
 ### Notion
 

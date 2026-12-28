@@ -39,10 +39,13 @@ ALLOWED = [
     ('make-any-skill-proactive.json', 'nobody who cancelled a subscription'),  # evals/marketplace-skills, frozen before its first run
     ('evals/own-loop/cases.json', 'colour'), ('evals/own-loop/cases.json', 'grey'),  # as British senders write it; frozen before its first run
     ('evals/own-loop/cases2.json', 'grey'), ('evals/own-loop/make_cases.py', 'colour'), ('evals/own-loop/make_cases2.py', 'grey'),  # what makes them
+    ('evals/admin-papers/cases.json', 'Wool scarf, grey'),  # a British shop's mail; frozen before its first run
     # French, in a made-up French mail
     ('evals/finish-left/cases.json', 'pour le programme'), ('evals/finish-left/make_cases.py', 'pour le programme'),
     ('evals/one-turn/cases-words-reasons.json', 'licence'), ('evals/one-turn/make_words.py', 'licence'),  # as British senders write it; frozen (evals/one-turn/FROZEN-words)
     ('evals/regeneration/words_only_cases.py', 'programme'),  # the French word
+    ('evals/chat-plans/blind/cases.json', 'cancelled'), ('evals/chat-plans/blind-2/cases.json', 'centre'),  # their writers' own words, frozen before its first run (evals/chat-plans/FROZEN)
+    ('evals/learning-own/blind.json', 'neighbour'), ('evals/learning-own/blind3.json', 'neighbour'), ('evals/learning-own/cases.json', 'colours'), ('evals/learning-own/make_cases.py', 'colours'), ('evals/learning-own/make_swaps.py', 'favours'),  # their writers' own words, frozen before their first run (evals/learning-own/FROZEN)
     ('q3.json', 'Earl Grey'),  # a tea's name, in evals/todo-quality's frozen held-out set
 ]
 

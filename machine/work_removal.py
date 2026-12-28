@@ -52,7 +52,7 @@ from machine.fleet import log as fleet_log
 from machine import grant_history
 from machine.learning import kept_lessons
 import portable
-from machine.sources import gog_docs, reading as sources
+from machine.sources import enrichment, gog_docs, reading as sources
 from machine.todos import task_sync
 import timeutil
 from machine import stamps, table_names
@@ -432,6 +432,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         experience.forget_messages(db, experience.messages(db, events))
         experience.forget_facts(db, facts)
         experience.clear_evidence(db)
+        enrichment.read_in_gone(db, events, gone_accounts)  # before the sweep by column below: another source's detail counts again
         # replaced values that rested on a message that goes, as old or new, and the to-dos' that go
         change_log.forget(db, change_log.nodes('suggestions', cards), events)
         if keep:  # the owner's own lessons leave their to-do, note and quote behind and wait for the owner
@@ -440,8 +441,8 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         # Everything linked to them, by its column: rows from those accounts, events, cards and decisions on those cards
         for table in sorted(tables):
             columns = tables[table]
-            if table in ('events', 'suggestions', 'decisions', 'analyses'):
-                continue
+            if table in ('events', 'suggestions', 'decisions', 'analyses') or table.startswith('admin_'):
+                continue  # admin_*: go with their messages below, by triggers that still need the links between them (machine/admin/papers.py)
             for column, values in (('decision_id', decisions), ('suggestion_id', cards), ('event_id', events), ('account_id', gone_accounts)):
                 if column in columns and values:
                     values = list(values)

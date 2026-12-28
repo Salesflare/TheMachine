@@ -20,7 +20,7 @@ class TalkPlayoutTest {
     // The tone's own largest step between two samples, with a little room: anything above is a click
     private val maxStep = (2 * PI * hz / rate * amp * 1.25).roundToInt()
 
-    private fun packet(index: Int, samples: Int = 320): ByteArray {
+    private fun packet(index: Int, samples: Int = 320, hz: Double = this.hz): ByteArray {
         val out = ByteArray(samples * 2)
         for (i in 0 until samples) {
             val n = index * samples + i
@@ -85,7 +85,7 @@ class TalkPlayoutTest {
 
         assertTrue("the stalls ran it dry", playout.underruns >= 1)
         assertTrue("no click across the gaps: ${biggestStep(played)} > $maxStep", biggestStep(played) <= maxStep)
-        assertTrue("the target grew after a gap mid-speech", playout.target > 200)
+        assertTrue("the target grew after a gap mid-speech", playout.target > 300)
         assertTrue(playout.midUnderruns >= 1)
     }
 
@@ -118,8 +118,98 @@ class TalkPlayoutTest {
         assertTrue("runs dry a few times at most: ${playout.midUnderruns}", playout.midUnderruns <= 3)
         assertEquals(0, playout.skips)
         assertEquals(0, playout.drops)
-        assertTrue("latency stays sane: ${playout.target} ms", playout.target <= 500)
+        assertTrue("latency stays sane: ${playout.target} ms", playout.target <= 600)
         assertTrue("no click: ${biggestStep(played.toShortArray())}", biggestStep(played.toShortArray()) <= maxStep)
+    }
+
+    /** 40 s of a voice with short pauses over a link that stalls for 550 ms every 8 s: [known] passes on how late packets come. */
+    private fun stalling(known: Boolean): TalkPlayout {
+        val playout = TalkPlayout()
+        val meter = LateMeter()
+        val chunk = ShortArray(320)
+        val played = ArrayList<Short>()
+        val count = 1000
+        val hush = ByteArray(1280) // at 400 Hz a packet is 16 whole waves: the tone's end is no click of its own
+        val arrivals = LongArray(count) { k -> (k * 40L).let { t -> if (t % 8000 in 3000 until 3550) t - t % 8000 + 3550 else t } }
+        var next = 0
+        for (ms in 0 until count * 40 step 20) {
+            while (next < count && arrivals[next] <= ms) {
+                val late = meter.late(next * 40 + 5_000_000, ms + 90)
+                playout.push(if (next % 40 >= 32) hush else packet(next, 640, 400.0), if (known) late else 0)
+                next++
+            }
+            playout.pull(chunk)
+            played.addAll(chunk.toList())
+        }
+        assertTrue("no click: ${biggestStep(played.toShortArray())}", biggestStep(played.toShortArray()) <= maxStep)
+        return playout
+    }
+
+    @Test
+    fun theBufferGrowsInPausesFromHowLatePacketsComeNotOnlyAfterABreak() {
+        val blind = stalling(known = false)
+        val knowing = stalling(known = true)
+        assertTrue("${knowing.midUnderruns} against ${blind.midUnderruns}", knowing.midUnderruns <= 1 && knowing.midUnderruns <= blind.midUnderruns)
+        assertTrue("grew in pauses: ${knowing.grownMs} ms", knowing.grownMs > 0)
+        assertEquals(0, knowing.skips)
+
+        // One late packet, and no break needed: from the next pauses on there is enough for another
+        val playout = TalkPlayout().apply { startFrom(200) }
+        val chunk = ShortArray(320)
+        fun run(from: Int, to: Int): Int {
+            for (k in from until to) {
+                playout.push(if (k % 25 >= 18) ByteArray(1280) else packet(k, 640), if (k == 50) 450 else 0)
+                repeat(2) { playout.pull(chunk) }
+            }
+            return playout.queuedSamples * 1000 / rate
+        }
+        val before = run(0, 50)
+        val after = run(50, 200)
+        assertTrue("$before ms, then $after ms", before < 300 && after > 400)
+        assertEquals(0, playout.underruns)
+    }
+
+    @Test
+    fun aPauseThePhoneDoesNotSendIsNoBreak() {
+        val playout = TalkPlayout()
+        val chunk = ShortArray(320)
+        for (k in 0 until 25) playout.push(packet(k, 640)) // a second of a voice
+        repeat(25) { playout.push(ByteArray(1280)) } // the second of silence after it, then nothing for 400 ms
+        repeat(120) { playout.pull(chunk) }
+        for (k in 0 until 25) playout.push(packet(k, 640))
+        repeat(20) { playout.pull(chunk) }
+        assertEquals(1, playout.underruns)
+        assertEquals(0, playout.midUnderruns)
+        assertTrue("${playout.target}", playout.target <= 300)
+    }
+
+    @Test
+    fun theTargetComesDownAgainAndStartsWhereTheLastTalkEnded() {
+        val playout = TalkPlayout().apply { startFrom(480) }
+        assertEquals(480, playout.target)
+        repeat(250) { playout.push(packet(it, 640), 20) } // 10 s without a late one
+        assertTrue("${playout.target}", playout.target in 425..435)
+        repeat(1500) { playout.push(packet(it, 640), 20) }
+        assertEquals(160, playout.target)
+        playout.push(packet(0, 640), 400)
+        assertEquals(440, playout.target)
+        playout.push(packet(0, 640), 5_000)
+        assertEquals("never more than this", 600, playout.target)
+    }
+
+    @Test
+    fun latenessIsAgainstTheQuickestPacketWhateverTheClocksSay() {
+        val meter = LateMeter()
+        val wrap = Int.MAX_VALUE
+        // The phone's clock runs over in the middle; the watch's is far from it. A pause of 5 s is not late
+        val sent = listOf(wrap - 100, wrap - 60, wrap - 20, 19, 5_019).map { it and wrap }
+        val got = listOf(1_000, 1_340, 1_340, 1_120, 6_140)
+        assertEquals(listOf(0, 300, 260, 0, 20), sent.zip(got).map { (s, g) -> meter.late(s, g) })
+        // Two clocks that drift apart: what counted as quickest is forgotten
+        for (t in 6_200..60_000 step 40) meter.late(t - 1_121, t + 80)
+        assertEquals(0, meter.late(60_040 - 1_121, 60_120))
+        meter.reset()
+        assertEquals(0, meter.late(7, 1_000_000))
     }
 
     @Test

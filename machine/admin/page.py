@@ -1,0 +1,173 @@
+"""The Admin page (dashboard/admin.js): what is on its way, can go back or is under warranty (admin_lines), then every purchase,
+newest first, with search. Plain code over the rows rows.py worked out; no model.
+
+A line taken off is a correction of the owner's (rows.correct), so it stays away however the row is worked out again: one
+section only ('hide_way', 'hide_back', 'hide_kept'), or the whole purchase ('not'). Undo takes that correction back."""
+import datetime as dt
+import json
+
+from machine.admin import find, lines, papers, rows
+from machine.admin.checks import plain
+from machine.store import first_pass
+
+SHOWN = 30        # purchases one answer of the list has
+SECTION = 200     # lines a section shows at most
+FIRST = 50        # and in the page's first answer
+RECENT = 600      # the newest purchases a search also reads for a part of a word or a number; whole words are found in all
+FOUND = 50
+TRIES = 4
+FILES = 6
+WARRANTY, RETURN = 'warranty_until', 'return_by'
+
+
+def _day(value):
+    try:
+        return dt.date.fromisoformat(str(value)).isoformat()
+    except ValueError:
+        raise ValueError(value) from None
+
+
+def _view(row_id, row):
+    """What the page shows of a row: what its messages say, and which message says it."""
+    keep = ('supplier', 'number', 'bought_on', 'bought_by', 'items', 'parcels', 'total', 'currency', 'paid', 'refunds', 'canceled', 'return', 'warranty',
+            'side', 'side_by', 'papers', 'unconfirmed', 'only_parcel', 'set')
+    return {'id': row_id, **{k: row[k] for k in keep if row.get(k)}}
+
+
+def _read(db, ids):
+    held = {r['id']: json.loads(r['said']) for r in db.execute('SELECT id,said FROM admin_buys WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
+    return [_view(i, held[i]) for i in ids if i in held]
+
+
+def section(db, kind, today, limit=SECTION):
+    """{rows, n}: the lines of one section, the one that ends first on top; parcels in the order they need the owner."""
+    ids = [r[0] for r in db.execute('SELECT row_id FROM admin_lines WHERE section=? AND until>=? ORDER BY until LIMIT ?', (kind, today, SECTION + 1))]
+    found = _read(db, ids if kind == 'way' else ids[:limit])
+    if kind == 'way':
+        found = sorted(found, key=_urgent)[:limit]
+    return {'rows': found, 'n': min(len(ids), SECTION), 'more': len(ids) > SECTION}
+
+
+def _urgent(r):
+    """To pick up, then out for delivery, then by the day it is expected."""
+    parcels = lines.coming(r)
+    return min(({'pickup': 0, 'out': 1}.get(i.get('state'), 2), i.get('expected') or '9999') for i in parcels) if parcels else (3, '')
+
+
+def listed(db, after=None):
+    """{rows, next}: purchases, the newest first, SHOWN at a time. A parcel no purchase is known of isn't one."""
+    out, (day, row_id) = [], after or ('9999', '')
+    while len(out) <= SHOWN:
+        ids = [(r[0], r[1]) for r in db.execute('SELECT id,bought_on FROM admin_buys WHERE bought_on<=? AND (bought_on<? OR id<?) ORDER BY bought_on DESC,id DESC LIMIT ?',
+                                                (day, day, row_id, SHOWN + 1))]
+        out += [r for r in _read(db, [i for i, _ in ids]) if not r.get('only_parcel')]
+        if len(ids) <= SHOWN:
+            break
+        row_id, day = ids[-1]
+    more = len(out) > SHOWN
+    out = out[:SHOWN]
+    return {'rows': out, 'next': [out[-1]['bought_on'], out[-1]['id']] if more else None}
+
+
+def _said(row):
+    return plain(' '.join((row.get('supplier') or '', row.get('number') or '', *(f"{i['name']} {i.get('is', '')} {i.get('serial', '')}" for i in row.get('items', ())),
+                           *(i.get('number') or '' for i in row.get('parcels', ()))))).casefold()
+
+
+def search(db, text):
+    """{rows, more}: the purchases with every word of the search: a whole word in any of them, a part of one or a number in the
+    newest RECENT."""
+    words = [plain(w).casefold() for w in str(text).split()][:8]
+    if not words:
+        return {'rows': [], 'more': False}
+    found = {}
+    for r in db.execute('SELECT id,said FROM admin_buys ORDER BY bought_on DESC LIMIT ?', (RECENT,)):
+        row = json.loads(r['said'])
+        said = _said(row)
+        if all(w in said for w in words):
+            found[r['id']] = row
+    held, _ = find.by_words(db, words)
+    want = len({s for s in find.passages.stems(' '.join(words)) if len(s) > 1})
+    found.update((r['id'], r['row']) for r in held if r['kind'] == 'purchase' and r['hits'] >= max(want, 1))
+    best = sorted(found.items(), key=lambda x: (x[1]['bought_on'], x[0]), reverse=True)
+    return {'rows': [_view(*x) for x in best[:FOUND]], 'more': len(best) > FOUND}
+
+
+def reading(db, stamp):
+    """How far the first reading came, or None when there is nothing left of it: {'to': the day everything after is read}."""
+    if not papers.state(db, 'top'):
+        return {}
+    if not papers._held_left(db) or papers.spent_all(db):
+        return None
+    began = papers.state(db, 'began') or stamp
+    days = [r[0] for sure in (2, 1, 0) for r in db.execute('SELECT occurred_at FROM admin_queue WHERE done_at IS NULL AND sure=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT 1', (sure, began))]
+    return {'to': max(days)[:10]} if days else {}
+
+
+def shown(db, stamp):
+    """The page as it opens."""
+    today = stamp[:10]
+    return {'today': today, **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'all': listed(db), 'reading': reading(db, stamp)}
+
+
+def files(db, row_id):
+    """{event: [its files]} of the messages a row rests on, to open from the line."""
+    ids = [r[0] for r in db.execute('SELECT event_id FROM admin_uses WHERE row_id=? ORDER BY event_id DESC LIMIT 60', (row_id,))]
+    out = {}
+    for r in db.execute('SELECT id,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)):
+        held = [{'name': str(a['name'])[:120], 'part': str(a['part'])} for a in first_pass.meta(r).get('attachments') or () if isinstance(a, dict) and a.get('name') and a.get('part') is not None]
+        if held:
+            out[r['id']] = held[:FILES]
+    return out
+
+
+def _again(app, refs, today):
+    """Only what this correction touched is worked out now; what else waits goes on in its own time."""
+    names = ['again:' + r for r in refs]
+    for _ in range(TRIES):
+        if rows.settle(app.store, app.config.get('accounts') or [], today, names=names):
+            return
+
+
+def change(app, row_id, said, stamp):
+    """Keep a correction and work its row out again. {'undo': its id}, or {} when the row is no more."""
+    kind = 'not' if said is None else 'set'
+    with app.store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        kept = rows.correct(db, row_id, kind, said, stamp)
+        refs = rows.refs(db, kept) if kept else []
+    if kept:
+        _again(app, refs, stamp[:10])
+    return {'undo': kept} if kept else {}
+
+
+def act(app, args, stamp):
+    """What the page asks (AdminApp.admin_action): op and its values. Reading and the owner's own corrections, nothing else."""
+    op, row_id = args.get('op'), str(args.get('id') or '')[:80]
+    if op in ('page', 'list', 'section', 'search', 'files'):
+        with app.store.connect() as db:
+            if op == 'page':
+                return shown(db, stamp)
+            if op == 'list':
+                after = args.get('after')
+                return listed(db, (_day(after[0]), str(after[1])[:80]) if isinstance(after, list) and len(after) == 2 else None)
+            if op == 'section' and args.get('kind') in lines.KINDS:
+                return section(db, args['kind'], stamp[:10])
+            if op == 'search':
+                return search(db, str(args.get('text') or '')[:200])
+            if op == 'files':
+                return {'files': files(db, row_id)}
+    if op == 'off' and args.get('kind') in (*lines.KINDS, 'all'):
+        return change(app, row_id, None if args['kind'] == 'all' else {'hide_' + args['kind']: True}, stamp)
+    if op == 'mine':
+        return change(app, row_id, {'mine': True}, stamp)
+    if op == 'until' and args.get('field') in (RETURN, WARRANTY):
+        return change(app, row_id, {args['field']: _day(args.get('day'))}, stamp)
+    if op == 'undo' and isinstance(args.get('undo'), int):
+        with app.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            refs = rows.take_back(db, args['undo'])
+        if refs:
+            _again(app, refs, stamp[:10])
+        return {'done': bool(refs)}
+    raise ValueError(op)

@@ -33,6 +33,7 @@
   const msHist = window.__wearTalkHist;
   if (!playoutBuffer || !msHist) return;
   const FADE = 160;
+  const LINK_KEY = 'machine-wear-link-ms';
   // Where the page's AudioWorklet loads wear-talk-audio.js: WearTalkHost answers this one address on the Machine's
   // origin from the app (the page's policy loads scripts from its own origin only)
   const WORKLET_PATH = '/__machine-wear-talk-audio.js';
@@ -198,7 +199,10 @@
     }
     // Fallback: about 64 ms per ScriptProcessorNode callback at any rate (at 16 ms a busy phone missed most of them)
     const procSize = worklet ? 128 : rate <= 16000 ? 1024 : rate <= 32000 ? 2048 : 4096;
-    const up = worklet ? null : playoutBuffer(rate, procSize);
+    // The link is about as it was in the last talk: the buffer begins where that one ended
+    let start;
+    try { start = Number(localStorage.getItem(LINK_KEY)) || undefined; } catch (e) {}
+    const up = worklet ? null : playoutBuffer(rate, procSize, start);
     const upsample = upsampler(rate);
     const t0 = performance.now();
     // Diagnostics (numbers only): what arrives from the watch, how full the buffer runs, what the callbacks do
@@ -207,6 +211,39 @@
     let downIn = 0, downOut = 0, downPackets = 0, downGated = 0, downPeak = 0, downClips = 0, clears = 0, downAt = -1;
     let upNums = {}; // the worklet's buffer numbers, posted about once a second
     let upPort = null, sentMuted = false;
+    // How late each packet of the microphone is, against the quickest of the last 15 to 30 seconds: by the sound that came
+    // before it, as it never pauses. A mute or a dropped channel starts it over.
+    const upLates = msHist(), downGaps = msHist();
+    let sound = 0, quickest = Infinity, before = Infinity, windowAt = 0, downLast = -1, rtc = {};
+    function lateness(now, long) {
+      sound += long;
+      const off = now - sound;
+      if (off - Math.min(quickest, before) > 1500) quickest = before = Infinity;
+      if (now - windowAt > 15000) { before = quickest; quickest = Infinity; windowAt = now; }
+      quickest = Math.min(quickest, off);
+      return off - Math.min(quickest, before);
+    }
+
+    // The connection to the voice, in the browser's own numbers: packets lost, sound made up for them (per 1000, silence not
+    // counted) and how long the browser holds it back. What goes wrong here is wrong before the watch has any part in it.
+    async function look(pc) {
+      if (!pc || !pc.getStats) return;
+      const out = {}, n = x => (Number.isFinite(x) ? x : 0);
+      for (const s of (await pc.getStats()).values()) {
+        if (s.type === 'inbound-rtp' && s.kind === 'audio') {
+          Object.assign(out, {
+            j_rtc_got: n(s.packetsReceived), j_rtc_lost: n(s.packetsLost), j_rtc_jit: Math.round(n(s.jitter) * 1000),
+            j_rtc_hold: Math.round((n(s.jitterBufferDelay) / Math.max(1, n(s.jitterBufferEmittedCount))) * 1000),
+            j_rtc_made: Math.round(((n(s.concealedSamples) - n(s.silentConcealedSamples)) * 10000) / Math.max(1, n(s.totalSamplesReceived))) / 10,
+            j_rtc_holes: n(s.concealmentEvents),
+          });
+        } else if (s.type === 'remote-inbound-rtp' && s.kind === 'audio') {
+          out.j_rtc_up_lost = n(s.packetsLost);
+          out.j_rtc_rtt = Math.round(n(s.roundTripTime) * 1000);
+        }
+      }
+      rtc = out;
+    }
 
     function pushUplinkPcm16(buffer) {
       if (!buffer || buffer.byteLength < 2) return;
@@ -220,6 +257,10 @@
       const samples = [];
       upsample(pcm, s => samples.push(s));
       upOut += samples.length;
+      const long = (pcm.length * 1000) / TARGET_RATE, late = lateness(now, long);
+      upLates.add(late);
+      if (upPort) upPort.postMessage({late, long});
+      else up.late(late, long);
       if (upPort) {
         upPort.postMessage(Float32Array.from(samples));
       } else {
@@ -234,7 +275,7 @@
 
     let upNode;
     if (worklet) {
-      upNode = new AudioWorkletNode(ac, 'wear-talk-up', {numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1]});
+      upNode = new AudioWorkletNode(ac, 'wear-talk-up', {numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: {start}});
       upNode.port.onmessage = e => { if (e.data && typeof e.data === 'object') upNums = e.data; };
       upPort = upNode.port;
     } else {
@@ -256,7 +297,11 @@
 
     // Mute on the watch or the Machine: the worklet's buffer clears and fades out (the fallback reads active.muted)
     function mute(muted) {
-      if (!upPort || muted === sentMuted) return;
+      if (muted !== sentMuted) quickest = before = Infinity;
+      if (!upPort || muted === sentMuted) {
+        sentMuted = muted;
+        return;
+      }
       sentMuted = muted;
       upPort.postMessage({muted});
     }
@@ -290,9 +335,13 @@
         silentFrames++;
       } else {
         downGated += FRAME_SAMPLES;
+        downLast = -1;
         return;
       }
       downPackets++;
+      const sent = performance.now();
+      if (downLast >= 0) downGaps.add(sent - downLast);
+      downLast = sent;
       postPcm(frame);
     });
 
@@ -362,6 +411,8 @@
     }
 
     function stop() {
+      const end = up ? up.target : upNums.target;
+      try { if (performance.now() - t0 > 20000 && end > 0) localStorage.setItem(LINK_KEY, String(Math.round(end))); } catch (e) {}
       if (up) up.clear();
       if (upPort) upPort.onmessage = null;
       resetDownlink();
@@ -380,7 +431,7 @@
       const dnSecs = downAt < 0 ? secs : Math.max(0.001, (performance.now() - downAt) / 1000);
       const n = x => (Number.isFinite(x) ? x : 0);
       const u = up
-        ? {under: up.underruns, mid: up.midUnderruns, target: up.target, skip: up.skips, drop: up.drops, drain: up.drainedMs, fill50: upFill.p(0.5), fill95: upFill.p(0.95)}
+        ? {under: up.underruns, mid: up.midUnderruns, target: up.target, skip: up.skips, drop: up.drops, drain: up.drainedMs, grow: up.grownMs, fill50: upFill.p(0.5), fill95: upFill.p(0.95)}
         : upNums;
       return {
         j_wk: worklet ? 1 : 0,
@@ -392,10 +443,11 @@
         j_hidden: document.visibilityState === 'hidden' ? 1 : 0,
         j_up_pps: Math.round((upPackets / secs) * 10) / 10,
         j_up_gap50: upGaps.p(0.5), j_up_gap95: upGaps.p(0.95), j_up_gapmax: upGaps.max,
+        j_up_late50: upLates.p(0.5), j_up_late95: upLates.p(0.95), j_up_latemax: upLates.max,
         j_up_in_hz: Math.round(upIn / secs), j_up_out_hz: Math.round(upOut / secs),
         j_up_fill50: n(u.fill50), j_up_fill95: n(u.fill95),
         j_up_under: n(u.under), j_up_mid: n(u.mid), j_up_target: n(u.target),
-        j_up_skip: n(u.skip), j_up_drop: n(u.drop), j_up_drain: n(u.drain), j_odd: odd,
+        j_up_skip: n(u.skip), j_up_drop: n(u.drop), j_up_drain: n(u.drain), j_up_grow: n(u.grow), j_odd: odd,
         // the fallback's callbacks only (the worklet loses none)
         j_up_cb95: upClock.gaps.p(0.95), j_up_cbmax: upClock.gaps.max, j_up_lost: upClock.skipped,
         j_dn_cb95: downClock.gaps.p(0.95), j_dn_cbmax: downClock.gaps.max, j_dn_lost: downClock.skipped,
@@ -404,8 +456,11 @@
         j_dn_secs: downAt < 0 ? 0 : Math.round((performance.now() - downAt) / 1000),
         j_dn_in_hz: Math.round(downIn / dnSecs), j_dn_out_hz: Math.round(downOut / dnSecs),
         j_dn_gated_hz: Math.round(downGated / dnSecs),
+        // between two frames of the voice, its silences left out: over 60 ms means this page was held up
+        j_dn_gap95: downGaps.p(0.95), j_dn_gapmax: downGaps.max,
         j_dn_pps: Math.round((downPackets / secs) * 10) / 10,
         j_dn_peak: downPeak, j_dn_clip: downClips, j_clears: clears,
+        ...rtc,
       };
     }
 
@@ -430,6 +485,7 @@
       stream: dest.stream,
       pushUplinkPcm16,
       attachOutput,
+      look,
       talkedOver,
       mute,
       stats,
@@ -668,8 +724,9 @@
   // watch's next start found Talk "already open").
   // The sound's numbers go to the Machine's log from the phone app itself (WearTalkReport), so they get there without
   // this page too: it only hands over which Talk this is, and its own numbers (j_). Numbers only: no audio, no words.
-  function passNumbers(session) {
+  async function passNumbers(session) {
     if (!session.talkId) return;
+    try { await session.audio.look(typeof talk !== 'undefined' && talk ? talk.pc : null); } catch (e) {}
     let audio = {};
     try { audio = session.audio.stats(); } catch (e) {}
     postJson({type: 'numbers', id: session.talkId, audio});

@@ -37,7 +37,7 @@ from machine.learning import memory_use
 from machine.search import passages
 from machine.people import person_summary
 from machine import kinds
-from machine.app import retained_facts
+from machine.app import admin as app_admin, retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
 from machine.store import row_sides
 from machine.store.promises import promise_card, promise_state, who_named
@@ -75,7 +75,7 @@ CHAT_TIMEOUT = 10
 NAMED = 2             # organizations and projects named in one question
 NAME_LETTERS = 4      # a name's first word counts alone from this many letters, when no other record has it
 MEETING_KINDS = tuple(sorted(embeddings.PASSAGE_KINDS - set(graph.MESSAGE_KINDS)))
-ORDER = ('promises', 'facts', 'records', 'meetings', 'documents', 'results')
+ORDER = ('admin', 'promises', 'facts', 'records', 'meetings', 'documents', 'results')
 INTRO = ("Also from The Machine's own memory, matching the question. P: a promise it tracks, F: something it learned, "
          "S: its summary of a person, organization or project, M: meeting notes, D: a doc. They count like the "
          "messages. After a "
@@ -527,7 +527,12 @@ def results(app, about, room):
     return _block([RESULTS_HEAD, *lines] if lines else [], entries)  # what R is, said only when one is there
 
 
-BLOCKS = {'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents, 'results': results}
+def admin(app, about, room):
+    """What the owner bought or pays for, when the question is about that (machine/app/admin.py, flag `admin`)."""
+    return _block(*app_admin.block(app, about, room))
+
+
+BLOCKS = {'admin': admin, 'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents, 'results': results}
 
 
 def add(memory, app):

@@ -106,6 +106,6 @@ class WearTalkStats(private val clockMs: () -> Long) {
 
     companion object {
         private val WATCH_KEY = Regex("w_[a-z0-9_]{1,30}")
-        private const val MAX_WATCH_KEYS = 48
+        private const val MAX_WATCH_KEYS = 54
     }
 }

@@ -196,7 +196,7 @@ function lazyScript(group){const file=self.LAZY_FILES?.[group];if(!file||lazyDon
   s.onerror=()=>{s.remove();fetch(file,{cache:'no-store'}).then(r=>r.status>=502&&r.status<=504?again():no(),again)};document.head.append(s);
   // a file that stopped halfway says nothing in WebKitGTK (bodyIn): given up, so the next call loads it
   setTimeout(()=>{if(!lazyDone[group]&&s.isConnected)s.onerror()},45000)};
- if(group==='inbox'||group==='msgticks')lazyPart('receiptart').then(load,no);else load()})}
+ if(group==='inbox'||group==='msgticks')Promise.all([lazyPart('receiptart'),group==='inbox'&&lazyPart('msgmedia')]).then(load,no);else load()})}
 const lazyIdle=()=>new Promise(r=>self.requestIdleCallback?requestIdleCallback(r,{timeout:3000}):setTimeout(r,200));
 const LAZY_QUIET=3000;let lazyTouched=performance.now();
 for(const type of ['pointerdown','keydown','wheel','touchstart'])addEventListener(type,()=>{lazyTouched=performance.now()},{capture:true,passive:true});

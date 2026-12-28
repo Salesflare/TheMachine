@@ -11,11 +11,12 @@ import threading
 import time
 
 import chat_model
-from machine import speed_days
+from machine import fast_paths, speed_days
 from machine.config import LOG
 from machine.store import open_drafts
 
 KEPT = 100  # runs with times in memory: far more than run at once
+TURNS = {'owner': 'reply', 'ahead': 'ahead', 'opened': 'opened'}  # the one-turn reply, by who asked (fast_paths.PATHS)
 
 
 def _at(text):
@@ -48,6 +49,7 @@ class RunTimingApp:
         self._timed(job_id).setdefault('asked', time.time())
 
     def run_admitted(self, job_id, build, runner, spans=None):
+        self.__dict__.get('_run_told', {}).pop(job_id, None)
         self._timed(job_id).update(admitted=time.time(), build=build, runner=runner, spans=spans or {})
 
     def preparation_model_call_action(self, name, args, owner_dashboard=False):
@@ -67,6 +69,12 @@ class RunTimingApp:
     def run_timed(self, job_id, status):
         """The run ended: its line. Never raises into the run."""
         try:
+            told = self.__dict__.setdefault('_run_told', {})  # an ended run may be looked at again and again: one line
+            if job_id in told:
+                return
+            if len(told) >= KEPT:
+                told.pop(next(iter(told)), None)
+            told[job_id] = True
             times = self.__dict__.get('_run_timing', {}).pop(job_id, {})
             with self.store.connect() as db:
                 run = db.execute('SELECT r.started_at,r.saved_at,r.finished_at,p.decision_id,s.early FROM preparation_runs r '
@@ -87,9 +95,11 @@ class RunTimingApp:
                 speed_days.start(times['build'], times.get('spans') or {})
             if calls and begun:
                 speed_days.note('first_call', max(0.0, _at(calls[0]['started_at']) - begun))
+            asked = 'owner' if owner else 'opened' if open_drafts.mine(run['decision_id']) else 'ahead' if run['early'] else 'other'
+            self.path_noted(times, asked, saved - begun if saved and begun else None)
             LOG.info('preparation run timing job=%s path=%s one_turn=%s why=%s asked=%s status=%s press_to_model=%s queue=%s build=%s runner=%s first_byte=%s first_call=%s saved=%s ended=%s '
                      'turns=%s model_time=%s failed_turns=%s calls=%s tool_time=%.1fs failed_calls=%s tries=%s model=%s effort=%s tokens_in=%s tokens_out=%s',
-                     _word(job_id), times.get('path', 'full'), f"{times['one_turn']:.1f}s" if 'one_turn' in times else '-', _word(times.get('why') or '-'), 'owner' if owner else 'opened' if open_drafts.mine(run['decision_id']) else 'ahead' if run['early'] else 'other', _word(status),
+                     _word(job_id), times.get('path', 'full'), f"{times['one_turn']:.1f}s" if 'one_turn' in times else '-', _word(times.get('why') or '-'), asked, _word(status),
                      _gap(_at(decision['created_at']), times.get('asked')) if owner else '-',
                      _gap(_at(decision['created_at']), begun) if owner else '-',
                      f"{times['build']:.1f}s" if 'build' in times else '-', f"{times['runner']:.1f}s" if 'runner' in times else '-',
@@ -99,3 +109,15 @@ class RunTimingApp:
                      _word(f"{attempt['provider']}/{attempt['model']}"), _word(effort), attempt['tokens_in'] or '-', attempt['tokens_out'] or '-')
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
             LOG.warning('preparation run timing error=%s', type(error).__name__)
+
+    def path_noted(self, times, asked, saved=None):
+        """This draft in the day's counts of the quick ways (fast_paths.py). times: the run's, as kept while it went."""
+        why, tried, path = times.get('why'), times.get('tried'), TURNS.get(asked, 'other')
+        if times.get('path') == 'one_turn':
+            fast_paths.note('change' if tried == 'change' else path, fast_paths.WORKED, times.get('one_turn') or 0.0)
+        elif tried:
+            fast_paths.note('change' if tried == 'change' else path, why or 'failed', times.get('tried_for') or 0.0)
+        elif why and why != 'off':
+            fast_paths.note(path, fast_paths.NOT_ASKED + why)
+        if times.get('path') != 'one_turn' and saved is not None:
+            fast_paths.note('full', fast_paths.WORKED, saved)

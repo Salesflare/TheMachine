@@ -181,7 +181,7 @@ def profiles(data, people):
         photo = str(p.get('photo') or '')
         out.append({'ids': ['x:' + str(uid)], 'rank': 2,
                     'facts': {'bio': p.get('bio') or '', 'location': p.get('location') or '', 'website': p.get('website') or '',
-                              'x': p.get('screen_name') or ''},
+                              'x': p.get('screen_name') or '', 'name': p.get('name') or ''},
                     'photo': photo.replace('_normal.', '_200x200.') if PHOTO.fullmatch(photo) else None})
     return out
 
@@ -211,7 +211,7 @@ def sync(store, config, account, helpers, source=None):
     people |= {'x:' + p for e in found if e['kind'] == 'x.dm' and not e['metadata'].get('group')
                for p in str(e['metadata'].get('conversation_id') or '').split('-') if p.isdigit()}
     if getattr(helpers, 'remember_profiles', None):
-        helpers.remember_profiles(store, 'x', profiles(data, people))
+        helpers.remember_profiles(store, 'x', profiles(data, people), account=account['id'])
     return {'mode': 'incremental', 'events': len(found), 'more': more, 'skipped': sum(skipped.values())}
 
 

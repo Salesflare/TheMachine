@@ -62,7 +62,7 @@ A person's birthday shows under Contact, with where it came from: their Google c
 
 Yours wins over every source and stays. **Remove** takes it off; a contact or an import doesn't bring it back.
 
-Without one, **Add birthday** under Fields adds it. The Birthdays routine reads the same birthday the page shows. A birthday is personal: it never goes to your team, also on a shared record.
+When two sources name different days, both can show with their source: press the right one. Without one, **Add birthday** under Fields adds it. The Birthdays routine reads the same birthday the page shows. A birthday is personal: it never goes to your team, also on a shared record.
 
 ## Import a spreadsheet
 

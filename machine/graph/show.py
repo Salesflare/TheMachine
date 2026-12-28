@@ -26,8 +26,9 @@ def show_person_edit(db, node_id, changed):
         f"SELECT identifier,profile FROM person_profiles WHERE status='found' AND profile IS NOT NULL AND identifier IN ({marks})", group)}
     photos = {r[0]: r[1] for r in db.execute(f'SELECT identifier,key FROM person_photos WHERE identifier IN ({marks})', group)}
     edited = graph.person_edits_for(db, group)
-    profile, contacts = graph.person_shown(group, edited, looked_up, enrichment.people_facts(db, ids=group), photos)
-    info.update(profile=profile, edited=sorted(edited), notes=edited.get('notes'), **contacts)
+    decide = enrichment.decider(db)
+    profile, contacts = graph.person_shown(group, edited, looked_up, enrichment.people_facts(db, ids=group), photos, decide)
+    info.update(profile=profile, edited=graph.edited_fields(edited), notes=edited.get('notes'), **contacts)
     if edited.get('side'):
         info.update(side=edited['side'], side_by='owner', side_why='owner')
     elif 'side' in changed:
@@ -68,14 +69,14 @@ def show_org_edit(db, node_id):
         found = db.execute('SELECT profile,status FROM org_profiles WHERE domain=?', (domain,)).fetchone()
         wrong = bool(found and found['status'] == 'wrong')
         looked = enrichment.usable(domain, json.loads(found['profile'])) if found and found['profile'] and not wrong else None
-        profile = {'website': enrichment.website(domain), **(looked or {}), **edits}
+        profile = graph.org_shown({'website': enrichment.website(domain)}, looked, edits)
         logo = db.execute('SELECT key FROM person_photos WHERE identifier=?', ('logo:' + domain,)).fetchone()
         if logo and 'logo' not in edits:  # its own site's icon: the logo when the lookup has none, else for small sizes
             profile['icon' if 'logo' in profile else 'logo'] = 'api/person-photo?p=' + logo[0]
         info.update(profile=profile, wrong=wrong)
     else:
-        info['profile'] = edits or None
-    info['edited'] = sorted(edits)
+        info['profile'] = graph.org_shown({}, None, edits) or None
+    info['edited'] = graph.edited_fields(edits)
     db.execute('UPDATE graph_nodes SET info=? WHERE id=?', (json.dumps(info), row['id']))
     show_name(db, row['id'])
 
@@ -119,7 +120,7 @@ def show_new_people(db, made, edited):
     for done in made:
         info = new_person_info(done['node_id'])
         profile, contacts = graph.person_shown([done['node_id']], edited, {}, {}, {})
-        info.update(profile=profile, edited=sorted(edited), notes=edited.get('notes'), **contacts)
+        info.update(profile=profile, edited=graph.edited_fields(edited), notes=edited.get('notes'), **contacts)
         if edited.get('side'):
             info.update(side=edited['side'], side_by='owner', side_why='owner')
         rows.append((done['node_id'], 'person', done['name'][:200], graph.FLOOR, json.dumps(info)))

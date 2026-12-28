@@ -41,6 +41,7 @@ from machine.timing import round_connections
 SIDE_BY_SIDE = ('rules', 'facts', 'retained', 'related', 'notes', 'files')  # and the Fleet's lines, read fresh each time
 READY = SIDE_BY_SIDE
 NOTED = frozenset(('rules', 'facts', 'retained'))  # picked by the owner's latest words on the to-do too: read again after new ones
+NOTED_WAIT = 1.0  # seconds one of them waits for the embedding server when it was read ahead before those words: that one is something to go by
 FILES_ONE_TURN = 1.0   # and more for a turn that has no read after its start (one_turn.py)
 FILES_LATE = ('\n\nThe files attached to email are still being searched. What bears on this comes with your next read (email_files). When one may hold '
               'what you need and it isn\'t in there, find its email with events (a query) and read the file with mail_attachment.')
@@ -99,7 +100,8 @@ class PrepContextApp:
     def start_memory(self, suggestion_id, budget, pool, start):
         """The memory a start reads (recall, purpose preparation), its slow parts under way already: ready ones as they
         were read, the others in `pool`."""
-        memory = recall(self, 'preparation', {'todo': suggestion_id}, budget)
+        before = self.parts_before(suggestion_id)
+        memory = recall(self, 'preparation', {'todo': suggestion_id, 'first': {b: [i.row_id for i in items if i.kind in ('fact', 'rule')] for b, (_, items) in before.items()}}, budget)
         doing = self.ready_doing(suggestion_id)  # first: a part that ends in between is then in both, not in neither
         kept = self.ready_parts(suggestion_id)
         for block in SIDE_BY_SIDE + (('team',) if getattr(self, 'fleet', None) else ()):
@@ -108,18 +110,20 @@ class PrepContextApp:
                 start.reads[block] = Read('ahead')
             else:
                 read = start.reads[block] = Read()
-                part = self._joined(pool, doing[block], memory, block, read) if block in doing else pool.submit(self._read_part, memory, block, read)
+                part = self._joined(pool, doing[block], memory, block, read) if block in doing else pool.submit(self._read_part, memory, block, read, before.get(block))
                 memory.ahead(block, functools.partial(self._in_time, part, LATE[block], start.late) if block in LATE else part.result)
         return memory
 
     @staticmethod
-    def _read_part(memory, block, read):
+    def _read_part(memory, block, read, before=None):
+        # before: what it was before the owner's latest words, when that was read ahead
         # its reads share one connection (opening one reads the whole schema), and it has its own share of the wait for
         # the embedding server
         read.queued = time.monotonic() - read.asked
-        with round_connections(), embeddings.preparing(), embeddings.watched() as failed:
+        with round_connections(), embeddings.preparing(NOTED_WAIT if before else None), embeddings.watched() as failed:
             try:
-                return memory.pick(block)
+                found = memory.pick(block)
+                return before if before and failed and block == 'retained' else found  # rules and facts have theirs in it (recall's first)
             finally:
                 if read.took is None:  # else the reading ahead ended first
                     read.embedding, read.failed, read.took = embeddings.preparing_took(), failed, time.monotonic() - read.asked
@@ -402,6 +406,19 @@ class PrepContextApp:
                 return {}
             same = entry['note'] == self.ready_note(suggestion_id)
             return {block: (out, list(items)) for block, (out, items, seen) in parts.items() if (same or block not in NOTED) and self.message_versions(items) == seen}
+        except (sqlite3.Error, ValueError, KeyError):
+            return {}
+
+    def parts_before(self, suggestion_id):
+        """{block: (text, its items)} of the parts that were read ahead before the owner's latest words on the to-do, with all else the same."""
+        ready = self._ready()
+        with ready['lock']:
+            entry = ready['kept'].get(suggestion_id)
+            parts = {b: p for b, p in entry['parts'].items() if b in NOTED} if entry else {}
+        try:
+            if not parts or time.monotonic() - entry['at'] > READY_SECONDS or entry['key'] != self.ready_key(suggestion_id) or entry['note'] == self.ready_note(suggestion_id):
+                return {}
+            return {b: (out, list(items)) for b, (out, items, seen) in parts.items() if self.message_versions(items) == seen}
         except (sqlite3.Error, ValueError, KeyError):
             return {}
 

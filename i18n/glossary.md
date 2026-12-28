@@ -7,6 +7,10 @@ of the forms listed for that language (any of the forms after the first are infl
 capitalized term (Ready, Settings) is the name of a status or a screen and only counts capitalized; a lowercase one
 counts in any case. File names (.skill, SKILL.md) don't count, nor does a name spelled like a term (Signal, the app).
 
+**Admin** as the name of a page (`Admin (a page)`) is household paperwork: what was bought, invoices, warranties. Never a
+person's role (that is the key `Admin`): Dutch *Administratie*, German *Papierkram*, French *Administratif*, Spanish *Papeleo*,
+Italian *Scartoffie*.
+
 **Take care of this** delegates an outcome. **Ongoing responsibility** means looking after it until the owner stops it.
 Keep the invitation short and distinguish it from a goal or a scheduled routine.
 

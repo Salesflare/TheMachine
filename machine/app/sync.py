@@ -477,8 +477,8 @@ def remember_slack_names(store, source, events, channels=(), per_page=3):
         offer, facts = enrichment.slack_photo(user), enrichment.slack_facts(user)
         if offer or facts:
             with store.connect() as db:
-                enrichment.offer_photos(db, [offer], 'slack', now(), known_only=False) if offer else None
-                enrichment.offer_facts(db, [facts], 'slack', now()) if facts else None
+                enrichment.offer_photos(db, [offer], 'slack', now(), known_only=False, account=source.account.get('id')) if offer else None
+                enrichment.offer_facts(db, [facts], 'slack', now(), account=source.account.get('id')) if facts else None
     if named and source.account.get('id'):
         store.name_slack_titles(source.account['id'], named)
 

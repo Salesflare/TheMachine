@@ -310,9 +310,15 @@ def field_ids(db, day):
     return [(r['node_id'], 'graph') for r in rows if on(day, birthday_value(str(r['value'] or '')[:10]))]
 
 
+def _first_day(days):
+    """The (month, day) of these that comes first: the others follow within half a year."""
+    found = sorted((d['month'], d['day']) for d in days)
+    return max(found, key=lambda a: min(((a[0] - b[0]) * 31 + a[1] - b[1]) % 372 for b in found if b != a)) if len(found) > 1 else found[0]
+
+
 def today(db, day, tz, outlook=(), code=None):
     """[{id, name, sources}] whose birthday it is on this day among the close people, once each, at most MAX_A_DAY (the
-    closest first). outlook: the titles on Outlook Birthdays calendars today; code: the owner's calling code, for a
+    closest first), then those whose sources say two dates, with `either`: the dates. outlook: the titles on Outlook Birthdays calendars today; code: the owner's calling code, for a
     number kept without its own."""
     people = close_people(db)
     if not people:
@@ -323,13 +329,20 @@ def today(db, day, tz, outlook=(), code=None):
         if node:
             found.setdefault(node, set()).add(source)
     from machine.people import person_birthday  # the one birthday each person's page shows (a contact's, an import's or the owner's)
+    either = {}
     for node, born in person_birthday.known(db, people, code).items():
-        if on(day, (born['month'], born['day'])):
+        if born.get('either'):  # sources that disagree: both named once, on the first of the two days
+            if on(day, _first_day(born['either'])):
+                either[node] = born['either']
+        elif on(day, (born['month'], born['day'])):
             found.setdefault(node, set()).add('contacts' if born['source'] != person_birthday.SOURCE else 'graph')
     rows = {r['id']: r['strength'] for r in db.execute('SELECT id,strength FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))',
                                                        (json.dumps(sorted(found)),))}
+    for node in either:
+        found.pop(node, None)
+    maybe = [{'id': n, 'name': graph.person_name(people[n]['name']), 'sources': [], 'either': sorted(days, key=lambda d: (d['month'], d['day']) != _first_day(days))} for n, days in sorted(either.items())]
     picked = sorted(found, key=lambda n: -rows.get(n, 0))[:MAX_A_DAY]
-    return [{'id': n, 'name': graph.person_name(people[n]['name']), 'sources': sorted(found[n])} for n in picked]
+    return [{'id': n, 'name': graph.person_name(people[n]['name']), 'sources': sorted(found[n])} for n in picked] + maybe[:MAX_A_DAY]
 
 
 # --- where to wish them ------------------------------------------------------------------------------------------------

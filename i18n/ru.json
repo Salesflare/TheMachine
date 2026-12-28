@@ -3168,7 +3168,6 @@
  "How they’re related": "Как они связаны",
  "How to do things": "Как что-то делать",
  "How to do this next time": "Как сделать это в следующий раз",
- "How you work with {}": "Как вы работаете с {}",
  "How you write": "Как вы пишете",
  "How you write there": "Как вы там пишете",
  "How you write there, a few short lines": "Как вы там пишете: несколько коротких строк",
@@ -6591,6 +6590,12 @@
  "Removed on {}": "Удалён(а) {}",
  "Removed the line.": "Строка удалена.",
  "Removed {}": "Удалено {}",
+ "Removed {} notes that were too private": {
+  "few": "Удалены {} слишком личные заметки",
+  "many": "Удалено {} слишком личных заметок",
+  "one": "Удалена {} слишком личная заметка",
+  "other": "Удалено {} слишком личной заметки"
+ },
  "Removed {}’s role": "Роль {} удалена",
  "Removed “{}” from what I’ve learned": "«{}» удалено из того, что я запомнила",
  "Removed, confirmed": "Удалено, подтверждено",

@@ -30,7 +30,7 @@ from machine.help import search as help_search
 import i18n
 from machine import locale_prefs
 import timeutil
-from machine.app import ask_connections, ask_joined, ask_memory, ask_people, ask_time
+from machine.app import ai_ask, ask_connections, ask_joined, ask_memory, ask_people, ask_time
 from machine.app.recall import recall
 from machine.text import shown_body
 from machine.learning import memory_use
@@ -594,6 +594,13 @@ class SearchAskApp:
         return ask_people.pick(self.store, list(zip(found, fresh)), ' '.join([about, *also]) if about else '', accounts, lambda rows: self.search_ask_keep(rows, area), wrote,
                                search_ask.SCOPED_SOURCES, settings, asked, days, **time)
 
+    @staticmethod
+    def search_ask_role(db, row):
+        """What this person is to the owner ("What they are to you" on their page), or ''."""
+        role = db.execute("SELECT role FROM person_roles WHERE identifier IN (SELECT value FROM json_each(?)) AND role<>'' ORDER BY source='owner' DESC LIMIT 1",
+                          (json.dumps([row['id'], *(json.loads(row['info'] or '{}').get('ids') or ())]),)).fetchone()
+        return role[0] if role else ''
+
     def search_ask_scoped(self, question, area, plan, mine, hits=None, listed=(), lang='en', before=(), vector=None):
         """(rows, scope) for a question the first turn read: about a person, a time, their own mailbox or chat account,
         or several of these. (None, None) when it is about none: the search answers it as before. hits: as for
@@ -680,6 +687,10 @@ class SearchAskApp:
         row, words, ids = people[weighed[0][2]]
         scope['name'] = row['name'] or graph.handle_shown(row['id'])
         scope['node'] = row['id']
+        with self.store.connect() as db:
+            org = graph.resolve(db, json.loads(row['info'] or '{}').get('org') or '')
+            # not both: someone's own domain counts as an organization too ("your brother at Smit")
+            scope['is'] = self.search_ask_role(db, row) or (f"their contact at {org['name']}" if org and org['name'] else '')
         # Another with the name counts when they have messages in those days too, or are about as close to the owner
         top = weighed[0][1]
         scope['others'] = [people[n][0]['name'] for count, strength, n in weighed[1:]
@@ -979,9 +990,7 @@ class SearchAskApp:
                 if not row or row['kind'] != 'person' or len(out) >= MAYBE or any(p['id'] == row['id'] for p in out):
                     continue
                 name = row['name'] or graph.handle_shown(row['id'])
-                role = db.execute("SELECT role FROM person_roles WHERE identifier IN (SELECT value FROM json_each(?)) AND role<>'' ORDER BY source='owner' DESC LIMIT 1",
-                                  (json.dumps([row['id'], *(json.loads(row['info'] or '{}').get('ids') or ())]),)).fetchone()
-                out.append({'id': row['id'], 'name': name, 'label': role[0] if role else '', 'namesake': row['id'] in same, 'ids': people.get(node, [])[:SIGNS_EACH],
+                out.append({'id': row['id'], 'name': name, 'label': self.search_ask_role(db, row), 'namesake': row['id'] in same, 'ids': people.get(node, [])[:SIGNS_EACH],
                             'words': graph.name_words(row['name'], row['id']), 'known': {str(i).lower() for i in [row['id'], *(json.loads(row['info'] or '{}').get('ids') or ())]}})
             place = {e: n for n, e in enumerate(embeddings.fts_ids(db, accounts, about, FOUND_IN_DAYS))} if about else {}
         for p in out:  # what they said about the subject first, then the latest
@@ -1024,6 +1033,10 @@ class SearchAskApp:
         if rest and rest[2] > 1:  # another page waits for the same
             waiting[str(token)] = *rest[:2], rest[2] - 1
         return rest[0]() if rest else {'same': True}
+
+    def ask_tool(self, question, **more):
+        """The `ask` tool's answer (machine/app/ai_ask.py)."""
+        return ai_ask.answer(self, question, **more)
 
     def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False, over=lambda: None):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
@@ -1070,7 +1083,7 @@ class SearchAskApp:
                 with timing.phase('ask_labels'):
                     groups, spoken = self.search_ask_labels(question), self.search_ask_spoken(area)
                 with timing.phase('ask_plan_turn'):
-                    read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken)
+                    read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken, self.admin_on())
                 counted = True
             if read is not None and not read['question']:
                 return {'none': True}
@@ -1079,7 +1092,7 @@ class SearchAskApp:
             if read and read.get('which'):  # asking is better than naming the wrong one
                 more = len(read['which']) - search_ask.WHICH
                 names = ', '.join(read['which'][:search_ask.WHICH]) + (' …' if more > 0 else '')
-                return {'answer': i18n.t('More than one person fits “{}”: {}. Ask again with the name.', read['called'], names), 'sources': [], 'messages': []}
+                return {'answer': i18n.t('More than one person fits “{}”: {}. Ask again with the name.', read['called'], names), 'sources': [], 'messages': [], 'which': True}
         except (search_ask.Unavailable, help_chat.Unavailable) as error:
             return ask_error('planned', error)
         over()
@@ -1123,6 +1136,8 @@ class SearchAskApp:
                 with timing.phase('ask_memory'):
                     about = ask_memory.context(self, question, area, scope, hits.get('ids') or [r['id'] for r in rows or ()], hits.get('starts'), days,
                                                [r['id'] for r in rows or ()], vector)
+                    if (read or {}).get('bought'):  # only with `admin` on (machine/app/admin.py)
+                        about.update(bought=read['bought'], bought_days=(read.get('start'), read.get('end')) if read.get('start') else None)
                 with timing.phase('ask_recall'):
                     kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
             over()

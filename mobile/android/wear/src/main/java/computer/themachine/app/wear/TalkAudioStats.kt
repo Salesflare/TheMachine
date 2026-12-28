@@ -32,6 +32,8 @@ class MsHistogram {
 /**
  * The watch's part (w_) of a Talk's audio summary, sent to the phone now and then and before the end; the phone
  * passes it on to the Machine's log. Numbers only: no audio, no words.
+ * - the link: how late the voice's packets came (late: against the quickest ones, so pauses don't count), and a ping's round
+ *   trip while the voice comes in (rttv) and while it doesn't (rttq): slower with it means the sound is too much for the link;
  * - voice in from the phone: packets and their spacing, odd-sized payloads (a half sample: a click), peak and
  *   full-scale samples, the playout buffer's fill each 20 ms, its underruns, skips and overflow drops, clears;
  * - the AudioTrack: its real rate and buffer, how long each write blocked, Android's own underrun count;
@@ -42,6 +44,9 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
     private val startedMs = clockMs()
     private val inGaps = MsHistogram()
     private val fill = MsHistogram()
+    private val lates = MsHistogram()
+    private val tripsVoice = MsHistogram()
+    private val tripsQuiet = MsHistogram()
     private val trackWrites = MsHistogram()
     private val micGaps = MsHistogram()
     private val micSends = MsHistogram()
@@ -61,8 +66,9 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
     private val fixed = LinkedHashMap<String, Number>()
 
     @Synchronized
-    fun voiceIn(pcm16le: ByteArray) {
+    fun voiceIn(pcm16le: ByteArray, late: Int = 0) {
         val now = clockMs()
+        lates.add(late.toLong())
         if (inLast >= 0) inGaps.add(now - inLast)
         inLast = now
         inPackets++
@@ -71,6 +77,12 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
         val (peak, clips) = levels(pcm16le)
         if (peak > inPeak) inPeak = peak
         inClips += clips
+    }
+
+    /** A ping's round trip. */
+    @Synchronized
+    fun trip(ms: Int) {
+        (if (inLast >= 0 && clockMs() - inLast < 500) tripsVoice else tripsQuiet).add(ms.toLong())
     }
 
     /**
@@ -130,6 +142,13 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
             put("w_in_gap50", inGaps.p(0.5))
             put("w_in_gap95", inGaps.p(0.95))
             put("w_in_gapmax", inGaps.max)
+            put("w_late50", lates.p(0.5))
+            put("w_late95", lates.p(0.95))
+            put("w_latemax", lates.max)
+            put("w_rttv50", tripsVoice.p(0.5))
+            put("w_rttv95", tripsVoice.p(0.95))
+            put("w_rttq50", tripsQuiet.p(0.5))
+            put("w_rttq95", tripsQuiet.p(0.95))
             put("w_in_hz", rate(inSamples))
             put("w_out_hz", rate(outSamples))
             put("w_odd", odd)

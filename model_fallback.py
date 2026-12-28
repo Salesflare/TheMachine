@@ -25,7 +25,7 @@ from machine.models import budget as model_budget
 from machine import model_family
 from models import background_swap
 from machine import openclaw_gateway
-from machine import openclaw_cli, openclaw_off, ours_first
+from machine import claude_plan, openclaw_cli, openclaw_off, ours_first
 
 OK_SECONDS = 3600       # a check that passed counts this long
 REFRESH_SECONDS = 2700  # checked again this old, while it matters, so it doesn't lapse
@@ -126,6 +126,8 @@ def turn(config, model=None, run=openclaw_cli.run):
         try:
             # Claude Code is not an `openclaw` command: it takes no slot (openclaw_cli.ungated)
             text = claude_print.run(config, PROMPT, claude, 'off', TIMEOUT, openclaw_cli.ungated(run), gateway=not ours_first.works(config, claude))
+            if claude_plan.said_no(claude) and (model or not ours_first.works(config, claude)):  # the plan's next one answered: no answer for the one asked about, nor for work that OpenClaw does
+                return False, {'error': {'message': f'The model `{claude_plan.bare(claude)}` does not exist for this sign-in.'}}, ''
             return True, {'outputs': [{'text': text}]}, ''
         except claude_print.Failed as error:
             return False, {'error': {'message': str(error)}}, ''

@@ -175,7 +175,7 @@ def org_profile(db, org_id):
     found = db.execute("SELECT profile FROM org_profiles WHERE domain=? AND profile IS NOT NULL AND status!='wrong'", (key,)).fetchone()
     edit = db.execute('SELECT fields FROM org_edits WHERE domain=?', (key,)).fetchone()
     base = {} if org_id.startswith('org:named:') else {'website': enrichment.website(key)}
-    return {**base, **(json.loads(found['profile']) if found else {}), **(json.loads(edit['fields']) if edit else {})}
+    return graph.org_shown(base, json.loads(found['profile']) if found else {}, json.loads(edit['fields']) if edit else {})
 
 
 def decorate(db, nodes, links):
@@ -362,7 +362,7 @@ def merge_orgs(db, node_id, into=None, website=None, now=None):
     if theirs:
         kept, added = json.loads(mine['fields']) if mine else {}, json.loads(theirs['fields'])
         undo['edits'] = mine['fields'] if mine else ''
-        merged = {**{k: v for k, v in added.items() if k != 'notes'}, **kept}
+        merged = graph.join_edits([{k: v for k, v in added.items() if k != 'notes'}, kept])
         notes = [n for n in (kept.get('notes'), added.get('notes')) if n]
         if notes:
             merged['notes'] = '\n\n'.join(dict.fromkeys(notes))[:4000]

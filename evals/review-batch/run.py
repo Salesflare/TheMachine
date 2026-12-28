@@ -10,6 +10,7 @@ import argparse
 import concurrent.futures
 import contextlib
 import datetime as dt
+import importlib.util
 import hashlib
 import json
 import os
@@ -96,6 +97,8 @@ def load_app(also=(), fenced=True):
     import machine.main as main
     from machine.store.review import REVIEW_SESSION_PREFIX
     main.REVIEW_SESSION_PREFIX = REVIEW_SESSION_PREFIX
+    from machine.app import plan_todos
+    plan_todos.PASSED = None  # chat_plans is measured here on any model
     return main
 
 
@@ -255,10 +258,21 @@ def cache_key(cache, round_id, machine, arm, model):
     return None
 
 
+def loose_plans():
+    """The first of two steps in evals/chat-plans: the review only names the chats that may hold a plan."""
+    spec = importlib.util.spec_from_file_location('chat_plans_eval', HERE.parent / 'chat-plans' / 'run.py')
+    chats = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(chats)
+    return chats.LOOSE
+
+
 def run_arm(A, machine, arm, base, key, model, effort, spend, cache='none', round_id=''):
     """One arm on one Machine (its clock set to the Machine's now by the caller): what it did, and how long it took."""
     with tempfile.TemporaryDirectory() as folder:
         app, ids, cards = seed(A, machine, folder, batch=arm != 'agent', owner_md=arm == 'owner')
+        app.config['chat_plans'] = arm == 'plans'
+        if arm == 'loose':
+            app.batch_plans = lambda model=None: loose_plans()
         log = Log(app)
         started = time.time()
         if arm == 'agent':
@@ -372,7 +386,7 @@ def main():
     p.add_argument('--cap', type=int, default=1_000_000)
     p.add_argument('--machines', default='')
     p.add_argument('--out', default='')
-    p.add_argument('--arms', default='agent,batched,control', help='which arms run, comma separated (a rerun of one arm); owner: batched with a USER.md (user_md)')
+    p.add_argument('--arms', default='agent,batched,control', help='which arms run, comma separated (a rerun of one arm); owner: batched with a USER.md (user_md); plans: batched with chat_plans on; loose: with its looser first step (evals/chat-plans)')
     p.add_argument('--cache-key', default='none', choices=('none', 'fresh', 'stable'),
                    help="the batched calls' prompt_cache_key: none, a new one per call, or one per arm and Machine")
     a = p.parse_args()
@@ -388,7 +402,7 @@ def main():
     random.Random(7).shuffle(machines)
     spend = Spend(a.cap)
     round_id = uuid.uuid4().hex[:8]
-    arms = tuple(x for x in ('agent', 'batched', 'control', 'owner') if x in a.arms.split(','))
+    arms = tuple(x for x in ('agent', 'batched', 'control', 'plans', 'loose', 'owner') if x in a.arms.split(','))
     results = {arm: [] for arm in arms}
     per_machine = []
     for machine in machines:

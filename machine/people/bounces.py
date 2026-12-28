@@ -573,6 +573,7 @@ def requeue_lookup(db, address):
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='person_profiles'").fetchone():
             return 0
         ids = ['email:' + a for a in person_emails(db, address)]
+        # not a change: only when it is looked up again
         return db.execute("UPDATE person_profiles SET fetched_at='1970-01-01T00:00:00+00:00' WHERE identifier IN (SELECT value FROM json_each(?)) AND status<>'error'", (json.dumps(ids),)).rowcount
     except Exception:  # noqa: BLE001 - a lookup is a bonus, never a reason to fail
         return 0

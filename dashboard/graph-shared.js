@@ -55,14 +55,15 @@ setInterval(()=>{if(graphWaiting()&&!document.hidden&&(!$('#people').hidden||!$(
 // the fact already says (the same, or one inside the other) are not quoted again: "From what you said".
 const FACT_SORT={event:'Temporary',commitment:'Commitment',preference:'Preference'};
 const factWords=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const factQuote=(q,text)=>{const a=factWords(q),b=factWords(text);return a&&b&&(a===b||b.includes(a)||a.includes(b))?t('From what you said'):t('From {}','“'+(q.length>60?(q.slice(0,60).replace(/\s+\S*$/,'')||q.slice(0,59))+'…':q)+'”')};
+const factSays=(q,text)=>{const a=factWords(q),b=factWords(text);return !!a&&!!b&&(b.includes(a)||a.includes(b))};
+const factQuote=(q,text)=>factSays(q,text)?t('From what you said'):t('From {}','“'+(q.length>60?(q.slice(0,60).replace(/\s+\S*$/,'')||q.slice(0,59))+'…':q)+'”');
 const factUntil=d=>localeDate(new Date(d+'T12:00:00'),DL,{day:'numeric',month:'short',...(d.slice(0,4)!==String(new Date().getFullYear())?{year:'numeric'}:{})});
 // Imported from another AI (machine/learning/memory_import.py): where from and when; context only until the owner edits it (kept_at)
 const AI_NAMES={chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini'};  // memory_import.IMPORTED_FROM; learning-import.js too
 const factImported=f=>t('Imported from {}, {}',AI_NAMES[f.source.slice(7)]||t('another AI'),factUntil(String(f.created_at).slice(0,10)))+(f.kept_at?'':' · '+t('Context only until you edit it'));
 // A note learned from the owner's own message (source 'history:<channel>'): which channel and the day they wrote it
 function factSaidOn(f){const via=String(f.source||'').slice(8),name=via!=='email'&&SERVICE_NAMES[via];return name?t('Your message on {}, {}',name,factUntil(f.said_on)):t('Your email, {}',factUntil(f.said_on))}
-function factMeta(f){const bits=[FACT_SORT[f.fact_kind]?t(FACT_SORT[f.fact_kind]):'',f.valid_until?t('Until {}',factUntil(f.valid_until)):'',f.said_on?factSaidOn(f):'',String(f.source||'').startsWith('import:')?factImported(f):String(f.source||'').startsWith('ai:')?t('AI: {}',f.source.slice(3)):String(f.source||'').startsWith('notes:')?t('From {}',f.source.slice(6)):f.quote?factQuote(f.quote,f.text):''].filter(Boolean);return bits.length?html`<small class="fact-meta">${bits.join(' · ')}</small>`:''}
+function factMeta(f,edit){const bits=[FACT_SORT[f.fact_kind]?t(FACT_SORT[f.fact_kind]):'',f.valid_until?t('Until {}',factUntil(f.valid_until)):'',f.said_on?factSaidOn(f):'',String(f.source||'').startsWith('import:')?factImported(f):String(f.source||'').startsWith('ai:')?t('AI: {}',f.source.slice(3)):String(f.source||'').startsWith('notes:')?edit?html`<button type="button" class="link" data-known-edit="${edit}">${t('From your notes')}</button>`:t('From your notes'):f.quote&&!(f.said_on&&factSays(f.quote,f.text))?factQuote(f.quote,f.text):''].filter(Boolean);return bits.length?html`<small class="fact-meta">${bits.map((b,i)=>html`${i?' · ':''}${b}`)}</small>`:''}
 // A promise's own page (#promise/<id>), laid out like a person's: who promised what to whom and by when, where it
 // stands, the message it came from, who and what it is about, its card as a link, and what happened since.
 const promiseHref=p=>'#promise/'+encodeURIComponent(p.id);

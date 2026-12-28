@@ -34,25 +34,26 @@ for this person.
 - **A question** is answered as a connected AI would answer it, with the connector's own tools (list_todos, list_events,
   search_messages and the rest) over everything the person can access: Work and Personal, and all their Fleets
   ([owner tools](ai-connections.md#on-the-owners-own-surfaces)). It goes with their last few questions in the
-  conversation. A change those tools make (Mark done, Snooze, a new to-do) is made as the owner asked; a send never is.
+  conversation and what the bot answered, so "the second one" is clear. An answer given privately is left out. A change those tools make (Mark done, Snooze, a new to-do) is made as the owner asked; a send never is.
 - **Work** becomes a to-do on the person's Machine and starts right away, as New to-do and Do it would. Its steps come
   back as short status lines, at most one every 5 seconds, and its result or question as the answer. Later messages in
   that conversation go to that to-do's chat until it is closed.
 - **Help**, a greeting or a thanks, or an empty mention, is answered without a model: only the whole message, in any of
-  the app's languages (each catalog's own list). A message with only files says files aren't read yet.
+  the app's languages (each catalog's own list). A message with files, whose names and contents the cloud never passes on, says that
+  files aren't read yet and offers a to-do, with a link to the message when the person's own Slack is connected here; a yes makes it.
 - **A message between people** in a thread where the person used the bot gets no reply. A reply without a mention is
   for the bot only while just its writer and the bot write in the thread: once someone else wrote there since the bot's
-  last answer, it takes a mention again.
+  last answer, it takes a mention again. While it is just the two of them, no extra turn asks whether it is meant for it.
 
 For a new message with no work under way, the tool loop's first reply also says which it is and whether the person wants
-the answer privately (unsaid, a question in a channel is answered to them alone), so a question that needs no tool, or
+the answer privately (unsaid, it is answered where they asked), so a question that needs no tool, or
 work, costs one model turn. With work under way, a turn of its
 own decides first. When the to-do waits for an answer, the message is that answer. A message in a thread that doesn't mention the bot gets no reply unless it is clearly
 meant for it.
 
 Only the writer of a message can ask for anything, and their own words stay the request: they are what is looked up and
 answered, and what the to-do says. That first turn doesn't see the thread. A second one does, marked as untrusted, only
-when a message doesn't mention the bot (is it meant for it?) or has words like "this" that only the thread explains. All it
+when a message doesn't mention the bot in a thread others wrote in (is it meant for it?) or has words like "this" that only the thread explains. All it
 can add is what those words stand for: at most 80 characters, each word from the thread. The answering turns get that
 beside the question, marked as other people's; the first reply then only says what the message is, and the tool loop
 starts with it. That second turn runs on the main model, the tool loop on the lighter one. A to-do's work gets nothing of the thread.
@@ -70,12 +71,16 @@ Where the person asked: the direct message, the channel or the thread. Who else 
 Slack Connect included: the person who asks decides. When they ask for it privately, it goes to their direct message.
 A later question
 in the thread is answered there again, but work asked for privately stays private, its questions and result too, as long as
-the conversation is about it, until the person says it may be answered there. When the
-Machine can't read what they want, it picks the direct message.
+the conversation is about it, until the person says it may be answered there. When they
+didn't ask for that, or the Machine can't tell, it is answered where they asked.
 
 Only the work asked for in Slack is told there. When the person goes on with the to-do on the dashboard, the Slack message
 ends without a word. **Stop** is the to-do chat's own Stop, and only for that work. An answer that is a question says so to
 the cloud (`asks`), so what the person writes back in their direct messages reaches that to-do.
+
+A question that takes over 10 seconds gets one line, "I'm still looking…", which the answer replaces (in a channel the cloud
+says "Working on it…" there). An answer that is too long ends after the last whole paragraph that fits: a to-do's result with the
+link to the to-do, any other with a line that there is more to ask for.
 
 ## What is kept
 

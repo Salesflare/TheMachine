@@ -113,6 +113,7 @@ class Case(unittest.TestCase):
         app.fleet = fleet.Fleet(self.store.connect, self.config, lambda: 'token', relay=self.cloud)
         app.bot_attach()
         app.ask_model = self.model
+        app.ask_tool = lambda question, **_more: {'error': 'Not here'}  # Ask itself: tests/test_owner_ask.py
         app.background_pause = lambda owner=False: None
         if not app.fleet.fleets():
             app.fleet.directory(refresh=True)
@@ -165,9 +166,71 @@ class Questions(Case):
         self.assertEqual(set(self.cloud.last('j1')), {'job', 'seq', 'kind', 'text', 'final'})
         self.assertEqual(self.cloud.waiting, {})
         self.send('j2', text='and when?')
-        self.assertEqual(self.searched, ('and when?', ['Did they agree to the offer?']))
+        self.assertEqual(self.searched, ('and when?', ['Did they agree to the offer? (you answered: <untrusted source="slack">They said yes on Monday.</untrusted>)']))
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)  # a question makes no to-do
+
+    def test_do_it_starts_the_to_do_it_just_made_and_never_one_that_is_done(self):
+        self.app.new_card({'text': 'Reply to Sam about Friday', 'via': 'slack'}, suggestion_id='c' * 16)
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='pending' WHERE id=?", ('c' * 16,))
+        replies = []
+        self.app.ask_model = lambda _config, text: replies.pop(0) if looped(text) else '{}'  # not Ask, started ahead beside it
+        start = '{"is": "question", "calls": [{"tool": "do_todo", "args": {"id": "' + 'c' * 16 + '"}}]}'
+        replies[:] = [start]
+        self.send('j1', text='do it')
+        self.assertEqual([r[:3] for r in self.cloud.said('j1')], [('status', 'here', 'On it')])
+        self.assertEqual(self.prep('c' * 16)['decision_id'], run.decision_of({'id': 'j1'}))
+        with self.store.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute('SELECT choice,actor FROM decisions')], [('accept', 'owner')])
+            db.execute("UPDATE suggestions SET status='completed' WHERE id=?", ('c' * 16,))
+        replies[:] = [start, '{"answer": "That one is done already."}']
+        self.send('j2', text='do it', conversation='c2')
+        self.assertEqual(self.cloud.last('j2')['text'], 'That one is done already.')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM decisions').fetchone()[0], 1)
+
+    def test_what_was_answered_privately_is_not_gone_on_from_in_the_channel(self):
+        self.verdict = {'is': 'question', 'private': True}
+        self.send('j1', 'mention', 'Did they agree? Tell me privately')
+        self.verdict = {'is': 'question', 'private': False}
+        self.send('j2', 'mention', 'And when?')
+        self.assertNotIn('They said yes on Monday', str(self.searched[1]))
+
+    def test_a_reply_among_just_the_two_that_asks_nothing_gets_no_word(self):
+        self.verdict = {'is': 'none', 'answer': 'You’re welcome.'}
+        bot, mine = ({'name': n, 'text': 'x', 'mine': m, 'bot': b} for n, m, b in (('The Machine', False, True), ('Ann', True, False)))
+        self.send('j1', 'followup', 'Perfect, that is all for today', quoted=[mine, bot])
+        self.assertEqual(self.cloud.said('j1'), [('status', 'here', '', True)])
+
+    def test_a_file_gets_a_plain_word_and_a_to_do_on_a_yes(self):
+        self.send('j1', text='What does this say?', files=True, message={'channel': 'D0OWNER001', 'ts': '1790000000.000001'})
+        self.assertEqual(self.cloud.said('j1'), [('answer', 'here', 'I can’t read files yet. Shall I make a to-do for it?', True)])
+        self.assertEqual(self.asked, [])  # no guess at what is in it
+        self.send('j2', text='yes')
+        before = self.searched[1][0]
+        self.assertIn('What does this say? [with a file you can not read. A to-do for it has this link in its text: '
+                      'https://acme.slack.com/archives/D0OWNER001/p1790000000000001]', before)
+        self.assertIn('Shall I make a to-do for it', before)
+        self.send('j3', files=True)  # nothing but the file
+        self.assertIn('read files', self.cloud.last('j3')['text'])
+        other = {'name': 'Bo', 'text': 'x', 'mine': False, 'bot': False}
+        self.send('j4', 'followup', 'Here it is', files=True, quoted=[other])  # for the people there
+        self.assertEqual(self.cloud.said('j4'), [('status', 'here', '', True)])
+
+    def test_an_answer_that_takes_long_says_so_once_and_comes_after_it(self):
+        def slow(config, text):
+            time.sleep(.5)
+            return self.model(config, text)
+        self.app.ask_model = slow
+        with mock.patch.object(run, 'SLOW', .1):
+            self.send('j1', text='Did they agree?')
+        self.assertEqual(self.row('j1')['seq'], 2)  # the line, then the answer, which takes a line not sent yet away
+        self.assertEqual(self.cloud.said('j1')[-1], ('answer', 'here', 'They said yes on Monday.', True))
+        with mock.patch.object(run, 'SLOW', 5):
+            self.app.ask_model = self.model
+            self.send('j2', text='And when?')
+        self.assertEqual(self.row('j2')['seq'], 1)
 
     def test_help_needs_no_model(self):
         self.send('j1', text='Help')
@@ -188,8 +251,6 @@ class Questions(Case):
         self.assertEqual((self.cloud.said('j3'), len(self.asked)), ([('status', 'here', '', True)], 0))
         self.send('j4', 'followup', 'And the renewal?', quoted=[other, mine, bot, mine])  # only them and the bot since
         self.assertEqual(self.cloud.last('j4')['kind'], 'answer')
-        self.send('j5', files=True)
-        self.assertIn('read files', self.cloud.last('j5')['text'])
 
     def test_without_a_model_or_an_answer_it_says_so(self):
         self.app.ask_model = lambda _config, text: '{"is": "question", "calls": [{"tool": "list_todos"}]}'
@@ -239,12 +300,10 @@ class Channels(Case):
         self.verdict = {'is': 'question', 'private': False}
         self.send('j2', 'followup', 'And when was that?')
         self.assertNotIn('to', self.cloud.last('j2'))
-        self.app.ask_model = lambda *_: 'I am not sure'  # unread: they may have asked for it
-        self.send('j3', 'mention', 'And who signed?')
-        self.assertEqual(self.cloud.last('j3')['to'], 'dm')
-        self.app.ask_model = lambda *_: '{"is": "question", "answer": "Kim did."}'  # unsaid: they may have asked for it
-        self.send('j4', 'mention', 'Who signed? Tell me privately')
-        self.assertEqual((self.cloud.last('j4')['to'], self.cloud.last('j4')['text']), ('dm', 'Kim did.'))
+        for ident, reply in (('j3', 'Kim did.'), ('j4', '{"is": "question", "answer": "Kim did."}'), ('j5', '{"is": "question", "private": "no", "answer": "Kim did."}')):
+            self.app.ask_model = lambda *_, reply=reply: reply  # unread or unsaid: where they asked, as the asker decides
+            self.send(ident, 'mention', 'And who signed?')
+            self.assertEqual((self.cloud.last(ident).get('to'), self.cloud.last(ident)['text']), (None, 'Kim did.'), ident)
 
     def test_private_work_comes_back_to_them_alone(self):
         self.verdict = {'is': 'work', 'private': True}
@@ -674,6 +733,17 @@ class Delivery(Case):
         self.cloud.waiting = again
         self.tick()
         self.assertEqual((self.cloud.waiting, len(self.asked), len(self.cloud.said('j1'))), ({}, 1, 1))
+
+    def test_a_question_a_restart_cut_off_is_answered_after_it(self):
+        def cut_off(_config, _text):
+            self.app.stop.set()  # the service stops while the model answers
+            raise RuntimeError('stopping')
+        self.app.ask_model = cut_off
+        self.send('j1', text='Did they agree?')
+        self.assertEqual(self.cloud.said('j1'), [])  # not "Something went wrong"
+        self.app = self.start()
+        self.tick()
+        self.assertEqual(self.cloud.said('j1'), [('answer', 'here', 'They said yes on Monday.', True)])
 
     def test_wrong_person_fleet_or_time_is_never_worked(self):
         self.cloud.put('tenant', text='What changed?', tenant='T0OTHER001')  # another workspace, no connection there: the link decides

@@ -699,7 +699,7 @@ def apply(db, run_id, voice_check, link=None):
                 scope, side, node = placed
                 if db.execute('SELECT 1 FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?)', (kind, text)).fetchone():
                     continue
-                if turned_down(db, kind, text):  # the owner took it out: never learned again
+                if turned_down(db, kind, text) or facts.stands(db, text):  # the owner took it out: never learned again
                     continue
                 old = db.execute('SELECT id,text FROM facts WHERE id=? AND kind=? AND removed_at IS NULL', (change.get('replaces'), kind)).fetchone() \
                     if change.get('replaces') else None
@@ -737,6 +737,7 @@ ABOUT_LINES = {NAMED: 'Facts that name one person, organization or project: {}',
 ASIDE_LINE = 'Notes about you moved here from the pages of people you told them to: {}'  # machine/learning/history_untie.py
 NOW_LINE = 'Now: {}'  # what a newer fact set aside: the newer one (together)
 JOINED_LINE = 'Facts saved more than once, now once: {}'  # machine/learning/facts_once.py
+PRIVATE_LINE = 'Removed {} notes that were too private'  # machine/learning/private_out.py
 SORTED_LINE = 'Facts sorted, on people’s pages and by what is private: {}'  # machine/people/fact_sort.py
 OUTDATED_SHOWN = {'lowered': 'Marked outdated: {}', 'retired': 'Set aside as outdated: {}'}  # Recent changes, per effect
 
@@ -834,6 +835,9 @@ def _undo(db, row, unlink):
     elif row['kind'] == 'joined':  # facts saved more than once, joined into one (machine/learning/facts_once.py): each its own again
         from machine.learning import facts_once
         facts_once.undo(db, json.loads(row['target']))
+    elif row['kind'] == 'private':  # notes too private to keep (machine/learning/private_out.py): back
+        from machine.learning import private_out
+        private_out.undo(db, json.loads(row['target']))
     elif row['kind'] == 'sorted':  # facts sorted on people's pages (machine/people/fact_sort.py): as they were
         from machine.people import fact_sort
         fact_sort.undo(db, json.loads(row['target']))
@@ -942,6 +946,7 @@ def recent(db, limit=RECENT):
                     **({'line': [ABOUT_LINES.get(r['run_id'], ABOUT_LINES[NAMED]), int(r['after'])]} if r['kind'] == 'about' else {}),
                     **({'line': [ASIDE_LINE, int(r['after'])]} if r['kind'] == 'aside' else {}),
                     **({'line': [JOINED_LINE, int(r['after'])]} if r['kind'] == 'joined' else {}),
+                    **({'line': [PRIVATE_LINE, int(r['after'])]} if r['kind'] == 'private' else {}),
                     **({'line': [SORTED_LINE, int(r['after'])]} if r['kind'] == 'sorted' else {}),
                     **({'record': before.get('node'), 'name': before.get('name')} if r['kind'] == 'contact' else {}),
                     **({'line': [OUTDATED_SHOWN.get(before.get('effect'), OUTDATED_SHOWN['lowered']), r['after']], 'effect': before.get('effect'), 'before': None}

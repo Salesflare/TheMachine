@@ -132,6 +132,7 @@ class OneTurnChangeApp:
 
     def _change_turn(self, turn, job, request, card, note, draft):
         why, usage, timed = '', [], self._timed(job['job_id'])
+        timed['tried'] = 'change'
         try:
             with self.store.connect() as db:
                 side = self.lookup_area(db, job['suggestion_id'])
@@ -166,6 +167,7 @@ class OneTurnChangeApp:
         finally:
             if why:
                 turn.why = timed['why'] = why
+                timed['tried_for'] = time.monotonic() - turn.begun
             if not turn.saved:
                 self.change_untagged(job)
             self.one_turn_shown.pop(job['job_id'], None)

@@ -3,7 +3,7 @@ title: Routines
 area: cards
 summary: Work your Machine does on its own, on a rhythm, like a Monday summary of your open deals. It only reads.
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
 ---
@@ -78,17 +78,23 @@ Only want no to-dos from a list, and keep its mail? Say "Nothing from this list 
 
 Receipts, orders and payment notices are left out. Mail that came through a group address, like a Google Group, is listed under who wrote it and never unsubscribes you from the group. When the sender has no unsubscribe of their own, its row says **Unsubscribe by hand**.
 
-**Spam cleanup** makes one to-do per area with mail from unknown senders that looks like spam, each with **Spam** or **Not spam**. Outlook moves spam to Junk and Gmail marks it as spam. It checks every hour, so spam is usually there before you get to it. New spam goes on the same to-do while it’s open.
+**Spam cleanup** checks every hour for mail from unknown senders that got past your spam filter. Obvious spam goes to your spam folder by itself (Junk in Outlook): pitches sent to everyone, scams, phishing, fake invoices, and any sender you marked as spam before in that mailbox. Nothing is deleted.
 
-Gmail connected read-only, as on a hosted Machine, can’t move mail to spam. There, **Spam** gives a link to mark it in Gmail, and The Machine remembers the sender as spam. With no mail account connected, the template shows **Connect mail** in place of **Add**.
+What may be worth a look waits on one to-do, each with a short line on why: something in your field, press, an event, or a real person who wrote it for you. Pick **Spam** or **Not spam** there. New ones join the same to-do while it’s open. Mail from anyone you know is never moved, nor mail through a list or group.
+
+What it moved is on the routine’s card under **Moved to spam**, newest first, for 30 days: who, the subject and why. **Not spam** puts it back in your inbox and never moves that sender again. Taking it out of spam in your mailbox does the same. After a **Not spam**, it asks about that kind of mail again for a week.
+
+It moves at most 25 emails a day and puts the rest on the to-do. No notification: the morning summary says in one line how many it moved.
+
+Gmail connected read-only, as on a hosted Machine, can’t move mail to spam. There, spam waits on the to-do: **Spam** gives a link to mark it in Gmail, and The Machine doesn’t ask about that sender again. With no mail account connected, the template shows **Connect mail** in place of **Add**.
 
 Unknown means you never wrote to them, and a “Re:” only counts as a conversation in a thread you wrote in. Mail that came through a group address, like a Google Group, counts under who wrote it, never the group.
 
-A sender you picked **Not spam** for isn’t asked about again in that mailbox. When a sender you marked as spam, on the to-do or in your mailbox, gets through to that mailbox again, it’s on the next to-do as **Marked as spam before**, with **Spam** already picked. One tap confirms it.
+A sender you picked **Not spam** for isn’t asked about or moved again in that mailbox. What you moved to spam yourself also helps it spot similar mail.
 
-**Spam** moves only that email, never the rest of its conversation. Mail through a group or mailing list is looked at fresh each time. What you moved to spam yourself also helps it spot similar mail.
+**Spam** moves only that email, never the rest of its conversation. Mail through a group or mailing list is looked at fresh each time.
 
-Nothing changes until you confirm on the to-do, or say yes in [Talk](talk-live.md). Tap a sender to read the email first: it stays unread and nothing changes. You can read a newsletter while its pictures load. From Spam cleanup, its images from the web don’t load, so the sender can’t see it was opened.
+Nothing on a cleanup to-do changes until you confirm there, or say yes in [Talk](talk-live.md). Tap a sender to read the email first: it stays unread and nothing changes. You can read a newsletter while its pictures load. From Spam cleanup, its images from the web don’t load, so the sender can’t see it was opened.
 
 Senders you decided on aren’t asked again. A day without newsletters or spam makes no to-do, and these to-dos never send a notification.
 
@@ -176,13 +182,13 @@ Included AI and an API key can’t search for it. Then nothing is looked up, no 
 
 While a template’s routine keeps the template’s words, it runs on its own code, without your AI plan (Spam cleanup first lists new mail from unknown senders in code, and asks your AI one short question only when there is some; Stay in touch asks only about the one or two people it picked). A new name keeps that. Once you change its words, it runs like any routine on your words.
 
-Newsletter cleanup and Spam cleanup still end in the same to-do with a choice per mail. An edited Birthdays gives its result and at most one draft, not a to-do per person. **Back to the template** in **Edit** puts its words back.
+Newsletter cleanup and Spam cleanup still end in the same to-do with a choice per mail, and an edited Spam cleanup moves nothing by itself. An edited Birthdays gives its result and at most one draft, not a to-do per person. **Back to the template** in **Edit** puts its words back.
 
 ## What a routine does
 
 At its time your Machine reads what it needs, like your messages, meetings and the Graph, and puts the result on the Routines page. Each result says **Ready**, **Nothing new** (with why) or **Didn’t work** (with why). A run that ends without a result counts as one that didn't work, never as done.
 
-Routines only read: your messages, web pages, GitHub and sites like X in the browser. They don’t send, reply, post or change anything. They open pages they found in what they read or in a search, plain page addresses and well-known sites, never an address made up to carry what they read. Only a template changes mail, and only what you confirm on its to-do.
+Routines only read: your messages, web pages, GitHub and sites like X in the browser. They don’t send, reply, post or change anything. They open pages they found in what they read or in a search, plain page addresses and well-known sites, never an address made up to carry what they read. Only a template changes mail: what you confirm on its to-do, and obvious spam.
 
 When a routine’s job ends in a post or a message, it does everything up to that step and shows the draft, like **Would post on X:**. After a real run you get it as a to-do to approve; a test run only shows it.
 

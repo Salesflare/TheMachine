@@ -19,6 +19,7 @@ from machine.people import fact_sort, fact_ties
 from machine.sources import google_api
 from machine.learning import facts_once
 from machine.learning import history_untie
+from machine.learning import private_out
 from machine.skills import learned_renames
 from machine.help import chat as help_chat
 import model_check
@@ -45,7 +46,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import backup_watch, feature_flags, memory_line, openclaw_off, openclaw_use, peak_work, speed_days, update_watch
+from machine import backup_watch, fast_paths, feature_flags, memory_line, openclaw_off, openclaw_use, peak_work, speed_days, update_watch
 from machine import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
@@ -91,19 +92,24 @@ SNOOZE_SENDING_GRACE = dt.timedelta(minutes=15)
 
 def google_photo_offers(config, account, read=None, facts=None):
     """(identifiers, link, chosen) for each of the account's contacts with a real photo. A list the sign-in can't read
-    is skipped. With a list as `facts`, their job title, company and phone from the same pages go there too."""
+    is skipped. With a list as `facts`, their job title, company and phone from the same pages go there too, with the
+    contact's id, and with `detail_sources` on their postal addresses (contacts only, the permission it has)."""
     read = read or gog_read
     offers = []
     for method, params, scope, key in GOOGLE_PHOTO_LISTS:
+        details = feature_flags.on(config, 'detail_sources')
+        if details:
+            params = {**params, 'personFields': params['personFields'] + ',names,addresses'} if 'personFields' in params else {**params, 'readMask': params['readMask'] + ',names'}
+        asked = tuple((params.get('personFields') or params['readMask']).split(',')) if details else ()
         token = None
         for _ in range(GOOGLE_PHOTO_PAGES):
             try:
                 page = read(config, account, 'people', 'v1', method, {**params, **({'pageToken': token} if token else {})}, scope)
             except SourceError:
                 break
-            offers += [o for o in (enrichment.google_photo(p) for p in page.get(key) or [] if isinstance(p, dict)) if o]
+            offers += [(*o, p.get('resourceName')) if details else o for p in page.get(key) or [] if isinstance(p, dict) and (o := enrichment.google_photo(p, details))]
             if facts is not None:
-                facts += [f for p in page.get(key) or [] if isinstance(p, dict) for f in enrichment.google_facts(p)]
+                facts += [(*f, p.get('resourceName')) for p in page.get(key) or [] if isinstance(p, dict) for f in enrichment.google_facts(p, asked)]
             token = page.get('nextPageToken')
             if not token:
                 break
@@ -133,7 +139,7 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
                'own_loop_browser', 'prompt_cut', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
-               'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default')
+               'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
 
@@ -672,6 +678,7 @@ class WorkersApp:
             try:
                 # new profiles and photos show with the graph worker's next timed rebuild (GRAPH_EVERY_SECONDS): one
                 # build for all a half hour finds, not one straight after another
+                enrichment.detail_sources_step(self.store.connect, self.config, now(), stop=self.stop.is_set)
                 enrichment.step(self.store.connect, self.config, now(), paired=bool(getattr(self, 'fleet', None)))
                 found = enrichment.people_step(self.store.connect, self.config, now(), paired=bool(getattr(self, 'fleet', None)), stop=self.stop.is_set)
                 photos = enrichment.photos_step(self.store.connect, now())  # straight after the lookups (hosted ones too, through the agent)
@@ -714,9 +721,15 @@ class WorkersApp:
             if not self.account_live(account):
                 continue  # its run isn't marked done: the same sign-in connected again reads it in full
             with self.store.connect() as db:
-                enrichment.offer_photos(db, offers, 'google', now())
-                known = enrichment.graph_people(db)  # contacts the Machine knows, like their photos
-                found += enrichment.offer_facts(db, [(ids, f, r) for ids, f, r in facts if any(i in known for i in ids)], 'google', now())
+                known = enrichment.graph_people(db)  # only contacts the Machine knows
+            offers = [([i for i in o[0] if i in known], *o[1:]) for o in offers if any(i in known for i in o[0])]
+            for some in enrichment.writes(offers):
+                with self.store.connect() as db:
+                    enrichment.offer_photos(db, some, 'google', now(), known_only=False, account=account.get('id'))
+            for some in enrichment.writes([f for f in facts if any(i in known for i in f[0])]):
+                with self.store.connect() as db:
+                    found += enrichment.offer_facts(db, some, 'google', now(), account=account.get('id'))
+            with self.store.connect() as db:
                 enrichment.contact_run_done(db, 'google:' + account['email'].lower(), now())
         return found
 
@@ -909,10 +922,11 @@ class WorkersApp:
             since = self.__dict__.get('workers_since')
             self.store.voice_study_due(starting=since is not None and time.monotonic() - since < VOICE_STUDY_AFTER)
             self.store.tune_due()  # keep learning from edits, dismissals, snoozes and chat corrections (machine/learning/loop.py)
+            self.fact_ties_step(private_out, 'private-out')  # one time, first: private notes kept from their own messages go (machine/learning/private_out.py)
             self.fact_ties_step()  # one time, after the name pass: loose facts tied to who they are about (machine/people/fact_ties.py)
             self.fact_ties_step(history_untie, 'history-untie')  # one time: notes about the owner off the pages of whoever heard them
             if feature_flags.on(self.config, fact_sort.FLAG):
-                self.fact_ties_step(fact_sort, 'facts-sorted')  # one time: the facts on people's pages, about them or how you work with them
+                self.fact_ties_step(fact_sort, 'facts-sorted')  # the facts on people's pages: all once, then the new ones, once a day at most
             self.learned_step()  # what Do it runs handed in, checked by meaning before it becomes a skill (machine/skills/learned.py)
             self.fact_ties_step(learned_renames, 'learned-renames')  # one time: learned skills named before the naming rules get a plain name
             self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)
@@ -928,6 +942,7 @@ class WorkersApp:
         self.chatgpt_own_step()  # The Machine's own ChatGPT sign-in: renewed when unused for a week, and tried (machine/app/chatgpt_own.py)
         self.update_watch_step()  # once an hour: a nightly update that failed or a Machine behind (machine/update_watch.py)
         if self.fleet:
+            self.learnings_take_back()  # sent, and made from a note found too private since
             self.learnings_auto_send()  # Send learnings automatically: a batch that couldn't get through yet
             self.help_topics_send()  # what Help was asked, as topics (help_topics.py)
             self.error_reports_step()
@@ -948,6 +963,7 @@ class WorkersApp:
         self.meeting_prep_late_step()  # briefings in an older format, written again (machine/briefings/prep.py)
         self.meeting_notes_step()  # The Machine's own notes of a meeting whose notes or transcript arrived (machine/briefings/writer.py)
         self.trip_extract_step()  # booking mail without structured data, read by a small model call (machine/app/trips.py)
+        self.admin_step()  # purchases, subscriptions and utilities read from mail, with `admin` on (machine/app/admin.py)
         self.trip_notes_step()  # trips and events from booking and ticket mail, plain code (machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py)
         if seeded or learned:
             LOG.info('style learned voices=%s replies=%s', seeded, learned)
@@ -970,6 +986,7 @@ class WorkersApp:
             self.task_sync_step()  # the owner's tasks in a task app that matter now, and what they did there (machine/app/task_sync.py)
             self.store.close_looks_done()
             speed_days.keep(self.store.connect)  # how fast its own work went, for the health report
+            fast_paths.told(self.store.connect)  # yesterday's quick ways to a draft, a line each
             event_counts.save(self.store.connect)  # the messages counted, for the next start's first list
 
     def thread_snooze_step(self,gmail=None):

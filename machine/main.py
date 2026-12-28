@@ -25,7 +25,9 @@ from machine.app.send_later import SendLaterApp
 from machine.app.bot import BotApp
 from machine.app.browser import BrowserApp
 from machine.app.calendar_clashes import CalendarClashesApp
+from machine.app.plan_todos import PlanTodosApp
 from machine.app.meeting_prep import MeetingPrepApp
+from machine.app.admin import AdminApp
 from machine.app.trips import TripsApp
 from machine.app.card_actions import CardActionsApp
 from machine.app.shop_todos import ShopTodosApp
@@ -210,9 +212,9 @@ APP_MIXINS += (SearchAskApp, FamilyQuestionsApp)
 APP_MIXINS += (InboxApp,)
 APP_MIXINS += (MessageReplyApp,)
 APP_MIXINS += (ReviewSavesApp,)
-APP_MIXINS += (CalendarClashesApp,)
+APP_MIXINS += (CalendarClashesApp, PlanTodosApp)
 APP_MIXINS += (MeetingPrepApp,)
-APP_MIXINS += (TripsApp,)
+APP_MIXINS += (TripsApp, AdminApp)
 APP_MIXINS += (ConnectApp,)
 APP_MIXINS += (PageWatchApp, DoneChecksApp, ResultChecksApp)
 APP_MIXINS += (NotesApp,)

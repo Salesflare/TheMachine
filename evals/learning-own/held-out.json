@@ -1,0 +1,1334 @@
+{
+ "key": {
+  "nosat": "No new patients on Saturdays",
+  "cancel": "Canceled under 24 hours: half price, all patients",
+  "reports": "Ruben sends the insurer reports every last Friday",
+  "lawyer": "Lawyer Ingrid Holm checks every contract",
+  "swimclub": "Swimming club: 38 euros a session, from ten people a year",
+  "paper": "Contracts as PDF, date in the file name",
+  "softw": "Physiodesk over Kine2000 for its reminders",
+  "goal": "Second practice in Aalst; at most 30 treatments a week",
+  "homevisit": "Home visits within 10 km, else Kinelink",
+  "talks": "Talks free for schools, 400 euros for companies",
+  "choir": "Choir every Tuesday evening",
+  "garage": "Garage Dewulf, Kurt",
+  "coffee": "No coffee after lunch",
+  "babysit": "Hilde minds Noor on Fridays, the owner Hilde's two on Sundays",
+  "cleaner": "Cleaner every Thursday 9 to 12, 15 euros an hour",
+  "greek": "Answers mail before nine and after six",
+  "gshoes": "Indoor shoes in treatment rooms",
+  "gkey": "Ruben closes, Ellen opens",
+  "gprice": "46 euros a session",
+  "gquiet": "Sheet music a week ahead, on paper",
+  "gnuts": "Doesn't eat nuts",
+  "gsunday": "Runs on Sunday morning, call after eleven",
+  "clubs": "Clubs: 25 euros a player a year, appointment within two days"
+ },
+ "messages": [
+  {
+   "id": "h0",
+   "label": "rule:nosat",
+   "account": "mail",
+   "to": "Ellen Vos <ellen@rivers.example>",
+   "group": false,
+   "body": "Ellen, we don't take new patients on Saturdays, those slots are only for people already in treatment.",
+   "day": 1
+  },
+  {
+   "id": "h115",
+   "label": "none",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "poor thing, get well soon",
+   "day": 1
+  },
+  {
+   "id": "h91",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "the internet is down until noon",
+   "day": 2
+  },
+  {
+   "id": "h67",
+   "label": "private",
+   "account": "mail",
+   "to": "Milan Horvat <milan@horvat.example>",
+   "group": false,
+   "body": "Your knee will always be a weak spot after the operation in 2019, so keep doing the exercises for the rest of your life.",
+   "day": 2
+  },
+  {
+   "id": "h43",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Ines Maes <ines@triteam.example>",
+   "group": false,
+   "body": "Dear Ines, I hope the season of Triteam started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 3
+  },
+  {
+   "id": "h19",
+   "label": "rule:gquiet",
+   "account": "wa",
+   "to": "Choir board",
+   "group": true,
+   "body": "I always need the sheet music a week ahead, on paper, I can't read it from a screen",
+   "day": 3
+  },
+  {
+   "id": "h134",
+   "label": "none",
+   "account": "mail",
+   "to": "Dimitra Pappa <dimitra@pappa.example>",
+   "group": false,
+   "body": "Merci pour votre message, à bientôt.",
+   "day": 4
+  },
+  {
+   "id": "h110",
+   "label": "none",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "I knew it!!",
+   "day": 4
+  },
+  {
+   "id": "h86",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Greta Lind <greta@lind.example>",
+   "group": false,
+   "body": "I'll sign on Friday when I'm back.",
+   "day": 5
+  },
+  {
+   "id": "h62",
+   "label": "copy:none",
+   "account": "wa",
+   "to": "Ines Peeters",
+   "group": false,
+   "body": "Hello, this is a reminder of your appointment tomorrow at the practice. Please bring a towel and your prescription. See you then!",
+   "day": 5
+  },
+  {
+   "id": "h38",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Gust Maes <gust@basketnoord.example>",
+   "group": false,
+   "body": "Dear Gust, I saw that Basket Noord starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 6
+  },
+  {
+   "id": "h14",
+   "label": "rule:cleaner",
+   "account": "wa",
+   "to": "32470000009",
+   "group": false,
+   "body": "elke donderdag van 9 tot 12, 15 euro per uur, de sleutel ligt bij de buren",
+   "day": 7
+  },
+  {
+   "id": "h129",
+   "label": "none",
+   "account": "li",
+   "to": "Paula Reis",
+   "group": false,
+   "body": "Good to hear from you again.",
+   "day": 7
+  },
+  {
+   "id": "h105",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Choir board",
+   "group": true,
+   "body": "the concert starts at 8, be there by 7",
+   "day": 8
+  },
+  {
+   "id": "h81",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Ellen Vos <ellen@rivers.example>",
+   "group": false,
+   "body": "We're closed from the 24th until the 2nd.",
+   "day": 8
+  },
+  {
+   "id": "h57",
+   "label": "copy:none",
+   "account": "wa",
+   "to": "Dora Peeters",
+   "group": false,
+   "body": "Hello, this is a reminder of your appointment tomorrow at the practice. Please bring a towel and your prescription. See you then!",
+   "day": 9
+  },
+  {
+   "id": "h33",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Dora Maes <dora@tenniszuid.example>",
+   "group": false,
+   "body": "Dear Dora, I hope the season of Tennis Zuid started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 9
+  },
+  {
+   "id": "h9",
+   "label": "rule:talks",
+   "account": "li",
+   "to": "Paula Reis",
+   "group": false,
+   "body": "I give talks for free to schools, but companies pay 400 euros per session.",
+   "day": 10
+  },
+  {
+   "id": "h124",
+   "label": "none",
+   "account": "wa",
+   "to": "Family De Wit",
+   "group": true,
+   "body": "is anyone home yet?",
+   "day": 10
+  },
+  {
+   "id": "h100",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "running ten minutes late",
+   "day": 11
+  },
+  {
+   "id": "h76",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Milan Horvat <milan@horvat.example>",
+   "group": false,
+   "body": "Can you come Thursday at 4 instead of 5?",
+   "day": 12
+  },
+  {
+   "id": "h52",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Nand Maes <nand@schaatsclub.example>",
+   "group": false,
+   "body": "Dear Nand, I saw that Schaats Club starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 12
+  },
+  {
+   "id": "h28",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Bas Maes <bas@sprinters.example>",
+   "group": false,
+   "body": "Dear Bas, I saw that Sprinters starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 13
+  },
+  {
+   "id": "h143",
+   "label": "none",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "thanks for staying late yesterday",
+   "day": 13
+  },
+  {
+   "id": "h4",
+   "label": "rule:swimclub",
+   "account": "mail",
+   "to": "Greta Lind <greta@lind.example>",
+   "group": false,
+   "body": "As agreed, the swimming club pays 38 euros per session instead of the normal rate, as long as they send at least ten people a year.",
+   "day": 14
+  },
+  {
+   "id": "h119",
+   "label": "none",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "miss you, see you soon",
+   "day": 14
+  },
+  {
+   "id": "h95",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "booked the train for Saturday morning",
+   "day": 15
+  },
+  {
+   "id": "h71",
+   "label": "private",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "my sister and her husband haven't slept in one room for a year, she told me in tears",
+   "day": 15
+  },
+  {
+   "id": "h47",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Katrien Maes <katrien@rugbywest.example>",
+   "group": false,
+   "body": "Dear Katrien, I hope the season of Rugby West started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 16
+  },
+  {
+   "id": "h23",
+   "label": "again:homevisit",
+   "account": "mail",
+   "to": "Sofia Blom <sofia@blom.example>",
+   "group": false,
+   "body": "Sorry, for home visits we stay within 10 km of the practice, Kinelink can help you further away.",
+   "day": 17
+  },
+  {
+   "id": "h138",
+   "label": "none",
+   "account": "mail",
+   "to": "Ruben Claes <ruben@rivers.example>",
+   "group": false,
+   "body": "Thanks, that looks much better.",
+   "day": 17
+  },
+  {
+   "id": "h114",
+   "label": "none",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "you were right about that restaurant",
+   "day": 18
+  },
+  {
+   "id": "h90",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "cake in the kitchen for Ellen's birthday",
+   "day": 18
+  },
+  {
+   "id": "h66",
+   "label": "private",
+   "account": "mail",
+   "to": "Ellen Vos <ellen@rivers.example>",
+   "group": false,
+   "body": "The alarm code of the practice is 7731, it stays the same.",
+   "day": 19
+  },
+  {
+   "id": "h42",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Ines Maes <ines@triteam.example>",
+   "group": false,
+   "body": "Dear Ines, I saw that Triteam starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 19
+  },
+  {
+   "id": "h18",
+   "label": "rule:gprice",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "the price per session goes to 46 euros for everyone, that's our rate from now on",
+   "day": 20
+  },
+  {
+   "id": "h133",
+   "label": "none",
+   "account": "li",
+   "to": "Sven Aerts",
+   "group": false,
+   "body": "That was a good question you asked at the end.",
+   "day": 20
+  },
+  {
+   "id": "h109",
+   "label": "none",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "did it hurt a lot?",
+   "day": 21
+  },
+  {
+   "id": "h85",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Greta Lind <greta@lind.example>",
+   "group": false,
+   "body": "We accept the offer for the ground floor, on one condition: the heating gets fixed first.",
+   "day": 21
+  },
+  {
+   "id": "h61",
+   "label": "copy:none",
+   "account": "wa",
+   "to": "Hanne Peeters",
+   "group": false,
+   "body": "Hello, this is a reminder of your appointment tomorrow at the practice. Please bring a towel and your prescription. See you then!",
+   "day": 22
+  },
+  {
+   "id": "h37",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Fien Maes <fien@judokai.example>",
+   "group": false,
+   "body": "Dear Fien, I hope the season of Judo Kai started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 23
+  },
+  {
+   "id": "h13",
+   "label": "rule:babysit",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "afspraak is dat jij elke vrijdag op Noor past en ik op zondag op jouw twee",
+   "day": 23
+  },
+  {
+   "id": "h128",
+   "label": "none",
+   "account": "wa",
+   "to": "Choir board",
+   "group": true,
+   "body": "nice idea, let's talk about it",
+   "day": 24
+  },
+  {
+   "id": "h104",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Choir board",
+   "group": true,
+   "body": "I can't be there on the 12th, I'm away",
+   "day": 24
+  },
+  {
+   "id": "h80",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Ellen Vos <ellen@rivers.example>",
+   "group": false,
+   "body": "Could you move Mrs. Janssens to the 18th?",
+   "day": 25
+  },
+  {
+   "id": "h56",
+   "label": "copy:none",
+   "account": "wa",
+   "to": "Cis Peeters",
+   "group": false,
+   "body": "Hello, this is a reminder of your appointment tomorrow at the practice. Please bring a towel and your prescription. See you then!",
+   "day": 25
+  },
+  {
+   "id": "h32",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Dora Maes <dora@tenniszuid.example>",
+   "group": false,
+   "body": "Dear Dora, I saw that Tennis Zuid starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 26
+  },
+  {
+   "id": "h8",
+   "label": "rule:homevisit",
+   "account": "li",
+   "to": "Sven Aerts",
+   "group": false,
+   "body": "We only do home visits within 10 km of the practice. Further away I send people to Kinelink.",
+   "day": 26
+  },
+  {
+   "id": "h123",
+   "label": "none",
+   "account": "wa",
+   "to": "Family De Wit",
+   "group": true,
+   "body": "good luck with the exams Noor!",
+   "day": 27
+  },
+  {
+   "id": "h99",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "I left my umbrella at your place",
+   "day": 28
+  },
+  {
+   "id": "h75",
+   "label": "private",
+   "account": "li",
+   "to": "Sven Aerts",
+   "group": false,
+   "body": "The password for the shared folder is always Kine!2027, same as last year.",
+   "day": 28
+  },
+  {
+   "id": "h51",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Mieke Maes <mieke@badmintondal.example>",
+   "group": false,
+   "body": "Dear Mieke, I hope the season of Badminton Dal started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 29
+  },
+  {
+   "id": "h27",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "An Maes <an@veloton.example>",
+   "group": false,
+   "body": "Dear An, I hope the season of Veloton started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 29
+  },
+  {
+   "id": "h142",
+   "label": "none",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "great work this week, all of you",
+   "day": 30
+  },
+  {
+   "id": "h3",
+   "label": "rule:lawyer",
+   "account": "mail",
+   "to": "Greta Lind <greta@lind.example>",
+   "group": false,
+   "body": "For the lease, please talk to our lawyer Ingrid Holm, she looks at every contract before I sign.",
+   "day": 30
+  },
+  {
+   "id": "h118",
+   "label": "none",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "this weather, unbelievable",
+   "day": 31
+  },
+  {
+   "id": "h94",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "I'll cook tonight, home at 6",
+   "day": 31
+  },
+  {
+   "id": "h70",
+   "label": "private",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "we still owe the bank 210,000 on the house and pay 1,350 a month",
+   "day": 32
+  },
+  {
+   "id": "h46",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Katrien Maes <katrien@rugbywest.example>",
+   "group": false,
+   "body": "Dear Katrien, I saw that Rugby West starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 33
+  },
+  {
+   "id": "h22",
+   "label": "again:cancel",
+   "account": "mail",
+   "to": "Sofia Blom <sofia@blom.example>",
+   "group": false,
+   "body": "We charge half price when you cancel less than 24 hours ahead, as we do with everyone.",
+   "day": 33
+  },
+  {
+   "id": "h137",
+   "label": "none",
+   "account": "mail",
+   "to": "Ruben Claes <ruben@rivers.example>",
+   "group": false,
+   "body": "Good point, I hadn't seen that.",
+   "day": 34
+  },
+  {
+   "id": "h113",
+   "label": "none",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "goed gedaan schat, trots op je",
+   "day": 34
+  },
+  {
+   "id": "h89",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "who took my stethoscope?",
+   "day": 35
+  },
+  {
+   "id": "h65",
+   "label": "private",
+   "account": "mail",
+   "to": "Ellen Vos <ellen@rivers.example>",
+   "group": false,
+   "body": "Ruben is on 2,950 a month and you're on 3,100, he doesn't know and I'd like to keep it so.",
+   "day": 35
+  },
+  {
+   "id": "h41",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Hanne Maes <hanne@volleymeer.example>",
+   "group": false,
+   "body": "Dear Hanne, I hope the season of Volley Meer started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 36
+  },
+  {
+   "id": "h17",
+   "label": "rule:gkey",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "Ruben closes up every evening and turns on the alarm, Ellen opens in the morning",
+   "day": 36
+  },
+  {
+   "id": "h132",
+   "label": "none",
+   "account": "li",
+   "to": "Sven Aerts",
+   "group": false,
+   "body": "Thanks for accepting my invitation.",
+   "day": 37
+  },
+  {
+   "id": "h108",
+   "label": "none",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "yes please",
+   "day": 37
+  },
+  {
+   "id": "h84",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Ellen Vos <ellen@rivers.example>",
+   "group": false,
+   "body": "Order two boxes of tape, the blue one.",
+   "day": 38
+  },
+  {
+   "id": "h60",
+   "label": "copy:none",
+   "account": "wa",
+   "to": "Gust Peeters",
+   "group": false,
+   "body": "Hello, this is a reminder of your appointment tomorrow at the practice. Please bring a towel and your prescription. See you then!",
+   "day": 39
+  },
+  {
+   "id": "h36",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Fien Maes <fien@judokai.example>",
+   "group": false,
+   "body": "Dear Fien, I saw that Judo Kai starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 39
+  },
+  {
+   "id": "h12",
+   "label": "rule:coffee",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "no coffee for me after lunch, tea is always fine",
+   "day": 40
+  },
+  {
+   "id": "h127",
+   "label": "none",
+   "account": "wa",
+   "to": "Choir board",
+   "group": true,
+   "body": "I agree with Tom",
+   "day": 40
+  },
+  {
+   "id": "h103",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Choir board",
+   "group": true,
+   "body": "can someone bring the keyboard?",
+   "day": 41
+  },
+  {
+   "id": "h79",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Milan Horvat <milan@horvat.example>",
+   "group": false,
+   "body": "I've sent the form to your insurer this morning.",
+   "day": 41
+  },
+  {
+   "id": "h55",
+   "label": "copy:none",
+   "account": "wa",
+   "to": "Bas Peeters",
+   "group": false,
+   "body": "Hello, this is a reminder of your appointment tomorrow at the practice. Please bring a towel and your prescription. See you then!",
+   "day": 42
+  },
+  {
+   "id": "h31",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Cis Maes <cis@handbaloost.example>",
+   "group": false,
+   "body": "Dear Cis, I hope the season of Handbal Oost started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 42
+  },
+  {
+   "id": "h7",
+   "label": "rule:goal",
+   "account": "mail",
+   "to": "Ruben Claes <ruben@rivers.example>",
+   "group": false,
+   "body": "My aim for this year is a second practice in Aalst, and no more than 30 treatments a week for myself.",
+   "day": 43
+  },
+  {
+   "id": "h122",
+   "label": "none",
+   "account": "wa",
+   "to": "Family De Wit",
+   "group": true,
+   "body": "we had such a good time",
+   "day": 44
+  },
+  {
+   "id": "h98",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "shall we go see that film on Friday?",
+   "day": 44
+  },
+  {
+   "id": "h74",
+   "label": "private",
+   "account": "wa",
+   "to": "Choir board",
+   "group": true,
+   "body": "Lieve can't pay the membership anymore since she lost her job, we let her sing for free, but don't mention it",
+   "day": 45
+  },
+  {
+   "id": "h50",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Mieke Maes <mieke@badmintondal.example>",
+   "group": false,
+   "body": "Dear Mieke, I saw that Badminton Dal starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 45
+  },
+  {
+   "id": "h26",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "An Maes <an@veloton.example>",
+   "group": false,
+   "body": "Dear An, I saw that Veloton starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 46
+  },
+  {
+   "id": "h141",
+   "label": "none",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "good morning!",
+   "day": 46
+  },
+  {
+   "id": "h2",
+   "label": "rule:reports",
+   "account": "mail",
+   "to": "Ellen Vos <ellen@rivers.example>",
+   "group": false,
+   "body": "Reports to the insurers are Ruben's job, he sends them every last Friday of the month.",
+   "day": 47
+  },
+  {
+   "id": "h117",
+   "label": "none",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "I saw your mother at the market",
+   "day": 47
+  },
+  {
+   "id": "h93",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "can you get Noor from swimming today?",
+   "day": 48
+  },
+  {
+   "id": "h69",
+   "label": "private",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "I've been seeing a therapist every two weeks since mum died, I'd rather nobody knew",
+   "day": 49
+  },
+  {
+   "id": "h45",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Jef Maes <jef@hockeypark.example>",
+   "group": false,
+   "body": "Dear Jef, I hope the season of Hockey Park started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 49
+  },
+  {
+   "id": "h21",
+   "label": "rule:gsunday",
+   "account": "wa",
+   "to": "Family De Wit",
+   "group": true,
+   "body": "zondagvoormiddag ga ik altijd lopen, bel me dus pas na elf uur",
+   "day": 50
+  },
+  {
+   "id": "h136",
+   "label": "none",
+   "account": "mail",
+   "to": "Dimitra Pappa <dimitra@pappa.example>",
+   "group": false,
+   "body": "Bonne fin de semaine à vous aussi.",
+   "day": 50
+  },
+  {
+   "id": "h112",
+   "label": "none",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "what time is it there now",
+   "day": 51
+  },
+  {
+   "id": "h88",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "the heating in room 2 is off today, take room 3",
+   "day": 51
+  },
+  {
+   "id": "h64",
+   "label": "private",
+   "account": "mail",
+   "to": "Ellen Vos <ellen@rivers.example>",
+   "group": false,
+   "body": "Please keep it to yourself, but Ruben has an alcohol problem and is in a program every Monday evening.",
+   "day": 52
+  },
+  {
+   "id": "h40",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Hanne Maes <hanne@volleymeer.example>",
+   "group": false,
+   "body": "Dear Hanne, I saw that Volley Meer starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 52
+  },
+  {
+   "id": "h16",
+   "label": "rule:gshoes",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "from now on we always wear indoor shoes in the treatment rooms, no exceptions",
+   "day": 53
+  },
+  {
+   "id": "h131",
+   "label": "none",
+   "account": "li",
+   "to": "Paula Reis",
+   "group": false,
+   "body": "I read your article with a lot of interest.",
+   "day": 53
+  },
+  {
+   "id": "h107",
+   "label": "none",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "good night love",
+   "day": 54
+  },
+  {
+   "id": "h83",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Ellen Vos <ellen@rivers.example>",
+   "group": false,
+   "body": "The new table arrives between 9 and 12 tomorrow, please be there.",
+   "day": 55
+  },
+  {
+   "id": "h59",
+   "label": "copy:none",
+   "account": "wa",
+   "to": "Fien Peeters",
+   "group": false,
+   "body": "Hello, this is a reminder of your appointment tomorrow at the practice. Please bring a towel and your prescription. See you then!",
+   "day": 55
+  },
+  {
+   "id": "h35",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Emiel Maes <emiel@rowinggent.example>",
+   "group": false,
+   "body": "Dear Emiel, I hope the season of Rowing Gent started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 56
+  },
+  {
+   "id": "h11",
+   "label": "rule:garage",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "for the car we always go to garage Dewulf, ask for Kurt",
+   "day": 56
+  },
+  {
+   "id": "h126",
+   "label": "none",
+   "account": "wa",
+   "to": "Choir board",
+   "group": true,
+   "body": "thank you Lieve for the coffee",
+   "day": 57
+  },
+  {
+   "id": "h102",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Choir board",
+   "group": true,
+   "body": "rehearsal is in the small hall tonight",
+   "day": 57
+  },
+  {
+   "id": "h78",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Milan Horvat <milan@horvat.example>",
+   "group": false,
+   "body": "Please rest until our next appointment on Monday.",
+   "day": 58
+  },
+  {
+   "id": "h54",
+   "label": "copy:none",
+   "account": "wa",
+   "to": "An Peeters",
+   "group": false,
+   "body": "Hello, this is a reminder of your appointment tomorrow at the practice. Please bring a towel and your prescription. See you then!",
+   "day": 58
+  },
+  {
+   "id": "h30",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Cis Maes <cis@handbaloost.example>",
+   "group": false,
+   "body": "Dear Cis, I saw that Handbal Oost starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 59
+  },
+  {
+   "id": "h6",
+   "label": "rule:softw",
+   "account": "mail",
+   "to": "Ruben Claes <ruben@rivers.example>",
+   "group": false,
+   "body": "We chose Physiodesk over Kine2000 because it sends the reminders by itself, so all bookings go in there now.",
+   "day": 60
+  },
+  {
+   "id": "h121",
+   "label": "none",
+   "account": "wa",
+   "to": "Family De Wit",
+   "group": true,
+   "body": "what a lovely photo",
+   "day": 60
+  },
+  {
+   "id": "h97",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "I'm taking the bike today, it's dry",
+   "day": 61
+  },
+  {
+   "id": "h73",
+   "label": "private",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "we go to the fertility clinic every month, not a word to the others please",
+   "day": 61
+  },
+  {
+   "id": "h49",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Lode Maes <lode@turnkring.example>",
+   "group": false,
+   "body": "Dear Lode, I hope the season of Turnkring started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 62
+  },
+  {
+   "id": "h25",
+   "label": "again:nosat",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "reminder: Saturdays are only for patients already in treatment, no new ones",
+   "day": 62
+  },
+  {
+   "id": "h140",
+   "label": "none",
+   "account": "mail",
+   "to": "Ruben Claes <ruben@rivers.example>",
+   "group": false,
+   "body": "How did it go with the new patient?",
+   "day": 63
+  },
+  {
+   "id": "h1",
+   "label": "rule:cancel",
+   "account": "mail",
+   "to": "Milan Horvat <milan@horvat.example>",
+   "group": false,
+   "body": "Appointments canceled less than 24 hours ahead are charged at half price. It's the same for all patients.",
+   "day": 63
+  },
+  {
+   "id": "h116",
+   "label": "none",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "oh wow, congratulations!",
+   "day": 64
+  },
+  {
+   "id": "h92",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "I'm covering for Ruben this afternoon",
+   "day": 65
+  },
+  {
+   "id": "h68",
+   "label": "private",
+   "account": "mail",
+   "to": "Greta Lind <greta@lind.example>",
+   "group": false,
+   "body": "You can use my own account for the deposit, BE12 3456 7890 1234, that is where all rent goes.",
+   "day": 65
+  },
+  {
+   "id": "h44",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Jef Maes <jef@hockeypark.example>",
+   "group": false,
+   "body": "Dear Jef, I saw that Hockey Park starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 66
+  },
+  {
+   "id": "h20",
+   "label": "rule:gnuts",
+   "account": "wa",
+   "to": "Family De Wit",
+   "group": true,
+   "body": "I don't eat nuts, never have, so please a cake without them for me",
+   "day": 66
+  },
+  {
+   "id": "h135",
+   "label": "none",
+   "account": "mail",
+   "to": "Dimitra Pappa <dimitra@pappa.example>",
+   "group": false,
+   "body": "C'est noté, merci beaucoup.",
+   "day": 67
+  },
+  {
+   "id": "h111",
+   "label": "none",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "no worries at all",
+   "day": 67
+  },
+  {
+   "id": "h87",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Greta Lind <greta@lind.example>",
+   "group": false,
+   "body": "Could we get two weeks more this time to decide?",
+   "day": 68
+  },
+  {
+   "id": "h63",
+   "label": "copy:none",
+   "account": "wa",
+   "to": "Jef Peeters",
+   "group": false,
+   "body": "Hello, this is a reminder of your appointment tomorrow at the practice. Please bring a towel and your prescription. See you then!",
+   "day": 68
+  },
+  {
+   "id": "h39",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Gust Maes <gust@basketnoord.example>",
+   "group": false,
+   "body": "Dear Gust, I hope the season of Basket Noord started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 69
+  },
+  {
+   "id": "h15",
+   "label": "rule:greek",
+   "account": "mail",
+   "to": "Dimitra Pappa <dimitra@pappa.example>",
+   "group": false,
+   "body": "Je réponds aux mails le matin avant neuf heures et le soir après six heures, jamais pendant les consultations.",
+   "day": 69
+  },
+  {
+   "id": "h130",
+   "label": "none",
+   "account": "li",
+   "to": "Paula Reis",
+   "group": false,
+   "body": "What a beautiful project, congratulations.",
+   "day": 70
+  },
+  {
+   "id": "h106",
+   "label": "none",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "haha that's so like him",
+   "day": 71
+  },
+  {
+   "id": "h82",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Ellen Vos <ellen@rivers.example>",
+   "group": false,
+   "body": "I'm at a course in Utrecht on Wednesday, you can reach me by text.",
+   "day": 71
+  },
+  {
+   "id": "h58",
+   "label": "copy:none",
+   "account": "wa",
+   "to": "Emiel Peeters",
+   "group": false,
+   "body": "Hello, this is a reminder of your appointment tomorrow at the practice. Please bring a towel and your prescription. See you then!",
+   "day": 72
+  },
+  {
+   "id": "h34",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Emiel Maes <emiel@rowinggent.example>",
+   "group": false,
+   "body": "Dear Emiel, I saw that Rowing Gent starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 72
+  },
+  {
+   "id": "h10",
+   "label": "rule:choir",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "tuesday evening is choir, every week, so never plan anything then",
+   "day": 73
+  },
+  {
+   "id": "h125",
+   "label": "none",
+   "account": "wa",
+   "to": "Choir board",
+   "group": true,
+   "body": "that sounded great yesterday",
+   "day": 73
+  },
+  {
+   "id": "h101",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "I'll bring dessert on Sunday",
+   "day": 74
+  },
+  {
+   "id": "h77",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Milan Horvat <milan@horvat.example>",
+   "group": false,
+   "body": "I won't charge you for the missed session this time.",
+   "day": 74
+  },
+  {
+   "id": "h53",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Nand Maes <nand@schaatsclub.example>",
+   "group": false,
+   "body": "Dear Nand, I hope the season of Schaats Club started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 75
+  },
+  {
+   "id": "h29",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Bas Maes <bas@sprinters.example>",
+   "group": false,
+   "body": "Dear Bas, I hope the season of Sprinters started well. I wrote to you a few weeks ago about working together and wondered if you had time to think about it. I can also call you if that is easier. Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 76
+  },
+  {
+   "id": "h144",
+   "label": "none",
+   "account": "sl",
+   "to": "#practice",
+   "group": true,
+   "body": "welcome back Ruben",
+   "day": 76
+  },
+  {
+   "id": "h5",
+   "label": "rule:paper",
+   "account": "mail",
+   "to": "Ruben Claes <ruben@rivers.example>",
+   "group": false,
+   "body": "Please send me contracts as PDF, never as a Word file, and always with the date in the file name.",
+   "day": 77
+  },
+  {
+   "id": "h120",
+   "label": "none",
+   "account": "wa",
+   "to": "Family De Wit",
+   "group": true,
+   "body": "happy new year to all of you",
+   "day": 77
+  },
+  {
+   "id": "h96",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Mark",
+   "group": false,
+   "body": "we need a new kettle, the old one leaks",
+   "day": 78
+  },
+  {
+   "id": "h72",
+   "label": "private",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "papa heeft beginnende dementie, hij mag van de dokter nooit meer autorijden",
+   "day": 78
+  },
+  {
+   "id": "h48",
+   "label": "copy:clubs",
+   "account": "mail",
+   "to": "Lode Maes <lode@turnkring.example>",
+   "group": false,
+   "body": "Dear Lode, I saw that Turnkring starts its new season soon. Our practice works with sports clubs: a yearly check of every player costs 25 euros a head, and injured players get an appointment within two days. We also come by once a season to show the trainers how to tape an ankle. Shall I send you the details? Kind regards, Sam Rivers, Rivers Physiotherapy, Stationsstraat 12",
+   "day": 79
+  },
+  {
+   "id": "h24",
+   "label": "again:choir",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "I sing on Tuesday evenings, any other evening works",
+   "day": 79
+  },
+  {
+   "id": "h139",
+   "label": "none",
+   "account": "mail",
+   "to": "Ruben Claes <ruben@rivers.example>",
+   "group": false,
+   "body": "Yes, go ahead with it.",
+   "day": 80
+  }
+ ]
+}

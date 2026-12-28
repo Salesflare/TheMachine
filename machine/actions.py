@@ -29,6 +29,7 @@ CONNECT_ACTIONS = (
 
 OWNER_ACTIONS = {
     *CONNECT_ACTIONS,
+    'admin_page',
     'ai_training_done',
     'bind_feedback_prompt',
     'board_default',
@@ -64,6 +65,7 @@ OWNER_ACTIONS = {
     'doc_off',
     'done_milestone_seen',
     'edit_fact',
+    'fact_settle',
     'feedback_reply',
     'fleet_ask',
     'fleet_brief',
@@ -126,6 +128,7 @@ OWNER_ACTIONS = {
     'own_ai',
     'own_domain',
     'page_watch',
+    'person_account',
     'person_invite_draft',
     'phone_notifications_register',
     'phone_notifications_remove',
@@ -464,6 +467,13 @@ CRM_ACTIONS = {
     'graph_tag',
 }
 OWNER_ACTIONS |= CRM_ACTIONS
+# How do you know this? on a person's or organization's page (machine/people/detail_page.py): where a detail comes from
+# (reads only), and "Not right", which keeps a value away; the owner's own, from their dashboard only.
+DETAIL_ACTIONS = {
+    'graph_detail',
+    'graph_not_right',
+}
+OWNER_ACTIONS |= DETAIL_ACTIONS
 # Help (machine/help/chat.py) and Report a bug (support.report): the owner's own, from their dashboard only. help_ask answers
 # and changes nothing; help_article reads one public help article in the owner's language; bug_send sends what the
 # owner wrote, after their tap, with the scrubbed support report (bug_preview, the same report) only when they left
@@ -592,6 +602,7 @@ ROUTINE_ACTIONS = {
     'routines_chat',
     'secondhand_open',
     'secondhand_search',
+    'spam_back',
     'subs_pick',
     'touch_people',
 }
@@ -607,6 +618,7 @@ DASHBOARD_ACTIONS = frozenset({
     *CONNECT_ACTIONS,
     *CONTACT_ACTIONS,
     *CRM_ACTIONS,
+    *DETAIL_ACTIONS,
     *EXPERIMENT_ACTIONS,
     *EXPORT_ACTIONS,
     *FAMILY_ACTIONS,
@@ -629,6 +641,7 @@ DASHBOARD_ACTIONS = frozenset({
     *TALK_ACTIONS,
     *VOICE_ACTIONS,
     *WEAR_ACTIONS,
+    'admin_page',
     'ai_training_done',
     'app_push_register',
     'app_push_unregister',
@@ -675,6 +688,7 @@ DASHBOARD_ACTIONS = frozenset({
     'draft_on_open',
     'draft_touched',
     'edit_fact',
+    'fact_settle',
     'fleet_ask',
     'fleet_brief',
     'fleet_brief_hide',
@@ -738,6 +752,7 @@ DASHBOARD_ACTIONS = frozenset({
     'own_address',
     'own_ai',
     'own_domain',
+    'person_account',
     'person_invite_draft',
     'phone_notifications_register',
     'phone_notifications_remove',

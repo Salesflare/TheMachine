@@ -17,8 +17,8 @@ import datetime as dt
 import re
 
 from machine.people import follow_ups
-from machine import chatgpt_plan
-from machine.app import one_turn
+from machine import chatgpt_plan, fast_paths
+from machine.app import one_turn, one_turn_lookup
 from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.store import ahead_budget, open_drafts
@@ -37,29 +37,46 @@ class DraftOnOpenApp:
         if self.config.get(CONFIG) is not True or self.config.get(one_turn.CONFIG) is not True:
             return {'on': False}
         sid = str(args.get('id') or '')
+        LOG.info('draft on opening asked automated=%s', int(bool(args.get('automated'))))
         started = not args.get('automated') and bool(re.fullmatch(r'[a-f0-9]{16}', sid)) and self.open_draft(sid)
         return {'on': True, 'started': bool(started)}
 
     def open_draft(self, sid):
-        """Start this to-do's draft when it may have one now. True when it started."""
-        stamp = now()
-        with self.store.connect() as db:
-            key = open_drafts.decision(db, sid, stamp)
-            if not key or follow_ups.careful(db) or not self.store.first_magic_done(db) or not self.open_draft_room(db, stamp):
-                return False
-        if self.ahead_pause(job='open:' + sid) or not self.open_draft_reply(sid):
+        """Start this to-do's draft when it may have one now. True when it started; else the log and the day's counts
+        (fast_paths.py) have one fixed word for why not."""
+        why = self.open_draft_start(sid)
+        if why:
+            fast_paths.note('opened', fast_paths.NOT_ASKED + why)
+            LOG.info('draft on opening not started why=%s', why)
             return False
-        with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            if open_drafts.decision(db, sid, stamp) != key or not self.open_draft_room(db, stamp):
-                return False  # opened twice at once, or a press came first
-            self.store.start_ahead(db, sid, key)
         self.status_written(sid)  # the page's next status shows it
         LOG.info('draft on opening started')
         return True
 
-    def open_draft_room(self, db, stamp):
-        """Room in the day, and a place for its run right now."""
+    def open_draft_start(self, sid):
+        """'' once it is started, else why it isn't."""
+        stamp = now()
+        with self.store.connect() as db:
+            key = open_drafts.decision(db, sid, stamp)
+            why = (open_drafts.why_not(db, sid) if not key else 'careful' if follow_ups.careful(db)
+                   else 'first_look' if not self.store.first_magic_done(db) else self.open_draft_no_room(db, stamp))
+        if why:
+            return why
+        if self.ahead_pause(job='open:' + sid):
+            return 'usage'
+        if why := self.open_draft_no_reply(sid):
+            return why
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if open_drafts.decision(db, sid, stamp) != key:
+                return 'moved_on'  # opened twice at once, or a press came first
+            if why := self.open_draft_no_room(db, stamp):
+                return why
+            self.store.start_ahead(db, sid, key)
+        return ''
+
+    def open_draft_no_room(self, db, stamp):
+        """'' with room in the day and a place for its run right now, else which of the two is missing."""
         since = (dt.datetime.fromisoformat(stamp) - dt.timedelta(days=1)).isoformat()
         per_day, why = self.ahead_per_day()
         if why == 'included_budget':  # a turn on the main model, not a run on the drafts model: not in what those are paced by
@@ -68,19 +85,21 @@ class DraftOnOpenApp:
             room = self.store.ahead_started_room(db, per_day - ahead_budget.held(per_day))
         waiting, going = db.execute("SELECT coalesce(sum(status='queued'),0),coalesce(sum(status!='queued'),0) FROM preparations p "
                                     "WHERE status IN ('starting','running') OR status='queued' AND (retry_at IS NULL OR retry_at<=?)", (stamp,)).fetchone()
-        return (waiting + going < int(self.config.get('preparation_concurrency', 3)) and open_drafts.spent(db, since) < open_drafts.DAILY
-                and room)
+        if waiting + going >= int(self.config.get('preparation_concurrency', 3)):
+            return 'busy'
+        return '' if room and open_drafts.spent(db, since) < open_drafts.DAILY else 'day_full'
 
-    def open_draft_reply(self, sid):
-        """Whether its newest message waits for a reply that can be written here: theirs, answerable, no files on any."""
+    def open_draft_no_reply(self, sid):
+        """'' when its newest message waits for a reply that can be written here: theirs and answerable. With files on a message
+        only where the turn takes those (one_turn_lookups: named in it, and it passes on when what is in one matters)."""
         with self.store.connect() as db:
             found = open_drafts.newest(db, sid)
-        if not found or any(meta.get('attachments') for _, meta in found):
-            return False
+        if self.config.get(one_turn_lookup.CONFIG) is not True and any(meta.get('attachments') for _, meta in found):
+            return 'attachment'
         try:
-            return self.message_reply_target({'event': found[0][0]})[1]['reply'] == 'reply'
+            return '' if found and self.message_reply_target({'event': found[0][0]})[1]['reply'] == 'reply' else 'not_a_reply'
         except (OwnerError, ValueError):
-            return False
+            return 'not_a_reply'
 
     def open_draft_alone(self, job):
         """This run is a draft on opening, and nobody pressed Do it on it."""
@@ -101,6 +120,8 @@ class DraftOnOpenApp:
             if not chatgpt_plan.limited(self.config):  # at the plan's limit the turn says so, and no full run starts
                 self.one_turn_never(found)
             self.store.preparation_wake.set()
+        times = self.__dict__.get('_run_timing', {}).pop(job['job_id'], {})  # no line of its own: it left no run
+        self.path_noted(times, 'opened')
         LOG.info('draft on opening ended result=%s', 'full_run' if found and found != 'back' else found or 'moved_on')
         return True
 

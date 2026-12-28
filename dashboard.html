@@ -2,15 +2,15 @@
 <title>The Machine · To-dos</title>
 <meta name="theme-color" content="#1b1c1f">
 <script>
-// Mobile app, Mac App Store app (NO_BUY, desktop/src/dash.rs): nothing to buy ([data-buy]).
+// Mobile and Mac App Store app (NO_BUY, desktop/src/dash.rs): nothing to buy ([data-buy]).
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
-// One to-do on its own (?compact=1#card=<id>, todos-compact.js): hidden until it's in
+// One to-do (?compact=1#card=<id>, todos-compact.js): hidden until it's in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
-// The visible part: --vv-h, --vv-top (todos-chat-compose.js).
+// Visible part: --vv-h, --vv-top (todos-chat-compose.js).
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
-// To-dos asked for early (statusFirst).
+// To-dos, early (statusFirst).
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
 // For older browsers (test_dashboard_compat.py).
 (()=>{const def=(o,k,f)=>{if(o&&!(k in o))Object.defineProperty(o,k,{value:f,writable:true,configurable:true})};
@@ -22,10 +22,10 @@ for(const c of [Element,DocumentFragment])def(c.prototype,'replaceChildren',func
 def(Element.prototype,'checkVisibility',function(){return this.getClientRects().length>0});
 if(window.crypto?.getRandomValues)def(crypto,'randomUUID',()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;
  const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return`${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`})})();
-// Theme: as picked (the "theme" cookie), else the device's.
+// Theme: picked ("theme" cookie), else the device's.
 (()=>{const root=document.documentElement,sys=matchMedia('(prefers-color-scheme: light)');
 const saved=()=>{const c=document.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
-// Omarchy's theme (settings-omarchy.js).
+// Omarchy (settings-omarchy.js).
 const omarchy=()=>{try{const p=['1','auto'].includes(localStorage.getItem('omarchy-theme'))&&JSON.parse(localStorage.getItem('omarchy-palette'));return p&&p.colors?p:null}catch{return null}};
 // Onto our tokens; null: off.
 let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted)s.removeProperty(n);painted=[];delete root.dataset.omarchy;if(!o)return;
@@ -40,9 +40,9 @@ let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted
   '--text':fg,'--muted':mix(fg,85,bg),'--faint':mix(fg,65,bg)};
  for(const k in v)s.setProperty(k,v[k]);painted=Object.keys(v);root.dataset.omarchy=o.name||'omarchy'};
 const pick=()=>{const m=saved(),o=omarchy(),t=o?o.mode:m==='auto'?(sys.matches?'light':'dark'):m;root.dataset.theme=t;root.dataset.themeMode=o?'omarchy':m;window.paintOmarchy(o);document.querySelector('meta[name=theme-color]')?.setAttribute('content',o?o.colors.background:t==='light'?'#f8f7f3':'#1b1c1f');
-// iPhone: under the status bar in dark.
+// iPhone: under the dark status bar.
 let sb=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(!sb){sb=document.createElement('meta');sb.name='apple-mobile-web-app-status-bar-style';document.head.appendChild(sb)}sb.content=t==='light'?'default':'black-translucent'};
-// Hosted: the app shares the cookie.
+// Hosted: the app has the cookie.
 window.chooseTheme=t=>{try{localStorage.setItem('theme',t)}catch{}const h=location.hostname,labels=h.split('.'),parent=labels.slice(1).join('.'),ip=/^[\d.]+$/.test(h)||h.includes(':'),
 sec=location.protocol==='https:'?'; Secure':'',base=`theme=${t}; Path=/; Max-Age=31536000; SameSite=Lax${sec}`,gone='theme=; Path=/; Max-Age=0; SameSite=Lax'+sec;
 document.cookie=gone;if(!ip)for(let i=0;i<labels.length-1;i++)document.cookie=gone+'; Domain='+labels.slice(i).join('.');
@@ -60,6 +60,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/graph-crm.css*/
 /*@include dashboard/todos-game.css*/
 /*@include dashboard/graph-notes.css*/
+/*@include dashboard/admin.css*/
 /*@include dashboard/pages.css*/
 /*@include dashboard/pages-blocks.css*/
 /*@include dashboard/pages-change.css*/
@@ -431,6 +432,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/graph-describe.js*/
 /*@include dashboard/graph-crop.js*/
 /*@include dashboard/graph-notes.js*/
+/*@include dashboard/admin.js*/
 /*@include dashboard/pages.js*/
 /*@include dashboard/pages-blocks.js*/
 /*@include dashboard/pages-change.js*/

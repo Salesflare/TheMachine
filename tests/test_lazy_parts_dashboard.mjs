@@ -235,6 +235,22 @@ try{
    await context.close();
   }
   state.suggestions=was}
+ // Emoji codes come with the message helpers: text drawn before they are in keeps its codes, asks for them at once and
+ // shows the emoji by itself when they land; the Inbox waits for them, so its rows never show a code first
+ {let release;hold=new Promise(r=>release=r);holdOnly='lazy-msgmedia-';
+  const context=await browser.newContext({viewport:{width:390,height:844}});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const p=await context.newPage();p.on('pageerror',e=>errors.push('emoji: '+e.message+' '+e.stack));
+  await p.goto(base,{waitUntil:'load'});await wholeDrawn(p);
+  const request=p.waitForRequest(r=>r.url()===base+lazyNames.msgmedia);
+  await p.evaluate(()=>{const d=document.createElement('div');d.id='said';setHTML(d,chatMarkdown('Done :tada: at 10:30:45 :no_such_code: ok'));document.body.append(d);lazyPart('inbox')});
+  await request;await p.waitForFunction(()=>lazyIn('receiptart'));
+  assert.equal(await p.locator('#said').innerText(),'Done :tada: at 10:30:45 :no_such_code: ok');
+  assert.equal(await p.evaluate(()=>lazyIn('inbox')),false);
+  release();hold=null;holdOnly=null;
+  await p.waitForFunction(()=>document.querySelector('#said').innerText==='Done 🎉 at 10:30:45 :no_such_code: ok');
+  await p.waitForFunction(()=>lazyIn('inbox'));
+  await context.close()}
  // The Graph's part held back: a paused batch of follow-ups shows over the to-dos, and a board's review opens with its drafts
  {let release;hold=new Promise(r=>release=r);holdOnly='lazy-graph-';const was=state.suggestions;
   state.suggestions=[{id:'4'.repeat(16),title:'Follow up',body:'Text.',status:'prepared',scope:'work',created_at:new Date().toISOString(),preparation_status:'done',event_ids:[1],

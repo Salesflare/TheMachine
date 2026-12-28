@@ -1,6 +1,6 @@
 // Links to a tab or a sub-tab: #todos, #messages (also #events), #graph, #graph=orgs, #learning=changes (also
 // #feedback), #connections, #connections=chat (and the tabs' own ids).
-const TAB_LINKS={inbox:'inbox',todos:'inbox',suggestions:'inbox',conversations:'conversations',calendar:'calendar',routines:'routines',pages:'pages',events:'events',messages:'events',graph:'people',people:'people',learning:'feedback',feedback:'feedback',connections:'health',health:'health'};
+const TAB_LINKS={inbox:'inbox',todos:'inbox',suggestions:'inbox',conversations:'conversations',calendar:'calendar',routines:'routines',admin:'admin',pages:'pages',events:'events',messages:'events',graph:'people',people:'people',learning:'feedback',feedback:'feedback',connections:'health',health:'health'};
 // A Graph sub-page (People, Organizations, Projects) shows at once: its pane is drawn already, or the page
 // says it's loading; the Graph's quiet refresh comes after. The switch never waits for the Machine's answer.
 // A Connections kind (a link, Details, the palette) leaves a setup left open there, as the side list does; + Add keeps it.
@@ -10,7 +10,7 @@ function showTab(tab,pane){if(tab==='people'&&pane){graphPane=pane;localStorage.
  if(tab==='health'&&pane){healthPane=pane==='phone'?'other':pane;healthPicked=true}if(tab==='feedback'&&pane==='team')pane='shared';if(tab==='feedback'&&LEARN_PANES.some(([id])=>id===pane)){learnPane=pane;try{localStorage.setItem('learn-pane',pane)}catch{}}
  document.querySelector(`nav [data-tab="${tab}"]`)?.click();if(tab==='health')lazyRun('connections',()=>{if(pane&&pane!=='add')connLeave();renderHealthTabs()});if(tab==='feedback')lazyRun('learning',()=>learnTabs())}
 function openTabLink(){if(openRoutineLink())return;const hash=location.hash;if(hash.startsWith('#ai='))return lazyRun('settings',()=>aiOpenConnection(hash.slice(4)));const st=/^#settings(?:[/=]([a-z]+))?$/.exec(hash);if(st){if($('#settings').hidden||st[1]&&st[1]!==settingsNow)showSettings(st[1]);return}const m=/^#([a-z]+)(?:=([a-z]+)|\/\d+)?$/.exec(hash);if(!m||!TAB_LINKS[m[1]])return;
- const tab=TAB_LINKS[m[1]];if(tab==='pages'&&!state?.living_pages)return;if(tab==='people'&&graphPaneOk(m[2])){if(!$('#people').hidden&&!graphNode&&graphShown===m[2])return;showTab(tab,m[2]);return}
+ const tab=TAB_LINKS[m[1]];if(tab==='pages'&&!state?.living_pages||tab==='admin'&&!state?.admin_page)return;if(tab==='people'&&graphPaneOk(m[2])){if(!$('#people').hidden&&!graphNode&&graphShown===m[2])return;showTab(tab,m[2]);return}
  // a tab's own link stays in the address, so a reload lands there again; a refresh with the tab on screen leaves it be.
  // A link that does something there (#connections=add) goes once handled, so the same link works again.
  if(!m[2]){if($('#'+tab).hidden)showTab(tab);return}history.replaceState(null,'',location.pathname+location.search);showTab(tab,m[2])}
@@ -24,6 +24,7 @@ function pushRoute(tag){let m;if((m=/^(?:ai-send-)?([a-f0-9]{16})$/.exec(tag)))r
  if(/^fleet-brief(-fl_[0-9a-f]{16})?$/.test(tag))return '#todos';
  if((m=/^fleet-((?:q|fn)_[a-f0-9]{16})$/.exec(tag)))return '#fleet='+m[1];
  if(tag.startsWith('ai-signin'))return '#signin-ai='+(tag.slice(10)||'claude');
+ if((m=/^source-([a-f0-9]{12})$/.exec(tag)))return '#reconnect='+m[1];
  if(tag==='fleet'||tag.startsWith('fleet-'))return '#fleet';
  return '#todos'}  // the week's recap, a test, new to-dos, results and reminders together
 function openPushLink(changed){const m=/^#chat=([A-Za-z0-9_-]{1,64})$/.exec(location.hash);if(!m||/^[a-f0-9]{16}$/.test(m[1]))return false;
@@ -87,10 +88,12 @@ let wakeTimer=null;
 function browserPill(st){const u=String(st?.browser_link||''),ok=/^https?:\/\//i.test(u),p=$('#settings-browser');for(const a of [$('#open-browser'),p?.querySelector('a')]){if(!a)continue;if(ok)a.href=u;else a.removeAttribute('href')}$('#open-browser').hidden=!ok;if(p)p.hidden=!ok}
 function wakeSnoozed(st){const now=Date.now(),next=wakeDue(st?.suggestions);
  clearTimeout(wakeTimer);if(next<Infinity&&next-now<864e5)wakeTimer=setTimeout(()=>refresh(true),next-now+3000);return st}
+// What the owner just pressed is done within seconds: read again every 2 s until it is, for a calendar or document change as for a message.
+// A merge (it runs tests) and a finish (an agent works) take longer and wait for the ordinary poll.
 // Follow-ups going out spaced (30-45 s apart) are watched every 5 s: their progress to-do moves on without a 2 s poll for minutes.
-let sendTimer=null;const sendWatch=()=>{clearTimeout(sendTimer);const busy=s=>chatSends(s).some(x=>['queued','sending'].includes(x.st.status)),batch=(state.follow_up_progress||[]).some(p=>p.going);
- const quick=(state.suggestions||[]).some(s=>busy(s)&&!(batch&&s.follow_up)),rewriting=fr?.changing.size>0;  // the review's Change: every 3 s until each rewrite is back
- if(quick||batch||rewriting)sendTimer=setTimeout(()=>{refreshWhenReady();if(chatId)chatPoll()},quick?2000:rewriting?3000:5000)};
+const sendWatch=()=>{clearTimeout(sendWatch.t);const batch=state.follow_up_progress?.some(p=>p.going),
+ wait=state.suggestions?.some(s=>!(batch&&s.follow_up)&&chatSends(s,a=>!/merge|finish/.test(a.kind)).some(x=>/queued|sending/.test(x.st.status)))?2e3:fr?.changing.size?3e3:batch&&5e3;  // fr.changing: the review's Change, every 3 s until each rewrite is back
+ if(wait)sendWatch.t=setTimeout(()=>{refreshWhenReady();if(chatId)chatPoll()},wait)};
 // A status read that started before an edit shown at once (a rename) is older than the screen: read again instead of
 // putting the old value back for a moment.
 let localEdits=0;

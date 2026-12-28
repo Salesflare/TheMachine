@@ -42,11 +42,23 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'known-about-tidy', 'date': '2026-12-28', 'weight': 1, 'flag': 'people_facts_sorted', 'title': 'What I know about someone, tidier',
+     'text': 'On someone’s page, allergies and diets now come first and doubles are gone. If two facts can’t both be true, one press says which is right.', 'art': 'profile'},
+    {'id': 'chat-plans', 'date': '2026-12-28', 'weight': 2, 'flag': 'chat_plans', 'service': 'calendar', 'title': 'Plans from your chats',
+     'text': 'Agreed on something in a chat? I offer it for your calendar. It’s only added when you press Add to calendar.', 'art': 'meeting'},
+    {'id': 'spam-by-itself', 'date': '2026-12-28', 'weight': 2, 'flag': 'spam_auto', 'service': 'messages', 'title': 'Obvious spam goes by itself',
+     'text': 'Spam cleanup moves obvious spam to your spam folder and only asks about the rest. Its card in Routines lists each one, with Not spam to bring it back.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'mail'},
+    {'id': 'source-stopped', 'date': '2026-12-28', 'weight': 2, 'service': 'messages', 'title': 'A source that stops tells you',
+     'text': 'When Gmail or another source needs you to sign in again, you get one message that says since when nothing new came in. It opens the right Reconnect.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'mail'},
     {'id': 'trip-line', 'date': '2026-12-28', 'weight': 2, 'flag': 'trip_line', 'service': 'messages', 'title': 'Your next trip, above your to-dos',
      'text': 'From a week before you leave, one line shows your trip: nights without a stay, tomorrow’s flight and seat, or a time that changed. Tap it for the whole trip.',
      'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'meeting'},
     {'id': 'from-openclaw', 'date': '2026-12-28', 'weight': 1, 'who': 'own-computer', 'title': 'Use me from OpenClaw',
      'text': 'You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps: one command, with skills that tell it when to ask me.', 'art': 'chats'},
+    {'id': 'how-do-you-know', 'date': '2026-12-27', 'weight': 2, 'flag': 'detail_sources', 'title': 'How do you know this?',
+     'text': 'Press a detail on someone’s page, like their title or birthday, and I say where I got it. Press Not right, and it won’t come back.', 'art': 'profile'},
     {'id': 'snooze-until-reply', 'date': '2026-12-27', 'weight': 2, 'service': 'messages', 'title': 'Snooze until they reply',
      'text': 'Nothing to do until someone answers? Press Snooze and pick When they reply. The to-do comes back when their message arrives.', 'art': 'snoozereply'},
     {'id': 'invite-from-todo', 'date': '2026-12-27', 'weight': 2, 'who': 'own-computer', 'service': 'calendar', 'title': 'Invite people from a to-do',

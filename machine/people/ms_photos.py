@@ -23,6 +23,7 @@ import datetime as dt
 import json
 import logging
 
+from machine import feature_flags
 from machine.sources import enrichment
 from machine.sources import ms_graph
 
@@ -147,10 +148,10 @@ def _photo(config, credential, account, method, params, fetch=None):
     return (data, kind) if kind and len(data) <= enrichment.PHOTO_BYTES else 'none'
 
 
-def _keep(connect, node, identifier, got, now):
+def _keep(connect, node, identifier, got, now, account):
     with connect() as db:
         tables(db)
-        saved = got not in (None, 'none') and enrichment.keep_photo(db, node, got, now)
+        saved = got not in (None, 'none') and enrichment.keep_photo(db, node, got, now, 'outlook', account.get('id'))
         outcome = 'saved' if saved else 'error' if got is None else 'none'
         db.execute('INSERT INTO ms_photo_asks(identifier,asked_at,outcome) VALUES(?,?,?) ON CONFLICT(identifier) DO UPDATE SET '
                    'asked_at=excluded.asked_at,outcome=excluded.outcome', (identifier, now, outcome))
@@ -178,7 +179,7 @@ def colleague_photos(connect, config, credential, account, domains, now, limit, 
                     break
         except _NotGranted:
             break
-        saved += _keep(connect, node, identifier, got, now)
+        saved += _keep(connect, node, identifier, got, now, account)
     return saved, asked
 
 
@@ -188,7 +189,7 @@ def contacts(config, credential, account, read=None):
     out, link = [], None
     for _ in range(CONTACT_PAGES):
         try:
-            page = read('contacts.list', {'$link': link} if link else {'$select': 'emailAddresses,jobTitle,companyName', '$top': 500})
+            page = read('contacts.list', {'$link': link} if link else {'$select': 'emailAddresses,jobTitle,companyName,displayName', '$top': 500})
         except ms_graph.GraphError:
             break
         for contact in page.get('value') or []:
@@ -197,7 +198,7 @@ def contacts(config, credential, account, read=None):
             ids = list(dict.fromkeys('email:' + str(e.get('address')).strip().lower() for e in contact.get('emailAddresses') or []
                                      if isinstance(e, dict) and '@' in str(e.get('address') or '')))
             if ids:
-                out.append((str(contact['id']), ids, {'title': contact.get('jobTitle') or '', 'company': contact.get('companyName') or ''}))
+                out.append((str(contact['id']), ids, {'title': contact.get('jobTitle') or '', 'company': contact.get('companyName') or '', 'name': contact.get('displayName') or ''}))
         link = page.get('@odata.nextLink')
         if not link:
             break
@@ -214,10 +215,15 @@ def contact_photos(connect, config, credential, account, now, limit, read=None, 
     found = contacts(config, credential, account, read)
     with connect() as db:
         tables(db)
+    with connect() as db:
         known = enrichment.graph_people(db)
-        facts = enrichment.offer_facts(db, [(ids, fields, enrichment.RECORD) for _, ids, fields in found
-                                            if any(i in known for i in ids) and (fields['title'] or fields['company'])], 'outlook', now)
         people = dict((i, node) for node, ids in wanted(db, now) for i in ids)
+    empty, facts = feature_flags.on(config, 'detail_sources'), 0  # on: also a contact whose title and company went
+    for some in enrichment.writes([(ids, fields, enrichment.RECORD, contact) for contact, ids, fields in found
+                                   if any(i in known for i in ids) and (empty or fields['title'] or fields['company'])]):
+        with connect() as db:
+            facts += enrichment.offer_facts(db, some, 'outlook', now, account=account.get('id'))
+    with connect() as db:
         enrichment.contact_run_done(db, source, now)
     saved = asked = 0
     for contact_id, ids, _ in found:
@@ -231,7 +237,7 @@ def contact_photos(connect, config, credential, account, now, limit, read=None, 
             got = _photo(config, credential, account, 'contacts.photo', {'id': contact_id}, fetch)
         except _NotGranted:
             break
-        saved += _keep(connect, people.pop(identifier), identifier, got, now)
+        saved += _keep(connect, people.pop(identifier), identifier, got, now, account)
         for other in ids:
             people.pop(other, None)
     return saved, asked, facts

@@ -165,6 +165,7 @@ class Host:
             self.runs[run] = turn
             stopped = run in self.stops
         turn.over, turn.hold, turn.keeps = lambda: self.gone(run, turn), self.hold, self.keeps
+        turn.instead = lambda: claude_plan.there(self.config, told['route']['model'])
         if stopped:
             return turn.end('aborted')
         turn.earlier = self.earlier(told)
@@ -261,6 +262,7 @@ class Turn:
         self.lock = threading.Condition(threading.RLock())
         self.proc = self.folder = self.timer = None
         self.over, self.hold, self.keeps = lambda: None, lambda how, id_: None, lambda turn, kept: None
+        self.instead = lambda: None  # another model for this one, once the plan lacks it
         self.earlier, self.session = None, ''  # the Kept it goes on with, and the program's name for its session
         self.leaves, self.left = False, threading.Event()  # leaves: the program ends by itself, for its session is kept
         self.items = list(told.get('items') or [])  # what The Machine's record holds, this run's own with it
@@ -497,6 +499,10 @@ class Turn:
             self.goes_on_now()
         if kind == 'system' and more == 'init':
             self.checked(said)
+        elif claude_plan.kept_from(said) and not self.rounds:
+            claude_plan.lacks(self.told['route']['model'])
+            if self.instead():  # else the one the program picks is as good as any
+                self.end('error', 'no_model')
         elif kind == 'system' and more == 'api_retry':
             self.failed(said.get('error'))
             self.tried += 1
@@ -505,11 +511,11 @@ class Turn:
         elif kind == 'rate_limit_event':
             info = said.get('rate_limit_info') or {}
             self.resets = info.get('resetsAt') if info.get('status') == 'rejected' else None
-        elif kind == 'assistant' and said.get('error') in ('invalid_request', 'unknown') and self.earlier and not self.rounds:
+        elif kind == 'assistant' and said.get('error') in ('invalid_request', 'unknown') and self.earlier and not self.rounds and not claude_plan.refused(said.get('message')):
             self.clear = False  # the provider won't have that session, as after a sign-in with another account, also not without what the program left out by itself: read() starts anew
             self.kill()
         elif kind == 'assistant' and said.get('error'):
-            self.error = 'usage_limited' if said.get('api_error') == 'usage_limit_reached' else FAILED.get(said['error'], 'provider_error')
+            self.error = 'usage_limited' if said.get('api_error') == 'usage_limit_reached' else 'no_model' if claude_plan.refused(said.get('message')) else FAILED.get(said['error'], 'provider_error')
             if self.error == 'no_model':
                 claude_plan.lacks(self.told['route']['model'])  # the runner goes on with another one
             self.tell('asked', tried=self.tried, whole_ms=self.since(), error=self.error)

@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 71
+SCHEMA_VERSION = 76
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -92,10 +92,16 @@ MIGRATIONS = {
     69: 'doc_meaning_projects: how each project was when documents were last compared with it by meaning, counts and days only (machine/graph/doc_meaning.py), a new table, empty',
     70: 'todo_vectors: what the open to-dos\' starts search with, kept across restarts, sealed where messages are (machine/search/asked_vectors.py), a new table, filled a few at a time',
     71: 'time_drain_times and time_drain_mark: what the owner does again and again, hashes, times and ids only (machine/routines/drains.py), new tables, empty',
+    72: 'detail_sources: what each source says of a detail about someone (machine/sources/detail_sources.py), a new table, filled a batch at a time once its flag is on; person_facts and changes say which account and message, and changes by which rule (new columns, empty)',
+    73: 'admin_queue, admin_state, admin_papers, admin_refs, admin_buys, admin_contracts, admin_uses and admin_said: what the owner bought and pays for, read from their mail '
+        '(machine/admin/papers.py), new tables, filled a little at a time while `admin` is on',
+    74: 'mail_spam_moved: the mail Spam cleanup moved to spam by itself, codes, times and addresses only (machine/routines/spam_auto.py), a new table, empty',
+    75: 'admin_lines: which purchases stand in the sections of the Admin page (machine/admin/lines.py), a new table, filled once from the purchases there are while `admin` is on',
+    76: 'title_groups: what kind of work a job title is, for the counts on a page',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '5cd324bf1b22689bfc98d07d090506fae365b2b388dc1ad8d2cb6f98caf1aed0'
+TABLES_DIGEST = '98b89275047fc93fcd1e2aaac99e1a56c136d9c3e8d20f749868046cbd0d4905'
 
 
 def tables_digest(names):

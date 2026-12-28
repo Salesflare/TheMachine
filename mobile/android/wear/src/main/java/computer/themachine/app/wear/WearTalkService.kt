@@ -68,7 +68,8 @@ class WearTalkService : Service() {
     private var nextStart: Intent? = null
     private val writeLock = Any()
     private val seqOut = AtomicInteger(0)
-    private val playout = TalkPlayout()
+    private var playout = TalkPlayout()
+    private val lateness = LateMeter()
 
     @Volatile
     private var stats = TalkAudioStats({ SystemClock.elapsedRealtime() })
@@ -172,6 +173,9 @@ class WearTalkService : Service() {
         sessionStartedElapsed = SystemClock.elapsedRealtime()
         lostSinceElapsed = 0L
         stats = TalkAudioStats({ SystemClock.elapsedRealtime() })
+        // The link is about as it was in the last talk: begin with the buffer that one came to
+        playout = TalkPlayout().apply { startFrom(linkPrefs().getInt(PREF_TARGET, target).coerceAtMost(START_MOST_MS)) }
+        lateness.reset()
         WatchStore.setLiveTalkState(LiveTalkUiState.Connecting(main, todoId, todoTitle))
 
         val notification = buildOngoingNotification(live = false, muted = false, startedElapsed = sessionStartedElapsed)
@@ -213,6 +217,7 @@ class WearTalkService : Service() {
                 inputStream = Tasks.await(client.getInputStream(next), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
                 outputStream = Tasks.await(client.getOutputStream(next), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
                 lastInboundElapsed = SystemClock.elapsedRealtime()
+                lateness.reset()
             }
 
             override fun hello(resuming: Boolean) {
@@ -278,6 +283,7 @@ class WearTalkService : Service() {
         } finally {
             running.set(false)
             stopMicCapture()
+            if (SystemClock.elapsedRealtime() - sessionStartedElapsed > 20_000L) linkPrefs().edit().putInt(PREF_TARGET, playout.target).apply()
             val endState = WatchStore.liveTalkState.value
             val drainMs = if (endState is LiveTalkUiState.Ended && endState.reason == "goodbye") GOODBYE_DRAIN_MS else 0L
             teardownAudioOutput(drainMs)
@@ -330,8 +336,9 @@ class WearTalkService : Service() {
             when (frame.type) {
                 WatchTalkProtocol.TYPE_AUDIO_PCM16 -> {
                     if (frame.payload.isNotEmpty() && !ending) {
-                        stats.voiceIn(frame.payload)
-                        enqueuePlayback(frame.payload)
+                        val late = lateness.late(frame.timestampMs, nowTs())
+                        stats.voiceIn(frame.payload, late)
+                        playout.push(frame.payload, late)
                     }
                 }
                 WatchTalkProtocol.TYPE_CLEAR_AUDIO -> {
@@ -345,6 +352,7 @@ class WearTalkService : Service() {
                 }
                 WatchTalkProtocol.TYPE_PONG -> {
                     lastRttMs = WatchTalkProtocol.rttMs(frame.timestampMs, nowTs())
+                    stats.trip(lastRttMs)
                 }
                 WatchTalkProtocol.TYPE_CONTROL_JSON -> {
                     handlePhoneControl(frame.jsonText())
@@ -716,10 +724,6 @@ class WearTalkService : Service() {
         }, "MachineTalkPlay").apply { start() }
     }
 
-    private fun enqueuePlayback(pcm: ByteArray) {
-        playout.push(pcm)
-    }
-
     private fun clearPlaybackBuffer() {
         playout.clear()
     }
@@ -773,6 +777,7 @@ class WearTalkService : Service() {
         s.set("target", playout.target)
         s.set("queue", playout.worstQueueMs())
         s.set("drain", playout.drainedMs)
+        s.set("grow", playout.grownMs)
         s.set("mid_under", playout.midUnderruns)
         val obj = JSONObject().put("op", "stats")
         for ((k, v) in s.summary(playout.underruns, playout.skips, playout.drops)) obj.put(k, v)
@@ -799,6 +804,8 @@ class WearTalkService : Service() {
         val out = outputStream ?: return false
         return synchronized(writeLock) { runCatching { block(out) }.isSuccess }
     }
+
+    private fun linkPrefs() = getSharedPreferences("talk_link", Context.MODE_PRIVATE)
 
     private fun nowTs(): Int = (SystemClock.elapsedRealtime() and 0x7FFFFFFFL).toInt()
 
@@ -941,8 +948,10 @@ class WearTalkService : Service() {
         private const val MIC_FRAME_BYTES = WatchTalkProtocol.FRAME_PCM_BYTES * 2 // 40 ms: half the packets of 20 ms
         private const val RECONNECT_WINDOW_MS = 15_000L // the phone keeps the Talk 20 s (WearTalkSessionLogic.RESUME_GRACE_MS)
         private const val RECONNECT_PAUSE_MS = 1_000L
-        private const val HEARTBEAT_MS = 3_000L
-        private const val STATS_EVERY_BEATS = 2 // the audio numbers every 6 s, so a lost link still leaves recent ones
+        private const val PREF_TARGET = "target_ms"
+        private const val START_MOST_MS = 500
+        private const val HEARTBEAT_MS = 1_000L
+        private const val STATS_EVERY_BEATS = 6 // the audio numbers every 6 s, so a lost link still leaves recent ones
         private const val SILENT_LOST_MS = 10_000L
 
         private val CONTROL_WORKER = Executors.newSingleThreadExecutor()

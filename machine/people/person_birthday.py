@@ -83,6 +83,7 @@ def known(db, people, code=None):
     birthdays.close_people), each the one birthday that counts; none for someone without one or whose birthday the
     owner removed. code: the owner's calling code, for a number kept without its own."""
     from machine.routines import birthdays
+    from machine.sources import enrichment
     fold_fields(db)
     rows = _facts(db)
     if not rows or not people:
@@ -93,12 +94,34 @@ def known(db, people, code=None):
         node = owners.get(identifier)
         if node and (node not in best or (rank, seen_at) > (best[node][1], best[node][2])):
             best[node] = (value, rank, seen_at, source)
+    either = _by_the_rules(db, people, owners, best) if enrichment.rules_on(db) else {}
     out = {}
     for node, (value, rank, seen_at, source) in best.items():
         found = parts(value)
         if found:
-            out[node] = {'value': value, **found, 'source': source, 'at': str(seen_at or '')[:10]}
+            out[node] = {'value': value, **found, 'source': source, 'at': str(seen_at or '')[:10], **({'either': either[node]} if node in either else {})}
     return out
+
+
+def _by_the_rules(db, people, owners, best):
+    """With detail_sources on, the rules' pick over all their identities (into best), and {node id: [the days, each as
+    {value, month, day, year, source}]} where they can't say which."""
+    from machine.sources import detail_rules, detail_sources
+    rows, either = {}, {}
+    wrong = {r[0]: json.loads(r[1]) for r in db.execute("SELECT identifier,json_extract(fields,'$.not_right.birthday') FROM person_edits "
+                                                        "WHERE json_extract(fields,'$.not_right.birthday') IS NOT NULL")}
+    for row in detail_sources.everyone(db, owners, (FIELD,)).get(FIELD, ()):
+        rows.setdefault(owners[row['identifier']], []).append(row)
+    for node, said in rows.items():
+        ids = {node, *(people[node]['info'].get('identifiers') or ())} if wrong else ()
+        got = detail_rules.judge(FIELD, said, wrong=[v for i in ids for v in wrong.get(i, ())])
+        best.pop(node, None)
+        if got['row']:
+            best[node] = (got['row']['value'], got['row']['rank'], got['row']['seen_at'], got['row']['source'])
+        if got['kind'] == 'undecided':
+            days = [min(g, key=lambda r: (r['value'][:1] == '-', r['source'])) for g in got['groups']]
+            either[node] = [{'value': r['value'], **parts(r['value']), 'source': r['source']} for r in days if r['value']]
+    return either
 
 
 def for_person(db, row, code=None):

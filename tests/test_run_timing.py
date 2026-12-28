@@ -56,6 +56,12 @@ class RunTiming(unittest.TestCase):
         for private in ('private', 'secret', 'Ready', self.sid):
             self.assertNotIn(private, text)
 
+    def test_a_run_is_told_once(self):
+        """Its end came by several ways, each with a line of its own: the counts of a day were too high."""
+        self.run_it()
+        with self.assertNoLogs(LOG, logging.INFO):
+            self.app.run_timed(self.job(), 'ok')
+
     def test_the_part_of_the_start_that_took_longest_goes_with_its_time(self):
         for kept in (speed_days._waiting, speed_days._parts):
             kept.clear()

@@ -285,15 +285,10 @@ class WearApp:
 
     # ------------------------------------------------------------------ To-dos on the wrist
 
-    def wear_todos(self, args):
-        """Count of 'For you' to-dos and the list itself (title + one-line summary, up to TODOS_LIMIT) in the
-        dashboard's order: the dashboard's For you count (dashboard/todos-for-you.js), so the watch and the phone app
-        say the same number. That list has every open to-do, also one prepared ahead for later (deliver_after, shown
-        with its time chip), and the Fleet's asks (the To-dos badge's own stand-in for them, fleet.summary; counted,
-        not listed: the watch says how many wait on the phone). Never exposes Send or Do it actions: the watch only
-        marks done or snoozes via decide."""
-        current = now()
-        tz = local_tz()
+    def for_you(self):
+        """(the to-dos under For you as the dashboard shows and counts them, in its order; the Fleet's asks there). Not in it:
+        what waits on others, looks done, is snoozed or folded away (Still needed? without an answer), and Older."""
+        current, tz = now(), local_tz()
         local_now = dt.datetime.fromisoformat(current).astimezone(tz)
         with self.store.connect() as db:
             rows = [dict(r) for r in db.execute(_ON_WATCH[agent_jobs.handing_off(db)])]
@@ -303,6 +298,18 @@ class WearApp:
             still_needed.older(db, rows, current, tz, known)
         rows =[r for r in rows if not (r.get('older') and not _due_soon(r, local_now))]
         ordered = notify.open_order(rows, local_now)
+        fleet = getattr(self, 'fleet', None)
+        return ordered, fleet.summary()['waiting'] if fleet else 0
+
+    def wear_todos(self, args):
+        """Count of 'For you' to-dos and the list itself (title + one-line summary, up to TODOS_LIMIT) in the
+        dashboard's order: the dashboard's For you count (dashboard/todos-for-you.js), so the watch and the phone app
+        say the same number. That list has every open to-do, also one prepared ahead for later (deliver_after, shown
+        with its time chip), and the Fleet's asks (the To-dos badge's own stand-in for them, fleet.summary; counted,
+        not listed: the watch says how many wait on the phone). Never exposes Send or Do it actions: the watch only
+        marks done or snoozes via decide."""
+        ordered, asks = self.for_you()
+        current = now()
         items = []
         for row in ordered[:TODOS_LIMIT]:
             blocked = row.get('preparation_status') == 'blocked'
@@ -311,8 +318,6 @@ class WearApp:
             if row.get('due'):
                 item['due'] = str(row['due'])[:10]
             items.append(item)
-        fleet = getattr(self, 'fleet', None)
-        asks = fleet.summary()['waiting'] if fleet else 0
         with self.store.connect() as db:
             working = _working(db, current)
             meetings = _next_meetings(db, dt.datetime.fromisoformat(current))

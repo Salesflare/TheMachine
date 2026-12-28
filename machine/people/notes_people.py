@@ -239,7 +239,7 @@ def conclude(db, state, replies):
             who = pick['about']
         if pick['text'] != row['text'] and reword_fact(db, fact_id, row['text'], pick['text']):
             texts.append([fact_id, row['text'], pick['text']])
-        if who and pick['birthday'] and enrichment.add_fact(db, who, 'birthday', pick['birthday'], RANK, BY, at):
+        if who and pick['birthday'] and enrichment.add_fact(db, who, 'birthday', pick['birthday'], RANK, BY, at, f'fact:{fact_id}'):
             born.append([who, pick['birthday']])
     if pairs or texts or born:
         learning_loop.record(db, RUN, 'about', json.dumps(pairs), json.dumps({'texts': texts, 'birthdays': born}),

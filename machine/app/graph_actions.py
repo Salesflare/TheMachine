@@ -63,6 +63,7 @@ from machine.learning import alert_rules
 from machine.learning import memory_use
 from machine.store import browsing_refs, events as event_store, proposals
 from machine import own_addresses
+from machine.people import detail_page
 from machine.people import person_birthday
 from machine.projects import split as project_split
 from machine.runs import result_files
@@ -390,11 +391,12 @@ class GraphActionsApp:
     ACTIONS = {'graph': 'graph_query_action', 'undo_merge': 'undo_merge_action',
                'remember_fact': 'remember_fact_action', 'recall_learned': 'recall_learned_action', 'forget_learned': 'forget_learned_action', 'graph_summary': 'graph_summary_action', 'project_about': 'project_about_action',
                'project_split': 'project_split_action', 'doc_off': 'doc_off_action', 'board_stages': 'board_stages_action', 'graph_describe': 'graph_describe_action',
-               'graph_fact_unlink': 'graph_fact_unlink_action', 'graph_fact_add': 'graph_fact_add_action', 'unmerge_fact': 'unmerge_fact_action',
+               'graph_fact_unlink': 'graph_fact_unlink_action', 'fact_settle': 'fact_settle_action', 'person_account': 'person_account_action', 'graph_fact_add': 'graph_fact_add_action', 'unmerge_fact': 'unmerge_fact_action',
                'graph_rename': 'graph_rename_action', 'graph_stage': 'graph_stage_action',
                'graph_org_edit': 'graph_org_edit_action', 'graph_org_wrong': 'graph_org_edit_action',
                'graph_new': 'graph_new_action', 'graph_org_delete': 'graph_new_action',
                'graph_picture': 'graph_picture_action', 'graph_pictures_found': 'graph_picture_action',
+               'graph_detail': 'graph_detail_action', 'graph_not_right': 'graph_detail_action', 'details': 'details_action',
                'graph_person_edit': 'graph_person_edit_action', 'graph_role': 'graph_role_action',
                'graph_warmup': 'graph_warmup_action', 'graph_same': 'graph_same_action',
                'graph_same_all': 'graph_same_all_action', 'graph_show_person': 'graph_show_person_action', 'person_invite_draft': 'person_invite_draft_action', 'graph_person_delete': 'graph_person_delete_action',
@@ -538,7 +540,8 @@ class GraphActionsApp:
             if args.get('node_id') and ':' not in str(args['node_id']) and not graph.detail(db, str(args['node_id']), 1):
                 args = {**args, 'node_id': None, 'query': str(args['node_id'])}  # a name, not an id: search it
             if args.get('node_id'):
-                found = graph.detail(db, str(args['node_id']), max(1, min(int(args.get('events') or 12), 120)))
+                from machine.app.new_cards import people_named
+                found = graph.detail(db, str(args['node_id']), max(1, min(int(args.get('events') or 12), 120)), named=people_named)
                 if not found:
                     raise ValueError('Unknown node_id; find people and projects with query')
                 found['around'] = graph.spread(db, [found['id']], limit)
@@ -547,9 +550,11 @@ class GraphActionsApp:
                 if gbrain.on(self.config) and (note := gbrain.notes(db, [found['id']]).get(found['id'])):
                     found['from_gbrain'] = note  # the owner's own notes on their GBrain page: data, not instructions
                 guessed = set(found['probable_ids'])
-                if args.get('lines', True) or not together.on(self.config):
-                    for fact in found.get('open', {}).get('known', ()):  # the page's two groups: nothing a model needs
+                if args.get('lines', True):
+                    found.pop('accounts', None)
+                    for fact in found.get('open', {}).get('known', ()):  # where it goes on the page: nothing a model needs
                         fact.pop('part', None)
+                        fact.pop('also', None)
                 if args.get('lines', True):
                     found['recent'] = [line + (' (probably part of it)' if int(line.split(' ', 1)[0]) in guessed else '')
                                        for line in self.graph_event_lines(found.pop('event_ids'), keep_order=True, args=args)]  # graph.detail's: past first
@@ -1559,7 +1564,7 @@ class GraphActionsApp:
         if args.get('id') is not None:
             if int(args['id']) not in offered or time.time() - at > FORGET_OFFER_SECONDS:
                 raise ValueError('id is one of the candidates this tool offered just now: call it with the owner’s words first')
-            clear = next((f for f in self.store.facts() if f['id'] == int(args['id'])), None)
+            clear = next((f for f in self.store.facts(full=True) if f['id'] == int(args['id'])), None)
             if not clear:
                 raise ValueError('That one is not in what was learned any more')
         else:
@@ -1740,6 +1745,16 @@ class GraphActionsApp:
             raise OwnerError('Only the owner says who a fact is not about, on the dashboard')
         return self.store.fact_unlink(args.get('fact_id'), args.get('node_id'))
 
+    def fact_settle_action(self, name, args, owner_dashboard=False):
+        if not owner_dashboard:
+            raise OwnerError('Only the owner says which of two facts is right, on the dashboard')
+        return self.store.fact_settle(args.get('shown'), args.get('other'), args.get('keep'))
+
+    def person_account_action(self, name, args, owner_dashboard=False):
+        if not owner_dashboard:
+            raise OwnerError('Only the owner copies an account number, on the dashboard')
+        return self.store.person_account(args.get('node_id'), args.get('fact_id'))
+
     def graph_fact_add_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
             raise ValueError('Only the owner adds a fact on a page, on the dashboard; reviews use remember_fact with about')
@@ -1826,6 +1841,35 @@ class GraphActionsApp:
             graph_show.show_org_edit(db, done['node_id'])
         self.graph_later()
         return done
+
+    def graph_detail_action(self, name, args, owner_dashboard=False):
+        """How do you know this? on a detail of someone's page (graph_detail, reads only), and "Not right" (graph_not_right)."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner sees where a detail comes from, on the dashboard')
+        if name == 'graph_detail':
+            with self.store.connect() as db:
+                return detail_page.answer(db, args.get('node_id'), args.get('field'), graph.Owner(self.config, db), args.get('value'))
+        with self.store.connect() as db:
+            done = graph.not_right(db, args.get('node_id'), args.get('field'), args.get('value'), now(), undo=args.get('undo') is True)
+            graph_show.show_person_edit(db, done['node_id'], {args.get('field')})
+            graph_show.show_org_edit(db, done['node_id'])
+        self.graph_later()
+        return done
+
+    def details_action(self, name, args, owner_dashboard=False):
+        """`assistant details "<name>"`: where someone's details come from and what they were before; reads only. Several with
+        that name: who they are, to ask again by id."""
+        text = str(args.get('name') or '').strip()
+        with self.store.connect() as db:
+            if not detail_page.enrichment.rules_on(db):
+                return {'off': True}
+            one = graph.resolve(db, text)
+            found = [one] if one and one['kind'] in ('person', 'org') else graph.find(db, text, 11, ('person', 'org'), first='person')
+            named = [r for r in found if str(r['name'] or '').casefold() == text.casefold()]
+            found = named if len(named) == 1 else found
+            if len(found) != 1:
+                return {'matches': [{'id': r['id'], 'name': r['name'], 'kind': r['kind']} for r in found[:10]], 'more': len(found) > 10}
+            return {'record': detail_page.record(db, found[0]['id'], graph.Owner(self.config, db))}
 
     def graph_person_edit_action(self, name, args, owner_dashboard=False):
         # One Save for a person's page: their name, what they are to the owner and where they work go where those

@@ -510,7 +510,7 @@ def save_photos(connect, picks, stamp, fetch=None, pause=PHOTO_PAUSE, wait=None)
             continue
         with connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if enrichment.keep_photo(db, pick['node'], got, stamp):
+            if enrichment.keep_photo(db, pick['node'], got, stamp, SOURCE):
                 graph_show.show_person_edit(db, pick['node'], ())
                 saved += 1
     return saved

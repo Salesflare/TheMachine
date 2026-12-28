@@ -362,6 +362,11 @@ def card_choice(db, suggestion_id):
     return clean({'model': row[0], 'thinking': row[1]}) if row else {}
 
 
+def moved(db, old, new):
+    """Every to-do's chat on this model goes on with another one, at the level it has."""
+    db.execute('UPDATE chat_models SET model=? WHERE model=?', (new, old))
+
+
 def set_card(db, suggestion_id, choice, at):
     """Keeps a to-do chat's own choice; one that is the same as the default for chats is not kept (it then follows the
     default when that changes)."""

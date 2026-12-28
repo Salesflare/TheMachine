@@ -40,7 +40,7 @@ from machine.sources import office_files  # noqa: E402
 from machine.fleet import pairing  # noqa: E402
 from machine.setup import service  # noqa: E402
 from machine.setup import support  # noqa: E402
-from machine import openclaw_cli, openclaw_off, openclaw_use, todo_states
+from machine import openclaw_cli, openclaw_off, openclaw_use, services, todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
 from machine.runs import activity, going, todo_worth
@@ -679,6 +679,55 @@ def cmd_enrich(config, args):
           + f". Each is looked up again after {state['refresh_days']} days.")
     if people:
         print(people_line)
+
+
+DETAIL_WORDS = {'linkedin_url': 'LinkedIn', 'x': 'X', 'timezone': 'Time zone', 'linkedin_since': 'Connected on LinkedIn since', 'phones': 'Phone', 'emails': 'Email', 'city': 'Location',
+                'company': 'Organization'}
+SOURCE_WORDS = {'google': 'Google contacts', 'google_calendar': 'Google Calendar', 'outlook': 'Outlook contacts',
+                'notes': 'your notes', 'owner': 'you', 'lookup': 'looked up', 'messages': 'your messages', 'address': 'their email address', 'unknown': 'source not kept'}
+RULE_WORDS = {'owner': 'your word', 'rank': 'said by a better source', 'picked': 'picked on an import', 'changed': 'changed last', 'domain': 'the organization they write from',
+              'sources': 'more sources say it', 'newest': 'heard last', 'undecided': 'not clear which is right', 'only': 'the only one', 'not_right': 'you said Not right', 'gone': 'its source no longer says it',
+              'counted': 'used most in their messages'}
+
+
+def cmd_details(config, args):
+    found = call(config, 'details', {'name': args.name})
+    if args.json:
+        return out_json(found)
+    if found.get('off'):
+        print('Where details come from is off: set "detail_sources" to true in the config.')
+        return
+    record = found.get('record')
+    if not record:
+        print('Several match. Ask again with one of these ids:' if found['matches'] else 'Nobody by that name. Try another part of it, or an email address.')
+        for m in found['matches']:
+            print(f"  {m['id']}  {m['name']}")
+        if found.get('more'):
+            print('  and more')
+        return
+    word = lambda field: DETAIL_WORDS.get(field) or str(field).replace('_', ' ').capitalize()  # noqa: E731
+    service_names = services.field('name')
+    source = lambda s: SOURCE_WORDS.get(s) or service_names.get(s) or str(s or 'unknown').split(':')[0].replace('_', ' ').capitalize()  # noqa: E731
+    print(f"{record['name']}\n  {record['id']}")
+    for d in record['details']:
+        print(f"\n{word(d['field'])}" + ('' if any(v['agrees'] for v in d['values']) or not d['values'] else ' (not shown)'))
+        for v in d['values']:
+            print(f"  {v['value'] or '(a picture)'}: " + ', '.join(f"{source(s['source'])} {s['at']}".strip() + (f" [{s['event_id']}]" if s['event_id'] else '') for s in v['said']))
+        for b in d['before']:
+            print(f"  before: {b['value']}, {source(b['source'])}, until {b['until']}")
+    same = lambda r: (r['at'], r['field'], r['old'], r['new'])  # noqa: E731
+    shown = {str(same(r)) for r in record['log'] if r['counts']}
+    lines = [r for r in record['log'] if r['counts'] or args.all and str(same(r)) not in shown]
+    if lines:
+        print('\nChanges')
+    for r in lines[:None if args.all else 20]:
+        gone, plain = '(from a deleted message)', lambda v: ', '.join(map(str, v)) if isinstance(v, list) else 'changed' if isinstance(v, dict) else v  # noqa: E731
+        old = plain(r['old']) or (gone if r['deleted'] else '(none)')
+        new = plain(r['new']) or (gone if r['deleted'] and r['why'] == 'set' else '(none)')
+        if r['field'] == 'picture':
+            old, new = 'a picture', 'another one' if r['new'] else '(none)'
+        print(f"  {str(r['at'])[:10]} {word(r['field'])}: {old} -> {new} ({source(r['source'])}" + (f", {RULE_WORDS.get(r['rule'], r['rule'])}" if r['rule'] else '')
+              + ('' if r['counts'] else ', not the one shown') + ')')
 
 
 def cmd_connect(config, args):
@@ -1542,6 +1591,22 @@ def cmd_journal_scan(config, args):
     out_json(found) if args.json else print(journal_scrub.scan_text(found))
 
 
+def cmd_admin(config, args):
+    """How many held messages Admin's reader would take and how long that takes: numbers only, read-only, no model call."""
+    from machine.admin import papers, sieve
+    since = (timeutil.today() - dt.timedelta(days=papers.LOOK_DAYS)).isoformat()
+    _, db, _ = _experience_db(config, None)
+    try:
+        found = sieve.count(db, since)
+    finally:
+        db.close()
+    if args.json:
+        return out_json(found)
+    (low, high), (soon, late) = found['tokens'], found['days']
+    print(f"Of {found['messages']} messages since {since}, {found['read']} are read at once and {found['ask']} are asked about first, {sieve.ASK_MAILS} at a time, from their start alone; {found['done']} are done.\n"
+          f"About {low:,} tokens when that question lets none of them through and {high:,} when it lets all of them through (it stops for good at {found['most']:,}), in {soon} to {late} days or more.")
+
+
 def parser():
     p = argparse.ArgumentParser(prog='assistant', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                 epilog='Examples:\n  assistant tasks\n  assistant show 7b61\n  assistant search "Acme"\n'
@@ -1629,6 +1694,8 @@ def parser():
     c = add('experience-coverage','How many of each kind of gap the to-dos\' experiences have, numbers only; read-only', cmd_experience_coverage)
     c.add_argument('--as-of', help='count as of a day or a time')
     c.add_argument('--limit', type=int, help='only the newest that many to-dos')
+    c = add('admin', "How many messages Admin's reader would take and how many days that is; numbers only, read-only, no model call", cmd_admin)
+    c.add_argument('what', choices=['count'])
     c = add('journal-scan', 'How many kept tool calls and run evidence rows written before journal_scrub hold a secret, a one-time code or a signed URL; counts only, read-only',
             cmd_journal_scan)
     c.add_argument('--limit', type=int, help='only the newest that many rows of each')
@@ -1656,6 +1723,9 @@ def parser():
     add('preview', f'First run: one check of the last {assistant.PREVIEW_DAYS} days, shown here and on the dashboard; nothing is sent', cmd_preview)
     c = add('enrich', 'Organization and work contact data from your enrichment service: status, or look up one domain now', cmd_enrich)
     c.add_argument('domain', nargs='?', help='a domain to look up now, like globex.com')
+    c = add('details', "Where someone's details come from: each source's value, what it was before and why it changed", cmd_details)
+    c.add_argument('name', help='a name, an email address or an id')
+    c.add_argument('--all', action='store_true', help='every change, also of a source whose value is not shown')
     c = add('roles', 'Note what your closest people and organizations are to you, from your messages with them (also part of profile)', cmd_roles)
     c.add_argument('--again', action='store_true', help='run again even if it just ran')
     c = add('profile', 'Draft how you write and what matters to you from your own messages, for USER.md (you see it first), then note what your closest people are to you', cmd_profile)

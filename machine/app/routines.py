@@ -50,9 +50,10 @@ from machine.learning import memory_use
 from machine.store import events as event_store
 from machine.store import review_pause, runtime_items
 from machine import error_feed
-from models import background_model, openclaw_model, small_model
+from models import background_model, key_configured, openclaw_model, small_model
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
+from machine.routines import spam_auto
 from machine.routines import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
@@ -357,7 +358,9 @@ class RoutinesApp:
     def routine_failed(self, db, run_id, error, stamp):
         """A run that ended without a result: tried again later today where that helps (routines.again), else over as didn't work.
         Only for one that has made nothing yet: what it makes (a to-do, a draft) comes with or after its result."""
-        if routines.again(db, run_id, error, self.routines_now(), rests=error == 'usage_limited' or bool(self.plan_waits()) or self.ai_away(db)):
+        # A sign-in that ended may be back by now, or Included AI in its place, so that nothing waits any more: it goes on all the same
+        signin = error == 'auth_failed' and openclaw_off.on(self.config) and not key_configured(self.config, openclaw_model(self.config))
+        if routines.again(db, run_id, error, self.routines_now(), rests=error == 'usage_limited' or signin or bool(self.plan_waits()) or self.ai_away(db)):
             LOG.info('routine run tried again later error=%s', error)
         elif routines.finish(db, run_id, 'failed', stamp, error=error):
             LOG.info('routine run failed error=%s', error)
@@ -451,6 +454,10 @@ class RoutinesApp:
             key = self.routine_view_words(routine)
             if key == 'digest':  # what it picks for, on its card to see and edit (machine/app/reading_digest.py)
                 routine['interests'] = self.template('digest').digest_interests()
+            if key == 'spam':  # what it moved by itself, with Not spam (machine/routines/spam_auto.py)
+                moved = self.template('spam').spam_moved_view()
+                if moved or spam_auto.on(self.config):
+                    routine['moved'] = moved
             if key == 'touch':  # who is in it and who to add, on its card (machine/app/stay_in_touch.py)
                 routine['touch'] = self.template('touch').touch_view()
             if key == 'secondhand':  # its search page and filters, on its card to see and change (machine/app/secondhand.py)
@@ -468,7 +475,7 @@ class RoutinesApp:
         key = routine['template'] = routine_templates.key_of(routine['origin'])
         routine['edited'] = bool(key) and not routine_templates.own(routine['origin'], routine['instructions'], routine['steps'])
         if key and not routine['edited']:
-            routine['instructions'] = routine_templates.words(key)
+            routine['instructions'] = routine_templates.words(key, self.config)
         for run in routine['runs'] + ([routine['test']] if routine['test'] else []):
             if run['state'] == 'failed':
                 run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None

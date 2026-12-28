@@ -42,13 +42,17 @@ else if(c.error&&connectorHealth(c).tone==='orange'&&!items.some(i=>i.id==='setu
  if(/_no_brand$/.test(c.error)){items.push({home:'health',conn:c.id,text:t('{} no longer follows a brand of yours.',service(c.service)),action:'Show',tab:'health'});continue}
  const connect=connectLabel(c),docs=c.error==='docs_not_connected';
  items.push({home:'health',conn:c.id,key,text:connect?name:TELEGRAM_STOP[c.error]||/:not_installed$/.test(c.error)?syncError(c.error)+'.':who?t('Sign in to {} again. {}',who,name):docs?(c.docs_provider==='google'?'Google Docs waits for your OK to read your files.':'Microsoft OneDrive waits for your OK to read your files.'):`${c.display_name||c.id} needs you to sign in again.`,...connStep(c,connect||(docs?'Connect':'Reconnect'))});}
+// Trouble that isn't theirs (the source itself, a limit, no network): tried again by itself, so one line only after a day
+for(const c of state.connectors||[])if(c.error&&!c.shared_by&&connectorHealth(c).tone==='amber'&&Date.now()-Date.parse(c.last_success||'')>Math.max(864e5,(c.poll_seconds||0)*3000)){
+ const who=accountOf(c),name=c.email||c.display_name||c.id,key=who&&who+'|'+name;if(key&&items.some(i=>i.key===key))continue;
+ items.push({home:'health',conn:c.id,key,text:t('{} hasn’t answered since {}. Your Machine keeps trying.',c.display_name||c.id,localeDate(c.last_success,DL,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:H12})),action:'Show',tab:'health'})}
 const free=aiFreeItem();if(free)items.unshift(free);
 const skill=skillItem();if(skill)items.push(skill);
 // A new owner's first views: only the hello and the prepared work (Store.greeting). A setup step still missing and a
 // signed-out or broken connection, or an AI that can't run (stay), stay: without them the Machine can't work
 if(state.greeting&&state.reviews_on!==false)items.splice(0,items.length,...items.filter(i=>i.conn||i.stay));
 const box=$('#needs-you');
-box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},items.map(i=>make('li',{'data-home':i.home||'','data-card':i.card||''},make('span',i.skill?{class:'cut',title:i.text}:{},i.text),needsYouAction(i))))]:[]);needsYouPlace()
+box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},items.map(i=>make('li',{'data-home':i.home||'','data-card':i.card||'','data-needs':i.conn||''},make('span',i.skill?{class:'cut',title:i.text}:{},i.text),needsYouAction(i))))]:[]);needsYouPlace()
 // No working AI on a hosted Machine: Use Included AI beside its link to the AI step, where the account offers it (shell-ai-offer.js)
 if(manage&&box.querySelector('a[href$="model"]'))lazyRun('aioffer',()=>aiOffer())}
 // The skills that wait for the owner (written by the Machine, or shared by someone): which one and what happened, and its

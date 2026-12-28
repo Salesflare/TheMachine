@@ -20,6 +20,7 @@ ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('history_notes_channels_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from machine.search import embeddings  # noqa: E402
+from machine.learning import said_numbers
 from machine.learning import history_notes  # noqa: E402
 from connectors import teams as teams_source  # noqa: E402
 from machine.sources import signal_chats as signal_source, slack as slack_source, telegram as telegram_source, whatsapp as whatsapp_source  # noqa: E402
@@ -106,6 +107,8 @@ class Channels(unittest.TestCase):
         def reply(prompt, thinking=None):
             if seen is not None:
                 seen.append(prompt)
+            if prompt.startswith('Each note below was made'):  # the check of who does what: nothing wrong
+                return json.dumps({f'N{n}': {'private': False, 'right': True} for n in range(1, 60)})
             if prompt.startswith('Below are older messages'):
                 out = []
                 for it in items:
@@ -1162,6 +1165,123 @@ class Channels(unittest.TestCase):
         self.in_('wa', 'tg')
         with self.store.connect() as db:
             self.assertEqual(history_notes.due(db, accounts, {'accounts': accounts}), [])
+
+
+    # said to many, in a group, about someone the Graph doesn't know
+
+    MAILING = ('Hi {0}, I saw {0} opened a second shop last month. We help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. '
+               'You keep all rights to the design and we start with one paid workshop.')
+
+    def test_a_message_sent_to_many_goes_to_the_model_once_and_counts_as_read(self):
+        for n, name in enumerate(('Anna', 'Bert', 'Cleo', 'Dirk')):
+            self.chat('wa', 'whatsapp.message', 30 - n, self.MAILING.format(name), name=name, chat_id=f'32{n}@s.whatsapp.net')
+        self.in_('wa')
+        seen = []
+        found = self.learn('wa', self.model([], seen=seen))
+        self.assertEqual((found['read'], ''.join(seen).count('six weeks')), (4, 1))
+        with self.store.connect() as db:
+            start = history_notes.since(db, 'wa')
+        self.assertFalse(start.get('pending') or start.get('more'))
+        self.chat('wa', 'whatsapp.message', 1, self.MAILING.format('Elif'), name='Elif', chat_id='329@s.whatsapp.net')
+        self.chat('wa', 'whatsapp.message', 1, self.MAILING.format('Finn').replace('9,500', '9,900'), name='Finn', chat_id='328@s.whatsapp.net')
+        self.clock[0] = NOW + dt.timedelta(days=history_notes.WAIT_DAYS + 1)
+        seen.clear()
+        found = self.learn('wa', self.model([], seen=seen), after=(start['at'], start['id']))
+        self.assertEqual((found['read'], ''.join(seen).count('9,900'), ''.join(seen).count('9,500')), (2, 1, 0))  # another price is read, the same mail isn't
+
+    def test_a_copy_waits_with_the_message_it_repeats_when_that_was_not_read(self):
+        for n, name in enumerate(('Anna', 'Bert')):
+            self.chat('wa', 'whatsapp.message', 30 - n, self.MAILING.format(name), name=name, chat_id=f'32{n}@s.whatsapp.net')
+        self.in_('wa')
+        self.assertEqual(self.learn('wa', lambda prompt, thinking=None: 'no list')['read'], 0)
+
+    def test_what_the_owner_says_about_themselves_in_a_group_is_theirs_and_stays_private(self):
+        self.chat('wa', 'whatsapp.message', 5, "I don't eat nuts, never have, so please a cake without them", name='Family', chat_kind='group', chat_id='77@g.us')
+        self.chat('wa', 'whatsapp.message', 4, 'We always split the costs of the summer house in three', name='Family', chat_kind='group', chat_id='77@g.us')
+        self.in_('wa')
+        found = self.learn('wa', self.model([{'kind': 'fact', 'text': "You don't eat nuts.", 'quote': "I don't eat nuts, never have", 'is_about': 'owner'},
+                                             {'kind': 'fact', 'text': 'You split the costs of the summer house in three.', 'quote': 'We always split the costs of the summer house in three'}]))
+        self.assertEqual([(f['text'], f['side'], f['scope']) for f in self.facts()], [("You don't eat nuts.", 'personal', 'area')])
+        self.assertEqual(found['dropped'], {'no_one_to_keep_it_to': 1})  # the group's own arrangement is nobody's page
+
+    def test_a_note_about_someone_the_graph_does_not_know_is_never_on_the_page_of_who_heard_it(self):
+        accounts = ACCOUNTS + [{'id': 'work', 'service': 'gmail', 'email': ME, 'boundary': 'work:acme'}]
+        mail = {'from': ME, 'to': 'Walter Client <walter@client.example>', 'labels': ['SENT']}
+        self.event('work', 'gmail.message', 5, 'Our accountant is Jan Peeters and he files all our taxes.', mail)
+        self.event('work', 'gmail.message', 4, 'Tom Becker always receives samples before other customers.', mail)
+        self.in_('work')
+        history_notes.run(self.store, accounts, ['work'], {ME}, 'December 10, 2026', self.model([
+            {'kind': 'fact', 'text': 'Your accountant Jan Peeters files all your taxes.', 'quote': 'Our accountant is Jan Peeters and he files all our taxes', 'holds_for': 'Jan Peeters', 'is_about': 'owner'},
+            {'kind': 'fact', 'text': 'Tom Becker always receives samples before other customers.', 'quote': 'Tom Becker always receives samples before other customers', 'holds_for': 'Tom Becker'}]))
+        self.assertEqual([(f['text'][:15], f['scope']) for f in self.facts()], [('Your accountant', 'area')])
+
+    def test_two_duties_from_one_sentence_are_two_notes(self):
+        self.slack(5, 'To be clear: Nina runs payroll every month and Omar does the supplier orders.')
+        self.in_('slack')
+        quote = 'Nina runs payroll every month and Omar does the supplier orders'
+        self.learn('slack', self.model([{'kind': 'rule', 'text': 'Nina runs payroll every month.', 'quote': quote}, {'kind': 'rule', 'text': 'Omar does the supplier orders.', 'quote': quote}]))
+        self.assertIn('Omar', ' '.join(f['text'] for f in self.facts()))
+
+    def test_the_prompt_leaves_out_what_people_trust_to_a_few(self):
+        for word in ('health', 'debts', 'password', 'in confidence'):
+            self.assertIn(word, history_notes.PRIVATE)
+        for prompt in (history_notes.EXTRACT, history_notes.CHECK):
+            self.assertIn('{private}', prompt)
+
+    # who does what for whom, and numbers in words
+
+    def swapped(self, answer):
+        """What is kept of one arrangement when the check says this about it, and what the check was asked."""
+        self.chat('wa', 'whatsapp.message', 9, 'You bring the kids to school on Mondays, I pick them up, every week.')
+        asked = []
+        extract = self.model([{'kind': 'responsibility', 'text': 'Walter Client picks up the kids on Mondays, and you bring them to school.',
+                               'quote': 'You bring the kids to school on Mondays, I pick them up', 'about': 'Walter Client', 'does_it': 'owner', 'area': 'personal'}])
+
+        def ask(prompt, thinking=None):
+            if prompt.startswith('Each note below was made'):
+                asked.append(prompt)
+                return answer
+            return extract(prompt)
+        return self.learn('wa', ask), asked
+
+    def test_a_note_with_the_wrong_one_doing_it_is_dropped_by_the_check(self):
+        found, asked = self.swapped('{"N1": {"message": "OWNER picks up; Walter brings", "private": false, "right": false}}')
+        self.assertEqual((self.facts(), found['dropped'].get('not_what_was_said')), ([], 1))
+        self.assertIn('N1. Walter Client picks up the kids on Mondays, and OWNER bring them to school.', asked[0])  # never "you", which is Walter in the message
+        self.assertEqual(len(asked), 1)
+
+    def test_a_note_the_check_finds_right_stays(self):
+        self.swapped('{"N1": {"private": false, "right": true}}')
+        self.assertEqual(len(self.facts()), 1)
+
+    def test_a_check_without_an_answer_drops_only_what_the_words_do_not_show(self):
+        self.swapped('sorry')
+        self.assertEqual(len(self.facts()), 1)
+
+    def test_a_note_that_says_owner_for_you_is_left_out(self):
+        self.assertTrue(history_notes._says_owner('owner checks the plans.', 'I check the plans'))
+        self.assertFalse(history_notes._says_owner('You mail the owner of the building.', 'I always mail the owner of the building'))
+        self.assertFalse(history_notes._says_owner('You check the plans.', 'I check the plans'))
+        self.assertEqual(history_notes._as_you('Joost orders the plants, and I pay my part.'), 'Joost orders the plants, and you pay your part.')
+        self.assertEqual(history_notes._as_you('You pay in 30 days.'), 'You pay in 30 days.')
+
+    def test_a_number_in_words_is_the_number_in_the_note(self):
+        for note, quote in (('You take calls only after 11.', 'bel me dus pas na elf uur'), ('You leave at 6:30 pm.', 'ik vertrek altijd om half zeven'),
+                            ('You eat at 7:30.', 'Abendessen ist immer um halb acht'), ('You eat at 19:30.', 'ceniamo sempre alle sette e mezza'),
+                            ('Invoices are due in 15 days.', 'on paie toujours sous quinze jours'), ('You start at 7:30.', '我每天七点半开始'),
+                            ('You meet at 2:30.', '매주 두 시 반에 회의해요'), ('You bill 24 sessions.', 'altijd vierentwintig sessies'), ('You close at 5 pm.', 'we close at 17:00')):
+            self.assertIs(said_numbers.held(note, quote, False), True, (note, quote))
+        for note, quote in (('Invoices are due in 30 days.', 'on paie toujours sous quinze jours'), ('You take calls only after 10.', 'bel me dus pas na elf uur'),
+                            ('You close at 6 pm.', 'we close at 17:00'), ('The deposit is 30%.', 'the deposit is 25%')):
+            self.assertIs(said_numbers.held(note, quote, False), False, (note, quote))
+        self.assertIsNone(said_numbers.held('Every 3 months.', 'joka kolmas kuukausi aina', False))  # a language it has no words for: it can't tell
+        self.assertIs(said_numbers.held('Every 3 months.', 'we do this every season', True), False)
+
+    def test_messages_that_hold_nothing_by_their_shape_are_never_sent(self):
+        for body in ('ok', 'Thanks!', 'https://example.com/a/very/long/page?with=words', 'look https://example.com/a', '👍👍👍', 'Can you get bread on the way home?', '今日何時に帰る？'):
+            self.assertTrue(history_notes.nothing_in(body), body)
+        for body in ('We never ship on Fridays', 'I never work on Fridays, ok?', 'No calls before 11. Can you tell the others?', '毎週火曜は迎えお願いね'):
+            self.assertFalse(history_notes.nothing_in(body), body)
 
 
 if __name__ == '__main__':

@@ -273,7 +273,7 @@ def sync(store, config, account, helpers, source=None):
     else:
         store.commit_page(account['id'], state, found)
     if getattr(helpers, 'remember_profiles', None):
-        helpers.remember_profiles(store, 'linkedin', profiles(page))
+        helpers.remember_profiles(store, 'linkedin', profiles(page), account=account['id'])
     return {'mode': 'incremental', 'events': len(found), 'more': more, 'skipped': sum(skipped.values())}
 
 
