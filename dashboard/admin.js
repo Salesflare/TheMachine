@@ -38,6 +38,8 @@ const puRole=p=>({order:t('Order'),invoice:t('Invoice'),receipt:t('Receipt'),ref
 const puComing=r=>(r.parcels||[]).filter(i=>i.state!=='delivered'&&i.state!=='returned');
 const puUrgent=i=>({pickup:0,out:1}[i.state]??2)+(i.expected||'9999');
 const puFirst=r=>puComing(r).sort((a,b)=>puUrgent(a)<puUrgent(b)?-1:1)[0]||{};
+// Long past its day and not a word of trouble (machine/admin/lines.py, ARRIVED_DAYS)
+const puGone=i=>puDays(i.expected)<-7&&!['pickup','delayed','problem'].includes(i.state);
 // Its day passed, and nothing says where it is or that something is wrong
 const puLate=r=>{const i=puFirst(r);return !!i.expected&&i.expected<puData.today&&!['pickup','out','problem'].includes(i.state)};
 function puWay(r){const i=puFirst(r),shop=r.supplier||puCarrier(i),day=i.expected,at=i.at&&puDay(i.at),late=day&&day<puData.today,track=puTrack(i),place=puShort(i.place||'',innerWidth<560?20:30);
@@ -174,7 +176,7 @@ function puInside(r,kind){if(kind==='subs')return puInsideSubs(r);if(kind==='doc
  if(r.number)add(t('Order number'),html`<bdi translate="no">${[r.number,...r.numbers||[]].join(' · ')}</bdi>`);
  if(r.total)add(t('Total'),puMoney(r.total,r.currency),r.paid?html` · ${t('paid {}',puDay(r.paid.on))}${from(r.paid.event)}`:'');
  for(const x of r.refunds||[])add(t('Refunded'),puMoney(x.total,x.currency),' · ',puDay(x.on),from(x.event));
- for(const i of r.parcels||[])add(puCarrier(i),[i.number&&html`<bdi translate="no">${i.number}</bdi>`,i.state==='delivered'?t('Delivered {}',puDay(i.delivered_on||i.at)):i.state==='returned'?t('Sent back'):i.expected?t('Expected {}',puDay(i.expected,true)):'',i.state==='pickup'&&i.place&&html`<bdi translate="no">${i.place}</bdi>`,i.state==='pickup'&&i.code&&t('Code {}',i.code),i.state==='pickup'&&i.until&&t('by {} (a day)',puDay(i.until,true)),i.says?html`“${i.says}”`:'',puTrack(i),i.event&&puMail(i.event,t('Email'))].filter(Boolean).map((x,n)=>html`${n?' · ':''}${x}`));
+ for(const i of r.parcels||[])add(puCarrier(i),[i.number&&html`<bdi translate="no">${i.number}</bdi>`,i.state==='delivered'?i.by==='return'?t('Delivered'):t('Delivered {}',puDay(i.delivered_on||i.at)):i.state==='returned'?t('Sent back'):i.expected?puGone(i)?t('Probably arrived, expected {}',puDay(i.expected)):t('Expected {}',puDay(i.expected,true)):'',i.state==='pickup'&&i.place&&html`<bdi translate="no">${i.place}</bdi>`,i.state==='pickup'&&i.code&&t('Code {}',i.code),i.state==='pickup'&&i.until&&t('by {} (a day)',puDay(i.until,true)),i.says?html`“${i.says}”`:'',puTrack(i),i.event&&puMail(i.event,t('Email'))].filter(Boolean).map((x,n)=>html`${n?' · ':''}${x}`));
  for(const[k,name]of[['return',t('Can be returned')],['warranty',t('Warranty')]])if(r[k])add(name,r[k].day?t('until {}',puDay(r[k].day)):'',puFrom(r[k])?html`${r[k].day?' · ':''}${puFrom(r[k])}`:r[k].how==='owner'?html` <small>${t('corrected')}</small>`:'',from(r[k].event));
  if(r.serial)add(t('Serial number'),html`<bdi translate="no">${r.serial}</bdi>`);const serial=(r.items||[]).filter(i=>i.serial);if(serial.length)add(t('Serial number'),serial.map(i=>html`<span><bdi translate="no">${i.serial}</bdi>${many?html` <small>${i.name}</small>`:''}</span>`));
  const manuals=(r.items||[]).map((i,n)=>[i,puManual(r,i,n)]).filter(x=>x[1]);if(manuals.length)add(t('Manual'),manuals.map(([i,said])=>html`<span>${said}${many?html` <small>· ${i.name}</small>`:''}</span>`));

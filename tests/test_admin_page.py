@@ -307,6 +307,17 @@ class Arrived(unittest.TestCase):
         self.ask('arrived', ids=[self.way()['LS-10002']['id']])
         self.assertEqual(self.ask()['back']['rows'][0]['parcels'][0]['delivered_on'], today)
 
+    def test_one_sent_again_after_it_is_on_its_way(self):
+        today = self.ask()['today']
+        self.ship('LS-10006', today)
+        self.step()
+        self.ask('arrived', ids=[self.way()['LS-10006']['id']])
+        later = (dt.date.fromisoformat(today) + dt.timedelta(days=1)).isoformat()
+        self.mail('Shipped LS-10006', 'Lamp shop LS-10006 a new one is on its way, 3SNEW12345', {'role': 'parcel', 'supplier': 'Lamp shop', 'order': 'LS-10006',
+                  'parcels': [{'state': 'shipped', 'number': '3SNEW12345'}]}, sender='Lamp shop <orders@lamp-shop.example>', on=later)
+        self.step()
+        self.assertIn('LS-10006', self.way())
+
     def test_several_at_once_and_one_undo_for_all(self):
         today = self.ask()['today']
         for n in ('LS-10003', 'LS-10004', 'LS-10005'):
@@ -317,6 +328,31 @@ class Arrived(unittest.TestCase):
         self.ask('undo', undo=got['undo'])
         self.assertEqual(len(self.way()), 3)
         self.assertEqual(self.ask('arrived', ids=['b:no-more']), {})
+
+class ProbablyArrived(unittest.TestCase):
+    """The last day a parcel is shown as on its way (lines.of)."""
+
+    def way(self, bought='2026-12-01', at='2026-12-03', **parcel):
+        row = {'bought_on': bought, 'papers': [{'at': at}], 'parcels': [{**({'at': at} if parcel.get('state') else {}), **parcel}]}
+        return dict(lines.of(row)).get('way')
+
+    def test_a_week_after_its_day_it_probably_came(self):
+        self.assertEqual(self.way(state='shipped', expected='2026-12-08'), '2026-12-15')
+        self.assertEqual(self.way(state='out'), '2026-12-10')
+        self.assertEqual(self.way(expected='2026-12-08'), '2026-12-15', 'promised in the order, never heard of again')
+
+    def test_what_comes_the_same_day_is_done_that_day(self):
+        self.assertEqual(self.way(expected='2026-12-01'), '2026-12-01')
+
+    def test_trouble_a_delay_and_no_day_keep_it_longer(self):
+        self.assertEqual(self.way(state='problem', expected='2026-12-08'), '2027-04-02')
+        self.assertEqual(self.way(state='delayed', at='2026-12-10', expected='2026-12-08'), '2027-01-09')
+        self.assertEqual(self.way(state='delayed', at='2026-12-10', expected='2026-12-20'), '2026-12-27', 'delayed with a new day')
+        self.assertEqual(self.way(state='shipped'), '2027-01-02')
+        self.assertEqual(self.way(state='pickup', until='2026-12-12'), '2026-12-12')
+
+    def test_news_after_its_day_brings_it_back(self):
+        self.assertEqual(self.way(state='shipped', at='2026-12-20', expected='2026-12-08'), '2026-12-27')
 
 if __name__ == '__main__':
     unittest.main()

@@ -206,5 +206,64 @@ class Same(unittest.TestCase):
         self.assertEqual([r['supplier'] for r in self.rows()], ['Marktplein'])
 
 
+class Came(unittest.TestCase):
+    """What came, or was sent again, by messages that say little (made-up shops and parcel companies)."""
+    setUp, small, mail, step, ask = (getattr(test_admin_page.Page, k) for k in ('setUp', 'small', 'mail', 'step', 'ask'))
+    model = test_admin.Admin.model
+
+    def told(self, title, on, sender, **said):
+        said = {'role': 'parcel', **said}
+        return self.mail(title, f'{title} {json.dumps(said)}', said, sender=sender, on=on)
+
+    def bought(self, number='LS-10001', shop='Lampa', thing='Desk lamp oak', carrier=None):
+        at = f'{shop} <orders@{shop.lower()}.example>'
+        self.told(f'Order {number}', '2026-06-10', at, role='order', supplier=shop, order=number, items=[{'name': thing}], total='40.00', currency='EUR')
+        self.told(f'Shipped {number}', '2026-06-11', at, supplier=shop, order=number, carrier=carrier, parcels=[{'state': 'shipped', 'expected': '2026-06-13'}])
+
+    def delivered(self, company='Kirjepost', on='2026-06-13', number='KP7712345678'):
+        self.told(f'Delivered {number}', on, f'{company} <info@{company.lower()}.example>', carrier=company, parcels=[{'state': 'delivered', 'number': number}])
+
+    def rows(self):
+        for _ in range(4):
+            self.step()
+        return {r['number']: [(i.get('number'), i.get('state')) for i in r.get('parcels', ())] for r in self.ask()['all']['rows']}
+
+    def test_the_parcel_company_says_it_came_by_its_number(self):
+        self.bought(number='LS-10001', carrier='Kirjepost')
+        self.told('Tracking LS-10001', '2026-06-12', 'Lampa <orders@lampa.example>', supplier='Lampa', order='LS-10001', parcels=[{'state': 'shipped', 'number': 'KP7712345678'}])
+        self.delivered()
+        self.assertEqual(self.rows()['LS-10001'], [('KP7712345678', 'delivered')])
+
+    def test_and_without_a_number_when_only_one_waits_for_that_company(self):
+        self.bought(carrier='Kirjepost')
+        self.delivered()
+        self.assertIn('delivered', [s for _, s in self.rows()['LS-10001']])
+
+    def test_not_when_two_wait_for_it(self):
+        self.bought(carrier='Kirjepost'), self.bought('NX-20002', 'Nordlys', 'Wool coat', carrier='Kirjepost')
+        self.delivered()
+        self.assertNotIn('delivered', [s for r in self.rows().values() for _, s in r])
+
+    def test_not_from_another_company_nor_long_after(self):
+        self.bought(carrier='Kirjepost')
+        self.delivered('Fastbud')
+        self.delivered(on='2026-06-19', number='KP9912345678')
+        self.assertNotIn('delivered', [s for r in self.rows().values() for _, s in r])
+
+    CABLE = [{'name': 'USB C cable braided 2 m 100 W'}]
+
+    def market(self, title, on, **said):
+        return self.told(title, on, 'Farmarket <transaction@notice.farmarket.example>', supplier='Farmarket', items=self.CABLE, **said)
+
+    def test_one_thing_that_went_wrong_and_was_sent_again_is_one_row(self):
+        self.market('Problem', '2026-06-13', order='8100110011', parcels=[{'state': 'problem', 'number': 'LP00100200CN'}])
+        self.market('Sent again', '2026-06-17', parcels=[{'state': 'shipped', 'number': 'LP00900800CN'}])
+        self.assertEqual(self.rows(), {'8100110011': [('LP00100200CN', 'problem'), ('LP00900800CN', 'shipped')]})
+
+    def test_the_same_thing_in_two_orders_is_two_rows(self):
+        self.market('Shipped', '2026-06-13', order='8100110011', parcels=[{'state': 'shipped', 'number': 'LP00100200CN'}])
+        self.market('Problem', '2026-06-17', order='8100220022', parcels=[{'state': 'problem', 'number': 'LP00900800CN'}])
+        self.assertEqual(len(self.rows()), 2)
+
 if __name__ == '__main__':
     unittest.main()

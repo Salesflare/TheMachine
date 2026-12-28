@@ -454,6 +454,10 @@ def _buy(db, g, area, shops, clear, called, wrote):
     bought = stated or papers[0]['at'][:10]
     parts = parcels(papers)
     delivered = max((i['delivered_on'] for i in parts if i.get('delivered_on')), default=None)
+    if back := max((p['at'][:10] for p in papers if p['role'] == 'return'), default=None):
+        for i in parts:  # it goes back, so it came, though nothing says when
+            if i.get('state') in ('shipped', 'out', 'pickup', 'delayed') and i['at'][:10] < back:
+                i.update(state='delivered', by='return')
     supplier, senders = _first(papers, 'supplier'), _senders(g, papers, called) if g.several or g.markets else []
     # what the marketplace itself says of returns and warranty counts before what its seller does
     terms = sorted(papers, key=lambda p: p['event'] in g.markets) if g.markets else papers
@@ -649,12 +653,13 @@ def refs(db, said_id):
 
 def _said(db, papers):
     return [dict(r) | {'said': json.loads(r['said'])} for r in db.execute(
-        'SELECT id,row_id,event_id,what_kind,said FROM admin_said WHERE event_id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(sorted({p['event'] for p in papers})),))]
+        'SELECT id,row_id,event_id,what_kind,said,created_at FROM admin_said WHERE event_id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(sorted({p['event'] for p in papers})),))]
 
 
-def _arrived(row, day):
+def _arrived(row, day, said):
+    """The owner's word on what was coming when they gave it; one sent, or in trouble, after that isn't there yet."""
     for i in row.get('parcels', ()):
-        if i.get('state') not in lines.OVER:
+        if i.get('state') not in lines.OVER and (i.get('at') or '') <= said:
             i.update(state='delivered', delivered_on=day, by='owner')
     for what, term in (('return', 'return_days'), ('warranty', 'warranty_months')):
         k = row.get(what)
@@ -698,7 +703,7 @@ def _put_right(rows, said):
                     if isinstance(value, dict) and item['name'] == value.get('name'):
                         item['manual'] = {k: v for k, v in value.items() if k != 'name'}
             elif field == 'arrived':  # the parcels that were still coming; a term from the delivery has its day now
-                _arrived(row, value)
+                _arrived(row, value, c['created_at'])
             elif field == 'files':  # the owner's own (own.py)
                 row['files'] = [*row.get('files', ()), *value]
             elif field == 'unfile':

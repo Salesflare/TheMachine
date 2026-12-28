@@ -25,6 +25,7 @@ FAR = 60          # days between two messages about one order at most, by its nu
 CLOSE = 2         # and without one
 PAY_LATER = 45    # a payment this long after the order
 PARCEL = 21       # a parcel notice
+LATER = 5         # a delivery this long after the day the shop gave
 LIST = 3          # a message with the numbers of so many orders is a list of them, and ties none
 ROWS = 60         # rows one round looks at
 MOST = 400        # rows held beside one
@@ -135,6 +136,9 @@ class Side:
         self.bare = bool(self.shops) and not (self.numbers or self.items or self.sums)
         self.follows = self.payer or self.carrier or self.bare  # it belongs to one order at most
 
+    def froms_(self):
+        return {self.froms.get(e) or '' for e in self.events}
+
     def says(self, number):
         """Whether one of its messages has this number, standing on its own."""
         if len(number) < 5 or sum(c.isdigit() for c in number) < 4:
@@ -239,6 +243,8 @@ def judge(a, b):
             market = 0 if a.payer or b.payer or a.carrier or b.carrier else a.first if in_b - in_a else b.first if in_a - in_b else _market(a, b)
             return f'yes {market}'
         return 'ask 0'
+    if _came(a, b) or _came(b, a):
+        return 'came'
     if _elsewhere(a, b) or _elsewhere(b, a):
         return ''
     if money is False or not alike and a.items and b.items and not (a.payer or b.payer or all(named) or money and any(named)):
@@ -262,6 +268,21 @@ def judge(a, b):
     if alike or money and any(named) or all(named):
         return 'ask 0'
     return ''
+
+
+def _came(x, y):
+    """Whether x is a parcel company's word that something was delivered, and y waits for a parcel its shop sent with that company
+    without saying a number. Sure only when nothing else waits then (look)."""
+    if any(p['role'] != 'parcel' or p.get('order') for p in x.paper.values()) or x.items or x.sums or not y.shops or not _waits(y):
+        return False
+    came = [p['at'][:10] for p in x.paper.values() for i in p.get('parcels', ()) if i.get('state') == 'delivered']
+    company = {_key(n) for n in (*x.names, *x.froms_())} | {carriers.site_of(s).casefold() for s in x.sites} - {''}
+    for i in y.row.get('parcels', ()):
+        if came and i.get('state') in ('shipped', 'out', 'delayed') and not i.get('number') and _key(i.get('carrier') or '') in {_key(c) for c in company}:
+            last = max(i.get('expected') or '', i['at'][:10])
+            if i['at'][:10] <= came[0] <= (dt.date.fromisoformat(last) + dt.timedelta(days=LATER)).isoformat():
+                return True
+    return False
 
 
 def _waits(side):
@@ -310,6 +331,9 @@ def look(db, areas, limit=ROWS):
                 else:
                     found[other.id] = verdict
         # a message that has the numbers of several orders is a list of them; a parcel that may be of several purchases is no question
+        if 'came' in found.values():  # the only parcel it can be, or it says nothing
+            open_ = [i for i, v in found.items() if v in ('came', 'maybe')]
+            found = {i: 'yes 0' if v == 'came' else v for i, v in found.items() if len(open_) == 1 or v not in ('came', 'maybe')}
         sure = [i for i, v in found.items() if v.startswith('yes')]
         if me.follows and len(sure) > 1:
             found = {}
