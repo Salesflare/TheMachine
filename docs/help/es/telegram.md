@@ -5,7 +5,7 @@ summary: Recibe tus tareas en Telegram con los mismos botones que en el panel y 
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 332d423d11382689
+translated: 2d385d0461f784bd
 ---
 ## Qué hace
 
@@ -27,6 +27,15 @@ En una Machine alojada:
 Puedes añadirlo cuando quieras.
 
 En tu propio ordenador, el instalador te lo pedirá. También puedes ejecutar `assistant telegram on` con tu ID de usuario de Telegram.
+
+## Qué cambia en tu OpenClaw
+
+Solo en tu propio ordenador y mientras tus tareas lleguen a través del bot de OpenClaw. El instalador configura dos cosas en OpenClaw, una sola vez, solo si no habías configurado ninguna, y te lo indica:
+
+- Desactiva las vistas previas de enlaces (`channels.telegram.linkPreview`). De lo contrario, Telegram abre automáticamente el primer enlace de un mensaje antes de que lo pulses.
+- Anota qué mensaje recibió respuesta (`logging.audit.messages`), si conectaste [Salud de tu Machine](gateway-log.md). La nota se queda en tu ordenador y no incluye el texto de los mensajes. Así puedes saber si algún mensaje se quedó sin respuesta.
+
+Cámbialas cuando quieras: The Machine no volverá a configurarlas. Con un bot que solo use The Machine (más abajo), no necesita ninguna de las dos cosas ni las configura.
 
 ## Dale un bot propio a tus tareas
 

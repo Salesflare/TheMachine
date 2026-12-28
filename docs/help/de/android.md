@@ -5,7 +5,7 @@ summary: Benachrichtigungen und Anrufe auf deinem Android-Handy über die The Ma
 covers: connector:android
 code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
-translated: be8e5b3a3bea89c6
+translated: bda1a3e8b2a76951
 ---
 ## Was sie liest
 
@@ -16,6 +16,8 @@ Bei Apps mit mehreren Konten, etwa Gmail oder Slack, werden Benachrichtigungen n
 Nachrichten in deinem Chat mit dem eigenen Telegram-Bot deiner Machine sind eigene Hinweise. Sie bleiben erhalten, werden aber nie auf Aufgaben geprüft und nie als Quelle einer Aufgabe angezeigt.
 
 Benachrichtigungen aus anderen Apps kommen immer an. Dazu gehören WhatsApp, Teams, LinkedIn, X, Salesflare und Google Calendar, denn ihre Verbindungen lesen nur einen Teil der Benachrichtigungen oder können nicht erkennen, zu welchem Konto eine Benachrichtigung gehört. Über die OpenClaw App werden Benachrichtigungen von WhatsApp, Telegram, Signal und Discord nicht weitergeleitet.
+
+Mehrere Nachrichten hintereinander im selben Chat kommen alle an, bis zu den letzten 30 Zeilen. Das gilt auch, wenn die Benachrichtigung nur die neueste Nachricht anzeigt.
 
 Auch Personen, die dir im Messenger, auf Instagram oder per SMS schreiben, werden in deinem Graph erfasst, selbst wenn die Nachricht nur auf dem Handy angezeigt wird. Ein vollständiger Name, der genau zu einer Person passt, die du kennst, wird mit dieser Person verknüpft. Andernfalls bleibt der Chat eigenständig und du kannst ihn zusammenführen. Wenn zwei Personen, die du kennst, denselben Namen haben, wird der Chat mit keiner von beiden verknüpft. Ein Vorname, ein Benutzername oder eine Nachricht von einer unbekannten Person wird mit niemandem verknüpft.
 
@@ -52,6 +54,8 @@ Benachrichtigungen werden dann übertragen, sobald sie eingehen. Wenn das Handy 
 Wenn eine Wear OS-Uhr mit demselben Android-Handy gekoppelt ist, installiere The Machine auch auf der Uhr, um Spracheingaben, deine Aufgaben und Besprechungsnotizen zu erfassen. Siehe [Wear OS-App](wear-os.md).
 
 ### Oder über die OpenClaw App
+
+Das funktioniert nur auf einer Machine, die noch OpenClaw nutzt. Überall sonst verwendest du die The Machine App.
 
 Auf einer gehosteten Machine:
 

@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5a5114887bf3f15e
+translated: 5fd382a3d217b725
 ---
 Wear OS 컴패니언 앱은 Google Play에서 [Android용 The Machine](mobile-app.md)을 설치하면 함께 제공돼요(Wear OS 4 이상). 페어링된 Android 휴대전화의 기존 로그인 정보를 사용하므로 워치에서 따로 페어링하거나 로그인할 필요가 없어요.
 
@@ -95,7 +95,7 @@ Wear OS 6에서는 워치 앱에 전용 워치 페이스가 포함돼요. 앱을
 
 오디오는 30초 단위로 휴대전화에 스트리밍돼요. 내 Machine은 [음성 입력](voice-input.md)과 같은 방식으로 내용을 텍스트로 변환하고, 녹음 시간이 겹치는 캘린더 회의와 연결해 회의 메모와 후속 할 일을 작성해요. 시간이 겹치는 회의가 여러 개면 다른 사람과 함께하는 회의를 혼자 참석하는 회의보다 먼저 선택하고, Zoom, Meet 또는 Teams 링크가 있는 회의를 링크가 없는 회의보다 먼저 선택해요. 해당하는 회의가 명확하지 않으면 메모를 내 메모로 저장해요.
 
-메모가 준비되면 휴대전화와 워치에 **메모 준비 완료**가 표시돼요. **할 일**에는 메모의 전체 요약이 담긴 **14:02 녹음 메모**(또는 회의 이름을 사용한 **메모**)가 추가되고, **메모 읽기**를 누르면 메모가 열려요. 다른 사람이 맡지 않은 다음 단계는 내 할 일로 지정돼요.
+메모가 준비되면 휴대전화와 워치에 **메모 준비 완료**가 표시돼요. **14:02 녹음 메모**(또는 **회의 이름 메모**) 할 일에 전체 요약이 들어 있고, **메모 읽기**를 누르면 메모가 열려요. 다른 사람에게 맡겨지지 않은 다음 단계는 내 할 일로 지정돼요. AI 사용 한도에 도달하면 한도가 해제된 뒤 3일 이내에 메모가 도착해요.
 
 내 Machine에서 각 클립을 받았다고 확인하는 즉시 워치와 휴대전화에서 오디오가 삭제돼요. 내 Machine에서 설정한 AI 제공업체 외에는 제3자에게 아무것도 전송되지 않아요.
 

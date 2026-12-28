@@ -5,7 +5,7 @@ summary: Je Todoist-taken die er nu toe doen, worden to-do's. Je to-do's verschi
 covers: connector:todoist
 code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: 88577d16388ca126
+translated: 6052214cadf8b332
 ---
 ## Wat wordt ingelezen
 
@@ -58,7 +58,7 @@ Je kunt dit stopzetten door **Taken toevoegen en afronden** uit te schakelen ond
 
 ## Koppelen
 
-1. Ga in het dashboard naar **Koppelingen**, **+ Toevoegen** en kies Todoist. Of ga op een gehoste Machine naar de installatiepagina op app.themachine.computer/setup en kies **Meer bronnen** en Todoist. Koppel je Machine op je eigen computer eerst aan je account.
+1. Ga in het dashboard naar **Koppelingen** > **Projecten en taken** > Todoist. Of kies op de installatiepagina van een gehoste Machine op app.themachine.computer/setup **Meer bronnen** > Todoist. Koppel Todoist op je eigen computer eerst aan je account.
 2. Druk op **Inloggen met Todoist** en geef toegang.
 3. Zodra je terug bent in The Machine, controleert hij de login en toont hij je Todoist-account.
 

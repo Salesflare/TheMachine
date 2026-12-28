@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: b566098d4e37bad7
+translated: 84c45b5ef229ae4a
 ---
 Fleetでは，The Machine Networkを通じて，Machineがチーム，家族，友達のMachineと連携できます。Machine同士のやり取りはエンドツーエンドで暗号化され，Machineは設定したルールに従ってのみ応答します。
 
@@ -20,7 +20,7 @@ Networkのメッセージ形式バージョン2では，ハイブリッド耐量
 
 ## Fleetタブ
 
-Fleetに参加すると表示されます。Fleetごとのペインに続いて，友達，Network，共有，アクティビティが表示されます。オーナーと管理者には**管理**も表示され，Graphを共有するWork Fleetには**共有内容**も表示されます。
+Fleetに参加すると表示されます。各Fleetのペインのほか、友達、Network、共有、アクティビティがあります。オーナーと管理者には**管理**も表示され、Graphを共有するWork Fleetには**共有内容**も表示されます。
 
 ## 料金，Fleetからの退出，新しいFleetの開始
 
@@ -58,7 +58,7 @@ Machineは，チームのGraphですでに共有されている顧客とのス�
 
 Machineは，この会社の仕事のToDoを準備するときに，該当する学びを使います。自分の情報，ルール，スキルが優先され，個人的なToDoには使われません。学びを使ったToDoには，「チームの学びを使用：返金はサポート用受信トレイから送る」のように表示されます。そこで**削除**を選ぶと，Fleet全体から削除されます。
 
-Fleetのメンバーなら誰でも学びを**削除**できます。削除すると全員の画面から消え，再作成もされません。学びの共有を停止するには，設定の「セキュリティ」で**学びの共有を提案**をオフにします。慎重なセキュリティ設定のWork Fleetでは，学びは作成されません。
+Fleetのメンバーなら誰でも学びを**削除**できます。削除すると全員から見えなくなり、再作成されません。学びの作成を止めるには、設定の「セキュリティ」で**The Machineの改善に協力**をオフにします。慎重なWork Fleetでは学びは作成されません。
 
 ## チームのブリーフ
 

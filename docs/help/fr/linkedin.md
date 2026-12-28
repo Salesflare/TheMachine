@@ -5,7 +5,7 @@ summary: Vos messages LinkedIn, lus dans le navigateur connecté de votre Machin
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 1d56bc7078827fbf
+translated: 766064361250b4c1
 ---
 ## Ce que la connexion lit
 
@@ -29,7 +29,9 @@ La lecture est très lente : une page à la fois, à quelques minutes d’interv
 
 ## Changements de poste et anniversaires
 
-Une fois par jour, elle consulte aussi la page de rattrapage de LinkedIn : les personnes qui ont changé de poste et celles dont c’est l’anniversaire. Ces informations concernent les personnes déjà présentes dans votre Graph. Les anniversaires professionnels sont exclus.
+Cette fonctionnalité est encore en test et désactivée. Sur une Machine que vous gérez vous-même, `linkedin_catch_up` dans `config.json` l’active.
+
+Une fois par jour, elle consulte aussi la page Catch up de LinkedIn : les personnes qui ont changé de poste et celles qui fêtent leur anniversaire. Ces informations sont ajoutées aux personnes déjà présentes dans votre Graph. Les anniversaires professionnels sont exclus.
 
 Un changement de poste crée une tâche uniquement si une personne avec qui vous êtes réellement en contact a changé d’entreprise et que vous n’avez pas échangé depuis. La tâche comprend un court brouillon à l’endroit où vous lui écrivez habituellement. Le message n’est envoyé que lorsque vous l’envoyez. Il y en a au maximum un par jour et deux par semaine, mais la plupart des semaines, aucun.
 
@@ -84,9 +86,8 @@ Un jour ouvré, elle vous prévient une seule fois avec une tâche et une notifi
 - Votre session LinkedIn est déconnectée : appuyez sur **Se connecter à LinkedIn**. La séquence reprend automatiquement dans les quelques heures qui suivent votre connexion.
 - La limite imposée par LinkedIn est atteinte : la séquence reprend automatiquement après une semaine. La limite quotidienne du compte est d’abord réduite de moitié. Augmentez-la de nouveau avec **Limites**.
 - LinkedIn demande une vérification de sécurité : appuyez sur **Ouvrir LinkedIn**, effectuez la vérification, puis appuyez sur **Reprendre**. La séquence ne reprend jamais sans vous. Toutes les séquences de ce compte LinkedIn sont en attente, tout comme la lecture des changements de poste et des anniversaires, jusqu’à ce que LinkedIn fonctionne à nouveau normalement.
-- Si vous appuyez sur **Mettre en pause** pour une séquence arrêtée automatiquement, elle reste en pause jusqu’à ce que vous appuyiez sur **Reprendre**.
-
-- **Peut agir** a été désactivé pour LinkedIn : la séquence reprend dès que l’option est réactivée.
+- Une séquence qui reprend automatiquement indique quand. Pour la laisser en pause jusqu’à ce que vous appuyiez sur **Reprendre**, ouvrez-la avec **Modifier**, puis appuyez sur **La garder en pause**.
+- L’option **Envoyer les messages après votre approbation** était désactivée pour LinkedIn, sous **Détails**. Elle se réactive dès que vous la réactivez.
 - Le compte LinkedIn associé n’est plus connecté : reconnectez LinkedIn, puis approuvez de nouveau la séquence avec **Modifier**.
 
 Une séquence que vous avez mise en pause vous-même reste en pause jusqu’à ce que vous la repreniez.

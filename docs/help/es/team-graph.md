@@ -5,19 +5,19 @@ summary: Experimental. Comparte el trabajo con clientes con tu Fleet de trabajo,
 covers: team-graph
 code: machine/shared_graph/core.py, machine/fleet/trust.py, machine/app/teammate_line.py, dashboard.html
 order: 2
-translated: 0f3c3db0b92c960f
+translated: 578b076d925bf7b5
 ---
 En un Fleet de trabajo, tu Machine puede compartir el trabajo con clientes con las Machines de tus compañeros, como en un CRM compartido. Es **Experimental** y está desactivado de forma predeterminada.
 
 ## Activarlo
 
-Un administrador activa **Compartir el Graph en este Fleet** en **Qué se comparte** y confirma que la empresa puede compartir este correo y que se lo ha comunicado a sus empleados. Todos pueden ver si está activado.
+Un administrador activa **Compartir el Graph en este Fleet** en **Qué se comparte** y confirma que la empresa puede compartir estos correos y que ya se lo ha comunicado a sus empleados. Todos pueden ver si está activado.
 
 Si se exige el correo o el calendario de trabajo de todos, también se activa. Después, cada persona elige qué más compartir en **Tus conexiones**. La primera vez que un nuevo compañero comparte algo, se espera una hora para que pueda mantenerlo en privado primero.
 
 ## Tus conexiones
 
-**Tus conexiones**, en **Qué se comparte**, muestra cada conexión con un interruptor. Las conexiones de trabajo del dominio de tu Fleet están activadas de forma predeterminada. Las de dominios de otras empresas están desactivadas y muestran «Otra empresa, no compartida». Esto también se aplica a las conexiones de tu propia empresa cuando el Fleet pertenece a un cliente. Las conexiones personales nunca se comparten. Al desactivar una conexión, se retira lo que se había compartido.
+En **Tus conexiones**, dentro de **Qué se comparte**, aparece cada conexión con un interruptor. Las conexiones de trabajo del dominio de tu Fleet empiezan activadas. Las de otros dominios de empresa empiezan desactivadas y muestran «Otra empresa, no se comparte». Lo mismo ocurre con las de tu propia empresa si el Fleet es de un cliente. Las conexiones personales nunca se comparten. Si desactivas una, se retira lo que se haya compartido desde ella.
 
 El calendario de otra persona que lees con tu propia cuenta aparece con su propio nombre, como personal.
 
@@ -82,11 +82,11 @@ Las conversaciones sobre la compra, venta o inversión en una empresa, así como
 
 ## Antes de compartir por primera vez
 
-La primera vez que compartas algo, se enviará automáticamente una hora después de que tu Machine te avise. Durante esa hora, abre **Fleet** y luego **Qué se comparte** para ver, por organización, las conversaciones con clientes que se compartirían. Toca **Mantener en privado** en las que quieras excluir o **Compartir ahora** para enviarlas de inmediato. Los administradores pueden ver quién aún no ha compartido nada.
+Tu primer contenido se comparte automáticamente una hora después de que tu Machine te avise. Durante esa hora, abre **Fleet** y luego **Qué se comparte** para ver los hilos de clientes que se compartirían, agrupados por organización. Toca **Mantener en privado** en cualquiera de ellos o **Compartir ahora** para compartirlo al momento. Los administradores pueden ver quién aún no ha compartido nada.
 
 ## Qué se comparte
 
-Mientras el uso compartido esté activado, **Fleet** › **Qué se comparte** muestra todo: el recuento por tipo, cada conversación compartida y el motivo por el que se compartió, las conversaciones que aparecen en **¿Compartir esto?** y lo que mantienes en privado. Toca un asunto para leerlo. **Ajustes** y la etiqueta de cada conversación también llevan a esta página.
+Mientras el uso compartido esté activado, **Fleet** › **Qué se comparte** lo muestra todo: el recuento de cada tipo, cada hilo compartido y el motivo por el que se compartió, los que aparecen en **¿Compartir esto?** y lo que mantienes en privado. Toca un asunto para leerlo. **Ajustes** y la etiqueta de cada hilo también llevan a esta página.
 
 Las conversaciones nuevas con clientes esperan una hora antes de compartirse, para que tengas tiempo de cambiar de opinión. Se comparten durante la media hora siguiente. Al dejar de compartir o marcar algo como **Mantener en privado**, el cambio llega al equipo en un máximo de 5 minutos.
 
@@ -116,7 +116,7 @@ Desde ese momento, no recibirá nada nuevo. Lo que haya compartido seguirá disp
 
 ## Desactivar el uso compartido para todos
 
-Un administrador desactiva **Compartir el Graph en este Fleet** en **Qué se comparte**. Dejará de compartirse contenido nuevo y la página lo indicará.
+Un administrador desactiva **Compartir el Graph en este Fleet** en **Qué se comparte**. No se comparte nada nuevo y la página lo indica.
 
 **Desactivar** conserva lo que los compañeros ya tienen. **Desactivar y quitar los datos compartidos** hace que todas las Machines los eliminen. Si se vuelve a activar el uso compartido, cada persona revisará primero el contenido.
 

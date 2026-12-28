@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 74b3287cf49fcc96
+translated: 937ecfbdb1dc9934
 ---
 ## O que ele lê
 
@@ -16,22 +16,24 @@ Seus eventos dos últimos 7 dias até os próximos 30 dias, incluindo as ocorrê
 
 Nada por conta própria. Ele nunca responde a um convite e só convida pessoas depois que você aprova cada uma pelo nome e endereço.
 
-Se o acesso permitir alterações nos calendários, você pode adicionar, alterar ou excluir um evento sem convidados no seu calendário ou em um calendário compartilhado que tenha permissão para editar. Você confirma cada alteração tocando, no [Calendário](calendar.md) ou em uma tarefa que ofereça essa opção. Um acesso feito por **Conectar Google** só permite leitura.
+Se a conexão permitir alterações em calendários, você poderá adicionar, alterar ou excluir eventos sem convidados, no seu calendário ou em um calendário compartilhado que possa editar. Cada alteração depende de um toque seu: na [Calendário](calendar.md) ou em uma tarefa que ofereça essa opção.
+
+**Conectar Google**, **Entrar com o Google** e `assistant connect calendar` pedem ao Google apenas acesso de leitura. No seu computador, uma conexão com `gog` à qual você tenha dado acesso para alterar calendários poderá fazer alterações.
 
 No seu computador, uma tarefa também pode oferecer uma alteração em outro calendário da sua conta do Google, que não esteja em **Conexões**. Ela informa o nome do calendário e da conta e nada muda até você tocar. Quando você pede a alteração diretamente, sua Machine também pode fazer isso na hora.
 
-No seu calendário, você também pode convidar pessoas pelo formulário do [Calendário](calendar.md). O botão informa quantas pessoas serão convidadas, e o Google envia os convites quando você toca nele.
+Com uma conexão que permita alterações, você também pode convidar pessoas pelo formulário da [Calendário](calendar.md). O botão informa quantas pessoas receberão um convite, e o Google envia os convites quando você toca nele.
 
 ### Convidar pessoas por uma tarefa
 
-Peça isso em uma tarefa, por exemplo: "coloque isso na quinta-feira às 3 e convide Sam". A tarefa mostra cada convidado com nome e endereço, e o botão informa quantos serão convidados: **Adicionar e convidar 2**. O Google envia os convites por e-mail depois que você aprova, nunca antes. Se os convidados, o horário ou o título do evento tiverem mudado, nada será enviado. A tarefa avisa você, e será preciso pedir novamente.
+Isso requer uma conexão que permita alterações. Peça isso em uma tarefa, por exemplo: “coloque isso na quinta-feira às 3 e convide Sam”. A tarefa mostra cada convidado com nome e endereço, e o botão informa quantos serão convidados: **Adicionar e convidar 2**. O Google envia o convite por e-mail depois que você aprova, nunca antes. Se os convidados, o horário ou o título do evento tiverem mudado desde então, nenhum convite será enviado. A tarefa avisa, e você pode pedir novamente.
 
 - Ela também pode adicionar convidados a um evento que você organiza ou removê-los. Se um evento já tiver convidados, uma tarefa não fará mais nenhuma alteração nele.
 - Os convidados podem ser pessoas das mensagens da tarefa ou alguém cujo nome ou endereço você informar. Se alguém tiver dois endereços ou duas pessoas tiverem o mesmo nome, ela perguntará qual você quer.
 - Vários eventos de uma vez, até 12, aparecem em uma única lista com um botão, por exemplo, **Adicionar 9 eventos e convidar 2**. A lista informa a data de cada evento. Se não for possível fazer algo, a linha correspondente explica o motivo, e o botão oferece tentar novamente só para esse evento.
 - Se o evento já estiver no seu calendário com alguns desses convidados, ela oferece adicionar os demais para que ninguém receba o convite duas vezes.
 - Em [Falar](talk-live.md), a pergunta informa os convidados, e você responde sim. Se houver mais de cinco convidados, eles ficam aguardando na tela.
-- Isso funciona no seu calendário, se o acesso permitir alterações. Em um calendário compartilhado com você, ela oferece o evento sem convidados e avisa você. Não é possível alterar calendários do Outlook pela The Machine.
+- Funciona no seu calendário. Em um calendário compartilhado com você, ela oferece o evento sem convidados e avisa disso. Não é possível alterar calendários do Outlook pela The Machine.
 
 ## Conectar
 

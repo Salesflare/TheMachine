@@ -5,7 +5,7 @@ summary: La settimana che ti aspetta, tutto in un unico posto: riunioni, attivit
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
-translated: 318b2417ff1d1345
+translated: c974fd20a3119669
 ---
 ## Cosa mostra
 
@@ -25,7 +25,7 @@ Un programma concordato insieme è una sola promessa, contrassegnata da «Con» 
 
 ## Agenda, settimana o mese
 
-- **Agenda** elenca ogni giorno. Scorri verso il basso per i giorni successivi, oppure verso l’alto o tocca **Mostra giorni precedenti** per quelli precedenti. Torna indietro fino a una settimana prima del collegamento del calendario e mostra in alto una riga che indica da quale giorno. Quando è disponibile la [cronologia](history.md), torna indietro di circa un anno.
+- **Agenda** mostra ogni giorno. Scorri verso il basso per i giorni successivi, oppure verso l’alto (o tocca **Mostra giorni precedenti**) per quelli precedenti. Torna indietro fino a una settimana prima che tu abbia collegato il calendario e mostra in alto da quale giorno parte. Quando è disponibile la [cronologia](history.md), torna indietro di circa un anno. Il calendario viene letto con 30 giorni di anticipo, quindi per i giorni successivi compare **Non ancora letto**.
 - **Settimana** mostra una griglia dal lunedì alla domenica. Sul telefono mostra tre giorni.
 - **Mese** mostra l’intero mese. Sul computer mostra fino a tre elementi al giorno; sul telefono mostra dei punti. Tocca un giorno per vedere l’elenco degli eventi.
 
@@ -60,16 +60,22 @@ Per un viaggio non ancora iniziato, la tua Machine indica cosa manca, per esempi
 - Ogni riga indica da chi proviene la prenotazione, per esempio **Da Example Tickets**, e apre il relativo messaggio.
 - Se dal messaggio è stata creata un’attività, per esempio per pagare i biglietti, **Apri l’attività** la mostra.
 - Se una prenotazione cambia, la relativa riga si aggiorna; se viene annullata, scompare. Quando tutte le prenotazioni vengono annullate, scompare anche il viaggio o l’evento.
-- Un rimborso in ritardo ha una sua attività. Se il codice di prenotazione corrisponde a qualcosa nel viaggio, la relativa riga mostra **Apri l’attività**.
 - Una prenotazione per qualcun altro, per esempio il volo di un collega inoltrato a te, non viene aggiunta ai tuoi viaggi.
 
 ### Il prossimo viaggio sopra le tue attività
+
+La funzione è ancora in fase di test ed è disattivata. Su una Machine che gestisci autonomamente, impostando `trip_line` in `config.json` puoi attivarla.
 
 Dalla settimana che precede un viaggio fino alla sua conclusione, una riga sopra le tue attività lo mostra: le date e poi il volo, treno, autobus o traghetto di domani o di oggi, con orario e posto. Se un messaggio modifica un orario, per due giorni la riga mostra sia il nuovo orario sia quello precedente.
 
 Se hai un alloggio solo per alcune notti, la riga appare due settimane prima e indica quante notti non hai prenotato, per esempio **1 notte senza alloggio**. Anche la fascia del Calendario mostra questo conteggio.
 
-Tocca la riga per aprire il viaggio. **×** la nasconde per quel viaggio su tutti i tuoi dispositivi. Non è un’attività e non invia notifiche. Su una Machine che gestisci tu, `trip_line` in `config.json` la attiva.
+Se questa riga è attiva, nella pagina del viaggio vengono mostrati anche gli annullamenti:
+
+- Una prenotazione annullata resta nella pagina, in tono attenuato, con l’etichetta **Annullata: …**, mentre il resto del viaggio prosegue.
+- Un [rimborso](promises.md#refunds) promesso per una prenotazione appare nella riga corrispondente: viene indicato quando è previsto, se è in ritardo o se è arrivato. Per un rimborso in ritardo viene creata un’attività che indica il viaggio. **Apri l’attività** la apre.
+
+Tocca la riga per aprire il viaggio. **×** lo nasconde per quel viaggio su tutti i tuoi dispositivi. Non è un’attività e non invia mai notifiche.
 
 ### Come vengono lette le prenotazioni
 
@@ -107,7 +113,9 @@ Puoi aprire i dettagli della riunione ovunque la trovi: nella cronologia, nei ri
 
 ## Aggiungere o modificare un evento
 
-Da qui puoi modificare il tuo calendario Google. Outlook e gli altri calendari sono di sola lettura. **Nuovo evento** ne aggiunge uno (sul telefono si trova sotto **+** nella barra superiore): scegli il calendario, un titolo e l’orario. Fai clic su un evento senza invitati in quel calendario per modificarlo o **Elimina** (tocca due volte).
+Puoi modificare il tuo calendario Google solo se il relativo accesso consente di apportare modifiche. I calendari configurati da The Machine sono di sola lettura, quindi gli eventi vanno modificati direttamente in Google Calendar. [Quali accessi consentono di apportare modifiche](google-calendar.md#what-it-can-do). Outlook e gli altri calendari sono di sola lettura.
+
+Con un accesso che consente di apportare modifiche, **Nuovo evento** ne crea uno (sul telefono lo trovi sotto **+** nella barra superiore): scegli il calendario, un titolo e l’orario. Fai clic su un evento senza invitati in quel calendario per modificarlo o per **Elimina** (tocca due volte).
 
 Quando inizi a digitare, **Dove** suggerisce dei luoghi: prima quelli che hai già usato e le tue organizzazioni, poi gli indirizzi di [OpenStreetMap](https://www.openstreetmap.org), una mappa gratuita. Per cercare vengono inviate solo le parole che digiti. Scegli un suggerimento o lascia il testo che hai scritto.
 
@@ -119,7 +127,21 @@ Anche un’attività può suggerire una modifica, per esempio l’aggiunta di un
 
 Non hai ancora riunioni? Se non hai collegato un calendario, **Collega il tuo calendario** apre Connessioni. Puoi collegare [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) o [un altro calendario](other-calendars.md).
 
+## Giorni di scuola
+
+Quando riceve un’email da una scuola, un asilo, un club o un campo estivo che comunica la chiusura della scuola, un’uscita anticipata o una gita, una partita o uno spettacolo di tuo figlio, la tua Machine può segnare quel giorno. Legge anche queste email quando te le inoltra il tuo partner. A partire da una settimana prima, una riga sopra le attività indica l’evento, per esempio «Scuola chiusa ven 15 gen». Il riepilogo del mattino mostra gli eventi di oggi e domani.
+
+Viene creata un’attività se un giorno di chiusura cade in un tuo giorno lavorativo o se quel giorno devi fare qualcosa: andare a prendere tuo figlio prima, portare qualcosa, firmare o pagare. Arriva due settimane prima, una sola volta, e non viene creata se da quell’email è già stata creata un’altra attività. Per un giorno di chiusura, **Aggiungi al calendario** lo aggiunge al tuo calendario personale. Non viene aggiunto nulla finché non lo tocchi.
+
+Lo stesso giorno menzionato in più email appare una sola volta. Se un’email successiva lo sposta o lo annulla, la riga si aggiorna e un’attività su cui non hai fatto nulla si chiude automaticamente. Se la tua Machine conosce la classe di tuo figlio, perché gliel’hai detto, ignora le altre classi. Altrimenti, la riga indica la classe menzionata nell’email. Non indovina mai di quale figlio si tratta.
+
+Tocca la riga per leggere l’email. **×** la nasconde. È sempre Personale: non appare mai in una pagina di Lavoro e non viene mai condivisa con il tuo team.
+
+La funzione è ancora in fase di test ed è disattivata. Su una Machine che gestisci autonomamente, impostando `school_days` in `config.json` puoi attivarla. Vengono lette al massimo cinque email al giorno, usando il [modello](model.md) che usi per il lavoro oppure, con IA inclusa, il modello più grande, fino al raggiungimento dell’80% dell’utilizzo mensile. La funzione non è disponibile con un modello piccolo.
+
 ## Programmi dalle tue chat
+
+La funzione è ancora in fase di test ed è disattivata. Su una Machine che gestisci autonomamente, impostando `chat_plans` in `config.json` puoi attivarla.
 
 Quando in una chat vi accordate per fare qualcosa in un certo giorno, per esempio «Sabato alle 14 a casa nostra» e «Sì!», la tua Machine può creare un’attività che ti propone di aggiungere l’impegno a Google Calendar. Accanto al messaggio da cui proviene, mostra il giorno scritto per esteso, per esempio «Martedì 12 gennaio». **Aggiungi al calendario** lo aggiunge. Non viene aggiunto nulla finché non lo tocchi, nessuno riceve un invito e non viene inviata alcuna notifica.
 
@@ -129,7 +151,7 @@ Alcune espressioni possono indicare due giorni diversi: «in 8 days» in tedesco
 
 Se non è stata indicata una durata, l’evento dura un’ora. Se non è stato indicato un orario, dura tutto il giorno.
 
-La funzione è ancora in fase di test ed è disattivata. Su una Machine che gestisci tu, `chat_plans` in `config.json` la attiva. Funziona mentre GPT-6.2 Sol legge i tuoi messaggi oppure con [l’IA inclusa](model.md): i [modelli](model.md) che hanno ottenuto risultati sufficienti nei nostri test. Con l’IA inclusa, una chat che potrebbe contenere un impegno viene riletta. Questo consuma parte del tuo limite mensile e si interrompe quando ne hai usato l’80%.
+La funzione è disponibile mentre GPT-6.2 Sol legge i tuoi messaggi o con [IA inclusa](model.md), usando i [modelli](model.md) che hanno ottenuto risultati sufficienti nei nostri test. Con IA inclusa, una chat che potrebbe contenere un appuntamento viene letta una seconda volta. Questo consumo rientra nell’utilizzo mensile e si interrompe quando raggiunge l’80%.
 
 ## Conflitti con gli altri calendari
 
@@ -137,9 +159,11 @@ Quando una riunione di lavoro si sovrappone a un evento nel tuo calendario perso
 
 Se un evento si sovrappone a più elementi, viene creata una sola attività relativa a quell’evento. Se si verifica un’altra sovrapposizione mentre l’attività è aperta, viene aggiunta alla stessa attività. Dopo averla completata o scartata, l’attività viene ricreata solo se una riunione viene creata o modificata in seguito.
 
-Gli eventi di un’intera giornata, liberi o provvisori non vengono considerati; ogni conflitto viene segnalato una sola volta. Anche la posizione di lavoro, il tempo di concentrazione e l’assenza dall’ufficio impostati in Google non vengono considerati. Lo stesso vale per un blocco creato da te che contiene altre riunioni, come una giornata in ufficio: possono sovrapporsi solo le riunioni al suo interno. Un blocco senza altre persone né riunioni, come un volo, può comunque sovrapporsi a un evento con altre persone.
+Gli eventi di un’intera giornata, contrassegnati come liberi o provvisori, non contano. Ogni conflitto viene segnalato una sola volta, a meno che non scompaia e si ripresenti.
 
-Un’attività di lavoro segnala solo la presenza di un conflitto, così il tuo team non vede mai l’evento personale. Solo tu puoi vedere con cosa si sovrappone: i primi due elementi e il numero di quelli successivi. Un’attività su cui non hai fatto nulla si chiude automaticamente se il conflitto riguarda un’altra attività o se non si trattava di un conflitto.
+Non contano nemmeno la località di lavoro, il tempo di concentrazione e l’assenza fuori sede di Google. Non conta neanche un blocco creato da te che contiene altre riunioni, come una giornata in ufficio: possono creare conflitti solo le riunioni al suo interno. Un blocco senza altre persone né riunioni, come un volo, può comunque entrare in conflitto con un evento che coinvolge altre persone.
+
+Un’attività di Lavoro indica solo che c’è un conflitto, così il tuo team non vede mai l’evento personale. Solo tu vedi con cosa entra in conflitto: i primi due elementi e il numero di quelli successivi. Un’attività su cui non hai fatto nulla si chiude automaticamente se sposti, annulli o rifiuti uno dei due eventi, se il conflitto è già segnalato in un’altra attività o se non si trattava di un conflitto.
 
 ## Preparati alle riunioni
 
@@ -167,7 +191,7 @@ Un resoconto di lavoro non legge note personali né informazioni dalla Machine d
 
 Usa le informazioni già presenti sulla tua Machine. Per una prima riunione con una persona di un’azienda, consulta anche la pagina iniziale del sito dell’azienda.
 
-Effettua anche una breve ricerca sul web per il nome della persona e dell’azienda. Usa il tuo accesso a ChatGPT o Claude, che consuma una piccola parte del relativo piano. Se hai configurato un provider di ricerca in OpenClaw, usa quello. Se hai una chiave API di OpenAI o un altro modello e non hai un provider, non viene fatta alcuna ricerca. Per disattivare solo la ricerca tramite il tuo accesso, imposta `meeting_prep_signin_search` su `false` in `config.json`.
+The Machine cerca anche brevemente sul web il nome della persona e dell’azienda. Usa il tuo accesso a ChatGPT o Claude, consumando una piccola parte del relativo piano. Se hai configurato un servizio di ricerca in OpenClaw, usa quello. Con IA inclusa, una chiave API di OpenAI o un altro modello e senza un servizio di ricerca, non viene effettuata alcuna ricerca. Per disattivare solo la ricerca tramite il tuo accesso, imposta `meeting_prep_signin_search` su `false` in `config.json`.
 
 Alla ricerca vengono inviati solo il nome pubblico della persona, il nome dell’azienda e il sito web, mai i tuoi messaggi. I risultati includono un link e vengono riutilizzati per 30 giorni. Con ChatGPT, il modello sceglie il link e non ne viene verificata l’affidabilità: aprilo prima di fare affidamento sulle informazioni. La chat dell’attività mostra **Ha cercato sul web**.
 
@@ -177,7 +201,7 @@ Una riunione ricorrente genera un resoconto solo se è successo qualcosa dall’
 
 Una riunione con il solo team genera un resoconto solo se nelle note precedenti della stessa serie (o con lo stesso titolo, se è presente qualcuno del team) c’è un punto che ti riguarda: un’attività che spetta a te, una domanda rivolta a te, una decisione da prendere o una promessa che hai fatto. Le attività che spettano solo ai colleghi non ne generano uno. Non cerca informazioni sui tuoi colleghi e, quando possibile, arriva la mattina stessa della riunione.
 
-Se non c’è nulla di utile da segnalare, non viene creata alcuna attività. Le riunioni personali o rifiutate non ne generano. Se una riunione viene spostata, la sua attività resta la stessa e mostra il nuovo orario. Un’attività scartata non viene riproposta e quella di una riunione annullata si chiude automaticamente.
+Se non c’è nulla di utile da segnalare, non viene creata alcuna attività. Per le riunioni personali o rifiutate non ne viene creata nessuna. Se una riunione viene spostata, la sua attività resta e viene aggiornata con il nuovo orario. Un’attività scartata non ricompare; se rifiuti o annulli una riunione, la relativa attività si chiude automaticamente.
 
 Se un aggiornamento modifica le informazioni del resoconto, i resoconti aperti delle riunioni future vengono riscritti una sola volta nella nuova versione. Titolo, fonti e posizione nell’elenco rimangono invariati. Un resoconto che hai modificato, posticipato o chiuso resta com’è, così come quello di una riunione che inizia nei prossimi minuti.
 

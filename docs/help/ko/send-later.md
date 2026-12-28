@@ -6,7 +6,7 @@ covers: send-later
 code: machine/store/send_later.py, machine/app/send_later.py, dashboard/todos-send-later.js
 order: 13
 keywords: schedule, scheduled, schedule an email, send at a time, delay, tomorrow morning, unsend, take back
-translated: ff9d89389a6a2a1d
+translated: 3e17c1f6bcb517e7
 ---
 ## 메시지 예약하기
 
@@ -14,7 +14,7 @@ translated: ff9d89389a6a2a1d
 
 [할 일의 대화](cards.md)에서 예약한 답장은 실제로 전송되어야 해당 할 일에 반영돼요.
 
-이메일, Slack, WhatsApp, Telegram, Signal, Teams, Intercom에서 사용할 수 있어요. 새 메시지가 있는지 전송 직전에 확인할 수 없는 LinkedIn과 X에서는 사용할 수 없고, 문서에 다는 답장에도 사용할 수 없어요.
+이메일, Slack, WhatsApp, Telegram, Signal, iMessage, Teams, Intercom에서 사용할 수 있어요. 메시지를 보내기 직전에 새 메시지가 왔는지 내 Machine이 확인할 수 없는 LinkedIn과 X에서는 사용할 수 없고, 문서에 다는 답장에도 사용할 수 없어요.
 
 **새 이메일**에서도 사용할 수 있어요. 여러 메시지를 한꺼번에 확인하면 모두 선택한 시간에 전송돼요.
 
@@ -22,7 +22,9 @@ translated: ff9d89389a6a2a1d
 
 할 일은 **나중에 다시 돌아와요** 아래와 [캘린더](calendar.md)의 해당 날짜에 표시돼요. 메시지와 전송 시간이 함께 표시돼요. 예: “11월 26일 목요일 09:30에 전송”. **지금 보내기**를 누르면 바로 전송되고, **시간 변경**을 누르면 다른 시간을 고를 수 있어요. **취소**를 누르면 다시 초안이 돼요. 채팅에도 같은 내용이 표시돼요.
 
-초안을 수정하거나 할 일을 완료하거나 무시하거나 다시 가져오면 메시지가 전송되지 않아요. 다시 승인해야 해요.
+초안을 수정하거나 할 일을 완료하거나, 무시하거나 다시 표시하면 메시지가 전송되지 않아요. 다시 승인해야 해요. Intercom에서 팀원이 맡거나 할 일 앱에서 직접 완료 표시를 하는 등 다른 방식으로 할 일이 먼저 완료되면, 해당 채팅에 메시지가 전송되지 않았다고 표시돼요.
+
+초안이 두 개 있는 할 일은 하나를 보내고 다른 하나는 나중에 보낼 수 있어요. 내 Machine이 이전 전송 시도가 실제로 전송됐는지 아직 확인 중이면 **나중에 보내기**에 그 상태가 표시되고, 예약되지 않아요.
 
 ## 상대방이 먼저 메시지를 보내면
 
@@ -32,7 +34,7 @@ translated: ff9d89389a6a2a1d
 
 전송 직전에 내 Machine이 대화를 다시 확인해요. 확인할 수 없으면 할 일에 “아직 새 메시지를 확인하지 못했어요.”라고 표시되고, 한 시간 동안 다시 시도해요. 그 뒤에는 메시지를 보내지 않고 확인을 요청해요.
 
-WhatsApp에서는 연결된 내 WhatsApp으로 지금까지 받은 메시지를 확인해요.
+WhatsApp에서는 연결한 내 WhatsApp 계정에 지금까지 도착한 메시지를 확인해요. 메일함에서 **메일 읽기**가 꺼져 있으면 확인하지 않아요. 그 메일함에서 예약한 메시지는 정한 시간에 전송돼요.
 
 ## The Machine이 꺼져 있으면
 

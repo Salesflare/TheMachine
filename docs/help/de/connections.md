@@ -5,7 +5,7 @@ summary: Alle deine Quellen an einem Ort: ihr Status, wie du eine neue hinzufüg
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f6e47ccdc4d87e82
+translated: 08d73323e9a98cd9
 ---
 ## So läuft es
 
@@ -70,7 +70,7 @@ Andernfalls wirst du direkt nach der Anmeldung einmal gefragt. Mit **Ändern** l
 Eine Quelle kann Daten einlesen (die dann zu Aufgaben werden), Aufgaben für dich ausführen (ein Dokument lesen oder nach deiner Bestätigung etwas senden, beantworten oder ändern) oder beides. Unter **Details** gibt es für jede Berechtigung einen Schalter, der in den Worten der jeweiligen Quelle beschriftet ist:
 
 - E-Mail: **E-Mails lesen** und **Von dir genehmigte E-Mails senden**.
-- Google Calendar: **Termine lesen** und **Von dir genehmigte Termine hinzufügen und ändern**.
+- Google Calendar: **Termine lesen** und **Von dir genehmigte Termine hinzufügen und ändern**. Die zweite Berechtigung funktioniert nur, wenn die [Anmeldung Schreibzugriff erlaubt](google-calendar.md#what-it-can-do).
 - Chats: **Von dir genehmigte Nachrichten senden**. Intercom: **Von dir genehmigte Antworten senden**.
 - Docs und Notion: **Kommentare und Freigaben lesen** (Notion: **Seiten und Kommentare lesen**) und **Dokumente öffnen und von dir genehmigte Änderungen vornehmen** (Notion: **Seiten öffnen und von dir genehmigte Änderungen vornehmen**).
 - Linear: **Issues lesen** und **Von dir genehmigte Issues hinzufügen und aktualisieren**.

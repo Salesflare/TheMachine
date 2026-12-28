@@ -5,7 +5,7 @@ summary: 查看Trakkr提供的每日评分，了解AI回答提及你品牌的情
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
 site: Connect, Remove, API and MCP
-translated: d7453e9a607e5249
+translated: 67eae9f38603ee96
 ---
 ## 它会读取什么
 
@@ -27,13 +27,13 @@ translated: d7453e9a607e5249
 
 ## 连接方式
 
-1. 在仪表板中依次打开：**连接**>**分析**>Trakkr。在自己的电脑上，也可以使用`assistant connect trakkr`。
+1. 在控制面板中依次点击**连接**>**分析**>Trakkr。使用API密钥时，也可以使用`assistant connect trakkr`。
 2. 保留**工作**（或选择**个人**），然后点击**使用Trakkr登录**。
-3. 点击**打开Trakkr**，然后在Trakkr中允许访问。后续会自动完成。如果浏览器显示的页面无法打开，请复制页面地址并粘贴到这里。
+3. 点击**“打开Trakkr”**，并在Trakkr中授权。之后会自动完成连接。
 
 要使用密钥：点击**改用API密钥**。在Trakkr中依次打开**导出**>**API密钥**，创建密钥，粘贴到这里，然后点击**连接**。
 
-系统会立即读取你的品牌，并用这些品牌为连接命名。如果Trakkr结束登录或拒绝密钥，你需要在**连接**中重新连接Trakkr。另一个Trakkr工作区会作为单独的连接：点击**+ 添加**将其添加进来。
+它会立即读取你的品牌，并以品牌名称命名连接。如果Trakkr结束登录状态或拒绝密钥，**连接**中的Trakkr会提示你重新连接。另一个Trakkr工作区需要单独建立连接：在**再添加一个**下再次选择Trakkr。
 
 已经使用密钥连接？按相同方式登录即可。该连接会保留历史记录，也不会重复导入数据。
 

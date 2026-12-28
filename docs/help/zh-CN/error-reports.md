@@ -5,7 +5,7 @@ summary: 发生故障时，你的Machine会告诉The Machine团队出了什么�
 covers: error-reports
 code: machine/error_feed.py, error_words.py, machine/upkeep/pacing.py, dashboard.html, sw.js
 order: 4
-translated: 33824d0d79dff8dd
+translated: 8b0d806689c08c28
 ---
 ## 错误报告是什么
 
@@ -47,10 +47,10 @@ Signal、WhatsApp或Telegram停止工作并要求你重新连接时，只会在�
 
 后台任务会在你的AI套餐额度不足时暂停，以便为你的聊天留出空间（请参阅[你的AI模型](model.md)）。
 
-开启错误报告后，你的Machine还会每天告诉我们这种情况发生的频率：每次暂停的小时、触发的额度限制、暂停时长，以及等待的任务数量。不会发送任务内容。
+发送错误报告期间，你的Machine还会每天告诉我们这类情况发生的频率：每次暂停发生的时间、触发的限制、持续时长，以及有多少个任务在等待。不会发送任务内容。
 
 ## 关闭错误报告
 
-在**设置**中点击**安全**，然后关闭**发送错误报告**。之后不会再记录或发送任何信息，等待发送的报告也会删除。错误仍会显示在你自己的Machine上，并可能提供解决方法。
+在**设置**>**安全**中，关闭**帮助改进The Machine**。这也会停止发送[心得和投票](share-learnings.md)及帮助主题。不会再记录或发送其他信息，等待发送的内容也会被删除。错误仍会显示在你的Machine上，并可能附有修复建议。
 
 另请参阅[安全与隐私](security-and-privacy.md)。

@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 74b3287cf49fcc96
+translated: 937ecfbdb1dc9934
 ---
 ## Cosa legge
 
@@ -16,22 +16,24 @@ I tuoi eventi da 7 giorni fa a 30 giorni in avanti, con gli eventi ricorrenti in
 
 Niente da sola. Non risponde mai a un invito e invita persone solo dopo che le approvi indicando nome e indirizzo.
 
-Se l’accesso può modificare i calendari, puoi aggiungere, modificare o eliminare un evento senza invitati, sul tuo calendario o su un calendario condiviso che puoi modificare. Ogni modifica richiede un tuo tocco: da [Calendario](calendar.md) o da un’attività che offre questa opzione. Un accesso da **Collega Google** consente solo la lettura.
+Se l’accesso consente di modificare i calendari, puoi aggiungere, modificare o eliminare un evento senza invitati, sul tuo calendario o su uno condiviso su cui puoi intervenire. Devi confermare ogni modifica con un tocco: nel [Calendario](calendar.md) o da un’attività che la propone.
+
+**Collega Google**, **Accedi con Google** e `assistant connect calendar` chiedono a Google l’accesso in sola lettura. Sul tuo computer, un accesso per cui hai concesso tu il permesso di modificare il calendario tramite `gog` può consentire modifiche.
 
 Sul tuo computer, un’attività può anche proporre una modifica su un altro calendario del tuo account Google, non presente in **Connessioni**. Indica il calendario e l’account e non cambia nulla finché non tocchi. Se chiedi tu la modifica, la tua Machine può anche farla direttamente.
 
-Sul tuo calendario puoi anche invitare persone dal modulo di [Calendario](calendar.md). Il pulsante indica quante persone riceveranno un invito e Google invia gli inviti quando lo tocchi.
+Con un accesso che consente di modificare il calendario, puoi invitare persone anche dal modulo del [Calendario](calendar.md). Il pulsante indica quante persone riceveranno un invito e Google invia gli inviti quando lo tocchi.
 
 ### Invitare persone da un’attività
 
-Chiedilo in un’attività, per esempio: «mettilo giovedì alle 3 e invita Sam». L’attività mostra ogni invitato con nome e indirizzo e il pulsante indica quanti sono: **Aggiungi e invita 2**. Google invia loro l’invito via email dopo la tua approvazione, non prima. Se nel frattempo cambiano gli invitati, l’ora o il titolo dell’evento, non viene inviato nulla: l’attività te lo segnala e puoi richiederlo di nuovo.
+Serve un accesso che consenta di modificare il calendario. Richiedilo in un’attività, per esempio: “Mettilo giovedì alle 3 e invita Sam”. L’attività mostra tutti gli invitati con nome e indirizzo, e il pulsante indica quanti sono: **Aggiungi e invita 2**. Google invia loro l’invito via email solo dopo la tua approvazione, non prima. Se nel frattempo sono cambiati gli invitati, l’orario o il titolo dell’evento, non viene inviato nulla: l’attività te lo segnala e devi richiederlo di nuovo.
 
 - Può anche aggiungere invitati a un evento che organizzi o rimuoverli. Se un evento ha già degli invitati, da un’attività non cambia nient’altro.
 - Gli invitati possono essere persone menzionate nei messaggi dell’attività o persone di cui indichi il nome o l’indirizzo. Se una persona ha due indirizzi o due persone hanno lo stesso nome, ti chiede quale scegliere.
 - Più eventi, fino a 12, vengono raccolti in un unico elenco con un solo pulsante, per esempio **Aggiungi 9 eventi e invita 2**. L’elenco mostra tutte le date. Se non è possibile aggiungere un evento, la relativa riga spiega il motivo e il pulsante ti permette di riprovare solo con quello.
 - Se l’evento è già nel tuo calendario con alcuni degli invitati, ti propone di aggiungere gli altri, così nessuno riceve due inviti.
 - In [Parla](talk-live.md), la domanda indica gli invitati e tu rispondi di sì. Se gli invitati sono più di cinque, resta in attesa sullo schermo.
-- Funziona sul tuo calendario se l’accesso può apportare modifiche. Su un calendario condiviso con te, propone l’evento senza invitati e te lo segnala. Non puoi modificare i calendari Outlook da The Machine.
+- Funziona sul tuo calendario. Su un calendario condiviso con te da un’altra persona, propone l’evento senza invitati e te lo segnala. Non puoi modificare i calendari Outlook da The Machine.
 
 ## Collegarlo
 

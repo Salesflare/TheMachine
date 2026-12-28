@@ -3,9 +3,9 @@ title: Pages
 area: graph
 summary: Des pages privées que vous créez avec les personnes que vous connaissez, vos tableaux et vos tâches, les chiffres de services connectés, des tableaux tirés de vos messages et vos propres mots.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 02eb3786e8234f4e
+translated: db9c5473a5be494a
 ---
 **Pages** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Vos pages restent privées.
 
@@ -47,6 +47,22 @@ Avant d’indiquer qu’elle ne trouve pas quelque chose, votre Machine vérifie
 Sous chaque tableau, vous voyez le nombre de messages consultés et la période concernée. Si la création s’interrompt alors qu’il reste des sections à remplir, les résultats déjà trouvés sont conservés et **Continuer** reprend le travail. Lorsque vous atteignez la limite de votre forfait IA, la création se met en pause puis reprend automatiquement. Vous pouvez toujours effectuer les modifications qui ne nécessitent aucune recherche.
 
 Le champ sert uniquement à modifier la page. Pour obtenir des conseils ou demander une action, comme « envoyer cet e-mail tous les lundis », votre Machine propose **Ouvrir dans le chat**. Cela crée une nouvelle tâche préremplie avec votre phrase, qui ne fait rien tant que vous ne l’ajoutez pas.
+
+## Pages créées par votre IA principale
+
+Cette fonctionnalité est d’abord testée sur quelques Machines. Sur celles-ci, votre IA principale recherche étape par étape les informations nécessaires à la création d’une page : elle compte, additionne et compare vos données, et consulte vos messages si nécessaire. Elle peut répondre à une question en plusieurs parties, comme « tout sur Oak Joinery, avec ses tâches en cours et ses derniers e-mails ».
+
+La création d’une page prend généralement environ une minute, et jusqu’à trois minutes pour une page volumineuse. Vous voyez ce qu’elle fait au-dessus du champ. Les premières lignes apparaissent dans la page au bout d’une dizaine de secondes. Vous pouvez quitter la page : vous recevrez une notification lorsqu’elle sera prête si vous ne la consultez pas.
+
+Les chiffres sont calculés à partir de vos données, jamais saisis par l’IA. Si une semaine ou un mois n’est compté qu’en partie, ou si des messages manquent peut-être dans une liste, la page vous le signale. Ce qu’elle n’a pas trouvé apparaît en bas.
+
+Indiquez dans le champ ce que vous souhaitez modifier : la page est recréée en tenant compte de votre demande. Le contenu précédent reste affiché jusqu’à ce que la nouvelle page soit prête. Il reste aussi si la modification échoue ou si vous touchez **Arrêter**. Vos propres mots restent en place, et une partie supprimée reste supprimée. **Annuler** rétablit la version précédente. Si la modification échoue, la page vous le signale et propose **Réessayer**.
+
+Lorsque vous ouvrez une page datant de plus d’un jour, elle est recréée pendant que vous consultez la version précédente. Une page que vous avez modifiée manuellement n’est recréée que si vous le demandez.
+
+Une page existante est mise à jour comme décrit ci-dessus, jusqu’à ce que vous choisissiez **La recréer** dans le menu **⋯** en haut. Elle est alors recréée à partir de votre demande initiale. Vos propres mots restent en place, et **Annuler** rétablit la version précédente.
+
+Cette fonctionnalité est compatible avec un forfait ChatGPT et GPT-6.2 Sol. Avec une autre IA, les pages sont créées et modifiées comme décrit ci-dessus.
 
 ## Modifier une page
 

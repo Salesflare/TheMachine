@@ -5,7 +5,7 @@ summary: 週に一度、週の振り返りと、対応が必要なこと、次�
 covers: weekly-recap
 code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 0cea36885c678524
+translated: ef5cc184e6ef7bd7
 ---
 ## 内容
 
@@ -30,7 +30,7 @@ translated: 0cea36885c678524
 
 ## 配信日時と場所
 
-デフォルトでは、週に一度、お使いのタイムゾーンで金曜日の16:00以降に届きます。[Telegram](telegram.md)、または[スマホアプリ](phone-app.md)とダッシュボードアプリから、「今週のまとめ」というタイトルの通知で届きます。通知にテキストを表示しない設定の場合、通知には週のまとめがあることだけが表示されます。
+週に1回、デフォルトではタイムゾーンの金曜日16:00以降に届きます。The Machineを設定した当日は届きません。[Telegram](telegram.md)、または[スマートフォンアプリ](phone-app.md)とダッシュボードアプリから、「今週のまとめ」というタイトルの通知で届きます。通知のテキストをオフにしている場合、週次まとめが届いていることだけを通知します。
 
 Machineでは、どの種類の行を開いたかを4週間記録し、役立つ行が先に表示されるようにします。記録はMachine内に保存され、どの行を開いたかは記録されません。
 

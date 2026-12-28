@@ -6,7 +6,7 @@ covers: moving
 code: machine/export/moving.py, cli.py, machine/app/export.py
 site: Export everything, Download
 order: 5
-translated: c3f288f04e1779ba
+translated: 9881819b47fd63c2
 ---
 Alles, was deine Machine lernt, gehört dir: Nachrichten, Aufgaben, Entwürfe, der Graph, Erinnerungen und Skills. Nimm alles auf eine andere Machine mit oder bewahre eine Kopie auf.
 
@@ -29,7 +29,9 @@ Die Datei ist immer verschlüsselt. Unter „Einstellungen“ wird anschließend
 2. Gib die Passphrase oder den Exportcode ein und klicke auf **Öffnen**. The Machine prüft zuerst die gesamte Datei.
 3. Bei einer gehosteten Machine: Klicke auf **Jetzt importieren**. Auf deinem eigenen Computer: Klicke auf **Durch diesen Export ersetzen** und dann auf **Ersetzen**. The Machine startet damit in wenigen Minuten neu. Unter „Einstellungen“ steht dann **Importiert**.
 
-Ältere Exporte lassen sich weiterhin mit ihrem ursprünglichen Code oder ihrer Passphrase öffnen. Der Import ersetzt die Daten auf der Machine, nachdem eine Kopie davon angelegt wurde. Nichts wird automatisch versendet: Ausstehende Nachrichten warten auf dich.
+Wenn Schlüssel und Tokens nicht enthalten sind, musst du dich wieder bei deiner KI anmelden. Beim Import siehst du, welches Modell du verwendet hast und welche Tool-Server eingerichtet waren. Auf einer Machine ohne OpenClaw beginnt die Anmeldung mit demselben Modell, sofern dein Abo oder Schlüssel es unterstützt.
+
+Ältere Exporte lassen sich weiterhin mit ihrem ursprünglichen Code oder ihrer Passphrase öffnen. Beim Import wird der aktuelle Inhalt dieser Machine ersetzt, nachdem eine Kopie gesichert wurde. Es wird nichts automatisch versendet: Nachrichten in der Warteschlange warten auf dich. Automatische Nachfassnachrichten und LinkedIn-Sequenzen bleiben pausiert, bis du sie fortsetzt.
 
 Wenn die Einstellungen The Machine auf deinem Computer nicht neu starten können, werden stattdessen die auszuführenden Befehle angezeigt.
 

@@ -5,7 +5,7 @@ summary: 나만의 봇으로 Telegram에서 할 일을 받고 대시보드와 �
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 332d423d11382689
+translated: 2d385d0461f784bd
 ---
 ## 어떤 기능인가요?
 
@@ -27,6 +27,15 @@ translated: 332d423d11382689
 원하는 때에 추가할 수 있어요.
 
 내 컴퓨터에서는 설치 프로그램에서 토큰을 입력하라고 안내해요. 또는 Telegram 사용자 ID와 함께 `assistant telegram on`을 실행하세요.
+
+## 내 OpenClaw에서 달라지는 점
+
+내 컴퓨터에서만, 그리고 할 일이 OpenClaw 봇을 통해 들어오는 동안에만 적용돼요. 설치 프로그램은 직접 설정한 값이 없는 두 항목을 OpenClaw에서 한 번 설정하고, 그 사실을 알려 줘요:
+
+- 링크 미리보기 끄기 (`channels.telegram.linkPreview`). 끄지 않으면 Telegram에서 메시지의 첫 링크 미리보기가 탭하기도 전에 자동으로 표시돼요.
+- 답장을 받은 메시지가 무엇인지 기록하기 (`logging.audit.messages`). [Machine 상태](gateway-log.md)을 연결한 경우에만 적용돼요. 메시지 내용은 저장하지 않고 기록은 내 컴퓨터에 남아요. 답변을 받지 못한 메시지가 있는지도 알 수 있어요.
+
+원하는 때에 언제든 원래대로 되돌릴 수 있어요. The Machine이 이 설정을 다시 적용하지는 않아요. 아래의 The Machine 전용 봇을 사용하면 이 두 설정은 필요하지 않고, 설정하지도 않아요.
 
 ## 할 일 전용 봇 만들기
 

@@ -5,7 +5,7 @@ summary: Punteggi giornalieri su come le risposte dell’IA menzionano il tuo br
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
 site: Connect, Remove, API and MCP
-translated: d7453e9a607e5249
+translated: 67eae9f38603ee96
 ---
 ## Cosa legge
 
@@ -27,13 +27,13 @@ Se il tuo piano non include i concorrenti o i siti citati, non li vedrai nemmeno
 
 ## Connetti
 
-1. Nella dashboard: **Connessioni**, **Statistiche**, Trakkr. Puoi usare anche `assistant connect trakkr` sul tuo computer.
+1. Nella dashboard: **Connessioni**, **Statistiche**, Trakkr. Con una chiave API funziona anche `assistant connect trakkr`.
 2. Mantieni **Lavoro** (oppure scegli **Personale**) e premi **Accedi con Trakkr**.
-3. Premi **Apri Trakkr** e autorizza l’accesso. La procedura continua automaticamente. Se il browser mostra una pagina che non si apre, copia il suo indirizzo e incollalo qui.
+3. Premi **Apri Trakkr** e autorizza l’accesso. La procedura continua automaticamente.
 
 Per usare una chiave: premi **Usa una chiave API**. Creane una in Trakkr, in **Esportazioni**, **Chiavi API**, incollala e premi **Collega**.
 
-Legge subito i tuoi brand e dà alla connessione il loro nome. Se Trakkr termina l’accesso o rifiuta la chiave, nella sezione **Connessioni** ti verrà chiesto di collegare di nuovo Trakkr. Ogni altro workspace Trakkr richiede una connessione separata: aggiungilo con **+ Aggiungi**.
+Legge subito i tuoi brand e assegna alla connessione il loro nome. Se Trakkr termina la sessione o rifiuta la chiave, Trakkr in **Connessioni** ti chiede di connetterti di nuovo. Un altro spazio di lavoro Trakkr richiede una connessione separata: scegli di nuovo Trakkr in **Aggiungine un altro**.
 
 Hai già effettuato la connessione con una chiave? Accedi allo stesso modo. La connessione conserva lo storico e non importa di nuovo gli stessi dati.
 

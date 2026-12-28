@@ -5,7 +5,7 @@ summary: Doe het zet het werk klaar. Er wordt niets verstuurd, betaald of gewijz
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 63a8917a541a9b41
+translated: fa2786de63a48b92
 ---
 ## Wat Doe het doet
 
@@ -77,6 +77,6 @@ Afhankelijk van de bron kan je Machine een e-mail, een Slack-directbericht of ee
 - Terwijl hij een bericht schrijft, zie je het concept groeien, bij de to-do en in de chat. De knoppen om het te versturen verschijnen zodra hij het heeft gecontroleerd en opgeslagen. De uiteindelijke tekst kan een beetje afwijken van wat je zag.
 - Een to-do met de status **Aan het voorbereiden…** begint binnen enkele seconden. Als hij moet wachten, staat erbij waarom en ongeveer wanneer hij begint, bijvoorbeeld "Begint na de huidige".
 - Je Machine houdt de bovenste to-do's die in aanmerking komen klaar onder **Voor jou**, zolang het gebruik dat toelaat. Als je het dashboard opent, maakt hij in volgorde van de lijst meer concepten. Concepten wachten zolang je **Doe het** gebruikt of iets vraagt in de chat van een to-do. Er gaat niets uit voordat je akkoord geeft.
-- **Doe het** krijgt voorrang op concepten die op de achtergrond worden gemaakt. Als de gebruikslimiet van je AI-abonnement is bereikt, laat **Doe het** dat weten en begint hij zodra de limiet weer is ingesteld, of zodra een andere AI het kan overnemen.
+- **Doe het** krijgt voorrang op concepten die op de achtergrond worden klaargezet. Is de gebruikslimiet van je AI-abonnement bereikt, dan laat **Doe het** dat weten. De taak begint zodra de limiet wordt gereset, of zodra een andere AI het kan overnemen. Druk bij een to-do op **Doe het** of schrijf in de chat ervan, en The Machine probeert het meteen opnieuw, maximaal één keer per minuut.
 - Wil een website dat je inlogt? Druk op **Inloggen**, of op **Browser openen** en log daar in. Je Machine gaat daarna vanzelf verder. Doet hij dat niet, druk dan op **Doorgaan**. Je Machine kijkt eerst opnieuw in zijn browser. Als de website daar nog steeds de inlogpagina toont, laat hij dat weten in plaats van opnieuw te beginnen.
 - Een code die naar je telefoon is gestuurd of een ontbrekende toestemming stopt de uitvoering. Bij de to-do staat wat hij nodig heeft, met **Doorgaan** of **Opnieuw proberen**. Is een bron niet gekoppeld, zoals Slack? Dan staat er **Slack koppelen** bij de to-do. Zodra Slack is gekoppeld, gaat je Machine vanzelf verder.

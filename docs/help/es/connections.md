@@ -5,7 +5,7 @@ summary: Tus fuentes en un mismo sitio: cómo funciona cada una, cómo añadir o
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f6e47ccdc4d87e82
+translated: 08d73323e9a98cd9
 ---
 ## Cómo funcionan
 
@@ -70,7 +70,7 @@ Si no está claro, te lo pregunta una vez, justo después de iniciar sesión. **
 Una fuente puede importar información (que se convierte en tareas), hacer cosas para tus tareas (leer un documento, enviar o responder mensajes, o cambiar algo después de que des el visto bueno) o ambas cosas. En **Detalles** hay un interruptor para cada permiso, con el nombre que usa cada fuente:
 
 - Correo: **Leer correo** y **Enviar correos que apruebes**.
-- Google Calendar: **Leer eventos** y **Añadir y modificar eventos que apruebes**.
+- Google Calendar: **Leer eventos** y **Añadir y modificar eventos que apruebes**. El segundo solo funciona cuando [el inicio de sesión puede escribir](google-calendar.md#what-it-can-do).
 - Chats: **Enviar mensajes que apruebes**. Intercom: **Enviar respuestas que apruebes**.
 - Docs y Notion: **Leer comentarios y publicaciones compartidas** (Notion: **Leer páginas y comentarios**) y **Abrir documentos y hacer cambios que apruebes** (Notion: **Abrir páginas y hacer cambios que apruebes**).
 - Linear: **Leer incidencias** y **Añadir y actualizar incidencias que apruebes**.

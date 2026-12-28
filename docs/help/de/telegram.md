@@ -5,7 +5,7 @@ summary: Lass dir deine Aufgaben in Telegram von einem eigenen Bot schicken. Dor
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 332d423d11382689
+translated: 2d385d0461f784bd
 ---
 ## Was die Integration macht
 
@@ -27,6 +27,15 @@ Auf einer gehosteten Machine:
 Du kannst den Bot jederzeit hinzufügen.
 
 Auf deinem eigenen Computer fragt dich der Installer danach. Oder führe `assistant telegram on` mit deiner Telegram-Nutzer-ID aus.
+
+## Was sich in deinem OpenClaw ändert
+
+Nur auf deinem eigenen Computer und nur, solange deine Aufgaben über den Bot von OpenClaw kommen. Der Installer richtet in OpenClaw einmalig zwei Dinge ein, sofern du dort noch nichts eingestellt hast, und weist dich darauf hin:
+
+- Linkvorschauen deaktiviert (`channels.telegram.linkPreview`). Sonst öffnet Telegram automatisch den ersten Link einer Nachricht, bevor du darauf tippst.
+- Ein Vermerk dazu, auf welche Nachricht geantwortet wurde (`logging.audit.messages`), wenn du [Machine-Status](gateway-log.md) verbunden hast. Er bleibt auf deinem Computer und enthält nicht den Nachrichtentext. So erfährst du von Nachrichten, auf die niemand geantwortet hat.
+
+Du kannst die Einstellungen jederzeit rückgängig machen: The Machine setzt sie nicht erneut. Bei einem Bot, den nur The Machine nutzt (siehe unten), braucht sie diese Einstellungen nicht und richtet sie auch nicht ein.
 
 ## Richte einen eigenen Bot für deine Aufgaben ein
 

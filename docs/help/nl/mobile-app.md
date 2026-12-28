@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: 8944bde53eb90503
+translated: acfb4f8c81aacf61
 ---
 De mobiele app opent je eigen dashboard, met dezelfde login als op het web. Download de app in de [App Store](https://apps.apple.com/app/id6829875215) voor iPhone en iPad, of op [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) voor Android.
 
@@ -38,7 +38,7 @@ De app vraagt bij de eerste keer openen of je meldingen wilt toestaan. Tik op ee
 
 Vervolgens vraagt de app je eigen Machine om de titel en volgende stap van de to-do, zoals "Sam antwoorden" met "Stuur Sam: dinsdag om 10.00 uur komt goed". De ochtendmelding bevat wat er op je wacht en het tijdstip van je eerste meeting. De teamupdate bevat de eerste items en een Fleet-update vertelt wat er is gebeurd. Als de app je Machine niet kan bereiken, blijft de vaste regel staan. Op Android staat er hoeveel to-do's op je wachten, bijvoorbeeld "2 to-do's hebben je nodig".
 
-Een melding heeft de opties **Snoozen** (tot morgen) en **Als gedaan markeren**, en **Doe het** voor een to-do waar je nog niet aan bent begonnen. Die opties werken nadat je je telefoon hebt ontgrendeld, zonder de app te openen. Versturen en de laatste stappen openen altijd de app. Er is één melding per to-do: "Wordt klaargezet" verandert in "Klaargezet" en de melding verdwijnt zodra de to-do is afgerond of gesnoozed, hier of ergens anders.
+In een melding kun je **Snoozen** (2 uur, of tot morgen bij een herinnering) of **Als gedaan markeren**. Voor een to-do die nog niet is gestart, staat er ook **Doe het**. Je kunt deze acties uitvoeren nadat je je telefoon hebt ontgrendeld, zonder de app te openen. Versturen en de laatste stappen openen altijd de app. Eén melding per to-do: “Wordt klaargezet” verandert in “Klaargezet”. De melding verdwijnt zodra je de to-do hier of ergens anders als gedaan markeert of snoozet.
 
 Als een stap die je hebt bevestigd is uitgevoerd, toont de melding **Gedaan** en wat er is gebeurd. Dat blijft zo totdat je op To-do's op **Begrepen** tikt. Op iPhone kan dat wachten tot je de app de volgende keer opent.
 

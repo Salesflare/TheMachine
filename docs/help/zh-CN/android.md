@@ -5,7 +5,7 @@ summary: 通过The Machine应用查看Android手机上的通知和通话记录�
 covers: connector:android
 code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
-translated: be8e5b3a3bea89c6
+translated: bda1a3e8b2a76951
 ---
 ## 会读取哪些内容
 
@@ -16,6 +16,8 @@ translated: be8e5b3a3bea89c6
 你和自己的Machine的Telegram机器人聊天时收到的消息属于机器人自己的通知。这些消息会保留，但不会用于识别待办，也不会显示为待办的来源。
 
 其他应用的通知始终会传入，包括WhatsApp、Teams、LinkedIn、X、Salesflare和Google Calendar，因为这些应用的连接只能读取通知内容的一部分，或者无法判断通知属于哪个账号。通过OpenClaw应用连接时，WhatsApp、Telegram、Signal和Discord的通知不会传入。
+
+同一对话中连续收到的多条消息都会传入，最多显示最近30条，即使通知只显示最新一条也一样。
 
 在Messenger、Instagram或短信中联系你的人也会加入你的Graph，即使只有手机显示了相关信息。完整姓名如果能对应到你认识的一个人，就会关联到这个人。否则，这段聊天会单独显示，你可以将其合并。如果你认识的两个人同名，就不会关联到任何一人。只有名字、用户名，或来自陌生人的短信都不会关联到任何人。
 
@@ -52,6 +54,8 @@ The Machine应用还可以传入你的通话记录，包括来电、去电、未
 如果Wear OS手表与同一部Android手机配对，也请在手表上安装The Machine，以便使用语音记录、待办和会议笔记。请参阅[Wear OS手表应用](wear-os.md)。
 
 ### 或通过OpenClaw应用连接
+
+这只适用于仍在使用OpenClaw的Machine。其他情况下，请使用The Machine应用。
 
 托管版Machine：
 

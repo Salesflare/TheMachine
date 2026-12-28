@@ -6,7 +6,7 @@ covers: send-later
 code: machine/store/send_later.py, machine/app/send_later.py, dashboard/todos-send-later.js
 order: 13
 keywords: schedule, scheduled, schedule an email, send at a time, delay, tomorrow morning, unsend, take back
-translated: ff9d89389a6a2a1d
+translated: 3e17c1f6bcb517e7
 ---
 ## メッセージを予約送信する
 
@@ -14,7 +14,7 @@ translated: ff9d89389a6a2a1d
 
 [ToDoの会話](cards.md)から予約した返信は、実際に送信されたときにのみ、そのToDoの処理としてカウントされます。
 
-メール、Slack、WhatsApp、Telegram、Signal、Teams、Intercomで利用できます。送信直前に新着メッセージを確認できないLinkedInとXでは利用できません。また、ドキュメントへの返信も対象外です。
+メール、Slack、WhatsApp、Telegram、Signal、iMessage、Teams、Intercomで利用できます。LinkedInとXでは、送信直前にMachineが新着メッセージを確認できないため利用できません。ドキュメントへの返信にも利用できません。
 
 **新着メール**でも利用できます。複数のメッセージをまとめて確認した場合、それらはすべて選んだ時刻に送信されます。
 
@@ -22,7 +22,9 @@ translated: ff9d89389a6a2a1d
 
 ToDoは**後で戻ります**の下と、[カレンダー](calendar.md)の送信日に表示されます。メッセージと送信予定時刻も確認できます。「送信予定：11月26日（木）09:30」のように表示されます。**今すぐ送信**を押すとすぐに送信され、**時刻を変更**すると別の時刻を選べます。**キャンセル**すると、下書きに戻ります。チャットにも同じ内容が表示されます。
 
-下書きを編集する、ToDoを完了する、却下する、または再度表示するなどの操作をすると、メッセージは送信されません。再び承認が必要です。
+下書きを編集する、ToDoを完了する、却下する、または戻すと、メッセージは送信されず、再度確認が必要になります。チームメンバーがIntercomで引き受けたり、タスクアプリで完了にしたりして、別の方法で先にToDoが閉じられた場合は、チャットにメッセージが送信されなかったことが表示されます。
+
+下書きが2件あるToDoでは、1件を送信し、もう1件は後で送信できます。以前の送信が完了したかどうかをMachineがまだ確認中の場合、**後で送信**を選ぶとその旨が表示され、送信は予約されません。
 
 ## 相手から先に連絡が来た場合
 
@@ -32,7 +34,7 @@ ToDoは**後で戻ります**の下と、[カレンダー](calendar.md)の送信
 
 送信の直前に、Machineが会話をもう一度確認します。確認できない場合は、ToDoに「新着メッセージをまだ確認できませんでした。」と表示され、1時間のあいだ再試行します。その後は送信せず、確認を求めます。
 
-WhatsAppでは、リンク済みの自分のWhatsAppでそれまでに受信したメッセージを確認します。
+WhatsAppでは、リンク済みの自分のWhatsAppが受信したメッセージを確認します。**メールを読む**がオフのメールボックスは確認されません。そのメールボックスから予約したメッセージは、予定時刻に送信されます。
 
 ## The Machineがオフの場合
 

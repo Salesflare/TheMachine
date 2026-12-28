@@ -5,7 +5,7 @@ summary: The Machine 앱을 통해 Android 휴대전화의 알림과 통화를 �
 covers: connector:android
 code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
-translated: be8e5b3a3bea89c6
+translated: bda1a3e8b2a76951
 ---
 ## 읽는 항목
 
@@ -16,6 +16,8 @@ Gmail이나 Slack처럼 계정이 여러 개인 앱에서는 연결된 계정의
 내 Machine의 Telegram 봇과 나눈 채팅 메시지는 별도의 알림으로 처리해요. 메시지는 보관하지만, 할 일을 찾는 데 사용하지 않고 할 일이 어디서 생겼는지 표시할 때도 사용하지 않아요.
 
 WhatsApp, Teams, LinkedIn, X, Salesflare, Google Calendar 등 다른 앱의 알림은 항상 들어와요. 이런 앱은 연결을 통해 알림 내용의 일부만 읽거나, 알림이 어느 계정에 해당하는지 확인할 수 없기 때문이에요. OpenClaw 앱을 통해 연결하면 WhatsApp, Telegram, Signal, Discord 알림은 제외돼요.
+
+같은 채팅에서 연달아 온 메시지는 모두 가져와요. 최대 최근 30줄까지 가져오며, 알림에 최신 메시지만 표시될 때도 마찬가지예요.
 
 Messenger, Instagram 또는 문자로 연락하는 사람도 휴대전화에만 표시되는 경우를 포함해 내 Graph에 추가돼요. 전체 이름이 내가 아는 한 사람과 일치하면 그 사람과 연결돼요. 그렇지 않으면 채팅이 별도로 유지되며, 나중에 병합할 수 있어요. 아는 사람 둘의 이름이 같은 경우에는 둘 중 누구와도 연결되지 않아요. 이름, 사용자 이름 또는 모르는 사람에게서 온 문자는 누구와도 연결되지 않아요.
 
@@ -52,6 +54,8 @@ The Machine 앱은 수신, 발신, 부재중, 거절한 통화도 가져올 수 
 같은 Android 휴대전화에 Wear OS 시계를 페어링했다면 음성 입력, 할 일, 회의 메모를 사용하도록 시계에도 The Machine을 설치해요. [Wear OS 워치 앱](wear-os.md)을 참고하세요.
 
 ### OpenClaw 앱으로 연결하기
+
+아직 OpenClaw를 사용하는 Machine에서만 작동해요. 그 외에는 The Machine 앱을 사용해요.
 
 호스팅된 Machine에서:
 

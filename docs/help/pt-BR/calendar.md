@@ -5,7 +5,7 @@ summary: A semana à frente em um só lugar: reuniões, tarefas com prazo, taref
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
-translated: 318b2417ff1d1345
+translated: c974fd20a3119669
 ---
 ## O que aparece
 
@@ -25,7 +25,7 @@ Um plano combinado é uma só promessa, marcada com “Com” e o nome da outra 
 
 ## Agenda, semana ou mês
 
-- **Agenda** lista cada dia. Role para baixo para ver os dias seguintes ou para cima (ou toque em **Mostrar dias anteriores**) para ver os anteriores. Ela volta até uma semana antes de você conectar seu calendário e mostra no topo a partir de que dia. Quando o [histórico](history.md) estiver pronto, ela volta cerca de um ano.
+- **Agenda** lista cada dia. Role para baixo para ver os próximos dias ou para cima (ou toque em **Mostrar dias anteriores**) para ver os anteriores. Ela volta até uma semana antes de você conectar seu calendário, e uma linha no topo informa a partir de que dia. Quando o [histórico](history.md) fica pronto, ela volta cerca de um ano. Sua agenda é lida com 30 dias de antecedência. Os dias além desse período aparecem como **Ainda não lida**.
 - **Semana** mostra uma grade de segunda a domingo. No celular, mostra três dias.
 - **Mês** mostra o mês inteiro. No computador, aparecem até três itens por dia. No celular, aparecem pontos, e tocar em um dia mostra a lista daquele dia.
 
@@ -60,16 +60,22 @@ Se uma viagem ainda não começou, sua Machine avisa o que está faltando, como 
 - Cada linha informa de quem veio a reserva, como **Do Example Tickets**, e abre o e-mail correspondente.
 - Se uma tarefa veio do e-mail, como pagar os ingressos, **Abrir a tarefa** mostra essa tarefa.
 - Uma reserva alterada atualiza a linha; uma reserva cancelada é removida. Quando todas as reservas são canceladas, a viagem ou o evento também desaparece.
-- Um reembolso atrasado gera uma tarefa própria. Se ela mencionar o código de reserva de algo que está na viagem, **Abrir a tarefa** aparece naquela linha.
 - Uma reserva para outra pessoa, como o voo de um colega que foi encaminhado para você, não aparece nas suas viagens.
 
 ### Sua próxima viagem acima das tarefas
+
+Esse recurso ainda está em teste e está desativado. Em uma Machine hospedada por você, `trip_line` em `config.json` ativa o recurso.
 
 Desde uma semana antes da viagem até o fim dela, uma linha acima das suas tarefas mostra a viagem: as datas e, depois, o voo, trem, ônibus ou balsa de amanhã ou de hoje, com horário e assento. Se um e-mail alterar o horário, por dois dias a linha mostra o horário novo e o anterior.
 
 Se houver hospedagem em algumas noites, mas não em outras, a linha aparece com duas semanas de antecedência e informa quantas noites estão sem hospedagem, como **1 noite sem hospedagem**. A faixa no Calendário também mostra essa informação.
 
-Toque na linha para abrir a viagem. **×** oculta essa viagem em todos os seus dispositivos. Ela não é uma tarefa e nunca envia notificações. Em uma Machine que você hospeda, `trip_line` em `config.json` ativa esse recurso.
+Com essa opção ativada, a página da viagem também mostra o que foi cancelado:
+
+- Uma reserva cancelada continua na página, em tom mais claro, como **Cancelada: …**, enquanto o restante da viagem continua.
+- Uma [promessa de reembolso](promises.md#refunds) de uma reserva aparece na linha dela: quando é esperado, se está atrasado ou se já chegou. Uma promessa atrasada gera uma tarefa, que informa o nome da viagem. **Abrir a tarefa** abre essa tarefa.
+
+Toque na linha para abrir a viagem. **×** oculta a viagem em todos os seus dispositivos. Isso não é uma tarefa e nunca envia uma notificação.
 
 ### Como as reservas são lidas
 
@@ -107,7 +113,9 @@ Os detalhes da reunião aparecem onde quer que você a encontre: na linha do tem
 
 ## Adicionar ou alterar um evento
 
-Você pode alterar seu próprio calendário do Google por aqui. Os calendários do Outlook e outros só podem ser visualizados. **Novo evento** adiciona um evento (no celular, fica em **+** na barra superior). Escolha o calendário, um título e o horário. Clique em um evento sem convidados nesse calendário para alterá-lo ou **Excluir** para removê-lo (toque duas vezes).
+Só é possível alterar seu próprio calendário do Google por aqui quando o acesso permite fazer alterações. Os calendários configurados pela The Machine permitem apenas leitura. Nesse caso, altere os eventos diretamente no Google Calendar. [Saiba quais acessos permitem fazer alterações](google-calendar.md#what-it-can-do). O Outlook e outros calendários são somente para consulta.
+
+Com um acesso que permite fazer alterações, **Novo evento** adiciona um evento (no celular, fica em **+** na barra superior): escolha o calendário, o título e o horário. Clique em um evento sem convidados nesse calendário para alterá-lo ou toque em **Excluir** (duas vezes) para removê-lo.
 
 **Onde** sugere lugares conforme você digita: primeiro, lugares que você usou antes e suas organizações; depois, endereços do [OpenStreetMap](https://www.openstreetmap.org), um mapa gratuito. Só as palavras que você digitar são enviadas para a busca. Escolha uma sugestão ou mantenha o texto que escreveu.
 
@@ -119,7 +127,21 @@ Uma tarefa também pode sugerir uma alteração, como adicionar um horário para
 
 Ainda não tem reuniões? Se não houver um calendário conectado, **Conecte seu calendário** abre Conexões. Conecte o [Google Agenda](google-calendar.md), o [Outlook Calendar](microsoft.md) ou [outro calendário](other-calendars.md).
 
+## Dias sem aula
+
+Quando um e-mail de uma escola, creche, clube ou acampamento informa que não haverá aula, que as atividades vão terminar mais cedo ou que seu filho tem um passeio, jogo ou apresentação, sua Machine pode registrar o dia. Ela também lê esses e-mails quando sua parceira ou seu parceiro os encaminha. A partir de uma semana antes, uma linha acima das suas tarefas informa o dia, como “Escola fechada sex., 15 de jan.”. Seu resumo da manhã mostra os dias de hoje e de amanhã.
+
+Uma tarefa aparece quando um dia sem aula cai em um dos seus dias de trabalho ou quando é preciso fazer algo nesse dia: buscar seu filho mais cedo, levar alguma coisa, assinar ou pagar. Ela aparece duas semanas antes, uma única vez, e não aparece se outro e-mail já tiver gerado uma tarefa. Para um dia sem aula, **Adicionar ao calendário** adiciona o evento ao seu calendário pessoal. Nada é adicionado até você tocar no botão.
+
+Se vários e-mails mencionarem o mesmo dia, ele aparece em uma única linha. Se um e-mail posterior mudar a data ou cancelar o evento, a linha é atualizada, e uma tarefa que você não fez é encerrada automaticamente. Se sua Machine souber a turma do seu filho, com base no que você contou, ela ignora as outras turmas. Caso contrário, a linha informa a turma mencionada no e-mail. Ela nunca tenta adivinhar de qual filho se trata.
+
+Toque na linha para ler o e-mail. **×** oculta o dia. Ele é sempre Pessoal: nunca aparece em uma página de Trabalho nem é compartilhado com sua equipe.
+
+Esse recurso ainda está em teste e está desativado. Em uma Machine hospedada por você, `school_days` em `config.json` ativa o recurso. São lidos no máximo cinco e-mails por dia, usando o [modelo](model.md) que você usa no trabalho ou, com IA incluída, um modelo maior, até atingir 80% do limite mensal. O recurso não funciona com um modelo pequeno.
+
 ## Planos dos seus chats
+
+Esse recurso ainda está em teste e está desativado. Em uma Machine hospedada por você, `chat_plans` em `config.json` ativa o recurso.
 
 Quando você combina com alguém em um chat de fazer algo em determinado dia, como “sábado às 14h lá em casa” e “sim!”, sua Machine pode criar uma tarefa para adicionar esse compromisso ao Google Calendar. Ela mostra o dia por extenso, como “terça-feira, 12 de janeiro”, ao lado da mensagem de origem. **Adicionar ao calendário** adiciona o compromisso. Nada é adicionado até você tocar no botão, ninguém é convidado e nenhuma notificação é enviada.
 
@@ -129,7 +151,7 @@ Algumas expressões podem indicar dois dias: em alemão, francês e holandês, �
 
 Se ninguém disser por quanto tempo, o evento dura uma hora. Se não houver horário, dura o dia todo.
 
-Este recurso ainda está em teste e vem desativado. Em uma Machine que você hospeda, `chat_plans` em `config.json` ativa o recurso. Ele funciona enquanto o GPT-6.2 Sol lê suas mensagens ou com a [IA incluída](model.md): os [modelos](model.md) que tiveram resultados bons o bastante nos nossos testes. Com a IA incluída, um chat que possa ter um compromisso é lido mais uma vez. Isso conta para o seu limite mensal e para quando 80% dele já tiver sido usado.
+O recurso funciona enquanto o GPT-6.2 Sol lê suas mensagens ou com a [IA incluída](model.md), usando os [modelos](model.md) que tiveram bons resultados nos nossos testes. Com a IA incluída, um chat que talvez contenha um compromisso é lido mais uma vez. Isso conta para o limite mensal e para quando 80% dele for usado.
 
 ## Conflitos com seu outro calendário
 
@@ -137,9 +159,11 @@ Quando uma reunião de trabalho se sobrepõe a algo no seu calendário pessoal, 
 
 Se um evento se sobrepuser a vários outros, será criada uma tarefa só sobre esse evento. Novos conflitos são adicionados a ela enquanto estiver em aberto. Quando a tarefa for concluída ou descartada, só uma reunião criada ou alterada depois disso fará com que ela apareça novamente.
 
-Eventos de dia inteiro, marcados como livre ou provisórios nunca contam, e cada conflito aparece uma vez só. O local de trabalho, o horário de concentração e o status de ausência do Google também não contam. O mesmo vale para um bloqueio seu que inclua outras reuniões, como um dia no escritório. Só as reuniões dentro dele podem entrar em conflito. Um bloqueio sem outras pessoas nem reuniões, como um voo, ainda pode entrar em conflito com um evento que tenha outras pessoas.
+Eventos de dia inteiro, gratuitos ou provisórios nunca contam. Cada conflito aparece uma vez, a menos que desapareça e volte a acontecer.
 
-Uma tarefa de Trabalho só informa que há um conflito, então sua equipe nunca vê o evento pessoal. Só você vê com qual evento há conflito: primeiro os dois eventos, depois a quantidade restante. Uma tarefa sem nenhuma ação sua é encerrada automaticamente se o conflito envolver outra tarefa ou se não houver conflito.
+O local de trabalho, o horário de concentração e o status de ausência do Google também não contam. Um bloqueio seu com outras reuniões, como um dia no escritório, também não conta. Só as reuniões dentro dele podem gerar conflitos. Um bloqueio sem outras pessoas nem reuniões, como um voo, ainda pode conflitar com um evento que tenha outras pessoas.
+
+Uma tarefa de Trabalho informa apenas que há um conflito, para que sua equipe nunca veja o evento pessoal. Só você vê com o que ele conflita: os dois primeiros eventos e, depois, quantos outros há. Uma tarefa que você não fez é encerrada automaticamente se você mudar, cancelar ou recusar um dos dois eventos, se o conflito estiver em outra tarefa ou se não houver conflito.
 
 ## Preparação para suas reuniões
 
@@ -167,7 +191,7 @@ Um resumo de trabalho não lê notas pessoais nem informações da Machine de ou
 
 O resumo usa o que já está na sua Machine. Para uma primeira reunião com alguém de uma empresa, também consulta a página inicial do site da empresa.
 
-Ele também faz uma busca rápida na web pelo nome da pessoa e da empresa. A busca usa sua conta do ChatGPT ou do Claude e consome uma pequena parte do plano. Se você configurar um provedor de busca no OpenClaw, ele será usado. Sem um provedor, não haverá busca se você usar uma chave de API da OpenAI ou outro modelo. Para desativar apenas a busca que usa sua conta, defina `meeting_prep_signin_search` como `false` em `config.json`.
+Ela também faz uma busca rápida na web pelo nome da pessoa e da empresa. Para isso, usa seu acesso pessoal ao ChatGPT ou Claude, o que consome um pouco do seu plano. Se você configurar um provedor de busca no OpenClaw, ela usará esse provedor. Com a IA incluída, uma chave de API da OpenAI ou outro modelo e sem um provedor de busca, nada é pesquisado. Para desativar apenas a busca que usa seu acesso, defina `meeting_prep_signin_search` como `false` em `config.json`.
 
 A busca recebe apenas o nome público da pessoa, o nome da empresa e o site, nunca suas mensagens. Os resultados incluem um link e são reutilizados por 30 dias. No ChatGPT, o modelo escolhe o link e ninguém verifica as informações. Abra-o antes de confiar no conteúdo. O chat da tarefa mostra **Pesquisou na web**.
 
@@ -177,7 +201,7 @@ Uma reunião recorrente só recebe um resumo quando há novidades desde a últim
 
 Uma reunião só com sua equipe recebe um resumo apenas quando as notas anteriores da mesma série (ou do mesmo título, se você participou de uma delas) deixam algo pendente para você: uma etapa que cabe a você, uma pergunta para você, uma decisão que ainda precisa tomar ou uma promessa que fez. Etapas que só os colegas precisam cumprir não geram um resumo. A The Machine não pesquisa informações sobre seus colegas. Quando possível, o resumo chega na manhã da reunião.
 
-Se não houver nada útil para dizer, nenhuma tarefa é criada. Reuniões pessoais e recusadas não geram tarefas. Se uma reunião mudar de horário, a tarefa continua sendo a mesma, no novo horário. Uma tarefa descartada não aparece novamente, e a tarefa de uma reunião cancelada é encerrada automaticamente.
+Se não houver nada útil para informar, nenhuma tarefa é criada. Reuniões pessoais e recusadas não geram tarefas. Se uma reunião mudar de horário, a mesma tarefa é mantida no novo horário. Uma tarefa descartada não reaparece, e a tarefa de uma reunião recusada ou cancelada é encerrada automaticamente.
 
 Quando uma atualização altera o conteúdo de um resumo, os resumos abertos de reuniões futuras são reescritos uma vez, com as informações novas. O título, as fontes e o lugar na lista continuam iguais. Um resumo que você alterou, adiou ou encerrou permanece como está. O mesmo acontece com o de uma reunião que começa nos próximos minutos.
 

@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 13080df627d31aed
+translated: a612db8196aee4b7
 ---
 ## Fale em vez de digitar
 
@@ -21,7 +21,7 @@ O texto aparece na caixa, onde estava o cursor. Nada é enviado: leia, faça as 
 Escolha em **Configurações**, **Geral**, em **Entrada por voz**. Uma linha curta informa qual opção está em uso.
 
 - **Automático** (padrão): a OpenAI transcreve quando sua Machine usa a OpenAI (uma chave da OpenAI ou um plano do ChatGPT que permite áudio). Caso contrário, sua Machine faz a transcrição, e a gravação não sai dela.
-- **Nesta Machine**: sempre na sua Machine, mesmo quando a OpenAI está configurada.
+- **Nesta Machine**: sempre na sua Machine, mesmo quando a OpenAI está configurada. Também vale para mensagens de voz enviadas ao [seu próprio bot do Telegram](telegram.md).
 - **Com OpenAI**: sempre pela OpenAI.
 
 Sem OpenClaw, primeiro é usado um modelo de fala para texto que você listou para seu próprio endereço de IA, depois que ele transcrever uma gravação de teste curta. Nesse caso, só ter um plano do ChatGPT não basta, então sua Machine faz a transcrição.

@@ -5,7 +5,7 @@ summary: Deine Obsidian-Notizen über die Desktop-App, Obsidian Sync oder einen 
 covers: connector:obsidian
 code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
-translated: 87e22bec59304b81
+translated: d8efa199f0b3671e
 ---
 ## Was gelesen wird
 
@@ -47,7 +47,7 @@ Notizen mit mehr als 40.000 Zeichen können auf diese Weise nicht geändert werd
 
 ## Verbinden
 
-Wähle in **Verbindungen** die Option **+ Hinzufügen** und dann **Obsidian**. Auf der Seite werden alle Möglichkeiten angezeigt: **Obsidian Sync**, die **Desktop-App** und, auf einer Machine, die du selbst betreibst, **Ein Ordner auf diesem Computer**. Jeder Vault ist eine eigene Verbindung.
+Öffne unter **Verbindungen** den Bereich **Dokumente und Dateien** und wähle **Obsidian** aus. Dort findest du alle Möglichkeiten: **Obsidian Sync**, die **Desktop-App** und auf einer Machine, die du selbst betreibst, **Ein Ordner auf diesem Computer**. Jeder Vault ist eine eigene Verbindung.
 
 ### Die Desktop-App
 

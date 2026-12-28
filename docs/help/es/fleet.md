@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: b566098d4e37bad7
+translated: 84c45b5ef229ae4a
 ---
 Una Fleet permite que tu Machine trabaje con las Machine de tu equipo, familia o amigos a través de The Machine Network. Lo que se comunican está cifrado de extremo a extremo, y tu Machine solo responde según tus reglas.
 
@@ -20,7 +20,7 @@ Con la versión 2 del formato de mensajes de Network, las Machine usan un interc
 
 ## La pestaña Fleet
 
-Aparece cuando ya formas parte de una Fleet. Incluye un panel para cada Fleet y, después, Amigos, Network, Compartir y Actividad. Los propietarios y administradores también tienen **Gestionar**, y las Fleets de trabajo que comparten su Graph tienen **Qué se comparte**.
+Se muestra cuando ya formas parte de una Fleet. Hay un panel para cada Fleet y, después, las pestañas **Amigos**, **Network**, **Compartir** y **Actividad**. Los propietarios y administradores también tienen la pestaña **Gestionar**, y las Fleets de trabajo que comparten su Graph tienen **Qué se comparte**.
 
 ## Cuánto cuesta, cómo salir y cómo crear otra Fleet
 
@@ -58,7 +58,7 @@ Tu Machine anota cómo trabaja tu equipo a partir de conversaciones con clientes
 
 Tu Machine usa los aprendizajes pertinentes al preparar una tarea de trabajo para esta empresa. Tus propios datos, reglas y habilidades tienen prioridad, y las tareas personales nunca los usan. Si una tarea usa un aprendizaje, lo indica. Por ejemplo: «Se ha usado un aprendizaje del equipo: los reembolsos se envían desde la bandeja de entrada de soporte». Pulsa **Quitar** para eliminarlo de toda la Fleet.
 
-Cualquier persona de la Fleet puede **Quitar** un aprendizaje. Desaparece para todos y no se vuelve a crear. Para impedirlo, desactiva **Ofrecer compartir aprendizajes** en Ajustes, Seguridad. Las Fleets de trabajo con Seguridad Prudente no reciben aprendizajes.
+Cualquier persona de la Fleet puede **Quitar** un aprendizaje: desaparece para todos y no se vuelve a generar. Para impedirlo, desactiva **Ayudar a mejorar The Machine** en **Ajustes**, **Seguridad**. Las Fleets de trabajo Prudentes no reciben aprendizajes.
 
 ## Resumen del equipo
 

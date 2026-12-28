@@ -5,19 +5,19 @@ summary: Expérimental. Partagez le travail avec les clients avec votre Fleet Tr
 covers: team-graph
 code: machine/shared_graph/core.py, machine/fleet/trust.py, machine/app/teammate_line.py, dashboard.html
 order: 2
-translated: 0f3c3db0b92c960f
+translated: 578b076d925bf7b5
 ---
 Dans une Fleet Travail, votre Machine peut partager le travail avec les clients avec les Machines de vos collègues, comme dans un CRM partagé. Cette fonctionnalité est **Expérimental** et désactivée par défaut.
 
 ## L’activer
 
-Un admin active **Partager le Graph dans cette Fleet** dans **Ce qui est partagé**, puis confirme que l’entreprise peut partager ces e-mails et qu’elle en a informé ses employés. Tout le monde voit si le partage est activé.
+Un admin active **Partager le Graph dans cette Fleet** dans **Ce qui est partagé**, puis confirme que l’entreprise peut partager ces e-mails et en a informé ses employés. Tout le monde voit si le partage est activé.
 
 Le fait d’exiger l’e-mail pro ou l’agenda de tout le monde l’active aussi. Chaque personne choisit ensuite les autres éléments à partager dans **Vos connexions**. Le premier partage d’un nouveau collègue est différé d’une heure, pour lui laisser le temps de garder des éléments privés.
 
 ## Vos connexions
 
-La section **Vos connexions** de **Ce qui est partagé** répertorie chaque connexion avec un interrupteur. Les connexions pro utilisant le domaine de votre Fleet sont activées par défaut. Celles utilisant le domaine d’une autre entreprise sont désactivées par défaut et indiquent « Autre entreprise, non partagé ». C’est aussi le cas des connexions de votre entreprise si la Fleet appartient à un client. Les connexions personnelles ne sont jamais partagées. Désactiver une connexion annule le partage de ce qu’elle a transmis.
+**Vos connexions**, dans **Ce qui est partagé**, répertorie chaque connexion avec un interrupteur. Les connexions professionnelles associées au domaine de votre Fleet sont activées par défaut. Celles associées au domaine d’une autre entreprise sont désactivées par défaut et portent la mention « Autre entreprise, non partagé ». C’est aussi le cas des connexions de votre propre entreprise si la Fleet appartient à un client. Les connexions personnelles ne sont jamais partagées. Désactiver une connexion retire les éléments qu’elle a partagés.
 
 Un agenda auquel vous accédez avec vos propres identifiants apparaît sous son propre nom, comme un agenda personnel.
 
@@ -82,11 +82,11 @@ Les discussions sur l’achat, la vente ou l’investissement dans une entrepris
 
 ## Avant le premier partage
 
-Votre premier partage est effectué automatiquement une heure après que votre Machine vous en a informé. Pendant cette heure, ouvrez **Fleet**, puis **Ce qui est partagé** pour voir les fils avec des clients qui seraient partagés, classés par organisation. Touchez **Garder privé** pour ceux que vous ne voulez pas partager, ou **Partager maintenant** pour les envoyer tout de suite. Les admins voient qui n’a pas encore partagé.
+Votre premier partage est effectué automatiquement une heure après que votre Machine vous en a informé. Pendant cette heure, ouvrez **Fleet**, puis **Ce qui est partagé** pour voir, par organisation, les fils de discussion avec des clients qui seraient partagés. Touchez **Garder privé** sur ceux que vous souhaitez exclure, ou **Partager maintenant** pour les partager sans attendre. Les admins voient qui n’a pas encore partagé ses éléments.
 
 ## Ce qui est partagé
 
-Pendant que le partage est activé, **Fleet** › **Ce qui est partagé** répertorie tout : le nombre d’éléments par type, chaque fil partagé et la raison de son partage, les fils dans **Partager ceux-ci ?** et les éléments que vous gardez privés. Touchez un sujet pour le lire. **Paramètres** et le libellé de chaque fil renvoient aussi à cette page.
+Tant que le partage est activé, **Fleet** › **Ce qui est partagé** affiche tous les éléments : le nombre d’éléments par type, chaque fil partagé et la raison de son partage, ceux qui attendent sous **Partager ceux-ci ?**, ainsi que les éléments que vous gardez privés. Touchez un objet pour le lire. **Paramètres** et le libellé de chaque fil renvoient aussi à cette page.
 
 Un nouveau fil avec un client attend une heure avant d’être partagé, afin que vous puissiez changer d’avis. Il est ensuite partagé dans la demi-heure. L’annulation du partage et l’action **Garder privé** sont répercutées auprès de votre équipe dans les 5 minutes.
 
@@ -116,7 +116,7 @@ Elle ne reçoit plus rien à partir de ce moment. Ce qu’elle a partagé reste 
 
 ## Désactiver le partage pour tout le monde
 
-Un admin désactive **Partager le Graph dans cette Fleet** dans **Ce qui est partagé**. Plus rien n’est partagé et la page l’indique.
+Un admin désactive **Partager le Graph dans cette Fleet** dans **Ce qui est partagé**. Aucun nouvel élément n’est partagé, et la page l’indique.
 
 **Désactiver** conserve les éléments déjà reçus par les collègues. **Désactiver et retirer les données partagées** les supprime de toutes les Machines. Lorsque le partage est réactivé, chaque personne doit d’abord vérifier à nouveau les éléments.
 

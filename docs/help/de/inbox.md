@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 76fc294d3e88819f
+translated: 12aada9c25ebebde
 ---
 ## Was im Posteingang angezeigt wird
 
@@ -41,7 +41,7 @@ Wische auf dem Handy bei einer Zeile nach rechts, um sie als erledigt zu markier
 
 Bewege am Computer den Zeiger über eine Zeile oder setze den Fokus darauf und wähle „**Als erledigt markieren**“ oder „**Zurückstellen**“. In einer geöffneten Unterhaltung findest du beide Aktionen in der Kopfzeile, neben dem Menü **⋮**, sofern es angezeigt wird. Mit „**Rückgängig**“ kannst du eine der beiden Aktionen rückgängig machen. Bei einer erledigten Unterhaltung kannst du auch „**Wieder öffnen**“ wählen.
 
-Wenn du eine Unterhaltung als erledigt markierst oder zurückstellst, gilt das auch für die zugehörigen offenen [Aufgaben](cards.md). Wenn du die letzte zugehörige Aufgabe abschließt, wird auch eine E-Mail-Unterhaltung als erledigt markiert. Ein Chat, etwa über WhatsApp, Signal, Telegram oder Slack, bleibt im Posteingang, bis du den Chat selbst als erledigt markierst.
+Wenn du eine Unterhaltung als erledigt markierst oder zurückstellst, gilt das auch für die damit verknüpften offenen [Aufgaben](cards.md). Wenn du die letzte verknüpfte Aufgabe erledigst, wird auch eine E-Mail-Unterhaltung als erledigt markiert, sofern darin keine neuere Nachricht mehr auf Prüfung wartet. Ein Chat, etwa auf WhatsApp, Signal, Telegram oder Slack, bleibt im Posteingang, bis du den Chat selbst als erledigt markierst.
 
 Wenn du eine Aufgabe zurückstellst, wird nur die Aufgabe zurückgestellt, egal, wo du das tust: unter Aufgaben, in Telegram, in deiner Aufgaben-App oder in einem Chat. Die Unterhaltung bleibt dort, wo es ihre Nachrichten vorgeben, und zeigt darunter eine Zeile wie „Aufgabe zurückgestellt bis Mo., 09:00 · Präsentation senden“. Zurückgestellte Aufgaben zählen erst wieder für „**Aufgabe**“ oder „**Wartend**“, wenn sie zurück sind.
 

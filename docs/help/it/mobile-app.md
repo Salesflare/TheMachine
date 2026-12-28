@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: 8944bde53eb90503
+translated: acfb4f8c81aacf61
 ---
 L’app mobile apre la tua dashboard, con lo stesso account che usi sul web. Scaricala dall’[App Store](https://apps.apple.com/app/id6829875215) per iPhone e iPad oppure da [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) per Android.
 
@@ -38,7 +38,7 @@ Al primo avvio, l’app ti chiede se vuoi consentire le notifiche. Tocca una not
 
 Poi l’app chiede alla tua Machine il titolo e il prossimo passaggio dell’attività, per esempio «Rispondi a Sam» e «Invia a Sam: martedì alle 10:00 va bene». La notifica del mattino riporta gli impegni in attesa e l’orario della prima riunione, il riepilogo del team i primi elementi e un aggiornamento di Fleet cosa è successo. Se l’app non riesce a raggiungere la tua Machine, resta la frase generica. Su Android viene indicato il numero di attività in attesa, per esempio «Hai 2 attività che hanno bisogno di te».
 
-Una notifica include **Posticipa** (fino a domani) e **Segna come fatto**, oltre a **Fallo** per un’attività non ancora iniziata. Puoi usarli dopo aver sbloccato il telefono, senza aprire l’app. Per inviare o completare i passaggi finali, si apre sempre l’app. C’è una notifica per ogni attività: «In preparazione» diventa «Pronta» e la notifica scompare quando l’attività è completata o posticipata, nell’app o altrove.
+Una notifica include **Posticipa** (per 2 ore o, per un promemoria, fino a domani) e **Segna come fatto**, oltre a **Fallo** per un’attività non ancora iniziata. Puoi usarli dopo aver sbloccato il telefono, senza aprire l’app. L’invio e i passaggi finali aprono sempre l’app. Per ogni attività c’è una sola notifica: «In preparazione» diventa «Pronta» e scompare quando l’attività è completata o posticipata, qui o altrove.
 
 Quando un passaggio che hai confermato viene eseguito, la notifica mostra **Fatto** e il risultato, finché non tocchi **Ho capito** nella sezione Attività. Su iPhone puoi farlo anche la prossima volta che apri l’app.
 

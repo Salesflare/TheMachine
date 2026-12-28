@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 76fc294d3e88819f
+translated: 12aada9c25ebebde
 ---
 ## Wat je in Inbox ziet
 
@@ -41,7 +41,7 @@ Veeg op je telefoon een rij naar rechts om deze als gedaan te markeren, of naar 
 
 Beweeg op een computer de aanwijzer over een rij, of geef die focus, en kies **Als gedaan markeren** of **Snoozen**. In een geopend gesprek staan beide acties in de kop, naast het menu **⋮** als dat wordt getoond. Gebruik **Ongedaan maken** na een van beide acties, of **Heropenen** bij een afgehandeld gesprek.
 
-Als je een gesprek als gedaan markeert of snoozet, gebeurt hetzelfde met de gekoppelde open [to-do's](cards.md). Als je de laatste gekoppelde to-do afrondt, wordt een e-mailgesprek ook als gedaan gemarkeerd. Een chat, zoals WhatsApp, Signal, Telegram of Slack, blijft in Inbox staan totdat je de chat zelf als gedaan markeert.
+Als je een gesprek als gedaan markeert of snoozet, gebeurt hetzelfde met de open [to-do's](cards.md) die eraan gekoppeld zijn. Als je de laatste gekoppelde to-do afrondt, wordt een e-mailgesprek ook als gedaan gemarkeerd, tenzij er nog een nieuwer bericht is dat gecontroleerd moet worden. Een chat, zoals WhatsApp, Signal, Telegram of Slack, blijft in Inbox staan totdat je de chat zelf als gedaan markeert.
 
 Als je een to-do snoozet, wordt alleen de to-do gesnoozed, waar je dat ook doet: in To-do's, Telegram, je taak-app of een chat. Het gesprek blijft staan op basis van de berichten, met een regel eronder zoals ‘To-do gesnoozed tot ma 09:00 · Stuur de presentatie’. Een gesnoozede to-do telt pas weer mee voor **To-do** of **In afwachting** als die terug is.
 

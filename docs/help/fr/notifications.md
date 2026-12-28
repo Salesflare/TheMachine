@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: a6080798b9fa0f34
+translated: 2b85241c53681e1c
 ---
 Vous voulez moins de notifications, ou en recevoir d’autres ? Dans **Paramètres**, puis **Notifications**, choisissez où recevoir chaque type de notification :
 
@@ -47,8 +47,12 @@ L’application vérifie si vous utilisez réellement le tableau de bord, et pas
 - Votre connexion à l’IA expire : une notification est envoyée pendant vos heures de travail sur les canaux choisis pour **Résultats et questions**. La notification push indique ce qui est en pause. Si votre Machine dispose d’une page de configuration ou d’un lien vers le tableau de bord, l’e-mail contient un bouton **Se reconnecter**. Si la date d’expiration de votre connexion Claude est connue, l’e-mail peut être envoyé jusqu’à 3 jours à l’avance.
 - Une source est en pause jusqu’à votre reconnexion, ou son accès a été révoqué : une notification est envoyée une heure plus tard sur les mêmes canaux, avec l’heure depuis laquelle aucune nouvelle donnée n’est arrivée. Un rappel est envoyé 3 jours plus tard. Voir [Connexions](connections.md).
 - Une séquence LinkedIn s’arrête d’elle-même : une notification ouvre la tâche concernée, puis un rappel vous est envoyé trois jours ouvrés plus tard. Voir [LinkedIn](linkedin.md).
-- En dehors de vos heures de travail : aucune notification. L’information figure dans le récap du matin.
-- Une nouvelle tâche professionnelle reçue un jour de repos attend l’heure du récap de votre prochain jour travaillé. La tâche indique quand vous la recevrez, par exemple Notification lun. 2 nov. · 08:30.
+- Autre chose s’est arrêtée d’elle-même : des connexions LinkedIn ou des messages anciens non lus depuis plus de deux jours, une compétence apprise qui s’est désactivée, ou un téléphone ou un Mac qui recevait des messages et n’a plus rien reçu depuis trois jours. Une notification un jour travaillé, puis un rappel trois jours ouvrés plus tard.
+- Une routine dont le dernier jour est passé apparaît sur une seule ligne dans le récap du matin suivant.
+
+Si les notifications d’un téléphone s’arrêtent d’elles-mêmes, **Paramètres**, puis **Notifications**, indique depuis quand et comment les réactiver.
+- En dehors de vos heures de travail : aucune notification. Le récap du matin en parle.
+- Une nouvelle tâche Travail reçue un jour de repos attend l’heure du récap de votre prochain jour travaillé. La tâche indique quand elle vous sera envoyée, par exemple : Notification lun. 2 nov. · 08:30.
 
 Les avancées et les modifications ne déclenchent jamais de notification. Si un nouveau résultat arrive pour une tâche que vous n’avez pas encore vue, il est ajouté sans nouvelle notification. Une série de notifications déclenche une seule alerte. L’icône de l’application indique le nombre de tâches qui nécessitent votre attention.
 

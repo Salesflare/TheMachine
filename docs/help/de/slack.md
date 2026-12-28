@@ -5,7 +5,7 @@ summary: Lies die Slack-Unterhaltungen mit, an denen du beteiligt bist, und send
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 8953d0e8d7467a75
+translated: 40ed036c004c3546
 ---
 ## Was gelesen wird
 
@@ -13,15 +13,23 @@ Unterhaltungen, an denen du beteiligt bist: Channels, private Channels, Direktna
 
 Etwa ein Jahr älterer Nachrichten wird später nach und nach als [Verlauf](history.md) eingelesen.
 
+Slack zeigt nicht an, wenn jemand auf eine ältere Nachricht antwortet. The Machine verfolgt bekannte Threads 30 Tage lang und findet die erste Antwort auf Nachrichten der letzten Woche. Eine spätere Antwort wird nur angezeigt, wenn sie auch an den Channel gesendet wurde.
+
 Bei einer weitergeleiteten Nachricht werden der Name der Person angezeigt, die sie geschrieben hat, bei einem Beitrag einer App der Text und bei einer geteilten Datei ihr Name. Die Datei selbst wird nicht gelesen.
 
 Personen werden mit ihrem Namen angezeigt, Apps mit ihrem Namen, niemals mit einer Slack-ID. Wer kein Slack-Konto mehr hat, wird als ehemaliger Slack-Nutzer angezeigt.
 
 ## Was gesendet werden kann
 
-Öffne im [Posteingang](people.md#reply-from-the-timeline) einen Slack-Channel oder eine Gruppen-DM und schreibe in das Feld unten. Um auf eine bestimmte Nachricht zu antworten, bewege den Mauszeiger darüber und wähle „**Im Thread antworten**“. Auf dem Handy tippst du auf die Nachricht. Die Nachricht, auf die du antwortest, wird umrandet. Eine Antwort auf eine Nachricht, die bereits in einem Thread ist, bleibt in diesem Thread. Wähle **×**, um zum Channel zurückzukehren.
+Öffne im [Posteingang](people.md#reply-from-the-timeline) oder in einer Aufgabe eine Slack-Unterhaltung und schreibe in das Feld unten. Dort steht, ob du in einem Thread antwortest (**Im Thread antworten**) oder an alle in der Unterhaltung schreibst (**Nachricht** und der Name der Person oder des Channels).
 
-Nichts wird gesendet, bis du auf „**Senden**“ drückst. Mit Enter fügst du eine neue Zeile ein. Wenn du `@name` eingibst, wird niemand benachrichtigt. Bei `@channel`, `@here` oder `@everyone` erscheint vor dem Senden eine Warnung. Wenn deine Verbindung keine Nachrichten senden kann oder du nicht mehr Mitglied bist, kannst du die Unterhaltung nur lesen.
+Antworten in einem Thread erscheinen unter der Nachricht, auf die sie antworten, und sind durch eine Linie mit ihr verbunden. In einem Channel siehst du, wie viele Antworten es gibt, zum Beispiel **3 Antworten**. Wähle die Anzahl aus, um sie dort zu lesen. Eine ältere Nachricht, auf die neu geantwortet wurde, erscheint dort, wo die neue Antwort eingegangen ist. Eine Antwort, die auch an den Channel gesendet wurde, erscheint nur einmal, zusammen mit dem Thread, auf den sie antwortet.
+
+Wenn du eine Antwort in einem Thread öffnest, wird deine Antwort in diesem Thread eingefügt. Von einer Aufgabe aus beginnt eine Antwort in einem Channel oder einer Gruppen-DM immer im Thread der Nachricht. Wähle **×**, um stattdessen in die Unterhaltung zu schreiben.
+
+Um in einem Thread auf eine andere Nachricht zu antworten, fahre mit der Maus darüber und wähle **Im Thread antworten**. Am Handy tippst du auf die Nachricht. Die Nachricht, auf die du antwortest, wird umrandet, und dein Text wird übernommen.
+
+Es wird nichts gesendet, bis du auf **Senden** drückst. In einem Channel oder einer Gruppen-DM fügt Enter eine neue Zeile ein. Wenn du `@name` eingibst, wird die Person nicht benachrichtigt. Bei `@channel`, `@here` oder `@everyone` erscheint vor dem Senden eine Warnung. Wenn deine Verbindung keine Nachrichten senden kann oder du nicht mehr Mitglied bist, kannst du die Unterhaltung nur lesen.
 
 Eine Aufgabe kann weiterhin einen Entwurf für eine Direktnachricht an eine Person erstellen. Eine Antwort auf die Slack-Nachricht, aus der eine Aufgabe entstanden ist, wird in deren Thread eingefügt. Im Entwurf steht **Im Thread**, und er wartet auf deine Freigabe.
 
@@ -37,7 +45,7 @@ Beispiele und Infos dazu, wie sie in einem Channel antwortet: [The Machine in Sl
 
 ## Was gespeichert wird
 
-Alles, was The Machine liest, bleibt auf deiner Machine, bis du es oder die Machine löschst. Der Hostingdienst speichert keine Kopie deiner Nachrichten und keine Slack-Anmeldedaten. Außerdem wird kein KI-Modell mit deinen Slack-Nachrichten trainiert. The Machine verwendet KI, die Fehler machen kann. Deshalb wird nichts ohne deine Zustimmung gesendet.
+Was The Machine liest, bleibt auf deiner Machine, bis du es oder deine Machine löschst. Eine Nachricht aus der letzten Woche, die in Slack gelöscht wird, wird auch hier gelöscht, normalerweise innerhalb eines Tages. Der Hostingdienst speichert weder Kopien deiner Nachrichten noch Slack-Anmeldedaten. Kein KI-Modell wird mit deinen Slack-Daten trainiert. The Machine nutzt KI, die Fehler machen kann. Deshalb wird nichts ohne deine Freigabe gesendet.
 
 Wenn eine Nachricht eintrifft, teilt Slack dem Hostingdienst mit, in welcher Unterhaltung es Neuigkeiten gibt. Der Dienst leitet nur diese Information an deine Machine weiter und speichert nichts.
 

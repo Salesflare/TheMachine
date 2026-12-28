@@ -3,9 +3,9 @@ title: Páginas
 area: graph
 summary: Páginas privadas que você cria do seu jeito, com pessoas que conhece, seus quadros e tarefas, números de serviços conectados, tabelas feitas com suas mensagens e suas próprias palavras.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 02eb3786e8234f4e
+translated: db9c5473a5be494a
 ---
 **Páginas** é um experimento. Quando está ativado na sua Machine, aparece na barra lateral. As páginas são privadas.
 
@@ -47,6 +47,22 @@ Antes de a página avisar que não encontrou algo, sua Machine verifica mais uma
 Abaixo de cada tabela, aparece quantas mensagens foram lidas e de quando até quando. Se a criação parar antes de preencher tudo, o que ela encontrou é mantido, e **Continuar** conclui o restante. Quando você atinge o limite do seu plano de IA, ela espera e continua sozinha depois. Mudanças que não exigem pesquisa continuam funcionando.
 
 O campo só altera a página. Para pedir conselhos ou algo para fazer, como "envie isto por e-mail toda segunda-feira", ela oferece **Abrir no chat**: uma nova tarefa com sua frase preenchida, que não é enviada até você adicioná-la.
+
+## Páginas criadas pela sua IA principal
+
+Isso está sendo testado primeiro em algumas Machines. Nelas, sua IA principal busca, passo a passo, o que uma página nova precisa: conta, soma e compara seus próprios dados e lê mensagens quando necessário. Ela pode responder a uma pergunta com várias partes, como “tudo sobre Oak Joinery, com as tarefas em aberto e os últimos e-mails”.
+
+Uma página costuma levar cerca de um minuto para ficar pronta. Uma página grande pode levar até três minutos. Você vê o que ela está fazendo acima do campo, e as primeiras linhas aparecem na página depois de cerca de dez segundos. Se quiser, saia da página: você recebe uma notificação quando ela estiver pronta, se não estiver olhando para ela.
+
+Os números são calculados com base nos seus dados, nunca digitados pela IA. Quando uma semana ou um mês é contado só em parte, ou podem faltar mensagens em uma lista, a página avisa. O que ela não encontrou aparece no final.
+
+Diga no campo o que quer mudar, e a página será refeita com essa alteração. O que já estava nela permanece até a nova versão ficar pronta, e também permanece se a alteração não funcionar ou se você tocar em **Parar**. O que você escreveu na página permanece, e uma parte que você removeu continua fora. **Desfazer** restaura a versão anterior. Se não der certo, a página avisa e mostra **Tentar de novo**.
+
+Quando você abre uma página que foi criada há mais de um dia, ela é refeita enquanto você vê a versão anterior. Uma página que você alterou manualmente só é refeita quando você pede.
+
+Uma página criada anteriormente é atualizada como descrito acima, até você escolher **Refazer** no menu **⋯** na parte de cima. Ela será criada novamente com base no que você pediu. O que você escreveu permanece, e **Desfazer** restaura a versão anterior.
+
+Funciona com um plano do ChatGPT e com GPT-6.2 Sol. Com outra IA, as páginas são criadas e alteradas como descrito acima.
 
 ## Alterar a página
 

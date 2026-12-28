@@ -5,19 +5,19 @@ summary: Experimental. Compartilhe o trabalho com clientes com seu Fleet de Trab
 covers: team-graph
 code: machine/shared_graph/core.py, machine/fleet/trust.py, machine/app/teammate_line.py, dashboard.html
 order: 2
-translated: 0f3c3db0b92c960f
+translated: 578b076d925bf7b5
 ---
 Em um Fleet de Trabalho, sua Machine pode compartilhar o trabalho com clientes com as Machines das pessoas da sua equipe, como em um CRM compartilhado. Esse recurso é **Experimental** e vem desativado.
 
 ## Ativar o compartilhamento
 
-Uma pessoa administradora ativa **Compartilhar o Graph neste Fleet** em **O que é compartilhado** e confirma que a empresa pode compartilhar esses e-mails e avisou as pessoas. Todo mundo vê se o recurso está ativado.
+Uma pessoa administradora ativa **Compartilhar o Graph neste Fleet** em **O que é compartilhado** e confirma que a empresa pode compartilhar esses e-mails e já avisou as pessoas. Todo mundo vê se o compartilhamento está ativado.
 
 Exigir o e-mail de trabalho ou o calendário de trabalho de todo mundo também ativa o compartilhamento. Depois, cada pessoa escolhe o que mais compartilhar em **Suas conexões**. O primeiro compartilhamento de uma nova pessoa da equipe fica aguardando por uma hora, para que ela possa manter algo privado antes.
 
 ## Suas conexões
 
-**Suas conexões**, em **O que é compartilhado**, lista cada conexão com uma chave. As conexões de trabalho com o domínio do seu Fleet começam ativadas. As de domínio de outra empresa começam desativadas e mostram “Outra empresa, não compartilhada”. Isso também vale para as da sua própria empresa quando o Fleet é de um cliente. Conexões pessoais nunca são compartilhadas. Ao desativar uma conexão, o que foi compartilhado por ela é retirado.
+**Suas conexões**, em **O que é compartilhado**, lista cada conexão com um botão. As conexões de trabalho no domínio do Fleet começam ativadas. As de outro domínio de empresa começam desativadas e mostram “Outra empresa, não compartilhada”. Isso também vale para conexões do domínio da sua própria empresa quando o Fleet é de um cliente. Conexões pessoais nunca são compartilhadas. Ao desativar uma conexão, o conteúdo compartilhado por ela é retirado.
 
 O calendário de outra pessoa que você acessa com seu próprio login aparece com o nome dele, como pessoal.
 
@@ -82,11 +82,11 @@ Conversas sobre compra, venda ou investimento em uma empresa, além de assuntos 
 
 ## Antes do primeiro compartilhamento
 
-O primeiro compartilhamento acontece automaticamente uma hora depois que sua Machine avisa você. Nesse intervalo, abra **Fleet** e depois **O que é compartilhado** para ver, por organização, as conversas com clientes que seriam compartilhadas. Toque em **Manter privado** em qualquer uma delas ou em **Compartilhar agora** para compartilhar imediatamente. As pessoas administradoras veem quem ainda não compartilhou.
+Seu primeiro compartilhamento acontece automaticamente uma hora depois que sua Machine avisa você. Nesse período, abra **Fleet** e depois **O que é compartilhado** para ver, por organização, as conversas com clientes que seriam compartilhadas. Toque em **Manter privado** nas conversas que quiser manter privadas ou em **Compartilhar agora** para compartilhar imediatamente. As pessoas administradoras veem quem ainda não compartilhou.
 
 ## O que é compartilhado
 
-Enquanto o compartilhamento está ativado, **Fleet** › **O que é compartilhado** mostra tudo: contagens por tipo, cada conversa compartilhada e o motivo, as conversas em **Compartilhar estes?** e o que você mantém privado. Toque em um assunto para ler a conversa. **Configurações** e o marcador de cada conversa também levam até aqui.
+Enquanto o compartilhamento está ativado, **Fleet** › **O que é compartilhado** mostra tudo: a quantidade de cada tipo de conteúdo, cada conversa compartilhada e o motivo do compartilhamento, as conversas em **Compartilhar estes?** e o que você mantém privado. Toque em um assunto para ler a conversa. **Configurações** e o marcador de cada conversa também levam a esta página.
 
 Uma nova conversa com um cliente aguarda uma hora antes de ser compartilhada, para que você tenha tempo de mudar de ideia. Depois disso, ela é compartilhada em até meia hora. A interrupção do compartilhamento e a opção **Manter privado** chegam à equipe em até 5 minutos.
 
@@ -116,7 +116,7 @@ A partir desse momento, a pessoa não recebe mais nada. O que ela compartilhou c
 
 ## Desativar para todo mundo
 
-Uma pessoa administradora desativa **Compartilhar o Graph neste Fleet** em **O que é compartilhado**. Nada mais é compartilhado, e a página informa isso.
+Uma pessoa administradora desativa **Compartilhar o Graph neste Fleet** em **O que é compartilhado**. Nada novo é compartilhado, e a página informa isso.
 
 **Desativar** mantém o que as pessoas da equipe já receberam. **Desativar e remover os dados compartilhados** faz com que todas as Machines os excluam. Quando o compartilhamento é reativado, cada pessoa precisa conferir o conteúdo novamente antes.
 

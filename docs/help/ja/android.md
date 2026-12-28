@@ -5,7 +5,7 @@ summary: Androidスマートフォンの通知と通話を、The Machineアプ�
 covers: connector:android
 code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
-translated: be8e5b3a3bea89c6
+translated: bda1a3e8b2a76951
 ---
 ## 読み取る内容
 
@@ -16,6 +16,8 @@ GmailやSlackのように複数のアカウントがあるアプリでは、通�
 MachineのTelegramボットとのチャットメッセージは、ボットからの通知として扱われます。保存されますが、ToDoの確認には使われず、ToDoの発生元として表示されることもありません。
 
 WhatsApp、Teams、LinkedIn、X、Salesflare、Google Calendarなど、その他のアプリからの通知は常に届きます。これらの接続では、通知内容の一部しか読み取れないか、通知がどのアカウント宛てか判断できないためです。OpenClawアプリ経由の場合、WhatsApp、Telegram、Signal、Discordの通知は届きません。
+
+同じチャットで続けて届いたメッセージは、通知に最新のメッセージしか表示されない場合も、直近30行まで取り込まれます。
 
 Messenger、Instagram、SMSで連絡してきた人も、Graphに追加されます。スマートフォンにしか表示されない場合も同じです。フルネームが知り合い1人と一致する場合、その人に紐付けられます。一致しない場合はチャット単独で登録され、後から統合できます。同じ名前の知り合いが2人いる場合は、どちらにも紐付けられません。下の名前だけ、ハンドルネーム、新しい相手からのSMSでは、誰にも紐付けられません。
 
@@ -52,6 +54,8 @@ The Machineアプリでは、着信、発信、不在着信、着信拒否の通
 同じAndroidスマートフォンにWear OSウォッチをペアリングしている場合は、音声入力、ToDo、会議メモを使うために、ウォッチにもThe Machineをインストールしてください。[Wear OS向けウォッチアプリ](wear-os.md)をご覧ください。
 
 ### またはOpenClawアプリ経由で接続する
+
+OpenClawを引き続き使っているMachineでのみ利用できます。それ以外の場合は、The Machineアプリを使ってください。
 
 ホスティング版 Machineの場合：
 

@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5a5114887bf3f15e
+translated: 5fd382a3d217b725
 ---
 Die Wear OS-Begleit-App ist in [The Machine für Android](mobile-app.md) bei Google Play enthalten (Wear OS 4 und höher). Sie nutzt die Anmeldung deiner gekoppelten Android-Uhr, du musst die Uhr also nicht separat koppeln oder dich dort anmelden.
 
@@ -95,7 +95,7 @@ Ist der Akku der Uhr mittendrin leer, startet sie neu oder wird aktualisiert? Di
 
 Die Audiodaten werden in 30-Sekunden-Clips an dein Handy übertragen. Deine Machine transkribiert sie wie bei der [Spracheingabe](voice-input.md), ordnet sie der Besprechung im Kalender zu, mit der sie sich überschneiden, und erstellt Besprechungsnotizen und Nachfassaufgaben. Wenn sich mehrere Besprechungen überschneiden, hat eine Besprechung mit anderen Personen Vorrang vor einer, an der du allein teilnimmst. Eine Besprechung mit einem Zoom-, Meet- oder Teams-Link hat Vorrang vor einer ohne Link. Gibt es keine eindeutige Besprechung, werden die Notizen als deine eigenen gespeichert.
 
-Sobald die Notizen bereit sind, zeigen dein Handy und deine Uhr **Notizen sind bereit** an. Eine Aufgabe mit dem Titel **Notizen aus deiner Aufnahme um 14:02** (oder **Notizen aus** dem Namen der Besprechung) enthält die vollständige Zusammenfassung. Mit **Notizen lesen** öffnest du sie. Ein nächster Schritt, um den sich niemand sonst gekümmert hat, wird dir zugewiesen.
+Wenn die Notizen bereit sind, zeigen dein Handy und deine Uhr **Notizen sind bereit** an. Eine Aufgabe mit der vollständigen Zusammenfassung heißt **Notizen aus deiner 14:02-Aufnahme** (oder **Notizen aus** dem Namen des Meetings). Mit **Notizen lesen** öffnest du die Notizen. Ein nächster Schritt, den niemand sonst übernommen hat, ist deiner. Wenn das Nutzungslimit deiner KI erreicht ist, kommen die Notizen, sobald es wieder aufgehoben ist, innerhalb von 3 Tagen.
 
 Die Audiodaten werden sowohl von der Uhr als auch vom Handy gelöscht, sobald deine Machine den Empfang jedes Clips bestätigt. Nichts wird an Dritte außerhalb des konfigurierten KI-Anbieters deiner Machine gesendet.
 

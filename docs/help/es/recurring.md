@@ -6,13 +6,15 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: a6797f44ab5747cc
+translated: 7ba4a3e5713661bd
 ---
 ## Crear una
 
 En **Nueva tarea**, elige **Se repite** y la frecuencia: **Diario**, **Entre semana**, semanalmente, cada mes en una fecha o un día de la semana, como el primer lunes, o cada año. **Personalizado…** te permite escribirlo con tus propias palabras y en tu idioma, por ejemplo, cada 2 semanas o el último viernes de cada mes.
 
 También puedes decirlo directamente: «haz la nómina el primer lunes de cada mes» en Nueva tarea o en Hablar, y se creará una tarea recurrente.
+
+Si eliges el día 31 de cada mes, la tarea se mantiene en esa fecha. En los meses que no tienen día 31, se usa el último día del mes.
 
 También puedes usar días laborables: «envía las facturas el segundo día laborable de cada mes» o «cierra las cuentas el último día laborable del mes». Un día laborable es de lunes a viernes, sin contar los festivos nacionales de tu país.
 

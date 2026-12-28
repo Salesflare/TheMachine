@@ -4,11 +4,11 @@ area: connections
 summary: Je Telegram-chats en kleine groepen worden gelezen alsof het een apparaat van je eigen account is. Berichten worden alleen verstuurd nadat je ze hebt goedgekeurd.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: 69df193a07ff8627
+translated: c816861f7d1c3928
 ---
 ## Wat er wordt gelezen
 
-Je privéchats en groepen met maximaal 50 personen, alsof je eigen Telegram-account is ingelogd op een apparaat, zoals Telegram Desktop. Bij het koppelen leest The Machine de laatste 7 dagen en daarna nieuwe berichten. Een nieuw bericht verschijnt binnen ongeveer 15 seconden op je Machine.
+Je privéchats en groepen met maximaal 50 personen, als ingelogd apparaat van je eigen Telegram-account, net als Telegram Desktop. Zodra je koppelt, leest The Machine de afgelopen 7 dagen en daarna nieuwe berichten, ook berichten die binnenkwamen terwijl je Machine uit stond. Een nieuw bericht staat binnen ongeveer 15 seconden op je Machine.
 
 In de [Inbox](inbox.md) betekent één vinkje dat Telegram het bericht heeft. Twee vinkjes betekenen dat iemand het heeft gelezen. In een groep kan dat elk ander groepslid zijn. Telegram toont geen apart vinkje voor bezorging.
 

@@ -5,7 +5,7 @@ summary: Met één schakelaar kies je Standaard of Voorzichtig voor je beveiligi
 covers: settings:security
 code: machine/security_levels.py, dashboard.html, machine/fleet/core.py
 order: 2
-translated: ca550d1a400d70ab
+translated: a5ed90dccee60108
 ---
 ## Twee niveaus
 
@@ -14,13 +14,13 @@ Open **Instellingen** en ga naar **Beveiliging**.
 - **Standaard**: de instellingen van vandaag. Er verandert niets.
 - **Voorzichtig**: strenger, voor als je minder op je telefoon wilt en minder wilt delen.
 
-Een niveau is een beginpunt. Verander daarna een instelling en het niveau wordt **Aangepast**. Kies opnieuw een niveau om de instellingen terug te zetten.
+Een niveau is alleen een uitgangspunt. Pas daarna een instelling aan en het niveau wordt **Aangepast**. Kies opnieuw een niveau om de instellingen terug te zetten. Standaard schakelt inzichten of Help-onderwerpen voor het team van The Machine nooit weer in. Dat doe je alleen zelf met **Help The Machine verbeteren**.
 
 ## Wat Voorzichtig voor je verandert
 
 - **Tekst in meldingen** staat uit: een melding zegt ‘Nieuwe to-do’ of ‘Klaargezet’, niet wat er in de to-do staat.
 - **Aanbieden om logins op te slaan** staat uit. Je opgeslagen logins voor websites blijven bewaard totdat je op **Alle opgeslagen logins vergeten** tikt.
-- **Werkcontacten opzoeken**, **Aanbieden om inzichten te delen** en **Delen wat aan Help gevraagd wordt** staan uit.
+- **Werkcontacten opzoeken** staat uit. Er worden ook geen inzichten of Help-onderwerpen gedeeld met het team van The Machine.
 - **Checken welke van mijn contacten een Machine hebben** en **Laat mensen die mijn e-mailadres hebben mij vinden** staan uit.
 - **Wat andere Machines de mijne mogen vragen** staat op **Uit**: je kunt niet met andere Machines plannen. Lees meer in [Vrienden en het Network](friends.md#scheduling-with-other-machines).
 - Binnen een Family vraagt de Machine eerst toestemming om je beschikbaarheid te delen. Met vrienden wordt de meetingcontext niet gedeeld.

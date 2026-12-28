@@ -5,7 +5,7 @@ summary: Mit einem Schalter legst du fest, ob deine Sicherheits- und Datenschutz
 covers: settings:security
 code: machine/security_levels.py, dashboard.html, machine/fleet/core.py
 order: 2
-translated: ca550d1a400d70ab
+translated: a5ed90dccee60108
 ---
 ## Zwei Stufen
 
@@ -14,13 +14,13 @@ translated: ca550d1a400d70ab
 - **Standard**: die heutigen Standardeinstellungen. Es ändert sich nichts.
 - **Vorsichtig**: strengere Einstellungen, wenn du weniger auf deinem Handy und weniger geteilt haben möchtest.
 
-Eine Stufe ist ein Ausgangspunkt. Änderst du danach eine Einstellung, wird die Stufe als **Eigene** angezeigt. Wähle erneut eine Stufe aus, um die Einstellungen zurückzusetzen.
+Eine Stufe ist ein Ausgangspunkt. Wenn du danach eine Einstellung änderst, wird als Stufe **Eigene** angezeigt. Wähle erneut eine Stufe aus, um die Einstellungen zurückzusetzen. Mit „Standard“ werden Erkenntnisse oder Hilfe-Themen für das Team von The Machine nie wieder aktiviert. Das geht nur, wenn du **The Machine verbessern helfen** aktivierst.
 
 ## Was sich für dich mit „Vorsichtig“ ändert
 
 - **Text in Benachrichtigungen** ist deaktiviert: Eine Benachrichtigung sagt „Neue Aufgabe“ oder „Bereit“, aber nicht, was in der Aufgabe steht.
 - **Speichern von Anmeldungen anbieten** ist deaktiviert. Gespeicherte Anmeldungen für Websites bleiben erhalten, bis du auf **Alle gespeicherten Anmeldungen vergessen** tippst.
-- **Arbeitskontakte nachschlagen**, **Anbieten, Erkenntnisse zu teilen** und **Fragen an die Hilfe teilen** sind deaktiviert.
+- **Arbeitskontakte nachschlagen** ist deaktiviert. Außerdem werden keine Erkenntnisse oder Hilfe-Themen mit dem Team von The Machine geteilt.
 - **Prüfen, welche meiner Kontakte eine Machine haben** und **Leute, die meine E-Mail-Adresse haben, dürfen mich finden** sind deaktiviert.
 - **Was andere Machines meine Machine fragen dürfen** ist auf **Aus** gestellt: Es findet keine Terminplanung mit anderen Machines statt. Mehr dazu unter [Freunde und das Network](friends.md#scheduling-with-other-machines).
 - In einer Familie wirst du zuerst gefragt, bevor deine Verfügbarkeitszeiten geteilt werden. Bei Freunden wird der Besprechungskontext abgelehnt.

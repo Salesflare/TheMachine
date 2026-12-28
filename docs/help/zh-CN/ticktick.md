@@ -5,11 +5,11 @@ summary: 导入TickTick待办，让它们与你的待办保持同步。
 covers: connector:ticktick
 code: connectors/ticktick.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with TickTick
-translated: ddb0528a8896bef9
+translated: 09ba3d17b03bb4af
 ---
 ## 连接TickTick
 
-在**连接**中选择**+ 添加**，然后选择**TickTick**。如果有**使用TickTick登录**，请选择它。也可以打开TickTick的**设置**，依次选择**账号**和**API令牌**。复制令牌并粘贴到The Machine。要连接其他账号，请选择**再添加一个**。如果The Machine识别出某个账号已连接，就不会再次接受该账号的登录。
+在**连接**中打开**项目和任务**，然后选择**TickTick**。如果有此选项，请选择**使用TickTick登录**。也可以打开TickTick的**设置**>**账号**>**API令牌**。复制令牌并粘贴到The Machine。要添加其他账号，请选择**再添加一个**。如果The Machine识别到该账号已连接，就会拒绝登录。
 
 如果TickTick为你的登录设置了有效期，连接会在登录过期前一周提醒你重新连接。请使用同一个TickTick账号重新连接。如果The Machine无法确认这是同一个账号，就会保留旧的登录，并要求你改为添加另一个账号。
 

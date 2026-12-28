@@ -4,7 +4,7 @@ area: cards
 summary: Verifica cosa ti fa comparire più spesso nelle risposte dell’IA. The Machine trova gli argomenti e scrive le pagine, tu avvii ogni test e ti dice con sincerità com’è andata.
 covers: experiments
 code: machine/experiments, machine/app/goals.py, dashboard/todos-experiment.js
-translated: 0f6c19342d037b84
+translated: c2e117f1fb039430
 ---
 Un obiettivo può avviare esperimenti: piccoli test per capire cosa lo fa progredire. Al momento è possibile farlo con un solo tipo di obiettivo: comparire più spesso nelle risposte di assistenti IA come ChatGPT, con [Rankshift](rankshift.md) o [Trakkr](trakkr.md) collegato.
 
@@ -12,7 +12,7 @@ Gli esperimenti sono in fase di test su alcune Machine, quindi potresti non vede
 
 ## Attivali
 
-In **Imparato**, apri **Obiettivi**, premi **Modifica** su un obiettivo, seleziona **Avvia esperimenti** e salva. **IA che può usare** imposta quanta parte del tuo modello IA può usare ogni settimana: **Poco**, **Normale** o **Molto**.
+In **Apprendimento**, apri **Cosa ho imparato**. In **Obiettivi**, premi **Modifica** sull’obiettivo, seleziona **Avvia esperimenti** e salva. **IA che può usare** stabilisce quanto del tuo modello IA può usare ogni settimana: **Poco**, **Normale** o **Molto**.
 
 Circa una volta alla settimana, controlla i tuoi dati per trovare gli argomenti in cui vengono citati i concorrenti e tu quasi mai. Quando un test può darti informazioni utili, ricevi un’attività con le pagine che ha scritto, basandosi solo su ciò che dice il tuo sito web.
 

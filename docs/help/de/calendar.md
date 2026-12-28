@@ -5,7 +5,7 @@ summary: Die kommende Woche an einem Ort: Termine, fällige Aufgaben, zurückges
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
-translated: 318b2417ff1d1345
+translated: c974fd20a3119669
 ---
 ## Was angezeigt wird
 
@@ -25,7 +25,7 @@ Ein gemeinsamer Plan ist ein Versprechen, gekennzeichnet mit „Mit“ und dem N
 
 ## Agenda, Woche oder Monat
 
-- **Agenda** zeigt jeden Tag einzeln. Scrolle nach unten zu späteren Tagen oder nach oben zu früheren Tagen. Du kannst auch **Frühere Tage anzeigen** auswählen. Die Ansicht reicht bis eine Woche vor dem Verbinden deines Kalenders zurück. Oben steht, ab welchem Tag sie beginnt. Sobald der [Verlauf](history.md) geladen ist, reicht sie ungefähr ein Jahr zurück.
+- **Agenda** zeigt jeden Tag einzeln. Scrolle nach unten zu späteren Tagen oder nach oben zu früheren Tagen. Mit **Frühere Tage anzeigen** gelangst du ebenfalls zu früheren Tagen. Die Agenda reicht bis eine Woche vor dem Tag zurück, an dem du deinen Kalender verbunden hast. Oben steht, ab welchem Tag sie angezeigt wird. Sobald der [Verlauf](history.md) geladen ist, reicht sie etwa ein Jahr zurück. Dein Kalender wird 30 Tage im Voraus gelesen. Für spätere Tage steht **Noch nicht gelesen**.
 - **Woche** zeigt ein Raster von Montag bis Sonntag. Auf dem Handy werden drei Tage angezeigt.
 - **Monat** zeigt den ganzen Monat. Auf einem Computer werden bis zu drei Einträge pro Tag angezeigt. Auf dem Handy sind es Punkte. Tippe auf einen Tag, um seine Einträge zu sehen.
 
@@ -60,16 +60,22 @@ Bei einer bevorstehenden Reise zeigt deine Machine an, was noch fehlt, zum Beisp
 - In jeder Zeile steht, von wem die Buchung stammt, zum Beispiel **Von Example Tickets**. Über die Zeile öffnest du die entsprechende E-Mail.
 - Wenn aus der E-Mail eine Aufgabe entstanden ist, zum Beispiel die Tickets zu bezahlen, wird sie über **Aufgabe öffnen** angezeigt.
 - Eine geänderte Buchung aktualisiert ihre Zeile. Eine stornierte Buchung wird entfernt. Wenn alle Buchungen storniert sind, wird auch die Reise oder Veranstaltung entfernt.
-- Bei einer verspäteten Rückerstattung gibt es eine eigene Aufgabe. Wenn darin der Buchungscode einer Buchung auf der Reise steht, wird **Aufgabe öffnen** in dieser Zeile angezeigt.
 - Buchungen für andere Personen, zum Beispiel ein an dich weitergeleiteter Flug einer Kollegin oder eines Kollegen, werden nicht zu deinen Reisen hinzugefügt.
 
 ### Deine nächste Reise über deinen Aufgaben
+
+Das wird noch getestet und ist ausgeschaltet. Auf einer Machine, die du selbst betreibst, schaltet `trip_line` in `config.json` die Funktion ein.
 
 Ab einer Woche vor Reisebeginn bis zum Ende der Reise wird eine Zeile über deinen Aufgaben angezeigt. Darin stehen die Reisedaten und anschließend der Flug, Zug, Bus oder die Fähre von morgen oder heute mit Uhrzeit und Sitzplatz. Wenn sich eine Uhrzeit durch eine E-Mail ändert, zeigt die Zeile zwei Tage lang die neue und die alte Uhrzeit.
 
 Wenn du für manche Nächte eine Unterkunft hast und für andere nicht, erscheint die Zeile bereits zwei Wochen vorher und nennt die Anzahl, zum Beispiel **1 Nacht ohne Unterkunft**. Der Balken im Kalender zeigt diese Anzahl ebenfalls.
 
-Tippe auf die Zeile, um die Reise zu öffnen. **×** blendet sie für diese Reise auf all deinen Geräten aus. Sie ist keine Aufgabe und löst keine Benachrichtigung aus. Auf einer selbst betriebenen Machine kannst du sie mit `trip_line` in `config.json` aktivieren.
+Wenn diese Zeile aktiviert ist, werden auf der Seite einer Reise auch stornierte Buchungen angezeigt:
+
+- Eine stornierte Buchung bleibt auf der Seite, abgeschwächt und mit **Storniert: …**, während die restliche Reise weiterläuft.
+- Eine für eine Buchung zugesagte [Rückerstattung](promises.md#refunds) erscheint in der Zeile der Buchung: mit dem erwarteten Zeitpunkt, als überfällig oder als eingegangen. Für eine überfällige Rückerstattung gibt es eine Aufgabe, in der die Reise genannt wird. Über **Aufgabe öffnen** öffnest du sie.
+
+Tippe auf die Zeile, um die Reise zu öffnen. **×** blendet sie für diese Reise auf all deinen Geräten aus. Daraus entsteht keine Aufgabe und es wird nie eine Benachrichtigung gesendet.
 
 ### So werden Buchungen gelesen
 
@@ -107,7 +113,9 @@ Die Details eines Termins werden überall angezeigt, wo du ihn öffnest: in eine
 
 ## Termin hinzufügen oder ändern
 
-Dein eigener Google-Kalender lässt sich hier ändern. Outlook und andere Kalender sind nur zur Ansicht verfügbar. Über **Neuer Termin** kannst du einen Termin hinzufügen. Auf dem Handy findest du die Option unter **+** in der oberen Leiste. Wähle den Kalender, einen Titel und die Uhrzeit aus. Klicke auf einen Termin ohne Gäste in diesem Kalender, um ihn zu ändern oder über **Löschen** zu löschen. Zum Löschen zweimal tippen.
+Deinen eigenen Google-Kalender kannst du hier nur ändern, wenn die Anmeldung Schreibzugriff hat. Die Kalender, die The Machine einrichtet, sind schreibgeschützt. Termine änderst du dann direkt in Google Calendar. [Welche Anmeldung Schreibzugriff hat](google-calendar.md#what-it-can-do). Outlook und andere Kalender werden nur angezeigt.
+
+Mit einer Anmeldung mit Schreibzugriff fügst du über **Neuer Termin** einen Termin hinzu. Auf dem Handy findest du die Option unter **+** in der oberen Leiste. Wähle den Kalender, einen Titel und die Uhrzeit aus. Klicke auf einen Termin ohne Gäste in diesem Kalender, um ihn zu ändern oder über **Löschen** zu löschen. Tippe zum Löschen zweimal.
 
 Unter „Wo“ werden während der Eingabe Orte vorgeschlagen: zuerst Orte, die du schon verwendet hast, und deine Organisationen, danach Adressen von [OpenStreetMap](https://www.openstreetmap.org), einer kostenlosen Karte. Zur Suche werden nur die Wörter gesendet, die du eingibst. Wähle einen Vorschlag aus oder behalte deinen eigenen Text.
 
@@ -119,7 +127,21 @@ Eine Aufgabe kann ebenfalls eine Änderung vorschlagen, zum Beispiel das Hinzuf�
 
 Noch keine Termine? Wenn du keinen Kalender verbunden hast, öffnet **Kalender verbinden** die Verbindungen. Verbinde [Google Kalender](google-calendar.md), [Outlook Calendar](microsoft.md) oder [einen anderen Kalender](other-calendars.md).
 
+## Schultage
+
+Wenn eine E-Mail von einer Schule, Kita, einem Verein oder einem Ferienlager mitteilt, dass die Schule ausfällt, früher schließt oder dein Kind einen Ausflug, ein Spiel oder einen Auftritt hat, kann deine Machine den Tag vormerken. Sie liest solche E-Mails auch, wenn dein Partner oder deine Partnerin sie dir weiterleitet. Ab einer Woche vorher steht eine Zeile über deinen Aufgaben, zum Beispiel „Schule geschlossen Fr, 15. Jan.“ In deiner morgendlichen Zusammenfassung stehen die Termine für heute und morgen.
+
+Eine Aufgabe wird erstellt, wenn ein schulfreier Tag auf einen deiner Arbeitstage fällt oder an dem Tag etwas zu tun ist: dein Kind früher abholen, etwas mitbringen, unterschreiben oder bezahlen. Die Aufgabe erscheint zwei Wochen vorher, höchstens einmal und nicht, wenn aus dieser E-Mail bereits eine andere Aufgabe entstanden ist. Bei einem schulfreien Tag fügt **Zum Kalender hinzufügen** den Termin deinem persönlichen Kalender hinzu. Es wird erst etwas hinzugefügt, wenn du darauf tippst.
+
+Derselbe Tag in mehreren E-Mails ergibt eine Zeile. Ändert oder streicht eine spätere E-Mail den Termin, wird die Zeile entsprechend aktualisiert. Eine Aufgabe, mit der du nichts gemacht hast, wird automatisch geschlossen. Wenn deine Machine die Klasse deines Kindes kennt, weil du sie ihr genannt hast, lässt sie andere Klassen außen vor. Andernfalls steht in der Zeile die in der E-Mail genannte Klasse. Sie rät nie, um welches Kind es geht.
+
+Tippe auf die Zeile, um die E-Mail zu lesen. **×** blendet sie aus. Sie ist immer privat: Sie erscheint nie auf einer Arbeitsseite und wird nie mit deinem Team geteilt.
+
+Das wird noch getestet und ist ausgeschaltet. Auf einer Machine, die du selbst betreibst, schaltet `school_days` in `config.json` die Funktion ein. Pro Tag werden höchstens fünf E-Mails von dem [Modell](model.md) gelesen, das du für deine Arbeit verwendest, oder bei Enthaltene KI von dessen größerem Modell. Das geht so lange, bis 80 % des Monatskontingents verbraucht sind. Auf einem kleinen Modell läuft die Funktion nicht.
+
 ## Pläne aus deinen Chats
+
+Das wird noch getestet und ist ausgeschaltet. Auf einer Machine, die du selbst betreibst, schaltet `chat_plans` in `config.json` die Funktion ein.
 
 Wenn du dich mit jemandem in einem Chat auf etwas an einem bestimmten Tag verabredest, zum Beispiel „Samstag um 14 Uhr bei uns“ und „Ja!“, kann deine Machine eine Aufgabe erstellen und sie für deinen Google-Kalender vorschlagen. Neben der Nachricht, aus der sie stammt, steht der Tag ausgeschrieben, zum Beispiel „Dienstag, 12. Januar“. Über **Zum Kalender hinzufügen** fügst du sie hinzu. Bis du darauf tippst, wird nichts hinzugefügt. Niemand wird eingeladen und es wird keine Benachrichtigung gesendet.
 
@@ -129,7 +151,7 @@ Manche Formulierungen können zwei Tage bedeuten: „in 8 Tagen“ meint auf Deu
 
 Wenn niemand angegeben hat, wie lange es dauert, wird eine Stunde angesetzt. Ohne Uhrzeit gilt der Termin für den ganzen Tag.
 
-Das wird noch getestet und ist ausgeschaltet. Auf einer selbst betriebenen Machine kannst du es mit `chat_plans` in `config.json` einschalten. Es funktioniert, wenn GPT-6.2 Sol deine Nachrichten liest, oder mit [Enthaltener KI](model.md): den [Modellen](model.md), die in unseren Tests gut genug abgeschnitten haben. Mit Enthaltener KI wird ein Chat, in dem eine Verabredung stehen könnte, ein weiteres Mal gelesen. Das wird auf dein Monatskontingent angerechnet und endet, sobald 80 % davon aufgebraucht sind.
+Die Funktion läuft, während GPT-6.2 Sol deine Nachrichten liest, oder mit [Enthaltene KI](model.md), also mit den [Modellen](model.md), die in unseren Tests gut genug abgeschnitten haben. Bei Enthaltene KI wird ein Chat, in dem es möglicherweise um eine Verabredung geht, ein weiteres Mal gelesen. Das zählt zu deinem Monatskontingent und endet, sobald 80 % davon verbraucht sind.
 
 ## Überschneidungen mit deinem anderen Kalender
 
@@ -137,9 +159,11 @@ Wenn sich ein geschäftlicher Termin mit etwas in deinem persönlichen Kalender 
 
 Überschneidet sich ein Termin mit mehreren anderen, gibt es nur eine Aufgabe für diesen Termin. Solange sie offen ist, werden weitere Überschneidungen hinzugefügt. Sobald sie erledigt oder verworfen ist, wird sie nur durch einen später erstellten oder geänderten Termin erneut angelegt.
 
-Ganztägige, freie und vorläufige Termine zählen nie. Jede Überschneidung wird nur einmal angezeigt. Auch Googles Arbeitsort, Fokuszeit und Abwesenheitsnotiz zählen nicht. Ebenso wenig ein eigener Block, der weitere Termine enthält, etwa ein Bürotag. Nur die Termine innerhalb des Blocks können sich überschneiden. Ein Block ohne weitere Personen und ohne Termine, zum Beispiel ein Flug, überschneidet sich weiterhin mit einem Termin, an dem andere teilnehmen.
+Ganztägige, freie und vorläufige Termine zählen nie. Jede Überschneidung erscheint nur einmal, sofern sie nicht erst verschwindet und später wieder auftritt.
 
-Eine geschäftliche Aufgabe erwähnt nur, dass es einen Konflikt gibt. Dein Team sieht den persönlichen Termin also nie. Nur du siehst, womit er sich überschneidet: die ersten beiden Termine und dann, wie viele weitere es gibt. Eine Aufgabe, an der du nichts geändert hast, wird automatisch geschlossen, wenn ihre Überschneidung bereits zu einer anderen Aufgabe gehört oder sich als gar keine Überschneidung herausstellt.
+Auch Googles Arbeitsort, Fokuszeit und Abwesenheit zählen nicht. Ebenso wenig zählt ein eigener Block mit anderen Meetings, etwa ein Bürotag: Nur die Meetings darin können sich überschneiden. Ein Block ohne weitere Personen und ohne Meetings, etwa ein Flug, überschneidet sich dagegen mit einem Termin, an dem andere Personen teilnehmen.
+
+Eine Aufgabe im Bereich Arbeit weist nur auf den Konflikt hin. Dein Team sieht den privaten Termin also nie. Nur du siehst, womit er sich überschneidet: die ersten beiden Termine und die Anzahl weiterer Termine. Eine Aufgabe, mit der du nichts gemacht hast, wird automatisch geschlossen, wenn du einen der beiden Termine verschiebst, absagst oder ablehnst, wenn die Überschneidung in einer anderen Aufgabe steht oder wenn sich herausstellt, dass es gar keine Überschneidung gab.
 
 ## Bereit für deine Termine
 
@@ -167,7 +191,7 @@ Eine geschäftliche Übersicht liest keine privaten Notizen und nichts von der M
 
 Die Übersicht verwendet, was bereits auf deiner Machine ist. Bei einem ersten Termin mit jemandem aus einem Unternehmen wird außerdem die Startseite der Unternehmenswebsite gelesen.
 
-Zusätzlich wird kurz im Web nach dem Namen und dem Unternehmen der Person gesucht. Dafür wird deine Anmeldung bei ChatGPT oder Claude verwendet. Die Suche beansprucht einen kleinen Teil des jeweiligen Tarifs. Wenn du in OpenClaw einen Suchanbieter eingerichtet hast, wird dieser verwendet. Ohne Suchanbieter wird nichts gesucht, wenn du einen OpenAI-API-Schlüssel oder ein anderes Modell verwendest. Um nur die Suche über die Anmeldung auszuschalten, setze `meeting_prep_signin_search` in `config.json` auf `false`.
+Außerdem sucht sie kurz im Web nach dem Namen und dem Unternehmen der Person. Dafür verwendet sie deine eigene ChatGPT- oder Claude-Anmeldung. Das verbraucht einen kleinen Teil deines jeweiligen Abos. Wenn du in OpenClaw einen Suchanbieter eingerichtet hast, verwendet sie diesen. Mit Enthaltene KI, einem OpenAI-API-Schlüssel oder einem anderen Modell und ohne Suchanbieter wird nichts gesucht. Um nur die Suche über die Anmeldung auszuschalten, setze `meeting_prep_signin_search` in `config.json` auf `false`.
 
 Bei der Suche werden nur der öffentliche Name, der Firmenname und die Website übermittelt, niemals deine Nachrichten. Die Suchergebnisse enthalten einen Link und werden 30 Tage lang wiederverwendet. Bei ChatGPT nennt das Modell den Link, aber die Angaben werden nicht überprüft. Öffne den Link, bevor du dich darauf verlässt. Im Chat der Aufgabe steht **Hat im Web gesucht**.
 
@@ -177,7 +201,7 @@ Für einen wiederkehrenden Termin wird nur dann eine Übersicht erstellt, wenn e
 
 Für einen Termin nur mit deinem eigenen Team gibt es nur dann eine Übersicht, wenn frühere Notizen aus derselben Terminreihe oder mit demselben Titel, an der eine der Personen teilnahm, noch etwas für dich offenlassen: einen eigenen offenen Schritt, eine Frage an dich, eine noch zu treffende Entscheidung oder ein Versprechen von dir. Offene Schritte, für die nur Kolleginnen oder Kollegen zuständig sind, reichen nicht aus. The Machine sucht nicht nach Informationen über deine Kolleginnen und Kollegen. Die Übersicht erscheint nach Möglichkeit am Morgen des Termins.
 
-Wenn es nichts Nützliches zu sagen gibt, wird keine Aufgabe erstellt. Für private und abgesagte Termine gibt es keine Übersicht. Wird ein Termin verschoben, bleibt seine Aufgabe bestehen und wird auf die neue Uhrzeit gesetzt. Eine verworfene Aufgabe wird nicht erneut erstellt. Die Aufgabe für einen abgesagten Termin wird automatisch geschlossen.
+Wenn es nichts Nützliches zu sagen gibt, wird keine Aufgabe erstellt. Für private und abgelehnte Meetings gibt es keine Aufgabe. Wird ein Meeting verschoben, bleibt die Aufgabe bestehen und zeigt die neue Uhrzeit an. Eine verworfene Aufgabe wird nicht erneut erstellt. Wenn du ein Meeting ablehnst oder es abgesagt wird, wird die Aufgabe automatisch geschlossen.
 
 Wenn eine Aktualisierung den Inhalt einer Übersicht ändert, werden offene Übersichten für bevorstehende Termine einmal in der neuen Form erstellt. Titel, Quellen und Position in deiner Liste bleiben gleich. Eine von dir geänderte, zurückgestellte oder geschlossene Übersicht bleibt unverändert. Das gilt auch für eine Übersicht zu einem Termin, der in wenigen Minuten beginnt.
 

@@ -6,7 +6,7 @@ covers: friends
 code: machine/fleet/friends.py, machine/fleet/network.py, machine/fleet/meet.py, machine/app/meet.py, dashboard.html
 site: Pair a self-hosted Machine
 order: 5
-translated: 7b8657bd370c869a
+translated: 91652e76e1d13cf1
 ---
 ## Amici
 
@@ -38,6 +38,8 @@ Vengono condivise solo le fasce orarie libere o occupate, con crittografia end-t
 Un orario risulta libero solo se lo indica il tuo calendario. La tua Machine non propone orari se non hai collegato un calendario, se non è stato possibile leggerlo da un giorno o se si tratta di date a più di 30 giorni. Gli eventi di un’intera giornata risultano occupati se contrassegnati come Occupato e non vengono mai considerati tali se contrassegnati come Libero. Un evento di un’intera giornata aggiunto da un’attività è Libero, a meno che tu non sia fuori o non sia già occupato in quei giorni. In tal caso, prima di aggiungerlo viene indicato come «occupato».
 
 Se l’altra persona non ha una Machine o non risponde, la bozza dell’email include un link per scegliere uno dei tuoi orari liberi. La scelta diventa un’attività con **Prenota**. Non viene prenotato nulla finché non lo tocchi.
+
+Un accesso con Google che [consente solo di leggere il tuo calendario](google-calendar.md#what-it-can-do) non permette di prenotare. In questo caso, la tua Machine non chiede disponibilità alla Machine dell’altra persona: il link viene inserito nella bozza dell’email. Quando l’altra persona sceglie un orario e tocca **Prenota**, ricevi un’email con l’orario, da controllare e inviare.
 
 Il link mostra solo gli orari liberi, secondo le stesse regole, e nessun’altra informazione su di te. Scade quando l’incontro viene prenotato o dopo 14 giorni. Nell’email compare come «Scegli un orario». In fondo alla pagina compare «La Machine di Alex ha trovato questi orari. Prendi la tua.», insieme al tuo nome. Puoi disattivare questa opzione con **Piè di pagina nei link di prenotazione**. Ogni link e ogni scelta compaiono in Movimenti (Activity).
 

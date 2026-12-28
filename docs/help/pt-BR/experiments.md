@@ -4,7 +4,7 @@ area: cards
 summary: Teste o que faz você aparecer mais nas respostas de IA. A The Machine encontra os tópicos e escreve as páginas. Você inicia cada teste, e ela conta com transparência o que aconteceu.
 covers: experiments
 code: machine/experiments, machine/app/goals.py, dashboard/todos-experiment.js
-translated: 0f6c19342d037b84
+translated: c2e117f1fb039430
 ---
 Um objetivo pode executar experimentos: pequenos testes para descobrir o que faz diferença. Por enquanto, isso funciona para um tipo de objetivo: aparecer com mais frequência nas respostas de assistentes de IA como ChatGPT, com [Rankshift](rankshift.md) ou [Trakkr](trakkr.md) conectados.
 
@@ -12,7 +12,7 @@ Os experimentos estão sendo testados primeiro em algumas Machines, então talve
 
 ## Ativar
 
-Em **Aprendido**, abra **Objetivos**, toque em **Editar** em um objetivo, marque **Executar experimentos** e salve. **IA que ela pode usar** define quanto do seu modelo de IA ela pode usar por semana: **Um pouco**, **Normal** ou **Muito**.
+Em **Aprendizado**, abra **O que aprendi**. Em **Objetivos**, toque em **Editar** ao lado de um objetivo, marque **Executar experimentos** e salve. **IA que ela pode usar** define quanto do seu modelo de IA ela pode usar por semana: **Um pouco**, **Normal** ou **Muito**.
 
 Mais ou menos uma vez por semana, ela analisa seus números para encontrar tópicos em que seus concorrentes aparecem, mas você quase não aparece. Quando um teste pode trazer informações úteis, uma tarefa inclui as páginas que ela escreveu, usando apenas o conteúdo do seu próprio site.
 

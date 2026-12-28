@@ -5,7 +5,7 @@ summary: Mac의 메시지 앱에서 iMessage와 SMS 채팅을 가져와요. 승�
 covers: connector:imessage
 code: machine/sources/imessage.py, machine/app/imessage.py, machine/sending/imessage_send.py, desktop/src/imessage.rs
 keywords: iMessage, Messages, SMS, Mac, Full Disk Access, Apple
-translated: 1d22eee6bb1ec0bf
+translated: 052aa10ada899f8e
 ---
 ## 읽어 오는 항목
 
@@ -27,7 +27,7 @@ iMessage는 카드에서 업무로 바꾸기 전까지 개인으로 분류돼요
 
 ## 연결하기
 
-**연결**에서 **+ 추가**를 선택한 다음 **iMessage (Mac)**을 선택하세요.
+**연결**에서 **채팅**을 열고 **iMessage (Mac)**을 선택하세요.
 
 ### 데스크톱 앱
 
@@ -41,7 +41,7 @@ Mac이 켜져 있는 동안 앱은 30초마다 새 메시지를 읽어요. Mac A
 
 ### 이 Mac에서 실행하는 Machine
 
-내 Machine 자체가 Mac에서 실행 중이면 **+ 추가**에 **이 Mac**이 표시돼요. 내 Machine을 실행하는 프로그램에 전체 디스크 접근 권한을 부여한 다음 **설정하기**를 선택하세요. 또는 터미널에서 `assistant connect imessage`을 실행하세요.
+내 Machine 자체를 Mac에서 실행하면 **iMessage (Mac)**에 **이 Mac**이라고 표시돼요. 내 Machine을 실행하는 프로그램에 전체 디스크 접근 권한을 부여한 다음 **설정하기**를 선택하세요. 또는 터미널에서 `assistant connect imessage`을 실행하세요.
 
 ## 전체 디스크 접근 권한
 

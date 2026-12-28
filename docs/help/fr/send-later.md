@@ -6,7 +6,7 @@ covers: send-later
 code: machine/store/send_later.py, machine/app/send_later.py, dashboard/todos-send-later.js
 order: 13
 keywords: schedule, scheduled, schedule an email, send at a time, delay, tomorrow morning, unsend, take back
-translated: ff9d89389a6a2a1d
+translated: 3e17c1f6bcb517e7
 ---
 ## Programmer l’envoi d’un message
 
@@ -14,7 +14,7 @@ Dans la fenêtre où vous consultez un message, appuyez sur **Envoyer plus tard*
 
 Une réponse programmée dans la [conversation d’une tâche](cards.md) ne compte pour cette tâche qu’une fois envoyée.
 
-Cette fonctionnalité est disponible pour les e-mails, Slack, WhatsApp, Telegram, Signal, Teams et Intercom. Elle n’est pas disponible pour LinkedIn et X, car votre Machine ne peut pas vérifier si vous avez reçu un nouveau message juste avant l’envoi, ni pour les réponses dans un document.
+Cette option fonctionne avec les e-mails, Slack, WhatsApp, Telegram, Signal, iMessage, Teams et Intercom. Elle n’est pas disponible pour LinkedIn ni X, car votre Machine ne peut pas vérifier si vous avez reçu un nouveau message juste avant l’envoi, ni pour les réponses dans un document.
 
 L’option est aussi disponible dans **Nouvel e-mail**. Si vous consultez plusieurs messages ensemble, ils seront tous envoyés à l’heure choisie.
 
@@ -22,7 +22,9 @@ L’option est aussi disponible dans **Nouvel e-mail**. Si vous consultez plusie
 
 La tâche apparaît sous **Revient plus tard** et à sa date dans l’[Agenda](calendar.md), avec le message et son heure d’envoi : « Envoi jeu. 26 nov. à 09:30 ». **Envoyer maintenant** envoie le message immédiatement, **Changer l’heure** permet de choisir une autre heure et **Annuler** le remet dans les brouillons. Le chat affiche la même chose.
 
-Si vous modifiez le brouillon, terminez ou écartez la tâche, ou la faites revenir, le message ne sera pas envoyé : vous devrez l’approuver à nouveau.
+Si vous modifiez le brouillon, terminez la tâche, l’écartez ou la réactivez, le message n’est pas envoyé : il vous faut confirmer à nouveau. Si la tâche se termine d’une autre façon, par exemple si un collègue la prend en charge dans Intercom ou si vous la cochez dans une application de tâches, le chat indique que le message n’a pas été envoyé.
+
+Une tâche avec deux brouillons peut en envoyer un et garder l’autre pour plus tard. Si votre Machine vérifie encore si une tentative précédente a abouti, **Envoyer plus tard** l’indique et ne programme aucun envoi.
 
 ## Si la personne vous écrit d’abord
 
@@ -32,7 +34,7 @@ Une réponse automatique, comme un message d’absence, ne bloque pas l’envoi.
 
 Juste avant l’envoi, votre Machine relit la conversation. Si elle n’y arrive pas, la tâche indique « Impossible de vérifier s’il y a un nouveau message pour le moment. » et votre Machine réessaie pendant une heure. Ensuite, elle vous demande quoi faire au lieu d’envoyer le message.
 
-Sur WhatsApp, votre Machine vérifie les messages reçus jusqu’alors par votre propre compte WhatsApp associé.
+Sur WhatsApp, votre Machine vérifie les messages reçus jusque-là par le compte WhatsApp que vous avez connecté. Elle ne vérifie pas les boîtes mail pour lesquelles **Lire les e-mails** est désactivé. Les messages que vous programmez depuis ces boîtes sont envoyés à l’heure choisie.
 
 ## Si The Machine est éteinte
 

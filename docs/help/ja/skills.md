@@ -5,7 +5,7 @@ summary: Machineが従う手順です。自分で作成したり、ClaudeやChat
 covers: learning:skills
 code: machine/skills/core.py, dashboard.html
 order: 5
-translated: 77cf63f1c20c80ba
+translated: abcea988767e59ea
 ---
 スキルは、「料金についての質問に答える」など、特定の種類のタスクをMachineが行う方法を教えます。手順だけを定めるもので、Machineに許可されている操作が変わることはありません。
 
@@ -44,7 +44,7 @@ Machineが準備する各ToDoには、確認しなくても適したスキルが
 
 ## ClawHubで検索する
 
-ほかの人が公開しているスキルを探せます。ほかの人が作成したものであり、The Machineが作成したものではないため、インストールする前に内容を確認してください。
+ほかの人が公開したスキルを検索できます。インストールする前に内容を確認してください。スキルはThe Machineではなく、ほかの人が作成したものです。OpenClawを使わずに取り込む場合、取り込まれるのはスキルの手順だけで、スクリプトは含まれません。取り込んだスキルは自分のスキルに追加され、編集できます。
 
 ## 承認待ちのスキル
 

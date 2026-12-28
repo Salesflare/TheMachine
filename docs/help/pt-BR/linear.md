@@ -5,7 +5,7 @@ summary: Suas issues, menções, comentários, solicitações de revisão e praz
 covers: connector:linear
 code: connectors/linear.py, machine/sending/linear_writes.py
 site: Sign in with Linear, Connect, More sources, Remove
-translated: f8c3218a0db69def
+translated: 33a2c095fd584e8e
 ---
 ## O que ela lê
 
@@ -33,7 +33,7 @@ Ela nunca exclui nem arquiva uma issue, nem a move para outra equipe.
 
 ## Conectar
 
-1. No painel: **Conexões**, **+ Adicionar**, Linear. Ou, na página de configuração de uma Machine hospedada, em app.themachine.computer/setup: **Mais fontes**, Linear. No seu computador, primeiro pareie sua Machine com sua conta.
+1. No painel: **Conexões**, **Código**, Linear. Ou, em uma Machine hospedada, na página de configuração app.themachine.computer/setup: **Mais fontes**, Linear. No seu computador, primeiro pareie sua Machine com sua conta.
 2. Pressione **Entrar com Linear**, escolha seu espaço de trabalho e autorize o acesso.
 3. Ao voltar para a The Machine, ela verifica a conexão na hora e mostra o nome do espaço de trabalho.
 

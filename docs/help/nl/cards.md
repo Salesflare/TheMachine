@@ -5,7 +5,7 @@ summary: Eén to-do per ding waarvoor je nodig bent, klaar om door jou goedgekeu
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: a6cecbc5f0db2f5f
+translated: c3db7dee043662af
 ---
 Je Machine leest alles wat nieuw is en maakt alleen een to-do als er iets van je nodig is. Eén to-do per kwestie, hoeveel berichten er ook bij horen.
 
@@ -111,7 +111,7 @@ Een to-do waarin je iets wordt gevraagd, staat ook in de reeks: met **Antwoorden
 
 ## Nu checken
 
-Je Machine leest elke bron om de paar minuten, dag en nacht. Nieuwe berichten op WhatsApp, Telegram en Signal komen binnen in ongeveer 15 seconden. Je Machine controleert de binnengekomen berichten zodra er 40 zijn of zodra het oudste bericht van iemand 15 minuten heeft gewacht. Nieuwsbrieven, meldingen en ontvangstbewijzen worden bij de volgende controle meegenomen, binnen een uur.
+Je Machine leest elke bron om de paar minuten, dag en nacht. Nieuwe berichten in WhatsApp, Telegram en Signal komen binnen in ongeveer 15 seconden. Hij controleert wat er is binnengekomen zodra er 40 berichten klaarstaan of het oudste bericht van iemand 15 minuten heeft gewacht. Nieuwsbrieven, meldingen en ontvangstbewijzen worden bij de volgende controle meegenomen, binnen een uur. Op je eerste dag, totdat je eerste to-do er is, zijn dat 3 en 15 minuten.
 
 's Nachts, van 00:00 tot 06:30, worden controles gepauzeerd. Nieuwe berichten worden wel gelezen en bewaard, en om 06:30 samen gecontroleerd, zodat je to-do's klaarstaan voordat je je ochtendoverzicht krijgt. Bij Controles onder Koppelingen staat "'s Nachts gepauzeerd, wordt om 06:30 bijgewerkt". Klik, typ of scroll in de app, schrijf in de chat of tik 's nachts op een to-do en de controles worden weer zoals gewoonlijk uitgevoerd totdat je een uur weg bent geweest. Met **Nu checken** voer je altijd meteen een controle uit.
 

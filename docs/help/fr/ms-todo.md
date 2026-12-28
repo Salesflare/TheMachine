@@ -5,7 +5,7 @@ summary: Importez vos tâches Microsoft To Do ouvertes dans The Machine et retro
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: 59997092f0868d94
+translated: d4f6315d9006ca5e
 ---
 ## Importer vos tâches
 
@@ -48,7 +48,7 @@ Pour désactiver cette fonction, désactivez **Ajouter et clôturer des tâches*
 
 ## Connecter l’application
 
-Dans **Connexions**, appuyez sur **+ Ajouter**, choisissez Microsoft To Do, puis **Se connecter avec Microsoft** et autorisez l’accès. Vous pouvez utiliser un compte personnel, professionnel ou scolaire. L’application ne vous demande pas de choisir entre Travail et Perso : sa carte affiche **Professionnel et personnel**. Sur une Machine hébergée, vous pouvez aussi la trouver dans **Plus de sources** sur la page de configuration. Si vous hébergez The Machine vous-même, associez-la d’abord à votre compte.
+Dans **Connexions**, ouvrez **Projets et tâches**, choisissez Microsoft To Do, puis **Se connecter avec Microsoft** et autorisez l’accès. Vous pouvez utiliser un compte personnel, professionnel ou scolaire. L’application ne vous demande pas si c’est pour Travail ou Perso : sa fiche affiche **Professionnel et personnel**. Sur une Machine hébergée, vous pouvez aussi la trouver sous **Plus de sources** sur la page de configuration. Si vous hébergez The Machine vous-même, associez-la d’abord à votre compte.
 
 ## Supprimer la connexion
 

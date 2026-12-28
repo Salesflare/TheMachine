@@ -5,7 +5,7 @@ summary: TelegramでToDoを受け取り、ダッシュボードと同じボタ�
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 332d423d11382689
+translated: 2d385d0461f784bd
 ---
 ## できること
 
@@ -27,6 +27,15 @@ translated: 332d423d11382689
 いつでも追加できます。
 
 自分のコンピューターでは、インストーラーでトークンを入力するか、TelegramユーザーIDを指定して`assistant telegram on`を実行します。
+
+## OpenClawで変更される内容
+
+自分のコンピューターで、ToDoがOpenClawのボット経由で届いている間だけ適用されます。インストーラーは、まだ設定されていない項目をOpenClawで2つ、一度だけ設定し、その内容を知らせます。
+
+- リンクプレビューをオフにします（`channels.telegram.linkPreview`）。オンのままだと、タップする前にTelegramがメッセージ内の最初のリンクを自動で開きます。
+- 返信したメッセージを記録します（`logging.audit.messages`）。[Machineの状態](gateway-log.md)を接続している場合に限ります。記録はメッセージ本文を含まず、自分のコンピューターに保存されます。返信がなかったメッセージを把握するためのものです。
+
+いつでも元に戻せます。The Machineが再設定することはありません。下記のThe Machine専用ボットを使う場合は、どちらも不要で、設定もされません。
 
 ## ToDo専用のボットを用意する
 

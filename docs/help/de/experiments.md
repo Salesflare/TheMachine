@@ -4,7 +4,7 @@ area: cards
 summary: Teste, wodurch du in KI-Antworten häufiger genannt wirst. The Machine findet die Themen und schreibt die Seiten. Du startest jeden Test und erfährst ehrlich, was dabei herauskommt.
 covers: experiments
 code: machine/experiments, machine/app/goals.py, dashboard/todos-experiment.js
-translated: 0f6c19342d037b84
+translated: c2e117f1fb039430
 ---
 Ein Ziel kann Experimente durchführen: kleine Tests, die zeigen, was es voranbringt. Bisher funktioniert das für eine Art von Ziel: häufiger in Antworten von KI-Assistentinnen wie ChatGPT genannt zu werden, wenn [Rankshift](rankshift.md) oder [Trakkr](trakkr.md) verbunden ist.
 
@@ -12,7 +12,7 @@ Experimente werden zunächst mit einigen Machines ausprobiert. Deshalb sind sie 
 
 ## Aktivieren
 
-Drücke unter **Gelernt** bei **Ziele** auf **Bearbeiten**, aktiviere **Experimente starten** und speichere. Unter **KI, die sie nutzen kann** legst du fest, wie viel deines KI-Modells sie pro Woche nutzen darf: **Ein wenig**, **Normal** oder **Viel**.
+Öffne unter „**Lernen**“ den Bereich „**Was ich gelernt habe**“. Tippe unter „**Ziele**“ bei einem Ziel auf „**Bearbeiten**“, aktiviere „**Experimente starten**“ und speichere die Änderungen. Unter „**KI, die sie nutzen kann**“ legst du fest, wie viel sie dein KI-Modell pro Woche nutzen darf: „**Ein wenig**“, „**Normal**“ oder „**Viel**“.
 
 Etwa einmal pro Woche prüft The Machine deine Zahlen auf Themen, bei denen Konkurrenten genannt werden, du selbst aber kaum. Wenn ein Test sinnvoll ist, erscheint eine Aufgabe mit den Seiten, die sie geschrieben hat. Diese basieren ausschließlich auf den Inhalten deiner Website.
 

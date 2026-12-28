@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 76fc294d3e88819f
+translated: 12aada9c25ebebde
 ---
 ## 收件箱显示的内容
 
@@ -41,7 +41,7 @@ Salesflare邮件会显示在客户姓名下方，主题的显示方式与Gmail�
 
 在电脑上，将鼠标悬停在一行上或将其聚焦，然后选择**标记为已完成**或**稍后处理**。打开的对话中，这两个操作都位于标题栏内，在**⋮**菜单旁边（菜单显示时）。执行任一操作后都可以使用**撤销**，也可以在已完成的对话中选择**重新打开**。
 
-将对话标记为已完成或稍后处理，也会对关联的未完成[待办](cards.md)执行相同操作。完成最后一个关联待办也会将邮件对话标记为已完成。聊天消息，例如WhatsApp、Signal、Telegram或Slack中的消息，会一直留在收件箱中，直到你将聊天本身标记为已完成。
+将对话标记为已完成或稍后处理，也会对关联的未完成[待办](cards.md)执行相同操作。完成最后一个关联待办后，邮件对话也会标记为已完成，除非其中有更新的消息仍待查看。WhatsApp、Signal、Telegram或Slack等聊天会继续留在收件箱中，直到你将聊天本身标记为已完成。
 
 无论在哪里稍后处理待办，都只会推迟该待办：可以在待办、Telegram、任务应用或聊天中操作。对话仍会根据其中的消息留在原处，并在下方显示类似“待办已推迟至周一09:00·发送演示文稿”的提示。在待办恢复之前，它不会计入**待办**或**等待中**。
 

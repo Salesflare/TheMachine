@@ -5,7 +5,7 @@ summary: Macの「メッセージ」にあるiMessageとSMSのチャットです
 covers: connector:imessage
 code: machine/sources/imessage.py, machine/app/imessage.py, machine/sending/imessage_send.py, desktop/src/imessage.rs
 keywords: iMessage, Messages, SMS, Mac, Full Disk Access, Apple
-translated: 1d22eee6bb1ec0bf
+translated: 052aa10ada899f8e
 ---
 ## 読み取る内容
 
@@ -27,7 +27,7 @@ iMessageは、カードで「仕事」に切り替えるまで「プライベー
 
 ## 接続する
 
-**接続**で**+追加**を選択し、**iMessage（Mac）**を選択します。
+**接続**で**チャット**を開き、**iMessage（Mac）**を選択します。
 
 ### デスクトップアプリ
 
@@ -41,7 +41,7 @@ Macの電源が入っている間、新しいメッセージを30秒ごとに読
 
 ### このMac上のMachine
 
-Machine自体がMac上で動作している場合は、**+追加**に**このMac**が表示されます。Machineを実行するプログラムにフルディスクアクセスを許可してから、**設定する**を選択してください。または、ターミナルで`assistant connect imessage`を実行してください。
+MachineがMac上で動作している場合、**iMessage（Mac）**に**このMac**と表示されます。Machineを実行するプログラムにフルディスクアクセスを許可してから、**設定する**を選択します。または、ターミナルで`assistant connect imessage`を実行します。
 
 ## フルディスクアクセス
 

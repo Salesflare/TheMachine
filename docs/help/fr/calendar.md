@@ -5,7 +5,7 @@ summary: La semaine à venir en un seul endroit : réunions, tâches à échéan
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
-translated: 318b2417ff1d1345
+translated: c974fd20a3119669
 ---
 ## Ce qui s’affiche
 
@@ -25,7 +25,7 @@ Un projet élaboré à deux donne une seule promesse, indiquée par « Avec » e
 
 ## Agenda, semaine ou mois
 
-- **Agenda** affiche chaque journée. Faites défiler vers le bas pour voir les jours suivants, ou vers le haut (ou choisissez **Afficher les jours précédents**) pour revenir aux jours précédents. L’affichage remonte jusqu’à une semaine avant la connexion de votre agenda. Une ligne en haut indique la date de début. Une fois l’[historique](history.md) chargé, il remonte environ un an en arrière.
+- **Agenda** affiche chaque journée. Faites défiler vers le bas pour voir les jours suivants, ou vers le haut (ou touchez **Afficher les jours précédents**) pour voir les jours précédents. L’Agenda remonte jusqu’à une semaine avant la connexion de votre agenda, avec une ligne en haut indiquant la date de début. Une fois son [historique](history.md) chargé, il remonte à environ un an. Votre agenda est consulté 30 jours à l’avance. Les jours suivants portent donc la mention **Pas encore lu**.
 - **Semaine** affiche une grille du lundi au dimanche. Sur un téléphone, trois jours s’affichent.
 - **Mois** affiche tout le mois. Sur un ordinateur, jusqu’à trois éléments s’affichent par jour. Sur un téléphone, des points s’affichent. Touchez un jour pour afficher sa liste.
 
@@ -60,16 +60,22 @@ Pour un voyage à venir, votre Machine indique ce qui manque, par exemple **Aucu
 - Chaque ligne indique l’expéditeur de la réservation, par exemple **De Example Tickets**, et ouvre l’e-mail correspondant.
 - Si l’e-mail a créé une tâche, par exemple pour payer les billets, **Ouvrir la tâche** permet de l’afficher.
 - Une réservation modifiée met à jour sa ligne, et une réservation annulée disparaît. Quand toutes les réservations sont annulées, le voyage ou l’événement disparaît aussi.
-- Un remboursement en retard donne lieu à sa propre tâche. Si celle-ci mentionne le code de réservation d’un élément du voyage, **Ouvrir la tâche** apparaît sur la ligne correspondante.
 - Une réservation pour quelqu’un d’autre, par exemple le vol d’un collègue transféré dans vos e-mails, n’apparaît pas dans vos voyages.
 
 ### Votre prochain voyage au-dessus de vos tâches
+
+Cette fonctionnalité est encore en test et désactivée. Sur une Machine que vous hébergez vous-même, `trip_line` dans `config.json` permet de l’activer.
 
 À partir d’une semaine avant le début du voyage et jusqu’à sa fin, une ligne au-dessus de vos tâches l’affiche : ses dates, puis le vol, le train, le bus ou le ferry de demain ou d’aujourd’hui, avec l’horaire et le siège. Si un e-mail modifie un horaire, la ligne affiche le nouvel et l’ancien horaire pendant deux jours.
 
 Si certaines nuits sont réservées et d’autres non, la ligne apparaît deux semaines à l’avance et indique le nombre de nuits concernées, par exemple **1 nuit sans hébergement**. La bande de l’Agenda affiche aussi ce nombre.
 
-Touchez la ligne pour ouvrir le voyage. **×** la masque pour ce voyage sur tous vos appareils. Ce n’est pas une tâche et aucune notification n’est envoyée. Sur une Machine que vous hébergez vous-même, `trip_line` dans `config.json` active cette option.
+Quand cette ligne est activée, la page du voyage indique aussi les réservations annulées :
+
+- Une réservation annulée reste sur la page, en grisé, avec la mention **Annulée : …**, tandis que le reste du voyage se poursuit.
+- Un [remboursement](promises.md#refunds) promis pour une réservation apparaît sur sa ligne : sa date prévue, son retard ou sa réception. Un remboursement en retard donne lieu à une seule tâche, qui indique le voyage. **Ouvrir la tâche** permet de l’ouvrir.
+
+Touchez la ligne pour ouvrir le voyage. **×** le masque pour ce voyage sur tous vos appareils. Cela ne crée pas de tâche et n’envoie jamais de notification.
 
 ### Comment les réservations sont traitées
 
@@ -107,7 +113,9 @@ Les détails d’une réunion sont accessibles partout où vous la trouvez : dan
 
 ## Ajouter ou modifier un événement
 
-Vous pouvez modifier votre propre agenda Google ici. Outlook et les autres agendas sont en lecture seule. **Nouvel événement** permet d’en ajouter un (sur un téléphone, l’option se trouve sous **+** dans la barre du haut) : choisissez l’agenda, un titre et un horaire. Cliquez sur un événement sans invités dans cet agenda pour le modifier ou le **Supprimer** (touchez deux fois).
+Vous pouvez modifier votre propre agenda Google ici uniquement si votre connexion autorise l’écriture. Les agendas configurés par The Machine sont en lecture seule. Vous devez alors modifier les événements dans Google Agenda. [Quelle connexion autorise l’écriture](google-calendar.md#what-it-can-do). Outlook et les autres agendas sont uniquement consultables.
+
+Avec une connexion qui autorise l’écriture, **Nouvel événement** permet d’en créer un (sur un téléphone, touchez **+** dans la barre supérieure) : choisissez l’agenda, un titre et l’horaire. Cliquez sur un événement sans invités dans cet agenda pour le modifier ou le **Supprimer** (touchez deux fois).
 
 **Où** propose des lieux à mesure que vous saisissez du texte : ceux que vous avez déjà utilisés et vos organisations d’abord, puis des adresses provenant d’[OpenStreetMap](https://www.openstreetmap.org), une carte gratuite. Seuls les mots que vous saisissez sont envoyés pour la recherche. Choisissez un lieu ou gardez votre propre texte.
 
@@ -119,7 +127,21 @@ Une tâche peut aussi proposer une modification, par exemple l’ajout d’une p
 
 Vous n’avez pas encore de réunions ? Sans agenda connecté, **Connecter votre agenda** ouvre Connexions. Connectez [Google Agenda](google-calendar.md), [Outlook Calendar](microsoft.md) ou [un autre agenda](other-calendars.md).
 
+## Jours d’école
+
+Quand un e-mail d’une école, d’une crèche, d’un club ou d’un camp indique qu’il n’y a pas classe, que l’établissement ferme plus tôt ou que votre enfant a une sortie, un match ou un spectacle, votre Machine peut noter la date. Elle lit aussi ces e-mails quand votre partenaire vous les transfère. À partir d’une semaine avant, une ligne au-dessus de vos tâches l’indique, par exemple « École fermée le ven. 15 janv. ». Votre récapitulatif du matin indique les dates du jour et du lendemain.
+
+Une tâche est créée si un jour de fermeture tombe un de vos jours travaillés ou si la journée nécessite quelque chose : aller chercher votre enfant plus tôt, apporter quelque chose, signer un document ou payer. Elle apparaît deux semaines à l’avance, une seule fois, et pas si cet e-mail a déjà créé une autre tâche. Pour un jour de fermeture, **Ajouter à l’agenda** l’ajoute à votre agenda personnel. Rien n’est ajouté avant que vous touchiez le bouton.
+
+Un même jour mentionné dans plusieurs e-mails n’apparaît que sur une seule ligne. Si un e-mail ultérieur modifie la date ou annule l’événement, la ligne est mise à jour et toute tâche sur laquelle vous n’avez rien fait est clôturée automatiquement. Si votre Machine connaît la classe de votre enfant grâce aux informations que vous lui avez données, elle ignore les autres classes. Sinon, la ligne indique la classe mentionnée dans l’e-mail. Elle ne devine jamais de quel enfant il s’agit.
+
+Touchez la ligne pour lire l’e-mail. **×** la masque. Elle reste toujours dans Perso, jamais dans une page Travail ni partagée avec votre équipe.
+
+Cette fonctionnalité est encore en test et désactivée. Sur une Machine que vous hébergez vous-même, `school_days` dans `config.json` permet de l’activer. Au maximum cinq e-mails sont lus par jour, avec le [modèle](model.md) utilisé pour votre travail ou, avec l’IA incluse, avec son modèle plus puissant, jusqu’à 80 % de l’utilisation mensuelle. Elle ne fonctionne pas avec un petit modèle.
+
 ## Projets issus de vos chats
+
+Cette fonctionnalité est encore en test et désactivée. Sur une Machine que vous hébergez vous-même, `chat_plans` dans `config.json` permet de l’activer.
 
 Quand vous convenez avec quelqu’un, dans un chat, de faire quelque chose un jour donné, par exemple « samedi à 14 h chez nous » et « oui ! », votre Machine peut créer une tâche qui vous propose d’ajouter le rendez-vous à votre Google Agenda. Le jour s’affiche en toutes lettres, comme « mardi 12 janvier », à côté du message correspondant. **Ajouter à l’agenda** l’ajoute. Rien n’est ajouté tant que vous n’avez pas appuyé sur le bouton, personne n’est invité et aucune notification n’est envoyée.
 
@@ -129,7 +151,7 @@ Certaines expressions peuvent désigner deux dates : « dans 8 jours » correspo
 
 Si personne n’a précisé la durée, elle est fixée à une heure. Sans horaire, l’événement dure toute la journée.
 
-Cette fonctionnalité est encore en phase de test et désactivée. Sur une Machine que vous hébergez vous-même, `chat_plans` dans `config.json` l’active. Elle fonctionne lorsque GPT-6.2 Sol lit vos messages, ou avec [l’IA incluse](model.md), c’est-à-dire les [modèles](model.md) qui ont donné des résultats suffisamment bons lors de nos tests. Avec l’IA incluse, les chats susceptibles de contenir un rendez-vous sont analysés une seconde fois. Cela compte dans votre consommation mensuelle et s’arrête dès que vous en avez utilisé 80 %.
+Cette fonctionnalité fonctionne avec GPT-6.2 Sol, qui lit vos messages, ou avec [l’IA incluse](model.md), à l’aide des [modèles](model.md) qui ont obtenu d’assez bons résultats lors de nos tests. Avec l’IA incluse, un chat susceptible de contenir un rendez-vous est lu une seconde fois. Cela compte dans votre utilisation mensuelle et s’arrête lorsqu’elle atteint 80 %.
 
 ## Conflits avec votre autre agenda
 
@@ -137,9 +159,11 @@ Quand une réunion professionnelle chevauche un événement de votre agenda pers
 
 Un événement qui chevauche plusieurs autres donne lieu à une seule tâche, à propos de cet événement. Tout nouveau chevauchement s’y ajoute tant que la tâche est ouverte. Une fois qu’elle est terminée ou écartée, seule une réunion créée ou modifiée par la suite la fait réapparaître.
 
-Les événements sur toute la journée, marqués comme disponibles ou provisoires ne sont jamais pris en compte. Chaque conflit n’apparaît qu’une fois. Les lieux de travail, plages de concentration et absences du bureau de Google ne sont pas pris en compte non plus. Il en va de même pour un bloc que vous avez créé et qui contient d’autres réunions, comme une journée au bureau : seules les réunions qu’il contient peuvent créer un conflit. Un bloc sans autre participant ni réunion, comme un vol, peut toutefois créer un conflit avec un événement auquel d’autres personnes participent.
+Les événements sur toute la journée, libres ou provisoires ne sont jamais pris en compte. Chaque conflit n’apparaît qu’une fois, sauf s’il disparaît puis réapparaît.
 
-Une tâche professionnelle indique seulement qu’il y a un conflit, pour que votre équipe ne voie jamais l’événement personnel. Vous seul voyez les éléments concernés : les deux premiers, puis le nombre d’autres éléments. Une tâche à laquelle vous n’avez pas donné suite se clôt automatiquement si son conflit est lié à une autre tâche ou s’il s’avère qu’il n’y en avait pas.
+Le lieu de travail, le temps de concentration et l’absence du bureau indiqués dans Google ne sont pas pris en compte non plus. Les plages horaires que vous avez créées et qui contiennent d’autres réunions, comme une journée au bureau, ne le sont pas non plus. Seules les réunions qu’elles contiennent peuvent créer un conflit. Une plage horaire sans autre personne ni réunion, comme un vol, peut tout de même entrer en conflit avec un événement auquel d’autres personnes participent.
+
+Une tâche Travail indique seulement qu’il y a un conflit. Votre équipe ne voit donc jamais l’événement personnel. Vous seul voyez les événements concernés : les deux premiers, puis le nombre d’autres événements. Toute tâche sur laquelle vous n’avez rien fait est clôturée automatiquement si vous déplacez, annulez ou refusez l’un des deux événements, si le conflit est déjà indiqué dans une autre tâche ou s’il n’y avait finalement pas de conflit.
 
 ## Préparer vos réunions
 
@@ -167,7 +191,7 @@ Un compte rendu professionnel ne contient aucune note personnelle ni aucun élé
 
 The Machine utilise les informations déjà présentes dans votre Machine. Pour une première réunion avec une personne travaillant dans une entreprise, elle consulte aussi la page d’accueil du site de cette entreprise.
 
-Elle effectue également une courte recherche sur le Web à partir du nom de la personne et de son entreprise. Elle utilise votre compte ChatGPT ou Claude, ce qui consomme une petite partie de votre forfait. Si vous avez configuré un fournisseur de recherche dans OpenClaw, elle l’utilise. Si vous avez une clé API OpenAI ou utilisez un autre modèle sans fournisseur de recherche, aucune recherche n’est effectuée. Pour désactiver uniquement la recherche liée à votre compte, définissez `meeting_prep_signin_search` sur `false` dans `config.json`.
+The Machine effectue aussi une courte recherche sur le Web à partir de leur nom et de celui de leur entreprise. Elle utilise votre connexion à ChatGPT ou à Claude, ce qui consomme une petite partie de votre forfait. Si vous configurez un fournisseur de recherche dans OpenClaw, elle l’utilise. Avec l’IA incluse, une clé API OpenAI ou un autre modèle, sans fournisseur de recherche, aucune recherche n’est effectuée. Pour désactiver uniquement la recherche avec votre connexion, définissez `meeting_prep_signin_search` sur `false` dans `config.json`.
 
 Seuls le nom public de la personne, le nom de l’entreprise et son site Web sont envoyés au service de recherche, jamais vos messages. Les résultats sont accompagnés d’un lien et réutilisés pendant 30 jours. Avec ChatGPT, le modèle fournit le nom du lien, mais rien ne le vérifie : ouvrez-le avant de vous fier à son contenu. Le chat de la tâche affiche **A cherché sur le web**.
 
@@ -177,7 +201,7 @@ Une réunion récurrente ne donne lieu à un compte rendu que si un élément no
 
 Une réunion avec votre seule équipe donne lieu à un compte rendu uniquement si des notes antérieures de la même série (ou portant le même titre, si au moins une personne y a participé) indiquent qu’un point vous concerne : une tâche que vous devez effectuer, une question qui vous est adressée, une décision à prendre ou une promesse que vous avez faite. Les tâches que seuls vos collègues doivent effectuer ne sont pas prises en compte. The Machine ne recherche pas d’informations sur vos collègues. Le compte rendu arrive le matin même de la réunion, si possible.
 
-Si rien d’utile n’est à signaler, aucune tâche n’est créée. Les réunions personnelles ou refusées ne donnent lieu à aucune tâche. Une réunion déplacée conserve sa tâche, avec le nouvel horaire. Une tâche écartée ne réapparaît pas. Celle d’une réunion annulée se clôt automatiquement.
+Si aucune information utile n’est disponible, aucune tâche n’est créée. Les réunions Perso et les réunions refusées ne donnent lieu à aucune tâche. Si une réunion est déplacée, sa tâche est conservée à la nouvelle heure. Une tâche écartée ne réapparaît pas. Celle d’une réunion que vous refusez ou qui est annulée est clôturée automatiquement.
 
 Quand une mise à jour modifie le contenu d’un compte rendu, les comptes rendus ouverts des réunions à venir sont rédigés à nouveau une seule fois, sous leur nouvelle forme. Leur titre, leurs sources et leur place dans votre liste restent inchangés. Un compte rendu que vous avez modifié, mis en attente ou fermé reste tel quel. C’est également le cas pour une réunion qui commence dans les prochaines minutes.
 

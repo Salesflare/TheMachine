@@ -5,7 +5,7 @@ summary: Eine Aufgabe für jedes Thema, bei dem du gefragt bist, bereit für dei
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: a6cecbc5f0db2f5f
+translated: c3db7dee043662af
 ---
 Deine Machine liest alles Neue und erstellt nur dann eine Aufgabe, wenn etwas dich braucht. Eine Aufgabe pro Thema, egal über wie viele Nachrichten es sich erstreckt.
 
@@ -111,7 +111,7 @@ Auch eine Aufgabe, die dir eine Frage stellt, ist im Durchlauf dabei: Mit **Antw
 
 ## Jetzt prüfen
 
-Deine Machine liest jede Quelle alle paar Minuten, Tag und Nacht. Neue Nachrichten in WhatsApp, Telegram und Signal treffen innerhalb von etwa 15 Sekunden ein. Sobald 40 Nachrichten warten oder die älteste Nachricht einer Person seit 15 Minuten wartet, prüft deine Machine die eingegangenen Nachrichten. Newsletter, Benachrichtigungen und Belege werden bei der nächsten Prüfung gelesen, spätestens innerhalb einer Stunde.
+Deine Machine liest jede Quelle alle paar Minuten, Tag und Nacht. Neue WhatsApp-, Telegram- und Signal-Nachrichten kommen innerhalb von etwa 15 Sekunden an. Sie prüft die eingegangenen Nachrichten, sobald 40 davon warten oder die älteste Nachricht einer Person seit 15 Minuten wartet. Newsletter, Benachrichtigungen und Belege werden bei der nächsten Prüfung berücksichtigt, spätestens innerhalb einer Stunde. An deinem ersten Tag, bis deine erste Aufgabe entsteht, sind es 3 beziehungsweise 15 Minuten.
 
 Nachts, von 00:00 bis 06:30, pausieren die Prüfungen. Neue Nachrichten werden trotzdem gelesen und gespeichert und um 06:30 gemeinsam geprüft, damit deine Aufgaben vor der morgendlichen Zusammenfassung bereit sind. Unter Verbindungen bei den Prüfungen steht „Nachts pausiert, holt um 06:30 auf“. Wenn du nachts in der App klickst, schreibst, scrollst, im Chat etwas eingibst oder auf eine Aufgabe tippst, laufen die Prüfungen wie gewohnt weiter, bis du eine Stunde lang abwesend warst. Mit **Jetzt prüfen** wird immer sofort geprüft.
 

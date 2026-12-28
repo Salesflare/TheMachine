@@ -5,7 +5,7 @@ summary: Prüfungen sind ausgeschaltet, warten oder wurden wegen des Nutzungslim
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 5108bb6f1f49b405
+translated: 87489cb67197e181
 ---
 Aufgaben entstehen durch Prüfungen: Deine Machine prüft ungefähr alle 15 Minuten, was eingegangen ist.
 
@@ -15,7 +15,9 @@ Bei einer neuen gehosteten Machine starten die Prüfungen automatisch, sobald de
 
 Während die Machine liest, zeigt Aufgaben, wie weit sie gekommen ist („20 von 132 Nachrichten gelesen. Die nächsten 40 werden gelesen …“), einige der Personen und Organisationen, auf die sie gestoßen ist, und deine erste Aufgabe, sobald sie bereit ist. Die Zahl zählt die Nachrichten, die sie fertig gelesen hat. Der Balken bewegt sich weiter, während sie die nächsten Nachrichten liest. Die Namen stammen aus deinen Mails und sind nur für dich sichtbar.
 
-Wenn beim ersten Durchlauf nichts für dich dabei ist, zeigt die Machine an, was sie gelesen hat, und schlägt nächste Schritte vor, etwa einen Dienst zu verbinden, von dem du oft Mails bekommst, oder zu fragen, was sich diese Woche geändert hat.
+Wenn der erste Durchlauf nichts für dich findet, zeigt er, was gelesen wurde, und schlägt nächste Schritte vor. Du kannst zum Beispiel einen Dienst verbinden, von dem du oft Mails bekommst, oder fragen, was sich diese Woche geändert hat. Dieser Hinweis bleibt stehen, bis deine erste Aufgabe erscheint, höchstens eine Woche lang. Er zeigt auch, wie viele Nachrichten bisher gelesen wurden.
+
+Wenn die vergangene Woche nichts für dich enthält, liest deine Machine einmalig bis zu 40 ältere Nachrichten aus dem vergangenen Monat: Fragen, die du nie beantwortet hast, sowie Rechnungen und Buchungen mit einem noch bevorstehenden Datum. Bei einer Aufgabe aus diesen Nachrichten steht, wie lange die Nachricht schon zurückliegt.
 
 ## Prüfungen sind ausgeschaltet
 

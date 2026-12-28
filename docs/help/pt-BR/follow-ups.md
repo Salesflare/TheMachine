@@ -5,7 +5,7 @@ summary: Sua Machine faz follow-up automaticamente quando alguém não responde,
 covers: follow-ups
 code: machine/people/follow_ups.py, assistant.py, dashboard.html
 order: 7
-translated: 98599e22372b6e9e
+translated: 2f0fc5eea5c48263
 ---
 Quando alguém em um quadro para de responder, sua Machine prepara o rascunho do follow-up para você, com a sua voz e na mesma conversa. O recurso fica desativado até você ativá-lo. Quando uma das suas habilidades combina com o quadro, os rascunhos seguem essa habilidade, inclusive na ordem do conteúdo do e-mail.
 
@@ -18,7 +18,7 @@ Para um único projeto, toque em **Follow-ups…** no menu **⋯** do projeto no
 ## Configurações
 
 - Por padrão, aguarde de 3 a 7 dias sem resposta. O rascunho do follow-up é preparado depois do menor prazo e enviado até o maior, mesmo quando o uso está no limite.
-- **Só em dias de trabalho**: nenhum rascunho é preparado nem enviado nos seus dias de folga (definidos em **Configurações** > **Notificações** > **Horário de trabalho**). O que vencer nesse período fica para a manhã do próximo dia de trabalho. Ativado para Trabalho, desativado para Pessoal.
+- **Só em dias de trabalho**: nada é preparado nem enviado nos seus dias de folga (em **Configurações** > **Notificações** > **Horário de trabalho**), em 1 de janeiro ou em um feriado do calendário de feriados que você segue no Google Calendar. O que vencer nesses dias fica para a próxima manhã de trabalho. A opção fica ativada para Trabalho e desativada para Pessoal.
 - Faça de 1 a 3 follow-ups, por padrão. O mínimo é sempre enviado e os demais ficam como rascunhos. Quando a sua Machine achar melhor parar, o rascunho explica o motivo ("A The Machine pararia aqui: 9 e-mails sem resposta desde agosto") e não vem marcado: você pode enviá-lo, pular ou escolher **Parar os follow-ups aqui**. Nunca são enviados mais do que o máximo.
 - **Etapas**: **Todas as etapas abertas**, ou seja, não inclui a última etapa do quadro nem Parado ou recusado. **Personalizar** permite ativar ou desativar etapas e definir um prazo próprio para cada uma.
 - **Canais**: os canais conectados que podem enviar mensagens. O follow-up é enviado pelo mesmo canal da última mensagem. **Trocar de canal se não houver resposta** tenta o próximo canal permitido.

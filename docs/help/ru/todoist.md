@@ -5,7 +5,7 @@ summary: Задачи Todoist, которые важны сейчас, стан�
 covers: connector:todoist
 code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: 88577d16388ca126
+translated: 6052214cadf8b332
 ---
 ## Что читается
 
@@ -58,7 +58,7 @@ translated: 88577d16388ca126
 
 ## Подключение
 
-1. В панели управления откройте **Подключения**, нажмите **+ Добавить** и выберите Todoist. Или на странице настройки размещённой Machine по адресу app.themachine.computer/setup откройте **Другие источники** и выберите Todoist. На собственном компьютере сначала свяжите Machine со своей учётной записью.
+1. В панели управления выберите **Подключения**, **Проекты и задачи**, Todoist. Или на странице настройки Machine в облаке на app.themachine.computer/setup выберите **Другие источники**, Todoist. На собственном компьютере сначала выполните сопряжение с вашей учётной записью.
 2. Нажмите **Войти через Todoist** и разрешите доступ.
 3. Вернувшись в The Machine, она сразу проверит вход и покажет вашу учётную запись Todoist.
 

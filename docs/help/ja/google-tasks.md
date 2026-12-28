@@ -5,7 +5,7 @@ summary: Google Tasksの未完了タスクをThe Machineに取り込み、ToDo�
 covers: connector:google_tasks
 code: connectors/google_tasks.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
-translated: 67d671646ed82eba
+translated: 1c28cc1a53d36d91
 ---
 ## タスクを移動する
 
@@ -46,7 +46,7 @@ ToDoのメッセージはここに残ります。コピーを別のリストに�
 
 ## 接続する
 
-**接続**で**+追加**を押してGoogle Tasksを選び、**Googleでログイン**してタスクへのアクセスを許可します。Googleがこの確認を求めるのは、Google Tasksを追加するときだけです。最初のGoogleログイン時にこの許可が含まれることはありません。許可しなくても他の設定は変わらず、GmailとCalendarは接続されたままです。The Machineを自分で実行している場合は、先にアカウントとペアリングしてください。
+**接続**で**プロジェクトとタスク**を開き、Google Tasksを選んで、**Googleでログイン**し、タスクへのアクセスを許可します。このアクセス許可をGoogleが求めるのは、Google Tasksを追加するときだけです。Googleに初めてログインするときに求められることはありません。許可しなくても、ほかに変更はありません。GmailとCalendarはこれまでどおり接続されたままです。自分でThe Machineを運用している場合は、先にアカウントとペアリングしてください。
 
 ## 接続を解除する
 

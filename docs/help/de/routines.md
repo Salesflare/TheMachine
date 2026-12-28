@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 82a52eff6d442e4a
+translated: dc59f092f3dd9506
 ---
 ## Eine Routine erstellen
 
@@ -58,9 +58,9 @@ Mit **Zeitpunkt ändern** wechselst du zwischen einem Rhythmus und einer Formuli
 
 Unter **Vorlagen** am Ende von Routinen kannst du mit **Hinzufügen** eine fertige Routine einschalten. Sie läuft sofort einmal und danach jeden Morgen um 7:30 Uhr (Spam aufräumen jede Stunde, Gebrauchte Fundstücke alle 3 Stunden, Punkte verbinden, Was hat sich geändert? und Entdeckungen einmal pro Woche, Abos und Testphasen einmal pro Monat). Auf der Karte stehen ihre Formulierungen wie bei jeder Routine. Mit **Bearbeiten** kannst du sie oder ihren Namen ändern.
 
-Auf einer neuen Machine sind einige davon möglicherweise schon eingeschaltet: Geburtstage, Abos und Testphasen sowie Entdeckungen. Jede wird von selbst aktiviert, sobald es etwas für sie gibt: einen Geburtstag, den sie kennt, Abbuchungen in älteren Mails oder etwas zum Nachschlagen und eine KI, die im Web suchen kann.
+Wird noch erprobt, deshalb ist die Funktion vielleicht noch nicht verfügbar: Auf einer neuen Machine können Geburtstage, Abos und Testphasen sowie Entdeckungen bereits eingeschaltet sein. Jede davon wird automatisch eingeschaltet, sobald es etwas dafür gibt: einen Geburtstag, den sie kennt, Abbuchungen in älteren Mails oder etwas zum Nachschlagen und eine KI, die im Web suchen kann.
 
-Auf der Karte steht **The Machine hat das für dich aktiviert**. Bei der ersten Aufgabe gibt es die Option **Ausschalten**. Routinen, die du schon einmal hattest, pausiert oder beendet hast, werden nicht von selbst wieder aktiviert.
+Auf der Karte einer automatisch eingeschalteten Routine steht **The Machine hat das für dich eingeschaltet**. Bei der ersten Aufgabe gibt es die Option **Ausschalten**. Eine Routine, die du schon einmal hattest, pausiert oder beendet hast, wird nie von selbst wieder eingeschaltet.
 
 Wenn GitHub oder Stripe verbunden ist, beginnt die Liste mit Beispielen für Routinen, die bei einem Ereignis laufen:
 
@@ -109,7 +109,7 @@ The Machine lernt anhand der Inhalte, die du öffnest, markierst oder ungelesen 
 
 The Machine liest nur Absender, Betreff und den Anfang jedes neuen Newsletters. Dann stellt sie deiner KI eine kurze Frage dazu, mit einem Tageslimit, damit es günstig bleibt. Mit **Zeitpunkt ändern** legst du die Uhrzeit fest. Sobald du die Formulierungen änderst, läuft sie wie jede Routine nach deinen Vorgaben.
 
-Mit **Geburtstage** wird für jeden engen Kontakt, der heute Geburtstag hat, eine Aufgabe erstellt: Personen, denen du selbst schreibst, etwa Freunde, Familie und regelmäßige Kontakte. Für jeden gibt es einen kurzen Grußentwurf in dem Kanal, über den du normalerweise mit der Person sprichst, zum Beispiel im WhatsApp-Chat oder in deinem Mail-Thread, und zwar in ihrer Sprache. Die Nachricht wird nur gesendet, wenn du sie verschickst. An Tagen ohne Geburtstage wird keine Aufgabe erstellt.
+**Geburtstage** erstellt für jeden engen Kontakt, der heute Geburtstag hat, eine Aufgabe: für Personen, denen du selbst schreibst, etwa Freunde, Familie und regelmäßige Kontakte. Zu jeder Aufgabe gehört ein kurzer Gruß als Entwurf, im Kanal, über den du normalerweise mit der Person sprichst, zum Beispiel in ihrem WhatsApp-Chat oder deiner Mail-Unterhaltung, und in ihrer Sprache. Der Gruß wird nur gesendet, wenn du ihn verschickst. Für Personen, denen du an diesem Tag schon gratuliert hast, wird keine Aufgabe erstellt.
 
 Geburtstage stammen aus deinen Kalendern (Google-Geburtstagsereignisse und dem Kalender „Geburtstage“, der jeden Morgen ausgelesen wird, auch wenn er nicht synchronisiert ist, sowie dem Outlook-Kalender „Geburtstage“), deinen Google-Kontakten auf einer selbst gehosteten Machine und einem Datumsfeld mit dem Namen Birthday bei einer Person im Graph. Wenn noch kein Geburtstag gefunden wurde, steht im Ergebnis **Noch keine Geburtstagsinfos** und wie du welche hinzufügen kannst.
 
@@ -180,6 +180,8 @@ Es wird nichts automatisch verschickt. Nachfragen, Jahrestage, Newsletter und Ne
 Work und Personal werden getrennt betrachtet. Jede Entdeckung wird als unauffällige Aufgabe im jeweiligen Bereich angezeigt, mit einer kurzen Begründung und Links zu den Quellen. Dieselbe Sache wird innerhalb einer Woche nicht zweimal gesucht und dieselbe Seite wird dir nicht zweimal angezeigt. Mit **Nicht nötig** und einer Begründung kannst du die Suche steuern. Zwei Entdeckungen zum selben Thema stoppen sie. Mit **Ausführen** wird eine Entdeckung nur gelesen und ein Entwurf erstellt. Anmelden oder etwas senden geschieht erst nach deiner Zustimmung.
 
 An die Suche werden nur einfache englische Wörter, Begriffe aus deinen Zusammenfassungsthemen und dieses oder das nächste Jahr übermittelt, zum Beispiel „small software firm innovation grant“. Alle anderen Wörter werden ausgelassen: Namen von Personen, Unternehmen, Projekten und Orten, E-Mail-Domains, Zahlen und Adressen. Geänderte Formulierungen beeinflussen, wonach gesucht wird. Die Suche läuft aber weiterhin mit eigenem Code. Sie ändern nie, welche Angaben eine Suche übermitteln darf.
+
+Wenn die Suche nicht möglich ist, steht auf der Karte, warum und was du einschalten musst: eine KI, die im Web suchen kann, oder **Arbeitskontakte nachschlagen** unter **Einstellungen** > Sicherheit. Bei [Vorsichtig](security-levels.md) ist diese Option ausgeschaltet.
 
 Die Suche läuft über die Websuche, die auf deiner Machine bereits eingerichtet ist: die Anmeldung bei deinem eigenen ChatGPT oder Claude oder ein Suchanbieter, den du in OpenClaw eingerichtet hast, falls du OpenClaw verwendest. Für jeden Lauf gibt es ein Limit für Suchanfragen und KI-Nutzung. Ist es erreicht, wird der Lauf beendet.
 

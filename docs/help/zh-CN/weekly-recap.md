@@ -5,7 +5,7 @@ summary: 每周一条简短消息，告诉你这一周过得怎么样、有哪�
 covers: weekly-recap
 code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 0cea36885c678524
+translated: ef5cc184e6ef7bd7
 ---
 ## 包含哪些内容
 
@@ -30,7 +30,7 @@ translated: 0cea36885c678524
 
 ## 时间和接收方式
 
-默认每周一次，在你所在时区的周五16:00后发送。你会在[Telegram](telegram.md)收到消息，或在[手机应用](phone-app.md)和控制面板应用中收到标题为“本周”的通知。如果关闭了通知中的文字，通知只会提示你查看本周内容。
+默认每周一次，在你所在时区的周五16:00后发送；你设置The Machine当天除外。内容会通过[Telegram](telegram.md)发送，也会作为标题为“本周”的通知出现在[手机应用](phone-app.md)和控制面板应用中。如果关闭了通知中的文字，通知只会提示你本周内容已就绪。
 
 你的Machine会记录你打开过哪些类型的内容，记录保留4周，以便优先显示有用的内容。这些记录保存在你的Machine上，不会记录你打开的是哪一条内容。
 

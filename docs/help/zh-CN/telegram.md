@@ -5,7 +5,7 @@ summary: 通过自己的机器人在Telegram中接收待办，使用与控制面
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 332d423d11382689
+translated: 2d385d0461f784bd
 ---
 ## 功能介绍
 
@@ -27,6 +27,15 @@ translated: 332d423d11382689
 随时都可以添加。
 
 在自己的电脑上，安装程序会询问你是否要添加；也可以使用你的Telegram用户ID运行`assistant telegram on`。
+
+## 这会如何更改你的OpenClaw
+
+仅在你自己的电脑上生效，而且只有待办通过OpenClaw机器人发送时才会生效。安装程序会在OpenClaw中一次性设置两项内容。如果你之前没有设置过，安装程序会说明这一点：
+
+- 关闭链接预览（`channels.telegram.linkPreview`）。否则，Telegram会在你点击消息中的第一个链接前自动打开它。
+- 如果你已连接[Machine健康](gateway-log.md)，会记录哪条消息得到了回复（`logging.audit.messages`）。这项记录保存在你的电脑上，不包含消息内容。这样你就能知道哪些消息没有得到回复。
+
+你可以随时将这些设置改回去，The Machine不会再次设置。使用专供The Machine使用的机器人（见下文）时，既不需要这两项设置，也不会设置它们。
 
 ## 为待办创建专属机器人
 

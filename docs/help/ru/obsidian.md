@@ -5,7 +5,7 @@ summary: Заметки Obsidian доступны через приложени�
 covers: connector:obsidian
 code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
-translated: 87e22bec59304b81
+translated: d8efa199f0b3671e
 ---
 ## Что она читает
 
@@ -47,7 +47,7 @@ Obsidian относится к личной области, пока вы не �
 
 ## Подключение
 
-В разделе **Подключения** выберите **+ Добавить**, затем **Obsidian**. На странице показаны все способы подключения: **Obsidian Sync**, **Приложение для компьютера** и, если вы используете Machine на своём компьютере, **Папка на этом компьютере**. Для каждого хранилища создаётся отдельное подключение.
+В разделе **Подключения** откройте **Документы и файлы**, затем выберите **Obsidian**. На странице показаны все способы подключения: **Obsidian Sync**, **Приложение для компьютера**, а если вы самостоятельно размещаете свою Machine, ещё и **Папка на этом компьютере**. Каждое хранилище подключается отдельно.
 
 ### Приложение для компьютера
 

@@ -5,7 +5,7 @@ summary: Seguimiento automático de lo que prometiste y de lo que otros te prome
 covers: promises
 code: dashboard.html, assistant.py, machine/todos/refunds.py
 order: 6
-translated: 147278d0ace3cd80
+translated: 3985ea228eb4bb4d
 ---
 Haz un seguimiento de lo que prometiste y de lo que otros te prometieron. Tu Machine detecta las promesas en tus mensajes automáticamente.
 
@@ -46,6 +46,6 @@ Cuando una tienda, una aerolínea, un arrendador o una aseguradora te promete de
 
 Si el dinero llega primero, por ejemplo, mediante un correo que indica que se ha procesado el reembolso, un aviso del servicio de pago o una notificación de la app del banco en tu móvil, se cierra automáticamente y no se crea ninguna tarea.
 
-¿No ha llegado para ese día? Aparece una tarea discreta: «Reclama el reembolso de 42 € a …», junto con un correo breve para esa persona que indica el número del pedido o del caso. No se envía nada hasta que lo envíes. Si al final llega el dinero, la tarea se cierra automáticamente. **Deshacer** la recupera durante un día.
+¿No ha llegado para ese día? Se crea una tarea discreta: «Reclamar el reembolso de €42 a …», con un correo breve para esa persona que menciona el número de pedido o de expediente. No se envía nada hasta que lo envíes. Si corresponde a una reserva de uno de tus [Viajes](calendar.md#your-next-trip-above-your-to-dos), puede mencionar el viaje. Si al final llega el dinero, la tarea se cierra automáticamente. **Deshacer** la recupera durante un día.
 
 El [resumen semanal](weekly-recap.md) cuenta las promesas cumplidas y las que siguen abiertas. En tu propio ordenador, `assistant promises` las muestra en un terminal.

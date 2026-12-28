@@ -5,7 +5,7 @@ summary: Je Linear-issues, vermeldingen, reacties, reviews en deadlines. Reactie
 covers: connector:linear
 code: connectors/linear.py, machine/sending/linear_writes.py
 site: Sign in with Linear, Connect, More sources, Remove
-translated: f8c3218a0db69def
+translated: 33a2c095fd584e8e
 ---
 ## Wat het leest
 
@@ -33,7 +33,7 @@ The Machine verwijdert, archiveert of verplaatst een issue nooit naar een ander 
 
 ## Koppelen
 
-1. In het dashboard: **Koppelingen**, **+ Toevoegen**, Linear. Of op de installatiepagina van een gehoste Machine, op app.themachine.computer/setup: **Meer bronnen**, Linear. Gebruik je je eigen computer, koppel dan eerst je account.
+1. Op het dashboard: **Koppelingen**, **Code**, Linear. Of op de installatiepagina van een gehoste Machine op app.themachine.computer/setup: **Meer bronnen**, Linear. Koppel Linear op je eigen computer eerst aan je account.
 2. Klik op **Inloggen met Linear**, kies je werkruimte en geef toegang.
 3. Terug in The Machine wordt meteen gecontroleerd of je bent ingelogd. Daarna wordt de naam van de werkruimte getoond.
 

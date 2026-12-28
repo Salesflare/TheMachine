@@ -5,7 +5,7 @@ summary: 내 Linear 이슈, 멘션, 댓글, 리뷰, 마감일을 가져와요. �
 covers: connector:linear
 code: connectors/linear.py, machine/sending/linear_writes.py
 site: Sign in with Linear, Connect, More sources, Remove
-translated: f8c3218a0db69def
+translated: 33a2c095fd584e8e
 ---
 ## 가져오는 항목
 
@@ -33,7 +33,7 @@ translated: f8c3218a0db69def
 
 ## 연결하기
 
-1. 대시보드에서 **연결**, **+ 추가**, Linear를 차례로 선택해요. 호스팅된 Machine의 설정 페이지인 app.themachine.computer/setup에서는 **더 많은 소스**, Linear를 선택해요. 내 컴퓨터에서는 먼저 계정을 연결해야 해요.
+1. 대시보드에서 **연결** > **코드** > Linear를 선택해요. 또는 호스팅된 Machine의 설정 페이지(app.themachine.computer/setup)에서 **더 많은 소스** > Linear를 선택해요. 내 컴퓨터에서는 먼저 계정과 페어링해요.
 2. **Linear로 로그인**을 누르고 워크스페이스를 선택한 다음 액세스를 허용해요.
 3. The Machine으로 돌아오면 로그인 상태를 바로 확인하고 워크스페이스 이름을 표시해요.
 

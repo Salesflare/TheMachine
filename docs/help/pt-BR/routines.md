@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 82a52eff6d442e4a
+translated: dc59f092f3dd9506
 ---
 ## Criar uma rotina
 
@@ -58,9 +58,9 @@ Mesmo com Sem limite, continuam valendo o limite diário de mensagens verificada
 
 Em **Modelos**, no fim da página Rotinas, **Adicionar** ativa uma rotina pronta. Ela é executada uma vez na hora e, depois, toda manhã às 7h30 (Limpeza de spam a cada hora, Achados de usados a cada 3 horas, Ligar os pontos, O que mudou? e Descobertas uma vez por semana, Assinaturas e testes uma vez por mês). O cartão mostra as palavras da rotina, como em qualquer outra, e **Editar** permite mudar essas palavras ou o nome.
 
-Em uma Machine nova, alguns desses modelos já podem estar ativados: Aniversários, Assinaturas e testes e Descobertas. Cada um é ativado automaticamente quando há algo para fazer: um aniversário conhecido, cobranças em e-mails antigos ou algo para pesquisar e uma IA que possa fazer buscas na web.
+Em uma Machine nova, Aniversários, Assinaturas e testes e Descobertas podem já estar ativados. Cada rotina é ativada automaticamente quando há algo para ela: um aniversário que ela conhece, cobranças em e-mails antigos ou algo para pesquisar e uma IA que possa pesquisar na web.
 
-O cartão diz **A The Machine ativou isso para você**, e a primeira tarefa tem a opção **Desativar**. Uma rotina que você já teve, pausou ou interrompeu nunca é ativada novamente por conta própria.
+O cartão de uma rotina ativada automaticamente diz **A The Machine ativou isso para você**, e a primeira tarefa tem a opção **Desativar**. Uma rotina que você já teve, pausou ou encerrou nunca é ativada novamente por conta própria.
 
 Com GitHub ou Stripe conectados, a lista começa com exemplos de rotinas que são executadas quando algo acontece:
 
@@ -109,7 +109,7 @@ A rotina aprende o que interessa para você com o que abre, marca com estrela ou
 
 A rotina lê apenas o remetente, o assunto e o início de cada newsletter nova e faz uma pergunta curta à sua IA sobre elas, com um limite diário para manter o custo baixo. **Mudar quando** define o horário. Depois que você mudar as palavras da rotina, ela funciona como qualquer outra rotina, seguindo essas palavras.
 
-**Aniversários** cria uma tarefa para cada contato próximo que faz aniversário hoje: pessoas para quem você mesmo escreve, como amigos, familiares e contatos frequentes. Cada tarefa inclui uma saudação curta, escrita no canal em que você costuma falar com a pessoa, como o chat do WhatsApp ou uma conversa por e-mail, no idioma dela. A mensagem só é enviada quando você a envia. Em um dia sem aniversários, nenhuma tarefa é criada.
+**Aniversários** cria uma tarefa para cada pessoa próxima cujo aniversário é hoje: pessoas com quem você conversa diretamente, como amigos, familiares e contatos frequentes. Cada tarefa inclui uma mensagem curta de felicitações, pronta para enviar onde vocês costumam conversar, como na conversa do WhatsApp ou em uma conversa de e-mail, no idioma da pessoa. A mensagem só é enviada quando você a envia. Não é criada uma tarefa para quem você já desejou feliz aniversário naquele dia.
 
 Os aniversários vêm dos seus calendários (eventos de aniversário do Google e o calendário Aniversários, consultados toda manhã mesmo quando não estão sincronizados, e o calendário Aniversários do Outlook), dos seus contatos do Google em uma Machine auto-hospedada e de um campo de data chamado Birthday no perfil de uma pessoa no Graph. Se ainda não houver nenhum aniversário nessas fontes, o resultado mostra **Ainda não há informações de aniversário** e explica como adicionar algumas.
 
@@ -180,6 +180,8 @@ Nada é enviado automaticamente. Atualizações de rotina, aniversários, newsle
 Trabalho e Pessoal são analisados separadamente. Cada descoberta vira uma tarefa discreta naquela área, com uma explicação curta e links para as fontes. A rotina nunca pesquisa a mesma coisa duas vezes na mesma semana nem mostra a mesma página duas vezes. **Não precisa** e um motivo ajudam a orientar as próximas buscas. Se houver duas descobertas sobre o mesmo tema, a rotina para de procurá-lo. **Fazer** em uma descoberta só consulta informações e cria rascunhos. Para se inscrever ou enviar algo, ela aguarda sua autorização.
 
 O que uma busca envia são apenas palavras simples em inglês, palavras dos temas do seu resumo diário e este ano ou o próximo, como “small software firm innovation grant”. Todas as outras palavras são omitidas: nomes de pessoas, empresas, projetos e lugares, domínios de e-mail, números e endereços. Alterar as palavras orienta o que a rotina procura, mas ela continua usando o próprio código. Essas palavras nunca alteram o que uma busca pode enviar.
+
+Quando não consegue pesquisar, o cartão informa isso e o que você precisa ativar: uma IA que possa pesquisar na web ou **Buscar contatos de trabalho** em **Configurações**, em Segurança. Essa opção fica desativada com [Cuidadoso](security-levels.md).
 
 As buscas usam a pesquisa na web já configurada na sua Machine: seu login pessoal do ChatGPT ou Claude, ou um provedor de busca configurado no OpenClaw, se você tiver um. Cada execução tem um limite de buscas e de uso de IA e para quando chega a esse limite.
 

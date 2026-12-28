@@ -5,19 +5,19 @@ summary: Experimentell. Teile Kundenarbeit mit deiner Work Fleet, wie in einem C
 covers: team-graph
 code: machine/shared_graph/core.py, machine/fleet/trust.py, machine/app/teammate_line.py, dashboard.html
 order: 2
-translated: 0f3c3db0b92c960f
+translated: 578b076d925bf7b5
 ---
 In einer Work Fleet kann deine Machine Kundenarbeit mit den Machines deiner Teammitglieder teilen, ähnlich wie ein gemeinsames CRM. Die Funktion ist **Experimentell** und zunächst ausgeschaltet.
 
 ## Aktivieren
 
-Ein Admin aktiviert **Den Graph in dieser Fleet teilen** unter **Was geteilt wird** und bestätigt, dass das Unternehmen diese E-Mail teilen darf und seine Mitarbeitenden darüber informiert hat. Alle sehen, ob die Funktion aktiviert ist.
+Ein Admin aktiviert **Den Graph in dieser Fleet teilen** unter **Was geteilt wird** und bestätigt, dass das Unternehmen diese E-Mails teilen darf und seine Mitarbeitenden informiert hat. Alle sehen, ob die Funktion aktiviert ist.
 
 Wenn die Fleet die Arbeits-E-Mail oder den Arbeitskalender aller verlangt, wird die Funktion ebenfalls aktiviert. Jede Person wählt dann unter **Deine Verbindungen** aus, was sonst noch geteilt wird. Der erste Beitrag eines neuen Teammitglieds wird eine Stunde zurückgehalten, damit die Person vorher noch etwas privat halten kann.
 
 ## Deine Verbindungen
 
-Unter **Was geteilt wird** listet **Deine Verbindungen** jede Verbindung mit einem Schalter auf. Arbeitsverbindungen mit der Domain deiner Fleet sind standardmäßig aktiviert. Verbindungen mit der Domain eines anderen Unternehmens sind standardmäßig deaktiviert und mit „Anderes Unternehmen, nicht geteilt“ gekennzeichnet. Das gilt auch für dein eigenes Unternehmen, wenn die Fleet einem Kunden gehört. Persönliche Verbindungen werden nie geteilt. Wenn du eine Verbindung deaktivierst, werden die darüber geteilten Inhalte wieder entfernt.
+Unter **Was geteilt wird** listet **Deine Verbindungen** jede Verbindung mit einem Schalter auf. Arbeitsverbindungen mit der Domain deiner Fleet sind standardmäßig aktiviert. Verbindungen mit der Domain eines anderen Unternehmens sind standardmäßig deaktiviert und mit „Anderes Unternehmen, nicht geteilt“ gekennzeichnet. Das gilt auch für Verbindungen deines eigenen Unternehmens, wenn die Fleet einem Kunden gehört. Persönliche Verbindungen werden nie geteilt. Wenn du eine Verbindung deaktivierst, wird die Freigabe ihrer Inhalte zurückgenommen.
 
 Ein Kalender, den du über deine eigene Anmeldung liest, wird unter seinem eigenen Namen als persönlich angezeigt.
 
@@ -82,11 +82,11 @@ Gespräche über den Kauf, Verkauf oder die Finanzierung eines Unternehmens sowi
 
 ## Vor dem ersten Teilen
 
-Eine Stunde nachdem deine Machine dich informiert hat, wird dein erster Beitrag automatisch geteilt. Öffne in dieser Stunde **Fleet** und dann **Was geteilt wird**, um die Kunden-Threads zu sehen, die nach Organisation geordnet geteilt würden. Tippe bei einem Thread auf **Privat halten** oder auf **Jetzt teilen**, um ihn sofort zu teilen. Admins sehen, wer noch nichts geteilt hat.
+Deine erste Freigabe erfolgt automatisch eine Stunde, nachdem deine Machine dich benachrichtigt hat. Öffne in dieser Stunde **Fleet** und dann **Was geteilt wird**, um die Kunden-Threads zu sehen, die geteilt würden, gruppiert nach Organisation. Tippe bei einem Thread auf **Privat halten** oder auf **Jetzt teilen**, um ihn sofort zu teilen. Admins sehen, wer noch nichts geteilt hat.
 
 ## Was geteilt wird
 
-Solange das Teilen aktiviert ist, zeigt **Fleet** › **Was geteilt wird** alles an: die Anzahl pro Kategorie, jeden geteilten Thread mit dem Grund für das Teilen, die Threads unter **Diese teilen?** und alles, was du privat hältst. Tippe auf einen Betreff, um ihn zu lesen. Auch **Einstellungen** und die Kennzeichnung jedes Threads führen hierher.
+Solange das Teilen aktiviert ist, zeigt **Fleet** › **Was geteilt wird** alles an: die Anzahl je Art, jeden geteilten Thread und den Grund für die Freigabe, die Threads unter **Diese teilen?** und alles, was du privat hältst. Tippe auf einen Betreff, um den Thread zu lesen. **Einstellungen** und die Kennzeichnung jedes Threads führen ebenfalls hierher.
 
 Ein neuer Kunden-Thread wird eine Stunde zurückgehalten, bevor er geteilt wird. So hast du Zeit, es dir anders zu überlegen. Danach wird er innerhalb einer halben Stunde geteilt. Das Zurücknehmen einer Freigabe und **Privat halten** werden deinem Team innerhalb von 5 Minuten angezeigt.
 
@@ -116,7 +116,7 @@ Ab diesem Zeitpunkt erhält die Person keine neuen Inhalte mehr. Bereits von ihr
 
 ## Teilen für alle ausschalten
 
-Ein Admin deaktiviert **Den Graph in dieser Fleet teilen** unter **Was geteilt wird**. Es werden keine neuen Inhalte geteilt, und die Seite zeigt das an.
+Ein Admin deaktiviert **Den Graph in dieser Fleet teilen** unter **Was geteilt wird**. Es werden keine neuen Inhalte mehr geteilt, und die Seite weist darauf hin.
 
 **Ausschalten** lässt die Inhalte bestehen, die Teammitglieder bereits erhalten haben. **Ausschalten und geteilte Daten entfernen** löscht sie auf jeder Machine. Wird das Teilen wieder aktiviert, prüft jede Person die Inhalte zuerst erneut.
 

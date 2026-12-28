@@ -5,7 +5,7 @@ summary: Quel modèle d’IA vous répond, son niveau de réflexion et la part d
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: ee239ef165f9916d
+translated: 920b5dbb7a92a697
 ---
 **Paramètres**, **Modèle** indique quels modèles d’IA s’occupent de vos tâches et comment vous êtes connecté, par exemple avec ChatGPT. Chaque ligne précise à quoi sert le modèle : **Lecture et tâches**, **Brouillons** ou **Lecture, tâches et brouillons** si un seul modèle s’occupe de tout. Si votre forfait ChatGPT ou Claude ne comprend pas le modèle choisi, le modèle inférieur disponible avec votre forfait s’en charge. La ligne indique lequel.
 
@@ -45,7 +45,7 @@ Un forfait ChatGPT ou Claude personnel peut utiliser vos discussions pour entra�
 
 ## Quand OpenClaw s’occupe d’une partie du travail
 
-Sur une Machine que vous gérez vous-même, si OpenClaw est activé, The Machine effectue son propre travail et OpenClaw lui donne un coup de main. Lorsqu’un type de tâche, comme les routines ou la lecture de nouveaux messages, échoue deux fois de suite, OpenClaw s’en charge pendant une journée. **Paramètres**, **Modèle** indique alors de quel travail il s’occupe et quand The Machine réessaiera de le faire elle-même : après une journée ou lors de sa prochaine mise à jour.
+Cette fonction est en test sur certaines Machines hébergées par leur propriétaire. Votre Machine ne la propose donc peut-être pas encore. Lorsque OpenClaw est activé, The Machine continue de faire son travail et OpenClaw lui prête main-forte. Si un type de tâche, comme les routines ou la lecture des nouveaux messages, échoue deux fois de suite, OpenClaw s’en charge pendant une journée. **Paramètres**, **Modèle** indique alors les tâches concernées et quand The Machine réessaiera de s’en charger elle-même : après une journée ou à sa prochaine mise à jour.
 
 Une limite d’utilisation, une connexion expirée, l’absence d’accès à Internet ou votre propre action **Arrêter** ne sont pas considérés comme des échecs. Si vous avez activé ou désactivé `own_loop` vous-même dans `config.json`, ce choix reste en vigueur. Consultez [Travailler sans OpenClaw](without-openclaw.md).
 
@@ -59,9 +59,7 @@ Une fois connecté, votre Machine bascule automatiquement. Si votre forfait ne c
 
 Si ChatGPT met fin à la connexion, votre Machine reprend son fonctionnement précédent et vous demande de vous reconnecter.
 
-Dans **Aussi pour les tâches qu’elle effectue seule**, vous pouvez choisir si les comptes rendus, les synthèses et les brouillons utilisent aussi cette connexion.
-
-Votre question et les messages nécessaires pour y répondre sont envoyés à OpenAI. Si l’option est activée, les contenus qu’elle consulte pour les comptes rendus, les synthèses et les brouillons le sont également. Les questions posées par un membre de votre Fleet Famille n’utilisent jamais cette connexion.
+Votre question et les messages nécessaires pour y répondre sont envoyés à OpenAI, ainsi que les contenus que The Machine lit pour les vérifications, les briefs et les brouillons lorsque **Aussi pour les tâches qu’elle effectue seule** est activé. Les questions posées à votre Machine par une personne de votre famille n’utilisent jamais cette connexion.
 
 La connexion se fait sur la page de ChatGPT. Dans l’application The Machine sur votre téléphone ou votre ordinateur, et sur l’ordinateur qui héberge votre Machine, vous êtes automatiquement reconnecté. Dans un autre navigateur, vous devez copier une adresse à la fin de la procédure : après avoir confirmé, une page s’affiche sans s’ouvrir. Copiez son adresse et collez-la dans la fenêtre qui l’attend. Vous l’avez fermée ? **Afficher**, dans **Paramètres**, **Modèle**, permet de la rouvrir.
 
@@ -134,6 +132,8 @@ Lorsque l’utilisation mensuelle de l’IA incluse est épuisée et que vous ê
 Si vous n’avez pas votre propre IA, ou si elle a également atteint sa limite, le travail est mis en attente. Le haut du tableau de bord l’indique, par exemple : « La limite d’utilisation de l’IA incluse est atteinte. Réinitialisation le 1er janvier. » Ce message peut s’afficher une ou deux minutes plus tard.
 
 ChatGPT n’indique pas à votre Machine quand votre forfait est de nouveau disponible. Le message ne précise donc pas l’heure de réinitialisation. Votre demande reste en attente et la tâche correspondante indique : « Votre IA a atteint sa limite. Je reprendrai dès que ce sera possible. » Votre Machine vérifie environ toutes les demi-heures et reprend automatiquement.
+
+Besoin de récupérer de la marge plus tôt ? Appuyez sur **Faire** pour une tâche, ou écrivez dans son chat : elle sera relancée immédiatement, au maximum une fois par minute. Dès qu’elle fonctionne, le reste reprend aussi.
 
 Si votre connexion à ChatGPT ou Claude expire, une tâche est mise en attente de la même façon et affiche, par exemple : « ChatGPT est déconnecté. Reconnectez-vous et je reprendrai. » Aucune de vos demandes n’est abandonnée.
 

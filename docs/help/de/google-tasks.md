@@ -5,7 +5,7 @@ summary: Importiere deine offenen Google Tasks in The Machine und sieh deine Auf
 covers: connector:google_tasks
 code: connectors/google_tasks.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
-translated: 67d671646ed82eba
+translated: 1c28cc1a53d36d91
 ---
 ## Aufgaben verschieben
 
@@ -46,7 +46,7 @@ Um das zu beenden, deaktiviere unter „**Details**“ die Option „**Aufgaben 
 
 ## Verbinden
 
-Tippe unter „**Verbindungen**“ auf „**+ Hinzufügen**“, wähle Google Tasks aus und dann „**Mit Google anmelden**“. Erlaube anschließend den Zugriff auf deine Aufgaben. Google fragt nur dann selbst danach, wenn du Google Tasks hinzufügst. Bei deiner ersten Anmeldung bei Google wird dieser Zugriff nie angefragt. Wenn du The Machine selbst betreibst, verbinde sie zuerst mit deinem Konto.
+Öffne unter **Verbindungen** den Bereich **Projekte und Aufgaben**, wähle Google Tasks und dann **Mit Google anmelden**. Erlaube den Zugriff auf deine Aufgaben. Google fragt dich nur dann selbst nach diesem Zugriff, wenn du Google Tasks hinzufügst. Bei deiner ersten Anmeldung bei Google wird dieser Zugriff nie angefragt. Wenn du ablehnst, ändert sich sonst nichts: Gmail und Calendar bleiben verbunden. Wenn du The Machine selbst betreibst, kopple sie zuerst mit deinem Konto.
 
 ## Entfernen
 

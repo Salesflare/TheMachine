@@ -5,7 +5,7 @@ summary: Pontuações diárias da Trakkr sobre como as respostas de IA mencionam
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
 site: Connect, Remove, API and MCP
-translated: d7453e9a607e5249
+translated: 67eae9f38603ee96
 ---
 ## O que ela lê
 
@@ -27,13 +27,13 @@ Se o seu plano não incluir concorrentes ou sites citados, eles também não apa
 
 ## Conectar
 
-1. No painel: **Conexões**, **Análises**, Trakkr. No seu computador, `assistant connect trakkr` também funciona.
+1. No painel: **Conexões**, **Análises**, Trakkr. Com uma chave de API, `assistant connect trakkr` também funciona.
 2. Mantenha **Trabalho** (ou escolha **Pessoal**) e clique em **Entrar com Trakkr**.
-3. Clique em **Abrir Trakkr** e autorize o acesso por lá. A conexão é feita automaticamente. Se o navegador mostrar uma página que não abrir, copie o endereço e cole aqui.
+3. Clique em **Abrir Trakkr** e autorize o acesso por lá. O restante acontece automaticamente.
 
 Para usar uma chave: clique em **Usar uma chave de API**. Crie uma na Trakkr em **Exportações**, **Chaves de API**, cole-a e clique em **Conectar**.
 
-A integração lê suas marcas na hora e dá à conexão o nome delas. Se a Trakkr encerrar a sessão ou rejeitar a chave, a conexão da Trakkr em **Conexões** pedirá que você conecte novamente. Outro espaço de trabalho da Trakkr precisa de uma conexão própria: adicione-o com **+ Adicionar**.
+Ela lê suas marcas na hora e usa o nome delas na conexão. Se a Trakkr encerrar a sessão ou rejeitar a chave, a conexão com a Trakkr em **Conexões** pedirá que você se conecte novamente. Outro espaço de trabalho da Trakkr é uma conexão separada: selecione Trakkr novamente em **Adicionar outro**.
 
 Já se conectou com uma chave? Faça login do mesmo jeito. A conexão mantém o histórico, e os dados não são importados duas vezes.
 

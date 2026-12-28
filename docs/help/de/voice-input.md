@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 13080df627d31aed
+translated: a612db8196aee4b7
 ---
 ## Sprich statt zu tippen
 
@@ -21,7 +21,7 @@ Der Text erscheint im Feld an der Stelle, an der dein Cursor war. Gesendet wird 
 Wähle die Einstellung unter **Einstellungen**, **Allgemein**, bei **Spracheingabe**. Dort steht kurz, welche Option gerade verwendet wird.
 
 - **Automatisch** (Standardeinstellung): OpenAI wandelt die Aufnahme in Text um, wenn deine Machine OpenAI nutzt (einen OpenAI-Schlüssel oder einen ChatGPT-Tarif, der Audio unterstützt). Andernfalls übernimmt deine Machine die Umwandlung selbst, und die Aufnahme verlässt sie nie.
-- **Auf dieser Machine**: Die Umwandlung erfolgt immer auf deiner Machine, auch wenn OpenAI eingerichtet ist.
+- **Auf dieser Machine**: Die Umwandlung erfolgt immer auf deiner Machine, auch wenn OpenAI eingerichtet ist. Das gilt auch für Sprachnachrichten an [deinen eigenen Telegram-Bot](telegram.md).
 - **Mit OpenAI**: Die Umwandlung erfolgt immer durch OpenAI.
 
 Ohne OpenClaw wird zuerst ein Sprach-zu-Text-Modell verwendet, das du für deine eigene KI-Adresse angegeben hast, sobald es eine kurze Testaufnahme transkribiert hat. Ein ChatGPT-Tarif allein reicht dann nicht aus, also übernimmt deine Machine die Umwandlung.

@@ -3,9 +3,9 @@ title: Pagina’s
 area: graph
 summary: Privépagina’s die je zelf vormgeeft, met mensen die je kent, je borden en to-do’s, cijfers uit gekoppelde services, tabellen uit je berichten en je eigen tekst.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 02eb3786e8234f4e
+translated: db9c5473a5be494a
 ---
 **Pagina’s** is een experiment. Als je dit voor je Machine inschakelt, zie je het in de zijbalk. Pagina’s zijn privé.
 
@@ -47,6 +47,22 @@ Voordat een pagina zegt dat iets niet te vinden is, controleert je Machine nog e
 Onder elke tabel staat hoeveel berichten je Machine ervoor heeft gelezen en over welke periode. Als het maken stopt terwijl er nog onderdelen moeten worden ingevuld, blijven de gevonden gegevens staan. Kies **Doorgaan** om de rest te laten maken. Als je de limiet van je AI-abonnement bereikt, wacht de pagina en gaat hij daarna vanzelf verder. Wijzigingen waarvoor niets hoeft te worden opgezocht, werken wel.
 
 Met het veld verander je alleen de pagina. Vraag je om advies of om iets te doen, zoals ‘mail dit elke maandag’, dan biedt je Machine **Openen in chat** aan. Daarmee maak je een nieuwe to-do waarin je zin al is ingevuld. Die wordt pas ergens voor gebruikt als je hem toevoegt.
+
+## Pagina’s gemaakt door je belangrijkste AI
+
+Dit wordt eerst op een paar Machines getest. Daar zoekt je belangrijkste AI stap voor stap uit wat er nodig is voor een nieuwe pagina: hij telt, telt op en vergelijkt gegevens van jezelf, en leest berichten als dat nodig is. Je kunt een vraag stellen met meerdere onderdelen, zoals “alles over Oak Joinery, met de openstaande to-do’s en de laatste mails”.
+
+Een pagina maken duurt meestal ongeveer een minuut. Een grote pagina kan tot drie minuten duren. Boven het veld zie je waar je Machine mee bezig is. Na ongeveer tien seconden staan de eerste rijen op de pagina. Je kunt de pagina gerust verlaten. Je krijgt een melding zodra die klaar is, als je de pagina dan niet bekijkt.
+
+Cijfers worden berekend op basis van je gegevens, nooit door de AI zelf ingevuld. Als een week of maand maar gedeeltelijk is meegeteld, of er mogelijk berichten ontbreken in een lijst, staat dat op de pagina. Wat niet kon worden gevonden, staat onderaan.
+
+Typ in het veld wat je wilt veranderen. De pagina wordt dan opnieuw gemaakt met die wijziging. De huidige pagina blijft staan tot de nieuwe klaar is, en blijft ook staan als de wijziging niet lukt of als je op **Stoppen** tikt. Wat je zelf op de pagina hebt geschreven, blijft staan. Een onderdeel dat je hebt verwijderd, blijft weg. Met **Ongedaan maken** herstel je de vorige versie. Lukt het niet, dan staat dat op de pagina, met **Opnieuw proberen**.
+
+Als je een pagina opent die ouder is dan een dag, wordt die opnieuw gemaakt terwijl je de vorige versie bekijkt. Een pagina die je handmatig hebt aangepast, wordt alleen opnieuw gemaakt als je daarom vraagt.
+
+Een eerdere pagina wordt aangepast zoals hierboven beschreven, totdat je **Opnieuw maken** kiest onder **⋯** bovenaan. De pagina wordt dan opnieuw gemaakt op basis van je vraag. Je eigen tekst blijft staan. Met **Ongedaan maken** herstel je de vorige versie.
+
+Dit werkt met een ChatGPT-abonnement en GPT-6.2 Sol. Met een andere AI worden pagina’s gemaakt en aangepast zoals hierboven beschreven.
 
 ## De pagina aanpassen
 

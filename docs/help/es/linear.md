@@ -5,7 +5,7 @@ summary: Tus incidencias, menciones, comentarios, revisiones y fechas de vencimi
 covers: connector:linear
 code: connectors/linear.py, machine/sending/linear_writes.py
 site: Sign in with Linear, Connect, More sources, Remove
-translated: f8c3218a0db69def
+translated: 33a2c095fd584e8e
 ---
 ## Qué lee
 
@@ -33,7 +33,7 @@ Nunca elimina ni archiva una incidencia, ni la mueve a otro equipo.
 
 ## Conectarla
 
-1. En el panel: **Conexiones**, **+ Añadir**, Linear. O, en una Machine alojada, ve a la página de configuración app.themachine.computer/setup: **Más fuentes**, Linear. En tu ordenador, primero vincula tu Machine a tu cuenta.
+1. En el panel: **Conexiones**, **Código**, Linear. O en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Linear. En tu propio ordenador, vincúlala primero a tu cuenta.
 2. Pulsa **Iniciar sesión con Linear**, elige tu espacio de trabajo y permite el acceso.
 3. Al volver a The Machine, comprueba la sesión de inmediato y muestra el nombre del espacio de trabajo.
 

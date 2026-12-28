@@ -5,7 +5,7 @@ summary: Une fois par semaine, un bref résumé de votre semaine, de ce qui vous
 covers: weekly-recap
 code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 0cea36885c678524
+translated: ef5cc184e6ef7bd7
 ---
 ## Ce qu’il contient
 
@@ -30,7 +30,7 @@ Si vous cessez de vérifier l’expéditeur d’un système de messagerie, ses r
 
 ## Quand et où
 
-Une fois par semaine, le vendredi après 16 h par défaut, selon votre fuseau horaire. Le récap arrive sur [Telegram](telegram.md), ou sous forme de notification intitulée « Votre semaine » dans l’[application mobile](phone-app.md) et l’application du tableau de bord. Si le texte des notifications est désactivé, la notification indique seulement que votre semaine est disponible.
+Une fois par semaine, par défaut le vendredi après 16 h dans votre fuseau horaire, et pas le jour où vous configurez The Machine. Le récap arrive sur [Telegram](telegram.md) ou sous forme de notification intitulée « Votre semaine » dans l’[application pour téléphone](phone-app.md) et l’application du tableau de bord. Si le texte des notifications est désactivé, la notification indique simplement que votre semaine est disponible.
 
 Votre Machine compte les types de lignes que vous ouvrez pendant quatre semaines pour afficher d’abord celles qui vous sont utiles. Ces comptes restent sur votre Machine et n’indiquent pas de quelle ligne il s’agissait.
 

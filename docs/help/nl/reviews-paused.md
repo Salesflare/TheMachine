@@ -5,7 +5,7 @@ summary: Checks staan uit, wachten of zijn gestopt vanwege de gebruikslimiet van
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 5108bb6f1f49b405
+translated: 87489cb67197e181
 ---
 To-do's komen van checks: je Machine bekijkt wat er in ongeveer 15 minuten is binnengekomen.
 
@@ -15,7 +15,9 @@ Op een nieuwe gehoste Machine starten checks vanzelf zodra je AI en mail zijn ge
 
 Terwijl je Machine leest, zie je in To-do's hoever hij is („20 van de 132 berichten gelezen. De volgende 40 worden gelezen…”), een paar mensen en organisaties die hij is tegengekomen, en de eerste to-do zodra die klaar is. Het aantal telt de berichten die hij helemaal heeft gelezen. De balk loopt door terwijl hij de volgende berichten leest. De namen komen uit je eigen mail en zijn alleen voor jou zichtbaar.
 
-Vindt de eerste controle niets voor je, dan staat er wat er is gelezen en zie je wat je hierna kunt doen, zoals een dienst koppelen waarvan je vaak mail krijgt of vragen wat er deze week is veranderd.
+Als de eerste controle niets voor je oplevert, zie je wat er is gelezen en krijg je vervolgstappen, zoals een dienst koppelen die je vaak mailt of vragen wat er deze week is veranderd. Dit blijft staan tot je eerste to-do verschijnt, maximaal een week, met het aantal berichten dat tot dan toe is gelezen.
+
+Als er in de afgelopen week niets voor je tussen zit, leest je Machine eenmalig maximaal 40 oudere berichten uit de afgelopen maand: vragen die je nooit hebt beantwoord en rekeningen en afspraken met een datum die nog in de toekomst ligt. Een to-do die daaruit voortkomt, vermeldt hoe lang geleden het bericht is geschreven.
 
 ## Checks staan uit
 

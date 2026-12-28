@@ -5,7 +5,7 @@ summary: Google Tasks의 미완료 할 일을 The Machine으로 가져와 여기
 covers: connector:google_tasks
 code: connectors/google_tasks.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
-translated: 67d671646ed82eba
+translated: 1c28cc1a53d36d91
 ---
 ## 할 일을 가져오기
 
@@ -46,7 +46,7 @@ Google Tasks에는 날짜만 반영돼요. 복사본을 직접 나중 날짜로 
 
 ## 연결하기
 
-**연결**에서 **+ 추가**를 누르고 Google Tasks를 선택한 다음 **Google 계정으로 로그인**을 누르고 할 일에 대한 액세스를 허용하세요. Google Tasks를 추가할 때만 Google에서 직접 액세스를 요청해요. 처음 Google에 로그인할 때는 이 권한이 포함되지 않아요. 허용하지 않아도 다른 항목은 바뀌지 않아요. Gmail과 캘린더는 현재 연결된 상태로 유지돼요. The Machine을 직접 실행하는 경우에는 먼저 계정과 연결하세요.
+**연결**에서 **프로젝트와 할 일**을 열고 Google Tasks를 선택한 다음 **Google로 로그인**을 누르고 할 일에 액세스하도록 허용하세요. Google은 Google Tasks를 추가할 때만 별도로 이 권한을 요청해요. 처음 Google에 로그인할 때는 이 권한을 요청하지 않아요. 허용하지 않아도 다른 항목은 바뀌지 않아요. Gmail과 캘린더는 기존처럼 연결된 상태로 유지돼요. The Machine을 직접 실행하는 경우에는 먼저 계정과 페어링하세요.
 
 ## 연결 해제하기
 

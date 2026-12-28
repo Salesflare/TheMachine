@@ -5,7 +5,7 @@ summary: Je LinkedIn-berichten worden gelezen in de eigen browser van je Machine
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 1d56bc7078827fbf
+translated: 766064361250b4c1
 ---
 ## Wat er wordt gelezen
 
@@ -29,7 +29,9 @@ Je Machine leest heel langzaam: één pagina per keer, met minuten ertussen, enk
 
 ## Functiewijzigingen en verjaardagen
 
-Eén keer per dag leest hij ook de pagina Catch up van LinkedIn: wie van baan is veranderd en wie jarig is. Die informatie komt terecht bij mensen die al in je Graph staan. Werkjubilea worden overgeslagen.
+Dit wordt nog getest en staat uit. Op een Machine die je zelf beheert, zet `linkedin_catch_up` in `config.json` dit aan.
+
+Een keer per dag leest hij ook de pagina ‘Bijpraten’ van LinkedIn: wie van baan is veranderd en wie jarig is. Die informatie komt terecht bij mensen die al in je Graph staan. Werkjubilea worden niet meegenomen.
 
 Een functiewijziging wordt alleen een to-do als iemand met wie je echt contact hebt naar een ander bedrijf is gegaan en je sindsdien niet met die persoon hebt gesproken. Je krijgt er een kort concept bij op de plek waar je meestal met die persoon schrijft. Het wordt pas verstuurd als jij dat doet. Dat gebeurt maximaal één keer per dag en twee keer per week, en de meeste weken helemaal niet.
 
@@ -84,9 +86,8 @@ Op een werkdag krijg je één to-do en melding met de naam van de reeks, de rede
 - Je bent uitgelogd bij LinkedIn: druk op **Inloggen bij LinkedIn**. Binnen een paar uur nadat je bent ingelogd, gaat de reeks vanzelf verder.
 - De limiet van LinkedIn is bereikt: na een week gaat de reeks vanzelf verder. Eerst wordt de dagelijkse limiet van je account gehalveerd. Verhoog die daarna weer onder **Limieten**.
 - LinkedIn vraagt om een beveiligingscontrole: druk op **LinkedIn openen**, rond de controle af en druk daarna op **Hervatten**. De reeks gaat nooit vanzelf verder. Alle reeksen voor dat LinkedIn-account wachten, net als het lezen van functiewijzigingen en verjaardagen, totdat LinkedIn weer normaal werkt.
-- Als je **Pauzeren** indrukt bij een reeks die vanzelf is gestopt, blijft die uitgeschakeld totdat je op **Hervatten** drukt.
-
-- **Kan dingen doen** voor LinkedIn was uitgeschakeld: de reeks gaat verder zodra de instelling weer is ingeschakeld.
+- Bij een reeks die vanzelf verdergaat, staat wanneer dat gebeurt. Wil je de reeks uit laten staan totdat je op **Hervatten** drukt? Open de reeks met **Bewerken** en druk op **Gepauzeerd laten**.
+- **Berichten versturen die je goedkeurt** is uitgeschakeld voor LinkedIn, onder **Details**. De functie wordt weer ingeschakeld zodra je die optie weer inschakelt.
 - Het LinkedIn-account is niet meer gekoppeld: koppel LinkedIn opnieuw en keur de reeks daarna opnieuw goed via **Bewerken**.
 
 Een reeks die je zelf hebt gepauzeerd, blijft gepauzeerd totdat je die hervat.

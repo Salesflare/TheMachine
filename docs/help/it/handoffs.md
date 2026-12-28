@@ -5,7 +5,7 @@ summary: Condividi un’attività con un collega o passala alla sua Machine con 
 covers: handoffs
 code: machine/fleet/requests.py, dashboard.html
 order: 3
-translated: 4777207349051060
+translated: efc4d69a7602820e
 ---
 ## Passa un’attività
 
@@ -48,6 +48,8 @@ Un’attività può essere passata a ogni collega una sola volta: se Pat ce l’
 ## Se rifiutano
 
 Possono spiegare perché: non è una loro attività, è già stata completata oppure non hanno tempo questa settimana. Poi puoi scegliere **Lo faccio io**, **Posticipa** o **Segna come fatto**, oppure **Passa a qualcun altro** in **…**. Lo stesso vale se non rispondono in tempo. **Lo faccio io** rende di nuovo tua l’attività, che apparirà in Per te.
+
+L’attività torna anche a te se chi l’ha accettata sceglie in seguito **Non serve**. Le novità che arrivano di notte ti vengono mostrate all’inizio della giornata.
 
 ## Qualcuno fuori dal Network
 

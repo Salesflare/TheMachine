@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 82a52eff6d442e4a
+translated: dc59f092f3dd9506
 ---
 ## 루틴 만들기
 
@@ -58,9 +58,9 @@ translated: 82a52eff6d442e4a
 
 루틴 아래쪽의 **템플릿**에서 **추가**를 누르면 준비된 루틴을 켤 수 있어요. 루틴은 바로 한 번 실행된 다음 매일 아침 7:30에 실행돼요. 스팸 정리는 매시간, 중고 물품 찾기와 점 잇기, 무엇이 바뀌었나요?, 발견은 매주 한 번, 구독 및 체험은 매달 한 번 실행돼요. 카드에는 다른 루틴과 마찬가지로 설정 문구가 표시되고, **수정**을 눌러 문구나 이름을 바꿀 수 있어요.
 
-새 Machine에서는 생일, 구독 및 체험, 발견이 이미 켜져 있을 수 있어요. 각 루틴은 실행할 내용이 생기면 자동으로 켜져요. 예를 들어 알고 있는 생일이 있거나, 오래된 메일에 결제 내역이 있거나, 찾아볼 내용이 있고 웹 검색이 가능한 AI가 있는 경우예요.
+시험 중이라 아직 표시되지 않을 수 있어요. 새 Machine에서는 생일, 구독 및 체험, 발견이 이미 켜져 있을 수 있어요. 생일 정보, 이전 메일의 결제 내역, 검색할 내용과 웹 검색이 가능한 AI처럼 각 기능에 필요한 정보가 있으면 자동으로 켜져요.
 
-카드에는 **The Machine이 이 루틴을 켰어요**라고 표시되고, 첫 번째 할 일에는 **끄기**가 표시돼요. 한 번이라도 사용한 루틴은 일시 중지했거나 중지한 경우에도 자동으로 다시 켜지지 않아요.
+자동으로 켜진 루틴의 카드에는 **The Machine이 자동으로 켰어요**라고 표시되고, 첫 할 일에는 **끄기**가 표시돼요. 전에 사용했거나 일시 중지했거나 중지한 루틴은 자동으로 다시 켜지지 않아요.
 
 GitHub나 Stripe를 연결하면 목록 맨 위에 특정 일이 생겼을 때 실행되는 루틴 예시가 표시돼요.
 
@@ -109,7 +109,7 @@ Gmail을 읽기 전용으로 연결한 경우, 호스팅된 Machine처럼 메일
 
 새 뉴스레터마다 발신자, 제목, 앞부분만 읽고, 비용을 낮게 유지하기 위해 AI에 짧은 질문 하나만 해요. 일일 한도도 적용돼요. **시점 변경**에서 실행 시간을 설정할 수 있어요. 문구를 바꾸면 다른 루틴과 마찬가지로 지정한 문구에 따라 실행돼요.
 
-**생일**은 오늘이 생일인 가까운 사람마다 할 일을 만들어요. 친구, 가족, 자주 연락하는 사람처럼 직접 연락하는 사람이 여기에 포함돼요. 평소 연락하는 곳, 예를 들어 WhatsApp 채팅이나 이메일 스레드에서 해당 인물의 언어로 짧은 축하 메시지 초안을 작성해요. 직접 보내기를 눌러야 전송돼요. 생일이 없는 날에는 할 일이 생기지 않아요.
+**생일**을 켜면 오늘이 생일인 가까운 연락처마다 할 일이 생겨요. 친구, 가족, 자주 연락하는 사람처럼 직접 연락하는 사람이 대상이에요. 각 할 일에는 평소에 연락하는 곳, 예를 들어 WhatsApp 채팅이나 이메일 스레드에서 사용할 짧은 축하 메시지 초안이 포함돼요. 상대방의 언어로 작성돼요. 직접 보내기를 눌러야 전송돼요. 그날 이미 생일을 축하한 사람에게는 할 일이 생기지 않아요.
 
 생일 정보는 캘린더에서 가져와요. Google 생일 일정과 생일 캘린더는 동기화되지 않은 경우에도 매일 아침 읽고, Outlook의 생일 캘린더도 확인해요. 자체 호스팅 Machine에서는 Google 연락처도 확인하고, Graph에 있는 사람의 Birthday 필드도 확인해요. 생일 정보가 하나도 없으면 결과에 **아직 생일 정보가 없어요**와 생일을 추가하는 방법이 표시돼요.
 
@@ -180,6 +180,8 @@ LinkedIn에서 다른 회사로 옮겼다고 알리고, 이전에 직접 쓴 내
 업무와 개인은 따로 살펴봐요. 찾은 내용은 각 영역에 조용한 할 일로 표시되고, 짧은 이유와 출처 링크가 포함돼요. 일주일 안에 같은 내용을 두 번 검색하거나 같은 페이지를 다시 보여 주지 않아요. **필요 없음**을 누르고 이유를 적으면 검색에 반영돼요. 같은 주제에서 두 번 제외하면 더 이상 찾지 않아요. 발견 항목에서 **실행**을 누르면 읽고 초안을 작성하기만 해요. 가입하거나 전송하는 작업은 확인을 기다려요.
 
 검색에 보내는 내용은 일반 영어 문구, 요약 주제의 문구, 올해 또는 내년처럼 단순한 표현뿐이에요. 예: “small software firm innovation grant”. 그 밖의 문구는 모두 제외돼요. 사람, 회사, 프로젝트, 장소 이름, 이메일 도메인, 숫자, 주소는 보내지 않아요. 문구를 바꾸면 검색 대상이 달라지지만, 검색은 여전히 자체 코드로 실행돼요. 검색에 보낼 수 있는 내용을 문구가 바꾸지는 않아요.
+
+검색할 수 없으면 카드에 이유와 켜야 할 항목이 표시돼요. 웹 검색이 가능한 AI를 켜거나, 보안의 **설정**에서 **업무 연락처 검색**을 켜세요. [신중](security-levels.md)에서는 업무 연락처 검색이 꺼져 있어요.
 
 검색은 내 Machine에 이미 설정된 웹 검색을 사용해요. 내 ChatGPT 또는 Claude 계정으로 로그인하거나, OpenClaw에 설정한 검색 제공자를 사용할 수 있어요. 실행마다 검색과 AI 사용에 한도가 있고, 한도에 도달하면 중단돼요.
 

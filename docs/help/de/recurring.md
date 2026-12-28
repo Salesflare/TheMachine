@@ -6,13 +6,15 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: a6797f44ab5747cc
+translated: 7ba4a3e5713661bd
 ---
 ## Aufgabe erstellen
 
 Wähle unter **Neue Aufgabe** **Wiederholt sich** und einen Rhythmus aus: **Täglich**, **Werktags**, wöchentlich, monatlich an einem Datum oder Wochentag wie dem ersten Montag oder jährlich. Mit **Eigene…** kannst du den Rhythmus in deinen eigenen Worten und deiner Sprache angeben, zum Beispiel alle 2 Wochen oder jeden letzten Freitag.
 
 Oder sag einfach „jeden ersten Montag im Monat die Lohnabrechnung machen“ unter „Neue Aufgabe“ oder in „Talk“, dann wird eine wiederkehrende Aufgabe erstellt.
+
+„Jeden Monat den 31.“ bleibt beim 31. In Monaten ohne 31. gilt der letzte Tag des Monats.
 
 Auch Arbeitstage werden berücksichtigt: „Rechnungen jeden zweiten Arbeitstag im Monat verschicken“ oder „Bücher am letzten Arbeitstag des Monats abschließen“. Arbeitstage sind Montag bis Freitag, ohne die gesetzlichen Feiertage deines Landes.
 

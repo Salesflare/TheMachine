@@ -5,7 +5,7 @@ summary: Un seul réglage, Standard ou Prudent, définit vos paramètres de séc
 covers: settings:security
 code: machine/security_levels.py, dashboard.html, machine/fleet/core.py
 order: 2
-translated: ca550d1a400d70ab
+translated: a5ed90dccee60108
 ---
 ## Deux niveaux
 
@@ -14,13 +14,13 @@ Ouvrez **Paramètres**, puis **Sécurité**.
 - **Standard** : les réglages par défaut actuels. Rien ne change.
 - **Prudent** : des réglages plus stricts, pour réduire les informations sur votre téléphone et ce qui est partagé.
 
-Un niveau sert de point de départ. Si vous modifiez un réglage ensuite, le niveau passe à **Personnalisé**. Choisissez de nouveau un niveau pour réinitialiser les réglages.
+Un niveau sert de point de départ. Si vous modifiez un réglage, le niveau devient **Personnalisé**. Sélectionnez de nouveau un niveau pour rétablir ses réglages. Le niveau Standard ne réactive jamais les apprentissages ni les sujets de l’aide pour l’équipe de The Machine : vous pouvez les réactiver uniquement avec **Aider à améliorer The Machine**.
 
 ## Ce que le mode Prudent change pour vous
 
 - **Texte dans les notifications** désactivé : une notification indique « Nouvelle tâche » ou « Prêt », sans préciser le contenu de la tâche.
 - **Proposer d’enregistrer les identifiants** désactivé. Les sites auxquels vous êtes connecté et que vous avez enregistrés le restent jusqu’à ce que vous touchiez **Oublier tous les identifiants enregistrés**.
-- **Rechercher les contacts pro**, **Proposer de partager des apprentissages** et **Partager ce qu’on demande à l’aide** désactivés.
+- **Rechercher les contacts pro** désactivé, et les apprentissages et les sujets de l’aide ne sont pas transmis à l’équipe de The Machine.
 - **Vérifier lesquels de mes contacts ont une Machine** et **Laisser les personnes qui ont mon e-mail me trouver** désactivés.
 - **Ce que d’autres Machines peuvent demander à la mienne** réglé sur **Désactivé** : aucune planification avec d’autres Machines. Consultez [Les amis et le Network](friends.md#scheduling-with-other-machines).
 - Dans une famille, vous devez d’abord donner votre accord pour partager vos disponibilités. Avec vos amis, le contexte de la réunion n’est pas partagé.

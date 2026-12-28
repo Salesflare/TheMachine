@@ -5,7 +5,7 @@ summary: Todoist中当前重要的任务会变成待办，你的待办也会显�
 covers: connector:todoist
 code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: 88577d16388ca126
+translated: 6052214cadf8b332
 ---
 ## 读取内容
 
@@ -58,7 +58,7 @@ Todoist同时包含工作和个人任务，因此每个任务都会根据内容�
 
 ## 连接
 
-1. 在控制面板中依次点击**连接**、**+ 添加**、Todoist。也可以在托管版Machine的设置页面app.themachine.computer/setup中依次点击**更多来源**、Todoist。在自己的电脑上，请先将它与你的账号配对。
+1. 在控制面板中，依次点击**连接**、**项目和任务**、Todoist。也可以在托管版Machine的设置页面 app.themachine.computer/setup 中，依次点击**更多来源**、Todoist。在自己的电脑上，先将你的Machine与你的账号配对。
 2. 点击**使用Todoist登录**并授权访问。
 3. 返回The Machine后，它会立即检查登录状态并显示你的Todoist账号。
 

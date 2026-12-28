@@ -5,7 +5,7 @@ summary: 今必要なTodoistのタスクがToDoになり、ToDoはTodoistにも�
 covers: connector:todoist
 code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: 88577d16388ca126
+translated: 6052214cadf8b332
 ---
 ## 読み取る情報
 
@@ -58,7 +58,7 @@ TodoistやMicrosoft To Do、または2つのTodoistアカウントなど、複�
 
 ## 接続する
 
-1. ダッシュボードで**接続**、**+追加**、Todoistの順に選びます。または、ホスティング版Machineのセットアップページ app.themachine.computer/setup で**その他のソース**、Todoistの順に選びます。自分のコンピューターでは、まずアカウントとペアリングします。
+1. ダッシュボードで**接続**、**プロジェクトとタスク**、Todoistの順に選びます。または、ホスティング版Machineのセットアップページ（app.themachine.computer/setup）で**その他のソース**、Todoistの順に選びます。自分のコンピューターでは、先にアカウントとペアリングします。
 2. **Todoistでログイン**を押して、アクセスを許可します。
 3. The Machineに戻ると、すぐにログイン状態が確認され、Todoistアカウントが表示されます。
 

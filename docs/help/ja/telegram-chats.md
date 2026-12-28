@@ -4,11 +4,11 @@ area: connections
 summary: 自分のTelegramアカウントの端末として、Telegramのチャットと小規模グループを読み込みます。返信は承認後にのみ送信されます。
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: 69df193a07ff8627
+translated: c816861f7d1c3928
 ---
 ## 読み込む内容
 
-Telegram Desktopと同じように、自分のTelegramアカウントにログインした端末として、個人チャットと最大50人のグループを読み込みます。接続時に過去7日分を読み込み、その後は新着メッセージを読み込みます。新しいメッセージは約15秒以内にMachineに届きます。
+自分のTelegramアカウントでログインした端末として接続し、Telegram Desktopのように個人チャットと最大50人のグループを読み込みます。接続すると過去7日分を読み込み、その後は新着メッセージを読み込みます。Machineがオフの間に届いたメッセージも対象です。新しいメッセージは約15秒以内にMachineに届きます。
 
 [受信トレイ](inbox.md)では、チェックが1つならTelegramがメッセージを受信したことを示します。2つなら誰かが読んだことを示します。グループの場合、読んだのは他のメンバーの誰かです。Telegramでは、配信済みを示すチェックは別に表示されません。
 

@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: 8944bde53eb90503
+translated: acfb4f8c81aacf61
 ---
 O app para celular abre seu próprio painel, com a mesma conta que você usa na web. Baixe na [App Store](https://apps.apple.com/app/id6829875215) para iPhone e iPad ou no [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) para Android.
 
@@ -38,7 +38,7 @@ Na primeira vez que abre, o app pede permissão para enviar notificações. Toqu
 
 Depois, o app pede à sua Machine o título e a próxima etapa da tarefa, por exemplo, "Responder ao Sam", com "Enviar para Sam: terça-feira, às 10h, funciona". A mensagem da manhã mostra o que está pendente e o horário da sua primeira reunião. O resumo da equipe mostra os primeiros itens, e uma atualização do Fleet mostra o que aconteceu. Se o app não consegue acessar sua Machine, a mensagem fixa continua aparecendo. No Android, a notificação informa quantas tarefas estão pendentes, por exemplo, "2 tarefas precisam de você".
 
-Cada notificação tem as opções **Adiar** (até amanhã) e **Marcar como feita**, além de **Fazer** para uma tarefa que ainda não começou. Elas funcionam depois que você desbloqueia o celular, sem precisar abrir o app. Para enviar algo ou concluir etapas finais, o app sempre abre. Há uma notificação por tarefa: "Preparando" muda para "Pronta", e a notificação desaparece quando a tarefa é concluída ou adiada, no app ou em qualquer outro lugar.
+A notificação tem as opções **Adiar** (por 2 horas ou até amanhã, no caso de um lembrete) e **Marcar como feita**, além de **Fazer** para uma tarefa que ainda não foi iniciada. Elas funcionam depois que você desbloqueia o celular, sem abrir o app. O envio e as etapas finais sempre abrem o app. Cada tarefa tem uma notificação: “Preparando” muda para “Pronta”, e a notificação desaparece quando a tarefa é feita ou adiada, aqui ou em qualquer outro lugar.
 
 Quando uma etapa que você confirmou é concluída, a notificação mostra **Feito** e o que aconteceu, até você tocar em **Entendi** em Tarefas. No iPhone, você pode fazer isso na próxima vez que abrir o app.
 
@@ -84,7 +84,7 @@ Se o app fechar durante a gravação, o trecho gravado até aquele momento é ma
 
 ## Relógio Wear OS
 
-O app para Android vem com um app complementar para Wear OS 4 ou posterior, sem precisar fazer outro login. Ele oferece acesso completo a [Conversa ao vivo](talk-live.md#on-your-watch) no pulso, uma complicação, um bloco e uma lista de tarefas (**Conversar**, **Marcar como feita** e **Adiar**), além da gravação de notas de reunião. Saiba mais em [App de relógio para Wear OS](wear-os.md).
+O app para Android vem com um app complementar para Wear OS 4 ou posterior, sem precisar fazer outro login. Ele oferece acesso completo a [Falar ao vivo](talk-live.md#on-your-watch) no pulso, uma complicação, um bloco e uma lista de tarefas (**Conversar**, **Marcar como feita** e **Adiar**), além da gravação de notas de reunião. Saiba mais em [App de relógio para Wear OS](wear-os.md).
 
 ## Compartilhar com a The Machine
 

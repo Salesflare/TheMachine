@@ -5,7 +5,7 @@ summary: Suas mensagens do LinkedIn, lidas no navegador da sua Machine, conectad
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 1d56bc7078827fbf
+translated: 766064361250b4c1
 ---
 ## O que ela lê
 
@@ -29,7 +29,9 @@ A leitura é bem lenta: uma página de cada vez, com intervalos de alguns minuto
 
 ## Mudanças de cargo e aniversários
 
-Uma vez por dia, ela também lê a página Catch up do LinkedIn: quem mudou de cargo e quem está fazendo aniversário. Essas informações são adicionadas às pessoas que já estão no seu Graph. Aniversários de trabalho não são incluídos.
+Isso ainda está em teste e está desativado. Em uma Machine que você executa por conta própria, `linkedin_catch_up` em `config.json` ativa o recurso.
+
+Uma vez por dia, ela também lê a página "Fique por dentro" do LinkedIn: quem mudou de cargo e de quem é o aniversário. Essas informações são adicionadas às pessoas que já estão no seu Graph. Aniversários de trabalho não são incluídos.
 
 Uma mudança de cargo só vira uma tarefa quando alguém com quem você realmente mantém contato foi para outra empresa e vocês ainda não conversaram desde então. A tarefa inclui um rascunho curto no lugar em que você costuma escrever para essa pessoa e só é enviado quando você envia. São no máximo uma por dia e duas por semana, e na maioria das semanas não há nenhuma.
 
@@ -84,9 +86,8 @@ Ela avisa você uma vez, com uma tarefa e uma notificação em um dia útil: qua
 - Você saiu da conta do LinkedIn: toque em **Entrar no LinkedIn**. A sequência continua automaticamente algumas horas depois que você entrar.
 - O limite definido pelo próprio LinkedIn foi atingido: a sequência continua automaticamente depois de uma semana. Primeiro, o limite diário da conta é reduzido pela metade. Aumente-o novamente em **Limites**.
 - O LinkedIn pediu uma verificação de segurança: toque em **Abrir LinkedIn**, conclua a verificação e depois toque em **Retomar**. A sequência nunca continua sem você. Todas as sequências dessa conta do LinkedIn ficam pausadas, assim como a leitura de mudanças de cargo e aniversários, até o LinkedIn voltar a funcionar normalmente.
-- Se você tocar em **Pausar** em uma sequência que foi pausada automaticamente, ela continuará pausada até você tocar em **Retomar**.
-
-- **Pode fazer coisas** foi desativado para o LinkedIn: a sequência continua quando essa opção for ativada novamente.
+- Uma sequência que será retomada automaticamente informa quando isso acontecerá. Para mantê-la pausada até você tocar em **Retomar**, abra-a com **Editar** e toque em **Manter pausada**.
+- **Enviar mensagens que você aprovar** foi desativado para o LinkedIn, em **Detalhes**. A sequência será retomada quando você ativar essa opção novamente.
 - A conta do LinkedIn da sequência não está mais conectada: conecte o LinkedIn e aprove a sequência novamente em **Editar**.
 
 Uma sequência que você pausou fica pausada até você retomá-la.

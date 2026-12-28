@@ -5,7 +5,7 @@ summary: Quando algo dá errado, sua Machine informa à equipe da The Machine o 
 covers: error-reports
 code: machine/error_feed.py, error_words.py, machine/upkeep/pacing.py, dashboard.html, sw.js
 order: 4
-translated: 33824d0d79dff8dd
+translated: 8b0d806689c08c28
 ---
 ## O que são
 
@@ -47,10 +47,10 @@ Erros repetidos são contabilizados, mas não são enviados novamente. No máxim
 
 As tarefas em segundo plano aguardam quando os limites do plano da sua IA estão quase no fim, para deixar espaço para seus próprios chats (veja [Seu modelo de IA](model.md)).
 
-Com os relatórios de erro ativados, sua Machine também nos informa uma vez por dia com que frequência isso aconteceu: para cada pausa, a hora, qual limite foi atingido, quanto tempo durou e quantos trabalhos ficaram aguardando. Nenhuma informação sobre o conteúdo dos trabalhos é enviada.
+Enquanto os relatórios de erro são enviados, sua Machine também nos informa uma vez por dia quantas vezes isso aconteceu: por pausa, o horário, qual limite, por quanto tempo e quantas tarefas aguardaram. Nada sobre quais eram as tarefas.
 
 ## Desativar
 
-Em **Configurações**, **Segurança**, desative **Enviar relatórios de erro**. Nada mais é registrado ou enviado, e o que estava aguardando é excluído. Os erros ainda aparecem na sua Machine, que pode sugerir uma correção.
+Em **Configurações** > **Segurança**, desative **Ajudar a melhorar a The Machine**. Isso também interrompe o envio de [aprendizados e votos](share-learnings.md) e o registro de assuntos da ajuda. Nada mais é registrado ou enviado, e o que estava aguardando é excluído. Os erros continuam aparecendo na sua Machine, que pode sugerir uma solução.
 
 Veja [Segurança e privacidade](security-and-privacy.md).

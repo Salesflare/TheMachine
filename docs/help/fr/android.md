@@ -5,7 +5,7 @@ summary: Les notifications et les appels de votre téléphone Android, via l’a
 covers: connector:android
 code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
-translated: be8e5b3a3bea89c6
+translated: bda1a3e8b2a76951
 ---
 ## Ce qu’elle lit
 
@@ -16,6 +16,8 @@ Pour une application qui gère plusieurs comptes, comme Gmail ou Slack, seules l
 Les messages dans votre chat avec le bot Telegram de votre Machine sont ses propres notifications. Ils sont conservés, mais ne sont jamais analysés pour en extraire des tâches et ne sont jamais indiqués comme source d’une tâche.
 
 Les notifications des autres applications sont toujours transmises, notamment celles de WhatsApp, Teams, LinkedIn, X, Salesflare et Google Calendar. Leurs connexions ne lisent qu’une partie des éléments signalés par les notifications, ou ne permettent pas de savoir à quel compte une notification se rapporte. Via l’application OpenClaw, les notifications de WhatsApp, Telegram, Signal et Discord sont exclues.
+
+Tous les messages qui se suivent dans un même chat sont transmis, jusqu’aux 30 derniers, même si la notification n’affiche que le plus récent.
 
 Les personnes qui vous écrivent sur Messenger, Instagram ou par SMS apparaissent aussi dans votre Graph, même si seul le téléphone vous les montre. Si leur nom complet correspond à une seule personne que vous connaissez, le chat est associé à cette personne. Sinon, le chat reste indépendant et vous pouvez le fusionner. Si deux personnes que vous connaissez portent ce nom, le chat n’est associé à aucune des deux. Un prénom, un pseudonyme ou un SMS d’une nouvelle personne n’est associé à personne.
 
@@ -52,6 +54,8 @@ Les notifications sont ensuite transmises dès leur arrivée. Si le téléphone 
 Si une montre Wear OS est associée au même téléphone Android, installez aussi The Machine sur la montre pour enregistrer des notes vocales, consulter vos tâches et prendre des notes de réunion. Consultez l’article [Application pour montre Wear OS](wear-os.md).
 
 ### Ou via l’application OpenClaw
+
+Cela fonctionne uniquement sur une Machine qui utilise encore OpenClaw. Dans tous les autres cas, utilisez l’application The Machine.
 
 Sur une Machine hébergée :
 

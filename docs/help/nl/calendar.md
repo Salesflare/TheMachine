@@ -5,7 +5,7 @@ summary: De komende week op één plek: meetings, to-do’s met een deadline, ge
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
-translated: 318b2417ff1d1345
+translated: c974fd20a3119669
 ---
 ## Wat je ziet
 
@@ -25,7 +25,7 @@ Een gezamenlijk gemaakt plan is één belofte, met ‘Met’ en de naam van de a
 
 ## Agenda, week of maand
 
-- **Agenda** toont elke dag apart. Scrol omlaag voor latere dagen of omhoog (of tik op **Eerdere dagen tonen**) voor eerdere dagen. De agenda gaat terug tot een week vóór je je agenda hebt gekoppeld, met bovenaan een regel vanaf welke dag. Zodra je [geschiedenis](history.md) is ingeladen, gaat de agenda ongeveer een jaar terug.
+- **Agenda** toont elke dag. Scrol omlaag voor latere dagen en omhoog of tik op **Eerdere dagen tonen** voor eerdere dagen. De agenda gaat terug tot een week vóór je je agenda koppelde. Bovenaan staat vanaf welke dag. Zodra de [geschiedenis](history.md) is ingeladen, gaat de agenda ongeveer een jaar terug. Je agenda wordt 30 dagen vooruit gelezen. Latere dagen hebben het label **Nog niet gelezen**.
 - **Week** toont een raster van maandag tot en met zondag. Op een telefoon zie je drie dagen.
 - **Maand** toont de hele maand. Op een computer worden maximaal drie items per dag getoond. Op een telefoon zie je stippen; tik erop om de afspraken van die dag te bekijken.
 
@@ -60,16 +60,22 @@ Voor een reis die nog moet plaatsvinden, laat je Machine zien wat er ontbreekt, 
 - Op elke regel staat van wie de boeking komt, bijvoorbeeld **Van Example Tickets**. Open de regel om de e-mail te bekijken.
 - Als er een to-do uit de e-mail is ontstaan, bijvoorbeeld om voor de tickets te betalen, kun je die openen met **De to-do openen**.
 - Een gewijzigde boeking werkt de bijbehorende regel bij. Een geannuleerde boeking wordt verwijderd. Als alle boekingen zijn geannuleerd, wordt ook de reis of het evenement verwijderd.
-- Een terugbetaling die te laat is, krijgt een eigen to-do. Als daarin de boekingscode van iets op de reis staat, vind je **De to-do openen** op die regel.
 - Een boeking voor iemand anders, zoals een doorgestuurde vlucht van een collega, komt niet op je reizen te staan.
 
 ### Je volgende reis boven je to-do’s
+
+Dit wordt nog getest en staat uit. Op een Machine die je zelf beheert, schakel je het in met `trip_line` in `config.json`.
 
 Vanaf een week voor een reis tot het einde ervan staat er boven je to-do’s één regel met de reisdatums en vervolgens de vlucht, trein, bus of veerboot van morgen of vandaag, met de tijd en stoel. Als een e-mail een tijd wijzigt, toont de regel twee dagen lang de nieuwe en de oude tijd.
 
 Als je voor sommige nachten wel een verblijf hebt en voor andere niet, verschijnt de regel twee weken van tevoren en wordt het aantal nachten vermeld, bijvoorbeeld **1 nacht zonder verblijf**. Die telling staat ook op de balk in Agenda.
 
-Tik op de regel om de reis te openen. Met **×** verberg je de reis op al je apparaten. Het is geen to-do en er wordt nooit een melding verstuurd. Op een Machine die je zelf beheert, schakel je dit in met `trip_line` in `config.json`.
+Als deze regel aanstaat, worden geannuleerde boekingen ook bijgehouden op de pagina van een reis:
+
+- Een geannuleerde boeking blijft gedimd op de pagina staan als **Geannuleerd: …**, terwijl de rest van de reis doorgaat.
+- Een [terugbetaling](promises.md#refunds) die voor een boeking is beloofd, staat op de regel van die boeking. Je ziet wanneer die wordt verwacht, of die te laat is of is ontvangen. Voor een te late terugbetaling komt één to-do, met de reis als onderwerp. Met **De to-do openen** open je die.
+
+Tik op de regel om de reis te openen. Met **×** verberg je de reis op al je apparaten. Dit is geen to-do en er wordt nooit een melding verstuurd.
 
 ### Hoe boekingen worden verwerkt
 
@@ -107,7 +113,9 @@ Je kunt de details van een meeting overal openen waar je die tegenkomt: op een t
 
 ## Een afspraak toevoegen of wijzigen
 
-Je eigen Google Calendar kun je hier wijzigen. Outlook en andere agenda’s kun je alleen bekijken. Met **Nieuwe afspraak** voeg je een afspraak toe (op een telefoon vind je deze optie onder **+** in de bovenbalk): kies de agenda, een titel en een tijd. Klik op een afspraak zonder gasten in die agenda om deze te wijzigen of **Verwijderen** (tik twee keer).
+Je eigen Google-agenda kun je hier alleen wijzigen als je login schrijfrechten heeft. Agenda’s die The Machine voor je instelt, zijn alleen-lezen. Wijzig afspraken dan in Google Calendar zelf. [Welke schrijfrechten een login heeft](google-calendar.md#what-it-can-do). Outlook en andere agenda’s zijn alleen-lezen.
+
+Met een login met schrijfrechten voeg je met **Nieuwe afspraak** een afspraak toe. Op een telefoon vind je deze optie onder **+** in de bovenbalk. Kies de agenda, een titel en een tijd. Klik op een afspraak zonder gasten in die agenda om deze te wijzigen of **Verwijderen**. Tik twee keer om te verwijderen.
 
 Bij **Waar** verschijnen suggesties terwijl je typt: eerst plaatsen die je eerder hebt gebruikt en je organisaties, daarna adressen van [OpenStreetMap](https://www.openstreetmap.org), een gratis kaartendienst. Alleen de woorden die je typt, worden verstuurd om adressen op te zoeken. Kies een suggestie of gebruik je eigen tekst.
 
@@ -119,7 +127,21 @@ Een to-do kan ook een wijziging voorstellen, zoals een ophaalmoment dat je kunt 
 
 Nog geen meetings? Als je geen agenda hebt, opent **Koppel je agenda** de Koppelingen. Koppel [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) of [een andere agenda](other-calendars.md).
 
+## Schooldagen
+
+Als een e-mail van een school, kinderopvang, club of kamp meldt dat er geen les is, dat de school eerder sluit of dat je kind op uitstap, wedstrijd of optreden gaat, kan je Machine die dag noteren. Je Machine leest ook zulke e-mails die je partner doorstuurt. Vanaf een week van tevoren staat er één regel boven je to-do’s, bijvoorbeeld ‘School gesloten op vr. 15 jan.’. Je ochtendoverzicht bevat de dagen van vandaag en morgen.
+
+Er komt één to-do als een sluitingsdag op een van je werkdagen valt, of als er die dag iets moet gebeuren: je kind eerder ophalen, iets meenemen, ondertekenen of betalen. De to-do komt twee weken van tevoren en nooit dubbel. Er komt geen to-do als er al een andere to-do uit die e-mail is ontstaan. Voor een sluitingsdag voeg je die met **Toevoegen aan agenda** toe aan je persoonlijke agenda. Er wordt pas iets toegevoegd als je erop tikt.
+
+Dezelfde dag in meerdere e-mails verschijnt als één regel. Als een latere e-mail de dag verplaatst of afzegt, wordt de regel bijgewerkt. Een to-do waar je niets mee hebt gedaan, wordt automatisch gesloten. Als je Machine weet in welke klas je kind zit, bijvoorbeeld omdat je dat hebt verteld, laat die de andere klassen buiten beschouwing. Anders vermeldt de regel de klas die in de e-mail staat. Je Machine raadt nooit om welk kind het gaat.
+
+Tik op de regel om de e-mail te lezen. Met **×** verberg je de regel. De dag valt altijd onder Privé: nooit op een Werk-pagina en nooit gedeeld met je team.
+
+Dit wordt nog getest en staat uit. Op een Machine die je zelf beheert, schakel je het in met `school_days` in `config.json`. Er worden maximaal vijf e-mails per dag gelezen, met het [model](model.md) dat je voor je werk gebruikt of, met Inbegrepen AI, het grotere model daarvan, totdat 80% van je maandelijkse gebruik is verbruikt. Dit werkt niet met een klein model.
+
 ## Plannen uit je chats
+
+Dit wordt nog getest en staat uit. Op een Machine die je zelf beheert, schakel je het in met `chat_plans` in `config.json`.
 
 Wanneer je in een chat met iemand afspreekt om op een bepaalde dag iets te doen, bijvoorbeeld ‘Zaterdag om 14.00 uur bij ons’ en ‘ja!’, kan je Machine een to-do maken waarmee je de afspraak aan je Google Calendar kunt toevoegen. Naast het bericht waar de afspraak uit komt, staat de dag voluit, bijvoorbeeld ‘dinsdag 12 januari’. Met **Toevoegen aan agenda** voeg je de afspraak toe. Er wordt niets toegevoegd voordat je erop tikt, niemand wordt uitgenodigd en er wordt geen melding verstuurd.
 
@@ -129,7 +151,7 @@ Sommige woorden kunnen naar twee verschillende dagen verwijzen: ‘over 8 dagen�
 
 Als niemand heeft gezegd hoe lang het duurt, wordt één uur gerekend. Als er geen tijd is genoemd, geldt het voor de hele dag.
 
-Deze functie wordt nog getest en staat uit. Op een Machine die je zelf beheert, schakel je deze in met `chat_plans` in `config.json`. De functie werkt wanneer GPT-6.2 Sol je berichten leest, of met [Inbegrepen AI](model.md): de [modellen](model.md) die goed genoeg scoorden in onze tests. Met Inbegrepen AI wordt een chat waarin mogelijk een afspraak wordt gemaakt nog een keer gelezen. Dat telt mee voor je maandlimiet en stopt zodra je 80% daarvan hebt verbruikt.
+Dit werkt terwijl GPT-6.2 Sol je berichten leest, of met [Inbegrepen AI](model.md): de [modellen](model.md) die goed genoeg scoorden in onze tests. Met Inbegrepen AI wordt een chat die mogelijk een afspraak bevat nog een keer gelezen. Dat telt mee voor je maandelijkse gebruik en stopt zodra 80% daarvan is verbruikt.
 
 ## Botsingen met je andere agenda
 
@@ -137,9 +159,11 @@ Als een werkmeeting overlapt met iets in je persoonlijke agenda, of andersom, ma
 
 Een afspraak die met meerdere andere afspraken overlapt, leidt tot één to-do over die afspraak. Zolang de to-do openstaat, worden nieuwe overlappingen eraan toegevoegd. Als de to-do is afgerond of afgewezen, ontstaat er pas weer een to-do als een meeting later wordt aangemaakt of gewijzigd.
 
-Afspraken voor de hele dag, afspraken waarbij je als ‘vrij’ staat en voorlopige afspraken tellen nooit mee. Elke botsing wordt één keer gemeld. Ook de werklocatie, focustijd en afwezigheidsmelding van Google tellen niet mee. Een eigen agendablok met andere meetings, zoals een kantoordag, telt ook niet mee. Alleen de meetings in dat blok kunnen botsen. Een blok zonder andere deelnemers en zonder meetings, zoals een vlucht, botst wel met een afspraak met andere deelnemers.
+Afspraken die de hele dag duren, als vrij of voorlopig zijn gemarkeerd, tellen nooit mee. Elke botsing verschijnt één keer, tenzij die verdwijnt en later terugkomt.
 
-Bij een to-do onder Werk staat alleen dat er een conflict is, zodat je team de persoonlijke afspraak nooit ziet. Alleen jij ziet waarmee de afspraak botst: de eerste twee afspraken en daarna hoeveel andere er zijn. Een to-do waar je niets mee hebt gedaan, wordt automatisch gesloten als de botsing met een andere to-do is of toch geen botsing blijkt te zijn.
+De werkplek, focustijd en afwezigheid die je in Google hebt ingesteld, tellen ook niet mee. Een eigen blok met andere meetings, zoals een kantoordag, telt evenmin mee. Alleen de meetings in dat blok kunnen botsen. Een blok zonder anderen en zonder meetings, zoals een vlucht, botst wel met een afspraak waar anderen bij zijn.
+
+Een Werk-to-do vermeldt alleen dat er een botsing is, zodat je team de persoonlijke afspraak nooit ziet. Alleen jij ziet waarmee die botst: de eerste twee afspraken en daarna hoeveel andere. Een to-do waar je niets mee hebt gedaan, wordt automatisch gesloten als je een van de twee afspraken verplaatst, annuleert of afwijst, als de botsing op een andere to-do staat of als er toch geen botsing was.
 
 ## Goed voorbereid op je meetings
 
@@ -167,7 +191,7 @@ In een werkbriefing worden geen persoonlijke notities of gegevens van een Machin
 
 De briefing gebruikt wat al op je Machine staat. Voor een eerste meeting met iemand van een bedrijf leest The Machine ook de homepage van de bedrijfswebsite.
 
-The Machine zoekt ook kort op het web naar hun naam en bedrijf. Daarvoor gebruikt The Machine je eigen login voor ChatGPT of Claude. Dit kost een klein deel van je abonnement. Als je een zoekprovider in OpenClaw hebt ingesteld, wordt die gebruikt. Zonder zoekprovider wordt er niets opgezocht als je een OpenAI API-sleutel of een ander model gebruikt. Als je alleen zoeken via je login wilt uitschakelen, stel je `meeting_prep_signin_search` in `config.json` in op `false`.
+The Machine zoekt ook kort op het web naar hun naam en bedrijf. Daarvoor gebruikt die je eigen ChatGPT- of Claude-login, wat een beetje van dat abonnement verbruikt. Als je in OpenClaw een zoekprovider hebt ingesteld, gebruikt The Machine die. Met Inbegrepen AI, een OpenAI API-sleutel of een ander model, en zonder zoekprovider, wordt er niets opgezocht. Wil je alleen zoeken met je login uitschakelen, stel dan `meeting_prep_signin_search` in op `false` in `config.json`.
 
 Alleen hun openbare naam, bedrijfsnaam en website worden meegestuurd voor de zoekopdracht, nooit je berichten. De zoekresultaten bevatten een link en worden 30 dagen opnieuw gebruikt. Bij ChatGPT geeft het model de link op en wordt niets gecontroleerd. Open de link voordat je afgaat op de informatie. In de chat van de to-do staat **Zocht op het web**.
 
@@ -177,7 +201,7 @@ Een terugkerende meeting krijgt alleen een briefing als er sinds de vorige keer 
 
 Een meeting met alleen je eigen team krijgt alleen een briefing als eerdere notities van dezelfde reeks (of met dezelfde titel en een van dezelfde deelnemers) nog een punt voor jou bevatten: een eigen actiepunt, een vraag aan jou, een beslissing die nog moet worden genomen of een belofte die je hebt gedaan. Actiepunten die alleen voor collega’s zijn, leveren geen briefing op. The Machine zoekt je collega’s niet op. Als dat lukt, verschijnt de briefing op de ochtend van de meeting zelf.
 
-Als er niets nuttigs te melden is, wordt er geen to-do aangemaakt. Voor persoonlijke en afgewezen meetings worden geen briefings gemaakt. Als een meeting wordt verplaatst, blijft de to-do bestaan op het nieuwe tijdstip. Een afgewezen to-do verschijnt niet opnieuw. De to-do van een geannuleerde meeting wordt automatisch gesloten.
+Als er niets nuttigs te melden is, komt er geen to-do. Voor persoonlijke en afgewezen meetings komt er geen to-do. Als een meeting wordt verplaatst, blijft dezelfde to-do staan op het nieuwe tijdstip. Een afgewezen meeting komt niet terug. Een meeting die je afwijst of die wordt geannuleerd, sluit de bijbehorende to-do automatisch.
 
 Als een update de inhoud van een briefing verandert, worden open briefings voor meetings die nog moeten plaatsvinden één keer opnieuw geschreven in de nieuwe vorm. De titel, bronnen en plek in je lijst blijven hetzelfde. Een briefing die je hebt gewijzigd, gesnoozed of gesloten, blijft zoals die is. Dat geldt ook voor een briefing van een meeting die over een paar minuten begint.
 

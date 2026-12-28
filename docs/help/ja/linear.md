@@ -5,7 +5,7 @@ summary: Linearの課題、メンション、コメント、レビュー、期�
 covers: connector:linear
 code: connectors/linear.py, machine/sending/linear_writes.py
 site: Sign in with Linear, Connect, More sources, Remove
-translated: f8c3218a0db69def
+translated: 33a2c095fd584e8e
 ---
 ## 読み取る内容
 
@@ -33,7 +33,7 @@ Linearの自分の受信トレイと、自分に割り当てられた課題が�
 
 ## 接続する
 
-1. ダッシュボードで、**接続**、**+追加**、Linearの順に選びます。または、ホスティング版Machineのセットアップページ app.themachine.computer/setup で、**その他のソース**、Linearの順に選びます。自分のコンピューターで使う場合は、先にアカウントとペアリングしてください。
+1. ダッシュボードで**接続**、**コード**、Linearの順に選びます。または、ホスティング版Machineのセットアップページ（app.themachine.computer/setup）で**その他のソース**、Linearの順に選びます。自分のコンピューターでは、先にアカウントとペアリングします。
 2. **Linearでログイン**を押し、ワークスペースを選んでアクセスを許可します。
 3. The Machineに戻ると、ログイン状態がすぐに確認され、ワークスペース名が表示されます。
 

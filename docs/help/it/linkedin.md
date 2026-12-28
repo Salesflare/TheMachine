@@ -5,7 +5,7 @@ summary: Leggi i messaggi di LinkedIn nel browser della tua Machine, con il tuo 
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 1d56bc7078827fbf
+translated: 766064361250b4c1
 ---
 ## Cosa legge
 
@@ -29,7 +29,9 @@ La lettura è molto lenta: una pagina alla volta, a distanza di alcuni minuti, p
 
 ## Cambi di lavoro e compleanni
 
-Una volta al giorno legge anche la pagina Catch up di LinkedIn: chi ha cambiato lavoro e chi compie gli anni. Le informazioni vengono aggiunte alle persone già presenti nel tuo Graph. Gli anniversari di lavoro non sono inclusi.
+È ancora in fase di test ed è disattivato. Su una Machine che gestisci tu, `linkedin_catch_up` in `config.json` lo attiva.
+
+Una volta al giorno legge anche la pagina Catch up di LinkedIn: chi ha cambiato lavoro e chi compie gli anni. Le informazioni vengono aggiunte alle persone già presenti nel tuo Graph. Gli anniversari di lavoro non vengono inclusi.
 
 Un cambio di lavoro diventa un’attività solo se una persona con cui sei davvero in contatto è passata a un’altra azienda e da allora non vi siete sentiti. L’attività include una breve bozza nel canale in cui di solito le scrivi e viene inviata solo quando la invii. Al massimo una al giorno e due a settimana, e nella maggior parte delle settimane nessuna.
 
@@ -84,9 +86,8 @@ Ti avvisa una volta, con un’attività e una notifica in un giorno lavorativo: 
 - Hai effettuato la disconnessione da LinkedIn: premi **Accedi a LinkedIn**. La sequenza riparte da sola entro poche ore dall’accesso.
 - Hai raggiunto il limite imposto da LinkedIn: la sequenza riparte da sola dopo una settimana. Prima, il limite giornaliero dell’account viene dimezzato. Puoi aumentarlo di nuovo da **Limiti**.
 - LinkedIn chiede una verifica di sicurezza: premi **Apri LinkedIn**, completala e poi premi **Riprendi**. La sequenza non riparte senza il tuo intervento. Tutte le sequenze di quell’account LinkedIn restano in pausa, così come la lettura dei cambi di lavoro e dei compleanni, finché LinkedIn non torna a funzionare normalmente.
-- Se premi **Metti in pausa** su una sequenza che si è fermata da sola, resta in pausa finché non premi **Riprendi**.
-
-- **Può fare cose** è stato disattivato per LinkedIn: la sequenza riparte quando viene riattivato.
+- Una sequenza che si riattiva da sola indica quando lo farà. Per tenerla in pausa finché non premi **Riprendi**, aprila con **Modifica** e premi **Lasciala in pausa**.
+- **Inviare messaggi previa approvazione** è stato disattivato per LinkedIn, in **Dettagli**. Si riattiva quando l’opzione viene attivata di nuovo.
 - L’account LinkedIn non è più collegato: collega LinkedIn e approva di nuovo la sequenza da **Modifica**.
 
 Una sequenza che hai messo in pausa tu resta in pausa finché non la riprendi.

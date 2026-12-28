@@ -5,7 +5,7 @@ summary: O que você prometeu fazer e o que prometeram a você. Acompanhadas aut
 covers: promises
 code: dashboard.html, assistant.py, machine/todos/refunds.py
 order: 6
-translated: 147278d0ace3cd80
+translated: 3985ea228eb4bb4d
 ---
 Acompanhe o que você prometeu e o que prometeram a você. Sua Machine identifica promessas nas suas mensagens automaticamente.
 
@@ -46,6 +46,6 @@ Quando uma loja, companhia aérea, locador ou seguradora promete devolver seu di
 
 Se o dinheiro chegar primeiro, como em um e-mail informando que o “reembolso foi processado”, em um aviso do serviço de pagamento ou em uma notificação do app do banco no celular, a promessa é fechada automaticamente, sem criar uma tarefa.
 
-Se o dinheiro não chegar até essa data, uma tarefa discreta será criada: “Cobrar o reembolso de €42 de …”, com um e-mail curto para a empresa que informa o número do pedido ou do caso. Nada é enviado até você enviar. Se o dinheiro chegar depois, a tarefa será fechada automaticamente. **Desfazer** restaura a tarefa por um dia.
+O dinheiro não chegou até essa data? Uma tarefa discreta é criada: “Cobrar o reembolso de €42 de …”, com um e-mail curto para a pessoa, mencionando o número do pedido ou do protocolo. Nada é enviado até você enviar. Se for de uma reserva em uma das suas [Viagens](calendar.md#your-next-trip-above-your-to-dos), ela pode mencionar a viagem. Se o dinheiro chegar mesmo assim, a tarefa é fechada automaticamente. **Desfazer** traz a tarefa de volta por um dia.
 
 O [resumo semanal](weekly-recap.md) conta as promessas cumpridas e as que continuam em aberto. No seu próprio computador, `assistant promises` lista essas promessas em um terminal.

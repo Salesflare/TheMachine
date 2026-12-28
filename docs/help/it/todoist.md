@@ -5,7 +5,7 @@ summary: Le attività di Todoist che contano adesso diventano attività da segui
 covers: connector:todoist
 code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: 88577d16388ca126
+translated: 6052214cadf8b332
 ---
 ## Cosa legge
 
@@ -58,7 +58,7 @@ Per interrompere questa sincronizzazione, disattiva **Aggiungere e chiudere comp
 
 ## Collega Todoist
 
-1. Nella dashboard: **Connessioni**, **+ Aggiungi**, Todoist. Oppure, nella pagina di configurazione di una Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Todoist. Sul tuo computer, prima abbinala al tuo account.
+1. Nella dashboard: **Connessioni**, **Progetti e attività**, Todoist. Oppure nella pagina di configurazione della tua Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Todoist. Sul tuo computer, prima abbina la tua Machine al tuo account.
 2. Premi **Accedi con Todoist** e autorizza l’accesso.
 3. Tornando in The Machine, l’accesso viene verificato subito e viene mostrato il tuo account Todoist.
 

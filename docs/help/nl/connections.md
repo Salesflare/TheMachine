@@ -5,7 +5,7 @@ summary: Al je bronnen op één plek: bekijk hoe het ermee gaat, voeg een bron t
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f6e47ccdc4d87e82
+translated: 08d73323e9a98cd9
 ---
 ## Hoe het ermee gaat
 
@@ -70,7 +70,7 @@ Als dit niet duidelijk is, wordt het één keer gevraagd, meteen nadat je inlogt
 Een bron kan gegevens binnenhalen (die worden to-do's), acties uitvoeren voor je to-do's (een document lezen of iets versturen, beantwoorden of wijzigen nadat je het hebt goedgekeurd), of allebei. Onder **Details** staat voor elke mogelijkheid een schakelaar, met de eigen benaming van de bron:
 
 - Mail: **Mail lezen** en **E-mails versturen die je goedkeurt**.
-- Google Calendar: **Afspraken lezen** en **Afspraken toevoegen en wijzigen die je goedkeurt**.
+- Google Calendar: **Afspraken lezen** en **Afspraken toevoegen en wijzigen die je goedkeurt**. De tweede werkt alleen als de [login schrijfrechten heeft](google-calendar.md#what-it-can-do).
 - Chats: **Berichten versturen die je goedkeurt**. Intercom: **Antwoorden versturen die je goedkeurt**.
 - Docs en Notion: **Opmerkingen en gedeelde documenten lezen** (Notion: **Pagina's en opmerkingen lezen**) en **Documenten openen en bewerken die je goedkeurt** (Notion: **Pagina’s openen en bewerken die je goedkeurt**).
 - Linear: **Issues lezen** en **Issues toevoegen en bijwerken die je goedkeurt**.

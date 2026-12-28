@@ -5,7 +5,7 @@ summary: Vraag hoe The Machine werkt. Antwoorden komen uit deze helppagina's, me
 covers: help-chat
 code: machine/help/chat.py, dashboard.html
 order: 6
-translated: 8ba93ec7f185498e
+translated: f22d64a7ecf77db5
 ---
 Tik onderaan de zijbalk op **Help**, boven **Instellingen**, en stel je vraag in je eigen woorden, bijvoorbeeld: "Hoe snooze ik een to-do?". Met Enter verstuur je je vraag. Met Shift+Enter voeg je een regel toe. Help antwoordt in de taal van je app, of in de taal waarin je schrijft. Links naar helppagina's openen meteen in het paneel, in die taal. **Hulp bij deze pagina**, onder het tekstvak, opent de helppagina over wat er op het scherm staat.
 
@@ -23,7 +23,7 @@ Help verwijst eerst naar wat The Machine al kan en stelt pas een skill voor als 
 
 Om de help te verbeteren, telt je Machine een paar woorden over het onderwerp van elke vraag, zoals "een to-do snoozen". Je vraag of het antwoord wordt nooit opgeslagen, en ook geen namen, adressen of nummers: alleen woorden uit deze helppagina's. De tellingen worden één keer per dag naar het team van The Machine gestuurd, zonder je account.
 
-Je kunt dit uitzetten via **Delen wat aan Help gevraagd wordt** onder **Instellingen**, **Beveiliging** en **Het team van The Machine**. Je kunt ook het [beveiligingsniveau](security-levels.md) **Voorzichtig** kiezen. Hiervoor is [The Machine Network](/network) nodig. Wat nog niet is verstuurd, wordt verwijderd.
+Om dit te stoppen, schakel je **Help The Machine verbeteren** uit via **Instellingen** > **Beveiliging** > **Het team van The Machine**, of kies je **Voorzichtig** als [beveiligingsniveau](security-levels.md). Hiervoor is [The Machine Network](/network) nodig. Wat nog niet is verstuurd, wordt verwijderd.
 
 ## Wat Help niet kan
 

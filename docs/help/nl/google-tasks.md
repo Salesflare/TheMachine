@@ -5,7 +5,7 @@ summary: Haal je openstaande taken uit Google Tasks naar The Machine en bekijk d
 covers: connector:google_tasks
 code: connectors/google_tasks.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
-translated: 67d671646ed82eba
+translated: 1c28cc1a53d36d91
 ---
 ## Verplaats je taken
 
@@ -46,7 +46,7 @@ Zet **Taken toevoegen en afronden** onder **Details** uit om dit te stoppen. Je 
 
 ## Koppel Google Tasks
 
-Druk in **Koppelingen** op **+ Toevoegen**, kies Google Tasks, druk daarna op **Inloggen met Google** en geef toegang tot je taken. Google vraagt hier zelf om, alleen wanneer je Google Tasks toevoegt. Bij je eerste Google-login wordt deze toegang nooit gevraagd. Als je geen toegang geeft, verandert er verder niets: Gmail en Agenda blijven gekoppeld. Als je The Machine zelf beheert, koppel die dan eerst aan je account.
+Open in **Koppelingen** **Projecten en taken**, kies Google Tasks en klik op **Inloggen met Google**. Geef daarna toegang tot je taken. Google vraagt hier zelf om, alleen wanneer je Google Tasks toevoegt. Bij je eerste keer inloggen bij Google wordt hier nooit om gevraagd. Als je The Machine zelf draait, koppel hem dan eerst aan je account.
 
 ## Verwijder de koppeling
 
