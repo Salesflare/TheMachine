@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 from machine.graph import core as graph
-from machine.people import crm, job_news, linkedin_catch_up as catch_up, linkedin_connections as lc, person_birthday
+from machine.people import crm, job_news, linkedin_check, linkedin_catch_up as catch_up, linkedin_connections as lc, person_birthday
 from machine.routines import core as routines
 from machine.routines import templates as routine_templates
 from machine.sources.reading import SourceError
@@ -201,6 +201,26 @@ class Reading(Base):
                 self.sync(None)
                 self.assertEqual(self.read(Reader(), at(4, 60))['kind'], 'job')
                 self.assertIsNone(self.card())
+
+    def test_a_check_a_sequence_met_stops_it_until_the_owner_finished_and_the_sync_read(self):
+        self.store.config = self.app.config
+        with self.store.connect() as db:
+            linkedin_check.met(db, 'li', at())
+        reader = Reader()
+        self.assertEqual(self.read(reader, at(minutes=5)), {'wait': 'off'})
+        self.assertIn('Sign in', self.card())
+        with self.store.connect() as db:
+            linkedin_check.finished(db, 'li', at(1))  # Resume on the to-do
+        self.assertEqual((self.read(reader, at(1, 5)), reader.asked), ({'wait': 'off'}, []))
+        with self.store.connect() as db:
+            db.execute("UPDATE checkpoints SET last_success=? WHERE account_id='li'", (at(1, 10),))
+        self.assertEqual(self.read(reader, at(1, 20))['kind'], 'job')
+        self.assertIsNone(self.card())
+
+    def test_a_check_it_met_holds_the_sequences_too(self):
+        self.refused('linkedin_security_check', at())
+        with self.store.connect() as db:
+            self.assertEqual(linkedin_check.state(db, 'li'), 'asked')
 
     def sync(self, error):
         with self.store.connect() as db:

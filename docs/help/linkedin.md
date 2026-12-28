@@ -82,7 +82,8 @@ It asks you once, with a to-do and a notification on a work day: which sequence,
 - LinkedIn couldn't be reached for a working day: it looks again once a day and goes on when that works. **Resume** tries right away.
 - LinkedIn is signed out: press **Sign in to LinkedIn**. It goes on by itself within a few hours of signing in.
 - LinkedIn's own limit was reached: it goes on by itself after a week. The account's daily limit is halved first. Raise it again under **Limits**.
-- LinkedIn asks for a security check: press **Open LinkedIn**, finish the check, then press **Resume**. It never goes on without you.
+- LinkedIn asks for a security check: press **Open LinkedIn**, finish the check, then press **Resume**. It never goes on without you. All sequences on that LinkedIn account wait, and so does reading job changes and birthdays, until LinkedIn reads normally again.
+- Pressing **Pause** on a sequence that stopped by itself keeps it off until you press **Resume**.
 
 - **Can do things** was turned off for LinkedIn: it goes on once that is on again.
 - Its LinkedIn account is no longer connected: connect LinkedIn, then approve the sequence again under **Edit**.
