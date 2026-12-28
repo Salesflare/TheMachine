@@ -9,8 +9,10 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import machine.main as machine_main
+import timeutil
 from machine.routines import discoveries  # noqa: E402
 from machine.app import discoveries as discoveries_app  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
@@ -476,6 +478,14 @@ class Discoveries(unittest.TestCase):
         self.assertEqual([t['title'] for t in self.todos()], ['Apply for the regional innovation grant'])
         with self.store.connect() as db:
             self.assertEqual([db.execute(f'SELECT count(*) FROM {t}').fetchone()[0] for t in ('discover_topics', 'discover_seen', 'discover_finds')], [0, 0, 0])
+
+
+class OwnersDay(unittest.TestCase):
+    def test_the_plan_is_told_the_owners_day(self):
+        """8 PM in Los Angeles: already the next day in UTC."""
+        with patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('America/Los_Angeles')):
+            said = discoveries.plan_prompt([], [], [], dt.datetime(2026, 12, 29, 4, tzinfo=dt.timezone.utc))
+        self.assertIn('Today: 2026-12-28.', said)
 
 
 if __name__ == '__main__':

@@ -8,11 +8,13 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from machine.knowledge import gbrain
 from machine.graph import core as graph
 import machine.actions as machine_actions
 import machine.main as machine_main
+import timeutil
 import threading
 
 ON = {'on': True, 'consent_at': '2026-10-28T08:00:00+00:00', 'linked': 'machine'}
@@ -146,6 +148,18 @@ class Boundaries(Base):
         self.assertNotIn('Shared Teammate Contact', text)
         self.assertFalse([q for q in traced if 'team_' in q or 'FROM events' in q])
         self.assertIn('Casey Buyer', text)
+
+    def test_a_fact_holds_through_its_last_day_where_the_owner_is(self):
+        """At 8 PM in Los Angeles it is already the next day in UTC, the clock of a hosted Machine."""
+        self.addCleanup(timeutil.pin, None)
+        timeutil.pin('2026-10-05T03:00:00+00:00')
+        with patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('America/Los_Angeles')):
+            self.db.execute('ALTER TABLE facts ADD COLUMN valid_until TEXT')
+            for text, last in (('The office is closed today', '2026-10-04'), ('The office was closed', '2026-10-03')):
+                self.db.execute("INSERT INTO facts(text,decision_id,created_at,valid_until) VALUES(?,'d','2026-10-01',?)", (text, last))
+            learned = gbrain.learnings(self.db, self.config)
+            self.assertIn('The office is closed today', learned)
+            self.assertNotIn('The office was closed', learned)
 
     def test_learnings_are_the_owners_newest_current_ones_within_the_side_rules(self):
         for column in ('valid_until TEXT', 'source TEXT', 'side TEXT'):

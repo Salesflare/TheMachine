@@ -703,8 +703,9 @@ def run(mode, **params):
 
 def when(ms):
     import timeutil
-    d = datetime.fromtimestamp(ms / 1000).astimezone()
-    today = timeutil.clock(None).astimezone().date()
+    tz = browser_cdp.owner_tz()
+    d = datetime.fromtimestamp(ms / 1000).astimezone(tz)
+    today = timeutil.clock(None).astimezone(tz).date()
     return d.strftime('%H:%M') if d.date() == today else d.strftime('%a %H:%M') if (today - d.date()).days < 7 else d.strftime('%Y-%m-%d')
 
 

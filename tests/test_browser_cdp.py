@@ -1,4 +1,4 @@
-import base64, hashlib, json, socket, struct, sys, threading, time, unittest
+import base64, datetime as dt, hashlib, json, os, socket, struct, sys, tempfile, threading, time, unittest
 from unittest.mock import patch
 from pathlib import Path
 
@@ -186,6 +186,25 @@ class BrowserCdpTest(unittest.TestCase):
         browser.stop()
         with self.assertRaisesRegex(browser_cdp.CdpError, 'not reachable'):
             browser_cdp.tab_ids(browser.base)
+
+
+class OwnersZone(unittest.TestCase):
+    def test_the_lists_of_messages_say_the_owners_time(self):
+        """Read on a hosted computer, whose own clock is UTC: a message of 8 PM in Los Angeles is of today, at 20:00."""
+        import timeutil
+        from integrations import linkedin_inbox, x_inbox
+        self.addCleanup(timeutil.pin, None)
+        timeutil.pin('2026-12-29T05:00:00+00:00')
+        at = dt.datetime(2026, 12, 29, 4, tzinfo=dt.timezone.utc).timestamp() * 1000
+        yesterday = at - 86400_000
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder) / 'config.json'
+            config.write_text(json.dumps({'timezone': 'America/Los_Angeles'}))
+            with patch.dict(os.environ, {'ASSISTANT_CONFIG': str(config)}):
+                for reader in (linkedin_inbox, x_inbox):
+                    self.assertEqual((reader.when(at), reader.when(yesterday)), ('20:00', 'Sun 20:00'))
+            with patch.dict(os.environ, {'ASSISTANT_CONFIG': str(Path(folder) / 'none.json'), 'ASSISTANT_TIMEZONE': ''}):
+                self.assertIsNone(linkedin_inbox.browser_cdp.owner_tz())  # the computer's own
 
 
 if __name__ == '__main__':
