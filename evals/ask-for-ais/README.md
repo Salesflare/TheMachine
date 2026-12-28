@@ -16,8 +16,7 @@ reply from each, and has a third model grade it. All of it is made up.
 
 The owner's model reads 1,871 tokens a question for full, about 990 for evidence. One run of 30: a lead of two to four is within
 chance. Seven of the questions with nothing are also missed by the owner's own Ask on this eval, where the features they need are off.
-Not measured: the made-up Machines have no mailbox behind them, so the second look in older mail, which only the full answer
-starts, never found anything here.
+Neither looks in older mail: a question from a connected AI is answered from what is collected only.
 
 `trigger.py` checks which tool an AI starts with, from the server's own instructions and tool list: `ask` for 11 of 12 open questions
 (Luna) and 12 of 12 (Sol), and never for the 12 others.

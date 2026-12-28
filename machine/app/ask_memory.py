@@ -442,7 +442,7 @@ def meetings(app, about, room):
                 sql += f' AND e.occurred_at{mark}?'
                 args.append(bound)
         with app.store.connect() as db:
-            ids = [r[0] for r in db.execute(sql + ' ORDER BY e.occurred_at DESC LIMIT ?', (*args, MEETINGS * 2))]
+            ids = embeddings.seen_first(db, lambda most: [r[0] for r in db.execute(sql + ' ORDER BY e.occurred_at DESC LIMIT ?', (*args, most))], MEETINGS * 2)
     if not ids:
         return _block([], [])
     rows = app.store.events(accounts, event_ids=ids, kinds=list(MEETING_KINDS))
@@ -488,7 +488,7 @@ def documents(app, about, room):
         name = attachment_passages.LABEL if r['kind'] in attachment_passages.KINDS else kinds.KINDS[r['kind']]['name']
         # its title and place are its author's words as much as its text: all inside the marks that say "data"
         line = (f"[{tag}] {name}, {str(r['occurred_at'])[:10]}\n<<<{_data(title)}" + (f' · {_data(where)}' if where else '')
-                + f": {_data(passages.excerpt(p['text'], question, DOCUMENT_CHARS))}>>>")
+                + f": {_data(passages.excerpt(app.search_ask_clean(p['text']), question, DOCUMENT_CHARS))}>>>")
         note = lambda: memory_use.note('signal', r['id'], line, 'about' if r['id'] in linked else 'match', source='signal', at=r['occurred_at'])
         return note, tag, line, {'type': 'document', 'id': r['id'], 'title': title, 'from': where, 'at': str(r['occurred_at'] or '')[:32], 'kind': r['kind']}
     return _block(*_lines(found[:DOCUMENTS], room, line_of))

@@ -1407,7 +1407,7 @@ class GraphActionsApp:
             if not query.strip():return [],False
             skip={*map(int,event_ids),*map(int,exclude)}
             with self.store.connect() as db:
-                return [(i,None) for i in embeddings.fts_ids(db,accounts,query,limit+len(skip),signals_only) if i not in skip][:limit],False
+                return [(i,None) for i in embeddings.fts_ids(db,accounts,query,limit+len(skip),signals_only,visible=visible and visible(db)) if i not in skip][:limit],False
 
     def own_addresses_fetch(self, read=None):
         """Each of the owner's own mailboxes' send-as addresses, once a day: Gmail's sendAs list (gmail.readonly, the

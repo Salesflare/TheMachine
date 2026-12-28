@@ -423,6 +423,9 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
     all these accounts' parts, which are then ranked among themselves (within, among), whatever other accounts hold."""
     if not accounts:
         raise ValueError('Explicit account_ids are required')
+    if carrier is None and (seen := getattr(db, 'seen', None)):  # a connected AI's Ask (machine/app/ask_seen.py): before the pool is cut
+        from machine.search import embeddings  # noqa: PLC0415
+        carrier = lambda i: embeddings.visible_ids(db, [i], seen)  # noqa: E731
     sealer = getattr(db, 'sealer', None) if getattr(db, 'protected', False) else None
     asked, terms = query_terms(query, sealer)
     if not terms:

@@ -3,6 +3,7 @@ give it. Each test puts something in the way of the question and looks at what t
 All names and messages here are made up."""
 import datetime as dt
 import json
+import sqlite3
 import threading
 from unittest.mock import patch
 
@@ -18,12 +19,11 @@ PLAN = {'question': True, 'person': '', 'called': 'name', 'said_by': 'both', 'fr
 class AskForAIs(Base):
     def setUp(self):
         super().setUp()
-        ask_seen._asked.clear()
         search_ask._asked.clear()
         self.plan, self.reply, self.prompts = dict(PLAN), 'It is there [1].', []
         self.app.ask_model = self.model
-        self.app.mailbox_find = lambda *_: ([], {})
-        self.app.mailbox_keep = lambda got: []
+        self.app.mailbox_find = lambda *_: self.fail('a mailbox was searched')
+        self.app.mailbox_keep = lambda got: self.fail('mail was kept')
 
     def model(self, _config, text):
         if text.startswith('Someone typed this'):
@@ -85,7 +85,6 @@ class AskForAIs(Base):
         self.mail('cobalt', 'The cobalt order ships on Friday.')
         self.store.suggest('w:cobalt', 'Confirm the cobalt pallets', 'Forty pallets.', [1], when='now', work=True)
         self.reply = 'You still have to confirm it [T1].'
-        self.app.mailbox_find = lambda *_: self.fail('the mailbox was searched')
         wrong, out = self.ask(self.bearer(messages=0), 'What about the cobalt pallets?')
         self.assertFalse(wrong, out)
         self.assertNotIn('ships on Friday', self.shown())
@@ -105,6 +104,7 @@ class AskForAIs(Base):
             db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES('Cobalt order is a secret passion.','owner-note',?,?,'fact')", (self.work_card, a.now()))
             a.shared_graph.ensure(db)
             db.execute("INSERT INTO share_threads(thread,verdict,at) VALUES('gm:private','sensitive',?)", (a.now(),))
+        self.app.mailbox_find = lambda *_: ([], {})
         self.app.search_ask('What was said about the cobalt order?')  # the owner's own Ask does read these
         for there in ('482913', 'diagnosis', 'secret passion'):
             self.assertIn(there, self.shown())
@@ -149,9 +149,82 @@ class AskForAIs(Base):
     def test_connected_ais_leave_the_owner_room_to_ask(self):
         self.mail('cobalt', 'The cobalt order ships on Friday.')
         token = self.bearer()
-        ask_seen._asked[:] = [ask_seen.time.monotonic()] * ask_seen.PER_HOUR
-        self.assertEqual(self.ask(token), (True, ask_seen.FULL))
+        with patch.object(ask_seen, 'PER_HOUR', 1):
+            self.assertFalse(self.ask(token)[0])
+            self.assertEqual(self.ask(self.bearer()), (True, ask_seen.FULL))  # together, whichever of them asks
+        self.assertEqual(search_ask._asked, [])  # none of the owner's own hour
+        self.app.mailbox_find = lambda *_: ([], {})
         self.assertIn('answer', self.app.search_ask('What was said about the cobalt order?'))
+
+    def test_a_failed_question_counts_and_is_in_before_it_starts(self):
+        self.mail('cobalt', 'The cobalt order ships on Friday.')
+        token, lines = self.bearer(), []
+
+        def outcomes():
+            with self.db() as db:
+                return [r[0] for r in db.execute("SELECT outcome FROM ai_activity WHERE tool='ask'")]
+
+        def fails(config, text):
+            lines.append(outcomes())
+            raise search_ask.Unavailable('failed')
+        self.app.ask_model = fails
+        self.assertTrue(self.ask(token)[0])
+        self.assertEqual((lines[0], outcomes()), (['tried'], ['tried']))
+        self.app.ask_model = self.model
+        with patch.object(ai_access, 'ASKS_PER_DAY', 1):
+            self.assertIn('questions in the last day', self.ask(token)[1])
+        self.assertFalse(self.ask(token)[0])
+        self.assertEqual(outcomes()[-1], 'ok')
+
+    def test_a_meeting_passcode_is_out_before_the_model_reads_it(self):
+        self.mail('cobalt', 'Cobalt review. ' + 'We go through the order. ' * 60 + 'Meeting ID: 812 3456 7890 Passcode: 551204')
+        self.mail('short', 'Cobalt call. Meeting ID: 812 3456 7890 Passcode: 551204', title='Cobalt call')
+        self.assertFalse(self.ask(self.bearer())[0])
+        self.assertIn('Meeting ID', self.shown())
+        self.assertNotIn('551204', self.shown())
+
+    def test_what_it_may_not_see_takes_no_place_in_the_search(self):
+        self.mail('fine', 'The order for the client, with the cobalt in it, ships on Friday after the last check of the pallets.', title='Order')
+        self.app.config['accounts'][0]['exclude'] = [{'senders': ['hr@client.example']}]
+        for n in range(30):  # closer matches, and newer
+            self.mail(f'out{n}', 'Cobalt cobalt.', sender='hr@client.example')
+        day = timeutil.clock(timeutil.local_tz()).date().isoformat()
+        for plan in (PLAN, {**PLAN, 'about': '', 'from': day, 'to': day}):
+            self.plan = plan
+            with patch('machine.app.search_ask.PERSON_ROWS', 10):
+                self.assertFalse(self.ask(self.bearer('work'))[0])
+            self.assertIn('ships on Friday', self.shown())
+
+    def test_coding_chats_are_never_searched(self):
+        self.mail('cobalt', 'The cobalt order ships on Friday.')
+        with patch('machine.sources.coding_chats.account_ids', lambda *_: self.fail('coding chats were looked up')):
+            self.assertFalse(self.ask(self.bearer())[0])
+
+    def test_it_cannot_write(self):
+        seen = ask_seen.Seen.__new__(ask_seen.Seen)
+        seen.__dict__.update(_app=self.app, allowed=lambda db: None, visible=lambda db: None)
+        with self.assertRaisesRegex(sqlite3.OperationalError, 'readonly'), ask_seen.SeenStore(self.store, seen).connect() as db:
+            db.execute('UPDATE events SET analyzed_version=version')
+        with self.db() as db:  # and the next one can
+            db.execute('UPDATE events SET analyzed_version=version')
+
+    def test_access_taken_away_stops_it(self):
+        self.mail('cobalt', 'The cobalt order ships on Friday.')
+        for sql in ("UPDATE ai_connections SET level='off'", 'UPDATE ai_connections SET messages=0', "UPDATE ai_connections SET area='work'"):
+            token, turns = self.bearer(), []
+
+            def model(config, text):
+                turns.append(text)
+                with self.db() as db:
+                    db.execute(sql)
+                return self.model(config, text)
+            self.app.ask_model = model
+            found = []
+            real = self.store.events
+            with patch.object(ask_seen.Seen, 'search_ask_early', lambda *_: None), \
+                    patch.object(self.store, 'events', lambda *a, **k: (found.append(bool(turns)), real(*a, **k))[1]):
+                self.assertTrue(self.ask(token)[0], sql)
+            self.assertEqual((len(turns), any(found)), (1, False), sql)  # the first turn ran; nothing is read and no turn starts after it
 
     def test_messages_turned_off_while_it_answers(self):
         self.mail('cobalt', 'The cobalt order ships on Friday.')

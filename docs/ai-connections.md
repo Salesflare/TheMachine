@@ -425,13 +425,19 @@ every read goes through it, not only the finished answer:
 
 - the connections of its area; never Browser history, coding chats, learned facts, earlier results or purchases;
 - messages, meeting notes and documents only as `search_messages`, `read_thread` and `search_notes` give them (`App.ai_messages`,
-  `App.ai_notes`), and none with a one-time code. With Messages off: the owner's Obsidian notes only, and it says so;
+  `App.ai_notes`), and none with a one-time code. This is decided before the search ranks or cuts, so what it may not see never takes
+  a place, and a meeting's passcode is replaced before the model reads the text. With Messages off: the owner's Obsidian notes only,
+  and it says so;
 - people, organizations and projects that `search_graph` may give;
 - to-dos, promises, events and Graph records as the connection's own tools list them.
 
+It searches only what is collected: no mailbox is searched live, and its connections to the database can't write. The access is read
+again before each search and each model turn, and before the answer goes out: taken away or changed, nothing starts after it.
+
 The owner's model answers, so a question counts on their plan or Included AI. One question at a time per connection, at most
-100 a day (`ASKS_PER_DAY`), and all connections together at most half of the hour's questions, so the owner's own Search always has room; a full plan or a slow model comes back as a plain error. Access is read again before the
-answer goes out. `evals/ask-for-ais/` compares this with giving the evidence only, and tests when an AI picks it.
+100 a day (`ASKS_PER_DAY`), and all connections together 20 an hour (`ask_seen.PER_HOUR`), beside the owner's own hour of questions
+and never out of it. Both are counted in Activity, where a question's line goes in before it starts, so a failed one counts too. A
+full plan or a slow model comes back as a plain error. `evals/ask-for-ais/` compares this with giving the evidence only, and tests when an AI picks it.
 
 ### Behind a flag
 

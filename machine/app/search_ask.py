@@ -256,7 +256,7 @@ class SearchAskApp:
         seconds its vector took. pages: with those of Browser history."""
         accounts = self.search_ask_within(area, only)
         # Private, mixed-area coding notes are in the owner's All search. A mailbox or company lookup never includes them.
-        coding = coding_chats.account_ids(self.config, self.store) if area is None and only is None else []
+        coding = self.search_ask_coding() if area is None and only is None else []
         accounts += coding
         if not accounts:
             return []
@@ -304,6 +304,23 @@ class SearchAskApp:
             overviews = self.store.events(sorted({rows[n]['account_id'] for n in numbers}), kinds=list(event_kinds.FIGURE_OVERVIEWS), limit=FIGURES)
             rows[numbers[0]:] = [*overviews, *(r for r in rows[numbers[0]:] if r['kind'] not in event_kinds.FIGURE_KINDS)]
         return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES] + browsing()
+
+    # What a connected AI's Ask has of its own (machine/app/ask_seen.py)
+    search_ask_counted = False  # whether the question counts elsewhere, not toward the owner's hour
+
+    def search_ask_coding(self):
+        return coding_chats.account_ids(self.config, self.store)
+
+    def search_ask_clean(self, text):
+        """A document's text as it goes in the prompt."""
+        return text
+
+    def search_ask_used(self, memory):
+        """Keeps what the answer's prompt held: ids only."""
+        memory_use.record(self.store, 'ask', memory.rows())
+
+    def search_ask_may(self):
+        """Raises when the question may not go on: asked before each model turn."""
 
     def search_ask_beside(self, search, *args, **more):
         """A search of its own beside this thread: its Future. What it raises shows only to who asks for the result."""
@@ -451,9 +468,9 @@ class SearchAskApp:
         if not accounts:
             return []
         with self.store.connect() as db:
-            ids = [r[0] for r in db.execute(
+            ids = embeddings.seen_first(db, lambda most: [r[0] for r in db.execute(
                 'SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? AND occurred_at<? '
-                'ORDER BY occurred_at DESC LIMIT ?', (json.dumps(list(accounts)), json.dumps(list(graph.MESSAGE_KINDS)), days[0], days[1], PERSON_ROWS))]
+                'ORDER BY occurred_at DESC LIMIT ?', (json.dumps(list(accounts)), json.dumps(list(graph.MESSAGE_KINDS)), days[0], days[1], most))], PERSON_ROWS)
         rows = self.store.events(accounts, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if ids else []
         return spread(self.search_ask_keep(rows, area), search_ask.SCOPED_SOURCES)
 
@@ -464,7 +481,8 @@ class SearchAskApp:
             return []
         with self.store.connect() as db:
             until = min(now(), days[1] or now()) if days else now()
-            ids = newest.first_ids(db, accounts, graph.MESSAGE_KINDS, limit, after=days[0] if days else None, before=until + ' ')  # that moment too
+            ids = embeddings.seen_first(db, lambda most: newest.first_ids(
+                db, accounts, graph.MESSAGE_KINDS, most, after=days[0] if days else None, before=until + ' '), limit)  # that moment too
         rows = self.store.events(accounts, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if ids else []
         rows.sort(key=lambda r: r['occurred_at'], reverse=True)
         return self.search_ask_keep(rows, area)
@@ -1072,9 +1090,14 @@ class SearchAskApp:
             answer = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT, purpose='search_answer', asked=True)
             plan_run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT, purpose='search_plan', asked=True)
 
+        def first_turn(text):
+            self.search_ask_may()
+            return plan_run(text)
+
         said = []  # what the answer turns replied: NONE is the only reply that shows nothing
 
         def run(text):
+            self.search_ask_may()
             with timing.phase('ask_answer_turn'):
                 said.append(answer(text))
                 return said[-1]
@@ -1092,7 +1115,8 @@ class SearchAskApp:
                 with timing.phase('ask_labels'):
                     groups, spoken = self.search_ask_labels(question), self.search_ask_spoken(area)
                 with timing.phase('ask_plan_turn'):
-                    read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken, self.admin_on())
+                    read = search_ask.plan(question, first_turn, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken, self.admin_on(),
+                                           counted=self.search_ask_counted)
                 counted = True
             if read is not None and not read['question']:
                 return {'none': True}
@@ -1184,7 +1208,7 @@ class SearchAskApp:
                                             memory=kept, kept=tags, before=before, refers=refers)
                         if found:
                             found.pop('short', None)
-                memory_use.record(self.store, 'ask', memory.rows())  # what its prompt held: ids only
+                self.search_ask_used(memory)
             except (search_ask.Unavailable, help_chat.Unavailable) as error:
                 return {'same': True} if first else ask_error('answered', error)
             if first and not self.search_ask_adds(first, found):
