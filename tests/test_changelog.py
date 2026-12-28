@@ -42,13 +42,38 @@ class ChangelogTest(unittest.TestCase):
             for text in changelog.GONE:
                 self.assertNotIn(text, path.read_text(encoding='utf-8'), path)
 
-    def test_author_line(self):
-        self.assertEqual(changelog.author_line('Fixes a thing.\n\nChangelog: Fixed: long titles fit on phones\n'),
-                         'Fixed: long titles fit on phones')
-        self.assertEqual(changelog.author_line('changelog: none (tests only)'), 'none')
-        self.assertEqual(changelog.author_line('Changelog: `None`'), 'none')
-        self.assertIsNone(changelog.author_line('No such line'))
-        self.assertIsNone(changelog.author_line('Changelog: <one plain line a user understands> / none'))  # the template
+    def test_author_lines(self):
+        self.assertEqual(changelog.author_lines('Fixes a thing.\n\nChangelog: Fixed: long titles fit on phones\n'),
+                         ['Fixed: long titles fit on phones'])
+        self.assertEqual(changelog.author_lines('changelog: none (tests only)'), ['none'])
+        self.assertEqual(changelog.author_lines('Changelog: `None`'), ['none'])
+        self.assertEqual(changelog.author_lines('No such line'), [])
+        self.assertEqual(changelog.author_lines('Changelog: <one plain line a user understands> / none'), [])  # the template
+        self.assertEqual(changelog.author_lines('Changelog: none\nChangelog: Added: A\r\n<!--\nChangelog: Added: Hidden\n-->\nChangelog: Fixed: B\nChangelog: Added: A'),
+                         ['Added: A', 'Fixed: B'])
+
+    def test_every_line_of_a_round_is_an_entry_as_written(self):
+        body = ('A round.\n\n- Plans from chats (`chat_plans`), said here too.\n\n'
+                'Changelog: Added: Connect other AIs [app:settings/apps] [help:ai-connections]\n'
+                'Changelog: Improved: Calls sound clearer. [help:invented]\n'
+                'Changelog: Fixed: The bot loses no message [help:telegram]\n'
+                'Changelog: Added: Plans from your chats [help:calendar] [off:chat_plans]\n'
+                'Changelog: Work waits out a limit [help:model]\n'
+                'Changelog: Added: Write to a.b@example.com\n\nDocs: none')
+        want = {'added': [{'text': 'Connect other AIs', 'refs': ['o1'], 'app': 'settings/apps', 'help': 'ai-connections'},
+                          {'text': 'Plans from your chats', 'refs': ['o1'], 'help': 'calendar', 'off': 'chat_plans'}],
+                'improved': [{'text': 'Calls sound clearer', 'refs': ['o1']}, {'text': 'Work waits out a limit', 'refs': ['o1'], 'help': 'model'}],
+                'fixed': [{'text': 'The bot loses no message', 'refs': ['o1']}]}
+        with mock.patch.object(changelog, 'ask') as ask, mock.patch('builtins.print'):
+            self.assertEqual(changelog.make_day('2026-12-28', [{'id': 'o1', 'title': 'Round', 'body': body}]), want)
+        ask.assert_not_called()
+        self.assertEqual([changelog.hidden(x) for x in want['added']], [False, True])
+        # Beside a change with one line, which the model still words: the round isn't sent
+        with mock.patch.object(changelog, 'ask', return_value={'fixed': [{'text': 'Titles fit', 'refs': ['o2', 'o1']}]}) as ask, mock.patch('builtins.print'):
+            result = changelog.make_day('2026-12-28', [{'id': 'o1', 'title': 'Round', 'body': body},
+                                                       {'id': 'o2', 'title': 'Titles', 'body': 'Changelog: Fixed: titles fit'}])
+        self.assertEqual([c['id'] for c in json.loads(ask.call_args.args[0])['changes']], ['o2'])
+        self.assertEqual(result, {**want, 'fixed': [{'text': 'Titles fit', 'refs': ['o2']}, *want['fixed']]})
 
     def test_description_leaves_out_proof_code_and_comments(self):
         body = 'What it does.\n<!-- hidden -->\n```\ncode()\n```\nMore.\n\nProof:\n- Keep old cases: x\nDocs: none'
@@ -508,7 +533,8 @@ class TurnedOnTest(unittest.TestCase):
     def test_what_waits_is_not_published(self):
         feed = changelog.FEED.read_text(encoding='utf-8')
         for m in self.told['waiting']:
-            self.assertNotIn(m['line'], feed)
+            if 'line' in m:  # none: its pull request has the day line, and only the highlight waits
+                self.assertNotIn(m['line'], feed)
             self.assertNotIn(m['title'], feed)
             changelog.copy_text(m['text'], 80, 6)
         for text in self.told['waiting_also'].values():
