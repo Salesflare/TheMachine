@@ -33,6 +33,7 @@ PLACED = 2         # seconds a whole download may take to get its name
 WAIT = 30          # seconds one wait may take
 BEGINS = 3         # seconds a download may take to begin, unless the page still waits for what a step asked
 THEIRS = 80        # seconds a call waits in all while the owner clicks or types in the live view: the engine ends a run it hears nothing of for 120
+LONG = 60          # seconds after which a batch begins no next step, for the same reason: one step and what the page then does take up to 40
 UNSEEN = 2         # seconds between two looks at who has control while that can't be seen
 NAMED = 2.5        # seconds for a control named by its words to come
 TURNS = ('PageDown', 'PageUp', 'Home', 'End')  # keys that only turn the page
@@ -188,7 +189,7 @@ class Browser:
         self.unread = set()  # tabs, by target, not read since the owner had control
         self.busy = False  # in the middle of an action
         self.code = None  # (site, code) of the sign-in it is in the middle of (tools/lookups.py)
-        self.waits_until = 0  # how long this call may wait for them
+        self.began = self.waits_until = 0  # when this call began, and how long it may wait for them
 
     def call(self, args):
         """One call of the tool: what the model reads. Raises nothing for what a page or a browser does."""
@@ -218,7 +219,8 @@ class Browser:
             does = getattr(self, 'do_' + str(action), None) if action in TOOL['parameters']['properties']['action']['enum'] else None
             if not does:
                 return Said(f'The browser has no action {action}.')
-            self.waits_until = time.monotonic() + THEIRS
+            self.began = time.monotonic()
+            self.waits_until = self.began + THEIRS
             try:
                 self.turn() if action in WATCHES else self.free(True)
                 if self.unread and action not in (*WATCHES, 'open') and (tab := self.pick(args)).target in self.unread:
@@ -677,6 +679,9 @@ class Browser:
         for at, step in enumerate(steps[:STEPS]):
             if at and (why := self.unheard()):
                 notes.append(f'Stopped before step {at + 1} of {len(steps)}. {why}')
+                break
+            if at and time.monotonic() - self.began > LONG:
+                notes.append(f'Stopped before step {at + 1} of {len(steps)}: the steps before it took long. Go on from there.')
                 break
             loads = tab.loads
             try:

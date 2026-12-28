@@ -353,6 +353,14 @@ class Pages(unittest.TestCase):
         self.b.unheard = lambda: 'Read it first.'  # one step alone: the gate has asked
         self.assertIn('Done.', self.act('click', ref=press['ref']))
 
+    def test_a_batch_that_takes_long_says_how_far_it_came(self):
+        """The engine ends a run it hears nothing of for two minutes: a few slow pages in one batch took that."""
+        self.open('/plain')
+        with mock.patch.object(browser, 'LONG', 0.5):
+            said = self.act('batch', actions=[{'kind': 'wait', 'timeMs': 400}] * 5)
+        self.assertRegex(said, r'Stopped before step [23] of 5: the steps before it took long\. Go on from there\.')
+        self.assertIn('All 2 steps done.', self.act('batch', actions=[{'kind': 'wait', 'timeMs': 100}] * 2))
+
     def test_a_batch_stops_when_the_page_moves_on(self):
         self.open('/plain')
         said = self.act('batch', actions=[{'kind': 'click', 'ref': 'e1'}, {'kind': 'click', 'ref': 'e2'}])
