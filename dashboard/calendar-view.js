@@ -254,7 +254,7 @@ function calRender(){const box=$('#calendar-view');if(!box||!state)return;const 
  if(!(list&&!items.length&&!cals))html+=note;if(!calMeetings&&!items.length&&cals&&!failed)html='<p class="cal-note">Loading…</p>';
  // Earlier days coming in above, or a week's meetings arriving, never move what is on screen; the time grid keeps its hour
  const keep=list&&!$('#calendar').hidden?calAnchor(box):null,pane=box.querySelector('.cal-tg-scroll'),hash=calHash(),y=pane&&calGridShown===hash?pane.scrollTop:null;
- if(box.innerHTML!==html){box.innerHTML=html;if(keep){const el=box.querySelector(`[data-day="${keep.day}"]`),d=el?el.getBoundingClientRect().top-keep.top:0;if(Math.abs(d)>.5)scrollBy(0,d)}calObserve(box)}
+ if(box.innerHTML!==html){const focus=focusIn(box);box.innerHTML=html;focus();if(keep){const el=box.querySelector(`[data-day="${keep.day}"]`),d=el?el.getBoundingClientRect().top-keep.top:0;if(Math.abs(d)>.5)scrollBy(0,d)}calObserve(box)}
  const p=box.querySelector('.cal-tg-scroll');calFill(p);if(p){if(y!=null)p.scrollTop=y;else if(calMeetings&&p.clientHeight){p.scrollTop=calFirstHour(box,p.clientHeight/CAL_HOUR)*CAL_HOUR;calGridShown=hash}}  // a hidden pane can't scroll: wait until it shows
  calBadge();pageHead()}
 // The time grid opens a little before the range's first timed meeting, or 08:00 when that is earlier; later in
@@ -572,7 +572,7 @@ async function calSave(op){const v=calFormValues(),e=calEdit,err=$('#cal-f-error
   if(r.status!=='done'){err.textContent=r.error||'That didn’t go through.';return}
   if(op==='create')sideStore.set('cal-new-cal',args.calendar);
   $('#cal-dialog').close();{const cal=r.calendar||t('the calendar'),o=CAL_DID[op]?op:'update';toast(r.invited?t(CAL_DID_INV[o],cal,r.invited):t(CAL_DID_DOT[o],cal))}
-  for(const ms of [2500,8000])setTimeout(()=>{if(!$('#calendar').hidden)calAgain()},ms)}
+  for(const ms of [2500,8000])setTimeout(()=>{if(!$('#calendar').hidden)calAgain();else for(const w of calWeeks.values())w.at=0},ms)}  // not in view: asked again when it opens
  catch(x){errCaught(x);err.textContent=x.message}finally{btn.disabled=false}}
 $('#cal-form').addEventListener('input',()=>{$('#cal-f-error').textContent=''});
 $('#cal-form').addEventListener('submit',e=>{e.preventDefault();calSave(calEdit?.id?'update':'create')});

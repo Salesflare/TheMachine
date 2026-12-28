@@ -119,10 +119,9 @@ fleetOn('click',async e=>{const b=e.target.closest('[data-fleet-notice]');if(!b)
   toast(r.status==='confirmed'?(fr?'Accepted. You are friends now.':'Confirmed. Their Machine is starting.'):r.status==='declined'?(fr?'Declined. They are not told.':'Declined. Nothing was started or charged.'):r.reason,r.status==='stale'||r.status==='changed');await fleetView();await refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 fleetOn('click',async e=>{const b=e.target.closest('[data-fleet-learn-remove]');if(!b)return;b.disabled=true;  // gone for the whole Fleet, for good
  try{await fleetPost('fleet_learning_remove',{fleet:b.dataset.fleet,fp:b.dataset.fleetLearnRemove});toast(t('Removed for the whole team.'));if(b.closest('#suggestions'))await refresh();else await fleetView()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
-let fleetPicked='';  // the reason picked for a decline, over a redraw
 const fleetRedraw=()=>{render();if(!$('#fleet').hidden)fleetView(false,true)};
-fleetOn('click',async e=>{const p=e.target.closest('[data-fleet-pick]');if(p){const on=p.getAttribute('aria-pressed')!=='true';for(const r of p.parentElement.children)r.setAttribute('aria-pressed','false');p.setAttribute('aria-pressed',String(on));fleetPicked=on?p.dataset.fleetPick:'';return}
- const o=e.target.closest('[data-fleet-noting],[data-fleet-note-cancel]');if(o){fleetPicked='';if(o.dataset.fleetNoting)fleetNoting.set(o.dataset.fleetNoting,'once');else fleetNoting.delete(o.dataset.fleetNoteCancel);fleetRedraw();return}
+fleetOn('click',async e=>{const p=e.target.closest('[data-fleet-pick]');if(p){const on=p.getAttribute('aria-pressed')!=='true';for(const r of p.parentElement.children)r.setAttribute('aria-pressed','false');p.setAttribute('aria-pressed',String(on));return}
+ const o=e.target.closest('[data-fleet-noting],[data-fleet-note-cancel]');if(o){if(o.dataset.fleetNoting)fleetNoting.set(o.dataset.fleetNoting,'once');else fleetNoting.delete(o.dataset.fleetNoteCancel);fleetRedraw();return}
  const n=e.target.closest('[data-fleet-note-send]');if(!n)return;const box=n.closest('.fleet-note-editor'),id=n.dataset.fleetNoteSend;
  const note=[box?.querySelector('.reason[aria-pressed="true"]')?.dataset.fleetPick,(box?.querySelector('textarea')?.value||'').trim()].filter(Boolean).join(': ').slice(0,160);n.disabled=true;
  try{const r=await fleetPost('fleet_decide',{id,choice:n.dataset.choiceF,...(note?{note}:{})});fleetNoting.delete(id);toast((r.status==='answered'?'Accepted.':'Declined.')+(note?' They see your note.':''));await fleetView();await refresh()}catch(err){errCaught(err);n.disabled=false;toast(err.message,true)}});
@@ -131,7 +130,7 @@ fleetOn('click',async e=>{const b=e.target.closest('[data-share-ok]');if(!b)retu
  try{const r=await fleetPost('fleet_share_ok',{id:b.dataset.shareOk,choice:b.dataset.choice});if(card)card.hidden=true;toast(r.done?(b.dataset.kind==='optout'?'Approved. Their Work stops going to the team.':'Done. Their Machine gets it next.'):'Okay.');
   await fleetView();if(member)graphSendingWatch()}catch(err){errCaught(err);b.disabled=false;if(member)b.textContent=label;toast(err.message,true)}});
 fleetOn('click',async e=>{const b=e.target.closest('[data-fleet-decide]');if(!b)return;
- if(b.dataset.choiceF==='decline'&&FLEET_REQ.includes(fleetData?.waiting?.find(x=>x.id===b.dataset.fleetDecide)?.kind)){fleetPicked='';fleetNoting.set(b.dataset.fleetDecide,'decline');fleetRedraw();return}
+ if(b.dataset.choiceF==='decline'&&FLEET_REQ.includes(fleetData?.waiting?.find(x=>x.id===b.dataset.fleetDecide)?.kind)){fleetNoting.set(b.dataset.fleetDecide,'decline');fleetRedraw();return}
  b.disabled=true;
  try{const r=await fleetPost('fleet_decide',{id:b.dataset.fleetDecide,choice:b.dataset.choiceF}),c=r.calendar;toast(c?t('Answered. Added to {}.',c.name):r.status==='answered'?'Answered.':'Declined.');if(c){$('#toast').append(' ',make('button',{type:'button','data-plan-undo':c.id},t('Undo')));toastFor(15000)}await fleetView();await refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 // Undo after I'm in: the event leaves the calendar, the yes stays (machine/fleet/family.py)

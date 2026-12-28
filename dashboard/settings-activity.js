@@ -64,9 +64,9 @@ $('#settings-activity').addEventListener('click',e=>{const todo=e.target.closest
 function actEmbed(){if(Date.now()-actFleet.at>30000&&!actFleet.busy)actFleetLoad();
  return html`<div class="fleet-box act-embed"><h3>${t('What your Machine asked, answered and shared')}</h3><p class="sub">${t('Questions to and from teammates, and learnings sent to The Machine team.')} <button type="button" class="link" data-act-all>${t('All activity')}</button></p><div class="act-embed-body"></div></div>`}
 function actEmbedFill(){const body=$('#fleet-view .act-embed-body');if(!body)return;const items=actFleet.items;
- const markup=items==null?html`<p class="muted">${t('Loading…')}</p>`:items.length?html`<ol class="act-list">${actRows(items)}</ol>`:html`<p class="muted">${t('Nothing yet.')}</p>`;
+ const markup=items==null?html`<p class="muted">${t(actFleet.busy?'Loading…':'Can’t load the activity right now.')}</p>`:items.length?html`<ol class="act-list">${actRows(items)}</ol>`:html`<p class="muted">${t('Nothing yet.')}</p>`;
  if(body._html!==String(markup)){setHTML(body,markup);body._html=String(markup)}}
 async function actFleetLoad(){actFleet.busy=true;try{const r=await request('api/activity?kind=fleet,learnings');actFleet.items=r.items||[];actFleet.at=Date.now()}
- catch(e){errCaught(e);if(actFleet.items==null){actFleet.items=[];actFleet.at=Date.now()}}finally{actFleet.busy=false;actEmbedFill()}}
+ catch(e){errCaught(e);if(actFleet.items==null)actFleet.at=Date.now()}finally{actFleet.busy=false;actEmbedFill()}}
 $('#fleet-view').addEventListener('click',e=>{if(e.target.closest('[data-act-all]')){act.filter='';act.at=0;showSettings('activity');return}const todo=e.target.closest('.act-embed [data-act-todo]');if(todo){actOpenTodo(todo.dataset.actTodo);return}
  const w=e.target.closest('.act-embed [data-tl-withdraw]');if(w)actWithdraw(w)});

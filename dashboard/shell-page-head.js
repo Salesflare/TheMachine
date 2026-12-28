@@ -94,7 +94,7 @@ const todoDecisionStatus={complete:'completed',reject:'rejected',snooze:'snoozed
 const atOnceOK=id=>!atOnceSaving.has(id)&&state.suggestions.some(s=>s.id===id&&!closed(s))&&!outbox.items.length&&navigator.onLine!==false&&!(netDown&&!csrfLive);
 async function decideAtOnce(id,step,said){const s=cardOf(id),before={status:s.status,closed_at:s.closed_at,snoozed_until:s.snoozed_until};let landed=false,end,saved;
  // The card goes and the toast shows in this frame; the lists redraw just after it is painted (a long list takes a moment)
- const cards=()=>document.querySelectorAll(`#suggestions article#task-${CSS.escape(id)}`),back=()=>{Object.assign(s,before);localEdits++;for(const n of cards())n.style.display='';focusKept(render)};
+ const cards=()=>document.querySelectorAll(`#suggestions article#task-${CSS.escape(id)}`),back=()=>{Object.assign(cardOf(id)||s,before);localEdits++;for(const n of cards())n.style.display='';focusKept(render)};
  sentWatch.delete(id);  // closed by hand: no "Sent. Moved to Done." over this toast
  atOnceSaving.set(id,new Promise(r=>end=r));
  s.status=todoDecisionStatus[step.choice];if(step.choice==='snooze')s.snoozed_until=step.snoozed_until||s.snoozed_until||null;else s.closed_at=new Date().toISOString();

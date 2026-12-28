@@ -12,13 +12,13 @@ let modals=[];
 {const show=HTMLDialogElement.prototype.showModal;
  HTMLDialogElement.prototype.showModal=function(){const was=this.open;if(!was)this.typed=0;show.call(this);this.removeAttribute('data-line');headLine(this);if(!was&&this.open)backOpen(this,()=>backCancel(this));modals=[...modals.filter(d=>d!==this),this];toastStay()}}
 // A form with something typed in it asks once before it closes unsaved: Esc, a phone's back, its ×, its Cancel or a way out of it
-const LEAVE='#project-dialog,#record-dialog,#board-dialog,#cal-dialog,#goal-care,#contact-share,[data-leave]';
+const LEAVE='#project-dialog,#record-dialog,#board-dialog,#cal-dialog,#contact-share,[data-leave]';
 const LEAVE_BY='[data-pj-close],[data-rec-close],[data-ed-close],[data-cal-close],[data-care-close],[data-cs-close],#cal-f-see-notes,form[method=dialog] button';
 // typed 2: its save is on its way (or was refused, and its button is there again)
 const leaveOK=d=>!d?.typed||d.typed>1&&!!d.querySelector('.primary:disabled')||confirm(t('Close without saving your changes?'))&&!(d.typed=0);
 document.addEventListener('input',e=>{const d=e.target.closest?.(LEAVE);if(d)d.typed=1},true);
 document.addEventListener('submit',e=>{const d=e.target.closest(LEAVE);if(d?.typed)d.typed=2},true);
-for(const on of ['cancel','click'])document.addEventListener(on,e=>{const x=e.target,d=on==='cancel'||x.matches?.('[data-leave]')?x.matches(LEAVE)&&x:x.closest?.(LEAVE_BY)?.closest(LEAVE);
+for(const on of ['cancel','click'])document.addEventListener(on,e=>{const x=e.target,d=on==='cancel'||x.matches?.('[data-leave=out]')?x.matches(LEAVE)&&x:x.closest?.(LEAVE_BY)?.closest(LEAVE);
  if(d&&!leaveOK(d)){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('close',e=>{const d=e.target;if(!d.open)backShut(d);toastStay()},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.matches('.card .more-actions'))return;

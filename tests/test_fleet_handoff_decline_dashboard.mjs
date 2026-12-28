@@ -59,7 +59,6 @@ try{
  assert.deepEqual(await ask.locator('.actions>button').allInnerTexts(),['Accept','Decline']);
  await ask.locator('[data-choice-f="decline"]').click();
  await ask.locator('.reason',{hasText:'Already done'}).click();
- await page.evaluate(()=>fleetRedraw());assert.equal(await ask.locator('.reason',{hasText:'Already done'}).getAttribute('aria-pressed'),'true','a redraw keeps the pick');
  await ask.locator('.fleet-note-editor textarea').fill('sent it Monday');
  await ask.locator('[data-fleet-note-send]').click();await page.waitForTimeout(200);
  assert.deepEqual(calls.at(-1),{action:'fleet_decide',args:{id:Q,choice:'decline',note:'Already done: sent it Monday'}});
