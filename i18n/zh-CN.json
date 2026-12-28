@@ -970,7 +970,6 @@
  "Back on {}": "{}回来",
  "Back online. Your waiting changes are saved.": "已重新上线。你尚未同步的更改已保存。",
  "Back to Only you. Taken back from their Machines.": "已恢复为“仅你可见”。已从其他人的Machine撤回。",
- "Back to channel": "返回频道",
  "Back to review.": "已返回，待检查。",
  "Back to sleep now.": "现在继续睡吧。",
  "Back to the list": "返回列表",
@@ -11804,6 +11803,9 @@
   "other": "{}条相关消息"
  },
  "{} replied, so I closed this.": "{}回复了，所以我关闭了这项内容。",
+ "{} replies in thread": {
+  "other": "讨论串中的{}条回复"
+ },
  "{} replies out in {}": {
   "other": "还有{0}条回复将在{1}后发出"
  },

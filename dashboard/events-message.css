@@ -7,6 +7,8 @@
 .convo-chat .convo-app{flex:none;color:var(--faint);font-weight:400}.convo-chat .convo-app::before{content:"·";margin-right:8px}
 .convo .convo-day>span{display:inline-block;padding:3px 10px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--muted)}
 .convo .convo-mark+.convo-turn{margin-top:var(--sp-3)}.convo :is(.convo-day,.convo-mark)+:is(.convo-day,.convo-mark){margin-top:var(--sp-2)}
+:is(#email-content,#send-ctx) .convo-thread{display:flex;flex-direction:column;margin:var(--sp-2) 0 0 11px;padding-left:16px;border-left:2px solid var(--border-strong)}
+.convo-thread>.convo-at{margin:0}.convo-thread>.convo-at+.convo-turn{margin-top:var(--sp-2)}.convo-thread>*+.convo-at{margin-top:var(--sp-3)}
 .convo-mark{display:flex;justify-content:center;margin:var(--sp-2) 0;font-size:var(--fs-xs);color:var(--muted);text-align:center}
 .convo-mark>span{padding:3px 10px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--text) 6%,transparent)}
 .convo>.convo-mark{margin:var(--sp-3) 0 0}

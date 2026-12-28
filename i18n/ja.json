@@ -970,7 +970,6 @@
  "Back on {}": "{}に戻ります",
  "Back online. Your waiting changes are saved.": "オンラインに戻りました。保留中の変更を保存しました。",
  "Back to Only you. Taken back from their Machines.": "自分だけに戻しました。相手のMachineから取り消しました。",
- "Back to channel": "チャンネルに戻る",
  "Back to review.": "確認に戻りました。",
  "Back to sleep now.": "もう寝ましょう。",
  "Back to the list": "リストに戻る",
@@ -11804,6 +11803,9 @@
   "other": "{}件の関連メッセージ"
  },
  "{} replied, so I closed this.": "{}から返信があったため、これを終了しました。",
+ "{} replies in thread": {
+  "other": "スレッド内の返信{}件"
+ },
  "{} replies out in {}": {
   "other": "{0}件の返信を{1}後に送信"
  },

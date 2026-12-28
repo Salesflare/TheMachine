@@ -204,7 +204,7 @@ class MessageReplyApp:
             found = row and reply_target.slack_channel(row['kind'], row['account_id'], json.loads(row['metadata']), self.config['accounts'])
             if not found:
                 return None
-            if args.get('thread_event') is not None:
+            if args.get('thread_event'):  # 0 or none: the conversation itself
                 event_id = int(args['thread_event'])
                 ts, _ = self.slack_thread_of(db, event_id, found['account_id'], found['channel_id'])
                 found['thread_ts'] = ts

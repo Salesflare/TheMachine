@@ -42,7 +42,7 @@ function openThreadEnd(box,id,ev,first,near,redraw){
  if(!ev||ev.raw||ev.local||!ev.run&&near.after.length&&!around.get(id)?.phone){main?.scrollIntoView({block:main.matches('.email-main')?'start':'center'});convRestore(d,first.event_id);return}
  const chat=isChat(first),f=followThread(d,d,box,near.main,(near.after.findLast(o=>o.event_id)||first).event_id,(rows,changed)=>{
   around.get(id)?.after.push(...rows);
-  if(changed)return redraw(id,{ev,keep:true});
+  if(changed||rows.some(o=>o.slack_thread))return redraw(id,{ev,keep:true});
   const thread=chat&&box.querySelector('.convo');if(thread)return appendChat(thread,rows);
   const bar=box.querySelector('.ed-actions'),htmlRows=htmlNodes(html`${rows.map(o=>emailRow(o,0))}`);
   [...htmlRows.children].forEach((el,i)=>wireMessage(el,rows[i]));box.insertBefore(htmlRows,bar);

@@ -80,7 +80,7 @@ const wire=()=>{box.querySelectorAll('details.email').forEach(d=>wireMessage(d,a
 const chat=isChat(first),related=relatedHTML(chatRelated(rest,chat?all:[]),src,at),bar=ev.read==='spam'?html`<div class="ed-actions">${first.reply?html`<button type="button" class="ghost" data-reply="${first.event_id}">${t('Reply')}</button>`:''}<span class="grow"></span><button type="button" class="primary" data-rt-notspam="${first.event_id}">${t('Not spam')}</button></div>`:replyBar(first);
 // A chat: its conversation as one thread, with what was said around it (its other conversations after it); anything else still as related messages
 if(chat){const main=near.main??first.event_id,marks=todo&&!near.before.length&&!near.after.length?[main]:ev.ids;  // a to-do that is the whole chat: its main one
- setHTML(box,html`${chatThreads(all).map((c,i)=>chatThreadHTML(c,{main:marks,mark,earlier:near.earlier&&c.some(o=>o.event_id===main),titled:!ev.run&&!i,...ev.run}))}${near.rest.map(x=>chatThreadHTML(x.items.map(o=>({...o,thread:x.thread})),{main:marks,mark,plain:x.thread,head:false,titled:!x.thread}))}${related}${bar}`);
+ setHTML(box,html`${chatThreads(all).map((c,i)=>chatThreadHTML(c,{main:marks,mark,earlier:near.earlier&&c.some(o=>o.event_id===main),titled:!ev.run&&!i,...ev.run}))}${near.rest.map(x=>chatThreadHTML(x.items,{main:marks,mark,head:false,titled:!x.thread}))}${related}${bar}`);
  return wire()}
 // An email: the thread's earlier mail folded above it and the replies below, the opened one open and marked
 const threaded=near.earlier||near.before.length||near.after.length;

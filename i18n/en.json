@@ -1005,7 +1005,6 @@
  "Back on {}": "Back on {}",
  "Back online. Your waiting changes are saved.": "Back online. Your waiting changes are saved.",
  "Back to Only you. Taken back from their Machines.": "Back to Only you. Taken back from their Machines.",
- "Back to channel": "Back to channel",
  "Back to review.": "Back to review.",
  "Back to sleep now.": "Back to sleep now.",
  "Back to the list": "Back to the list",
@@ -12237,6 +12236,10 @@
   "other": "{} related messages"
  },
  "{} replied, so I closed this.": "{} replied, so I closed this.",
+ "{} replies in thread": {
+  "one": "{} reply in thread",
+  "other": "{} replies in thread"
+ },
  "{} replies out in {}": {
   "one": "{} reply out in {}",
   "other": "{} replies out in {}"
