@@ -375,6 +375,25 @@ class Fleet(unittest.TestCase):
         self.fleet.claims_round()
         self.assertEqual(len([c for c in self.relay.sent('/claim') if c.get('release')]), 1)  # once
 
+    def test_claims_are_withdrawn_when_their_whole_account_moves_to_personal(self):
+        for n, about in ((1, 'deal'), (2, 'offer')):
+            shared = mail('work', n, 'sam@client.example', 'owner@acme.example', cc=TEAM, message_id=f'<{about}@client.example>')
+            self.store.commit_page('work', {}, [shared])
+            self.card('accepted', shared['source_id'])
+        self.fleet.set_rule('work', 'pat1', 'handling', 'always')
+        self.fleet.claims_round()
+        keys = {r['key'] for r in self.claim_rows() if r['mine']}
+        self.assertEqual(len(keys), 2)
+        account = next(a for a in self.fleet.config['accounts'] if a['id'] == 'work')
+        was = dict(account)
+        self.addCleanup(account.update, was)
+        self.fleet.claims_round()
+        self.assertFalse([c for c in self.relay.sent('/claim') if c.get('release')])
+        account['boundary'] = 'personal:Home'
+        self.fleet.claims_round()
+        self.assertEqual({c['key'] for c in self.relay.sent('/claim') if c.get('release')}, keys)
+        self.assertEqual(self.claim_rows(), [])
+
     def claim_rows(self):
         with self.store.connect() as db:
             return [dict(r) for r in db.execute('SELECT * FROM fleet_claims')]
