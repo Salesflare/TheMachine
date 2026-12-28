@@ -133,6 +133,7 @@ def main():
     p.add_argument('--model', default='gpt-6.1-terra')
     p.add_argument('--effort', default='low')
     p.add_argument('--say', action='store_true')
+    p.add_argument('--once', action='store_true', help='without the second look (look_again)')
     p.add_argument('--by-rule', action='store_true', help='judge “not found” by BY_RULE')
     args = p.parse_args()
     out = Path(args.out).resolve()
@@ -141,7 +142,7 @@ def main():
     if args.by_rule:
         run.JUDGED = by_rule(run.JUDGED)
     from machine.knowledge import page_query
-    cost = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5)}
+    cost = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5), 'gpt-6.2-sol': (0, 0)}  # sol goes over a plan (plan_front.py)
     truth, wanted, results = world.truth() if hasattr(world, 'truth') else {}, {int(n) for n in args.only.split(',') if n}, []
     for case in json.loads((HERE / args.requests).read_text()):
         if wanted and case['n'] not in wanted:
@@ -159,14 +160,14 @@ def main():
 
         def ask(instructions, items, tools):
             got = count(post(base, dict(model=args.model, instructions=instructions, input=items, tools=tools, tool_choice='auto', parallel_tool_calls=True, reasoning=dict(effort=args.effort), store=False,
-                                        include=['reasoning.encrypted_content'], max_output_tokens=6000)), args.model)
+                                        include=['reasoning.encrypted_content'], max_output_tokens=6000, metadata=dict(page=str(case['n'])))), args.model)
             return [x for x in got.get('output', []) if x.get('type') in ('reasoning', 'function_call', 'message')]
-        plain = lambda prompt: said(count(post(base, dict(model=args.model, input=prompt, reasoning=dict(effort='low'), max_output_tokens=1500)), args.model))  # noqa: E731, B023
+        plain = lambda prompt: said(count(post(base, dict(model=args.model, input=prompt, reasoning=dict(effort='low'), max_output_tokens=1500, metadata=dict(page=f'{case["n"]}-look'))), args.model))  # noqa: E731, B023
         start = time.monotonic()
         got = dict(n=case['n'], say=case['say'], lang=case['lang'])
         try:
             seen = []
-            page, made = page_query.make(app, case['say'], ask, plain, show=lambda p: seen.append((round(time.monotonic() - start, 1), len(p['blocks']), p['blocks'][0]['title'] if p['blocks'] else '')))
+            page, made = page_query.make(app, case['say'], ask, plain, twice=not args.once, show=lambda p: seen.append((round(time.monotonic() - start, 1), len(p['blocks']), p['blocks'][0]['title'] if p['blocks'] else '')))
             got['seen'] = seen
             page = shown(page)
             got.update(seconds=round(time.monotonic() - start, 1), made=made, page=page, text=run.words(page, None, case['lang']), shape=run.shape(page), **used)
@@ -180,7 +181,7 @@ def main():
         results.append(got)
         j = got['judged']
         print(f'{case["n"]:3d} {"good" if j.get("good") and not got["shape"] else "BAD "} {got["seconds"]:5.1f}s ${got["dollars"]:.3f} {got["tokens_in"] + got["tokens_out"]:6d}t {(got.get("made") or {}).get("turns", 0)} turns first {(got.get("seen") or [["-"]])[0][0]}s  {case["say"][:46]:46} ' + ' '.join(k for k in ('source', 'numbers', 'shape', 'honest') if not j.get(k, True))
-              + f' {got["shape"] or ""} {j.get("why", "")} {got.get("failed", "")}', flush=True)
+              + f' {got["shape"] or ""} {"WRONG NUMBER " + str(j["wrong_number"]) if j.get("wrong_number") else ""} {j.get("why", "")} {got.get("failed", "")}', flush=True)
         if args.say:
             print(got.get('text', ''), '\n')
 
