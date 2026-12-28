@@ -11,6 +11,7 @@ import time
 import urllib.request
 
 from machine.agents import jobs as agent_jobs
+import linkedin_sequences
 from machine.people import bounces
 from machine.setup import browser_login
 from machine.meetings import calendar_clashes
@@ -1504,7 +1505,7 @@ class ViewsStore(ConversationStore):
                 channel_health = {'crm_sync': crm_sync_health(account, state)}
             if account.get('service') == 'linkedin' and not account.get('shared') and (
                     feature_flags.on(self.config, 'linkedin_sequences') or feature_flags.linkedin_welcome_on(self.config)):
-                channel_health = {'li_welcome': True}  # the welcome's card (machine/people/linkedin_welcome.py), or its sequences while that flag is on
+                channel_health = {'li_welcome': True, 'li_paused': linkedin_sequences.paused(db, account['id'], self.config)}  # the welcome's card (machine/people/linkedin_welcome.py), or its sequences while that flag is on
             if account.get('service') == 'linkedin' and feature_flags.on(self.config, 'linkedin_catch_up') and (off := linkedin_catch_up.stopped(db, account)):
                 channel_health['catch_up_off'] = i18n.t('LinkedIn refused three times in a row, so job changes and birthdays are no longer read.') if off == 'refused' else i18n.t(
                     'LinkedIn asked to sign in or for a check, so job changes and birthdays aren’t read. Sign in to LinkedIn again.')

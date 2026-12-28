@@ -35,7 +35,9 @@ def local(iso):
     return dt.datetime.fromisoformat(iso).astimezone(timeutil.local_tz()).strftime('%a %H:%M')
 
 
-class Engine(unittest.TestCase):
+class Rig(unittest.TestCase):
+    """A store, a fake reader and sequences to step: no tests of its own (also for test_linkedin_trouble.py)."""
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -91,6 +93,8 @@ class Engine(unittest.TestCase):
             out += [at] * (len(self.sends()) - before)
         return out
 
+
+class Engine(Rig):
     # ---- the welcome, moved in
 
     def test_the_welcome_moves_in_with_its_people_steps_and_approval(self):
