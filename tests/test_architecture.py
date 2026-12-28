@@ -32,6 +32,7 @@ import unittest
 
 import dashboard_parts
 from machine.web import comments
+from machine.knowledge import page_query
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'target'}  # target: what Rust builds, and on CI Rust itself (tests/engine_program.py)
@@ -580,6 +581,11 @@ def schema_and_writes(other_programs=False):
             for m in WRITE.finditer(text):
                 if text[m.end():m.end() + 1] != '.':  # temp.x, main.x
                     writes.setdefault(m.group(1) or m.group(2), {}).setdefault(name, line)
+    for found in (creates, writes):  # tables of a database in memory: only those a page's queries read (page_query.VIEWS), only in that module
+        for table in page_query.VIEWS:
+            found.get(table, {}).pop('machine/knowledge/page_query.py', None)
+            if not found.get(table, True):
+                del found[table]
     if not other_programs:
         for table in OTHER_PROGRAM_TABLES:
             creates.pop(table, None)
@@ -840,6 +846,13 @@ class Architecture(unittest.TestCase):
                                   f'{first} that does it (add one there if needed). Only if that can\'t be, add '
                                   f'{module!r} to OTHER_WRITERS[{table!r}] in tests/test_architecture.py and say why '
                                   'in the pull request (docs/code-map.md).')
+
+    def test_the_tables_of_a_page_are_in_memory_only(self):
+        """schema_and_writes leaves out page_query.VIEWS, as they're gone with the page: that module opens no database on disk, and no stored table has such a name."""
+        source = (ROOT / 'machine/knowledge/page_query.py').read_text()
+        self.assertEqual(re.findall(r'sqlite3\.connect\(([^,)]*)', source), ["':memory:'"])
+        creates, writes = schema_and_writes()
+        self.assertEqual(sorted(set(page_query.VIEWS) & (set(creates) | set(writes))), [])
 
     def test_another_programs_tables_have_one_writer_and_no_creator(self):
         creates, writes = schema_and_writes(other_programs=True)
@@ -1416,7 +1429,7 @@ MODEL_RUN_SITES = {
     'machine/app/learned_skills.py': 1,
     'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'machine/learning/missed_work.py': 1, 'machine/app/reading_digest.py': 1,
     'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routine_chat.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
-    'machine/experiments/turns.py': 1,
+    'machine/experiments/turns.py': 1, 'machine/knowledge/page_making.py': 1,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
     'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1, 'machine/app/one_turn_change.py': 2,
     'machine/app/draft_first.py': 1, 'machine/app/draft_language.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,

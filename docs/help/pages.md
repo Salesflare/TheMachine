@@ -3,7 +3,7 @@ title: Pages
 area: graph
 summary: Private pages you shape yourself, with people you know, your boards and to-dos, numbers of connected services, tables from your messages and your own words.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
 ---
 **Pages** is an experiment. When it's on for your Machine, it shows in the sidebar. Pages stay private.
@@ -46,6 +46,20 @@ Before a page says that something can't be found, your Machine checks what it ke
 Under each table it says how many messages it read for it, and from when to when. If it stops with parts still to fill, what it found stays and **Go on** continues with the rest. At your AI plan's limit it waits and goes on by itself afterwards; changes that need no looking up still work.
 
 The field only changes the page. For advice, or something to do like "email this every Monday", it offers **Open in chat**: a new to-do with your sentence filled in, which goes nowhere until you add it.
+
+## Pages made by your main AI
+
+This is being tried on a few Machines first. There, your main AI looks up what a new page needs, step by step: it counts, adds up and compares in your own data, and reads messages where that is needed. It can take a question with several parts, like "everything about Oak Joinery with its open to-dos and last mails".
+
+A page mostly takes about a minute, a large one up to three. You see what it's doing above the field, and the first rows are on the page after some ten seconds. Leave the page if you like: you get a notification when it's ready and you aren't looking at it.
+
+Numbers are worked out from your data, never typed by the AI. When a week or month is counted only in part, or messages may be missing from a list, the page says so. What it couldn't find stands at the bottom.
+
+Say in the field what to change, and the page is made again with that. What was there stays until the new one is ready, and stays when the change doesn't work or you press **Stop**. What you wrote on the page yourself stays, and a part you removed stays off. **Undo** brings the last one back. When it doesn't work out, the page says so, with **Try again**.
+
+Open a page that is older than a day and it's made again, while you look at the last one. One that you changed by hand is only made again when you ask.
+
+It works with a ChatGPT plan and GPT-6.2 Sol. With another AI, and for pages from before, pages are made and changed as described above.
 
 ## Change it
 

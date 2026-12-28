@@ -1,11 +1,11 @@
-"""What The Machine keeps about people, counted and listed for a page (machine/app/page_kept.py, machine/graph/tally.py, machine/graph/positions.py): every count is of
+"""What The Machine keeps about people, counted and listed for a page (machine/knowledge/page_kept.py, machine/graph/tally.py, machine/graph/positions.py): every count is of
 the names behind it and they add up, a part says it is a part, and titles are read by meaning, once. A real store with made-up people; the model is made up."""
 import datetime as dt
 import json
 import re
 import unittest
 
-from machine.app import page_kept
+from machine.knowledge import page_kept
 from machine.graph import positions, tally
 from machine.knowledge import living_pages, page_fill, page_shape, page_work
 from machine.owner_error import OwnerError
