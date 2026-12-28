@@ -78,9 +78,11 @@ Only want no to-dos from a list, and keep its mail? Say "Nothing from this list 
 
 Receipts, orders and payment notices are left out. Mail that came through a group address, like a Google Group, is listed under who wrote it and never unsubscribes you from the group. When the sender has no unsubscribe of their own, its row says **Unsubscribe by hand**.
 
-**Spam cleanup** checks every hour for mail from unknown senders that got past your spam filter. Obvious spam goes to your spam folder by itself (Junk in Outlook): pitches sent to everyone, scams, phishing, fake invoices, and any sender you marked as spam before in that mailbox. Nothing is deleted.
+**Spam cleanup** checks every hour for mail from unknown senders that got past your spam filter. What looks like spam waits on one to-do. Pick **Spam** or **Not spam** there: Outlook moves spam to Junk, Gmail marks it as spam. New ones join the same to-do while it’s open. A sender you marked as spam before comes with **Spam** already picked.
 
-What may be worth a look waits on one to-do, each with a short line on why: something in your field, press, an event, or a real person who wrote it for you. Pick **Spam** or **Not spam** there. New ones join the same to-do while it’s open. Mail from anyone you know is never moved, nor mail through a list or group.
+Spam that goes by itself is being tried out, so you may not have it yet. Then obvious spam goes to your spam folder without asking (Junk in Outlook): pitches sent to everyone, scams, phishing, fake invoices, and any sender you marked as spam before in that mailbox. Nothing is deleted. Mail from anyone you know is never moved, nor mail through a list or group.
+
+What may be worth a look still waits on the to-do, each with a short line on why: something in your field, press, an event, or a real person who wrote it for you.
 
 What it moved is on the routine’s card under **Moved to spam**, newest first, for 30 days: who, the subject and why. **Not spam** puts it back in your inbox and never moves that sender again. Taking it out of spam in your mailbox does the same. After a **Not spam**, it asks about that kind of mail again for a week.
 
@@ -188,7 +190,7 @@ Newsletter cleanup and Spam cleanup still end in the same to-do with a choice pe
 
 At its time your Machine reads what it needs, like your messages, meetings and the Graph, and puts the result on the Routines page. Each result says **Ready**, **Nothing new** (with why) or **Didn’t work** (with why). A run that ends without a result counts as one that didn't work, never as done.
 
-Routines only read: your messages, web pages, GitHub and sites like X in the browser. They don’t send, reply, post or change anything. They open pages they found in what they read or in a search, plain page addresses and well-known sites, never an address made up to carry what they read. Only a template changes mail: what you confirm on its to-do, and obvious spam.
+Routines only read: your messages, web pages, GitHub and sites like X in the browser. They don’t send, reply, post or change anything. They open pages they found in what they read or in a search, plain page addresses and well-known sites, never an address made up to carry what they read. Only a template changes mail: what you confirm on its to-do, and obvious spam where that goes by itself.
 
 When a routine’s job ends in a post or a message, it does everything up to that step and shows the draft, like **Would post on X:**. After a real run you get it as a to-do to approve; a test run only shows it.
 
