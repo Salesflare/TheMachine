@@ -138,7 +138,7 @@ const factPost=(id,text)=>{const p=state.profile?.[~id];
  const ad=e.target.closest('[data-ai-decide]');if(ad){ad.disabled=true;try{await sharePost(ad.dataset.aiDecide,{id:+ad.dataset.id});refresh()}catch(err){errCaught(err);ad.disabled=false;toast(err.message,true)}return}
  const fb=e.target.closest('[data-fact-back]');if(fb){fb.disabled=true;try{await sharePost('unmerge_fact',{expired:Number(fb.dataset.factBack)});toast(t('Brought back.'));refresh()}catch(err){errCaught(err);fb.disabled=false;toast(err.message,true)}return}
  const u=e.target.closest('[data-unmerge-fact],[data-unmerge-voice],[data-unmerge-skill]');if(u){u.disabled=true;try{await sharePost('unmerge_fact',u.dataset.unmergeSkill?{skill:u.dataset.unmergeSkill}:u.dataset.unmergeVoice?{channel:u.dataset.unmergeVoice}:{id:Number(u.dataset.unmergeFact)});toast('Notes restored.');refresh()}catch(err){errCaught(err);u.disabled=false;toast(err.message,true)}return}
- const ed=e.target.closest('[data-edit-fact]');if(ed){learnEdit=Number(ed.dataset.editFact);learnEditText=null;setHTML($('#facts'),learnedList());const t=$(`#learned-${learnEdit} textarea`);t?.focus();t?.setSelectionRange(t.value.length,t.value.length);return}
+ const ed=e.target.closest('[data-edit-fact]');if(ed){if(!leaveOK({typed:learnEditText!=null}))return;learnEdit=Number(ed.dataset.editFact);learnEditText=null;setHTML($('#facts'),learnedList());const t=$(`#learned-${learnEdit} textarea`);t?.focus();t?.setSelectionRange(t.value.length,t.value.length);return}
  if(e.target.closest('[data-edit-cancel]')){const id=learnEdit;learnEdit=learnEditText=null;setHTML($('#facts'),learnedList());$(`#facts [data-edit-fact="${id}"]`)?.focus();return}
  const b=e.target.closest('[data-forget]');if(!b)return;b.disabled=true;try{await factPost(Number(b.dataset.forget));if(learnEdit===Number(b.dataset.forget)){learnEdit=learnEditText=null;setHTML($('#facts'),learnedList())}toast('Removed.');refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 $('#learn-changes').addEventListener('click',async e=>{const le=e.target.closest('[data-learn-event]');if(le){openEvent(le.dataset.learnEvent,'');return}const lu=e.target.closest('[data-learn-undo]');if(!lu)return;lu.disabled=true;
@@ -154,6 +154,6 @@ let skillTyped;$('#skill-editor').oninput=()=>{skillTyped=1};
 $('#learn-skills').addEventListener('click',e=>{if(!e.target.closest('#skill-new,#skill-example,#skill-import-open,[data-skill-edit],[data-skill-share]'))return;
  if(skillTyped&&!$('#skill-editor').hidden&&!confirm(t('Close without saving your changes?')))e.stopImmediatePropagation();else skillTyped=0},true);
 // A goal's open form too, and an answer typed under its question (learning-goals.js)
-const learnHeld=()=>learnEdit!=null||!!$('#facts .fact-edit textarea')||!!$('#facts [data-goal-success] input')?.value;
+const learnHeld=()=>learnEdit!=null||!!$('#facts .fact-edit:not([data-fact-edit]) textarea')||!!$('#facts [data-goal-success] input')?.value;
 function learnDraw(){renderQuality();if(!learnHeld())setHTML($('#facts'),learnedList());setHTML($('#learn-changes'),learnChanges());renderShare();renderVotes();learnTabs()}
 if(drawnWhole)try{tabDraw('feedback','learn',learnDraw)}catch(e){errCaught(e);console.error(e)}

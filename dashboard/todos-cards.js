@@ -620,7 +620,7 @@ const ownerStepChoices=(choices,s)=>[...(s?.origin==='machine'&&s.machine_fix?[[
 // Set by hand it stays; otherwise the review or the project its thread or people are on chose it.
 // The chip opens the project's page; Project under Details opens the picker. Its Save waits for a new choice.
 const projectChip=s=>s.project_node?html`<a class="chip project-link" href="${graphHash(s.project_node.node_id)}" title="${s.project_node.name}">${raw(CHIP_ICON.project)}<span>${s.project_node.name}</span></a>`:'';
-async function cardProjectPick(id,anchor){const inChat=!!anchor.closest('.chat-main');let names=[];try{const r=await request('api/graph?view=projects');names=r.projects||[]}catch{}
+async function cardProjectPick(id,anchor){const inChat=!!anchor.closest('.chat-main');let names=[];try{const r=await request('api/graph?view=projects');names=r.projects||[]}catch(e){errCaught(e);toast(e.message,true);return}
  // The chat or card may have been drawn again while the projects came: the picker goes where its button is now
  if(!anchor.isConnected)anchor=(inChat?document.querySelector(`.chat-layout[data-chat="${CSS.escape(id)}"]`):document.getElementById('task-'+id))?.querySelector('[data-card-project]')||anchor;
  const s=(state.suggestions||[]).find(x=>x.id===id)||{},cur=s.project_node?.node_id||'';document.querySelector('.project-picker')?.remove();

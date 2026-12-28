@@ -222,7 +222,10 @@ if(preview){
     return ['.ib-who','.ib-what'].map(s=>el.querySelector(s).getBoundingClientRect().right<=a)});
    assert.deepEqual(clear,[true,true],'no words under the hover buttons');
    await shot('row-actions',item(1));
+   // The picker opens at the press; its times come when the Machine answers
+   let go;const slow=new Promise(r=>go=r),times=async route=>{if(route.request().postData().includes('"times"'))await slow;await route.fallback()};await page.route('**/api/action',times);
    await item(1).getByRole('button',{name:english('Snooze'),exact:true}).click();
+   await page.locator('#snooze-dialog[open] .snooze-presets [role=status]').waitFor();go();
    const preset=page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')});
    await preset.waitFor();await shot('snooze-dialog');await preset.click();
    await item(1).waitFor({state:'detached'});

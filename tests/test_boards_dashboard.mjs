@@ -91,6 +91,11 @@ try{
   await page.locator('.lane[data-lane="In review"] .tile[data-node="project:20"]').waitFor();await posted();
   assert.deepEqual(calls.map(c=>c.action),['graph_stage']);assert.deepEqual(calls[0].args,{node_id:'project:20',stage:'In review'});
   await page.evaluate(()=>window.lastBoardMove);  // settle the preceding menu action before the explicit refresh tests
+  // A move that fails puts back all the tile said, also who moved it there
+  const before=await page.evaluate(()=>JSON.stringify(boardNow().projects.find(p=>p.id==='project:20')));
+  await page.route('**/api/action',route=>route.request().postData().includes('graph_stage')?route.abort():route.fallback());
+  await page.evaluate(()=>boardMove('project:20','Agreed'));await page.unroute('**/api/action');
+  assert.equal(await page.evaluate(()=>JSON.stringify(boardNow().projects.find(p=>p.id==='project:20'))),before);
   // The refresh must also respect a tile that was pressed before native dragstart fires.
   const pressed=await page.locator('.tile[data-node="project:20"]').elementHandle();
   const box=await pressed.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();

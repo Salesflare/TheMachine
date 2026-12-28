@@ -18,8 +18,8 @@ function ownAiDraw(){const a=state.own_ai,after=$('#chatgpt-own')||$('#model-pan
  // never while a key is being typed
  if(box.dataset.shown!==h.s&&!box.querySelector('input')?.value){box.dataset.shown=h.s;setHTML(box,h)}
  clearTimeout(oaTimer);if(a.trying)oaTimer=setTimeout(()=>refresh().catch(()=>{}),2000)}
-async function oaUse(args){if(oaBusy)return;oaBusy=true;ownAiDraw();
- try{state.own_ai=(await setPost('own_ai',args)).own_ai}catch(err){errCaught(err);toast(err.message,true)}finally{oaBusy=false;ownAiDraw()}}
+async function oaUse(args){if(oaBusy)return;oaBusy=true;ownAiDraw();let lost;
+ try{state.own_ai=(await setPost('own_ai',args)).own_ai}catch(err){lost=args.key;errCaught(err);toast(err.message,true)}finally{oaBusy=false;ownAiDraw();const x=lost&&$('#own-ai [name=key]');if(x)x.value=lost}}  // not taken: the pasted key stays
 $('#settings-model').addEventListener('click',e=>{const b=e.target.closest('[data-oa]');if(b)oaUse({provider:b.dataset.oa})});
 $('#settings-model').addEventListener('change',e=>{const s=e.target.closest('#own-ai select');if(s)$('#own-ai [data-oa-link]').href=state.own_ai.keys.find(k=>k.provider===s.value).link});
 $('#settings-model').addEventListener('submit',e=>{const f=e.target.closest('[data-oa-key]');if(!f)return;e.preventDefault();const key=f.key.value.trim(),provider=f.provider.value;f.key.value='';if(key)oaUse({provider,key})});
