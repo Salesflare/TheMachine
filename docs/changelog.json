@@ -1149,7 +1149,9 @@
       "o3206",
       "o3133",
       "o3139"
-     ]
+     ],
+     "image": "assistants.webp",
+     "alt": "Settings, with “Add in ChatGPT” and “Add in Claude” under “Use The Machine in your AI”"
     },
     {
      "title": "I dressed up for the holidays",
@@ -1157,7 +1159,9 @@
      "help": "dashboard",
      "refs": [
       "o3299"
-     ]
+     ],
+     "image": "holidays.webp",
+     "alt": "The robot in a Santa hat, and “Happy holidays, Alex”"
     },
     {
      "title": "Tell me what you’re working toward",
@@ -1165,7 +1169,9 @@
      "app": "learning",
      "refs": [
       "o3208"
-     ]
+     ],
+     "image": "goal.webp",
+     "alt": "Two goals: run the half marathon in April, and win five new customers this quarter"
     },
     {
      "title": "I write my own meeting notes",
@@ -1174,7 +1180,9 @@
      "help": "calendar",
      "refs": [
       "o3051"
-     ]
+     ],
+     "image": "minutes.webp",
+     "alt": "The Machine’s notes of a meeting: a summary, what was decided, and who does what"
     },
     {
      "title": "Take my skills with you",
@@ -2381,7 +2389,9 @@
       "o2599",
       "o2825",
       "o2888"
-     ]
+     ],
+     "image": "inbox.webp",
+     "alt": "The Inbox, with email, Slack and WhatsApp in one list"
     },
     {
      "title": "I start when something happens",
@@ -2390,7 +2400,9 @@
      "help": "routines",
      "refs": [
       "o2947"
-     ]
+     ],
+     "image": "whenever.webp",
+     "alt": "A routine that starts when a customer reports a bug, with a test run on the last 14 days"
     },
     {
      "title": "I fill in the long forms",
@@ -2420,7 +2432,9 @@
       "o2630",
       "o2634",
       "o2629"
-     ]
+     ],
+     "image": "record.webp",
+     "alt": "The + menu in the Android app, with “Record meeting”"
     }
    ],
    "also": {
@@ -3687,7 +3701,9 @@
       "o2453",
       "o2457",
       "c935"
-     ]
+     ],
+     "image": "tasks.webp",
+     "alt": "Google Tasks, Microsoft To Do and Todoist, each syncing both ways"
     },
     {
      "title": "Your Obsidian notes",
@@ -3696,7 +3712,9 @@
      "help": "obsidian",
      "refs": [
       "o2455"
-     ]
+     ],
+     "image": "obsidian.webp",
+     "alt": "“Where do we keep the boiler manual?” in Search, answered from two Obsidian notes"
     },
     {
      "title": "Browser extension",
@@ -3724,7 +3742,9 @@
      "refs": [
       "o2414",
       "c920"
-     ]
+     ],
+     "image": "desktop.webp",
+     "alt": "The apps in Settings, with the Mac App Store button for a Mac"
     }
    ],
    "added": [
@@ -4621,7 +4641,9 @@
       "o2093",
       "c845",
       "o2092"
-     ]
+     ],
+     "image": "docedit.webp",
+     "alt": "A to-do that changes “week 2” to “week 3” in a Google Doc, before and after"
     },
     {
      "title": "Send later",
@@ -4630,7 +4652,9 @@
      "help": "send-later",
      "refs": [
       "o2016"
-     ]
+     ],
+     "image": "later.webp",
+     "alt": "When to send: in 2 hours, tomorrow, Monday, or a date you choose"
     },
     {
      "title": "Briefings that remember earlier meetings",
@@ -4640,7 +4664,9 @@
      "refs": [
       "o2013",
       "o2017"
-     ]
+     ],
+     "image": "briefing.webp",
+     "alt": "A briefing for a call: who it is with, what was agreed earlier, and what is still open"
     },
     {
      "title": "Ask a family member’s Machine",
@@ -4651,7 +4677,9 @@
       "o1939",
       "o1949",
       "c783"
-     ]
+     ],
+     "image": "family.webp",
+     "alt": "“When does the plumber come?” to Robin’s Machine, answered: “On Thursday at 8.”"
     },
     {
      "title": "The Machine on your desktop",
@@ -5977,7 +6005,9 @@
      "help": "granola",
      "refs": [
       "o1736"
-     ]
+     ],
+     "image": "granola.webp",
+     "alt": "A meeting’s notes and 32-minute transcript, marked “From Granola”"
     },
     {
      "title": "Trips in one journey",
@@ -5986,7 +6016,9 @@
      "help": "calendar",
      "refs": [
       "o1727"
-     ]
+     ],
+     "image": "trip.webp",
+     "alt": "A trip to Lisbon: the flight, a missing transfer to the hotel, and the hotel"
     },
     {
      "title": "Import knowledge from another AI",
@@ -5996,7 +6028,9 @@
      "refs": [
       "o1751",
       "c693"
-     ]
+     ],
+     "image": "otherai.webp",
+     "alt": "What ChatGPT knows, line by line, with a choice where it disagrees with what I know"
     },
     {
      "title": "Do it learns a site",
@@ -6005,7 +6039,9 @@
      "help": "skills",
      "refs": [
       "o1750"
-     ]
+     ],
+     "image": "learned.webp",
+     "alt": "A skill learned from a task: download an invoice from the supplier portal"
     }
    ],
    "added": [
@@ -6836,7 +6872,9 @@
      "refs": [
       "o1367",
       "c577"
-     ]
+     ],
+     "image": "signal.webp",
+     "alt": "Three Signal chats in the Inbox"
     },
     {
      "title": "Watch a web page",
@@ -6845,7 +6883,9 @@
      "help": "web-page",
      "refs": [
       "o1531"
-     ]
+     ],
+     "image": "webpage.webp",
+     "alt": "The address of a page to watch, for changes that matter"
     },
     {
      "title": "Write an email from any address",
@@ -6855,7 +6895,9 @@
      "refs": [
       "o1329",
       "c567"
-     ]
+     ],
+     "image": "compose.webp",
+     "alt": "A new email to Hanne, written in The Machine"
     },
     {
      "title": "Bills to pay by hand",
@@ -6865,7 +6907,9 @@
      "refs": [
       "o1328",
       "o1336"
-     ]
+     ],
+     "image": "invoice.webp",
+     "alt": "A to-do to pay the water bill, with the amount, the account and the reference"
     }
    ],
    "added": [
@@ -9103,7 +9147,9 @@
       "c318",
       "c314",
       "c319"
-     ]
+     ],
+     "image": "phone.webp",
+     "alt": "The phone apps in Settings, for iPhone, iPad and Android"
     },
     {
      "title": "Search a year back",
@@ -9114,7 +9160,9 @@
       "o700",
       "o708",
       "o713"
-     ]
+     ],
+     "image": "yearback.webp",
+     "alt": "A search for “lisbon” in the Inbox, with emails and a WhatsApp message from months ago"
     },
     {
      "title": "Microsoft Teams connection",
@@ -9124,7 +9172,9 @@
      "refs": [
       "o792",
       "c409"
-     ]
+     ],
+     "image": "teams.webp",
+     "alt": "Three Microsoft Teams chats in the Inbox"
     },
     {
      "title": "Google Docs in to-dos",
@@ -9136,7 +9186,9 @@
       "c403",
       "o779",
       "c419"
-     ]
+     ],
+     "image": "gdocs.webp",
+     "alt": "A to-do that adds a line to a Google Doc once you approve it"
     }
    ],
    "added": [
@@ -10940,7 +10992,9 @@
      "refs": [
       "o443",
       "c259"
-     ]
+     ],
+     "image": "connected.webp",
+     "alt": "ChatGPT and Claude under Connected AIs, each with what it may read or edit"
     },
     {
      "title": "Talk live",
@@ -10964,7 +11018,9 @@
      "refs": [
       "o449",
       "c260"
-     ]
+     ],
+     "image": "weekly.webp",
+     "alt": "Two to-dos that come back: one every 3 days, one weekly"
     },
     {
      "title": "Calendar booking link",
@@ -10978,7 +11034,9 @@
       "c277",
       "c279",
       "c281"
-     ]
+     ],
+     "image": "picktime.webp",
+     "alt": "A reply to Carol with a “Pick a time” booking link in the draft"
     }
    ],
    "added": [
