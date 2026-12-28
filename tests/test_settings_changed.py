@@ -59,16 +59,18 @@ class SettingsChangedTests(unittest.TestCase):
             team_learnings.set_pref(db, 'auto', 'off')
             error_feed.set_on(db, False)
             voice_input.set_prefs(db, {'language': 'nl', 'talk_voice': 'marin'}, False)
-        self.assertEqual(self.names(), ['notify_digest_email', 'notify_evening_telegram', 'voice_language', 'talk_voice', 'meet_asks', 'help_topics',
-                                        'learnings_auto', 'learnings_vote', 'error_reports'])
+        self.assertEqual(self.names(), ['notify_digest_email', 'notify_evening_telegram', 'voice_language', 'talk_voice', 'meet_asks'])
 
-    def test_the_level_is_named_only_at_careful_and_automatic_not_when_it_went_along(self):
+    def test_a_no_to_sharing_is_never_named_and_neither_is_careful(self):
         with self.store.connect() as db:
             security_levels.set_pref(db, 'learnings', 'off')
-        self.assertEqual(self.names(), ['learnings'])
+            help_topics.set_on(db, False)
+            team_learnings.set_pref(db, 'vote', 'off')
+            error_feed.set_on(db, False)
+        self.assertEqual(self.names(), [])
         with self.store.connect() as db:
             security_levels.apply(db, 'careful')
-        self.assertEqual(self.names(), ['security_level', *settings_changed.SECURITY])
+        self.assertEqual(self.names(), list(settings_changed.SECURITY))
 
     def test_a_connections_history_is_named_once_and_never_which(self):
         with self.store.connect() as db:

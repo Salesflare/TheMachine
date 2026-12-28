@@ -3,7 +3,8 @@ choose for them. A hosted Machine's agent asks for it for its health report; a s
 
 A name says that a setting differs from its default, never what it was set to. For a switch those are the same: one that is on by
 default and named here is off. Compared by value: a choice that equals the default is not named, and neither is a time The Machine
-moved by itself. Only names from NAMES, one each: never which connection, person or Fleet it is about. Left out are the ones that say
+moved by itself. Only names from NAMES, one each: never which connection, person or Fleet it is about. Left out are
+a person's no to sharing (learnings, help topics, error reports, and the Careful level, which turns those off), the ones that say
 something about people or work (rules for a Fleet or Family, a connected AI's access, addresses, own words), and what only a
 browser knows (light mode, the holiday look). Reads only."""
 import json
@@ -17,14 +18,13 @@ from machine.voice import voice_input
 from timeutil import WORK_HOURS_DEFAULT, digest_floor, work_hours
 
 DIGEST_DEFAULT = '08:30'  # App.hours
-SECURITY = ('notify_text', 'save_logins', 'people_lookup', 'meet_asks', 'learnings', 'help_topics')
+SECURITY = ('notify_text', 'save_logins', 'people_lookup', 'meet_asks')
 NAMES = (
     'work_days', 'work_from', 'work_until', 'snooze_time', 'digest_time', 'evening_time', 'recap', 'recap_time', 'time_format',
     *(f'notify_{kind}_{place}' for kind, places in notify.DEFAULTS.items() for place in places),
     'voice_engine', 'voice_accuracy', 'voice_language', 'talk_voice',
     'meet_minutes', 'meet_buffer', 'meet_prefer', 'meet_brand', 'take_line', 'history',
-    'chat_model', 'chat_fast', 'codex_place', 'claude_place', 'try_next', 'family_invites', 'security_level',
-    *SECURITY, 'learnings_auto', 'learnings_vote', 'error_reports')
+    'chat_model', 'chat_fast', 'codex_place', 'claude_place', 'try_next', 'family_invites', *SECURITY)
 
 
 def _rows(db, sql):
@@ -53,7 +53,6 @@ def _from_config(config):
 
 
 def _from_db(db, config):
-    learnings = _rows(db, "SELECT key,value FROM team_learning_prefs WHERE key IN ('offer','auto','vote')")
     voice = _rows(db, 'SELECT key,value FROM voice_prefs')
     meets = _rows(db, 'SELECT key,value FROM meet_prefs')
     talk = [voice[k] for k in ('talk_voice', 'talk_voice_live') if k in voice]
@@ -69,12 +68,7 @@ def _from_db(db, config):
             'history': any(history.depth(config, None, choice) != general for choice in depths.values()),
             'try_next': 'off' in _rows(db, 'SELECT name,value FROM try_state'),
             'family_invites': _rows(db, "SELECT key,value FROM fleet_meta WHERE key='family_invite_suggest'").get('family_invite_suggest') == 'false',
-            'security_level': security_levels.label(db) == 'careful',  # its parts are named too; one changed alone is only named itself
-            **{k: security_levels.pref(db, k) != security_levels.OWN[k][0] for k in SECURITY},
-            # off along with the offer: that one is named, this one wasn't chosen
-            'learnings_auto': learnings.get('auto', 'on') != 'on' and learnings.get('offer', 'on') != 'off',
-            'learnings_vote': learnings.get('vote', 'on') in ('ask', 'off'),
-            'error_reports': _rows(db, "SELECT key,value FROM error_feed_prefs WHERE key='on'").get('on') == 'off'}
+            **{k: security_levels.pref(db, k) != security_levels.OWN[k][0] for k in SECURITY}}
 
 
 def report(db, config):
