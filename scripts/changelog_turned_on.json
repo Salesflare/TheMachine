@@ -238,10 +238,10 @@
    "week": "2026-12-28",
    "what": "Work waits out a limit",
    "who": "everyone",
-   "after": "Out since December 28.",
+   "after": "Out since December 28. An ended sign-in waits the same way only without OpenClaw: say so once that is everyone.",
    "title": "Out of AI? I wait and carry on",
    "help": "model",
-   "text": "When your ChatGPT or Claude plan hits its limit, what you asked for stays in place. I say why it waits, look again every half hour or so, and go on when there’s room. The same when you have to sign in again."
+   "text": "When your ChatGPT or Claude plan hits its limit, what you asked for stays in place. I say why it waits, look again every half hour or so, and go on when there’s room."
   },
   {
    "week": "2026-12-28",
@@ -315,6 +315,6 @@
   "own_cards"
  ],
  "waiting_also": {
-  "2026-12-28": "Claude Opus 5.6 takes over from 5.5, up to 12 calendar changes are one press, and Search finds words inside Japanese, Chinese and Thai messages. A LinkedIn sequence that stops says why, with the button that fixes it."
+  "2026-12-28": "Claude Opus 5.6 takes over from 5.5, and Search finds words inside Japanese, Chinese and Thai messages. A LinkedIn sequence that stops says why, with the button that fixes it."
  }
 }
