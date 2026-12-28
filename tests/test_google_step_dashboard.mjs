@@ -139,6 +139,13 @@ try{
    await pane.locator('[data-google="field"]').click();await pane.locator('#connect-answer').waitFor();
    await context.close();
   }
+  for(const [at,more] of [[AWAY,{home:true}],[HERE,{here:true}]]){ // another service's page (Trakkr) comes back by itself: never an address to paste
+   const {context,pane,text}=await open(at,run(2,{name:'Example',...more}));
+   assert.match(await text(),/Example’s page\. This goes on by itself once you’re in\./);
+   const [other]=await Promise.all([context.waitForEvent('page'),pane.locator('[data-google="open"]').click()]);await other.close();
+   await pane.getByText('Waiting for Example…').waitFor();assert.doesNotMatch(await text(),/paste|copy/i);assert.equal(await pane.locator('input').count(),0);
+   await context.close();
+  }
   { // listening there means nothing to a browser on another device
    const {context,pane}=await open(AWAY,run(2,{here:true}));
    assert.equal(await pane.locator('#connect-answer').count(),1);await context.close();

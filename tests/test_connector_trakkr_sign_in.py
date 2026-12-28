@@ -1,6 +1,7 @@
 """Trakkr with its sign-in (connectors/trakkr.py, Tools and sign_in): a made-up Trakkr over real http on this computer. It signs
 in on a page of its own and answers its MCP tools as Trakkr's documentation says: event-stream replies, each tool's endpoint JSON as
 text, no output schema, a 401 that names its metadata. The brands and numbers are made up; nothing goes to Trakkr."""
+import contextlib
 import http.server
 import json
 import socket
@@ -23,7 +24,7 @@ from machine.credentials import own_chatgpt, tool_sign_in
 from machine.credentials.vault import FileKey
 import machine.main as machine_main
 import machine.sources.connectors as connectors
-from machine.sources import reading as sources
+from machine.sources import google_step, reading as sources
 from machine.web.handler import make_handler
 import onboarding
 
@@ -114,7 +115,7 @@ class Page:
 
     def __init__(self, secrets=None, answers=None, press=None, home=''):
         self.ui, self.asked = onboarding.WebUI(wait=2), []
-        self.ui.home, self.press = home, press or self.allow
+        self.ui.home, self.ui.here, self.press = home, not home, press or self.allow
         if answers is not False:
             self.ui.prefill(answers or {'part of your life': 'work:Example', 'company': 'work:Example', 'You already have': 'add another Trakkr account'}, secrets)
         real = self.ui._ask
@@ -285,7 +286,24 @@ class SignedIn(unittest.TestCase):
             self.assertFalse(trakkr.sign_in(self.config, dict(trakkr.SETUP['account']), ui))
         self.assertEqual(self.registered, [])
 
-    def test_from_another_device_the_address_is_pasted_and_what_goes_wrong_asks_again(self):
+    def test_it_never_starts_where_the_page_can_not_come_back_by_itself(self):
+        for why in ('another address', 'the port is taken', 'refused'):
+            page = Page(home='https://machine.example/tool-sign-in' if why == 'refused' else '')
+            page.ui.here = why == 'the port is taken'
+            real = tool_sign_in.register
+
+            def no(ways, redirect, opener=None, hosts=()):
+                if redirect.startswith('https:'):
+                    raise tool_sign_in.Refused('no_registration')
+                return real(ways, redirect, opener, hosts)
+            with self.subTest(why), mock.patch.object(tool_sign_in, 'register', no), \
+                    mock.patch.object(google_step.http.server.ThreadingHTTPServer, '__init__', side_effect=OSError) if why == 'the port is taken' else contextlib.nullcontext(), \
+                    self.assertRaisesRegex(onboarding.SetupError, 'can’t come back to this address') as caught:
+                self.connect(page)
+            self.assertIn('computer your Machine runs on', caught.exception.fix)
+            self.assertEqual((page.asked, self.saved()['accounts'], self.kept()), ([], [], {}))
+
+    def test_what_goes_wrong_asks_again(self):
         turns = iter([lambda page, asked: page.paste('https://trakkr.ai/settings'),
                       lambda page, asked: page.paste(asked['redirect_uri'] + '?error=access_denied&state=' + asked['state']),
                       lambda page, asked: page.paste(asked['redirect_uri'] + '?code=c&state=' + asked['state']),
