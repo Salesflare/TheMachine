@@ -38,6 +38,8 @@ A time counts as free only when your calendar says so. Your Machine offers none 
 
 No Machine there, or no answer: the email draft gets a link where they pick one of your free times. Their pick is a to-do with **Book it**; nothing is booked before you tap it.
 
+A Google sign-in that [only reads your calendar](google-calendar.md#what-it-can-do) can't book. Then your Machine doesn't ask theirs: your email draft gets that link. **Book it** on their pick gives you an email with the time, to check and send.
+
 The link shows only free times, by the same rules, and nothing else about you. It ends once the meeting is booked, or after 14 days. The email shows it as "Pick a time". At the bottom, the page says "Alex's Machine found these times. Get yours.", with your first name. Turn that off with **Footer on booking links**. Each link and pick shows in Activity.
 
 ## A Machine on your own computer

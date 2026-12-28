@@ -504,6 +504,10 @@ def as_approved(action, event, key=''):
     return same_fields(body(action, key), event)
 
 
+class ReadOnly(OwnerError):
+    """The sign-in, or this calendar, may only be read: the same change is refused every time. Nothing was changed."""
+
+
 class CalendarTransport:
     """Runs one approved calendar change: checks first (the calendar, the sign-in's permission, the event), then one
     write. An unknown outcome is checked by reading the event back, never by writing again."""
@@ -528,13 +532,13 @@ class CalendarTransport:
         if action.get('guests') and not own(account):
             raise OwnerError('Invites go out from your own calendar only. Nothing was changed.')
         if not next_actions.granted_scopes(self.config, self.credential, account) & WRITE_SCOPES:
-            raise OwnerError('This Google sign-in can only read calendars. Nothing was changed.')
+            raise ReadOnly('This Google sign-in can only read calendars. Nothing was changed.')
         try:
             entry = self.get(account, 'calendarList.get', {})
         except Exception:
             raise OwnerError('I couldn’t check that calendar. Nothing was changed.') from None
         if entry.get('accessRole') not in ('writer', 'owner'):
-            raise OwnerError(f'{name(account)} is shared with you to view only. Its owner can share it with “Make changes to events”. Nothing was changed.')
+            raise ReadOnly(f'{name(account)} is shared with you to view only. Its owner can share it with “Make changes to events”. Nothing was changed.')
         if action['op'] == 'create' and action.get('guests'):
             self.twin(account, action)
         if action['op'] != 'create':
