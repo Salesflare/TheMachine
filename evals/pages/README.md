@@ -132,3 +132,19 @@ What keeps SQL written by the model safe: `docs/development.md`, "SQL written by
 `requests-blind-4.json`: 60 requests with their right answers, by a writer who sees only the made-up world and one line on what Pages is: a normal mix as people ask, not a hard selection. The code is frozen at 7fb0737c5. Each runs twice.
 The judge follows the rule for "not found" (`BY_RULE` in `run_queries.py`, `--by-rule`): what was asked for by name or kind and isn't there, and one line on what may be incomplete; more or less than that is a fault only when it is untrue.
 Needed: 51 of 60 (85%) good in both runs, and no wrong number that a reader would act on. A true number without its limits is a fault, not a wrong number. No more tuning after it.
+
+### The blind set, twice (code of 7fb0737c5, unchanged)
+
+| | needed | got |
+|---|---|---|
+| good in both runs | 51 of 60 | 49 (82%; 54 and 52 in each run) |
+| wrong number a reader would act on | none | none by the judge; by hand one page of 120 (726, once) |
+| median time | | 11 s (slowest 44 s; 11 of 120 over 25 s) |
+| cost of a page | | $0.022 on average, $0.066 at most |
+
+Not passed, two short. The writer's copy of `world.py` had `truth()` in it, which it read before writing: its subjects overlap with the earlier sets. It saw no earlier requests, results or code. Take `truth()` out next time.
+All 120 pages were read next to their right answers after the judge's marks were known.
+- 726 once: the German mail of one subscription wasn't found, so the total was €35.99 a month and not €74.99. The page says "from 2 messages, others may be missing", so the judge didn't call it a wrong number. Somebody would still act on it.
+- 739 once: "customer mails I haven't answered" had six mails and left out the two complaints and four more, without a word on it. The most harmful one.
+- 747 both runs: the wishes per channel were right, without the total they asked for. 749 once: four meetings, right, without saying that the calendar starts on 19 October. 754 once: that being on schedule isn't known, without the runs per week that the other run had.
+- The judge can be argued with on 705 (both runs: Robin isn't in the list of who comes), 711 (both: "last contact" doesn't say it was their mail), 717, 733, 752 and 759 (once each: nearly the same page was good in the other run). These count as failed.
