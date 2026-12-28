@@ -62,6 +62,13 @@ def calendars(config):
     return [a['id'] for a in own_addresses.own_accounts(config) if own_addresses.own_calendar(a) and a.get('signals') is not False]
 
 
+def stopped(config, account_id):
+    """Whether this account isn't read any more: disconnected, or its Read events is off. What it said stays in the
+    history, but a meeting ahead on it may have moved or gone since, so it is not told or prepared any more."""
+    accounts = (config or {}).get('accounts')
+    return accounts is not None and not any(a.get('id') == account_id and a.get('signals') is not False for a in accounts)
+
+
 def known(db, account_id, current):
     """The span (from, until) of one calendar that is known now, or None."""
     try:

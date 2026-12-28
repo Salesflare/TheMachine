@@ -311,14 +311,16 @@ def due(start, current, tz, hours=None, team=False):
     return timeutil.is_work_day(local, hours) and timeutil.in_hours(local, hours)
 
 
-def upcoming(db, current, owned, owner_emails, owner_domains, tz, hours=None, days=AHEAD_DAYS):
+def upcoming(db, current, owned, owner_emails, owner_domains, tz, hours=None, days=AHEAD_DAYS, stopped=lambda account_id: False):
     """The meetings whose briefing is due now: [{'id', 'account_id', 'key', 'title', 'start', 'meta', 'guests'}],
-    soonest first. One on two calendars (one iCalUID) shows once."""
+    soonest first. One on two calendars (one iCalUID) shows once. stopped: whether that calendar isn't read any more."""
     rows = db.execute("SELECT id,account_id,source_id,title,body,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
                       'AND occurred_at>? AND occurred_at<? ORDER BY occurred_at,id',
                       (current.isoformat(), (current + dt.timedelta(days=days)).isoformat())).fetchall()
     out, seen = [], set()
     for r in rows:
+        if stopped(r['account_id']):
+            continue
         try:
             meta = json.loads(r['metadata'] or '{}')
         except ValueError:

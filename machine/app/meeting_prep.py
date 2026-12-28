@@ -15,6 +15,7 @@ import i18n
 from machine.learning import loop as learning_loop
 from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
+from machine.meetings import calendar_busy
 from machine.people import person_summary
 from machine import model_reply, openclaw_cli, owner_name, signin_search
 from machine.config import LOG
@@ -99,8 +100,11 @@ class MeetingPrepApp:
         current = dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
             emails, domains = self.meeting_prep_owner(db)
-            keys = {m['key'] for m in meeting_prep.upcoming(db, current, calendar_owned, emails, domains, local_tz())}
+            keys = {m['key'] for m in meeting_prep.upcoming(db, current, calendar_owned, emails, domains, local_tz(), stopped=self.meeting_prep_stopped)}
             return len(keys - meeting_prep.judged(db, keys))
+
+    def meeting_prep_stopped(self, account_id):
+        return calendar_busy.stopped(self.config, account_id)
 
     def meeting_prep_owner(self, db):
         owner = graph.Owner({'accounts': self.config.get('accounts', [])}, db)
@@ -122,7 +126,7 @@ class MeetingPrepApp:
                 passed['day'] = self.meeting_prep_waiting()
                 return None
             emails, domains = self.meeting_prep_owner(db)
-            found = meeting_prep.upcoming(db, current, calendar_owned, emails, domains, local_tz())
+            found = meeting_prep.upcoming(db, current, calendar_owned, emails, domains, local_tz(), stopped=self.meeting_prep_stopped)
             done = meeting_prep.judged(db, [m['key'] for m in found])
             series = lambda m: bool(m['meta'].get('recurring_event_id'))
             room = meeting_prep.recurring_today(db, (current - dt.timedelta(days=1)).isoformat()) < meeting_prep.RECURRING_PER_DAY
