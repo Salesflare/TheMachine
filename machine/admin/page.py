@@ -7,7 +7,7 @@ import datetime as dt
 import json
 
 from machine import owner_name
-from machine.admin import find, lines, papers, rows, sieve, subs
+from machine.admin import documents, find, lines, manuals, own, papers, rows, sieve, subs
 from machine.routines import subscriptions
 from machine.admin.checks import plain
 from machine.graph import core as graph
@@ -33,8 +33,8 @@ def _day(value):
 def _view(row_id, row):
     """What the page shows of a row: what its messages say, and which message says it."""
     keep = ('supplier', 'number', 'bought_on', 'bought_by', 'items', 'parcels', 'total', 'currency', 'paid', 'refunds', 'canceled', 'return', 'warranty',
-            'side', 'side_by', 'papers', 'unconfirmed', 'only_parcel', 'set')
-    return {'id': row_id, **{k: row[k] for k in keep if row.get(k)}}
+            'side', 'side_by', 'papers', 'unconfirmed', 'only_parcel', 'set', 'files', 'serial')
+    return {'id': row_id, **{k: row[k] for k in keep if row.get(k)}, **({'loose': True} if own.loose(row) else {})}
 
 
 def _read(db, ids):
@@ -113,7 +113,7 @@ def reading(db, stamp):
 def shown(db, stamp):
     """The page as it opens."""
     today = stamp[:10]
-    return {'today': today, **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': subs.section(db, today, FIRST), 'all': listed(db), 'reading': reading(db, stamp)}
+    return {'today': today, **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': subs.section(db, today, FIRST), 'docs': documents.section(db, today, FIRST), 'all': listed(db), 'reading': reading(db, stamp)}
 
 
 def files(db, row_id):
@@ -127,7 +127,7 @@ def files(db, row_id):
     return out
 
 
-def _again(app, refs, today):
+def again(app, refs, today):
     """Only what this correction touched is worked out now; what else waits goes on in its own time."""
     names = ['again:' + r for r in refs]
     for _ in range(TRIES):
@@ -135,15 +135,16 @@ def _again(app, refs, today):
             return
 
 
-def change(app, row_id, said, stamp):
-    """Keep a correction and work its row out again. {'undo': its id}, or {} when the row is no more."""
-    kind = 'not' if said is None else 'set'
+def change(app, row_id, said, stamp, kind='set'):
+    """Keep a correction and work its row out again. {'undo': its id}, or {} when the row is no more. said: None (not theirs), a dict, or a
+    function of the database that keeps it and gives its id."""
+    kind = 'not' if said is None else kind
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        kept = rows.correct(db, row_id, kind, said, stamp)
+        kept = said(db) if callable(said) else rows.correct(db, row_id, kind, said, stamp)
         refs = rows.refs(db, kept) if kept else []
     if kept:
-        _again(app, refs, stamp[:10])
+        again(app, refs, stamp[:10])
     return {'undo': kept} if kept else {}
 
 
@@ -153,7 +154,7 @@ def choose(app, row_id, choice, stamp):
         db.execute('BEGIN IMMEDIATE')
         refs, way = subs.choose(db, row_id, choice, stamp)
     if refs:
-        _again(app, refs, stamp[:10])
+        again(app, refs, stamp[:10])
     signature = graph.person_name(owner_name.full_name(app.config)).strip()[:80]
     return {'choice': choice, **({'draft': subscriptions.draft(way, signature)} if choice == 'cancel' else {})}
 
@@ -172,10 +173,14 @@ def act(app, args, stamp):
                 return section(db, args['kind'], stamp[:10])
             if op == 'section' and args.get('kind') == 'subs':
                 return subs.section(db, stamp[:10], SECTION)
+            if op == 'section' and args.get('kind') == 'docs':
+                return documents.section(db, stamp[:10], SECTION)
             if op == 'search':
                 return search(db, str(args.get('text') or '')[:200])
             if op == 'files':
-                return {'files': files(db, row_id)}
+                return {'files': files(db, row_id), 'manuals': manuals.askable(db, row_id, stamp)}
+    if op == 'manual':
+        return app.admin_manual(row_id, args.get('n'), stamp, bool(args.get('wait')))
     if op == 'choose':
         return choose(app, row_id, args.get('choice') or None, stamp)
     if row_id.startswith('r:') and (op == 'off' and args.get('kind') == 'subs' or op == 'undo'):
@@ -183,8 +188,24 @@ def act(app, args, stamp):
             db.execute('BEGIN IMMEDIATE')
             done = subs.off(db, row_id, op == 'off')
         return {'done': done, **({'undo': row_id} if done and op == 'off' else {})}
-    if op == 'off' and args.get('kind') in (*lines.KINDS, 'subs', 'all'):
+    if op == 'off' and args.get('kind') in (*lines.KINDS, 'subs', 'docs', 'all'):
         return change(app, row_id, None if args['kind'] == 'all' else {'hide_' + args['kind']: True}, stamp)
+    if op == 'details':
+        with app.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            said = own.details(db, row_id, args, stamp[:10])
+        return change(app, row_id, said, stamp) if said else {}
+    if op == 'near':
+        with app.store.connect() as db:
+            return {'rows': own.near(db, row_id, papers.areas(app.config.get('accounts') or []))}
+    if op == 'join':
+        return change(app, row_id, lambda db: own.join(db, row_id, str(args.get('with') or '')[:80], stamp), stamp)
+    if op == 'apart' and isinstance(args.get('event'), int):
+        return change(app, row_id, {'event': args['event']}, stamp, 'apart')
+    if op == 'arrived':
+        return change(app, row_id, {'arrived': stamp[:10]}, stamp)
+    if op == 'unfile':
+        return change(app, row_id, lambda db: own.unfile(db, row_id, str(args.get('file')), stamp), stamp)
     if op == 'mine':
         return change(app, row_id, {'mine': True}, stamp)
     if op == 'until' and args.get('field') in (RETURN, WARRANTY):
@@ -194,6 +215,6 @@ def act(app, args, stamp):
             db.execute('BEGIN IMMEDIATE')
             refs = rows.take_back(db, args['undo'])
         if refs:
-            _again(app, refs, stamp[:10])
+            again(app, refs, stamp[:10])
         return {'done': bool(refs)}
     raise ValueError(op)
