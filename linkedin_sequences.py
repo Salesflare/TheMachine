@@ -66,6 +66,7 @@ from timeutil import in_hours, is_work_day, local_tz, now as now_iso
 READER = Path(__file__).resolve().parent / 'integrations' / 'linkedin_inbox.py'
 EXPIRE_DAYS, CAP, HOURLY = 21, 20, 5
 PASS_SECONDS = 120
+SCAN_PAGES, SCAN_OVERLAP_MS = 6, 3600000  # reads for an answer before a message, and how far before the sync's last whole scan
 SEND_ORDER = 'due_at,id'
 CHECK_MINUTES = 30   # how often pending invites are checked for an accept
 NOTE_MAX = 200       # the reader's limit on an invite note
@@ -1590,6 +1591,31 @@ def theirs(p, m):
                                             or p['name'] and folded(m.get('from')) == folded(p['name'])))
 
 
+def _wrote(connect, reader, s, row, at):
+    """What stops a message right before it goes: they wrote since they were added, or a read that didn't complete; else
+    None. What LinkedIn's own sync has is read here; from its last whole scan on, LinkedIn is, every page of it."""
+    since = int(_at(row['started_at']).timestamp() * 1000)
+    with connect() as db:
+        known = db.execute('SELECT state FROM checkpoints WHERE account_id=?', (s['account'],)).fetchone() if _has(db, 'checkpoints') else None
+        whole = (json.loads(known[0] or '{}') if known else {}).get('completed_ms')
+        wrote = bool(replied(db, [row]))
+    since, state = max(since, whole - SCAN_OVERLAP_MS) if type(whole) is int else since, {}
+    for _ in range(SCAN_PAGES):
+        if wrote:
+            break
+        code, out, err = reader('sync', '--since', str(since), '--state', json.dumps(state))
+        if code or not isinstance((out or {}).get('messages'), list):
+            return _trouble(connect, s, 'sync', (code, out, err), at)
+        wrote, state = any(theirs(row, m) for m in out['messages']), out.get('state') or {}
+        if not wrote and not out.get('more'):
+            return None
+    if not wrote:  # more than that to read: their answer may be in what is left
+        return _trouble(connect, s, 'sync', (0, None, ''), at)
+    with connect() as db:
+        _end(db, row['id'], 'stopped', 'replied', at)
+    return {'stopped': row['id'], 'why': 'replied'}
+
+
 def message(connect, reader, row, s, x, at, still=lambda: True):
     if x['when'] == 'connected':
         preview, done = _profile(connect, reader, s, row, at)
@@ -1605,13 +1631,8 @@ def message(connect, reader, row, s, x, at, still=lambda: True):
             row = db.execute('SELECT * FROM linkedin_welcome_people WHERE id=?', (row['id'],)).fetchone()
     # what they wrote since they were added, read fresh on the account it sends from: a reply stops it, and a read
     # that doesn't complete means no message now
-    code, out, err = reader('sync', '--since', str(int(_at(row['started_at']).timestamp() * 1000)), '--state', '{}')
-    if code or not isinstance((out or {}).get('messages'), list):
-        return _trouble(connect, s, 'sync', (code, out, err), at)
-    if any(theirs(row, m) for m in out['messages']):
-        with connect() as db:
-            _end(db, row['id'], 'stopped', 'replied', at)
-        return {'stopped': row['id'], 'why': 'replied'}
+    if done := _wrote(connect, reader, s, row, at):
+        return done
     target, person = _target(row), dict(row)
     if not row['conversation']:  # the profile again: the one invited (pinned at the invite), or nothing goes
         code, out, err = reader('send', *target, '--text', x['text'], '--json')
