@@ -157,7 +157,7 @@ class Loop(unittest.TestCase):
         self.assertEqual(len(app.prompts), owner_tools.ROUNDS)
         self.assertIn('No more tool calls', app.prompts[-1])
         self.assertEqual(len(app.calls), owner_tools.ROUNDS - 1)  # what the last round still asks for is never run
-        self.assertRegex(logged.output[-1], r'owner ask surface=slack outcome=no_answer rounds=\d calls=\d model_ms=\d+ tool_ms=\d+ total_ms=\d+')
+        self.assertRegex(logged.output[-1], r'owner ask surface=slack outcome=no_answer rounds=\d calls=\d tools=[a-z_,]+ model_ms=\d+ tool_ms=\d+ total_ms=\d+')
         self.assertNotIn('loop forever', ' '.join(logged.output))  # ids and numbers only, never words
 
     def test_a_plain_reply_is_the_answer_and_a_failed_turn_says_why(self):
