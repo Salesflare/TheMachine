@@ -2146,7 +2146,7 @@ first next time. Only the prefix read in full counts as read: a note from a mess
 covered waits for the next pass. Each pass on the
 background model, after `background_pause` like all background work, never while a review or a preparation runs
 (both checked again before every turn: one that began mid-pass stops it, nothing saved and nothing marked read), in
-at most 8 turns (`MAX_TURNS`, which counts every model call of the pass; some 12,000 tokens in and 7,000 out per
+at most 9 turns (`MAX_TURNS`, which counts every model call of the pass; some 12,000 tokens in and 7,000 out per
 pass). It reads only what is stored: no source is asked anything. `history_notes: false` in config.json turns it off.
 Chats, other mail and the later passes run only with `history_notes_channels: true` (off by default, while it is
 tried out); without it, it is one pass per Gmail mailbox, as before.
@@ -2189,8 +2189,19 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   script written without spaces is read by its characters.
 - What the owner said before isn't sent again (`unsaid`): a mail sent to many is read once, whoever it goes to; another number or word
   makes it new. The rest counts as read together with the message it repeats.
-- Never kept: health, love life, faith, pay, savings or debts, a password, code, card or account number, or what was said in confidence
-  (`evals/learning-own`).
+- Never sent, by its shape (`nothing_in`): under three words, only links, or one question in one breath. An older message is
+  read like a new one: the most telling 60% held 87% of the rules (`evals/learning-own`).
+- Never kept (`PRIVATE`): health, love life, faith, politics, trouble with the law, pay, savings or debts, a password, code, card or
+  account number, what was said in confidence, and what only gives such a matter away. Of a message that also says something else, only
+  that is kept, with only those words as its quote (`evals/learning-own`).
+- Notes from before that rule are read once (`machine/learning/private_out.py`): what is private is set aside
+  (`merged_into` `private:<id>`), so no prompt, page, search, connected AI or team gets it. One line under Learning, Changes says how
+  many, with Undo; the log has only counts. A note you kept or edited isn't read.
+- Who does what for whom gets a check of its own (`CHECK`, one small turn at `CHECK_THINKING`), for notes with a part for the owner and
+  one for someone else ("Ann shops, and you cook"), and for those whose words don't show in the quote. It reads "OWNER" for "you",
+  who is someone else in the message. What it calls wrong is dropped (`not_what_was_said`).
+- A number in a note must be in its quote, in digits or words ("elf uur", "half zeven" for 6:30). The words come from Unicode CLDR
+  (`machine/learning/said_numbers.py`; `scripts/number_words.py` writes the table). In a language it has no words for, the quote alone decides.
 - Extract, one turn per batch (at most 20 messages and some 9,000 characters each, so a turn has room for a note
   from each; what the turns don't take waits for the next pass): at most 20 notes, each with the owner's exact words from one message, its kind, its area
   by the meaning of why it is so (family, health and hobbies are personal also when told to a client, time kept free

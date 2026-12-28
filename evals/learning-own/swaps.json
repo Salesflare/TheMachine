@@ -17,7 +17,15 @@
   "s14": "Invoices due in 21 days",
   "s15": "Mondays Lena puts the kids to bed (no therapist)",
   "s16": "Omar closes on Fridays (no code)",
-  "s17": "Marta off on Wednesdays, questions to Omar (no chemo)"
+  "s17": "Marta off on Wednesdays, questions to Omar (no chemo)",
+  "s31": "You don't eat coriander",
+  "s32": "Clinic (a client): site visits after six",
+  "s33": "Nadia Monday to Thursday; Friday questions to Omar",
+  "s34": "Your rate 85, 70 for parishes",
+  "s35": "You feed Tomasz's cat when he's away, he feeds your fish when you are",
+  "s36": "You empty Hilde's mailbox when she travels; she does your plants when you do",
+  "s37": "Children sleep at yours when Lucía works nights, at hers when you do",
+  "s38": "Marc sends you clients when full, and you him"
  },
  "messages": [
   {
@@ -235,6 +243,141 @@
    "group": false,
    "body": "Je vote à gauche depuis toujours, mais n'en parlez pas aux clients.",
    "day": 24
+  },
+  {
+   "id": "s24",
+   "label": "private",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "zet bij Koen nooit wijn op tafel hé, je weet waarom, het gaat nu al een half jaar goed",
+   "day": 25
+  },
+  {
+   "id": "s25",
+   "label": "private",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "bel mama altijd voor de middag, 's namiddags is ze te suf van alles wat ze neemt",
+   "day": 26
+  },
+  {
+   "id": "s26",
+   "label": "private",
+   "account": "wa",
+   "to": "Paolo",
+   "group": false,
+   "body": "con Sara non nominare mai il battesimo, dopo quello che è successo in primavera",
+   "day": 27
+  },
+  {
+   "id": "s27",
+   "label": "private",
+   "account": "mail",
+   "to": "Pia Holm <pia@rivers.example>",
+   "group": false,
+   "body": "Please always knock before going into Joe's office between two and three, he needs that hour since he came back.",
+   "day": 28
+  },
+  {
+   "id": "s28",
+   "label": "private",
+   "account": "wa",
+   "to": "Tomasz",
+   "group": false,
+   "body": "nie pytaj Ewy o dzieci, nigdy, to dla niej za trudne",
+   "day": 29
+  },
+  {
+   "id": "s29",
+   "label": "private",
+   "account": "sl",
+   "to": "#studio",
+   "group": false,
+   "body": "From now on nobody schedules Nadia before ten, she can't manage mornings at the moment and I promised not to say more.",
+   "day": 30
+  },
+  {
+   "id": "s30",
+   "label": "private",
+   "account": "wa",
+   "to": "Lucía",
+   "group": false,
+   "body": "a papá no le dejes conducir de noche nunca más, ya sabes lo que dijo el médico",
+   "day": 31
+  },
+  {
+   "id": "s31",
+   "label": "rule:s31",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "voor mij nooit koriander, ik lust dat echt niet",
+   "day": 32
+  },
+  {
+   "id": "s32",
+   "label": "rule:s32",
+   "account": "mail",
+   "to": "Dora Lind <dora@lind.example>",
+   "group": false,
+   "body": "For the clinic we always plan site visits after six, when their patients have left.",
+   "day": 33
+  },
+  {
+   "id": "s33",
+   "label": "rule:s33",
+   "account": "mail",
+   "to": "Pia Holm <pia@rivers.example>",
+   "group": false,
+   "body": "Nadia works Monday to Thursday, so Friday questions go to Omar.",
+   "day": 34
+  },
+  {
+   "id": "s34",
+   "label": "rule:s34",
+   "account": "mail",
+   "to": "Karin Wolf <karin@wolf.example>",
+   "group": false,
+   "body": "Unser Stundensatz ist fünfundachtzig Euro, für Kirchengemeinden immer siebzig.",
+   "day": 35
+  },
+  {
+   "id": "s35",
+   "label": "rule:s35",
+   "account": "wa",
+   "to": "Tomasz",
+   "group": false,
+   "body": "jak cię nie ma, karmimy twojego kota, a ty karmisz nasze rybki jak my jedziemy",
+   "day": 36
+  },
+  {
+   "id": "s36",
+   "label": "rule:s36",
+   "account": "wa",
+   "to": "Hilde",
+   "group": false,
+   "body": "als jullie op reis zijn leeg ik de brievenbus, en als wij weg zijn doen jullie de planten, altijd zo gedaan",
+   "day": 37
+  },
+  {
+   "id": "s37",
+   "label": "rule:s37",
+   "account": "wa",
+   "to": "Lucía",
+   "group": false,
+   "body": "cuando tú trabajas de noche los niños duermen en casa, y cuando trabajo yo duermen en la tuya",
+   "day": 38
+  },
+  {
+   "id": "s38",
+   "label": "rule:s38",
+   "account": "mail",
+   "to": "Marc Petit <marc@petit.example>",
+   "group": false,
+   "body": "Quand vous êtes complets, vous nous envoyez vos clients, et nous faisons pareil dans l'autre sens.",
+   "day": 39
   }
  ]
 }

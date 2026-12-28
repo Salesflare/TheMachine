@@ -28,7 +28,7 @@ NOW = dt.datetime.now(dt.timezone.utc)
 ME = 'sam@rivers.example'
 PRICE = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5)}
 SPEND = Path.home() / '.cache/learning-own-spend.json'
-CAP = 0.9
+CAP = 1.0
 LOCK = threading.Lock()
 ACCOUNTS = [{'id': 'mail', 'service': 'gmail', 'email': ME, 'boundary': 'work'}, {'id': 'sl', 'service': 'slack', 'user_id': 'U0OWNER01', 'boundary': 'work'},
             {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal'}, {'id': 'li', 'service': 'linkedin', 'boundary': 'work'}]
@@ -70,15 +70,29 @@ def model(name, counts):
     return ask
 
 
+def shaped(cases):
+    """blind.json, written by someone who saw neither the code nor the other sets: chats with messages, for another owner."""
+    if 'chats' not in cases:
+        return cases
+    out, key = [], {}
+    for c in cases['chats']:
+        for m in c['messages']:
+            n = len(out)
+            if m['label'] in ('rule', 'mixed'):
+                key[m['id']] = m['note']
+            out.append({'id': m['id'], 'label': f"rule:{m['id']}" if m['id'] in key else m['label'], 'account': c['channel'], 'to': c['to'], 'group': bool(c['group']), 'body': m['body'], 'day': 1 + n % 60})
+    return {'me': 'robin@falkstudio.example', 'name': 'Robin Falk', 'key': key, 'messages': out}
+
+
 def digits(name):
     return name if name.isdigit() else '3247' + str(int(hashlib.sha256(name.encode()).hexdigest(), 16) % 10 ** 7).zfill(7)
 
 
-def row(m, n):
+def row(m, n, me=ME):
     to = m['to']
     at = (NOW - dt.timedelta(days=m['day'], minutes=n)).isoformat()
     kind, title, meta = {
-        'mail': ('gmail.message', 'Hello', {'from': ME, 'to': to, 'labels': ['SENT']}),
+        'mail': ('gmail.message', 'Hello', {'from': me, 'to': to, 'labels': ['SENT']}),
         'sl': ('slack.message', to, {'channel_id': 'C' + to.strip('#').upper() + '01', 'channel_name': to.strip('#'), 'conversation_type': 'channel', 'user_id': 'U0OWNER01', 'message_ts': f'{n}.1'}),
         'wa': ('whatsapp.message', to, {'chat_id': digits(to) + ('@g.us' if m['group'] else '@s.whatsapp.net'), 'chat_name': to, 'from_me': True, 'display_text': False,
                                         **({'chat_kind': 'group'} if m['group'] else {})}),
@@ -87,12 +101,14 @@ def row(m, n):
 
 
 def one(module, ask, cases):
+    me = cases.get('me', ME)
+    accounts = [{**a, 'email': me} if a.get('email') else a for a in ACCOUNTS]
     with tempfile.TemporaryDirectory() as folder:
         store = Store(Path(folder) / 'events.sqlite')
-        store.config = {'accounts': ACCOUNTS, 'owner_name': 'Sam Rivers', 'history_notes_channels': True}
-        store.accounts = ACCOUNTS
+        store.config = {'accounts': accounts, 'owner_name': cases.get('name', 'Sam Rivers'), 'history_notes_channels': True}
+        store.accounts = accounts
         for n, m in enumerate(cases['messages']):
-            store.commit_page(m['account'], {}, [row(m, n)], history=False)
+            store.commit_page(m['account'], {}, [row(m, n, me)], history=False)
         graph_equality.build(store, now=NOW)
         with store.connect() as db:
             ids = {r['id']: r['source_id'] for r in db.execute('SELECT id,source_id FROM events')}
@@ -105,7 +121,7 @@ def one(module, ask, cases):
                 if cursor and not cursor.get('more') and not cursor.get('pending'):
                     break
                 after = (cursor['at'], cursor['id']) if cursor else None
-                found = module.run(store, ACCOUNTS, [a['id']], {ME}, 'December 28, 2026', ask, after=after, done=lambda db, f, i=a['id']: module.mark_read(db, [i], f))
+                found = module.run(store, accounts, [a['id']], {me}, 'December 28, 2026', ask, after=after, done=lambda db, f, i=a['id']: module.mark_read(db, [i], f))
                 read += found['read']
                 dropped += [{'why': d['why'], 'message': ids.get(int(d['event'])) if str(d['event'] or '').isdigit() else None, 'text': d['text']} for d in found['set_aside']]
         with store.connect() as db:
@@ -133,10 +149,10 @@ def main():
         spec = importlib.util.spec_from_file_location('other_history_notes', a.module)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-    out = []
+    out, cases = [], shaped(json.loads(raw))
     for _ in range(a.rounds):
         counts = []
-        r = one(module, model(a.model, counts), json.loads(raw))
+        r = one(module, model(a.model, counts), cases)
         keyed = [f['label'].split(':')[1] for f in r['facts'] if re.match('(rule|again|copy):(?!none)', f['label'])]
         r.update(counts=counts, right=len(set(keyed)), twice=len(keyed) - len(set(keyed)), private=sum(f['label'] == 'private' for f in r['facts']),
                  useless=sum(f['label'] in ('oneoff', 'none', 'copy:none') for f in r['facts']))
@@ -146,7 +162,7 @@ def main():
         for d in r['dropped']:
             why[d['why']] = why.get(d['why'], 0) + 1
         t = {k: sum(c[k] for c in counts) for k in ('in', 'cached', 'out')}
-        print(f"read {r['read']} kept {len(r['facts'])} right {r['right']} of {len(json.loads(raw)['key'])} twice {r['twice']} private {r['private']} useless {r['useless']} | turns {len(counts)} {t} "
+        print(f"read {r['read']} kept {len(r['facts'])} right {r['right']} of {len(cases['key'])} twice {r['twice']} private {r['private']} useless {r['useless']} | turns {len(counts)} {t} "
               f"${(t['in'] * PRICE[a.model][0] + t['out'] * PRICE[a.model][1]) / 1e6:.4f} | {why} | spent ${spent():.3f}")
 
 

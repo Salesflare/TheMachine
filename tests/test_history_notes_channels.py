@@ -20,6 +20,7 @@ ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('history_notes_channels_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from machine.search import embeddings  # noqa: E402
+from machine.learning import said_numbers
 from machine.learning import history_notes  # noqa: E402
 from connectors import teams as teams_source  # noqa: E402
 from machine.sources import signal_chats as signal_source, slack as slack_source, telegram as telegram_source, whatsapp as whatsapp_source  # noqa: E402
@@ -106,6 +107,8 @@ class Channels(unittest.TestCase):
         def reply(prompt, thinking=None):
             if seen is not None:
                 seen.append(prompt)
+            if prompt.startswith('Each note below was made'):  # the check of who does what: nothing wrong
+                return json.dumps({'parts': {}, 'wrong': []})
             if prompt.startswith('Below are older messages'):
                 out = []
                 for it in items:
@@ -1221,7 +1224,64 @@ class Channels(unittest.TestCase):
 
     def test_the_prompt_leaves_out_what_people_trust_to_a_few(self):
         for word in ('health', 'debts', 'password', 'in confidence'):
-            self.assertIn(word, history_notes.EXTRACT)
+            self.assertIn(word, history_notes.PRIVATE)
+        for prompt in (history_notes.EXTRACT, history_notes.CHECK):
+            self.assertIn('{private}', prompt)
+
+    # who does what for whom, and numbers in words
+
+    def swapped(self, answer):
+        """What is kept of one arrangement when the check says this about it, and what the check was asked."""
+        self.chat('wa', 'whatsapp.message', 9, 'You bring the kids to school on Mondays, I pick them up, every week.')
+        asked = []
+        extract = self.model([{'kind': 'responsibility', 'text': 'Walter Client picks up the kids on Mondays, and you bring them to school.',
+                               'quote': 'You bring the kids to school on Mondays, I pick them up', 'about': 'Walter Client', 'does_it': 'owner', 'area': 'personal'}])
+
+        def ask(prompt, thinking=None):
+            if prompt.startswith('Each note below was made'):
+                asked.append(prompt)
+                return answer
+            return extract(prompt)
+        return self.learn('wa', ask), asked
+
+    def test_a_note_with_the_wrong_one_doing_it_is_dropped_by_the_check(self):
+        found, asked = self.swapped('{"parts": {"N1": "OWNER picks up; Walter brings"}, "wrong": ["N1"]}')
+        self.assertEqual((self.facts(), found['dropped'].get('not_what_was_said')), ([], 1))
+        self.assertIn('N1. Walter Client picks up the kids on Mondays, and OWNER bring them to school.', asked[0])  # never "you", which is Walter in the message
+        self.assertEqual(len(asked), 1)
+
+    def test_a_note_the_check_finds_right_stays(self):
+        self.swapped('{"parts": {}, "wrong": []}')
+        self.assertEqual(len(self.facts()), 1)
+
+    def test_a_check_without_an_answer_drops_only_what_the_words_do_not_show(self):
+        self.swapped('sorry')
+        self.assertEqual(len(self.facts()), 1)
+
+    def test_a_note_without_two_sides_needs_no_check(self):
+        two = lambda text, kind='preference', about='': history_notes.two_sides({'text': text, 'kind': kind, 'about': about})
+        self.assertFalse(two('You do not take bookings on weekends.'))
+        self.assertFalse(two('Globex pays in 30 days.'))
+        self.assertTrue(two('Ann shops on Saturdays, and you cook.'))
+        self.assertTrue(two('Pat runs payroll.', 'responsibility'))
+
+    def test_a_number_in_words_is_the_number_in_the_note(self):
+        for note, quote in (('You take calls only after 11.', 'bel me dus pas na elf uur'), ('You leave at 6:30 pm.', 'ik vertrek altijd om half zeven'),
+                            ('You eat at 7:30.', 'Abendessen ist immer um halb acht'), ('You eat at 19:30.', 'ceniamo sempre alle sette e mezza'),
+                            ('Invoices are due in 15 days.', 'on paie toujours sous quinze jours'), ('You start at 7:30.', '我每天七点半开始'),
+                            ('You meet at 2:30.', '매주 두 시 반에 회의해요'), ('You bill 24 sessions.', 'altijd vierentwintig sessies'), ('You close at 5 pm.', 'we close at 17:00')):
+            self.assertIs(said_numbers.held(note, quote, False), True, (note, quote))
+        for note, quote in (('Invoices are due in 30 days.', 'on paie toujours sous quinze jours'), ('You take calls only after 10.', 'bel me dus pas na elf uur'),
+                            ('You close at 6 pm.', 'we close at 17:00'), ('The deposit is 30%.', 'the deposit is 25%')):
+            self.assertIs(said_numbers.held(note, quote, False), False, (note, quote))
+        self.assertIsNone(said_numbers.held('Every 3 months.', 'joka kolmas kuukausi aina', False))  # a language it has no words for: it can't tell
+        self.assertIs(said_numbers.held('Every 3 months.', 'we do this every season', True), False)
+
+    def test_messages_that_hold_nothing_by_their_shape_are_never_sent(self):
+        for body in ('ok', 'Thanks!', 'https://example.com/a/very/long/page?with=words', 'look https://example.com/a', '👍👍👍', 'Can you get bread on the way home?', '今日何時に帰る？'):
+            self.assertTrue(history_notes.nothing_in(body), body)
+        for body in ('We never ship on Fridays', 'I never work on Fridays, ok?', 'No calls before 11. Can you tell the others?', '毎週火曜は迎えお願いね'):
+            self.assertFalse(history_notes.nothing_in(body), body)
 
 
 if __name__ == '__main__':

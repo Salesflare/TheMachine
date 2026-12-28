@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 LANGUAGES = 'en nl fr de es it pt pt_PT ru ja ko zh zh_Hant sv da nb pl cs uk tr'.split()  # the app's own first
-NUMBERS = [*range(1, 32), 35, 40, 45, 50, 55, 60, 70, 75, 80, 90, 100, 120, 150, *range(200, 1000, 100), 1000]
+NUMBERS = [*range(1, 101), 120, 150, *range(200, 1000, 100), *range(1000, 10001, 1000), 1500, 2500]
 OUT = Path(__file__).resolve().parent.parent / 'machine/learning/number_words.json'
 SPELLOUT, DEFAULT_RULESET, PUBLIC_RULESETS = 5, 6, 7
 

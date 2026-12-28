@@ -7,7 +7,7 @@ import json
 import re
 from pathlib import Path
 
-NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+NUMBER = re.compile(r"(?<![A-Za-z\d])\d+(?:[.,]\d+)*")
 YEAR = re.compile(r'(?:19|20)\d\d')
 CLOCK = re.compile(r'(?<![\d.,])([01]?\d|2[0-4])(?:(?::|\s?h\s?|\.(?=\d\d\s?(?:am|pm|a\.m|p\.m|uhr|uur)))([0-5]\d))?(?:\s?([ap])\.?m\b\.?)?(?![\d%€$£])', re.I)
 UNSPACED = re.compile(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]')  # written without spaces, or with endings on the number itself
@@ -24,11 +24,17 @@ def _words():
 
 
 def digits(text):
-    """The numbers in a text written in digits (a year aside)."""
-    return {n.replace(',', '.') for n in NUMBER.findall(str(text or '').translate(_WIDE)) if not YEAR.fullmatch(n)}
+    """The numbers in a text written in digits (a year aside, and one that is part of a name: "the U8")."""
+    return {_plain(n) for n in NUMBER.findall(str(text or '').translate(_WIDE)) if not YEAR.fullmatch(n)}
 
 
 _WIDE = {0xFF10 + n: str(n) for n in range(10)}  # full-width digits
+
+
+def _plain(number):
+    """1,000 and 1.000 are 1000, as 3.50 and 3,50 are 3.5: three digits after a mark are thousands, in every language."""
+    whole = re.sub(r'[.,](?=\d{3}(?!\d))', '', number).replace(',', '.')
+    return whole.rstrip('0').rstrip('.') if '.' in whole else whole
 
 
 def spelled(text):

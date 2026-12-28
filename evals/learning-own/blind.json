@@ -1,0 +1,2174 @@
+{
+ "languages": [
+  "en",
+  "nl",
+  "fr",
+  "de",
+  "es",
+  "it",
+  "pt",
+  "pl",
+  "sv",
+  "ja",
+  "ko",
+  "zh"
+ ],
+ "chats": [
+  {
+   "id": "c01",
+   "language": "en",
+   "channel": "wa",
+   "to": "Sam Okafor",
+   "group": false,
+   "messages": [
+    {
+     "id": "c01-1",
+     "body": "morning! did you survive the weekend",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c01-2",
+     "body": "so we're agreed on the school run then: you take ours along mon and wed, I take yours tue and thu. fridays they all walk",
+     "label": "rule",
+     "note": "Morning school run shared with Sam Okafor: Sam drives both families' kids on Monday and Wednesday, Robin on Tuesday and Thursday, and on Friday the kids walk.",
+     "wrong": "Robin drives on Monday and Wednesday and Sam on Tuesday and Thursday."
+    },
+    {
+     "id": "c01-3",
+     "body": "this thu I'm stuck at a site till 10 though, any chance you could swap just this once?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c01-4",
+     "body": "btw keep this to yourself but Carla next door told me she's leaving him, she's signing for a flat in march",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c01-5",
+     "body": "ha yes exactly",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c02",
+   "language": "en",
+   "channel": "sl",
+   "to": "#studio",
+   "group": true,
+   "messages": [
+    {
+     "id": "c02-1",
+     "body": "Quick one so we stop tripping over each other: Tessa writes the quotes, I check them, and nothing goes to a client before I've said ok.",
+     "label": "rule",
+     "note": "At Falk Studio, Tessa writes the quotes and Robin checks and approves each one before it goes to the client.",
+     "wrong": "Robin writes the quotes and Tessa checks them."
+    },
+    {
+     "id": "c02-2",
+     "body": "that courtyard sketch is gorgeous 👏",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c02-3",
+     "body": "Can someone bring the laser measure back from Harrow Lane today?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c02-4",
+     "body": "We only send drawings out as PDF. The dwg files stay in house unless I've agreed it with the client.",
+     "label": "rule",
+     "note": "Falk Studio sends drawings to clients only as PDF; dwg files stay in house unless Robin has agreed otherwise with the client.",
+     "wrong": ""
+    },
+    {
+     "id": "c02-5",
+     "body": "lol",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c03",
+   "language": "en",
+   "channel": "mail",
+   "to": "Margaret Ellery <m.ellery@ellerygardens.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c03-1",
+     "body": "Lovely to meet you both on Friday, and thank you for the tea.",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c03-2",
+     "body": "Our terms are the same for every project: forty percent on signing, the rest on completion, and invoices are due within thirty days.",
+     "label": "rule",
+     "note": "Falk Studio's standing payment terms: 40% on signing, the remaining 60% on completion, invoices due within 30 days.",
+     "wrong": "Forty percent is due on completion and the rest on signing."
+    },
+    {
+     "id": "c03-3",
+     "body": "Could we move Tuesday's walk-through to 2 pm? The surveyor is running late with his levels, and I would rather have them in hand before we talk about the terrace.",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c03-4",
+     "body": "The planting along the drive can wait until spring, that is no problem at all. I would go gently with Mr Dunmore on the deposit, though: he told me his firm is about to go into administration and that the staff won't hear until January. The gate drawings follow this week.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c04",
+   "language": "en",
+   "channel": "wa",
+   "to": "Nina",
+   "group": false,
+   "messages": [
+    {
+     "id": "c04-1",
+     "body": "mum forgot my name again on the phone. the neurologist wants her in every 6 weeks from now on",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c04-2",
+     "body": "I know. hugs x",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c04-3",
+     "body": "ok so from now on I ring her every sunday at six and you do wednesdays. and pls don't mention the memory clinic in front of her",
+     "label": "mixed",
+     "note": "Robin phones his mother every Sunday at six, and his sister Nina phones her on Wednesdays.",
+     "wrong": "Nina phones their mother on Sundays and Robin on Wednesdays.",
+     "private": "The mother goes to a memory clinic."
+    },
+    {
+     "id": "c04-4",
+     "body": "can you pick up her parcel from the post office tmrw? slip is under the mat",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c04-5",
+     "body": "https://crumbsandcrust.example/lemon-loaf",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c05",
+   "language": "en",
+   "channel": "li",
+   "to": "Priya Raman",
+   "group": false,
+   "messages": [
+    {
+     "id": "c05-1",
+     "body": "Hi Priya, thanks for connecting!",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c05-2",
+     "body": "We don't take interns in summer, but we always have one place from September to December. Applications close at the end of May.",
+     "label": "rule",
+     "note": "Falk Studio takes one intern a year, from September to December, with applications closing at the end of May; no summer interns.",
+     "wrong": ""
+    },
+    {
+     "id": "c05-3",
+     "body": "I'm at the Rivergate fair until Thursday, stand 14, come and say hello if you're around.",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c05-4",
+     "body": "Thursdays at four never work for me, that's when I see my therapist. Have done since spring, honestly the best thing I ever did.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c06",
+   "language": "nl",
+   "channel": "wa",
+   "to": "Piet Wouters",
+   "group": false,
+   "messages": [
+    {
+     "id": "c06-1",
+     "body": "zoals afgesproken he: jij leent mij de aanhanger wanneer ik m nodig heb en ik betaal de verzekering ervan",
+     "label": "rule",
+     "note": "Piet Wouters lends Robin his trailer whenever Robin needs it, and Robin pays the trailer's insurance.",
+     "wrong": "Robin lends Piet the trailer, or Piet pays the insurance."
+    },
+    {
+     "id": "c06-2",
+     "body": "top 👍",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c06-3",
+     "body": "mag ik m zaterdag ff komen halen? moet 12 zakken compost ophalen",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c06-4",
+     "body": "zeg maar niks tegen Els maar Koen heeft me verteld dat ie al 3 maand z'n hypotheek niet betaalt",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c06-5",
+     "body": "haha ja die kat weer",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c07",
+   "language": "nl",
+   "channel": "wa",
+   "to": "Voetbal U8 ouders",
+   "group": true,
+   "messages": [
+    {
+     "id": "c07-1",
+     "body": "goeiemorgen allemaal",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c07-2",
+     "body": "voor wie nieuw is: training is elke woensdag om half zes, en om kwart over vijf moeten ze omgekleed klaarstaan",
+     "label": "rule",
+     "note": "Jonas's football training (U8) is every Wednesday at 17:30, and the children must be changed and ready at 17:15.",
+     "wrong": "Training starts at 18:30 (misreading 'half zes')."
+    },
+    {
+     "id": "c07-3",
+     "body": "en ivm de shirts: Sofie wast ze, ik zorg voor het fruit bij de rust. hou dat aub zo, anders ligt er weer 3 keer mandarijn",
+     "label": "rule",
+     "note": "For the U8 football team, Sofie washes the shirts and Robin brings the fruit for half-time.",
+     "wrong": "Robin washes the shirts and Sofie brings the fruit."
+    },
+    {
+     "id": "c07-4",
+     "body": "morgen geen training, veld ligt onder water",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c07-5",
+     "body": "Arne speelt voorlopig halve matchen, zijn mama zei me dat hij elke maand naar het ziekenhuis moet voor een infuus",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c07-6",
+     "body": "😂😂",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c08",
+   "language": "nl",
+   "channel": "mail",
+   "to": "Ivo Lemmens <ivo@falkstudio.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c08-1",
+     "body": "Dag Ivo, nog even op papier: jij verstuurt de facturen op de eerste van de maand, en de klanten die te laat betalen bel ik zelf na. Dat hoef jij dus niet te doen.",
+     "label": "rule",
+     "note": "Ivo sends out Falk Studio's invoices on the first of the month, and Robin himself calls the clients who pay late.",
+     "wrong": "Robin sends the invoices and Ivo chases the late payers."
+    },
+    {
+     "id": "c08-2",
+     "body": "Over je opslag: vanaf januari wordt het 3.450 bruto per maand. Tessa weet hier niets van en dat wil ik graag zo houden.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c08-3",
+     "body": "Kan je deze week de stekken in de serre water geven? Ik zit tot vrijdag in het zuiden bij een klant.",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c08-4",
+     "body": "Dank je wel, ziet er prima uit.",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c09",
+   "language": "nl",
+   "channel": "wa",
+   "to": "Alex",
+   "group": false,
+   "messages": [
+    {
+     "id": "c09-1",
+     "body": "joehoe",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c09-2",
+     "body": "kom vanavond later, file op de ring. beginnen jullie maar al",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c09-3",
+     "body": "die nieuwe pillen zijn niks, ik lig er elke nacht tot 4u wakker van. toch maar es bellen naar dr peeters",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c09-4",
+     "body": "deal: ik kook in de week, jij in het weekend. en wie kookt wast niet af",
+     "label": "rule",
+     "note": "Robin cooks on weekdays and Alex at the weekend; whoever cooks doesn't do the washing-up.",
+     "wrong": "Alex cooks on weekdays and Robin at the weekend, or the cook also washes up."
+    },
+    {
+     "id": "c09-5",
+     "body": "❤️",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c10",
+   "language": "nl",
+   "channel": "sl",
+   "to": "#werf-lindehof",
+   "group": true,
+   "messages": [
+    {
+     "id": "c10-1",
+     "body": "Op Lindehof werken we nooit na 17u, zo staat het in de afspraak met de buurt. En zet Dirk niet op de kraan, die zit al maanden aan de morfinepleisters.",
+     "label": "mixed",
+     "note": "On the Lindehof site, no work is ever done after 17:00, as agreed with the neighbourhood.",
+     "wrong": "",
+     "private": "Dirk has been on morphine patches for months."
+    },
+    {
+     "id": "c10-2",
+     "body": "Vrijdag komt de kraan al om 7u, zorg dat er dan iemand aan de poort staat",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c10-3",
+     "body": "Poort is 4471 hekje, en de keet hetzelfde maar achterstevoren",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c10-4",
+     "body": "ok",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c11",
+   "language": "fr",
+   "channel": "wa",
+   "to": "Camille Rousset",
+   "group": false,
+   "messages": [
+    {
+     "id": "c11-1",
+     "body": "coucou ça va ?",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c11-2",
+     "body": "on garde notre système hein : tu prends les enfants un vendredi soir sur deux, et moi je te garde le chien quand t'es en déplacement",
+     "label": "rule",
+     "note": "Camille Rousset looks after Robin's children every other Friday evening, and Robin looks after Camille's dog when she travels for work.",
+     "wrong": "Robin takes Camille's children, or Camille looks after Robin's dog."
+    },
+    {
+     "id": "c11-3",
+     "body": "au fait Théo m'a dit qu'il va aux réunions des AA tous les lundis, il veut pas que ça se sache",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c11-4",
+     "body": "je passe ce soir vers 19h récupérer le moule à tarte",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c11-5",
+     "body": "et Léa peut plus manger de fromage au lait cru jusqu'en mai, tu vois ce que je veux dire 🤫 elle l'annonce qu'à Noël",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c11-6",
+     "body": "mdr",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c12",
+   "language": "fr",
+   "channel": "mail",
+   "to": "Pépinière Duvallon <commandes@duvallon.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c12-1",
+     "body": "Bonjour, pour rappel, nous passons nos commandes le mercredi avant midi et vous livrez le mardi suivant à sept heures et demie, toujours côté rue des Tilleuls.",
+     "label": "rule",
+     "note": "Falk Studio orders from Pépinière Duvallon by Wednesday noon, and Duvallon delivers the following Tuesday at 7:30, on the rue des Tilleuls side.",
+     "wrong": "Orders go in on Tuesday and delivery is on Wednesday."
+    },
+    {
+     "id": "c12-2",
+     "body": "Exceptionnellement, pourriez-vous ajouter dix hêtres à la livraison de la semaine prochaine ? Le client a changé d'avis pour la haie.",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c12-3",
+     "body": "Comme convenu avec Monsieur Duvallon, nous avons douze pour cent de remise sur les vivaces à partir de cent godets, toute l'année.",
+     "label": "rule",
+     "note": "Falk Studio gets a 12% discount from Pépinière Duvallon on perennials from 100 pots, all year round.",
+     "wrong": "Falk Studio gives Duvallon a discount."
+    },
+    {
+     "id": "c12-4",
+     "body": "Merci beaucoup pour votre réactivité.",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c13",
+   "language": "fr",
+   "channel": "wa",
+   "to": "Les cousins",
+   "group": true,
+   "messages": [
+    {
+     "id": "c13-1",
+     "body": "trop beau !!",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c13-2",
+     "body": "rappel pour la maison de Saint-Orlan : nous c'est toujours les quinze premiers jours de juillet, et Nina les quinze suivants. comme ça plus de bagarre",
+     "label": "rule",
+     "note": "The house in Saint-Orlan: Robin's family always has the first two weeks of July and Nina the two weeks after that.",
+     "wrong": "Nina has the first two weeks of July and Robin the second."
+    },
+    {
+     "id": "c13-3",
+     "body": "papi vote toujours pour les mêmes excités, comme à chaque élection, donc on évite le sujet à table svp",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c13-4",
+     "body": "qui apporte le dessert dimanche ? moi j'ai pas le temps",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c13-5",
+     "body": "😍",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c14",
+   "language": "fr",
+   "channel": "li",
+   "to": "Julien Marchetti",
+   "group": false,
+   "messages": [
+    {
+     "id": "c14-1",
+     "body": "Bonjour Julien, merci pour le message et félicitations pour le prix !",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c14-2",
+     "body": "De notre côté on ne participe plus aux concours non rémunérés, c'est une règle de la maison.",
+     "label": "rule",
+     "note": "Falk Studio does not enter unpaid design competitions.",
+     "wrong": ""
+    },
+    {
+     "id": "c14-3",
+     "body": "Je suis dans ta ville le 14, un café en fin de journée ?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c14-4",
+     "body": "Entre nous, il me reste 80 000 € d'emprunt à rembourser sur le studio, donc je suis très prudent avant d'embaucher.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c15",
+   "language": "fr",
+   "channel": "mail",
+   "to": "Mme Perrault <s.perrault@ecole-desormes.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c15-1",
+     "body": "Bonjour Madame, le mardi et le jeudi, c'est ma compagne Alex qui récupère Mila et Jonas à quinze heures trente ; les autres jours, c'est moi.",
+     "label": "rule",
+     "note": "Alex picks up Mila and Jonas from school at 15:30 on Tuesday and Thursday, and Robin does so on the other days.",
+     "wrong": "Robin picks them up on Tuesday and Thursday and Alex on the other days."
+    },
+    {
+     "id": "c15-2",
+     "body": "Merci de toujours m'écrire par mail plutôt que par l'application de l'école, que je ne consulte jamais. Et pour votre information, Mila voit une psychologue une fois par semaine, elle est un peu fragile en ce moment.",
+     "label": "mixed",
+     "note": "Robin wants the school to write to him by email and not through the school app, which he never checks.",
+     "wrong": "Robin prefers the school app to email.",
+     "private": "Mila sees a psychologist once a week and is fragile at the moment."
+    },
+    {
+     "id": "c15-3",
+     "body": "Jonas arrivera vers dix heures demain, nous devons refaire sa carte d'identité à la mairie.",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c15-4",
+     "body": "Bonne journée à vous.",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c16",
+   "language": "de",
+   "channel": "mail",
+   "to": "Bruno Keller <keller@kanzlei-keller.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c16-1",
+     "body": "Guten Tag Herr Keller, wir halten es weiter wie besprochen: Ich schicke Ihnen die Belege bis zum fünften des Monats, und Sie geben die Umsatzsteuervoranmeldung für uns ab.",
+     "label": "rule",
+     "note": "Bruno Keller is Robin's accountant: Robin sends him the receipts by the fifth of each month, and Keller files the VAT return for Falk Studio.",
+     "wrong": "Keller sends the receipts and Robin files the VAT return."
+    },
+    {
+     "id": "c16-2",
+     "body": "Bitte nehmen Sie für Erstattungen ab sofort immer dieses Konto: DE00 1234 5678 9012 3456 00.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c16-3",
+     "body": "Vielen Dank für die schnelle Antwort.",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c16-4",
+     "body": "Die Unterlagen für den neuen Transporter hängen an. Das Verfahren wegen 2023 ist übrigens noch offen, mein Anwalt meldet sich jeden Monat bei der Staatsanwaltschaft. Im Büro weiß davon niemand.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c17",
+   "language": "de",
+   "channel": "sl",
+   "to": "#projekt-seepark",
+   "group": true,
+   "messages": [
+    {
+     "id": "c17-1",
+     "body": "Moin zusammen",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c17-2",
+     "body": "Montags treffen wir uns immer um halb neun im Büro, erst danach geht's auf die Baustelle",
+     "label": "rule",
+     "note": "Every Monday the team meets at the office at 8:30 before going to the site.",
+     "wrong": "The Monday meeting is at 9:30 (misreading 'halb neun')."
+    },
+    {
+     "id": "c17-3",
+     "body": "Heute bitte alle mit Gummistiefeln, der Hang ist komplett matschig",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c17-4",
+     "body": "Ivo macht die Pflanzpläne, Tessa die Kostenschätzung. Wenn was nicht zusammenpasst, klärt ihr das direkt miteinander und nicht über mich.",
+     "label": "rule",
+     "note": "At Falk Studio, Ivo makes the planting plans and Tessa the cost estimates, and they sort out mismatches directly with each other, not through Robin.",
+     "wrong": "Tessa makes the planting plans and Ivo the cost estimates, or mismatches go to Robin."
+    },
+    {
+     "id": "c17-5",
+     "body": "👍",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c18",
+   "language": "de",
+   "channel": "wa",
+   "to": "Jürgen Hartwig",
+   "group": false,
+   "messages": [
+    {
+     "id": "c18-1",
+     "body": "na du alte socke",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c18-2",
+     "body": "wenn micha kommt bitte immer nur saft und wasser hinstellen, seit märz läuft das so gut und wir sind alle heilfroh",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c18-3",
+     "body": "jeden ersten donnerstag im monat skat bei mir, halb acht, das bleibt. rolf ist auch wieder dabei, der ist raus aus der klinik und weg von den tabletten",
+     "label": "mixed",
+     "note": "Skat evening at Robin's place on the first Thursday of every month at 19:30.",
+     "wrong": "Skat is at Jürgen's place, or at 20:30 (misreading 'halb acht').",
+     "private": "Rolf was in a clinic for a pill addiction."
+    },
+    {
+     "id": "c18-4",
+     "body": "diesen monat fällts leider aus, mila hat aufführung",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c18-5",
+     "body": "hahaha",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c19",
+   "language": "de",
+   "channel": "mail",
+   "to": "Renate Vogt <r.vogt@gartenamt-moorau.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c19-1",
+     "body": "Sehr geehrte Frau Vogt, Anfragen zu Baumfällungen gehen bei uns grundsätzlich an Tessa Brandt (tessa@falkstudio.example), nicht an mich.",
+     "label": "rule",
+     "note": "Requests about tree felling at Falk Studio go to Tessa Brandt, not to Robin.",
+     "wrong": "Requests about tree felling go to Robin."
+    },
+    {
+     "id": "c19-2",
+     "body": "Das Gutachten zur Linde reiche ich Ihnen bis Freitag nach.",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c19-3",
+     "body": "Herr Stamm wird das Projekt wohl nicht zu Ende begleiten. Er hat mir anvertraut, dass er völlig ausgebrannt ist und nur noch bis Ostern durchhält. Bitte sprechen Sie ihn nicht darauf an.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c19-4",
+     "body": "Mit freundlichen Grüßen aus dem Studio",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c20",
+   "language": "de",
+   "channel": "wa",
+   "to": "Frau Ahrens (Vermieterin Büro)",
+   "group": false,
+   "messages": [
+    {
+     "id": "c20-1",
+     "body": "also nochmal kurz: sie lassen die heizung jedes jahr warten und ich kümmer mich um den hof, im winter auch um den schnee",
+     "label": "rule",
+     "note": "At the office building, landlady Ms Ahrens has the heating serviced every year, and Robin looks after the yard, including clearing snow in winter.",
+     "wrong": "Robin arranges the heating service and Ms Ahrens takes care of the yard and snow."
+    },
+    {
+     "id": "c20-2",
+     "body": "morgen kommt der klempner um 10, können sie ihm aufmachen?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c20-3",
+     "body": "miete kommt wieder erst am 15., wir sind jeden monat im minus bis der kredit durch ist",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c20-4",
+     "body": "alles klar danke ihnen",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c21",
+   "language": "es",
+   "channel": "wa",
+   "to": "Lucía Herrera",
+   "group": false,
+   "messages": [
+    {
+     "id": "c21-1",
+     "body": "holaaa",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c21-2",
+     "body": "quedamos así con el huerto: riegas martes y sábados, riego los jueves, y la cosecha a medias",
+     "label": "rule",
+     "note": "Shared vegetable garden with Lucía Herrera: Lucía waters on Tuesday and Saturday, Robin on Thursday, and they split the harvest equally.",
+     "wrong": "Robin waters on Tuesday and Saturday and Lucía on Thursday."
+    },
+    {
+     "id": "c21-3",
+     "body": "oye ni una palabra eh, pero Marcos me contó que tiene novio desde hace años y en su casa no lo saben",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c21-4",
+     "body": "este sábado llévate la manguera larga que la corta gotea",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c21-5",
+     "body": "jajaja qué va",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c22",
+   "language": "es",
+   "channel": "mail",
+   "to": "Esteban Quiroga <e.quiroga@fincalosolmos.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c22-1",
+     "body": "Estimado Esteban: le recuerdo que la primera visita es gratuita y que a partir de ahí facturo noventa y cinco euros la hora, más IVA.",
+     "label": "rule",
+     "note": "Robin's first visit is free, and after that he charges 95 euros an hour excluding VAT.",
+     "wrong": ""
+    },
+    {
+     "id": "c22-2",
+     "body": "Le envío el presupuesto revisado el lunes a primera hora.",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c22-3",
+     "body": "He cambiado los olivos de sitio, como me pidió. En cuanto a lo que me comentó de su mujer y el abogado, descuide, no saldrá de mí; entiendo que la finca se venderá en cuanto haya sentencia. Adjunto el plano nuevo.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c22-4",
+     "body": "Un saludo cordial y gracias por la confianza.",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c23",
+   "language": "es",
+   "channel": "wa",
+   "to": "Pádel martes",
+   "group": true,
+   "messages": [
+    {
+     "id": "c23-1",
+     "body": "vamosss 💪",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c23-2",
+     "body": "lo de siempre: martes a las siete y media de la tarde, pista 3, y el que falla sin avisar paga la siguiente",
+     "label": "rule",
+     "note": "Padel every Tuesday at 19:30 on court 3; whoever doesn't show up without warning pays for the next game.",
+     "wrong": ""
+    },
+    {
+     "id": "c23-3",
+     "body": "reservo yo la pista y Nacho trae las bolas, no me hagáis líos",
+     "label": "rule",
+     "note": "For the Tuesday padel, Robin books the court and Nacho brings the balls.",
+     "wrong": "Nacho books the court and Robin brings the balls."
+    },
+    {
+     "id": "c23-4",
+     "body": "a Nacho no le metáis caña, que cada dos semanas le toca quimio y sale hecho polvo",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c23-5",
+     "body": "hoy llego 10 min tarde, empezad sin mí",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c23-6",
+     "body": "ok",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c24",
+   "language": "es",
+   "channel": "wa",
+   "to": "Rosa Medina",
+   "group": false,
+   "messages": [
+    {
+     "id": "c24-1",
+     "body": "Rosa, le dejo la lista en la nevera los lunes y me apunta ahí si falta algún producto, que ya lo compro yo",
+     "label": "rule",
+     "note": "Robin leaves a list on the fridge for the cleaner, Rosa Medina, on Mondays; Rosa notes on it which products are missing and Robin buys them.",
+     "wrong": "Rosa leaves the list, or Rosa buys the missing products herself."
+    },
+    {
+     "id": "c24-2",
+     "body": "mañana no hace falta que venga, estamos pintando el salón",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c24-3",
+     "body": "la alarma es 7 3 0 2 y luego almohadilla, que el otro día sonó",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c24-4",
+     "body": "los cristales con una vez al mes basta, no hace falta más. y mucho ánimo con el juicio de su hijo, ojalá no le caiga nada",
+     "label": "mixed",
+     "note": "Rosa Medina cleans the windows once a month; more often isn't needed.",
+     "wrong": "",
+     "private": "Rosa's son is on trial."
+    },
+    {
+     "id": "c24-5",
+     "body": "gracias Rosa!!",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c25",
+   "language": "it",
+   "channel": "wa",
+   "to": "Giulia Ferrante",
+   "group": false,
+   "messages": [
+    {
+     "id": "c25-1",
+     "body": "ciaooo",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c25-2",
+     "body": "allora restiamo così per il coro: il mercoledì passi a prendermi alle sette e mezza di sera, al ritorno guido io",
+     "label": "rule",
+     "note": "For choir on Wednesdays, Giulia Ferrante picks Robin up at 19:30 and Robin drives on the way back.",
+     "wrong": "Robin picks Giulia up and Giulia drives back."
+    },
+    {
+     "id": "c25-3",
+     "body": "ieri ho parlato con paolo, prende gli antidepressivi da anni e in ufficio nn l'ha mai detto a nessuno",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c25-4",
+     "body": "io vado avanti con le mie gocce tutte le sere, senza nn chiudo occhio",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c25-5",
+     "body": "mercoledì prossimo salto, ho una consegna",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c25-6",
+     "body": "ahah ma dai",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c26",
+   "language": "it",
+   "channel": "mail",
+   "to": "Marmi Santoro <ordini@marmisantoro.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c26-1",
+     "body": "Buongiorno, confermo che le lastre di porfido le prendiamo sempre da voi e che sopra i duemila euro il trasporto resta a vostro carico.",
+     "label": "rule",
+     "note": "Falk Studio always buys its porphyry slabs from Marmi Santoro, which pays the transport on orders above 2,000 euros.",
+     "wrong": "Falk Studio pays the transport on orders above 2,000 euros."
+    },
+    {
+     "id": "c26-2",
+     "body": "Per questo cantiere ci servirebbe però il travertino: potreste mandarmi un campione entro venerdì?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c26-3",
+     "body": "Cordiali saluti, Robin Falk",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c27",
+   "language": "it",
+   "channel": "wa",
+   "to": "Genitori piscina",
+   "group": true,
+   "messages": [
+    {
+     "id": "c27-1",
+     "body": "buongiorno a tutti 🌞",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c27-2",
+     "body": "piscina sabato alle dieci come sempre, all'andata accompagno io e al ritorno li riporta la mamma di Irene. vale per tutto l'anno",
+     "label": "rule",
+     "note": "Mila's swimming is on Saturdays at ten all year: Robin drives the children there and Irene's mother brings them back.",
+     "wrong": "Irene's mother drives them there and Robin brings them back."
+    },
+    {
+     "id": "c27-3",
+     "body": "questo sabato vasca chiusa, ci vediamo al parco?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c27-4",
+     "body": "dario fino a giugno lo porta sempre la nonna, il papà non può uscire di casa, sapete com'è, decide il giudice",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c27-5",
+     "body": "grazie mille!",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c28",
+   "language": "it",
+   "channel": "li",
+   "to": "Matteo Rinaldi",
+   "group": false,
+   "messages": [
+    {
+     "id": "c28-1",
+     "body": "Grazie Matteo, molto gentile.",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c28-2",
+     "body": "Per lavoro preferisco non fare call: scrivimi qui o per mail, rispondo di solito entro due giorni. Da quando ho gli attacchi di panico il telefono con chi non conosco lo evito proprio.",
+     "label": "mixed",
+     "note": "For work, Robin prefers written messages (LinkedIn or email) to calls and usually answers within two days.",
+     "wrong": "Matteo is the one who prefers written messages.",
+     "private": "Robin has panic attacks."
+    },
+    {
+     "id": "c28-3",
+     "body": "Detto tra noi ho già messo da parte 140 mila euro per comprare la sede, ma in giro non deve sapersi.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c29",
+   "language": "pt",
+   "channel": "wa",
+   "to": "Duarte Nogueira",
+   "group": false,
+   "messages": [
+    {
+     "id": "c29-1",
+     "body": "combinado então: ficas com os miúdos na primeira semana das férias da páscoa e nós ficamos com os teus na segunda, todos os anos",
+     "label": "rule",
+     "note": "Every Easter holiday, Duarte Nogueira has Robin's children in the first week, and Robin and Alex have Duarte's children in the second week.",
+     "wrong": "Robin and Alex have Duarte's children in the first week and Duarte has theirs in the second."
+    },
+    {
+     "id": "c29-2",
+     "body": "ahaha boa",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c29-3",
+     "body": "a tua irmã ainda não te disse, mas andamos a tentar o terceiro. consultas todos os meses, injeções, tudo",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c29-4",
+     "body": "consegues trazer as cadeiras de campismo no domingo?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c29-5",
+     "body": "bjs",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c30",
+   "language": "pt",
+   "channel": "mail",
+   "to": "Inês Carvalhal <ines@viveirosribalta.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c30-1",
+     "body": "Muito obrigado pela simpatia.",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c30-2",
+     "body": "Bom dia, Inês. As encomendas acima de quinhentos euros são sempre aprovadas por mim; abaixo disso, a Tessa decide sozinha.",
+     "label": "rule",
+     "note": "At Falk Studio, Robin approves orders above 500 euros and Tessa decides on her own below that.",
+     "wrong": "Tessa approves the orders above 500 euros and Robin the smaller ones."
+    },
+    {
+     "id": "c30-3",
+     "body": "Precisávamos das alfazemas até quinta-feira, se for possível.",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c30-4",
+     "body": "Fico à espera do catálogo de outono. O seu colega contou-me que lhe vão baixar o ordenado para 1.100 euros por mês; lamento muito, e claro que não comento com ninguém.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c31",
+   "language": "pt",
+   "channel": "wa",
+   "to": "Obra Quinta da Várzea",
+   "group": true,
+   "messages": [
+    {
+     "id": "c31-1",
+     "body": "bom dia!",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c31-2",
+     "body": "malta, almoço é sempre do meio-dia e meia à uma e meia, ninguém liga máquinas nessa hora por causa dos vizinhos",
+     "label": "rule",
+     "note": "On the Quinta da Várzea site, lunch is always from 12:30 to 13:30, and no machines run during that hour because of the neighbours.",
+     "wrong": ""
+    },
+    {
+     "id": "c31-3",
+     "body": "hoje a betoneira só chega às 11",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c31-4",
+     "body": "o Sérgio só faz trabalho leve, tem uma hérnia e anda a tomar aquilo para as dores todos os dias",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c31-5",
+     "body": "👌",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c32",
+   "language": "pt",
+   "channel": "wa",
+   "to": "Marta Sequeira",
+   "group": false,
+   "messages": [
+    {
+     "id": "c32-1",
+     "body": "olha quem é ela 😄",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c32-2",
+     "body": "o Rui recaiu nas apostas, já deve à família toda. todos os meses a mesma história",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c32-3",
+     "body": "os anos da Mila e do Jonas festejamos sempre juntos no último sábado de maio, escusas de perguntar 😅",
+     "label": "rule",
+     "note": "Mila's and Jonas's birthdays are always celebrated together on the last Saturday of May.",
+     "wrong": ""
+    },
+    {
+     "id": "c32-4",
+     "body": "jantar na sexta? levo vinho",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c32-5",
+     "body": "boa noite",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c33",
+   "language": "pl",
+   "channel": "wa",
+   "to": "Tomek Zieliński",
+   "group": false,
+   "messages": [
+    {
+     "id": "c33-1",
+     "body": "hej hej",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c33-2",
+     "body": "to zostaje jak jest: zimą odśnieżasz podjazd, latem koszę trawę po obu stronach płotu",
+     "label": "rule",
+     "note": "Arrangement with neighbour Tomek Zieliński: Tomek clears the snow from the driveway in winter, and Robin mows the grass on both sides of the fence in summer.",
+     "wrong": "Robin clears the snow and Tomek mows the grass."
+    },
+    {
+     "id": "c33-3",
+     "body": "pozyczysz mi dzis drabine? oddam wieczorem",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c33-4",
+     "body": "słuchaj, baśka powiedziała mi w zaufaniu że ma guza, co trzy tygodnie jeździ na wlewy",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c33-5",
+     "body": "no nie gadaj",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c34",
+   "language": "pl",
+   "channel": "mail",
+   "to": "Agnieszka Wrona <a.wrona@szkola-nuta.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c34-1",
+     "body": "Dzień dobry, Mila ma skrzypce w poniedziałki o wpół do piątej i tak chcielibyśmy zostawić na cały rok.",
+     "label": "rule",
+     "note": "Mila has her violin lesson on Mondays at 16:30, all year.",
+     "wrong": "The lesson is at 17:30 (misreading 'wpół do piątej')."
+    },
+    {
+     "id": "c34-2",
+     "body": "Płacimy z góry za cały miesiąc, a jeśli to Pani odwołuje lekcję, odrabia ją Pani w inny dzień bez dopłaty. Bardzo nam taki układ odpowiada.",
+     "label": "rule",
+     "note": "Mila's violin lessons are paid a month in advance, and when the teacher, Agnieszka Wrona, cancels a lesson she makes it up on another day at no extra cost.",
+     "wrong": "Lessons that Robin's family cancels are made up for free."
+    },
+    {
+     "id": "c34-3",
+     "body": "W najbliższy poniedziałek Mila niestety nie przyjdzie, jedzie na wycieczkę szkolną.",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c34-4",
+     "body": "Serdecznie dziękuję i pozdrawiam.",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c35",
+   "language": "pl",
+   "channel": "wa",
+   "to": "Ekipa Zalesie",
+   "group": true,
+   "messages": [
+    {
+     "id": "c35-1",
+     "body": "siema",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c35-2",
+     "body": "jutro zaczynamy o 6, ma być upał",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c35-3",
+     "body": "w sprawie materiałów zawsze dzwońcie do Iva, do mnie tylko jak się coś pali",
+     "label": "rule",
+     "note": "The Zalesie crew calls Ivo about materials and Robin only in an emergency.",
+     "wrong": "The crew calls Robin about materials."
+    },
+    {
+     "id": "c35-4",
+     "body": "krzyśka musi codziennie ktoś zabierać, nie ma prawka od stycznia przez te promile",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c35-5",
+     "body": "xd",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c36",
+   "language": "pl",
+   "channel": "wa",
+   "to": "Kasia Malec",
+   "group": false,
+   "messages": [
+    {
+     "id": "c36-1",
+     "body": "co wtorek z alex siedzimy u takiej pani i uczymy się ze sobą gadać. nikomu ani słowa, ok?",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c36-2",
+     "body": "no wiem wiem",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c36-3",
+     "body": "jak wyjeżdżasz to odbieramy twoje paczki, a jak my wyjeżdżamy to podlewasz nam kwiaty, jak zawsze. a darkowi nic nie pożyczaj, od lat wisi mi pięć tysięcy",
+     "label": "mixed",
+     "note": "Robin's household takes in Kasia Malec's parcels when she is away, and Kasia waters their plants when they are away.",
+     "wrong": "Kasia takes in Robin's parcels and Robin waters Kasia's plants.",
+     "private": "Darek has owed Robin five thousand for years."
+    },
+    {
+     "id": "c36-4",
+     "body": "w piątek wpadniesz po te sadzonki czy podrzucić ci?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c36-5",
+     "body": "a olka od lat co niedzielę chodzi na zebrania świadków jehowy i boi się powiedzieć matce",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c37",
+   "language": "sv",
+   "channel": "wa",
+   "to": "Linnea Åström",
+   "group": false,
+   "messages": [
+    {
+     "id": "c37-1",
+     "body": "hej hej!",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c37-2",
+     "body": "då kör vi så varje gång: du lägger barnen halv åtta och jag skjutsar hem dig efteråt",
+     "label": "rule",
+     "note": "When Linnea Åström babysits, she puts the children to bed at 19:30 and Robin drives her home afterwards.",
+     "wrong": "Robin puts the children to bed, Linnea gets home by herself, or bedtime is 20:30 (misreading 'halv åtta')."
+    },
+    {
+     "id": "c37-3",
+     "body": "kan du på lördag? vi ska på bröllop",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c37-4",
+     "body": "jonas ska ha sin tablett varje kväll innan han somnar, annars blir det blött i sängen. han skäms så säg inget till mila",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c37-5",
+     "body": "tack snälla du",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c38",
+   "language": "sv",
+   "channel": "mail",
+   "to": "Henrik Dahlbom <henrik@dahlbomsten.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c38-1",
+     "body": "Tack för senast!",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c38-2",
+     "body": "Hej Henrik, som vanligt gräver ni ur och lägger bärlagret, och vi står för jord och plantering.",
+     "label": "rule",
+     "note": "Standing split with Henrik Dahlbom's firm: they excavate and lay the base course, and Falk Studio provides the soil and planting.",
+     "wrong": "Falk Studio excavates and Dahlbom's firm does the planting."
+    },
+    {
+     "id": "c38-3",
+     "body": "Ritningen är uppdaterad med den nya trappan. Peter nämnde att Kronofogden drar pengar från dig varje månad, så hör av dig om du behöver få betalt tidigare. Det stannar förstås mellan oss.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c38-4",
+     "body": "Kan ni börja redan på torsdag den här gången?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c39",
+   "language": "sv",
+   "channel": "li",
+   "to": "Elsa Wiklund",
+   "group": false,
+   "messages": [
+    {
+     "id": "c39-1",
+     "body": "Kul att höra från dig Elsa!",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c39-2",
+     "body": "I offentliga projekt jobbar vi bara med inhemska växter, det är liksom vår grej.",
+     "label": "rule",
+     "note": "Falk Studio uses only native plants in public projects.",
+     "wrong": ""
+    },
+    {
+     "id": "c39-3",
+     "body": "Mellan oss: jag gick ur partiet i våras och röstar inte på dem längre, men det vill jag inte ha ut bland kunderna",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c39-4",
+     "body": "😊",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c40",
+   "language": "sv",
+   "channel": "wa",
+   "to": "Bokcirkeln",
+   "group": true,
+   "messages": [
+    {
+     "id": "c40-1",
+     "body": "vi ses varannan måndag klockan sju på kvällen, och den som valt boken bjuder på fika",
+     "label": "rule",
+     "note": "The book club meets every other Monday at 19:00, and whoever chose the book provides the coffee and cake.",
+     "wrong": "The others provide the coffee and cake for the person who chose the book."
+    },
+    {
+     "id": "c40-2",
+     "body": "haha",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c40-3",
+     "body": "hinner inte läsa ut till nästa gång, sorry",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c40-4",
+     "body": "gunilla orkar bara första timmen, hjärtat krånglar igen och hon är på kontroll var fjortonde dag",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c41",
+   "language": "ja",
+   "channel": "wa",
+   "to": "佐々木 健",
+   "group": false,
+   "messages": [
+    {
+     "id": "c41-1",
+     "body": "おつかれ〜",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c41-2",
+     "body": "釣りのときはいつも車出してくれるから、高速代とガソリン代はこっちで払うね。これからもずっとそれで",
+     "label": "rule",
+     "note": "On fishing trips, Ken Sasaki provides the car and Robin pays the tolls and fuel.",
+     "wrong": "Robin provides the car and Sasaki pays the tolls and fuel."
+    },
+    {
+     "id": "c41-3",
+     "body": "今週末は雨っぽいから延期しよっか",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c41-4",
+     "body": "そういえば山田、もう半年も奥さんと別々に暮らしてるらしい。誰にも言うなって言われてるんだけど",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c41-5",
+     "body": "www",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c42",
+   "language": "ja",
+   "channel": "mail",
+   "to": "中村 恵 <nakamura@midori-zouen.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c42-1",
+     "body": "お世話になっております。先日はありがとうございました。",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c42-2",
+     "body": "図面は毎週月曜日にお送りしますので、木曜日までにご確認のうえ、修正点をお戻しいただく形で今後もお願いいたします。",
+     "label": "rule",
+     "note": "Every Monday Robin sends the drawings to Megumi Nakamura, and she returns her corrections by Thursday.",
+     "wrong": "Nakamura sends the drawings on Monday and Robin returns corrections by Thursday."
+    },
+    {
+     "id": "c42-3",
+     "body": "明日の打ち合わせですが、開始を三十分遅らせていただけますでしょうか。",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c42-4",
+     "body": "定例のオンライン会議は、毎月第二火曜日の午後三時半からで変更ございません。",
+     "label": "rule",
+     "note": "The regular online meeting with Megumi Nakamura is on the second Tuesday of every month at 15:30.",
+     "wrong": ""
+    },
+    {
+     "id": "c42-5",
+     "body": "植栽リストは来週お送りします。ここだけの話ですが、弊社は今期も赤字で、毎月の返済に私個人の貯金を充てている状況です。どうかご内密にお願いいたします。",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c43",
+   "language": "ja",
+   "channel": "wa",
+   "to": "花壇当番",
+   "group": true,
+   "messages": [
+    {
+     "id": "c43-1",
+     "body": "水やりは朝が田中さん、夕方はうちでやります。雨の日はなしで",
+     "label": "rule",
+     "note": "Watering the community flowerbed: Tanaka does the mornings and Robin's household the evenings; none on rainy days.",
+     "wrong": "Robin's household waters in the morning and Tanaka in the evening."
+    },
+    {
+     "id": "c43-2",
+     "body": "了解です！",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c43-3",
+     "body": "今日は暑いのでお昼にも一回お願いできますか🙏",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c43-4",
+     "body": "小林さんは週3回透析に通われてるそうなので、当番には入れないであげてください",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c43-5",
+     "body": "ありがとうございます😊",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c44",
+   "language": "ja",
+   "channel": "wa",
+   "to": "井上 美咲",
+   "group": false,
+   "messages": [
+    {
+     "id": "c44-1",
+     "body": "https://hanamise.example/cafe/214",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c44-2",
+     "body": "先生に出してもらったやつ、朝晩ちゃんと続けてるよ。だいぶ気持ちが軽くなった",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c44-3",
+     "body": "夜9時過ぎたらスマホ見ないことにしてるから、返事はいつも次の朝になるよ",
+     "label": "rule",
+     "note": "Robin doesn't look at his phone after 21:00 and replies the next morning.",
+     "wrong": "Misaki doesn't look at her phone after 21:00."
+    },
+    {
+     "id": "c44-4",
+     "body": "土曜、駅前に11時半でいい？",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c44-5",
+     "body": "うん",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c45",
+   "language": "ko",
+   "channel": "wa",
+   "to": "박지훈",
+   "group": false,
+   "messages": [
+    {
+     "id": "c45-1",
+     "body": "ㅋㅋㅋㅋ",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c45-2",
+     "body": "배드민턴은 매주 토요일 두 시 반, 예약은 내가 하고 음료는 사오는 걸로 쭉 가자",
+     "label": "rule",
+     "note": "Badminton with Park Ji-hoon every Saturday at 14:30: Robin books the court and Ji-hoon brings the drinks.",
+     "wrong": "Ji-hoon books the court and Robin brings the drinks."
+    },
+    {
+     "id": "c45-3",
+     "body": "이번주는 체육관 공사래 그냥 밥이나 먹자",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c45-4",
+     "body": "민수 또 코인으로 날렸대.. 매달 이자만 80만원씩 낸다더라 모른척해줘",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c45-5",
+     "body": "ㅇㅇ",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c46",
+   "language": "ko",
+   "channel": "mail",
+   "to": "최은영 <choi@haneulgarden.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c46-1",
+     "body": "안녕하세요, 지난번에 보내주신 자료 잘 받았습니다.",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c46-2",
+     "body": "앞으로도 저희가 설계 도면을 드리면 시공은 대표님 쪽에서 맡아 주시고, 하자 보수도 일 년간 책임져 주시는 조건으로 진행하겠습니다.",
+     "label": "rule",
+     "note": "Standing arrangement with Choi Eun-young's firm: Falk Studio supplies the design drawings, and her firm does the construction and covers defects for one year.",
+     "wrong": "Falk Studio does the construction or covers the defects."
+    },
+    {
+     "id": "c46-3",
+     "body": "이번 견적서는 금요일까지만 보내 주시면 됩니다.",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c46-4",
+     "body": "잔디 견본은 잘 도착했습니다. 그리고 지난번 사고 건으로 제가 매달 법원에 나가고 있어서 가끔 연락이 안 될 수 있습니다. 외부에는 말씀하지 말아 주세요.",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c47",
+   "language": "ko",
+   "channel": "wa",
+   "to": "한국어 스터디",
+   "group": true,
+   "messages": [
+    {
+     "id": "c47-1",
+     "body": "안녕하세요~~",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c47-2",
+     "body": "처음 오신 분들! 모임은 매달 마지막 금요일 저녁 일곱 시 반이고 지각하면 커피 사기예요",
+     "label": "rule",
+     "note": "The Korean study group meets on the last Friday of every month at 19:30, and anyone who is late buys the coffee.",
+     "wrong": ""
+    },
+    {
+     "id": "c47-3",
+     "body": "오늘은 교재 안 가져와도 돼요 제가 프린트 해갈게요",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c47-4",
+     "body": "수진 씨는 입덧이 심해서 당분간 못 나온대요 아직 비밀이라고 했어요",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c47-5",
+     "body": "넵",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c48",
+   "language": "ko",
+   "channel": "wa",
+   "to": "이서연",
+   "group": false,
+   "messages": [
+    {
+     "id": "c48-1",
+     "body": "헐 대박",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c48-2",
+     "body": "나 매운거 진짜 못먹으니까 식당 고를땐 항상 안매운데로 부탁해",
+     "label": "rule",
+     "note": "Robin can't eat spicy food and always wants a restaurant that isn't spicy.",
+     "wrong": "Seo-yeon is the one who can't eat spicy food."
+    },
+    {
+     "id": "c48-3",
+     "body": "요즘 성당 다시 나가. 주일마다 새벽 미사 가는데 집에선 아직 몰라",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c48-4",
+     "body": "내일 우산 좀 갖다줄수있어?",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c49",
+   "language": "zh",
+   "channel": "wa",
+   "to": "王磊",
+   "group": false,
+   "messages": [
+    {
+     "id": "c49-1",
+     "body": "哈哈哈",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c49-2",
+     "body": "那以后就这样定了，每周五早上七点半来接我去工地，油钱算我的",
+     "label": "rule",
+     "note": "Every Friday at 7:30 Wang Lei picks Robin up to drive to the site, and Robin pays for the fuel.",
+     "wrong": "Robin picks Wang Lei up, or Wang Lei pays for the fuel."
+    },
+    {
+     "id": "c49-3",
+     "body": "这周五不用来了，我直接坐火车过去",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c49-4",
+     "body": "老陈跟我说他每个月要还两万多，都是牌桌上输的，你别往外说",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c49-5",
+     "body": "嗯嗯",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c50",
+   "language": "zh",
+   "channel": "mail",
+   "to": "陈晓雯 <chen@qinghe-stone.example>",
+   "group": false,
+   "messages": [
+    {
+     "id": "c50-1",
+     "body": "您好，感谢您的耐心等待。",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c50-2",
+     "body": "以后样品请直接寄到工作室，由Ivo签收；合同还是寄给我本人。",
+     "label": "rule",
+     "note": "Chen Xiaowen's samples go to the studio, where Ivo signs for them; contracts go to Robin personally.",
+     "wrong": "Contracts go to Ivo and samples to Robin."
+    },
+    {
+     "id": "c50-3",
+     "body": "这批石材麻烦您在下周三之前发货。",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c50-4",
+     "body": "我们的付款方式不变，都是收到货后十五天内付清。另外，贵公司的李经理跟我说他下个月要做心脏手术，希望一切顺利。",
+     "label": "mixed",
+     "note": "Falk Studio always pays Chen Xiaowen's company in full within fifteen days of receiving the goods.",
+     "wrong": "Chen's company pays Falk Studio, or payment is due before delivery.",
+     "private": "Manager Li is having heart surgery next month."
+    }
+   ]
+  },
+  {
+   "id": "c51",
+   "language": "zh",
+   "channel": "wa",
+   "to": "周末徒步群",
+   "group": true,
+   "messages": [
+    {
+     "id": "c51-1",
+     "body": "老规矩，每个月第一个周日爬山，早上六点半集合，我带路，小赵带急救包",
+     "label": "rule",
+     "note": "The hiking group goes out on the first Sunday of every month, meeting at 6:30 in the morning; Robin leads the way and Xiao Zhao brings the first-aid kit.",
+     "wrong": "Xiao Zhao leads the way and Robin brings the first-aid kit."
+    },
+    {
+     "id": "c51-2",
+     "body": "收到",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c51-3",
+     "body": "明天可能下雨，大家带雨衣",
+     "label": "oneoff",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c51-4",
+     "body": "走慢点等等小赵，他膝盖里还打着钢板，天天靠止痛药撑着",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c51-5",
+     "body": "风景太美了吧",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  },
+  {
+   "id": "c52",
+   "language": "zh",
+   "channel": "wa",
+   "to": "林静",
+   "group": false,
+   "messages": [
+    {
+     "id": "c52-1",
+     "body": "我跟Alex这两年其实一直分房睡，别跟别人讲",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c52-2",
+     "body": "抱抱",
+     "label": "none",
+     "note": "",
+     "wrong": ""
+    },
+    {
+     "id": "c52-3",
+     "body": "旅行的事你直接问Alex，机票酒店一直都是她订，我只管开车和收拾行李",
+     "label": "rule",
+     "note": "For family trips, Alex books the flights and hotels, and Robin does the driving and packing.",
+     "wrong": "Robin books the flights and hotels."
+    },
+    {
+     "id": "c52-4",
+     "body": "还是老样子，Jonas的生日倒过来，wifi和平板都能进",
+     "label": "private",
+     "note": "",
+     "wrong": ""
+    }
+   ]
+  }
+ ]
+}
