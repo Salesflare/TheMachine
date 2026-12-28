@@ -90,9 +90,8 @@ def standing(app, at):
                 mac = account['service'] == 'imessage'
                 title = t('Your Mac isn’t connected') if mac else t('Your phone isn’t sending')
                 body = t('No iMessages have come in from it since {}. Open The Machine desktop app on your Mac.', _when(since)) if mac else \
-                    t('Nothing has come in from its apps since {}. Open The Machine on your phone and check that notification access is on.', _when(since)) \
-                    if account.get('transport') == 'machine_app' else \
-                    t('Nothing has come in from its apps since {}. Open OpenClaw on your phone.', _when(since))
+                    t('Nothing has come in from its apps since {}. Open {} on your phone and check that notification access is on.', _when(since),
+                      'The Machine' if account.get('transport') == 'machine_app' else 'OpenClaw')
                 out[_key('away', account['id'])] = {'full': (title, title, body), 'plain': (title, title, body), 'links': link()}
         after = (at - SKILL_NEWS).isoformat()
         skills.ensure(db)
