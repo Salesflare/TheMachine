@@ -1,7 +1,7 @@
 """A page made by the owner's model with queries of its own (page_query.py): the run around it. One run a page, of the engine's kind `pagemaker`
 (machine/engine/tools/page_maker.py); its page under construction lives here, in memory, and is gone with it.
 
-What is kept with a page: `made` {asked: what they said, at, missing: what wasn't found}, and its blocks, each with `made`: their values are those of that moment. While a run is on,
+What is kept with a page: `made` {asked: what they said, at, missing: what wasn't found, read: every message it looked at (page_gone.py)}, and its blocks, each with `made`: their values are those of that moment. While a run is on,
 `making` {job, asked, quiet, tries}; what is on screen meanwhile (a first look, then the page before it is read once more) isn't kept. A run that fails or takes longer than MOST
 says so, with Try again, and what was there stays. What the owner wrote on a page themselves stays when it is made again, and what they took off stays off. A page they open that is older than a day is made again behind it."""
 import datetime as dt
@@ -13,7 +13,7 @@ import models
 import timeutil
 from i18n import t
 from machine.config import LOG
-from machine.knowledge import living_pages, note_pages, page_query, page_work
+from machine.knowledge import living_pages, note_pages, page_gone, page_query, page_work
 
 KIND = 'pagemaker'
 MOST = 180          # seconds of one run (engine/kinds)
@@ -43,7 +43,8 @@ def on(app):
 
 def fits(page):
     """A page that is empty or was made this way is changed this way; one shaped before from ready-made parts stays with those."""
-    return not page['blocks'] or bool(page.get('made') or (page.get('making') or {}).get('job'))
+    making = page.get('making') or {}
+    return not page['blocks'] or bool(page.get('made') or making.get('job') or making.get('why') == 'gone')
 
 
 def older(page):
@@ -90,7 +91,7 @@ def begin(app, node, sentence=None, quiet=False, asked=None):
         db.execute('BEGIN IMMEDIATE')
         page = living_pages.kept(db, node)
         making = page.get('making') or {}
-        before = making['asked'] if making.get('job') and not making.get('quiet') else (page.get('made') or {}).get('asked') or []  # said while it is being made: that goes along
+        before = making['asked'] if making.get('job') and not making.get('quiet') or making.get('why') == 'gone' else (page.get('made') or {}).get('asked') or []  # said while it is being made: that goes along
         if not asked:
             asked = ([*before[:1], *before[1:][-(ASKED - 2):], sentence] if before else [sentence]) if sentence else before or making.get('asked')
         if not asked:
@@ -163,12 +164,16 @@ def done(app, job):
     if not now:
         return
     page, quiet = now['made'].ready(), False
+    with app.store.connect() as db:
+        read = page_query.events_read(now['made'].desk, db)
 
     def ready(db, kept):
         nonlocal quiet
         making = kept['making']
         quiet = bool(making.get('quiet'))
-        if quiet and (by_hand(kept) or (kept.get('made') or {}).get('asked') != making['asked']):  # they changed it, or took a change back, while it ran: theirs stays
+        if page_gone.missing(db, read):  # deleted while it was being made
+            return dict(kept, making=page_gone.again(making['asked']))
+        if quiet and not making.get('gone') and (by_hand(kept) or (kept.get('made') or {}).get('asked') != making['asked']):  # they changed it, or took a change back, while it ran: theirs stays
             return dict(kept, making=None, tried=timeutil.now())
         blocks = [dict(b, key=f'q{n}', made=True, names=list(b['names']), sources=[i for i in b['sources'] if i > 0]) for n, b in enumerate(page['blocks'], 1)]
         for b in blocks:
@@ -179,7 +184,7 @@ def done(app, job):
         parts = [[b['key'], b.get('title') or ''] for b in blocks]
         off = [x for x in taken_off(kept) if x not in {title for _, title in parts}]
         named = bool(kept.get('named') or older(dict(kept, making=None)) and kept['title'] and kept['title'] != kept.get('auto'))  # a name of their own
-        after = dict(kept, named=named, title=kept['title'] if named else page['title'], blocks=with_own(blocks, kept['blocks']), last=max(kept.get('last') or 0, len(blocks)), made=dict(asked=making['asked'], at=timeutil.now(), missing=page['not_found'], parts=parts, off=off), making=None)
+        after = dict(kept, named=named, title=kept['title'] if named else page['title'], blocks=with_own(blocks, kept['blocks']), last=max(kept.get('last') or 0, len(blocks)), made=dict(asked=making['asked'], at=timeutil.now(), missing=page['not_found'], parts=parts, off=off, read=read), making=None)
         return living_pages.changed(kept, after) if not making.get('quiet') and kept['blocks'] else after
     if update(app, now['node'], job, ready) and not quiet:  # one made again by itself: nobody waits for it
         page_work.done(app, now['node'])
@@ -200,6 +205,8 @@ def over(app, job):
 
 def stopped(app, node, job, why):
     def ended(db, page):
+        if page['making'].get('gone'):
+            return dict(page, making=page_gone.again(page['making']['asked']))
         if page['making'].get('quiet'):
             return dict(page, making=None, tried=timeutil.now())
         return dict(page, making=dict(page['making'], job=None, why=why))

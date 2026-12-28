@@ -3155,6 +3155,11 @@ What stays on purpose:
   deletes only the to-dos made from the company's sources alone.
 - After a deletion at the source, what was learned from the message (a role, where someone works, a note from your
   older mail) stays without the words it quoted, also in the kept old value it replaced (`machine/learning/source_quotes.py`).
+- A page of the Pages tab keeps the rows it read from messages, and what Undo brings back. When one of those messages
+  goes, on any path above or because a restored backup applies it, every row that rests on it goes, also from Undo and
+  from a page you removed (`machine/knowledge/page_gone.py`); the table is read again from what is left when you open
+  the page. A page made with queries of its own goes back to what you asked for, as its totals rest on all it read.
+  Delete permanently also takes out the rows that name the person, and their name out of your own words there.
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
   versions of USER.md and MEMORY.md, OpenClaw job records, kept result files; a session of our own agent engine goes

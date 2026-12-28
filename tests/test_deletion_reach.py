@@ -113,6 +113,26 @@ class DeletePermanently(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual([r[0] for r in db.execute('SELECT node_id FROM changes')], [f'fact:{mine}'])
 
+    def test_a_page_loses_the_rows_from_their_messages_and_their_name(self):
+        """machine/knowledge/page_gone.py: rows read from their message, rows that name them, and their name in the owner's own words, also in what Undo brings back."""
+        from machine.knowledge import living_pages, note_pages
+        self.add(tg.mail(3, 'Lee Parker <lee@globex.com>', 'sam@acme.com', title='Quote'), tg.mail(1, 'Ann Doe <ann@hooli.example>', 'sam@acme.com', title='Planning'))
+        self.build()
+        with self.store.connect() as db:
+            quote, planning = (db.execute('SELECT id FROM events WHERE title=?', (t,)).fetchone()[0] for t in ('Quote', 'Planning'))
+            rows = [['The roof', '$9,100'], ['Lee Parker', 'comes along'], ['Offsite', 'in May']]
+            block = dict(key='b1', type='table', find='what is planned', title='Plans', columns=['What', 'Note'], rows=rows, rests=[[quote], [planning], [planning]], sources=[quote, planning],
+                         used=sorted([quote, planning]), at=tg.NOW.isoformat())
+            words = dict(key='b2', type='text', text='Ask Lee Parker about it')
+            node = living_pages.new(db, 'Plans')
+            living_pages.save(db, dict(living_pages.kept(db, node), blocks=[block, words], past=[dict(title='Lee Parker', days=30, blocks=[block])]))
+        self.app.delete_person('email:lee@globex.com', workspace=Path(self.temp.name) / 'workspace')
+        with self.store.connect() as db:
+            text, page = json.dumps([r['data'] for r in note_pages.living_every(db)]), living_pages.kept(db, node)
+        for needle in ('Lee Parker', '9,100'):
+            self.assertNotIn(needle, text)
+        self.assertEqual((page['blocks'][0]['rows'], page['blocks'][1]['text']), ([['Offsite', 'in May']], 'Ask someone about it'))
+
     def test_an_openclaw_jobs_words_lose_their_name(self):
         """OpenClaw's jobs kept as records (machine/routines/openclaw_records.py): a job that names them keeps its rhythm and its other
         words, without their name or address; a job about no one stays as it was."""

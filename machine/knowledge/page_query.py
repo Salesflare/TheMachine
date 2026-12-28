@@ -1052,6 +1052,14 @@ def notes_of(desk, results):
             or [r[0] for r in desk.db.execute('SELECT DISTINCT message FROM note')])
 
 
+def events_read(desk, db):
+    """The messages, meetings and promises' messages this page looked at: what it says rests on them, also where it says that something isn't there."""
+    named = [r[0] for r in desk.db.execute('SELECT src FROM calendar UNION SELECT src FROM promise')]
+    promises = json.dumps([int(s[8:]) for s in named if s.startswith('promise:')])
+    return sorted({r[0] for r in desk.db.execute('SELECT id FROM message')} | {int(s[6:]) for s in named if s.startswith('event:')}
+                  | {r[0] for r in db.execute('SELECT event_id FROM promises WHERE event_id IS NOT NULL AND id IN (SELECT value FROM json_each(?))', (promises,))})
+
+
 def block_of(desk, one, used, n):
     result = None
     out = dict(key=f'b{n}', type='table', handed=True, title='', columns=[], rows=[], answers=[], names=[], sources=[], more=0, total=0, results=[], text='')

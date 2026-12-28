@@ -537,7 +537,7 @@ def view(page, data, there=lambda ids: {}):
                 b.update(replied(block, lambda: answered(block, dict(columns=block['columns'], rows=[r for _, r in rows_of(block)]))))
             b.update(name=block['title'], rows=[r for _, r in rows_of(block)], keys=[k for k, _ in rows_of(block)], find=True, at=block['at'])
             b.update(rows=b['rows'][:ROWS], more=len(b['rows'][ROWS:]) + (block.get('more') or 0))
-            for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language', 'sort', 'order', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'given', 'told', 'should', 'want', 'replied', 'replied_in', 'deep'):
+            for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language', 'sort', 'order', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'used', 'given', 'told', 'should', 'want', 'replied', 'replied_in', 'deep'):
                 b.pop(k, None)
         elif block['type'] in ('chart', 'numbers', 'table'):
             ids = [block['metric']] if block['type'] == 'chart' else block['metrics'] if block['type'] == 'numbers' else [block['table']]
@@ -583,7 +583,7 @@ def replied(block, work):
 
 def outline(page, data):
     """What the model gets: the page's blocks as they are set, and what there is to show, with the latest of each number."""
-    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'unsure', 'read', 'given', 'service', 'service_name', 'beside', 'told', 'should', 'want', 'replied', 'replied_in', 'deep')
+    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'used', 'unsure', 'read', 'given', 'service', 'service_name', 'beside', 'told', 'should', 'want', 'replied', 'replied_in', 'deep')
     blocks = [dict({k: v for k, v in b.items() if k not in skip}, name=name(b, data), **({'items': [i['text'] for i in b['items']]} if b['type'] == 'list' else {}),
                    **({'text': b['text'][:200]} if b['type'] == 'text' else {})) for b in page['blocks']]
     services = [dict(name=s['name'], **({'own': s['own']} if s['own'] else {}), **({'about': s['about']} if s.get('about') else {}), metrics={k: dict(name=m['name'], unit=m['unit'], latest=latest(m, page['days']), **({'compares': True} if m.get('count') else {})) for k, m in s['metrics'].items()},
