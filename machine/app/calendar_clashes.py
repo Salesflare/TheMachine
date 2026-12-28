@@ -30,6 +30,15 @@ def clash_text(group):
     return title[:90], body[:700]
 
 
+def said_before(group, body):
+    """Whether a to-do's text is still clash_text's own, at whatever moment: then it may say the present one."""
+    for clash in group['pairs']:
+        words = clash_text({**group, 'pairs': [clash]})[1].split(locale_prefs.clock_text(clash['start'].astimezone(local_tz())))
+        if len(words) == 2 and body.startswith(words[0]) and body.endswith(words[1]) and len(body) < len(''.join(words)) + 20:
+            return True
+    return False
+
+
 class CalendarClashesApp:
     ACTIONS = {}
 
@@ -55,7 +64,7 @@ class CalendarClashesApp:
         with self.store.connect() as db:
             plan = calendar_clashes.plan(db, calendar_clashes.pairs(db, sides, current, calendar_owned), lambda sid: self.store.clash_untouched(db, sid), current)
             room = calendar_clashes.PER_DAY - calendar_clashes.raised_today(db, since)
-        if any(plan[step] for step in ('join', 'quiet', 'drop', 'gone', 'left')):
+        if any(plan[step] for step in ('join', 'quiet', 'drop', 'gone', 'left', 'moved', 'now')):
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 for clash, side, sid in plan['join']:
@@ -68,6 +77,10 @@ class CalendarClashesApp:
                     self.store.clash_gone(db, sid, why)
                 for key in plan['left']:
                     calendar_clashes.left(db, key, now())
+                for clash in plan['moved']:
+                    calendar_clashes.moved(db, clash)
+                for sid, group in plan['now'].items():
+                    self.store.clash_now(db, sid, clash_text(group)[1], group['about']['start'].isoformat(), lambda body, group=group: said_before(group, body))
         for group in plan['raise'][:max(room, 0)]:
             side, about, key = group['side'], group['about'], next(c['key'] for c in group['pairs'] if not c.get('row'))
             title, body = clash_text(group)

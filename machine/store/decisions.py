@@ -820,6 +820,15 @@ class DecisionsStore:
             ('agent_jobs', 'SELECT 1 FROM agent_jobs WHERE suggestion_id=? LIMIT 1', suggestion_id),
             ('fleet_out', 'SELECT 1 FROM fleet_out WHERE context=? LIMIT 1', 'handoff:' + str(suggestion_id))))
 
+    def clash_now(self, db, suggestion_id, body, starts_at, ours):
+        """An open calendar clash to-do says when its overlap begins now, and closes by itself when its event begins now. Only while its
+        text is still ours(text): never over words of the owner's or of a run."""
+        row = db.execute(f"SELECT body,expires_at FROM suggestions WHERE id=? AND status IN {todo_states.sql(todo_states.OPEN)}", (suggestion_id,)).fetchone()
+        if row and row['body'] != body and ours(row['body'] or ''):
+            db.execute('UPDATE suggestions SET body=? WHERE id=?', (body, suggestion_id))
+        if row and row['expires_at'] and row['expires_at'] != starts_at:
+            self.move_moment(db, suggestion_id, starts_at)
+
     def clash_gone(self, db, suggestion_id, why, undo_hours=24, kind='clash', reason=None):
         """An open calendar clash to-do the owner did nothing on (clash_untouched) closes by itself as Not needed, with
         Undo for a day: its overlap is on another to-do ('moved'), its events no longer overlap ('over'), or it was with

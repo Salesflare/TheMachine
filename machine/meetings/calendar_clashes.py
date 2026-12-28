@@ -297,6 +297,11 @@ def left(db, key, stamp):
     db.execute('UPDATE calendar_clashes SET dedupe_key=? WHERE dedupe_key=?', (key + LEFT + stamp, key))
 
 
+def moved(db, clash):
+    """This kept overlap begins at another time now."""
+    db.execute('UPDATE calendar_clashes SET starts_at=? WHERE dedupe_key=?', (clash['start'].isoformat(), clash['row']['dedupe_key']))
+
+
 def free_key(db, key):
     """The key of a new to-do about this clash: its own, or with a number when an earlier to-do has that one."""
     n, found = 1, key
@@ -342,8 +347,10 @@ def really_new(event, since):
 
 def plan(db, found, untouched, current=None):
     """What a pass does with the overlaps now (pairs), given the to-dos there are: {'join': [(clash, side, to-do)],
-    'quiet': [clash], 'drop': [clash], 'gone': [(to-do, why)], 'left': [key], 'raise': [group]}, each group with the to-dos
-    it replaces ('gone'). left: the ones that went away before they began (after `current`), with no open to-do. untouched(id) says the owner did nothing on a to-do yet: only such a one is taken over or closed. Reads
+    'quiet': [clash], 'drop': [clash], 'gone': [(to-do, why)], 'left': [key], 'moved': [clash], 'now': {to-do: group},
+    'raise': [group]}, each group with the to-dos it replaces ('gone'). left: the ones that went away before they began
+    (after `current`), with no open to-do; moved: the kept ones that begin at another time now; now: what each open to-do
+    is about, for its words. untouched(id) says the owner did nothing on a to-do yet: only such a one is taken over or closed. Reads
     only; the App does it (raise_clashes)."""
     rows = kept(db)
     known, fresh = [], []
@@ -355,7 +362,7 @@ def plan(db, found, untouched, current=None):
         elif not row and not c['frame'] and not c['keys'] & told:
             told |= c['keys']  # its soonest overlap; a later one of the same two series is the same clash
             fresh.append(c)
-    out = {'join': [], 'quiet': [], 'drop': [], 'gone': [], 'left': [], 'raise': []}
+    out = {'join': [], 'quiet': [], 'drop': [], 'gone': [], 'left': [], 'moved': [], 'now': {}, 'raise': []}
     back = {k.split(LEFT)[0] for k in rows if LEFT in k}  # they went away before: overlapping again, they are new
     still = {k for c in found for k in c['keys']}
     over, lists = {}, {}  # the overlaps the owner solved in the calendar itself, by their to-do
@@ -386,6 +393,7 @@ def plan(db, found, untouched, current=None):
     def on(event, ids):
         return next((ids[i] for i in sorted(event['ids']) if i in ids), None)
 
+    out['moved'] = [c for c in known if _at(c['row']['starts_at']) != c['start']]
     rest = []
     for c in fresh:
         side = next((s for s in SIDES if on(c[s], about)), None)
@@ -426,6 +434,13 @@ def plan(db, found, untouched, current=None):
         if due(g) and not all(c.get('row') for c in g['pairs']):
             took = [id(c) for c in g['pairs']]
             out['raise'].append({**g, 'gone': [t for t, cs in free.items() if cs and all(id(c) in took for c in cs)]})
+    replaced = {t for t, _ in out['gone']} | {t for g in out['raise'] for t in g['gone']}
+    has = {}
+    for sid, side, c in [(c['row']['suggestion_id'], c['row']['side'], c) for c in known if c['row']['state'] == 'open' and not c['frame']] + [
+            (t, side, c) for c, side, t in out['join']]:
+        if sid not in replaced:
+            has.setdefault(sid, []).append((side, c))
+    out['now'] = {sid: {'about': cs[0][1][cs[0][0]], 'side': cs[0][0], 'pairs': [c for _, c in cs]} for sid, cs in has.items()}
     return out
 
 
