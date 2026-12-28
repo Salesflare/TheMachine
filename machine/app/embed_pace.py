@@ -29,20 +29,30 @@ def answered(path, seconds):
         LAST['slow'] = time.monotonic()
 
 
-def used(root='/proc'):
+def used():
     """(seconds processors were busy, seconds something waited for the disk) since the computer started; None where that
     isn't counted (not Linux). The disk's is 0 on a Linux without /proc/pressure."""
     try:
-        with open(root + '/stat', encoding='ascii') as f:
-            numbers = [int(n) for n in f.readline().split()[1:9]]
+        with open('/proc/stat', encoding='ascii') as f:
+            stat = f.readline()
+    except OSError:
+        return None
+    try:
+        with open('/proc/pressure/io', encoding='ascii') as f:
+            disk = f.readline()
+    except OSError:
+        disk = ''
+    return counted(stat, disk)
+
+
+def counted(stat, disk):
+    """used() of the first line of each of the two."""
+    try:
+        numbers = [int(n) for n in stat.split()[1:9]]
         busy = (sum(numbers) - numbers[3] - numbers[4]) / os.sysconf('SC_CLK_TCK')  # but idle, and idle while the disk works
     except (OSError, ValueError, IndexError, AttributeError):
         return None
-    try:
-        with open(root + '/pressure/io', encoding='ascii') as f:
-            return busy, int(f.readline().rsplit('total=', 1)[1]) / 1e6
-    except (OSError, ValueError, IndexError):
-        return busy, 0.0
+    return busy, int(disk.rsplit('total=', 1)[1]) / 1e6 if 'total=' in disk else 0.0
 
 
 class Pace:

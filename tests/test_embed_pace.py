@@ -84,15 +84,10 @@ class Rests(unittest.TestCase):
         self.assertIsNone(self.pace.line())
 
     def test_what_linux_counts(self):
-        with tempfile.TemporaryDirectory() as root:
-            (Path(root) / 'stat').write_text('cpu  100 100 100 5000 700 0 0 0 0 0\ncpu0 1 1 1 1\n')
-            embed_pace_used = USED(root)
-            self.assertAlmostEqual(embed_pace_used[0], 300 / embed_pace.os.sysconf('SC_CLK_TCK'))
-            self.assertEqual(embed_pace_used[1], 0.0)
-            self.assertIsNone(USED(root + '/none'))
-
-
-USED = embed_pace.used
+        ticks = embed_pace.os.sysconf('SC_CLK_TCK')
+        self.assertEqual(embed_pace.counted('cpu  100 100 100 5000 700 0 0 0 0 0\n', ''), (300 / ticks, 0.0))
+        self.assertEqual(embed_pace.counted('cpu  1 1 1 1 1 1 1 1', 'some avg10=0.00 avg60=0.00 avg300=0.00 total=2500000\n')[1], 2.5)
+        self.assertIsNone(embed_pace.counted('', ''))
 
 
 class Order(unittest.TestCase):
