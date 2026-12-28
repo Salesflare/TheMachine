@@ -40,6 +40,22 @@ const WN_ART={
  // What was asked in a chat, and that it comes back
  repeat:()=>wnChoice()+wnGo(236,90,34)+wnC('f',342,90,34)+'<path class="l" d="m356 72 6 6-6 6M362 78h-26a10 10 0 0 0-10 10v2M328 108l-6-6 6-6M322 102h26a10 10 0 0 0 10-10v-2"/>',
  // A clock at its hour, then done
+ // Two voices at once: one speaks while the other's line comes in under it
+ talk:()=>wnC('m',84,66,20)+wnC('f',356,122,20)
+  +[14,30,46,24,52,34,18,40,26,12].map((h,i)=>`<path class="l" stroke-width="4" d="M${126+i*13} ${66-h/2}v${h}"/>`).join('')
+  +[12,26,38,20,44,30,16].map((h,i)=>`<path class="q" stroke-width="4" d="M${236+i*13} ${122-h/2}v${h}"/>`).join(''),
+ // A bill: the account it had before crossed out, the other one lit up with a warning
+ bill:()=>wnR('c',110,12,220,156,12)+wnBar(130,32,70,'s',8)+wnBar(130,52,150)+wnBar(130,76,116)+'<path class="q" d="M124 79h128"/>'
+  +wnR('f',122,96,196,40,8)+wnBar(134,113,116,'m')+wnC('m',296,116,11)+'<path class="k" d="M296 110v6.5m0 4.6v.1"/>'+wnBar(130,150,90),
+ // A round watch: the time, the robot, and the count of what needs you
+ face:()=>'<path class="e" d="M188 6h64l8 24h-80zM188 174h64l8-24h-80z"/>'+wnC('c',220,90,72)+wnBar(192,44,56,'s',12)+wnR('m',194,72,52,42,13)+wnC('t',209,93,5)+wnC('t',231,93,5)
+  +wnC('f',250,70,10)+wnBar(196,128,48,'m',5),
+ // A list of events with their days, and the one button for all of them
+ calsteps:()=>wnR('c',90,10,260,160,12)+[0,1,2].map(i=>wnR('f',108,26+i*32,24,22,6)+wnBar(114,34+i*32,12,'m')+wnBar(146,30+i*32,[110,84,132][i],'s')+wnBar(146,40+i*32,70)+wnTick(328,37+i*32,8)).join('')
+  +wnR('m',108,130,96,26,13)+wnBar(128,140,56,'t'),
+ // Sites ticked in a list, each with its own line
+ sites:()=>wnR('c',50,14,340,152,12)+[0,1,2].map(i=>wnTick(76,42+i*48,9)+wnBar(98,33+i*48,[120,92,140][i],'s')+wnBar(98,45+i*48,64)
+  +`<path class="l" d="M282 ${[52,96,150][i]}l20 ${[-8,-4,-12][i]} 18 ${[3,-8,4][i]} 20 ${[-12,2,-12][i]} 22 ${[-4,-6,-3][i]}"/>`).join(''),
  ontime:()=>wnC('f',130,90,46)+'<path class="l" d="M130 60v30l-20-12"/>'+wnGo(202,90,34)+wnC('f',318,90,46)+wnTick(318,90),
  // A clock, and the message it waits for
  snoozereply:()=>wnC('f',130,90,46)+'<path class="l" d="M130 60v30l-20-12"/>'+wnGo(202,90,34)+wnR('f',266,58,120,64,14)+wnBar(284,78,76)+wnBar(284,96,48),
