@@ -257,7 +257,7 @@ def literals(key):
     if field and field not in NOT_FIELDS:
         out.append(field)
         # "op is comment, state or create" lists values; "issue is the id or identifier (like ENG-12)" describes one
-        if m[2] == 'is' and not re.match(r'(?:the|a|an|one) ', m[3].strip()):
+        if m[2] == 'is' and not re.match(r'(?:the|a|an|one) |required$', m[3].strip()):
             out += ENUM.findall(m[3].strip().split(':')[0].split(';')[0])
         out += QUOTED.findall(key)
     return list(dict.fromkeys(out))
