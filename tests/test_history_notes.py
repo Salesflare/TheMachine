@@ -44,6 +44,7 @@ class HistoryNotes(unittest.TestCase):
         with self.store.connect() as db:
             db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person','Walter Client',1,0,'{}')", (WALTER,))
         self.n = 0
+        self.checks = []
         self.thinking = []
 
     def mail(self, days, body, to='Pat Colleague <pat@acme.example>', mine=True, history=True, title='Re: work'):
@@ -65,6 +66,9 @@ class HistoryNotes(unittest.TestCase):
         """A model: EXTRACT gets items (with "message" filled in from the H-number of the message that has the quote),
         REVIEW gets review(prompt)."""
         def reply(prompt, thinking=None):
+            if prompt.startswith('Each note below was made'):  # the check of the new notes: nothing wrong
+                self.checks.append((prompt, thinking))
+                return json.dumps({f'N{n}': {'private': False, 'right': True} for n in range(1, 60)})
             if seen is not None:
                 seen.append(prompt)
             if thinking:
@@ -109,7 +113,7 @@ class HistoryNotes(unittest.TestCase):
         for prompt in seen:
             messages = prompt[prompt.fixed:]
             self.assertTrue(messages.startswith('H'))
-            self.assertEqual(prompt, history_notes.EXTRACT.format(today='October 16, 2026', per=history_notes.PER_BATCH, messages=messages))
+            self.assertEqual(prompt, history_notes.EXTRACT.format(today='October 16, 2026', per=history_notes.PER_BATCH, messages=messages, private=history_notes.PRIVATE))
 
     def test_due_only_after_history_and_live_sync_and_once(self):
         self.mail(20, 'I only send contracts as PDF, never as Word files.')
@@ -539,17 +543,17 @@ class HistoryNotes(unittest.TestCase):
         note = [{'kind': 'rule', 'text': 'You ship orders from the warehouse within two days.', 'quote': 'we always ship orders from the warehouse within two days'}]
         seen = []
         found = self.learn(self.model(note, seen=seen))
-        self.assertLessEqual(len(seen), history_notes.MAX_TURNS)
-        self.assertEqual(found['turns'], len(seen))
+        self.assertLessEqual(found['turns'], history_notes.MAX_TURNS)
+        self.assertEqual(found['turns'], len(seen) + len(self.checks))
         self.assertTrue(seen[-1].startswith('Below are notes an assistant keeps'))  # the review turn has its place in the budget
         self.assertEqual(len(self.facts()), 1)
         with self.store.connect() as db:
             db.execute('DELETE FROM facts')
-        budget, history_notes.MAX_TURNS = history_notes.MAX_TURNS, 3
+        budget, history_notes.MAX_TURNS = history_notes.MAX_TURNS, 4
         self.addCleanup(setattr, history_notes, 'MAX_TURNS', budget)
         seen = []
         self.learn(self.model(note, seen=seen))
-        self.assertEqual(len(seen), 3)
+        self.assertEqual(len(seen), 3)  # and one check
         self.assertEqual(len(self.facts()), 1)  # a smaller budget reads less, and still keeps what it found
 
     def test_the_most_telling_messages_are_picked_the_same_in_any_language(self):
@@ -575,7 +579,7 @@ class HistoryNotes(unittest.TestCase):
         with self.store.connect() as db:
             history_notes.mark_read(db, ['work'], found)
             record = json.loads(db.execute("SELECT value FROM learning_state WHERE key='history_notes:work'").fetchone()[0])
-        self.assertEqual((record['kept'], record['read'], record['turns']), (1, 2, 2))
+        self.assertEqual((record['kept'], record['read'], record['turns']), (1, 2, 3))
         self.assertEqual((record['notes'][0]['events'], record['notes'][0]['fact']), ([event], self.facts()[0]['id']))
         self.assertEqual([(x['why'], x['text']) for x in record['set_aside']], [('more_than_quote', 'You buy peonies for the shop window every Friday.')])
 
@@ -652,7 +656,7 @@ class HistoryNotes(unittest.TestCase):
             return reply(prompt)
         with patch.object(history_notes_app.model_service, 'run', run):
             found = app.history_notes_run(['work'], {'model': lambda config: ('included', 'gpt-6-luna')})
-        self.assertEqual(sent, [('included/gpt-6-luna', None), ('included/gpt-6-luna', 'off')])
+        self.assertEqual(sent, [('included/gpt-6-luna', None), ('included/gpt-6-luna', 'off'), ('included/gpt-6-luna', 'off')])
         self.assertEqual(len(found['items']), 1)
         # on the main model (no background model): its own levels, never a chat default's; unknown ones: no level
         app.chat_models = lambda read=True, owner=False: [{'ref': 'included/gpt-6-luna', 'levels': ['off']},

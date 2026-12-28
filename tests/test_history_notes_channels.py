@@ -108,7 +108,7 @@ class Channels(unittest.TestCase):
             if seen is not None:
                 seen.append(prompt)
             if prompt.startswith('Each note below was made'):  # the check of who does what: nothing wrong
-                return json.dumps({'parts': {}, 'wrong': []})
+                return json.dumps({f'N{n}': {'private': False, 'right': True} for n in range(1, 60)})
             if prompt.startswith('Below are older messages'):
                 out = []
                 for it in items:
@@ -1245,13 +1245,13 @@ class Channels(unittest.TestCase):
         return self.learn('wa', ask), asked
 
     def test_a_note_with_the_wrong_one_doing_it_is_dropped_by_the_check(self):
-        found, asked = self.swapped('{"parts": {"N1": "OWNER picks up; Walter brings"}, "wrong": ["N1"]}')
+        found, asked = self.swapped('{"N1": {"message": "OWNER picks up; Walter brings", "private": false, "right": false}}')
         self.assertEqual((self.facts(), found['dropped'].get('not_what_was_said')), ([], 1))
         self.assertIn('N1. Walter Client picks up the kids on Mondays, and OWNER bring them to school.', asked[0])  # never "you", which is Walter in the message
         self.assertEqual(len(asked), 1)
 
     def test_a_note_the_check_finds_right_stays(self):
-        self.swapped('{"parts": {}, "wrong": []}')
+        self.swapped('{"N1": {"private": false, "right": true}}')
         self.assertEqual(len(self.facts()), 1)
 
     def test_a_check_without_an_answer_drops_only_what_the_words_do_not_show(self):
@@ -1262,6 +1262,8 @@ class Channels(unittest.TestCase):
         self.assertTrue(history_notes._says_owner('owner checks the plans.', 'I check the plans'))
         self.assertFalse(history_notes._says_owner('You mail the owner of the building.', 'I always mail the owner of the building'))
         self.assertFalse(history_notes._says_owner('You check the plans.', 'I check the plans'))
+        self.assertEqual(history_notes._as_you('Joost orders the plants, and I pay my part.'), 'Joost orders the plants, and you pay your part.')
+        self.assertEqual(history_notes._as_you('You pay in 30 days.'), 'You pay in 30 days.')
 
     def test_a_number_in_words_is_the_number_in_the_note(self):
         for note, quote in (('You take calls only after 11.', 'bel me dus pas na elf uur'), ('You leave at 6:30 pm.', 'ik vertrek altijd om half zeven'),

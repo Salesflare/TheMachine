@@ -46,11 +46,11 @@ def _spent(add):
     return total
 
 
-def model(name, counts):
+def model(name, counts, level=None):
     def ask(prompt, thinking=None):
         if spent() > CAP:
             raise SystemExit('the cap: no more calls')
-        body = {'model': name, 'input': str(prompt), 'reasoning': {'effort': thinking or 'low'}, 'max_output_tokens': 8000}
+        body = {'model': name, 'input': str(prompt), 'reasoning': {'effort': level or thinking or 'low'}, 'max_output_tokens': 8000}
         for attempt in range(6):
             try:
                 request = urllib.request.Request(os.environ['OPENAI_BASE_URL'].rstrip('/') + '/responses', json.dumps(body).encode(),
@@ -141,6 +141,7 @@ def main():
     p.add_argument('--module', help='another history_notes.py')
     p.add_argument('--cases', default=str(HERE / 'cases.json'))
     p.add_argument('--rounds', type=int, default=1)
+    p.add_argument('--level', help='one thinking level for every turn, as a model that lists only one gets (none)')
     p.add_argument('--out', required=True)
     a = p.parse_args()
     raw = Path(a.cases).read_bytes()
@@ -152,7 +153,7 @@ def main():
     out, cases = [], shaped(json.loads(raw))
     for _ in range(a.rounds):
         counts = []
-        r = one(module, model(a.model, counts), cases)
+        r = one(module, model(a.model, counts, a.level), cases)
         keyed = [f['label'].split(':')[1] for f in r['facts'] if re.match('(rule|again|copy):(?!none)', f['label'])]
         r.update(counts=counts, right=len(set(keyed)), twice=len(keyed) - len(set(keyed)), private=sum(f['label'] == 'private' for f in r['facts']),
                  useless=sum(f['label'] in ('oneoff', 'none', 'copy:none') for f in r['facts']))

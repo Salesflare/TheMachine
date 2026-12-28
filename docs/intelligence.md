@@ -2199,7 +2199,7 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   many, with Undo; the log has only counts. A note you kept or edited isn't read.
 - One small turn (`CHECK`, at `CHECK_THINKING`) reads the pass's new notes against their messages: who does what for whom ("Ann shops, and you
   cook"), and whether a note gives away something private. It reads "OWNER" for "you", who is someone else in the message. What it
-  calls wrong is dropped (`not_what_was_said`).
+  calls wrong is dropped (`not_what_was_said`). It writes both down before it judges, as Included AI runs Luna without thinking.
 - A number in a note must be in its quote, in digits or words ("elf uur", "half zeven" for 6:30). The words come from Unicode CLDR
   (`machine/learning/said_numbers.py`; `scripts/number_words.py` writes the table). In a language it has no words for, the quote alone decides.
 - Extract, one turn per batch (at most 20 messages and some 9,000 characters each, so a turn has room for a note

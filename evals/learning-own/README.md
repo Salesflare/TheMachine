@@ -26,3 +26,24 @@ two duties in one sentence are two notes.
 
 A second model over the kept notes (`check.py`, three rounds each): before the changes Terra stopped 11 of 12 wrong ones and dropped 4 of 42
 right ones, Luna 11 and 1. After them there was nothing left to stop, and they dropped 3 and 5 of 56 right ones. Not used.
+
+## Hints, who does what, and numbers in words (2026-12-28)
+
+Three more sets, each written by someone who saw neither the code nor the other sets: `blind.json` (52 chats, 12 languages), `blind2.json` (40) and
+`blind3.json` (36; half or more of their private messages only hint). The wording was changed after reading `blind` and `blind2`, so only `blind3`, on its first run,
+is unseen for it. `swaps.json` is for tuning. All on Luna; swapped notes counted by reading each kept note.
+
+| | Private kept | Rules found | The wrong way round |
+|---|---|---|---|
+| `blind3`, first run, thinking, before | 72 of 120 | 70 of 105 | not counted |
+| `blind3`, first run, thinking, now | 1 of 120 | 76 of 105 | 0 of 76 |
+| Three sets, no thinking, before (6 runs) | 74 of 260 | 133 of 264 | not counted |
+| Three sets, no thinking, now (18 runs) | 5 of 780 | 432 of 792 | 7 of 432 |
+
+- Included AI's proxy runs Luna without thinking whatever a turn asks for (`--level none`). The last form of the check, which writes who does what
+  before it judges, was measured only that way.
+- All five private ones are hints ("never reachable on Thursday evenings").
+- The one-time look at notes kept before (`before.py`), over 222 notes an older version kept from `blind` and `blind2`: 88 of 90 private ones out, and 7 of the
+  132 others, 5 of which do say something private when read. Its wording was changed once after a first run on the same notes.
+- The most telling 60% of the messages holds 122 of 141 rules and 69 to 80% of the text, so older messages are read in full. Skipping by shape (`nothing_in`) loses
+  none of the 141.
