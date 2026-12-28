@@ -21,6 +21,7 @@ from machine.experiments import questions
 from machine.knowledge import event_notes
 from machine.knowledge import living_pages
 from machine.knowledge import note_pages
+from machine.knowledge import page_look
 from machine.knowledge import page_work
 from machine.owner_error import OwnerError
 from machine.store import ahead_budget, trip_line
@@ -48,6 +49,7 @@ def _sender(metadata, mine):
 
 class NotesApp:
     ACTIONS = {'living_page': 'living_action', 'page_request': 'page_request_action', 'page_save': 'page_save_action', 'page_doing': 'page_doing_action',
+               'page_look': 'page_look_action', 'page_work_out': 'page_work_out_action', 'page_hand_in': 'page_hand_in_action',
                'trip_line_hide': 'trip_line_hide_action'}
 
     def page_questions(self, db, account, brand):
@@ -117,6 +119,22 @@ class NotesApp:
 
     def page_doing_action(self, name, args, owner_dashboard=False):
         page_work.doing(self, args.get('_page_run'), args)
+
+    def page_look_action(self, name, args, owner_dashboard=False):
+        return page_look.look(self, args)
+
+    def page_work_out_action(self, name, args, owner_dashboard=False):
+        return page_look.work_out(self, args)
+
+    def page_hand_in_action(self, name, args, owner_dashboard=False):
+        return page_look.hand_in(self, args)
+
+    def page_looker(self):
+        """{provider, model, thinking} of the run that looks a new page up: as page_planner; {} is the model of any other work."""
+        if given := self.__dict__.get('page_look_model'):  # evals
+            return given
+        model, thinking = self.page_planner() or (None, None)
+        return {**(dict(zip(('provider', 'model'), model.split('/', 1))) if model else {}), **({'thinking': thinking} if thinking else {})}
 
     def for_a_page(self, rows, args):
         """The rows a page's own run may read (`_page_run`, set by the engine): what may be on a page, nothing else. Any other read as it was."""

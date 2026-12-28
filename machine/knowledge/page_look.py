@@ -1,0 +1,465 @@
+"""An experiment (`page_looks`, off): a new page looked up in steps by the owner's main model, in a run of our own engine (kind 'page_look') that only reads.
+
+It reads what The Machine keeps itself and the messages (`look`), lets code do every sum (`work_out`), and hands the page in (`hand_in`). Everything it was
+given has a ref: t2.5 is row 5 of the second table it read, m123 a message, c1 something code worked out. Every row it hands in names the refs it comes from, and
+code looks there for each number, day, time and known name in it. What isn't there goes back once; after that it is left out, and the page says so.
+A request that is just one ready table is handed in as that table, without looking (`quick`). What a run read is kept in memory only: a run cut off begins again."""
+import json
+import re
+from decimal import Decimal
+
+import timeutil
+from i18n import t
+from machine import names
+from machine.app import page_kept
+from machine.graph import describe, tally
+from machine.knowledge import living_pages, page_answer, page_work
+from machine.knowledge import page_shape as shape
+
+KIND, FLAG = 'page_look', 'page_looks'
+ROWS, READS, TEXT = 80, 8, 16_000   # of one table given, reads in one call, characters of one answer
+FOUND, BODY = 24, 420               # messages of one search, and characters of each
+PAST = 400                          # days back a board's moves and a week table go
+HOW = ('total', 'count', 'average', 'highest', 'lowest', 'difference', 'times', 'days')
+REF = re.compile(r'\{(c\d+)\}')
+
+
+class Read:
+    """What one run was given: {t1: table}, {id: message}, {c1: answer}."""
+    def __init__(self):
+        self.tables, self.sums, self.messages, self.looks, self.refused = {}, {}, set(), 0, 0
+
+
+def of(app, job):
+    return app.__dict__.setdefault('_page_looked', {}).setdefault(job, Read())
+
+
+def on(app, page):
+    return app.config.get(FLAG) is True and not page['blocks']
+
+
+def waiting(page, request):
+    """The block that stands on a new page until its run hands it in."""
+    page['last'] = page.get('last', 0) + 1
+    page['blocks'] = [dict(page_work.EMPTY, key=f'b{page["last"]}', type='table', title='', find=request[:300], terms=[], wait=True, near=False, missing='', want=[], replied_in='', deep=True, looked_up=True, **{'from': []})]
+    return page
+
+
+def is_one(page):
+    return any(b.get('looked_up') and b.get('wait') for b in page.get('blocks') or ())
+
+
+def start(app, page):
+    with app.store.connect() as db:
+        data, _ = living_pages.sources(app, db)
+    told = dict(data, mail=living_pages.subjects(app), messages=living_pages.talks(app))
+    return '\n'.join([shape.outline(dict(page, title='', blocks=[]), told).partition('\n')[2], f'TODAY {timeutil.clock(timeutil.local_tz()):%A %Y-%m-%d}', 'REQUEST ' + json.dumps(page['work']['say'], ensure_ascii=False)])
+
+
+# --- reading ----------------------------------------------------------------------------------------------------------------
+
+def text(cell, app=None):
+    if isinstance(cell, dict) and cell.get('money') is not None:
+        code = str((app.config if app else {}).get('currency') or 'EUR').upper()
+        return {'EUR': '€', 'USD': '$', 'GBP': '£'}.get(code, code + ' ') + f'{cell["money"]:,.2f}'.removesuffix('.00')
+    return page_answer.text(cell) if isinstance(cell, (str, dict)) else shape.said(cell)
+
+
+def people_table(app, db, got):
+    """The people a list has, with all that is known of each: a request rarely stops at the name."""
+    known = {p['id']: p for p in tally.people(db, {a['id']: names.account_service(a) for a in app.config['accounts']})}
+    born = {}
+    if db.execute("SELECT 1 FROM person_facts WHERE field='birthday' LIMIT 1").fetchone():
+        source = page_kept.connected(app, db, {'own/birthdays'}).get('own/birthdays')
+        born = {r[0]['to']: r[1] for r in source['tables']['own/birthdays/all']['read'](365, None, {})['rows']} if source else {}
+    rows = [[r[0], p.get('line', '')[:80], p.get('company', ''), page_kept.group_name('country', p['country']) if p.get('country') else '', ', '.join(p.get('tags') or ()), born.get(r[0]['to'], ''), r[-1]]
+            for r in got['rows'] for p in (known.get(r[0]['to'], {}),)]
+    return ['Person', 'Position', 'Organization', 'Country', 'Tags', 'Next birthday', 'Last contact'], rows
+
+
+def firms_table(db, got):
+    about = {}
+    for row in db.execute("SELECT id,info FROM graph_nodes WHERE kind='org'"):
+        info = tally.loaded(row['info'])
+        about[row['id']] = tally.record(dict(row, name='', last_at='', strength=0), info)[0], (info.get('profile') or {})
+    out = []
+    for r in got['rows']:
+        found, profile = about.get(r[0]['to'], ({}, {}))
+        out.append([r[0], found.get('industry', ''), str(profile.get('location') or profile.get('city') or ''), page_kept.group_name('country', found['country']) if found.get('country') else '', r[1], ', '.join(found.get('tags') or ()), r[2]])
+    return ['Organization', 'Industry', 'City', 'Country', 'People known', 'Tags', 'Last contact'], out
+
+
+def calendar_table(app, only):
+    """Everything in the calendar in those days, also what they do alone, with how long and with whom."""
+    now = page_kept.today()
+    wide = page_kept.dt.timedelta(days=page_kept.OWN_YEAR)
+    first, last = page_kept.span(only, *((now - wide, now + wide) if only.get('with') or only.get('title') else (now, now + page_kept.dt.timedelta(days=30))))
+    with app.store.connect() as db:
+        found = page_kept.fitting(page_kept.happening(app, db, first, last), only)
+    rows = [[dict(event=f['id'], kind='calendar.event', text=f['title']), f['start'].date().isoformat() + ('' if f['whole'] else f['start'].strftime(' %H:%M')),
+             '' if f['whole'] else (f['start'] + page_kept.dt.timedelta(hours=f['hours'])).strftime('%H:%M'), f'{f["hours"]:g}' if f['hours'] else '', ', '.join(n for _, n in f['people'])] for f in found]
+    return ['What', 'Starts', 'Ends', 'Hours', 'With'], rows
+
+
+def table_of(app, data, given):
+    """(block, columns, rows, note) of a table The Machine keeps, or of a service's numbers per day."""
+    if given.get('metric'):
+        page, _ = shape.apply(dict(title='', days=30, blocks=[]), [dict(op='add', type='chart', metric=given['metric'], **{k: given[k] for k in ('with', 'days') if given.get(k)})], data)
+        block, service = page['blocks'][0], shape.names(data)[0][given['metric']]
+        series, brands = service['metrics'][given['metric']]['series'], [service['own'], *page['blocks'][0]['with']]
+        days = sorted({d for b in brands for d, _ in series.get(b, ())})[-(block.get('days') or 30):]
+        by = [dict(series.get(b, ())) for b in brands]
+        return block, ['Day', *brands], [[d, *(f'{v[d]:g}' if d in v else '' for v in by)] for d in days], ''
+    op = {k: given[k] for k in ('table', 'by', 'only', 'where', 'days') if given.get(k)}
+    page, _ = shape.apply(dict(title='', days=PAST, blocks=[]), [dict(op, op='add', type='table')], data)
+    block = page['blocks'][0]
+    days = int(given['days']) if str(given.get('days') or '').isdigit() else PAST
+    if page_kept.by_position(block):
+        app.page_titles([block], living_pages.model(app))
+        with app.store.connect() as db:
+            data, _ = living_pages.sources(app, db)
+    if block['table'] == 'own/calendar/meetings':
+        columns, rows = calendar_table(app, block.get('only') or {})
+        if block.get('where'):
+            rows = [r for r in rows if describe.said(' '.join(map(text, r)), ','.join(block['where']))]
+        return block, columns, rows, ''
+    got = shape.read(shape.names(data)[1][block['table']]['tables'][block['table']], block, days)
+    if got.get('counts') is not None:
+        return block, ['Group', 'How many'], [[c['name'], str(c['n'])] for c in got['counts']], got.get('note') or ''
+    columns, rows = got['columns'], got['rows']
+    with app.store.connect() as db:
+        if block['table'] == 'own/people/list':
+            columns, rows = people_table(app, db, got)
+        elif block['table'] == 'own/organizations/list':
+            columns, rows = firms_table(db, got)
+    return block, columns, rows, ' '.join(x for x in (got.get('note'), f'Not there: {got["missing"]}' if got.get('missing') else '') if x)
+
+
+def keep(app, read, name, columns, rows, note='', most=ROWS):
+    """A table kept under its ref, and as the model reads it: each row with its own."""
+    ref = f't{len(read.tables) + 1}'
+    rows = [[text(c, app) for c in r] for r in rows]
+    read.tables[ref] = dict(name=name, columns=columns, rows=rows)
+    return '\n'.join([f'{ref} {name}: {len(rows)} rows' + (f', the first {most}; pick or count for the rest' if len(rows) > most else '') + (f'. {note}' if note else ''),
+                      'ref | ' + ' | '.join(columns), *(f'{ref}.{n} | ' + ' | '.join(c[:120] for c in r) for n, r in enumerate(rows[:most], 1))])
+
+
+def messages(app, job, read, given, most=FOUND):
+    """Messages for words and meaning, the best first, as lines with a ref each."""
+    find = ' '.join(str(given.get('find') or '').split())[:300]
+    words = shape.strings(given.get('words'), 24, 60)
+    who, first, last = str(given.get('person') or '').strip(), str(given.get('after') or ''), str(given.get('before') or '')
+    block = dict(find=' '.join([find, who]).strip() or who, terms=[*words, *([who] if who else [])], sources=[], **{'from': []})
+    narrow = bool(who or first or last)
+    most = min(int(given['limit']), 60) if str(given.get('limit') or '').isdigit() else most
+    found, _ = living_pages.evidence(app, block, living_pages.by_meaning(app, block), most=140 if narrow else most)
+    day = lambda m: re.search(r'\d{4}-\d\d-\d\d', m['date'])[0]  # noqa: E731
+    found = [m for m in found if (not who or describe.said(f'{m["sender"]} {m["title"]} {m["body"]}', who)) and (not first or day(m) >= first[:10]) and (not last or day(m) <= last[:10])]
+    ids = [m['id'] for m in found[:most]]
+    return lines_of(app, read, ids, f'messages for {block["find"]!r}' + (f', {len(found) - most} more' if len(found) > most else ''), BODY)
+
+
+def lines_of(app, read, ids, name, most):
+    with app.store.connect() as db:
+        rows = page_work.visible(app, db, ids)
+        back = {i: page_work.answered(app, db, rows[i]) for i in ids if i in rows}
+    read.messages |= set(rows)
+    apps = {a['id']: names.service_name(names.account_service(a)) for a in app.config['accounts']}
+    out = [f'{name}: {len(rows)}']
+    for i in ids:
+        if i in rows:
+            r = rows[i]
+            mine = page_work.own_message(r, app.store.owner_user_ids)
+            out.append(f'm{i} | {living_pages.when(r)} | {apps.get(r["account_id"], "")} | ' + ('from the owner' if mine else f'from {living_pages.sender(r)}') + f' | {r["title"][:120]} | {" ".join(r["body"].split())[:most]}' + (' [the owner wrote back]' if back[i] else ' [no answer from the owner]' if not mine else ''))
+    return '\n'.join(out)
+
+
+def about(app, job, read, data, name):
+    """All The Machine keeps of one person, organization, project or subject, by its name, and the messages closest to it."""
+    out = []
+    for source in data['services'].values():
+        if source.get('service') not in ('board', 'own') or source.get('quiet'):
+            continue
+        for key, table in source['tables'].items():
+            if table.get('old') or table.get('pipeline') or table.get('by') or key.endswith('/weeks') or key == 'own/calendar/meetings':
+                continue
+            try:
+                _, columns, rows, _ = table_of(app, data, dict(table=key, **({'days': PAST} if source['service'] == 'board' else {})))
+            except (ValueError, KeyError):
+                continue
+            rows = [r for r in rows if describe.said(' | '.join(map(text, r)), name)]
+            if rows:
+                out.append(keep(app, read, f'{source["name"]}, {table["name"]} ({key})', columns, rows, most=20))
+    now = page_kept.today()
+    if 'own/calendar' in data['services']:
+        rows = {json.dumps(r): r for only in ({'with': name}, {'title': name}) for r in calendar_table(app, dict(only, **{'from': (now - page_kept.dt.timedelta(days=90)).isoformat(), 'until': (now + page_kept.dt.timedelta(days=90)).isoformat()}))[1]}
+        if rows:
+            out.append(keep(app, read, 'Calendar, 90 days back and ahead', ['What', 'Starts', 'Ends', 'Hours', 'With'], sorted(rows.values(), key=lambda r: r[1]), most=30))
+    return '\n'.join([*(out or [f'Nothing The Machine keeps itself has {name!r} in it.']), messages(app, job, read, dict(find=name, words=[name]), 10)])
+
+
+def look(app, args):
+    """Up to READS reads at once. An error in one is its answer; the others go on."""
+    job = str(args.get('_page_run') or '')
+    read, out = of(app, job), []
+    with app.store.connect() as db:
+        if not page_work.of_job(db, job):
+            raise ValueError(page_work.GONE)
+        data, _ = living_pages.sources(app, db)
+    given = args.get('reads')
+    if not isinstance(given, list) or not given:
+        raise ValueError('reads: a list of what to read')
+    for one in given[:READS]:
+        one = one if isinstance(one, dict) else {}
+        read.looks += 1
+        what = str(one.get('about') or one.get('find') or one.get('person') or '')
+        if what:
+            page_work.doing(app, job, dict(query=what))
+        try:
+            if one.get('about'):
+                out.append(about(app, job, read, data, str(one['about'])[:80]))
+            elif one.get('messages'):
+                ids = [int(str(i).lstrip('m')) for i in one['messages'] if str(i).lstrip('m').isdigit()]
+                out.append(lines_of(app, read, ids[:12], 'whole messages', 4000))
+            elif one.get('table') or one.get('metric'):
+                block, columns, rows, note = table_of(app, data, one)
+                out.append(keep(app, read, str(one.get('table') or one.get('metric')) + (f' {json.dumps(block["only"], ensure_ascii=False)}' if block.get('only') else ''), columns, rows, note))
+            elif what:
+                out.append(messages(app, job, read, one))
+            else:
+                out.append('A read has one of: table, metric, about, find, person, messages.')
+        except (ValueError, KeyError, TypeError) as error:
+            out.append(f'Could not read {json.dumps(one, ensure_ascii=False)[:120]}: {type(error).__name__ if isinstance(error, KeyError) else ""} {str(error)[:300]}')
+    return '\n\n'.join(x[:TEXT] for x in out)[:3 * TEXT]
+
+
+# --- worked out by code -------------------------------------------------------------------------------------------------------
+
+def rows_of(app, read, refs):
+    """What refs stand for, as messages page_work can look in: ([row], the ones that are nothing it was given)."""
+    out, ids, wrong = [], [], []
+    for ref in refs if isinstance(refs, list) else [refs]:
+        ref = str(ref).strip('{} ')
+        table = re.fullmatch(r'(t\d+)\.(\d+)', ref)
+        if table and table[1] in read.tables and 0 < int(table[2]) <= len(read.tables[table[1]]['rows']):
+            kept = read.tables[table[1]]
+            words = ' | '.join(kept['rows'][int(table[2]) - 1])
+            out.append(dict(title=kept['name'], body=words, kind='kept', occurred_at=timeutil.now(), metadata={}, ref=ref))
+        elif re.fullmatch(r'm?\d+', ref) and int(ref.lstrip('m')) in read.messages:
+            ids.append(int(ref.lstrip('m')))
+        elif ref in read.sums:
+            out.append(dict(title='', body=f'{read.sums[ref]["value"]} {read.sums[ref]["rests"]}', kind='kept', occurred_at=timeutil.now(), metadata={}, ref=ref))
+        else:
+            wrong.append(ref[:20])
+    with app.store.connect() as db:
+        seen = page_work.visible(app, db, ids)
+    return out + [dict(seen[i], ref=f'm{i}') for i in ids if i in seen], wrong
+
+
+def one_value(app, read, item):
+    """(the value as written, its row) of one thing to work with: it has to stand in what it comes from."""
+    if not isinstance(item, dict):
+        item = {'from': item}
+    ref, value = str(item.get('from') or '').strip('{} '), ' '.join(str(item.get('value') or '').split())
+    if ref in read.sums:
+        return read.sums[ref]['value'], ref
+    if value.casefold() == 'today':
+        return page_kept.today().isoformat(), 'today'
+    rows, wrong = rows_of(app, read, [ref])
+    if wrong or not rows:
+        raise ValueError(f'{ref or "from"} is no ref you were given')
+    if not value:
+        raise ValueError(f'say which value of {ref}')
+    if lost := page_work.not_said(value, rows, own=True):
+        raise ValueError(f'{lost[0]} isn’t in {ref}')
+    return value, ref
+
+
+def sum_of(app, read, asked):
+    how, table = asked.get('how'), read.tables.get(str(asked.get('table') or ''))
+    if how not in HOW:
+        raise ValueError(f'how is one of {", ".join(HOW)}')
+    if table:
+        picked = [r for r in table['rows'] if not asked.get('where') or describe.said(' | '.join(r), str(asked['where']))]
+        if how == 'count':
+            return str(len(picked)), table['name'][:60]
+        if asked.get('column') not in table['columns']:
+            raise ValueError(f'column is one of {", ".join(table["columns"])}')
+        at = table['columns'].index(asked['column'])
+        given = [(r[at], r[0]) for r in picked]
+    else:
+        items = asked.get('items')
+        if not isinstance(items, list) or not items:
+            raise ValueError('items: [{"from":ref,"value":"as it stands there"}], or a table with its column')
+        if how == 'count':
+            rows, wrong = rows_of(app, read, [i.get('from') if isinstance(i, dict) else i for i in items])
+            if wrong:
+                raise ValueError(f'{", ".join(wrong[:5])}: no refs you were given')
+            return str(len({r['ref'] for r in rows})), ''
+        given = [one_value(app, read, i) for i in items]
+    if how == 'days':
+        days = [page_kept.dt.date.fromisoformat(m[0]) if (m := re.search(r'\d{4}-\d\d-\d\d', v)) else None for v, _ in given]
+        if len(days) != 2 or not all(days):
+            raise ValueError('days needs two values with a day like 2026-12-14; one can be {"value":"today"}')
+        return str(abs((days[1] - days[0]).days)), ''
+    known = [(page_answer.amount(v), who) for v, who in given]
+    if off := [v for (a, _), (v, _) in zip(known, given) if v and not a]:
+        raise ValueError(f'{off[0][:40]!r} is not one number: give only the number with its currency')
+    known = [k for k in known if k[0]]
+    if not known:
+        raise ValueError('there are no numbers')
+    if len({(a[1] + a[2]).replace(' ', '').casefold() for a, _ in known if a[1] or a[2]}) > 1:
+        raise ValueError('not all in the same currency or unit')
+    like, numbers = [a for a, _ in known], [a[0] for a, _ in known]
+    if how == 'times':
+        if len(numbers) != 1 or not re.fullmatch(r'\d{1,3}', str(asked.get('by') or '')):
+            raise ValueError('times needs one item and by, a whole number')
+        return page_answer.written(numbers[0] * int(asked['by']), like), f'{given[0][0]} × {asked["by"]}'
+    if how == 'difference':
+        if len(numbers) != 2:
+            raise ValueError('difference needs two items')
+        return page_answer.written(abs(numbers[0] - numbers[1]), like), t('{} against {}', given[0][0], given[1][0])
+    if how in ('highest', 'lowest'):
+        best = (max if how == 'highest' else min)(numbers)
+        return page_answer.written(best, like), ', '.join(dict.fromkeys(str(who) for a, who in known if a[0] == best))[:120]
+    value = sum(numbers, Decimal(0)) / (len(numbers) if how == 'average' else 1)
+    return page_answer.written(value, like), t('{} added up', len(numbers)) if how == 'total' else t('Of {}', len(numbers))
+
+
+def work_out(app, args):
+    read, out = of(app, str(args.get('_page_run') or '')), []
+    given = args.get('sums')
+    if not isinstance(given, list) or not given:
+        raise ValueError('sums: a list')
+    for asked in given[:20]:
+        try:
+            value, rests = sum_of(app, read, asked if isinstance(asked, dict) else {})
+            ref = f'c{len(read.sums) + 1}'
+            read.sums[ref] = dict(value=value, rests=rests)
+            out.append(f'{{{ref}}} = {value}' + (f' ({rests})' if rests else ''))
+        except (ValueError, KeyError, TypeError, ArithmeticError) as error:
+            out.append(f'not worked out: {str(error)[:300]}')
+    return '\n'.join(out)
+
+
+# --- handed in ----------------------------------------------------------------------------------------------------------------
+
+def known_names(app):
+    """The names of everyone and everything the Graph has, folded: one of them on a page has to be in what its row comes from."""
+    with app.store.connect() as db:
+        found = [tally.clean_name(r[0]) for r in db.execute("SELECT name FROM graph_nodes WHERE kind IN ('person','org','project')")]
+    return {describe.folded(n) for n in found if len(n) > 5 and (' ' in n or len(n) > 7)}
+
+
+def off(read, text_, rows, known, own=''):
+    """What stands in a piece of text and not in what it comes from: numbers, days, times, and names The Machine knows."""
+    worked = {n for s in read.sums.values() for n in page_work.figures_of(s['value'])}
+    lost = [w for w in page_work.not_said(text_, rows, own=True) if not (page_work.figures_of(w) and page_work.figures_of(w) <= worked and not re.search(r'\d[-/:]\d', w))]
+    there, here = describe.folded(' '.join(f'{r["title"]} {r["body"]} {living_pages.sender(r) if r.get("kind") != "kept" else ""}' for r in rows) + ' ' + own), describe.folded(text_)
+    return lost + [n for n in known if n in here and n not in there]
+
+
+def hand_in(app, args):
+    """The page, checked. The first time with what is off, for the model to put right; the second time without those parts, and the page says so."""
+    job = str(args.get('_page_run') or '')
+    read, given = of(app, job), args.get('blocks')
+    with app.store.connect() as db:
+        page = page_work.of_job(db, job)
+        data, _ = living_pages.sources(app, db)
+    if not page:
+        raise ValueError(page_work.GONE)
+    if not isinstance(given, list) or not given and not args.get('not_found'):
+        raise ValueError('blocks: a list; or say in not_found what could not be found')
+    request, known, wrong, left_out = page['work']['say'], known_names(app), [], []
+    made = dict(title='', days=30, blocks=[], last=0)
+    for n, one in enumerate(given[:8], 1):
+        one = one if isinstance(one, dict) else {}
+        try:
+            made = live(app, made, one, data) if isinstance(one.get('live'), dict) else handed(app, read, made, one, request, known, wrong, left_out, n)
+        except (ValueError, KeyError, TypeError) as error:
+            wrong.append(f'block {n}: {str(error)[:500]}')
+    lines = []
+    for x in shape.strings(args.get('not_found'), 8, 160):
+        if page_work.figures_of(x) <= page_work.figures_of(request) | {float(page_kept.today().year), float(page_kept.today().year + 1)}:
+            lines.append(x)
+        else:
+            wrong.append(f'not_found {x[:60]!r}: only what is missing, without numbers')
+    if wrong and not read.refused:
+        read.refused = 1
+        return dict(saved=False, fix=wrong[:20], now='Put these right and hand in the whole page again: name the ref that has it, let work_out do a sum, or leave it out.')
+    if not made['blocks'] and not lines:
+        lines = [request[:160]]
+    if left_out:
+        lines.append(t('Left out, as nothing says it: {}', '; '.join(dict.fromkeys(left_out))[:200]))
+
+    def fill(kept):
+        if (kept.get('work') or {}).get('job') != job:
+            raise ValueError(page_work.GONE)
+        kept.update(blocks=[dict(b, key=f'b{i}') for i, b in enumerate(made['blocks'], 1)], last=len(made['blocks']), title=kept['title'] or shape.line(args.get('title'), 80, need=False) or request[:80],
+                    not_found=lines, made=dict(quick=not read.looks, looks=read.looks, refused=read.refused, wrong=wrong[:20]))
+        return True
+    page_work.update(app, page['id'], fill, stamp=True)
+    app.__dict__['_page_looked'].pop(job, None)
+    return dict(saved=True, left=[])
+
+
+def live(app, made, one, data):
+    """A ready table, live: read again each time the page is shown."""
+    given = one['live']
+    op = {k: given[k] for k in ('table', 'metric', 'by', 'only', 'where', 'answer', 'with', 'as') if given.get(k)}
+    after, _ = shape.apply(made, [dict(op, op='add', type='chart' if given.get('metric') else 'table', title=str(one.get('title') or ''))], data)
+    if str(given.get('days') or '').isdigit():
+        after['days'] = max(1, min(int(given['days']), 3650))
+    app.page_titles(after['blocks'][-1:], living_pages.model(app))
+    if why := shape.nothing_left(after, data, {b['key'] for b in made['blocks']}):
+        raise ValueError(why)
+    return after
+
+
+def handed(app, read, made, one, request, known, wrong, left_out, n):
+    columns = [shape.plain_head(c) for c in shape.strings(one.get('columns'), 4, 60)]
+    given = [r for r in one.get('rows') or () if isinstance(r, dict)][:60]
+    title = shape.line(one.get('title'), 100, need=False)
+    if given and len(columns) < 2:
+        raise ValueError('columns: 2 to 4 short names')
+    rows, rests, large, fell = [], [], [], lambda what: left_out.append(what[:60])
+    put = lambda words: REF.sub(lambda m: read.sums[m[1]]['value'] if m[1] in read.sums else m[0], ' '.join(str(words if words is not None else '').split())[:300])  # noqa: E731
+    everything = []
+    for at, row in enumerate(given, 1):
+        cells, (sources, none) = row.get('cells'), rows_of(app, read, row.get('from') or [])
+        if not isinstance(cells, list) or len(cells) != len(columns):
+            wrong.append(f'block {n} row {at}: {len(columns)} cells, one for each column')
+            continue
+        cells = [put(c) for c in cells]
+        if none or not sources:
+            wrong.append(f'block {n} row {at}: from needs refs you were given{": " + ", ".join(none[:4]) + " is none" if none else ""}')
+            if not sources:
+                fell(cells[0])
+                continue
+        everything += sources
+        for i, cell in enumerate(cells):
+            if lost := off(read, cell, sources, known):
+                wrong.append(f'block {n} row {at}, {columns[i]}: {lost[0]!r} isn’t in {", ".join(s["ref"] for s in sources[:5])}')
+                fell(f'{columns[i]}, {cells[0]}' if i else cell)
+                cells[i] = ''
+        if cells[0] and any(cells[1:]):
+            rows.append(cells)
+            rests.append([s['ref'] for s in sources])
+    for one_ in (one.get('large') or [])[:4]:
+        value, sources = put(one_.get('value')), rows_of(app, read, one_.get('from') or [])[0] if isinstance(one_, dict) else []
+        if lost := off(read, value, sources, known):
+            wrong.append(f'block {n} large: {lost[0]!r} isn’t in what it comes from; a sum is work_out’s, given as {{c1}}')
+            fell(str(one_.get('name') or value))
+            continue
+        large.append(dict(name=shape.line(one_.get('name'), 60, need=False), value=value, rests=''))
+        everything += sources
+    if title and off(read, title, everything, known, request) and not page_work.figures_of(title) <= page_work.figures_of(request):
+        wrong.append(f'block {n} title: it says more than its rows and the request')
+        title = ''
+    if given and not rows and not large:
+        raise ValueError('no row is left of it')
+    made['last'] += 1
+    block = dict(key=f'b{made["last"]}', type='table', title=title, handed=True, columns=columns, rows=rows, large=large, rests=rests, at=timeutil.now(), names=sorted({read.tables[r.partition('.')[0]]['name'].partition(' (')[0] for ids in rests for r in ids if r[0] == 't'}),
+                 sources=sorted({int(r[1:]) for ids in rests for r in ids if r[0] == 'm'}))
+    return dict(made, blocks=[*made['blocks'], block])
+

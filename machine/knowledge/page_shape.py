@@ -526,6 +526,10 @@ def view(page, data, there=lambda ids: {}):
     timed, lost = False, ''
     for block in page['blocks']:
         b, days = dict(block), block.get('days') or page['days']
+        if block.get('handed'):  # looked up in steps, each row with where it comes from (page_look)
+            messages.update(there(block['sources']))
+            out.append(dict(b, name=block['title'], answers=[dict(a, rests='') for a in block['large']] or None, total=len(block['rows']), more=0, rests=None, note=''))
+            continue
         if block['type'] == 'table' and 'columns' in block:
             found = there(block['sources'])
             if not found and not block.get('wait') and not block.get('missing'):
@@ -582,7 +586,7 @@ def view(page, data, there=lambda ids: {}):
     services = [{k: s.get(k) for k in ('id', 'service', 'name', 'state', 'updated', 'since', 'first', 'last')} for s in used.values()]
     return dict(id=page['id'], title=page['title'], days=page['days'], blocks=out, services=services, boards=data.get('boards', []), lost=lost, gone=[dict(id=k, name=v) for k, v in gone.items()],
                 messages=sorted(messages.values(), key=lambda m: m['occurred_at'], reverse=True), read_at=max([b['at'] for b in out if b.get('find') and b['at']], default=None),
-                timed=timed, undo=bool(page.get('past')), wants=page.get('wants'))
+                timed=timed, undo=bool(page.get('past')), wants=page.get('wants'), **{k: page[k] for k in ('not_found', 'made') if page.get(k)})
 
 
 def app_of(message):

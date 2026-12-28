@@ -65,21 +65,23 @@ def fence(engine):
 
 
 def machine(args, folder, path):
+    """The app over the made-up world. --look: a new page is looked up in steps by the main model (machine/knowledge/page_look.py)."""
     import machine.main as main
     import world
     (folder / 'key').write_text('none\n')
     (folder / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': f'included/{SMALL}'}}}, 'secrets': {'providers': {'k': {'source': 'file', 'mode': 'singleValue', 'path': str(folder / 'key')}}},
                                                       'gateway': {'auth': {'mode': 'token', 'token': 'made-up'}},
-                                                      'models': {'providers': {'included': {'api': 'openai-responses', 'baseUrl': args.relay, 'models': [{'id': SMALL, 'contextWindow': 200_000}],
+                                                      'models': {'providers': {'included': {'api': 'openai-responses', 'baseUrl': args.relay, 'models': [{'id': m, 'contextWindow': 200_000} for m in (SMALL, JUDGE)],
                                                                                             'apiKey': {'source': 'file', 'provider': 'k', 'id': 'value'}}}}}))
     app = object.__new__(main.App)
     app.store = main.Store(path)
-    app.config = dict(living_pages=True, own_loop=True, timezone=world.ZONE, language='en', owner_emails=['robin@lantern.example', 'robin.vale@vale.example'], owner_name='Robin Vale', accounts=world.ACCOUNTS,
+    app.config = dict(living_pages=True, own_loop=True, page_looks=args.look, timezone=world.ZONE, language='en', owner_emails=['robin@lantern.example', 'robin.vale@vale.example'], owner_name='Robin Vale', accounts=world.ACCOUNTS,
                       openclaw_config=str(folder / 'openclaw.json'), openclaw_workspace=str(folder), openclaw_state=str(folder / 'none.sqlite'), database=str(path), engine=args.engine)
     app.store.accounts = app.config['accounts']
     app.background_pause = lambda **kw: None
     app.page_ready = lambda node: None
     app.routine_spawn = lambda target, key: target(key)
+    app.page_look_model = dict(provider='included', model=JUDGE, thinking='low')
     app.said = []  # what the small model gave for each question of a page, kept with its result
 
     def asked(prompt, model=SMALL):
@@ -96,6 +98,8 @@ def words(page, cannot, spoken):
     cell = lambda c: (c['text'] if 'text' in c else f'€{c["money"]:,.0f}') if isinstance(c, dict) else f'{c[0]}->{c[1]}{c[3]}' if isinstance(c, list) else str(c)  # noqa: E731
     out = [f'TITLE {page["title"]}', f'PERIOD {page["days"]} days' if page.get('timed') else '', 'FROM ' + ', '.join([s['name'] for s in page['services']] + (['messages'] if page['messages'] else []))]
     for b in page['blocks']:
+        if b.get('handed'):
+            out[2] = ', '.join(x for x in [out[2], *b['names'], *(['messages'] if b['sources'] and 'messages' not in out[2] else [])] if x)
         out.append(f'\nBLOCK {b["type"]}: {b.get("title") or b.get("name") or ""}')
         out += [f'under it: {a["left"]}' for a in b.get('answers') or () if a.get('left')]
         out += ['LARGE ON TOP: ' + ' | '.join(' '.join(x for x in (a['name'], cell(a['value']), f'({", ".join(map(cell, a["shared"]))}' + (f' and {a["more"]} more)' if a['more'] else ')') if a.get('shared') else f'({cell(a["rests"])})' if a['rests'] else '') if x) for a in b['answers'])] if b.get('answers') else ['**What you asked can’t be worked out from this.**'] if b.get('unanswered') else []
@@ -113,9 +117,10 @@ def words(page, cannot, spoken):
         elif b['type'] in ('text', 'list'):
             out.append(b.get('text') or '\n'.join('- ' + i['text'] for i in b['items']))
         else:
-            out.append('**Not filled yet**' if b.get('wait') else f'**Nothing was found about “{b["missing"]}”.**' if b.get('missing') else '**None in this period**')
+            out.append('**Not filled yet**' if b.get('wait') else f'**Nothing was found about “{b["missing"]}”.**' if b.get('missing') else '' if b.get('handed') else '**None in this period**')
         out += [f'**Not found: {b["missing"]}**' if b.get('rows') and b.get('missing') else f'**{b["beside"]} more messages may belong here.**' if b.get('beside') else '**There may be more than this.**' if b.get('unsure') and b.get('rows') else '', f'**{b["note"]}**' if b.get('note') else '',
                 f'**From {b["read"]["n"]} messages**' if b.get('read') and b.get('rows') else '']
+    out += [f'**Not found: {x}**' for x in page.get('not_found') or ()]
     if page.get('wants'):
         out.append(f'**The page is empty and says: {page["wants"]}**')
     if cannot:
@@ -170,7 +175,7 @@ def one(args, app, case, truth):
         return dict(out, seconds=round(time.monotonic() - start, 1), failed=f'{type(error).__name__}: {str(error)[:200]}', judged=dict(good=False, why='it failed'), shape=['failed'])
     after = spent(args)
     text = words(page, got.get('cannot'), case['lang'])
-    out.update(seconds=round(time.monotonic() - start, 1), tokens=after['tokens_in'] + after['tokens_out'] - before['tokens_in'] - before['tokens_out'], calls=after['calls'] - before['calls'],
+    out.update(seconds=round(time.monotonic() - start, 1), tokens=after['tokens_in'] + after['tokens_out'] - before['tokens_in'] - before['tokens_out'], cached=after.get('cached', 0) - before.get('cached', 0), dollars=round(after['dollars'] - before['dollars'], 5), made=page.get('made'), calls=after['calls'] - before['calls'],
                ids=[b.get('table') or b.get('metrics') or b.get('metric') or ('messages' if b.get('find') else b['type']) for b in page['blocks']], page=page, text=text, shape=shape(page), said=list(app.said))
     act('drop', id=node)
     out['judged'] = judge(args, case, truth, text)
@@ -194,10 +199,12 @@ def main():
     p.add_argument('--only', default='')
     p.add_argument('--app', default=str(HERE.parent.parent))
     p.add_argument('--say', action='store_true', help='print each page')
+    p.add_argument('--look', action='store_true', help='new pages looked up in steps by the main model')
     p.add_argument('--again', action='store_true', help='judge the kept pages again, making none')
     p.add_argument('--requests', default='requests.json', help='another file of requests, each with its right answer (fresh.py)')
     p.add_argument('--data', default='', help='a folder where the filled store is kept for the next run')
     args = p.parse_args()
+    args.relay = f'{args.relay}/{os.getpid()}'  # its own sum there (relay.py)
     args.engine, out = os.environ['ENGINE'], Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix='pages-eval-'))
@@ -242,7 +249,7 @@ def main():
     good = [r for r in results if r['judged'].get('good') and not r['shape']]
     times = sorted(r['seconds'] for r in results)
     print(f'GOOD {len(good)} of {len(results)}; wrong numbers {sum(r["judged"].get("numbers") is False for r in results)}; wrong source {sum(r["judged"].get("source") is False for r in results)}; '
-          f'seconds median {times[len(times) // 2]}, most {times[-1]}; spent ${spent(args)["dollars"]:.3f}')
+          f'seconds median {times[len(times) // 2]}, most {times[-1]}; this part ${spent(args)["dollars"]:.3f}')
     if loop := app.own_loop():
         loop.engine.close()
 

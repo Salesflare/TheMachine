@@ -115,7 +115,7 @@ def report(db, tz, current):
     return [{'day': day, 'engine': engine, **counts} for (day, engine), counts in sorted(days.items()) if any(counts.values())]
 
 
-KINDS = {'preparation': 'to-dos', 'review': 'new messages', 'profile': 'learning about you', 'skills': 'Find my skills', 'routine': 'routines', 'page': 'pages', 'connector': 'connectors'}
+KINDS = {'preparation': 'to-dos', 'review': 'new messages', 'profile': 'learning about you', 'skills': 'Find my skills', 'routine': 'routines', 'page': 'pages', 'page_look': 'new pages', 'connector': 'connectors'}
 CODE = re.compile('[a-z_]{1,40}')
 
 

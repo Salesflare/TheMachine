@@ -247,6 +247,8 @@ def begin(app, page):
             return dict(page, work=dict(page['work']))
     if not (page := update(app, node, begun)):
         return None  # stopped meanwhile
+    if living_pages.page_look.is_one(page):  # a new page, looked up in steps
+        return ask_run(app, node, job, {'action': 'start', 'kind': living_pages.page_look.KIND, 'background': False, 'job_id': job, 'message': living_pages.page_look.start(app, page), **app.page_looker()})
     page_fill.fill(app, page, job)
     with app.store.connect() as db:
         page = of_job(db, job)
@@ -263,6 +265,10 @@ def begin(app, page):
     with app.store.connect() as db:
         if not of_job(db, job):
             return None  # stopped, or begun again with what they said, while this was looked up
+    ask_run(app, node, job, request)
+
+
+def ask_run(app, node, job, request):
     receipt = app.preparation_gateway(request)
     if receipt.get('status') != 'admitted':
         failed(app, node, job, receipt)
@@ -275,7 +281,7 @@ def settle(app, page):
         update(app, page['id'], lambda p: p['work'].update(state='waiting'))
         return False
     age = timeutil.clock().timestamp() - dt.datetime.fromisoformat(work['began'].replace('Z', '+00:00')).timestamp()
-    receipt = app.preparation_gateway({'action': 'stop' if age > MOST else 'status', 'kind': KIND, 'job_id': work['job'], 'probe': True})
+    receipt = app.preparation_gateway({'action': 'stop' if age > MOST else 'status', 'kind': living_pages.page_look.KIND if living_pages.page_look.is_one(page) else KIND, 'job_id': work['job'], 'probe': True})
     if receipt.get('status') in ('pending', 'admitted', 'unavailable') and age < 2 * MOST:
         return True
     failed(app, page['id'], work['job'], receipt)

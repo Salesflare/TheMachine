@@ -47,7 +47,7 @@ def left_open(kind, db, job):
         return ''
     if kind.name == 'preparation':
         return kind.must_end if preparation_state.waits_for_result(db, job) else ''
-    if kind.name == 'page':
+    if kind.name in ('page', 'page_look'):
         page = page_work.of_job(db, job)
         return kind.must_end.format(ids=', '.join(b['key'] for b in page_work.waits(page))) if page and page_work.waits(page) else ''
     if kind.name == 'connector':
@@ -70,7 +70,7 @@ def ends(kind, arguments, output):
         return False  # words after the answer: a remark, or cut
     if not isinstance(answer, dict) or answer.get('error'):
         return False
-    if kind.name == 'page':  # a tool of its own: with rows left out it can give them better, and a table that waits is still to do
+    if kind.name in ('page', 'page_look'):  # a tool of its own: with rows left out it can give them better, and a table that waits is still to do
         return answer == {'saved': True, 'left': []} if 'saved' in answer and 'left' in answer else None
     if kind.name == 'connector':
         return answer in ({'placed': True}, {'asked': True})

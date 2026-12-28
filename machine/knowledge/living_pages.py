@@ -16,7 +16,7 @@ from machine.search import embeddings
 from machine.knowledge import note_pages
 from machine.knowledge import page_figures as figures
 from machine.knowledge import page_shape as shape
-from machine.knowledge import page_fill, page_work
+from machine.knowledge import page_fill, page_look, page_work
 from machine.search import passages
 from machine.routines import triggers as routine_triggers
 import timeutil
@@ -241,6 +241,13 @@ def say(app, node, request, waited=False):
     with app.store.connect() as db:
         data, _ = sources(app, db)
         page = read(db, node, data)
+        if page_look.on(app, page):
+            page = page_look.waiting(page, request)
+            page_work.wanted(page, request)
+            save(db, page)
+    if page_look.is_one(page):
+        page_work.go(app)
+        return [['added', page['blocks'][-1]['key']]], None
     by_name = [s for s, v in data['not_connected'].items() if v['name'].casefold() in request.casefold()]
     told = dict(data, mail=subjects(app), messages=talks(app), not_connected={**{s: v for s, v in data['not_connected'].items() if s not in data['same'] or s in by_name}, **{s: dict(name=n, what='') for s, n in data['reading'].items()}})
     pool = concurrent.futures.ThreadPoolExecutor(1)
