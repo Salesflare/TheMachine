@@ -71,6 +71,14 @@ try{
   await until(()=>decided().length>=4);
   assert.deepEqual(decided().slice(2).map(([id,c])=>[id,c]).sort(),[[OLD1,'undo'],[OLD2,'undo']].sort());
   await page.waitForFunction(()=>/^Older\s*2$/.test(document.querySelector('#older-head')?.textContent.trim()||''));
+  // No connection: the ones that aren't saved are back in the list, not gone until the next answer
+  await page.waitForFunction(()=>!document.querySelector('#toast')?.classList.contains('show')||!document.querySelector('#toast [data-undo]'));
+  await page.route('**/api/**',route=>route.abort());
+  if(await older.getAttribute('open')==null)await page.locator('#older-head').click();
+  await older.getByRole('button',{name:'Dismiss all'}).click();await older.getByRole('button',{name:'Dismiss',exact:true}).click();
+  await page.waitForFunction(()=>/Machine/.test(document.querySelector('#toast')?.textContent||''));
+  assert.equal((await page.locator('#older-head').textContent()).replace(/\s+/g,' ').trim(),'Older 2');
+  assert.equal(await older.locator('article[id]').count(),2);
   await context.close();
  }
  assert.deepEqual(errors,[]);
