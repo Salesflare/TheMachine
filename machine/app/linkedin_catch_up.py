@@ -104,7 +104,8 @@ class CatchUpApp:
                 return
             people = [p for p in birthdays.today(db, today, local_tz(), (), self.birthdays_code()) if p['id'] in nodes and not p.get('either')]
         for person in people:
-            self.template('birthdays').birthdays_todo(person, today)
+            if not self.template('birthdays').birthdays_wished(person, today):  # told in the afternoon, wished in the morning
+                self.template('birthdays').birthdays_todo(person, today)
 
     def linkedin_job_todo_step(self):
         now = timeutil.clock()

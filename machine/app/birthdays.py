@@ -5,24 +5,28 @@ Its run (run, from machine.app.routines.routine_template_run) is plain code, no 
 people the owner is close to (machine/routines/birthdays.py), from the calendars, Google's birthday events and its contacts' Birthdays
 calendar (read here with calendar.readonly), Outlook's Birthdays calendar (read here with Calendars.Read: the scopes the
 calendars already have, never a new one), Google contacts' birthdays and Birthday fields in the Graph. Each
-of them gets one to-do on the channel the owner usually writes to them on, prepared ahead: the draft greeting is
+of them the owner didn't wish a happy birthday yet today (birthdays_wished) gets one to-do on the channel the owner usually writes to them on, prepared ahead: the draft greeting is
 written in that conversation, so in their language and the owner's voice, and nothing is sent until the owner says
-so. A day without birthdays makes nothing."""
+so. A day without birthdays makes nothing. The small model is asked one thing, and only when the owner wrote to them today."""
 import datetime as dt
 import logging
 
 from machine.routines import birthdays, defaults
 import i18n
+import model_service
 from machine import locale_prefs
 from machine.sources import ms_graph
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine.sources.reading import SourceError, credential, gog_read
 from timeutil import local_tz
+from machine.prompts.draft_language import draft_language_answer
+from models import small_model
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 FROM = {'google': 'Google contacts', 'google_calendar': 'Google Calendar', 'linkedin_catch_up': 'LinkedIn', 'facebook': 'Facebook', 'notes': 'your notes'}  # whose date it is, where two differ
+WISHED_SECONDS = 20  # the small model's yes or no on whether they were wished already
 CALENDAR_READ = 'https://www.googleapis.com/auth/calendar.readonly'  # the scope the calendar already has
 
 
@@ -60,9 +64,11 @@ class Birthdays(routine_templates.Template):
         with self.store.connect() as db:
             people = birthdays.today(db, today, tz, outlook, code)
         maybe = [p for p in people if p.get('either')]  # named with both dates, never a to-do: the day may be wrong
-        made = [(p['name'], None if routines.is_test(run) else self.birthdays_todo(p, today)) for p in people if p not in maybe]
+        done = [p for p in people if p not in maybe and not routines.is_test(run) and self.birthdays_wished(p, today)]
+        made = [(p['name'], None if routines.is_test(run) else self.birthdays_todo(p, today)) for p in people if p not in maybe and p not in done]
         wished = [name for name, todo in made if todo or routines.is_test(run)]
         lines = [i18n.t('Birthdays today: {}.', ', '.join(wished))] if wished else []
+        lines += [i18n.t('Wished a happy birthday already: {}.', ', '.join(p['name'] for p in done))] if done else []
         lines += [i18n.t('{}’s birthday is {} or {}. Pick the right one on their page.', p['name'], *(
             f"{locale_prefs.day_text(dt.date(2000, d['month'], d['day']), weekday=False)} ({i18n.t(FROM.get(d['source'], d['source'].capitalize()))})" for d in p['either'][:2])) for p in maybe]
         with self.store.connect() as db:
@@ -156,6 +162,25 @@ class Birthdays(routine_templates.Template):
                     continue
                 saved += bool(person_birthday.offer(db, node, value, 'google_calendar', now))
         return saved
+
+    def birthdays_wished(self, person, day):
+        """Whether the owner wished them a happy birthday today already. The small model is asked only when the owner wrote to them
+        one to one today; no answer: not known to be, so the to-do is made."""
+        with self.store.connect() as db:
+            texts = birthdays.sent_on(db, person['id'], day, local_tz(), self.store.owner_user_ids)
+        if not texts:
+            return False
+        ask = getattr(self, 'wished_model', None)  # tests and the sandbox: (prompt) -> answer
+        prompt = birthdays.wished_prompt(person['name'], texts)
+        try:
+            model = None if ask else small_model(self.config)
+            if not ask and not model:
+                return False
+            answer = ask(prompt) if ask else model_service.run(self.config, prompt, model[0], model[1], timeout=WISHED_SECONDS, purpose='birthday_wished')
+        except Exception as error:  # noqa: BLE001 - the to-do is made, as without the look
+            LOG.info('birthday wish look failed error=%s', type(error).__name__)
+            return False
+        return draft_language_answer(answer) is True
 
     def birthdays_todo(self, person, day):
         """One person's to-do (its id, also when it was made earlier today), on the channel the owner usually writes to
