@@ -56,7 +56,7 @@ from machine.engine import own_install
 from machine.setup.nightly import health
 from machine.setup import service
 from machine.setup import steps as setup_steps
-from machine import bridge_wait, claude_signin, openclaw_off, openclaw_switch, own_place, services, update_watch
+from machine import bridge_wait, claude_signin, openclaw_gateway, openclaw_off, openclaw_switch, own_place, services, update_watch
 from machine.dashboard_link import dashboard_link
 from onboarding import expand, write_private
 
@@ -1896,6 +1896,8 @@ def quiet_openclaw(facts, stamp):
     """Set OpenClaw defaults where nothing is set yet. Keep the keys set once in `stamp` and return those set now."""
     openclaw = facts.get('openclaw')
     if not openclaw:
+        return []
+    if openclaw_gateway.wait({}) is None:  # a change of its settings would end the start: the next install or update does it
         return []
     settings = onboarding.openclaw_settings()
     try:

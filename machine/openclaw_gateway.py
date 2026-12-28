@@ -13,6 +13,7 @@ number only: nothing else of it is kept, logged or returned.
 
 On a Mac the Gateway is OpenClaw's LaunchAgent, `ai.openclaw.gateway` or `ai.openclaw.<profile>`, and `launchctl print` says how it is.
 That gives no time of its start, so `starting` is never true there. Starting and stopping it: machine/openclaw_switch.py."""
+import http.client
 import json
 import os
 import plistlib
@@ -147,6 +148,25 @@ def accepts(number, timeout=1):
         return False
 
 
+def up(number, timeout=2):
+    """Whether the Gateway on this port is done starting. It opens its port halfway: a change of its settings before the end makes it
+    exit too (2026-12-28, by an update of ours). `coreReady` stays true when only a channel of theirs is down. Anything else that
+    answers, an older OpenClaw too, is up."""
+    if not accepts(number):
+        return False
+    ask = http.client.HTTPConnection('127.0.0.1', number, timeout=timeout)
+    try:
+        ask.request('GET', '/readyz')
+        found = json.loads(ask.getresponse().read(20_000))
+        return not (isinstance(found, dict) and found.get('coreReady') is False)
+    except TimeoutError:
+        return False  # busy starting; `starting` stops asking after READY seconds
+    except (OSError, ValueError, http.client.HTTPException):
+        return True
+    finally:
+        ask.close()
+
+
 def running(config, run=subprocess.run):
     """Whether the Gateway runs here or is starting."""
     props = show(run)
@@ -167,7 +187,7 @@ def _seconds(props, key):
 
 
 def starting(config, run=subprocess.run, ready=None, now=None):
-    """True while the Gateway unit is starting: activating, or active and not yet accepting connections, for less than
+    """True while the Gateway unit is starting: activating, or active and not yet done with it (up), for less than
     READY seconds since that state began. Never for a crash loop: not between systemd's restarts (SubState
     auto-restart: nothing runs then) and not once systemd restarted it LOOP times since its last start by hand, so a
     broken Gateway never holds the app's commands back (a real sign-out still reaches the owner). False without systemd
@@ -182,7 +202,7 @@ def starting(config, run=subprocess.run, ready=None, now=None):
     since = _seconds(props, 'ActiveEnterTimestampMonotonic' if state == 'active' else 'StateChangeTimestampMonotonic')
     if not since or (time.monotonic() if now is None else now) - since >= READY:
         return False
-    return state != 'active' or not (ready or (lambda: accepts(port(config, run, props))))()
+    return state != 'active' or not (ready or (lambda: up(port(config, run, props))))()
 
 
 def wait(config, within=READY, run=subprocess.run, sleep=time.sleep, clock=time.monotonic, ready=None, now=None):
