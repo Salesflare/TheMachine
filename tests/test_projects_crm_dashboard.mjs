@@ -82,7 +82,7 @@ try{
   const menu=page.locator('.tile[data-node="project:1"] .tile-menu');await menu.locator('summary').click();
   // Its form asks the Machine first: until it is there the … says it is busy
   let go;const slow=new Promise(r=>go=r),later=async route=>{await slow;await route.fallback()};await page.route('**/api/graph?node=*',later);
-  await menu.locator('[data-proj-edit]').click();await menu.locator('summary[aria-busy=true]').waitFor();go();await page.unroute('**/api/graph?node=*',later);await dialog(page).waitFor();
+  await menu.locator('[data-proj-edit]').click();await menu.locator('summary[aria-busy=true]').waitFor();go();await dialog(page).waitFor();
   assert.equal(await page.locator('#people-view [aria-busy=true]').count(),0);
   assert.equal(await page.locator('#project-form [name="name"]').inputValue(),'Paperkite');assert.equal(await page.locator('#project-form [name="value"]').inputValue(),'12000');
   assert.equal(await page.locator('#project-form [name="notes"]').inputValue(),'Wants SSO');assert.deepEqual(await page.locator('#project-form .ed-projects li span').allTextContents(),['Ada Lovelace']);
