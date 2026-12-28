@@ -107,7 +107,7 @@ public class MachineShellPlugin extends Plugin {
     private boolean handing;
     private String pendingTag;
     private boolean pendingCard;
-    private String pendingPlace; // a link's #card= or #chat= (AppLink), for when the saved Machine's page is in
+    private String pendingPlace; // a link's #card= or #chat= (AppLink), or #connect= (connected), for when the saved Machine's page is in
     private String injectSource;
     private boolean signingOut;
     final MicGate micGate = new MicGate();
@@ -1017,13 +1017,17 @@ public class MachineShellPlugin extends Plugin {
         }
     }
 
-    /** Back from a connection's sign-in: the saved Machine's dashboard at that part (on it already: only its #part). */
+    /** Back from a connection's sign-in, or a step a browser hands to the app (dashboard/settings-device.js handOpen): the
+     *  saved Machine's dashboard at that part (on it already: only its #part). The link that started the app waits for
+     *  the start page to open the Machine, which would take the part away. */
     private void connected(String h) {
         String part = connectedPart(h), saved = machine();
         if (part == null || saved == null) return;
         String now = bridge.getWebView().getUrl();
         if (now != null && now.startsWith(saved)) {
             showPart(part);
+        } else if (now == null || onStartPage()) {
+            pendingPlace = part; // onMachinePage
         } else {
             bridge.getWebView().loadUrl(saved + "#" + part);
         }

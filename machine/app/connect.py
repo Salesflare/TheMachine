@@ -387,6 +387,7 @@ class ConnectApp:
                 ui = onboarding.WebUI()
                 ui.reconnect = again
                 ui.home = self.tool_sign_in_home(args.get('origin'))  # where a service's own page can send this browser back to
+                ui.here = not args.get('origin')  # a page without one is http://127.0.0.1: this computer's own
                 ui.changing = again and args.get('change') is True
                 if answers is not None:
                     ui.prefill(answers, secrets_)

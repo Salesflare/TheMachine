@@ -15,8 +15,12 @@ function openReconnectLink(){const m=/^#reconnect=([a-f0-9]{12})$/.exec(location
 // Without one to follow: that source's form or first step, by its sign-in or its name in + Add, on any Machine. Nothing
 // starts until its button, and an unknown name does nothing.
 async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([cf]_[0-9a-f]{16}|stopped))?$/.exec(location.hash);if(!m)return;
+ if(m[1]==='chatgpt'&&!state.chatgpt_own&&shownCached)return;  // the live status says it, and comes back to this link
  history.replaceState(null,'',location.pathname+location.search);const n=m[1];
+ if(n==='chatgpt')return state.chatgpt_own?lazyRun('aisheet',()=>aiSheet('own',{steps:true})):toast(t('This isn’t available on this Machine.'),true);
  if(n==='codex')return lazyRun('aisheet',()=>aiSheet('codex'));
+ // Its setup already runs, started in a browser that can't finish it (handOpen): the step it is on, not a new form
+ if(!m[2]&&(await connectPost('connect_running').catch(()=>null))?.source===n){connectRun=connectForm=connectSignin=connectGbrain=null;connectCut++;showTab('health','add');await connectAdd(true);await connectAddSettled();if(connectRun)return viewTop($('#connect-add'))}
  if(!Object.prototype.hasOwnProperty.call(SIGNIN_COPY,n)){
   if(m[2]||!(await connectPost('connect_sources').catch(()=>null))?.sources?.some(v=>v.name===n))return}
  await connectPick();

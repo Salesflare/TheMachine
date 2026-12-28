@@ -21,13 +21,13 @@ const signin=(hosted,off)=>[['slack','Slack','chat','slack'],['gmail','Gmail','m
  .map(([n,l,g,p])=>src(n,l,g,{broker:n==='intercom',...(hosted?{hosted_signin:p}:{signin:p,...(off?{signin_off:true}:{})})}));
 const MACHINES={hosted:{manage_url:MANAGE,sources:[...shared,...signin(true),src('salesforce','Salesforce','customers',{broker:true})]},
  paired:{manage_url:null,paired:true,sources:[...shared,...signin(false)]},unpaired:{manage_url:null,paired:false,sources:[...shared,...signin(false)]}};
-let machine,calls=[];
+let machine,calls=[],going={};
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],...(machine.manage_url?{manage_url:MANAGE}:{})}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);if(action!=='todo_ready')calls.push({action,args});
-  res.end(JSON.stringify(action==='connect_sources'?{saveable:true,...machine}:{}));return}
+  res.end(JSON.stringify(action==='connect_sources'?{saveable:true,...machine}:/^connect_(running|poll)$/.test(action)?going:{}));return}
  if(url.pathname.startsWith('/_machine/'))calls.push({action:url.pathname});
  res.end('{}');
 });
@@ -74,6 +74,14 @@ try{
   const context=await browser.newContext({viewport:{width:phone?390:1280,height:844},hasTouch:phone,isMobile:phone}),page=await context.newPage();
   page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/#connect=fireflies');await page.locator('form[data-connect-setup="fireflies"]').waitFor();await quiet(page);
   assert.equal(await page.evaluate(()=>document.activeElement.tagName),want,phone?'phone':'computer');await context.close()}
+ // a setup that a browser handed to the app: the link opens the step it is on, not a new form; another source's link opens its own
+ for(const [name,want] of [['gmail','Which account?'],['fireflies','']]){
+  machine=MACHINES.paired;going={session:'s1',state:'running',label:'Gmail',source:'gmail',lines:[],question:{id:1,kind:'ask',prompt:'Which account?',default:''}};
+  const context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base+'/#connect='+name);await (want?page.locator('#connect-add').getByText(want):page.locator('form[data-connect-setup="fireflies"]')).waitFor();
+  await quiet(page);await page.evaluate(()=>{location.hash='#connect=gmail'});await page.locator('#connect-add').getByText('Which account?').waitFor();
+  await context.close()}
+ going={};
  const started=calls.filter(c=>/^(connect_start|connect_signin|connect_site_signin|codex_signin|connect_answer)$|^\/_machine\/(connect|account-hop)\b/.test(c.action));
  assert.deepEqual(started,[],'opening a form starts nothing');
  assert.deepEqual(errors,[]);

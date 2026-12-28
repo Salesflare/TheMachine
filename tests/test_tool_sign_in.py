@@ -103,7 +103,7 @@ class ToolSignIn(unittest.TestCase):
             tool_sign_in.access(self.config, 'crm', 'https://other.example/mcp')
 
     def test_it_is_renewed_once_before_its_end_and_when_the_server_turns_it_down(self):
-        attempt, asked = self.sign_in(away=True)
+        attempt, asked = self.sign_in()
         self.assertTrue(attempt.answered(f'code=c&state={asked["state"]}'))
         self.answers.append(self.pair('a2', 'r2'))
         self.assertEqual(tool_sign_in.access(self.config, 'crm', self.url, rejected='a1'), 'a2')
@@ -127,16 +127,21 @@ class ToolSignIn(unittest.TestCase):
         self.assertEqual(tool_sign_in.status(self.config, {'crm': self.url}), {'crm': 'ended'})
 
     def test_a_registration_that_is_kept_is_used_again(self):
-        first, again = (self.sign_in(away=True, keep='client:crm')[1] for _ in range(2))
+        first, again = (self.sign_in(away=True, heard=True, keep='client:crm')[1] for _ in range(2))
         self.assertEqual((first['client_id'], first['redirect_uri'], len(self.registered)), (again['client_id'], again['redirect_uri'], 1))
         self.assertEqual(self.sign_in(away=True, home='https://machine.example/tool-sign-in', keep='client:crm')[1]['redirect_uri'], 'https://machine.example/tool-sign-in')
         self.assertEqual(len(self.registered), 2)  # another address to come back to
         self.no_web = True
         tool_sign_in.forget(self.config, 'client:crm')
         with self.assertLogs('personal-assistant', 'INFO') as logs:
-            plain = [self.sign_in(away=True, home='https://machine.example/tool-sign-in', keep='client:crm')[1]['redirect_uri'] for _ in range(2)]
-        self.assertTrue(plain[0].startswith('http://127.0.0.1:') and plain[0] == plain[1])
-        self.assertEqual(len(self.registered), 5)  # the dashboard's address is asked for again, the other registration is used again
+            here = self.sign_in(away=True, heard=True, keep='client:crm')[1]['redirect_uri']
+            for _ in range(2):  # never this computer's address instead, also with a registration for it
+                with self.assertRaisesRegex(tool_sign_in.Refused, 'no_return'):
+                    self.sign_in(away=True, home='https://machine.example/tool-sign-in', keep='client:crm')
+        self.assertTrue(here.startswith('http://127.0.0.1:'))
+        with self.assertRaisesRegex(tool_sign_in.Refused, 'no_return'):
+            self.sign_in(away=True)
+        self.assertEqual(len(self.registered), 5)
         self.assertIn('back=dashboard status=400 error=invalid_redirect_uri', logs.output[0])
         self.assertNotIn('machine.example', ' '.join(logs.output))
         self.no_web = False  # it only refused for a while
@@ -159,7 +164,7 @@ class ToolSignIn(unittest.TestCase):
                                           '/.well-known/oauth-authorization-server': lambda b: {**ways(b), 'issuer': b + '/oidc', 'authorization_response_iss_parameter_supported': True}}):
             for iss, outcome in (('', 'refused'), ('https://other.example/oidc', 'refused'), (self.url[:-4] + '/oidc', 'signed_in')):
                 with self.subTest(iss):
-                    attempt, asked = self.sign_in(away=True)
+                    attempt, asked = self.sign_in()
                     self.assertEqual((asked['prompt'], asked['scope']), ('consent', 'openid offline_access'))
                     attempt.answered(urllib.parse.urlencode({'code': 'c', 'state': asked['state'], **({'iss': iss} if iss else {})}))
                     self.assertEqual(attempt.outcome, outcome)
@@ -167,12 +172,12 @@ class ToolSignIn(unittest.TestCase):
 
     def test_a_client_made_for_openclaw_is_used_only_where_new_ones_are_not_taken(self):
         given = {'clientId': 'theirs', 'clientSecret': 'theirs-only'}
-        attempt, asked = self.sign_in(away=True, given=given)
+        attempt, asked = self.sign_in(given=given)
         attempt.answered(f'code=c&state={asked["state"]}')
         self.assertEqual((asked['client_id'], 'client_secret' in self.asked[-1]), ('made-1', False))
         ways = self.pages['/.well-known/oauth-authorization-server']
         with mock.patch.dict(self.pages, {'/.well-known/oauth-authorization-server': lambda b: {k: v for k, v in ways(b).items() if k != 'registration_endpoint'}}):
-            self.assertEqual(self.sign_in(away=True, given=given)[1]['client_id'], 'theirs')
+            self.assertEqual(self.sign_in(given=given)[1]['client_id'], 'theirs')
 
     def test_the_engine_uses_it_and_never_openclaws(self):
         given = {'url': self.url, 'auth': 'oauth'}
@@ -180,7 +185,7 @@ class ToolSignIn(unittest.TestCase):
             sign = mcp_settings.signer(self.config, 'crm', given)
             with self.assertRaisesRegex(mcp_client.SignIn, 'Connections'):
                 sign()
-            attempt, asked = self.sign_in(away=True)
+            attempt, asked = self.sign_in()
             attempt.answered(f'code=c&state={asked["state"]}')
             self.assertEqual(sign(), 'a1')
 
@@ -191,7 +196,7 @@ class ToolSignIn(unittest.TestCase):
         act = lambda **args: app.tool_sign_in_action('tool_sign_in', args, owner_dashboard=True)  # noqa: E731
         asked = lambda started: dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(started['url']).query))  # noqa: E731
         started = act(do='sign_in', server='crm', away=True, origin='https://machine.example')
-        self.assertEqual((started['home'], asked(started)['redirect_uri'], started['tool_sign_ins'][0]['away']), (True, 'https://machine.example/assistant/tool-sign-in', False))
+        self.assertEqual(asked(started)['redirect_uri'], 'https://machine.example/assistant/tool-sign-in')
         self.answers.append(self.pair('a1'))
         sent = []
         page = SimpleNamespace(send_response=sent.append, send_header=lambda k, v: sent.append((k, v)), end_headers=lambda: None)
@@ -199,15 +204,14 @@ class ToolSignIn(unittest.TestCase):
         self.assertEqual(sent[:2], [303, ('Location', './#connections=signins')])
         self.assertEqual((self.asked[-1]['redirect_uri'], app.tool_sign_ins_view()[0]['state']), ('https://machine.example/assistant/tool-sign-in', 'ok'))
         make_handler(app).get_tool_sign_in(page, urllib.parse.urlsplit('/tool-sign-in?code=c9&state=wrong'))  # late, or not ours: only back to the list
-        other = act(do='sign_in', server='crm', away=True, origin='https://other.example')
-        self.assertTrue(asked(other)['redirect_uri'].startswith('http://127.0.0.1:'))
+        with self.assertRaisesRegex(OwnerError, 'can’t come back to this address'):
+            act(do='sign_in', server='crm', away=True, origin='https://other.example')
         app.config.update(dashboard_aliases=['Alias.example:8443'], dashboard_alias_path='/assistant/')  # open at its other address
         other = act(do='sign_in', server='crm', away=True, origin='https://alias.example:8443')
-        self.assertEqual((other['home'], asked(other)['redirect_uri']), (True, 'https://alias.example:8443/assistant/tool-sign-in'))
+        self.assertEqual(asked(other)['redirect_uri'], 'https://alias.example:8443/assistant/tool-sign-in')
         self.no_web = True  # a tool that takes only an app's own address
-        plain = act(do='sign_in', server='crm', away=True, origin='https://machine.example')
-        self.assertEqual((plain['home'], plain['tool_sign_ins'][0]['away']), (False, True))
-        self.assertTrue(asked(plain)['redirect_uri'].startswith('http://127.0.0.1:'))
+        with self.assertRaisesRegex(OwnerError, 'can’t come back to this address'):
+            act(do='sign_in', server='crm', away=True, origin='https://machine.example')
         act(do='cancel')
 
     def test_before_the_switch_and_it_is_still_there_after(self):
@@ -219,7 +223,7 @@ class ToolSignIn(unittest.TestCase):
         app = ToolSignInsApp()
         app.config = self.config = before
         self.assertTrue(app.tool_sign_ins_view()[0]['works'])
-        attempt, asked = self.sign_in(away=True)
+        attempt, asked = self.sign_in()
         attempt.answered(f'code=c&state={asked["state"]}')
         with mock.patch.object(mcp_settings, 'kept_key', return_value='openclaws'):
             self.assertNotEqual(mcp_settings.signer(before, 'crm', {'url': self.url, 'auth': 'oauth'})(), 'a1')  # OpenClaw's until the switch
@@ -234,12 +238,15 @@ class ToolSignIn(unittest.TestCase):
             app.tool_sign_in_action('tool_sign_in', {'do': 'sign_in', 'server': 'crm'})
         self.assertEqual([(x['name'], x['state']) for x in app.tool_sign_ins_view()], [('crm', 'none')])
         self.answers.append(self.pair('a1'))
-        started = act(do='sign_in', server='crm', away=True)
+        started = act(do='sign_in', server='crm')
         self.assertTrue(started['tool_sign_ins'][0]['waiting'])
         state = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(started['url']).query))['state']
         with self.assertRaises(OwnerError):
-            act(do='answer', address='https://example.com/other')
-        done = act(do='answer', address=f' http://127.0.0.1:23456/auth/callback?code=c&state={state} ')['tool_sign_ins'][0]
+            app.tool_sign_in_answer('code=c&state=other')
+        with self.assertRaises(ValueError):  # nobody pastes an address
+            act(do='answer', address=f'http://127.0.0.1:23456/auth/callback?code=c&state={state}')
+        app.tool_sign_in_answer(f'code=c&state={state}')
+        done = app.tool_sign_ins_view()[0]
         self.assertEqual((done['state'], done['waiting'], done['problem']), ('ok', False, None))
         self.assertNotIn('a1', json.dumps(done))
         self.assertEqual(act(do='sign_out', server='crm')['tool_sign_ins'][0]['state'], 'none')

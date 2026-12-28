@@ -1,14 +1,15 @@
 """Google's page in a setup that signs in with the owner's own Google app: Gmail and Google Calendar (onboarding.sign_in_web) and
-Search Console (search_console_setup.py). Another service that signs in on a page of its own the same way uses it with its `name` (Trakkr).
+Search Console (search_console_setup.py). Another service that signs in on a page of its own uses it with its `name` (Trakkr): its page
+comes back to the dashboard's own https address (`home`), which answers the question (machine/app/connect.py), or to a browser on the
+Machine's own computer. Never by pasting: when neither can be, it doesn't start.
 
-Such an app comes back only to http://127.0.0.1:<port>/oauth2/callback, the computer or phone with the browser. gog makes the
+Google's own page is the exception (tests/test_sign_in_returns.py says why). Such an app comes back only to http://127.0.0.1:<port>/oauth2/callback, the computer or phone with the browser. gog makes the
 link, with a port of its own choice, and keeps it for 10 minutes (the same link again within those). What comes back gets here
 in one of three ways:
 - a browser on the Machine's own computer: Back listens there, on that port, while the question waits;
 - The Machine's phone or desktop app: it listens on its own device and gives the answer to the dashboard
   (dashboard/connections-google.js);
-- another service's page may come back to the dashboard's own https address (`home`), which answers the question (machine/app/connect.py);
-- any other browser: the owner copies the page's address and pastes it.
+- any other browser, only for Google: the owner copies the page's address and pastes it.
 
 Closing Google's page, coming back late, or a wrong address or account never ends the setup: it asks again, with a link that
 works and `why`. A terminal is asked once. The address holds a one-time code, worth nothing without the verifier gog keeps:
@@ -47,6 +48,9 @@ def sign_in(ob, ui, email, again, start, finish, name=''):
                    + f' Then copy the whole address {name or "Google"} sends you to.\n{url}')
         landed = None
         with Back(url, ui) if hasattr(ui, 'answer') else contextlib.nullcontext() as back:
+            if name and not parts(url)[0].startswith('https://') and not (back and back.on):
+                from machine.credentials.tool_sign_in import Refused
+                raise Refused('no_return')
             if web:
                 ui.extra = {'google': {'url': url, 'email': email, 'again': again, 'here': bool(back and back.on), 'why': why,
                                        **({'name': name, 'home': parts(url)[0].startswith('https://')} if name else {})}}
