@@ -189,9 +189,9 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         'which messages someone sent, to check their own mail or a mailbox, that a mail just came in). false when it '
         'only names someone or something, is a few keywords, or asks '
         'to send, write, book, add or change something.',
-        '- person: the one other person it is about, exactly as written (a name, an address, or who they are to them: "my doctor", '
-        '"our bank", "the plumber"), a name without the company they are at; null for '
-        'no one in particular, or only the one asking. A mailbox of their own is never a person.',
+        '- person: the one other person it is about, as written, without their company (a name, an address, or who they are to them: "my doctor", '
+        '"our bank", "the plumber"); null for '
+        'no one, or only the one asking. A mailbox of their own is never a person.',
         "- said_by: \"person\" when it asks what that person said or sent; \"owner\" for what "
         "the one asking said or promised them.",
         f'- from and to: the first and last day it asks about. Today is {today:%A} {today.isoformat()}. '
