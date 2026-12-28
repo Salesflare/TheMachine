@@ -9,11 +9,11 @@ translated: 67d671646ed82eba
 ---
 ## Pasa tus tareas
 
-Conecta Google Tasks para importar las tareas abiertas de tus listas. También se importan sus títulos y fechas de vencimiento. Cada tarea se asigna a Trabajo o Personal según el tema, igual que las tareas que añades. Si pones una tarea en **Trabajo - The Machine** o **Personal - The Machine**, se asigna a esa área y su tarjeta muestra **Trabajo y personal**. Las tareas completadas hace poco se conservan como contexto, pero no se convierten en tareas.
+Conecta Google Tasks para importar las tareas abiertas de tus listas. También se importan sus títulos y fechas de vencimiento. Cada tarea se asigna a Trabajo o Personal según el tema, igual que las tareas que añades. Si pones una tarea en **Work - The Machine** o **Personal - The Machine**, se asigna a esa área y su tarjeta muestra **Trabajo y personal**. Las tareas completadas hace poco se conservan como contexto, pero no se convierten en tareas.
 
 Si mueves una tarea entre esas dos listas, también se mueve su tarea correspondiente. Google Tasks nunca se comparte con un Fleet de trabajo.
 
-Las listas grandes pueden tardar varios intentos en importarse. **Actividad** muestra cuántas tareas se han importado cuando termina el proceso. Después, se importan las tareas nuevas y las que vencen hoy o llevan poco tiempo vencidas, cuando sea necesario. Si creaste una tarea desde un mensaje de Gmail, incluye un enlace al mensaje. Si esa conversación ya tiene una tarea abierta de la misma dirección de Gmail, la tarea se añade a ella.
+Las listas grandes pueden necesitar varias pasadas para importarse. **Actividad** muestra cuántas tareas se han importado cuando termina el proceso. Después, se importan las tareas nuevas y las que vencen hoy o llevan poco tiempo vencidas, cuando sea necesario. Si creaste una tarea desde un mensaje de Gmail, incluye un enlace al mensaje. Si esa conversación ya tiene una tarea abierta de la misma dirección de Gmail, la tarea se añade a ella.
 
 ## Qué se mantiene sincronizado
 
@@ -24,11 +24,11 @@ Las listas grandes pueden tardar varios intentos en importarse. **Actividad** mu
 
 ## Tus tareas en Google Tasks
 
-Tus tareas abiertas también aparecen en Google Tasks, incluidas las pospuestas y las que están en espera. Incluyen su fecha de vencimiento y un enlace a la tarea en The Machine, en las notas de la tarea: las personales aparecen en una lista llamada **Personal - The Machine** y las de trabajo, en **Trabajo - The Machine**. Puedes cambiar el nombre de estas listas. Si todavía no se sabe a qué área pertenece una tarea, se asigna a Trabajo y se mueve cuando se determina el área.
+Tus tareas abiertas también aparecen en Google Tasks, incluidas las pospuestas y las que están en espera. Incluyen su fecha de vencimiento y un enlace a la tarea en The Machine, en las notas de la tarea: las personales aparecen en una lista llamada **Personal - The Machine** y las de trabajo, en **Work - The Machine**. Puedes cambiar el nombre de estas listas. Si todavía no se sabe a qué área pertenece una tarea, se asigna a Trabajo y se mueve cuando se determina el área.
 
 Las copias mantienen el mismo orden que tus tareas en The Machine: primero, las que requieren tu atención; después, las que están en espera; y, por último, las pospuestas, cada una con la fecha en que vuelve a aparecer. Si arrastras una a otro sitio, se queda allí hasta que cambie el orden en The Machine.
 
-Cuando pospones una tarea, su copia sigue abierta y se mueve al día en que vuelve a aparecer. Si está en espera de otras personas, su copia se mueve al momento en que toca hacer seguimiento. La fecha límite original se mantiene en la tarea de The Machine. Las notas de una copia incluyen una línea de **Abrir en The Machine**, junto a cualquier otra nota que hayas añadido.
+Cuando pospones una tarea, su copia sigue abierta y se mueve al día en que vuelve a aparecer. Si está en espera de otras personas, su copia se mueve al momento en que toca hacer seguimiento. La fecha límite original se mantiene en la tarea de The Machine. Las notas de una copia incluyen una línea de **Open in The Machine**, junto a cualquier otra nota que hayas añadido.
 
 Google Tasks solo conserva el día. Si mueves una copia a un día posterior, la tarea también se mueve, junto con sus otras copias. Una fecha asignada por The Machine nunca cuenta como una nueva posposición.
 
@@ -42,11 +42,11 @@ Los mensajes de la tarea se quedan aquí. Si mueves una copia a otra lista, se c
 
 Si conectas varias apps de tareas, como Google Tasks y Todoist, o dos cuentas de Google Tasks, cada una recibe todas tus tareas. Si completas una tarea en una app, se cierra aquí y también se cierran sus copias en las demás apps.
 
-Para evitarlo, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus tareas seguirán importándose. Si vuelves a activarlo, solo se enviarán a Google Tasks las tareas que decidas a partir de ese momento.
+Para evitarlo, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus tareas seguirán importándose. Si vuelves a activarlo, solo se enviará a Google Tasks lo que decidas a partir de ese momento.
 
 ## Conéctalo
 
-En **Conexiones**, pulsa **+ Añadir**, elige Google Tasks, pulsa **Iniciar sesión con Google** y permite el acceso a tus tareas. Google solo te lo pide por su cuenta cuando añades Google Tasks. La primera vez que inicies sesión en Google, no se incluye este permiso. Si dices que no, no cambia nada más: Gmail y Calendar siguen conectados como antes. Si ejecutas The Machine por tu cuenta, primero vincúlala a tu cuenta.
+En **Conexiones**, pulsa **+ Añadir**, elige Google Tasks, pulsa **Iniciar sesión con Google** y permite el acceso a tus tareas. Google te lo pide por separado, solo cuando añades Google Tasks. La primera vez que inicies sesión en Google, no se incluye este permiso. Si dices que no, no cambia nada más: Gmail y Calendar siguen conectados como antes. Si ejecutas The Machine por tu cuenta, primero vincúlala a tu cuenta.
 
 ## Desconéctalo
 

@@ -33,7 +33,7 @@ Le propriétaire ou un admin de la Fleet choisit le niveau dans les paramètres 
 
 - Les réponses aux collègues attendent votre accord, sans noms et seulement à propos des personnes liées à vos comptes professionnels.
 - Les mises en relation et les transferts attendent aussi votre accord.
-- Le Graph d’équipe partage les e-mails des clients, sans leurs pièces jointes.
+- Le Graph de l’équipe partage les e-mails des clients, sans leurs pièces jointes.
 - Les notifications des tâches professionnelles n’affichent pas leur texte.
 - Les contacts professionnels ne sont pas recherchés.
 - Votre Machine ne vérifie pas vos contacts sur le Network et ne permet pas qu’on vous trouve avec votre e-mail, sauf si vous avez activé ces options vous-même.
@@ -44,4 +44,4 @@ Les membres peuvent choisir des réglages plus stricts que ceux de la Fleet, mai
 
 ## Identique dans les deux niveaux
 
-Rien n’est partagé sans votre accord. Les actions **Faire** et les agents de programmation fonctionnent de la même façon. Pour vous connecter, un code d’authentification ou une clé d’accès est toujours nécessaire.
+Rien n’est envoyé sans votre accord. Les actions **Faire** et les agents de programmation fonctionnent de la même façon. Pour vous connecter, un code d’authentification ou une clé d’accès est toujours nécessaire.

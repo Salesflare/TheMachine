@@ -17,7 +17,7 @@ Ouvrez **Aide**, puis **Signaler un bug**. Un message d’erreur comporte aussi 
 
 1. Décrivez le problème.
 2. Ajoutez une capture d’écran si cela peut aider : **Faire une capture d’écran** du tableau de bord, ou **Joindre une image**.
-3. Laissez **Joindre un rapport pour le support** activé si vous le pouvez. Le rapport inclut les versions, les vérifications et les erreurs récentes, mais pas les messages, les clés ni les adresses. Il permet aussi à notre équipe de consulter les journaux et les paramètres de votre Machine pendant 24 heures. Consultez [Accès au support](get-support.md#support-access). Si l’option n’est pas cochée, seuls votre texte et votre capture d’écran sont envoyés.
+3. Laissez **Joindre un rapport pour le support** activé si vous le pouvez. Le rapport inclut les versions, les vérifications et les erreurs récentes, mais pas les messages, les clés ni les adresses. Il permet aussi à notre équipe de consulter les journaux et les paramètres de votre Machine pendant 24 heures. Consultez [Accès du support](get-support.md#support-access). Si l’option n’est pas cochée, seuls votre texte et votre capture d’écran sont envoyés.
 4. Appuyez sur **Envoyer**. Le formulaire se ferme aussitôt et le rapport pour le support est envoyé automatiquement.
 
 Nous prenons ensuite le relais. Une Machine auto-hébergée peut envoyer un rapport lorsqu’elle est sur le Network. Sinon, le formulaire vous l’indique et **Rédiger un e-mail** ouvre un e-mail pour nous contenant votre texte.
@@ -30,7 +30,7 @@ La notification vous demande si tout fonctionne maintenant. Appuyez sur **Ça ma
 
 Vous êtes hors ligne ou vous avez envoyé plusieurs signalements à la suite ? Votre signalement n’est pas perdu. Votre Machine le conserve et l’envoie automatiquement plus tard. En attendant, il apparaît sous **En attente d’envoi**.
 
-## Accès au support
+## Accès du support
 
 Notre équipe peut examiner votre Machine, mais seulement si vous l’y autorisez. Lorsque vous signalez un bug avec **Joindre un rapport pour le support** activé, l’accès est activé dès que vous appuyez sur **Envoyer**. Sur votre propre ordinateur, votre Machine doit être [associée à votre compte](friends.md).
 

@@ -350,6 +350,35 @@ class Fleet(unittest.TestCase):
         key = fleet.hashlib.sha256(('s' * 64 + '\n' + 'deal@client.example').encode()).hexdigest()
         self.assertEqual([c['key'] for c in self.relay.sent('/claim')], [key])  # the work one, as before
 
+    def test_a_claim_is_withdrawn_once_its_to_do_becomes_personal(self):
+        shared = mail('work', 1, 'sam@client.example', 'owner@acme.example', cc=TEAM, message_id='<deal@client.example>')
+        self.store.commit_page('work', {}, [shared])
+        card = self.card('accepted', shared['source_id'])
+        with self.store.connect() as db:  # two to-dos from the one email
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) "
+                       "SELECT 'twin','k-twin',title,body,event_ids,account_ids,status,created_at FROM suggestions WHERE id=?", (card,))
+        self.fleet.set_rule('work', 'pat1', 'handling', 'always')
+
+        def personal(card_id):
+            with self.store.connect() as db:
+                db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (card_id,))
+        self.fleet.claims_round()
+        key = fleet.hashlib.sha256(('s' * 64 + '\n' + 'deal@client.example').encode()).hexdigest()
+        self.assertEqual({r['mine'] for r in self.claim_rows()}, {1})
+        personal('twin')
+        self.fleet.claims_round()
+        self.assertFalse([c for c in self.relay.sent('/claim') if c.get('release')])  # the other one is still Work: the owner is on it
+        personal(card)
+        self.fleet.claims_round()
+        self.assertEqual([c['key'] for c in self.relay.sent('/claim') if c.get('release')], [key])
+        self.assertEqual(self.claim_rows(), [])
+        self.fleet.claims_round()
+        self.assertEqual(len([c for c in self.relay.sent('/claim') if c.get('release')]), 1)  # once
+
+    def claim_rows(self):
+        with self.store.connect() as db:
+            return [dict(r) for r in db.execute('SELECT * FROM fleet_claims')]
+
     def test_meeting_answer_counts_promises_and_details_add_them(self):
         self.fleet.set_rule('work', 'pat1', 'meeting', 'always')
         self.ask('meeting', {'emails': ['sam@client.example', 'nobody@else.example', 'dana@family.example']})
@@ -1028,6 +1057,14 @@ class SeveralFleets(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT fleet FROM fleet_notices').fetchone()[0], B)
         self.assertEqual(self.fleet.view()['notices'][0]['fleet_id'], B)
+
+
+    def test_a_new_owner_hears_it_here_too(self):
+        self.fleet.take_notice({'id': 'fn_' + 'd' * 16, 'kind': 'owner', 'fleet': 'work', 'fleet_id': B, 'fleet_name': 'Beta', 'status': 'info',
+                                'version': 1, 'at': NOW.isoformat(), 'text': 'You are the owner of Beta now.', 'detail': 'The owner pays for the Fleet.',
+                                'url': 'https://cp.example/account#fleet', 'buttons': []})
+        (shown,) = self.fleet.view()['notices']
+        self.assertEqual((shown['kind'], shown['text'], shown['buttons']), ('owner', 'You are the owner of Beta now.', []))
 
 
 class WhoIsWho(unittest.TestCase):

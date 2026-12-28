@@ -16,7 +16,7 @@ Quer receber menos notificações ou de outro jeito? Em **Configurações**, **N
 - **Resumo da manhã**: um resumo breve do seu dia. Veja abaixo.
 - **Resumo do fim do dia**: o que foi feito hoje e o que ficou em aberto para amanhã. Veja abaixo.
 
-Cada tipo tem uma opção para **Celular** (o app para celular ou as notificações no navegador do celular), **Computador** (o app para computador ou as notificações no navegador do computador), **Telegram**, depois de configurado, e **E-mail**, em uma Machine hospedada ou em uma na The Machine Network. Todas vêm ativadas, exceto os resumos no Telegram. As opções de Celular e Computador começam com a mesma configuração da antiga opção **Push**.
+Cada tipo tem uma opção para **Telefone** (o app para celular ou as notificações no navegador do celular), **Computador** (o app para computador ou as notificações no navegador do computador), **Telegram**, depois de configurado, e **E-mail**, em uma Machine hospedada ou em uma na The Machine Network. Todas vêm ativadas, exceto os resumos no Telegram. As opções de Celular e Computador começam com a mesma configuração da antiga opção **Push**.
 
 Uma coluna sem dispositivos mostra **Nenhum ainda**. As opções dela ficam desativadas até que um dispositivo esteja com as notificações ativadas. Abaixo da tabela, cada dispositivo é identificado como celular ou computador.
 

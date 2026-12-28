@@ -9,7 +9,7 @@
 // - Its state comes from the send's own job (message_reply_status). Once sent, check for its synced copy even if
 //   it arrived behind the thread cursor or updated a row already shown. Retry confirms the same reply again.
 // - Send later and a forward still close the window, as before; a forward goes to someone new, not this conversation.
-async function replySent(args,later,active){const s=sendDraft,k=s.key,{kept,gone}=replyKept(k);
+async function replySent(args,later,active){const s=sendDraft,k=s.key,{kept,gone}=replyKept(k),rows=s.rows?.();
  if(later||s.forward){const r=await sharePost('message_reply_send',args);gone();
   try{await sendConfirmed(r.suggestion_id,r.revision,s.kind,{later,...(r.from_options?.length>1?{sender:s.from}:{})},true)}
   catch(e){errCaught(e);if(active())$('#send-dialog').close();toastOpen(t('Not sent. The reply waits in a to-do.'),r.suggestion_id);return refresh()}
@@ -23,7 +23,7 @@ async function replySent(args,later,active){const s=sendDraft,k=s.key,{kept,gone
  $('#send-error').textContent='';
  box?.pend.push(p);put(null,'reply-send');replyDraw(box,s);
  const r=await sharePost('message_reply_send',args).catch(e=>{replyDrop(p);if(active()&&s.key===k&&!has())put(was);
-  if(k&&!kept)lazyRun('kept',()=>ktReady.then(()=>replyKeep(k,mail?args.body:was,true)));throw e});
+  if(k&&!kept)lazyRun('kept',()=>ktReady.then(()=>replyKeep(k,mail?args.body:was,true,rows)));throw e});
  gone();if(active()&&s.key===k){s.sent?.();ed.focus({preventScroll:true})}
  p.unpreview=self.ibSent?.(s.event,args.body);
  Object.assign(p,{sid:r.suggestion_id,rev:r.revision,as:r.from_options?.length>1&&s.from});replyGo(p,s,box)}

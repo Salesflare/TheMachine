@@ -56,7 +56,8 @@ REASON_CHARS = 2000  # a stated reason is a few lines; the review's tool allows 
 # draft_on_siri: Siri showed and said the whole draft before its confirmation (machine/app/siri.py, siri_send).
 # draft_on_slack: The Machine in Slack posted the whole draft as the to-do's result (machine/bot/run.py, result_text).
 # Gemini on the Android app is none of these: the app only hands the draft to a model, which proves no reader.
-SIGNALS = {'draft_on_screen': 'dashboard', 'draft_on_tasks': 'tasks_extension', 'draft_read_aloud': 'talk', 'draft_on_siri': 'siri', 'draft_on_slack': 'slack'}
+# draft_on_watch: the watch showed the whole draft to its last line (machine/app/wear_todo.py).
+SIGNALS = {'draft_on_screen': 'dashboard', 'draft_on_tasks': 'tasks_extension', 'draft_read_aloud': 'talk', 'draft_on_siri': 'siri', 'draft_on_slack': 'slack', 'draft_on_watch': 'wear'}
 WORDS = ('title', 'body', 'next_action', 'reason')
 
 

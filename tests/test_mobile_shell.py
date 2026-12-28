@@ -103,12 +103,86 @@ class MobileShellTest(unittest.TestCase):
         self.assertNotIn('removeItem', swift)
         self.assertIn('finish(ok: box.keep(dir, text: text, files: files))', swift)
         plugin = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text()
-        page = plugin[plugin.index('private func onMachinePage('):]
-        self.assertLess(page.index('guard let webView = bridge?.webView'), page.index('ShareBox.shared()?.next()'))
         self.assertEqual(plugin.count('ShareBox.shared()?.next()'), 1)
         self.assertIn('tests/ShareBoxTest.swift', (MOBILE.parent / '.github/workflows/ios.yml').read_text())
         self.assertEqual((MOBILE / 'ios/App/App.xcodeproj/project.pbxproj').read_text()
                          .count('ShareBox.swift in Sources */ = {isa = PBXBuildFile'), 2)  # the app and the extension
+
+    def test_a_share_waits_on_the_phone_until_the_dashboard_can_take_it(self):
+        """Shared while the Machine was starting (its short note instead of the dashboard) or while the dashboard's
+        sign-in had run out, the share went to that page and was gone with it. Both apps ask the page first, with the
+        same probe, and let go of the share only after a yes; on Android a second share waits behind the first."""
+        java = (MOBILE / 'android/app/src/main/java/computer/themachine/app/MachineShellPlugin.java').read_text()
+        swift = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text()
+        probe = re.search(r'static final String TAKES_SHARE = "(.*?)";', java)[1]
+        self.assertEqual(re.search(r'static let takesShare = "(.*?)"\n', swift)[1], probe)
+        hand = java[java.index('private void handShares('):java.index('boolean settled()')]
+        self.assertLess(hand.index('evaluateJavascript(TAKES_SHARE'), hand.index('shares.remove()'))
+        self.assertIn('if ("true".equals(takes)', hand)
+        self.assertIn('if (share != null) shares.add(share);', java)
+        hand = swift[swift.index('private func handShare('):swift.index('extension MachineShellPlugin {')]
+        self.assertRegex(hand, r'evaluateJavaScript\(MachineShellPlugin\.takesShare\)[\s\S]*if takes as\? Bool == true \{\s*if let share = ShareBox\.shared\(\)\?\.next\(\)')
+        for page in (java[java.index('private void onMachinePage('):java.index('private void handShares(')],
+                     swift[swift.index('private func onMachinePage('):swift.index('private func inject(')]):
+            self.assertNotIn('"share"', page)  # never with the page's first script, which no one answers for
+        # The dashboard's own names the probe reads
+        self.assertIn('window.machineShare=function', (ROOT / 'dashboard/new-todo.js').read_text())
+        self.assertRegex((ROOT / 'dashboard/shell-network.js').read_text(), r'(?m)^let csrfLive=')
+
+    def test_android_reopened_does_not_repeat_the_tap_or_share_it_first_started_with(self):
+        """Android keeps the intent that first opened the app and gives it again when it opens the app anew: its process
+        ended in the background, or it was picked from the recent apps. Yesterday's notification or share then opened
+        again. Taken as an ordinary start, before Capacitor and the plugin read it, unless it never reached the page."""
+        activity = (MOBILE / 'android/app/src/main/java/computer/themachine/app/MainActivity.java').read_text()
+        create = activity[activity.index('public void onCreate('):activity.index('attach();')]
+        self.assertIn('Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY', create)
+        self.assertIn('savedInstanceState.getBoolean(SETTLED)', create)
+        self.assertLess(create.index('setIntent(new Intent(Intent.ACTION_MAIN))'), create.index('super.onCreate('))
+        self.assertIn('out.putBoolean(SETTLED,', activity)
+
+    def test_android_a_sign_in_left_from_the_dashboard_goes_to_the_start_page(self):
+        """Signed out on an open dashboard, the app opened the sign-in over it; closing that left the dashboard, which
+        reloaded and opened the sign-in again every minute. As on iOS (stopped), the start page says so instead."""
+        java = (MOBILE / 'android/app/src/main/java/computer/themachine/app/MachineShellPlugin.java').read_text()
+        back = java[java.index('protected void handleOnResume()'):java.index('private boolean returning;')]
+        self.assertIn('loadUrl(bridge.getLocalUrl() + "/index.html");', back)
+        self.assertNotIn('onStartPage()', back)
+
+    def test_ios_a_tap_on_the_apps_own_notification_opens_its_to_do(self):
+        """After Do it the app shows "Preparing it" (or that the Machine couldn't be reached) itself. Capacitor passes
+        only a push's tap to the page, so tapping this one opened the app and not the to-do."""
+        app = (MOBILE / 'ios/App/App/AppDelegate.swift').read_text()
+        self.assertRegex(app, r'UNNotificationDefaultActionIdentifier, !\(response\.notification\.request\.trigger is UNPushNotificationTrigger\),\s+'
+                              r'let tag = content\.userInfo\["tag"\] as\? String \{ MachineShellPlugin\.tapped\(tag\) \}')
+        swift = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text()
+        self.assertIn('pendingPlace = todo ? "card=\\(tag)&or=chat" : "chat=\\(tag)"', swift)  # as www/inject.js tapped
+        self.assertIn('private static var pendingPlace', swift)  # the tap can start the app
+
+    def test_a_sign_in_says_which_machine_the_app_was_on(self):
+        """The browser signed in to another account took the app to that account's Machine without a word. With the
+        address the app was on, the account's page says which account it is first (cloud docs/mobile-app.md)."""
+        java = (MOBILE / 'android/app/src/main/java/computer/themachine/app/MachineShellPlugin.java').read_text()
+        start = java[java.index('private void startSignIn('):java.index('private static String b64(')]
+        self.assertIn('if (hostedHost(was)) open.appendQueryParameter("was", was);', start)
+        swift = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text()
+        start = swift[swift.index('private func startSignIn('):swift.index('let session = ASWebAuthenticationSession(')]
+        self.assertIn('MachineShellPlugin.hostedHost(was)', start)
+        self.assertIn('URLQueryItem(name: "was", value: was)', start)
+
+    def test_android_every_notification_of_its_own_has_its_own_number(self):
+        """The sign-in's and the recording's had one: signing in during a recording replaced its Pause and Stop."""
+        numbers = [n for f in (MOBILE / 'android/app/src/main/java').rglob('*.kt')
+                   for n in re.findall(r'NOTIFICATION_ID = (\d+)', f.read_text())]
+        self.assertGreater(len(numbers), 3)
+        self.assertEqual(len(numbers), len(set(numbers)))
+
+    def test_a_sign_out_forgets_that_the_phone_registered_for_notifications(self):
+        """The app registers its push token again after a week, or when its note of the last time is gone. The account
+        drops the registration at a sign-out, so with the note kept, a phone signed in again got nothing for days."""
+        key = re.search(r"const KEY = '([\w-]+)'", (MOBILE / 'www/inject.js').read_text())[1]
+        shell = (ROOT / 'dashboard/shell-network.js').read_text()
+        wipe = shell[shell.index('async function wipe()'):shell.index('return {on,put,read,wipe}')]
+        self.assertIn(f"'{key}'", re.search(r'for\(const k of \[(.*?)\]\)localStorage\.removeItem', wipe)[1])
 
     def test_exact_pins(self):
         pkg = json.loads((MOBILE / 'package.json').read_text())
@@ -530,6 +604,11 @@ class MobileShellTest(unittest.TestCase):
         for side in (java, swift, js):
             self.assertIn('[a-z]{2,63}', side)  # a top level of letters: never an IP address
             self.assertIn('.ts.net', side)
+        # The code scanned in Settings, Apps takes the same addresses as typing one (it did nothing for an own domain)
+        self.assertIn('if (url != null && ownHost(Uri.parse(url).getHost())) {', java[java.index('"connect".equals(data.getHost())'):])
+        connect = swift[swift.index('if url.host == "connect"'):swift.index('} else if url.host == "share"')]
+        self.assertIn('MachineShellPlugin.ownHost(', connect)
+        self.assertNotIn('tailnetHost', connect)
         self.assertIn('c.setInstanceFollowRedirects(false);', java)
         # Only the start page may ask (a Machine's page could otherwise read other sites through it)
         self.assertRegex(java, r'public void check\(PluginCall call\) \{\s+bridge\.executeOnMainThread\(\(\) -> \{[^\n]*\n\s+if \(!onStartPage\(\)\)')
@@ -1049,10 +1128,11 @@ class WearOsCompanionTest(unittest.TestCase):
 
     def test_add_a_to_do_by_voice_is_homes_first_button_and_its_own_tile(self):
         screens = (self.WEAR_SRC / 'WearScreens.kt').read_text()
-        home = screens[screens.index('fun HomeScreen('):screens.index('private fun ActiveRecordingBanner(')]
-        self.assertLess(home.index('R.string.add_todo'), home.index('R.string.talk_button'))
-        self.assertLess(home.index('R.string.talk_button'), home.index('R.string.todos_label'))
-        self.assertLess(home.index('R.string.todos_label'), home.index('R.string.record_meeting'))
+        home = screens[screens.index('fun HomeScreen('):screens.index('private fun MainHeader(')]
+        header = screens[screens.index('private fun MainHeader('):screens.index('private fun RunningRow(')]
+        self.assertLess(header.index('R.string.add_todo'), header.index('R.string.talk_button'))
+        self.assertLess(home.index('MainHeader(todosState, onAddClick, onTalkClick)'), home.index('TodoRowText('))
+        self.assertLess(home.index('TodoRowText('), home.index('R.string.record_meeting'))
         manifest = (self.WEAR / 'src/main/AndroidManifest.xml').read_text()
         self.assertIn('android:name=".AddTodoTileService"', manifest)
         tile = (self.WEAR_SRC / 'AddTodoTileService.kt').read_text()
@@ -1118,7 +1198,7 @@ class WearOsCompanionTest(unittest.TestCase):
 
         english = parse('values')
         self.assertGreaterEqual(len(english), 35)
-        allow_same = {'app_name', 'talk_live_label', 'record_max_label'}
+        allow_same = {'app_name', 'talk_live_label', 'record_max_label', 'todo_chat'}  # Chat is their word too
         for folder in wear_langs:
             with self.subTest(folder=folder):
                 own = parse(folder)

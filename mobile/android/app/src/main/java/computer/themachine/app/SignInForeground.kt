@@ -58,7 +58,7 @@ class SignInForeground : Service() {
 
     companion object {
         private const val CHANNEL = "chatgpt_sign_in"
-        private const val NOTIFICATION_ID = 7404
+        private const val NOTIFICATION_ID = 7407
 
         @JvmStatic
         fun start(context: Context) {

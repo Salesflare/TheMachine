@@ -1,5 +1,6 @@
 package computer.themachine.app;
 
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.webkit.WebView;
@@ -8,8 +9,16 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    private static final String SETTLED = "machine_settled";
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Android keeps the intent the app was first opened with and gives it again when it opens the app anew (its
+        // process ended in the background, or from the recent apps): a notification tapped or a page shared yesterday.
+        // One that never reached the dashboard is still taken.
+        boolean again = savedInstanceState != null ? savedInstanceState.getBoolean(SETTLED)
+            : (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        if (again) setIntent(new Intent(Intent.ACTION_MAIN));
         registerPlugin(MachineShellPlugin.class);
         super.onCreate(savedInstanceState);
         ((MachineShellPlugin) bridge.getPlugin("MachineShell").getInstance()).attach();
@@ -26,6 +35,13 @@ public class MainActivity extends BridgeActivity {
                 });
             }
         });
+    }
+
+    @Override
+    public void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (bridge == null) return;
+        out.putBoolean(SETTLED, ((MachineShellPlugin) bridge.getPlugin("MachineShell").getInstance()).settled());
     }
 
     @Override

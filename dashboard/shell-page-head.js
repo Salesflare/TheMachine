@@ -94,7 +94,7 @@ const todoDecisionStatus={complete:'completed',reject:'rejected',snooze:'snoozed
 const atOnceOK=id=>!atOnceSaving.has(id)&&state.suggestions.some(s=>s.id===id&&!closed(s))&&!outbox.items.length&&navigator.onLine!==false&&!(netDown&&!csrfLive);
 async function decideAtOnce(id,step,said){const s=cardOf(id),before={status:s.status,closed_at:s.closed_at,snoozed_until:s.snoozed_until};let landed=false,end,saved;
  // The card goes and the toast shows in this frame; the lists redraw just after it is painted (a long list takes a moment)
- const cards=()=>document.querySelectorAll(`#suggestions article#task-${CSS.escape(id)}`),back=()=>{Object.assign(s,before);localEdits++;for(const n of cards())n.style.display='';focusKept(render)};
+ const cards=()=>document.querySelectorAll(`#suggestions article#task-${CSS.escape(id)}`),back=()=>{Object.assign(cardOf(id)||s,before);localEdits++;for(const n of cards())n.style.display='';focusKept(render)};
  sentWatch.delete(id);  // closed by hand: no "Sent. Moved to Done." over this toast
  atOnceSaving.set(id,new Promise(r=>end=r));
  s.status=todoDecisionStatus[step.choice];if(step.choice==='snooze')s.snoozed_until=step.snoozed_until||s.snoozed_until||null;else s.closed_at=new Date().toISOString();
@@ -170,8 +170,8 @@ if(choice==='cancel-change'){changing.delete(id);render();return}
 if(choice==='reject'){dismissing.add(id);changing.delete(id);render();return}
 if(choice==='cancel-dismiss'){dismissing.delete(id);render();return}
 if(choice==='dismiss-pick'){const on=b.getAttribute('aria-pressed')!=='true';for(const r of b.parentElement.children)r.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed',String(on));return}
-if(choice==='dismiss-typed'){const card=b.closest('.dismiss-editor'),why=[card?.querySelector('.reason[aria-pressed="true"]')?.dataset.reason,($('#dismiss-'+id)?.value||'').trim()].filter(Boolean).join(': ');
- b.disabled=true;const stop=lateShow(()=>{b.setAttribute('aria-busy','true');b.textContent='Saving…'});try{await saveDecision(id,'reject',why);dismissing.delete(id);focusKept(render)}catch(e){errCaught(e);toast(e.message,true)}finally{stop();b.disabled=false;b.removeAttribute('aria-busy');b.textContent='Confirm not needed'}return}
+if(choice==='dismiss-typed'){const card=b.closest('.dismiss-editor'),pick=card?.querySelector('.reason[aria-pressed="true"]')?.dataset.reason,typed=$('#dismiss-'+id)?.value||'',why=[pick,typed.trim()].filter(Boolean).join(': ');
+ b.disabled=true;const stop=lateShow(()=>{b.setAttribute('aria-busy','true');b.textContent='Saving…'});try{await saveDecision(id,'reject',why);dismissing.delete(id);focusKept(render)}catch(e){errCaught(e);toast(e.message,true);const x=$('#dismiss-'+id);if(x&&!x.value)x.value=typed;x?.closest('.dismiss-editor').querySelector(`[data-reason="${pick}"]`)?.setAttribute('aria-pressed','true')}finally{stop();b.disabled=false;b.removeAttribute('aria-busy');b.textContent='Confirm not needed'}return}  // refused: the reason is there again
 if(choice==='snooze'){openSnooze(id);return}
 const feedback=$('#feedback-'+id)?.value||'';if(choice==='other'&&!feedback.trim()){$('#feedback-'+id)?.focus();toast(b.dataset.answer?'Type your answer first.':'Tell me what to change first.');return}
 b.disabled=true;try{await saveDecision(id,choice,feedback,!!b.dataset.answer)}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}};

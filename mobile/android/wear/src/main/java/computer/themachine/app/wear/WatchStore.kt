@@ -497,6 +497,8 @@ object WatchStore {
                     id = id,
                     title = title,
                     summary = o.optString("summary", ""),
+                    lead = o.optString("lead", ""),
+                    writes = o.optBoolean("writes", false),
                     due = o.optString("due", "").takeIf { it.isNotEmpty() },
                 )
             }
@@ -531,6 +533,8 @@ object WatchStore {
                     .put("id", item.id)
                     .put("title", item.title)
                     .put("summary", item.summary)
+                    .put("lead", item.lead)
+                    .put("writes", item.writes)
                 if (!item.due.isNullOrEmpty()) o.put("due", item.due)
                 arr.put(o)
             }

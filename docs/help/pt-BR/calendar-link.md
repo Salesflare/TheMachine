@@ -29,7 +29,7 @@ Escolha **Link de calendário (ICS)** e cole o link: um endereço https ou webca
 
 ## Mantenha o link privado
 
-Qualquer pessoa com o link pode ler o calendário. A Machine guarda o link como uma senha: ele nunca aparece em registros nem na tela. Para interromper o acesso, exclua o link no lugar onde o criou e depois toque em **Desconectar** aqui.
+Qualquer pessoa com o link pode ler o calendário. A The Machine guarda o link como uma senha: ele nunca aparece em registros nem na tela. Para interromper o acesso, exclua o link no lugar onde o criou e depois toque em **Desconectar** aqui.
 
 ## Quando o link para de funcionar
 

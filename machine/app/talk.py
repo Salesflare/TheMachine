@@ -123,6 +123,18 @@ class TalkApp(TalkSteps):
                                         sleep=self.stop.wait if getattr(self, 'stop', None) else time.sleep)
         return self._talk
 
+    @property
+    def talk_kept(self):
+        if getattr(self, '_talk_kept', None) is None:
+            self._talk_kept = gpt_live.Kept(self.config, self.store.connect)
+        return self._talk_kept
+
+    def talk_settle(self, waits=(0, 30, 120, 600)):
+        """At the start of a hosted app: a Talk it restarted under ends, and counts for as long as it was (gpt_live.Kept)."""
+        for wait in waits:
+            if wait and self.stop.wait(wait) or not gpt_live.hosted(self.config) or self.talk_kept.settle():
+                return
+
     def talk_known(self, ready):
         """Whether Talk can start, for after an app restart: it stays in the menu then while OpenClaw is asked again."""
         try:
@@ -302,7 +314,7 @@ class TalkApp(TalkSteps):
 
     def talk_held(self, session, limit, args):
         """The way this session goes: the control plane, which counts the month's minutes, or straight to the provider."""
-        return gpt_live.Cloud(self.config, session, limit, args.get('agreed') is True) if gpt_live.hosted(self.config) else gpt_live.Direct(self.config, session)
+        return gpt_live.Cloud(self.config, session, limit, args.get('agreed') is True, self.talk_kept) if gpt_live.hosted(self.config) else gpt_live.Direct(self.config, session)
 
     def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client, agreed=False, surface=''):
         """A conversation on GPT-Live (gpt_live.py): what the page needs of it. The voice's instructions and tools stay here,
@@ -827,7 +839,7 @@ class TalkApp(TalkSteps):
             return {'meetings': [{'id': 'event:%d' % m['id'], 'title': clamp(m['title'], 160), 'when': 'all day' if m['all_day'] else self.talk_when(m['start']),
                                   **({'until': self.talk_when(m['end'])[-5:]} if not m['all_day'] else {}),
                                   **({'where': clamp(m['location'], 100)} if m['location'] else {}), 'with': m['people'][:6]} for m in rows[:25]],
-                    'from': day.isoformat(), 'days': days, 'count': len(rows)}
+                    'from': day.isoformat(), 'days': days, 'count': len(rows), **self.calendar_past_end(day, days)}
         if name == 'search':
             words, kind = ' '.join(str(args.get('words') or '').split())[:200], str(args.get('kind') or 'anything')
             person = ' '.join(str(args.get('person') or '').split())[:200]
@@ -920,7 +932,7 @@ class TalkApp(TalkSteps):
             return {'found': [], 'searched': 'earlier conversations and notes for "%s"' % words, 'note': talk_live.NOTHING_NOTE}
         mark = lambda r: ai_access.untrusted(clamp(' '.join(r['text'].split()), 600), 'conversation' if r['source'] == 'sessions' else 'notes')
         kept = [{'from': 'what The Machine learned', 'when': self.talk_when(f.get('confirmed_at') or f['created_at']),
-                 'text': ai_access.untrusted(clamp(f['text'], 300), 'notes')} for f in learned]
+                 'text': ai_access.untrusted(clamp(f['text'], 300) + (f" (about {f['who']})" if f.get('who') else ''), 'notes')} for f in learned]
         return {'found': kept + [{'from': r['from'], **({'when': self.talk_when(r['at'])} if r['at'] else {}), 'text': mark(r)} for r in found],
                 'note': talk_live.RECALL_NOTE}
 

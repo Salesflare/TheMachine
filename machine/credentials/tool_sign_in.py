@@ -147,6 +147,8 @@ def register(ways, redirect, opener=None, hosts=()):
     status, answer, _ = ask(ways['register'], body={'client_name': NAME, 'redirect_uris': [redirect], 'grant_types': ['authorization_code', 'refresh_token'],
                                                     'response_types': ['code'], 'application_type': 'web' if redirect.startswith('https:') else 'native', 'token_endpoint_auth_method': 'none'}, opener=opener, hosts=hosts)
     if status not in (200, 201) or not isinstance(answer.get('client_id'), str):
+        said = answer.get('error') if re.fullmatch('[a-z_]{1,40}', str(answer.get('error'))) else '-'
+        logging.getLogger('personal-assistant').info('sign-in registration refused by its server back=%s status=%s error=%s', 'dashboard' if redirect.startswith('https:') else 'device', status, said)
         raise Refused('no_registration')
     secret = answer.get('client_secret') if answer.get('token_endpoint_auth_method') != 'none' else ''
     return answer['client_id'], secret if isinstance(secret, str) else ''
@@ -274,12 +276,17 @@ class Attempt:
         self.state, self.verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
         self.ways = found(url, opener, hosts)
         known = record_of(config, keep, url) if keep else {}
-        known = known if known.get('asked') == home and known.get('token') == self.ways['token'] else {}
-        self.home, self.client, self.redirect = home, tuple(known['client']) if known else None, known.get('redirect', '')
-        if home and self.ways['register'] and not known:
-            with contextlib.suppress(Refused):
-                self.redirect, self.client = home, register(self.ways, home, opener, hosts)
-        self.home = home if self.client and self.redirect == home else ''
+        known = known if known.get('token') == self.ways['token'] else {}
+        fresh = None
+        if home and self.ways['register'] and known.get('redirect') != home:  # asked each time: a no may have been for that moment only
+            try:
+                fresh = register(self.ways, home, opener, hosts)
+            except Refused as refused:
+                logging.getLogger('personal-assistant').info('sign-in can not come back to the dashboard why=%s', refused)
+        if fresh or known.get('redirect') != home and str(known.get('redirect')).startswith('https:'):
+            known = {}  # one for another address to come back to
+        self.client = fresh or (tuple(known['client']) if known else None)
+        self.home = home if fresh or known and known['redirect'] == home else ''
         self.server = None if away or self.home else own_chatgpt._Listener(('127.0.0.1', 0), own_chatgpt._Callback)
         self.redirect = self.home or known.get('redirect') or f'http://127.0.0.1:{secrets.choice(own_chatgpt.PORTS) if away else self.server.server_address[1]}{own_chatgpt.CALLBACK}'
         try:
@@ -293,7 +300,7 @@ class Attempt:
         if keep and not known:
             store = own_chatgpt.vault(config)
             with store.locked(name=LOCK):
-                _save(store, keep, {'url': url, 'asked': home, 'redirect': self.redirect, 'client': list(self.client), 'token': self.ways['token']})
+                _save(store, keep, {'url': url, 'redirect': self.redirect, 'client': list(self.client), 'token': self.ways['token']})
         scope = str(own.get('scope') or self.ways['scope'])
         challenge = base64.urlsafe_b64encode(hashlib.sha256(self.verifier.encode()).digest()).decode().rstrip('=')
         parts = urllib.parse.urlsplit(self.ways['authorize'])

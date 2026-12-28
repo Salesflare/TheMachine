@@ -656,7 +656,10 @@ the service's side; [help](help/send-later.md)). It adds no way to send: at its 
   `action_jobs` row exists until its time, so no second worker, retry or Send path can send it.
 - **The to-do** sleeps under Later until exactly then (`snoozed_until`, back to prepared). `sweep` ends the scheduled send
   when the to-do left that sleep or its draft isn't the approved revision anymore: edited, replaced, done, dismissed,
-  unsnoozed, superseded.
+  unsnoozed, superseded. Whatever ended it, the to-do's chat says that the message wasn't sent (`chat_items`). Another
+  draft of the same to-do that is already queued still goes (`may_go`).
+- **A message tried before**: it is scheduled only once Send may send it again (`send_retry_ok`); else the press is refused
+  with the reason (`scheduled`). When the first try turns up after all, the scheduled one is canceled (`found_sent`).
 - **Someone wrote first** (`replied`): since the approval, in the message's own conversation, in those of the to-do's
   messages, and for email from any address the Graph knows for the To recipients in any of the owner's mailboxes; also a
   message between the draft and the approval. A forward or a person's post through a list counts. The owner's own,

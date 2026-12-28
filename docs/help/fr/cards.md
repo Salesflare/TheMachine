@@ -15,21 +15,21 @@ Un chat auquel vous avez déjà répondu, une conversation avec le support gér�
 
 La page **Tâches** les regroupe ainsi :
 
-- **Tout juste fait** : en haut, une dernière étape que vous avez validée, comme l’envoi d’un formulaire ou le traitement d’un problème, s’est bien déroulée pendant votre absence. Elle reste affichée jusqu’à ce que vous touchiez **Compris**, pendant un jour au maximum. Votre téléphone en est également informé.
-- **Pour vous** : tout ce qui attend votre intervention, en commençant par ce qui est dû demain ou avant. Chaque tâche porte l’une de ces mentions : **Préparée** (un brouillon ou un résultat est prêt, et **Faire** ou **Envoyer** permet de poursuivre), **Vous attend** (une décision ou une réponse de votre part est nécessaire ; si le travail ne peut pas avancer ou être utilisé sans une information que vous seule avez, comme un prix, un fait ou un choix, une ligne sous le titre l’indique), **En préparation…** (votre Machine s’en occupe) ou, pour le briefing d’une réunion ou le récap quotidien, une indication précisant qu’il n’y a qu’à lire, sans rien faire (**Fait** permet de la retirer).
+- **Tout juste fait** : en haut, une dernière étape que vous avez validée, comme l’envoi d’un formulaire ou la création d’un ticket, s’est bien déroulée pendant votre absence. Elle reste affichée jusqu’à ce que vous touchiez **Compris**, pendant un jour au maximum. Votre téléphone en est également informé.
+- **Pour vous** : tout ce qui attend votre intervention, en commençant par ce qui est dû demain ou avant. Chaque tâche porte l’une de ces mentions : **Préparée** (un brouillon ou un résultat est prêt, et **Faire** ou **Envoyer** permet de poursuivre), **Vous attend** (une décision ou une réponse de votre part est nécessaire ; si le travail ne peut pas avancer ou être utilisé sans une information que vous seul avez, comme un prix, un fait ou un choix, une ligne sous le titre l’indique), **En préparation…** (votre Machine s’en occupe) ou, pour le briefing d’une réunion ou le récap quotidien, une indication précisant qu’il n’y a qu’à lire, sans rien faire (**Fait** permet de la retirer).
 - **Plus anciennes** : les tâches repliées qui n’ont rien de nouveau depuis une semaine (voir ci-dessous).
 - **En attente des autres** : les tâches repliées dont la prochaine étape revient à quelqu’un d’autre (voir ci-dessous).
-- **Revient plus tard** : les tâches mises en attente, les messages qui [arrivent plus tard](send-later.md) et ceux qui n’ont pas reçu de réponse à **Toujours utile ?** (voir ci-dessous).
+- **Revient plus tard** : les tâches mises en attente, les messages qui [partent plus tard](send-later.md) et les tâches qui n’ont pas reçu de réponse à **Toujours utile ?** (voir ci-dessous).
 - **Promesses** : ce que vous avez promis et ce que d’autres vous ont promis. Voir [Promesses](promises.md).
 - **Fait / écarté** : toutes les tâches terminées, de la plus récente à la plus ancienne, avec l’heure à laquelle elles l’ont été, par exemple « Fait il y a 5 minutes ». Les tâches qui semblent déjà terminées portent la mention **Semble fait**.
 
-Une tâche préparée comporte parfois une courte note sur un choix fait par votre Machine, par exemple pourquoi elle a choisi une autre heure. Touchez la note pour lire le message précédent ou découvrir ce que votre Machine a appris. Les étapes ordinaires n’ont pas de note. Elle utilise les sources propres au domaine de la tâche et exclut celles qui sont privées.
+Une tâche préparée comporte parfois une courte note sur un choix fait par votre Machine, par exemple pourquoi elle a choisi une autre heure. Touchez la note pour lire le message précédent ou découvrir ce que votre Machine a appris. Les étapes ordinaires n’ont pas de note. Votre Machine utilise les sources propres à l’espace de la tâche et exclut celles qui sont privées.
 
 Après l’envoi, une courte note indique où la tâche est passée, par exemple « Envoyé. Déplacé vers Fait. » ou « Envoyé. Déplacé vers Plus tard jusqu’à lundi. » Si votre réponse nécessite une vérification, la tâche indique « Envoyé. Vérification en cours… » pendant que votre Machine la lit.
 
 Une réponse qui promet seulement de faire le travail, comme « Je l’enverrai d’ici mardi », ne ferme pas la tâche. La notification d’envoi en explique la raison. **Ouvrir** permet d’accéder à la tâche. La recherche la retrouve par son titre ou par son destinataire, y compris dans Plus tard et Fait.
 
-**Pour vous** affiche d’abord ce qui est en retard ou dû demain ou avant, puis les questions de votre Fleet, les suivis d’un tableau, et enfin le reste. Dans chaque groupe, les éléments les plus récents apparaissent d’abord. Une tâche garde sa place pendant que votre Machine la prépare et lorsqu’elle est terminée : seul son statut change. Dans les autres groupes ouverts, les tâches en retard ou dues demain ou avant s’affichent d’abord, puis les plus récentes. La barre latérale conserve le même ordre.
+**Pour vous** affiche d’abord ce qui est en retard ou dû demain ou avant, puis les questions de votre Fleet, les relances d’un tableau, et enfin le reste. Dans chaque groupe, les éléments les plus récents apparaissent d’abord. Une tâche garde sa place pendant que votre Machine la prépare et lorsqu’elle est terminée : seul son statut change. Dans les autres groupes ouverts, les tâches en retard ou dues demain ou avant s’affichent d’abord, puis les plus récentes. La barre latérale conserve le même ordre.
 
 Après les tâches bientôt dues viennent celles qui comptent le plus. Celles qui perdent leur utilité apparaissent en dernier. Votre Machine évalue leur importance à partir de ce qu’elle sait déjà : leur impact, une promesse que vous avez faite, une échéance cette semaine, votre proximité avec les personnes concernées et les conséquences d’une attente. Rien à configurer, et aucun coût d’IA supplémentaire.
 
@@ -51,17 +51,17 @@ Une tâche qui attend une date apparaît dans **Revient plus tard** et indique q
 
 C’est pareil après que vous avez posé une question : la tâche revient le matin précédant son échéance, à l’échéance si elle tombe plus tard dans la journée, ou le lendemain matin si elle est déjà passée. Elle précise qui doit encore répondre, et son bouton devient **Rédiger une relance** : un court brouillon à vérifier et à envoyer. Le récapitulatif précédent se trouve sous **Détails**.
 
-Ouvrez la conversation à partir de la ligne indiquant la source de la tâche pour rédiger votre propre relance. Une fois envoyée, la tâche retourne dans **En attente des autres** jusqu’à la prochaine vérification. Si vous deviez répondre, elle peut passer à **Fait** une fois votre réponse reçue. Une réponse qui promet seulement de faire le travail ne ferme pas la tâche.
+Ouvrez la conversation à partir de la ligne indiquant la source de la tâche pour rédiger votre propre relance. Une fois envoyée, la tâche retourne dans **En attente des autres** jusqu’à la prochaine vérification. Si vous deviez répondre, elle peut passer à **Fait** lorsque cette réponse règle la question. Une réponse qui promet seulement de faire le travail ne ferme pas la tâche.
 
 Lorsqu’une tâche concerne un résultat fourni par quelqu’un d’autre, comme un contrat signé, **Détails** indique **Terminé quand**. Envoyer votre partie ne ferme pas la tâche : elle reste dans **En attente des autres** jusqu’à ce qu’un message confirme le résultat. Elle se ferme alors automatiquement avec le résultat et **Annuler**. Si rien n’arrive à temps, elle revient avec **Rédiger une relance**. Pour modifier ce qui est considéré comme terminé, dites-le dans le chat.
 
-Avant de fermer la tâche, votre Machine compare le résultat à ce qui a été convenu dans le fil de discussion, comme le prix, le texte ou le lien que vous avez envoyé. Elle ne la ferme que si tout correspond et indique ce qu’elle a vérifié. En cas de différence, si votre accord a été ignoré ou si votre partie d’un échange n’est pas terminée, la tâche revient et en précise la raison.
+Avant de fermer la tâche, votre Machine compare le résultat à ce qui a été convenu dans le fil de discussion, comme le prix, le texte ou le lien que vous avez envoyé. Elle ne la ferme que si tout correspond et indique ce qu’elle a vérifié. En cas de différence, si la personne s’est passée de votre accord ou si votre partie d’un échange n’est pas terminée, la tâche revient et en précise la raison.
 
 Si la réponse figure déjà dans une autre tâche, par exemple une réponse à la personne concernée, la tâche en attente se ferme et renvoie vers l’autre, avec **Annuler**. Une réponse ne crée ainsi qu’une seule tâche.
 
 Lorsque le résultat doit apparaître sur une page Web publique mentionnée dans les messages, comme un article où votre nom sera cité, votre Machine consulte cette page au moment de relancer la personne. Si le résultat y figure alors qu’il n’y était pas au début de l’attente, il est vérifié de la même façon avant la fermeture de la tâche. Votre Machine se contente de lire la page comme n’importe quelle personne qui la visite, sans rien envoyer.
 
-Si le résultat n’apparaît pas sur la page et que l’échéance n’est pas encore passée, votre Machine la consulte une nouvelle fois le lendemain matin. Sinon, la tâche revient comme avant, avec la mention « Vérifié » ou « Impossible à ouvrir » et la page dans son chat.
+Si le résultat n’apparaît pas sur la page et que l’échéance n’est pas encore passée, votre Machine la consulte une nouvelle fois le matin qui suit l’échéance. Sinon, la tâche revient comme avant, avec la mention « Vérifié » ou « Impossible à ouvrir » et la page dans son chat.
 
 Une tâche qui n’a rien de nouveau depuis une semaine passe de Pour vous à **Plus anciennes**, pour que les tâches récentes soient prioritaires après quelques jours d’absence. Rien de nouveau signifie qu’il n’y a eu ni nouveau message ni action de votre part, comme un message dans le chat, une modification ou une mise en attente. La consulter ne compte pas.
 
@@ -77,7 +77,7 @@ Les filtres **Tout**, **Travail** et **Perso**, en haut de la barre latérale, a
 
 La ligne en haut de la liste permet aussi de passer directement à l’autre filtre : sous **Perso uniquement**, touchez **Travail** ou **Tout afficher**.
 
-La ligne en haut de la liste indique le nom de votre dernier récap du matin ou du soir et ce qu’il comptabilise, par exemple **Récap d’hier soir** · 12 faits, 3 ouverts. Touchez-la pour relire ce récap, avec **Copier** pour le coller où vous voulez. Une fois ouvert ou après avoir touché son **×**, il reste affiché sur tous vos appareils jusqu’au prochain récap.
+La ligne en haut de la liste indique le nom de votre dernier récap du matin ou du soir et ce qu’il comptabilise, par exemple **Récap d’hier soir** · 12 faits, 3 ouverts. Touchez-la pour relire ce récap, avec **Copier** pour le coller où vous voulez. Une fois ouvert ou après avoir touché son **×**, il disparaît de tous vos appareils jusqu’au prochain récap.
 
 Lorsque plus de trois éléments supplémentaires apparaissent en haut, comme le récap, les étapes de configuration, une étape importante, une offre ou les éléments Tout juste fait, ils sont regroupés dans une ligne qui les nomme, en donnant la priorité à ce qui nécessite le plus votre attention. Touchez un nom pour ouvrir l’élément correspondant, ou **Tout** avec le nombre d’éléments pour les afficher tous, y compris ceux dont le nom ne tient pas dans la ligne. Trois éléments ou moins restent affichés séparément. Une limite d’utilisation, **Vous attend** et les autres notifications ne sont jamais regroupées.
 
@@ -85,29 +85,29 @@ En l’absence de récap récent, la ligne indique **Aujourd’hui jusqu’ici**
 
 Une tâche associée à un projet affiche le nom du projet sous son titre. Touchez-le pour ouvrir le projet. **Projet**, sous **Détails**, permet de le modifier ou de le retirer. Voir [Les tâches d’un projet](projects.md#a-project-s-to-dos).
 
-**Domaine**, sous **Détails**, permet de déplacer une tâche vers votre autre domaine. Les sources qu’elle peut lire et les messages qu’elle peut envoyer changent avec elle. **Annuler**, dans la note, la remet à son emplacement précédent.
+**Espace**, sous **Détails**, permet de déplacer une tâche vers votre autre espace. Les sources qu’elle peut lire et les messages qu’elle peut envoyer changent avec elle. **Annuler**, dans la note, la remet à son emplacement précédent.
 
-Lorsqu’une tâche doit passer dans votre autre domaine pour continuer et que tous les messages dont elle provient s’y trouvent, elle s’y déplace automatiquement et poursuit son traitement. Sinon, elle propose **Déplacer vers Travail** et rien ne change tant que vous ne touchez pas ce bouton.
+Lorsqu’une tâche doit passer dans votre autre espace pour continuer et que tous les messages dont elle provient s’y trouvent, elle s’y déplace automatiquement et poursuit son traitement. Sinon, elle propose **Déplacer vers Travail** et rien ne change tant que vous ne touchez pas ce bouton.
 
-Une tâche ajoutée sans choisir Travail ou Perso se classe automatiquement dès qu’elle trouve sa place. En attendant, **Domaine** indique **Pas encore défini**, et elle reste privée. Touchez-la pour choisir vous-même. Mentionner des personnes que vous connaissez bien, comme votre frère, permet souvent de la classer immédiatement.
+Une tâche ajoutée sans choisir Travail ou Perso se classe automatiquement dès qu’elle trouve sa place. En attendant, **Espace** indique **Pas encore défini**, et elle reste privée. Touchez-la pour choisir vous-même. Mentionner des personnes que vous connaissez bien, comme votre frère, permet souvent de la classer immédiatement.
 
-Une tâche peut toujours lire les messages dont elle provient. Si elle a besoin d’autres messages de votre autre domaine, elle vous le demande avec **Utiliser cet e-mail pour cette tâche**. Une boîte mail professionnelle que vous avez classée dans Perso compte comme personnelle. Les e-mails concernant une autre de vos entreprises sont associés aux tâches de cette entreprise. Une tâche concernant votre vie personnelle, comme un membre de votre famille qui écrit à votre adresse professionnelle, est classée dans Perso dès le départ.
+Une tâche peut toujours lire les messages dont elle provient. Si elle a besoin d’autres messages de votre autre espace, elle vous le demande avec **Utiliser cet e-mail pour cette tâche**. Une boîte mail professionnelle que vous avez classée dans Perso compte comme personnelle. Les e-mails concernant une autre de vos entreprises sont associés aux tâches de cette entreprise. Une tâche concernant votre vie personnelle, comme un membre de votre famille qui écrit à votre adresse professionnelle, est classée dans Perso dès le départ.
 
 Un sujet professionnel qui arrive sur un compte personnel, comme un client sur WhatsApp, une commande dans votre boîte mail personnelle ou une [promesse](promises.md) concernant le travail, est classé dans Travail dès le départ.
 
 Une tâche que vous avez déplacée ou classée vous-même reste toujours à l’endroit choisi. Travail ou Perso détermine où la tâche apparaît et avec qui elle est partagée, jamais où elle répond : une réponse est toujours envoyée dans la conversation d’origine, même après un déplacement, sauf si vous choisissez une autre méthode.
 
-Une tâche personnelle de ce type répond tout de même depuis l’adresse professionnelle qui a reçu l’e-mail. Elle n’apparaît jamais dans un Fleet Travail ni dans le Graph d’équipe.
+Une tâche personnelle de ce type répond tout de même depuis l’adresse professionnelle qui a reçu l’e-mail. Elle n’apparaît jamais dans une Fleet Travail ni dans le Graph de l’équipe.
 
 Lorsque plusieurs tâches sont en attente, **Passer en revue**, dans l’en-tête de Pour vous, permet de les traiter une à une, dans l’ordre de la liste. Chaque tâche s’affiche avec son brouillon complet et les options **Envoyer** ou **Faire**, **Demander des modifications**, **Fait**, **Mettre en attente**, **Pas nécessaire** et **Ignorer**. Sur un téléphone, les options Mettre en attente et Pas nécessaire se trouvent sous **⋯**.
 
-Les options Fait et Pas nécessaire ferment la tâche et passent à la suivante, avec Annuler. Sur un ordinateur, `O` la lance, Entrée envoie ce qui est à l’écran, `C` demande des modifications, `D` marque la tâche comme faite, `S` la met en attente, `N` la marque comme pas nécessaire, `→` passe à la suivante, `←` revient à une tâche ignorée, `Z` annule et Échap arrête le processus. Chaque bouton affiche son raccourci. Le bouton indique le temps nécessaire à votre rythme, par exemple « 2 min ». Rien n’est envoyé sans votre approbation.
+Les options Fait et Pas nécessaire ferment la tâche et passent à la suivante, avec Annuler. Sur un ordinateur, `O` lance la revue, Entrée envoie ce qui est à l’écran, `C` demande des modifications, `D` marque la tâche comme faite, `S` la met en attente, `N` la marque comme pas nécessaire, `→` passe à la suivante, `←` revient à une tâche ignorée, `Z` annule et Échap arrête la revue. Chaque bouton affiche son raccourci. Le bouton indique le temps nécessaire à votre rythme, par exemple « 2 min ». Rien n’est envoyé sans votre approbation.
 
-**Demander des modifications** affiche une zone de saisie à la place des boutons. Ctrl+Entrée (⌘Entrée sur Mac) envoie le texte saisi, et Échap revient à la tâche. Celle-ci affiche alors **Réécriture…** avec votre texte. Entrée passe à la tâche suivante pendant la réécriture. Quand le nouveau brouillon est prêt, il revient à la fin du traitement avec la mention **Nouveau brouillon**.
+**Demander des modifications** affiche une zone de saisie à la place des boutons. Ctrl+Entrée (⌘Entrée sur Mac) envoie le texte saisi, et Échap revient à la tâche. Celle-ci affiche alors **Réécriture…** avec votre texte. Entrée passe à la tâche suivante pendant la réécriture. Quand le nouveau brouillon est prêt, il revient à la fin de la revue avec la mention **Nouveau brouillon**.
 
 Si une modification est suggérée sous la zone de saisie, touchez-la pour la demander immédiatement.
 
-Une tâche qui vous pose une question fait aussi partie du traitement : **Répondre** permet d’envoyer votre réponse. Les tâches encore en préparation s’ajoutent dès qu’elles sont prêtes. À la fin, le traitement indique le nombre d’éléments envoyés ou fermés et le nombre d’éléments encore en préparation.
+Une tâche qui vous pose une question fait aussi partie de la revue : **Répondre** permet d’envoyer votre réponse. Les tâches encore en préparation s’ajoutent dès qu’elles sont prêtes. À la fin, la revue indique le nombre d’éléments envoyés ou fermés et le nombre d’éléments encore en préparation.
 
 ## Vérifier maintenant
 
@@ -166,9 +166,9 @@ Une facture que vous devez encore payer vous-même, quel que soit le pays, devie
 
 Une tâche qui n’est utile que jusqu’à une heure donnée, comme une confirmation avant une réunion, se ferme automatiquement une fois cette heure passée. Elle passe dans **Fait / écarté** avec la mention « N’est plus nécessaire ». **Annuler** la rétablit pendant un jour.
 
-Avant qu’un message ou un transfert à quelqu’un soit marqué comme prêt, votre Machine vérifie vos conversations récentes avec les personnes concernées, y compris les chats de groupe, et fait lire les messages par Slack. Si un message ultérieur indique que la tâche est déjà terminée, par exemple si la personne a été sollicitée et a répondu oui, elle se ferme automatiquement. **Annuler** la rétablit pendant un jour.
+Avant qu’un message ou un transfert à quelqu’un soit marqué comme prêt, votre Machine vérifie vos conversations récentes avec les personnes concernées, y compris les chats de groupe, et fait relire Slack. Si un message ultérieur indique que la tâche est déjà terminée, par exemple si la personne a été sollicitée et a répondu oui, elle se ferme automatiquement. **Annuler** la rétablit pendant un jour.
 
-Après avoir choisi **Faire**, le brouillon s’affiche immédiatement, avec la mention « Vérification de Slack en cours » jusqu’à la fin de cette vérification. Vous pouvez déjà l’envoyer. Si un changement dans Slack a une incidence sur le brouillon, celui-ci est mis à jour, sauf si vous l’avez modifié, ouvert pour l’envoyer ou envoyé. S’il s’avère que la tâche est déjà terminée, elle n’est pas fermée : la mention **Semble fait** s’affiche avec la raison, et vous décidez quoi faire. Un brouillon préparé à l’avance attend d’abord la réponse de Slack.
+Après avoir choisi **Faire**, le brouillon s’affiche immédiatement, avec la mention « Vérification de Slack en cours » jusqu’à la fin de cette vérification. Vous pouvez déjà l’envoyer. Si un changement dans Slack a une incidence sur le brouillon, celui-ci est mis à jour, sauf si vous l’avez modifié, ouvert pour l’envoyer ou envoyé. S’il s’avère que la tâche est déjà terminée, elle n’est pas fermée : la mention **Semble fait** s’affiche avec la raison, et vous décidez quoi faire. Un brouillon préparé à l’avance attend d’abord la fin de la vérification de Slack.
 
 Si une autre personne a écrit dans la même conversation après la création de votre brouillon, **Envoyer** est mis en attente : « Non envoyé : nouveau message dans le fil ». La tâche affiche ce message avec **La lire** et **Refaire pour ce message**. Une réponse envoyée depuis **La lire** est associée à la même tâche. Appuyez de nouveau sur **Envoyer** pour envoyer votre brouillon tel quel.
 
@@ -180,11 +180,11 @@ Le premier jour, un message de bienvenue apparaît en haut de la page Tâches et
 
 Chaque tâche commence par son titre. La ligne en dessous indique son statut, son échéance, sa récurrence, la personne concernée, l’organisation si la tâche en concerne une (et non simplement parce qu’une personne y travaille), le projet, Perso lorsque toutes les tâches sont affichées et sa date de création. Touchez un nom pour ouvrir la page de la personne dans le Graph.
 
-Le fait que vous ayez créé la tâche vous-même, son domaine et sa récurrence complète apparaissent sous **Détails**. Tant que The Machine s’en occupe, par exemple avec la mention « En préparation… » ou « Rédaction de 3 suivis… », un petit point clignote doucement à côté du texte. Il reste immobile si votre appareil est réglé pour réduire les animations.
+Le fait que vous ayez créé la tâche vous-même, son espace et sa récurrence complète apparaissent sous **Détails**. Tant que The Machine s’en occupe, par exemple avec la mention « En préparation… » ou « Rédaction de 3 relances… », un petit point clignote doucement à côté du texte. Il reste immobile si votre appareil est réglé pour réduire les animations.
 
 Un long récapitulatif ou brouillon affiche ses premières lignes et se termine par « … ». **Afficher plus** permet de lire la suite.
 
-Un nom de personne ou d’organisation est accompagné de sa photo ou de son logo si le Graph en contient un, et de ses initiales dans le cas contraire. Si un logo est illisible à cette taille, par exemple parce qu’il est blanc sur fond transparent ou qu’il s’agit d’un mot-symbole large, les initiales s’affichent aussi.
+Un nom de personne ou d’organisation est accompagné de sa photo ou de son logo si le Graph en contient un, et de ses initiales dans le cas contraire. Si un logo est illisible à cette taille, par exemple parce qu’il est blanc sur fond transparent ou qu’il s’agit d’un mot-symbole large, ce sont aussi les initiales qui s’affichent.
 
 La personne associée à une tâche est celle qu’elle concerne : l’auteur du message dont elle provient, la personne invitée à la réunion ou quelqu’un mentionné dans son titre ou son texte. Un appel qui indique uniquement une heure n’associe jamais son invité à la tâche. Si votre Machine ne connaît pas la personne, elle affiche le nom du chat ou ne mentionne personne.
 
@@ -194,7 +194,7 @@ Si un canal non connecté est mentionné, **Connecter** à côté de son nom ouv
 
 Le titre indique ce qu’il faut faire et ne change que si cela change. Une tâche terminée conserve son titre et précise dessous comment elle s’est terminée, par exemple « Fait : Sam l’a signé mardi ».
 
-Au-dessus du brouillon, une ligne discrète indique le message dont il provient, avec le logo du service. Touchez-la pour ouvrir la conversation dans la même fenêtre que la boîte de réception : un chat auquel vous pouvez répondre directement, avec la zone de saisie, ou un e-mail affiché dans son fil avec **Répondre** en dessous. Le brouillon affiche le logo du destinataire pour vous permettre de voir immédiatement s’il s’agit d’une réponse Slack ou d’un e-mail.
+Au-dessus du brouillon, une ligne discrète indique le message dont il provient, avec le logo du service. Touchez-la pour ouvrir la conversation dans la même fenêtre que la boîte de réception : un chat auquel vous pouvez répondre directement, avec la zone de saisie, ou un e-mail affiché dans son fil avec **Répondre** en dessous. Le brouillon affiche le logo du service de destination pour vous permettre de voir immédiatement s’il s’agit d’une réponse Slack ou d’un e-mail.
 
 Si le brouillon s’appuie sur une suggestion faite ailleurs, par exemple par un collègue dans Slack, une ligne le signale, comme « Basé sur le message de Sam dans #ops ». Touchez-la pour lire le message. Elle disparaît lorsqu’une mise à jour remplace le brouillon.
 
@@ -212,15 +212,15 @@ Vous pouvez lire et faire défiler un e-mail pendant que ses images se chargent.
 
 Voir [Boîte de réception](inbox.md#open-and-reply) pour les longs titres de conversation, les noms d’expéditeurs et les grands tableaux.
 
-Un message s’ouvre de la même façon depuis la recherche, le Graph, les réponses d’Ask ou la dernière vérification. Il porte la mention « Ce message » ou « Nouveaux messages ».
+Un message s’ouvre de la même façon depuis la recherche, le Graph, les réponses de Demander ou la dernière vérification. Il porte la mention « Ce message » ou « Nouveaux messages ».
 
 **Ouvrir dans Gmail**, dans le menu **⋮** en haut à droite, ouvre l’e-mail dans le compte Gmail qui l’a reçu. Sur Android, il s’ouvre dans l’application Gmail si elle est installée.
 
-Les **Détails** d’un e-mail affichent uniquement les informations absentes de son en-tête, comme les adresses complètes en copie, les destinataires en copie cachée ou une autre adresse de réponse. Si aucun détail n’est à ajouter, cette section est vide.
+Les **Détails** d’un e-mail affichent uniquement les informations absentes de son en-tête, comme les adresses complètes en copie, les destinataires en copie cachée ou une autre adresse de réponse. Si aucun détail n’est à ajouter, cette section n’apparaît pas.
 
 Une réponse dans un fil Slack affiche aussi les messages envoyés avant le début du fil. **Ouvrir dans Slack**, ou dans l’application associée au message, se trouve dans le menu **⋮**.
 
-**Détails** affiche le nom, le projet et le domaine de la tâche (touchez l’un d’eux pour le modifier), sa récurrence, sa date de création, la personne qui l’a ajoutée, votre dernière note et le résultat d’un agent de programmation. Son titre ouvre le chat. Une tâche terminée reste compacte. Le message dont elle provient se trouve sous **Détails**.
+**Détails** affiche le nom, le projet et l’espace de la tâche (touchez l’un d’eux pour le modifier), sa récurrence, sa date de création, la personne qui l’a ajoutée, votre dernière note et le résultat d’un agent de programmation. Son titre ouvre le chat. Une tâche terminée reste compacte. Le message dont elle provient se trouve sous **Détails**.
 
 Les valeurs affichées dans des blocs de code comportent un bouton **Copier**. Si la tâche est repliée, touchez d’abord **Afficher plus**. Le bouton copie uniquement la valeur dans le presse-papiers, y compris les sauts de ligne.
 
@@ -233,7 +233,7 @@ Une tâche « En attente de » contient un lien vers votre dernier message à la
 Si vous fermez la fenêtre avant de créer la tâche, le texte et vos choix seront là la prochaine fois. Les fichiers, eux, ne seront pas conservés. **Supprimer** dans le message permet de l’effacer.
 
 - **Échéance** : saisissez un jour ou une heure, par exemple « demain », « ven. prochain », « 3 nov. », « 14 h » ou « dans 2 heures ». Vous pouvez aussi écrire dans votre langue. L’icône de calendrier propose des choix rapides et **Choisir une date**.
-- **Répéter** : la tâche revient à intervalles réguliers. Voir [Tâches récurrentes](recurring.md).
+- **Se répète** : la tâche revient à intervalles réguliers. Voir [Tâches récurrentes](recurring.md).
 - **Personne** : associez les personnes ou entreprises concernées, jusqu’à 5.
 - Icône de message : joignez le message concerné, qu’il s’agisse d’un e-mail, de Slack, Teams, WhatsApp, Telegram ou de tout autre message accessible à The Machine. Recherchez par texte ou par expéditeur. Chaque résultat indique sa source, son auteur et sa date.
 - **Fichiers** : touchez le trombone, collez une capture d’écran ou déposez des fichiers dans le formulaire. Sur un téléphone, touchez l’appareil photo à côté pour prendre une photo. Vous pouvez ajouter jusqu’à 5 fichiers, comme dans le chat (voir [Ajouter des fichiers](card-chat.md#add-files)). Touchez × pour retirer un fichier.

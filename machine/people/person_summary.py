@@ -110,10 +110,12 @@ def _table(db, name):
 
 
 def identifiers(db, node_id):
+    """Every id this record is known under: a person's identities, an organization with those that are part of it."""
     row = db.execute('SELECT id,info FROM graph_nodes WHERE id=?', (node_id,)).fetchone()
     if not row:
         return [str(node_id)]
-    return list(dict.fromkeys([row['id'], *(json.loads(row['info'] or '{}').get('identifiers') or [])]))
+    info = json.loads(row['info'] or '{}')
+    return list(dict.fromkeys([row['id'], *(info.get('identifiers') or []), *(info.get('aliases') or [])]))
 
 
 def _row(db, node_id):

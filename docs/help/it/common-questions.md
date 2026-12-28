@@ -21,7 +21,7 @@ La bozza resta nella sua attività. Se non è più in **Per te**, controlla **In
 
 ## Modalità chiara o scura
 
-La dashboard è scura, a meno che non sia attiva **Modalità chiara**. Per passare alla modalità scura, disattivala; per quella chiara, attivala. Trovi l’opzione in **Impostazioni** › **Generale**, sotto **Questo dispositivo**. L’impostazione vale solo per quel browser o telefono. Se usi la tastiera, digita «dark» o «light» in **Cerca e comandi**.
+La dashboard è scura, a meno che non sia attiva **Modalità chiara**. Per passare alla modalità scura, disattivala; per quella chiara, attivala. Trovi l’opzione in **Impostazioni** › **Generale**, sotto **Questo dispositivo**. L’impostazione vale solo per quel browser o telefono. Se usi la tastiera, digita «dark» o «light» in **Ricerca e comandi**.
 
 ## Meno attività
 
@@ -35,7 +35,7 @@ Le email continueranno ad arrivare. Per interrompere anche quelle, annulla l’i
 
 ## Chi può vedere le tue attività
 
-Solo tu. La tua Machine è solo tua e i nostri strumenti di assistenza non possono aprire i tuoi messaggi. Un’altra persona può vedere un’attività solo se la condividi, per esempio con **Passa…**. Una Fleet di lavoro vede il lavoro dei clienti condiviso dal tuo [Graph del team](team-graph.md), mai quello personale. Le [Regole di condivisione](sharing-rules.md) stabiliscono a quali messaggi può rispondere la tua Machine.
+Solo tu. La tua Machine è solo tua e i nostri strumenti di assistenza non possono aprire i tuoi messaggi. Un’altra persona può vedere un’attività solo se la condividi, per esempio con **Passa…**. Una Fleet di lavoro vede il lavoro dei clienti condiviso dal tuo [Graph del team](team-graph.md), mai quello personale. Le [Regole di condivisione](sharing-rules.md) stabiliscono a cosa può rispondere la tua Machine.
 
 ## Condividere un’attività
 
@@ -57,7 +57,7 @@ Non è possibile: The Machine non imposta risposte automatiche. Impostale dirett
 
 ## Prenotare, ordinare o pagare qualcosa
 
-[Fallo](do-it.md) può cercare informazioni e selezionare e compilare un modulo nel browser della tua Machine, per esempio per una tabella o un biglietto. La prenotazione o il pagamento aspettano il tuo via libera. Se c’è una fattura da pagare tramite la tua banca, ricevi un’attività con i dettagli del pagamento e puoi pagare tu.
+[Fallo](do-it.md) può cercare informazioni e selezionare e compilare un modulo nel browser della tua Machine, per esempio per un tavolo al ristorante o un biglietto. La prenotazione o il pagamento aspettano il tuo via libera. Se c’è una fattura da pagare tramite la tua banca, ricevi un’attività con i dettagli del pagamento e puoi pagare tu.
 
 ## Partecipare a una chiamata o a una riunione
 

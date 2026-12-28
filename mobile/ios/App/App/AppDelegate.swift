@@ -67,6 +67,9 @@ final class MachineActions: NSObject, UNUserNotificationCenterDelegate {
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let action = response.actionIdentifier, content = response.notification.request.content
         guard MachineNotice.buttons[action] != nil, let tag = content.userInfo["tag"] as? String, MachineNotice.validTag(tag) else {
+            // One the app showed itself (show, below): Capacitor tells the page only about a push's tap
+            if action == UNNotificationDefaultActionIdentifier, !(response.notification.request.trigger is UNPushNotificationTrigger),
+               let tag = content.userInfo["tag"] as? String { MachineShellPlugin.tapped(tag) }
             if inner?.userNotificationCenter?(center, didReceive: response, withCompletionHandler: completionHandler) == nil { completionHandler() }
             return
         }

@@ -55,10 +55,11 @@ class RelativeDayWords(unittest.TestCase):
 
     def test_a_date_as_a_computer_writes_it_is_written_out(self):
         for text, want in (('The trial ends 2027-02-01.', 'The trial ends Mon, Feb 1, 2027.'),
-                           ('From 2026-11-02 to 2026-11-06', 'From Mon, Nov 2 to Fri, Nov 6')):
+                           ('From 2026-11-02 to 2026-11-06', 'From Mon, Nov 2 to Fri, Nov 6'),
+                           ('At 2026-11-02T10:00', 'At Mon, Nov 2, 10:00 AM')):
             self.assertEqual(locale_prefs.undated(text, WED), (want, []))
         for text in ('See report-2026-11-02', 'notes/2026-11-02.md', '2026-11-02.pdf', 'https://example.com/2026-11-02', '[log](https://example.com/?d=2026-11-02)',
-                     'Project `2026-11-02`', 'They wrote "by 2026-11-02"', 'Order 2026-11-02-88', 'At 2026-11-02T10:00', 'Number 2026-13-45'):
+                     'Project `2026-11-02`', 'They wrote "by 2026-11-02"', 'Order 2026-11-02-88', 'Number 2026-13-45'):
             with self.subTest(text=text):
                 self.assertEqual(locale_prefs.undated(text, WED), (text, []))
 
@@ -176,6 +177,17 @@ class Store(unittest.TestCase):
                        (sid, '2026-10-28T12:00:00+00:00', '2026-10-28T12:00:00+00:00'))
         with at('2026-10-29T08:00:00+00:00'):
             self.assertEqual(self.store.expire_passed(), [])
+
+    def test_a_message_approved_for_later_goes_before_the_moment_closes_it(self):
+        sid = self.suggest(expires_at='2026-10-28T13:30:00+01:00', expires_what='the meeting')['id']
+        with self.store.connect() as db:
+            db.execute("INSERT INTO scheduled_sends(id,suggestion_id,revision,payload,send_at,approved_at,approval_id,source,state,updated_at) "
+                       "VALUES('w1',?,'r','{}','2026-10-29T09:00:00+00:00',?,'a1','dashboard','waiting',?)", (sid, *['2026-10-28T12:00:00+00:00'] * 2))
+        with at('2026-10-29T08:00:00+00:00'):
+            self.assertEqual(self.store.expire_passed(), [])
+            with self.store.connect() as db:
+                db.execute("UPDATE scheduled_sends SET state='sent'")
+            self.assertEqual(self.store.expire_passed(), [sid])
 
 
 class ReviewRules(unittest.TestCase):

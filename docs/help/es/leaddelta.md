@@ -21,7 +21,7 @@ Nada en LeadDelta. Solo lee y nunca modifica, etiqueta ni elimina un contacto.
 
 ## Qué necesita
 
-Una clave de API de LeadDelta, disponible en sus planes de pago. LeadDelta no permite iniciar sesión desde aplicaciones, solo usar esta clave. La clave también podría modificar tus datos de LeadDelta, así que The Machine solo te pide la lista de contactos.
+Una clave de API de LeadDelta, disponible en sus planes de pago. LeadDelta no permite iniciar sesión desde aplicaciones, solo usar esta clave. La clave también podría modificar tus datos de LeadDelta, así que The Machine solo le pide a LeadDelta tu lista de contactos.
 
 ## Conectar
 

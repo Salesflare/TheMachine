@@ -256,7 +256,7 @@ def show_projects(db, before, pids, now, config=None):
     answer needs no whole build first. before: project_signals of every one a message can have come from. The next build
     adds what only a whole build finds: more messages that are probably part of one."""
     from machine.graph import org_nodes, projects as graph_projects, publish, units
-    from machine.people import crm
+    from machine.people import crm, fact_links
     pids, asked = set(pids), json.dumps(sorted(pids))
     projects = {r['id']: dict(r) for r in db.execute('SELECT id,name,created_at,closed_at,board_id,stage,made_by FROM projects '
                                                      'WHERE merged_into IS NULL AND id IN (SELECT value FROM json_each(?))', (asked,))}
@@ -274,7 +274,8 @@ def show_projects(db, before, pids, now, config=None):
                 probable[event_id].add(pid)
     today = units.fade_day(current, tz)
     age = lambda day: units.day_age(today, day)
-    heat, signals, people, last = graph_projects.weigh_projects(db, messages, projects, spread, probable, current, age)
+    now_ids = fact_links.now_ids(db, [r[0] for r in db.execute('SELECT node_id FROM project_people WHERE project_id IN (SELECT value FROM json_each(?))', (asked,))])
+    heat, signals, people, last = graph_projects.weigh_projects(db, messages, projects, spread, probable, current, age, lambda i: now_ids.get(i, i))
     people = {key: value for key, value in people.items() if key[1] in pids}
     on = json.dumps(sorted({node for node, _ in people}))
     kept = {r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", (on,))}

@@ -13,19 +13,19 @@ Vos chats et groupes, comme sur Signal Desktop, en tant qu’appareil associé �
 
 Dans la [Boîte de réception](inbox.md), des coches entourées s’affichent à côté de l’heure des messages que vous envoyez. Une coche signifie que le message a été envoyé, deux qu’il a été distribué et deux coches pleines qu’il a été lu. Dans un groupe, ces confirmations peuvent provenir d’un seul membre. Signal ne partage les confirmations de lecture que si les deux personnes les ont activées.
 
-Les photos, messages vocaux et fichiers sont indiqués par leur type ("A envoyé une photo"), sans afficher leur contenu. Les médias à vue unique ne conservent aucun contenu. Les modifications et suppressions reflètent ce qui s’est passé sur votre téléphone, et les messages éphémères disparaissent de votre Machine à la fin du délai défini.
+Les photos, messages vocaux et fichiers sont indiqués par leur type (« A envoyé une photo »), sans afficher leur contenu. Les médias à vue unique ne conservent aucun contenu. Les modifications et suppressions reflètent ce qui s’est passé sur votre téléphone, et les messages éphémères disparaissent de votre Machine à la fin du délai défini.
 
 Un chat porte le nom de la personne ou du groupe. Si Signal découvre le nom plus tard, il l’ajoute aussi aux anciens messages.
 
-Dans un groupe, une personne mentionnée apparaît avec "@" et son nom, ou avec son numéro si le chat n’a pas de nom pour elle.
+Dans un groupe, une personne mentionnée apparaît avec « @ » et son nom, ou avec son numéro si le chat n’a pas de nom pour elle.
 
 Les stories, les appels et les notes à soi-même sont ignorés. Aucun message n’est marqué comme lu.
 
 ## Ce qu’elle peut envoyer
 
-Envoyer un texte dans un chat existant. Quand vous écrivez dans la conversation, votre message est envoyé sans citation. Un brouillon de tâche cite son message d’origine uniquement si quelqu’un d’autre a écrit dans le même chat depuis. Les messages sont envoyés un par un, avec une pause entre chacun.
+Un texte dans un chat existant. Quand vous écrivez dans la conversation, votre message est envoyé sans citation. Un brouillon de tâche cite son message d’origine uniquement si quelqu’un d’autre a écrit dans le même chat depuis. Les messages sont envoyés un par un, avec une pause entre chacun.
 
-Si une tâche est arrivée par e-mail, mais que vous échangez avec cette personne sur Signal, dites-le dans le chat associé à la tâche. The Machine trouve votre chat existant avec cette personne et remplace Signal par le canal du brouillon, pour que vous puissiez le vérifier et l’envoyer. Elle ne crée jamais de nouveau chat.
+Si une tâche est arrivée par e-mail, mais que vous échangez avec cette personne sur Signal, dites-le dans le chat associé à la tâche. The Machine trouve votre chat existant avec cette personne et passe le brouillon sur Signal, pour que vous puissiez le vérifier et l’envoyer. Elle ne crée jamais de nouveau chat.
 
 Les réactions s’affichent sur le message. Survolez-le ou maintenez-le appuyé pour réagir depuis votre compte Signal associé. Choisissez à nouveau votre emoji pour le supprimer, ou choisissez-en un autre pour le remplacer.
 

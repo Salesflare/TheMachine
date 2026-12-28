@@ -155,7 +155,7 @@ Mit **Suche ändern** auf der Karte der Routine kannst du eine neue Adresse oder
 
 **Nachbestellungen** liest Bestellbestätigungen von Online-Shops in deinen Mails und erkennt, was du regelmäßig nachkaufst, etwa Kaffee, Tierfutter oder Vitamine. Wenn sich ein erneuter Kauf nähert, wird eine Aufgabe mit dem Produkt, dem Shop, dem letzten Preis und dem Datum des letzten Kaufs erstellt.
 
-Mit **Im Geschäft zur Kasse gehen** wird der [Warenkorb des Shops](shop.md) mit demselben Artikel und derselben Menge geöffnet, sofern The Machine eine Übereinstimmung bestätigen kann. Andernfalls öffnet sie dort die Produktseite. Prüfe deine Bestellung und bezahle auf der Website des Shops. The Machine kauft nie etwas für dich.
+Mit **Im Shop zur Kasse gehen** wird der [Warenkorb des Shops](shop.md) mit demselben Artikel und derselben Menge geöffnet, sofern The Machine eine Übereinstimmung bestätigen kann. Andernfalls öffnet sie dort die Produktseite. Prüfe deine Bestellung und bezahle auf der Website des Shops. The Machine kauft nie etwas für dich.
 
 Es sind mindestens drei Bestellungen desselben Artikels in gleichmäßigem Abstand nötig. Deshalb wird bei einem einmaligen Kauf oder einem ungewöhnlich langen Abstand keine Aufgabe erstellt. Derzeit werden Shops unterstützt, die Shopify verwenden. Deine KI liest nur neue Bestellmails dieser Shops, mit einer kurzen Frage pro Lauf. Diese Aufgaben senden nie eine Benachrichtigung. Wenn du den Artikel erneut bestellst, wird die offene Aufgabe geschlossen.
 

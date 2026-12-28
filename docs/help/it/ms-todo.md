@@ -9,7 +9,7 @@ translated: 59997092f0868d94
 ---
 ## Sposta le tue attività
 
-Collega Microsoft To Do per importare le attività aperte dalle tue liste. Non serve esportarle prima. I titoli e le scadenze vengono importati insieme alle attività. Le liste condivise non vengono importate. Ogni attività viene assegnata a Lavoro o Personale in base all’argomento, come quelle che aggiungi tu. Le attività che sposti in **Lavoro - The Machine** o **Personale - The Machine** vengono assegnate all’area corrispondente. Le attività completate di recente vengono conservate come contesto e non diventano attività da fare.
+Collega Microsoft To Do per importare le attività aperte dalle tue liste. Non serve esportarle prima. I titoli e le scadenze vengono importati insieme alle attività. Le liste condivise non vengono importate. Ogni attività viene assegnata a Lavoro o Personale in base all’argomento, come quelle che aggiungi tu. Le attività che sposti in **Work - The Machine** o **Personal - The Machine** vengono assegnate all’area corrispondente. Le attività completate di recente vengono conservate come contesto e non diventano attività da fare.
 
 Se sposti un’attività tra queste due liste, si sposta anche la relativa attività da fare. Microsoft To Do non viene mai condiviso con una Fleet di lavoro.
 
@@ -24,13 +24,13 @@ Le liste grandi potrebbero richiedere più passaggi. Al termine dell’importazi
 
 ## Le tue attività da fare in Microsoft To Do
 
-Anche le tue attività da fare aperte vengono visualizzate in Microsoft To Do, comprese quelle posticipate e in attesa, con la relativa scadenza e un link all’attività da fare: quelle personali nella lista **Personale - The Machine**, quelle di lavoro in **Lavoro - The Machine**. Puoi rinominare queste liste. Un’attività da fare la cui area non è ancora certa viene assegnata a Lavoro e spostata quando se ne conosce l’area.
+Anche le tue attività da fare aperte vengono visualizzate in Microsoft To Do, comprese quelle posticipate e in attesa, con la relativa scadenza e un link all’attività da fare: quelle personali nella lista **Personal - The Machine**, quelle di lavoro in **Work - The Machine**. Puoi rinominare queste liste. Un’attività da fare la cui area non è ancora certa viene assegnata a Lavoro e spostata quando se ne conosce l’area.
 
-I messaggi dell’attività da fare restano qui. Una lista già chiamata **The Machine** diventa **Lavoro - The Machine**, insieme alle sue attività.
+I messaggi dell’attività da fare restano qui. Una lista già chiamata **The Machine** diventa **Work - The Machine**, insieme alle sue attività.
 
-Microsoft To Do non può ricevere istruzioni da altre app. Perciò le copie che richiedono il tuo intervento vengono contrassegnate come importanti, mentre quelle in attesa e posticipate no. Ordina una lista per importanza per vederle in cima. Se modifichi l’importanza, la modifica resta finché l’attività da fare non si sposta.
+Microsoft To Do non permette ad altre app di impostare l’ordine. Perciò le copie che richiedono il tuo intervento vengono contrassegnate come importanti, mentre quelle in attesa e posticipate no. Ordina una lista per importanza per vederle in cima. Se modifichi l’importanza, la modifica resta finché l’attività da fare non si sposta.
 
-Quando posticipi un’attività da fare, la relativa copia resta aperta e viene spostata al giorno in cui torna. Quando è in attesa di altre persone, la copia riceve la categoria **In attesa** e viene spostata al momento del controllo. La scadenza originale resta sull’attività da fare in The Machine. Le tue note restano come le hai scritte.
+Quando posticipi un’attività da fare, la relativa copia resta aperta e viene spostata al giorno in cui torna. Quando è in attesa di altre persone, la copia riceve la categoria **Waiting** (in attesa) e viene spostata al momento del controllo. La scadenza originale resta sull’attività da fare in The Machine. Le tue note restano come le hai scritte.
 
 Se sposti manualmente una copia a un giorno successivo, si sposta anche l’attività da fare, insieme alle altre copie. Una data impostata da The Machine non viene mai considerata un nuovo posticipo.
 
@@ -44,11 +44,11 @@ Se una di queste liste è condivisa, le copie non vengono aggiunte. Se sposti un
 
 Se colleghi più app per le attività, per esempio Microsoft To Do e Todoist oppure due account Microsoft To Do, ognuna riceve tutte le attività da fare. Se ne completi una in un’app, l’attività da fare viene chiusa qui e anche le sue copie nelle altre app.
 
-Per interrompere la sincronizzazione, disattiva **Aggiungere e chiudere compiti** in **Dettagli**. Le tue attività continueranno a essere importate. Quando riattivi l’opzione, solo le attività che scegli da quel momento in poi verranno inviate a Microsoft To Do.
+Per interrompere la sincronizzazione, disattiva **Aggiungere e chiudere compiti** in **Dettagli**. Le tue attività continueranno a essere importate. Quando riattivi l’opzione, solo ciò che decidi da quel momento in poi verrà inviato a Microsoft To Do.
 
 ## Collega Microsoft To Do
 
-In **Connessioni**, premi **+ Aggiungi**, scegli Microsoft To Do, poi **Accedi con Microsoft** e autorizza l’accesso. Puoi usare un account personale, di lavoro o scolastico. Non ti viene chiesto di scegliere Lavoro o Personale: sulla scheda compare **Lavoro e personale**. Se usi una Machine ospitata, puoi trovarlo anche in **Altre fonti** nella pagina di configurazione. Se gestisci The Machine in autonomia, prima collegala al tuo account.
+In **Connessioni**, premi **+ Aggiungi**, scegli Microsoft To Do, poi **Accedi con Microsoft** e autorizza l’accesso. Puoi usare un account personale, di lavoro o scolastico. Non ti viene chiesto di scegliere Lavoro o Personale: sulla scheda compare **Lavoro e personale**. Se usi una Machine ospitata, puoi trovarlo anche in **Altre fonti** nella pagina di configurazione. Se gestisci The Machine in autonomia, prima abbinala al tuo account.
 
 ## Rimuovi Microsoft To Do
 

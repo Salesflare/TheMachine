@@ -10,7 +10,7 @@ translated: 7b8657bd370c869a
 ---
 ## Amigos
 
-Adicione alguém usando o nome de usuário exato, na aba **Fleet**, em Amigos. Seus amigos podem perguntar quem conhece alguém, receber contexto sobre reuniões e apresentações, além de ver quando você está ocupado (só os horários, nunca o motivo). Os dias que não aparecem no calendário são mostrados como desconhecidos, nunca como livres. Remova ou bloqueie um amigo quando quiser.
+Adicione alguém usando o nome de usuário exato, na aba **Fleet**, em Amigos. Seus amigos podem perguntar quem conhece alguém, receber contexto sobre reuniões e apresentações por indicação, além de ver quando você está ocupado (só os horários, nunca o motivo). Os dias que não aparecem no calendário são mostrados como desconhecidos, nunca como livres. Remova ou bloqueie um amigo quando quiser.
 
 ## Encontre pessoas que você conhece
 
@@ -27,7 +27,7 @@ As pessoas encontradas aparecem com o status **Tem uma Machine** na sua lista de
 
 Para alguém sem uma Machine, aparece **Convidar para a The Machine**. Essa opção abre o e-mail que a pessoa vai receber em **Enviar este e-mail?**, igual ao de qualquer tarefa, para você editar se quiser. Nada é enviado antes de **Enviar agora**. Se fechar, o convite fica aguardando como uma tarefa. Se você não tiver uma caixa de e-mail que possa enviar mensagens, use **Copiar** ou **Abrir no seu e-mail**.
 
-Os números de telefone também contam: os números dos seus chats do WhatsApp com pessoas para quem você escreveu ou que conheceu, e os que você adicionou com **Editar**. Seu número conectado do WhatsApp e os números em Sobre você tornam você encontrável, cada um com sua própria opção em **Pode ser encontrado por**. Um número só encontra alguém se essa pessoa também tiver procurado você ou se vocês forem amigos. Assim, ninguém pode testar números para descobrir quem tem uma Machine.
+Os números de telefone também contam: os números dos seus chats do WhatsApp com pessoas para quem você escreveu ou com quem se reuniu, e os que você adicionou com **Editar**. Seu número conectado do WhatsApp e os números em Sobre você tornam você encontrável, cada um com sua própria opção em **Pode ser encontrado por**. Um número só encontra alguém se essa pessoa também tiver procurado você ou se vocês forem amigos. Assim, ninguém pode testar números para descobrir quem tem uma Machine.
 
 ## Agendamento com outras Machines
 

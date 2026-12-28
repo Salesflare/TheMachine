@@ -92,9 +92,20 @@ def fetch(url, state, SourceError):
 def text(node, *names):
     for name in names:
         found = node.find(name)
-        if found is not None and (found.text or found.get('href')):
-            return (found.text or found.get('href')).strip()
+        said = ' '.join(found.itertext()).strip() if found is not None else ''  # Atom's xhtml text sits in its elements
+        if said:
+            return said
     return ''
+
+
+def link_of(node):
+    """Where an item opens. An Atom entry can have several links (Blogger puts its comments and edit address first): the
+    one that is the entry itself, rel="alternate" or none."""
+    links = [x for x in node.findall(ATOM + 'link') if x.get('href')]
+    own = [x for x in links if x.get('rel', 'alternate') == 'alternate']
+    page = next((x for x in own if 'html' in x.get('type', 'html')), None)
+    found = page if page is not None else next(iter(own or links), None)
+    return text(node, 'link') or (found.get('href').strip() if found is not None else '')
 
 
 def when(value):
@@ -114,7 +125,7 @@ def when(value):
 
 def item_event(account, node, helpers):
     title = text(node, 'title', ATOM + 'title') or 'Untitled item'
-    link = text(node, 'link', ATOM + 'link')
+    link = link_of(node)
     guid = text(node, 'guid', ATOM + 'id') or link or title
     stamp = when(text(node, 'pubDate', ATOM + 'updated', ATOM + 'published'))
     if stamp is None:

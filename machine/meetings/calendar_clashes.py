@@ -27,7 +27,8 @@ only that event as evidence.
 
 Later (plan): a new overlap with an event that has an open clash to-do joins it. When the event the overlaps share is
 only the other side of an open to-do the owner did nothing on, one to-do about that event takes its place, and a to-do
-whose every overlap is on others, or turned out to be with a frame, closes by itself; never one the owner acted on. On an
+whose every overlap is on others, turned out to be with a frame, or is over since an event was moved, canceled, declined or
+marked free (apart), closes by itself; never one the owner acted on. On an
 event whose to-do is closed (done, dismissed or expired), only an event that was made or changed after that to-do
 comes up again; one that was there all along stays quiet.
 
@@ -284,7 +285,7 @@ def keep(db, clash, side, suggestion_id, stamp):
 
 
 def drop(db, clash):
-    """This overlap is on no to-do any more: it turned out to be with a frame."""
+    """This overlap is on no to-do any more: it turned out to be with a frame, or its events are apart now."""
     db.execute('UPDATE calendar_clashes SET suggestion_id=NULL WHERE dedupe_key=?', (clash['row']['dedupe_key'],))
 
 
@@ -298,6 +299,23 @@ def kept(db):
                  'closed' if r['status'] and not str(r['closed_decision_id'] or '').startswith(GONE) else None)
         out[r['dedupe_key']] = {**dict(r), 'state': state}
     return out
+
+
+def apart(db, row):
+    """Whether the two events of a kept clash no longer overlap for sure: one was canceled, declined or marked free, or was moved
+    away. By the events themselves, so one a pass didn't find (past the window, begun) is not taken for gone."""
+    spans = []
+    for i in (row['event_id'], row['other_id']):
+        e = db.execute('SELECT occurred_at,deleted,metadata FROM events WHERE id=?', (i,)).fetchone()
+        try:
+            meta = json.loads(e['metadata'] or '{}') if e else {}
+        except ValueError:
+            return False
+        if not e or e['deleted'] or not firm(meta, lambda _: True):
+            return True
+        spans.append((_at(e['occurred_at']), _at(meta.get('end_at'))))
+    (a, b), (c, d) = spans
+    return None not in (a, b, c, d) and (b <= c or d <= a)
 
 
 def really_new(event, since):
@@ -322,6 +340,22 @@ def plan(db, found, untouched):
             told |= c['keys']  # its soonest overlap; a later one of the same two series is the same clash
             fresh.append(c)
     out = {'join': [], 'quiet': [], 'drop': [], 'gone': [], 'raise': []}
+    still = {k for c in found for k in c['keys']}
+    over, lists = {}, {}  # the overlaps the owner solved in the calendar itself, by their to-do
+    for r in rows.values():
+        if r['state'] == 'open':
+            lists.setdefault(r['suggestion_id'], []).append(r)
+            if r['dedupe_key'] not in still and apart(db, r):
+                over.setdefault(r['suggestion_id'], []).append(r)
+    for t, rs in over.items():
+        if len(rs) == len(lists[t]) and untouched(t):
+            out['gone'].append((t, 'over'))
+            for r in rs:
+                r['state'] = None
+        elif len(rs) < len(lists[t]):  # the rest of its overlaps stay
+            out['drop'] += [{'row': r} for r in rs]
+            for r in rs:
+                r.update(state=None, suggestion_id=None)
     about = {r['event_id']: r['suggestion_id'] for r in rows.values() if r['state'] == 'open'}
     closed = {}
     for r in rows.values():

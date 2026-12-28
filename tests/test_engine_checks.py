@@ -7,6 +7,7 @@ import unittest
 from unittest import mock
 from zoneinfo import ZoneInfo
 
+import timeutil
 from machine.engine import checks, kinds, runner
 from machine.store import runtime_items
 from test_own_loop import Base, FakeModel, calls, says
@@ -103,6 +104,15 @@ class Checks(unittest.TestCase):
         self.assertIsNone(self.look(save('Monday, December 14 at 13:00 is no good, sorry.'), told))
         all_day = ('meeting_notes', json.dumps({'day': '2026-12-19', 'meetings': [{'title': 'Holiday', 'start': 'Sat 2026-12-19', 'end': 'Sat 2026-12-19', 'all_day': True}]}))
         self.assertIsNone(self.look(save('Hi Priya, Saturday, December 19 at 11:00 works.'), all_day))
+
+    def test_a_time_is_looked_at_on_the_owners_clock_not_the_computers(self):
+        self.addCleanup(setattr, timeutil, 'LOCAL_TZ', timeutil.LOCAL_TZ)
+        timeutil.set_timezone('America/Los_Angeles')
+        brunch = day(('Brunch at Noor and Elias', 'Sat 2026-12-19 10:00 -08:00', 'Sat 2026-12-19 13:00 -08:00'))
+        for clock, taken in (('11:30', True), ('19:30', False)):  # 19:30 is 11:30 there on a computer on UTC
+            run, held = self.run_of()
+            run.read = [brunch, ('told', MAIL)]
+            self.assertEqual('is during' in (held(save(f'Hi Priya, Saturday, December 19 at {clock} works.')) or ''), taken, clock)
 
     def test_the_old_draft_after_the_owner_asked_for_something(self):
         old = {checks._words('Hi Priya,\n\nJanuary 14 works.\n\nRobin')}

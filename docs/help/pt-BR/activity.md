@@ -1,7 +1,7 @@
 ---
 title: Atividade
 area: settings
-summary: Uma lista de tudo que The Machine fez por você, da atividade mais recente à mais antiga: mensagens, documentos, respostas do Fleet, aprendizados, conexões e muito mais.
+summary: Uma lista de tudo que a The Machine fez por você, da atividade mais recente à mais antiga: mensagens, documentos, respostas do Fleet, aprendizados, conexões e muito mais.
 covers: settings:activity
 code: machine/runs/activity_log.py, dashboard/settings-activity.js
 order: 2
@@ -10,7 +10,7 @@ translated: 9047874a3edebf75
 ---
 ## O que aparece
 
-Acesse **Configurações** e **Atividade**. Cada linha mostra algo que The Machine fez, da atividade mais recente à mais antiga, organizado por dia:
+Acesse **Configurações** e **Atividade**. Cada linha mostra algo que a The Machine fez, da atividade mais recente à mais antiga, organizado por dia:
 
 - o que ela fez e como terminou: enviada, recusada, com falha ou desfeita; no caso de uma mensagem que [será enviada mais tarde](send-later.md), também quando foi agendada, alterada ou cancelada
 - quando aconteceu, qual conta ou app ela usou e [o que permitiu a ação](activity.md#what-allowed-it)
@@ -24,7 +24,7 @@ A lista inclui mensagens e respostas, alterações em documentos e calendários,
 Cada mensagem, alteração em documento ou calendário, etapa na web e correção mesclada mostra o que permitiu a ação no momento em que aconteceu:
 
 - **Aprovado na tarefa** ou **Aprovado no Telegram**: você tocou em Enviar, Confirmar ou Mesclar
-- **Aprovado por voz**: você disse que sim no Talk
+- **Aprovado por voz**: você disse que sim em Falar
 - No caso de uma [IA conectada](ai-connections.md#send-when-i-say-so), a Atividade informa qual IA pediu o envio e cita as palavras que ela relatou. Você pode desfazer o envio aqui até ele começar. As palavras relatadas não aparecem na exportação de conhecimento.
 - **Aprovado com a Siri**: você confirmou na própria Siri, no app para iPhone
 - **“Fazer” tocado**: você tocou em Fazer na tarefa
@@ -44,4 +44,4 @@ Escolha um tipo na lista no alto, como **Mensagens** ou **Fleet**. **Recusado ou
 
 O chat de uma tarefa ainda mostra o próprio histórico, e a Atividade tem um link para ele. Em **Atividade** do Fleet, você vê as mesmas linhas dos seus Fleets e aprendizados, com a opção **Retirar** para um aprendizado. Em **Configurações**, acesse **Segurança** e toque em **Ver cada acesso em Atividade** para ver os acessos da nossa equipe.
 
-A Atividade mostra apenas o que aconteceu. Ela nunca altera o que The Machine pode fazer.
+A Atividade mostra apenas o que aconteceu. Ela nunca altera o que a The Machine pode fazer.

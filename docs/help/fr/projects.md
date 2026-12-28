@@ -6,7 +6,7 @@ code: machine/graph/core.py, machine/people/crm.py, dashboard.html
 order: 4
 translated: 896b0887ab069929
 ---
-Votre Machine nomme les projets d’après le sujet de vos messages. Les messages qui semblent s’y rapporter apparaissent comme « probablement lié ». Renommer un projet avec le nom d’un autre projet depuis sa page les fusionne. **Modifier** indique alors que ce nom est déjà pris. Vous pouvez aussi les créer manuellement, comme des affaires dans un CRM.
+Votre Machine nomme les projets d’après le sujet de vos messages. Les messages qui semblent s’y rapporter apparaissent comme « probablement lié ». Renommer un projet avec le nom d’un autre projet depuis sa page les fusionne. **Modifier** indique alors que ce nom est déjà pris. Vous pouvez aussi les gérer manuellement, comme des affaires dans un CRM.
 
 ## Ajouter un projet
 
@@ -17,7 +17,7 @@ Donnez-lui un nom, choisissez un tableau et une étape (ou **+ Nouveau tableau**
 ## Modifier, gagner ou perdre un projet
 
 - **Modifier** sur la page d’un projet, ou **Modifier** dans son menu **⋯** sur le tableau (ou appuyez sur E), permet de modifier tout ce qui précède. **Enregistrer** s’active dès que vous apportez une modification. Un projet qui ne figure sur aucun tableau affiche **Le mettre sur un tableau** sur sa page. Si vous n’avez encore aucun tableau, cela en crée un.
-- **Gagné** ou **Perdu**, avec le motif, pour une affaire : un projet avec une valeur ou une date de clôture prévue, ou sur un tableau qui en contient un. Un projet gagné passe à la dernière étape du tableau, un projet perdu à « Bloqué » ou « Refusé ». Les autres projets se terminent avec **Fait**. **Rouvrir** annule cette action.
+- **Gagné** ou **Perdu**, avec le motif, pour une affaire : un projet avec une valeur ou une date de clôture prévue, ou sur un tableau qui en contient un. Un projet gagné passe à la dernière étape du tableau, un projet perdu à « Au point mort ou refusé ». Les autres projets se terminent avec **Fait**. **Rouvrir** annule cette action.
 - **Archiver** retire le projet du tableau et des listes. Un nouveau message à son sujet le fait réapparaître.
 - **Supprimer** le supprime définitivement. Ses messages et ses personnes sont conservés.
 
@@ -27,7 +27,7 @@ Une ou deux phrases sous le nom du projet : ce qu’il est et où il en est. Vot
 
 Modifiez-la sous **Description** dans **Modifier**, sur la page du projet. Elle vous appartient alors : la mention « Modifiée par vous » s’affiche et votre Machine n’y touche plus. **La tenir à jour**, sous la description ou dans **Modifier**, la confie de nouveau à votre Machine. Si vous l’enregistrez vide, aucune description ne s’affiche.
 
-Sur un projet Work partagé, votre équipe ne voit la description que si tout ce sur quoi elle s’appuie lui a aussi été partagé. La modification que vous faites reste visible uniquement par vous.
+Sur un projet Travail partagé, votre équipe ne voit la description que si tout ce sur quoi elle s’appuie lui a aussi été partagé. La modification que vous faites reste visible uniquement par vous.
 
 ## Déplacer un projet
 
@@ -49,9 +49,9 @@ Quand un projet regroupe plusieurs sujets, **Scinder…** dans son menu **⋯** 
 
 Les nouveaux projets sont placés sur le même tableau et à la même étape, et partagés avec les mêmes personnes que le projet d’origine, jamais avec davantage de personnes. La page indique ensuite en quoi le projet a été scindé, avec **Annuler** pour tout remettre en place. Les deux projets s’affichent immédiatement. Tant que votre Machine cherche d’autres messages qui leur correspondent, le projet indique « toujours en cours d’ajout à votre Graph ». Cette mention disparaît automatiquement.
 
-## Un projet par tâche
+## Un projet par travail
 
-Un projet correspond à une tâche avec les mêmes personnes ou au même objectif, comme une affaire avec son partenaire et son client, ou une fête. Un même type de message envoyé à plusieurs personnes différentes, comme des invitations, des propositions ou des candidatures, ne constitue pas un seul projet : chaque personne qui répond a son propre projet, et les messages sans réponse ne sont associés à aucun projet.
+Un projet correspond à un travail avec les mêmes personnes ou à un seul objectif, comme une affaire avec son partenaire et son client, ou une fête. Un même type de message envoyé à plusieurs personnes différentes, comme des invitations, des propositions ou des candidatures, ne constitue pas un seul projet : chaque personne qui répond a son propre projet, et les messages sans réponse ne sont associés à aucun projet.
 
 Votre Machine ne rattache pas une nouvelle conversation à un projet qui regroupe déjà plusieurs contacts distincts sans personne en commun. De plus, quand une vérification associe un e-mail ou un fil Slack à un nouveau projet alors qu’un projet sur un tableau contient déjà ce fil, celui-ci reste dans le projet existant : une conversation, une carte. Vos choix ont toujours priorité.
 
@@ -113,7 +113,7 @@ Chaque projet indique le dernier événement et sa date : la dernière ligne par
 
 Le tableau d’un collègue peut afficher moins de projets que ce qu’il voit : un projet qu’il garde privé ou qui contient une conversation personnelle ne quitte jamais sa Machine. Une personne qu’il a définie comme personnelle n’apparaît pas dans les projets partagés. Sur votre propre tableau, l’en-tête indique « Partagé avec l’équipe » et le nombre de projets qui restent visibles uniquement par vous. Ces projets portent un cadenas.
 
-**Les miens**, **M’attend** et **Tout** filtrent les projets affichés sur un tableau partagé, ainsi que la liste des projets dans Équipe. **Les miens** affiche les projets auxquels vous participez : un fil de discussion, un projet dont vous êtes propriétaire ou une tâche qui vous concerne. **M’attend** affiche les projets qui attendent une action de votre part : une tâche en cours à votre sujet ou un fil dont le dernier message vous a été adressé.
+**Les miens**, **M’attend** et **Tout** filtrent les projets affichés sur un tableau partagé, ainsi que la liste des projets dans Équipe. **Les miens** affiche les projets auxquels vous participez : un fil de discussion, un projet dont vous êtes propriétaire ou une de vos tâches qui les concerne. **M’attend** affiche les projets qui attendent une action de votre part : une tâche en cours qui les concerne ou un fil dont le dernier message vous a été adressé.
 
 Chaque projet s’affiche comme sur le tableau de son propriétaire et dans le même ordre : organisation, temps écoulé depuis la dernière ligne partagée, prochaine étape et « Sans réponse depuis N jours ». La prochaine étape ou le motif provenant d’un message qui reste privé n’apparaît pas. Le reste d’une étape est regroupé sous **Afficher N de plus**. Rien de tout cela ne modifie les éléments partagés.
 

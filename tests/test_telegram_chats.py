@@ -947,14 +947,70 @@ class Sending(unittest.TestCase):
         with ts.connect(self.account['store']) as db:
             db.execute("UPDATE outbox SET status='sent', msg_id=99 WHERE status='queued'")
 
+    def claimed(self):
+        with ts.connect(self.account['store']) as db:
+            db.execute("UPDATE outbox SET status='sending' WHERE status='queued'")
+
+    def test_a_message_the_mirror_never_started_leaves_the_outbox(self):
+        self.ready()
+        self.confirm()
+        clock = iter(range(0, 10000, 60))
+        away = n.TelegramTransport(self.config, sleep=lambda _: None, clock=lambda: next(clock))
+        self.assertEqual(self.app().action_step(away), 'waiting')
+        self.assertEqual((self.jobs()[0]['status'], self.outbox()), ('queued', []))  # nothing left to go later by itself
+        with self.store.connect() as db:
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        ticks = iter(range(0, 100000, 5))
+        back = n.TelegramTransport(self.config, sleep=lambda _: self.mirror_sends(), clock=lambda: next(ticks))
+        self.assertEqual(self.app().action_step(back), 'sent')
+        self.assertEqual([r['status'] for r in self.outbox()], ['sent'])
+        # A reaction isn't tried again by itself: it says it didn't go
+        action = {**json.loads(self.jobs()[0]['payload']), 'message_id': '5'}
+        self.assertEqual(away.react(action, {'id': 'reaction', 'approval_id': 'tap'}, '👍', ''), {'rejected': 'offline'})
+        self.assertEqual(len(self.outbox()), 1)
+
+    def test_a_restart_during_the_wait_takes_it_back_and_it_goes_after(self):
+        self.ready()
+        self.confirm()
+        def killed(_):
+            raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            self.app().action_step(n.TelegramTransport(self.config, sleep=killed))
+        self.assertEqual([r['status'] for r in self.outbox()], ['queued'])  # it would go whenever the mirror is back
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM action_jobs').fetchone()[0], 'sending')
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        self.assertEqual((self.app().action_step(n.TelegramTransport(self.config)), self.outbox()), ('waiting', []))
+        with self.store.connect() as db:
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        ticks = iter(range(0, 100000, 5))
+        back = n.TelegramTransport(self.config, sleep=lambda _: self.mirror_sends(), clock=lambda: next(ticks))
+        self.assertEqual(self.app().action_step(back), 'sent')
+        self.assertEqual([r['status'] for r in self.outbox()], ['sent'])
+
+    def test_send_again_after_an_unclear_outcome_goes_out(self):
+        self.ready()
+        self.confirm()
+        clock = iter(range(0, 10000, 60))
+        unclear = n.TelegramTransport(self.config, sleep=lambda _: self.claimed(), clock=lambda: next(clock))
+        self.assertEqual(self.app().action_step(unclear), 'uncertain')
+        with self.store.connect() as db:
+            db.execute("UPDATE action_jobs SET updated_at='2026-01-01T00:00:00+00:00'")  # looked for long enough, without a trace
+        self.confirm('second-tap')
+        ticks = iter(range(0, 100000, 5))
+        back = n.TelegramTransport(self.config, sleep=lambda _: self.mirror_sends(), clock=lambda: next(ticks))
+        self.assertEqual(self.app().action_step(back), 'sent')
+        self.assertEqual([r['status'] for r in self.outbox()], ['sent'])
+
     def test_an_unclear_outcome_is_checked_never_resent(self):
         self.ready()
         self.confirm()
         clock = iter(range(0, 10000, 60))
-        transport = n.TelegramTransport(self.config, sleep=lambda _: None, clock=lambda: next(clock))
+        transport = n.TelegramTransport(self.config, sleep=lambda _: self.claimed(), clock=lambda: next(clock))
         self.app().action_step(transport)
         self.assertEqual(self.jobs()[0]['status'], 'uncertain')
-        self.mirror_sends()
+        with ts.connect(self.account['store']) as db:
+            db.execute("UPDATE outbox SET status='sent', msg_id=99 WHERE status='sending'")
         with self.store.connect() as db:
             db.execute('UPDATE action_jobs SET retry_at=NULL')
         self.app().action_step(transport)

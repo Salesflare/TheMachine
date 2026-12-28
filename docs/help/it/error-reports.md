@@ -20,7 +20,7 @@ Solo queste informazioni, per ogni tipo di errore:
 - il punto del codice di The Machine in cui si è verificato, mai una cartella sul tuo computer;
 - la versione dell’app, quante volte è successo e quando si è verificato la prima e l’ultima volta.
 
-Per esempio: `IndexError.fault_event`, alle `machine/faults.py:fault_event:246`, versione `05b17ee6ac79`, 1 volta.
+Per esempio: `IndexError.fault_event`, in `machine/faults.py:fault_event:246`, versione `05b17ee6ac79`, 1 volta.
 
 ## Cosa non viene mai inviato
 
@@ -28,7 +28,7 @@ Il contenuto dei tuoi messaggi, delle tue attività, delle tue bozze o delle tue
 
 ## Da dove arrivano gli errori
 
-- attività in background: controlli di nuovi messaggi, preparazione di attività, chat, connessioni e sincronizzazioni;
+- lavoro in background: controlli di nuovi messaggi, preparazione di attività, chat, connessioni e sincronizzazioni;
 - la dashboard, nel browser o nell’app, inclusi gli errori mostrati;
 - richieste della dashboard non riuscite o scadute: quale richiesta, mai i dati inviati;
 - attività degli agenti di programmazione non riuscite: solo lo strumento e il tipo di errore, per esempio sessione disconnessa o limite di utilizzo, descritti con parole nostre;
@@ -41,11 +41,11 @@ Quando Signal, WhatsApp o Telegram si interrompe finché non lo colleghi di nuov
 
 Un connettore che hai aggiunto tu (il tuo file in `connectors/`) invia solo il nome del servizio e l’etichetta dell’errore, per esempio `notes` e `notes_http: HTTP unauthorized`, così possiamo aiutarti a risolverlo. Non invia nient’altro dal suo codice. La scheda della connessione mostra l’errore completo.
 
-Gli errori ripetuti vengono conteggiati, non inviati di nuovo. Viene inviata al massimo una raccolta ogni 10 minuti. Li conserviamo per 30 giorni.
+Gli errori ripetuti vengono conteggiati, non inviati di nuovo. Viene inviata al massimo un gruppo ogni 10 minuti. Li conserviamo per 30 giorni.
 
 ## Frequenza
 
-Le attività in background rallentano quando i limiti del tuo piano IA si avvicinano, per lasciare spazio alle tue chat (vedi [Il modello della tua IA](model.md)).
+Il lavoro in background aspetta quando i limiti del tuo piano IA si avvicinano, per lasciare spazio alle tue chat (vedi [Il modello della tua IA](model.md)).
 
 Se le segnalazioni di errore sono attive, la tua Machine ci comunica anche una volta al giorno quante volte è successo: per ogni pausa, l’ora, il limite raggiunto, la durata e quante attività sono rimaste in attesa. Non comunica di quali attività si trattava.
 

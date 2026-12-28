@@ -358,7 +358,10 @@ def large(account, subscription):
 
 
 def cancelling(obj, before):
-    return before.get('cancel_at_period_end') is False and bool(obj.get('cancel_at_period_end'))
+    """An end was just set. With Stripe's flexible billing, a customer's own cancellation sets only cancel_at."""
+    if obj.get('status') == 'canceled':
+        return False
+    return any(k in before and not before[k] and bool(obj.get(k)) for k in ('cancel_at_period_end', 'cancel_at'))
 
 
 def overdue(obj, before):

@@ -133,7 +133,9 @@ class SlackThreads(unittest.TestCase):
         around = self.around('odd1')
         views = {self.names[o['event_id']]: o for o in around['before']}
         self.assertEqual({k: t['n'] for k, t in self.threads(around).items()}, {'gone': 2, 'files': 1, 'bot': 1, 'own': 2, 'huddle': 1, 'unread': 4})
-        self.assertTrue(views['gone']['slack_gone'])
+        # deleted in Slack: only that it was there, where its thread was last answered
+        parent = self.threads(around)['gone']['parent']
+        self.assertEqual((parent['slack_gone'], parent['body'], 'gone' in views), (True, '', False))
         self.assertEqual(views['files']['from'], 'Robin Vale')  # another company's member, by name
         self.assertEqual(views['bot']['from'], 'Stand forms')
         self.assertIn('Table for six', views['bot']['body'])

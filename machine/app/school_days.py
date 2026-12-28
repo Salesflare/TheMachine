@@ -19,7 +19,7 @@ import chat_model
 import i18n
 import models
 import next_actions
-from machine import feature_flags, locale_prefs, todo_states
+from machine import feature_flags, locale_prefs, model_reply, todo_states
 from machine.app import plan_todos
 from machine.config import LOG
 from machine.graph import core as graph
@@ -216,7 +216,8 @@ class SchoolDaysApp:
         midnight = clock().astimezone(local_tz()).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(dt.timezone.utc).isoformat()
         with self.store.connect() as db:
             room = MAILS_DAY - school_days.read_since(db, midnight)
-            rows = school_days.of_state(db, school_days.WAIT, room) if room > 0 else []
+            wait = model_reply.waiting(self, 'school-days')
+            rows = [] if room <= 0 or wait.resting() else [r for r in school_days.of_state(db, school_days.WAIT, 50) if not wait.spent(r['event_id'])][:room]
         return [{'id': r['event_id'], 'sent': calendar_busy.moment(r['occurred_at']).astimezone(local_tz()), 'sender': str(json.loads(r['metadata'] or '{}').get('from') or ''),
                  'title': r['title'] or '', 'text': unquoted(r['body'] or '', r['title'] or '')[:TEXT_MAX]} for r in reversed(rows)]
 
@@ -236,7 +237,10 @@ class SchoolDaysApp:
                 reply = model_service.run(self.config, text, model, timeout=TURN_SECONDS, purpose='school_days')
         except Exception as error:  # noqa: BLE001 - no answer now: the mails wait for the next round
             LOG.warning('school days error=%s', type(error).__name__)
-            return None
+            if not model_reply.tried(error):
+                model_reply.waiting(self, 'school-days').failed([m['id'] for m in mails], error)
+                return None
+            reply = ''  # it ran and gave no answer: a try, like one that can't be read
         found = school_days.parse(reply, mails, known, noted)
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -294,7 +298,7 @@ class SchoolDaysApp:
         if len(needs) == 1:
             title, parts = f"{needs[0]['what']}: {line}", []
         else:
-            title, parts = line, [f"- {n['what']}" + (' (' + i18n.t('by {}', locale_prefs.day_text(dt.date.fromisoformat(n['by']))) + ')' if n['by'] else '') for n in needs]
+            title, parts = line, [f"- {n['what']}" + (' (' + i18n.t('by {} (a day)', locale_prefs.day_text(dt.date.fromisoformat(n['by']))) + ')' if n['by'] else '') for n in needs]
         body = [f"**{plan_todos.long_day_text(dt.date.fromisoformat(day['start']))}:** {label(day)}" + (f" ({day['who']})" if day['who'] else '') + '.']
         if work_day:
             body.append(i18n.t('{} is a work day for you.', locale_prefs.day_text(work_day)) if day['end'] != day['start'] else i18n.t('That is a work day for you.'))

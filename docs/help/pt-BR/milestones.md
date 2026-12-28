@@ -1,7 +1,7 @@
 ---
 title: Conquistas
 area: cards
-summary: O que você concluiu hoje e nesta semana além das Tarefas, uma surpresa rara em um dia corrido e, a cada certo número de tarefas concluídas, uma conquista para compartilhar se quiser.
+summary: O que você concluiu hoje e nesta semana, no topo de Tarefas, uma surpresa rara em um dia corrido e, a cada certo número de tarefas concluídas, uma conquista para compartilhar se quiser.
 covers: milestones
 code: machine/store/done_milestones.py, machine/store/done_tally.py, dashboard/todos-milestone.js, dashboard/todos-tally.js, dashboard/todos-cheer.js
 order: 11

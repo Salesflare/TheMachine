@@ -166,6 +166,9 @@ def event_of(source, item, lid, key, before, now, copy=False, side=None):
     due = str(item.get('due') or '')[:10]
     view = str(item.get('webViewLink') or '')
     changed = timestamp(item.get('updated')) or now
+    notes = (task_sync.LEGACY_NOTE.sub('', str(item.get('notes') or '')) if copy else str(item.get('notes') or '')).strip()
+    # Google Tasks keeps the empty rows people leave in a list: no title, so they never become a to-do (adopt_tasks)
+    title = ' '.join(str(item.get('title') or '').split())[:500] or ('Google Tasks task' if notes else '')
     meta = {'provider': SERVICE, 'task_id': key, 'remote_id': item['id'], 'project_id': lid, 'from_me': True,
             # Google Tasks keeps no creation time: when the task was first seen changed
             'added_at': before.get('added_at') or changed.isoformat(), 'status': status, 'done': done, 'recurring': False,
@@ -174,8 +177,7 @@ def event_of(source, item, lid, key, before, now, copy=False, side=None):
             **({'mail_thread': thread} if thread else {}), **({'machine': True} if copy else {'side': side} if side else {})}
     return {'account_id': source.account['id'], 'source_id': task_sync.SOURCE + key, 'kind': KIND,
             'occurred_at': (completed if done and completed else changed).isoformat(),
-            'title': ' '.join(str(item.get('title') or '').split())[:500] or 'Google Tasks task',
-            'body': (task_sync.LEGACY_NOTE.sub('', str(item.get('notes') or '')) if copy else str(item.get('notes') or '')).strip()[:MAX_TEXT],
+            'title': title, 'body': notes[:MAX_TEXT],
             'metadata': meta, 'deleted': False, 'reviewed': True}
 
 

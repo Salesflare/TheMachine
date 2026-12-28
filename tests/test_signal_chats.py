@@ -626,6 +626,50 @@ class Sending(unittest.TestCase):
             accept.send(action, {**job, 'approval_id': 'third-tap'})
             self.assertEqual(self.outbox()[0]['status'], status)
 
+    def claimed(self):
+        with ss.connect(self.account['store']) as db:
+            db.execute("UPDATE signal_outbox SET status='sending' WHERE status='queued'")
+
+    def test_what_the_mirror_never_started_is_taken_back_and_an_unclear_one_goes_again_on_a_new_tap(self):
+        self.ready()
+        confirm = lambda key: self.app().action('confirm_action', {'suggestion_id': self.sid, 'revision': self.row()['next_action']['revision'],
+                                                                   'approval_id': key}, owner_dashboard=True)
+        confirm('first-tap')
+        clock = iter(range(0, 10000, 60))
+        away = signal_send.SignalTransport(self.config, sleep=lambda _: None, clock=lambda: next(clock))
+        self.assertEqual((self.app().action_step(away), self.outbox()), ('waiting', []))
+        with self.store.connect() as db:
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        slow = iter(range(0, 10000, 20))
+        unclear = signal_send.SignalTransport(self.config, sleep=lambda _: self.claimed(), clock=lambda: next(slow))
+        self.assertEqual(self.app().action_step(unclear), 'uncertain')
+        with self.store.connect() as db:
+            db.execute("UPDATE action_jobs SET updated_at='2026-01-01T00:00:00+00:00'")
+        confirm('second-tap')
+        ticks = iter(range(0, 100000, 5))
+        back = signal_send.SignalTransport(self.config, sleep=lambda _: self.mirror_sends(), clock=lambda: next(ticks))
+        self.assertEqual(self.app().action_step(back), 'sent')
+        self.assertEqual([r['status'] for r in self.outbox()], ['sent'])
+
+    def test_a_restart_during_the_wait_takes_it_back_and_it_goes_after(self):
+        self.ready()
+        self.app().action('confirm_action', {'suggestion_id': self.sid, 'revision': self.row()['next_action']['revision'], 'approval_id': 'tap'}, owner_dashboard=True)
+        def killed(_):
+            raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            self.app().action_step(signal_send.SignalTransport(self.config, sleep=killed))
+        self.assertEqual([r['status'] for r in self.outbox()], ['queued'])  # it would go whenever the mirror is back
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM action_jobs').fetchone()[0], 'sending')
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        self.assertEqual((self.app().action_step(signal_send.SignalTransport(self.config)), self.outbox()), ('waiting', []))
+        with self.store.connect() as db:
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        ticks = iter(range(0, 100000, 5))
+        back = signal_send.SignalTransport(self.config, sleep=lambda _: self.mirror_sends(), clock=lambda: next(ticks))
+        self.assertEqual(self.app().action_step(back), 'sent')
+        self.assertEqual([r['status'] for r in self.outbox()], ['sent'])
+
     def mirror_sends(self):
         with ss.connect(self.account['store']) as db:
             db.execute("UPDATE signal_outbox SET status='sent', sent_at=? WHERE status='queued'", (NOW_MS + 100,))

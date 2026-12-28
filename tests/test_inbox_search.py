@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine import message_seal
-from machine.app import inbox, inbox_search
+from machine.app import inbox, inbox_search, unspaced_step
 from test_inbox import ACCOUNTS, NOW, OWNER, a, chat, mail
 
 
@@ -131,6 +131,23 @@ class Search(unittest.TestCase):
             got = app.inbox_page({'q': 'jujube'})['messages']
         self.assertEqual([r['id'] for r in got][1:], [garden, last, later])
         self.assertEqual(got[0]['who'], 'Busy Crew')
+
+    def test_words_in_other_scripts(self):
+        """What the word index finds shows with the word marked: inside a sentence without spaces, and with marks in it."""
+        store = a.Store(self.path, protect=True)
+        app, _ = setup(store)
+        said = {'会議': '明日の会議は三時からです。', '预算': '季度预算会议改到星期四下午', 'Zoom招待': 'Zoom招待のリンクです', 'नमस्ते': 'नमस्ते, कल मिलते हैं',
+                'السلام': 'السَّلام عليكم', '회의': '내일 회의 시간이 바뀌었어요'}
+        store.commit_page('home', {}, [chat(text, f'other{n}') for n, text in enumerate(said.values())])
+        with patch.object(unspaced_step, 'free_disk', return_value=True), patch.object(unspaced_step, 'NIGHT', ('', '')):
+            while unspaced_step.step(store):
+                pass
+        for query, text in said.items():
+            with self.subTest(query):
+                got = app.inbox_page({'q': query})['messages']
+                self.assertEqual([''.join(r['match']['parts']) for r in got], [text])
+                marked = ''.join(got[0]['match']['parts'][1::2])
+                self.assertEqual(inbox_search.fold(marked), inbox_search.fold(query))
 
 
 def browser_fixture(folder):

@@ -35,7 +35,7 @@ Il programma di installazione trova i tuoi account, li collega uno alla volta e 
 
 - Collega la posta: in cima a **Attività**, premi **Gmail** (o **Outlook**), poi **Abbina questa Machine** per collegarla al tuo account. Se non hai un account, trovi **Usa la tua app** subito sotto.
 - Poi premi **Accedi con Google** (o **Accedi con Microsoft** per Outlook). Posta e calendario si collegano insieme.
-- Se hai saltato l’anteprima, la tua Machine inizia il primo controllo non appena la tua IA supera un breve test e arriva la prima email. **Attività** mostra l’avanzamento e poi ciò che ha letto.
+- Se hai saltato l’anteprima, la tua Machine inizia la prima occhiata non appena la tua IA supera un breve test e arriva la prima email. **Attività** mostra l’avanzamento e poi ciò che ha letto.
 - Altre fonti: **Connessioni**, poi il tipo di fonte. Per usare un tuo client Google o un’app Entra: esegui `assistant connect` in un terminale.
 - Sul computer su cui è in esecuzione la tua Machine, `assistant open` apre la dashboard senza Tailscale. Al termine, la prima installazione la apre automaticamente. Il browser resta connesso per 30 giorni dall’ultimo utilizzo. `assistant open --sign-out` disconnette l’account. Non è ancora stato testato su Mac o Windows.
 - Verifica tutto con `assistant doctor`. Mostra una soluzione per ogni problema.

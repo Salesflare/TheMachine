@@ -10,6 +10,7 @@ import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 import machine.main as machine_main
 from machine.app import mail_cleanup as mail_cleanup_app
 from machine.sources import reading as sources
@@ -330,6 +331,28 @@ class Birthdays(unittest.TestCase):
         todos, run = self.morning()
         self.assertEqual(sorted(t['title'] for t in todos), ['Wish Kim Park a happy birthday', 'Wish Lou Grant a happy birthday', 'Wish Sam Rivera a happy birthday'])
 
+    def test_someone_the_owner_wished_already_today_gets_no_to_do(self):
+        sam = [self.chat('15550100', True, 30), self.chat('15550100', False, 20)]
+        kim = [self.chat('15550101', True, 30), self.chat('15550101', False, 20)]
+        for number, text, own in (('15550100', 'Gefeliciteerd! Fijne dag vandaag', True), ('15550101', 'Running 5 minutes late', True), ('15550101', 'No worries', False)):
+            event = self.event('wa', 'whatsapp.message', 'Chat', {'chat_id': number + '@s.whatsapp.net', 'from_me': own}, dt.datetime.combine(self.today, dt.time(10), local_tz()).astimezone(dt.timezone.utc).isoformat())
+            with self.store.connect() as db:
+                db.execute('UPDATE events SET body=? WHERE id=?', (text, event))
+            (sam if number == '15550100' else kim).append(event)
+        self.person('wa:15550100', 'Sam Rivera', 3.4, events=sam)
+        self.person('wa:15550101', 'Kim Park', 3.2, events=kim)
+        self.birthday_event("Sam Rivera's birthday")
+        self.birthday_event("Kim Park's birthday")
+        asked = []
+        self.app.wished_model = lambda prompt: asked.append(prompt) or ('Yes.' if 'Gefeliciteerd' in prompt else 'no')
+        todos, run = self.morning()
+        self.assertEqual([t['title'] for t in todos], ['Wish Kim Park a happy birthday'])
+        self.assertIn('Wished a happy birthday already: Sam Rivera.', run['result'])
+        self.assertEqual(len(asked), 2)
+        self.assertNotIn('No worries', ''.join(asked))  # only what the owner wrote
+        self.app.wished_model = lambda prompt: 1 / 0
+        self.assertFalse(self.app.template('birthdays').birthdays_wished({'id': 'wa:15550100', 'name': 'Sam Rivera'}, self.today))  # no answer: the to-do is made
+
     def test_an_outlook_birthday_of_the_day_before_or_after_is_not_today(self):
         """Outlook gives every event the owner's day touches in UTC: west and east of it, a neighboring day's birthdays too."""
         def born(name, day, clock='00:00', zone='UTC'):
@@ -342,6 +365,24 @@ class Birthdays(unittest.TestCase):
                         born('Sam Rivera', self.today - one, '15:00', 'Asia/Tokyo')]  # midnight of today in Tokyo
         self.assertEqual(self.app.template('birthdays').birthdays_outlook(self.today, local_tz()), ["Kim Park's birthday", "Sam Rivera's birthday"])
         self.assertEqual(len(self.app.template('birthdays').birthdays_outlook(self.today, local_tz(), days=366)), 4)
+
+    def test_a_birthday_is_on_its_own_date_not_the_day_next_to_it(self):
+        self.person('wa:15550100', 'Sam Rivera', 3.4, events=[self.chat('15550100', True, 3)])
+        self.person('wa:15550102', 'Kim Park', 2.0, events=[self.chat('15550102', True, 3)])
+        brussels, tokyo = ZoneInfo('Europe/Brussels'), ZoneInfo('Asia/Tokyo')
+        clocks, after = dt.date(2027, 3, 28), dt.date(2027, 3, 29)  # summer time starts: a day of 23 hours
+        self.event('cal', 'calendar.event', "Sam Rivera's birthday", {'all_day': True, 'start': {'date': '2027-03-29'}},
+                   at=dt.datetime.combine(after, dt.time(), brussels).astimezone(dt.timezone.utc).isoformat())
+        with self.store.connect() as db:
+            named = lambda day, tz: [n for n, _ in birthdays.calendar_names(db, day, tz)]
+            self.assertEqual((named(clocks, brussels), named(after, brussels)), ([], ['Sam Rivera']))
+            self.assertEqual((named(clocks, tokyo), named(after, tokyo)), ([], ['Sam Rivera']))  # read at home, now in Tokyo
+        # Outlook's view gives every event that touches the day; yesterday's ends at midnight UTC, an hour into today
+        yesterday = dt.date(2026, 12, 9)
+        page = {'value': [{'subject': f'{name} birthday', 'isAllDay': True, 'start': {'dateTime': f'{day}T00:00:00.0000000', 'timeZone': 'UTC'}}
+                          for name, day in (("Kim Park's", yesterday), ("Sam Rivera's", yesterday + dt.timedelta(days=1)))]}
+        with patch.object(ms_graph, 'call', lambda config, credential, account, method, params=None, **kw: page if method == 'calendars.view' else self.graph_call(config, credential, account, method, params)):
+            self.assertEqual(self.app.template('birthdays').birthdays_outlook(yesterday + dt.timedelta(days=1), brussels), ["Sam Rivera's birthday"])
 
     def test_offered_as_a_template(self):
         self.assertIn('birthdays', routine_templates.TEMPLATES)

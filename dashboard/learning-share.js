@@ -13,7 +13,7 @@ function renderShare(force){const a=state.team_learnings?.ask,box=$('#share-lear
  const key=[a.id,shareOpen,Object.keys(shareDraft.items).filter(k=>shareDraft.items[k].removed).join(','),Object.entries(shareDraft.items).map(([n,d])=>n+':'+Object.keys(d.cases||{}).filter(k=>d.cases[k].removed).join('.')).join(','),a.error||''].join('|');
  if(key===shareKey&&!force)return;shareKey=key;
  const n=a.items.length,kept=shareKept(a).length;
- const head=`<div class="notice-card share-ask" role="region" aria-label="Share learnings"><span><strong>Share ${n===1?'a learning':n+' learnings'} with The Machine team?</strong> General learnings from how you use it. You choose what to share.</span>${shareOpen?'':'<div class="share-ask-acts"><button type="button" class="head-link" data-share="open">Review</button><button type="button" class="quiet" data-share="later">Not now</button></div>'}</div>`;
+ const head=`<div class="notice-card share-ask" role="region" aria-label="Share learnings"><span><strong>${t(['Share {} learning with The Machine team?','Share {} learnings with The Machine team?'],n)}</strong> General learnings from how you use it. You choose what to share.</span>${shareOpen?'':'<div class="share-ask-acts"><button type="button" class="head-link" data-share="open">Review</button><button type="button" class="quiet" data-share="later">Not now</button></div>'}</div>`;
  if(!shareOpen){box.innerHTML=head;return}
  const item=i=>{const d=shareDraft.items[i.n]||{};
   if(d.removed)return `<li class="share-item removed" data-n="${i.n}"><span>Removed. It won’t be sent.</span><button type="button" class="quiet" data-share-undo>Undo</button></li>`;

@@ -190,6 +190,19 @@ def set_value(db, node_id, field_id, value, now=None, actor='owner'):
     return {'node_id': row['id'], 'field_id': f['id'], 'value': clean}
 
 
+def values_back(db, ids, here, since):
+    """The custom fields' values a save on the joined page replaced, unless it emptied the field."""
+    back = {}
+    for r in db.execute("SELECT old_row FROM changes WHERE node_id IN (SELECT value FROM json_each(?)) AND tbl='crm_values' "
+                        'AND datetime(at)>=datetime(?) ORDER BY id DESC', (json.dumps(list(ids)), since)):
+        value = json.loads(r['old_row'])
+        back[value['node_id'], value['field_id']] = value
+    for value in back.values():
+        if db.execute('SELECT 1 FROM crm_values WHERE node_id=? AND field_id=?', (here, value['field_id'])).fetchone():
+            db.execute('INSERT OR IGNORE INTO crm_values(node_id,field_id,value,set_at) VALUES(?,?,?,?)',
+                       (value['node_id'], value['field_id'], value['value'], value['set_at']))
+
+
 def values_for(db, row):
     """Every field of the record's type, with its value here (None when not set)."""
     ids = _ids(db, row)

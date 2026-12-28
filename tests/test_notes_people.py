@@ -8,6 +8,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from seams import patch_everywhere
 
@@ -135,6 +136,17 @@ class NotesPeople(unittest.TestCase):
         self.assertEqual(self.app.notes_people_run(ask=lambda prompt: reply), {'linked': 0, 'reworded': 0, 'birthdays': 0})
         self.assertEqual(self.rows('SELECT count(*) FROM fact_about'), [(0,)])
         self.assertEqual(self.store.snapshot([])['learning_changes'], [])
+
+    def test_a_pass_that_breaks_after_its_turns_does_not_pay_for_them_every_ten_minutes(self):
+        self.fact("The owner's wife, Ana, cannot eat gluten.", 1)
+        asked, app = [], self.app
+        app.notes_people_model = lambda prompt: asked.append(prompt) or '[]'
+        app.background_pause, app.background_spaced, app.background_started = lambda **_: None, lambda: True, lambda: None
+        with patch.object(notes_people, 'conclude', side_effect=KeyError('x')):
+            for _ in range(5):
+                if app.notes_people_step({'model': lambda config: None}):
+                    app.notes_people_thread.join()
+        self.assertEqual(len(asked), 1)
 
     def test_a_failed_turn_is_tried_a_few_times_and_a_new_fact_brings_it_back(self):
         self.fact("The owner's wife, Ana, cannot eat gluten.", 1)

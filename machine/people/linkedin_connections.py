@@ -301,8 +301,8 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
         return {'error': 'linkedin_odd_page'}
     changed = noted = matched = 0
     with connect() as db:
+        found = index(db)  # everyone in the Graph, a second on a large one: read before the write lock
         db.execute('BEGIN IMMEDIATE')
-        found = index(db)
         names = [graph.plain_name(raw.get('name')) for raw in rows]
         for raw, full in zip(rows, names):
             node = match(found, raw, names.count(full))

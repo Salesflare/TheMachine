@@ -44,4 +44,4 @@ As pessoas podem escolher configurações mais restritas que as do Fleet, mas n�
 
 ## Igual nos dois níveis
 
-Nada é compartilhado sem sua aprovação. **Fazer** e os agentes de programação funcionam da mesma forma. O login sempre exige um código do autenticador ou uma passkey.
+Nada é enviado sem sua aprovação. **Fazer** e os agentes de programação funcionam da mesma forma. O login sempre exige um código do autenticador ou uma chave de acesso.

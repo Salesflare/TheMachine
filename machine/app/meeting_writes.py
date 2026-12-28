@@ -61,6 +61,7 @@ class MeetingWritesApp:
         self.meeting_notes_at = time.monotonic()
         if not getattr(self, 'notes_model', None) and not has_model(self.config, wait=False):
             return []
+        self.wear_notes_left()
         calendars = [a['id'] for a in self.config.get('accounts', []) if a.get('service') in CALENDAR_SERVICES]
         try:
             with self.store.connect() as db:
@@ -243,6 +244,13 @@ class MeetingWritesApp:
                 return
             db.execute('BEGIN IMMEDIATE')
             parts_done.pop(event_id, None)
+            try:
+                more = meeting_writer.source(db, event_id)[1] != text
+            except ValueError:   # it went meanwhile: what was written stays, as before
+                more = False
+            if more:   # a second recording of this meeting (or the rest of its transcript) came in while this was written: from all of it, once
+                meeting_writer.mark(db, event_id, now(), status='queued', done=0)
+                return
             write = meeting_notes.plan_ours(db, event_id, notes, now(), 'transcript' if text else 'notes',
                                             {'checked': [f['name'] for f in files]} if files else None)
             saved = self.store.save_meeting_notes(db, write) if write else {}

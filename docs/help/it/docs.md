@@ -57,7 +57,7 @@ La tua Machine può creare un nuovo documento o modificare un documento a cui si
 - Può creare subito un nuovo documento quando l’attività o una skill lo richiede. È privato e viene salvato nel tuo OneDrive o Google Drive personale. Nell’attività compare **Apri il documento**. La condivisione del documento o l’invio del relativo link aspettano il tuo OK.
 - Può preparare una modifica a un documento esistente. Premi **Rivedi le modifiche** per vedere ogni paragrafo prima e dopo, poi premi **Salva**. Se chiedi una modifica nella chat dell’attività, la tua Machine la applica subito.
 - Scrive solo nel documento così come l’hai visto. Se nel frattempo qualcuno lo ha modificato, non viene scritto nulla e l’attività te lo segnala. Chiedi di preparare una nuova bozza.
-- In Talk, legge ad alta voce tutta la modifica e aspetta un sì esplicito.
+- In Parla, legge ad alta voce tutta la modifica e aspetta un sì esplicito.
 - Se Microsoft o Google non permette di creare un nuovo documento, l’attività spiega il motivo e mostra **Rivedi e crea** per riprovare.
 
 Può sostituire e aggiungere testo, paragrafi e titoli. In Google Docs può anche applicare la formattazione: grassetto, corsivo, sottolineato, link, titoli, elenchi puntati e numerati, interruzioni di pagina e spaziatura dopo i paragrafi. Nei nuovi Google Docs, la spaziatura viene aggiunta automaticamente. **Rivedi le modifiche** mostra ogni modifica.
@@ -154,18 +154,18 @@ Documenti provenienti dai tuoi messaggi, senza autorizzazioni aggiuntive:
 
 Un documento viene associato a una persona se te l’ha inviato, oppure se gliel’hai inviato tu insieme ad altre quattro persone al massimo. Essere in Cc non conta, così come non contano newsletter, email automatiche o messaggi inviati a più di 20 persone. I file di una riunione vengono associati a chi l’ha organizzata e ai partecipanti, se sono al massimo cinque.
 
-Ogni documento compare una sola volta, con l’ultima persona che l’ha condiviso e la data. Se dai tuoi messaggi non si capisce come si chiama, vedi dove è stato inviato, per esempio **In: Q1 renewal**. Se manca anche l’oggetto, il documento non viene elencato.
+Ogni documento compare una sola volta, con l’ultima persona che l’ha condiviso e la data. Se dai tuoi messaggi non si capisce come si chiama, vedi dove è stato inviato, per esempio **In: Rinnovo Q1**. Se manca anche l’oggetto, il documento non viene elencato.
 
 Documenti conservati dalla tua Machine, come i tuoi file Word, i Google Docs selezionati, le pagine [Notion](notion.md) e le note [Obsidian](obsidian.md):
 
 - Sulla pagina della persona che possiede il documento o l’ha modificato per ultima, e su quella della sua organizzazione.
 - Sulla pagina della persona a cui si riferisce il documento: il titolo o il nome delle cartelle la identificano, oppure il testo la cita ripetutamente. Il solo nome non basta. Se due persone hanno lo stesso nome e il documento non specifica a chi si riferisce, non compare sulla pagina di nessuna delle due.
 - Sulla pagina di un progetto, se i suoi messaggi contengono un link al Google Doc o se il documento porta il suo nome o tratta l’argomento.
-- Sulla pagina di un progetto anche senza nominarlo, se attivi questa opzione per la tua Machine: un documento molto simile ai messaggi del progetto che nomina una persona che ne fa parte, oppure collegato a un documento già presente, per esempio perché si trova nella stessa cartella. La tua Machine spiega perché il documento è presente e **Togli** lo rimuove definitivamente. Non vengono trovati tutti i documenti: molti restano esclusi, soprattutto quelli che non nominano nessuno del progetto.
+- Sulla pagina di un progetto anche senza nominarlo, quando questa funzione è attiva per la tua Machine: un documento molto simile ai messaggi del progetto che nomina una persona che ne fa parte, oppure collegato a un documento già presente, per esempio perché si trova nella stessa cartella. La tua Machine spiega perché il documento è presente e **Togli** lo rimuove definitivamente. Non vengono trovati tutti i documenti: molti restano esclusi, soprattutto quelli che non nominano nessuno del progetto.
 
 Questa operazione non usa l’IA e non ha costi aggiuntivi. Dopo un aggiornamento, i messaggi e le note meno recenti vengono letti poco alla volta, quindi una pagina può riempirsi nell’arco di qualche ora.
 
-Mentre prepara un’attività, la tua Machine usa i documenti conservati delle persone che ne sono proprietarie o li hanno modificati, oltre a quelli del progetto.
+Mentre prepara un’attività, la tua Machine usa i documenti conservati che le persone coinvolte possiedono o hanno modificato, oltre a quelli del progetto.
 
 Sono elencati solo i documenti che puoi aprire. Un documento o una nota Personale non compare mai in una pagina di Lavoro, e viceversa. I documenti non vengono aggiunti al Graph del tuo team e un’IA collegata non riceve questo elenco.
 

@@ -107,8 +107,8 @@ try{
   await press(mine.getByText('Separate an email'));await press(mine.getByText('Separate',{exact:true}).first());assert.equal((await page.waitForFunction(()=>true),posts.filter(p=>p.op==='apart').length),1);await quiet(page);
   // a parcel no purchase is known of goes with one; one that arrived says so
   data=household();data.way.rows.unshift({id:'b:stray',bought_on:'2026-12-26',items:[],parcels:[{carrier:'DPD',number:'05225678901299',state:'shipped',at:'2026-12-27T08:00:00+00:00',event:4001,expected:'2026-12-29'}],papers:[{event:4001,role:'parcel',at:'2026-12-27'}],only_parcel:true,loose:true});data.way.n=5;await open();
-  const stray=page.locator('[data-pu="way:b:stray"]');await press(stray.locator('.pu-t'));assert.equal(await stray.getByText('Add warranty').count(),0);await press(stray.getByText('Put with a purchase'));await stray.locator('.pu-pick').first().waitFor();await toView(stray);await shot('put-with');
-  await press(stray.locator('.pu-pick').first());await page.locator('#toast',{hasText:'Put with the purchase'}).waitFor();assert.deepEqual(posts.find(p=>p.op==='join'),{op:'join',id:'b:stray',with:data.all.rows[0].id});
+  const stray=page.locator('[data-pu="way:b:stray"]');await press(stray.locator('.pu-t'));assert.equal(await stray.getByText('Add warranty').count(),0);await press(stray.getByText('Add to a purchase'));await stray.locator('.pu-pick').first().waitFor();await toView(stray);await shot('put-with');
+  await press(stray.locator('.pu-pick').first());await page.locator('#toast',{hasText:'Added to the purchase'}).waitFor();assert.deepEqual(posts.find(p=>p.op==='join'),{op:'join',id:'b:stray',with:data.all.rows[0].id});
   await press(line('way','Coffee grinder').locator('.pu-t'));await press(line('way','Coffee grinder').getByText('It arrived'));await page.locator('#toast',{hasText:'Coffee grinder arrived'}).waitFor();assert.ok(posts.some(p=>p.op==='arrived'));
   data=household();await open();
   // a subscription: what it costs and when, Keep or Cancel, and a cancel that only shows the way out

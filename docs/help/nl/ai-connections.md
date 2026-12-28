@@ -230,7 +230,7 @@ De details van elke aanvraag blijven 90 dagen in **Activiteit** staan. Een korte
 
 Als je opnieuw inlogt bij dezelfde AI, vervangt de nieuwe goedkeuring de eerdere. Als die AI al ergens was ingelogd, blijft hij daar gekoppeld met de nieuwe toegang, tenzij de eerdere toegang uitgeschakeld, verlopen of beperkter was. In dat geval wordt die login beëindigd. Een AI die je gebruikt, blijft ingelogd tot de vervaldatum. Een AI die je 90 dagen niet hebt gebruikt, vraagt je opnieuw in te loggen.
 
-De uploader voor programmeerchats uit de Claude-plugin logt in op een eigen pagina, waar alleen wordt gevraagd hoelang de toegang geldig moet zijn. De uploader kan niets lezen. Druk daarna op **Wijzigen** bij de uploader en schakel **Chats over programmeren uploaden** in. Je Claude Code- en Codex-chats vanaf die computer worden dan als notities toegevoegd die alleen jij ziet. Je kunt ze gebruiken om terug te kijken, maar ze maken of sluiten nooit een to-do aan en tellen niet als belofte.
+De uploader voor programmeerchats uit de Claude-plugin logt in op een eigen pagina, waar alleen wordt gevraagd hoelang de toegang geldig moet zijn. De uploader kan niets lezen. Druk daarna op **Wijzigen** bij de uploader en schakel **Codeerchats uploaden** in. Je Claude Code- en Codex-chats vanaf die computer worden dan als notities toegevoegd die alleen jij ziet. Je kunt ze gebruiken om terug te kijken, maar ze maken of sluiten nooit een to-do aan en tellen niet als belofte.
 
 Als Claude Code- of Codex-chats in The Machine uitstaan of als je daar een chat hebt gewist, verstuurt die computer ze niet.
 

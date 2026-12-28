@@ -905,7 +905,7 @@ def controls(row, root=''):
             elif action['kind'] in ('calendar','doc_write','linear','drive') and root and not action_busy(state):buttons.append({'label':next_actions.label(action),'action':{'type':'url','url':f"{root}#send={row['id']}&revision={action['revision']}"}})  # shown in the dashboard first, then tapped there
             elif action['kind']=='handoff' and root and not row.get('handled_hint'):buttons.append({'label':next_actions.label(action),'action':{'type':'url','url':f"{root}#task-{row['id']}"}})  # the Fleet handoff form is on the dashboard
     if row['status'] in todo_states.WITH_RESULT and any(a['kind']=='merge' and (a.get('state') or row.get('action_status') or {}).get('undo_until','')>now() for a in actions):
-        buttons.append({'label':t('Undo merge'),'action':{'type':'callback','value':f"assistant:{row['id']}:unmerge"}})  # a merged fix stays reversible for a day
+        buttons.append({'label':t('Undo merge (a fix)'),'action':{'type':'callback','value':f"assistant:{row['id']}:unmerge"}})  # a merged fix stays reversible for a day
     if row.get('skill_proposal') and row['skill_proposal'].get('update') and row['status']=='pending':
         # Update changes one of the owner's skills: its before and after are on the dashboard, and the tap is there.
         choices=[c for c in choices if c[1]!='accept']

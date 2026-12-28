@@ -20,7 +20,7 @@ import timeutil
 from machine import change_log, feature_flags, todo_states
 from machine.graph import by_name, chat_proof, core as graph, lists, spellings
 from machine.owner_error import OwnerError
-from machine.people import crm, person_summary
+from machine.people import crm, edits_apart, person_summary
 from machine.store import facts
 
 FLAG = 'people_doubles'
@@ -113,6 +113,8 @@ def _at_both(db):
 def step(connect, config, now):
     """Merges what is certain and notes what is asked for the first time. How many were merged: the Graph is built again then."""
     if not on(config):
+        with connect() as db:  # what the owner's own merges remember
+            forget(db)
         return 0
     with connect() as db:
         found = [(a, b, which) for a, b, which in certain_people(db) if not decided(db, a, b)]
@@ -149,16 +151,23 @@ def merge_people(db, a, b, which, now):
     db.execute('BEGIN IMMEDIATE')
     if decided(db, a, b) or not graph.resolve(db, a) or not graph.resolve(db, b):
         return 0
-    sides = {i: _identifiers(db, i) for i in (a, b)}
-    kept = {table: [dict(r) for ids in sides.values() for i in ids for r in db.execute(sql, (i,))] for table, sql in ROWS.items()}
-    kept['graph_relations'] = [dict(r) for r in db.execute(RELATIONS, (json.dumps(sorted({i for ids in sides.values() for i in ids})),))]
     try:
         graph.merge(db, a, b, True, now, which)
     except OwnerError:  # one imitates the other's domain, or was deleted
         db.rollback()
         return 0
-    _merged(db, a, b, which, now, {'sides': sides, 'rows': kept})
     return 1
+
+
+def remember(db, a, b, which, now):
+    """What each of the two had, before any merge of them (graph.merge), for its Undo."""
+    one, other = graph.resolve(db, a), graph.resolve(db, b)
+    if not one or not other or one['id'] == other['id'] or {one['kind'], other['kind']} != {'person'}:
+        return
+    sides = {i: _identifiers(db, i) for i in (a, b)}
+    kept = {table: [dict(r) for ids in sides.values() for i in ids for r in db.execute(sql, (i,))] for table, sql in ROWS.items()}
+    kept['graph_relations'] = [dict(r) for r in db.execute(RELATIONS, (json.dumps(sorted({i for ids in sides.values() for i in ids})),))]
+    _merged(db, a, b, which, now, {'sides': sides, 'rows': kept})
 
 
 def merge_companies(db, a, b, which, now):
@@ -188,9 +197,9 @@ def with_open_todos(db, pairs, others):
     `others`, how many are asked for a better reason."""
     people = {i for p in pairs for i in p[:2]}
     busy = {r[0] for r in db.execute(
-        f"SELECT DISTINCT g.node_id FROM suggestions s JOIN ref_suggestion_events j ON j.suggestion_id=s.id JOIN graph_events g ON g.event_id=j.ref "
-        f"WHERE s.status IN ({','.join('?' * len(todo_states.OPEN))}) AND g.probable=0 AND g.node_id IN (SELECT value FROM json_each(?))",
-        (*todo_states.OPEN, json.dumps(sorted(people))))} if people else set()
+        "SELECT DISTINCT g.node_id FROM suggestions s JOIN ref_suggestion_events j ON j.suggestion_id=s.id JOIN graph_events g ON g.event_id=j.ref "
+        "WHERE s.status IN (SELECT value FROM json_each(?)) AND g.probable=0 AND g.node_id IN (SELECT value FROM json_each(?))",
+        (json.dumps(list(todo_states.OPEN)), json.dumps(sorted(people))))} if people else set()
     answered = db.execute("SELECT count(*) FROM graph_merges WHERE source='owner' AND created_at>=?", (_before(timeutil.stamp()),)).fetchone()[0]
     return [p for p in pairs if busy & set(p[:2])][:max(0, ASKED_MOST - answered - others)]
 
@@ -293,17 +302,36 @@ def why_merged(db, target, aliases):
 
 # Undo
 
-def apart(db, a, b, now):
-    """After the owner's Undo of a merge made here, in the same transaction: what was learned from the messages of one side since
-    then, and what it replaced, goes back to that side. What the owner wrote or picked themselves stays where they did."""
+def apart(db, a, b, now, since=None):
+    """After the owner's Undo of a merge, in the same transaction: what was learned from the messages of one side since then, and
+    what it replaced, goes back to that side, and so does what they wrote on that one's page before it (machine/people/edits_apart.py).
+    What the owner wrote or picked after it stays where they did. since: when they were merged, for a merge from before each was
+    remembered."""
     row = db.execute('SELECT * FROM graph_doubles WHERE a=? AND b=? AND merged_at IS NOT NULL', pair(a, b)).fetchone()
-    if not row:
-        return 0
-    undo = json.loads(row['undo'] or '{}')
-    moved = _people_apart(db, undo, row['merged_at'], now) if undo.get('sides') else _companies_apart(db, undo, row['merged_at'])
+    undo = json.loads(row['undo'] or '{}') if row else {'sides': _sides(db, a, b), 'rows': {}} if since else {}
+    since, moved = row['merged_at'] if row else since, 0
+    if undo.get('sides'):
+        moved = _people_apart(db, undo, since, now)
+        edits_apart.apart(db, undo['sides'], since, now)
+    elif undo.get('target'):
+        moved = _companies_apart(db, undo, since)
     db.execute('DELETE FROM graph_doubles WHERE a=? AND b=?', pair(a, b))
-    person_summary.forget(db, [i for ids in undo.get('sides', {}).values() for i in ids])  # it was written about both: written again for each
+    person_summary.forget(db, [i for ids in (undo.get('sides') or {}).values() for i in ids])  # it was written about both: written again for each
     return moved
+
+
+def _sides(db, a, b):
+    """{a: ids, b: ids} of the two in one record, by what else joins its ids (info.joined); None when they are joined another way too."""
+    row = graph.resolve(db, a)
+    if not row or (other := graph.resolve(db, b)) is None or other['id'] != row['id']:
+        return None
+    union = graph.Union()
+    for j in json.loads(row['info'] or '{}').get('joined') or ():
+        if {j['a'], j['b']} != {a, b}:
+            union.join(j['a'], j['b'])
+    if union.find(a) == union.find(b):
+        return None
+    return {i: sorted(union.members[union.find(i)]) for i in (a, b)}
 
 
 def _whose(db, event_ids, belongs):

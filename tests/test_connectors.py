@@ -137,6 +137,17 @@ class ConnectorPlugins(unittest.TestCase):
         self.assertEqual(machine_store_cards.source_kind('gmail.message'), 'email')
         self.assertEqual(machine_store_cards.source_kind('nothing.here'), 'signal')
 
+    def test_an_atom_entry_opens_its_own_page_and_keeps_its_xhtml_text(self):
+        entry = (b'<link rel="replies" type="application/atom+xml" href="https://example.com/post/comments"/>'
+                 b'<link rel="edit" href="https://example.com/edit/1"/>'
+                 b'<link rel="alternate" type="text/html" href="https://example.com/post"/>')
+        words = (b'<content type="xhtml">\n <div xmlns="http://www.w3.org/1999/xhtml"><p>Hello <b>there</b></p></div></content>')
+        feed = ATOM.replace(b'<link href="https://example.com/post"/>', entry).replace(b'<summary>Hello</summary>', words)
+        with served(feed):
+            machine_app_sync.sync_source(self.store, {}, FEED)
+        [row] = self.stored()
+        self.assertEqual((json.loads(row['metadata'])['source_url'], row['body']), ('https://example.com/post', 'Hello there'))
+
     def test_failures_are_source_errors_with_safe_labels(self):
         cases = [(served(status=500), 'rss_http:HTTP_500'), (served(b'<rss><channel><item>'), 'rss_invalid_xml'),
                  (served(b'x' * 5_000_001), 'rss_feed_too_large')]

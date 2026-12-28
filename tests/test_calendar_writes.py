@@ -470,6 +470,30 @@ class CardChange(unittest.TestCase):
     job = p.Preparation.job
     accept = p.Preparation.accept
 
+    def test_a_change_google_never_answered_can_be_tried_again(self):
+        self.app.config = CONFIG
+        self.accept();self.app.preparation_step(lambda r: {'status': 'admitted'})
+        self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': 'Ready to add it.',
+                                    'next_actions': [{**NEW, 'label': 'Add to calendar'}], 'outcome': 'needs_you', 'needs': 'Add it'})
+        with self.store.connect() as db:
+            db.execute("UPDATE preparation_runs SET status='ok',finished_at=?", (timeutil.now(),))
+            action = next_actions.actions(db.execute('SELECT next_action FROM suggestions').fetchone()[0])[0]
+        tap = lambda key: self.app.action('confirm_action', {'suggestion_id': self.sid, 'revision': action['revision'], 'approval_id': key}, owner_dashboard=True)
+        google = FakeGoogle()
+        google.answer = types.SimpleNamespace(returncode=1, stdout='', stderr='timeout')
+        transport = next_actions.ActionTransport(None, None, calendar=google.transport())
+        with granted(google):
+            tap('tap')
+            self.assertEqual(self.app.action_step(transport), 'uncertain')
+            with self.store.connect() as db:
+                db.execute("UPDATE action_jobs SET updated_at='2026-01-01T00:00:00+00:00'")  # looked for long enough, without a trace
+            state = self.store.snapshot([])['suggestions'][0]['next_actions'][0]['state']
+            self.assertEqual((state['retry_ok'], state['error']), (True, 'I found no sign of that change in the calendar. Try again.'))
+            google.answer = None
+            tap('second')
+            self.assertEqual(self.app.action_step(transport), 'sent')
+        self.assertEqual(len({w[2]['id'] for w in google.writes}), 1)  # the same event, so never two
+
     def test_offered_then_made_on_the_owners_confirm(self):
         self.app.config = CONFIG
         self.accept();self.app.preparation_step(lambda r: {'status': 'admitted'})

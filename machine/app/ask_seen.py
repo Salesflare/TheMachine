@@ -224,13 +224,14 @@ def todos(seen, about, room):
 
 
 def promises(seen, about, room):
-    found = [p for status in ('open', 'settled') for p in seen.listed('list_promises', status=status, limit=LISTED)['promises']]
+    found = [p for status in ('open', 'settled') for p in seen.listed('list_promises', status=status, limit=LISTED)['promises']
+             if not p.get('withheld')]  # a settled one kept from this connection comes without its words
     best = _best([(_score(about, p, _plain(p['what']), _plain(p['who'])), p) for p in found], PROMISES)
 
     def line_of(p):
         who, what = _plain(p['who']), _plain(p['what'])
         by = f'the owner to {who}' if p['direction'] == 'mine' else f'{who} to the owner'
-        return (f"Promise by {by}, {p.get('state') or p.get('status') or 'open'}, {'due ' + p['due'] if p.get('due') else 'no date'}: <<<{what[:ROW_CHARS]}>>>",
+        return (f"Promise by {by}, {ask_memory.stands(p.get('outcome') or 'open', p.get('due'), p.get('settled_at'))}: <<<{what[:ROW_CHARS]}>>>",
                 {'type': 'promise', 'id': p['id'], 'title': what[:160], 'from': who, 'at': p.get('made_at') or '', 'line': what})
     return _block(best, room, 'P', line_of)
 

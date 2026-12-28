@@ -10,7 +10,12 @@ package computer.themachine.app
  * - Everything the watch queues (Mark done, Snooze, meeting recordings) carries the pairing it was made under: an
  *   opaque id of the Machine the phone was signed in to then. It only ever goes to that Machine; after a switch the
  *   phone refuses it as "dropped", deletes its own copy, and the watch drops its copy with a short note.
- * - Watch to-do actions only allow "done" and "snooze" (never "prepare", "accept", "send" or "confirm").
+ * - What waits on the watch while the phone is away is only Mark done, Snooze, a new to-do and recordings. A to-do's page
+ *   (handleTodo: its text, its chat, Do it, a message, a draft) works only live, one press at a time, through six
+ *   named actions of the Machine (TODO_CALLS), which decides itself what that to-do offers.
+ * - A draft goes only by wear_send: the Machine sends that exact text only when the watch showed it to its end before
+ *   (wear_draft_seen), and holds it for Undo. The phone passes on the draft's own marks and never makes them up.
+ * - A to-do's text, chat and drafts pass through; the phone keeps none of it for the watch.
  * - Audio chunks from the watch are deleted from phone storage as soon as the Machine confirms receipt, and the phone
  *   sends an ack so the watch deletes its copy too. A recording waiting to upload is never deleted by time: only once
  *   sent, when the owner discards it on the watch, on sign-out, or after a Machine switch.
@@ -69,6 +74,9 @@ class WearBridgeLogic(
         val id: String, val title: String, val summary: String, val due: String? = null,
         /** The Machine works on it now: what its robot does (read, type or think) and the step in words. */
         val look: String? = null, val step: String = "",
+        /** The words of its Do it, when its row alone says so: the watch draws that button before the to-do's page has loaded. */
+        val lead: String = "",
+        val writes: Boolean = false,
     )
 
     /** A coming calendar meeting, for the watch's own "What's my next meeting?" (ISO times, as the Machine gave them). */
@@ -115,7 +123,8 @@ class WearBridgeLogic(
             val summary = PushText.clip(m["summary"] as? String ?: "", 120)
             val due = (m["due"] as? String)?.take(10)?.takeIf { it.isNotEmpty() }
             val look = (m["look"] as? String)?.take(10)?.takeIf { it.isNotEmpty() }
-            TodoItem(id = id, title = title, summary = summary, due = due, look = look, step = PushText.clip(m["step"] as? String ?: "", 60))
+            TodoItem(id = id, title = title, summary = summary, due = due, look = look, step = PushText.clip(m["step"] as? String ?: "", 60),
+                lead = PushText.clip(m["lead"] as? String ?: "", 40), writes = m["writes"] == true)
         }.take(TODOS_MAX).let(::fitTodos)
         val meetings = (answer.body["meetings"] as? List<*>)?.mapNotNull { entry ->
             val m = entry as? Map<*, *> ?: return@mapNotNull null
@@ -137,7 +146,7 @@ class WearBridgeLogic(
 
     /**
      * Handle Mark done or Snooze from the watch using PushText.decide + NotificationActions' exact decision endpoint.
-     * Refuses Send, Do it (prepare/accept) or any other action: those stay on phone/desktop.
+     * These two may wait on the watch for the phone, so any other action is refused here: the rest is live ([handleTodo]).
      * The ack says what the watch does with its queued copy: ok (done), permanent (refused: drop it and say why),
      * dropped (made for another Machine), or neither (couldn't get through: keep it and try again later, same id).
      */
@@ -160,6 +169,34 @@ class WearBridgeLogic(
             answer.status == 400 -> ack(false, errorMessage(answer), permanent = true)
             else -> ack(false, errorMessage(answer))
         }
+    }
+
+    /**
+     * A to-do's page on the watch: one question or one press ([TODO_CALLS]), and one answer with the same rid. Only for the
+     * Machine the watch means (pinned, also while the phone switches), only the named arguments, each a short text.
+     * why, when it isn't ok: signin, dropped (another Machine), old (a Machine from before this), reach, or what it said.
+     */
+    fun handleTodo(nodeId: String, payload: Map<String, Any?>) {
+        val rid = (payload["rid"] as? String).orEmpty()
+        val kind = (payload["kind"] as? String).orEmpty()
+        val todoId = (payload["id"] as? String).orEmpty()
+        val pairing = payload["pairing"] as? String
+        fun answer(ok: Boolean, why: String = "", body: Map<String, Any?>? = null) =
+            watch.send(nodeId, PATH_TODO_ANSWER, mapOf("rid" to rid, "kind" to kind, "id" to todoId, "ok" to ok, "why" to why, "body" to body.orEmpty()))
+        val call = TODO_CALLS[kind]
+        if (!DECISION_ID.matches(rid) || !TODO_ID.matches(todoId) || call == null) return
+        if (!machine.signedIn()) return answer(false, "signin")
+        if (!samePairing(pairing)) return answer(false, "dropped")
+        val args = call.args.mapNotNull { name -> (payload[name] as? String)?.takeIf { it.length <= ADD_TEXT_MAX }?.let { name to it } }.toMap()
+        val got = machine.act(call.action, args + ("id" to todoId), timeoutMs = 20_000, pinnedTo = pairing)
+        when {
+            got.status == 200 && got.body != null -> answer(true, body = got.body)
+            got.status == 403 && got.body?.get("error") == NOT_HERE -> answer(false, "old")
+            got.status == 401 || got.status == 403 || got.status in 300..399 -> answer(false, "signin")
+            got.status == 400 -> answer(false, errorMessage(got))
+            else -> answer(false, "reach")
+        }
+        if (got.status == 200 && call.changes) refreshTodos(force = true)
     }
 
     /**
@@ -412,6 +449,8 @@ class WearBridgeLogic(
         const val PATH_ADD = "/machine/wear/add"
         const val PATH_UNDO_ADD = "/machine/wear/add/undo"
         const val PATH_ADD_ACK = "/machine/wear/add/ack"
+        const val PATH_TODO = "/machine/wear/todo"
+        const val PATH_TODO_ANSWER = "/machine/wear/todo/answer"
         const val PATH_REFRESH = "/machine/wear/refresh"
         const val PATH_MEETING_CHUNK_PREFIX = "/machine/wear/meeting/chunk/"
         const val PATH_MEETING_ACK = "/machine/wear/meeting/ack"
@@ -421,6 +460,19 @@ class WearBridgeLogic(
 
         /** A Listen all day piece from the watch (its ListenService); the Machine refuses it while the experiment is off. */
         const val LISTEN_PREFIX = "listen_"
+
+        /** What a to-do's page on the watch may ask: the Machine's action, the arguments passed on, and whether the list changes. */
+        class TodoCall(val action: String, val args: List<String> = emptyList(), val changes: Boolean = false)
+
+        val TODO_CALLS = mapOf(
+            "open" to TodoCall("wear_todo"),
+            "chat" to TodoCall("wear_chat", listOf("cursor")),
+            "act" to TodoCall("wear_act", listOf("do", "text", "option", "decision_id"), changes = true),
+            "seen" to TodoCall("wear_draft_seen", listOf("revision", "digest")),
+            "send" to TodoCall("wear_send", listOf("revision", "digest", "approval"), changes = true),
+            "undo" to TodoCall("wear_send_undo", listOf("approval"), changes = true),
+        )
+        private const val NOT_HERE = "Operation is not available here"
 
         const val MIN_REFRESH_MS = 15 * 60_000L
         /** The whole For you list in practice (the Machine's wear.TODOS_LIMIT); the watch says how many more there are. */
@@ -436,7 +488,7 @@ class WearBridgeLogic(
         fun fitTodos(items: List<TodoItem>, budget: Int = TODOS_BYTES): List<TodoItem> {
             var used = 0
             return items.takeWhile { item ->
-                used += 48 + listOf(item.id, item.title, item.summary, item.due.orEmpty(), item.look.orEmpty(), item.step).sumOf { text ->
+                used += 64 + listOf(item.id, item.title, item.summary, item.due.orEmpty(), item.look.orEmpty(), item.step, item.lead).sumOf { text ->
                     text.toByteArray(Charsets.UTF_8).size + text.count { it == '"' || it == '\\' || it == '/' || it < ' ' } * 5 // escaped, at most 6 bytes
                 }
                 used <= budget
@@ -446,7 +498,7 @@ class WearBridgeLogic(
         const val MAX_CHUNKS = 245
         const val MAX_CHUNK_BYTES = 4 * 1024 * 1024
 
-        /** Watch only ever Marks done or Snoozes; never Send or Do it. */
+        /** What may wait on the watch and go later: never Send or Do it, which act on what is seen at that moment. */
         val ALLOWED_ACTIONS = setOf("done", "snooze")
         val TODO_ID = Regex("[a-f0-9]{16}")
         val DECISION_ID = Regex("wear-[A-Za-z0-9-]{4,59}")
@@ -510,7 +562,7 @@ class WearBridgeLogic(
         private fun errorMessage(answer: Answer): String {
             val err = answer.body?.get("error") as? String ?: ""
             return when {
-                answer.status == 403 && err == "Operation is not available here" -> "Update your Machine for this."
+                answer.status == 403 && err == NOT_HERE -> "Update your Machine for this."
                 answer.status == 400 && err.isNotEmpty() -> PushText.clip(err, 120)
                 answer.status == 401 || answer.status == 403 || answer.status in 300..399 -> "Sign in on your phone first."
                 else -> "Couldn't reach your Machine."

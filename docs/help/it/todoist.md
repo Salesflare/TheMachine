@@ -34,13 +34,13 @@ Todoist contiene sia attività di lavoro sia personali, quindi ogni attività vi
 
 Le attività da seguire aperte compaiono anche in Todoist, incluse quelle posticipate e in attesa, con titolo e scadenza: quelle personali in un progetto chiamato **Personal - The Machine**, quelle di lavoro in **Work - The Machine**. Puoi rinominare questi progetti. Un’attività da seguire di cui non è ancora chiara la categoria finisce in Lavoro e viene spostata quando la categoria è nota.
 
-Con il piano gratuito di Todoist, se non c’è spazio per un altro progetto, le attività finiscono nella tua Posta in arrivo. Succede anche quando condividi il progetto. Ognuna ha un link **Apri in The Machine** nella descrizione. Una copia creata senza quel link riceve invece l’etichetta **machine**.
+Con il piano gratuito di Todoist, se non c’è spazio per un altro progetto, le attività finiscono nella tua Posta in arrivo. Succede anche quando condividi il progetto. Ognuna ha un link **Open in The Machine** nella descrizione. Una copia creata senza quel link riceve invece l’etichetta **machine**.
 
 Quando posticipi un’attività da seguire, la sua copia resta aperta e viene spostata al giorno in cui ricompare. Quando è in attesa di altre persone, la copia viene spostata al momento in cui è ora di ricontattarle. La scadenza originale resta in The Machine e nel campo della scadenza di Todoist con Pro e Business, a meno che tu non abbia già impostato una scadenza lì.
 
 Se sposti tu una copia a un giorno successivo, l’attività da seguire e le sue altre copie si spostano di conseguenza. Una data impostata da The Machine non viene mai considerata un nuovo posticipo.
 
-In ogni progetto la tua Machine aggiunge tre sezioni, nello stesso ordine delle attività da seguire in The Machine: **Serve il tuo intervento** in cima, poi **In attesa**, infine **Più tardi** (posticipate), ciascuna con la data in cui ricompare. Vengono create una sola volta e non vengono mai eliminate; le tue sezioni restano invariate. Se trascini una copia altrove, resta lì finché la sua attività da seguire non passa a un’altra sezione.
+In ogni progetto la tua Machine aggiunge tre sezioni, nello stesso ordine delle attività da seguire in The Machine: **Needs you** (serve il tuo intervento) in cima, poi **Waiting** (in attesa), infine **Later** (posticipate), ciascuna con la data in cui ricompare. Vengono create una sola volta e non vengono mai eliminate; le tue sezioni restano invariate. Se trascini una copia altrove, resta lì finché la sua attività da seguire non passa a un’altra sezione.
 
 Una copia messa in attesa di una notifica programmata resta aperta e mantiene quella data finché l’attività da seguire non si chiude o l’attesa non termina. Altrimenti, un’attività da seguire che sembra completata viene contrassegnata come completata in Todoist e si riapre se ricompare. Un nuovo titolo impostato qui viene aggiornato anche nella copia, a meno che nel frattempo tu non abbia modificato il titolo in Todoist: in quel caso, prevale il titolo di Todoist.
 
@@ -58,7 +58,7 @@ Per interrompere questa sincronizzazione, disattiva **Aggiungere e chiudere comp
 
 ## Collega Todoist
 
-1. Nella dashboard: **Connessioni**, **+ Aggiungi**, Todoist. Oppure, nella pagina di configurazione di una Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Todoist. Sul tuo computer, prima devi associarla al tuo account.
+1. Nella dashboard: **Connessioni**, **+ Aggiungi**, Todoist. Oppure, nella pagina di configurazione di una Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Todoist. Sul tuo computer, prima abbinala al tuo account.
 2. Premi **Accedi con Todoist** e autorizza l’accesso.
 3. Tornando in The Machine, l’accesso viene verificato subito e viene mostrato il tuo account Todoist.
 
@@ -75,4 +75,4 @@ In **Oppure incolla un token API**, premi **Recupera il tuo token**. Todoist apr
 
 ## Revoca l’accesso in Todoist
 
-In Todoist: **Impostazioni**, **Integrazioni**, **Connesso**, poi **Rimuovi** The Machine. Se hai incollato un token, reimpostalo in **Sviluppatore**.
+In Todoist: **Impostazioni**, **Integrazioni**, **Connesso**, poi rimuovi The Machine. Se hai incollato un token, reimpostalo in **Sviluppatore**.

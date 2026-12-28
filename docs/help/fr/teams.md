@@ -33,7 +33,7 @@ Envoyer et retirer des réactions dans les chats où votre connexion Teams peut 
 
 Microsoft demande l’autorisation pour que The Machine lise vos chats et votre profil, et envoie des messages de chat en votre nom. Aucune approbation d’administrateur n’est nécessaire.
 
-Si vous avez connecté Teams avant que The Machine puisse envoyer des réponses, sa carte affiche **Reconnecter** pour envoyer des réponses. Appuyez sur **Reconnecter** et donnez à nouveau votre autorisation. En attendant, vous pouvez envoyer le brouillon depuis Teams.
+Si vous avez connecté Teams avant que The Machine puisse envoyer des réponses, sa carte affiche **Reconnectez-vous pour envoyer des réponses.** Appuyez sur **Reconnecter** et donnez à nouveau votre autorisation. En attendant, vous pouvez envoyer le brouillon depuis Teams.
 
 L’accès aux canaux, aux transcriptions et aux notes Copilot doit être approuvé une fois par l’administrateur de votre organisation. En attendant, la carte Teams indique ce que The Machine ne peut pas encore lire et pourquoi.
 
@@ -49,7 +49,7 @@ Sur une Machine hébergée :
 
 Pendant la configuration, la page de configuration propose aussi **Connecter Microsoft Teams**.
 
-Sur votre propre ordinateur, une fois la [connexion à votre compte établie](friends.md#a-machine-on-your-own-computer), ouvrez **Connexions**, puis **Chat** ou **Réunions**. Choisissez **Microsoft Teams** ou **Réunions Teams**, puis appuyez sur **Se connecter avec Microsoft**. La connexion donne alors accès à vos chats et à vos chats de réunion. Les canaux et les notes de réunion ne sont pas encore disponibles.
+Sur votre propre ordinateur, une fois qu’elle est [associée à votre compte](friends.md#a-machine-on-your-own-computer), ouvrez **Connexions**, puis **Chat** ou **Réunions**. Choisissez **Microsoft Teams** ou **Réunions Teams**, puis appuyez sur **Se connecter avec Microsoft**. La connexion donne alors accès à vos chats et à vos chats de réunion. Les canaux et les notes de réunion ne sont pas encore disponibles.
 
 ## Supprimer la connexion
 

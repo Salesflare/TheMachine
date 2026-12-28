@@ -13,7 +13,7 @@ from machine.app.recap import recap_escape, recap_meetings
 from machine.cards import looks_done, needs_owner, NOT_FOR_OWNER_SQL, snooze_choices, waits_on_others
 from machine.config import LOG
 from machine.delivery import desk
-from machine.delivery.push import (app_wake, cloud_target, mail_ready, phone_app, push_reach, push_send, quick_web,
+from machine.delivery.push import (APP_GONE, app_wake, cloud_target, mail_ready, phone_app, push_reach, push_send, quick_web, reported,
                                    reply_waits, waiting_count, web_send)
 from machine.delivery.telegram import DeliveryNotSent, telegram_request
 from machine.model_usage import telegram_account, telegram_on
@@ -571,6 +571,9 @@ class NotificationsApp:
         """Whether a held notification's to-do or Fleet question still waits for the owner."""
         what, _, key = ref.partition(':')
         with self.store.connect() as db:
+            if what == 'push':  # by its tag: only a to-do's can be over, done, snoozed or solved meanwhile (as app_notice)
+                row = db.execute('SELECT * FROM suggestions WHERE id=?', (key,)).fetchone()
+                return not row or reported(dict(row)) or not (row['status'] in APP_GONE or row['handled_hint'])
             if what == 'suggestion':
                 row = db.execute('SELECT s.status,s.handled_hint,s.outcome,p.status prep FROM suggestions s LEFT JOIN preparations p ON p.suggestion_id=s.id '
                                  'WHERE s.id=?', (key,)).fetchone()

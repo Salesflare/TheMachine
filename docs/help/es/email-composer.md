@@ -9,9 +9,9 @@ translated: 8d30ff6a85d59b87
 ---
 ## Ábrelo
 
-Haz clic en una dirección de correo, en la página de una persona en Graph o en un enlace de una tarea o un chat. Se abre **Nuevo correo** para esa dirección, con el asunto y el mensaje vacíos. En el móvil ocupa toda la pantalla.
+Haz clic en una dirección de correo, en la página de una persona en el Graph o en un enlace de una tarea o un chat. Se abre **Nuevo correo** para esa dirección, con el asunto y el mensaje vacíos. En el móvil ocupa toda la pantalla.
 
-El campo De empieza con el buzón de esa persona: tu buzón de trabajo para un contacto del trabajo y tu buzón personal para familiares y amigos. Haz clic para elegir otro de tus buzones o un alias confirmado.
+El campo **De** empieza con el buzón de esa persona: tu buzón de trabajo para un contacto del trabajo y tu buzón personal para familiares y amigos. Haz clic para elegir otro de tus buzones o un alias confirmado.
 
 En un Fleet de trabajo, puede aparecer una línea encima del mensaje que indique que [un compañero acaba de ponerse en contacto](team-graph.md#before-you-write-to-someone) con esa persona.
 

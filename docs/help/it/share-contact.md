@@ -31,6 +31,6 @@ In **Su di te**, scegli **Condividi il mio contatto**. Seleziona quali dei tuoi 
 
 Il contatto resta in **Condivisi con te**, in cima alla sezione Persone, insieme al nome di chi l’ha inviato e alla sua nota. Scegli **Aggiungi** per inserirlo nel tuo Graph oppure **Scarta**.
 
-- Se conosci già quella persona (stesso indirizzo email o numero), Aggiungi inserisce solo le informazioni nuove. Il nome, il ruolo e il lato restano quelli che hai impostato tu.
-- Se il contatto arriva da un collega, la persona viene aggiunta come lavoro e contrassegnata con «Condiviso da» seguito dal suo nome. Se arriva da un amico o da una persona della Fleet di famiglia, puoi scegliere se aggiungerla. Il lato viene deciso come per chiunque altro.
+- Se conosci già quella persona (stesso indirizzo email o numero), Aggiungi inserisce solo le informazioni nuove. Il nome, il ruolo e l’area restano quelli che hai impostato tu.
+- Se il contatto arriva da un collega, la persona viene aggiunta come Lavoro e contrassegnata con «Condiviso da» seguito dal suo nome. Se arriva da un amico o da una persona della Fleet di famiglia, puoi scegliere se aggiungerla. L’area viene decisa come per chiunque altro.
 - Chi ha inviato il contatto vede se l’hai aggiunto, ma non vede altro del tuo Graph.

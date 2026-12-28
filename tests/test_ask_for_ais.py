@@ -92,6 +92,35 @@ class AskForAIs(Base):
         self.assertEqual([(s['type'], s['read']) for s in out['sources']], [('todo', 'get_todo')])
         self.assertIn('Messages is off', out['missing'])
 
+    def test_someone_at_a_company_without_messages(self):
+        """Messages is off as a rule: the prompt then says there are none, not that all of theirs follow. The company is no mailbox."""
+        event = self.mail('price', 'Could you send annual pricing?', sender='Mila Underhay <mila@northwind-analytics.example>')
+        self.person('Mila Underhay', 'work', 'mila@northwind-analytics.example')
+        with self.db() as db:
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('org:northwindanalytics.example','org','Northwindanalytics',1,0,?)", (json.dumps({'side': 'work'}),))
+            db.execute("UPDATE graph_nodes SET info=json_set(info,'$.org','org:northwindanalytics.example') WHERE id='email:mila@northwind-analytics.example'")
+        self.store.suggest('w:price', 'Reply to Mila about pricing', 'Annual pricing for 25 seats.', [event], when='now', work=True)
+        for place in ({}, {'where': 'at Northwind Analytics', 'connections': ['Northwind Analytics']}):
+            self.plan = {**PLAN, 'person': 'Mila Underhay', 'about': '', **place}
+            self.assertFalse(self.ask(self.bearer(messages=0), 'What is still open with Mila Underhay at Northwind Analytics?')[0])
+            self.assertIn('Annual pricing for 25 seats', self.shown())
+            self.assertIn('No messages are given here, so answer about Mila Underhay', self.shown())
+            self.assertNotIn('The messages below', self.shown())
+            self.assertNotIn('connections in view', self.shown())
+        self.plan = {**PLAN, 'person': 'Mila Underhay', 'about': '', 'where': 'on my Yahoo', 'connections': ['Yahoo']}  # a mailbox that is not there still is
+        self.ask(self.bearer(messages=0), 'What did Mila Underhay send on my Yahoo?')
+        self.assertIn('“Yahoo” is none of the connections in view', self.shown())
+
+    def test_a_promise_that_was_kept_is_never_called_open(self):
+        event = self.mail('cobalt', 'I will send the cobalt recap.')
+        with self.db() as db:
+            for what, status in (('send the cobalt recap', 'kept'), ('send the cobalt price', 'open'), ('bring the cobalt sample', 'dropped')):
+                db.execute("INSERT INTO promises(account_id,event_id,direction,who,what,due,check_at,status,created_at,updated_at) VALUES('w',?,'mine','Ada Vos',?,'2027-03-01',?,?,?,?)",
+                           (event, what, a.now(), status, a.now(), a.now()))
+        self.assertFalse(self.ask(self.bearer(), 'Did I send the cobalt recap and price, or bring the cobalt sample?')[0])
+        for line in (r'marked done on [\d-]{10}, nothing left to do: <<<send the cobalt recap', 'open, due 2027-03-01: <<<send the cobalt price', r'marked dropped on [\d-]{10}, no longer owed: <<<bring the cobalt sample'):
+            self.assertRegex(self.shown(), 'Promise by the owner to Ada Vos, ' + line)
+
     def test_what_is_kept_out_of_its_tools_never_reaches_the_model(self):
         self.mail('fine', 'The cobalt order ships on Friday.')
         self.mail('code', 'Your verification code is 482913. Cobalt bank.', title='Your verification code')
@@ -250,6 +279,30 @@ class AskForAIs(Base):
         self.assertFalse(wrong, out)
         self.assertEqual([(s['type'], s['id']) for s in out['sources']], [('event', 77)])
         self.assertNotIn('E2', self.prompts[-1][1])
+
+    def promise(self, key, what, settled=None):
+        event = self.mail(key, f'{what}.', title=what)
+        made = self.store.promise({'direction': 'theirs', 'event_id': event, 'who': 'Ada Vos', 'what': what})['id']
+        if settled:
+            later = self.mail(key + '-later', 'About that: all settled now.', title='Later')
+            self.store.update_promise({'id': made, 'status': settled, 'reason': 'Ada wrote so', 'event_ids': [later]})
+
+    def test_a_settled_promise_kept_from_it_leaves_the_others_in(self):
+        self.promise('open', 'send the cobalt invoice')
+        self.promise('hidden', 'send the cobalt lab results', settled='kept')
+        with self.db() as db:
+            a.shared_graph.ensure(db)
+            db.execute("INSERT INTO share_threads(thread,verdict,at) VALUES('gm:hidden','sensitive',?)", (a.now(),))
+        self.ask(self.bearer(), 'What did Ada promise about cobalt?')
+        self.assertIn('Promise by Ada Vos to the owner, open, no date: <<<send the cobalt invoice>>>', self.shown())
+        self.assertNotIn('lab results', self.shown())
+
+    def test_a_settled_promise_is_not_called_open(self):
+        self.promise('kept', 'send the cobalt invoice', settled='kept')
+        self.promise('dropped', 'visit the cobalt mine', settled='dropped')
+        self.ask(self.bearer(), 'What did Ada promise about cobalt?')
+        self.assertRegex(self.shown(), r'Promise by Ada Vos to the owner, marked done on \d{4}-\d\d-\d\d, nothing left to do: <<<send the cobalt invoice>>>')
+        self.assertRegex(self.shown(), r'Promise by Ada Vos to the owner, marked dropped on \d{4}-\d\d-\d\d, no longer owed: <<<visit the cobalt mine>>>')
 
 
 if __name__ == '__main__':

@@ -417,6 +417,20 @@ class XTransportTest(unittest.TestCase):
         self.assertIs(router.pick(self.dm), t)
 
 
+    def test_send_again_tells_the_bundled_readers_so(self):
+        answer = subprocess.CompletedProcess([], 0, json.dumps({'sent': 'sent'}), '')
+        x, linkedin = n.XTransport({'accounts': [ACCOUNT]}), n.LinkedInTransport({'accounts': []})
+        talk = {'kind': 'linkedin', 'account_id': 'l', 'conversation_id': 'c', 'body': 'Hi'}
+        with patch.object(n.reader_browser, 'sending', return_value=contextlib.nullcontext({})), \
+                patch.object(n.subprocess, 'run', return_value=answer) as call:
+            for again in (False, True):
+                mark = {'again': True} if again else {}
+                x.send({**self.reply, **mark}, {'id': 'J'})
+                linkedin.send({**talk, **mark}, {'id': 'J'})
+                linkedin.send_reply({**talk, **mark}, {'id': 'J'})
+                self.assertEqual(['--again' in c.args[0] for c in call.call_args_list[-3:]], [again] * 3)
+
+
 class XInboxSend(unittest.TestCase):
     """x-inbox send itself, with the browser mocked: what it runs, what it logs, and that it never sends twice."""
 
@@ -566,6 +580,10 @@ class XInboxSend(unittest.TestCase):
         self.answers['verify-dm'] = {'found': ['1979000000000000009']}
         code, out, _ = self.main('verify', '--send-id', 'assistant-J9')
         self.assertEqual((code, json.loads(out)['id']), (0, '1979000000000000009'))  # an earlier refusal doesn't answer for this try
+        self.answers.pop('dm', None)
+        more = lambda: self.send('--conversation', CONV, '--text', 'Hi', '--send-id', 'assistant-J9', '--yes', '--json', '--again')
+        self.assertEqual(json.loads(more()[1])['sent'], 'sent')  # the owner's own Send again
+        self.assertEqual(more()[0], 2)  # and never one that went
 
     def test_uncertain_and_refused_outcomes(self):
         self.answers['dm'] = RuntimeError('tab crashed')

@@ -29,11 +29,11 @@ Puoi anche descrivere chi o cosa stai cercando, nella tua lingua: *fondatori di 
 
 Se non può filtrare in base a qualcosa, o se non trova corrispondenze nel tuo Graph, lo indica in una riga e applica il resto. Una nuova descrizione sostituisce i filtri che avevi impostato. In **Team**, senza un modello, il campo serve solo per cercare.
 
-Il tuo modello riceve la frase e i valori dei filtri che hai impostato, come i tuoi settori, tag e bacheche. Non riceve mai le persone, le organizzazioni o i progetti dell’elenco.
+Il tuo modello riceve la frase e i valori disponibili per i filtri, come i tuoi settori, tag e bacheche. Non riceve mai le persone, le organizzazioni o i progetti dell’elenco.
 
 ## Aggiornato oggi
 
-In cima a ogni elenco, una riga discreta indica cosa ha aggiornato oggi la tua Machine, per esempio **Aggiornate 4 persone oggi**. Toccala per vedere chi e cosa è cambiato; aprendo un nome si apre la sua pagina con **Modifiche recenti** aperto. Un puntino indica ogni riga e riquadro della bacheca modificato oggi. Vengono conteggiate solo le modifiche fatte dalla tua Machine, a partire da mezzanotte.
+In cima a ogni elenco, una riga discreta indica cosa ha aggiornato oggi la tua Machine, per esempio **Aggiornate 4 persone oggi**. Toccala per vedere chi e cosa è cambiato; toccando un nome si apre la sua pagina con **Modifiche recenti** aperto. Un puntino indica ogni riga e riquadro della bacheca modificato oggi. Vengono conteggiate solo le modifiche fatte dalla tua Machine, a partire da mezzanotte.
 
 ## Filtra e ordina
 
@@ -59,7 +59,7 @@ Nella sezione Campi di una persona, organizzazione o progetto, fai clic su un va
 
 ## Compleanno
 
-Il compleanno di una persona compare in Contatti, insieme alla fonte: il suo contatto Google, un compleanno su Google Calendar (la routine Compleanni lo salva per le persone con cui sei in contatto stretto), un’importazione da Facebook, le tue note o tu. **Modifica** permette di impostarlo o correggerlo: mese e giorno, e anche l’anno se lo conosci (in quel caso compare anche l’età).
+Il compleanno di una persona compare in Contatto, insieme alla fonte: il suo contatto Google, un compleanno su Google Calendar (la routine Compleanni lo salva per le persone con cui sei in contatto stretto), un’importazione da Facebook, le tue note o ciò che hai inserito tu. **Modifica** permette di impostarlo o correggerlo: mese e giorno, e anche l’anno se lo conosci (in quel caso compare anche l’età).
 
 Quello che inserisci tu prevale su ogni altra fonte e resta salvato. **Rimuovi** lo elimina; un contatto o un’importazione non lo aggiungerà di nuovo.
 
@@ -70,7 +70,7 @@ Se due fonti indicano giorni diversi, possono comparire entrambi con la rispetti
 **Importa CSV…**, sotto il menu di ordinamento di Persone, Organizzazioni o Progetti, aggiunge un foglio di calcolo salvato in formato CSV.
 
 1. Controlla le colonne. La tua Machine prova a riconoscerle dalle intestazioni e dal loro contenuto; puoi modificare le corrispondenze. Se il tuo modello è disponibile, controlla anche lui le colonne e aggiunge una breve spiegazione quando non è sicuro. Può vedere solo le intestazioni, alcuni valori per colonna e le celle che le regole non sono riuscite a leggere.
-2. Controlla le correzioni. **Rivedi** le mostra prima e dopo: spazi in eccesso, nomi scritti in maiuscolo, numeri di telefono nel formato internazionale, errori negli indirizzi email (gmial.com), siti web convertiti nel loro dominio, date e valori in qualsiasi formato ("€12k" diventa 12000), più tag in una cella, una fase scritta in modo diverso e righe duplicate. Deseleziona un tipo o una riga per lasciarli invariati.
+2. Controlla le correzioni. **Rivedi** le mostra prima e dopo: spazi in eccesso, nomi scritti in maiuscolo, numeri di telefono nel formato internazionale, errori negli indirizzi email (gmial.com), siti web convertiti nel loro dominio, date e valori in qualsiasi formato («€12k» diventa 12000), più tag in una cella, una fase scritta in modo diverso e righe duplicate. Deseleziona un tipo o una riga per lasciarli invariati.
 3. Controlla l’anteprima. Per ogni riga viene indicato se è nuova, se corrisponde a un record già presente nel tuo Graph o se viene ignorata, con il motivo. Una persona corrisponde in base all’email (altrimenti al nome e all’organizzazione), un’organizzazione in base al sito web o al nome e un progetto in base al nome.
 4. **Importa** aggiunge i nuovi record e completa quelli corrispondenti. Le celle vuote non modificano nulla.
 
@@ -82,7 +82,7 @@ In una Fleet di lavoro, ogni persona, organizzazione e progetto ha un proprietar
 
 ## Team
 
-**Team**, accanto a Mio, mostra ciò che condividono i tuoi colleghi, con le stesse schede e lo stesso menu di ordinamento. **Filtra** restringe l’elenco in base a chi l’ha condiviso, a un’organizzazione (Persone) o allo stato (Progetti). Quello che aggiungi qui resta tuo.
+**Team**, accanto a Miei, mostra ciò che condividono i tuoi colleghi, con le stesse schede e lo stesso menu di ordinamento. **Filtra** restringe l’elenco in base a chi l’ha condiviso, a un’organizzazione (Persone) o allo stato (Progetti). Quello che aggiungi qui resta tuo.
 
 Il lavoro con i clienti viene condiviso con le Machine dei tuoi colleghi, insieme al proprietario, ai campi e ai tag; quello che condividono loro compare sulla tua. Ogni conversazione indica **Team** o **Solo tu**. Scopri di più in [Graph del team](team-graph.md).
 

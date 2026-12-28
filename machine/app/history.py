@@ -49,7 +49,7 @@ from machine.sources.gmail import past
 from machine.sources.rows import SKIPPED, Skips
 from machine.sources.whatsapp import ONE_SECOND, page_rows
 from machine.sources.reading import SourceError, rate_limited, upstream_busy
-from machine.sources.slack import slack_read_asked
+from machine.sources.slack import slack_deleted, slack_read_asked
 from timeutil import local_tz, now
 from machine import todo_areas
 
@@ -1122,7 +1122,7 @@ class HistoryApp:
         left_out = bot_collector.skipped(self.store, self.config, source, account, state, channel, messages, live.get('bot_users'))
         events = []
         for raw in messages:
-            if raw.get('subtype') == 'message_deleted' or (thread and raw.get('ts') == thread[1]):
+            if slack_deleted(raw) or (thread and raw.get('ts') == thread[1]):
                 continue  # a deletion, or the thread's own first message (its conversation's walk has it)
             try:
                 found = event(account, channel, raw, names)
