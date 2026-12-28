@@ -94,9 +94,10 @@ p.querySelector('button').onclick=()=>{delete box.dataset.filled;setHTML(box,htm
 // sender's run of messages under their name and time once, a light time inside a run only after a pause. The to-do's
 // own message (main: one or more) is outlined under a "This to-do" line (mark: "This message" or "New messages" when
 // opened by itself) when the thread holds more, and the viewer opens on it; quiet: no outline, it only opens on it.
-// A Slack thread shown after the channel's messages before it (thread: true, machine/store/conversation.py) starts
-// under an In thread line (plain: those came in another thread above). Each sender has their avatar as the Inbox and their page show it (personPic): the Graph's photo (pic),
-// else their initials.
+// A Slack thread's replies (slack_thread: their first message's slack_ts) hang under that message, whenever they came,
+// indented along one line and counted; when that message isn't here, they do so where they start, under In thread.
+// Each sender has their avatar as the Inbox and their page show it (personPic): the Graph's photo (pic), else their
+// initials.
 // One link opens the whole thread where it lives. Slack's :emoji: codes read as emoji (chatEmoji).
 const THREAD_VIA={Slack:'slack',WhatsApp:'whatsapp',Telegram:'telegram',Signal:'signal',iMessage:'imessage',Intercom:'intercom',LinkedIn:'linkedin','X message':'x',Teams:'teams'};
 // Messenger chats (convo-im, events-message.css) read like their app: the other side's bubbles on the left under their
@@ -138,7 +139,8 @@ function viewHead(d,info){const r=d.ibRow,h=$('#email-title');if(!r?.why||!d.que
  const b=h.firstChild;b.onclick=b.onkeydown=e=>{if(/^( |Enter|undefined)$/.test(e.key)){e.preventDefault();info.click()}}}
 const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0,0)-d.setHours(0,0,0,0))/864e5);
  return!n?t('Today'):n===1?t('Yesterday'):localeDate(d,DL,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
-function chatThreadHTML(items,{main=[],mark='',quiet,plain,names=true,head=true,src,earlier,titled}={}){
+const turnHTML=x=>x.line||(x.thread?html`<div class="convo-thread"><p class="convo-at">${x.thread}</p>${x.turns.map(turnHTML)}</div>`:html`<div class="convo-turn${x.me?' me':''}">${x.meta}${x.says}</div>`);
+function chatThreadHTML(items,{main=[],mark='',quiet,names=true,head=true,src,earlier,titled}={}){
 const about=o=>main.includes(o.event_id)||main.includes(o.phone)||o.phone_match?.some(id=>main.includes(id));
 const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>o.mark||o.react||o.attachments?.length||String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
 if(msgs.some(o=>o.photo?.compare))lazyRun('samephoto',()=>samePhotos(msgs));
@@ -148,25 +150,30 @@ const first=items.findLast(isMain)||items[0]||{},im=THREAD_IM.has(first.kind);
 // a messenger's 1:1 (one other person, who the chat is named after) names nobody over the bubbles: the line on top does
 const others=new Set(msgs.filter(o=>o.from!=='You'&&!o.role).map(o=>sender(o.from)).filter(Boolean)),firstWord=s=>String(s||'').trim().split(/\s+/)[0].toLowerCase();
 const duo=im&&others.size<=1&&(first.dm||!first.chat||[...others].every(w=>sameText(w,first.chat)||firstWord(w)===firstWord(first.chat)));
-const days=[];let prev=null,inThread=false,named=0;
+const days=[],roots=new Set(msgs.map(o=>o.slack_ts)),replies={};let prev=null,named=0,day;
+for(const o of msgs)if(o.slack_thread)(replies[o.slack_thread]||=[]).push(o);
 // The owner's side on the right: their own messages, and in a support chat (Intercom) the team's and its bot's, each named
-for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.from==='You',me=you||o.role==='team'||o.role==='bot',marked=isMain(o)&&!msgs.every(isMain);
- if(days.at(-1)?.day!==day){days.push({day,turns:[]});prev=null}
- if(o.thread&&plain&&!inThread){days.at(-1).turns.push({thread:true});prev=null}
- inThread||=!!o.thread;plain||=!inThread;
- if(o.mark){days.at(-1).turns.push({line:markLine(o)});prev=null;continue}
+const add=(o,turns)=>{const at=Date.parse(o.occurred_at),you=o.from==='You',me=you||o.role==='team'||o.role==='bot',marked=isMain(o)&&!msgs.every(isMain);
+ if(o.mark){turns.push({line:markLine(o)});prev=null;return}
  const said=chatLinks(o.media_only||o.call&&self.callChip?'':String(o.mention_body||o.body||'').replace(/\r\n/g,'\n').trim()),only=!said.text&&!o.photo;
- const who=!you&&names?sender(o.from):'',turns=days.at(-1).turns,time=html`<time datetime="${o.occurred_at}">${fmtHM(at)}</time>`;
+ const who=!you&&names?sender(o.from):'',time=html`<time datetime="${o.occurred_at}">${fmtHM(at)}</time>`;
  const say=o.phone?html`${o.body}<small class="convo-phone muted">${t('Phone notification. Full message to follow.')}</small>`:html`${self.quote?.(o)}${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media,o.media_seconds):''}${o.photo?photoThumbs([o.photo]):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${threadAttachments(o)}`;
  if(!prev||prev.from!==o.from||prev.role!==o.role||prev.person?.key!==o.person?.key)turns.push({me,says:[],meta:im&&(me||!who||duo)?'':html`<p class="convo-meta">${who?html`${convSender(o,who,me)}${im||o.untimed?'':' · '}`:''}${im||o.untimed?'':time}</p>`});
  else if(!im&&!o.untimed&&at-Date.parse(prev.occurred_at)>=THREAD_PAUSE)turns.at(-1).says.push(html`<p class="convo-at">${time}</p>`);
  if(marked&&!quiet&&!named++)turns.at(-1).says.push(html`<p class="convo-this" aria-hidden="true">${mark||t('This to-do')}</p>`);
  const kind=!only?'':said.links.length?' convo-say-link':o.media||o.call?' convo-say-media':'';
- turns.at(-1).says.push(html`<div class="convo-say${kind}${marked?quiet?' convo-from':' convo-main':''}${o.note?' convo-note':''}" data-t="${fmtHM(at)}" data-rx-wrap${marked&&!quiet?html` aria-label="${mark||t('The message this to-do is about')}"`:''}${o.pend?html` data-pending-at="${o.occurred_at}"`:''}>${im?html`<div class="convo-said">${say}</div><span class="convo-t">${time}${self.msgTick?.(o)}</span>`:say}${rxBadge(o)}</div>`);prev=o}
+ turns.at(-1).says.push(html`<div class="convo-say${kind}${marked?quiet?' convo-from':' convo-main':''}${o.note?' convo-note':''}" data-t="${fmtHM(at)}" data-rx-wrap${marked&&!quiet?html` aria-label="${mark||t('The message this to-do is about')}"`:''}${o.pend?html` data-pending-at="${o.occurred_at}"`:''}>${im?html`<div class="convo-said">${say}</div><span class="convo-t">${time}${self.msgTick?.(o)}</span>`:say}${rxBadge(o)}</div>`);prev=o};
+const hang=ts=>{const list=replies[ts],turns=[];if(!list)return;delete replies[ts];prev=null;
+ const n=roots.has(ts)?t(['{} reply in thread','{} replies in thread'],list.length):t('In thread'),start=convoDay(list[0].occurred_at);let on=start;
+ for(const o of list){const d=convoDay(o.occurred_at);if(d!==on){on=d;turns.push({line:html`<p class="convo-at">${d}</p>`});prev=null}add(o,turns)}
+ days.at(-1).turns.push({thread:start===day?n:n+' · '+start,turns});prev=null};
+for(const o of msgs){const ts=o.slack_thread;if(ts&&(roots.has(ts)||!replies[ts]))continue;
+ day=convoDay(o.occurred_at);if(days.at(-1)?.day!==day){days.push({day,turns:[]});prev=null}
+ if(!ts)add(o,days.at(-1).turns);hang(ts||o.slack_ts)}
 // titled: the dialog's title names the conversation already, so the line above it names only the app (and its channel)
 const via=THREAD_VIA[first.kind],app=via==='x'?'X':via?first.kind:first.app||src,title=titled?app:head?chatTitle(first):'';
 const url=[first,...[...items].reverse()].find(o=>o?.url&&safeURL(o.url))?.url;
-return html`<div class="convo${im?' convo-im':''}" style="--sent:${JSON.stringify(' '+t('Sent'))}">${title?html`<p class="convo-chat">${viaIco(via,true)}<span translate="no">${title}</span>${im&&app&&!sameText(app,title)?html`<span class="convo-app">${app}</span>`:''}${first.via?html`<span class="msg-via">${t('via {}',first.via)}</span>`:''}</p>`:''}${earlier?earlierButton():''}${days.map(d=>html`<p class="convo-day"><span>${d.day}</span></p>${d.turns.map(x=>x.line||(x.thread?html`<p class="convo-day convo-thread"><span>${t('In thread')}</span></p>`:html`<div class="convo-turn${x.me?' me':''}">${x.meta}${x.says}</div>`))}`)}${url?html`<a class="convo-source read-original ${openVia(first)}" href="${url}" target="_blank" rel="noreferrer">${app?t('Open in {} ↗',app):t('Open original')}</a>`:''}</div>`}
+return html`<div class="convo${im?' convo-im':''}" style="--sent:${JSON.stringify(' '+t('Sent'))}">${title?html`<p class="convo-chat">${viaIco(via,true)}<span translate="no">${title}</span>${im&&app&&!sameText(app,title)?html`<span class="convo-app">${app}</span>`:''}${first.via?html`<span class="msg-via">${t('via {}',first.via)}</span>`:''}</p>`:''}${earlier?earlierButton():''}${days.map(d=>html`<p class="convo-day"><span>${d.day}</span></p>${d.turns.map(turnHTML)}`)}${url?html`<a class="convo-source read-original ${openVia(first)}" href="${url}" target="_blank" rel="noreferrer">${app?t('Open in {} ↗',app):t('Open original')}</a>`:''}</div>`}
 // A to-do's chat sources by conversation: the to-do's own conversation first, each one thread.
 function chatThreads(list){const by=new Map();for(const o of list)if(isChat(o)){const k=o.kind+'\u0000'+o.chat;(by.get(k)||by.set(k,[]).get(k)).push(o)}return[...by.values()]}
 // A to-do's source opens with what was said around it (api/originals' around, machine/store/conversation.py): the

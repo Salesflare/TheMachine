@@ -18,7 +18,7 @@ import machine.store.cards as machine_store_cards
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 import i18n_extract  # noqa: E402
-from translate import form_in, term_in  # noqa: E402
+from translate import form_in, holes_ok, term_in  # noqa: E402
 
 LANGS = [code for code in locale_prefs.LANGUAGES if code != 'en']
 HOLE = re.compile(r'\{\d*\}')
@@ -61,7 +61,8 @@ class CatalogTest(unittest.TestCase):
                     if key not in en or type(value) is not type(en[key]):
                         continue
                     for form in forms(value):
-                        self.assertEqual(len(HOLE.findall(form)), len(HOLE.findall(key)), f'{lang}: {key!r} -> {form!r}')
+                        # with two or more they are numbered, so a count and a name can't trade places unseen
+                        self.assertTrue(holes_ok(key, form), f'{lang}: {key!r} -> {form!r}')
                         self.assertNotIn('—', form, f'{lang}: no em dashes ({key!r})')
 
     def test_plural_entries_have_each_languages_forms(self):
@@ -77,6 +78,11 @@ class CatalogTest(unittest.TestCase):
         bad = [k for k, v in load('en.json').items() if isinstance(v, dict)
                and any(sorted(HOLE.findall(form)) != sorted(HOLE.findall(k)) for form in v.values())]
         self.assertEqual(bad, [])
+
+    def test_a_context_is_never_shown(self):
+        # "Items (an order)" tells one Items from another in the code and to the translator: people read "Items"
+        bad = [k for k, v in load('en.json').items() for form in forms(v) if i18n_extract.CONTEXT.search(form) and form.count('(') == 1]
+        self.assertEqual(bad, [], 'its English in en.json is the text without the part in brackets')
 
     def test_the_catalogs_are_sorted(self):
         # Sorted keys, one per line: pull requests that add different strings merge without conflicts.
@@ -159,7 +165,7 @@ class CatalogTest(unittest.TestCase):
             'Use me from OpenClaw',
             'You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps: one command, with skills that tell it when to ask me.',
             # a to-do's run that didn't start, on an owner's own computer: what is out of date is their OpenClaw (start_message.REFUSED_REASON)
-            'Your OpenClaw can’t leave its connection to The Machine out of this work. Update OpenClaw, then tap Try again.',
+            'Your OpenClaw is too old to work here without its own connection to The Machine. Update OpenClaw, then tap Try again.',
             'From your OpenClaw jobs. Each one ran once to show you.',
             'Turn off the old OpenClaw job?',
             'This Machine takes its AI from OpenClaw’s settings.',  # own_ai.place: only said where OpenClaw is

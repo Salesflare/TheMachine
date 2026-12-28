@@ -34,7 +34,7 @@ Holds the shared browser lease (integrations/browser-lease.py) while it runs. Re
 original send command close their own tabs. Dashboard replies reuse one separate neutral tab.
 Used by connectors/linkedin.py and next_actions.py.
 """
-import argparse, contextlib, json, os, subprocess, sys, time, uuid, re
+import argparse, contextlib, json, os, subprocess, sys, time, traceback, uuid, re
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -77,7 +77,9 @@ async () => {
   if (!csrf) return {error: 'signed-out', csrf: false};  // nothing was asked or sent: with_cookie may try again
   const h = {'csrf-token': csrf, 'accept': 'application/vnd.linkedin.normalized+json+2.1',
              'x-restli-protocol-version': '2.0.0'};
+  const checkpoint = (r) => r.redirected && /\/(checkpoint|authwall|challenge)/.test(r.url || '');
   const get = async (u) => { const r = await fetch(u, {headers: h, credentials: 'include', signal: AbortSignal.timeout(12000)});
+    if (checkpoint(r)) throw Object.assign(Error('security check'), {code: 'security-check'});
     // Only 401 means signed out; a 403 can be a checkpoint or a refused query on a signed-in browser.
     if (r.status === 401) throw Object.assign(Error('signed-out'), {code: 'signed-out'});
     if (!r.ok) throw Object.assign(Error('http ' + r.status), {code: 'query-failed', status: r.status});
@@ -388,8 +390,10 @@ async () => {
   if (!csrf) return {error: 'signed-out', csrf: false};  // nothing was asked or sent: with_cookie may try again
   const h = {'csrf-token': csrf, 'accept': 'application/vnd.linkedin.normalized+json+2.1',
              'x-restli-protocol-version': '2.0.0'};
+  const checkpoint = (r) => r.redirected && /\/(checkpoint|authwall|challenge)/.test(r.url || '');
   const get = async (u) => { const r = await fetch(u, {headers: h, credentials: 'include',
       ...(P.reply ? {signal: AbortSignal.timeout(6000), cache: 'no-store'} : {})});
+    if (checkpoint(r)) throw Object.assign(Error('security check'), {code: 'security-check'});
     // Only 401 means signed out; a 403 can be a checkpoint or a refused query on a signed-in browser.
     if (r.status === 401) throw Object.assign(Error('signed-out'), {code: 'signed-out'});
     if (!r.ok) throw Object.assign(Error('http ' + r.status), {code: 'query-failed', status: r.status});
@@ -460,12 +464,13 @@ async () => {
       {method: 'POST', headers: {...h, 'content-type': 'text/plain;charset=UTF-8'}, credentials: 'include',
        ...(P.reply ? {signal: AbortSignal.timeout(8000), redirect: 'error'} : {}),
        body: JSON.stringify(body)});
-    const t = await r.text();
     const measured = P.reply ? {timings} : {};
+    // A security check in the middle: whether it went is unknown, it is never sent again, and the caller stops.
+    if (checkpoint(r)) return {sent: 'uncertain', error: 'security-check', target, ...measured};
+    const t = await r.text();
     if (!r.ok) return {sent: r.status >= 500 ? 'uncertain' : 'failed', status: r.status, target, detail: t.slice(0, 300), ...measured};
-    if (P.reply && /text\/html/i.test(r.headers.get('content-type') || '')) return {sent: 'uncertain', timings};
     const urn = (t.match(/urn:li:msg_message:[^"]+/) || [])[0] || null;
-    if (P.reply && !urn) return {sent: 'uncertain', timings};  // verify by origin token; never post again
+    if (!urn) return {sent: 'uncertain', ...(P.reply ? {} : {target}), ...measured};  // a page, or no message in the answer: verify by origin token; never post again
     const conv = (t.match(/urn:li:msg_conversation:[^"]+/) || [])[0] || target.conversationUrn || null;
     return {sent: 'sent', status: r.status, target, messageUrn: urn, conversationUrn: conv, ...measured};
   } catch (e) { return {sent: 'uncertain', target, detail: String(e).slice(0, 200), ...(P.reply ? {timings} : {})}; }
@@ -555,6 +560,7 @@ async () => {
   // A security check in the middle: whether it went is unknown, and the caller stops.
   if (checkpoint(r)) return {sent: 'uncertain', error: 'security-check', target};
   const t = await r.text();
+  if (r.ok && /^\s*</.test(t)) return {sent: 'uncertain', status: r.status, target};  // a page, not LinkedIn's answer
   if (r.ok) return {sent: 'sent', status: r.status, target, invitation: (t.match(/urn:li:(?:fsd_)?invitation:[^"]+/) || [])[0] || null};
   if (r.status >= 500) return {sent: 'uncertain', status: r.status, target, detail: t.slice(0, 300)};
   // A refusal: nothing went out. Some refusals say it was never needed.
@@ -583,7 +589,25 @@ CHECKPOINT_PAGE = re.compile(r'/(?:checkpoint|challenge)(?:/|$)')
 
 
 class Fail(Exception):
-    pass
+    def __init__(self, text, kind='', status=None):
+        super().__init__(text)
+        self.kind, self.status = kind, status
+
+
+STEP = 'start'  # how far this run is, for a failure's last line (failed_line)
+
+
+def at_step(name):
+    global STEP
+    STEP = name
+
+
+def failed_line(error):
+    """A failed run's last line on stderr: the step it was at and the class of the error (and LinkedIn's HTTP status). Never
+    the error's own words, which may quote a message, a name or a link: this line may go in a log."""
+    kind = re.sub(r'[^a-z0-9_-]', '', str(getattr(error, 'kind', '') or type(error).__name__).lower())[:40] or 'error'
+    status = getattr(error, 'status', None)
+    return f'linkedin-inbox-failed step={STEP} class={kind}' + (f' status={status}' if type(status) is int and 100 <= status <= 599 else '')
 
 
 class Busy(Fail):
@@ -660,6 +684,7 @@ def bring_cookie_back(label, *, cdp=None):
         path = where['path'] if feed(where) else ''
         return 'signed-out' if SIGN_IN_PAGE.match(path) else 'security-check' if CHECKPOINT_PAGE.match(path) else None
 
+    at_step('cookie')
     navigate(label, FEED_URL, cdp=cdp)
     where = wait_for_page(label, FEED_SECONDS, lambda at: feed(at) and (at.get('csrf') or problem(at)), cdp=cdp)
     if not feed(where):
@@ -803,6 +828,7 @@ def clean_stopped_tabs():
 
 
 def with_tab(url, fn):
+    at_step('lease')
     guard = tab_guard()
     target, claimed = None, False
     try:
@@ -812,9 +838,14 @@ def with_tab(url, fn):
         if claim.returncode:
             raise Fail('could not claim the browser lease: ' + (claim.stderr or claim.stdout).strip()[:200])
         claimed = True
+        at_step('old-tabs')
         clean_stopped_tabs()
+        at_step('open-tab')
         target = open_tab('linkedin-inbox-' + uuid.uuid4().hex[:6], url)
-        return fn(target)
+        at_step('page')
+        done = fn(target)
+        at_step('answer')
+        return done
     finally:
         try:
             if target:
@@ -981,12 +1012,12 @@ def checked(res, which=''):
     if err == 'security-check':
         raise Fail('LinkedIn asked for a security check; finish it in the OpenClaw browser')
     if err == 'odd-answer':
-        raise Fail('LinkedIn answered in an unexpected shape: ' + str(res.get('detail') or '')[:120])
+        raise Fail('LinkedIn answered in an unexpected shape: ' + str(res.get('detail') or '')[:120], err)
     if err == 'query-failed':
         raise Fail('LinkedIn rejected the query (HTTP ' + str(res.get('status')) + '); its internal ids may have '
-                   'changed: run `linkedin-inbox discover` and retry')
+                   'changed: run `linkedin-inbox discover` and retry', err, res.get('status'))
     if err:
-        raise Fail('LinkedIn read failed: ' + str(res.get('detail') or err))
+        raise Fail('LinkedIn read failed: ' + str(res.get('detail') or err), err, res.get('status'))
     return res
 
 
@@ -1118,6 +1149,14 @@ def prior_send(token):
     if damaged and SENDS_LOG.exists():
         raise Fail('send history is unreadable or damaged; reconcile it before sending')
     return None
+
+
+def cmd_receipt(a):
+    # JSON: what the send log knows of this send id, without the browser: sent, uncertain (never send it again) or null
+    known = prior_send(a.token) or {}
+    result = known.get('result')
+    print(json.dumps({'sent': result if result in (None, 'sent') else 'uncertain', 'at': known.get('at'), 'text': known.get('text') or next(
+        (e['text'] for e in entries_of(send_entries()[0], a.token) if e.get('text')), None), 'conversationUrn': known.get('conversation')}, ensure_ascii=False))
 
 
 def cmd_send_people(a):
@@ -1363,7 +1402,7 @@ def send_locked(a):
         return out
 
     res = with_tab(NEUTRAL_URL, go)
-    err = res.get('error')
+    err = res.get('error') if 'sent' not in res else None  # after the write: what is known of it, printed below
     if err == 'signed-out':
         raise Fail('LinkedIn is signed out in the OpenClaw browser; sign in there once and retry')
     if err == 'security-check':
@@ -1373,7 +1412,7 @@ def send_locked(a):
     if err == 'ambiguous':
         raise Fail('several conversations match: ' + '; '.join(res.get('options', [])[:8]))
     if err:
-        raise Fail('LinkedIn lookup failed: ' + str(res.get('detail') or err))
+        raise Fail('LinkedIn lookup failed: ' + str(res.get('detail') or err), err, res.get('status'))
     if a.json:
         print(json.dumps({'token': token, **res}, ensure_ascii=False, indent=1))
         if res.get('sent') not in (None, 'sent', 'dry-run'):
@@ -1479,7 +1518,7 @@ def invite_locked(a):
     if err == 'no-match':
         raise Fail('no LinkedIn profile matches "' + params['profile'] + '"')
     if err:
-        raise Fail('LinkedIn lookup failed: ' + str(res.get('detail') or err))
+        raise Fail('LinkedIn lookup failed: ' + str(res.get('detail') or err), err, res.get('status'))
     if a.json:
         print(json.dumps({'token': token, **res}, ensure_ascii=False, indent=1))
         if res.get('sent') not in (None, 'sent', 'dry-run', 'skipped'):
@@ -1629,6 +1668,9 @@ def main():
     p = sub.add_parser('verify-invite', help='JSON: did the invite with this token go out?')
     p.add_argument('--send-id', '--token', dest='token', required=True)
     p.set_defaults(fn=cmd_verify_invite)
+    p = sub.add_parser('receipt', help='JSON: what the send log knows of this send id (no browser)')
+    p.add_argument('--send-id', '--token', dest='token', required=True)
+    p.set_defaults(fn=cmd_receipt)
     p = sub.add_parser('discover', help='refresh LinkedIn query ids after LinkedIn changes them')
     p.set_defaults(fn=cmd_discover)
     p = sub.add_parser('send-people', help='JSON: who each logged send went to, by send id (no texts)')
@@ -1640,10 +1682,16 @@ def main():
         a.fn(a)
     except Fail as e:
         print('linkedin-inbox: ' + str(e), file=sys.stderr)
+        print(failed_line(e), file=sys.stderr)
         sys.exit(2)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as e:
         print('linkedin-inbox: the browser did not answer in time; try again', file=sys.stderr)
+        print(failed_line(e), file=sys.stderr)
         sys.exit(2)
+    except Exception as e:  # its traceback and exit code 1 stay as they were: a send counts that as unclear
+        traceback.print_exc()
+        print(failed_line(e), file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == '__main__':

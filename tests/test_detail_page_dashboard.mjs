@@ -77,6 +77,15 @@ try{
   await box.locator('[data-known-all]').click();
   assert.deepEqual((await box.locator('li').allTextContents()).map(x=>x.replace(/\s+/g,' ')),['Head of Sales LinkedIn, December 12 · Google contacts, December 20','Account Executive Salesforce, October 2 Read','Sales Lead LinkedIn, until November 20']);
   await wide();await shot('3-all');
+  // By keyboard: the detail shows its ring, Tab goes into the line and on to what follows the detail, Escape closes it
+  const at=()=>page.evaluate(()=>{const e=document.activeElement;return e.dataset.known||(e.closest('.known-box')?'box':'on')}),title=card.locator('[data-known=title]');
+  await title.click();await box.waitFor({state:'detached'});await page.keyboard.press('Enter');await box.waitFor();
+  assert.notEqual(await title.evaluate(e=>getComputedStyle(e).boxShadow+getComputedStyle(e).outlineStyle),'nonenone','a ring');await shot('9-ring');
+  await page.keyboard.press('Tab');assert.equal(await at(),'box');await page.keyboard.press('Shift+Tab');assert.equal(await at(),'title');
+  await page.keyboard.press('Tab');await page.keyboard.press('Tab');assert.equal(await at(),'box');await page.keyboard.press('Tab');assert.notEqual(await at(),'box');assert.notEqual(await at(),'title');
+  await page.keyboard.press('Shift+Tab');assert.equal(await at(),'title','what follows the detail');
+  await page.keyboard.press('Tab');await page.keyboard.press('Escape');assert.equal(await box.count(),0);assert.equal(await at(),'title');assert.ok(await card.isVisible());
+  await title.click();await box.waitFor();
   // Another detail: the first line goes; the same again: closed
   await card.locator('[data-known=address]').click();await card.locator('.kv+.known-box').waitFor();assert.equal(await box.count(),1);
   assert.equal(calls.at(-1).args.value,'{"line":"Kouter 12, 9000 Gent, Belgium"}');await shot('4-address');
@@ -96,7 +105,7 @@ try{
   await page.locator('#toast button',{hasText:'Undo'}).click();await card.locator('[data-known=title]',{hasText:'Head of Sales'}).waitFor();
   assert.equal(calls.at(-1).args.undo,true);
   // Two dates: one press picks
-  await card.locator('[data-pick=birthday]').nth(1).click();await card.locator('.bday-row .sub',{hasText:'Added by you'}).waitFor();
+  await card.locator('[data-pick=birthday]').nth(1).click();await card.locator('.bday-row [data-known=birthday]').waitFor();assert.equal(await card.locator('.bday-row .sub').count(),0);  // its source is one press away, as every detail's
   assert.deepEqual(calls.at(-1),{action:'graph_birthday',args:{node_id:ID,month:4,day:3,year:''}});
   // The Picture dialog: one line on who gave it
   await card.locator('[data-pic-edit]').first().click();await page.locator('#crm-form [data-pic-known]',{hasText:/^Google contacts, December 20$/}).waitFor();

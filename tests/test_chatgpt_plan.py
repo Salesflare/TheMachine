@@ -242,7 +242,7 @@ class Plan(unittest.TestCase):
             self.assertNotIn(b'prompt_cache_options', raw)  # the plan refuses a call with either
             self.assertNotIn(b'prompt_cache_breakpoint', raw)
             return [(m['role'], [part['text'] for part in m['content']]) for m in json.loads(raw)['input']]
-        cut = Cut('The rules. ', 'A mail.') + ' Again.'
+        cut = Cut('The rules. ', 'A mail. Again.')
         self.assertEqual(sent(cut), [('user', ['The rules. A mail. Again.'])])  # off by default
         self.config['prompt_cut'] = True
         self.assertEqual(sent(cut), [('user', ['The rules. ']), ('user', ['A mail. Again.'])])  # never a developer's: other people's words are in both

@@ -49,7 +49,7 @@ except ImportError:  # Windows
     resource = None
 
 from machine import message_seal
-from machine import timing
+from machine import timing, unspaced
 from machine.config import LOG
 from machine.search import compare_orders, local, word_ranking
 from machine.sources import browser_history
@@ -357,7 +357,7 @@ def fit(text, per_input, bytes_per_token=1.0):
 # A program here takes about 1 MB of memory for each token of the longest request it ever got, and never gives it back. 2,000
 # letters are some 500 tokens in most languages, and 2,000 figures 2,000.
 TOKENS_MOST = 800
-PIECES = re.compile(r'[^\W\d_]+|\s*\d|[^\w\s]|_')
+PIECES = re.compile(r'[^\W\d_]+|\s?\d|[^\w\s]|_')
 
 
 def lighter(text, most=TOKENS_MOST):
@@ -1764,7 +1764,7 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
     for a narrow search (one area, one kind) every match in its accounts is ranked after all. Given ids, some days or small accounts: only theirs are ranked (word_ranking.among). few: these accounts hold few of all messages, so only theirs
     are ranked (word_ranking.within)."""
     visible = visible or getattr(db, 'seen', None)
-    words = search_words(query)
+    words = search_words(unspaced.spread(query) if getattr(db, 'protected', False) else query)
     if not words and not match:
         return []
     asked = {'accounts': json.dumps(list(accounts)), 'signals': int(bool(signals_only)),

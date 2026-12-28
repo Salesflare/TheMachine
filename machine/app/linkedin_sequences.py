@@ -8,6 +8,7 @@ import i18n
 import linkedin_sequences as seq
 
 from machine import feature_flags
+from machine.app import sequence_stops
 from machine.owner_error import OwnerError
 
 STATES = {'pause': seq.pause, 'resume': seq.resume, 'stop': seq.stop}
@@ -17,7 +18,21 @@ class LinkedInSequencesApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = dict.fromkeys(('linkedin_sequences_view', 'linkedin_sequence_get', 'linkedin_sequence_create', 'linkedin_sequence_save',
                              'linkedin_sequence_approve', 'linkedin_sequence_state', 'linkedin_sequence_people', 'linkedin_sequence_person',
-                             'linkedin_limits_save'), 'linkedin_sequences_action')
+                             'linkedin_limits_save'), 'linkedin_sequences_action') | {'linkedin_sequences_resume': 'linkedin_sequences_resume'}
+
+    def linkedin_sequences_resume(self, name, args, owner_dashboard=False):
+        """Resume on the to-do about sequences that stopped by themselves: all of them with its reason, the welcome too with
+        only its own flag on. The to-do closes at once."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner sets LinkedIn sequences, on the dashboard')
+        why, account = args.get('why'), args.get('account')
+        if why not in seq.PAUSES or not isinstance(account, str) or not seq.account(self.config, account):
+            raise OwnerError('Connect LinkedIn first.')
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            resumed = seq.resume_all(db, account, why)
+        sequence_stops.todos(self.store, self.config)
+        return {'resumed': len(resumed)}
 
     def linkedin_sequences_connections(self, db):
         return [(r['id'], r['name']) for r in self.linkedin_welcome_sources(db)]

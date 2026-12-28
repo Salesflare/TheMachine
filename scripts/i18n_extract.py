@@ -56,6 +56,7 @@ AREAS = {
 }
 MOVED = ['shell', 'todos', 'settings', 'graph', 'calendar', 'connections', 'help', 'events', 'new']
 
+CONTEXT = re.compile(r' \(an? [a-z ]+\)$')  # "Items (an order)": the key says where it stands, its English text doesn't
 ATTRS = ('placeholder', 'aria-label', 'title', 'alt', 'label')
 SKIP_TAGS = {'script', 'style', 'svg', 'code', 'pre', 'textarea'}
 
@@ -759,7 +760,7 @@ def main(argv):
         en = catalog('en')
         for strings in gone.values():
             for s in strings:
-                en.setdefault(s, s)
+                en.setdefault(s, CONTEXT.sub('', s))
         write_catalog(CATALOG / 'en.json', en)
     print(json.dumps(gone, ensure_ascii=False, indent=1))
     return 1 if '--check' in argv and gone else 0

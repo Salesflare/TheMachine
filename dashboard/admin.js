@@ -26,7 +26,9 @@ function puFit(){const lines=[...puView.querySelectorAll('.pu-m')],set=(m,n)=>{c
   const dots=[...m.querySelectorAll('i')];for(const d of dots)d.hidden=false;const first=dots.find(d=>d.getBoundingClientRect().left-left<1);if(first)first.hidden=true;
   return m.scrollHeight<=m.clientHeight+1};
  for(const m of lines.filter(m=>m.offsetHeight>28||m.querySelector('[hidden]')||m.querySelector('.pu-s').textContent!==m.querySelector('.pu-s').dataset.full)){let most=m.querySelector('.pu-s').dataset.full.length;if(set(m,most))continue;
-  let low=8;while(most-low>1){const n=low+most>>1;if(set(m,n))low=n;else most=n}set(m,low)}}
+  let low=8;while(most-low>1){const n=low+most>>1;if(set(m,n))low=n;else most=n}set(m,low)}
+ for(const s of puView.querySelectorAll('.pu-t[aria-expanded=false]>span')){const full=s.dataset.full;s.textContent=full;let low=1,most=full.length;if(s.scrollWidth<=s.clientWidth)continue;
+  while(most-low>1){const n=low+most>>1;s.textContent=puShort(full,n);if(s.scrollWidth<=s.clientWidth)low=n;else most=n}s.textContent=puShort(full,low)}}  /* cut here, not by CSS: that leaves a gap before "and 1 more" */
 const puSure=html`<span class="pu-q">${t('Not sure')}</span>`;
 const puFrom=(k,what)=>k.how==='worked out'?k.return_days?t(k.from==='delivery'?['{} day from delivery','{} days from delivery']:['{} day from the order','{} days from the order'],k.return_days):
  k.warranty_months?k.warranty_months%12?t(k.from==='delivery'?['{} month from delivery','{} months from delivery']:['{} month from the order','{} months from the order'],k.warranty_months):t(k.from==='delivery'?['{} year from delivery','{} years from delivery']:['{} year from the order','{} years from the order'],k.warranty_months/12):'':'';
@@ -36,7 +38,7 @@ const puRole=p=>({order:t('Order'),invoice:t('Invoice'),receipt:t('Receipt'),ref
 const puComing=r=>(r.parcels||[]).filter(i=>i.state!=='delivered'&&i.state!=='returned');
 const puUrgent=i=>({pickup:0,out:1}[i.state]??2)+(i.expected||'9999');
 function puWay(r){const i=puComing(r).sort((a,b)=>puUrgent(a)<puUrgent(b)?-1:1)[0]||{},shop=r.supplier||puCarrier(i),day=i.expected,at=i.at&&puDay(i.at),late=day&&day<puData.today,track=puTrack(i),place=puShort(i.place||'',innerWidth<560?20:30);
- if(i.state==='pickup')return [[shop,i.place?i.code?t('At {0}, code {1}',place,i.code):t('At {}',place):i.code?t('Code {}',i.code):t('Waits at a pickup point')],t('Pick up'),i.until?t('by {}',puDay(i.until,true)):'','soon'];
+ if(i.state==='pickup')return [[shop,i.place?i.code?t('At {0}, code {1}',place,i.code):t('At {}',place):i.code?t('Code {}',i.code):t('Waits at a pickup point')],t('Pick up'),i.until?t('by {} (a day)',puDay(i.until,true)):'','soon'];
  if(i.state==='out')return [[shop,t('Out for delivery'),track],i.at.slice(0,10)===puData.today||day===puData.today?t('Today'):day&&!late?puDay(day,true):at,'','go'];
  const said=i.state==='delayed'?t('Delayed on {}',at):i.state==='problem'?t('Something went wrong on {}',at):i.state==='shipped'?t('Shipped {}',at):t('Ordered {}',puDay(r.bought_on));
  if(late||!day&&i.state==='delayed'||i.state==='problem')return [[shop,said,track],late?t('Late'):i.state==='problem'?t('Problem'):t('Delayed'),late?t('was due {}',puDay(day)):'','bad'];
@@ -60,7 +62,7 @@ function puSubs(r){const ahead=d=>d&&d>=puData.today,soon=d=>ahead(d)&&puDays(d)
 const PU={way:puWay,back:puBack,kept:puKept,subs:puSubs,all:puAll};
 
 function puRow(r,kind){const[meta,value,small,cls='',links=[]]=PU[kind](r),key=kind+':'+r.id,open=puOpen===key,name=puName(r),[a,thing,b]=puNamed(r);
- return html`<li data-pu="${key}"><div class="pu-line"><div><button type="button" class="pu-t" aria-expanded="${open}" translate="no">${a}<span>${thing}</span>${b}</button>${puMeta(meta)}${links.length?html`<span class="pu-links">${links}</span>`:''}</div>
+ return html`<li data-pu="${key}"><div class="pu-line"><div><button type="button" class="pu-t" aria-expanded="${open}" aria-label="${name}" translate="no">${a}<span data-full="${thing}">${thing}</span>${b}</button>${puMeta(meta)}${links.length?html`<span class="pu-links">${links}</span>`:''}</div>
  <div class="pu-r ${cls}">${value}${small?html`<small>${small}</small>`:''}</div><button type="button" class="pu-x" data-pu-off title="${t('Not right')}" aria-label="${t('Not right: {}',name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>${open?puInside(r,kind):''}</li>`}
 // The opened line: each thing known, with the message it is from
 const puFact=(facts,name,...value)=>facts.push(html`<dt>${name}</dt><dd>${value}</dd>`),puBy=event=>event?html` · ${puMail(event,t('Email'))}`:'';
@@ -74,32 +76,37 @@ function puInsideSubs(r){const facts=[],add=(...a)=>puFact(facts,...a),worked=x=
  if(r.next?.day>=puData.today&&!r.canceled)add(t('Next charge'),puDay(r.next.day,true),worked(r.next));
  if(r.ends)add(r.trial?t('Trial ends'):t('Contract ends'),puDay(r.ends,true));
  if(r.notice_by)add(t('Cancel by'),puDay(r.notice_by,true));
- if(n.length)add(t('Number'),html`<bdi translate="no">${n.join(' · ')}</bdi>`);
+ if(n.length)add(t('Number (a reference)'),html`<bdi translate="no">${n.join(' · ')}</bdi>`);
  if(r.usage)add(t('Used'),(+r.usage.usage).toLocaleString(DL)+' '+(r.usage.unit||''),r.usage.usage_to?html` <small>${t('{} to {}',puDay(r.usage.usage_from||r.usage.usage_to),puDay(r.usage.usage_to))}</small>`:'');
  if(r.charges.length>1)add(t('Payments'),r.charges.slice(-4).reverse().map(c=>html`<span>${puMail(c.event,puDay(c.on))} <small>${puMoney(c.total,c.currency)}</small></span>`));
- add(t('Emails'),puEmails(r,puFiles[r.id]));
+ const paid=new Set(r.charges.length>1?r.charges.slice(-4).map(c=>c.event):[]),files=puFiles[r.id],mails=r.papers.filter(p=>!paid.has(p.event)||files?.[p.event]?.length);if(mails.length)add(t('Emails'),puEmails({papers:mails},files).reverse());
  const pick=(to,label)=>html`<button type="button" class="${to?'ghost':'quiet'}" data-pu-choose="${to}">${label}</button>`;
  return html`<div class="pu-in"><dl>${facts}</dl>${r.choice==='cancel'&&way?html`<div class="pu-ask">${way.to?html`<label>${t('A draft to {} asks them to cancel it. It goes only when you send it.',way.to)}</label><button type="button" class="primary" data-pu-write>${t('Review and send')}</button>`:''}${way.link?html`<a class="pu-a" href="${safeURL(way.link)}" target="_blank" rel="noreferrer">${t('Open their cancel page')} ↗</a>`:way.to?'':html`<label>${t('Cancel it in their app or on their site.')}</label>`}</div>`:''}
  <div class="pu-ask">${r.kind!=='subscription'||r.canceled?'':r.choice?html`<span>${r.choice==='keep'?t('Kept'):t('Canceling')}</span>${pick('',t('Undo'))}${r.choice==='cancel'&&!way?pick('cancel',t('Show how to cancel')):''}`:html`${pick('keep',t('Keep'))}${pick('cancel',t('Cancel it'))}`}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div></div>`}
 function puInside(r,kind){if(kind==='subs')return puInsideSubs(r);const facts=[],add=(...a)=>puFact(facts,...a),from=puBy,many=(r.items||[]).length>1,files=puFiles[r.id];
  if(r.supplier)add(t('Shop'),html`<bdi translate="no">${r.supplier}</bdi>`);
- if(many)add(t('Items'),r.items.map(i=>html`<span><bdi translate="no">${i.name}</bdi>${i.qty>1?' × '+i.qty:''}${i.price?html` <small>${puMoney(i.price,r.currency)}</small>`:''}</span>`));
+ if(many)add(t('Items (an order)'),r.items.map(i=>html`<span><bdi translate="no">${i.name}</bdi>${i.qty>1?' × '+i.qty:''}${i.price?html` <small>${puMoney(i.price,r.currency)}</small>`:''}</span>`));
  add(t('Bought'),puDay(r.bought_on),r.bought_by==='mail'?html` <small>${t('the day of the email')}</small>`:'');
- if(r.number)add(t('Number'),html`<bdi translate="no">${r.number}</bdi>`);
+ if(r.number)add(t('Order number'),html`<bdi translate="no">${r.number}</bdi>`);
  if(r.total)add(t('Total'),puMoney(r.total,r.currency),r.paid?html` · ${t('paid {}',puDay(r.paid.on))}${from(r.paid.event)}`:'');
  for(const x of r.refunds||[])add(t('Refunded'),puMoney(x.total,x.currency),' · ',puDay(x.on),from(x.event));
- for(const i of r.parcels||[])add(puCarrier(i),[i.number&&html`<bdi translate="no">${i.number}</bdi>`,i.state==='delivered'?t('Delivered {}',puDay(i.delivered_on||i.at)):i.state==='returned'?t('Sent back'):i.expected?t('Expected {}',puDay(i.expected,true)):'',i.says?html`“${i.says}”`:'',puTrack(i)].filter(Boolean).map((x,n)=>html`${n?' · ':''}${x}`),from(i.event));
- for(const[k,name]of[['return',t('Can go back')],['warranty',t('Warranty')]])if(r[k])add(name,r[k].day?t('until {}',puDay(r[k].day)):'',puFrom(r[k])?html`${r[k].day?' · ':''}${puFrom(r[k])}`:r[k].how==='owner'?html` <small>${t('corrected')}</small>`:'',from(r[k].event));
+ for(const i of r.parcels||[])add(puCarrier(i),[i.number&&html`<bdi translate="no">${i.number}</bdi>`,i.state==='delivered'?t('Delivered {}',puDay(i.delivered_on||i.at)):i.state==='returned'?t('Sent back'):i.expected?t('Expected {}',puDay(i.expected,true)):'',i.state==='pickup'&&i.place&&html`<bdi translate="no">${i.place}</bdi>`,i.state==='pickup'&&i.code&&t('Code {}',i.code),i.state==='pickup'&&i.until&&t('by {} (a day)',puDay(i.until,true)),i.says?html`“${i.says}”`:'',puTrack(i),i.event&&puMail(i.event,t('Email'))].filter(Boolean).map((x,n)=>html`${n?' · ':''}${x}`));
+ for(const[k,name]of[['return',t('Can be returned')],['warranty',t('Warranty')]])if(r[k])add(name,r[k].day?t('until {}',puDay(r[k].day)):'',puFrom(r[k])?html`${r[k].day?' · ':''}${puFrom(r[k])}`:r[k].how==='owner'?html` <small>${t('corrected')}</small>`:'',from(r[k].event));
  const serial=(r.items||[]).filter(i=>i.serial);if(serial.length)add(t('Serial number'),serial.map(i=>html`<span><bdi translate="no">${i.serial}</bdi>${many?html` <small>${i.name}</small>`:''}</span>`));
  add(t('Emails'),puEmails(r,files));
- return html`<div class="pu-in"><dl>${facts}</dl>${r.return&&!r.return.day?html`<form class="pu-ask" data-pu-until="return_by"><label for="pu-until">${t('Last day it can go back')}</label><input type="date" id="pu-until" required min="${r.bought_on}"><button class="ghost">${t('Save')}</button></form>`:''}
+ return html`<div class="pu-in"><dl>${facts}</dl>${r.return&&!r.return.day?html`<form class="pu-ask" data-pu-until="return_by"><label for="pu-until">${t('Last day to return it')}</label><input type="date" id="pu-until" required min="${r.bought_on}"><button class="ghost">${t('Save')}</button></form>`:''}
  <div class="pu-ask">${r.unconfirmed?html`<button type="button" class="ghost" data-pu-mine>${t('This is mine')}</button>`:''}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div></div>`}
 
 const puMoreRow=(text,attr,arg)=>html`<li><button type="button" class="pu-more" ${attr==='section'?html`data-pu-section="${arg}"`:html`data-pu-next`}>${text}</button></li>`;
 const PU_FEW={way:5,back:3,kept:3,subs:5},puWhole=new Set();
-function puSection(kind,name){const s=puData[kind];if(!s.rows.length)return '';const few=puWhole.has(kind)?s.rows:s.rows.slice(0,PU_FEW[kind]);
+function puSection(kind,name){const s=puData[kind];if(!s.rows.length)return '';const few=puWhole.has(kind)||s.n===PU_FEW[kind]+1&&!s.more?s.rows:s.rows.slice(0,PU_FEW[kind]);  /* one more is shown, not offered */
  return html`<section><h3>${name} <span>${s.n}${s.more?'+':''}</span>${s.yearly?.length?html`<small>${t('About {} a year',andList(s.yearly.map(([c,v])=>puMoney(Math.round(v),c).replace(/[.,]00(?=\D*$)/,''))))}</small>`:''}</h3><ul class="pu-list">${few.map(r=>puRow(r,kind))}${s.n>few.length?puMoreRow(t('Show all {}',s.more?'':s.n).trim(),'section',kind):''}</ul></section>`}
-const puReading=()=>puData.reading?html`<div class="pu-box" role="status"><strong>${t('Reading your mail')}</strong><p>${puData.reading.to?t('Back to {} so far. The rest of the past year follows over the next weeks.',puDay(puData.reading.to)):t('The past year comes in over the next weeks.')}</p></div>`:'';
+// When the rest is in, by the pace so far (machine/admin/pace.py)
+function puRest({by,waits}){if(waits)return t('It goes on when your AI plan has room again.');const at=new Date(by||NaN),day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()),n=Math.round((day(at)-day(new Date()))/864e5);
+ return at-Date.now()<36e5?t('The rest of the past year follows within the hour.'):n<1?t('The rest of the past year follows today.'):n===1?t('The rest of the past year follows tomorrow.'):n<15?t(['The rest of the past year follows in about {} day.','The rest of the past year follows in about {} days.'],n):t('The rest of the past year follows over the next weeks.')}
+// While it reads, what it found shows up by itself; not under someone who fills something in. Lists opened further stay open
+setInterval(()=>{if(puData?.reading&&!document.hidden&&!$('#admin').hidden&&!$('#pu-top')?.contains(document.activeElement?.closest('input,textarea,select')))puLoad(true)},15e3);
+const puReading=()=>puData.reading?html`<div class="pu-box" role="status"><strong>${t('Reading your mail')}</strong><p>${puData.reading.to?t('Back to {} so far.',puDay(puData.reading.to))+' ':''}${puRest(puData.reading)}</p></div>`:'';
 function puLists(){const rows=(puFound||puData.all).rows;if(puFound&&!rows.length)return html`<div class="pu-box"><p>${t('Nothing found')}</p></div>`;
  if(puFound)return html`<ul class="pu-list">${rows.map(r=>puRow(r,'all'))}</ul>`;
  const months=[];for(const r of rows){const m=r.bought_on.slice(0,7);if(months.at(-1)?.[0]!==m)months.push([m,[]]);months.at(-1)[1].push(r)}
@@ -108,12 +115,16 @@ function puLists(){const rows=(puFound||puData.all).rows;if(puFound&&!rows.lengt
 function puDraw(){const d=puData,any=d.all.rows.length||d.way.rows.length||d.back.rows.length||d.kept.rows.length||d.subs.rows.length;
  if(!any){setHTML(puView,html`<div class="pu">${d.reading?puReading():html`<div class="pu-box pu-none"><img src="brand/wave.webp" alt=""><p><strong>${t('Nothing here yet')}</strong>${t('Orders, parcels, returns, warranties and subscriptions from your email show up here by themselves.')}</p></div>`}</div>`);return}
  if(!$('#pu-all'))setHTML(puView,html`<div class="pu"><div class="pu" id="pu-top"></div><section id="pu-all"><h3>${t('All purchases')} <span id="pu-n"></span></h3><input class="pu-find" id="pu-find" type="search" autocomplete="off" placeholder="${t('Search a thing, a shop or a number')}" aria-label="${t('Search purchases')}"><div id="pu-list" aria-live="polite"></div></section></div>`);
- const top=$('#pu-top');setHTML(top,html`${puReading()}${puSection('way',t('On its way'))}${puSection('back',t('Can go back'))}${puSection('kept',t('Under warranty'))}${puSection('subs',t('Subscriptions and contracts'))}`);top.hidden=!top.childElementCount;puListDraw()}
+ const top=$('#pu-top');setHTML(top,html`${puReading()}${puSection('way',t('On its way'))}${puSection('back',t('Can be returned'))}${puSection('kept',t('Under warranty'))}${puSection('subs',t('Subscriptions and contracts'))}`);top.hidden=!top.childElementCount;puListDraw()}
 addEventListener('resize',puFit);document.fonts?.addEventListener('loadingdone',puFit);
 function puListDraw(){$('#pu-n').textContent=puFound?puFound.rows.length+(puFound.more?'+':''):'';setHTML($('#pu-list'),html`${puLists()}`);puFit()}
-async function puLoad(){const ask=++puAsk;HELP_FOR.admin='admin';KB_LISTS.admin='#admin .pu-t';helpLink();if(!puData)lateShow(()=>{if(!puData&&ask===puAsk)setHTML(puView,html`<p class="pager-loading" role="status">${t('Loading…')}</p>`)});
- try{const got=await puPost({op:'page'});if(ask!==puAsk)return;puData=got;puWhole.clear();if(puFound)puFind();puDraw()}
- catch(e){if(ask!==puAsk)return;puOops(e);if(!puData)setHTML(puView,html`<div class="pu-box"><p>${e.message}</p><p><button type="button" class="pu-a" data-pu-again>${t('Try again')}</button></p></div>`)}}
+// A refresh keeps what "Show all" and "Show more" brought: the new rows go on top of the purchases already there
+async function puKeepOpen(got){const old=puData.all.rows,last=got.all.rows.at(-1),fresh=new Set(got.all.rows.map(r=>r.id)),at=r=>r.bought_on+' '+r.id;
+ if(last&&got.all.next&&old.length&&at(old.at(-1))<at(last))got.all={rows:[...got.all.rows,...old.filter(r=>!fresh.has(r.id)&&at(r)<at(last))],next:puData.all.next};
+ for(const kind of puWhole)if(got[kind].n>got[kind].rows.length)got[kind]=await puPost({op:'section',kind})}
+async function puLoad(quiet){const ask=++puAsk;HELP_FOR.admin='admin';KB_LISTS.admin='#admin .pu-t';helpLink();const early=puData?()=>{}:lateShow(()=>{if(!puData&&ask===puAsk)setHTML(puView,html`<p class="pager-loading" role="status">${t('Loading…')}</p>`)});
+ try{const got=await puPost({op:'page'});early();if(quiet===true&&puData)await puKeepOpen(got);if(ask!==puAsk)return;puData=got;if(quiet!==true)puWhole.clear();if(puFound)puFind();puDraw()}
+ catch(e){early();if(ask!==puAsk)return;if(puData)return quiet===true?errCaught(e):puOops(e);errCaught(e);setHTML(puView,html`<div class="pu-box" role="alert"><p>${e.message}</p><p><button type="button" class="pu-a" data-pu-again>${t('Try again')}</button></p></div>`)}}
 async function puFind(){const text=$('#pu-find').value.trim(),ask=++puFindAsk;if(!text){puFound=null;return puListDraw()}
  try{const got=await puPost({op:'search',text});if(ask===puFindAsk){puFound=got;puListDraw()}}catch(e){if(ask===puFindAsk)puOops(e)}}
 const puOf=el=>{const key=el.closest('[data-pu]')?.dataset.pu;if(!key)return null;const at=key.indexOf(':'),kind=key.slice(0,at),id=key.slice(at+1);return {key,kind,id,r:[...(puFound?.rows||[]),...(kind==='all'?puData.all:puData[kind]).rows].find(x=>x.id===id)}};

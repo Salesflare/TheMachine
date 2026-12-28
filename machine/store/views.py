@@ -11,6 +11,7 @@ import time
 import urllib.request
 
 from machine.agents import jobs as agent_jobs
+import linkedin_sequences
 from machine.people import bounces
 from machine.setup import browser_login
 from machine.meetings import calendar_clashes
@@ -117,9 +118,10 @@ CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'd
                'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'result_files', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
                'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
 CARD_KEEP_S = 120
-# Of those, what nearly every message changes: when nothing else did, the to-dos' own reads of it are made again and
-# compared (stamps.Reads), and their views stay when none found anything new.
-CARD_READS = ('events', 'graph_events')
+# Of those, what changes all day, with nearly every message or round of the Fleet (fleet_meta: when it last asked, what it
+# sent): when nothing else did, the to-dos' own reads of it are made again and compared (stamps.Reads), and their views
+# stay when none found anything new.
+CARD_READS = ('events', 'graph_events', 'fleet_meta')
 CARDS = stamps.Kept(4, word='cards')
 
 
@@ -268,6 +270,9 @@ def chat_view(kind, m, body, occurred_at):
         name = str(m.get('channel_name') or '')
         dm = m.get('conversation_type') == 'dm' or name.startswith('DM ')
         out.update(chat=name[3:].strip() if dm and name.startswith('DM ') else ('#' + name if name else ''), dm=dm)
+        ts, thread = str(m.get('message_ts') or ''), str(m.get('thread_ts') or '')
+        # its own stamp, and a thread reply's first message by its stamp: replies show under it (chatThreadHTML)
+        out.update({'slack_ts': ts} if ts else {}, **({'slack_thread': thread} if thread and thread != ts else {}))
     elif kind in ('intercom.conversation', 'fleet.intercom'):
         out['chat'] = message_view.intercom_customer(m) or m.get('from_name') or m.get('from') or ''
         turns = message_view.intercom_turns(m, body, occurred_at)
@@ -860,7 +865,7 @@ class ViewsStore(ConversationStore):
             unplaced=suggestion.get('origin')=='owner' and not suggestion.get('area') and bool(owner_area_open(db,suggestion['id']))
             extra['scope']=None if unplaced or todo_areas.machine_own(suggestion['account_ids'], self.accounts, suggestion.get('area')) else suggestion_scope(suggestion['account_ids'], self.accounts, suggestion.get('area'))
             extra['area']=todo_areas.current(suggestion['account_ids'], self.accounts, suggestion.get('area'))  # More, Move to: the other areas
-            if unplaced:extra['area_open']=True  # Details: Not sure yet
+            if unplaced:extra['area_open']=True  # Details: Not placed yet
             elif extra['area'] and suggestion.get('status') in gap_note.OPEN_STATUSES:
                 hint=area_hint(db,suggestion,self.accounts,extra['area'],pre and pre.get('areas'))  # Change area starts on where its people point
                 if hint:extra['area_hint']=hint
@@ -1504,7 +1509,7 @@ class ViewsStore(ConversationStore):
                 channel_health = {'crm_sync': crm_sync_health(account, state)}
             if account.get('service') == 'linkedin' and not account.get('shared') and (
                     feature_flags.on(self.config, 'linkedin_sequences') or feature_flags.linkedin_welcome_on(self.config)):
-                channel_health = {'li_welcome': True}  # the welcome's card (machine/people/linkedin_welcome.py), or its sequences while that flag is on
+                channel_health = {'li_welcome': True, 'li_paused': linkedin_sequences.paused(db, account['id'], self.config)}  # the welcome's card (machine/people/linkedin_welcome.py), or its sequences while that flag is on
             if account.get('service') == 'linkedin' and feature_flags.on(self.config, 'linkedin_catch_up') and (off := linkedin_catch_up.stopped(db, account)):
                 channel_health['catch_up_off'] = i18n.t('LinkedIn refused three times in a row, so job changes and birthdays are no longer read.') if off == 'refused' else i18n.t(
                     'LinkedIn asked to sign in or for a check, so job changes and birthdays aren’t read. Sign in to LinkedIn again.')

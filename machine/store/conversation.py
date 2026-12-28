@@ -81,12 +81,6 @@ def thread_start(anchor, older):
     return {**dict(first), 'account_id': anchor['account_id'], 'kind': anchor['kind']}
 
 
-def in_thread(views, ids):
-    """The views of a Slack thread's messages marked thread: true, so the viewer shows where the thread begins after
-    the channel's messages before it."""
-    return [{**v, 'thread': True} if v.get('event_id') in ids else v for v in views]
-
-
 def reaching(rows, ids, size, lead=0):
     """How many of `rows` (nearest the anchor first) to show: `size`, or as many as it takes to reach the furthest of
     `ids` among them and `lead` more."""
@@ -219,27 +213,22 @@ class ConversationStore:
             start = thread_start(anchor, older)
             if before is not None:
                 cursor = context_cursor(db, anchor, before, start)
-                thread = set()
                 if start and (cursor['id'] == start['id'] or not thread_reply(cursor)):  # past the thread: the channel before it
                     rows = self.conversation_ids(db, start, 'before', cursor)
                     page, earlier = list(reversed(rows[:EARLIER_PAGE])), len(rows) > EARLIER_PAGE
                 else:
                     rows = self.conversation_ids(db, anchor, 'before', cursor)
                     page, earlier = list(reversed(rows[:EARLIER_PAGE])), len(rows) > EARLIER_PAGE
-                    if start:
-                        thread = {r['id'] for r in page}
                     if start and not earlier:
                         lead, earlier = self.channel_lead(db, start)
                         page = lead + page
-                return {'event_id': anchor['id'], 'before': in_thread(self.event_views([r['id'] for r in page]), thread), 'after': [], 'earlier': earlier}
+                return {'event_id': anchor['id'], 'before': self.event_views([r['id'] for r in page]), 'after': [], 'earlier': earlier}
             later = self.conversation_ids(db, anchor, 'after')
             later = later[:reaching(later, also, AFTER_MAX)]
             near = older[::-1]
-            thread = set()
             if start:
                 size = reaching(near, also, THREAD_MAX)
                 shown, earlier = older[-size:], len(older) > size
-                thread = {r['id'] for r in shown}
                 if not earlier:
                     lead, earlier = self.channel_lead(db, start)
                     shown = lead + shown
@@ -248,7 +237,7 @@ class ConversationStore:
                 shown = older[-reaching(near, also, size, BEFORE_MIN):] if older else []
                 earlier = len(older) > len(shown)
             rest = self.other_threads(db, anchor, also, {r['id'] for r in shown + later})
-        return {'event_id': anchor['id'], 'before': in_thread(self.event_views([r['id'] for r in shown]), thread),
+        return {'event_id': anchor['id'], 'before': self.event_views([r['id'] for r in shown]),
                 'after': self.event_views([r['id'] for r in later]), 'earlier': earlier,
                 **({'rest': [{**found, **{side: self.event_views(found[side]) for side in ('before', 'after')}} for found in rest]} if rest else {})}
 

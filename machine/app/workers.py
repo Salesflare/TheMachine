@@ -28,7 +28,7 @@ import help_topics
 from machine.sources import imap_mail
 from machine.people import linkedin_connections
 import linkedin_sequences
-from machine.app import booking_link, joined_calls, reconnect_asks
+from machine.app import booking_link, joined_calls, reconnect_asks, sequence_stops
 from machine.browser import AGENT_DB
 from machine.runs import quotes_left
 from machine.cards import deadline_end, deadline_of
@@ -138,7 +138,7 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
-               'own_loop_browser', 'prompt_cut', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
+               'own_loop_browser', 'do_it_quicker', 'prompt_cut', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
                'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto', 'linkedin_catch_up')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
@@ -518,6 +518,12 @@ class WorkersApp:
                     said_days.walk(self.store.connect)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('days in messages error=%s', type(error).__name__)
+            try:  # text without spaces (Japanese, Chinese, Thai) found by the words in it, older messages too (machine/unspaced.py)
+                with cpu.step('unspaced'):
+                    from machine.app import unspaced_step
+                    unspaced_step.step(self.store, self.stop.is_set)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('text without spaces error=%s', type(error).__name__)
             try:  # the documents in messages, older ones back from the newest, a few seconds each ten minutes (machine/graph/doc_links.py)
                 with cpu.step('doc_links'):
                     from machine.graph import doc_links
@@ -770,14 +776,24 @@ class WorkersApp:
         while not self.stop.wait(linkedin_sequences.PASS_SECONDS):
             if not linkedin_sequences.account(self.config) or not (
                     feature_flags.on(self.config, 'linkedin_sequences') or feature_flags.linkedin_welcome_on(self.config)):
+                self.sequence_todos()  # one from before closes itself
                 continue
             try:
                 did = linkedin_sequences.step(self.store.connect, self.config)
             except Exception as error:  # noqa: BLE001 - the next step tries again; never stops the service
                 LOG.error('linkedin sequences error=%s', type(error).__name__)
                 continue
+            finally:
+                self.sequence_todos()
             if did and not did.get('wait'):
                 LOG.info('linkedin sequences %s', json.dumps(did, sort_keys=True))
+
+    def sequence_todos(self):
+        """The to-dos about sequences that stopped by themselves (machine/app/sequence_stops.py)."""
+        try:
+            sequence_stops.todos(self.store, self.config)
+        except Exception as error:  # noqa: BLE001 - looked at again with the next pass
+            LOG.error('sequence to-dos error=%s', type(error).__name__)
 
     def background_spaced(self):
         """At most one background turn beyond the first look per BACKGROUND_GAP_SECONDS. While one of The Machine's own

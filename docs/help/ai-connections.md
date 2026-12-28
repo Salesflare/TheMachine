@@ -175,7 +175,7 @@ Either way your Machine decides. Only an AI you approved on its page gets in, wi
 
 A connection sees only its area. Work covers your work accounts' to-dos and promises, work people, companies, projects and your Work Fleet's team brief. Personal covers the rest. Message text stays on your Machine unless you turn on **Messages**: without it, an AI sees a to-do's sources by sender, subject and date only.
 
-A to-do whose **Area** still says **Not sure yet** is only there for a connection with both areas, until it is placed.
+A to-do whose **Area** still says **Not placed yet** is only there for a connection with both areas, until it is placed.
 
 Teammates' Team Graph records never go to an outside AI.
 

@@ -29,13 +29,17 @@ It works on a Machine on your own computer, once Gmail or Google Calendar is con
 1. In the dashboard: **Connections**, **Analytics**, Google Search Console. On your own computer, `assistant connect search_console` does the same.
 2. Keep **Work** (or pick **Personal**) and press **Connect**.
 3. Pick the Google account you open Search Console with, press **Open Google** and allow access there.
-4. Pick your sites. When Search Console has a whole domain, its separate addresses are part of it and aren't listed.
+4. Tick the sites to follow, as many as you like, and press **Follow**. The ones with clicks in the last 28 days are ticked already.
+
+A **Domain property** is a whole domain with all its addresses. A **URL prefix** is only what starts with that exact address. An address inside a domain in your list stands below it, unticked: the domain's numbers count its visits already. Tick it too to also see it by itself. Each keeps its own numbers, so don't add them up.
 
 In a browser on the Machine's own computer, it goes on by itself once you've allowed access. On your phone or another computer, your browser ends on a page that doesn't open. That's right: copy that page's address, go back to the dashboard and press **Paste**. Closed Google's page, or came back late? The setup is still open: press **Open Google again**.
 
 If it says the Search Console API is off in your Google Cloud project, press **Open Google Cloud** there. Sign in with the account that made your Google app, press **Enable**, wait a minute, then press **Try again**. If Google ends the sign-in later, Search Console in **Connections** asks you to sign in again.
 
-To follow other sites, open Search Console in **Connections**, **Details**, and press **Reconnect**.
+## Change your sites
+
+Open Search Console in **Connections**, **Details**, and press **Change** next to **Sites**. You don't sign in again. A site you untick gets nothing new, and what's here stays. **Reconnect** is only for signing in again.
 
 ## Remove it
 

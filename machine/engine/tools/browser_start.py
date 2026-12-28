@@ -116,15 +116,15 @@ def ready(where, openclaw=None, config=None):
         if answers(where.base, 5):
             return False
         raise Unsure('OpenClaw did not start the browser.')
-    chrome = where.chrome or next((c for c in map(shutil.which, CHROMES) if c), None)
-    if not chrome or os.name != 'posix':
+    program = chrome(where)
+    if not program or os.name != 'posix':
         raise Unsure('There is no Chrome to start here.')
     where.folder.mkdir(parents=True, exist_ok=True)
     with (where.folder.parent / 'the-machine.lock').open('a') as lock, contextlib.suppress(BlockingIOError):
         portable.lock(lock, blocking=False)
         if held(where.folder):
             raise Unsure('Another Chrome has the assistant’s browser profile, or that can’t be told.')
-        begin([chrome, f'--remote-debugging-port={urllib.parse.urlsplit(where.base).port}', f'--user-data-dir={where.folder}', *FLAGS,
+        begin([program, f'--remote-debugging-port={urllib.parse.urlsplit(where.base).port}', f'--user-data-dir={where.folder}', *FLAGS,
                *(('--headless=new', '--disable-gpu') if where.headless else ()), 'about:blank'])
         if wait(where.base):
             return not looked_at(where, config)
@@ -180,9 +180,14 @@ def busy(where, closed=()):
         return True
 
 
+def chrome(where):
+    """The Chrome to start: the one OpenClaw's settings name, else the first one on this computer. None without one."""
+    return where.chrome or next((c for c in map(shutil.which, CHROMES) if c), None)
+
+
 def can(where):
     """Whether we could start it ourselves here, were OpenClaw off."""
-    return bool(where.folder and not where.attached and os.name == 'posix' and (where.chrome or any(map(shutil.which, CHROMES))))
+    return bool(where.folder and not where.attached and os.name == 'posix' and chrome(where))
 
 
 def let_go(where, within=UP):

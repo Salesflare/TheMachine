@@ -46,6 +46,7 @@ const statusFirst=(path,options)=>{const p=path==='api/status'&&typeof statusEar
 // host answered for the Machine (so it never got there). api/status and api/session keep their own waits (refresh),
 // and so do calls with restartWait:false: a decision (it waits on the device, decideOrWait), a read with a kept copy.
 const RESTART_WAIT=45000;
+const PAL_PAGE=Math.random().toString(36).slice(2,10).padEnd(8,'0');  // this page, for its searches as you type (machine/web/newest.py)
 async function request(path,options){const end=Date.now()+RESTART_WAIT,reading=!options?.method||options.method==='GET';
  // Any answer (a decision that went through too) is the Machine reached: not offline any more, and the page catches up
  for(let waited=false;;){try{const d=await requestOnce(path,options);if(netDown){netSet(false);if(typeof refreshWhenReady==='function')refreshWhenReady()}return d}

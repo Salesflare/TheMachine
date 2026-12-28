@@ -25,7 +25,7 @@ import i18n
 import models
 from machine.app.graph_actions import account_services
 from machine.app.obsidian import PREP_NOTES_CHARS
-from machine.app.prep_reads import browsing_block, inline_block, newest, own_held, review_brief, thread_chars
+from machine.app.prep_reads import browsing_block, inline_block, newest, own_held, review_brief, start_outdated, thread_chars
 from machine.app.recall import recall
 from machine.app import booking_link, days_ahead, prep_context, reply_place, start_lookups, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
@@ -878,6 +878,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         kept=None
         if action=='start':
             if getattr(self,'status_helper',False):run_status.warm(self.config)  # what sends it gets ready meanwhile
+            if start_outdated(self,job):  # a message in it changed since: put together again, under a new id (same_start)
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    if db.execute("SELECT 1 FROM preparations WHERE job_id=? AND status='starting'",(job['job_id'],)).fetchone():
+                        preparation_state.start_settled(db,job['job_id'])
+                        preparation_state.start_over(db,job['job_id'],now())
+                LOG.info('preparation starts over job=%s why=message_changed',job['job_id'])
+                return
             with self.store.connect() as db:kept=preparation_state.kept_start(db,request)
         if kept and not start_message.too_long(kept['message'],self.start_limit(kept)):request=kept
         elif action=='start':
@@ -979,7 +987,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # Both the memory log and the skill's evidence use what was actually kept in the prompt.
             memory_rows=memory.rows() if memory else []
             request['_input_event_ids']=[*json.loads(card['event_ids'] or '[]'),card['based_on'],
-                                         *request.pop('_newer_reads',()),*(v['id'] for v in request.get('_inline_reads',())),
+                                         *request.pop('_newer_reads',()),*(v['id'] for v in (*request.get('_inline_reads',()),*request.get('_related_reads',()))),
                                          *(row_id for kind,row_id,*_ in memory_rows if kind=='signal')]
             if memory:request['_memory'],request['_memory_for']=memory_rows,memory.purpose  # a retry resends its first start, with that start's list
             start.mark('text')
@@ -1083,6 +1091,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 details={'run_ended_without_preparation':'The AI run ended without saving a result or a blocker.',
                          'ai_run_timed_out':'The AI run hit its time limit.'}.get(error,'The AI run failed (often a model timeout or overload).')+(
                          ' The automatic retry ended the same way.' if current['auto_retries'] else ' No more automatic retries until something new comes in.')
+                if status=='error' and result.get('reason') in preparation_state.SIGNIN_REASONS and not included(self.config):
+                    reason='Your AI service refused your key or sign-in. Check it in Settings, Model, then tap Try again.'
+                    details='The AI service answered that the key or sign-in isn’t valid.'
                 if unsure:
                     reason='This was cut off in the middle of its last step, and I can’t see whether that step went through. Check it before you tap Try again.'
                 if refused:  # never a turn: the same start would be refused again, so no automatic retry
@@ -1308,6 +1319,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:start.add('related',memory.text('related'),start_message.RELATED,lambda:memory.drop('related'))  # by meaning, or by words without it
         except prep_context.RelatedLate as late:self.related_later(job,start,late)  # it comes with the run's next read
         except Exception as error:LOG.error('related error=%s at=%s',type(error).__name__,fault_where(error))
+        try:self.add_related(start,request,job['suggestion_id'],memory)  # the short ones of that list, whole (start_related.py; off)
+        except Exception as error:LOG.error('related whole error=%s',type(error).__name__)
         notes=''
         try:notes=memory.text('notes');start.add('notes',notes,start_message.RELATED,lambda:memory.drop('notes'))  # the owner's Obsidian notes (ObsidianApp.note_lines)
         except prep_context.NotesLate as late:self.notes_later(job,start,late)
@@ -1543,7 +1556,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             LOG.error('start refused kind=%s error=bridge_missing: the OpenClaw Gateway runs without the personal-assistant-bridge plugin; see its plugin errors at start, then restart it',
                       request.get('kind') or 'preparation')
         if sent.get('action')=='start' and receipt.get('status')=='admitted' and getattr(self,'run_reads',None):
-            self.run_reads.mark(sent['job_id'],sent.get('_inline_reads') or ())  # what the start that went holds (prep_reads.inline_block)
+            self.run_reads.mark(sent['job_id'],[*(sent.get('_inline_reads') or ()),*(sent.get('_related_reads') or ())])  # what the start that went holds (prep_reads.inline_block)
             self.handled_told(sent['job_id'],sent.get('_newer_whole') or ())
             if sent.get('_history_read'):self.start_history_read(sent['job_id'])
         if receipt.get('status')=='admitted' or receipt.get('status') in preparation_state.TERMINAL:

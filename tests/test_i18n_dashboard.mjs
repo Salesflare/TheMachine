@@ -126,6 +126,11 @@ try{
  assert.deepEqual(await page.evaluate(syncs),[catalogText(pt,'Last {} syncs: {} failed',5,2),fillCatalogText(pt['{} signals'].one,1)]);
  assert.equal(await page.evaluate(()=>t('Last signal {}','seg., 26 de out.')),catalogText(pt,'Last signal {}','seg., 26 de out.'));
  await context.close();
+ // A sentence without a translation yet stays whole English on the page, never half read into another frame ("Back to {}", "{} left")
+ locale=view('de');[context,page]=await open('en-US');await page.waitForFunction(()=>document.documentElement.lang==='de');
+ assert.equal(de['Back to {}'],'Zurück zu {}');
+ assert.deepEqual(await page.evaluate(()=>new Promise(done=>{const p=document.createElement('p');p.textContent=t('Back to {} so far, a line nobody translated',9);document.body.append(p);setTimeout(()=>done([p.textContent,i18nLookup('Back to 9')]),50)})),['Back to 9 so far, a line nobody translated','Zurück zu 9']);
+ await context.close();
  // A to-do's title reads as written in every language, wherever it shows: a frame like "Send {}" or "Prepare for {}"
  // never translates its first words ("Отправить the team ..."), also not in a spot that isn't marked translate="no"
  const titles=['Send the team the weekly numbers','Prepare for the demo with the new team','Review'];

@@ -21,7 +21,7 @@ LOG = logging.getLogger('personal-assistant')
 PLACE = {'notion': 'workspace_id'}
 JOINED = ('notion',)  # names its messages by the page or comment itself, so both connections' copies are known as one
 # What a new sign-in says of itself; everything else on a connection is the owner's or the first one's
-SIGNIN = ('transport', 'email', 'handle', 'region', 'workspace_name', 'member_name', 'member_email', *left_accounts.WHO)
+SIGNIN = ('transport', 'email', 'handle', 'region', 'workspace_name', 'member_name', 'member_email', 'brand_ids', *left_accounts.WHO)
 
 
 def same(one, other):
@@ -38,7 +38,13 @@ def same(one, other):
 
 def twin(config, account):
     """The connection already here that reads the same account as this one, the oldest first, else None."""
-    return next((a for a in config.get('accounts') or [] if isinstance(a, dict) and not a.get('retired') and same(a, account)), None)
+    return next((a for a in config.get('accounts') or [] if isinstance(a, dict) and not a.get('retired') and (same(a, account) or _same_brand(config, a, account))), None)
+
+
+def _same_brand(config, kept, account):
+    """A Trakkr connection that brought in one of these brands, also one from before a connection said which it reads."""
+    return kept.get('service') == account.get('service') == 'trakkr' and kept.get('id') != account.get('id') and not received(kept) \
+        and bool((left_accounts.brands(config, kept) or set()) & set(account.get('brand_ids') or ()))
 
 
 def key_file(config, account):

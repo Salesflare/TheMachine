@@ -431,6 +431,17 @@ const ID=c=>c,mmClass=(c,tag)=>[...c.split(' ').filter(x=>x&&x!=='primary'),...(
 // changes beside it, Snooze and the rest in the …. A made doc without a link (Word) has Mark done lead.
 const docMade=(s,a)=>a.kind==='doc_write'&&(a.state||s.action_status)?.status==='sent';
 const docMadeLink=(s,a)=>docMade(s,a)&&safeURL(a.url||(a.state||s.action_status)?.url)||'';
+// LinkedIn sequences that stopped by themselves (machine/app/sequence_stops.py): Resume, or LinkedIn's sign-in window. A
+// security check needs both: Open LinkedIn leads until it was pressed, then Resume.
+const seqOpened=new Set(),seqLeads=s=>{const {sequences:why,account}=s.reconnect,
+ open=k=>html`<button class="${k('primary','button')}" data-signin="${account}" data-seq-open="${s.id}">${t(why==='signed-out'?'Sign in to LinkedIn':'Open LinkedIn')}</button>`,
+ go=k=>html`<button class="${k('primary','button')}" data-seq-resume="${s.id}">${t('Resume')}</button>`;
+ return why==='signed-out'?[open]:why!=='security-check'?[go]:seqOpened.has(s.id)?[go,open]:[open,go]};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-seq-open],[data-seq-resume]');if(!b)return;
+ if(b.dataset.seqOpen){seqOpened.add(b.dataset.seqOpen);render();return}
+ const s=(state.suggestions||[]).find(x=>x.id===b.dataset.seqResume);if(!s?.reconnect)return;b.disabled=true;
+ try{await sharePost('linkedin_sequences_resume',{why:s.reconnect.sequences,account:s.reconnect.account});toast(t('Resumed'));await refresh()}
+ catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
 // a goal's question or test: answered on it, never "done" (todos-goal.js)
 function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal||s.experiment)choices=choices.filter(([c])=>c!=='complete');
  const skill=skillLead(s),copy=copyLead(s,smart)||skill,asked=moveAsk(s)||useAsk(s)||connectAsk(s);
@@ -441,6 +452,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal||s.exp
  // A second-hand search the site stopped: Open (its search in The Machine's browser, todos-secondhand.js) leads, Mark done beside it
  else if(shStopped(s))smartButtons=[k=>html`<button type="button" class="${k('primary','button')}" data-sh-open="${s.id}">${t('Open')}</button>`,...smartButtons];
  else if(s.reorder&&self.roGo)smartButtons=[roGo(s)];
+ else if(s.reconnect?.sequences&&!closed(s))smartButtons=[...seqLeads(s),...smartButtons];
  // Reconnect: a hosted Machine's sign-in under + Add; a self-hosted one's is its source's, as on its Connections card
  else if(s.reconnect&&!closed(s))smartButtons=[k=>state.manage_url?html`<button class="${k('primary','button')}" data-hosted-reconnect="${s.reconnect.provider}" data-email="${s.reconnect.email}"${s.reconnect.personal?html` data-personal="1"`:''}>${t('Reconnect')}</button>`
   :html`<button class="${k('primary','button')}" data-reconnect="${s.reconnect.source||''}" data-account="${s.reconnect.account||''}" data-signin-source="${s.reconnect.provider}"${s.reconnect.personal?html` data-personal="1"`:''}>${t('Reconnect')}</button>`,...smartButtons];
@@ -629,7 +641,7 @@ const areaOrg=id=>(state.areas||[]).find(a=>a.id===id)?.name||String(id).slice(5
 const areaName=id=>id==='personal'?t('Personal'):manyWork()?t('Work at {}',areaOrg(id)):t('Work');
 const moveText=id=>id==='personal'?t('Move to Personal'):manyWork()?t('Move to Work at {}',areaOrg(id)):t('Move to Work');
 const movedText=id=>id==='personal'?t('Moved to Personal'):manyWork()?t('Moved to Work at {}',areaOrg(id)):t('Moved to Work');
-// area_open: the owner gave none and nothing placed it yet: Not sure yet, and any of them can be picked
+// area_open: the owner gave none and nothing placed it yet: Not placed yet, and any of them can be picked
 const moveTargets=s=>!s.area||closed(s)?[]:(state.areas||[]).filter(a=>s.area_open||a.id!==s.area);
 // Personal as a chip on its line, under All (Work is the default, and the Work or Personal filter says it already);
 // Area under Details shows either and changes it (the picker).
@@ -783,7 +795,7 @@ function techPanel(s,ask){return s.preparation_status==='blocked'&&s.preparation
 // line: its area when it can't move (Work isn't on the line), how it repeats in full, and who added it (with when).
 function cardFields(s){const f=(k,v,attr)=>html`<div><dt>${t(k)}</dt><dd><button type="button" class="field" ${attr}="${s.id}"><span translate="no">${v}</span></button></dd></div>`,ro=(k,v)=>html`<div><dt>${t(k)}</dt><dd class="ro">${v}</dd></div>`;
  const rule=!closed(s)&&s.repeats?.rule?repeatText(s.repeats.rule,s.repeats.anchor):'',came=cameIn(s);
- return html`<dl class="card-fields">${f('Name',codeText(s.title),'data-rename')}${s.project_node?f('Project',s.project_node.name,'data-card-project'):''}${moveTargets(s).length?f('Area',s.area_open?t('Not sure yet'):areaName(s.area),'data-card-area'):s.scope&&!closed(s)?ro('Area',s.scope==='work'?t('Work'):t('Personal')):''}${s.done_when?html`<div><dt>${t('Done when')}</dt><dd class="ro" translate="no">${s.done_when}</dd></div>`:''}${rule?ro('Repeats',rule):''}${came?ro('Added',html`${time(came,true)}${s.origin==='owner'?html` · <span>${t('by you')}</span>`:''}`):''}</dl>`}
+ return html`<dl class="card-fields">${f('Name',codeText(s.title),'data-rename')}${s.project_node?f('Project',s.project_node.name,'data-card-project'):''}${moveTargets(s).length?f('Area',s.area_open?t('Not placed yet'):areaName(s.area),'data-card-area'):s.scope&&!closed(s)?ro('Area',s.scope==='work'?t('Work'):t('Personal')):''}${s.done_when?html`<div><dt>${t('Done when')}</dt><dd class="ro" translate="no">${s.done_when}</dd></div>`:''}${rule?ro('Repeats',rule):''}${came?ro('Added',html`${time(came,true)}${s.origin==='owner'?html` · <span>${t('by you')}</span>`:''}`):''}</dl>`}
 // A merged fix stays reversible for a day.
 const unmerge=TODO.WITH_RESULT.includes(s.status)&&smart.some(a=>a.kind==='merge'&&Date.parse((a.state||s.action_status)?.undo_until||'')>Date.now())?html`<button data-id="${s.id}" data-unmerge="1">Undo merge</button>`:'';
 // Title first, then one quiet line: its state (when the section doesn't say it already), due, how it repeats, who, their
@@ -818,10 +830,10 @@ const browserLink=(id,b)=>!b?'':html`${b.sign_in?html`<button type="button" clas
 // A run that stopped to ask: its questions as the Needs you line, each answered on its own (its quick picks, else a
 // short field with the run's suggestion in it), and one Answer that sends them all (todos-ask.js).
 const askValue=(s,i)=>{const p=askPicks.get(s.id)||{},q=s.preparation_questions[i];return i in p?p[i]:q.options?.length?'':q.suggestion||''};
-function askLine(s,ask){const qs=s.preparation_questions||[],miss=askMissing.get(s.id);
+function askLine(s,ask){const qs=s.preparation_questions||[],one=qs.length===1,miss=askMissing.get(s.id);
  if(!qs.length)return html`<p class="note status-line outcome">${'Needs you: '+sentence(ask)}</p>`;
- return html`<div class="note status-line outcome ask-line"><span>Needs you:</span>${qs.map((q,i)=>{const v=askValue(s,i),f=`ask-${s.id}-${i}`;
-  return html`<div class="ask-q" data-q="${i}"><p id="${f}-q">${sentence(q.question)}</p>${q.options?.length?html`<div class="reason-chips" role="group" aria-labelledby="${f}-q">${q.options.map(o=>html`<button type="button" class="reason pick" aria-pressed="${String(v===o)}" data-id="${s.id}" data-choice="pick" data-q="${i}" data-pick="${o}">${o}</button>`)}</div>`:html`<textarea class="ask-field" id="${f}" rows="1" maxlength="500" data-ask-field="${s.id}" data-q="${i}" data-keep="ask|${s.id}|q${q.question}" aria-labelledby="${f}-q" placeholder="Your answer">${v}</textarea>`}${miss?.has(i)?html`<p class="ask-need">${t('Needs an answer')}</p>`:''}</div>`})}<div class="ask-send"><button class="primary" data-id="${s.id}" data-choice="ask-send">Answer</button></div></div>`}
+ return html`<div class="note status-line outcome ask-line">${one?'':html`<span>Needs you:</span>`}${qs.map((q,i)=>{const v=askValue(s,i),f=`ask-${s.id}-${i}`;
+  return html`<div class="ask-q" data-q="${i}"><p id="${f}-q">${(one?'Needs you: ':'')+sentence(q.question)}</p>${q.options?.length?html`<div class="reason-chips" role="group" aria-labelledby="${f}-q">${q.options.map(o=>html`<button type="button" class="reason pick" aria-pressed="${String(v===o)}" data-id="${s.id}" data-choice="pick" data-q="${i}" data-pick="${o}">${o}</button>`)}</div>`:html`<textarea class="ask-field" id="${f}" rows="1" maxlength="500" data-ask-field="${s.id}" data-q="${i}" data-keep="ask|${s.id}|q${q.question}" aria-labelledby="${f}-q" placeholder="Your answer">${v}</textarea>`}${miss?.has(i)?html`<p class="ask-need">${t('Needs an answer')}</p>`:''}</div>`})}<div class="ask-send"><button class="primary" data-id="${s.id}" data-choice="ask-send"${qs.every((q,i)=>q.options?.length&&!askValue(s,i))?html` disabled`:''}>Answer</button></div></div>`}
 // What is typed is kept for a redraw, and takes the mark off; Ctrl+Enter sends them all, as Answer does (todos-ask.js)
 $('#suggestions').addEventListener('input',e=>{const f=e.target.closest?.('[data-ask-field]');if(!f)return;const id=f.dataset.askField,q=+f.dataset.q;
  askPicks.set(id,{...askPicks.get(id),[q]:f.value});if(f.value.trim()&&askMissing.get(id)?.delete(q))render()});

@@ -87,3 +87,25 @@ Currencies written as a word (`machine/admin/currency_names.json`) were added af
 fourth set says nothing new about them. Without a new call, all kept replies of the four sets (501 papers) were parsed before and
 after: eight empty totals of the fourth set got their amount and currency, four on each model and all as wanted, the prices beside
 three of the four came along, and no other field changed. A name that several currencies share ("ریال", "درهم" alone) stays empty.
+
+## The first question by sender (2026-12-28)
+
+Asking about each mail costs more than reading may cost in all on a large mailbox. `machine/admin/sieve.py` now asks about a sender: a few of
+its subjects and how those mails start, each subject once whatever its numbers. `mailbox.py` measures that on a made-up mailbox of
+59,744 messages over thirteen months: the purchase mails of the four frozen sets, sent once to fifty times with other numbers, among
+the offers of those same sellers, 420 shops that only advertise, 500 newsletters, 90 tools, 1,500 customers with a signature, colleagues, and invoices that people
+send as a PDF. Bar, set before: at most 3 in 100 purchases missed against asking about everything, and all of it within 3.5 million tokens.
+
+| | asked about | tokens for the question | read | purchases missed |
+|---|---|---|---|---|
+| each mail (one call in four was asked, 11,940 mails; tokens for all) | 47,743 mails | about 3,620,000 | about 1,900 | 0 of 340 mails |
+| **by sender** | **12,850 subjects** | **621,000** | **1,665** | **1 of 1,112** |
+| by sender, worst case, no model | 13,983 subjects | about 750,000 | 1,848 | 17 of 1,430 |
+
+- Reading 1,665 mails takes 0.9 million tokens for these short ones, 2.2 million at the 1,300 a mail that the app counts with. With the question that is 1.6 to 2.8 million, 7 to 12 days at
+  250,000 a day.
+- The four frozen sets asked this way (Luna, 152 papers and 39 that are none): no paper lost, and none of the others let through. The sets were there when the question was made, so that is no proof by itself.
+- The worst case (`make DIR hard`, answered from what was written): every seller sends its offers from the address of its orders, all with an amount and a
+  number, and no order has a number in its subject. What is missed there is an order among many offers of a seller with no other order.
+- The mailbox is made up, and so is its mix. Its purchase mails were written before this question existed, its offers and newsletters for it. A real
+  mailbox has senders nobody thought of here.

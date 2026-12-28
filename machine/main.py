@@ -28,6 +28,7 @@ from machine.app.calendar_clashes import CalendarClashesApp
 from machine.app.plan_todos import PlanTodosApp
 from machine.app.meeting_prep import MeetingPrepApp
 from machine.app.admin import AdminApp
+from machine.app.admin_reading import AdminReadingApp
 from machine.app.trips import TripsApp
 from machine.app.card_actions import CardActionsApp
 from machine.app.shop_todos import ShopTodosApp
@@ -87,6 +88,7 @@ from machine.app.one_turn_lookup import OneTurnLookupApp
 from machine.app.one_turn_start import OneTurnStartApp
 from machine.app.prep_context import PrepContextApp
 from machine.app.start_lookups import StartLookupsApp
+from machine.app.start_related import StartRelatedApp
 from machine.app.preparation import PreparationApp
 from machine.app.presses import PressesApp
 from machine.app.profile import ProfileApp
@@ -192,7 +194,7 @@ APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, 
 APP_MIXINS += (RunTimingApp,)
 APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
-APP_MIXINS += (PrepContextApp, StartLookupsApp, OneTurnApp, OneTurnChangeApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, OwnAiApp, ToolSignInsApp, TelegramOwnApp)
+APP_MIXINS += (PrepContextApp, StartLookupsApp, StartRelatedApp, OneTurnApp, OneTurnChangeApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, OwnAiApp, ToolSignInsApp, TelegramOwnApp)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (NewCardsApp,)
 APP_MIXINS += (MailApp,)
@@ -215,7 +217,7 @@ APP_MIXINS += (MessageReplyApp,)
 APP_MIXINS += (ReviewSavesApp,)
 APP_MIXINS += (CalendarClashesApp, PlanTodosApp)
 APP_MIXINS += (MeetingPrepApp,)
-APP_MIXINS += (TripsApp, AdminApp)
+APP_MIXINS += (TripsApp, AdminApp, AdminReadingApp)
 APP_MIXINS += (ConnectApp,)
 APP_MIXINS += (PageWatchApp, DoneChecksApp, ResultChecksApp)
 APP_MIXINS += (NotesApp,)
@@ -309,7 +311,7 @@ class App(*APP_MIXINS):
                        'slack': (None, slack_event)}  # Slack's client is the collector's own (SyncApp.slack_source)
 
     def __init__(self, config, config_path=None):
-        openclaw_cli.closed = openclaw_off.on(config)
+        openclaw_cli.closed, openclaw_cli.gateway = openclaw_off.on(config), config
         openclaw_use.start(config)
         heal_timezone(config, config_path)
         upgrade_accounts(config, config_path)

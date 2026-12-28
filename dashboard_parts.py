@@ -120,6 +120,7 @@ LAZY = {
     'browser': ('connections-browser.js',),  # Browser history: its browsers on the card, and Delete shared history
     'browserpair': ('connections-browser-pair.css', 'connections-browser-pair.js'),  # its pairing page under + Add; not in 'browser', which is at its budget
     'googlestep': ('connections-google.js',),  # Google's page in a setup with the owner's own Google app
+    'picks': ('connections-picks.css', 'connections-picks.js'),  # a setup's list with ticks, and its row under Details
     'obsidianpair': ('connections-obsidian.css', 'connections-obsidian.js'),
     'imessagepair': ('connections-imessage.css', 'connections-imessage.js'),  # its page under + Add, from the desktop app on a Mac like Obsidian's
     'crmsync': ('connections-crm-sync.js',),  # Update contact details, a section of the Salesforce card
@@ -260,6 +261,7 @@ LAZY_WITH = {
     'slackbot': ('connections',),  # the same
     'browserpair': ('connections',),  # the same
     'googlestep': ('connections',),  # the same
+    'picks': ('connections',),  # the same
     'obsidianpair': ('connections',),  # the same
     'imessagepair': ('connections',),  # the same
     'crmsync': ('connections',),  # the same
@@ -290,7 +292,7 @@ LAZY_WITH = {
     'iblink': ('inbox', 'ibsplit'),  # ibLinkOpen runs once the Inbox and its split are drawn
     'ibwait': ('inbox', 'ibsplit'),  # loaded only by inbox-split.js, as the Inbox goes side by side
     'ibdock': ('ibsplit',),  # ibGo loads it; the dock loads replyinfo when it first draws
-    'replybox': ('compose', 'mailhtml', 'msgview', 'mailtext', 'replyin', 'replyslack'),  # replyReady loads these before replyContext draws the box, plus replyslack in openReply for a channel
+    'replybox': ('compose', 'mailhtml', 'msgview', 'mailtext', 'replyin', 'replyslack'),  # replyReady loads these before replyContext draws the box, plus replyslack in openReply for Slack
     'replyslack': ('sendcancel', 'kept', 'receiptart', 'replyin'),  # openReply loads it after replyReady and sendcancel
     'replymore': ('compose', 'msgview', 'replychat', 'replyinfo', 'emailframe', 'replyattach', 'replytransfer'),  # openReply loaded these first
     'replymail': ('msgview', 'replychat', 'replygm'),  # replyMore runs it, in openReply's open window (as 'replymore')

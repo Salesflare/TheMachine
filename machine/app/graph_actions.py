@@ -19,8 +19,8 @@ from machine.people import crm
 from machine.people import crm_fields
 from machine.people import crm_fixes
 from machine.people import crm_import
-from machine.graph import doc_links, doc_meaning
-from machine.search import attachment_passages, embeddings, languages
+from machine.graph import doc_links, doc_meaning, doubles
+from machine.search import attachment_passages, embeddings, languages, word_ranking
 from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
 from machine.sources import enrichment
@@ -33,7 +33,7 @@ from machine.graph import apart as graph_apart, asked as graph_asked, fill as gr
 from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
-from machine.graph import show as graph_show, together
+from machine.graph import show as graph_show, together, who_knows
 from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
@@ -46,6 +46,7 @@ from machine.actions import CRM_ACTIONS
 from machine.backup import core as backup
 from machine.app import ask_memory
 from machine.app import claim_reply
+from machine.app import start_related
 from machine.app.history import free_disk
 from machine.app.recall import recall
 from machine.config import LOG, WORKSPACE
@@ -563,6 +564,12 @@ class GraphActionsApp:
                     if found.get('kind') == 'person' and together.on(self.config):
                         found['near'] = together.page(db, graph.resolve(db, found['id']))
                         found.update(role_worked=together.worked_out(db, found), role_ask=together.one_tap(found))
+                    if doubles.on(self.config):  # asked in one place, the list
+                        found.update({k: [] for k in ('same', 'doubles') if k in found})
+                        if found.get('aliases'):
+                            found['alias_why'] = doubles.why_merged(db, found['id'], found['aliases'])
+                    if found.get('kind') in ('person', 'org') and who_knows.on(self.config):
+                        found.update(who_knows.page(db, graph.resolve(db, found['id']), found))
                     if found.get('kind') == 'project' and found.get('project'):  # a catch-all says so, with Split up and Keep as one
                         found['spread'] = project_spread.page(db, int(found['id'].split(':', 1)[1]), graph.Owner(self.config, db))
                 if db.execute("SELECT 1 FROM sqlite_master WHERE name='share_threads'").fetchone() and db.execute('SELECT 1 FROM share_threads LIMIT 1').fetchone():
@@ -594,8 +601,12 @@ class GraphActionsApp:
         offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit), 50))
         with self.store.connect() as db:
             marks = self.graph_fleet_marks(db)
-            hits = labels.first(db, query, graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind))
-            found = [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits[offset:offset + limit]]
+            with word_ranking.stoppable(db):  # reads every name: stops when typed over
+                hits = graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind)
+            hits, found = labels.first(db, query, hits), []
+            for r in hits[offset:offset + limit]:
+                word_ranking.look()
+                found.append(graph.node_view(r, graph.neighbours(db, r['id'], 6)))
             if not offset and self.about_you_match(db, query):  # the owner's own address or name: About you, first
                 found.insert(0, {'id': graph.ME, 'kind': graph.ME, 'name': graph.ABOUT_YOU, 'links': []})
             return graph.with_fleet(db, {'found': found, 'next': str(offset + limit) if len(hits) > offset + limit else None}, marks)
@@ -1211,6 +1222,8 @@ class GraphActionsApp:
                 if why == 'timed' and not summary.get('skipped') and (mark := self.__dict__.get('graph_mark')):
                     self.graph_check(mark[3])
                 published, seen, wait, owed, failed = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS, False, 0
+                if not summary.get('skipped') and doubles.step(self.store.connect, self.config, now()):
+                    self.graph_dirty.set()  # some are one now: built again with that
                 if not self.graph_dirty.is_set():
                     self.graph_ready()  # now, not at the next minute's look: whoever opens a person meanwhile waits for it
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
@@ -1320,7 +1333,7 @@ class GraphActionsApp:
                 'as the owner would to who they are to them: a cofounder, a sister or a friend reads differently from a customer, an accountant '
                 'or someone new:\n' + text + ('\n' + background if background else '')
                 + (('\nNo role yet for ' + ', '.join(f"{p['name']} ({p['node_id']})" for p in unknown) + ': if what you read shows what they are to '
-                    'the owner, set it with assistant_signals graph node_id, role, event_id and quote.') if unknown else '') + brain)
+                    'the owner, ' + (start_related.ROLES if start_related.on(self.config) else 'set it with assistant_signals graph node_id, role, event_id and quote.')) if unknown else '') + brain)
 
     def related_lines(self, suggestion_id, limit=8):
         """The "Possibly related" list and, when a run's searches name files too, which languages the owner's messages are in

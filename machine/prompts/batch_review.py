@@ -10,7 +10,6 @@ import json
 
 import i18n
 from machine import kinds
-from machine.prompts.cut import Cut
 from machine.prompts.profile import ROLE_QUOTE, SHARE_LINE, SHARE_VERDICTS
 from machine.prompts.review import (COLD_OFFER, FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, LATER_IN_CHAT, MEETING_WORD, ONLY_OWNER, PRIVATE_RULE,
                                     OWED_NOW, OWNER_WROTE, PRIORITY_RULE, TOOL_WORK, TOOLS_DO, WHOSE_WORK)
@@ -120,16 +119,18 @@ MADE_RULE = ('To-dos this review made or changed in the messages before these (n
              'its own, also with the same person: ')
 
 
+CLAIM_PARTS = ('projects', 'boards', 'done_when', 'team', 'share_groups', 'open_todos_here', 'senders')  # of a claim, what a prompt gets as its context
+
+
 def batch_prompt(accounts, views, status, claim, preferences='', facts='', promises='', batch_facts='', sources='', notes='',
                  handoffs='', teammates='', first_look=False, list_rule=True, owner='', handled_next=True, unread=(), made=None, plans=()):
     """One call's prompt: the fixed rules, what changes slowly (the owner's USER.md, accounts, language, sources, facts,
     what the owner did with to-dos, open promises), what is the same for the whole claim (its rules, notes, handoffs,
     teammates, its context and status), then what is this call's own (the meeting notes rule, the to-dos
-    this review made in its calls before it, the messages). It says where the facts end (cut.Cut): that much is the same from
-    one review to the next. What the owner did and the open promises change with nearly every to-do, so they come after that."""
+    this review made in its calls before it, the messages)."""
     slow = (owner_context(owner) + f'\n\nAccounts: {json.dumps(accounts)}\n' + i18n.prompt_rule() + sources
-            + (f'\n\nFacts the owner told you earlier (true unless newer evidence says otherwise; {FACTS_YOU}):\n{facts}' if facts else ''))
-    recent = ((f'\n\nWhat the owner did with to-dos in the last 30 days. Avoid kinds they dismissed or kept snoozing, follow their notes:\n{preferences}' if preferences else '')
+            + (f'\n\nFacts the owner told you earlier (true unless newer evidence says otherwise; {FACTS_YOU}):\n{facts}' if facts else '')
+            + (f'\n\nWhat the owner did with to-dos in the last 30 days. Avoid kinds they dismissed or kept snoozing, follow their notes:\n{preferences}' if preferences else '')
             + (f'\n\nOpen promises (the owner\'s and those made to them), with their id:\n{promises}' if promises else ''))
     rules = []  # the same for every call of a claim
     if first_look:
@@ -148,13 +149,13 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
                      'event_id; when unsure, leave it:\n' + handoffs)
     if teammates:
         rules.append(teammates)
-    context = {k: claim[k] for k in ('projects', 'boards', 'done_when', 'team', 'share_groups', 'open_todos_here', 'senders') if claim.get(k)}
+    context = {k: claim[k] for k in CLAIM_PARTS if claim.get(k)}
     batch = ('\n\n' + batch_facts if batch_facts else '') + ('\n\n' + '\n\n'.join(rules) if rules else '') + ('\n\nContext for this batch: ' + encoded(context) if context else '') \
         + '\n\nStatus (the owner\'s to-dos): ' + encoded(status) + ('\n\n' + MEETING_RULE if meeting else '') \
         + (f'\n\nApart from the messages, facts nobody read for this yet. Add "private": {{"<id>": true or false}} for each: {PRIVATE_RULE}: {encoded(list(unread))}' if unread else '') \
         + ('\n\n' + MADE_RULE + encoded([{'id': i, 'title': t} for i, t in made.items()]) if made else '') \
         + '\n\nThe batch (' + str(len(views)) + ' messages): ' + encoded(views)
-    return Cut(instructions(handled_next, plans) + slow, recent + batch)
+    return instructions(handled_next, plans) + slow + batch
 
 
 def follow_up(told):

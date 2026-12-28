@@ -196,6 +196,9 @@ class Needs(Here):
         with mock.patch.object(browser_start, 'can', return_value=False):
             self.config['accounts'] = []
             self.one('starts the browser')
+            for there, said in ((None, True), ('/usr/bin/chromium', False)):  # what would solve it, only when that is what's missing
+                with mock.patch.object(browser_start, 'chrome', return_value=there):
+                    self.assertEqual('There is no Google Chrome' in ' '.join(openclaw_switch.needs(self.config)), said)
 
     def test_what_cannot_be_read_counts(self):
         path = Path(self.config['openclaw_state'])

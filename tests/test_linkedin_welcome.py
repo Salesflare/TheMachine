@@ -45,6 +45,8 @@ class FakeReader:
         if cmd == 'send' and '--yes' not in args and args[1] == '--profile':  # the reader's send preview, as its JS shapes it
             p = self.profiles.get(args[2])
             return (0, {'preview': {'recipientUrn': p['member'], 'name': p['name']}}, '') if p else (2, None, 'linkedin-inbox: no recipient matches')
+        if cmd == 'receipt':  # what the reader's log knows of a send id: nothing, unless a test says so
+            return self.answers.get(cmd, (0, {'sent': None}, ''))
         answer = self.answers.get(cmd, (0, {'sent': 'sent', 'conversationUrn': 'urn:li:msg_conversation:C1'}, ''))
         return answer
 
@@ -276,7 +278,7 @@ class Welcome(unittest.TestCase):
                 self.assertEqual(lw.settings(db)['state'], 'on')
             self.assertEqual(self.person()['state'], 'waiting')
         self.reader.answers['invite'] = (2, None, 'linkedin-inbox: browser command failed: something else')
-        self.assertEqual(self.step(TUESDAY), {'pause': 'failed'})  # anything unknown still waits for the owner
+        self.assertEqual(self.step(TUESDAY), {'wait': 'failed'})  # anything unknown is tried again later (test_linkedin_trouble.py)
 
     def test_a_shared_first_name_is_not_the_same_person(self):
         self.assertFalse(lw.same_person('Ada Example', 'Ada Lovelace'))

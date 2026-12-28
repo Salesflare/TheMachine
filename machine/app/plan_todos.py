@@ -219,7 +219,7 @@ def offer(app, plan, row, messages, tz, beside=False):
     start = f"{days[-1]}T{plan['time']}" if plan['time'] else days[-1]
     words = told(plan, messages)
     evidence = list(dict.fromkeys([plan['event_id'], said_in(plan, messages)['id'] if plan['asked_id'] == plan['event_id'] else plan['asked_id']]))
-    saved = app.store.suggest(key(chat_id, plan), i18n.t('Add to your calendar: {}', plan['what'])[:90], words if len(days) > 1 else dated(dt.date.fromisoformat(plan['day']), words), evidence,
+    saved = app.store.suggest(key(chat_id, plan), chat_plans.short(i18n.t('Add to your calendar: {}', plan['what'])), words if len(days) > 1 else dated(dt.date.fromisoformat(plan['day']), words), evidence,
                               work=graph.account_side(next((a for a in app.config.get('accounts', []) if a['id'] == row['account_id']), {})) == 'work',
                               quiet=True, expires_at=start, expires_what=plan['what'][:80])
     if saved.get('duplicate'):

@@ -37,6 +37,12 @@ class ChatPlans(unittest.TestCase):
         plan, why = chat_plans.checked({**ENTRY, 'event_id': 1}, [ASK, YES], at('2027-03-09T18:10'))
         self.assertEqual((why, plan['event_id']), (None, 2))
 
+    def test_a_long_name_ends_after_a_whole_word(self):
+        plan = chat_plans.checked({**ENTRY, 'what': 'Guided tour of the botanical gardens and the winter greenhouse with Bartholomew Featherstonehaugh'}, [ASK, YES], at('2027-03-09T18:10'))[0]
+        self.assertEqual(plan['what'], 'Guided tour of the botanical gardens and the winter greenhouse with Bartholomew…')
+        self.assertEqual(chat_plans.short('x' * 120), 'x' * 89 + '…')
+        self.assertEqual(chat_plans.short(None), '')
+
     def test_only_asked_never_counts(self):
         self.assertEqual(self.why(message=ASK, earlier=(), yes='bowling on Friday'), 'asked')
         self.assertEqual(self.why(message={**ASK, 'who': 'owner', 'owner': True}, earlier=(), yes='bowling on Friday'), 'asked')

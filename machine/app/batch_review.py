@@ -68,7 +68,7 @@ from machine.app import plan_look, plan_todos, review_loop
 from machine.app.settled import without_settled
 from machine.faults import fault_frames
 from machine.store import review_saves
-from machine.prompts.batch_review import MEETING_RULE, batch_prompt, follow_up, instructions
+from machine.prompts.batch_review import CLAIM_PARTS, MEETING_RULE, batch_prompt, follow_up, instructions
 from machine.store.facts import read_private
 from machine.store.review import REVIEW_SESSION_PREFIX, NotFinished
 from machine.text import encoded, no_you
@@ -150,6 +150,13 @@ def batch_fits(parts, offered=(), owner=''):
         return False
     fixed = batch_prompt(['work'], [], {}, {}, owner=owner, **{k: parts.get(k) or '' for k in SLOW_PARTS})
     return len(fixed) + MIN_ROOM <= PROMPT_CHARS
+
+
+def part_sizes(views, status, claim, context):
+    """How many characters each part of a claim's prompt has, for the log: which one grew shows without reading any of it."""
+    sizes = {'instructions': len(instructions(context['handled_next'], context['plans'])), **{k: len(v) for k, v in context.items() if isinstance(v, str)},
+             'status': len(encoded(status)), **{k: len(encoded(claim[k])) for k in CLAIM_PARTS if claim.get(k)}, 'messages': len(encoded(views))}
+    return ' '.join(f'{k}={n}' for k, n in sizes.items() if n)
 
 
 def message_room(accounts, status, claim, context):
@@ -516,6 +523,7 @@ class BatchReviewApp:
         room = message_room(accounts, status, claim, context)
         if room < MIN_ROOM:
             raise HandOver('no_room')  # too little room for messages
+        LOG.info('batch review parts signals=%s chars %s', len(views), part_sizes(views, status, claim, context))
         return dict(host=host, accounts=accounts, claim=claim, views=views, unread=unread, status=status, context=context, room=room,
                     never=never, long=long)
 

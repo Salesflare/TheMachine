@@ -156,16 +156,29 @@ What every pull request needs:
   `Changelog: Added: connect other AIs [app:settings/apps] [help:ai-connections]`. Either pointer can be left out.
   Use an address from [the app list](scripts/changelog_places.json), without `#`, or an English help filename
   from [docs/help](docs/help/) without `.md`. Unknown pointers are ignored.
+- **The changelog tells only what people have.** For something behind a flag that is off, for the owner or testers only, or
+  waiting for a store, end the line with `[off:flag_name]` (or a word like `[off:store]`). It is kept, not published.
+- **When it goes on, say so** in [scripts/changelog_turned_on.json](scripts/changelog_turned_on.json), in the same pull request:
+  the `date` people get it, the `flag`, `who` (`everyone`, `hosted`, `own-computer`, `team`, or `some`: with one device, store or
+  other app), and the `line` people read, with `refs`, `app` and `help`. For hosted or own-computer the line says so. Has a day
+  line told it already, give `told` with its pull request. Nobody would notice? Its name goes in `nothing_to_tell`. A test
+  fails when a flag's default is on and the file doesn't know it. A flag that goes on for hosted Machines through the
+  control plane has no test: add the moment by hand.
+- **An app version or listing that goes live in a store** is in no pull request, so add it under `launched` on the day people
+  can get it (not the day it was submitted). `waiting` keeps texts for what is coming, with the `week` they are for and what has to be true first (`after`); nothing there is published.
+- A round of many changes needs a line per change: `Changelog: Added: …`, `Changelog: Fixed: …`, as many as there are, each with
+  its own pointers and `[off:…]`. Two or more are published exactly as written, and the rest of the description isn't used.
 - The daily workflow groups finished days into Monday-to-Sunday weeks in Europe/Brussels. It writes the
   [GitHub changelog](docs/changelog.md), with two recent weeks and links to older ones, and the site's
-  [JSON feed](docs/changelog.json). Each week names the top one or two features in its summary and gives three to
-  five highlights when there is enough to tell. Each highlight names one thing, with a two- to six-word `title`
-  and a one-sentence `text` of at most 22 words. The feed keeps `text` for readers that do not show `title` yet.
-- Weekly highlights prefer the hand-written What's new entries from finished days, starting with weight 3.
-  When one is picked, its wording is kept unless it needs shortening. Cite up to three day lines about the same
-  feature, with a shared app or help pointer for multiple lines. New connections, store launches and website pages
-  can be picked from the day lines even without an entry. Leave out features that are off by default or still
-  waiting for release.
+  [JSON feed](docs/changelog.json). Each week has a short summary, three to five highlights
+  (six in a very full week) and an "also new" line for what is true but small.
+- Highlights are for people, biggest for most people first. Something much faster counts as much as something new, and
+  what only a few can use never comes first. Each has a title of two to nine words that says what is new for the reader, and a
+  few short sentences with an example, in the robot's own voice ("Watch me work"). Each cites the day lines it rests on, and
+  no two tell the same thing. A What's new entry can be used as it is written.
+- Added, Improved and Fixed show the most useful lines first. Fixes nobody noticed go last; none are left out.
+- To write a week yourself, put it in `scripts/changelog_weeks.json` with `"by": "hand"`: the daily run leaves it alone. A highlight
+  can then have a picture: `image`, a `.webp` name, and `alt`, what it shows. The file is `static/changelog-<name>` in the site's repository. Made-up data only.
 - `python3 scripts/changelog.py update --dry-run` prints the pending weekly requests without calling services.
   `python3 scripts/changelog.py render --check` checks the generated feed and Markdown against the caches.
 

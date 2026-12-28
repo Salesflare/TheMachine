@@ -2,7 +2,7 @@
 <title>The Machine · To-dos</title>
 <meta name="theme-color" content="#1b1c1f">
 <script>
-// Mobile and Mac App Store app (NO_BUY, desktop/src/dash.rs): nothing to buy ([data-buy]).
+// Mobile, Mac App Store (NO_BUY, desktop/src/dash.rs): no buying ([data-buy]).
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do (?compact=1#card=<id>, todos-compact.js), once in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
@@ -22,10 +22,10 @@ for(const c of [Element,DocumentFragment])def(c.prototype,'replaceChildren',func
 def(Element.prototype,'checkVisibility',function(){return this.getClientRects().length>0});
 if(window.crypto?.getRandomValues)def(crypto,'randomUUID',()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;
  const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return`${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`})})();
-// Theme: picked ("theme" cookie), else the device's.
+// Theme: the cookie's, else the device's.
 (()=>{const root=document.documentElement,sys=matchMedia('(prefers-color-scheme: light)');
 const saved=()=>{const c=document.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
-// Omarchy (settings-omarchy.js).
+// settings-omarchy.js
 const omarchy=()=>{try{const p=['1','auto'].includes(localStorage.getItem('omarchy-theme'))&&JSON.parse(localStorage.getItem('omarchy-palette'));return p&&p.colors?p:null}catch{return null}};
 let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted)s.removeProperty(n);painted=[];delete root.dataset.omarchy;if(!o)return;
  const c=o.colors,fg=c.foreground,bg=c.background,mix=(a,p,b='transparent')=>`color-mix(in srgb,${a} ${p}%,${b})`,
@@ -153,6 +153,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/connections-browser-pair.css*/
 /*@include dashboard/connections-obsidian.css*/
 /*@include dashboard/connections-imessage.css*/
+/*@include dashboard/connections-picks.css*/
 /*@include dashboard/connections-login-import.css*/
 /*@include dashboard/connections-li-welcome.css*/
 /*@include dashboard/shell-palette-help.css*/
@@ -191,7 +192,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 </main>
 <!--@include dashboard/shell-dialogs.html-->
 <!--@include dashboard/connections-dialogs.html-->
-<div id="load-failed" class="load-failed" role="alert" hidden><img src="brand/sleepy.webp" alt="" width="112" height="112" onerror="this.hidden=true"><p>The page didn’t load</p><button type="button" class="primary">Try again</button></div>
+<!--@include dashboard/shell-load-failed.html-->
 <script>// Inline: recovers when the main script fails.
 (()=>{const box=document.getElementById('load-failed');let at=0;
 const again=()=>{if(self.appStarted||Date.now()-at<5e3||navigator.onLine===false)return;at=Date.now();location.reload()};
@@ -261,6 +262,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/connections-google.js*/
 /*@include dashboard/connections-obsidian.js*/
 /*@include dashboard/connections-imessage.js*/
+/*@include dashboard/connections-picks.js*/
 /*@include dashboard/connections-li-welcome.js*/
 /*@include dashboard/connections-li-welcome-form.js*/
 /*@include dashboard/connections-crm-sync.js*/

@@ -26,8 +26,8 @@ TITLES
 
 def groups():
     """{key: its name}, in the order they are offered."""
-    return dict(founder=t('Founders and CEOs'), sales=t('Sales'), marketing=t('Marketing'), technology=t('Technology'), product=t('Product'), design=t('Design'), operations=t('Operations'),
-                finance=t('Finance'), people=t('People and HR'), consulting=t('Consulting'), support=t('Customer support'), legal=t('Legal'), health=t('Health'), education=t('Education'),
+    return dict(founder=t('Founders and CEOs'), sales=t('Sales (a field of work)'), marketing=t('Marketing'), technology=t('Technology'), product=t('Product (a field of work)'), design=t('Design'), operations=t('Operations (a field of work)'),
+                finance=t('Finance (a field of work)'), people=t('People and HR'), consulting=t('Consulting'), support=t('Customer support'), legal=t('Legal'), health=t('Health'), education=t('Education'),
                 media=t('Media and arts'), other=t('Other work'))
 
 

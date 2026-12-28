@@ -57,6 +57,7 @@ nav button.active .badge,[data-theme="light"] nav button.active .badge{backgroun
 #settings-tabs{flex-wrap:nowrap;overflow-x:auto}
 @media(min-width:1024px){#settings-tabs{flex-wrap:wrap;overflow-x:visible;row-gap:6px}#settings-tabs button{padding:6px 10px}}
 /* A setting a toast's link landed on (settingsAt): lit for a moment */
+#settings .head-link{border-radius:var(--r-sm)}  /* one button shape on the page */
 #settings .flash{animation:setting-flash 2.2s ease-out}@keyframes setting-flash{0%,45%{background:color-mix(in srgb,var(--mint) 18%,transparent)}100%{background:transparent}}
 @media(prefers-reduced-motion:reduce){#settings .flash{animation:none}}
 

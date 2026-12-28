@@ -73,7 +73,24 @@ LinkedIn sequences are available when you connect LinkedIn. Each new sequence st
 
 On the LinkedIn card in **Connections**, open **LinkedIn sequences**. Closed, it says how many are on or paused and when the next send is. It opens by itself when a sequence needs you; otherwise it stays as you left it.
 
-If your Machine's browser is busy or restarting, a sequence waits and tries again by itself. It pauses only when you need to act: open it with **Edit** to see why, and press **Resume** once that's fixed.
+If your Machine's browser is busy or LinkedIn can't be reached, a sequence tries again by itself: after half an hour, two hours and the next working day. Only then does it pause. Nothing is ever sent twice: when it's unclear whether something went out, it isn't sent again.
+
+### When a sequence stops by itself
+
+It asks you once, with a to-do and a notification on a work day: which sequence, why, how many people wait, and the button that fixes it. After three working days there is one reminder. The to-do closes itself once the sequence runs again. The LinkedIn row in **Connections** shows it too, like "2 sequences paused".
+
+- LinkedIn couldn't be reached for a working day: it looks again once a day and goes on when that works. **Resume** tries right away.
+- LinkedIn is signed out: press **Sign in to LinkedIn**. It goes on by itself within a few hours of signing in.
+- LinkedIn's own limit was reached: it goes on by itself after a week. The account's daily limit is halved first. Raise it again under **Limits**.
+- LinkedIn asks for a security check: press **Open LinkedIn**, finish the check, then press **Resume**. It never goes on without you. All sequences on that LinkedIn account wait, and so does reading job changes and birthdays, until LinkedIn reads normally again.
+- Pressing **Pause** on a sequence that stopped by itself keeps it off until you press **Resume**.
+
+- **Can do things** was turned off for LinkedIn: it goes on once that is on again.
+- Its LinkedIn account is no longer connected: connect LinkedIn, then approve the sequence again under **Edit**.
+
+A sequence you paused yourself stays paused until you resume it.
+
+If only one person's profile keeps failing, the sequence goes on without them. In **People** they show "Couldn't be reached, 2 tries". Add their link again to try once more.
 
 Press **New sequence** and start from one of three:
 

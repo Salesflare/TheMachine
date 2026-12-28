@@ -463,6 +463,8 @@ OTHER_WRITERS = {
                     'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: the people its owner knows
     'graph_offers': {'assistant.py'},
     'graph_org_asks': {'assistant.py'},
+    # Undo of a merge the Machine made puts each side's own rows back as they were (core.py is at its line budget)
+    **{t: {'machine/graph/doubles.py'} for t in ('graph_doubles', 'graph_relations', 'person_roles')},
     'graph_role_asks': {'assistant.py'},
     'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (machine/graph/core.py is at its line budget)
     'graph_state': {'machine/graph/resume.py'},  # its kept column only: the record of the published build for the next start (machine/graph/core.py is at its line budget)
@@ -484,7 +486,7 @@ OTHER_WRITERS = {
     'org_profiles': {'machine/sources/enrichment.py', 'sandbox/load.py'},
     'outbox': {'telegram_mirror.py'},
     'person_edits': {'machine/people/contact_share.py', 'machine/people/crm_import.py'},
-    'person_orgs': {'machine/people/crm_import.py'},
+    'person_orgs': {'machine/people/crm_import.py', 'machine/graph/doubles.py'},
     'person_photos': {'machine/sources/enrichment.py'},
     'person_profiles': {'machine/people/bounces.py', 'machine/sources/enrichment.py'},
     'photo_asks': {'telegram_mirror.py'},
@@ -1265,8 +1267,8 @@ class ChangesKept(unittest.TestCase):
         self.assertGreaterEqual(kept, 44)  # the Graph's writers, seen
         # the import's Undo statements (4), a summary's dismissed suggestion and Delete permanently (2), the sandbox's
         # skills (1), a deletion of details and their table given up (3), the day of a job move (1), and look-ups that were another company's, hold nothing or
-        # only lose a link or a date (6); a new exemption is counted here on purpose
-        self.assertEqual(exempt, 17)
+        # only lose a link or a date (6), the statements an Undo of a merge writes with, kept where they are used (5); a new exemption is counted here on purpose
+        self.assertEqual(exempt, 22)
 
     def test_which_writes_count(self):
         """A COLUMNS table counts for its kept columns only: a promise's check time or status alone is bookkeeping."""
@@ -1417,7 +1419,7 @@ MODEL_RUN_SITES = {
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
     'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1, 'machine/app/one_turn_change.py': 2,
     'machine/app/draft_first.py': 1, 'machine/app/draft_language.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
-    'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2, 'machine/app/settled.py': 1, 'machine/app/plan_look.py': 1,
+    'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_ask.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2, 'machine/app/settled.py': 1, 'machine/app/plan_look.py': 1,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/words_only.py': 1, 'machine/app/lasting.py': 1, 'machine/app/workers.py': 1,
     'machine/app/shop_todos.py': 1, 'machine/app/talk_steps.py': 1, 'model_fallback.py': 1,
 }

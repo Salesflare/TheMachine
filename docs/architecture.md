@@ -255,6 +255,12 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   sentence. No new to-do makes no call; on any doubt, failure or unclear answer, and on the Claude CLI route, whose small
   model isn't measured on it, every to-do is made. Asking the review itself for the open step cost needed to-dos
   (`evals/nothing-left`). Reviews that run as an agent turn don't have this check.
+- **One question before a new to-do joins an open one.** Before a new to-do is saved, each open one of the same people gets
+  one short question to the small model: the same ask or another one (`machine/app/same_ask.py`,
+  `machine/prompts/same_ask.py`)? Only at "same" is the review asked to update that one with `card_id`, and it decides:
+  the review alone, once asked, also merged asks that differ, which hid the older one (`evals/same-ask`). Without a clear
+  answer the review is asked, as before. With `same_ask` (off by default) people with the sender's name count too, so the
+  same ask on another channel finds its to-do. Both kinds of review save this way.
 - **Batched calls instead of an agent turn.** A review run with nothing to look up claims its batch itself
   (begin_analysis, every page, the light status, the rest of clipped bodies, and the signals a long first page left
   out) and asks the model once per 40 messages or about 90,000 characters with a lean prompt
