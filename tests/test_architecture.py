@@ -852,7 +852,7 @@ class Architecture(unittest.TestCase):
         """schema_and_writes leaves out page_query.VIEWS, as they're gone with the page: that module opens no database on disk, and no stored table has such a name."""
         source = (ROOT / 'machine/knowledge/page_query.py').read_text()
         self.assertEqual(re.findall(r'sqlite3\.connect\(([^,)]*)', source), ["':memory:'"])
-        self.assertNotIn('connect', (ROOT / 'machine/knowledge/page_views.py').read_text())
+        self.assertNotIn('connect(', (ROOT / 'machine/knowledge/page_views.py').read_text())
         creates, writes = schema_and_writes()
         self.assertEqual(sorted(set(page_query.VIEWS) & (set(creates) | set(writes))), [])
 

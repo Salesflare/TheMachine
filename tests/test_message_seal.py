@@ -1177,7 +1177,8 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         found = sealed_sql_scan.scan(source_modules(), ROOT, columns, others, sealed_sql_scan.text_reads)
         # A piece of SQL without its table: what it reads is another table's column of that name, or a plain key
         OTHERS = {('machine/cards.py', 'fleet_log.outcome'): "suggestions.outcome's plain state",
-                  ('machine/store/first_pass.py', 'fleet_log.what'): 'first_pass.what', ('machine/people/crm.py', 'crm_values.value'): 'projects.value'}
+                  ('machine/store/first_pass.py', 'fleet_log.what'): 'first_pass.what', ('machine/people/crm.py', 'crm_values.value'): 'projects.value',
+                  ('machine/knowledge/page_query.py', 'chat_files.name'): "period.name of a page's own tables (page_views.py), in an example for the model"}
         self.assertEqual({where[:2]: lines for where, lines in found.items() if where[:2] not in OTHERS}, {},
                          'SQL cannot compare this on a sealed Machine: read the rows and compare in Python (file, column: lines)')
         self.assertEqual(OTHERS.keys() - {where[:2] for where in found}, set(), 'gone from the source: take it off this list')
