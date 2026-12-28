@@ -1917,7 +1917,7 @@ class AiApp:
         soon = [p for p in due if p['due'] >= today.isoformat()]
         promises = {'overdue': (len(late), [line(p, 'was due') for p in late[:ai_learnings.BRIEF_PROMISES]]),
                     'soon': (len(soon), [line(p, 'due') for p in soon[:ai_learnings.BRIEF_PROMISES]])}
-        owner = {'name': owner_name.full_name(self.config), 'timezone': self.config.get('timezone') or '', 'language': self.config.get('language') or ''}
+        owner = {'name': owner_name.told(self.config), 'timezone': self.config.get('timezone') or '', 'language': self.config.get('language') or ''}
         return ai_learnings.brief_text(connection['name'], owner, rules, facts, promises, changes, last, mark, bool(topic))
 
     # ------------------------------------------------------------------ messages (with the connection's Messages on)

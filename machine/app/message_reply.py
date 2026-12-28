@@ -537,7 +537,7 @@ class MessageReplyApp:
             import model_service
             model, thinking = self.search_ask_model()
             turn = lambda text: model_service.run(self.config, text, model, thinking, timeout=TIMEOUT, purpose='message_reply', asked=True)  # noqa: E731
-        text = reply_prompt.prompt(owner_name.full_name(self.config), channel, found['name'], messages, view['reply'] == 'follow_up',
+        text = reply_prompt.prompt(owner_name.told(self.config), channel, found['name'], messages, view['reply'] == 'follow_up',
                                    voice, bias.plain_writing(model), i18n.prompt_rule())
         try:
             return model_reply.ask(turn, text, reply_prompt.parse)
