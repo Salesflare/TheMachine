@@ -327,7 +327,7 @@ person (`machine/graph/by_name.py`): plain code, worked out again each build.
 
 You are asked about a name alone (Same person?, on People) only when one of the two is on an open to-do, and at most ten times in 30 days, your answers included.
 
-Who is one person already stays so, unless something says they are two. Then each gets their own back (`machine/graph/parted.py`):
+Who is one person already stays so, unless something says they are two, or the only mail that showed it was deleted. Then each gets their own back (`machine/graph/parted.py`):
 messages and projects by who is on them; a role, where they work, a relation or a fact by the message it came from. What came from no message
 goes to the only one there was at the time, and leaves both pages when both were there (the old value is kept). What you wrote or
 merged yourself stays.

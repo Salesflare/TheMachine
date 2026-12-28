@@ -917,6 +917,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
             messages.node_events = messages.history_events = messages.direct_people = None
             del node_events, history_events, direct_people
         hidden = mailings.hidden(nodes)
+        split = parted.coming(db, union, part) if keys.careful else {}
         if not locked:  # what the publish will write, found in the snapshot too
             compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows, bool(gathered and gathered.some_rows), part and part.scope(nodes, links))
             graph_history.compare(db, bool(gathered and gathered.some_rows))
@@ -947,7 +948,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         if side_rows is not None:
             db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
             db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
-        keys.careful and parted.note(db, union, now)  # whom this build tells apart
+        parted.note(db, split if holds or not keys.careful else parted.coming(db, union, part), now)  # whom this build tells apart
         private = graph_joins.private_parts(db, union, kept), graph_joins.private_otherwise(db)  # Keep private follows a person this build tells apart
         graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
         graph_history.publish(db, history_rows, holds)
