@@ -46,7 +46,7 @@ const shareCount=n=>n===1?'1 learning':n+' learnings';
 // Settings, Help improve The Machine: one switch over what goes to the team (machine/learning/help_improve.py). What stays off, or
 // asks first, from an earlier choice is said under it, with Turn all on for the owner to press.
 const improveKind=k=>k==='learnings'?t('tips'):k==='vote'?t('votes'):k==='help'?t('Help topics'):t('error reports');
-const improveSay=(key,kinds)=>kinds.length?t(key,kinds.map(improveKind).join(', ')):'';
+const improveSay=(key,kinds)=>kinds.length?t(key,kinds.map(improveKind).join(/^(ja|zh)/.test(I18N.lang)?'、':', ')):'';
 function renderShareOffer(){const tl=state.team_learnings,m=tl?.improve;$('#settings-share').hidden=!tl?.network||!m;if(!m)return;
  $('#improve-switch').setAttribute('aria-checked',String(m.on));$('#improve-fleet').hidden=!state.security?.fleets?.length;
  const note=$('#improve-note'),said=[improveSay(m.on?'Not sent, as you chose: {}.':'Stays off, as you chose: {}.',m.off),improveSay('Asks you first: {}.',m.ask)].filter(Boolean);
