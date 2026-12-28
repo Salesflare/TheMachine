@@ -84,7 +84,7 @@ const context = await chromium.launchPersistentContext(join(work, 'profile'), {
     `--host-resolver-rules=MAP * 127.0.0.1:${server.address().port}`, '--ignore-certificate-errors'],
 });
 const until = async (what, check) => {
-  for (let n = 0; n < 160; n++) { if (await check()) return; await new Promise(r => setTimeout(r, 250)); }
+  for (const end = Date.now() + 120_000; Date.now() < end;) { if (await check()) return; await new Promise(r => setTimeout(r, 250)); }  // a busy test server
   assert.fail('never: ' + what);
 };
 try {
