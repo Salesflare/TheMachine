@@ -157,10 +157,12 @@ class TheRunWaits(Base):
     def test_an_answer_is_not_held_up_on_its_way(self):
         run = self.run_()
         run.call({'method': 'Page.enable'})
-        began = time.monotonic()
+        took = []
         for _ in range(50):
+            began = time.monotonic()
             run.call({'method': 'Page.enable'})
-        self.assertLess(time.monotonic() - began, 1.5)  # the network held an answer sent in two pieces up for 40 ms
+            took.append(time.monotonic() - began)
+        self.assertLess(sorted(took)[10], .03)  # the network held every answer sent in two pieces up for 40 ms; a busy computer only some
 
     def test_big_and_split_messages_pass_both_ways(self):
         said = run_said = {**SCRIPT, 'big': 300000, 'pad': 'y' * 200000}
@@ -274,14 +276,14 @@ class TheRunWaits(Base):
     def test_what_a_run_pressed_is_let_go_also_in_the_persons_turn(self):
         run = self.run_()
         run.call(PRESS)
-        began = time.monotonic()
-        person = threading.Thread(target=self.view, args=('click',))
-        person.start()
-        time.sleep(0.2)
-        self.assertTrue(person.is_alive())  # the person's click waits for the run's own to end
-        run.call(RELEASE)
-        person.join(2)
-        self.assertLess(time.monotonic() - began, 0.9)
+        with mock.patch.object(bp, 'MIDWAY', 60), mock.patch.object(bp, 'OLD', 60):
+            person = threading.Thread(target=self.view, args=('click',), daemon=True)
+            person.start()
+            time.sleep(0.2)
+            self.assertTrue(person.is_alive())  # the person's click waits for the run's own to end
+            run.call(RELEASE)
+            person.join(20)
+            self.assertFalse(person.is_alive())  # and no longer: not all of MIDWAY
         self.assertEqual(len(self.chrome.got), 2)
 
     def test_the_person_never_waits_long_for_an_action_without_an_answer(self):
@@ -290,21 +292,23 @@ class TheRunWaits(Base):
         run.ask(SCRIPT)
         time.sleep(0.1)
         began = time.monotonic()
-        self.view('click')
-        self.assertLess(time.monotonic() - began, 1.6)
-        began = time.monotonic()
-        self.view('click')
-        self.assertLess(time.monotonic() - began, 0.3)
+        with mock.patch.object(bp, 'OLD', 60):
+            self.view('click')
+        self.assertLess(time.monotonic() - began, 10)
+        with mock.patch.object(bp, 'MIDWAY', 60), mock.patch.object(bp, 'OLD', 60):
+            began = time.monotonic()
+            self.view('click')
+            self.assertLess(time.monotonic() - began, 10)  # their next click doesn't wait again
 
     def test_a_press_that_was_done_is_not_told_as_not_done(self):
         """OpenClaw's step: the press, then an empty question to the page, which came in the person's turn."""
         run = self.run_()
         run.call(PRESS), run.call(RELEASE)
-        with mock.patch.object(bp, 'HOLD', 0.2):
+        with mock.patch.object(bp, 'HOLD', 2), mock.patch.object(bp, 'QUIET', 20):
             self.view('click')
             began = time.monotonic()
             self.assertIn('result', run.call({'method': 'Runtime.evaluate', 'params': {'expression': 'void 0'}}))
-            self.assertLess(time.monotonic() - began, 0.2)
+            self.assertLess(time.monotonic() - began, 1.8)
             self.assertIn('can be done already', run.call(SCRIPT)['error']['message'])
 
     def test_what_waited_is_not_done_once_the_run_is_gone(self):

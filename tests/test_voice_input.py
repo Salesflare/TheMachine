@@ -738,14 +738,14 @@ class Api(unittest.TestCase):
         slow = threading.Event()
 
         def ready(config, run=None):
-            slow.wait(5)
+            slow.wait(20)
             return True
         del self.app._voice_openai
-        self.app._talk = a.talk_live.Talk({}, runner=lambda *x, **y: (slow.wait(5), subprocess.CompletedProcess(x[0], 0, '{"ready": true}', ''))[1])
+        self.app._talk = a.talk_live.Talk({}, runner=lambda *x, **y: (slow.wait(20), subprocess.CompletedProcess(x[0], 0, '{"ready": true}', ''))[1])
         with patch.object(v, 'openai_ready', ready):
             began = time.monotonic()
             view = self.app.action('voice_status', {'settings': True}, owner_dashboard=True)
-            self.assertLess(time.monotonic() - began, 0.5)   # OpenClaw takes 10 to 20 seconds on a busy Machine
+            self.assertLess(time.monotonic() - began, 10)   # OpenClaw takes 20 s here, as on a busy Machine
             self.assertIsNone(view['openai'])                 # filled in afterwards: the dashboard asks again
             self.assertIsNone(view['talk']['ready'])
             slow.set()

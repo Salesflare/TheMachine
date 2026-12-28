@@ -104,7 +104,7 @@ class Apart(unittest.TestCase):
                            sealer=self.store.sealer, protected=False)
         with self.assertLogs('personal-assistant', 'WARNING') as logs:
             self.assertIsNone(apart.run(broken, self.scope, KEYS, SECRET, self.kept, self.grants))
-        self.assertIn('reason=child_exit', logs.output[0])
+        self.assertIn('reason=child_exit', '\n'.join(logs.output))
         self.assertNotIn('missing', logs.output[0])
 
 
@@ -113,7 +113,7 @@ class Apart(unittest.TestCase):
         with mock.patch.object(subprocess, 'Popen', return_value=killed), self.assertLogs('personal-assistant', 'WARNING') as logs:
             with self.assertRaises(apart.Stopped):
                 apart.run(self.store, self.scope, KEYS, SECRET, self.kept, self.grants, reads=True)
-        self.assertIn('reason=child_stopped code=-9', logs.output[0])
+        self.assertIn('reason=child_stopped code=-9', '\n'.join(logs.output))
         with mock.patch.object(apart, 'run', side_effect=apart.Stopped()), mock.patch.object(apart, 'collect') as here:
             self.assertEqual(self.collect_round(), (None, None))
         here.assert_not_called()

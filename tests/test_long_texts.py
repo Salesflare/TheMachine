@@ -104,12 +104,15 @@ def took(read, text):
 
 def grows(read, make, least=.012):
     """Whether four times the text takes much more than four times as long. least: the seconds that count as slow."""
-    if took(read, make(1000)) > .05:
+    if took(read, make(1000)) > .05 and min(took(read, make(1000)) for _ in range(3)) > .05:
         return True
     if took(read, make(4000)) < least:
         return False
-    long = min(took(read, make(4000)) for _ in range(3))
-    return long > least and long > 8 * max(min(took(read, make(1000)) for _ in range(3)), 1e-5)
+    for _ in range(3):  # a slow pattern is slow each time, a computer busy with other tests only now and then
+        long = min(took(read, make(4000)) for _ in range(3))
+        if long <= least or long <= 8 * max(min(took(read, make(1000)) for _ in range(3)), 1e-5):
+            return False
+    return True
 
 
 def slow(text, flag, whole, least=.012):

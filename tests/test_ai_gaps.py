@@ -161,7 +161,7 @@ class Gaps(Base):
         with patch.object(ai_gaps, 'maybe', side_effect=sqlite3.OperationalError), self.assertLogs('personal-assistant', 'WARNING') as log:
             failed = self.ask()
         self.assertEqual(json.dumps(failed), json.dumps({k: v for k, v in on.items() if k != 'gaps'}))
-        self.assertIn('ai setup extra left out error=OperationalError', log.output[0])
+        self.assertIn('ai setup extra left out error=OperationalError', '\n'.join(log.output))
 
 
 if __name__ == '__main__':

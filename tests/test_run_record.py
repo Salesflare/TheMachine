@@ -264,7 +264,7 @@ class Flow(Rig):
         with patch.object(run_record, '_started', side_effect=RuntimeError('made up')), self.assertLogs(run_record.LOG, logging.ERROR) as logs:
             self.step()
         self.assertEqual(self.one('SELECT status FROM preparations'), 'running')
-        self.assertIn('error=RuntimeError at=gateway', logs.output[0])
+        self.assertIn('error=RuntimeError at=gateway', '\n'.join(logs.output))
         self.assertNotIn('made up', logs.output[0])
 
     def test_stop_keeps_what_the_reply_said_so_far(self):

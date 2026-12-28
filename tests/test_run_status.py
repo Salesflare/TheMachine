@@ -224,7 +224,7 @@ class Lifecycle(Rig):
         self.gateway({'stale': True})
         with self.assertLogs(run_status.LOG, 'WARNING') as logs:
             self.assertEqual(self.check(requested('review'))['status'], 'pending')  # the program's word
-        self.assertIn('contradicted reason=refused', logs.output[0])
+        self.assertIn('contradicted reason=refused', '\n'.join(logs.output))
         self.gateway({})
         self.assertEqual(self.check(requested('review'))['status'], 'pending')
         self.assertEqual(len(self.loads('preparation-status-service.mjs')), 2)
@@ -286,7 +286,7 @@ class Lifecycle(Rig):
             began = time.monotonic()
             self.assertEqual(helper.check(requested('review'), program), {'status': 'pending'})
             spent = time.monotonic() - began
-        self.assertIn('status helper hung', logs.output[0])
+        self.assertIn('status helper hung', '\n'.join(logs.output))
         self.assertLess(spent, 5)
         self.assertLessEqual(given[0], run_status.BUDGET_SECONDS - 0.5)  # one budget: what the helper took is gone
         self.assertGreater(given[0], run_status.BUDGET_SECONDS - 3)
