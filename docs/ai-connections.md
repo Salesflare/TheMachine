@@ -430,7 +430,7 @@ every read goes through it, not only the finished answer:
 - to-dos, promises, events and Graph records as the connection's own tools list them.
 
 The owner's model answers, so a question counts on their plan or Included AI. One question at a time per connection, at most
-100 a day (`ASKS_PER_DAY`); a full plan or a slow model comes back as a plain error. Access is read again before the
+100 a day (`ASKS_PER_DAY`), and all connections together at most half of the hour's questions, so the owner's own Search always has room; a full plan or a slow model comes back as a plain error. Access is read again before the
 answer goes out. `evals/ask-for-ais/` compares this with giving the evidence only, and tests when an AI picks it.
 
 ### Behind a flag

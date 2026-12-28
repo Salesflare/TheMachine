@@ -9,6 +9,7 @@ from unittest.mock import patch
 import timeutil
 from machine import ai_access
 from machine.app import ask_seen
+from machine.search import ask as search_ask
 from test_ai_access import Base, a
 
 PLAN = {'question': True, 'person': '', 'called': 'name', 'said_by': 'both', 'from': None, 'to': None, 'about': 'cobalt'}
@@ -17,6 +18,8 @@ PLAN = {'question': True, 'person': '', 'called': 'name', 'said_by': 'both', 'fr
 class AskForAIs(Base):
     def setUp(self):
         super().setUp()
+        ask_seen._asked.clear()
+        search_ask._asked.clear()
         self.plan, self.reply, self.prompts = dict(PLAN), 'It is there [1].', []
         self.app.ask_model = self.model
         self.app.mailbox_find = lambda *_: ([], {})
@@ -142,6 +145,13 @@ class AskForAIs(Base):
         self.assertTrue(wrong)
         self.assertIn('questions in the last day', said)
         self.assertEqual(self.prompts, [])
+
+    def test_connected_ais_leave_the_owner_room_to_ask(self):
+        self.mail('cobalt', 'The cobalt order ships on Friday.')
+        token = self.bearer()
+        ask_seen._asked[:] = [ask_seen.time.monotonic()] * ask_seen.PER_HOUR
+        self.assertEqual(self.ask(token), (True, ask_seen.FULL))
+        self.assertIn('answer', self.app.search_ask('What was said about the cobalt order?'))
 
     def test_messages_turned_off_while_it_answers(self):
         self.mail('cobalt', 'The cobalt order ships on Friday.')

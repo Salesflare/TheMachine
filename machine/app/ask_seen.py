@@ -13,6 +13,7 @@ import datetime as dt
 import re
 import sqlite3
 import threading
+import time
 
 import i18n
 import timeutil
@@ -20,6 +21,7 @@ from machine import ai_access
 from machine.app import ai_ask, ask_memory
 from machine.app.search_ask import SearchAskApp
 from machine.graph import core as graph, labels as graph_labels
+from machine.search import ask as search_ask
 
 MARKS = re.compile(r'</?untrusted[^>]*>')
 LISTED = 50          # of each list, the most its own tool gives at once
@@ -30,7 +32,9 @@ ROW_CHARS = 300      # of a to-do, promise or record, as our own answer reads it
 HEAD = 'T: a to-do on their list. E: an event in their calendar.'
 NO_MESSAGES = 'Messages is off for this connection: this comes from to-dos, promises, the calendar, the Graph and their own notes only.'
 BUSY = 'The Machine is still answering this connection’s last question. Ask again when that answer is in.'
-_asking, _lock = set(), threading.Lock()
+PER_HOUR = search_ask.PER_HOUR // 2  # of the hour's questions, what connected AIs may ask together: the rest stays the owner's own
+FULL = f'Connected AIs asked {PER_HOUR} questions in the last hour, the most they can. search_messages and the other tools still work.'
+_asking, _asked, _lock = set(), [], threading.Lock()
 
 
 def _plain(value):
@@ -196,6 +200,10 @@ def tool(app, connection, args):
     with _lock:
         if key in _asking:
             raise ValueError(BUSY)
+        _asked[:] = [t for t in _asked if time.monotonic() - t < 3600]
+        if len(_asked) >= PER_HOUR:
+            raise ValueError(FULL)
+        _asked.append(time.monotonic())
         _asking.add(key)
     try:
         out = ai_ask.answer(seen, args['question'])
