@@ -16,8 +16,9 @@ function telegramOwnDraw(){const c=state.notify?.telegram_own,after=$('#notify-m
  // never while a token is being typed
  if(box.dataset.shown!==h.s&&!box.querySelector('input')?.value){box.dataset.shown=h.s;setHTML(box,h)}
  clearTimeout(tgTimer);if(c.waiting)tgTimer=setTimeout(()=>refresh().catch(()=>{}),2000)}
-async function telegramOwnDo(args){if(tgBusy)return;tgBusy=true;telegramOwnDraw();
- try{state.notify.telegram_own=(await setPost('telegram_own',args)).telegram_own;tgOpen=false}catch(err){errCaught(err);toast(err.message,true)}finally{tgBusy=false;telegramOwnDraw()}}
+async function telegramOwnDo(args){if(tgBusy)return;let lost='';tgBusy=true;telegramOwnDraw();
+ try{state.notify.telegram_own=(await setPost('telegram_own',args)).telegram_own;tgOpen=false}catch(err){errCaught(err);lost=args.token;toast(err.message,true)}
+ finally{tgBusy=false;telegramOwnDraw();const f=$('#telegram-own [name="token"]');if(lost&&f)f.value=lost}}  // not saved: the token is still there to send again
 $('#settings-notify').addEventListener('click',e=>{const what=e.target.closest('[data-tg]')?.dataset.tg;if(!what)return;
  if(what==='open'){tgOpen=true;telegramOwnDraw();$('#telegram-own input')?.focus();return}
  if(what==='disconnect'&&!confirm(t('Disconnect this bot? To-dos then come from the bot you had before.')))return;
