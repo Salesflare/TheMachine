@@ -5,7 +5,7 @@
 // a plural entry ({"one":"{} to-do","other":"{} to-dos"}) picks the form for the number. t() is the same lookup for
 // code. Skipped: translate="no" subtrees, inputs, code and editable text. Each node keeps its English, so switching
 // language (or back to English) re-reads it without a reload. The last catalog is kept on the device for the next start.
-const I18N={lang:'en',cat:null,en:{},pats:[],memo:new Map(),orig:new WeakMap(),shown:new WeakMap(),attrs:new WeakMap(),obs:null,ver:'__UI_VERSION__'};
+const I18N={lang:'en',cat:null,en:{},pats:[],memo:new Map(),orig:new WeakMap(),shown:new WeakMap(),attrs:new WeakMap(),obs:null,ver:'__UI_VERSION__',miss:s=>I18N.memo.set(s.replace(/\s+/g,' ').trim(),null)};
 const I18N_ATTRS=['placeholder','aria-label','title','alt'],I18N_SKIP='[translate="no"],script,style,textarea,pre,code,[contenteditable="true"],svg';
 // a label inside a sentence ("Filter people"): lowercased, except in German where nouns keep their capital
 const i18nLower=s=>I18N.lang==='de'?s:String(s).toLocaleLowerCase(I18N.lang);

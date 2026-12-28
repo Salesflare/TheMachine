@@ -46,6 +46,7 @@ from machine.actions import CRM_ACTIONS
 from machine.backup import core as backup
 from machine.app import ask_memory
 from machine.app import claim_reply
+from machine.app import start_related
 from machine.app.history import free_disk
 from machine.app.recall import recall
 from machine.config import LOG, WORKSPACE
@@ -1328,7 +1329,7 @@ class GraphActionsApp:
                 'as the owner would to who they are to them: a cofounder, a sister or a friend reads differently from a customer, an accountant '
                 'or someone new:\n' + text + ('\n' + background if background else '')
                 + (('\nNo role yet for ' + ', '.join(f"{p['name']} ({p['node_id']})" for p in unknown) + ': if what you read shows what they are to '
-                    'the owner, set it with assistant_signals graph node_id, role, event_id and quote.') if unknown else '') + brain)
+                    'the owner, ' + (start_related.ROLES if start_related.on(self.config) else 'set it with assistant_signals graph node_id, role, event_id and quote.')) if unknown else '') + brain)
 
     def related_lines(self, suggestion_id, limit=8):
         """The "Possibly related" list and, when a run's searches name files too, which languages the owner's messages are in

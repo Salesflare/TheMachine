@@ -16,7 +16,7 @@ const busy={week:'2027-W02',at:'2027-01-15T15:05:00+00:00',span:'Jan 8–15',lea
  choices:[{id:'r_1',kind:'noise',status:'open',title:'notifications-long-address@builder.example',where:'robin@vale.example',said:'41 messages, no to-dos',note:'Delivery failures are still noticed.'},
   {id:'r_2',kind:'snoozed',status:'open',title:'Order new business cards',where:'',said:'snoozed 3 times',note:'',card:CARD}]};
 const weeks=process.env.WEEKS?JSON.parse(await readFile(process.env.WEEKS,'utf8')):{};
-let week=busy,calls=[],told=()=>{};
+let broken=false,week=busy,calls=[],told=()=>{};
 const tapped=()=>calls.some(c=>c[0]==='recap_tap')?null:new Promise(ok=>told=ok);  // the tap's call is in
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);
   if(action.startsWith('recap_'))calls.push([action,args.kind||args.choice||'']);
   if(action==='recap_tap')told();
-  if(action==='recap_page'){res.end(JSON.stringify(week));return}
+  if(action==='recap_page'){if(broken)res.statusCode=500;res.end(broken?'{"error":"No"}':JSON.stringify(week));return}
   if(action==='recap_decide'){res.end(JSON.stringify({status:{filter:'filtered',undo:'open',keep:'kept',drop:'dropped',now:'started'}[args.choice]}));return}
   res.end('{}');return}
  if(url.pathname==='/api/events'){res.end('[]');return}
@@ -62,6 +62,10 @@ try{
   // a line in the message: counted once, then what it is about
   calls=[];const from=await open('#recap:meeting:calendar');await from.locator('#calendar:not([hidden])').waitFor();
   await tapped();assert.deepEqual(calls,[['recap_tap','meeting']]);await from.close();
+  // the recap can't be read: said, and Try again reads it
+  broken=true;week=busy;const failed=await open('#recap'),again=failed.locator('#recap').getByRole('button',{name:'Try again'});await failed.locator('#recap [role=alert]').getByText('Couldn’t load this page.').waitFor();
+  if(shots)await failed.screenshot({path:`${shots}/failed-${width}-${scheme}.png`});
+  broken=false;await again.click();await failed.locator('#recap').getByText('A busy week').waitFor();assert.equal(await again.count(),0);await failed.close();
   // before the first recap
   week={};const none=await open('#recap');await none.locator('#recap').getByText('Your first recap').waitFor();await none.close();
   if(shots)for(const [name,w] of Object.entries({test:busy,...weeks})){week=w.page||w;const page=await open('#recap');await page.locator('#recap .rc-lead').waitFor();

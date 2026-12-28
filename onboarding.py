@@ -195,7 +195,7 @@ class WebUI:
     explains = True  # how to get a key: said in these lines, unless the dashboard's form already says it (prefill)
     guess = False  # Work or Personal from the address it signs in as (prefill)
     team_domains = ()  # the domains of Work Fleet teammates' addresses: an address on one is Work (guess_boundary)
-    wait_signin = 0  # seconds a LinkedIn or X connect waits for the owner to sign in there (onboarding.connect)
+    home, wait_signin = '', 0  # the dashboard's address a sign-in page can come back to (google_step.py); seconds a LinkedIn or X connect waits for the owner to sign in there (onboarding.connect)
 
     def __init__(self, wait=900):
         self.lines, self.question, self.wait, self.cancelled = [], None, wait, False
@@ -363,7 +363,7 @@ def web_form(config, service):
     leaves out a question with its own default (X's usual handle) or one found on the Machine (GitHub's login).
     `company`: the one to prefill for Work, from the boundaries this source would offer first."""
     setup = setup_of(service) or {}
-    note, token_url = WEB_NOTES.get(service) or setup.get('note') or '', calendar_setup.TOKEN_URLS.get(service) or setup.get('token_url')
+    note, token_url = WEB_NOTES.get(service) or setup.get('form_note') or setup.get('note') or '', calendar_setup.TOKEN_URLS.get(service) or setup.get('token_url')
     if service == 'salesflare':
         app = (salesflare_preset(config) or {}).get('app_base') or salesflare_app_base(SALESFLARE_API)
         note, token_url = 'In Salesflare, create an API key under Settings, API keys.', f'{app}/#/settings/apikeys'
@@ -375,7 +375,7 @@ def web_form(config, service):
     scope = service not in NO_SCOPE and setup.get('boundary') != 'workspace'
     works = [b.split(':', 1)[1] for b in boundaries(config, service) if b.startswith('work:')]
     company = works[0] if works else next((company_of(a.get('email')) for a in config.get('accounts', []) if company_of(a.get('email'))), '')
-    return {'ask': ask, 'secret': secret, 'learn': WEB_LEARN.get(service) or setup.get('learn'), 'button': setup.get('button'), 'note': None if TERMINAL_NOTE.search(note) else note or None,
+    return {'ask': ask, 'secret': secret, 'learn': WEB_LEARN.get(service) or setup.get('learn'), 'button': setup.get('button'), 'sign_in': bool(setup.get('sign_in')), 'note': None if TERMINAL_NOTE.search(note) else note or None,
             'token_url': token_url if str(token_url or '').startswith('https://') else None,
             'token_label': WEB_TOKEN_LABELS.get(service) or WEB_TOKEN_LABELS['key' if 'API key' in (secret or '') else 'token'], 'scope': scope, 'personal': service in ('whatsapp', 'telegram', 'signal'), 'browser': setup.get('browser'), 'company': company if scope else '', 'ask_company': service in service_registry.of(flag='ask_company'),
             'auto': scope and service in ADDRESS_SCOPE, 'advanced': imap_setup.FIELDS if service == 'imap' else calendar_setup.FIELDS.get(service)}
@@ -1973,6 +1973,7 @@ def step_plugin(config, account, ui):
         gh_signin(config, ui)  # instead of gh auth login in a terminal
     elif account.get('service') == 'github':
         settle(config, 'gh')
+    if setup.get('sign_in') and plugin(account['service']).sign_in(config, account, ui): return  # noqa: E701 - signed in there; else its key
     if setup.get('note'):
         explain(ui, openclaw_off.note(config, setup['note']))
     for key, prompt, *rest in setup.get('ask', []):
@@ -1986,8 +1987,7 @@ def step_plugin(config, account, ui):
     if setup.get('secret'):
         if account.get('transport') == 'maton':
             account.update(transport=(setup.get('account') or {}).get('transport', 'api'))
-            account.pop('connection_id', None)
-            account.pop('credential_variable', None)
+            for field in ('connection_id', 'credential_variable'): account.pop(field, None)  # noqa: E701
             account['credential'] = (setup.get('account') or {}).get('credential') or account['service']
         account.setdefault('credential', account.get('service', 'gmail'))
         store_secret(config, account, ui, setup['secret'], setup.get('family'))
@@ -2254,8 +2254,8 @@ def disconnect(config_path, account_id):
     elif kind == 'ticktick' and not account.get('credential_variable'):
         from connectors.ticktick import forget  # noqa: PLC0415 - as Todoist's
         forget(config, account, assistant().CONNECTOR_HELPERS)  # also withdrawn at TickTick
-    elif kind == 'search_console':
-        importlib.import_module('connectors.search_console').forget(config, account)  # its own sign-in, never the one for mail
+    elif kind in ('search_console', 'trakkr'):
+        importlib.import_module('connectors.' + kind).forget(config, account)  # its own sign-in, never the one for mail
     config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id and gog_docs.mail_of(config, a) is not account]  # its Google Docs too
     save(config_path, config)
     return account

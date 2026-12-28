@@ -32,7 +32,10 @@ from machine.mail_senders import list_unsubscribes
 from machine.sources import phone_chats
 from machine.store import graph_history
 
-VERSION = 1  # another reading of messages: the lists are made again
+# What is read of a message, in what identities.Rules reads and what that asks (core.py, mail_senders.py, phone_chats.py): raise it when
+# that changes, a person's name on a message too, and the lists are made again. Else what was read before stays as it was, and a build
+# from the lists differs from one from the messages (tests/test_graph_lists.py Reading). 2: chats nobody named give no name.
+VERSION = 2
 EPOCH = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
 MICRO = dt.timedelta(microseconds=1)
 

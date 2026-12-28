@@ -730,13 +730,14 @@ def make_handler(app):
 
         def get_tool_sign_in(self, path):
             # a tool's own page sent the owner's browser back (machine/app/tool_sign_ins.py): on to the list, which says how it went, and the
-            # one-time code leaves the address
+            # one-time code leaves the address. One for a setup under + Add goes back there: it is still going on
+            adding = app.connect_came_back(path.query)
             try:
-                app.tool_sign_in_answer(path.query)
+                adding or app.tool_sign_in_answer(path.query)
             except OwnerError:
                 LOG.info('tool sign-in came back late')
             self.send_response(303)
-            self.send_header('Location', './#connections=signins')
+            self.send_header('Location', './#connections=add' if adding else './#connections=signins')
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Referrer-Policy', 'no-referrer')
             self.send_header('Content-Length', '0')

@@ -30,7 +30,7 @@ import random
 import re
 
 from machine import abilities
-from machine.people import crm, job_news
+from machine.people import crm, job_news, linkedin_check
 from machine.sources import enrichment
 from machine.graph import core as graph
 from machine.people.job_news import folded, same_company
@@ -288,6 +288,8 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
         after(state, current, failed=error.category)
         with connect() as db:
             put_state(db, account['id'], state)
+            if error.category == linkedin_check.ERROR:  # sequences and Catch Up wait too
+                linkedin_check.met(db, account['id'], stamp, 'connections')
         return {'error': error.category}
     if not connected():
         return {'wait': 'disconnected'}  # Disconnect while it read: nothing kept, the next connection starts its own pass
@@ -317,6 +319,7 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
             state['done_at'] = stamp
         after(state, current)
         put_state(db, account['id'], state)
+        linkedin_check.works(db, account['id'], 'connections')
     return {'seen': len(rows), 'matched': matched, 'changed': changed, 'noted': noted, 'done': done}
 
 

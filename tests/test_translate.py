@@ -3,6 +3,7 @@ model is a stand-in here; no request leaves the test."""
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -205,6 +206,27 @@ class Checks(unittest.TestCase):
         self.assertTrue(T.string_problems('Done', 'Fait — oui', 'fr', words), 'no em dash')
         self.assertTrue(T.string_problems('Your Machine is ready', 'Le Machine est prêt', 'fr', words), 'The Machine is she')
 
+    def test_the_code_around_a_text_goes_with_it(self):
+        # "Turns" (an age) was translated as a turn and "Shipped {}" without its day's preposition: the English alone doesn't say.
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        (Path(root.name) / 'dashboard').mkdir()
+        (Path(root.name) / 'dashboard' / 'a.js').write_text("add(t('Shipped {}',puDay(i.at)));t(['{} night','{} nights'],n);t('Don\\'t')", encoding='utf-8')
+        (Path(root.name) / 'b.py').write_text("f'No folder {name} here'", encoding='utf-8')
+        sent = []
+        with mock.patch.object(T, 'ROOT', Path(root.name)):
+            for cached in (T.code_files, T.in_code):
+                cached.cache_clear()
+                self.addCleanup(cached.cache_clear)
+            en = {'Shipped {}': 'Shipped {}', '{} nights': {'one': '{} night', 'other': '{} nights'}, 'Gone': 'Gone'}
+            T.translate_entries('nl', list(en), en, ask=lambda lang, instruction, payload, cache_key:
+                                sent.append(json.loads(payload[payload.index('\n{'):])) or {'t': {}})
+            self.assertIn('puDay(i.at)', sent[0]['0']['code'])
+            self.assertTrue(sent[0]['1']['code'].startswith('dashboard/a.js: '))
+            self.assertNotIn('code', sent[0]['2'])
+            self.assertTrue(T.in_code('No folder {} here').startswith('b.py: '))
+            self.assertTrue(T.in_code("Don't"))
+
     def test_two_placeholders_are_numbered(self):
         # "{} of {} added" came back as "전체 {}명 중 {}명": 5 of 3 instead of 3 of 5, in seven languages, and every check passed
         words, key = T.glossary(), 'Added {} events to {}.'
@@ -343,6 +365,67 @@ class Help(unittest.TestCase):
         self.assertEqual(T.run_help(['nl'], check=True, folder=self.help, ask=no_model), 1)
         self.assertEqual(T.run_help(['nl'], folder=self.help, ask=self.answer()), 0)
         self.assertEqual(T.help_state('nl', self.help / 'projects.md', self.help), 'current')
+
+    def changed(self, was, now, local=None):
+        """projects.md in Dutch made from `was`, its English now `now`: what the model was sent, and the article after the run."""
+        path, there, sent = self.help / 'projects.md', self.help / 'nl' / 'projects.md', []
+        path.write_text(was, encoding='utf-8')
+        T.run_help(['nl'], folder=self.help, ask=self.answer())
+        if local:
+            there.write_text(local(there.read_text(encoding='utf-8')), encoding='utf-8')
+        path.write_text(now, encoding='utf-8')
+
+        def ask(lang, instruction, payload, cache_key):
+            src = json.loads(payload[payload.index('\n{'):])
+            sent.append(src)
+            return {'t': {i: 'NL ' + text if not text.startswith('- ') else '- NL ' + text[2:] for i, text in src['translate'].items()}} if 'translate' in src \
+                else self.answer()(lang, instruction, payload, cache_key)
+        with mock.patch.object(T, 'english_was', lambda p, mark: was):
+            self.assertEqual(T.run_help(['nl'], folder=self.help, ask=ask), 0)
+        self.assertEqual(T.help_state('nl', path, self.help), 'current')
+        return sent, there.read_text(encoding='utf-8')
+
+    def test_only_what_changed_in_the_english_is_translated(self):
+        # One new sentence had the whole article translated again, and an editor's corrections went with it.
+        by_hand = lambda text: text.replace('Je Machine names projects.', 'Je Machine geeft projecten een naam.')  # noqa: E731
+        last = T.units(T.front(ARTICLE)[1])[-1]
+        sent, text = self.changed(ARTICLE, ARTICLE.replace(last, last + ' It is new.'), by_hand)
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(len(sent[0]['translate']), 1)
+        self.assertIn('It is new.', sent[0]['translate']['1'])
+        self.assertIn('[[1]]', sent[0]['article'], 'where it goes, between what is there already')
+        self.assertIn('Je Machine geeft projecten een naam.', text)
+        self.assertIn('title: Projecten\n', text)
+        self.assertIn('It is new.', text)
+        # a paragraph that only moved, a line of the front matter: nothing to translate
+        self.assertEqual(self.changed(ARTICLE, ARTICLE.replace('order: 4', 'order: 5'), by_hand)[0], [])
+        # the summary changed: that alone
+        sent, text = self.changed(ARTICLE, ARTICLE.replace('summary: ', 'summary: New: '), by_hand)
+        self.assertEqual([list(x['translate']) for x in sent], [['summary']])
+        self.assertIn('\nsummary: NL New: ', text)
+        self.assertIn('Je Machine geeft projecten een naam.', text)
+
+    def test_a_translation_that_does_not_follow_its_english_is_made_again_whole(self):
+        last = T.units(T.front(ARTICLE)[1])[-1]
+        now = ARTICLE.replace(last, last + ' It is new.')
+        sent, _ = self.changed(ARTICLE, now, lambda text: text.replace('\n- ', '\n', 1))
+        self.assertIn('body', sent[0])
+
+    def test_the_english_a_translation_was_made_from_comes_from_git(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            git = lambda *a: subprocess.run(['git', '-C', folder, '-c', 'user.name=T', '-c', 'user.email=t@example.com', *a], check=True, capture_output=True)  # noqa: E731
+            git('init', '-q')
+            (root / 'docs').mkdir()
+            path, marks = root / 'docs' / 'a.md', []
+            for text in ('one\n', 'two\n', 'three\n'):
+                path.write_text(text, encoding='utf-8')
+                marks.append(T.stamp(path))
+                git('add', '-A')
+                git('commit', '-qm', text.strip())
+            with mock.patch.object(T, 'ROOT', root):
+                self.assertEqual([T.english_was(path, m) for m in (marks[0], marks[1], 'never')], ['one\n', 'two\n', None])
+        self.assertIsNone(T.english_was(self.help / 'projects.md', 'x'), 'not in this repository')
 
     def test_a_body_listed_as_stale_is_out_of_date_until_it_changes(self):
         T.run_help(['nl'], folder=self.help, ask=self.answer())

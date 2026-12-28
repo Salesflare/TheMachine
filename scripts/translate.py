@@ -19,7 +19,9 @@ often, names and glossary terms, field names, values and date formats a model re
 items, link targets and code, no em dash); an answer that fails is asked again once with what was wrong, then left
 out, so the app shows English there until the next run. In an article, a **label** the app has reads as the app's
 translation and a link whose English text is the target's title reads as its translated title: both are put right
-in the answer itself, not asked for again. A translated article that fails that check, or whose body
+in the answer itself, not asked for again. Where an article's English changed, only the paragraphs, list items,
+title and summary that changed are sent: the others keep their translation, a correction by hand in it too (kept_units).
+A translated article that fails that check, or whose body
 scripts/translate_stale.json lists, is out of date whatever its stamp says: the next run translates it again.
 New instructions reach only what is sent: new and changed English, never a retranslation of what is current.
 The key is read from the environment only (never a flag or a file), and never printed.
@@ -35,6 +37,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -405,6 +408,36 @@ def source(key, value, means=None):
     return {**out, 'keep': keep} if keep else out
 
 
+CODE_FILES = ('dashboard/*.js', 'dashboard/*.html', 'machine/**/*.py', '*.py', 'connectors/*.py', 'openclaw-plugin/*.ts', 'apps/*.js', 'deploy/browser/*.js')
+
+
+@functools.lru_cache(maxsize=1)
+def code_files():
+    """[(name, text)] of the code that shows the catalogs' texts, the dashboard's first."""
+    return [(p.relative_to(ROOT).as_posix(), p.read_text(encoding='utf-8', errors='replace'))
+            for pattern in CODE_FILES for p in sorted(ROOT.glob(pattern)) if not p.name.startswith('test')]
+
+
+@functools.lru_cache(maxsize=None)
+def in_code(key):
+    """'dashboard/admin.js: ...the code around key...', or '' when it isn't found as it is written: which column, button
+    or row it is and what fills its placeholders (puDay(i.until), x.name, n) say what the English alone doesn't."""
+    parts = [p.replace("'", "\x00") for p in HOLE.split(key)]
+    # as written in code: a placeholder may be an f-string's {name} or a template's ${name}, an apostrophe escaped
+    text = r'\$?\{[^{}]{0,80}\}'.join(re.escape(p).replace('\x00', r"\\?'") for p in parts)
+    whole = re.compile('(?<=["`>\'])' + text + '(?=["`<\'])')
+    longest = max((w for p in parts for w in p.split('\x00')), key=len)
+    for name, code in code_files():
+        if longest in code and (m := whole.search(code)):
+            return f'{name}: ' + ' '.join(code[max(0, m.start() - 260):m.end() + 160].split())
+    return ''
+
+
+def shown_in(key, value):
+    """in_code(key), or of one of a plural entry's English forms."""
+    return next((c for c in map(in_code, [key, *(value.values() if isinstance(value, dict) else ())]) if c), '')
+
+
 def translate_entries(lang, keys, en, words=None, ask=ask):
     """{key: translation} for catalog keys, in batches; an entry whose answer fails its checks twice is left out."""
     words = words or glossary()
@@ -414,10 +447,15 @@ def translate_entries(lang, keys, en, words=None, ask=ask):
     done = {}
 
     def batch(chunk, notes=None):
-        items = {str(i): source(k, en[k], words.get('means')) for i, k in enumerate(chunk)}
+        items = {str(i): {**source(k, en[k], words.get('means')), **({'code': code} if (code := shown_in(k, en[k])) else {})}
+                 for i, k in enumerate(chunk)}
         payload = ('Return one JSON object {"t": {"<id>": <translation>}} with every id. Translate each "english" on '
                    'its own; "meaning", when there, says what it is and is not translated; "keep", when there, lists words '
-                   'that stay exactly as written in English, the code reads them. A plain "english" string '
+                   'that stay exactly as written in English, the code reads them. "code", when there, is where the app says it, never '
+                   'translated: tell from it what the text is (a button, a column\'s head, a label with its value, a state, a '
+                   'thing that happened) and what fills each placeholder (a day, a time, a person, a company, a count, a share, a '
+                   'place), and write what is right for that: the word\'s sense there, the preposition a day takes, nothing that '
+                   'would have to inflect a name. A plain "english" string '
                    'becomes a string, also when it holds a count. An "english" object of count forms (one, other) becomes an object with exactly '
                    f'these keys for {language_name(lang)}: {json.dumps(list(forms))}, each the whole text for that count.'
                    + (f'\nLast time these answers were wrong: {json.dumps(notes, ensure_ascii=False)}' if notes else '')
@@ -700,8 +738,98 @@ def fix_links(en, tr, titles):
     return fix_units(en, tr, fix) if titles else tr
 
 
+@functools.lru_cache(maxsize=None)
+def english_was(path, mark):
+    """The English article that has the stamp mark, from git's history of main; None when it isn't there (no git, a
+    file outside this repository, a version that never was on main)."""
+    try:
+        name = path.resolve().relative_to(ROOT.resolve()).as_posix()
+        for commit in subprocess.run(['git', '-C', str(ROOT), 'log', '-m', '--first-parent', '-n', '200', '--format=%H', '--', name],
+                                     capture_output=True, text=True, check=True).stdout.split():
+            text = subprocess.run(['git', '-C', str(ROOT), 'show', f'{commit}:{name}'], capture_output=True, check=False).stdout
+            if text and hashlib.sha256(text).hexdigest()[:16] == mark:
+                return text.decode('utf-8')
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        pass
+    return None
+
+
+def kept_units(lang, path):
+    """({English paragraph or list item: its translation}, {'title' or 'summary': its translation}) of what the English
+    still says the way it did when the article was translated. Nothing when that English isn't known, or when the
+    translation doesn't follow it."""
+    local = path.parent / lang / path.name
+    if not local.is_file():
+        return {}, {}
+    fields, tr = front(local.read_text(encoding='utf-8'))
+    fields, tr = dict(fields), tr.strip()
+    was = english_was(path, fields.get('translated', ''))
+    if not was or stale_bodies().get(f'{lang}/{path.name}') == body_hash(tr):
+        return {}, {}
+    old_fields, old = front(was)
+    old_fields, old, now_fields = dict(old_fields), old.strip(), dict(front(path.read_text(encoding='utf-8'))[0])
+    pairs = list(zip(units(old), units(tr)))
+    if len(units(old)) != len(units(tr)) or article_problems(old, tr):
+        return {}, {}
+    return ({e: t for e, t in pairs if not wording_problems(e, t, lang)},
+            {k: fields[k] for k in ('title', 'summary') if fields.get(k) and old_fields.get(k) == now_fields.get(k)
+             and not wording_problems(old_fields[k], fields[k], lang)})
+
+
+def translate_changes(lang, path, words=None, ask=ask):
+    """The article with only what changed in its English translated ({'title', 'summary', 'body'}, as translate_article),
+    or None when that can't be done: no translation to keep, or an answer that is wrong twice."""
+    fields, body = front(path.read_text(encoding='utf-8'))
+    fields, body = dict(fields), body.strip()
+    kept, said = kept_units(lang, path)
+    new = [u for u in dict.fromkeys(units(body)) if u not in kept]
+    if not kept or len(new) == len(set(units(body))):
+        return None
+    words = words or glossary()
+    ids = {**{k: fields[k] for k in ('title', 'summary') if fields.get(k) and k not in said}, **{str(n): u for n, u in enumerate(new, 1)}}
+    sent = {i: protect_code(text) for i, text in ids.items()}
+    place = {u: f'[[{n}]]' for n, u in enumerate(new, 1)}
+    context = fix_units(body, body, lambda e, _: place.get(e) or kept[e])
+    labels, everything = app_labels(lang, '\n\n'.join(new)), app_labels(lang, body)
+    base = ('Return one JSON object {"t": {"<id>": "..."}} with every id of "translate": parts of the article that changed, '
+            'translated. "article" is the article as it reads now in this language, with [[<id>]] where each part goes: '
+            'follow its words and tone, and send nothing of it back. The parts are Markdown: keep a list item\'s - or 1., ## '
+            'and ###, **bold** and links ([translated text](unchanged target)). Each `§1`, `§2`, ... stands for a piece of '
+            'code: keep every one exactly once, as it is. Words the app shows on a button, tab or setting are in bold.'
+            + ('\nThe app shows these labels so in this language; write each in bold exactly like this: '
+               + json.dumps(labels, ensure_ascii=False) if labels else ''))
+    notes = None
+    for attempt in range(2 if ids else 1):
+        got, problems = {}, []
+        if ids:
+            payload = (base + (f'\nLast time it was wrong: {"; ".join(notes)}' if notes else '') + '\n'
+                       + json.dumps({'article': context, 'translate': {i: text for i, (text, _) in sent.items()}}, ensure_ascii=False))
+            got = (ask(lang, instructions(lang, list(ids.values()), 'parts of a help article (Markdown)', words), payload,
+                       f'machine-app-help:{lang}') or {}).get('t') or {}
+        for i, (text, spans) in sent.items():
+            answer = got.get(i)
+            if not isinstance(answer, str) or not answer.strip() or len(units(answer)) != 1:
+                problems.append(f'{i}: one part, not empty')
+                continue
+            wrong = article_problems(text, answer.strip()) or article_problems(ids[i], restore_code(answer.strip(), spans))
+            got[i] = restore_code(answer.strip(), spans)
+            problems += [f'{i}: {p}' for p in wrong + wording_problems(ids[i], got[i], lang)]
+        if not problems:
+            made = {u: got[str(n)] for n, u in enumerate(new, 1)}
+            whole = fix_units(body, body, lambda e, _: made.get(e) or kept[e])
+            whole = fix_links(body, fix_labels(body, whole, everything), link_titles(lang, path.parent))
+            missing = [f'write **{tr}** for {en}' for en, tr in labels.items() if f'**{tr}' not in whole]
+            if not article_problems(body, whole) and (not missing or attempt):
+                return {**{k: said.get(k) or got[k] for k in ('title', 'summary') if fields.get(k)}, 'body': whole}
+            problems = article_problems(body, whole) + missing
+        notes = problems
+    return None
+
+
 def translate_article(lang, path, words=None, ask=ask):
     words = words or glossary()
+    if part := translate_changes(lang, path, words, ask):
+        return part
     fields, body = front(path.read_text(encoding='utf-8'))
     fields = dict(fields)
     sent, spans = protect_code(body.strip())

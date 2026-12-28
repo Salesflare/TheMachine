@@ -260,7 +260,16 @@ def starts_browser(config, accounts, lean):
     if browser_apart(config) or not lean and browser_ours(config, accounts):
         return []
     readers = [shown for name, shown in (('linkedin', 'LinkedIn'), ('x', 'X')) if any(a.get('service') == name and not a.get('browser_cdp') for a in accounts)]
-    return ['OpenClaw starts the browser that to-dos and routines use here' + (', and that ' + ' and '.join(readers) + (' are' if readers[1:] else ' is') + ' read in' if readers else '') + '.']
+    return ['OpenClaw starts the browser that to-dos and routines use here' + (', and that ' + ' and '.join(readers) + (' are' if readers[1:] else ' is') + ' read in' if readers else '') + '.'
+            + ('' if lean or has_chrome(config) else ' There is no Google Chrome or Chromium on this computer that The Machine could start itself: with one, that no longer needs OpenClaw.')]
+
+
+def has_chrome(config):
+    from machine.engine.tools import browser_start
+    try:
+        return browser_start.chrome(browser_start.place(config)) is not None
+    except (browser_start.Unsure, AttributeError, TypeError, ValueError):
+        return True  # not known, so nothing said about it
 
 
 def brain_there(config):

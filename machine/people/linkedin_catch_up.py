@@ -20,7 +20,7 @@ import re
 
 from machine.config import LOG
 from machine.graph import core as graph
-from machine.people import crm, job_news, linkedin_connections as pace, person_birthday
+from machine.people import crm, job_news, linkedin_check, linkedin_connections as pace, person_birthday
 from machine.store import history
 from timeutil import local_tz, now as now_iso
 
@@ -49,9 +49,10 @@ def stopped(db, account):
 def turn_on(db, account_id):
     """The owner turns it back on. A day's wait after a refusal still holds."""
     state = pace.get_state(db, account_id)
-    for key in ('off', 'refused', 'sync_failed', 'error'):
+    for key in ('off', 'refused', 'sync_failed', 'error', 'check'):
         (state.get('catch_up') or {}).pop(key, None)
     pace.put_state(db, account_id, state)
+    linkedin_check.finished(db, account_id, now_iso())
 
 
 def held(mine, live):
@@ -120,14 +121,23 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
         state = pace.get_state(db, account['id'])
         live = db.execute('SELECT error FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
         imported = history.first_import_done(db, account['id'])
-    if (state.get('catch_up') or {}).get('off'):
-        before = dict(state['catch_up'])
-        off = held(state['catch_up'], live and live[0])
-        if state['catch_up'] != before:
-            with connect() as db:
-                pace.put_state(db, account['id'], state)
-        if off:
-            return {'wait': 'off'}
+        check = linkedin_check.state(db, account['id'])
+    mine = state.setdefault('catch_up', {})
+    before = dict(mine)
+    if check == 'asked' and not mine.get('off'):  # met by a sequence or another read: LinkedIn's card says so, and its button is a way on
+        mine.update(off='sign_in', check=True)
+    elif not check and mine.pop('check', None):
+        mine.pop('off', None)
+    if mine.get('off') and not held(mine, live and live[0]):  # the owner signed in: the sync works again
+        mine.pop('check', None)
+        with connect() as db:
+            linkedin_check.works(db, account['id'])
+        check = None
+    if mine != before:
+        with connect() as db:
+            pace.put_state(db, account['id'], state)
+    if mine.get('off'):
+        return {'wait': 'off'}
     left = due(state, current)
     if not left:
         return {'wait': 'read'}
@@ -138,6 +148,8 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
     why = pace.wait(state, account, current)
     if why and why != 'rest':
         return {'wait': why}
+    if check:  # the owner finished it: read again once the sync has
+        return {'wait': 'security_check'}
     kind, mine = left[0], dict(state.get('catch_up') or {})
     day = current.astimezone(local_tz()).date().isoformat()
     if mine.get('day') != day:
@@ -154,6 +166,10 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
     state['catch_up'] = mine
     if error in SIGN_IN:
         mine['off'] = 'sign_in'
+        if error == linkedin_check.ERROR:
+            mine['check'] = True
+            with connect() as db:
+                linkedin_check.met(db, account['id'], current.isoformat())
     elif error and error.startswith('linkedin_query_failed'):
         mine['refused'] = int(mine.get('refused') or 0) + 1
         if mine['refused'] >= REFUSALS:

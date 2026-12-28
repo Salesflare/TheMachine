@@ -79,6 +79,12 @@ try{
   assert.equal(await box.locator('.convo.convo-im').count(),1);
   assert.deepEqual(await box.locator('.convo-meta').allInnerTexts(),['Sasha Brook','Milo Grant']);
   assert.deepEqual(await box.locator('.convo-say .convo-t').allInnerTexts(),['09:02','09:05','09:06','09:30']);
+  // times and quotes are small, so they stand out enough (4.5 to 1) on both sides' bubbles, light and dark
+  const faint=await box.evaluate(b=>{const c=new OffscreenCanvas(1,1).getContext('2d',{willReadFrequently:true}),rgb=(...l)=>{c.clearRect(0,0,1,1);for(const x of l){c.fillStyle=x;c.fillRect(0,0,1,1)}return [...c.getImageData(0,0,1,1).data].slice(0,3).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4)},
+   lum=r=>.2126*r[0]+.7152*r[1]+.0722*r[2],css=(e,k)=>getComputedStyle(e)[k];
+   return [...b.querySelectorAll('.convo-say')].filter(s=>s.querySelector('.convo-t')).flatMap(say=>{const q=document.createElement('button');q.className='convo-quote';q.innerHTML='<b>Milo</b><span>Quote</span>';say.prepend(q);const bg=css(say,'backgroundColor');
+    const out=[[say.querySelector('.convo-t'),[bg]],[q.querySelector('span'),[bg,css(q,'backgroundColor')]]].map(([e,under])=>{const a=lum(rgb(...under)),t=lum(rgb(...under,css(e,'color')));return [e.className||'quote',+((Math.max(a,t)+.05)/(Math.min(a,t)+.05)).toFixed(2)]});q.remove();return out})});
+  assert.ok(faint.length>=8&&faint.every(([,r])=>r>=4.5),JSON.stringify(faint));if(process.env.SAY)console.log(width,scheme,JSON.stringify(faint));
   const [left,right]=await Promise.all(['.convo-turn:not(.me) .convo-say','.convo-turn.me .convo-say'].map(s=>box.locator(s).first().boundingBox()));
   assert.ok(right.x+right.width>left.x+left.width+40,'the owner\'s bubble sits on the right');
   assert.match(await box.locator('.convo-main').innerText(),/^Me! 10:00/);

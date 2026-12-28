@@ -68,6 +68,8 @@ BODY_CHARS = 4000  # a round's description lists many changes
 TAIL = re.compile(r'^(Proof|Docs|What.s new|Lasting knowledge|Fixes report|Changelog)\s*:|^🤖|^https://claude\.ai', re.M | re.I)
 CHANGELOG_LINE = re.compile(r'^\s*Changelog\s*:\s*(.+?)\s*$', re.M | re.I)
 EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+')
+COMMENT = re.compile(r'<!--.*?-->', re.S)
+KIND = re.compile(r'(added|improved|fixed)\s*:\s*', re.I)
 ELSEWHERE = re.compile(r'(?:in|see) the (?:changes|pull requests)\b', re.I)  # a round's line that points at its parts
 POINTER = re.compile(r'\s+\[(app|help|off):([^\]\s]+)\]$')
 # The cached Copilot line describes the agent, but its PR predates Store approval. A store launch needs its own line.
@@ -209,15 +211,29 @@ def description(body):
     return re.sub(r'\s+', ' ', text).strip()[:BODY_CHARS]
 
 
-def author_line(body):
-    """A pull request's own "Changelog:" line: its text, 'none', or None when it has no such line."""
-    m = CHANGELOG_LINE.search(body or '')
-    if not m:
-        return None
-    line = m[1].strip().strip('`').strip()
-    if line.startswith('<') or ELSEWHERE.match(line):  # the template's placeholder, left as it was
-        return None
-    return 'none' if re.fullmatch(r'none\b.*', line, re.I) else line
+def author_lines(body):
+    """A pull request's own "Changelog:" lines, each once and in their order. ['none'] when that is all they say, [] without any."""
+    lines = [m[1].strip().strip('`').strip() for m in CHANGELOG_LINE.finditer(COMMENT.sub(' ', body or ''))]
+    lines = [x for x in lines if not x.startswith('<') and not ELSEWHERE.match(x)]  # the template's placeholder, left as it was
+    told = [x for x in dict.fromkeys(lines) if not re.fullmatch(r'none\b.*', x, re.I)]
+    return told or ['none'] * bool(lines)
+
+
+def as_written(ref, lines, allowed):
+    """The entries of a pull request with several lines of its own (a round of many changes): each as its writer put it, with its
+    own pointers and `off`, without the model, which could merge a line that is off with one that isn't. {kind: [entry]}"""
+    out = {}
+    for line in lines:
+        text, names = split_pointers(line)
+        kind = KIND.match(text)
+        text = clean(text[kind.end():] if kind else text)
+        if not text or EMAIL.search(text):
+            print(f'{ref}: left out a Changelog line (empty, or with an email address)')
+            continue
+        kind = kind[1].lower() if kind else 'improved'  # one that doesn't say
+        out.setdefault(kind, []).append({'text': text, 'refs': [ref], **(pointers(names, allowed) if kind != 'fixed' else {}),
+                                         **({'off': names['off']} if names.get('off') else {})})
+    return out
 
 
 def changes(since, until, cloud_token=None, cloud_checkout=None):
@@ -337,11 +353,17 @@ def entries(answer, ids):
 
 def make_day(day, items, allowed=None):
     """One day's entries from its changes (no model call when none is left after the "Changelog: none" ones)."""
-    sent, named = [], {}
+    sent, named, written = [], {}, {}
+    allowed = places() if allowed is None else allowed
     for c in items:
-        line = author_line(c['body'])
-        if line == 'none':
+        lines = author_lines(c['body'])
+        if lines == ['none']:
             continue
+        if len(lines) > 1:
+            for kind, told in as_written(c['id'], lines, allowed).items():
+                written.setdefault(kind, []).extend(told)
+            continue
+        line = lines[0] if lines else None
         change = {'id': c['id'], 'title': c['title'], 'description': description(c['body'])}
         if line:
             change['author_line'], names = split_pointers(line)
@@ -349,10 +371,9 @@ def make_day(day, items, allowed=None):
                 named[c['id']] = names
         sent.append(change)
     if not sent:
-        return {}
+        return written
     result = entries(ask(json.dumps({'day': day, 'changes': sent}, ensure_ascii=False)), {c['id'] for c in sent})
     if named:
-        allowed = places() if allowed is None else allowed
         for kind in ('added', 'improved'):
             for line in result.get(kind, []):
                 for ref in line['refs']:
@@ -362,6 +383,8 @@ def make_day(day, items, allowed=None):
             for line in result.get(kind, []):
                 if len(line['refs']) == 1 and (flag := named.get(line['refs'][0], {}).get('off')):
                     line['off'] = flag
+    for kind, told in written.items():
+        result.setdefault(kind, []).extend(told)
     return result
 
 

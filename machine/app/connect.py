@@ -1,6 +1,7 @@
 """Adding a source from the dashboard: the connect flow (a session per source, its form, sign-in and grant), the
 Work Fleet's team domains, and an account's other sources on the same sign-in. Moved out of assistant.App as is. A
 mixin of assistant.App (APP_MIXINS)."""
+import hmac
 import json
 import re
 import secrets
@@ -24,7 +25,7 @@ from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
 from machine.sources.connectors import CONNECTOR_HELPERS, HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, load_connector, reconnect_help
-from machine.sources import browser_history, gog_docs, imessage, obsidian, phone_app, phone_calls
+from machine.sources import browser_history, gog_docs, google_step, imessage, obsidian, phone_app, phone_calls
 from machine.sources.reading import MICROSOFT_SERVICES, NOT_SET_UP
 from machine.owner_error import OwnerError
 
@@ -385,6 +386,7 @@ class ConnectApp:
                 key = secrets.token_hex(12)
                 ui = onboarding.WebUI()
                 ui.reconnect = again
+                ui.home = self.tool_sign_in_home(args.get('origin'))  # where a service's own page can send this browser back to
                 if answers is not None:
                     ui.prefill(answers, secrets_)
                 if ui.guess:
@@ -417,6 +419,18 @@ class ConnectApp:
             if session['state'] == 'running':  # ended now: never picked up again (connect_running) while it winds down
                 session['state'] = 'cancelled'
         return self.connect_view(session)
+
+    def connect_came_back(self, query):
+        """The browser is back from a service's sign-in page at the dashboard's own address: the answer to the setup that waits
+        for it (machine/sources/google_step.py). False: no setup asked for this one."""
+        given = urllib.parse.parse_qs(query).get('state') if isinstance(query, str) and len(query) <= 8000 else None
+        for session in list((self.__dict__.get('connect_sessions') or {}).values()):
+            asked = session['ui'].view()['question'] or {}
+            page = asked.get('google') or {}
+            back, state = google_step.parts(page['url']) if page.get('home') else ('', '')
+            if given and state and hmac.compare_digest(given[0].encode(), state.encode()):
+                return session['ui'].answer(asked['id'], back + '?' + query)
+        return False
 
     def connect_run(self, session):
         from machine.setup import google_pair

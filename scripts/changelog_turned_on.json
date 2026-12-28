@@ -221,7 +221,56 @@
    "title": "I have an engine of my own",
    "text": "I ran on OpenClaw. Now I run on an engine built for this work only. In our tests I finished a to-do in half the time on Included AI, and a fifth less on a ChatGPT plan. I read about 60% less text for it, so your plan goes further, and my work is as good.",
    "help": "without-openclaw",
-   "measured": "December 23, made-up to-dos, all tools on both sides. Included AI (40 to-dos, a server with 2 processors): 14.0 to 6.9 seconds in the middle, 131,818 to 35,906 input tokens. ChatGPT plan (20 to-dos): 25.6 to 20.8 seconds, 2.94 to 1.13 million input tokens. Memory: OpenClaw held 1,388 MB when idle, free only where it is off. Quality: no difference shown either way."
+   "measured": "December 23, made-up to-dos, all tools on both sides. Included AI (40 to-dos, a server with 2 processors): 14.0 to 6.9 seconds in the middle, 131,818 to 35,906 input tokens. ChatGPT plan (20 to-dos): 25.6 to 20.8 seconds, 2.94 to 1.13 million input tokens. Memory: OpenClaw held 1,388 MB when idle, free only where it is off. Quality: no difference shown either way.",
+   "week": "2026-12-28",
+   "after": "On for everyone, hosted and own computer: planned for January 1, 2027, to be confirmed. A new picture: work.webp was used the week before."
+  },
+  {
+   "week": "2026-12-28",
+   "what": "ask for connected AIs",
+   "who": "everyone",
+   "after": "Version 31 is out, and ChatGPT and Claude show the new tool (ChatGPT needs its new version approved).",
+   "title": "Ask me from ChatGPT or Claude",
+   "help": "ai-connections",
+   "text": "Already chatting with ChatGPT or Claude? Ask there: “when does my brother land?” It passes the question to me, I look through what you let it see, and I answer with the sources."
+  },
+  {
+   "week": "2026-12-28",
+   "what": "Work waits out a limit",
+   "who": "everyone",
+   "after": "Out since December 28.",
+   "title": "Out of AI? I wait and carry on",
+   "help": "model",
+   "text": "When your ChatGPT or Claude plan hits its limit, what you asked for stays in place. I say why it waits, look again every half hour or so, and go on when there’s room. The same when you have to sign in again."
+  },
+  {
+   "week": "2026-12-28",
+   "what": "Short weekly recap",
+   "who": "everyone",
+   "after": "Version 31 is out.",
+   "title": "Your week in 20 seconds",
+   "help": "weekly-recap",
+   "text": "On Friday I send one short message: how the week went, at most three things that need you, and what’s next. Was it quiet? Then it’s two lines. Tap it for the whole week."
+  },
+  {
+   "week": "2026-12-28",
+   "what": "A source that stopped says so",
+   "who": "everyone",
+   "after": "Out since December 28.",
+   "title": "I say when Gmail goes quiet",
+   "app": "connections",
+   "help": "connections",
+   "text": "If Gmail or another source needs you to sign in again, I tell you once, with since when nothing new came in. One tap opens the right sign-in."
+  },
+  {
+   "week": "2026-12-28",
+   "what": "Watch 100037 and 100038",
+   "who": "some",
+   "after": "Google lets each version through. 100037: the poses and the late evening. 100038: working on a laptop. Never before that.",
+   "line": "The Machine’s watch face takes a new pose every few minutes, and yawns late in the evening",
+   "title": "I have moods on your wrist",
+   "help": "wear-os",
+   "text": "Raise your wrist and I might be waving, reading, stretching or having coffee. Late in the evening I yawn, and at the weekend a butterfly comes by."
   }
  ],
  "nothing_to_tell": [
@@ -262,6 +311,10 @@
   "review_handled_next",
   "status_service",
   "weekly_recap",
-  "zoom_transcripts"
- ]
+  "zoom_transcripts",
+  "own_cards"
+ ],
+ "waiting_also": {
+  "2026-12-28": "Claude Opus 5.6 takes over from 5.5, up to 12 calendar changes are one press, and Search finds words inside Japanese, Chinese and Thai messages. A LinkedIn sequence that stops says why, with the button that fixes it."
+ }
 }

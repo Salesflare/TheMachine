@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 79
+SCHEMA_VERSION = 80
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -101,6 +101,7 @@ MIGRATIONS = {
     77: 'event_days: which days each message names in digits, message ids and days only (machine/store/said_days.py), a new table, filled a little at a time',
     78: 'signature_reads: whose email signature was read last, by its fingerprint, and who is next (machine/people/signature_details.py), a new table, filled once its flag is on',
     79: 'graph_doubles: the same person or company twice, asked once or merged, and what each had before (machine/graph/doubles.py), a new table, empty',
+    80: 'admin_queue.sender, line and weigh: whose mail waits, as hashes, so a sender is asked about once (machine/admin/sieve.py), new columns, filled a batch at a time while `admin` is on',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION

@@ -57,21 +57,24 @@ try{
   assert.match(await says('subs','Streamly'),/^Streamly Standard Next charge Jan 5 Goes up to €12\.99 on Feb 1 €9\.99 a month$/);
   assert.match(await says('subs','Notely'),/Next charge Jan 15 Was \$10\.00 \$12\.00 a month$/);
   // in bounds, a line at most three lines high, the values on one right edge
+  await page.evaluate(()=>document.activeElement.blur());  // the line in focus shows its ✕
   const boxes=await page.evaluate(()=>({wide:document.documentElement.scrollWidth,lines:[...document.querySelectorAll('.pu-line')].map(l=>{const b=l.getBoundingClientRect(),r=l.querySelector('.pu-r').getBoundingClientRect(),t=l.querySelector('.pu-t').getBoundingClientRect(),m=l.querySelector('.pu-m').getBoundingClientRect(),k=l.querySelector('.pu-links')?.getBoundingClientRect(),x=l.querySelector('.pu-x').getBoundingClientRect();
-   return {right:Math.round(b.right-r.right),left:Math.round(t.left-b.left),text:(k||m).bottom-t.top,apart:r.left-t.right,mid:x.height?Math.abs(x.top+x.height/2-b.top-b.height/2):0}})}));
-  assert.ok(boxes.wide<=width,`${width}: ${boxes.wide} wide`);assert.equal(new Set(boxes.lines.map(l=>l.right)).size,1);assert.equal(new Set(boxes.lines.map(l=>l.left)).size,1);
+   return {right:Math.round(b.right-r.right),rule:parseFloat(getComputedStyle(document.querySelector('.pu-list li+li'),'::before').right),left:Math.round(t.left-b.left),text:(k||m).bottom-t.top,apart:r.left-t.right,mid:x.height?Math.abs(x.top+x.height/2-b.top-b.height/2):0}})}));
+  assert.ok(boxes.wide<=width,`${width}: ${boxes.wide} wide`);assert.equal(new Set(boxes.lines.map(l=>l.right)).size,1);assert.equal(boxes.lines[0].right,boxes.lines[0].rule,'values end where the lines between them do');assert.equal(new Set(boxes.lines.map(l=>l.left)).size,1);
   for(const l of boxes.lines){assert.ok(l.text<=66,`${width}: a line ${l.text} high`);assert.ok(l.apart>=8);assert.ok(l.mid<=1)}
   // no dot at the start or the end of a line; a shop's name whole where two lines hold it; "and 1 more" never cut
   const fit=await page.evaluate(()=>({dots:[...document.querySelectorAll('.pu-m i')].filter(d=>!d.hidden).map(d=>{const b=d.getBoundingClientRect(),m=d.closest('.pu-m').getBoundingClientRect(),n=document.createRange();n.setStartAfter(d);n.setEnd(d.parentNode,d.parentNode.childNodes.length);const a=n.getClientRects()[0];return b.left-m.left>1&&Math.abs(a.top-b.top)<6}),
    out:[...document.querySelectorAll('.pu-m i[hidden]')].map(d=>{const n=document.createRange();n.setStartAfter(d);n.setEnd(d.parentNode,d.parentNode.childNodes.length);const a=n.getClientRects(),m=d.closest('.pu-m').getBoundingClientRect(),b=a[a.length-1];return d.getBoundingClientRect().height===0&&Math.abs(b.left-m.left)<1&&b.top-m.top>12}),
    cut:[...document.querySelectorAll('.pu-m')].filter(m=>m.scrollHeight>m.clientHeight+1).length,shops:[...document.querySelectorAll('.pu-s')].map(s=>[s.textContent,s.dataset.full]),
-   more:[...document.querySelectorAll('.pu-t')].filter(b=>/ and 1 more$/.test(b.textContent)).map(b=>{const r=document.createRange();r.selectNodeContents(b.lastChild);return r.getBoundingClientRect().right<=b.getBoundingClientRect().right+1&&b.scrollWidth<=b.clientWidth+1})}));
+   more:[...document.querySelectorAll('.pu-t')].filter(b=>/ and 1 more$/.test(b.textContent)).map(b=>{const r=document.createRange();r.selectNodeContents(b.lastChild);return r.getBoundingClientRect().right<=b.getBoundingClientRect().right+1&&b.scrollWidth<=b.clientWidth+1}),
+   gaps:[...document.querySelectorAll('.pu-t>span')].map(s=>{const r=document.createRange();r.selectNodeContents(s);return Math.abs(s.getBoundingClientRect().right-r.getBoundingClientRect().right)})}));
+  assert.ok(fit.gaps.every(g=>g<1),'no gap after a name that is cut');
   assert.ok(fit.dots.length>20&&fit.dots.every(Boolean));assert.ok(fit.out.every(Boolean));if(phone)assert.ok(fit.out.length);assert.equal(fit.cut,0);assert.ok(fit.more.length&&fit.more.every(Boolean));
   for(const[shown,full]of fit.shops)if(!phone||full.length<30)assert.equal(shown,full);else assert.ok(shown===full||shown.length>=16&&shown.endsWith('…'),shown);
   await shot('page',true);
   // ✕: a computer on hover and focus, a phone never; the opened line has Not right
   const coat=line('back','Wool coat').first(),x=coat.locator('.pu-x');
-  if(phone)assert.ok(await x.isHidden());else{await page.mouse.move(5,5);assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'0');await coat.hover();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1');await shot('hover');
+  if(phone)assert.ok(await x.isHidden());else{await page.mouse.move(5,5);assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'0');await coat.hover();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1');assert.ok(await coat.evaluate(l=>l.querySelector('.pu-r').getBoundingClientRect().right<=l.querySelector('.pu-x').getBoundingClientRect().left),'the value makes room for ✕');await shot('hover');
    await page.mouse.move(5,5);await coat.locator('.pu-t').focus();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1')}
   await press(line('kept','Phone').first().locator('.pu-t'));const inside=line('kept','Phone').locator('.pu-in');await inside.getByText('invoice-2026-88.pdf').waitFor();
   const text=(await inside.innerText()).replace(/\s+/g,' ');for(const part of['356938035643809','BR-1001','€704.95','Delivered Jun 9','until Jun 9, 2028 · 2 years from delivery','Invoice','Not right'])assert.ok(text.includes(part),part+' in '+text);
@@ -89,7 +92,7 @@ try{
   await press(page.locator('#toast button'));await line('all','Wool coat').waitFor();
   // a subscription: what it costs and when, Keep or Cancel, and a cancel that only shows the way out
   await press(line('subs','Streamly').locator('.pu-t'));const film=line('subs','Streamly').locator('.pu-in'),filmText=(await film.innerText()).replace(/\s+/g,' ');
-  for(const part of['Price €9.99 a month','New price Goes up to €12.99 on Feb 1','A year €119.88 worked out','Next charge Tue, Jan 5 worked out','Payments Dec 5 €9.99','Keep','Cancel it','Not right'])assert.ok(filmText.includes(part),part+' in '+filmText);
+  for(const part of['Price €9.99 a month','New price Goes up to €12.99 on Feb 1','A year €119.88 worked out','Next charge Tue, Jan 5 worked out','Payments Dec 5 €9.99','Keep','Cancel it','Not right'])assert.ok(filmText.includes(part),part+' in '+filmText);assert.ok(!filmText.includes('Emails'),'a payment’s receipt stands once');
   await toView(line('subs','Streamly'));await shot('subscription');await press(film.getByText('Cancel it'));await film.getByText('Review and send').waitFor();assert.equal(posts.at(-1).choice,'cancel');
   assert.equal(await film.getByText('Open their cancel page').getAttribute('href'),'https://streamly.example/cancel');assert.match(await says('subs','Streamly'),/Canceling/);await shot('cancel');
   await press(film.getByText('Undo'));await film.getByText('Keep',{exact:true}).waitFor();await press(film.getByText('Keep',{exact:true}));await film.getByText('Kept',{exact:true}).waitFor();await press(line('subs','Streamly').locator('.pu-t'));
@@ -98,13 +101,13 @@ try{
   // refused: it comes back, with the error
   fails=true;await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await quiet(page);fails=false;await open();
   // what isn't sure is settled in the opened line
-  await press(line('back','Bluetooth').locator('.pu-t'));await line('back','Bluetooth').locator('input[type=date]').fill('2027-01-05');await toView(line('back','Bluetooth'));await shot('not-sure');await press(line('back','Bluetooth').getByText('Save'));
-  await page.waitForFunction(()=>!0);await quiet(page);assert.equal(posts.find(p=>p.op==='until').day,'2027-01-05');
+  await press(line('back','Bluetooth').locator('.pu-t'));await line('back','Bluetooth').locator('input[type=date]').fill('2027-01-05');await toView(line('back','Bluetooth'));await shot('not-sure');await Promise.all([page.waitForResponse(r=>r.request().postData()?.includes('"until"')),press(line('back','Bluetooth').getByText('Save'))]);await quiet(page);
+  assert.equal(posts.find(p=>p.op==='until').day,'2027-01-05');
   await press(line('all','Garden').locator('.pu-t'));await press(line('all','Garden').getByText('This is mine'));await quiet(page);assert.ok(posts.some(p=>p.op==='mine'));
   // the rest of a section, the next purchases, a search that goes on typing through a redraw
   await open();await press(page.getByText('Show all 5'));assert.equal(await page.locator('[data-pu^="kept:"]').count(),5);await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();
   data=household();data.kept.rows=data.kept.rows.slice(0,4);data.kept.n=4;await open();assert.equal(await page.locator('[data-pu^="kept:"]').count(),4);assert.equal(await page.getByText('Show all 4').count(),0);data=household();await open();
-  await page.locator('#pu-find').fill('phone');await page.waitForFunction(()=>document.querySelector('#pu-n').textContent==='1');assert.ok(await page.locator('#pu-find').evaluate(e=>e===document.activeElement));await page.locator('#pu-all').scrollIntoViewIfNeeded();await shot('search');
+  await page.locator('#pu-find').fill('phone');await page.waitForFunction(()=>document.querySelector('#pu-n').textContent==='1');assert.ok(await page.locator('#pu-find').evaluate(e=>e===document.activeElement));await page.locator('#pu-all').evaluate(e=>e.scrollIntoView({block:'nearest'}));await shot('search');
   await page.locator('#pu-find').fill('zebra');await page.getByText('Nothing found').waitFor();await page.locator('#pu-find').fill('');await line('all','Wool coat').waitFor();
   // nothing yet, and while the first reading goes on
   data=empty(null);await open();assert.equal((await page.locator('.pu').innerText()).replace(/\s+/g,' '),'Nothing here yet Orders, parcels, returns, warranties and subscriptions from your email show up here by themselves.');await shot('empty');
