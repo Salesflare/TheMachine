@@ -59,6 +59,8 @@ ALWAYS = {
     'test_docs_match_code.py',
     # every eval that builds the app, behind the fence
     'test_eval_fence.py',
+    # every sign-in in the code, against pasted addresses
+    'test_sign_in_returns.py',
     # every fixed error code, against what an error report may say
     'test_error_codes.py',
     # every write to the deliveries table has a label on Connections, Checks
