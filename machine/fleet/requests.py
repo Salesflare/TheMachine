@@ -702,9 +702,9 @@ class Requests:
         """For a preparation of a work card: who the owner can hand it to through The Machine, and how."""
         from machine.store.decisions import owner_area_open  # noqa: PLC0415 - the store reads the Fleet's tables
         with self.connect() as db:
-            card = db.execute('SELECT account_ids FROM suggestions WHERE id=?', (str(suggestion_id),)).fetchone()
+            card = db.execute('SELECT account_ids,area FROM suggestions WHERE id=?', (str(suggestion_id),)).fetchone()
             unplaced = owner_area_open(db, suggestion_id)
-        if not card or unplaced or not set(json.loads(card['account_ids'] or '[]')) & set(fleet.work_accounts(self.config)):
+        if not card or unplaced or card['area'] == 'personal' or not set(json.loads(card['account_ids'] or '[]')) & set(fleet.work_accounts(self.config)):
             return ''
         people = self.handoff_people()
         if not people:

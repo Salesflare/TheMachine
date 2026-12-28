@@ -698,6 +698,9 @@ class Requests(unittest.TestCase):
         with self.store.connect() as db:
             db.execute('UPDATE suggestions SET account_ids=? WHERE id=?', (json.dumps(['home']), personal))
         self.assertEqual(self.fleet.teammate_lines(personal), '')  # a personal card is nobody's in the Fleet
+        with self.store.connect() as db:  # nor is a family matter that came in on the work mailbox, with no Personal account
+            db.execute("UPDATE suggestions SET account_ids='[\"work\"]',area='personal' WHERE id=?", (personal,))
+        self.assertEqual(self.fleet.teammate_lines(personal), '')  # its Hand off button could only refuse
         # one the owner added without an area, that nothing placed yet: it starts in Work, and is offered to nobody
         unplaced = self.store.owner_card('Buy presents for the twins', 'work', work=True, area_open=['personal', 'work:Acme'])['id']
         self.assertEqual(self.fleet.teammate_lines(unplaced), '')
