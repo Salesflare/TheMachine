@@ -27,7 +27,7 @@ Le nombre affiché sur **Connexions** indique uniquement les sources qui nécess
 
 - « Connectez-vous de nouveau à Google » (ou à Microsoft) : une seule action sur **Reconnecter** rétablit toutes les sources de ce compte, comme Gmail et Agenda. Ce message apparaît lorsque votre session a expiré ou que vous avez révoqué l’accès de The Machine depuis votre compte Google ou Microsoft.
 - « nécessite une nouvelle connexion » : appuyez sur **Reconnecter**, puis connectez-vous.
-- « nécessite un programme absent de cet ordinateur » : exécutez la commande indiquée sur sa fiche dans un terminal de cet ordinateur. Elle précise quoi installer ou détecte un programme qui a changé d’emplacement.
+- « nécessite un programme absent de cet ordinateur » : exécutez la commande indiquée sur sa carte dans un terminal de cet ordinateur. Elle précise quoi installer ou détecte un programme qui a changé d’emplacement.
 - Configuration de l’accès Microsoft toujours en cours : une nouvelle tentative est lancée automatiquement.
 - « Reconnectez Microsoft To Do » (ou une autre source) : appuyez sur **Reconnecter**, puis connectez-vous.
 - « a refusé une demande », « Impossible de lire » ou « Impossible de joindre » : une nouvelle tentative est lancée automatiquement. Si le message persiste, envoyez un rapport depuis **Aide**, puis **Signaler un bug**.

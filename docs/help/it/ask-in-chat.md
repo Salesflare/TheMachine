@@ -36,10 +36,10 @@ Risponde e modifica le tue attività quando glielo chiedi. Non invia nulla a nes
 
 Su Slack, premi **Ferma** sotto **Me ne occupo** oppure apri l’attività nell’app e fermala da lì. Su Telegram, invia /new per ricominciare.
 
-Per rimuovere il bot da uno spazio di lavoro Slack, il proprietario o un amministratore della Fleet deve rimuoverlo dalle Impostazioni della Fleet nella pagina del tuo account. Per Telegram, consulta [Rimuoverlo](telegram.md#remove-it).
+Per rimuovere il bot da un workspace Slack, il proprietario o un amministratore della Fleet deve rimuoverlo dalle Impostazioni della Fleet nella pagina del tuo account. Per Telegram, consulta [Rimuoverlo](telegram.md#remove-it).
 
 ## Da sapere
 
 - Se una risposta richiede tempo, ti avvisa che sta ancora cercando. Se la tua Machine si riavvia, riceverai la risposta al termine del riavvio.
-- Aggiungi al messaggio un’immagine, un PDF, una scansione, un file Office o un file di testo: li legge anche. Se la tabella è lunga, controlla tutte le righe e fa i totali per te. Su Slack funziona solo se il tuo spazio di lavoro consente al bot di leggere i file. Altrimenti, se hai collegato il tuo Slack, ti propone un’attività con un link al messaggio.
+- Aggiungi al messaggio un’immagine, un PDF, una scansione, un file Office o un file di testo: li legge anche. Se la tabella è lunga, controlla tutte le righe e fa i totali per te. Su Slack funziona solo se il tuo workspace consente al bot di leggere i file. Altrimenti, se hai collegato il tuo Slack, ti propone un’attività con un link al messaggio.
 - Se il risultato è lungo, ne mostra la prima parte e include un link all’attività con il resto.

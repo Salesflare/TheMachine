@@ -11,7 +11,7 @@ translated: 418adf8d0c15c712
 
 Les notes et les transcriptions des réunions auxquelles vous avez participé dans Granola : celles des 7 derniers jours au moment de la connexion, puis les nouvelles au fur et à mesure. Les notes encore en cours de rédaction sont importées une fois que Granola les a terminées.
 
-Chaque note est associée à la réunion correspondante dans votre Agenda, à celle que Granola indique, ou à défaut à la réunion qui a eu lieu au même moment. Les notes de Granola apparaissent sous Notes, et la transcription sous Transcription, avec la mention **Depuis Granola**. Ce que vous avez ajouté vous-même reste inchangé.
+Chaque note est associée à la réunion correspondante dans votre Agenda : celle que Granola indique ou, à défaut, la réunion qui a eu lieu au même moment. Les notes de Granola apparaissent sous Notes, et la transcription sous Transcription, avec la mention **Depuis Granola**. Ce que vous avez ajouté vous-même reste inchangé.
 
 Après la réunion, The Machine les lit pour repérer les promesses, les décisions et les éléments encore à faire, comme « Je vous enverrai la présentation », et crée des tâches uniquement pour les prochaines étapes clairement définies. Les personnes présentes à la réunion sont associées à votre [Graph](graph.md) à partir de leur adresse e-mail.
 
@@ -26,7 +26,7 @@ Une clé API personnelle de Granola. Les clés API sont disponibles avec les off
 ## Connecter l’intégration
 
 1. Dans l’application de bureau Granola : **Paramètres**, **Connecteurs**, **Clés API**. Créez une clé avec l’accès aux notes personnelles, puis copiez-la.
-2. Dans le tableau de bord : **Connexions**, **Réunions**, Granola. Ou, sur la page de configuration d’une Machine hébergée à l’adresse app.themachine.computer/setup : **Autres sources**, Granola. Sur votre propre ordinateur, `assistant connect granola` vous la demande aussi.
+2. Dans le tableau de bord : **Connexions**, **Réunions**, Granola. Ou, sur la page de configuration d’une Machine hébergée à l’adresse app.themachine.computer/setup : **Plus de sources**, Granola. Sur votre propre ordinateur, `assistant connect granola` vous la demande aussi.
 3. Collez la clé, choisissez **Travail** ou **Perso**, puis appuyez sur **Connecter**.
 
 La clé est vérifiée immédiatement. Si Granola la refuse par la suite, Granola vous demandera une nouvelle clé dans **Connexions**.

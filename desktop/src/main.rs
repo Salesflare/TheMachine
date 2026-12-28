@@ -801,10 +801,16 @@ fn signed_in_when(app: &AppHandle, machine: Machine, when: impl Fn(&Saved) -> bo
         checked => checked?,
     }
     let shared = app.state::<Shared>();
+    // Only a hosted Machine gets another name
+    let before = shared.machine().filter(|old| machine.cookie.is_some() && old.cookie.is_some() && old.moved_to(&machine.url));
     {
         let mut saved = shared.saved.lock().unwrap();
         if !when(&saved) {
             return Err("signin".into());
+        }
+        if let Some(old) = &before {
+            record::moved(app, &old.url, &machine.url);
+            saved.moved(&old.url, &machine.url);
         }
         saved.set_machine(Some(machine));
     }

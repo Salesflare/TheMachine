@@ -1,6 +1,8 @@
 """Zoom fixture tests: every HTTP request is faked, nothing reaches Zoom or a broker. Only GETs go to Zoom; the sign-in
 goes to the broker only, never into a URL, an event or an error."""
 import datetime as dt
+import email.message
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -8,6 +10,7 @@ import types
 import unittest
 import urllib.error
 import urllib.parse
+import urllib.response
 from unittest.mock import patch
 
 from test_connectors import Response
@@ -45,6 +48,7 @@ class ZoomTests(unittest.TestCase):
         self.previous = [{'id': 81234567890, 'start_time': '2026-10-23T08:00:00Z'}]
         self.calls, self.broker_calls, self.scopes, self.notes, self.asked = [], [], None, {}, []
         patch('urllib.request.urlopen', side_effect=self.respond).start()
+        patch.object(zoom, 'fetch', side_effect=self.respond, create=True).start()  # a transcript's download
         self.addCleanup(patch.stopall)
 
     def respond(self, request, timeout):
@@ -176,6 +180,28 @@ class ZoomTests(unittest.TestCase):
         with patch.object(zoom, 'SEEN_KEEP', 2):  # edited since: read again, and kept by the trim
             self.sync()
         self.assertEqual(list(self.store.checkpoint(ACCOUNT['id'])['seen']), [others[1], key])
+
+    def test_the_sign_in_never_follows_a_download_off_zoom(self):
+        # Zoom may answer a transcript's link with a redirect to where the file is kept
+        patch.stopall()
+        asked = []
+
+        def answer(handler, request):
+            url = request.full_url
+            asked.append((url, request.get_header('Authorization')))
+            to = {'https://us02web.zoom.us/rec/1': 'https://files.zoom.us/1', 'https://files.zoom.us/1': 'https://storage.example/1?signature=x'}.get(url)
+            headers = email.message.Message()
+            if to:
+                headers['Location'] = to
+            body = json.dumps({'access_token': 'access-1', 'expires_in': 3600}) if 'cp.example' in url else VTT
+            found = urllib.response.addinfourl(io.BytesIO(body.encode()), headers, url, 302 if to else 200)
+            found.msg = 'Found'
+            return found
+        with patch('urllib.request.HTTPSHandler.https_open', answer):
+            got = zoom.Source(self.config, ACCOUNT, self.helpers).get('', url='https://us02web.zoom.us/rec/1', raw=True)
+        self.assertEqual(got.decode(), VTT)
+        self.assertEqual(asked[-3:], [('https://us02web.zoom.us/rec/1', 'Bearer access-1'), ('https://files.zoom.us/1', 'Bearer access-1'),
+                                      ('https://storage.example/1?signature=x', None)])
 
     def test_a_summary_it_cannot_take_is_skipped_and_counted(self):
         self.summary = {k: v for k, v in SUMMARY.items() if k not in ('meeting_start_time', 'summary_start_time')}  # no start

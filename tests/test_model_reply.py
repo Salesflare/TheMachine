@@ -4,10 +4,12 @@ import sys
 import types
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
+import machine.main as machine_main  # noqa: E402
 from machine import model_reply  # noqa: E402
+from machine.help import chat as help_chat  # noqa: E402
 from machine.model_reply import Unreadable  # noqa: E402
 
 
@@ -61,6 +63,42 @@ class ModelReply(unittest.TestCase):
             self.assertTrue(wait.out() and wait.resting())
             clock[0] += model_reply.DAY
             self.assertFalse(wait.out() or wait.resting() or wait.spent('a'))
+
+    def test_no_model_there_puts_the_items_behind_the_others_and_never_uses_up_the_day(self):
+        app, clock = types.SimpleNamespace(), [1_000_000.0]
+        with patch.object(model_reply.time, 'time', lambda: clock[0]):
+            wait = model_reply.waiting(app, 'job')
+            wait.failed(['a'], help_chat.Unavailable('busy', reason='busy'))
+            self.assertFalse(wait.resting() or wait.spent('a'))
+            for _ in range(model_reply.PASSES_A_DAY + 1):
+                wait.failed(['a'], help_chat.Unavailable('away'))
+                self.assertTrue(wait.resting() and wait.spent('a'))
+                clock[0] += model_reply.REST_SECONDS
+                self.assertFalse(wait.resting() or wait.spent('b'))
+                self.assertTrue(wait.spent('a'))
+                clock[0] += model_reply.AWAY_SECONDS
+                self.assertFalse(wait.spent('a'))
+            self.assertEqual((wait.today(), wait.tries('a')), (0, 0))
+            for error in (help_chat.too_long(), ValueError()):  # it ran, or never can: a try
+                wait.failed(['a'], error)
+            self.assertEqual((wait.today(), wait.tries('a')), (2, 2))
+
+    def test_a_check_that_ends_in_an_error_rests_and_lets_the_others_go_first(self):
+        app = object.__new__(machine_main.App)
+        app.config = {}
+        for job, run, error in (('handled-check', lambda: app.handled_check_run([({'id': 'a'}, [])]), help_chat.too_long()),
+                                ('handled-check', lambda: app.handled_check_run([({'id': 'a'}, [])]), help_chat.Unavailable('away')),
+                                ('handled-check', lambda: app.handled_check_run([({'id': 'a'}, [])]), KeyError('x')),
+                                ('promise-twins', lambda: app.promise_twin_run([({'id': 'a'}, {'id': 'b'})]), help_chat.too_long()),
+                                ('promise-twins', lambda: app.promise_twin_run([({'id': 'a'}, {'id': 'b'})]), ValueError('x'))):
+            with self.subTest(job=job, error=error):
+                app.__dict__.pop('_unreadable', None)
+                app.store = MagicMock()
+                with patch.object(machine_main.App, 'handled_answers', side_effect=error), patch.object(machine_main.App, 'promise_twin_text', side_effect=error):
+                    self.assertEqual(run(), 0)
+                    wait = model_reply.waiting(app, job)
+                    self.assertTrue(wait.resting())
+                    self.assertTrue(wait.spent('a') or wait.tries('a') == 1)
 
 
 if __name__ == '__main__':

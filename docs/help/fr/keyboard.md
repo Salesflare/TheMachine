@@ -15,7 +15,7 @@ Sur un téléphone, appuyez sur l’icône de recherche dans la barre supérieur
 
 ## Poser une question
 
-Saisissez une question, par exemple « Qu’a dit Kim à propos du projet pilote ? », pour voir une réponse courte tirée de vos e-mails et messages au-dessus des résultats, avec un lien vers chaque message utilisé. La réponse est dans la langue de votre question et se limite à l’espace affiché (Tout, Travail ou Personnel). Un nom ou quelques mots-clés lancent simplement une recherche : jusqu’à trois mots-clés ne font apparaître que les messages qui contiennent la plupart de ces mots, ou des termes proches par le sens.
+Saisissez une question, par exemple « Qu’a dit Kim à propos du projet pilote ? », pour voir une réponse courte tirée de vos e-mails et messages au-dessus des résultats, avec un lien vers chaque message utilisé. La réponse est dans la langue de votre question et se limite à l’espace affiché (Tout, Travail ou Perso). Un nom ou quelques mots-clés lancent simplement une recherche : jusqu’à trois mots-clés ne font apparaître que les messages qui contiennent la plupart de ces mots, ou des termes proches par le sens.
 
 Si votre saisie ressemble à une question, le premier résultat est **Demander :** suivi de votre question. Appuyez sur Entrée ou sélectionnez-le pour obtenir une réponse immédiate, avec les autres résultats en dessous.
 
@@ -64,7 +64,7 @@ Si aucune réponse n’est disponible, The Machine vous en indique la raison : v
 Appuyez sur `?` pour afficher **Raccourcis clavier**, la liste complète des raccourcis disponibles sur votre ordinateur.
 
 - Accéder à une page : `G`, puis `T` pour les tâches, `C` pour l’agenda, `R` pour les routines, `P` pour les personnes, `O` pour les organisations, `J` pour les projets, `F` pour Fleet, `L` pour l’apprentissage, `N` pour les connexions, `,` pour les paramètres. Appuyez sur `G`, puis sur `E` pour ouvrir les résultats de recherche de messages.
-- `N` crée une tâche. `O` lance [Parcourir](cards.md). `T` lance Talk ou y met fin s’il est en cours. `J` et `K` (ou `↓` et `↑`) permettent de parcourir une liste. Appuyez sur Entrée pour ouvrir un élément.
+- `N` crée une tâche. `O` lance [Parcourir](cards.md). `T` lance Parler ou y met fin si la conversation est en cours. `J` et `K` (ou `↓` et `↑`) permettent de parcourir une liste. Appuyez sur Entrée pour ouvrir un élément.
 - Sur une tâche : `E` la renomme, `S` la met en attente, `D` la marque comme faite et `R` ouvre son chat.
 - Dans l’agenda : `T` affiche la date du jour, `J` et `K` (ou `→` et `←`) passent à la semaine ou au mois suivant ou précédent. `A`, `W` et `M` permettent de passer à la vue Agenda, Semaine ou Mois.
 - Sur ordinateur, `⌘B` sur Mac ou `Ctrl B` sur Windows et Linux réduit la barre latérale aux icônes ou la rétablit.

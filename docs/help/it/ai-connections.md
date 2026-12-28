@@ -1,7 +1,7 @@
 ---
 title: Collega altre IA
 area: connections
-summary: Consenti a Claude, ChatGPT, Cursor, Codex o GBrain di leggere le tue attività e il tuo Graph. Con **Lettura e modifica** potranno aggiungere attività, posticiparle o segnarle come fatte, oltre ad apportare modifiche che puoi annullare.
+summary: Consenti a Claude, ChatGPT, Cursor, Codex o GBrain di leggere le tue attività e il tuo Graph. Con «Lettura e modifica» potranno aggiungere attività, posticiparle o segnarle come fatte, oltre ad apportare modifiche che puoi annullare.
 covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
@@ -10,9 +10,9 @@ translated: 543427df881685d3
 ---
 ## Cosa può fare un’altra IA
 
-Claude, ChatGPT, Le Chat, Cursor, Codex, GBrain e altre IA possono collegarsi alla tua Machine. Possono leggere le tue attività, le promesse, i briefing del team, le skill attive e le persone e le aziende nel tuo Graph.
+Claude, ChatGPT, Le Chat, Cursor, Codex, GBrain e altre IA possono collegarsi alla tua Machine. Possono leggere le tue attività, le promesse, i brief del team, le skill attive e le persone e le aziende nel tuo Graph.
 
-Chiedi all’IA di elencare le tue [skill](skills.md) o di usarne una per nome. Le app che supportano i prompt MCP possono anche mostrarle come comandi slash. Ogni messaggio letto durante la preparazione, compresi quelli correlati, deve rientrare nell’accesso Work o Personal della connessione.
+Chiedi all’IA di elencare le tue [skill](skills.md) o di usarne una per nome. Le app che supportano i prompt MCP possono anche mostrarle come comandi slash. Ogni messaggio letto durante la preparazione, compresi quelli correlati, deve rientrare nell’accesso Lavoro o Personale della connessione.
 
 Le skill restano sulla tua Machine se provengono da note o se le relative fonti sono private, mancanti o non registrate. Una risposta è privata se la sua conversazione è collegata a un progetto **Solo tu**.
 
@@ -20,7 +20,7 @@ L’IA vede ogni attività nella lista **Attività** in cui compare, con lo stes
 
 Chiedi chi ti deve ancora qualcosa, cosa hai promesso o cosa è stato risolto di recente. Se chiedi informazioni su una persona, l’IA vede i fatti e le righe di riepilogo che hai scritto, oltre alle promesse nella pagina di quella persona.
 
-Se attivi **Messaggi**, l’IA vede anche ciò che la tua Machine ha scritto partendo dai tuoi messaggi, ad esempio come è stata mantenuta una promessa. Una connessione limitata a Work o Personal vede solo quella parte. Le informazioni basate su un messaggio che hai tenuto privato non vengono mostrate.
+Se attivi **Messaggi**, l’IA vede anche ciò che la tua Machine ha scritto partendo dai tuoi messaggi, ad esempio come è stata mantenuta una promessa. Una connessione limitata a Lavoro o Personale vede solo quella parte. Le informazioni basate su un messaggio che hai tenuto privato non vengono mostrate.
 
 Con **Lettura e modifica**, l’IA può anche aggiungere un’attività o una bozza di email e aggiornare il tuo Graph: salvare un fatto, aggiungere una persona o un’azienda, correggere dettagli, campi e tag oppure aggiungere una riga al riepilogo di una persona.
 
@@ -28,9 +28,9 @@ Se glielo chiedi, può anche segnare come fatta un’attività aperta, ad esempi
 
 Di’ «passiamo in rassegna le mie attività» per esaminarle una alla volta nell’ordine di **Per te**, con ogni bozza mostrata per intero. Decidi tu cosa fare con ciascuna.
 
-Se glielo chiedi, può anche **Posticipare**, indicare **Non serve**, **Rinomina** e **Sposta** un’attività tra Work e Personal, ad esempio: «posticipa a lunedì quella della fattura». Ogni azione funziona come il relativo pulsante nell’app, con un limite di 20 al giorno per ciascuna. Le azioni Non serve, Rinomina e Sposta sono indicate come modifiche, così la tua app di IA può chiederti di confermarle.
+Lo stesso vale, se lo chiedi, per **Posticipa**, **Non serve**, **Rinomina** e **Sposta** (tra Lavoro e Personale), ad esempio: «posticipa a lunedì quella della fattura». Ogni azione funziona come il relativo pulsante nell’app, con un limite di 20 al giorno per ciascuna. Le azioni Non serve, Rinomina e Sposta sono indicate come modifiche, così la tua app di IA può chiederti di confermarle.
 
-L’IA può anche segnare una promessa come fatta o come non necessaria, spostarne la data, mettere in pausa o riprendere una routine e correggere la descrizione di un progetto. Ogni azione funziona come il relativo pulsante in The Machine, con un limite di 20 al giorno per ciascuna. Per le routine serve una connessione che abbia accesso sia a Work sia a Personal. Le routine nuove o modificate restano in The Machine.
+L’IA può anche segnare una promessa come fatta o come non necessaria, spostarne la data, mettere in pausa o riprendere una routine e correggere la descrizione di un progetto. Ogni azione funziona come il relativo pulsante in The Machine, con un limite di 20 al giorno per ciascuna. Per le routine serve una connessione che abbia accesso sia a Lavoro sia a Personale. Le routine nuove o modificate restano in The Machine.
 
 Ogni modifica compare in **Movimenti** con l’opzione **Annulla**. Annullare un’attività segnata come fatta la riapre, proprio come **Annulla** nell’app. Annullare un posticipo ripristina l’attività, annullare una rinomina ripristina il titolo precedente e annullare uno spostamento la riporta dov’era. Annullare una promessa la riapre. Per l’azione Non serve hai 5 minuti per annullare, come nell’app.
 
@@ -64,9 +64,9 @@ Chiedi di salvare uno screenshot o un file insieme alla nota. Se l’IA non ries
 
 Tocca l’immagine per visualizzarne un’anteprima oppure il nome del file per scaricarlo. **Rimuovi file** mantiene il testo della nota. La Machine può leggere il file quando serve per questa attività. I file privati non vengono allegati alle email in uscita.
 
-Una connessione IA può leggere le note che ha salvato finché riesce a vedere l’attività. Per leggere le note salvate da altre connessioni, deve avere accesso sia a Work sia a Personal e **Messaggi** deve essere attivo. Altrimenti vede solo il numero di altre note e un link all’attività.
+Una connessione IA può leggere le note che ha salvato finché riesce a vedere l’attività. Per leggere le note salvate da altre connessioni, deve avere accesso sia a Lavoro sia a Personale e **Messaggi** deve essere attivo. Altrimenti vede solo il numero di altre note e un link all’attività.
 
-Di’ «passa l’attività di pianificazione a Codex» oppure chiedi a Claude Code di occuparsene. Con **Lettura e modifica**, l’IA usa lo stesso brief e lo stesso runner di **Passa** nell’attività. Puoi aggiungere istruzioni. Se un job fa una domanda e può continuare, puoi dare la risposta all’IA. Se un job non può partire o ricevere una risposta, l’IA ti indirizza all’attività o alle Impostazioni.
+Di’ «passa l’attività di pianificazione a Codex» oppure chiedi di passarla a Claude Code. Con **Lettura e modifica**, l’IA usa lo stesso brief e lo stesso runner di **Passa** nell’attività. Puoi aggiungere istruzioni. Se un job fa una domanda e può continuare, puoi dare la risposta all’IA. Se un job non può partire o ricevere una risposta, l’IA ti indirizza all’attività o alle Impostazioni.
 
 Chiedi «cos’è successo con questa attività?» per sapere se un job di programmazione è in corso, com’è andata l’ultima preparazione oppure se un passaggio o un invio è riuscito. L’IA può leggere gli esiti recenti di The Machine. Non vede i log grezzi né gli input degli strumenti. Potrebbe indirizzarti all’attività per i dettagli che non riesce a leggere.
 
@@ -84,7 +84,7 @@ Premi **Tutti** per vedere il risultato completo, poi usa l’opzione Mostra qui
 
 **Fallo** avvia l’attività come fa il pulsante in The Machine. Quello che viene preparato ti aspetta in The Machine: non viene inviato nulla. Puoi annullare per interrompere l’attività mentre è ancora in corso.
 
-Su una bozza di email pronta, **Chiedi modifiche** (sotto Altre) propone modifiche rapide. In alternativa, puoi dire nella chat cosa vuoi cambiare. The Machine mantiene i destinatari e gli allegati. Se la descrizione dell’attività non corrisponde più alla bozza, aggiorna anche quella. Annulla ripristina entrambe.
+Su una bozza di email pronta, **Chiedi modifiche** (sotto Altro) propone modifiche rapide. In alternativa, puoi dire nella chat cosa vuoi cambiare. The Machine mantiene i destinatari e gli allegati. Se la descrizione dell’attività non corrisponde più alla bozza, aggiorna anche quella. Annulla ripristina entrambe.
 
 La bozza di email mantiene la formula di chiusura e il tuo nome. Al momento dell’invio, la firma configurata viene aggiunta separatamente. Se indichi il testo esatto, The Machine lo mantiene così come l’hai scritto. Rileggi la nuova bozza prima di approvarla.
 
@@ -102,7 +102,7 @@ Quando inizia una chat, l’IA riceve un breve briefing: chi sei, le tue regole 
 
 L’IA può cercare regole e fatti per significato o con parole esatte, compresi termini brevi e anni.
 
-Con **Lettura e modifica**, può salvare ciò che definite in chat. Un fatto viene salvato subito e puoi annullare l’azione da **Movimenti** con **Annulla**. Una regola orienta il lavoro della tua Machine, quindi resta in **Apprendimento** finché non premi **Approva** o **Scarta**. Non cambia mai il tuo modo di scrivere.
+Con **Lettura e modifica**, può salvare ciò che decidi in chat. Un fatto viene salvato subito e puoi annullare l’azione da **Movimenti** con **Annulla**. Una regola orienta il lavoro della tua Machine, quindi resta in **Apprendimento** finché non premi **Approva** o **Scarta**. Non cambia mai il tuo modo di scrivere.
 
 Può anche chiedere come è nata un’attività: perché è stata creata, come è cambiata e come si è conclusa. Se **Messaggi** è attivo, può chiedere perché da un messaggio non è nata un’attività. Ciò che hai tenuto privato non viene mostrato.
 
@@ -124,7 +124,7 @@ Per Le Chat, premi **Aggiungi a Le Chat**. L’indirizzo ufficiale dell’app vi
 
 Con **Aggiungi in Claude** vengono aggiunte anche le skill di The Machine. Indicano a Claude quando usare la tua Machine: prima il briefing, poi le tue regole e il tuo stile, prima di preparare qualsiasi bozza.
 
-Hai appena avviato la tua Machine? Chiedi all’IA come procede. Ti dirà cosa è collegato, quanti messaggi ha letto finora al primo controllo e più o meno quando saranno pronte le prime attività. Se l’elenco è vuoto, quindi, non significa che non ci sia ancora niente da fare.
+Hai appena avviato la tua Machine? Chiedi all’IA come procede. Ti dirà cosa è collegato, quanti messaggi ha letto finora nella prima occhiata e più o meno quando saranno pronte le prime attività. Se l’elenco è vuoto, quindi, non significa che non ci sia ancora niente da fare.
 
 Se la posta o il calendario non sono ancora collegati, l’IA lo sa e ti indica dove collegarli in **Connessioni**. Ne parla al massimo una volta per conversazione. Smette quando entrambi sono collegati oppure quando rimandi quel passaggio dalla dashboard.
 
@@ -150,7 +150,7 @@ Su una Machine installata sul tuo computer, per approvare un’IA si apre la pag
 
 La tua Machine mostra quale IA sta chiedendo l’accesso. Se non riesce a identificarla, indica da dove proviene la richiesta: collegala solo se l’hai avviata tu.
 
-Scegli cosa può fare: **Leggi** oppure **Lettura e modifica**. Se hai account Work e Personal, scegli a quali può accedere; altrimenti può accedere a entrambi. Poi scegli per quanto tempo: **1 giorno**, **7 giorni**, **30 giorni** o **1 anno** (l’impostazione predefinita). Premi **Collega** oppure **Annulla** per rifiutare la richiesta.
+Scegli cosa può fare: **Leggi** oppure **Lettura e modifica**. Se hai account Lavoro e Personale, scegli a quali può accedere; altrimenti può accedere a entrambi. Poi scegli per quanto tempo: **1 giorno**, **7 giorni**, **30 giorni** o **1 anno** (l’impostazione predefinita). Premi **Collega** oppure **Annulla** per rifiutare la richiesta.
 
 ## Cambia IA o aggiungine un’altra
 
@@ -162,7 +162,7 @@ Per ogni IA scegli di nuovo l’accesso, cosa può vedere, **Messaggi** e la dur
 
 Le chat in Claude o ChatGPT restano in quelle app. Non vengono trasferite.
 
-L’IA con cui chatti e l’IA usata dalla tua Machine sono due cose separate. Il lavoro in background usa il modello indicato in **Impostazioni**, **Modello**, quindi continua anche se rimuovi un’IA da **Impostazioni**, **App**. Se annulli il piano usato da quel modello, il lavoro in background viene sospeso finché non accedi a un altro. Vedi [Modello](model.md).
+L’IA con cui chatti e l’IA usata dalla tua Machine sono due cose separate. Il lavoro in background usa il modello indicato in **Impostazioni**, **Modello**, quindi continua anche se rimuovi un’IA da **Impostazioni**, **App**. Se disdici il piano usato da quel modello, il lavoro in background viene sospeso finché non accedi a un altro. Vedi [Modello](model.md).
 
 ## App ufficiale o indirizzo privato
 
@@ -174,7 +174,7 @@ In entrambi i casi decide la tua Machine. Può accedere solo un’IA che hai app
 
 ## Cosa può vedere
 
-Una connessione vede solo la propria area. Work include le attività e le promesse dei tuoi account di lavoro, i contatti di lavoro, le aziende, i progetti e il briefing del team della Fleet di lavoro. Personal include tutto il resto. Il testo dei messaggi resta sulla tua Machine se non attivi **Messaggi**: senza questa opzione, l’IA vede solo mittente, oggetto e data delle fonti di un’attività.
+Una connessione vede solo la propria area. Lavoro include le attività e le promesse dei tuoi account di lavoro, i contatti di lavoro, le aziende, i progetti e il brief del team della Fleet di lavoro. Personale include tutto il resto. Il testo dei messaggi resta sulla tua Machine se non attivi **Messaggi**: senza questa opzione, l’IA vede solo mittente, oggetto e data delle fonti di un’attività.
 
 Un’attività con **Area** impostata su **Non ancora definita** è visibile solo alle connessioni con accesso a entrambe le aree, finché non le viene assegnata un’area.
 
@@ -182,7 +182,7 @@ I record del Graph del team dei tuoi colleghi non vengono mai condivisi con un�
 
 ## Fai una domanda
 
-Chiedi alla tua IA qualsiasi cosa ti stia chiedendo, ad esempio «quando atterra mio fratello?» o «cosa ci siamo accordati con Marta?». Può inoltrare la domanda a The Machine, che cerca tra messaggi, persone, promesse, attività e calendario e risponde indicando le fonti.
+Chiedi alla tua IA qualsiasi cosa, ad esempio «quando atterra mio fratello?» o «su cosa ci siamo accordati con Marta?». Può inoltrare la domanda a The Machine, che cerca tra messaggi, persone, promesse, attività e calendario e risponde indicando le fonti.
 
 Usa solo le informazioni che la connessione è autorizzata a vedere. Se **Messaggi** è disattivato, la risposta si basa sulle tue attività, promesse, calendario, persone e note di Obsidian, e lo specifica. La risposta viene generata dal modello che hai scelto in The Machine, quindi rientra nella quota del tuo piano o dell’IA inclusa, fino a 100 domande al giorno per connessione e 20 all’ora complessive.
 
@@ -214,7 +214,7 @@ Quando Messaggi è attivo, le modifiche al Graph proposte da un’IA con **Lettu
 
 ## Eventi
 
-Con **Eventi**, un’IA come ChatGPT può avviare un’attività autonomamente quando succede qualcosa: viene creata una nuova attività, c’è un briefing per una riunione di domani o una promessa scade domani. Ogni evento è disattivato finché non lo attivi con **Cambia**. L’IA riceve titolo e una breve spiegazione, senza informazioni a cui non potrebbe già accedere e senza dati precedenti all’attivazione.
+Con **Eventi**, un’IA come ChatGPT può avviarsi da sola quando succede qualcosa: una nuova attività, il brief di una riunione di domani o una promessa che scade domani. Ogni evento è disattivato finché non lo attivi con **Cambia**. L’IA riceve il titolo e una breve spiegazione, senza informazioni a cui non potrebbe già accedere e senza dati precedenti all’attivazione.
 
 L’IA non può comunque inviare nulla e le sue modifiche compaiono in **Movimenti** con **Annulla**. Se disattivi un evento o l’IA, il processo si interrompe subito.
 

@@ -13,7 +13,7 @@ import time
 import chat_model
 import i18n
 import model_service
-from machine import feature_flags, owner_name
+from machine import feature_flags, model_reply, owner_name
 from machine.config import LOG
 from machine.prompts.promise_look import promise_look_answer, promise_look_prompt
 from machine.store import ahead_budget, judged_words, message_view
@@ -46,14 +46,15 @@ def pair(app):
     return (*small, better)
 
 
-def waiting(db):
+def waiting(db, skip=lambda promise_id: False):
     """The promises to look at: open, new, from a message, and untouched since: one the owner or a later message moved,
-    reopened or agreed to stays theirs."""
+    reopened or agreed to stays theirs. skip: left out (their turns gave no answer)."""
     since = (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=HOURS)).isoformat()
-    return [dict(r) for r in db.execute(
+    rows = db.execute(
         "SELECT p.* FROM promises p JOIN events e ON e.id=p.event_id WHERE p.status='open' AND p.together=0 AND p.refund IS NULL AND p.created_at>=? AND e.deleted=0 "
         "AND e.kind IN (SELECT value FROM json_each(?)) AND NOT EXISTS (SELECT 1 FROM promise_log l WHERE l.promise_id=p.id AND l.kind NOT IN ('twin','checked')) "
-        'ORDER BY p.id LIMIT ?', (since, json.dumps(list(OWN_KINDS)), AT_ONCE))]
+        'ORDER BY p.id', (since, json.dumps(list(OWN_KINDS)))).fetchall()
+    return [dict(r) for r in rows if not skip(r['id'])][:AT_ONCE]
 
 
 def prompt(app, db, promise):
@@ -99,6 +100,7 @@ def look(app, promises, models):
                 keep, why = ask(app, text, better)
         except Exception as error:  # noqa: BLE001 - no answer: this one and the rest stay, asked again later
             failed = type(error).__name__
+            model_reply.waiting(app, 'promise-look').failed([p['id']], error)
             app._promise_look_retry = time.monotonic() + RETRY
             break
         with app.store.connect() as db:
@@ -121,8 +123,11 @@ def step(app):
     thread = getattr(app, '_promise_look_thread', None)
     if thread and thread.is_alive():
         return
+    wait = model_reply.waiting(app, 'promise-look')
+    if wait.resting():
+        return
     with app.store.connect() as db:
-        promises = waiting(db)
+        promises = waiting(db, wait.spent)
     if not promises:
         return
     if app.__dict__.get('promise_look_turn'):  # tests: in line

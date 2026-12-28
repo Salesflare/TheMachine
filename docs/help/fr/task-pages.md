@@ -11,7 +11,7 @@ translated: b48ff2c6ac5273ae
 
 Quand vous transférez une tâche **Par e-mail**, appuyez sur **Ajouter une page de tâche** (ou **Non merci**).
 
-1. Vérifiez l’aperçu. **Exclure** toute partie qu’elle ne devrait pas voir. **Remettre** permet de la rétablir.
+1. Vérifiez l’aperçu. **Exclure** retire une partie qu’elle ne devrait pas voir. **Remettre** la rétablit.
 2. Choisissez la durée de validité du lien : 7, 14 ou 30 jours.
 3. Appuyez sur **Ajouter à l’e-mail**. Le lien est ajouté à votre brouillon. Vous envoyez vous-même l’e-mail.
 

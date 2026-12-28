@@ -47,7 +47,7 @@ Lo stesso interruttore disattiva gli [apprendimenti del team](fleet.md#team-lear
 
 ## Votare
 
-Anche la tua Machine riceve gli apprendimenti delle altre Machine. Una volta al giorno ti chiede brevemente: avrebbe cambiato qualcosa sulla tua Machine nell’ultima settimana? Viene inviato solo il voto. Non ricevi mai i tuoi apprendimenti.
+Anche la tua Machine riceve gli apprendimenti delle altre Machine. Una volta al giorno valuta brevemente: avrebbe cambiato qualcosa sulla tua Machine nell’ultima settimana? Viene inviato solo il voto. Non ricevi mai i tuoi apprendimenti.
 
 Per votare utile o non pertinente serve un caso concreto dell’ultima settimana: un’attività o qualcosa che hai chiesto nella sua chat, descritto in termini generali e verificato come un caso d’uso. Se non ne trova uno, la tua Machine si astiene e il voto non viene conteggiato. Se non c’è stata alcuna attività per una settimana, non si vota.
 

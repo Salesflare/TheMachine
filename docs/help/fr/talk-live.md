@@ -22,17 +22,17 @@ La barre contient les options **Couper le micro** et **Terminer**. Dites au revo
 
 Touchez **Parler** dans la barre latérale, ou dans le menu sur un téléphone. The Machine vous indique le nombre de tâches en attente, puis parcourt les tâches de **Pour vous** une par une, dans l’ordre affiché dans votre liste. Elle vous prévient quand une tâche marquée **En préparation…** est prête.
 
-La conversation a sa propre page : la tâche en cours s’affiche en haut, avec son brouillon et l’option **Ouvrir le chat**. Pendant que votre Machine s’occupe de cette tâche, le robot l’affiche en bas, avec l’action en cours sous la tâche, par exemple « Rédaction du brouillon ».
+La conversation a sa propre page : la tâche en cours s’affiche en haut, avec son brouillon et l’option **Ouvrir le chat**. Pendant que votre Machine s’occupe de cette tâche, le robot le montre en bas, avec l’action en cours juste en dessous, par exemple « Rédaction du brouillon ».
 
-Demandez-lui de lire un brouillon, de le modifier, de le mettre en attente, de le marquer comme fait ou de passer au suivant. Ce que vous dites au sujet d’une tâche est ajouté à son chat. Elle mentionne les nouvelles tâches lors d’une pause. Dites « ajoute une tâche pour… » pour en ajouter une sans perdre votre place.
+Demandez-lui de lire un brouillon ou de le modifier, de mettre la tâche en attente, de la marquer comme faite ou de passer à la suivante. Ce que vous dites au sujet d’une tâche est ajouté à son chat. Elle mentionne les nouvelles tâches lors d’une pause. Dites « ajoute une tâche pour… » pour en ajouter une sans perdre votre place.
 
-Lors du nettoyage des spams ou des newsletters, elle décrit chaque e-mail en quelques mots et vous demande quoi faire. Répondez comme à une personne : « tout est du spam », « garder le deuxième » ou « passer » pour le laisser de côté. Elle vous relit vos choix et ne les enregistre qu’après un oui clair, par exemple en réponse à **Enregistrer les choix**. Rien ne change dans la tâche avant cela.
+Lors du nettoyage des spams ou des newsletters, elle décrit chaque e-mail en quelques mots et vous demande quoi faire. Répondez comme à une personne : « tout est du spam », « garde le deuxième » ou « passe » pour le laisser de côté. Elle vous relit vos choix et ne les enregistre qu’après un oui clair, comme le fait **Enregistrer les choix**. Rien ne change dans la tâche avant cela.
 
 Pour une étape qu’elle ne peut pas effectuer à l’oral, comme Garder ou Annuler pour des abonnements, une connexion ou un brouillon à copier, elle vous indique qu’il faut passer à l’écran, puis continue. Vous pouvez toujours marquer la tâche comme faite ou la mettre en attente.
 
 Posez une question sur une personne, une organisation, un projet, une réunion ou une promesse. Elle fait une recherche et vous montre le résultat. Elle peut lire ce qui précède et suit un message, ou répertorier les messages selon leur expéditeur et leur date. Elle peut aussi écarter, renommer ou rouvrir des tâches, y compris celles qui sont dans **Fait / écarté**. Pour toute autre demande, elle transmet la question au chat d’une nouvelle tâche et vous donne la réponse.
 
-Elle se souvient de vos conversations précédentes. Demandez « qu’est-ce que j’ai décidé pour la réunion hors site ? » et elle vous le dira, avec la date à laquelle vous l’avez dit. Cette fonction est disponible uniquement avec **Parler** dans la barre latérale.
+Elle se souvient de vos conversations précédentes. Demandez « qu’est-ce que j’ai décidé pour le séminaire ? » et elle vous le dira, avec la date à laquelle vous l’avez dit. Cette fonction est disponible uniquement avec **Parler** dans la barre latérale.
 
 Vous pouvez utiliser d’autres pages en attendant : la barre reste en bas et **Parler** vous ramène à la conversation. Celle-ci dure jusqu’à 30 minutes. Elle continue en arrière-plan sur ordinateur et sur Android. Sur iPhone, elle s’arrête quand l’application n’est plus à l’écran.
 
@@ -40,9 +40,9 @@ Actualiser ou fermer la page met fin à la conversation. Si elle est toujours ou
 
 ## Sur votre montre
 
-Sur une montre Wear OS jumelée, **Parler** sur l’écran principal, la tuile **Parler** ou le bouton d’assistant de la montre maintenu enfoncé (après ses [réponses instantanées](wear-os.md#instant-answers)) lance la conversation complète de la barre latérale. Elle parcourt les tâches de **Pour vous** une par une, traite les brouillons, les recherches et les conversations précédentes, exécute les demandes « fais-le » et « signale un bug ». En ouvrant une tâche sur la montre, vous pouvez aussi choisir **Parler** pour cette tâche uniquement.
+Sur une montre Wear OS associée, **Parler** sur l’écran principal, la tuile **Parler** ou le bouton d’assistant de la montre maintenu enfoncé (après ses [réponses instantanées](wear-os.md#instant-answers)) lance la conversation complète de la barre latérale. Elle parcourt les tâches de **Pour vous** une par une, traite les brouillons, les recherches et les conversations précédentes, exécute les demandes « fais-le » et « signale un bug ». En ouvrant une tâche sur la montre, vous pouvez aussi choisir **Parler** pour cette tâche uniquement.
 
-Le son passe par le micro et le haut-parleur de la montre, ou par les écouteurs Bluetooth connectés, le cas échéant. La session en direct se déroule dans l’application du téléphone jumelé. Si le téléphone n’est pas connecté, la montre affiche **Téléphone non connecté** et ne démarre pas.
+Le son passe par le micro et le haut-parleur de la montre, ou par les écouteurs Bluetooth connectés, le cas échéant. La session en direct se déroule dans l’application du téléphone associé. Si le téléphone n’est pas connecté, la montre affiche **Téléphone non connecté** et ne démarre pas.
 
 Parler sur la montre ne compte pas comme la consultation d’un brouillon à l’écran. Pour en lire un vous-même, ouvrez-le sur votre téléphone ou votre ordinateur.
 
@@ -58,13 +58,13 @@ Pour envoyer un brouillon, dites-le. The Machine le lit à voix haute (les desti
 
 - Elle envoie exactement le brouillon qu’elle a lu. Si elle a omis une personne, un destinataire en Cc ou Cci, un fichier, un montant, une négation ou la destination d’un lien, rien n’est envoyé et elle vous indique ce qu’elle a omis. Après deux omissions, le brouillon vous attend à l’écran. Si le brouillon change, elle le relit et vous redemande confirmation.
 - Les brouillons trop longs à lire à voix haute (plus de 4 000 caractères ou plus de 20 personnes) vous attendent à l’écran. Une question sans réponse au bout de 3 minutes expire.
-- Sans oui clair, rien n’est envoyé. Votre oui doit répondre à la question sur l’envoi, l’événement ou le problème. Répondre oui à « Voulez-vous que je le relise ? » ne fait rien.
+- Sans oui clair, rien n’est envoyé. Votre oui doit répondre à la question sur l’envoi, l’événement ou le ticket. Répondre oui à « Voulez-vous que je le relise ? » ne fait rien.
 - Un brouillon que vous avez déjà vu ou entendu n’est pas relu. Elle demande seulement, par exemple : « L’envoyer à Pat ? »
-- La même règle s’applique aux autres étapes d’une tâche : ajouter des événements, inviter des personnes ou modifier un problème Linear. Parler vous indique ce qui va se passer, et un seul oui peut confirmer plusieurs actions.
+- La même règle s’applique aux autres étapes d’une tâche : ajouter des événements, inviter des personnes ou modifier un ticket Linear. Parler vous indique ce qui va se passer, et un seul oui peut confirmer plusieurs actions.
 - Demandez « qu’est-ce que j’ai envoyé ? » pour entendre le message envoyé.
 - Certaines actions nécessitent l’écran : la dernière étape sur un site (envoyer un formulaire, réserver, payer ou accepter des conditions), se connecter ou transmettre une tâche à un collègue. Parler vous le signale et le bouton se trouve sur la carte correspondante. Demandez pourquoi pour avoir une explication.
-- Les événements et les problèmes peuvent être traités à l’oral avec la nouvelle voix. Un événement situé dans un fuseau horaire qui lui est propre doit être traité à l’écran. Tous les autres horaires sont indiqués selon votre fuseau.
-- Pour un événement ou un problème, elle pose une seule question complète sur quoi, quand, où, la note et les personnes concernées. Si elle reformule la question, elle la pose une deuxième fois. Ensuite, elle dit « Veuillez approuver celui-ci à l’écran » et l’ouvre à l’écran.
+- Les événements et les tickets peuvent être traités à l’oral avec la nouvelle voix. Un événement situé dans un fuseau horaire qui lui est propre doit être traité à l’écran. Tous les autres horaires sont indiqués selon votre fuseau.
+- Pour un événement ou un ticket, elle pose une seule question complète sur quoi, quand, où, la note et les personnes concernées. Si elle reformule la question, elle la pose une deuxième fois. Ensuite, elle dit « Veuillez approuver celui-ci à l’écran » et l’ouvre à l’écran.
 - Dites « envoie tous ceux qui sont prêts » et elle nomme tout le monde dans une seule question. Un oui les envoie tous.
 - Après votre oui, Parler affiche **Annuler** avec un compte à rebours. Touchez l’option ou dites « annule » ou « attends ». Elle indique « Annulé » quand elle en est certaine, ou vous prévient qu’il est trop tard.
 - Si l’appel se termine avant que Parler sache si un élément a été envoyé, elle vous le signale. La tâche l’indique.
@@ -101,10 +101,10 @@ Sur votre propre ordinateur, votre Machine doit disposer de l’un des élément
 ## En cas de problème
 
 - **Le microphone est bloqué** : autorisez l’accès au microphone pour ce site dans les paramètres de votre navigateur.
-- **Le microphone est désactivé pour The Machine** : dans l’application de bureau, activez-le dans les paramètres de votre ordinateur. Sur Mac : Réglages Système, Confidentialité et sécurité, Microphone.
+- **Le micro est désactivé pour The Machine** : dans l’application de bureau, activez-le dans les paramètres de votre ordinateur. Sur Mac : Réglages Système, Confidentialité et sécurité, Microphone.
 - **Le microphone n’a pas pu démarrer** : une autre application l’utilise peut-être. Fermez-la et réessayez.
 - **Parler en direct n’a pas pu démarrer** : vérifiez votre connexion ChatGPT ou votre clé OpenAI, puis réessayez.
 - **Parler a mis trop de temps à démarrer** ou l’IA de votre Machine **ne répond pas** : réessayez dans une minute.
-- **Parler s’est arrêté tout seul** : le service vocal a mis fin à l’appel. Vous entendez deux courtes notes et Parler vous indique si quelque chose a quand même été envoyé. Recommencez pour continuer.
+- **La conversation s’est terminée automatiquement** : le service vocal a mis fin à l’appel. Vous entendez deux courtes notes et Parler vous indique si quelque chose part encore. Recommencez pour continuer.
 - **Parler en direct a perdu la connexion** : recommencez. Les paroles prononcées restent dans le chat.
 - Si elle dit qu’elle ne comprend pas vos paroles, vérifiez votre microphone ou écrivez dans le chat.

@@ -9,7 +9,7 @@ translated: b60338585f792a6a
 ---
 ## Cosa legge
 
-Le tue chat 1:1, di gruppo e delle riunioni in Teams: gli ultimi 7 giorni al momento della connessione, poi i nuovi messaggi ogni pochi minuti. Circa un anno di chat meno recenti e di conversazioni nei canali, con l’approvazione dell’amministratore, viene importato in seguito come [cronologia](history.md), poco alla volta, senza rallentare nulla.
+Le tue chat 1:1, di gruppo e delle riunioni in Teams: gli ultimi 7 giorni al momento della connessione, poi i nuovi messaggi ogni pochi minuti. Circa un anno di chat meno recenti e di conversazioni nei canali, con l’approvazione dell’amministratore, viene importato in seguito come [storico](history.md), poco alla volta, senza rallentare nulla.
 
 Con l’approvazione dell’amministratore, legge anche:
 
@@ -33,7 +33,7 @@ Inviare e annullare le reazioni nelle chat in cui la connessione a Teams può in
 
 Microsoft chiede di autorizzare The Machine a leggere le tue chat e il tuo profilo e a inviare messaggi nelle chat a tuo nome. Non serve l’approvazione di un amministratore.
 
-Se hai connesso Teams prima che fosse possibile inviare risposte, la scheda mostra **Riconnetti per inviare risposte.** Premi **Riconnetti** e autorizza di nuovo. Nel frattempo, puoi inviare la bozza da Teams.
+Se hai connesso Teams prima che fosse possibile inviare risposte, la scheda mostra **Riconnettiti per inviare le risposte.** Premi **Riconnetti** e autorizza di nuovo. Nel frattempo, puoi inviare la bozza da Teams.
 
 Per accedere ai canali, alle trascrizioni e alle note di Copilot, l’amministratore della tua organizzazione deve approvare una volta. Fino a quel momento, la scheda di Teams indica cosa non può ancora leggere e perché.
 
@@ -47,13 +47,13 @@ Su una Machine ospitata:
 2. Premi **Accedi con Microsoft** e autorizza l’accesso. Tornerai alla dashboard.
 3. Per accedere ai canali e alle note delle riunioni, invia all’amministratore il link mostrato nella pagina di accesso. Dopo l’approvazione, connetti di nuovo Teams.
 
-Durante la configurazione, nella pagina di setup è disponibile anche **Connetti Microsoft Teams**.
+Durante la configurazione, la pagina di configurazione ha anche **Connetti Microsoft Teams**.
 
 Sul tuo computer, dopo averla [abbinata al tuo account](friends.md#a-machine-on-your-own-computer): apri **Connessioni**, poi **Chat** o **Riunioni**, scegli **Microsoft Teams** o **Riunioni Teams** e premi **Accedi con Microsoft**. In questo caso legge le tue chat e le chat delle riunioni. I canali e le note delle riunioni non sono ancora disponibili.
 
 ## Rimuovi
 
-Nella dashboard: apri **Connessioni**, seleziona Microsoft Teams e apri **Dettagli**, poi **Disconnetti**. Su una Machine ospitata, **Rimuovi ↗** apre la pagina di setup: lì premi **Rimuovi**. I contenuti già importati restano disponibili.
+Nella dashboard: apri **Connessioni**, seleziona Microsoft Teams e apri **Dettagli**, poi **Disconnetti**. Su una Machine ospitata, **Rimuovi ↗** apre la pagina di configurazione: lì premi **Rimuovi**. I contenuti già importati restano disponibili.
 
 ## Revoca l’accesso da Microsoft
 

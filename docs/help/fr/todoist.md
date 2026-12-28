@@ -20,7 +20,7 @@ Son titre reste le vôtre, tout comme sa date d’échéance. The Machine compl�
 
 Les projets partagés restent à l’écart, tout comme les tâches ajoutées par quelqu’un d’autre ou qui vous ont été attribuées.
 
-Todoist contient vos tâches professionnelles et personnelles. Chaque tâche est donc classée dans Travail ou Personnel selon son contenu, comme une tâche que vous ajoutez. Une tâche placée dans **Travail - The Machine** ou **Personnel - The Machine** va dans la section correspondante. Déplacez-la dans l’autre projet et sa tâche dans The Machine suit. Todoist n’est jamais partagé avec une Fleet Travail.
+Todoist contient vos tâches professionnelles et personnelles. Chaque tâche est donc classée dans Travail ou Perso selon son contenu, comme une tâche que vous ajoutez. Une tâche placée dans **Work - The Machine** ou **Personal - The Machine** va dans la section correspondante. Déplacez-la dans l’autre projet et sa tâche dans The Machine suit. Todoist n’est jamais partagé avec une Fleet Travail.
 
 ## Fait des deux côtés
 
@@ -32,11 +32,11 @@ Todoist contient vos tâches professionnelles et personnelles. Chaque tâche est
 
 ## Vos tâches dans Todoist
 
-Vos tâches ouvertes apparaissent aussi dans Todoist, y compris celles mises en attente et celles en attente d’une réponse, avec leur titre et leur date d’échéance : les tâches personnelles dans un projet appelé **Personnel - The Machine**, et les tâches professionnelles dans **Travail - The Machine**. Vous pouvez renommer ces projets. Une tâche dont la catégorie n’est pas encore certaine est classée dans Travail, puis déplacée une fois sa catégorie connue.
+Vos tâches ouvertes apparaissent aussi dans Todoist, y compris celles mises en attente et celles en attente d’une réponse, avec leur titre et leur date d’échéance : les tâches personnelles dans un projet appelé **Personal - The Machine**, et les tâches professionnelles dans **Work - The Machine**. Vous pouvez renommer ces projets. Une tâche dont la catégorie n’est pas encore certaine est classée dans Travail, puis déplacée une fois sa catégorie connue.
 
 Avec l’offre gratuite de Todoist, s’il n’y a plus de place pour un autre projet, les tâches sont ajoutées à votre boîte de réception. C’est aussi le cas si vous partagez le projet. Chaque tâche contient un lien **Ouvrir dans The Machine** dans sa description. Une copie créée sans ce lien reçoit plutôt l’étiquette **machine**.
 
-Quand vous mettez une tâche en attente, sa copie reste ouverte et est déplacée à la date de son retour. Quand elle attend une réponse, sa copie est déplacée à la date du prochain suivi. L’échéance d’origine reste dans The Machine et dans le champ d’échéance de Todoist avec les offres Pro et Business, sauf si vous avez déjà défini une échéance dans Todoist.
+Quand vous mettez une tâche en attente, sa copie reste ouverte et est déplacée à la date de son retour. Quand elle attend une réponse, sa copie est déplacée à la date où il est temps de relancer. L’échéance d’origine reste dans The Machine et dans le champ d’échéance de Todoist avec les offres Pro et Business, sauf si vous avez déjà défini une échéance dans Todoist.
 
 Déplacez vous-même une copie à un jour ultérieur : la tâche suit, avec ses autres copies. Une date définie par The Machine ne compte jamais comme une nouvelle mise en attente.
 
@@ -44,7 +44,7 @@ Dans chaque projet, votre Machine ajoute trois sections, dans le même ordre que
 
 Une copie mise en attente pour une notification programmée reste ouverte et conserve cette date jusqu’à la clôture de sa tâche ou jusqu’à la fin de la mise en attente. Sinon, une tâche qui semble terminée est cochée dans Todoist, puis rouverte si elle réapparaît. Un nouveau titre ici est aussi appliqué à sa copie, sauf si vous avez modifié le titre dans Todoist depuis : dans ce cas, votre titre est conservé.
 
-Les messages de la tâche restent ici. Un projet appelé **The Machine** créé précédemment devient **Travail - The Machine**, avec ses tâches.
+Les messages de la tâche restent ici. Un projet appelé **The Machine** créé précédemment devient **Work - The Machine**, avec ses tâches.
 
 - Une copie déplacée à un jour ultérieur dans Todoist : sa tâche est mise en attente jusque-là et sa date d’échéance est conservée.
 - Une tâche marquée **Fait** ou **Pas nécessaire** ici : elle est aussi terminée dans Todoist, même s’il s’agit d’une de vos propres tâches. **Annuler** la rouvre dans Todoist. Rien n’est supprimé dans Todoist.
@@ -54,15 +54,15 @@ Les messages de la tâche restent ici. Un projet appelé **The Machine** créé 
 
 Si plusieurs applications de tâches sont connectées (Todoist et Microsoft To Do, ou deux comptes Todoist), chacune reçoit toutes les tâches. Une tâche terminée dans une application est clôturée ici, ainsi que ses copies dans les autres applications.
 
-Pour arrêter cela, désactivez **Ajouter et clôturer des tâches** sous **Détails**. Vos tâches continuent d’être importées. Si vous réactivez cette option, seules les tâches que vous choisirez à partir de ce moment seront envoyées dans Todoist.
+Pour arrêter cela, désactivez **Ajouter et clôturer des tâches** sous **Détails**. Vos tâches continuent d’être importées. Si vous réactivez cette option, seul ce que vous décidez à partir de ce moment est envoyé dans Todoist.
 
 ## Connecter Todoist
 
-1. Dans le tableau de bord : **Connexions**, **+ Ajouter**, Todoist. Ou sur la page de configuration d’une Machine hébergée, à l’adresse app.themachine.computer/setup : **Autres sources**, Todoist. Sur votre propre ordinateur, associez d’abord votre compte.
+1. Dans le tableau de bord : **Connexions**, **+ Ajouter**, Todoist. Ou sur la page de configuration d’une Machine hébergée, à l’adresse app.themachine.computer/setup : **Plus de sources**, Todoist. Sur votre propre ordinateur, associez-la d’abord à votre compte.
 2. Appuyez sur **Se connecter avec Todoist** et autorisez l’accès.
 3. De retour dans The Machine, elle vérifie immédiatement la connexion et affiche votre compte Todoist.
 
-Vous n’avez pas à choisir Travail ou Personnel : la carte indique **Professionnel et personnel**.
+Vous n’avez pas à choisir Travail ou Perso : la carte indique **Professionnel et personnel**.
 
 ## Coller plutôt un jeton d’API
 
