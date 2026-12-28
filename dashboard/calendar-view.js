@@ -514,7 +514,7 @@ function calEditor(id){const m=id?(calMeetings||[]).find(x=>x.id===id):null;if(i
  else{const now=new Date(),a=m?new Date(m.edit.start):new Date(now.getFullYear(),now.getMonth(),now.getDate()+(now.getHours()>=22?1:0),now.getHours()>=22?9:now.getHours()+1),b=m?new Date(m.edit.end):new Date(a.getTime()+36e5);
   const day=m?localDay(a):(calList()||calMode==='month'?localDay(a):localDay(calOnNow()?a:calMode==='week'&&!calThree()?calAt:calStart));
   $('#cal-f-date').value=day;$('#cal-f-start').value=calHM(a);$('#cal-f-end').value=calHM(b);$('#cal-f-until').value=m?localDay(b):day;calAllDay(false)}
- calEdit.before=calFormValues();calEdit.day=$('#cal-f-date').value;calGuestsShow();
+ calEdit.before=calFormValues();calEdit.day=$('#cal-f-date').value;calLength();calGuestsShow();
  $('#cal-dialog').showModal();if(!m)$('#cal-f-title').focus()}
 // Invite: only on the owner's own calendar. Who gets an invite is listed above the button, and the button says how
 // many ("Add and invite 2"): Google sends the invitations on that tap, never before and never without it.
@@ -582,7 +582,11 @@ $('#cal-form').addEventListener('input',()=>{$('#cal-f-error').textContent=''});
 $('#cal-form').addEventListener('submit',e=>{e.preventDefault();calSave(calEdit?.id?'update':'create')});
 $('#cal-f-allday').onchange=e=>{calAllDay(e.target.checked);if(e.target.checked&&$('#cal-f-until').value<$('#cal-f-date').value)$('#cal-f-until').value=$('#cal-f-date').value};
 $('#cal-f-date').onchange=()=>{const date=$('#cal-f-date').value,until=$('#cal-f-until');if(until.value===calEdit?.day||until.value<date)until.value=date;if(calEdit)calEdit.day=date};
-$('#cal-f-start').onchange=()=>{const a=$('#cal-f-start').value,b=$('#cal-f-end').value;if(a&&(!b||b<=a&&$('#cal-f-until').value===$('#cal-f-date').value)){const [h,mi]=a.split(':').map(Number),t=Math.min(h*60+mi+60,23*60+55);$('#cal-f-end').value=calPad(Math.floor(t/60))+':'+calPad(t%60)}};
+// A start moved to or past the end takes the end along, the event as long as it was (also past midnight), until the end is changed by hand
+const calStartsAt=()=>Date.parse(calIso($('#cal-f-date').value,$('#cal-f-start').value)),calEndsAt=()=>Date.parse(calIso($('#cal-f-until').value,$('#cal-f-end').value));
+function calLength(){const n=calEndsAt()-calStartsAt();calEdit.along=false;if(n>0)calEdit.long=n}
+$('#cal-f-end').onchange=$('#cal-f-until').onchange=calLength;
+$('#cal-f-start').onchange=()=>{const a=calStartsAt();if(!a||!calEdit.along&&calEndsAt()>a)return;const b=new Date(a+(calEdit.long||36e5));calEdit.along=true;$('#cal-f-end').value=calHM(b);$('#cal-f-until').value=localDay(b)};
 $('#cal-f-delete').onclick=()=>{const b=$('#cal-f-delete');if(!calEdit?.sure){calEdit.sure=true;b.textContent='Delete it';b.classList.add('sure');return}calSave('delete')};
 for(const b of document.querySelectorAll('#cal-dialog [data-cal-close]'))b.onclick=()=>$('#cal-dialog').close();
 $('#calendar').addEventListener('keydown',e=>{const ed=e.target.closest?.(CAL_OPEN);if(ed&&(e.key==='Enter'||e.key===' ')){e.preventDefault();calOpen(ed)}});
