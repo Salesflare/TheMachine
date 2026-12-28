@@ -4,14 +4,48 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 ## Week of December 21, 2026
 
-Ask me to repeat it turns chat requests into routines. Replies show what they answer puts quoted messages above chat replies.
+Ask me to repeat it lets you turn a request in any chat into a routine. Work chats under Work sorts Inbox conversations by what they’re about.
 
 **Highlights**
 
 - **Ask me to repeat it.** Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine. ([#3844](https://github.com/Salesflare/TheMachine/pull/3844), [Help](help/routines.md))
-- **Replies show what they answer.** A chat reply that quotes a message now shows it on top, as in WhatsApp. ([#3434](https://github.com/Salesflare/TheMachine/pull/3434), [Help](help/inbox.md))
+- **Work chats under Work.** The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work. ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415), [Help](help/inbox.md))
 - **The documents between you.** A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs. ([#3874](https://github.com/Salesflare/TheMachine/pull/3874), [Help](help/graph.md))
 - **Drafts that know your calendar.** When a message asks about Friday at 11 or next week, I look at your calendar before I start writing. ([#3699](https://github.com/Salesflare/TheMachine/pull/3699), [#3685](https://github.com/Salesflare/TheMachine/pull/3685), [Help](help/do-it.md))
+
+### December 27, 2026
+
+Released in [release-20261227-2039](https://github.com/Salesflare/TheMachine/releases/tag/release-20261227-2039).
+
+**Added**
+
+- Talk can approve a step by voice ([#3942](https://github.com/Salesflare/TheMachine/pull/3942))
+- Self-hosted users can invite guests to calendar events from a to-do ([#3942](https://github.com/Salesflare/TheMachine/pull/3942))
+- Documents can find their project by meaning (off by default) ([#3942](https://github.com/Salesflare/TheMachine/pull/3942))
+- ChatGPT and Claude chat history can be saved (off by default, per-site switch) ([#3942](https://github.com/Salesflare/TheMachine/pull/3942))
+- Google Docs can be read through Connections with an existing Google sign-in ([#3935](https://github.com/Salesflare/TheMachine/pull/3935))
+- Ask can find messages by speaker, time, and nearby chat context (off by default) ([#3939](https://github.com/Salesflare/TheMachine/pull/3939))
+
+**Improved**
+
+- Ask gives shorter plans and never leaves an answer blank ([#3946](https://github.com/Salesflare/TheMachine/pull/3946))
+- Ask answers questions about a person faster ([#3945](https://github.com/Salesflare/TheMachine/pull/3945))
+- Shared documents appear before personal notes in meaning-based results ([#3945](https://github.com/Salesflare/TheMachine/pull/3945))
+- Search shows word matches right away and handles full questions faster ([#3944](https://github.com/Salesflare/TheMachine/pull/3944))
+- Browser history searches rank results from the pages you visited ([#3944](https://github.com/Salesflare/TheMachine/pull/3944))
+- Signing in to an AI service happens inside the app ([#3935](https://github.com/Salesflare/TheMachine/pull/3935))
+- Talk understands “tomorrow” as the next day and accepts approval only for the question asked ([#3935](https://github.com/Salesflare/TheMachine/pull/3935))
+- Coding chats are read in full, even when they’re long ([#3935](https://github.com/Salesflare/TheMachine/pull/3935))
+- Unnamed chats show who’s in them, and WhatsApp polls show what was voted for ([#3935](https://github.com/Salesflare/TheMachine/pull/3935))
+- WhatsApp HD photos and videos appear at full quality, with replies and captions in place ([#3933](https://github.com/Salesflare/TheMachine/pull/3933))
+- Splitting or rejoining a project shows the change right away ([#3933](https://github.com/Salesflare/TheMachine/pull/3933))
+- To-do chats open faster and still work when OpenClaw is off ([#3933](https://github.com/Salesflare/TheMachine/pull/3933))
+
+**Fixed**
+
+- Calls no longer appear twice after reinstalling the phone app ([#3935](https://github.com/Salesflare/TheMachine/pull/3935))
+- Ask holds back bank account numbers from messages that say they changed ([#3939](https://github.com/Salesflare/TheMachine/pull/3939))
+- Approved final steps are no longer repeated after an interrupted run ([#3939](https://github.com/Salesflare/TheMachine/pull/3939))
 
 ### December 26, 2026
 
@@ -188,9 +222,9 @@ Released in [release-20261222-0545](https://github.com/Salesflare/TheMachine/rel
 
 **Added**
 
-- Chat replies show the message they quote above the reply ([#3434](https://github.com/Salesflare/TheMachine/pull/3434), [Help](help/inbox.md))
+- Chat replies show the message they quote above the reply ([#3434](https://github.com/Salesflare/TheMachine/pull/3434))
 - Desktop recording offers to record Zoom meetings hosted by someone else ([#3440](https://github.com/Salesflare/TheMachine/pull/3440))
-- Sort and move Inbox conversations by Work or Personal, with the active filter shown ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415))
+- Sort and move Inbox conversations by Work or Personal, with the active filter shown ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415), [Help](help/inbox.md))
 - Rankshift data can appear in Pages and chat; AI visibility is off by default ([#3404](https://github.com/Salesflare/TheMachine/pull/3404))
 - Trakkr visibility scores can appear in Pages and chat; AI visibility is off by default ([#3410](https://github.com/Salesflare/TheMachine/pull/3410))
 - Owner-only Listen all day experiment uses meeting transcripts; off by default ([#3405](https://github.com/Salesflare/TheMachine/pull/3405))
