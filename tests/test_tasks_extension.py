@@ -220,7 +220,10 @@ class Extension(unittest.TestCase):
         self.assertNotRegex(content, r'innerText|\.textContent(?!\s*=)|\.value\b|document\.title|document\.cookie|localStorage|outerHTML')
         self.assertNotRegex(content[content.index('function tidy()'):content.index('function make(')], r'\bsend\(')
         background = (HERE / 'background.js').read_text()
-        self.assertEqual(background.count('fetch('), 1)
+        self.assertEqual(background.count('fetch('), 2)  # ask, and where a hosted Machine went after its name changed
+        moved = background[background.index('async function moved('):background.index('const signedOut')]
+        self.assertEqual(moved.count('fetch('), 1)
+        self.assertNotRegex(moved, r'(?i)\bkey\b(?! goes)|body:|headers:')
         self.assertIn("redirect: 'error'", background)
         for html in HERE.glob('*.html'):
             for src in re.findall(r'<script[^>]*src="([^"]+)"', html.read_text()):
