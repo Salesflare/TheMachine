@@ -33,6 +33,9 @@ DRAFTS = 3
 CHAT_ITEMS = 24
 CHAT_CHARS = 2500
 SAY_CHARS = 2000
+# With upper sizes: a long text is read in one go (tests/test_long_texts.py)
+LINK = re.compile(r'\[([^\[\]]{1,500})\]\([^)\n]{1,2000}\)')
+MARKUP = re.compile(r'(?m)^[ \t]{0,20}#{1,6}[ \t]{1,20}|\*\*|__|`')
 CHOICES = {'do': 'accept', 'retry': 'retry', 'say': 'other', 'done': 'complete', 'snooze': 'snooze', 'reject': 'reject'}
 SIGNAL = 'draft_on_watch'
 
@@ -46,7 +49,7 @@ def review_label(label):
 
 def prose(text, limit):
     """Plain text for a small screen: no markup, no links to files, its lines kept."""
-    text = code_text(strip_result_links(str(text or '')), lambda p: re.sub(r'(?m)^\s*#{1,6}\s+|\*\*|__|`', '', re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', p)))
+    text = code_text(strip_result_links(str(text or '')), lambda p: MARKUP.sub('', LINK.sub(r'\1', p)))
     return clamp(re.sub(r'\n{3,}', '\n\n', text).strip(), limit)
 
 
