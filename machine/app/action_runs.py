@@ -251,6 +251,8 @@ class ActionRunsApp:
             # interrupted send; no-match/ambiguity never permits resending.
             try:result=transport.reconcile(action,job)
             except Exception:result={}
+            if result.get('not_sent'):  # a restart cut off its wait, and its mirror never started it
+                return self.not_taken(action, job, job['scheduled'], ACTION_RETRY_SECONDS, {'lock_wait_ms': 0})
             with self.store.connect() as db:
                 if result.get('message_id'):
                     if db.execute("UPDATE action_jobs SET status='sent',message_id=?,error=NULL,updated_at=? WHERE id=? AND status IN ('sending','uncertain')",(result['message_id'],now(),job['id'])).rowcount and action['kind'] in VERIFIED_KINDS:
