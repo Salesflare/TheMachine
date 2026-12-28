@@ -12,6 +12,8 @@ Bar, set before the first run: 97% of what is called "left" is right, and 90% of
 | `replies.json` | 21 of 21 | 21 of 21 | 20 of 21 | 20 of 20 |
 | `replies-fresh.json` | 50 of 50 | 50 of 50 | 49 of 50 | 43 of 44 (one with the person's title before the name) |
 
+Measured before the prompt also asked what the sentence says they leave (`leaves`: the organization, or a part of the work there). Run it again before the numbers are used.
+
 The two wrong days: "no longer here since April 1" was read as a last day of April 1, and "ran out at the end of March" as March 31. About 240 tokens a reply. Real replies are messier than made-up
 ones, so 50 of 50 doesn't say that it never goes wrong: a rate under 94% is unlikely.
 
