@@ -130,7 +130,7 @@ class Birthdays(unittest.TestCase):
         if method == 'calendars.list':
             return {'value': [{'id': 'c-main', 'name': 'Calendar'}, {'id': 'c-bday', 'name': 'Birthdays'}]}
         self.assertEqual((method, params['id']), ('calendars.view', 'c-bday'))
-        return {'value': [{'subject': s} for s in self.outlook]}
+        return {'value': [s if isinstance(s, dict) else {'subject': s} for s in self.outlook]}
 
     def event(self, account, kind, title, meta, at=None):
         self.n += 1
@@ -329,6 +329,19 @@ class Birthdays(unittest.TestCase):
         self.assertEqual(self.app.birthdays_code(), '32')
         todos, run = self.morning()
         self.assertEqual(sorted(t['title'] for t in todos), ['Wish Kim Park a happy birthday', 'Wish Lou Grant a happy birthday', 'Wish Sam Rivera a happy birthday'])
+
+    def test_an_outlook_birthday_of_the_day_before_or_after_is_not_today(self):
+        """Outlook gives every event the owner's day touches in UTC: west and east of it, a neighboring day's birthdays too."""
+        def born(name, day, clock='00:00', zone='UTC'):
+            start = dt.datetime.combine(day, dt.time.fromisoformat(clock))
+            when = lambda at: {'dateTime': at.strftime('%Y-%m-%dT%H:%M:%S.0000000'), 'timeZone': 'UTC'}  # noqa: E731
+            return {'id': name, 'subject': f"{name}'s birthday", 'isAllDay': True, 'originalStartTimeZone': zone, 'originalEndTimeZone': zone,
+                    'start': when(start), 'end': when(start + dt.timedelta(days=1))}
+        one = dt.timedelta(days=1)
+        self.outlook = [born('Ann Lee', self.today - one), born('Kim Park', self.today), born('Lou Grant', self.today + one),
+                        born('Sam Rivera', self.today - one, '15:00', 'Asia/Tokyo')]  # midnight of today in Tokyo
+        self.assertEqual(self.app.template('birthdays').birthdays_outlook(self.today, local_tz()), ["Kim Park's birthday", "Sam Rivera's birthday"])
+        self.assertEqual(len(self.app.template('birthdays').birthdays_outlook(self.today, local_tz(), days=366)), 4)
 
     def test_offered_as_a_template(self):
         self.assertIn('birthdays', routine_templates.TEMPLATES)

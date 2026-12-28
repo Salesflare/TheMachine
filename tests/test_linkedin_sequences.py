@@ -130,6 +130,55 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
             self.assertEqual(tuple(p), (1, 'ada-example', 'accept', 'waiting', 't0k3n'))
             self.assertEqual(db.execute('SELECT kind FROM linkedin_welcome_steps').fetchone()[0], 'invite')
 
+    def test_linkedins_limit_on_messages_pauses_and_nobody_is_dropped(self):
+        sid = self.make('existing', ['Hi {first_name}', 'Two'], **{'ada-example': ('Ada Example', 'connected'), 'bob-example': ('Bob Example', 'connected')})
+        self.reader.answers['send'] = (4, {'sent': 'failed', 'status': 429, 'error': 'limit'}, '')
+        self.assertEqual(self.step(TUESDAY), {'pause': 'limit'})
+        self.assertIn('wait', self.step(TUESDAY + dt.timedelta(hours=1)))
+        self.assertEqual(len(self.sends()), 1)
+        self.assertEqual({p['state'] for p in self.people(sid).values()}, {'waiting'})
+
+    def test_a_new_sequence_after_delete_starts_empty_and_todays_sends_still_count(self):
+        people = {'ada-example': ('Ada Example', 'connected')}
+        old = self.make('existing', ['Hi {first_name}', 'Two'], **people)
+        self.assertIn('sent', self.step(TUESDAY))
+        with self.store.connect() as db:
+            seq.delete(db, old)
+            seq.save_limits(db, 'li', {**seq.LIMITS, 'messages_day': 1, 'messages_hour': 1})
+        new = self.make('existing', ['Hello {first_name}', 'Two'], cap=1, hourly=1, **people)  # 'added', not 'exists'
+        self.assertNotEqual(new, old)
+        self.assertEqual({p['state'] for p in self.people(new).values()}, {'waiting'})
+        with self.store.connect() as db:
+            self.assertEqual(seq.gate(db, seq.get(db, new), 'message', True, (TUESDAY + dt.timedelta(hours=2)).isoformat())[0], 'day')
+
+    def test_an_answer_on_a_later_page_stops_the_message(self):
+        """A read in pages: the newest conversations first, theirs only on the second. From the sync's last whole scan on."""
+        sid = self.make('existing', ['Hi {first_name}', 'Two'], **{'ada-example': ('Ada Example', 'connected')})
+        at = TUESDAY + dt.timedelta(hours=1)
+        ms = lambda when: int(when.timestamp() * 1000)  # noqa: E731
+        theirs = {'conversation': 'urn:li:msg_conversation:C1', 'from': 'Ada Example', 'fromMe': False, 'group': False, 'at': ms(at)}
+        pages, asked = [{'messages': [], 'state': {'cursor': 'p2'}, 'more': True}, {'messages': [theirs], 'state': {}, 'more': False}], []
+
+        def reader(*args):
+            if args[0] != 'sync':
+                return self.reader(*args)
+            asked.append((int(args[2]), json.loads(args[4])))
+            return 0, pages[min(len(asked), len(pages)) - 1], ''
+        with self.store.connect() as db:
+            db.execute("INSERT INTO checkpoints(account_id,state) VALUES('li',?)", (json.dumps({'completed_ms': ms(at)}),))
+        self.assertEqual(self.step(at, reader=reader)['why'], 'replied')
+        self.assertEqual(asked, [(ms(TUESDAY), {}), (ms(TUESDAY), {'cursor': 'p2'})])
+        self.assertEqual((self.sends(), self.people(sid)['ada-example']['why']), ([], 'They wrote back'))
+
+    def test_a_read_that_never_ends_sends_nothing_and_is_tried_again(self):
+        sid = self.make('existing', ['Hi {first_name}', 'Two'], **{'ada-example': ('Ada Example', 'connected')})
+        self.reader.answers['sync'] = (0, {'messages': [], 'state': {'cursor': 'on'}, 'more': True}, '')
+        self.assertEqual(self.step(TUESDAY), {'wait': 'failed'})
+        self.assertEqual(self.sends(), [])
+        del self.reader.answers['sync']
+        self.assertIn('sent', self.step(TUESDAY + dt.timedelta(minutes=31)))
+        self.assertEqual(self.people(sid)['ada-example']['state'], 'waiting')
+
     # ---- A: two messages to existing connections
 
     def test_a_two_messages_in_order(self):

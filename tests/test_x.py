@@ -437,7 +437,7 @@ class XInboxSend(unittest.TestCase):
     def evaluate(self, target, js, timeout_ms=90000):
         params = json.loads(js.split('const P = ', 1)[1].split(';\n', 1)[0])
         step = params.get('mode') or ('compose-send' if params['send'] else 'compose-check')
-        self.calls.append((step, params, [json.loads(l)['result'] for l in self.log.read_text().splitlines()] if self.log.exists() else []))
+        self.calls.append((step, params, [e['result'] for e in self.entries()]))
         answer = self.answers.get(step)
         if isinstance(answer, Exception):
             raise answer
@@ -464,7 +464,7 @@ class XInboxSend(unittest.TestCase):
         return [c[0] for c in self.calls]
 
     def entries(self):
-        return [json.loads(l) for l in self.log.read_text().splitlines()] if self.log.exists() else []
+        return [json.loads(l) for l in self.log.read_text().split('\n') if l] if self.log.exists() else []
 
     def test_preview_writes_nothing(self):
         code, out, _ = self.send('--reply-to', MENTION_ID, '--text', 'Yes!')
@@ -545,6 +545,14 @@ class XInboxSend(unittest.TestCase):
         code, _, err = self.send('--conversation', CONV, '--text', 'Hi', '--send-id', 'assistant-J4', '--yes', '--json')
         self.assertEqual((code, self.calls), (2, []))
         self.assertIn('damaged', err)
+
+    def test_a_text_with_another_line_separator_doesnt_break_the_log_for_every_later_send(self):
+        for n, mark in enumerate(('\u2028', '\u2029', '\x85')):  # pasted from a document
+            args = ('--conversation', CONV, '--text', f'Hi{mark}Ada', '--send-id', f'assistant-L{n}', '--yes', '--json')
+            self.assertEqual(json.loads(self.send(*args)[1])['sent'], 'sent')
+            self.assertIn('not sending again', self.send(*args)[2])
+        code, out, err = self.send('--conversation', CONV, '--text', 'Next', '--send-id', 'assistant-L9', '--yes', '--json')
+        self.assertEqual((code, err), (0, ''))
 
     def test_a_refused_send_goes_again_and_an_unknown_second_try_is_checked_on_x(self):
         again = lambda: self.send('--conversation', CONV, '--text', 'Hi', '--send-id', 'assistant-J9', '--yes', '--json')
