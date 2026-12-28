@@ -113,6 +113,7 @@ Microsoft 365 and Outlook.com. `machine/sources/ms_graph.py` reads them through 
 - If a conversation scan reaches its 10-page limit before the last page, it stops with `outlook_conversation_scan_incomplete` without moving any messages.
 - Messages deleted for good, rather than moved to Deleted Items, are found by an hourly check (see [Deleted at the source](#deleted-at-the-source)).
 - Shared calendars sync by delta like the main one.
+- Outlook's delta calls a meeting outside the days read "removed" whenever it is changed there, deleted or not. A meeting kept from before those days therefore stays, also when it is deleted in Outlook later.
 
 **Signing in right after connecting:** Microsoft can refuse a new sign-in for a few minutes while it takes the permissions. A broker account whose `connected_at` is less than 15 minutes old retries with backoff (`microsoft_signin_pending`), and a broker that answers 503 or 429 is asked again after its `Retry-After` (`microsoft_broker_busy`). Later refusals show `microsoft_signin_expired` and retry every 3 hours, or as soon as you connect the account again.
 

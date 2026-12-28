@@ -825,6 +825,17 @@ class CalendarSync(Base):
         self.assertEqual([a['responseStatus'] for a in self.event_rows()['o1']['metadata']['attendees']], ['declined', 'needsAction'])
         self.assertEqual(self.store.calendar([self.cal['id']], '2099-01-01T00:00:00+00:00', '2099-01-08T00:00:00+00:00'), [])
 
+    def test_a_past_meeting_edited_in_outlook_stays_and_one_in_the_window_goes(self):
+        """Graph's event delta also answers @removed for an event outside its days that was added, deleted or updated."""
+        self.sync_at('2099-01-01T00:00:00+00:00', self.invite('past', day=3), self.invite('soon', day=20))
+        self.sync_at('2099-01-15T00:00:00+00:00', self.invite('soon', day=20))  # the days read moved on: Jan 3 is before them
+        gone = {'@removed': {'reason': 'deleted'}}
+        self.sync_at('2099-01-15T00:10:00+00:00', {'id': 'past', **gone}, {'id': 'soon', **gone})
+        rows = self.event_rows()
+        self.assertEqual((rows['past']['deleted'], rows['past']['title'], rows['past']['metadata']['status']), (0, 'Pilot review', 'confirmed'))
+        self.assertIn('The numbers', rows['past']['body'])
+        self.assertEqual(rows['soon']['deleted'], 1)
+
     def test_answers_read_for_the_first_time_never_have_kept_meetings_reviewed_again(self):
         told = {'isOrganizer': False, 'responseStatus': {'response': 'accepted'}}
         group = {'attendees': [{'emailAddress': {'address': 'team@acme.test', 'name': 'Team'}, 'status': {'response': 'none'}}]}

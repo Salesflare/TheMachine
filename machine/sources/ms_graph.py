@@ -1165,8 +1165,8 @@ def _own_answer(raw, owner, organizer, attendees):
 
 def calendar_item(raw, owner, own=True):
     """A Graph event as a Google Calendar one (the fields calendar_event reads). own: it is on the owner's own calendar."""
-    if '@removed' in raw:
-        return {'id': raw['id'], 'status': 'cancelled'}
+    if '@removed' in raw:  # deleted, or out of the window's days: also one there that was only edited, says Graph's delta
+        return {'id': raw['id'], 'status': 'cancelled', 'removed': True}
     all_day = bool(raw.get('isAllDay'))
     organizer = (raw.get('organizer') or {}).get('emailAddress') or {}
     attendees = []
