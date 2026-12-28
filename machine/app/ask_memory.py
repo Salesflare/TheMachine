@@ -40,6 +40,7 @@ from machine import kinds
 from machine.app import admin as app_admin, retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
 from machine.store import row_sides
+from machine.store.promise_aside import NOT_ASIDE
 from machine.store.promises import promise_card, promise_state, who_named
 from machine.text import shown_body
 from timeutil import now
@@ -205,7 +206,7 @@ def promises(app, about, room):
         rows = [dict(r) for r in db.execute(
             'SELECT p.id,p.direction,p.who,p.what,p.due,p.status,p.event_id,p.updated_at,p.together,p.suggestion_id,p.account_id,p.area,'
             'e.occurred_at made_at,e.kind,e.metadata,s.status card_status FROM promises p JOIN events e ON e.id=p.event_id '
-            "LEFT JOIN suggestions s ON s.id=p.suggestion_id WHERE e.deleted=0 AND (p.status IN ('open','carded') OR p.updated_at>=?) "
+            "LEFT JOIN suggestions s ON s.id=p.suggestion_id WHERE e.deleted=0 AND (p.status IN ('open','carded') OR p.updated_at>=? AND " + NOT_ASIDE + ') '
             'ORDER BY e.occurred_at DESC,p.id DESC', (since,))
             if (row_sides.promise_side(r, configured) == area if area else r['account_id'] in accounts)]
         on = set()

@@ -114,6 +114,17 @@ try{
  promises=promises.map(p=>p.id===1?{...p,state:'kept'}:p);await page.evaluate(()=>refresh());
  assert.equal(await page.locator('#promises-list summary .count').textContent(),'2');
  assert.ok(await page.locator('#promises-list').evaluate(d=>d.open));  // stays open across refresh
+ // One a second look set aside (promise_look.py): out of the count, with its reason, and Put back opens it again
+ promises=[...promises,{id:5,direction:'theirs',who:'Sam Lee',what:'book the boat for the weekend with the whole team',due:null,state:'dropped',aside:true,note:'Sam books only once a day is chosen.',made_at:made,check_at:check}];
+ await page.evaluate(()=>refresh());
+ assert.equal(await page.locator('#promises-list summary .count').textContent(),'2');
+ const aside=list.locator('.promise').filter({has:page.locator('[data-promise-back="5"]')});
+ assert.ok((await aside.textContent()).includes('Sam books only once a day is chosen.'));
+ for(const width of [320,768]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow at '+width);
+  if(process.env.PROMISES_SHOT)await list.screenshot({path:process.env.PROMISES_SHOT+'-aside-'+width+'.png'})}
+ const before=calls.length;await aside.locator('summary').click();await aside.locator('[data-promise-back="5"]').click();
+ await settled(()=>calls.length>before,true,'Put back posts');
+ assert.deepEqual(calls[before],{action:'promise_reopen',args:{id:5}});
  promises=[];await page.evaluate(()=>refresh());
  assert.equal(await page.locator('#promises-list').count(),0);
  assert.deepEqual(errors,[]);
