@@ -209,6 +209,7 @@ try{
   // opened again: the Draft row, the words in the card
   await open();await win.locator('#send-thread .mg-draft').click();await card.waitFor();
   assert.match(await rich.innerText(),/Nine works for us\./,`${why}: the draft again`);
+  assert.equal(await win.locator('.mg-who').innerText(),'Mila Under (mila@north.example), sam@north.example, Theo Park (theo@north.example)',`${why}: to the people it was changed to`);
 
   // the trash: gone, with Undo
   await win.locator('.mg-trash').click();await page.locator('#toast.show').waitFor();
@@ -216,6 +217,7 @@ try{
   assert.match(await page.locator('#toast.show').innerText(),/^Draft discarded Undo$/,`${why}: the toast's Undo`);
   await page.locator('#toast.show button',{hasText:'Undo'}).click();await card.waitFor();
   assert.match(await rich.innerText(),/Nine works for us\./,`${why}: Undo brings the words back`);
+  assert.match(await win.locator('.mg-who').innerText(),/sam@north\.example/,`${why}: and the people`);
 
   // Pop out: the whole pane, Back; Back: the thread; the next Reply a card again
   await win.locator('.mg-mode').click();await win.locator('.mg-menu [role=menuitem]',{hasText:'Pop out'}).click();

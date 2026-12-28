@@ -116,7 +116,7 @@ The button says **Sending…** as soon as you press it. The conversation stays o
 
 When you open the conversation from a [to-do](cards.md), the sent reply counts toward that to-do. A nudge sends it back to **Waiting on others**. When your Machine needs to read what the reply did, the to-do shows that the reply was sent and that it's checking what is left.
 
-If you close the window without sending, your text is kept for next time. If a reply couldn't be saved after you switched conversations, a notice says it wasn't sent. Open the original conversation to find your draft again.
+If you close the window without sending, your text is kept for next time, in an email with the people, subject and **From** you changed. If a reply couldn't be saved after you switched conversations, a notice says it wasn't sent. Open the original conversation to find your draft again.
 
 A sent reply shows in Activity like any message you send. If **Send later** or a forward was saved but couldn't be queued, it waits in a to-do so you can send it from there.
 

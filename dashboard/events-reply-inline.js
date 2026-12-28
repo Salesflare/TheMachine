@@ -58,11 +58,11 @@ function gmCompose(d,s,list,redraw,stopFit,read,undo,on){const rich=$('#send-ric
  addEventListener('keydown',ib,true);undo.push(()=>removeEventListener('keydown',ib,true));
  s.popOut=()=>{popped=1;place();d.scrollTop=0;(s.forward&&!s.sendTo().to.length&&$('#send-head [data-f=to] [data-add]')||rich).focus({preventScroll:true})};
  // Discard draft: the words and files go (nothing kept for it), the thread again; Undo brings the words and mode back
- const discard=()=>{if(menu&&kb){menu.hidden=true;kb.ariaExpanded='false'}const keep=[...rich.childNodes].map(n=>n.cloneNode(true)),m=s.forward?'fwd':s.modeNow?.();
+ const discard=()=>{if(menu&&kb){menu.hidden=true;kb.ariaExpanded='false'}const keep=[...rich.childNodes].map(n=>n.cloneNode(true)),m=s.forward?'fwd':s.modeNow?.(),rows=s.rows?.();
   for(const b of d.querySelectorAll('[data-ra-x]'))b.click();
-  const none=()=>{setHTML(rich,'');rich.dispatchEvent(new Event('input'))};none();if(s.forward){s.mode('');none()}shut();
+  const none=()=>{setHTML(rich,'');rich.dispatchEvent(new Event('input'))};none();if(s.forward){s.mode('');none()}s.rowsBack?.();shut();
   toast(t('Draft discarded'));const u=make('button',{type:'button'},t('Undo')),T=$('#toast');
-  u.onclick=()=>{T.classList.remove('show');if(!d.open)return;go(m);rich.replaceChildren(...keep);rich.dispatchEvent(new Event('input'))};
+  u.onclick=()=>{T.classList.remove('show');if(!d.open)return;go(m);s.putRows?.(rows);rich.replaceChildren(...keep);rich.dispatchEvent(new Event('input'))};
   T.append(' ',u);toastFor(15000)};
  drop.onclick=e=>{e.stopPropagation();discard()};trash.onclick=discard;
  return {go,reading:()=>!open}}
@@ -94,23 +94,28 @@ function gmBox(d,s,box,head,rich,put,on){const P=s.people,subject=$('#send-subje
   for(const [f,v] of was){const x=head.querySelector(`[data-f="${f}"] [data-add]`);if(x)x.value=v}  // still being typed
   shown();if(focus)head.querySelector(`[data-f="${focus}"] [data-add]`)?.focus({preventScroll:true})};
  const add=x=>{const f=x.closest('[data-f]').dataset.f,got=mailPeople(x.value).map(mailFull);if(!x.value.trim())return;
-  x.classList.toggle('bad',!got.length);if(!got.length)return;p[f]=[...new Set([...p[f],...got])];x.value='';draw(f)};
+  x.classList.toggle('bad',!got.length);if(!got.length)return;p[f]=[...new Set([...p[f],...got])];x.value='';draw(f);s.rowsKept?.()};
  const pick=m=>{if(m==='fwd'){s.forwardTo?.();more=false;edit=1;return draw('to')}
-  if(s.forward){s.unforward?.();s.people=P;p.to=[...P.to];subject.value=S;setHTML(box,mailQuote([...box.mails].reverse()))}
-  p.cc=m==='1'?[...new Set([...p.cc,...P.cc])]:p.cc.filter(x=>!P.cc.includes(x));draw()};
+  if(s.forward){s.unforward?.();s.people=P;p.to=[...P.to];subject.value=S;setHTML(box,mailQuote([...box.mails].reverse()));p.cc=P.all?[...P.cc]:[];p.bcc=[];s.rowsAre()}
+  p.cc=m==='1'?[...new Set([...p.cc,...P.cc])]:p.cc.filter(x=>!P.cc.includes(x));draw();s.rowsKept?.()};
+ // what was changed in these rows, kept with the words (replyKeep) and back with them; rowsAre: how they start
+ const now=()=>({to:[...p.to],cc:[...p.cc],bcc:[...p.bcc],s:subject.value,f:s.from});let start;
+ s.rowsAre=()=>start=JSON.stringify(now());s.rows=()=>JSON.stringify(now())===start?null:now();
+ s.putRows=r=>{if(!r)return;for(const f of ['to','cc','bcc'])p[f]=[...r[f]];subject.value=r.s;const i=from.findIndex(x=>x.from===r.f);if(i>=0)pickFrom(i);if(p.bcc.length)more=true;draw()};
+ s.rowsBack=()=>s.putRows(JSON.parse(start));
  s.mode=pick;s.modeNow=mode;s.redraw=()=>draw();s.boxReset=()=>{more=false;edit=subj=0;draw()};
- s.toNow=()=>p.to;sendHeader=draw;draw();
+ s.toNow=()=>p.to;sendHeader=draw;draw();s.rowsAre();
  // send: a name typed without its address stops Send, else it went out to the others only
  s.sendTo=send=>{for(const x of typed())add(head.querySelector(`[data-f="${x.closest('[data-f]')?.dataset.f}"] [data-add]`)||x);const [bad]=typed();
   if(send&&bad){bad.classList.add('bad');bad.focus();throw Error(t('That isn’t an email address.'))}return {...p,account_id:s.account}};
  on(head,'click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.closest('[data-f]')?.dataset.f,v=b.dataset;
-  if(v.rm!=null){p[f].splice(+v.rm,1);draw(f)}else if(v.more!=null){more=!more;draw()}else if(v.edit!=null){edit=1;draw('to')}
+  if(v.rm!=null){p[f].splice(+v.rm,1);draw(f);s.rowsKept?.()}else if(v.more!=null){more=!more;draw()}else if(v.edit!=null){edit=1;draw('to')}
   else if(v.chip!=null)b.parentNode.classList.toggle('mg-addr');
   else if(v.mode!=null)mgMenu(b,[['',t('Reply')],...P.cc.length?[['1',t('Reply all')]]:[],['fwd',t('Forward')],...inl()?[['subj',t('Edit subject')],['pop',t('Pop out')]]:[]],
    m=>m==='subj'?(subj=1,shown(),subject.focus()):m==='pop'?s.popOut?.():pick(m))});
- on(head,'change',e=>{if(e.target.dataset.from!=null)pickFrom(+e.target.value)});on(subject,'input',shown);
+ on(head,'change',e=>{if(e.target.dataset.from!=null){pickFrom(+e.target.value);s.rowsKept?.()}});on(subject,'input',()=>{shown();s.rowsKept?.()});
  on(head,'keydown',e=>{const x=e.target;if(x.dataset?.add==null)return;
-  if((e.key==='Enter'||e.key===',')&&x.value.trim()){e.preventDefault();add(x)}else if(e.key==='Backspace'&&!x.value){const f=x.closest('[data-f]').dataset.f;if(p[f].length){p[f].pop();draw(f)}}});
+  if((e.key==='Enter'||e.key===',')&&x.value.trim()){e.preventDefault();add(x)}else if(e.key==='Backspace'&&!x.value){const f=x.closest('[data-f]').dataset.f;if(p[f].length){p[f].pop();draw(f);s.rowsKept?.()}}});
  on(head,'focusout',e=>{if(e.target.dataset?.add!=null&&!head.contains(e.relatedTarget))add(e.target)})}
 function replyPending(box,s){
  box.pend=[...replyQueue].filter(p=>p.thread===s.thread);
