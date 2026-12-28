@@ -74,7 +74,7 @@ Add the **To-dos** complication to your watch face to see how many to-dos wait i
 
 Tap a to-do to open it. Its first button is the one your phone shows, in the same words: **Do it**, **Write reply**, **Review and send** or **Answer**. **Talk** comes second. Below them are **Chat**, **Mark done**, **Snooze** with the usual times, **Not needed** and **Open on phone**.
 
-After **Do it**, the little Machine works on it and says which step he's on. When the draft is ready, press **Review and send** to read all of it: who it goes to, the subject, the text and the files. **Send** is at the end and works once you've scrolled through the whole draft. You then have 10 seconds to **Undo**.
+After **Do it**, the little Machine works on it and says which step he's on. **Add something** tells him more meanwhile. When the draft is ready, press **Review and send** to read all of it: who it goes to, the subject, the text and the files. **Send** is at the end and works once you've scrolled through the whole draft. You then have 10 seconds to **Undo**.
 
 A draft that's too long for a watch, or a step that needs a choice or a form, opens on your phone.
 
