@@ -31,7 +31,7 @@ often the firm, shop or hotel). from: the ids of the messages the row comes from
 Only what a message says itself. Every number, date and time stands in the messages of its row; a day as 2026-01-31, with a time as 2026-01-31 14:30; the day a message was sent is {"sent":its id}; how many messages is
 {"count":[their ids]}. "" for what they don't say, never words for that. Amounts and names as they write them, short words for the rest.
 Give every one there is, also the small ones: each person who wrote, each bill, each trip. Two messages about the same one thing are one row. When ASKED names a time, a firm or a person, only what fits that, counted from TODAY. A plan that was changed
-or cancelled later is only as it is now. app is the app a message came in by, also for a
+or canceled later is only as it is now. app is the app a message came in by, also for a
 column on the channel. mine marks the owner's own messages: they never are a row, but tell what the owner did about it (answered, thanked, paid).
 A message about something else, or only like it, gives nothing: {"rows":[]}. When ASKED wants something worked out (a total, a quarter, the most), give the rows it is
 worked out from, as the messages have them. missing: a part ASKED or the owner names, or a month of the time they ask for, that is
