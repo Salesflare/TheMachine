@@ -57,7 +57,7 @@ class FakeWhatsApp:
     def read(self, command):
         FakeWhatsApp.reads.append(command)
         after, before = command[command.index('--after') + 1], command[command.index('--before') + 1]
-        found = [r for r in FakeWhatsApp.rows if after <= r['Timestamp'].replace('Z', '+00:00') < before]
+        found = [r for r in FakeWhatsApp.rows if after < r['Timestamp'].replace('Z', '+00:00') < before]  # wacli leaves out both ends
         return {'messages': found or None}  # as wacli answers an empty window: "messages": null
 
 
@@ -1119,6 +1119,18 @@ class AllHistory(Base):
         widest = max((dt.datetime.fromisoformat(b) - dt.datetime.fromisoformat(f)).days for f, b in reads)
         self.assertEqual(widest, app_history.WHATSAPP_WIDE_DAYS)
 
+    def test_a_whatsapp_message_right_where_two_reads_meet_comes_in(self):
+        self.first_look_over()
+        self.app.config['accounts'] = [WA]
+        with self.store.connect() as db:
+            history.choose(db, 'wa', 'all', NOW)
+            history.save(db, 'wa', {'joined': True, 'upper': '2026-10-29T09:00:00+00:00', 'target': history.FLOOR,
+                                    'cursor': '2026-09-08T00:00:00+00:00'}, NOW, 0, None, False, history.ALL_DAYS)
+        FakeWhatsApp.rows = [wa_row(1, '2026-09-01T00:00:00Z', 'On the hour')]
+        for _ in range(2):
+            self.assertTrue(self.app.history_step())
+        self.assertEqual([r[0] for r in self.rows('SELECT body FROM events')], ['On the hour'])
+
     def test_a_full_widened_whatsapp_read_is_read_again_a_week_at_a_time(self):
         self.first_look_over()
         self.app.config['accounts'] = [WA]
@@ -1133,7 +1145,7 @@ class AllHistory(Base):
         self.assertEqual((state['cursor'], state['span'], self.rows()), ('2020-01-01T00:00:00+00:00', app_history.WHATSAPP_DAYS, []))
         self.assertTrue(self.app.history_step())
         last = FakeWhatsApp.reads[-1]
-        self.assertEqual(last[last.index('--after') + 1][:10], '2019-12-25')  # a week now
+        self.assertEqual(last[last.index('--after') + 1][:19], '2019-12-24T23:59:59')  # a week now
 
 
 if __name__ == '__main__':
