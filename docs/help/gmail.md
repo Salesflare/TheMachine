@@ -60,7 +60,11 @@ Pairing links the Machine to your account. Gmail still needs its own Google sign
 
 Rather not pair it? Use your own Google OAuth client: open **Use your own app** there, or run `assistant connect gmail`. Press **Open Google** and sign in. Google Calendar for the same address comes along.
 
-In The Machine's app, on your phone or computer, and in a browser on the Machine's own computer, it goes on by itself once you've allowed access. In another browser, press **Open in The Machine’s app**: the setup goes on there, and the page you left follows by itself. No app on this device? Press **Get the app**, or **Paste an address instead**: allow access, then copy the address of the page that doesn't open and paste it in the dashboard. Closed Google's page, or came back late? The setup is still open: press **Open Google again**.
+In The Machine's app, on your phone or computer, and in a browser on the Machine's own computer, it goes on by itself once you've allowed access.
+
+In another browser, press **Open in The Machine’s app**: the setup goes on there, and the page you left follows by itself. No app on this device? Press **Get the app**, or **Paste an address instead**: allow access, then copy the address of the page that doesn't open and paste it in the dashboard.
+
+Closed Google's page, or came back late? The setup is still open: press **Open Google again**.
 
 A Google Workspace admin may have to allow the app first, in the Admin console.
 

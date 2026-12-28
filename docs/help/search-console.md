@@ -33,7 +33,11 @@ It works on a Machine on your own computer, once Gmail or Google Calendar is con
 
 A **Domain property** is a whole domain with all its addresses. A **URL prefix** is only what starts with that exact address. An address inside a domain in your list stands below it, unticked: the domain's numbers count its visits already. Tick it too to also see it by itself. Each keeps its own numbers, so don't add them up.
 
-Do this in The Machine's app, on your phone or computer: it goes on by itself once you've allowed access. So does a browser on the Machine's own computer. In another browser, press **Open in The Machine’s app**: the setup goes on there, and the page you left follows by itself. No app on this device? Press **Get the app**, or **Paste an address instead**: allow access, then copy the address of the page that doesn't open and paste it in the dashboard. Closed Google's page, or came back late? The setup is still open: press **Open Google again**.
+Do this in The Machine's app, on your phone or computer: it goes on by itself once you've allowed access. So does a browser on the Machine's own computer.
+
+In another browser, press **Open in The Machine’s app**: the setup goes on there, and the page you left follows by itself. No app on this device? Press **Get the app**, or **Paste an address instead**: allow access, then copy the address of the page that doesn't open and paste it in the dashboard.
+
+Closed Google's page, or came back late? The setup is still open: press **Open Google again**.
 
 If it says the Search Console API is off in your Google Cloud project, press **Open Google Cloud** there. Sign in with the account that made your Google app, press **Enable**, wait a minute, then press **Try again**. If Google ends the sign-in later, Search Console in **Connections** asks you to sign in again.
 
