@@ -154,7 +154,7 @@ An event that overlaps several is one to-do, about that event. A new overlap joi
 
 All-day, free and tentative events never count, and each clash comes up once. Google's working location, focus time and out of office don't count either. Neither does a block of your own that holds other meetings, like an office day: only the meetings in it can clash. A block with nobody else on it and no meetings in it, like a flight, still clashes with an event that has others on it.
 
-A Work to-do only says there is a conflict, so your team never sees the personal event. Only you see what it clashes with: the first two, then how many more. A to-do you did nothing on closes by itself when its clash is on another to-do or wasn't one after all.
+A Work to-do only says there is a conflict, so your team never sees the personal event. Only you see what it clashes with: the first two, then how many more. A to-do you did nothing on closes by itself when you move, cancel or decline one of the two, when its clash is on another to-do, or when it wasn't one after all.
 
 ## Ready for your meetings
 

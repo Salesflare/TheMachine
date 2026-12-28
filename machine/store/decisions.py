@@ -822,12 +822,12 @@ class DecisionsStore:
 
     def clash_gone(self, db, suggestion_id, why, undo_hours=24, kind='clash', reason=None):
         """An open calendar clash to-do the owner did nothing on (clash_untouched) closes by itself as Not needed, with
-        Undo for a day: its overlap is on another to-do ('moved'), or it was with a block that only frames the day
-        (calendar_clashes.plan). Once: after an Undo it stays. kind, reason: another kind's own (a plan from a chat, plan_todos.py)."""
+        Undo for a day: its overlap is on another to-do ('moved'), its events no longer overlap ('over'), or it was with
+        a block that only frames the day (calendar_clashes.plan). Once: after an Undo it stays. kind, reason: another kind's own (a plan from a chat, plan_todos.py)."""
         row, decision_id = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone(), kind + '-gone:' + str(suggestion_id)
         if not row or not self.clash_untouched(db, suggestion_id) or db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
             return False
-        reason = reason or (i18n.t('The same clash is on another to-do') if why == 'moved' else i18n.t('Not a clash after all'))
+        reason = reason or {'moved': i18n.t('The same clash is on another to-do'), 'over': i18n.t('They no longer overlap')}.get(why) or i18n.t('Not a clash after all')
         close_by_itself(db, row, decision_id, reason, 'plan', now(), undo_hours, lapsed=True)
         action_outcomes.closed(db, suggestion_id, decision_id, 'not_needed', f'rule:{kind}_{why}', 'proven', note=reason)
         db.execute('UPDATE suggestions SET expires_at=NULL,early=0 WHERE id=?', (suggestion_id,))  # it closed before its moment, so its Done line doesn't name it
