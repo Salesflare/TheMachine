@@ -162,13 +162,14 @@ def dry_run(db, config, now):
         for table, _, goes in plan(db, node, sides, True, now):
             rows[f"{table}: {'to the other one' if goes else 'to nobody'}"] += 1
     was = dict(db.execute('SELECT identifier,node_id FROM graph_identifiers').fetchall())  # who isn't in the Graph yet is nobody's join
+    common = {full: size for full, size in keys.careful.common.items() if not full.startswith(by_name.TURNED)}
     return {'people': db.execute("SELECT count(*) FROM graph_nodes WHERE kind='person'").fetchone()[0], 'with several addresses or numbers': len(groups),
             'come apart': len(parts), 'into': sum(map(len, parts.values())), 'come apart, by what says they are two': dict(why.most_common()),
             'come apart, by what had made them one': dict(made.most_common()),
             'newly one': sum(1 for ids in union.members.values() if len(ids) > 1 and len({was[i] for i in ids if i in was}) > 1),
             'one by another spelling of the name': sum(why == spellings.WHY for _, _, why in union.edges),
             'another spelling, a question at most': sum(why == spellings.ASKED for why in asked.values()),
-            'names that are common here': sum(keys.careful.common.values()), 'names looked at': len(keys.careful.common),
+            'names that are common here': sum(common.values()), 'names looked at': len(common),
             # of who is one person for another reason than a name: how often the employer agrees, which decides about a common name
             'surely one on mail and LinkedIn, by company': dict(sorted(collections.Counter(
                 keys.careful.company(a, b) for a, b, by in union.edges if by not in by_name.WHY and {a.split(':')[0], b.split(':')[0]} == {'email', 'li'}).items())),

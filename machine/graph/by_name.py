@@ -29,6 +29,7 @@ FLAG = 'careful_names'
 BY_NAME = ('leaddelta', 'linkedin')  # sources that find people by name too: what they have is no word on who that is
 WHY = frozenset({'message', 'thread', 'name', 'profile', 'leaddelta', 'spelling'})  # joins that go by a name, whatever else they need
 NO, ASK = 'no', 'ask'
+TURNED = '~'  # before a full name: how common it is in either order (Kim Minjun, Minjun Kim)
 COMMON = 0.25   # others of one name to be expected among the owner's contacts: never on the name alone
 FIELDS = frozenset({'birthday', 'linkedin_url', 'location', 'company', 'phone'})
 
@@ -44,12 +45,15 @@ class ByName:
         self.common = {}  # {full name: whether it is common}, that a join or a question went by: the next build looks whether that changed
 
     def others(self, full):
-        """How many others of this name are to be expected among the owner's contacts."""
+        """How many others of this name are to be expected among the owner's contacts. TURNED before it: in either order."""
         if self._first is None:
             names = {tuple(full.split()) for full in self.keys.every_name()}
             self._first, self._last = collections.Counter(n[0] for n in names), collections.Counter(n[-1] for n in names)
             self._all = max(len(names), 1)
-        words = full.split()
+        words = full.removeprefix(TURNED).split()
+        if full.startswith(TURNED):
+            has = lambda word: max(self._first[word] + self._last[word] - 1, 0)
+            return has(words[0]) * has(words[-1]) / self._all
         return max(self._first[words[0]] - 1, 0) * max(self._last[words[-1]] - 1, 0) / self._all
 
     def size(self, full):
@@ -82,7 +86,7 @@ class ByName:
         """The same for two whose names are only alike (machine/graph/spellings.py): NO, ASK, or None when one thing more agrees. only:
         nobody else has either's name; else, and when the name is common here, a company or a mail in common may be the other's, and only
         what is one person's own counts."""
-        names = {full for i in (*one, *other) for full in self.keys.carried.get(i) or ()}
+        names = {TURNED + full for i in (*one, *other) for full in self.keys.carried.get(i) or ()}
         self.common.update({full: self.size(full) for full in names})
         here, there = self._sides(one, other)
         if why := self._two(here, there, one, other):

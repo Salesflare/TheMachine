@@ -21,7 +21,7 @@ import sqlite3
 import time
 
 from machine import own_addresses  # noqa: F401 - loaded before core, as setup does
-from machine.graph import chat_proof, core as graph, follow, lists, setup, spellings
+from machine.graph import by_name, chat_proof, core as graph, follow, lists, setup, spellings
 from machine.graph.follow import group
 from machine.graph.core import FREEMAIL, Union, linkedin_key, name_match, name_words, plain_name
 from machine.graph.same_person import PROJECT_EVIDENCE, SAME_BUCKET, SAME_MOST, project_weight, project_weights
@@ -819,7 +819,7 @@ def describe(g, union, nodes_of, made, live, last_day, history_events, strength,
                 marks.add('S:' + graph.folded_words(org_of[node][2]))
         if row['work']['on'] or row['work']['sides'] or row['work']['decided']:
             marks.add('T:')
-        common = {x: careful.common[x] for names in row['full'].values() for x in names if x in careful.common} if careful else {}
+        common = {x: careful.common[x] for names in row['full'].values() for full in names for x in (full, by_name.TURNED + full) if x in careful.common} if careful else {}
         if careful:
             marks |= spellings.marks(best.values(), g.scripts)
         if common or careful and not careful.spelled.isdisjoint(ids) or unsure & {x for names in row['full'].values() for x in names}:
