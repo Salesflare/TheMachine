@@ -338,7 +338,6 @@ class OpenClawSkills(unittest.TestCase):
 
     def test_without_openclaw_nothing_is_offered_that_only_it_can_do(self):
         self.keeper.installed()
-        self.assertTrue(self.keeper.view()['hub'])
         self.assertTrue(self.keeper.hint(self.card, {'skill': 'trello', 'why': 'The board is on Trello'})['ok'])
         file = self.workspace / 'skills/crm-notes/SKILL.md'
         file.parent.mkdir(parents=True)
@@ -346,8 +345,7 @@ class OpenClawSkills(unittest.TestCase):
         calls = len(self.oc.calls)
         with mock.patch.object(skills.openclaw_cli, 'closed', True), \
                 mock.patch.object(self.keeper.catalog, '_folders', lambda: [self.workspace / 'skills']):
-            view = self.keeper.view()
-            self.assertEqual((view['hub'], view['hints']), (False, []))
+            self.assertEqual(self.keeper.view()['hints'], [])
             self.assertEqual([i['name'] for i in self.keeper.installed()['installed'] if i['toggle']], [])
             self.assertIn('Write it down.', self.keeper.installed_get('crm-notes')['body'])
             self.assertEqual(self.keeper.installed_get('trello')['body'], 'Manage Trello boards')

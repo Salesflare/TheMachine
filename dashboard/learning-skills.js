@@ -15,7 +15,7 @@ function skillRow(s,targets){const wait=s.status==='incoming'||s.status==='propo
 function renderSkills(){const v=state.skills,box=$('#learn-skills');if(!box)return;box.hidden=!v;if(!v)return;const key=JSON.stringify(v);if(key===skillsKey)return;skillsKey=key;
  $('#skills-list').innerHTML=v.skills.map(s=>skillRow(s,v.targets||[])).join('')||'<div class="muted">No skills yet.</div>';
  $('#skill-example').hidden=v.skills.length>0;
- for(const id of ['#skills-find','#skills-yours-head'])$(id).hidden=!v.openclaw;$('#skills-hub').hidden=!v.openclaw||v.hub===false;renderSkillHints();
+ for(const id of ['#skills-find','#skills-yours-head','#skills-hub'])$(id).hidden=!v.openclaw;renderSkillHints();
  if(v.openclaw&&!installedView)loadInstalled();filterSkills()}
 // Everything else OpenClaw has (machine/skills/core.py Catalog): shown read-only. On/off is OpenClaw's own setting; a ClawHub skill
 // is installed with OpenClaw's own command, only by the owner's tap after reading it.

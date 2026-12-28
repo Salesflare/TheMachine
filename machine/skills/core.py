@@ -1047,7 +1047,7 @@ class Skills:
                 items.append(item)
         waiting = sum(1 for i in items if i['status'] in ('incoming', 'proposed'))
         return {'skills': items, 'waiting': waiting, 'targets': self.targets(), 'folder': f'skills/{FOLDER}', 'hints': self.hints.open(),
-                'openclaw': bool(self.catalog), 'hub': bool(self.catalog) and not openclaw_cli.closed, 'import_local': self.importer.local}
+                'openclaw': bool(self.catalog), 'import_local': self.importer.local}
 
 
 # -- Everything OpenClaw has (docs/skills.md): read from OpenClaw itself, never written here --------------------------
