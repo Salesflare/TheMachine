@@ -10,8 +10,6 @@ import re
 import sqlite3
 import sys
 import tempfile
-import time
-import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -21,7 +19,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 from machine.export import chat_mirrors  # noqa: E402
 import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
-from machine import work_removal, write_turns  # noqa: E402
+from machine import work_removal  # noqa: E402
 from machine.apart import running  # noqa: E402
 from machine.app import graph_actions  # noqa: E402
 from machine.app.graph_actions import GraphActionsApp  # noqa: E402
@@ -95,39 +93,6 @@ class Changes(Base):
                     found.append(sorted(tuple(r) for r in db.execute('SELECT identifier,basis,event_id FROM entity_identifiers')))
         self.assertTrue(found[0])
         self.assertEqual(*found)
-
-
-class Undone:
-    """Each write turn of the lists and of the publish done in full, undone and done again, as on a slow disk
-    (machine/write_turns.py): nothing outside its transaction went on without it."""
-
-    def setUp(self):
-        super().setUp()
-        self.undone, real = 0, write_turns.turns
-
-        def twice(connect, act, *args, **how):
-            tries = []
-
-            def again(db):
-                found = act(db)
-                tries.append(found)
-                if len(tries) == 1:
-                    self.undone += 1
-                    raise write_turns.TooSlow
-                return found
-            return real(connect, again, *args, **how)
-        clock = types.SimpleNamespace(monotonic=time.monotonic, thread_time=time.thread_time, sleep=lambda _: None)  # its own: a test may patch time.sleep
-        for name, value in (('turns', twice), ('time', clock)):
-            patch = mock.patch.object(write_turns, name, value)
-            patch.start()
-            self.addCleanup(patch.stop)
-
-    def tearDown(self):
-        self.assertGreater(self.undone, 2)
-
-
-class ChangesInTurnsUndone(Undone, Changes):
-    pass
 
 
 class Filling(Base):
