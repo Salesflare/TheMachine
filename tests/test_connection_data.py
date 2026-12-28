@@ -20,6 +20,7 @@ from machine.owner_error import OwnerError
 from machine.knowledge import note_pages
 from machine.runs import result_files
 from machine.search import result_search
+from machine.sources import gog_docs
 from machine.store import cards as card_store, connections_left, facts, graph_history, inbox_areas, inbox_state, proposals, review_delivery
 
 NOW = '2026-12-20T10:00:00+00:00'
@@ -565,14 +566,14 @@ class Press(Data):
 
     def test_its_google_docs_stop_with_it_and_keep_their_data(self):
         """They read with Gmail's sign-in, so they stop too; what they brought in is asked for apart, on their own row."""
-        docs = {'id': 'old-docs', 'service': 'docs', 'provider': 'google', 'email': 'sam@old.example', 'boundary': 'work:Old', 'transport': 'gog'}
-        self.config['accounts'].append(docs)
+        docs = {'id': 'old-docs', 'service': 'docs', 'provider': 'google', 'email': 'sam@old.example', 'boundary': 'work:Old', 'transport': 'gog', 'client': 'own'}
+        self.config['accounts'] = [{**OLD, 'client': 'own'}, HOME, docs]
         self.path.write_text(json.dumps(self.config))
+        self.assertEqual([a['id'] for a in gog_docs.with_mail(self.config, self.config['accounts'][0])], ['old-docs'])
         self.store.commit_page('old-docs', {'cursor': 'd'}, [mail('old-docs', 1, kind='docs.page')])
-        with mock.patch('machine.sources.gog_docs.mail_of', lambda config, a: next((m for m in config['accounts'] if m['id'] == 'old-mail'), None) if a['id'] == 'old-docs' else None):
-            self.assertEqual(self.press('connection_data')['messages'], 7)
-            self.press()
-            self.app.connection_data_thread.join(30)
+        self.assertEqual(self.press('connection_data')['messages'], 7)
+        self.press()
+        self.app.connection_data_thread.join(30)
         self.assertEqual([a['id'] for a in json.loads(self.path.read_text())['accounts']], ['home-mail'])
         self.assertEqual(self.rows("SELECT account_id,count(*) FROM events WHERE account_id LIKE 'old%' GROUP BY 1"), [('old-docs', 1), ('old-mail', 1)])
         with self.store.connect() as db:
