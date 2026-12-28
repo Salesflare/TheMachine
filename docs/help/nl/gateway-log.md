@@ -1,7 +1,7 @@
 ---
 title: Machine-status
 area: connections
-summary: Het eigen logboek van je Machine, zodat hij problemen zelf opmerkt. Het leest alleen.
+summary: Het eigen logboek van je Machine, zodat hij problemen zelf opmerkt. Je Machine leest het alleen.
 covers: connector:gateway
 code: onboarding.py
 site: More sources, Remove

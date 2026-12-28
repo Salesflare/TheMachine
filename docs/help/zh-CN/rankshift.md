@@ -1,7 +1,7 @@
 ---
 title: Rankshift
 area: connections
-summary: Rankshift提供品牌在AI回答中被提及频率的每日数据。它只读取数据。
+summary: 来自Rankshift的每日数据，显示AI回答提及你品牌的频率。只读取数据。
 covers: connector:rankshift
 code: connectors/rankshift.py, onboarding.py
 site: Connect, Remove

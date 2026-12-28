@@ -17,7 +17,7 @@ Na de meeting leest The Machine ze om te zien wat is beloofd, besloten of nog op
 
 ## Wat het kan doen
 
-Niets in Granola. Het leest alleen en wijzigt, deelt of verwijdert nooit een notitie.
+Niets in Granola. De koppeling leest alleen en wijzigt, deelt of verwijdert nooit een notitie.
 
 ## Waar het om vraagt
 

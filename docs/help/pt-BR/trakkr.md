@@ -17,11 +17,11 @@ Pergunte sobre esses números no chat ou encontre-os em Pesquisar. Eles nunca ge
 
 ## O que ela pode fazer
 
-Nada na Trakkr. Ela só consulta dados e nunca altera suas marcas, prompts ou configurações.
+Nada na Trakkr. A integração só consulta dados e nunca altera suas marcas, prompts ou configurações.
 
 ## O que ela solicita
 
-Sua autorização na Trakkr, em qualquer um dos planos pagos. Sem o plano Scale, você não precisa de uma chave de API. Ela lê até cinco marcas ativas às quais você tem acesso lá.
+Sua autorização na Trakkr, em qualquer um dos planos pagos. Sem o plano Scale, você não precisa de uma chave de API. A integração lê até cinco marcas ativas às quais você tem acesso lá.
 
 Se o seu plano não incluir concorrentes ou sites citados, eles também não aparecerão aqui. No plano Scale, você pode usar uma chave de API.
 
@@ -33,7 +33,7 @@ Se o seu plano não incluir concorrentes ou sites citados, eles também não apa
 
 Para usar uma chave: clique em **Usar uma chave de API**. Crie uma na Trakkr em **Exportações**, **Chaves de API**, cole-a e clique em **Conectar**.
 
-Ela lê suas marcas na hora e dá à conexão o nome delas. Se a Trakkr encerrar a sessão ou rejeitar a chave, a conexão da Trakkr em **Conexões** pedirá que você conecte novamente. Outro espaço de trabalho da Trakkr precisa de uma conexão própria: adicione-o com **+ Adicionar**.
+A integração lê suas marcas na hora e dá à conexão o nome delas. Se a Trakkr encerrar a sessão ou rejeitar a chave, a conexão da Trakkr em **Conexões** pedirá que você conecte novamente. Outro espaço de trabalho da Trakkr precisa de uma conexão própria: adicione-o com **+ Adicionar**.
 
 Já se conectou com uma chave? Faça login do mesmo jeito. A conexão mantém o histórico, e os dados não são importados duas vezes.
 

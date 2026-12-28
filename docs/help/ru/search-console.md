@@ -1,7 +1,7 @@
 ---
 title: Google Search Console
 area: connections
-summary: Данные о том, как ваши сайты показываются в Google Search. Источник данных Google Search Console доступен только для чтения.
+summary: Данные о том, как ваши сайты показываются в Google Search, из Google Search Console. Только чтение.
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove

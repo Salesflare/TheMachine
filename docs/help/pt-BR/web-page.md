@@ -14,7 +14,7 @@ Ela consulta primeiro o robots.txt do site e deixa a página em paz se o site di
 
 ## O que ele pode fazer
 
-Nada. Ele só lê a página.
+Nada. Ela só lê a página.
 
 ## Conecte
 
