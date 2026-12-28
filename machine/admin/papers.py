@@ -8,7 +8,8 @@ What it says (prompt, parse): one small model call reads a few mails at once and
 against the mail, and a number, an amount, a day or a name that isn't there is left out. A mail can hold several papers.
 
 Tables (machine/admin owns them), all sealed where they hold words:
-- admin_queue: mail waiting for the model, ids only (`sure` 0: for the first question, sieve.py; 2: a parcel's, read first); admin_state: how far collect came, the day's calls, what to work out again.
+- admin_queue: mail waiting for the model, ids and hashes only (`sure` 0: for the first question, sieve.py; from 1: to read, the highest first; `sender` and
+  `line`: who sent it and its subject without numbers, as hashes; `weigh`: how much it looks like a paper); admin_state: how far collect came, the day's calls, what to work out again.
 - admin_papers: one row per paper, `said` its fields. admin_refs: what finds a paper again (its supplier, its tracking
   numbers, its words), as hashes.
 - admin_buys, admin_contracts and admin_uses: worked out from the papers (rows.py), and which messages each row rests on.
@@ -32,7 +33,7 @@ from machine.store import first_pass
 SCHEMA = (
     'CREATE TABLE IF NOT EXISTS admin_queue(event_id INTEGER PRIMARY KEY,occurred_at TEXT NOT NULL,since TEXT NOT NULL,'
     'tries INTEGER NOT NULL DEFAULT 0,done_at TEXT,copy_of INTEGER,'
-    'sure INTEGER NOT NULL DEFAULT 1)',
+    'sure INTEGER NOT NULL DEFAULT 1,sender TEXT,line TEXT,weigh INTEGER NOT NULL DEFAULT 0)',
     'CREATE INDEX IF NOT EXISTS admin_queue_waiting ON admin_queue(sure,occurred_at) WHERE done_at IS NULL',
     'CREATE INDEX IF NOT EXISTS admin_queue_copy ON admin_queue(copy_of) WHERE copy_of IS NOT NULL',
     'CREATE TABLE IF NOT EXISTS admin_state(name TEXT PRIMARY KEY,value TEXT NOT NULL)',
@@ -50,6 +51,11 @@ SCHEMA = (
     'said TEXT NOT NULL,created_at TEXT NOT NULL)',
     'CREATE INDEX IF NOT EXISTS admin_said_row ON admin_said(row_id)',
     'CREATE INDEX IF NOT EXISTS admin_said_event ON admin_said(event_id)',
+)
+QUEUE_INDEXES = (  # after the columns a later version added
+    'CREATE INDEX IF NOT EXISTS admin_queue_line ON admin_queue(line,sure)',
+    'CREATE INDEX IF NOT EXISTS admin_queue_unsure ON admin_queue(sender,line,occurred_at,weigh,tries) WHERE done_at IS NULL AND sure=0',
+    'CREATE INDEX IF NOT EXISTS admin_queue_unnamed ON admin_queue(occurred_at) WHERE sender IS NULL',
 )
 # What a message that goes takes along: the rows that used it, its papers and what finds them. The papers left that shared
 # a supplier or a parcel with it are worked out again ('again:<hash>', rows.settle).
@@ -77,7 +83,9 @@ TRIGGERS = (
 LOOK_DAYS = 400     # how far back held mail is read: thirteen months, so a yearly contract shows twice
 NEAR_DAYS = 60      # and the part that is read first: what is on its way, can still go back or was just bought
 MAILS = 6           # mails one call reads
-CALLS_DAY = 12      # calls a day at most, new and older mail together: thirteen months take weeks, never a burst
+CALLS_DAY = 12      # calls a day at most, once the held mail is read
+HELD_CALLS_DAY = 60    # and while it is read, within
+HELD_TOKENS_DAY = 250_000  # tokens a day, new and held mail together: the approved total lasts two weeks, never a burst
 CALLS_ALL = 1500    # and for the held mail of those thirteen months together, the first questions about it too
 TOKENS_ALL = 3_500_000  # what the owner approved for it, by the provider's own count: a hard stop
 ANSWER = 3000       # tokens an answer takes, counted before a call until the provider says
@@ -106,6 +114,15 @@ PERIODS = ('week', 'month', 'quarter', 'halfyear', 'year')
 def ensure(db):
     from machine.admin import lines  # it reads this module's state
     for sql in SCHEMA + TRIGGERS + lines.SCHEMA:
+        db.execute(sql)
+    held = {r[1] for r in db.execute('PRAGMA table_info(admin_queue)')}
+    if 'sender' not in held:
+        db.execute('ALTER TABLE admin_queue ADD COLUMN sender TEXT')
+    if 'line' not in held:
+        db.execute('ALTER TABLE admin_queue ADD COLUMN line TEXT')
+    if 'weigh' not in held:
+        db.execute('ALTER TABLE admin_queue ADD COLUMN weigh INTEGER NOT NULL DEFAULT 0')
+    for sql in QUEUE_INDEXES:
         db.execute(sql)
 
 
@@ -141,7 +158,7 @@ def waiting(db):
 # --- the budget: written down before a call goes, so a crash or a late answer never gives one back
 
 def _calls(db, today, name='calls'):
-    """The calls counted for today: the reader's, or the first question's ('asks'). A clock that went back keeps the count of
+    """What is counted for today: the reader's calls, the first question's ('asks') or the tokens of both ('tokens'). A clock that went back keeps the count of
     the later day it came from."""
     day, _, calls = state(db, name).partition(' ')
     return int(calls or 0) if day >= today else 0
@@ -149,7 +166,7 @@ def _calls(db, today, name='calls'):
 
 def new_day(db, today):
     """After a clock that went back: the count stays, under the day it is now, so tomorrow has its own again."""
-    for name in ('calls', 'asks'):
+    for name in ('calls', 'asks', 'tokens'):
         day, _, calls = state(db, name).partition(' ')
         if day > today:
             state(db, name, f'{today} {calls}')
@@ -162,18 +179,21 @@ def _held_left(db):
 
 
 def room(db, stamp, tokens=0, name='calls', most=None):
-    """Whether another call may go: the day's calls, the rest after no answer, and the approved total."""
+    """Whether another call may go: the day's calls and tokens, the rest after no answer, and the approved total."""
     rest = state(db, 'rest')
     if stamp < rest <= later(stamp, REST_HOURS):
         return False
+    if not _held_left(db):
+        return _calls(db, stamp[:10], name) < (most or CALLS_DAY)
     calls, used = map(int, (state(db, 'all') or '0 0').split())
-    return _calls(db, stamp[:10], name) < (most or CALLS_DAY) and (not _held_left(db) or calls < CALLS_ALL and used + tokens <= TOKENS_ALL)
+    return (_calls(db, stamp[:10], name) < HELD_CALLS_DAY and _calls(db, stamp[:10], 'tokens') + tokens <= HELD_TOKENS_DAY
+            and calls < CALLS_ALL and used + tokens <= TOKENS_ALL)
 
 
 def spent_all(db):
-    """Whether the approved total for the held mail is used up: the rest of it isn't read."""
+    """Whether the approved total for the held mail is used up: the rest of it isn't read (sieve.stop)."""
     calls, used = map(int, (state(db, 'all') or '0 0').split())
-    return calls >= CALLS_ALL or used >= TOKENS_ALL
+    return calls >= CALLS_ALL or used + 2 * ANSWER >= TOKENS_ALL  # no room for one more call
 
 
 def later(stamp, hours):
@@ -182,8 +202,6 @@ def later(stamp, hours):
 
 def reserve(db, stamp, mails, copies, tokens, name='calls', most=None):
     """In a write transaction, before a call: its tries and its share of the budget. False: it may not go."""
-    if not state(db, 'began'):
-        state(db, 'began', stamp)
     for event_id, first in copies:
         db.execute('UPDATE admin_queue SET done_at=?,copy_of=? WHERE event_id=?', (stamp, first, event_id))
     if not mails or not room(db, stamp, tokens, name, most):
@@ -192,6 +210,7 @@ def reserve(db, stamp, mails, copies, tokens, name='calls', most=None):
     if _held_left(db):
         calls, used = map(int, (state(db, 'all') or '0 0').split())
         state(db, 'all', f'{calls + 1} {used + tokens}')
+        state(db, 'tokens', f"{stamp[:10]} {_calls(db, stamp[:10], 'tokens') + tokens}")
         state(db, 'counted', '1')
     else:
         state(db, 'counted', '0')
@@ -205,6 +224,8 @@ def spent(db, tokens, used):
     if took and state(db, 'counted') == '1':
         calls, all_used = map(int, state(db, 'all').split())
         state(db, 'all', f'{calls} {max(0, all_used - tokens) + took}')
+        day, _, today = state(db, 'tokens').partition(' ')
+        state(db, 'tokens', f'{day} {max(0, int(today or 0) - tokens) + took}')
 
 
 def forget(db, name):
@@ -239,7 +260,7 @@ def _files(db, event_id):
 
 
 def pending(db, stamp, of, limit=MAILS):
-    """(the mails for the next call, a parcel's first and then the newest: [{id, account, kind, at, title, sender, site, text, file}]; the copies
+    """(the mails for the next call, by `sure` and then the newest: [{id, account, kind, at, title, sender, site, text, file}]; the copies
     among the newest: [(id, the message read before)]). One whose file is still to be read waits for it a day at most. A
     copy is passed only once the first was read; the first of two that both wait goes alone. of: areas()."""
     out, copies, seen, hour = [], [], set(), later(stamp, -FILE_WAIT)
@@ -512,7 +533,8 @@ def reword(db, sealer):
     db.execute('DELETE FROM admin_uses')  # and the rows with them (admin_use_gone)
     db.execute('DELETE FROM admin_buys')
     db.execute('DELETE FROM admin_contracts')
-    db.execute("DELETE FROM admin_state WHERE name>='again:' AND name<'again;'")
+    db.execute("DELETE FROM admin_state WHERE name>='again:' AND name<'again;' OR name>='from:' AND name<'from;'")
+    db.execute('UPDATE admin_queue SET sender=NULL,line=NULL')  # hashed again by sieve.unnamed
     for (paper,) in db.execute('SELECT id FROM admin_papers').fetchall():
         r = db.execute('SELECT p.said,e.kind,e.title,e.body,e.occurred_at,e.metadata FROM admin_papers p JOIN events e ON e.id=p.event_id WHERE p.id=?', (paper,)).fetchone()
         if not r:

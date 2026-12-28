@@ -1603,8 +1603,8 @@ def cmd_admin(config, args):
     if args.json:
         return out_json(found)
     (low, high), (soon, late) = found['tokens'], found['days']
-    print(f"Of {found['messages']} messages since {since}, {found['read']} are read at once and {found['ask']} are asked about first, {sieve.ASK_MAILS} at a time, from their start alone; {found['done']} are done.\n"
-          f"About {low:,} tokens when that question lets none of them through and {high:,} when it lets all of them through (it stops for good at {found['most']:,}), in {soon} to {late} days or more.")
+    print(f"Of {found['messages']} messages since {since}, {found['read']} are read at once and {found['ask']} wait for the first question, about their {found['senders']} senders; {found['done']} are done.\n"
+          f"About {low:,} tokens when none of those hold a purchase and {high:,} at most (it stops for good at {found['most']:,}), in {soon} to {late} days.")
 
 
 def parser():

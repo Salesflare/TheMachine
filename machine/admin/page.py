@@ -7,7 +7,7 @@ import datetime as dt
 import json
 
 from machine import owner_name
-from machine.admin import find, lines, papers, rows, subs
+from machine.admin import find, lines, papers, rows, sieve, subs
 from machine.routines import subscriptions
 from machine.admin.checks import plain
 from machine.graph import core as graph
@@ -103,7 +103,7 @@ def reading(db, stamp):
     if not papers._held_left(db) or papers.spent_all(db):
         return None
     began = papers.state(db, 'began') or stamp
-    days = [r[0] for sure in (2, 1, 0) for r in db.execute('SELECT occurred_at FROM admin_queue WHERE done_at IS NULL AND sure=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT 1', (sure, began))]
+    days = [r[0] for sure in range(sieve.NEAR_PARCEL, -1, -1) for r in db.execute('SELECT occurred_at FROM admin_queue WHERE done_at IS NULL AND sure=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT 1', (sure, began))]
     return {'to': max(days)[:10]} if days else {}
 
 

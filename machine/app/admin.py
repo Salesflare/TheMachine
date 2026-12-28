@@ -70,9 +70,13 @@ class AdminApp:
         try:
             with self.store.connect() as db:
                 looked = sieve.look(db, since, near=near, accounts=[a['id'] for a in self.config.get('accounts') or []])  # up to 2,000 messages: before the write lock
+                unnamed = sieve.unnamed(db, near)
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
+                sieve.name(db, unnamed, stamp)  # first: what was answered before says something of the new ones
                 sieve.collect(db, looked, stamp)
+                sieve.sort_out(db, stamp)
+                sieve.stop(db, stamp)
                 self.admin_day(db, today)
                 while lines.fill(db):  # once, after the update that brought the page
                     pass
@@ -169,16 +173,16 @@ class AdminApp:
         return True
 
     def admin_question(self):
-        """The first question about the mails plain code can't judge (sieve.py), a full call's worth, or fewer when nothing
-        else waits to be read. True when it was answered."""
+        """The first question about the senders of the mail plain code can't judge (sieve.py), a full call's worth, or fewer
+        when nothing of the last two months waits to be read. True when it was answered."""
         stamp = now()
         with self.store.connect() as db:
             mails = sieve.unsure(db)
-            if not mails or len(mails) < sieve.ASK_MAILS and papers.pending(db, stamp, papers.areas(self.config.get('accounts') or []))[0]:
+            if not mails or len(mails) < sieve.ASK_LINES and sieve.near_waits(db):
                 return False
         if not self.admin_call(stamp, sieve.question(mails), str, mails, small=True):
             return False
-        LOG.info('admin question mails=%d yes=%s', len(mails), self.admin_kept[0])
+        LOG.info('admin question lines=%d yes=%s', len(mails), self.admin_kept[0])
         return True
 
     def admin_read(self):
