@@ -1283,7 +1283,7 @@ public class MachineShellPlugin extends Plugin {
                 connected(data.getQueryParameter("h"));
             } else if ("connect".equals(data.getHost())) {
                 String url = normalMachine(data.getQueryParameter("u"));
-                if (url != null && tailnetHost(Uri.parse(url).getHost())) { // asked on the start page before it counts
+                if (url != null && ownHost(Uri.parse(url).getHost())) { // asked on the start page before it counts
                     prefs().edit().putString("connect", url).apply();
                     bridge.getWebView().loadUrl(bridge.getLocalUrl() + "/index.html");
                 }

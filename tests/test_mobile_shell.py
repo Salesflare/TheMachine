@@ -586,6 +586,11 @@ if __name__ == '__main__':
 
 class IOSNotifications(unittest.TestCase):
     """The Notification Service extension and the notification buttons (Shared/MachineNotice.swift)."""
+        # The code scanned in Settings, Apps takes the same addresses as typing one (it did nothing for an own domain)
+        self.assertIn('if (url != null && ownHost(Uri.parse(url).getHost())) {', java[java.index('"connect".equals(data.getHost())'):])
+        connect = swift[swift.index('if url.host == "connect"'):swift.index('} else if url.host == "share"')]
+        self.assertIn('MachineShellPlugin.ownHost(', connect)
+        self.assertNotIn('tailnetHost', connect)
     IOS = MOBILE / 'ios/App'
 
     def test_the_extension_is_a_notification_service_in_the_app_group(self):

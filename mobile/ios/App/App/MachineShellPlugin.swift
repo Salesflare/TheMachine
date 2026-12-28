@@ -576,7 +576,7 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         DispatchQueue.main.async {
             if url.host == "connect" { // a scanned link to a Machine of the owner's own: asked on the start page first
                 let u = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "u" })?.value
-                if let found = MachineShellPlugin.normalMachine(u), MachineShellPlugin.tailnetHost(URL(string: found)?.host) {
+                if let found = MachineShellPlugin.normalMachine(u), MachineShellPlugin.ownHost(URL(string: found)?.host) {
                     self.store.set(found, forKey: "connect")
                     if let local = self.bridge?.config.localURL {
                         self.bridge?.webView?.load(URLRequest(url: local.appendingPathComponent("index.html")))
