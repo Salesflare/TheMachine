@@ -5,6 +5,7 @@ import json
 import re
 import unittest
 
+from machine.app import page_kept
 from machine.graph import positions, tally
 from machine.knowledge import living_pages, page_shape, page_work
 from machine.owner_error import OwnerError
@@ -94,6 +95,11 @@ class Kept(Boards):
         with self.app.store.connect() as db:
             rows = tally.people(db, sees=lambda r: r['id'] != 'email:p0@example.com')
         self.assertEqual(dict(tally.count(rows, 'country', dt.date(2026, 11, 15)))['be'], 1)
+
+    def test_a_meeting_by_what_it_is_called(self):
+        for title, wanted, fits in (('Harbor Foods check-in', 'Harbor check-in, Hafen-Check-in', True), ('Morning run', 'run, hardlopen', True), ('Product talk', 'Harbor check-in', False), ('Brunch', 'run', False),
+                                    ('商品会議', '会議', True)):
+            self.assertEqual(bool(page_kept.titled(title, wanted)), fits, (title, wanted))
 
     def test_a_name_without_what_is_written_behind_it(self):
         for given, clean in (('Cleo Marsh 🚀', 'Cleo Marsh'), ('Dario Lund | Speaker', 'Dario Lund'), ('Anne-Marie Vale', 'Anne-Marie Vale'), ('🎉', '🎉'), ('山田 太郎', '山田 太郎'), ('José O’Neil', 'José O’Neil')):

@@ -9,6 +9,7 @@ import datetime as dt
 import email.utils
 import functools
 import json
+import re
 
 import timeutil
 from i18n import t
@@ -322,11 +323,16 @@ def happening(app, db, first, last):
     return found
 
 
+def titled(title, wanted):
+    """Whether what is in the calendar is called one of these: "Harbor check-in" is also a "Harbor Foods check-in"."""
+    return any(describe.said(title, name) or (words := re.findall(r'\w+', name)) and all(describe.said(title, w) for w in words) for name in str(wanted).split(','))
+
+
 def fitting(found, only):
     """Those with the person or organization, and with one of the words in the title, they ask for."""
     def fits(f):
         wide = ', '.join([f['title'], *(n for _, n in f['people']), *f['firms']])
-        return (not only.get('with') or describe.said(wide, only['with'])) and (not only.get('title') or describe.said(f['title'], only['title']))
+        return (not only.get('with') or describe.said(wide, only['with'])) and (not only.get('title') or titled(f['title'], only['title']))
     return [f for f in found if fits(f)]
 
 

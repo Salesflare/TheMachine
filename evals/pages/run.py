@@ -108,7 +108,9 @@ def words(page, cannot, spoken):
     if page.get('wants'):
         out.append(f'**The page is empty and says: {page["wants"]}**')
     if cannot:
-        out.append(f'**The field says why something was not done: {cannot}**')
+        what = cannot.get('what')  # as dashboard/pages-change.js says it (pgCannot)
+        out.append('Under the page: ' + {'page': f'A page can’t do this: {what}.' if what else 'A page can’t do that.', 'unsaid': 'It wasn’t clear what to change.', 'unclear': what or ''}.get(
+            cannot['why'], f'Nothing was found about “{what}”.' if what else 'Nothing was found about that.'))
     return '\n'.join(x for x in out if x)
 
 

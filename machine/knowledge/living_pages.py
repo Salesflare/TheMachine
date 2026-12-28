@@ -269,7 +269,7 @@ def say(app, node, request, waited=False):
         if not after['blocks'] and any(d[0] == 'period' for d in done):  # nothing on it to show them for; kept for what comes
             done, page['days'] = [d for d in done if d[0] != 'period'], after['days']
             cannot = cannot or dict(why='unclear', what=t('What should this page show?'))
-        if done and cannot and cannot['why'] == 'data':
+        if done and cannot and cannot['why'] in ('data', 'unsaid'):
             cannot = None  # nothing it looked for is missing, and what is still looked for says so itself
         if not done and not cannot:
             named = next((shape.name(b, data) for o in filled for b in page['blocks'] if b['key'] == o.get('key')), '')
