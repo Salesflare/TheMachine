@@ -1,10 +1,11 @@
 """The owner's private pages (the Pages tab): kept, changed, undone and read. What a page is, is machine/knowledge/page_shape.py's; the numbers
 on it are machine/knowledge/page_figures.py's and are read each time it is shown. Here: the page as it is stored (note_pages, kind
-'living', the whole page in `data`), the owner's sentence through the small model with a time limit (what is on the page or in the
+'living', the whole page in `data`), the owner's sentence through the main model, thinking a little, with a time limit (App.page_planner), once: showing or refreshing a page never plans it again (what is on the page or in the
 numbers there are is done at once), a page that waits for a service's first read
 (`wants`), a table read in plain code where our engine can't (look_up; what has to be found in their messages is work of its own, machine/knowledge/page_work.py), and the pages made before 2026-12-22, which had copies of numbers in them (converted)."""
 import concurrent.futures
 import datetime as dt
+import functools
 import hashlib
 import json
 import logging
@@ -48,14 +49,14 @@ class Slow(Exception):
 
 
 def model(app, limit=LIMIT):
-    """(prompt) -> reply of the small model, all calls together within limit seconds."""
+    """(prompt) -> reply of the small model, all calls together within limit seconds; with plan=True of the one that plans a page (App.page_planner)."""
     end, used = time.monotonic() + limit, {}
 
-    def run(prompt):
+    def run(prompt, plan=False):
         left = end - time.monotonic()
         if left < 2:
             raise Slow
-        reply = app.routine_trigger_ask(prompt, used, timeout=left)
+        reply = (app.page_plan_ask if plan else app.routine_trigger_ask)(prompt, used, timeout=left)
         if not reply and time.monotonic() >= end - 1:
             raise Slow
         return reply or ''
@@ -246,7 +247,7 @@ def say(app, node, request, waited=False):
     more = pool.submit(page_fill.other_words, app, request)
     pool.shutdown(wait=False)  # only a page that looks in messages waits for them
     try:
-        ops, cannot = shape.ask(run, page, request, told)
+        ops, cannot = shape.ask(functools.partial(run, plan=True), page, request, told)
     except shape.Refused:
         raise OwnerError('That didn’t work, so nothing changed.') from None
     for op in ops:

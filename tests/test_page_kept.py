@@ -4,8 +4,9 @@ import datetime as dt
 import json
 import re
 import unittest
+from unittest.mock import patch
 
-from machine.app import page_kept
+from machine.app import note_pages, page_kept
 from machine.graph import positions, tally
 from machine.knowledge import living_pages, page_fill, page_shape, page_work
 from machine.owner_error import OwnerError
@@ -140,6 +141,49 @@ class Kept(Boards):
             rows = tally.people(db, sees=lambda r: r['id'] != 'email:p0@example.com')
         self.assertEqual(dict(tally.count(rows, 'country', dt.date(2026, 11, 15)))['be'], 1)
 
+    def test_birthdays_of_a_group_of_people(self):
+        known = [(dict(id=f'email:p{n}@example.com', name=list(PEOPLE)[n]), dict(month=month, day=day)) for n, month, day in ((0, 12, 16), (1, 1, 12), (2, 1, 20))]
+        with patch.object(page_kept, 'in_use', lambda app, db: dict(connection=[], tag=['Investor'])), patch.object(page_kept.person_birthday, 'known', lambda db, people, code: {p['id']: b for p, b in known}), \
+                patch.object(page_kept.tally, 'people', lambda db, services: [dict(id=p['id'], tags=['Investor'] if p is known[1][0] else [], line='', last='', connections=[], country='', company='') for p, _ in known]):
+            class There:  # only says that a birthday is known
+                def execute(self, *a):
+                    return self
+
+                def fetchone(self):
+                    return (1,)
+            table = page_kept.birthdays(self.app, There())['tables']
+            names = lambda got: [r[0]['text'] for r in got['rows']]  # noqa: E731
+            january = dict(until='2027-01-31')
+            self.assertEqual(names(table['next']['read'](30, None, january)), ['Ada Frost', 'Bram Cole', 'Cleo Marsh'])
+            got = table['next']['read'](30, None, dict(january, tag=['Investor']))
+            self.assertEqual((names(got), got['what']), (['Bram Cole'], 'Investor'))  # and the page says whose they are
+            self.assertEqual(names(table['all']['read'](30, None, dict(tag=['Investor']))), ['Bram Cole'])
+
+    def test_only_the_groups_with_so_many(self):
+        for number, there in (('3', ['Oak']), ('>=1', ['Oak', 'Fern Works']), ('<=2', ['Fern Works'])):  # never the ones not known, who are 2
+            block = self.asked_for(table='own/people/count', by='organization', only=dict(number=number), answer=[dict(how='count')])
+            self.assertEqual(([c['name'] for c in block['counts']], [a['value'] for a in block['answers']]), (there, [str(len(there))]), number)
+        with self.assertRaises(ValueError):
+            self.page(dict(op='add', type='table', table='own/people/count', by='organization', only=dict(number='a few')))
+
+    def test_what_is_not_known_never_wins(self):
+        with self.app.store.connect() as db:
+            for n in range(9):
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES(?,'person',?,1,?,1,'{}')", (f'email:q{n}@example.com', f'Person {n}', self.ago(1)))
+            db.commit()
+        [high] = self.asked_for(table='own/people/count', by='organization', answer=[dict(how='highest')])['answers']
+        self.assertEqual((high['value'], high['rests'], high['left']), ('3', 'Oak', '11 not known'))
+        [low] = self.asked_for(table='own/people/count', by='country', where=['belgium', 'unknown'], answer=[dict(how='lowest')])['answers']
+        self.assertEqual((low['value'], low['rests']), ('2', 'Belgium'))
+
+    def test_the_model_hears_what_is_kept_from_the_list_itself(self):
+        self.shown('own/people/list')
+        kept = self.asked[-1].split('\nKEPT ')[-1].split('\n')[0]
+        with self.app.store.connect() as db:
+            own = [s for s in living_pages.sources(self.app, db)[0]['services'].values() if s['service'] in ('own', 'board')]
+        for source in own:
+            self.assertIn(source['name'], kept)
+
     def test_a_meeting_by_what_it_is_called(self):
         for title, wanted, fits in (('Harbor Foods check-in', 'Harbor check-in, Hafen-Check-in', True), ('Morning run', 'run, hardlopen', True), ('Product talk', 'Harbor check-in', False), ('Brunch', 'run', False),
                                     ('商品会議', '会議', True)):
@@ -148,6 +192,78 @@ class Kept(Boards):
     def test_a_name_without_what_is_written_behind_it(self):
         for given, clean in (('Cleo Marsh 🚀', 'Cleo Marsh'), ('Dario Lund | Speaker', 'Dario Lund'), ('Anne-Marie Vale', 'Anne-Marie Vale'), ('🎉', '🎉'), ('山田 太郎', '山田 太郎'), ('José O’Neil', 'José O’Neil')):
             self.assertEqual(tally.clean_name(given), clean)
+
+
+class Named(Boards):
+    """The plan against the names in the request, in code."""
+    def said_twice(self, say, first, second=None):
+        replies = [dict(ops=[first]), dict(ops=[second or first])]
+        self.app.routine_trigger_model = lambda prompt: '{}' if prompt.startswith((page_fill.WORDS[:60], page_fill.FILL[:60])) else self.asked.append(prompt) or json.dumps(replies.pop(0) if replies else {})
+        self.app.routine_spawn = lambda target, key: None
+        got = self.act('shape', id=self.act('new')['id'], say=say)
+        return got['page']['blocks'], len(self.asked)
+
+    def test_a_whole_list_for_one_of_them_goes_back_and_else_shows_that_one(self):
+        each = dict(op='add', type='table', table=self.board + '/each')
+        [block], asked = self.said_twice('since when is Birch 365 there?', each)
+        self.assertEqual(([r[0]['text'] for r in block['rows']], block['what'], asked), (['Birch 365'], '1 of 6', 2))
+        self.assertIn('they name only: Birch 365', self.asked[1])
+
+    def test_a_list_nobody_is_named_of_stays_whole(self):
+        [block], asked = self.said_twice('where is everybody?', dict(op='add', type='table', table=self.board + '/each'))
+        self.assertEqual((len(block['rows']), asked), (6, 1))
+
+    def test_messages_are_not_searched_for_what_is_on_a_board(self):
+        find = dict(op='add', type='table', title='Fern Works', find='since when Fern Works is invited', columns=['What', 'Since'], terms=['fern'])
+        [block], asked = self.said_twice('sinds wanneer is Fern Works uitgenodigd?', find, dict(op='add', type='table', table=self.board + '/each', where=['Fern Works']))
+        self.assertEqual(([r[0]['text'] for r in block['rows']], asked), (['Fern Works'], 2))
+        self.asked.clear()
+        [block], asked = self.said_twice('the quote Fern Works sent', find)  # it is about something else: given again, it stays
+        self.assertEqual((block.get('find'), asked), (True, 2))
+
+    def test_nothing_to_show_while_it_is_there_goes_back_once(self):
+        each = dict(op='add', type='table', table=self.board + '/each', where=['Willow'])
+        replies = [dict(ops=[], cannot=dict(why='page', what='x')), dict(ops=[each])]
+        self.app.routine_trigger_model = lambda prompt: '{}' if prompt.startswith(page_fill.WORDS[:60]) else self.asked.append(prompt) or json.dumps(replies.pop(0))
+        got = self.act('shape', id=self.act('new')['id'], say='Willowはどう？ Willow')
+        self.assertEqual([r[0]['text'] for r in got['page']['blocks'][0]['rows']], ['Willow'])
+
+    def test_what_came_into_a_stage(self):
+        got = self.page(dict(op='add', type='table', table=self.board + '/moves', where=['→ Invited']))[1]['blocks'][0]
+        self.assertEqual([page_shape.said(r[1]) for r in got['rows']], ['Asked → Invited', 'Asked → Invited'])
+
+
+class Planner(Boards):
+    """Which model plans a page (NotesApp.page_planner), and how often."""
+    def runs(self, main, allowed=True, budget=None):
+        calls = []
+
+        def run(config, text, model=None, thinking=None, **more):
+            calls.append((model, thinking, more['purpose'], more.get('asked')))
+            return json.dumps(dict(ops=[dict(op='add', type='text', text='Mine')]))
+        del self.app.routine_trigger_model
+        self.app.included_budget_seen = (0, budget)
+        with patch.object(note_pages, 'included', lambda config: main.startswith('included/')), patch.object(note_pages, 'job_model', lambda config, job: ('included', 'gpt-6.1-terra') if allowed else None), \
+                patch.object(note_pages.model_service, 'run', run):
+            node = self.act('new')['id']
+            self.act('shape', id=node, say='my words')
+            for _ in range(3):  # shown, looked at again and on the clock: never planned again
+                self.act('read', id=node)
+                living_pages.tick(self.app)
+        return [c for c in calls if c[2] == 'page_plan']
+
+    def test_the_main_model_plans_once_thinking_a_little(self):
+        self.assertEqual(self.runs('openai/gpt-6.2-sol'), [(None, 'low', 'page_plan', True)])
+
+    def test_on_included_ai_the_drafts_model_until_most_of_the_month_is_used(self):
+        month = dict(cap=10.0, used=2.0, resets_at=4e9, used_up=False)
+        self.assertEqual(self.runs('included/gpt-6-luna', budget=month), [('included/gpt-6.1-terra', 'off', 'page_plan', True)])
+
+    def test_past_that_the_small_model_does_it(self):
+        self.assertEqual(self.runs('included/gpt-6-luna', budget=dict(cap=10.0, used=8.5, resets_at=4e9, used_up=False)), [])
+
+    def test_so_it_does_where_that_model_is_not_there(self):
+        self.assertEqual(self.runs('included/gpt-6-luna', allowed=False), [])
 
 
 class InPlaceOfNothing(Boards):

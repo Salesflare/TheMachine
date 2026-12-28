@@ -20,9 +20,9 @@ Ask about people or organizations and it counts or lists everyone you know: "my 
 
 Ask for one answer and it stands large on top, with the rows it comes from below: "total of my energy bills this year", "how many birthdays do I know", "which month was the most expensive", "when is my next flight", "how far are we behind our biggest competitor". Your Machine works it out from those rows, never by guessing. When it can't, because two currencies are mixed for example, the page says so.
 
-Name one project, stage or person and only that is shown, with how many there are in all.
+Name one project, stage or person and only that is shown, with how many there are in all. You can also ask for a part of a list: "investors with a birthday in January", "weeks I ran three times", "companies where I know more than five people".
 
-Tap a count to see who is in it. Those it knows nothing about are counted too, so the counts add up. A list shows the first 30 and says of how many, with **Show all**.
+Tap a count to see who is in it. Those it knows nothing about are counted too, so the counts add up, but they never count as the highest or lowest. A list shows the first 30 and says of how many, with **Show all**.
 
 Say "who is moving through the tester pipeline" and it finds the board that fits, also when its name says it in other words. The page then shows:
 
@@ -64,7 +64,7 @@ Every change has **Undo**. If your sentence can't be read just then, nothing cha
 
 ## Where it comes from
 
-What your Machine keeps itself is counted from your own data each time you open the page, without AI. Only job titles are sorted by AI, once each and without the names, as "Founder" and "Oprichter" are the same work.
+When you ask for something, your main AI model decides once what the page shows. Opening or refreshing the page never asks it again. What your Machine keeps itself is counted from your own data each time you open the page, without AI. Only job titles are sorted by AI, once each and without the names, as "Founder" and "Oprichter" are the same work.
 
 Moves on a board are known from the first one that was kept: the line under the page's name says since when. A period that goes back further has nothing to compare with, so it says no more than what was kept.
 

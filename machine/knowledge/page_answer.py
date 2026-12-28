@@ -1,4 +1,4 @@
-"""The one answer somebody asks a page for (machine/knowledge/page_shape.py): a total, how many, the highest or lowest, the next or last, yes or no, one value, or
+"""The one answer somebody asks a page for (machine/knowledge/page_shape.py): a total, how many, the highest or lowest, the difference of two, the next or last, yes or no, one value, or
 the gap between two. The model only says which of these it is, and of which column; the answer is worked out here from the rows on the page each time
 it is shown, with what it rests on. What can't be worked out for sure (two currencies, a column without numbers) gives no answer, never a guess."""
 import re
@@ -7,7 +7,7 @@ from decimal import Decimal
 from i18n import t
 from machine.graph import describe
 
-HOW = ('count', 'total', 'average', 'highest', 'lowest', 'next', 'last', 'yes', 'value', 'gap')
+HOW = ('count', 'total', 'average', 'highest', 'lowest', 'next', 'last', 'yes', 'value', 'gap', 'difference')
 MOST = 4  # answers over one block, and rows one value is shown of
 NAMED = 3  # that share a first place, by name
 AMOUNT = re.compile(r'([^\d\s.,+-]{0,4})\s?(-?\d{1,3}(?:[.,\u00a0\u202f’\' ]\d{3})+(?:[.,]\d{1,2})?|-?\d{1,12}(?:[.,]\d{1,4})?)\s?([^\d.,]{0,16})')
@@ -62,14 +62,16 @@ def written(number, like):
     return ' '.join(x for x in ((first[1] if len(first[1]) != 3 else first[1] + ' ') + whole, first[2]) if x)
 
 
-def column(how, of, columns, rows):
+def column(how, of, columns, rows, whole=False):
     """The place of the column an answer is about: the one named, else the only one that fits."""
     if how in ('next', 'last'):
         fits = [i for i in range(1, len(columns)) if any(DAY.match(text(r[i])) for r in rows)]
     elif how == 'value':
-        fits = list(range(1, len(columns)))
         said = set(re.findall(r'\w{3,}', describe.folded(of or '')))
-        return next((i for i in fits if said & set(re.findall(r'\w{3,}', describe.folded(columns[i])))), 1)  # what a table says first of a thing is what it is about
+        found = next((i for i in range(len(columns)) if said & set(re.findall(r'\w{3,}', describe.folded(columns[i])))), None)
+        if found is None and said and whole and len(columns) > 2:  # another column than they asked for is a wrong answer
+            raise Unclear(f'"of" is one of these columns, as it is written here: {", ".join(columns)}. When none of them says it, leave "answer" out')
+        return 1 if found is None else found  # what a table says first of a thing is what it is about
     else:
         cells = [[r[i] for r in rows if r[i] not in ('', None)] for i in range(len(columns))]
         fits = [i for i in range(1, len(columns)) if cells[i] and all(amount(c) for c in cells[i])]
@@ -91,12 +93,16 @@ def one(want, columns, rows, whole, today):
         return [dict(name='', value=t('Yes') if rows else t('No'), rests='')]
     if not rows:
         raise Unclear('there are no rows')
-    at = column(how, of, columns, rows)
+    at = column(how, of, columns, rows, whole)
     if how == 'value':
         there = [r for r in rows if r[at] not in ('', None)]
+        if len(there) > 1 and len({text(r[0]) for r in rows}) == 1 and all(DAY.match(text(r[at])) for r in there):  # one thing that comes back: the next time, or the last one
+            ahead = [r for r in there if text(r[at])[:10] >= today]
+            there = [min(ahead, key=lambda r: text(r[at])) if ahead else max(there, key=lambda r: text(r[at]))]
+            return [dict(name=t('Next') if ahead else t('Last'), value=there[0][at], rests=there[0][0])]
         if not there or len(rows) > MOST:
             raise Unclear('value is for a few rows: name them in "where"')
-        return [dict(name=columns[at], value=r[at], rests=r[0]) for r in there]
+        return [dict(name=columns[at], value=r[at], rests=r[0] if at else '') for r in there]
     if how in ('next', 'last'):
         days = sorted((DAY.match(text(r[at]))[0], n) for n, r in enumerate(rows) if DAY.match(text(r[at])) and (text(r[at])[:10] >= today) == (how == 'next'))
         if not days:
@@ -109,6 +115,11 @@ def one(want, columns, rows, whole, today):
         raise Unclear('the amounts are not all of the same kind')
     like, numbers = [a for a, _ in known], [a[0] for a, _ in known]
     off = len(found) - len(known)
+    if how == 'difference':  # of two, never of more: which ones would be a guess
+        if len(known) != 2 or off:
+            raise Unclear('difference needs two rows that each have a number')
+        (one_, a), (two, b) = sorted(known, key=lambda k: -k[0][0])
+        return [dict(name=t('Difference'), value=written(one_[0] - two[0], like), rests=t('{} against {}', text(a[0]), text(b[0])))]
     if how in ('total', 'average'):
         value = sum(numbers) / (len(numbers) if how == 'average' else 1)
         rests = ' · '.join(x for x in (t('{} added up', len(numbers)) if how == 'total' else t('Of {}', len(numbers)), t('{} not known', off) if off else '') if x)

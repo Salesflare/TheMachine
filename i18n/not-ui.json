@@ -1,5 +1,6 @@
 [
  "\"Source Serif 4\",Georgia,serif",
+ "\"of\" is one of these columns, as it is written here: {}. When none of them says it, leave \"answer\" out",
  "${graphBoards.length>1?",
  "${graphLocal?'':",
  "${n&&!graphNode&&words?",
@@ -705,6 +706,7 @@
  "on WhatsApp",
  "on X",
  "only: country is a two-letter code",
+ "only: number is like 3, >=3 or <=3",
  "only: position is one of {}",
  "only: when is one of {}",
  "only: {} is a day, like 2026-12-31",

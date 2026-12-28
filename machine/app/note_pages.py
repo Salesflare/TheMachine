@@ -9,9 +9,11 @@ import json
 import logging
 from datetime import date, timedelta
 from email.utils import parseaddr
-from time import monotonic
+from time import monotonic, time
 
 from i18n import t
+import model_service
+from models import included, job_model
 from machine.app import page_kept
 from machine.app import page_own
 from machine.app import passkey_notice
@@ -21,7 +23,7 @@ from machine.knowledge import living_pages
 from machine.knowledge import note_pages
 from machine.knowledge import page_work
 from machine.owner_error import OwnerError
-from machine.store import trip_line
+from machine.store import ahead_budget, trip_line
 from machine import feature_flags
 from machine import todo_areas
 from machine.knowledge import trip_notes
@@ -58,6 +60,30 @@ class NotesApp:
 
     def page_own(self, db, wanted=None):
         return page_own.connected(self, db, wanted)
+
+    def page_planner(self):
+        """(model, thinking) of what a new page shows, or None for the small model. It is made once for a request, and the small model got one in
+        three wrong that the main one got right (evals/pages/plans.py), so: the owner's own main model, thinking a little. On Included AI, whose
+        main model is the small one, the one its drafts run on, while the month has room for that (ahead_budget.better_room)."""
+        if not included(self.config):
+            return None, 'low'
+        better = job_model(self.config, 'drafts')
+        room = ahead_budget.better_room(getattr(self, 'included_budget_seen', (None, None))[1], time())
+        return ('/'.join(better), 'off') if better and room else None  # it thinks a little whatever is asked
+
+    def page_plan_ask(self, prompt, watch, timeout):
+        """The planner's reply; the small model's when that one gives none in time."""
+        given, small, start = self.__dict__.get('page_plan_model'), self.__dict__.get('routine_trigger_model'), monotonic()  # given, small: tests and evals
+        planner = None if small and not given else self.page_planner()
+        if given or planner:
+            try:
+                reply = given(prompt) if given else model_service.run(self.config, prompt, *planner, timeout=timeout, purpose='page_plan', asked=True)
+                if reply:
+                    return reply
+            except Exception as error:  # noqa: BLE001 - the small model does it
+                LOG.warning('page plan model error=%s', type(error).__name__)
+            timeout -= monotonic() - start
+        return self.routine_trigger_ask(prompt, watch, timeout=timeout) if timeout > 2 else ''
 
     def page_titles(self, blocks, ask):
         """The job titles not read before, when one of these blocks counts or picks people by position (machine/graph/positions.py)."""

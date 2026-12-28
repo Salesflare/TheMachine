@@ -51,6 +51,30 @@ class Answers(unittest.TestCase):
         self.assertEqual(self.said('total', [['a', '3', '4']], columns=('What', 'Times', 'Hours'), of='hours'), ('4', '1 added up'))
         self.assertEqual((self.said('yes', BILLS, whole=True), self.said('yes', [], whole=True)), (('Yes', ''), ('No', '')))
 
+    def test_a_value_is_of_the_column_they_mean_or_none(self):
+        goal = dict(columns=('Goal', 'Area', 'Reached'), whole=True)
+        with self.assertRaises(page_answer.Unclear):
+            worked('value', [['Run far', 'Personal', '']], of='amount', **goal)
+        self.assertEqual(self.said('value', [['Run far', 'Personal', '']], of='goal', **goal), ('Run far', ''))
+        self.assertEqual(self.said('value', [['Oak', 'Demo', '€5']], columns=('Project', 'Stage', 'Value'), of='value', whole=True), ('€5', 'Oak'))
+
+    def test_one_bill_named_twice_is_one(self):
+        row = lambda name, cost, *ids: {'cells': [name, cost], 'from': list(ids)}  # noqa: E731
+        self.assertEqual([r['cells'][0] for r in page_fill.together([row('June', '€80', 1), row('June 2026', '€80', 1), row('June 2025', '€80', 2), row('June 2026', '€81', 1)])], ['June', 'June 2025', 'June 2026'])
+
+    def test_the_difference_is_of_two(self):
+        self.assertEqual(self.said('difference', [['Metro', '€12,480'], ['Oakline', '€16,900']]), ('€4,420', 'Oakline against Metro'))
+        for rows in (BILLS[:1], BILLS[:3], [['a', '€5'], ['b', '€6'], ['c', '€7']]):
+            with self.assertRaises(page_answer.Unclear):
+                worked('difference', rows)
+
+    def test_what_comes_back_is_the_next_time(self):
+        at = dict(columns=('Meeting', 'When', 'With'), of='when', whole=True)
+        times = [['Check-in', day, 'Ada'] for day in ('2026-12-17 15:00', '2026-11-26 15:00', '2026-11-05 15:00', '2027-01-07 15:00', '2026-10-15 15:00')]
+        self.assertEqual(self.said('value', times, **at), ('2026-12-17 15:00', 'Check-in'))
+        self.assertEqual(self.said('value', times[1:3], **at), ('2026-11-26 15:00', 'Check-in'))
+        self.assertEqual(len(worked('value', [['Oak', '2026-11-01', ''], ['Elm', '2026-12-01', '']], **at)), 2)  # two things: each its own day
+
     def test_the_gap_between_two_brands_on_the_last_day_both_have(self):
         [got] = page_answer.between({'2026-12-07': 18, '2026-12-08': 19.4, '2026-12-09': 20}, [('Beacon', {'2026-12-07': 29, '2026-12-08': 30})], '%', None)
         self.assertEqual((got['name'], got['value'], got['rests']), ('Behind Beacon', '10.6 points', '19.4% against 30%'))
@@ -124,7 +148,7 @@ class Filled(unittest.TestCase):
             self.wish(n, f'Friend {n:02d}', 'Happy birthday!' if n % 2 else 'Joyeux anniversaire', 'wa' if n % 4 else 'work', answered=n % 5 == 0)
         block = self.page(per='channel', terms=['birthday', 'anniversaire'])
         self.assertEqual((block['total'], len(block['rows']), block['more'], block['unsure']), (40, page_shape.ROWS, 10, False))
-        self.assertEqual({a['name']: a['value'] for a in block['answers']}, {'Thanked: not yet': '32', 'WhatsApp': '30', 'Gmail': '10'})
+        self.assertEqual({a['name']: a['value'] for a in block['answers']}, {'Thanked': '8', 'Thanked: not yet': '32', 'WhatsApp': '30', 'Gmail': '10'})
         self.assertGreater(len(self.parts), 1)  # side by side
 
     def test_paid_is_what_the_messages_say_never_whether_they_were_answered(self):

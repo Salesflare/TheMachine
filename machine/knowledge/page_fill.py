@@ -122,11 +122,16 @@ def sent_days(app, columns, rows):
                 row['cells'][at] = dict(sent=i)
 
 
+def called(row):
+    """What a row is about, without the year of its name: "June" and "June 2026" of one bill are the same."""
+    return ' '.join(re.sub(r'(?<!\d)20\d\d(?!\d)', ' ', describe.folded(row['cells'][0])).split()) or describe.folded(row['cells'][0])
+
+
 def together(rows):
     """The rows of all parts as one list: two about the same thing that don't contradict each other are one."""
     out = []
     for row in rows:
-        same = next((o for o in out if isinstance(o['cells'][0], str) and isinstance(row['cells'][0], str) and describe.folded(o['cells'][0]) == describe.folded(row['cells'][0])
+        same = next((o for o in out if isinstance(o['cells'][0], str) and isinstance(row['cells'][0], str) and (describe.folded(o['cells'][0]) == describe.folded(row['cells'][0]) or set(o['from']) == set(row['from']) and called(o) == called(row))
                      and all(a in ('', None) or b in ('', None) or a == b for a, b in zip(o['cells'][1:], row['cells'][1:]))), None)
         if same:
             same['cells'] = [a if a not in ('', None) else b for a, b in zip(same['cells'], row['cells'])]

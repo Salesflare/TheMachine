@@ -21,7 +21,7 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SMALL, JUDGE = 'gpt-6-luna', 'gpt-6.1-terra'
+SMALL, PLANNER, JUDGE = 'gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.1-terra'
 LONGEST = 240  # seconds a page may take
 JUDGED = '''You judge one page an assistant made for its owner, Robin, from one sentence they typed. Today is Monday 14 December 2026. TRUTH says what is so;
 a page may show less detail when it says what it left out, and more when that is right too. PAGE is what is on the screen: its blocks with
@@ -82,11 +82,12 @@ def machine(args, folder, path):
     app.routine_spawn = lambda target, key: target(key)
     app.said = []  # what the small model gave for each question of a page, kept with its result
 
-    def asked(prompt):
-        start, got = time.monotonic(), relay(args, SMALL, prompt)
+    def asked(prompt, model=SMALL):
+        start, got = time.monotonic(), relay(args, model, prompt)
         app.said.append(dict(kind=prompt[:30], seconds=round(time.monotonic() - start, 1), note=prompt[-300:] if 'last reply' in prompt[-1500:] or '"only"' in prompt[-900:] else '', reply=got[:1500]))
         return got
     app.routine_trigger_model = asked
+    app.page_plan_model = lambda prompt: asked(prompt, PLANNER)  # as App.page_planner has it on Included AI
     return app
 
 
@@ -96,6 +97,7 @@ def words(page, cannot, spoken):
     out = [f'TITLE {page["title"]}', f'PERIOD {page["days"]} days' if page.get('timed') else '', 'FROM ' + ', '.join([s['name'] for s in page['services']] + (['messages'] if page['messages'] else []))]
     for b in page['blocks']:
         out.append(f'\nBLOCK {b["type"]}: {b.get("title") or b.get("name") or ""}')
+        out += [f'under it: {a["left"]}' for a in b.get('answers') or () if a.get('left')]
         out += ['LARGE ON TOP: ' + ' | '.join(' '.join(x for x in (a['name'], cell(a['value']), f'({", ".join(map(cell, a["shared"]))}' + (f' and {a["more"]} more)' if a['more'] else ')') if a.get('shared') else f'({cell(a["rests"])})' if a['rests'] else '') if x) for a in b['answers'])] if b.get('answers') else ['**What you asked can’t be worked out from this.**'] if b.get('unanswered') else []
         if b['type'] == 'numbers':
             out += [f'**Its last numbers are from {b["ends"]}.**'] if b.get('ends') else []
