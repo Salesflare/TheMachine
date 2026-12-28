@@ -55,7 +55,7 @@ Talk runs on GPT-Live, so you can cut in any time. Ask Search what your accounta
 - To-do lists load faster, even with large mailboxes ([#3884](https://github.com/Salesflare/TheMachine/pull/3884), [#3882](https://github.com/Salesflare/TheMachine/pull/3882))
 - People, Projects, and Team pages open faster with lots of information ([#3877](https://github.com/Salesflare/TheMachine/pull/3877), [#3874](https://github.com/Salesflare/TheMachine/pull/3874), [#3872](https://github.com/Salesflare/TheMachine/pull/3872), [#3862](https://github.com/Salesflare/TheMachine/pull/3862))
 - When ChatGPT or Claude needs you to sign in again, you do it right in the app ([#3935](https://github.com/Salesflare/TheMachine/pull/3935), [Help](help/model.md))
-- To-do cards are easier to scan on phones and computers ([#3922](https://github.com/Salesflare/TheMachine/pull/3922))
+- To-dos are easier to scan on phones and computers ([#3922](https://github.com/Salesflare/TheMachine/pull/3922))
 - Do it checks your calendar for dates mentioned in messages ([#3699](https://github.com/Salesflare/TheMachine/pull/3699))
 - Completed-looking to-dos stay reopenable for a day before closing automatically ([#3885](https://github.com/Salesflare/TheMachine/pull/3885))
 - Results use your language, even with smaller AI models or messages in another language ([#3901](https://github.com/Salesflare/TheMachine/pull/3901))
