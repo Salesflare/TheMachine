@@ -169,6 +169,9 @@ class Checks(unittest.TestCase):
         self.assertEqual(self.app.model_pause()['window'], '5h')
 
     def test_a_usage_limit_a_run_hit_holds_everything_until_it_resets(self):
+        # Pressed before the limit was heard: a press after it is tried at once (pressed_at_limit, test_limit_wait_ends_early.py)
+        sid = self.store.suggest('task', 'Reply to Sam', 'I can draft it.', [1])['id']
+        self.store.decide(sid, 'accept', '', 'click', 'dashboard')
         until = int(time.time()) + 2 * HOUR
         self.assertEqual(self.app.note_usage_limit({'status': 'error', 'error': 'usage_limited', 'retry_at': until}), until)
         self.assertEqual(self.app.background_pause(owner=True), {'window': 'limit', 'until': until, 'limited': True})
@@ -176,9 +179,7 @@ class Checks(unittest.TestCase):
         self.app.config['openclaw_config'] = str(Path(self.temp.name) / 'openclaw.json')
         Path(self.app.config['openclaw_config']).write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6.1-sol'}}}))
         self.assertEqual(self.app.model_pause(), {'window': 'limit', 'until': until, 'name': 'ChatGPT'})
-        # A card the owner accepted waits too, in its place, and starts once the limit lifts
-        sid = self.store.suggest('task', 'Reply to Sam', 'I can draft it.', [1])['id']
-        self.store.decide(sid, 'accept', '', 'click', 'dashboard')
+        # The card the owner accepted waits too, in its place, and starts once the limit lifts
         calls = []
         self.app.preparation_step(lambda r: calls.append(r) or {'status': 'admitted'})
         self.assertEqual(calls, [])
