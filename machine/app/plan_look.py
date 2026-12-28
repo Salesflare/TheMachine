@@ -2,8 +2,9 @@
 chats that may hold one (chat_plans.LOOSE) and the better model reads each of those once, a short question of its own
 (machine/prompts/plan_look.py). Measured together in evals/chat-plans: 74 of 75 found, one on a wrong day.
 
-What it says counts only when the owner wrote in that chat too and the day is still ahead. It gives a day and a time, no title and no
-words: those come from the chat. A new answer about a chat is how its plan stands now, so an open to-do for another day closes.
+What it says counts only when the owner wrote in that chat too and the day is still ahead. It gives the day, the time and what they
+will do, which counts only in words of the chat. Every plan of the chat has its own to-do: one closes only when the answer says that day and
+time no longer hold (closed), so two plans in a chat never close each other.
 "In 8 days" is a week from today in some languages, and it took 3 of 20 such ways to count a day too late: where the chat holds one and the
 day is one of the two it can mean, the to-do asks which (either).
 
@@ -29,6 +30,7 @@ NAMES, DECIDES = ('gpt-6-luna',), f'{models.INCLUDED}/gpt-6.1-terra'  # the pair
 SECONDS = 60
 DAY_MAX = 40  # chats asked about in a day, over twice a busy person's
 TEXT_MAX = 1500
+WHAT_MAX = 40
 _WEEK = (r'(?:in|über|binnen)\s+(?:8|acht)\s+tagen|dans\s+(?:8|huit)\s+jours|aujourd.hui\s+en\s+huit|(?:over|binnen)\s+(?:8|acht)\s+dagen|'
          r'(?:tra|fra)\s+(?:8|otto)\s+giorni|oggi\s+a\s+otto|(?:en|dentro\s+de)\s+(?:8|ocho)\s+d[ií]as|hoy\s+en\s+ocho|(?:em|daqui\s+a)\s+(?:8|oito)\s+dias|hoje\s+a\s+oito')
 _TWO = r'dans\s+(?:15|quinze)\s+jours|(?:tra|fra)\s+(?:15|quindici)\s+giorni|(?:en|dentro\s+de)\s+(?:15|quince)\s+d[ií]as|(?:em|daqui\s+a)\s+(?:15|quinze)\s+dias'
@@ -52,23 +54,44 @@ def either(day, messages):
     return None
 
 
+def _when(said):
+    """(day, time or None) as an answer gives them; None without a day."""
+    day, clock = chat_plans.day_in(said.get('day')), str(said.get('time') or '')
+    return day and (day, clock if re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', clock) else None)
+
+
 def read(text, messages, current):
-    """(the plan or None, whether the answer could be read)."""
+    """(the plans that stand, the (day, time) of those that no longer do), or None for an answer that can't be read."""
     try:
         said = json.loads(text[text.index('{'):text.rindex('}') + 1])
         agreed = said['agreed']
     except (ValueError, TypeError, KeyError):
-        return None, False
-    if agreed is not True:
-        return None, agreed is False
-    day, clock = chat_plans.day_in(said.get('day')), str(said.get('time') or '')
-    clock = clock if re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', clock) else None
-    last = messages[-1]
-    if not day or day > current.date() + dt.timedelta(days=chat_plans.AHEAD_DAYS) or (day.isoformat(), clock or '99') <= (current.date().isoformat(), current.strftime('%H:%M')):
-        return None, False
-    two, said_id = either(day, messages) or (None, None)
-    return {'event_id': last['id'], 'asked_id': last['id'], 'at': last['at'].isoformat(), 'was': None, 'day': day.isoformat(), 'time': clock,
-            'where': None, 'what': None, 'either': two, 'said_id': said_id}, True
+        return None
+    if agreed not in (True, False) or not isinstance(agreed, bool) or agreed and not _when(said):
+        return None
+    others = [x for x in said.get('others') or [] if isinstance(x, dict) and _when(x)] if isinstance(said.get('others'), list) else []
+    last, words, stand = messages[-1], ' '.join(m['text'] for m in messages), {}
+    for one in [*([said] if agreed else []), *(x for x in others if x.get('stands') is True)]:
+        day, clock = _when(one)
+        if day > current.date() + dt.timedelta(days=chat_plans.AHEAD_DAYS) or (day.isoformat(), clock or '99') <= (current.date().isoformat(), current.strftime('%H:%M')):
+            continue
+        what = ' '.join(str(one.get('what') or '').split())
+        two, said_id = either(day, messages) or (None, None)
+        stand.setdefault((day.isoformat(), clock), {
+            'event_id': last['id'], 'asked_id': last['id'], 'at': last['at'].isoformat(), 'was': None, 'day': day.isoformat(), 'time': clock, 'where': None, 'what': None,
+            'does': what if len(what) <= WHAT_MAX and chat_plans.says(what, words) else None, 'either': two, 'said_id': said_id})  # only words of the chat
+    return list(stand.values()), [(d.isoformat(), c) for d, c in (_when(x) for x in others if x.get('stands') is False)]
+
+
+def closed(still, stand, gone):
+    """Which open to-dos of a chat (plan_todos.kept) go: only one whose day and time the answer calls gone. A second plan in the chat, or
+    one it says nothing of, stays, and so does one it can't tell from a plan that stands."""
+    def is_gone(day, clock):
+        if any((p['day'], p['time']) == (day, clock) for p in stand):
+            return False
+        that_day = any(p['day'] == day for p in stand)
+        return any(d == day and (c == clock or not (c and clock) and not that_day) for d, c in gone)
+    return [k[0] for k in still if is_gone(k[2], k[3])]
 
 
 def _ask(app, messages):
@@ -104,21 +127,20 @@ def keep(app, entries, batch, current=None):
     for chat_id, (row, messages) in chats.items():
         if not _room(app, chat_id, messages[-1]['id'], current.date()):
             continue
-        plan, clear = read(_ask(app, messages), messages, current)
-        why = 'plan' if plan else 'none' if clear else 'unclear'
+        found = read(_ask(app, messages), messages, current)
+        why = 'unclear' if not found else 'plan' if found[0] else 'none'
         counts[why] = counts.get(why, 0) + 1
-        if not clear:
+        if not found:
             continue
+        stand, gone = found
         with app.store.connect() as db:
             still = [k for k in plan_todos.kept(db) if k[1] == chat_id and k[4] in todo_states.OPEN_NOT_SNOOZED]
-            told = {k[0]: set(json.loads(db.execute('SELECT event_ids FROM suggestions WHERE id=?', (k[0],)).fetchone()[0])) for k in still}
-        ids = {m['id'] for m in messages}
-        # Only one whose own messages it has just read: an older plan is not called off by being out of sight
-        other = [sid for sid, _, day, clock, _ in still if told[sid] <= ids and not (plan and day == plan['day'] and (clock == plan['time'] or not plan['time'] or not clock))]
-        if other:
-            plan_todos.gone(app, other, 'newer' if plan else 'off')
-        if plan and (sid := plan_todos.offer(app, plan, row, messages, tz)):
-            made.append(sid)
+        if other := closed(still, stand, gone):
+            plan_todos.gone(app, other, 'changed' if stand else 'off')
+        for plan in stand:
+            beside = any(p['day'] == plan['day'] and not p['time'] for p in stand)  # a plan of its own, not this one before its time was known
+            if sid := plan_todos.offer(app, plan, row, messages, tz, beside=beside and bool(plan['time'])):
+                made.append(sid)
     if counts:
         LOG.info('chat plans looked=%s offered=%d', counts, len(made))
     return made

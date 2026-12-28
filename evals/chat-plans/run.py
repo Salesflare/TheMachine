@@ -123,7 +123,7 @@ def score(cases, got):
             'no plan there': sum(not c['plan'] for c, _ in shown), 'plans': len(wanted), 'found': len(hit), 'own': len(own), 'own found': sum(c['id'] in hit for c in own)}
 
 
-SETS = ('held-out', 'blind', 'blind-2', 'day-counts')
+SETS = ('held-out', 'blind', 'blind-2', 'day-counts')  # two-plans, of another shape: two_plans.py
 
 
 def cases_of(name):

@@ -55,14 +55,45 @@ class PlanLook(unittest.TestCase):
         self.assertEqual(self.look(ids, FRIDAY), [])
         self.assertEqual(self.asked, [])
 
-    def test_called_off_or_another_day_it_goes(self):
+    def test_called_off_or_moved_it_goes(self):
         first, = self.look(self.agreed(), FRIDAY)
         later = self.add(said(3, '2027-03-09T18:06', 'Robin', 'Saturday is better, same time?'), said(4, '2027-03-09T18:07', 'owner', 'Fine'))
-        second, = self.look(later, {**FRIDAY, 'day': '2027-03-13'})
+        second, = self.look(later, {**FRIDAY, 'day': '2027-03-13', 'others': [{'day': '2027-03-12', 'time': '20:00', 'stands': False}]})
         self.assertEqual([self.row(x)['status'] for x in (first, second)], ['completed', 'prepared'])
         off = self.add(said(5, '2027-03-09T18:08', 'Robin', 'Sorry, I’m ill, let’s skip it'))
-        self.assertEqual(self.look(off, {'agreed': False, 'day': None, 'time': None}), [])
+        self.assertEqual(self.look(off, {'agreed': False, 'day': None, 'time': None, 'others': [{'day': '2027-03-13', 'time': None, 'stands': False}]}), [])
         self.assertEqual(self.row(second)['status'], 'completed')
+
+    def test_two_plans_in_one_chat_both_stay(self):
+        first, = self.look(self.agreed(), FRIDAY)
+        later = self.add(said(3, '2027-03-09T18:06', 'Robin', 'And a call on Tuesday at 10?'), said(4, '2027-03-09T18:07', 'owner', 'Fine'))
+        second, = self.look(later, {'agreed': True, 'day': '2027-03-16', 'time': '10:00', 'what': 'a call'})  # says nothing of the first
+        self.assertEqual([self.row(x)['status'] for x in (first, second)], ['prepared', 'prepared'])
+        self.look(self.add(said(5, '2027-03-09T18:08', 'Robin', 'Hm')), {'agreed': False, 'day': None, 'time': None})  # nor of either
+        self.assertEqual([self.row(x)['status'] for x in (first, second)], ['prepared', 'prepared'])
+
+    def test_two_plans_read_at_once_are_two_to_dos(self):
+        ids = self.add(said(1, '2027-03-09T18:00', 'Robin', 'Bowling on Friday at 8 pm, and a call on Tuesday at 10?'), said(2, '2027-03-09T18:05', 'owner', 'Yes to both'))
+        made = self.look(ids, {'agreed': True, 'day': '2027-03-16', 'time': '10:00', 'what': 'a call', 'others': [{'day': '2027-03-12', 'time': '20:00', 'what': 'bowling', 'stands': True}, 'x', {'day': 'soon', 'stands': True}]})
+        self.assertEqual([self.row(x)['title'] for x in made], ['Add to your calendar: A call with Robin', 'Add to your calendar: Bowling with Robin'])
+
+    def test_which_open_ones_go(self):
+        still = [('a', 'c', '2027-03-12', '20:00', 'prepared'), ('b', 'c', '2027-03-12', None, 'prepared'), ('c', 'c', '2027-03-13', None, 'prepared')]
+        def gone(stand, *those):
+            return plan_look.closed(still, [{'day': d, 'time': c} for d, c in stand], list(those))
+        self.assertEqual(gone([], ('2027-03-12', '20:00')), ['a', 'b'])
+        self.assertEqual(gone([('2027-03-12', '21:00')], ('2027-03-12', '20:00')), ['a'])  # the hour moved
+        self.assertEqual(gone([('2027-03-12', '21:00')], ('2027-03-12', None)), ['b'])
+        self.assertEqual(gone([('2027-03-12', '20:00')], ('2027-03-12', '20:00'), ('2027-03-13', '15:00')), ['c'])  # what stands never goes
+        self.assertEqual(gone([('2027-03-14', '20:00')]), [])
+
+    def test_a_name_only_in_the_chat_s_own_words(self):
+        for n, (what, title) in enumerate((('bowling', 'Bowling with Robin'), ('go bowling', 'Go bowling with Robin'), ('dinner', 'Plan with Robin'), (None, 'Plan with Robin'), (5, 'Plan with Robin'),
+                                           ('bowling on Friday at 8 pm sounds good count us in', 'Plan with Robin'))):
+            chat = f'n{n}'
+            ids = self.add(said(f'{n}a', '2027-03-09T18:00', 'Robin', 'Shall we go bowling on Friday?', chat), said(f'{n}b', '2027-03-09T18:05', 'owner', 'Sounds good, count us in!', chat))
+            made, = self.look(ids, {'agreed': True, 'day': '2027-03-12', 'time': f'2{n % 4}:0{n}', 'what': what})
+            self.assertEqual(self.row(made)['title'], 'Add to your calendar: ' + title)
 
     def test_an_answer_nobody_can_read_or_a_plan_out_of_sight_closes_nothing(self):
         made, = self.look(self.agreed(), FRIDAY)
@@ -70,12 +101,12 @@ class PlanLook(unittest.TestCase):
         self.look(later, 'hm')
         with patch.object(plan_todos, 'BACK', 0):
             more = self.add(said(4, '2027-03-09T18:07', 'owner', 'Bye'))
-            self.look(more, {'agreed': False, 'day': None, 'time': None})
+            self.look(more, {'agreed': False, 'day': None, 'time': None, 'others': []})
         self.assertEqual(self.row(made)['status'], 'prepared')
 
     def test_eight_days_asks_which_day_and_the_answer_writes_the_step(self):
         ids = self.add(said(1, '2027-03-09T18:00', 'Robin', 'Sauna heute in 8 Tagen um 19 Uhr?'), said(2, '2027-03-09T18:05', 'owner', 'Gern!'))
-        made, = self.look(ids, {'agreed': True, 'day': '2027-03-17', 'time': '19:00'})
+        made, = self.look(ids, {'agreed': True, 'day': '2027-03-17', 'time': '19:00', 'what': 'sauna'})
         row = self.row(made)
         self.assertEqual((row['status'], row['next_action']), ('pending', None))
         self.assertNotIn('March', row['body'])
@@ -86,7 +117,7 @@ class PlanLook(unittest.TestCase):
         self.assertIsNone(plan_todos.picked(self.app, made, 'Which day did you agree on? Neither'))  # any other answer is a run's
         answer = {'suggestion_id': made, 'choice': 'other', 'feedback': 'Which day did you agree on? Tuesday, March 16', 'decision_id': 'd1'}
         self.assertEqual(self.app.decide_action('decide', answer, owner_dashboard=True)['status'], 'prepared')
-        self.assertEqual((self.step(made)['title'], self.step(made)['start']), ('Plan with Robin', '2027-03-16T19:00:00+01:00'))
+        self.assertEqual((self.step(made)['title'], self.step(made)['start']), ('Sauna with Robin', '2027-03-16T19:00:00+01:00'))
         self.assertTrue(self.row(made)['body'].startswith('**Tuesday, March 16:** “Sauna heute in 8 Tagen'))
         self.assertTrue(self.app.decide_action('decide', {**answer, 'decision_id': 'd2'}, owner_dashboard=True)['duplicate'])
         with self.store.connect() as db:

@@ -134,11 +134,15 @@ def own_chat(app, db, event_id, batch):
     return row if row and row['kind'] in CHATS and row['account_id'] not in shared and _meta(row).get(CONTEXT_KEYS[row['kind']]) else None
 
 
-def with_whom(row, messages):
-    """What a plan nobody named is called: by the other person, a group by its own name."""
+def with_whom(row, messages, does=None):
+    """What a plan is called: what they do, in the chat's own words, with the other person, or in a group by its name."""
     others = {m['name'] for m in messages if not m['owner'] and m['name'] and not RAW_NAME.fullmatch(m['name'])}
-    name = next(iter(others)) if len(others) == 1 else str(_meta(row).get('chat_name') or '')
-    return i18n.t('Plan with {}', name[:60]) if name and not RAW_NAME.fullmatch(name) else i18n.t('Plan from a chat')
+    name = (next(iter(others)) if len(others) == 1 else str(_meta(row).get('chat_name') or ''))[:60]
+    name = '' if RAW_NAME.fullmatch(name) else name
+    does = does and does[0].upper() + does[1:]
+    if does:
+        return i18n.t('{} with {}', does, name) if name and name.casefold() not in does.casefold() else does
+    return i18n.t('Plan with {}', name) if name else i18n.t('Plan from a chat')
 
 
 def said_in(plan, messages):
@@ -187,17 +191,18 @@ def step_of(app, plan, account_id, tz):
 
 
 def gone(app, found, why):
-    reason = {'off': i18n.t('The plan was called off'), 'moved': i18n.t('The plan moved'), 'newer': i18n.t('That chat has a newer plan')}.get(why) or i18n.t('It is in the calendar already')
+    reason = {'off': i18n.t('The plan was called off'), 'moved': i18n.t('The plan moved'), 'changed': i18n.t('The plan changed in the chat')}.get(why) or i18n.t('It is in the calendar already')
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         for suggestion_id in found:
             app.store.clash_gone(db, suggestion_id, why, kind='plan', reason=reason)
 
 
-def offer(app, plan, row, messages, tz):
-    """The plan's to-do, or None: offered before, in a calendar already, or no calendar to add it to."""
+def offer(app, plan, row, messages, tz, beside=False):
+    """The plan's to-do, or None: offered before, in a calendar already, or no calendar to add it to. beside: that day has a plan without
+    a time too, which is another one."""
     chat_id = chat_key(row)
-    plan = {**plan, 'what': plan['what'] or with_whom(row, messages)}
+    plan = {**plan, 'what': plan['what'] or with_whom(row, messages, plan.get('does'))}
     days = plan.get('either') or [plan['day']]
     with app.store.connect() as db:
         that_day = [k for k in kept(db) if k[2] in days]
@@ -205,7 +210,7 @@ def offer(app, plan, row, messages, tz):
             return None
     if any(clock == plan['time'] or c == chat_id and not plan['time'] for _, c, _, clock, _ in that_day):
         return None
-    vague = [sid for sid, c, _, clock, status in that_day if c == chat_id and not clock]
+    vague = [] if beside else [sid for sid, c, _, clock, status in that_day if c == chat_id and not clock]
     if any(k[0] in vague and k[4] not in todo_states.OPEN_NOT_SNOOZED for k in that_day):
         return None  # the owner had their say on that plan before its time was known
     action = step_of(app, plan, row['account_id'], tz)
@@ -233,11 +238,12 @@ def picked(app, suggestion_id, answer):
     """The owner's answer to which of the two days it is, as its step: no run and no model. None for any other answer or to-do, which a
     run takes as ever. Answered twice is answered once."""
     with app.store.connect() as db:
-        row = db.execute("SELECT s.id,s.body,s.status,s.event_ids,p.questions FROM suggestions s JOIN preparations p ON p.suggestion_id=s.id "
+        row = db.execute("SELECT s.id,s.title,s.body,s.status,s.event_ids,p.questions FROM suggestions s JOIN preparations p ON p.suggestion_id=s.id "
                          "WHERE s.id=? AND s.dedupe_key LIKE 'chat-plan:%' AND p.decision_id LIKE 'code-ask:%'", (str(suggestion_id),)).fetchone()
         found = next((k for k in kept(db) if row and k[0] == row['id']), None)
         source = row and db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id=?', (json.loads(row['event_ids'])[0],)).fetchone()
-        what = source and with_whom(source, chat(db, source, app.store.owner_user_ids, local_tz()))
+        head = i18n.t('Add to your calendar: {}', '')
+        what = source and (row['title'].removeprefix(head) if row['title'].startswith(head) else with_whom(source, chat(db, source, app.store.owner_user_ids, local_tz())))
     question = next(iter(json.loads(row['questions'] or '[]')), None) if row else None
     choice = ' '.join(str(answer or '').split()).removeprefix(question['question']).strip() if question else ''
     if not question or choice not in question['options'] or not source:
