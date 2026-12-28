@@ -249,6 +249,7 @@ try{
   assert.deepEqual(await page.locator('#cal-f-cal option').allTextContents(),['owner@example.com','Kid’s calendar']);
   assert.deepEqual([await page.locator('#cal-f-date').inputValue(),await page.locator('#cal-f-start').inputValue()],[day(1),'09:00'],'a late-night new event starts tomorrow morning');
   // Saved with the Calendar out of view: its weeks are asked again when it opens, so the event is there
+  await page.waitForFunction(()=>calWeeks.size&&![...calWeeks.values()].some(w=>w.loading));await page.evaluate(()=>{for(const w of calWeeks.values())w.at=Date.now()});
   await page.locator('#cal-f-title').fill('Dentist');await page.locator('#cal-dialog [type="submit"]').click();await page.locator('#cal-dialog').waitFor({state:'hidden'});
   assert.ok(await page.locator('#calendar').isHidden());await page.waitForFunction(()=>calWeeks.size&&[...calWeeks.values()].every(w=>!w.at));
   await context.close()}
