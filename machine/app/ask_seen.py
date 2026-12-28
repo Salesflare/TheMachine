@@ -231,7 +231,8 @@ def promises(seen, about, room):
     def line_of(p):
         who, what = _plain(p['who']), _plain(p['what'])
         by = f'the owner to {who}' if p['direction'] == 'mine' else f'{who} to the owner'
-        return (f"Promise by {by}, {p.get('state') or p.get('status') or 'open'}, {'due ' + p['due'] if p.get('due') else 'no date'}: <<<{what[:ROW_CHARS]}>>>",
+        state = f"{p['outcome']} on {p['settled_at'][:10]}" if p.get('outcome') else 'open'
+        return (f"Promise by {by}, {state}, {'due ' + p['due'] if p.get('due') else 'no date'}: <<<{what[:ROW_CHARS]}>>>",
                 {'type': 'promise', 'id': p['id'], 'title': what[:160], 'from': who, 'at': p.get('made_at') or '', 'line': what})
     return _block(best, room, 'P', line_of)
 

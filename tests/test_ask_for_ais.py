@@ -268,6 +268,13 @@ class AskForAIs(Base):
         self.assertIn('Promise by Ada Vos to the owner, open, no date: <<<send the cobalt invoice>>>', self.shown())
         self.assertNotIn('lab results', self.shown())
 
+    def test_a_settled_promise_is_not_called_open(self):
+        self.promise('kept', 'send the cobalt invoice', settled='kept')
+        self.promise('dropped', 'visit the cobalt mine', settled='dropped')
+        self.ask(self.bearer(), 'What did Ada promise about cobalt?')
+        self.assertRegex(self.shown(), r'Promise by Ada Vos to the owner, kept on \d{4}-\d\d-\d\d, no date: <<<send the cobalt invoice>>>')
+        self.assertRegex(self.shown(), r'Promise by Ada Vos to the owner, dropped on \d{4}-\d\d-\d\d, no date: <<<visit the cobalt mine>>>')
+
 
 if __name__ == '__main__':
     import unittest
