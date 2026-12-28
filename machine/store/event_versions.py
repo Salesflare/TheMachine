@@ -97,6 +97,17 @@ def gone_kind(event):
     return 'revoked' if isinstance(meta, dict) and meta.get('revoked') is True else None
 
 
+# What a message's metadata can say of its content: what it wrote apart from a quote, its files, photo and voice note, the
+# documents and people it names, a booking read from it
+WORDS = ('own_text', 'attachments', 'attachment_fallback', 'photo', 'voice', 'mentions', 'documents', 'bookings', 'poll')
+
+
+def emptied(event):
+    """A signal its source deleted or revoked, without its words: they go from here however the source announced it."""
+    meta = event.get('metadata')
+    return {**event, 'title': '', 'body': '', **({'metadata': {k: v for k, v in meta.items() if k not in WORDS}} if isinstance(meta, dict) else {})}
+
+
 def tombstone(db, event_id, event, at, how):
     """That this signal existed and when its source deleted it, without what it said; the first one seen stays."""
     db.execute('INSERT OR IGNORE INTO source_deletions(event_id,account_id,source_id,kind,occurred_at,deleted_at,deletion_kind) '

@@ -34,7 +34,7 @@ SCAN = 400  # candidate rows read on each side
 SLACK_SCAN = 4000  # a Slack channel's rows looked through for those: a thread's few replies can be weeks apart in it
 THREAD_OPEN = 100  # a thread opened in place: its newest replies
 THREAD_LINES = 20  # older messages' threads answered in what is shown, a line each, the newest
-NEWEST = {'occurred_at': '9999', 'id': 0}  # a cursor after everything
+NEWEST, OLDEST = {'occurred_at': '9999', 'id': 0}, {'occurred_at': ''}  # after and before everything
 # One fixed query per side, key and way to find them (thread_rows: by the key's index, or a walk of the account in time order)
 _SIDES = {'before': ('<', 'DESC'), 'after': ('>', 'ASC')}
 _SIDE_SQL = {(side, key, by_key): 'SELECT id,occurred_at,metadata FROM events WHERE ' + ('+account_id=? AND +kind' if by_key else 'account_id=? AND kind') + ' IN (?,?) '
@@ -79,9 +79,11 @@ def slack_reply_to(m):
 
 
 def slack_message(db, anchor, ts):
-    """The message with this stamp in the anchor's Slack conversation, when it is stored, else None."""
-    return db.execute("SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE account_id=? AND source_id=? AND kind='slack.message' "
-                      'AND deleted=0', (anchor['account_id'], f"{_meta(anchor)['channel_id']}:{ts}")).fetchone()
+    """The message with this stamp in the anchor's Slack conversation, when it is stored, else None. One deleted in Slack
+    too: without its words, it is still what its thread hangs under."""
+    row = db.execute("SELECT id,account_id,kind,occurred_at,metadata,deleted FROM events WHERE account_id=? AND source_id=? AND kind='slack.message'",
+                     (anchor['account_id'], f"{_meta(anchor)['channel_id']}:{ts}")).fetchone()
+    return row if row and (not row['deleted'] or _meta(row).get('subtype') == 'tombstone') else None
 
 
 def thread_reply(anchor):
@@ -153,6 +155,11 @@ def conversation_ids(db, anchor, side, cursor=None):
     return list(itertools.islice((r for r in _rows(db, anchor, side, cursor or anchor, SLACK_SCAN) if slack_member(m, _meta(r))), SCAN))
 
 
+def slack_rows(db, anchor, since):
+    """The rows of a Slack conversation from this moment on, oldest first, whatever thread they are in."""
+    return _rows(db, anchor, 'after', {'occurred_at': since, 'id': 0}, SLACK_SCAN)
+
+
 def slack_threads(db, anchor, shown, since, until=None, lines=(), new=True):
     """What a Slack conversation's view says about the threads in it, [{'ts' (their first message's stamp), 'n' (its
     replies, None when nobody knows), 'kept' (how many of them are stored, when all were looked through), 'at' (the last
@@ -193,8 +200,8 @@ def slack_newer(db, anchor, start):
 
 
 def context_cursor(db, anchor, event_id, start=None):
-    """Only a message in the same conversation can be used as a paging cursor."""
-    cursor = db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id=? AND deleted=0', (int(event_id),)).fetchone()
+    """Only a message in the same conversation can be used as a paging cursor (a deleted one too: only its place counts)."""
+    cursor = db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id=?', (int(event_id),)).fetchone()
     key = CONTEXT_KEYS[anchor['kind']]
     if not cursor or cursor['account_id'] != anchor['account_id'] or cursor['kind'] not in (anchor['kind'], COMPANION.get(anchor['kind'])) \
             or _meta(cursor).get(key) != _meta(anchor).get(key) \
@@ -322,7 +329,7 @@ class ConversationStore:
                 rows = self.conversation_ids(db, start or anchor, 'before', cursor)
                 page, earlier = list(reversed(rows[:EARLIER_PAGE])), len(rows) > EARLIER_PAGE
                 if slack and page:
-                    more['threads'] = slack_threads(db, anchor, page, page[0], cursor, new=not thread_reply(anchor))
+                    more['threads'] = slack_threads(db, anchor, page, page[0] if earlier else OLDEST, cursor, new=not thread_reply(anchor))
                 shown, later, rest = page, [], []
             else:
                 older = list(reversed(self.conversation_ids(db, anchor, 'before')))
@@ -345,7 +352,7 @@ class ConversationStore:
                     apart = {} if reply else self.slack_replies(db, anchor, also - seen)
                     also -= set(apart)
                     top, end = [r for r in (*shown, anchor, *later) if not slack_reply_to(_meta(r))], later[-1] if len(later) < all_later else None
-                    more['threads'] = slack_threads(db, anchor, top, (shown or [anchor])[0], end, dict.fromkeys(apart.values()), not reply)
+                    more['threads'] = slack_threads(db, anchor, top, (shown or [anchor])[0] if earlier else OLDEST, end, dict.fromkeys(apart.values()), not reply)
                     opened = [r['id'] for ts in dict.fromkeys(apart.values()) for r in self.slack_thread_rows(db, anchor, ts)]
                 rest = self.other_threads(db, anchor, also, {r['id'] for r in shown + later})
         if more.get('threads'):
