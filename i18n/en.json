@@ -3325,6 +3325,7 @@
  "In To-dos": "In To-dos",
  "In Trakkr: Exports, API keys (Scale plan). Only reads.": "In Trakkr: Exports, API keys (Scale plan). Only reads.",
  "In WhatsApp on your phone: Settings, Linked devices, Link a device, then Link with phone number instead. Enter this code:": "In WhatsApp on your phone: Settings, Linked devices, Link a device, then Link with phone number instead. Enter this code:",
+ "In a Work Fleet, your team sees the client work you share.": "In a Work Fleet, your team sees the client work you share.",
  "In a free Fleet, new members’ Machines start at once.": "In a free Fleet, new members’ Machines start at once.",
  "In a terminal, hyprctl configerrors shows them. The settings are in ~/.config/hypr.": "In a terminal, hyprctl configerrors shows them. The settings are in ~/.config/hypr.",
  "In a terminal, {0} brings it back and {1} shows where it crashed.": "In a terminal, {0} brings it back and {1} shows where it crashed.",

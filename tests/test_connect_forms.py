@@ -90,11 +90,28 @@ class FormTest(unittest.TestCase):
         self.assertEqual((forms['slack']['secret'], forms['crm']['secret']), (None, 'Salesflare API key'))
         self.assertEqual(forms['github']['ask'], [])  # its login is read from gh once signed in
         self.assertTrue(forms['whatsapp']['personal'] and forms['whatsapp']['ask'][0][0] == 'phone')
+        # signed in without an address that says whose they are: Work goes with its company
+        self.assertEqual({n for n, f in forms.items() if f['ask_company']}, {'whatsapp', 'github', 'trello', 'shortcut', 'notion', 'linear'})
         self.assertFalse(forms['intercom']['scope'] or forms['gateway']['scope'] or forms['android']['scope'])
         self.assertFalse(forms['todoist']['scope'])  # a task app holds Work and Personal alike: no question
         self.assertEqual(forms['rss']['company'], 'Acme')  # Work prefilled with the company the owner already has
         for name, form in forms.items():
             self.assertNotRegex(form['note'] or '', r'\bopenclaw\b|gh auth|assistant connect|wacli', name)
+
+    def test_in_a_work_fleet_the_form_knows_its_company_and_that_there_is_a_team(self):
+        self.assertFalse(any('team' in f for f in self.forms().values()))
+        fleets = {'f1': {'id': 'f1', 'kind': 'work', 'name': 'Globex team', 'members': [
+            {'role': 'owner', 'account_email': 'kim@globex.example'}, {'me': True, 'account_email': 'sam@gmail.com'}]}}
+        self.app.fleet = types.SimpleNamespace(signins=lambda: None, fleets=lambda: fleets)
+        forms = self.forms()
+        self.assertEqual((forms['whatsapp']['company'], forms['whatsapp']['team'], forms['whatsapp']['personal']), ('Acme', True, True))  # their own Work account's first
+        self.assertNotIn('team', forms['intercom'])  # no question there
+        self.app.config['accounts'] = []
+        self.assertEqual(self.forms()['whatsapp']['company'], 'Globex')  # the Fleet's domain
+        fleets['f1']['members'][0]['account_email'] = 'kim@gmail.com'
+        self.assertEqual(self.forms()['whatsapp']['company'], 'Globex team')  # no domain at all: its name
+        fleets['f1']['kind'] = 'family'
+        self.assertNotIn('team', self.forms()['whatsapp'])
 
     def test_a_form_connects_with_its_answers_marked_as_the_owners_and_its_key_kept_out_of_view(self):
         with patch.object(onboarding, 'check', return_value=None):
