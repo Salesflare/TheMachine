@@ -16,6 +16,8 @@ Messages in your chat with your Machine's own Telegram bot are its own notices. 
 
 Notifications from other apps always come in, including WhatsApp, Teams, LinkedIn, X, Salesflare and Google Calendar, since their connections read only part of what they notify or can't tell which account a notification is for. Through the OpenClaw app, WhatsApp, Telegram, Signal and Discord stay out.
 
+Several messages in a row in one chat all come in, up to the last 30 lines, also when the notification only shows the newest.
+
 People who write to you on Messenger, Instagram or by text count in your Graph too, also when only the phone shows it. A full name that fits one person you know links to them. Otherwise the chat stands on its own, and you can merge it. When two people you know have that name, it links to neither. A first name, a handle or a text from someone new links to nobody.
 
 Your own answers in those apps aren't in a notification, so your Machine never says you didn't answer there.

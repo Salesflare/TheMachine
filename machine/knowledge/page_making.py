@@ -63,6 +63,23 @@ def taken_off(page):
     return list(dict.fromkeys([*(made.get('off') or ()), *(title for key, title in made.get('parts') or () if title and key not in there)]))[-6:]
 
 
+def by_hand(page):
+    """Whether the owner took off, renamed or moved a part since it was made, or shows a chart as a table."""
+    there = [b for b in page['blocks'] if b.get('made')]
+    return [[b['key'], b.get('title') or ''] for b in there] != [list(p) for p in (page.get('made') or {}).get('parts') or ()] or any(b.get('as') == 'table' for b in there)
+
+
+def with_own(blocks, kept):
+    """The new parts, with what the owner wrote where it stood: on top, under the same number of parts, else at the end."""
+    made, before, out = [b for b in kept if b.get('made') or b['type'] not in OWN], 0, [[] for _ in range(len(blocks) + 1)]
+    for b in kept:
+        if b.get('made') or b['type'] not in OWN:
+            before += 1
+        else:
+            out[-1 if before == len(made) or before > len(blocks) else before].append(b)
+    return [b for n, own in enumerate(out) for b in [*own, *blocks[n:n + 1]]]
+
+
 def begin(app, node, sentence=None, quiet=False, asked=None):
     """Starts a page's run: with a new sentence, once more with those it was made from, or with asked, those of a page from before. False when it can't go now."""
     held = app.background_pause(owner=not quiet, job=KIND)
@@ -78,18 +95,27 @@ def begin(app, node, sentence=None, quiet=False, asked=None):
             asked = ([*before[:1], *before[1:][-(ASKED - 2):], sentence] if before else [sentence]) if sentence else before or making.get('asked')
         if not asked:
             return False
+        with LOCK:  # known before it is on the page: what it reads first takes seconds, and lost() looks meanwhile
+            NOW.pop(making.get('job'), None)  # the run this one takes the place of ends at its next call
+            NOW[job] = dict(made=None, node=node, round=None, look=None, doing=None, at=timeutil.clock().timestamp())
         page.update(making=dict(job=job, asked=asked, quiet=quiet, began=timeutil.now()), wants=None)
         living_pages.save(db, page)
     try:
         made = page_query.Making(app, said(asked, taken_off(page)), lambda prompt: review(app, prompt), show=lambda look: seen(job, look))
     except Exception as error:  # noqa: BLE001 - the page says that it didn't work, with a way on
         LOG.warning('page not begun error=%s', type(error).__name__)
+        with LOCK:
+            NOW.pop(job, None)
         stopped(app, node, job, 'failed')
         return False
     with LOCK:
-        NOW[job] = dict(made=made, node=node, round=None, look=None, doing=None, at=timeutil.clock().timestamp())
+        if job not in NOW:  # stopped meanwhile, or asked for something else
+            return False
+        NOW[job].update(made=made, at=timeutil.clock().timestamp())
     receipt = app.preparation_gateway(request(app, job, made.rules + '\n\n' + made.first, quiet))
     if receipt.get('status') != 'admitted':
+        with LOCK:
+            NOW.pop(job, None)
         stopped(app, node, job, 'limit' if receipt.get('error') in ('usage_limited', 'rate_limited') else 'failed')
         return False
     return True
@@ -136,23 +162,26 @@ def done(app, job):
         now = NOW.pop(job, None)
     if not now:
         return
-    page = now['made'].ready()
+    page, quiet = now['made'].ready(), False
 
     def ready(db, kept):
+        nonlocal quiet
         making = kept['making']
+        quiet = bool(making.get('quiet'))
+        if quiet and (by_hand(kept) or (kept.get('made') or {}).get('asked') != making['asked']):  # they changed it, or took a change back, while it ran: theirs stays
+            return dict(kept, making=None, tried=timeutil.now())
         blocks = [dict(b, key=f'q{n}', made=True, names=list(b['names']), sources=[i for i in b['sources'] if i > 0]) for n, b in enumerate(page['blocks'], 1)]
         for b in blocks:
             for k in ('results', 'shows', 'handed', 'read', 'bars'):
                 b.pop(k, None)
             if b['type'] == 'chart':
                 b.update(own=b['series'][0]['name'], others=[], change=None, **{'with': [x['name'] for x in b['series'][1:]], 'as': 'line'})
-        own = [b for b in kept['blocks'] if not b.get('made') and b['type'] in OWN]  # what they wrote themselves
         parts = [[b['key'], b.get('title') or ''] for b in blocks]
         off = [x for x in taken_off(kept) if x not in {title for _, title in parts}]
         named = bool(kept.get('named') or older(dict(kept, making=None)) and kept['title'] and kept['title'] != kept.get('auto'))  # a name of their own
-        after = dict(kept, named=named, title=kept['title'] if named else page['title'], blocks=[*blocks, *own], last=max(kept.get('last') or 0, len(blocks)), made=dict(asked=making['asked'], at=timeutil.now(), missing=page['not_found'], parts=parts, off=off), making=None)
+        after = dict(kept, named=named, title=kept['title'] if named else page['title'], blocks=with_own(blocks, kept['blocks']), last=max(kept.get('last') or 0, len(blocks)), made=dict(asked=making['asked'], at=timeutil.now(), missing=page['not_found'], parts=parts, off=off), making=None)
         return living_pages.changed(kept, after) if not making.get('quiet') and kept['blocks'] else after
-    if update(app, now['node'], job, ready):
+    if update(app, now['node'], job, ready) and not quiet:  # one made again by itself: nobody waits for it
         page_work.done(app, now['node'])
 
 
@@ -220,7 +249,7 @@ def opened(app, page):
     made = page.get('made')
     if not made or page.get('making'):
         return
-    if {key: title for key, title in made.get('parts') or ()} != {b['key']: b.get('title') or '' for b in page['blocks'] if b.get('made')}:
+    if by_hand(page):
         return  # changed by hand since: made again only when they ask
     at = max(made['at'], page.get('tried') or '')
     if timeutil.clock().timestamp() - dt.datetime.fromisoformat(at.replace('Z', '+00:00')).timestamp() > OLD:

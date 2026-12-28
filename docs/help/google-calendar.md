@@ -15,22 +15,24 @@ Your events from 7 days back to 30 days ahead, with repeating events filled in. 
 
 Nothing on its own. It never answers an invitation, and it only invites people once you approve them by name and address.
 
-If the sign-in may write calendars, you can add, change or delete an event without guests, on your own calendar or a shared one you may edit. Every change is your tap: in the [Calendar](calendar.md), or on a to-do that offers it. A sign-in from **Connect Google** only reads.
+If the sign-in may write calendars, you can add, change or delete an event without guests, on your own calendar or a shared one you may edit. Every change is your tap: in the [Calendar](calendar.md), or on a to-do that offers it.
+
+**Connect Google**, **Sign in with Google** and `assistant connect calendar` ask Google for reading only. On your own computer, a `gog` sign-in you gave calendar write access yourself may write.
 
 On your own computer, a to-do can also offer a change on another calendar in that Google account, one that isn't in **Connections**. It names the calendar and the account, and changes nothing until you tap. When you ask for the change yourself, your Machine can also make it directly.
 
-On your own calendar you can also invite people from the [Calendar](calendar.md) form. The button says how many get an invite, and Google sends the invitations on that tap.
+With a sign-in that may write, you can also invite people from the [Calendar](calendar.md) form. The button says how many get an invite, and Google sends the invitations on that tap.
 
 ### Invite people from a to-do
 
-Ask for it in a to-do, like "put this on Thursday at 3 and invite Sam". The to-do shows every guest with their name and address, and the button says how many: **Add and invite 2**. Google emails them the invitation once you approve, not before. If the event's guests, time or title changed since, nothing goes out: the to-do says so, and you ask for it again.
+This needs a sign-in that may write. Ask for it in a to-do, like "put this on Thursday at 3 and invite Sam". The to-do shows every guest with their name and address, and the button says how many: **Add and invite 2**. Google emails them the invitation once you approve, not before. If the event's guests, time or title changed since, nothing goes out: the to-do says so, and you ask for it again.
 
 - It can also add guests to an event you organize, or take them off. On an event that has guests already, nothing else changes from a to-do.
 - Guests are people from the to-do's messages, or someone you name or type the address of. When someone has two addresses, or two people have the same name, it asks you which one.
 - Several events at once, up to 12, are one list with one button, like **Add 9 events and invite 2**. The list names every date. If one doesn’t work, its line says why, and the button offers only that one again.
 - When the event is on your calendar already with some of those guests, it offers to add the others to it, so nobody is invited twice.
 - In [Talk](talk-live.md), the question names the guests and you answer yes. More than five guests wait on the screen.
-- It works on your own calendar, when the sign-in may write. On a calendar someone shared with you, it offers the event without guests and says so. Outlook calendars can't be changed from The Machine.
+- It works on your own calendar. On a calendar someone shared with you, it offers the event without guests and says so. Outlook calendars can't be changed from The Machine.
 
 ## Connect it
 

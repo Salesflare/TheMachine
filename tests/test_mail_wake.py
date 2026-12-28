@@ -88,7 +88,7 @@ class Rounds(unittest.TestCase):
         self.graph.fail['subscriptions.create'] = ms_graph.GraphError('outlook', 403)
         with self.assertLogs('personal-assistant', 'INFO') as logged:
             self.assertIn('retry_at', self.run_at(NOW)['work-outlook'])
-        self.assertIn('mail wake account=work-outlook error=outlook', logged.output[0])
+        self.assertIn('mail wake account=work-outlook error=outlook', '\n'.join(logged.output))
         self.run_at(NOW + dt.timedelta(hours=1))
         self.assertEqual(len(self.graph.calls), 1)  # backing off: no new try yet
         del self.graph.fail['subscriptions.create']

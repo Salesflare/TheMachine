@@ -112,6 +112,11 @@ try{
   await page.waitForFunction(()=>calNote.data.notes?.by==='owner');
   assert.equal(posts.at(-1).field,'notes');assert.equal(await page.locator('#cal-v-notes-by').textContent().then(t=>t.startsWith('Added by you')),true);
   await page.keyboard.press('Escape');
+  // Words not saved yet outlive Esc: back in the form with their meeting, in no other, and gone after Cancel
+  await view(page,201);await page.locator('#cal-v-tr-edit').evaluate(b=>b.click());await page.locator('#cal-v-tr-text').fill('A long transcript, pasted');await page.evaluate(()=>$('#cal-view').close());
+  await view(page,203);assert.ok(!await shown(page,'#cal-v-tr-text'));await page.evaluate(()=>$('#cal-view').close());
+  await view(page,201);assert.equal(await page.locator('#cal-v-tr-text').inputValue(),'A long transcript, pasted');assert.ok(await shown(page,'#cal-v-tr-text'));
+  await page.locator('#cal-v-tr-cancel').click();await page.evaluate(()=>$('#cal-view').close());await view(page,201);assert.ok(!await shown(page,'#cal-v-tr-text'));await page.keyboard.press('Escape');
   // Zoom's alone: both fields show it, marked From Zoom, with Add to put the owner's own next to it
   await view(page,202);
   assert.ok(!await shown(page,'#cal-v-notes-body'));assert.ok(await shown(page,'#cal-v-notes-zoom'));assert.ok(await shown(page,'#cal-v-notes-add'));

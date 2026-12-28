@@ -13,7 +13,7 @@ function stickToBottom(sc,content){
 }
 
 // Use the dashboard's refresh rhythm. Each open view has one request in flight, paging from the last event it drew.
-const threadReaders=new Map();
+const threadReaders=self.threadReaders=new Map();
 self.threadRefresh=()=>{if(!document.hidden)for(const read of threadReaders.values())read()};
 function followThread(d,sc,content,anchor,last,draw,key='event='+anchor){
  threadReaders.get(d)?.stop();

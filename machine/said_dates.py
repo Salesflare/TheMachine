@@ -45,7 +45,8 @@ def _near(month, day, today, year=None):
 def dates(text, today):
     """[(where it stands, the date, the weekday said with it or None, the words)]"""
     out, near = [], _near
-    if any(int(y) not in (today.year, today.year + 1) for y in re.findall(r'\b(?:19|20)\d\d\b', text)):  # it speaks of other years
+    past = (today - dt.timedelta(days=FAR)).year  # last year still counts while its end is near: "invoice 2026-114, due January 20"
+    if any(not past <= int(y) <= today.year + 1 for y in re.findall(r'\b(?:19|20)\d\d\b', text)):  # it speaks of other years
         near = lambda month, day, on, year=None: _near(month, day, on, year) if year else None  # noqa: E731
     for m in DATE.finditer(text):
         word = (m['m1'] or m['m2']).lower()

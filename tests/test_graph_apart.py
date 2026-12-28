@@ -131,7 +131,7 @@ class Apart(unittest.TestCase):
                            sealer=store.sealer, protected=False)
         with self.assertLogs('personal-assistant', 'WARNING') as logs:
             self.assertIsNone(apart.run(broken, CONFIG, tg.NOW.isoformat(), set(), {}, history=True, lock_last=True))
-        self.assertIn('reason=child_exit', logs.output[0])
+        self.assertIn('reason=child_exit', '\n'.join(logs.output))
         self.assertNotIn('missing', logs.output[0])
 
     def test_a_child_the_kernel_stopped_is_not_built_again_here(self):
@@ -141,7 +141,7 @@ class Apart(unittest.TestCase):
         with mock.patch.object(subprocess, 'Popen', return_value=killed), self.assertLogs('personal-assistant', 'WARNING') as logs:
             with self.assertRaises(apart.Stopped):
                 apart.run(self.stores[0], CONFIG, tg.NOW.isoformat(), set(), {}, history=True, lock_last=True)
-        self.assertIn('reason=child_stopped code=-9', logs.output[0])
+        self.assertIn('reason=child_stopped code=-9', '\n'.join(logs.output))
         app = self.app()
         with mock.patch.object(apart, 'run', side_effect=apart.Stopped()), mock.patch.object(graph, 'build') as here:
             with self.assertRaises(apart.Stopped):

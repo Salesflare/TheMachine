@@ -187,7 +187,7 @@ class FirstPass(unittest.TestCase):
                 self.assertIsNone(self.run_step())
         self.assertEqual(len(calls), 1)
         self.assertEqual(len(said.records), 1)
-        self.assertIn('thinking=low', said.output[0])
+        self.assertIn('thinking=low', '\n'.join(said.output))
         # Another level (or model) for the small model: asked again
         with patch.object(first_pass_app, 'small_model', lambda config: ('openai/gpt-6-luna', 'off')):
             self.model({'m1': 'newsletter'})

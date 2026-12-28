@@ -157,6 +157,9 @@ try{
   // An overnight event keeps both dates; a title-only edit must not turn it into an invalid same-day event.
   calls=[];await page.locator('#calendar-view [data-cal-edit="206"]').first().click();
   assert.deepEqual([await page.locator('#cal-f-date').inputValue(),await page.locator('#cal-f-until').inputValue()],[day(1),day(2)]);
+  // Its end is the next day, so a new start leaves it alone
+  await page.locator('#cal-f-start').fill('22:30');await page.locator('#cal-f-start').dispatchEvent('change');assert.equal(await page.locator('#cal-f-end').inputValue(),'01:00');
+  await page.locator('#cal-f-start').fill('23:00');await page.locator('#cal-f-start').dispatchEvent('change');
   await page.locator('#cal-f-title').fill('Overnight visit confirmed');
   await page.locator('#cal-dialog [type="submit"]').click();await page.locator('#cal-dialog').waitFor({state:'hidden'});
   assert.deepEqual({...writes()[0].args,request_id:0},{request_id:0,op:'update',event:206,title:'Overnight visit confirmed'});
@@ -233,6 +236,9 @@ try{
   await context.close()}
  // From another page, before the Calendar was opened: the "+" menu's New event (last there) asks for the calendars first
  {const {context,page}=await open(390,844);await context.clock.setFixedTime(at(0,22,30));
+  // No answer (offline): it says that, never that there is no calendar to change
+  await page.route('**/api/calendar?*',r=>r.abort());await page.evaluate(()=>calNew());
+  await page.locator('#toast.show').waitFor();assert.doesNotMatch(await page.locator('#toast').textContent(),/No calendar/);await page.unroute('**/api/calendar?*');
   await page.locator('#new-card-top').click();await page.locator('#new-menu:not([hidden])').waitFor();
   assert.equal(await page.locator('#new-menu button').last().textContent(),'New event');
   await page.locator('#new-menu [data-new-what="event"]').click();await page.locator('#cal-dialog').waitFor({state:'visible'});

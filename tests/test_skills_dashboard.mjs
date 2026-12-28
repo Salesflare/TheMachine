@@ -133,6 +133,11 @@ try{
  assert.equal(await page.locator('#skill-name').inputValue(),example.name);
  assert.equal(await page.locator('#skill-body').inputValue(),BODY);
  await page.locator('#skill-name').fill('ab');
+ // New skill over one that isn't saved asks first; no: what was typed stays
+ await page.evaluate(()=>{window.asks=[];window.wasConfirm=window.confirm;window.confirm=m=>(window.asks.push(m),false)});
+ await page.locator('#skill-new').click();
+ assert.equal(await page.locator('#skill-name').inputValue(),'ab');
+ assert.deepEqual(await page.evaluate(()=>{window.confirm=window.wasConfirm;return window.asks}),['Close without saving your changes?']);
  await page.locator('#skill-save').click();
  await page.locator('#skill-error',{hasText:'3 to 60'}).waitFor();
  await page.locator('#skill-name').fill(example.name);

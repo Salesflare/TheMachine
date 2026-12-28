@@ -1180,7 +1180,7 @@ class RelayRestart(unittest.TestCase):
             stop.wait = lambda seconds: None
             with self.assertLogs('personal-assistant', 'ERROR') as logs:
                 box.run(stop)
-        self.assertIn('fleet error=ValueError at=step:', logs.output[0])
+        self.assertIn('fleet error=ValueError at=step:', '\n'.join(logs.output))
         self.assertNotIn('not a number', logs.output[0])
 
 if __name__ == '__main__':
