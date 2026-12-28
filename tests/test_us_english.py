@@ -52,6 +52,8 @@ ALLOWED = [
     ('evals/pages/requests-final.json', 'mes organisations par secteur'),  # French
     ('evals/pages/requests-final-2.json', 'favourite'),  # its writer's own words, measured as they are
     ('evals/chat-plans/two-plans/cases.json', 'cancelled'), ('evals/chat-plans/two-plans-2/cases.json', 'cancelled'),  # their writers' own words, frozen before its first run (evals/chat-plans/FROZEN)
+    ('evals/school-days/school-a/cases.json', 'programme'), ('evals/school-days/school-a/cases.json', 'theatre'),  # French, and its writer's own words, frozen (evals/school-days/FROZEN)
+    ('evals/school-days/school-b/cases.json', 'Centre'), ('evals/school-days/school-b/cases.json', 'organisée'),
     ('q3.json', 'Earl Grey'),  # a tea's name, in evals/todo-quality's frozen held-out set
 ]
 
