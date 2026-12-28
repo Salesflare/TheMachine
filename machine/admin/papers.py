@@ -108,7 +108,8 @@ SHARED_SITES = frozenset((*PAYERS, 'gmail.com', 'outlook.com',
                           'hotmail.com', 'icloud.com', 'yahoo.com', 'shopifyemail.com', 'sendgrid.net', 'mailchimp.com', 'quickbooks.com', 'intuit.com', 'xero.com'))
 
 ROLES = ('order', 'invoice', 'receipt', 'refund', 'parcel', 'warranty', 'contract', 'notice', 'return', 'canceled')
-ABOUT = ('purchase', 'subscription', 'utility')
+ABOUT = ('purchase', 'subscription', 'utility', 'document')
+DOCUMENTS = ('voucher', 'inspection', 'certificate')
 UTILITIES = ('electricity', 'gas', 'energy', 'water', 'internet', 'phone', 'tv', 'heating', 'waste', 'other')
 STATES = ('shipped', 'out', 'pickup', 'delayed', 'problem', 'delivered', 'returned')
 PERIODS = ('week', 'month', 'quarter', 'halfyear', 'year')
@@ -331,7 +332,8 @@ For each message list its papers, mostly one, at most {PAPERS}; an empty list fo
 
 A paper has these fields. Copy names and numbers exactly as the message writes them, never translate or guess, and leave a field out when the message doesn't say it.
 - role: order (an order confirmed), invoice (asks for or lists an amount, no word that it was paid), receipt (says the money was paid or charged), refund, parcel (a shipment or delivery), warranty, contract (terms or start of a subscription or utility), notice (a renewal, a price change, a trial or contract that ends, a meter reading, an advance changed), return (how to send it back), canceled.
-- about: purchase (bought once), subscription (software, media, membership, insurance: paid again and again), utility (energy, water, internet, phone).
+- about: purchase (bought once), subscription (software, media, membership, insurance: paid again and again), utility (energy, water, internet, phone), document (something of the owner's that counts until a day).
+- document, only when about is document: voucher (a gift card, store credit or prepaid visits worth money, given back or paid for; never a discount, a percentage off or a code from an ad), inspection (a car, boiler or installation was checked, and has to be again), certificate (the owner's own certificate, permit or license). Its role is notice, contract its number, plan what it is called or for, total what a voucher is worth, ends the last day it counts or the next check is due.
 - supplier: the shop or company it was bought from, not the payment service, marketplace carrier or parcel company. carrier: the parcel company.
 - order, invoice, customer, contract: those numbers. plan: the name of the subscription or tariff.
 - date: the day of the order, invoice or payment. total and currency: the whole amount with tax, digits with a point ("1234.50") and the three-letter code when the message has it, else the sign as written ("$", "kr"): never leave an amount out because the currency is unclear. seller_at: the shop's own address or VAT number as written, never the buyer's or the delivery address. For a refund: what comes back. For a yearly or final bill: what that whole time cost, not what is left to pay after the advances.
@@ -339,8 +341,8 @@ A paper has these fields. Copy names and numbers exactly as the message writes t
 - billed: the name or company it is billed to. company: true when that is a company or shows its VAT number.
 - parcels: [{{"number": tracking number, "state": shipped | out (for delivery today) | pickup (waits at a pickup point) | delayed | problem | delivered | returned, "expected": day it should come, "code": pickup code, "until": last day to pick it up, "place": pickup point}}]. Also in an order or receipt that says when it will come: then "expected" alone.
 - return_by: last day to send it back; or return_days: that number of days, with return_from: order or delivery. The same with warranty_until; or warranty_months, with warranty_from.
-- For a subscription or utility: period (what one payment covers: week, month, quarter, halfyear or year), next (day the next payment is taken, also of this invoice when it still has to be), ends (day it ends or a trial ends), trial: true, notice_by (last day to cancel), new_price with new_from (a price that changes).
-- For a utility: utility ({', '.join(UTILITIES)}), address (where it is delivered), meter (meter or EAN number), usage with unit and usage_from, usage_to (what was used in that time), settlement: true for a yearly or final bill of what was really used, advance: true for a fixed amount paid ahead.
+- For a subscription or utility: period (what one payment covers: week, month, quarter, halfyear or year), next (day the next payment is taken, also of this invoice when it still has to be), ends (day it ends or a trial ends), trial: true, notice_by (last day to cancel), new_price with new_from (a price that changes). Never work out ends or notice_by from a term yourself; give the term: starts (day it starts), term {{"months": 12, "says": "one year"}} (how long it runs at least), notice {{"months": 2, "says": "two months"}} or with "days" (how long before the end it must be canceled), "says" copied from the message, renews: true (goes on by itself for another term).
+- For a utility: utility ({', '.join(UTILITIES)}), address (where it is delivered), meter (meter or EAN number), power (the contracted power with its unit, "9 kVA"), usage with unit and usage_from, usage_to (what was used in that time), settlement: true for a yearly or final bill of what was really used, advance: true for a fixed amount paid ahead.
 Days are "YYYY-MM-DD"; work out "tomorrow" or a day without a year from the day it was sent.
 
 Answer: {{"<id after MAIL>": [{{"role": "...", ...}}], ...}} with every message's id.
@@ -411,7 +413,11 @@ def checked(x, m, said, owner=''):
     p['parcels'] = _parcels(x, m, said, sent)
     p.update(_until(x, 'return', said, sent, 400, 'return_days', 400))
     p.update(_until(x, 'warranty', said, sent, 366 * 40, 'warranty_months', 480))
-    if about != 'purchase':
+    if about == 'document':
+        if x.get('document') not in DOCUMENTS:
+            return None
+        p.update(document=x['document'], ends=said.day(x.get('ends'), sent, before=31, after=366 * 40))
+    elif about != 'purchase':
         p.update(_contract(x, said, sent, currency, refs))
     p = {k: v for k, v in p.items() if v not in (None, '', [], False)}
     telling = {'total', 'order', 'invoice', 'items', 'parcels', 'contract', 'customer', 'warranty_until', 'warranty_months', 'return_by', 'return_days',
@@ -486,10 +492,25 @@ def _contract(x, said, sent, currency, refs):
            'new_from': said.day(x.get('new_from'), sent, before=31, after=400), 'utility': _code(x.get('utility'), UTILITIES),
            'address': said.name(x.get('address'), 160), 'meter': said.reference(x.get('meter'), least=5), 'usage': usage,
            'settlement': x.get('settlement') is True, 'advance': x.get('advance') is True}
+    out.update(starts=said.day(x.get('starts'), sent, before=1200, after=400), renews=x.get('renews') is True, **_term(x.get('term'), 'term', said, 120), **_term(x.get('notice'), 'notice', said, 12))
+    power = re.fullmatch(r'([\d.,]*\d)\s*([^\W\d_]{1,6})', str(x.get('power') or '').strip())
+    if power and (much := said.number(power[1])) and said.name(power[2], 6):
+        out['power'] = f'{much} {power[2]}'
     if usage:
         out.update(unit=said.name(unit, 12), usage_from=said.day(x.get('usage_from'), sent, before=800, after=0),
                    usage_to=said.day(x.get('usage_to'), sent, before=400, after=31))
     return out
+
+
+def _term(value, what, said, most):
+    """A length of time: its number stands in the mail, or the words it is written with do ("twee maanden"), in any language."""
+    if not isinstance(value, dict):
+        return {}
+    for unit, top in (('months', most), ('days', most * 31)):
+        count = str(value.get(unit) or '')
+        if count.isdigit() and 0 < int(count) <= top and (said.number(count) or unit == 'months' and int(count) % 12 == 0 and said.number(int(count) // 12) or said.name(value.get('says'), 60)):
+            return {f'{what}_{unit}': int(count)}
+    return {}
 
 
 # ------------------------------------------------------------------------------------------------- kept

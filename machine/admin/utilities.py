@@ -29,7 +29,7 @@ RULES = '''Check whether the owner can get a better deal for this contract. The 
 - First find out how it works where they live: whether they can choose a supplier there, the regulator's or another official or independent comparison site, and where they can see their own usage. Use official sources and name them. A site that earns from switches only when there is no official or independent one, and say that it does. When they can't choose at all, that is the answer: say so in one line and stop.
 - Start from the facts below and the messages of this to-do. Get missing usage from the owner's usage portal when they are signed in there or can be. Never make up a number: when the comparison site has to estimate, say so.
 - What only the owner knows and changes the outcome for this kind of contract (for energy: solar panels or a battery, a heat pump, charging a car at home, a big change next year) is asked once, in one short question they can skip, and only when neither the facts, their messages nor a full year of usage already answer it.
-- Fill in the comparison without a phone number or an email address. Compare what a whole year costs, with the current contract on the same site, and say which discounts end.
+- Fill in the comparison without a phone number or an email address, and refuse its cookies. Official sites often ask what the bill says and the facts may lack: the contracted power, one rate or day and night, the use per rate. Take those from the messages; a site's own default is an assumption to name. Compare what a whole year costs, with the current contract on the same site, and give the second year's cost too when a discount ends.
 - Show at most three offers, each with its yearly cost and a link, what was assumed, and what switching costs or risks (an exit fee, the last day to cancel). When the difference is small or not sure, say that staying is fine. When the site can't be finished, give the link and the owner's numbers ready to fill in.
 - Never sign up, switch, cancel or accept terms, also not as a step to confirm: the owner does that themselves.'''
 
@@ -123,6 +123,6 @@ def lines(db, suggestion_id, wish=''):
 
 
 def _facts(row):
-    keep = ('supplier', 'plan', 'utility', 'numbers', 'address', 'meter', 'price', 'currency', 'period', 'usage', 'ends', 'notice_by', 'change')
+    keep = ('supplier', 'plan', 'utility', 'numbers', 'address', 'meter', 'power', 'price', 'currency', 'period', 'usage', 'ends', 'notice_by', 'renews', 'change')
     yearly = row.get('yearly')
     return {**{k: row[k] for k in keep if row.get(k)}, **({'a_year': {'total': yearly['total'], 'currency': yearly['currency'], 'from': 'the last yearly bill' if yearly['how'] == 'settlement' else 'its payments, worked out'}} if yearly else {})}

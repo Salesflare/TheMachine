@@ -7,7 +7,7 @@ import datetime as dt
 import json
 
 from machine import owner_name
-from machine.admin import find, lines, manuals, own, papers, rows, sieve, subs
+from machine.admin import documents, find, lines, manuals, own, papers, rows, sieve, subs
 from machine.routines import subscriptions
 from machine.admin.checks import plain
 from machine.graph import core as graph
@@ -113,7 +113,7 @@ def reading(db, stamp):
 def shown(db, stamp):
     """The page as it opens."""
     today = stamp[:10]
-    return {'today': today, **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': subs.section(db, today, FIRST), 'all': listed(db), 'reading': reading(db, stamp)}
+    return {'today': today, **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': subs.section(db, today, FIRST), 'docs': documents.section(db, today, FIRST), 'all': listed(db), 'reading': reading(db, stamp)}
 
 
 def files(db, row_id):
@@ -173,6 +173,8 @@ def act(app, args, stamp):
                 return section(db, args['kind'], stamp[:10])
             if op == 'section' and args.get('kind') == 'subs':
                 return subs.section(db, stamp[:10], SECTION)
+            if op == 'section' and args.get('kind') == 'docs':
+                return documents.section(db, stamp[:10], SECTION)
             if op == 'search':
                 return search(db, str(args.get('text') or '')[:200])
             if op == 'files':
@@ -186,7 +188,7 @@ def act(app, args, stamp):
             db.execute('BEGIN IMMEDIATE')
             done = subs.off(db, row_id, op == 'off')
         return {'done': done, **({'undo': row_id} if done and op == 'off' else {})}
-    if op == 'off' and args.get('kind') in (*lines.KINDS, 'subs', 'all'):
+    if op == 'off' and args.get('kind') in (*lines.KINDS, 'subs', 'docs', 'all'):
         return change(app, row_id, None if args['kind'] == 'all' else {'hide_' + args['kind']: True}, stamp)
     if op == 'details':
         with app.store.connect() as db:

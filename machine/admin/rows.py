@@ -1,4 +1,4 @@
-"""Admin's rows: one per purchase (admin_buys) and one per subscription or utility contract (admin_contracts), worked out by
+"""Admin's rows: one per purchase (admin_buys) and one per subscription, utility contract, voucher, inspection or certificate (admin_contracts), worked out by
 plain code from the papers (machine/admin/papers.py). They can be thrown away and made again: only the papers and the owner's
 corrections (admin_said) are kept knowledge.
 
@@ -35,7 +35,7 @@ MONTHS = {'month': 1, 'quarter': 3, 'halfyear': 6, 'year': 12}
 A_YEAR = {'week': 52, 'month': 12, 'quarter': 4, 'halfyear': 2, 'year': 1}
 GAPS = (('week', 6, 8), ('month', 26, 35), ('quarter', 85, 97), ('halfyear', 175, 190), ('year', 350, 380))  # days between payments
 FIELDS = ('supplier', 'total', 'currency', 'bought_on', 'side', 'items', 'return_by', 'warranty_until', 'serial', 'paid', 'plan', 'period', 'price',
-          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept', 'hide_subs', 'manual', 'arrived', 'files', 'unfile')  # what the owner can set
+          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept', 'hide_subs', 'hide_docs', 'manual', 'arrived', 'files', 'unfile')  # what the owner can set
 CORRECTIONS = ('set', 'apart', 'with', 'not')
 
 
@@ -410,19 +410,20 @@ def _contract(db, g, area, shops, today):
     charges = sorted(charges.values(), key=lambda c: c['on'])
     charges = [{k: v for k, v in c.items() if k not in ('role', 'number') and v} for c in charges]
     period, how = _period(papers, charges)
+    until = _runs(papers, period, today)
     stated = _last(papers, 'next')
     following = {'day': stated, 'how': 'stated'} if stated and stated >= today else None
     if not following and period and charges:
         following = {'day': _after(charges[-1]['on'], period).isoformat(), 'how': 'worked out'}
     over = bool(following and following['how'] == 'worked out' and _after(following['day'], period).isoformat() < today)  # a payment that never came
-    ends, ending = _last(papers, 'ends'), next((p for p in reversed(papers) if p.get('ends')), {})
+    ending = next((p for p in reversed(papers) if p.get('ends')), {})
     last = charges[-1] if charges else {}
     measured = next((p for p in reversed(papers) if p.get('usage')), None)
     row = {'supplier': _last(papers, 'supplier') or '', 'plan': _last(papers, 'plan'), 'utility': _last(papers, 'utility'), 'numbers':
            {k: _last(papers, k) for k in ('contract', 'customer') if _last(papers, k)}, 'price': last.get('total') or _last(papers, 'total'),
            'currency': last.get('currency') or _last(papers, 'currency'), 'period': period, 'period_by': how, 'next': None if over else following, 'charges': charges[-CHARGES:], 'more': len(charges) > CHARGES,
-           'ends': ends, 'trial': bool(ending.get('trial')), 'notice_by': _last(papers, 'notice_by'), 'canceled': papers[-1]['role'] == 'canceled', 'quiet': over,
-           'address': _last(papers, 'address'), 'meter': _last(papers, 'meter'),
+           **until, 'trial': bool(ending.get('trial')) and until['ends'] == ending['ends'], 'canceled': papers[-1]['role'] == 'canceled', 'quiet': over,
+           'address': _last(papers, 'address'), 'meter': _last(papers, 'meter'), 'power': _last(papers, 'power'),
            'usage': measured and {k: measured[k] for k in ('usage', 'unit', 'usage_from', 'usage_to') if measured.get(k)},
            'yearly': _yearly(papers, charges, period), **_side(papers, area), 'papers': _evidence(papers[-60:])}
     change = next((p for p in reversed(papers) if p.get('new_price')), None)
@@ -431,6 +432,55 @@ def _contract(db, g, area, shops, today):
     number = row['numbers'].get('contract') or row['numbers'].get('customer')
     tail = f"{bare(number)}|{bare(row.get('meter')) if not row['numbers'].get('contract') else ''}|{g.utility}|{'' if row['numbers'].get('contract') else plain(row['plan']).casefold()}" if number else None
     return _row_id(db, 'c', g, tail, area), kind, {k: v for k, v in row.items() if v not in (None, [], {}, False)}
+
+
+def _runs(papers, period, today):
+    """{'ends', 'notice_by', 'renews', 'notice', 'worked'}: the end and the last day to cancel as a message says them, else worked out from its terms (`worked`
+    names those). One that goes on by itself has the end of the term it is in now; past a minimum term there is no end left."""
+    p = next((p for p in reversed(papers) if p.get('ends') or p.get('term_months') and _last(papers, 'starts')), None)
+    ends, stated = p and p.get('ends'), _last(papers, 'notice_by')
+    renews = any(x.get('renews') for x in papers)
+    notice = next(({k: x[f'notice_{k}'] for k in ('months', 'days') if x.get(f'notice_{k}')} for x in reversed(papers) if x.get('notice_months') or x.get('notice_days')), None)
+    worked = []
+    if p and not ends:
+        ends = (months_on(_day(p.get('starts') or _last(papers, 'starts')), p['term_months']) - dt.timedelta(days=1)).isoformat()
+        worked = ['ends']
+    again = _last(papers, 'term_months') or (12 if period == 'year' else None)
+    if ends and ends < today and renews and again:
+        first, n = _day(ends) + dt.timedelta(days=1), 0  # by the day after, so the last day of a month stays that
+        while ends < today:
+            n += again
+            ends = (months_on(first, n) - dt.timedelta(days=1)).isoformat()
+        worked = ['ends']
+    if worked and ends < today:
+        ends = None
+    if notice and ends and (not stated or stated < today):
+        day = months_on(_day(ends) + dt.timedelta(days=1), -notice['months']) - dt.timedelta(days=1) if notice.get('months') else _day(ends) - dt.timedelta(days=notice['days'])
+        if day.isoformat() >= today:
+            stated, worked = day.isoformat(), [*worked, 'notice_by']
+    return {'ends': ends, 'notice_by': stated, 'renews': renews, 'notice': notice, 'worked': worked}
+
+
+def _group_documents(papers, apart, along):
+    """One per voucher, inspection or certificate: by its number, else from the same sender with the same last day."""
+    out = []
+    for p in papers:
+        g = _Group(p)
+        into = None if p['event'] in apart else next((h for h in out if h.suppliers & g.suppliers and h.papers[0]['document'] == p['document'] and h.papers[0]['event'] not in apart and (
+            h.numbers['contract'] & g.numbers['contract'] or not (h.numbers['contract'] and g.numbers['contract']) and p.get('ends') and p['ends'] == _last(h.papers, 'ends'))), None)
+        if into is None:
+            out.append(g)
+        else:
+            into.take(g)
+    return _along(out, along)
+
+
+def _document(db, g, area):
+    papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
+    number, worth = _last(papers, 'contract'), next((p for p in reversed(papers) if p.get('total')), {})
+    row = {'document': papers[0]['document'], 'supplier': _last(papers, 'supplier') or '', 'plan': _last(papers, 'plan'), 'number': number, 'ends': _last(papers, 'ends'),
+           'price': worth.get('total'), 'currency': worth.get('currency'), 'canceled': papers[-1]['role'] == 'canceled', **_side(papers, area), 'papers': _evidence(papers[-60:])}
+    return _row_id(db, 'd', g, number and f"{row['document']}|{bare(number)}", area), {k: v for k, v in row.items() if v not in (None, [], {}, False)}
 
 
 # ------------------------------------------------------------------------------------------------- the owner's word
@@ -601,7 +651,10 @@ def _worked_out(db, refs, areas, today):
         for g in _group_buys([p for p in papers if p['about'] == 'purchase'], apart, along):
             row_id, row = _buy(db, g, area, shops, clear)
             rows.append({'id': row_id, 'kind': 'purchase', 'row': row, 'events': {p['event'] for p in g.papers}})
-        for g in _group_contracts([p for p in papers if p['about'] != 'purchase'], apart, along):
+        for g in _group_documents([p for p in papers if p['about'] == 'document'], apart, along):
+            row_id, row = _document(db, g, area)
+            rows.append({'id': row_id, 'kind': 'document', 'row': row, 'events': {p['event'] for p in g.papers}})
+        for g in _group_contracts([p for p in papers if p['about'] not in ('purchase', 'document')], apart, along):
             row_id, kind, row = _contract(db, g, area, shops, today)
             rows.append({'id': row_id, 'kind': kind, 'row': row, 'events': {p['event'] for p in g.papers}})
     seen = set()
@@ -629,6 +682,12 @@ def _differences(db, rows, events):
     return writes, sorted(old.keys() - {r['id'] for r in rows})
 
 
+def _look_on(row):
+    """The day a contract has to be worked out again (passed): its next payment, or an end that moves on or falls away then."""
+    moves = row.get('ends') if row.get('renews') or 'ends' in row.get('worked', ()) else None
+    return min(filter(None, ((row.get('next') or {}).get('day'), moves)), default=None)
+
+
 def _write(db, r):
     row = r['row']
     db.execute('DELETE FROM admin_uses WHERE row_id=?', (r['id'],))  # its row goes with them
@@ -637,6 +696,6 @@ def _write(db, r):
         lines.write(db, r['id'], row)
     elif not r.get('gone'):
         db.execute('INSERT INTO admin_contracts(id,kind,next_on,ends_on,said) VALUES(?,?,?,?,?)',
-                   (r['id'], r['kind'], (row.get('next') or {}).get('day'), row.get('ends'), r['text']))
+                   (r['id'], r['kind'], _look_on(row), row.get('ends'), r['text']))
     # what it rests on stays noted for one the owner took out too, so it isn't made again and goes with its messages
     db.executemany('INSERT INTO admin_uses(event_id,row_id) VALUES(?,?)', [(e, r['id']) for e in sorted(r['events'])])

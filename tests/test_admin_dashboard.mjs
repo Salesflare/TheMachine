@@ -41,7 +41,7 @@ try{
   assert.equal(await page.locator('#tab-admin').getAttribute('hidden'),'');assert.equal(posts.length,0);assert.ok(await page.locator('#admin').isHidden());
   on=true;data=household();await open();
   assert.equal(await page.locator('#page-head .page-title').innerText(),'Admin');assert.equal(await page.title(),'The Machine · Admin');assert.equal(await page.locator('#tab-admin .nl').textContent(),'Admin');
-  assert.deepEqual(await page.locator('.pu h3').evaluateAll(l=>l.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['On its way 4','Can be returned 3','Under warranty 5','Subscriptions and contracts 6 About €1,403 and $144 a year','All purchases']);
+  assert.deepEqual(await page.locator('.pu h3').evaluateAll(l=>l.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['On its way 4','Can be returned 3','Under warranty 5','Subscriptions and contracts 6 About €1,403 and $144 a year','Vouchers, inspections and certificates 3','All purchases']);
   // each line says one thing, one value
   const says=async(kind,name)=>(await line(kind,name).first().innerText()).replace(/·/g,'').replace(/\s+/g,' ').trim();
   assert.equal(await says('way','Floor lamp'),'Floor lamp Nordlys Home At Corner Kiosk, code 4821 Pick up by Sat, Jan 2');
@@ -117,8 +117,12 @@ try{
   await toView(line('subs','Streamly'));await shot('subscription');await press(film.getByText('Cancel it'));await film.getByText('Review and send').waitFor();assert.equal(posts.at(-1).choice,'cancel');
   assert.equal(await film.getByText('Open their cancel page').getAttribute('href'),'https://streamly.example/cancel');assert.match(await says('subs','Streamly'),/Canceling/);await shot('cancel');
   await press(film.getByText('Undo'));await film.getByText('Keep',{exact:true}).waitFor();await press(film.getByText('Keep',{exact:true}));await film.getByText('Kept',{exact:true}).waitFor();await press(line('subs','Streamly').locator('.pu-t'));
-  await press(line('subs','Wattly').locator('.pu-t'));const wattText=(await line('subs','Wattly').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['A year €1,184.20 last yearly bill','Contract ends','Used 3,480 kWh','771200'])assert.ok(wattText.includes(part),part+' in '+wattText);
+  await press(line('subs','Wattly').locator('.pu-t'));const wattText=(await line('subs','Wattly').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['A year €1,184.20 last yearly bill','Contract ends','Contracted power 9.2 kVA','Used 3,480 kWh','771200'])assert.ok(wattText.includes(part),part+' in '+wattText);
   assert.equal(await line('subs','Wattly').getByText('Keep',{exact:true}).count(),0);await press(line('subs','Wattly').locator('.pu-t'));
+  // what counts until a day: a voucher with its worth, and I used it takes it off
+  assert.equal(await says('docs','Boiler'),'Boiler inspection Inspection Morel Heating Check again by Jan 18');assert.equal(await says('docs','Harbor'),'Harbor Books Voucher Valid until Jun 20 €50.00');
+  await press(line('docs','Harbor').locator('.pu-t'));const gift=(await line('docs','Harbor').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['Worth €50.00','HB-4471','Valid until','I used it','Not right'])assert.ok(gift.includes(part),part+' in '+gift);
+  await toView(line('docs','Harbor'));await shot('voucher');await press(line('docs','Harbor').getByText('I used it'));await quiet(page);assert.equal(posts.findLast(p=>p.op==='off').kind,'docs');assert.equal(await line('docs','Harbor').count(),0);await open();
   // refused: it comes back, with the error
   fails=true;await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await quiet(page);fails=false;await open();
   // what isn't sure is settled in the opened line
