@@ -814,6 +814,8 @@ class CardActionsApp:
         terminal_job=None
         files=args.get('files') if owner_dashboard and args.get('choice')=='other' else None  # added in the chat's composer
         feedback=args.get('feedback', '')
+        if isinstance(feedback,str) and len(feedback) > decision_rows.SAID_MAX:
+            raise OwnerError(i18n.t('That is too long for one message: 20,000 characters at most. Add it as a file instead.'))
         if files and isinstance(feedback,str) and not feedback.strip():
             feedback=CHAT_FILES_ONLY[len(files)>1]
         if args.get('choice') == 'retry' and hasattr(self, 'fresh_signin') and isinstance(args.get('suggestion_id'), str):

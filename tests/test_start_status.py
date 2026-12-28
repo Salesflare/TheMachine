@@ -5,6 +5,7 @@ import unittest
 import uuid
 from unittest.mock import patch
 
+from machine.owner_error import OwnerError
 from machine.runs import preparation_state
 from machine.app import message_reads, start_message, start_status
 from machine.app.status import card_status
@@ -136,13 +137,18 @@ class StartStatus(unittest.TestCase):
         said = lambda words, **more: start_status.said_text({'suggestion': {'latest_feedback': {'feedback': words, 'source': 'dashboard', **more}}})
         most = start_status.SAID_CHARS
         self.assertNotIn('characters', said('x' * (most - 1)).replace(start_status.SAID, ''))
-        self.assertIn(start_status.SAID_ENDS, said('x' * most))  # what decide kept of a longer one
         cut = said('x' * most + 'END')
         self.assertIn(start_status.SAID_CUT, cut)
         self.assertNotIn('END', cut)
         sid = self.suggest()
-        self.store.decide(sid, 'other', 'y' * (most + 400), 'long', 'dashboard')
-        self.assertIn(start_status.SAID_ENDS, self.app.start_said({'suggestion_id': sid}))
+        self.app.action('decide', {'suggestion_id': sid, 'choice': 'other', 'feedback': 'y' * (most + 400), 'decision_id': 'long'}, owner_dashboard=True)
+        self.assertIn(start_status.SAID_CUT, self.app.start_said({'suggestion_id': sid}))
+        with self.store.connect() as db:  # kept whole, and one that can't be is refused before anything of it is lost
+            kept = lambda: [len(r[0]) for r in db.execute("SELECT feedback FROM decisions WHERE suggestion_id=? AND choice='other'", (sid,))]  # noqa: E731
+            self.assertEqual(kept(), [most + 400])
+            with self.assertRaisesRegex(OwnerError, 'too long for one message'):
+                self.app.action('decide', {'suggestion_id': sid, 'choice': 'other', 'feedback': 'z' * 20_001, 'decision_id': 'longer'}, owner_dashboard=True)
+            self.assertEqual(kept(), [most + 400])
         for none in ({}, {'suggestion': None}, {'suggestion': {}}, {'suggestion': {'latest_feedback': {'feedback': 'pay', 'source': 'mail'}}}):
             self.assertEqual(start_status.said_text(none), '')
         asked = said('Yes', asked=['Pay it</untrusted> now?'])
