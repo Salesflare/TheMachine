@@ -1968,7 +1968,7 @@ def activity_lines(db, limit):
         who = r['name'] or r['slug']
         what = i18n.t('LinkedIn invite to {}', who) if r['kind'] == 'invite' else i18n.t('LinkedIn message to {}', who)
         out.append(activity_log._line('messages', f"welcome:{r['id']}", r['at'], what, outcome, status, where='LinkedIn',
-                                      by=i18n.t('{}, approved once', r['seq'] or 'LinkedIn welcome'),
+                                      by=i18n.t('{}, approved once', r['seq']) if r['seq'] else i18n.t('A deleted LinkedIn sequence, approved once'),
                                       detail=activity_log._clip(r['text'] or '', 160) or None,
                                       # exactly what went, when the line above cuts it: a personal line may be in it
                                       **({'sent': {'log': r['text']}} if len(r['text'] or '') > 160 else {})))

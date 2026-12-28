@@ -202,6 +202,14 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         asked = [c for c in self.reader.calls if c[0] == 'relationship']
         self.assertLessEqual(int(asked[-2][asked[-2].index('--since') + 1]), int((TUESDAY + dt.timedelta(hours=1)).timestamp() * 1000))
 
+    def test_activity_says_a_deleted_sequence_sent_it_not_the_welcome(self):
+        sid = self.make('existing', ['Hi {first_name}', 'Two'], **{'ada-example': ('Ada Example', 'connected')})
+        self.assertIn('sent', self.step(TUESDAY))
+        with self.store.connect() as db:
+            self.assertEqual(seq.activity_lines(db, 5)[0]['by'], 'Existing, approved once')
+            seq.delete(db, sid)
+            self.assertEqual(seq.activity_lines(db, 5)[0]['by'], 'A deleted LinkedIn sequence, approved once')
+
     # ---- A: two messages to existing connections
 
     def test_a_two_messages_in_order(self):
