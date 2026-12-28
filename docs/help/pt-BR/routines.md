@@ -83,7 +83,7 @@ Recibos, pedidos e avisos de pagamento ficam de fora. E-mails recebidos por um e
 
 O que talvez mereça sua atenção fica em uma tarefa, com uma explicação curta para cada e-mail: algo da sua área, da imprensa, de um evento ou uma mensagem de alguém que realmente escreveu para você. Escolha **Spam** ou **Não é spam**. Novas mensagens são adicionadas à mesma tarefa enquanto ela estiver aberta. E-mails de pessoas que você conhece nunca são movidos, nem os recebidos por uma lista ou grupo.
 
-As mensagens movidas aparecem no cartão da rotina, em **Movido para spam**, das mais recentes para as mais antigas, por 30 dias: quem enviou, o assunto e o motivo. **Não é spam** devolve a mensagem à caixa de entrada e impede que as mensagens desse remetente sejam movidas novamente. Fazer isso na sua caixa de e-mail tem o mesmo efeito. Depois de marcar **Não é spam**, a rotina volta a perguntar sobre esse tipo de mensagem por uma semana.
+As mensagens movidas aparecem no cartão da rotina, em **Movido para spam**, das mais recentes para as mais antigas, por 30 dias: quem enviou, o assunto e o motivo. **Não é spam** devolve a mensagem à caixa de entrada e impede que as mensagens desse remetente sejam movidas novamente. Tirar a mensagem do spam na sua caixa de e-mail tem o mesmo efeito. Depois de marcar **Não é spam**, a rotina volta a perguntar sobre esse tipo de mensagem por uma semana.
 
 A rotina move no máximo 25 e-mails por dia e coloca o restante na tarefa. Não há notificação: o resumo da manhã informa em uma linha quantos e-mails foram movidos.
 

@@ -28,7 +28,7 @@ In een Slack-kanaal verschijnt het antwoord op de plek waar je je vraag stelde. 
 
 Iedereen krijgt alleen antwoorden van zijn eigen Machine.
 
-## Wat er gebeurt zonder dat je erom vraagt
+## Wat hij doet zonder het eerst te vragen
 
 The Machine beantwoordt vragen en past je to-do's aan als je dat vraagt. Er wordt niets naar iemand verstuurd zonder jouw toestemming: eerst laat The Machine je het volledige concept zien, en jij geeft goedkeuring voor dat bericht.
 

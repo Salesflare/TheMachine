@@ -133,9 +133,9 @@ Mit **ChatGPT nicht mehr verwenden** beendest du das. Die Einstellung bleibt auc
 
 Wenn du keine eigene KI hast oder auch deine eigene KI ihr Limit erreicht hat, wartet die Arbeit. Oben im Dashboard steht dann zum Beispiel: „Nutzungslimit von Included AI erreicht. Wird am 1. Jan. zurückgesetzt.“ Die Meldung kann ein oder zwei Minuten später erscheinen.
 
-ChatGPT teilt deiner Machine nicht mit, wenn dein Tarif wieder verfügbar ist. Deshalb wird dann keine Uhrzeit angezeigt. Deine Anfrage bleibt bestehen. In der Aufgabe steht: „Deine KI hat ihr Limit erreicht. Ich mache weiter, sobald wieder Kapazität da ist.“ Deine Machine prüft etwa alle halbe Stunde erneut und macht automatisch weiter.
+ChatGPT teilt deiner Machine nicht mit, wenn dein Tarif wieder verfügbar ist. Deshalb wird dann keine Uhrzeit angezeigt. Deine Anfrage bleibt bestehen. In der Aufgabe steht: „Deine KI ist am Limit. Ich mache weiter, sobald wieder Kapazität da ist.“ Deine Machine prüft etwa alle halbe Stunde erneut und macht automatisch weiter.
 
-Wenn deine ChatGPT- oder Claude-Anmeldung abläuft, wartet eine Aufgabe genauso und zeigt zum Beispiel: „Du bist bei ChatGPT abgemeldet. Melde dich wieder an, dann mache ich weiter.“ Deine Anfrage wird nicht verworfen.
+Wenn deine ChatGPT- oder Claude-Anmeldung abläuft, wartet eine Aufgabe genauso und zeigt zum Beispiel: „ChatGPT ist abgemeldet. Melde dich wieder an, dann mache ich weiter.“ Deine Anfrage wird nicht verworfen.
 
 ## Mit einem Ausweichmodell
 

@@ -67,7 +67,7 @@ Ces éléments s’affichent dans **Apprentissage**, sous **Ce que j’ai appris
 - Les sujets privés ne sont jamais conservés : santé, vie amoureuse, religion, politique, salaire, épargne ou dettes, mots de passe et codes, ou informations confiées en privé. Si l’un de ces éléments avait été conservé auparavant, il est supprimé une fois. **Modifications** indique leur nombre, avec la possibilité d’**Annuler**.
 - Jamais de tâche, de promesse ni de réponse. Ce qui est terminé le reste.
 
-Le traitement s’effectue en arrière-plan après le premier examen. Il attend qu’une vérification ou qu’une tâche soit en préparation, respecte les limites de votre forfait comme les autres tâches en arrière-plan et effectue au maximum 9 petites étapes par passage. `history_notes: false` dans le fichier de paramètres le désactive.
+Le traitement s’effectue en arrière-plan après le premier examen. Il attend tant qu’une vérification est en cours ou qu’une tâche se prépare, respecte les limites de votre forfait comme les autres tâches en arrière-plan et effectue au maximum 9 petites étapes par passage. `history_notes: false` dans le fichier de paramètres le désactive.
 
 ## Jusqu’où remonter
 

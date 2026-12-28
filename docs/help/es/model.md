@@ -47,7 +47,7 @@ Es posible que, de forma predeterminada, un plan personal de ChatGPT o Claude us
 
 En una Machine que ejecutas por tu cuenta, con OpenClaw activado, The Machine hace su propio trabajo y OpenClaw le echa una mano. Si falla dos veces seguidas una clase de trabajo, como las rutinas o la lectura de mensajes nuevos, OpenClaw se encarga durante un día. **Ajustes**, **Modelo** indica qué trabajo es y cuándo lo volverá a intentar The Machine por su cuenta: al cabo de un día o con la siguiente actualización.
 
-Alcanzar un límite de uso, cerrar una sesión, quedarse sin internet o pulsar **Detener** no cuenta como un fallo. Si activaste o desactivaste `own_loop` por tu cuenta en `config.json`, se mantiene como lo configuraste. Consulta [Trabajar sin OpenClaw](without-openclaw.md).
+Alcanzar un límite de uso, que caduque una sesión, quedarse sin internet o pulsar **Detener** no cuenta como un fallo. Si activaste o desactivaste `own_loop` por tu cuenta en `config.json`, se mantiene como lo configuraste. Consulta [Trabajar sin OpenClaw](without-openclaw.md).
 
 ## Directo a ChatGPT
 
@@ -133,9 +133,9 @@ Cuando se agota la IA incluida del mes y también has iniciado sesión en ChatGP
 
 Si no tienes una IA propia o también has alcanzado su límite, el trabajo queda en espera. En la parte superior del panel se indica, por ejemplo: «Se ha alcanzado el límite de uso de la IA incluida. Se reinicia el 1 de enero». La línea puede tardar uno o dos minutos en aparecer.
 
-ChatGPT no avisa a tu Machine cuando tu plan vuelve a tener margen, así que la línea no indica una hora. Lo que pediste sigue pendiente: la tarea muestra «Tu IA ha alcanzado su límite. Continuaré cuando haya margen». Tu Machine vuelve a comprobarlo aproximadamente cada media hora y continúa automáticamente.
+ChatGPT no avisa a tu Machine cuando tu plan vuelve a tener margen, así que la línea no indica una hora. Lo que pediste sigue pendiente: la tarea muestra «Tu IA ha llegado al límite. Seguiré cuando haya espacio». Tu Machine vuelve a comprobarlo aproximadamente cada media hora y continúa automáticamente.
 
-Cuando termina tu sesión de ChatGPT o Claude, una tarea queda en espera del mismo modo y muestra, por ejemplo: «Has cerrado la sesión de ChatGPT. Vuelve a iniciar sesión y continuaré». No se descarta nada de lo que hayas pedido.
+Cuando termina tu sesión de ChatGPT o Claude, una tarea queda en espera del mismo modo y muestra, por ejemplo: «ChatGPT ha cerrado sesión. Vuelve a iniciar sesión y seguiré». No se descarta nada de lo que hayas pedido.
 
 ## Con una alternativa
 

@@ -60,7 +60,7 @@ Unter **Vorlagen** am Ende von Routinen kannst du mit **Hinzufügen** eine ferti
 
 Auf einer neuen Machine sind einige davon möglicherweise schon eingeschaltet: Geburtstage, Abos und Testphasen sowie Entdeckungen. Jede wird von selbst aktiviert, sobald es etwas für sie gibt: einen Geburtstag, den sie kennt, Abbuchungen in älteren Mails oder etwas zum Nachschlagen und eine KI, die im Web suchen kann.
 
-Auf der Karte steht **The Machine hat das für dich eingeschaltet**. Bei der ersten Aufgabe gibt es die Option **Ausschalten**. Routinen, die du schon einmal hattest, pausiert oder beendet hast, werden nicht von selbst wieder aktiviert.
+Auf der Karte steht **The Machine hat das für dich aktiviert**. Bei der ersten Aufgabe gibt es die Option **Ausschalten**. Routinen, die du schon einmal hattest, pausiert oder beendet hast, werden nicht von selbst wieder aktiviert.
 
 Wenn GitHub oder Stripe verbunden ist, beginnt die Liste mit Beispielen für Routinen, die bei einem Ereignis laufen:
 

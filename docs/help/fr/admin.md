@@ -1,5 +1,5 @@
 ---
-title: Admin
+title: Administratif
 area: graph
 summary: Ce que vous avez commandé, ce que vous pouvez encore retourner et jusqu’à quand, les articles sous garantie et tous vos achats, à partir de vos e-mails.
 covers: tab:admin
@@ -7,14 +7,14 @@ code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, mach
 order: 9
 translated: 3d5a9fae82eca10d
 ---
-**Admin** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou un Fleet.
+**Administratif** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou une Fleet.
 
 Votre Machine repère les commandes, factures, reçus, colis et garanties dans vos e-mails, puis rassemble les informations correspondantes sur une seule ligne. Vous n’avez rien à remplir.
 
 ## Contenu de la page
 
 - **En route** : les colis qui ne sont pas encore arrivés, ceux à récupérer en priorité, avec la date annoncée par le magasin et un lien de suivi lorsqu’il est fourni par le transporteur. Un colis dont personne n’a parlé pendant un mois disparaît de cette liste.
-- **Peut revenir en arrière** : la date limite pour retourner un achat, les dates les plus proches en premier. Lorsqu’un e-mail indique seulement « 30 jours après la livraison », la date est calculée et cela est précisé sur la ligne.
+- **Retour possible** : la date limite pour retourner un achat, les dates les plus proches en premier. Lorsqu’un e-mail indique seulement « 30 jours après la livraison », la date est calculée et cela est précisé sur la ligne.
 - **Sous garantie** : la date de fin de garantie, avec la garantie et la facture accessibles en un clic.
 - **Tous les achats** : les plus récents en premier. Recherchez par article, magasin, numéro de commande ou numéro de série.
 

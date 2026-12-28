@@ -195,11 +195,11 @@ Le tue Connessioni si arricchiscono con le informazioni che hanno già letto: un
 
 ## Come fai a saperlo?
 
-Questa funzione è in prova, quindi potresti non vederla ancora. Seleziona un dettaglio nella pagina di una persona: nome, titolo, luogo, compleanno o indirizzo. Per un numero di telefono, un’email o un link, seleziona la parola che lo precede. Sul computer, una riga sotto indica che puoi selezionarlo. Una riga mostra la fonte, chi altro lo riporta e qual era il valore precedente.
+Questa funzione è in prova, quindi potresti non vederla ancora. Seleziona un dettaglio nella pagina di una persona: nome, ruolo, luogo, compleanno o indirizzo. Per un numero di telefono, un’email o un link, seleziona la parola che lo precede. Sul computer, una riga sotto indica che puoi selezionarlo. Una riga mostra la fonte, chi altro lo riporta e qual era il valore precedente.
 
 **Tutte le fonti** elenca ogni valore una volta e indica chi lo riporta. **Leggi** apre il messaggio in cui è stato rilevato. Quando due fonti non concordano e non c’è modo di stabilire quale sia corretta, vengono mostrati entrambi i valori con la rispettiva fonte: seleziona quello corretto.
 
-**Non corretto** rimuove definitivamente un valore, anche quando un’altra fonte lo ripete. Può comunque arrivare un nuovo valore, ma non un titolo, un’organizzazione o un luogo precedente: seleziona **Modifica**, poi **Tutte le fonti**, per vederli. **Annulla** o l’inserimento manuale in **Modifica** lo ripristina. Funziona anche nella pagina di un’organizzazione.
+**Non corretto** rimuove definitivamente un valore, anche quando un’altra fonte lo ripete. Può comunque arrivare un nuovo valore, ma non un ruolo, un’organizzazione o un luogo precedente: seleziona **Modifica**, poi **Tutte le fonti**, per vederli. **Annulla** o l’inserimento manuale in **Modifica** lo ripristina. Funziona anche nella pagina di un’organizzazione.
 
 Outlook aggiunge le foto dei colleghi della tua organizzazione e dei tuoi contatti Outlook, oltre ai titoli professionali e alle aziende dei tuoi contatti ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 
@@ -227,9 +227,9 @@ I fatti che riguardano una persona si trovano nella sua pagina, sotto **Informaz
 - **Non riguarda** la persona lo rende di nuovo un fatto generale, sotto **Apprendimento**, **Fatti**.
 - **Rimuovi** lo elimina ovunque.
 
-Salute e alimentazione vengono prima. Le informazioni su come scrivere alla persona si trovano nel gruppo **Quando scrivi a**. Quando due fatti non possono essere entrambi veri, il secondo compare sotto il primo: seleziona **Tieni il primo**, **Usa questo** o **Vanno bene entrambe**. Le correzioni restano. Sotto ogni fatto trovi la fonte: seleziona **Dalle tue note** per modificarlo.
+Salute e alimentazione vengono prima. Le informazioni su come scrivere alla persona si trovano nel gruppo **Quando scrivi a**. Quando due fatti non possono essere entrambi veri, il secondo compare sotto il primo: seleziona **Tieni il primo**, **Usa questo** o **Sono corretti entrambi**. Le correzioni restano. Sotto ogni fatto trovi la fonte: seleziona **Dalle tue note** per modificarlo.
 
-Un numero di conto bancario si trova sotto **Contatto**, alla voce **Banca**: vengono mostrate solo le ultime cifre e **Copia** copia il numero completo. Per correggere un numero sbagliato, seleziona **⋯**, **Rimuovi**.
+Un numero di conto bancario si trova sotto **Contatto**, alla voce **Banca**: vengono mostrate solo le ultime cifre e **Copia** copia il numero completo. Per togliere un numero sbagliato, seleziona **⋯**, **Rimuovi**.
 
 ## Modifiche recenti
 

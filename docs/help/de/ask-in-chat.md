@@ -1,13 +1,13 @@
 ---
 title: The Machine in Slack und Telegram fragen
 area: connections
-summary: Frag in einem Slack-Chat oder bei deinem eigenen Telegram-Bot nach Nachrichten, Besprechungen und Personen oder übergib ihr Aufgaben.
+summary: Frag in einem Slack-Chat oder bei deinem eigenen Telegram-Bot nach Nachrichten, Meetings und Personen oder übergib ihr Aufgaben.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
 translated: fa3878c5cf3077cd
 ---
 ## Was du fragen kannst
 
-Schreib einfach so, wie du mit einer Assistentin schreiben würdest, die deine Nachrichten, Besprechungen, Notizen und Kontakte kennt:
+Schreib einfach so, wie du mit einer Assistentin schreiben würdest, die deine Nachrichten, Meetings, Notizen und Kontakte kennt:
 
 - „Was steht auf meiner Liste?“ zeigt dir, wie viele Aufgaben unter **Für dich** stehen und welche fünf am wichtigsten sind.
 - „Was hat mich meine Schwester zuletzt gefragt?“ oder „Wer ist Kim?“ wird anhand deiner Nachrichten beantwortet.

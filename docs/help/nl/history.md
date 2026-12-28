@@ -64,7 +64,7 @@ Je vindt ze onder **Leren**, **Wat ik heb geleerd**. Bij elke notitie staat waar
 - Eén regel die je twee keer zegt, in andere woorden of vanuit twee kanten, of in delen (een doel en de bijbehorende target), wordt maar één keer bewaard.
 - Als een notitie anders alleen ‘hem’ of ‘haar’ zou zeggen, vermeldt je Machine op basis van je bericht om wie het gaat, of laat hij de notitie weg.
 - Werk of Persoonlijk wordt bepaald door de reden. Een avond die je vrijhoudt voor je koor is Persoonlijk, ook als je dit aan een klant hebt verteld. Persoonlijke notities blijven buiten je werk.
-- Privézaken worden nooit bewaard: gezondheid, liefdesleven, geloof, politiek, salaris, spaargeld of schulden, wachtwoorden en codes, en wat in vertrouwen is verteld. Als zoiets eerder is bewaard, wordt het één keer verwijderd. **Wijzigingen** toont hoeveel notities zijn verwijderd. Je kunt dit **Ongedaan maken**.
+- Privézaken worden nooit bewaard: gezondheid, liefdesleven, geloof, politiek, salaris, spaargeld of schulden, wachtwoorden en codes, en wat in vertrouwen is verteld. Als zoiets eerder is bewaard, wordt het één keer verwijderd. **Wijzigingen** toont hoeveel notities zijn verwijderd. Met **Ongedaan maken** draai je dat terug.
 - Nooit een to-do, belofte of antwoord. Wat voorbij is, blijft voorbij.
 
 Dit gebeurt op de achtergrond na de eerste controle. Het wacht zolang er een controle loopt of een to-do wordt klaargezet, houdt zich net als ander achtergrondwerk aan de limieten van je abonnement en gebruikt maximaal 9 korte beurten per verwerkingsronde. Met `history_notes: false` in het instellingenbestand zet je dit uit.

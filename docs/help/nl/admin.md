@@ -1,5 +1,5 @@
 ---
-title: Admin
+title: Administratie
 area: graph
 summary: Wat je hebt besteld, wat je nog kunt retourneren en tot wanneer, wat onder garantie valt en al je aankopen, op basis van je e-mail.
 covers: tab:admin
@@ -7,14 +7,14 @@ code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, mach
 order: 9
 translated: 3d5a9fae82eca10d
 ---
-**Admin** is een experiment. Als het is ingeschakeld voor je Machine, staat het in de zijbalk. Alles blijft privé: er wordt niets gedeeld met een team of een Fleet.
+**Administratie** is een experiment. Als die is ingeschakeld voor je Machine, staat het in de zijbalk. Alles blijft privé: er wordt niets gedeeld met een team of een Fleet.
 
 Je Machine zoekt bestellingen, facturen, ontvangstbewijzen, pakketten en garanties in je e-mail en zet bij elkaar wat bij elkaar hoort, op één regel. Je hoeft niets in te vullen.
 
 ## Wat er op de pagina staat
 
 - **Onderweg**: pakketten die nog niet zijn aangekomen, met bovenaan de pakketten die je kunt ophalen. Je ziet ook de bezorgdag die de winkel heeft doorgegeven en een link om het pakket te volgen, als de vervoerder die aanbiedt. Een pakket waar een maand lang geen e-mail over is geweest, verdwijnt uit deze lijst.
-- **Kan teruggaan**: tot welke dag je een aankoop kunt retourneren, met de aankoop die het eerst verloopt bovenaan. Staat er in een e-mail alleen ‘30 dagen na bezorging’, dan wordt de datum berekend en staat dat erbij.
+- **Kan nog terug**: tot welke dag je een aankoop kunt retourneren, met de aankoop die het eerst verloopt bovenaan. Staat er in een e-mail alleen ‘30 dagen na bezorging’, dan wordt de datum berekend en staat dat erbij.
 - **Onder garantie**: tot wanneer de garantie loopt, met de garantie en factuur binnen één tik.
 - **Alle aankopen**: de nieuwste eerst. Zoek op product, winkel, bestelnummer of serienummer.
 

@@ -28,7 +28,7 @@ En un canal de Slack, la respuesta aparece donde preguntaste, se basa en todo lo
 
 Cada persona recibe respuestas solo de su propia Machine.
 
-## Qué hace sin que se lo pidas
+## Qué hace sin preguntarte
 
 Responde y cambia tus tareas cuando se lo indicas. No envía nada a nadie sin tu visto bueno: primero te muestra el borrador completo y tú lo apruebas.
 
