@@ -15,9 +15,9 @@ const ROOT=new URL('..',import.meta.url),dashboard=await dashboardPage(),SHOTS=p
 const ASSET={'/brand/serif.woff2':['font/woff2','brand/fonts/source-serif-4-latin.woff2'],'/brand/sans.woff2':['font/woff2','brand/fonts/inter-latin.woff2'],'/brand/wave.webp':['image/webp','brand/wave.webp'],'/brand/avatar.png':['image/png','brand/app-icon-192.png']};
 let on=true,data=household(),fails=false;const posts=[],errors=[];
 const status=()=>({...base(),admin_page:on||undefined,inbox:true,locale:{locale:'en',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{},saveable:true}});
-const answer=a=>{if(a.op==='page')return data;if(a.op==='files')return {files:{2001:[{name:'invoice-2026-88.pdf',part:'2'}]}};
+const answer=a=>{if(a.op==='page')return data;if(a.op==='files')return {files:{2001:[{name:'invoice-2026-88.pdf',part:'2'}]},manuals:data.kept.rows.find(r=>r.id===a.id)?.items[0].name.includes('Voltaro P9')?[0]:[]};
  if(a.op==='search')return {rows:a.text==='phone'?data.kept.rows.filter(r=>r.items[0].name.startsWith('Phone')):[],more:false};
- if(a.op==='list')return {rows:[{...data.all.rows[0],id:'b:old',bought_on:'2025-05-02'}],next:null};if(a.op==='off')return {undo:7};if(a.op==='choose')return {choice:a.choice||null,...(a.choice==='cancel'?{draft:{to:'help@streamly.example',subject:'Cancel my Streamly Standard subscription',body:'Hello',link:'https://streamly.example/cancel'}}:{})};return {done:true}};
+ if(a.op==='list')return {rows:[{...data.all.rows[0],id:'b:old',bought_on:'2025-05-02'}],next:null};if(a.op==='manual')return a.wait?{done:true,manual:{url:'https://support.voltaro.example/p9.pdf',title:'Voltaro P9 user manual'}}:{looking:true};if(a.op==='off')return {undo:7};if(a.op==='choose')return {choice:a.choice||null,...(a.choice==='cancel'?{draft:{to:'help@streamly.example',subject:'Cancel my Streamly Standard subscription',body:'Hello',link:'https://streamly.example/cancel'}}:{})};return {done:true}};
 const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://fixture.invalid').pathname,send=(type,body)=>{res.setHeader('Content-Type',type);res.end(body)};
  if(path==='/')return send('text/html',dashboard);
  if(req.method==='POST'){let s='';for await(const c of req)s+=c;const p=JSON.parse(s||'{}');if(p.action!=='admin_page')return send('application/json','{}');posts.push(p.args);
@@ -82,6 +82,11 @@ try{
   // under All purchases: the purchase, everywhere
   await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').locator('.pu-in [data-pu-off]'));assert.equal(await page.locator('[data-pu]',{hasText:'Wool coat'}).count(),0);assert.equal(posts.filter(p=>p.op==='off').at(-1).kind,'all');
   await press(page.locator('#toast button'));await line('all','Wool coat').waitFor();
+  // the manual: looked up only on a press, then a link to the maker's own site, or that there is none
+  await press(line('kept','Voltaro P9').locator('.pu-t'));const tel=line('kept','Voltaro P9').locator('.pu-in');await tel.getByText('Find the manual').waitFor();assert.ok(!posts.some(p=>p.op==='manual'));
+  await press(tel.getByText('Find the manual'));await tel.getByText('Looking…').waitFor();await tel.getByText('Open the manual').waitFor({timeout:9000});
+  assert.equal(await tel.getByText('Open the manual').getAttribute('href'),'https://support.voltaro.example/p9.pdf');assert.equal(await tel.getByText('Find the manual').count(),0);
+  await line('kept','Voltaro P9').scrollIntoViewIfNeeded();await shot('manual');await press(line('kept','Voltaro P9').locator('.pu-t'));
   // a subscription: what it costs and when, Keep or Cancel, and a cancel that only shows the way out
   await press(line('subs','Streamly').locator('.pu-t'));const film=line('subs','Streamly').locator('.pu-in'),filmText=(await film.innerText()).replace(/\s+/g,' ');
   for(const part of['Price €9.99 a month','New price Goes up to €12.99 on Feb 1','A year €119.88 worked out','Next charge Tue, Jan 5 worked out','Payments Dec 5 €9.99','Keep','Cancel it','Not right'])assert.ok(filmText.includes(part),part+' in '+filmText);

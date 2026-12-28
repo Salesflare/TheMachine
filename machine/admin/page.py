@@ -7,7 +7,7 @@ import datetime as dt
 import json
 
 from machine import owner_name
-from machine.admin import find, lines, papers, rows, subs
+from machine.admin import find, lines, manuals, papers, rows, subs
 from machine.routines import subscriptions
 from machine.admin.checks import plain
 from machine.graph import core as graph
@@ -124,7 +124,7 @@ def files(db, row_id):
     return out
 
 
-def _again(app, refs, today):
+def again(app, refs, today):
     """Only what this correction touched is worked out now; what else waits goes on in its own time."""
     names = ['again:' + r for r in refs]
     for _ in range(TRIES):
@@ -140,7 +140,7 @@ def change(app, row_id, said, stamp):
         kept = rows.correct(db, row_id, kind, said, stamp)
         refs = rows.refs(db, kept) if kept else []
     if kept:
-        _again(app, refs, stamp[:10])
+        again(app, refs, stamp[:10])
     return {'undo': kept} if kept else {}
 
 
@@ -150,7 +150,7 @@ def choose(app, row_id, choice, stamp):
         db.execute('BEGIN IMMEDIATE')
         refs, way = subs.choose(db, row_id, choice, stamp)
     if refs:
-        _again(app, refs, stamp[:10])
+        again(app, refs, stamp[:10])
     signature = graph.person_name(owner_name.full_name(app.config)).strip()[:80]
     return {'choice': choice, **({'draft': subscriptions.draft(way, signature)} if choice == 'cancel' else {})}
 
@@ -172,7 +172,9 @@ def act(app, args, stamp):
             if op == 'search':
                 return search(db, str(args.get('text') or '')[:200])
             if op == 'files':
-                return {'files': files(db, row_id)}
+                return {'files': files(db, row_id), 'manuals': manuals.askable(db, row_id, stamp)}
+    if op == 'manual':
+        return app.admin_manual(row_id, args.get('n'), stamp, bool(args.get('wait')))
     if op == 'choose':
         return choose(app, row_id, args.get('choice') or None, stamp)
     if row_id.startswith('r:') and (op == 'off' and args.get('kind') == 'subs' or op == 'undo'):
@@ -191,6 +193,6 @@ def act(app, args, stamp):
             db.execute('BEGIN IMMEDIATE')
             refs = rows.take_back(db, args['undo'])
         if refs:
-            _again(app, refs, stamp[:10])
+            again(app, refs, stamp[:10])
         return {'done': bool(refs)}
     raise ValueError(op)

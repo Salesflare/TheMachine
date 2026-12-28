@@ -81,6 +81,20 @@ function puInsideSubs(r){const facts=[],add=(...a)=>puFact(facts,...a),worked=x=
  const pick=(to,label)=>html`<button type="button" class="${to?'ghost':'quiet'}" data-pu-choose="${to}">${label}</button>`;
  return html`<div class="pu-in"><dl>${facts}</dl>${r.choice==='cancel'&&way?html`<div class="pu-ask">${way.to?html`<label>${t('A draft to {} asks them to cancel it. It goes only when you send it.',way.to)}</label><button type="button" class="primary" data-pu-write>${t('Review and send')}</button>`:''}${way.link?html`<a class="pu-a" href="${safeURL(way.link)}" target="_blank" rel="noreferrer">${t('Open their cancel page')} ↗</a>`:way.to?'':html`<label>${t('Cancel it in their app or on their site.')}</label>`}</div>`:''}
  <div class="pu-ask">${r.kind!=='subscription'||r.canceled?'':r.choice?html`<span>${r.choice==='keep'?t('Kept'):t('Canceling')}</span>${pick('',t('Undo'))}${r.choice==='cancel'&&!way?pick('cancel',t('Show how to cancel')):''}`:html`${pick('keep',t('Keep'))}${pick('cancel',t('Cancel it'))}`}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div></div>`}
+// The manual, on the maker's own site: looked up only when asked (machine/admin/manuals.py), then kept
+const puLooks=new Map();
+const puWeb=i=>html`<a class="pu-a" href="https://www.google.com/search?q=${encodeURIComponent(i.name+' manual')}" target="_blank" rel="noopener noreferrer">${t('Search the web')} ↗</a>`;
+function puManual(r,i,n){const m=i.manual,look=puLooks.get(r.id+n);
+ if(m?.url)return html`<a class="pu-a" href="${safeURL(m.url)}" target="_blank" rel="noopener noreferrer">${m.page?t('The maker’s page'):t('Open the manual')} ↗</a> <small translate="no">${new URL(m.url).hostname.replace(/^www\./,'')}</small>`;
+ if(look===1)return html`<span role="status">${t('Looking…')}</span>`;
+ if(look==='today')return html`${t('Enough looked up for today')} · ${puWeb(i)}`;
+ if(look)return html`${t('Couldn’t look it up now')} · ${puWeb(i)}`;
+ if(puFiles[r.id+':manuals']?.includes(n))return html`<button type="button" class="pu-a" data-pu-manual="${n}">${t('Find the manual')}</button>`;
+ return m?.none?html`${t('Not found on the maker’s site')} · ${puWeb(i)}`:''}
+async function puFindManual({id,r},n){const key=id+n,item=r.items[n],ask=wait=>puPost({op:'manual',id,n,...(wait?{wait}:{})});puLooks.set(key,1);puDraw();
+ try{let got=await ask();for(let i=0;got.looking&&i<60;i++){await new Promise(done=>setTimeout(done,2500));got=await ask(true)}
+  if(got.done){item.manual=got.manual;puLooks.delete(key);const can=puFiles[id+':manuals'];if(got.manual&&can)puFiles[id+':manuals']=can.filter(x=>x!==n)}else puLooks.set(key,got.missing||'late')}
+ catch(e){puLooks.delete(key);puOops(e)}puDraw()}
 function puInside(r,kind){if(kind==='subs')return puInsideSubs(r);const facts=[],add=(...a)=>puFact(facts,...a),from=puBy,many=(r.items||[]).length>1,files=puFiles[r.id];
  if(r.supplier)add(t('Shop'),html`<bdi translate="no">${r.supplier}</bdi>`);
  if(many)add(t('Items'),r.items.map(i=>html`<span><bdi translate="no">${i.name}</bdi>${i.qty>1?' × '+i.qty:''}${i.price?html` <small>${puMoney(i.price,r.currency)}</small>`:''}</span>`));
@@ -91,6 +105,7 @@ function puInside(r,kind){if(kind==='subs')return puInsideSubs(r);const facts=[]
  for(const i of r.parcels||[])add(puCarrier(i),[i.number&&html`<bdi translate="no">${i.number}</bdi>`,i.state==='delivered'?t('Delivered {}',puDay(i.delivered_on||i.at)):i.state==='returned'?t('Sent back'):i.expected?t('Expected {}',puDay(i.expected,true)):'',i.says?html`“${i.says}”`:'',puTrack(i)].filter(Boolean).map((x,n)=>html`${n?' · ':''}${x}`),from(i.event));
  for(const[k,name]of[['return',t('Can go back')],['warranty',t('Warranty')]])if(r[k])add(name,r[k].day?t('until {}',puDay(r[k].day)):'',puFrom(r[k])?html`${r[k].day?' · ':''}${puFrom(r[k])}`:r[k].how==='owner'?html` <small>${t('corrected')}</small>`:'',from(r[k].event));
  const serial=(r.items||[]).filter(i=>i.serial);if(serial.length)add(t('Serial number'),serial.map(i=>html`<span><bdi translate="no">${i.serial}</bdi>${many?html` <small>${i.name}</small>`:''}</span>`));
+ const manuals=(r.items||[]).map((i,n)=>[i,puManual(r,i,n)]).filter(x=>x[1]);if(manuals.length)add(t('Manual'),manuals.map(([i,said])=>html`<span>${said}${many?html` <small>· ${i.name}</small>`:''}</span>`));
  add(t('Emails'),puEmails(r,files));
  return html`<div class="pu-in"><dl>${facts}</dl>${r.return&&!r.return.day?html`<form class="pu-ask" data-pu-until="return_by"><label for="pu-until">${t('Last day it can go back')}</label><input type="date" id="pu-until" required min="${r.bought_on}"><button class="ghost">${t('Save')}</button></form>`:''}
  <div class="pu-ask">${r.unconfirmed?html`<button type="button" class="ghost" data-pu-mine>${t('This is mine')}</button>`:''}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div></div>`}
@@ -128,10 +143,10 @@ async function puChoose({id,r},choice){try{const got=await puPost({op:'choose',i
 const puWrite=d=>lazyOpen('compose',()=>openCompose(d.to,d.subject,'mailto:'+d.to+'?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.body),d.body));
 const puChange=(at,args)=>puPost({...args,id:at.id}).then(puLoad,puOops);
 puView.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.closest('form'))return;const d=b.dataset,at=puOf(b);
- if('puAgain' in d)return puLoad();if(d.puMail)return openEvent(+d.puMail,at?.r&&puName(at.r));if('puOff' in d)return puOff(at);if('puMine' in d)return puChange(at,{op:'mine'});if('puChoose' in d){b.disabled=true;return puChoose(at,d.puChoose)}if('puWrite' in d)return puWrite(puWays.get(at.id));
+ if('puAgain' in d)return puLoad();if(d.puMail)return openEvent(+d.puMail,at?.r&&puName(at.r));if('puOff' in d)return puOff(at);if('puManual' in d)return puFindManual(at,+d.puManual);if('puMine' in d)return puChange(at,{op:'mine'});if('puChoose' in d){b.disabled=true;return puChoose(at,d.puChoose)}if('puWrite' in d)return puWrite(puWays.get(at.id));
  if(d.puSection){const kind=d.puSection;puWhole.add(kind);if(puData[kind].n>puData[kind].rows.length)try{puData[kind]=await puPost({op:'section',kind})}catch(x){puWhole.delete(kind);return puOops(x)}return puDraw()}
  if('puNext' in d){b.disabled=true;try{const got=await puPost({op:'list',after:puData.all.next});puData.all={rows:[...puData.all.rows,...got.rows],next:got.next};puListDraw()}catch(x){b.disabled=false;puOops(x)}return}
  if(b.classList.contains('pu-t')){puOpen=puOpen===at.key?'':at.key;puDraw();[...puView.querySelectorAll('[data-pu]')].find(x=>x.dataset.pu===at.key)?.querySelector('.pu-t').focus({preventScroll:true});
-  if(puOpen&&!puFiles[at.id])try{puFiles[at.id]=(await puPost({op:'files',id:at.id})).files;if(puOpen===at.key&&Object.keys(puFiles[at.id]).length)puDraw()}catch(x){errCaught(x)}}});
+  if(puOpen&&!puFiles[at.id])try{const got=await puPost({op:'files',id:at.id});puFiles[at.id]=got.files;puFiles[at.id+':manuals']=got.manuals||[];if(puOpen===at.key&&(Object.keys(got.files).length||got.manuals?.length))puDraw()}catch(x){errCaught(x)}}});
 puView.addEventListener('submit',e=>{e.preventDefault();const f=e.target;puChange(puOf(f),{op:'until',field:f.dataset.puUntil,day:f.querySelector('input').value})});
 puView.addEventListener('input',e=>{if(e.target.id!=='pu-find')return;clearTimeout(puFindTimer);puFindTimer=setTimeout(puFind,200)});
