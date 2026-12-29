@@ -29,6 +29,7 @@ from machine import claude_plan, openclaw_switch  # noqa: E402
 from machine.app.workers import WorkersApp  # noqa: E402
 from machine.engine import claude_program, gate, kinds, route as routes, runner, trial  # noqa: E402
 from machine.engine.tools import documents, search  # noqa: E402
+from assistant import Store  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 
 REAL = os.environ.get('CLAUDE_PROGRAM')
@@ -240,21 +241,23 @@ class ClaudeTest(test_own_loop.Base):
             self.assertEqual(go({'own_loop': True, 'openclaw_off': off}), (2, [60, 60]))
             self.assertEqual(go({'own_loop': True, 'openclaw_off': off}, busy=['work']), (0, [60, 60]))
             self.assertEqual(go({'own_loop': True, 'openclaw_off': off}, code='sign_in'), (2, [3600, 3600]))
-            with self.connect() as db:  # a review that only waits because nobody could start it
-                db.execute("INSERT INTO review_runs(run_id,status,error,started_at,updated_at) VALUES('r','starting','openclaw_unavailable','x','x')")
-            with mock.patch.object(openclaw_switch, 'prove_claude', lambda c: tried.append(1) or ''):
-                app.config, app.stop = {'own_loop': True, 'openclaw_off': off}, types.SimpleNamespace(wait=lambda s: waits.append(s) or len(waits) > 2)
-                waits.clear()
-                WorkersApp.claude_trial_worker(app)
-            self.assertEqual(len(tried), 2)
-            tried.clear()
-            with self.connect() as db:
-                db.execute('DELETE FROM review_runs')
         self.assertEqual(go({'own_loop': True}, busy=['work']), (0, [60, 60]))
         self.assertEqual(go({'own_loop': True}), (2, [300, 300]))
         self.assertEqual(go({'own_loop': True}, code='usage_limited'), (2, [3600, 86400]))
         down = {'model': 'claude-cli/claude-opus-5-5', 'ok': False, 'error': 'overloaded', 'at': timeutil.now()}
         self.assertEqual(go({'own_loop': True}, checked=down), (0, [300, 300]))  # it says nothing of us, and a failed one waits a day
+
+    def test_without_openclaw_work_that_waits_for_the_trial_does_not_stop_it(self):
+        store, tried = Store(self.folder / 'whole.sqlite'), []
+        with store.connect() as db:  # nobody could start it: the plan isn't tried yet
+            db.execute("INSERT INTO review_runs(run_id,status,error,started_at,updated_at) VALUES('r','starting','openclaw_unavailable',?,?)", (timeutil.now(),) * 2)
+        for config, times in (({'openclaw_off': 'never'}, 1), ({'openclaw_off': True}, 1), ({}, 0)):  # with OpenClaw it is work that comes back
+            waits = []
+            app = types.SimpleNamespace(config={'own_loop': True, **config}, store=store, stop=types.SimpleNamespace(wait=lambda s: waits.append(s) or len(waits) > 1))
+            with mock.patch.object(openclaw_switch, 'prove_claude', lambda c: tried.append(1) or ''):
+                WorkersApp.claude_trial_worker(app)
+            self.assertEqual(len(tried), times, config)
+            tried.clear()
 
     def test_a_tool_and_then_an_answer(self):
         fake = FakeClaude(['I look.', asks()], ['All done.'])
