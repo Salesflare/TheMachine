@@ -6,11 +6,13 @@
     spam_auto       what Spam cleanup moved to spam by itself, on its routine's card
     detail_sources  where the details on Mila's page come from
     admin           the Admin page: what is on its way, what can go back, and everything bought
+    morning_story   this morning's digest as a story, from the line above the to-dos
 
 `all` has only those that are on for everyone (on_for_everyone), so the site's demo, recorded from `all`, shows a feature
 from the release that turns its flag on. All of it goes through the app's own code; no model runs."""
 import datetime as dt
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -19,7 +21,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(1, str(ROOT))
 from machine import feature_flags  # noqa: E402 - reads no config, so it may come before the sandbox's HOME
 
-FLAGS = ('trip_line', 'school_days', 'chat_plans', 'spam_auto', 'detail_sources', 'admin')
+FLAGS = ('trip_line', 'school_days', 'chat_plans', 'spam_auto', 'detail_sources', 'admin', 'morning_story')
 DAY = 24 * 60
 
 
@@ -216,4 +218,44 @@ def load_admin(store, config, base):
         pass
 
 
-LOADERS = {'school_days': load_school, 'chat_plans': load_plan, 'spam_auto': load_spam, 'detail_sources': load_details, 'admin': load_admin}
+# What a model could write about the busy day (tell): a line per to-do, by its title, in paragraphs; {} is where its link goes
+STORY = (
+    (('Reply to Mila about pricing', "Start with [Mila’s question about pricing]({}): she decides this month, and your answer for 25 seats only waits for your OK."),
+     ('Answer Cobalt & Finch about invoice', 'So does [your answer to Cobalt & Finch]({}), who sent a second reminder about an invoice that is 14 days overdue.'),
+     ('Send the pilot recap', 'You also promised Wren [the recap of the pilot]({}) for today.'),
+     ('Who picks up the kids', 'You and Robin still have to settle [who picks up the kids on Wednesday]({}): Robin has the dentist at 4, and your calendar is free after 15:00.'),
+     ('Book the car service', 'The garage needs a day’s notice, so [book the car service]({}) before Friday.')),
+    (('Fill in the security questionnaire', 'On your last work day you filled in [the security questionnaire for Ironbark Outdoor]({}).'),
+     ('Send Liesel the webinar recording', 'You also sent Liesel [the webinar recording]({}).'),
+     ('Tell Sam which weekend', 'Sam would like to know [which weekend in December suits you]({}) for the cabin.')),
+    (('Prepare for the Aldermoss intro call', 'What is coming is [the intro call with Aldermoss]({}): think about how reminders would work on their shared support inbox.'),),
+)
+
+
+def tell(job, prompt):
+    """A stand-in for the models of machine/prompts/morning_story.py: STORY's lines whose to-do is among the prompt's items, all of them ok."""
+    if job == 'check':
+        return json.dumps({n: {'verdict': 'ok'} for n in re.findall(r'^(\d+)\. ', prompt, re.M)})
+    refs = [(title, ref) for ref, title in re.findall(r'^([a-z]\d+) \| [^|]* \| ([^|\n]*)', prompt, re.M)]
+    story = [[{'text': line.format(ref), 'ids': [ref]} for start, line in lines for title, ref in refs if title.startswith(start)] for lines in STORY]
+    return json.dumps({'story': [p for p in story if p]})
+
+
+def load_story(store, config, base):
+    """This morning's digest, made and kept as the app does (machine/app/notifications.py), with `tell` in the model's place."""
+    from machine import notify
+    from machine.main import App
+    app = object.__new__(App)
+    app.store, app.config, app.morning_story_model = store, config, tell
+    day = base.date().isoformat()
+    app.story_ready(day, base)
+    app._morning_story['thread'].join()
+    digest = app.story_into(app.digest(base), day, base)
+    if not digest.get('sections'):
+        raise SystemExit('sandbox: the made-up morning story did not hold up against its items')
+    with store.connect() as db:
+        notify.digest_claim(db, day, base.isoformat())
+        notify.digest_done(db, day, 'sent', ['push'], digest)
+
+
+LOADERS = {'school_days': load_school, 'chat_plans': load_plan, 'spam_auto': load_spam, 'detail_sources': load_details, 'admin': load_admin, 'morning_story': load_story}

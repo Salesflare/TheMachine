@@ -365,9 +365,33 @@ public class MachineShellPlugin extends Plugin {
                     answer(reply, id, "off", null);
                 }
                 break;
+            case "canSay": // whether the phone has its own voice for this language (PhoneVoice), then a text said by it, and stopping it
+                bridge.executeOnMainThread(() -> voice().can(m.optString("lang", ""), state -> answer(reply, id, state, null)));
+                break;
+            case "say":
+                bridge.executeOnMainThread(() -> voice().say(m.optString("text", ""), m.optString("lang", ""), state -> answer(reply, id, state, null)));
+                break;
+            case "sayStop":
+                bridge.executeOnMainThread(() -> voice().stop());
+                answer(reply, id, "ok", null);
+                break;
             default:
                 break;
         }
+    }
+
+    private PhoneVoice phoneVoice;
+
+    private PhoneVoice voice() {
+        if (phoneVoice == null) phoneVoice = new PhoneVoice(getContext(), work -> bridge.executeOnMainThread(work));
+        return phoneVoice;
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (phoneVoice != null) phoneVoice.close();
+        phoneVoice = null;
+        super.handleOnDestroy();
     }
 
     private void answer(JavaScriptReplyProxy reply, String id, String state, String token) {

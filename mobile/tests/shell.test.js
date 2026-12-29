@@ -381,7 +381,8 @@ function phone(p, answers) {
 test('inject: the phone asks about the microphone and notifications; Open settings only once it won\'t ask again', async () => {
   const base = 'https://sam.app.themachine.computer/', device = {platform: 'fcm', label: 'Pixel'};
   const p = page(base), asked = phone(p, {mic: {state: 'blocked'}, push: {state: 'blocked'}, pushOn: {state: 'blocked'},
-    settings: {state: 'ok'}, tailscale: {state: 'off'}, recordMeeting: {state: 'ok'}});
+    settings: {state: 'ok'}, tailscale: {state: 'off'}, recordMeeting: {state: 'ok'},
+    canSay: {state: 'on'}, say: {state: 'ok'}, sayStop: {state: 'ok'}});
   await p.run({base, device});
   assert.equal(await p.win.machinePhone.state('mic'), 'blocked');
   assert.equal(await p.win.machinePhone.state('push'), 'blocked');
@@ -392,6 +393,11 @@ test('inject: the phone asks about the microphone and notifications; Open settin
   assert.deepEqual(asked, ['notes', 'mic', 'push', 'pushOn', 'settings', 'tailscale']);  // notes: on load, quietly
   assert.equal((await p.win.machinePhone.recordMeeting()).state, 'ok');
   assert.equal(asked.at(-1), 'recordMeeting');
+  // The morning story's Listen: the phone's own voice, where it has one for the language
+  assert.equal(await p.win.machinePhone.canSay('nl'), true);
+  assert.equal((await p.win.machinePhone.say('Goedemorgen', 'nl')).state, 'ok');
+  await p.win.machinePhone.sayStop();
+  assert.deepEqual(asked.slice(-3), ['canSay', 'say', 'sayStop']);
   assert.equal(p.calls.length, 0);
 
   const q = page(base);

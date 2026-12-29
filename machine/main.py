@@ -75,6 +75,7 @@ from machine.app.meeting_writes import MeetingWritesApp
 from machine.app.ai_test import AiTestApp
 from machine.app.model_pacing import ModelPacingApp
 from machine.app.new_cards import NewCardsApp
+from machine.app.morning_story import MorningStoryApp
 from machine.app.notifications import NotificationsApp
 from machine.app.phone_notifications import PhoneNotificationsApp
 from machine.app.browser_history import BrowserHistoryApp
@@ -215,7 +216,7 @@ APP_MIXINS += (HandledCheckApp,)
 APP_MIXINS += (DoneElsewhereApp,)
 APP_MIXINS += (ProfileApp,)
 APP_MIXINS += (BrowserApp,)
-APP_MIXINS += (NotificationsApp, SettingsActionsApp)
+APP_MIXINS += (NotificationsApp, MorningStoryApp, SettingsActionsApp)
 APP_MIXINS += (RecapSettingsApp,)
 APP_MIXINS += (SearchAskApp, FamilyQuestionsApp)
 APP_MIXINS += (InboxApp, ArchiveOnDoneApp)
