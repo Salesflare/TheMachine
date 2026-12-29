@@ -169,6 +169,9 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
 .chat-writing{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .chat-live-wait{display:flex;align-items:flex-start;gap:10px;min-width:0;min-height:calc(var(--chat-meta) * 1.5)}.chat-live-wait>.typing{flex:none;margin-top:calc((var(--chat-meta) * 1.5 - 14px) / 2)}
 .chat-live-note{min-width:0;overflow-wrap:anywhere;font-size:var(--chat-meta);color:var(--chat-quiet);line-height:1.5;font-variant-numeric:tabular-nums}.chat-live-note .elapsed{color:inherit}
+/* The to-do's own row (robot_at_work): the robot's place is kept from the start, so the words stay where they are while his pictures load */
+.chat-prep{min-height:calc(var(--chat-meta) * 1.5)}.chat-prep .prep-main{position:relative;padding-left:20px}.chat-prep .prep-main>*{line-height:20px}.chat-prep .prep-main .steps li::before{content:none}
+.chat-prep .prep-main:has(li) .prep-word{display:none}.chat-prep .prep-main>.steps{flex:0 1 auto}.chat-prep .prep-main>.note{order:1;font-size:.82rem}
 @keyframes typing{0%,60%,100%{opacity:.3}30%{opacity:1}}
 /* The bottom: a status line, at most two suggestions and a roomy message box, in the same column as the thread */
 .chat-compose{position:sticky;bottom:0;z-index:5;align-self:center;width:min(100%,var(--chat-col));padding:14px 0 calc(max(12px,env(safe-area-inset-bottom)) + 8px)}
