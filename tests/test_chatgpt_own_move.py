@@ -11,6 +11,7 @@ import assistant
 import timeutil
 from machine.app import ai_signin, chatgpt_own, status
 from machine.credentials import own_chatgpt as own
+from machine.engine import own_move
 
 HOSTED = {'manage_url': 'https://box.example/setup'}
 READY = {'signed_in': True, 'plan': True, 'answered': True, 'background': True}
@@ -144,7 +145,7 @@ class Move(unittest.TestCase):
             with self.subTest(never=never, model=model, answered=answered), mock.patch.object(own, 'status', lambda _: view), \
                     mock.patch.object(chatgpt_own.openclaw_off, 'can_choose', lambda _, never=never: never), mock.patch.object(chatgpt_own, 'openclaw_model', lambda _, model=model: model), \
                     mock.patch.object(own, 'try_again', lambda *_, answered=answered: answered), mock.patch.object(chatgpt_own.openclaw_switch, 'on_plan', lambda _: {}), \
-                    mock.patch.object(chatgpt_own.own_move, 'choose') as choose, mock.patch.object(chatgpt_own.threading, 'Thread', lambda target, **_: mock.Mock(start=target)):
+                    mock.patch.object(own_move, 'choose') as choose, mock.patch.object(chatgpt_own.threading, 'Thread', lambda target, **_: mock.Mock(start=target)):
                 self.app.chatgpt_own_test()
                 self.assertEqual(choose.call_count, chosen)
 
