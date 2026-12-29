@@ -5,6 +5,7 @@ import json
 import re
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -289,11 +290,30 @@ class ReadLess(unittest.TestCase):
         sid = self.suggest()
         self.store.decide(sid, 'accept', '', 'click-1', 'dashboard')
         rooms = []
-        real = prep_reads.inline_block
-        with patch('machine.app.preparation.inline_block', lambda *a, **k: (rooms.append('inline'), real(*a, **k))[1]), \
+        with patch.object(start_message.StartMessage, 'add', lambda s, name, *a, _real=start_message.StartMessage.add: (name == 'inline' and rooms.append('inline'), _real(s, name, *a))[1]), \
                 patch.object(start_message.StartMessage, 'room', lambda s, _real=start_message.StartMessage.room: rooms.append('room') or _real(s)):
             self.step({'status': 'admitted'})
         self.assertEqual(rooms[-1], 'inline')  # sized after every block that asks for room, so it never takes the skill's
+
+    def test_its_messages_are_read_while_the_start_waits_and_still_come_last(self):
+        go, order, real = threading.Event(), [], prep_reads.held_messages
+        self.addCleanup(go.set)
+        sid = self.suggest()
+        self.newer()
+        self.store.decide(sid, 'accept', '', 'click-1', 'dashboard')
+
+        def held(*args):
+            found = real(*args)
+            order.append('messages')
+            go.set()
+            return found
+        self.app.related_lines = lambda sid: go.wait(20) and (order.append('related') or '\n\nRELATED LINES')  # comes only once they were read
+        with patch('machine.app.preparation.held_messages', held), patch.object(start_message, 'LATE_WAIT', 20), self.assertLogs('personal-assistant', 'INFO') as logs:
+            message = self.step({'status': 'admitted'})[0]['message']
+        self.assertEqual(order, ['messages', 'related'])
+        self.assertLess(message.index('RELATED LINES'), message.index(self.HEAD))
+        self.assertEqual([e['id'] for e in self.inlined(message)['events']], [1, 3])
+        self.assertRegex(next(x for x in logs.output if 'preparation start timing' in x), r'own=whole .* reads=\S*messages:\d')
 
     def test_other_peoples_text_is_marked_and_cannot_close_its_mark(self):
         self.store.commit_page('work-mail', {}, [mail('m1', 'Signed quote for the rebrand', 'Tobias Brandt <tobias@fjordline.example>', 'th-41',
