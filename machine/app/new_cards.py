@@ -11,6 +11,7 @@ import sqlite3
 import uuid
 
 from machine.agents import jobs as agent_jobs
+from machine.ai import picture_todo
 from machine import chat_files
 from machine.graph import core as graph, name_starts
 import i18n
@@ -300,10 +301,14 @@ class NewCardsApp:
         if files:  # what the PDFs and text files say, read here for the review (chat_files.texts); nothing leaves the Machine
             with self.store.connect() as db:
                 texts = chat_files.texts(db, self.config, draft, files)
+        picture, seen = self.picture_of(files)  # what a picture says, when that is known by now (picture_reads.py)
+        if seen:
+            texts = {picture: picture_todo.for_review(seen), **texts}
         saved = self.store.owner_card(args.get('text'), account, work=work, due=due, about=about, attach=attach, project=project,
                                       files=(draft, files) if files else None, due_at=due_at,
                                       area_open=area_open, file_texts=texts, via=args.get('via'),
-                                      suggestion_id=suggestion_id)
+                                      suggestion_id=suggestion_id, picture=(seen['title'], picture_todo.body(seen)) if seen else None)
+        self.picture_added(picture, saved['id'], seen)
         if attach:  # a message a review read and left without a to-do: a miss the learning loop reads (missed_work.passed_over)
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')

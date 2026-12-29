@@ -2,7 +2,7 @@
 // (card_new), so it has the same states, buttons, chat, snooze and handoffs; the next review fills it in. Creating
 // it sends nothing. One field is enough; Work or Personal, a due date, a person and a message (mail, Slack, WhatsApp...) are optional chips.
 // A lazy part (dashboard_parts.LAZY 'newtodo'): new-todo.js opens it through newTodo(), nothing here until it's in.
-const nc={scope:null,due:null,repeat:null,about:[],attach:[],files:[],draft:'',pick:null,hits:[],timer:null,busy:false};
+const nc={scope:null,due:null,repeat:null,about:[],attach:[],files:[],draft:'',pick:null,hits:[],timer:null,busy:false,look:null};
 // "Friday", "in 2 weeks", "tomorrow", "24 Oct", "Oct 24", "24/10" or 2026-10-24, read as a date from today on; with a time
 // too: "15:00", "2pm", "in 2 hours", "now", "tomorrow 9", "fri at 3pm". The same in the app's other languages ("over 2 uur",
 // "morgen 9u", "demain 14h", "morgen um 9 Uhr", "mañana a las 9", "domani alle 15", "amanhã às 9"). A Date; .timed when a time was given.
@@ -71,18 +71,19 @@ const ncISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+St
 const ncAt=d=>{const o=-d.getTimezoneOffset(),p=n=>String(Math.floor(Math.abs(n))).padStart(2,'0');return ncISO(d)+'T'+p(d.getHours())+':'+p(d.getMinutes())+':00'+(o<0?'-':'+')+p(o/60)+':'+p(o%60)};
 const ncRead=d=>localeDate(d,DL,{weekday:'short',day:'numeric',month:'short'})+(d.timed?' '+fmtHM(d):'');
 function ncDialog(){let d=$('#new-card');if(d)return d;d=document.createElement('dialog');d.id='new-card';d.setAttribute('aria-labelledby','new-card-title');
- setHTML(d,html`<form method="dialog"><div class="snooze-heading"><h2 id="new-card-title">New to-do</h2><button aria-label="Close">×</button></div></form><p class="nc-drop-hint">Drop to add to the to-do</p><div class="chat-tray nc-tray" id="nc-tray" hidden></div><div class="chat-box"><span class="nc-attach"><button type="button" class="chat-attach" id="nc-attach" aria-label="Add files" title="Add files">${CLIP}</button><button type="button" class="chat-attach" id="nc-camera" aria-label="Take a photo" title="Take a photo">${CAMERA}</button></span><input type="file" id="nc-file" multiple hidden accept="${CHAT_ACCEPT}"><input type="file" id="nc-camera-file" hidden accept="image/*" capture="environment"><textarea id="nc-text" spellcheck="true" autocapitalize="sentences" data-keep="new" rows="2" aria-label="${t('What needs doing?')}" placeholder="${t('What needs doing?')}" maxlength="2000" enterkeyhint="done"></textarea><div class="chat-tools">${micBtn()}<button type="button" class="chat-send" id="nc-add" aria-label="Add the to-do" title="Add the to-do" disabled>${SEND}</button></div></div><div class="nc-chips" id="nc-chips" role="group" aria-label="Optional"></div><div class="nc-pick" id="nc-pick" hidden></div><p class="nc-error" id="nc-error" role="alert"></p><p class="nc-foot"><span>Nothing is sent. I’ll fill in the rest.</span><span class="nc-keys">Enter adds it</span></p>`);
+ setHTML(d,html`<form method="dialog"><div class="snooze-heading"><h2 id="new-card-title">New to-do</h2><button aria-label="Close">×</button></div></form><p class="nc-drop-hint">Drop to add to the to-do</p><div class="chat-tray nc-tray" id="nc-tray" hidden></div><div class="chat-box"><span class="nc-attach"><button type="button" class="chat-attach" id="nc-attach" aria-label="Add files" title="Add files">${CLIP}</button><button type="button" class="chat-attach" id="nc-camera" aria-label="Take a photo" title="Take a photo">${CAMERA}</button></span><input type="file" id="nc-file" multiple hidden accept="${CHAT_ACCEPT}"><input type="file" id="nc-camera-file" hidden accept="image/*" capture="environment"><textarea id="nc-text" spellcheck="true" autocapitalize="sentences" data-keep="new" rows="2" aria-label="${t('What needs doing?')}" placeholder="${t('What needs doing?')}" maxlength="2000" enterkeyhint="done"></textarea><div class="chat-tools">${micBtn()}<button type="button" class="chat-send" id="nc-add" aria-label="Add the to-do" title="Add the to-do" disabled>${SEND}</button></div></div><div class="nc-look" id="nc-look" aria-live="polite" hidden></div><div class="nc-chips" id="nc-chips" role="group" aria-label="Optional"></div><div class="nc-pick" id="nc-pick" hidden></div><p class="nc-error" id="nc-error" role="alert"></p><p class="nc-foot"><span>Nothing is sent. I’ll fill in the rest.</span><span class="nc-keys">Enter adds it</span></p>`);
  document.body.append(d);
- const text=$('#nc-text');text.addEventListener('input',()=>{ncReady();text.style.height='auto';text.style.height=Math.min(200,Math.max(44,text.scrollHeight))+'px'});
+ const text=$('#nc-text');text.addEventListener('input',()=>{ncReady();ncLookPaint();text.style.height='auto';text.style.height=Math.min(200,Math.max(44,text.scrollHeight))+'px'});
  text.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ncCreate()}});
- $('#nc-add').onclick=ncCreate;
+ $('#nc-add').onclick=()=>ncCreate();
+ $('#nc-look').addEventListener('click',e=>{const b=e.target.closest('[data-nc-look]');if(b)ncCreate(b.dataset.ncLook==='do')});
  // Files: the paperclip, a pasted screenshot, or a drop on the form; on a touch screen the camera beside it takes a
  // photo straight away (the back camera), which joins the tray like any image
  $('#nc-attach').onclick=()=>$('#nc-file').click();
  $('#nc-camera').onclick=()=>$('#nc-camera-file').click();
  for(const id of ['#nc-file','#nc-camera-file'])$(id).addEventListener('change',e=>{ncAddFiles([...e.target.files]);e.target.value=''});
  text.addEventListener('paste',e=>{const files=[...(e.clipboardData?.files||[])];if(!files.length||e.clipboardData.getData('text/plain'))return;e.preventDefault();ncAddFiles(files)});
- $('#nc-tray').addEventListener('click',e=>{const x=e.target.closest('[data-nc-remove]');if(!x)return;const f=nc.files.find(v=>v.key===x.dataset.ncRemove);nc.files=nc.files.filter(v=>v!==f);ncForget([f]);ncTray();text.focus()});
+ $('#nc-tray').addEventListener('click',e=>{const x=e.target.closest('[data-nc-remove]');if(!x)return;const f=nc.files.find(v=>v.key===x.dataset.ncRemove);nc.files=nc.files.filter(v=>v!==f);ncForget([f]);ncTray();ncLook();text.focus()});
  {let depth=0;const files=e=>[...(e.dataTransfer?.types||[])].includes('Files');
   d.addEventListener('dragenter',e=>{if(!files(e))return;e.preventDefault();depth++;d.classList.add('nc-drop')});
   d.addEventListener('dragover',e=>{if(!files(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
@@ -92,7 +93,7 @@ function ncDialog(){let d=$('#new-card');if(d)return d;d=document.createElement(
   const b=e.target.closest('[data-nc]');if(!b)return;const k=b.dataset.nc;
   if(k==='work'||k==='personal'){nc.scope=nc.scope===k?null:k;ncChips();return}ncPick(nc.pick===k?null:k)});
  $('#nc-pick').addEventListener('click',e=>{const h=e.target.closest('[data-hit]');if(h)ncChoose(+h.dataset.hit)});
- d.addEventListener('close',()=>{ncPick(null);ncForget(nc.files);nc.files=[];ncTray();if(nc.byPointer)setTimeout(()=>document.activeElement?.closest?.('[data-new-card]')&&document.activeElement.blur())});
+ d.addEventListener('close',()=>{ncPick(null);ncForget(nc.files);nc.files=[];ncTray();ncLook();if(nc.byPointer)setTimeout(()=>document.activeElement?.closest?.('[data-new-card]')&&document.activeElement.blur())});
  return d}
 function ncChips(){ncRepeatFollow();const due=nc.due?html`<button type="button" class="set" data-nc="due">Due ${ncRead(nc.due)}<span class="x" data-nc-drop="due:0" aria-label="Remove the due date">×</span></button>`:html`<button type="button" data-nc="due" aria-expanded="${nc.pick==='due'}">Due</button>`;
  const set=(k,list,label)=>html`${list.map((x,i)=>html`<button type="button" class="set" data-nc="${k}">${label(x)}<span class="x" data-nc-drop="${k}:${i}" aria-label="Remove">×</span></button>`)}`;
@@ -125,19 +126,35 @@ async function ncSearch(k,q){q=q.trim();const list=$('#nc-hits');if(!list)return
  if(nc.pick!==k||$('#nc-find')?.value.trim()!==q)return;
  setHTML(list,k==='about'?pickerFindRows(nc.hits,'Nobody by that name.'):nc.hits.length?html`${nc.hits.map((h,i)=>html`<li><button type="button" class="nc-msg" data-hit="${i}"><span class="nc-msg-title" translate="no">${h.title}</span><small><span class="nc-src">${h.source}</span>${[h.who,h.when].filter(Boolean).map(x=>html`<span class="nc-msg-meta">${x}</span>`)}</small></button></li>`)}`:html`<li class="nc-read">No messages match.</li>`)}
 function ncChoose(i){const h=nc.hits[i];if(!h)return;if(nc.pick==='about')nc.about.push({id:h.id,name:h.name});else nc.attach.push({id:h.id,title:h.title});ncPick(null);$('#nc-text').focus()}
-function ncOpen(o={}){const d=ncDialog();if(d.open)return;Object.assign(nc,{scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null,due:null,repeat:null,about:o.about||[],attach:[],files:[],
+function ncOpen(o={}){const d=ncDialog();if(d.open)return;Object.assign(nc,{scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null,due:null,repeat:null,about:o.about||[],attach:[],files:[],look:null,
   draft:[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join(''),pick:null,busy:false,byPointer:false});
- const t=$('#nc-text');t.value='';t.style.height='';$('#nc-add').disabled=true;$('#nc-error').textContent='';ncTray();ncPick(null);d.showModal();t.focus();ncKeyboard();
+ const t=$('#nc-text');t.value='';t.style.height='';$('#nc-add').disabled=true;$('#nc-error').textContent='';ncTray();ncLook();ncPick(null);d.showModal();t.focus();ncKeyboard();
  if(o.text){t.value=o.text;t.dispatchEvent(new Event('input'))}}
 // draft: this form's own key, so Add pressed again after a lost answer gives the to-do already made, never a second one
-async function ncCreate(){const text=$('#nc-text').value.trim();if((!text&&!nc.files.length)||nc.busy||nc.files.some(f=>f.state==='up'))return;if(nc.pick==='due'){const d=ncDue($('#nc-find')?.value);if(d)nc.due=d}nc.busy=true;$('#nc-add').disabled=true;$('#nc-error').textContent='';
+// doIt: Do it on what a picture looks like (ncLook): the to-do is added, then pressed like any other
+async function ncCreate(doIt=false){const text=$('#nc-text').value.trim();if((!text&&!nc.files.length)||nc.busy||nc.files.some(f=>f.state==='up'))return;if(nc.pick==='due'){const d=ncDue($('#nc-find')?.value);if(d)nc.due=d}nc.busy=true;ncReady();$('#nc-error').textContent='';
  try{const made=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'card_new',args:{text,scope:nc.scope,due:nc.due?ncISO(nc.due):null,due_at:nc.due?.timed?ncAt(nc.due):null,about:nc.about.map(a=>a.id),attach:nc.attach.map(a=>a.id),...(nc.repeat?{repeat:nc.repeat}:{}),draft:nc.draft,...(nc.files.length?{files:nc.files.map(f=>f.id)}:{})}})});
-  nc.files=[];self.keptBoxGone?.('new');$('#new-card').close();toast(made.repeats?t('Added. {}.',repeatText(made.repeats.rule,made.repeats.anchor)):'Added');if(chatId)chatGo(made.id);else{showTab('inbox');history.replaceState(null,'',location.pathname+location.search+'#card='+made.id)}await refresh()}
+  nc.files=[];self.keptBoxGone?.('new');$('#new-card').close();toast(made.repeats?t('Added. {}.',repeatText(made.repeats.rule,made.repeats.anchor)):'Added');if(chatId)chatGo(made.id);else{showTab('inbox');history.replaceState(null,'',location.pathname+location.search+'#card='+made.id)}await refresh();if(doIt===true)saveDecision(made.id,'accept').catch(e=>{errCaught(e);toast(e.message,true)})}
  catch(e){errCaught(e);$('#nc-error').textContent=e.message||'Couldn’t add the to-do'}finally{nc.busy=false;ncReady()}}
 // New to-do's files (machine/chat_files.py, as in the chat): each uploads at once under the form's draft key, and the to-do
 // takes them when it is added. Closed without adding, they are taken back (and would go after a day anyway). Files
 // alone are enough (a PDF shared from the phone): the Machine reads them and fills the to-do in.
-function ncReady(){const b=$('#nc-add');if(b)b.disabled=nc.busy||(!$('#nc-text')?.value.trim()&&!nc.files.length)||nc.files.some(f=>f.state==='up')}
+function ncReady(){const b=$('#nc-add');if(b)b.disabled=nc.busy||(!$('#nc-text')?.value.trim()&&!nc.files.length)||nc.files.some(f=>f.state==='up');
+ for(const x of document.querySelectorAll('[data-nc-look]'))x.disabled=!!b?.disabled}
+// What the first picture looks like (flag screenshot_todos; machine/app/picture_reads.py): its to-do and next step, with Do it
+// and Add to-do. Adding never waits for it: an answer that comes later fills the to-do in on the Machine. The day and side
+// it names become the chips, unless the owner already picked theirs; they go again with the picture.
+async function ncLook(){if(state?.screenshot_todos!==true)return;const f=nc.files.find(x=>CHAT_IMAGE.test(x.name)&&x.id);if(nc.look?.id===f?.id){ncLookPaint();return}
+ const was=nc.look;if(was?.due&&nc.due===was.due)nc.due=null;if(was?.scope&&nc.scope===was.scope)nc.scope=null;
+ const look=nc.look=f?{id:f.id,state:'reading'}:null;ncLookPaint();if(was&&$('#new-card')?.open)ncChips();if(!f)return;
+ try{for(let n=0;n<9&&nc.look===look&&look.state==='reading';n++){const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'picture_read',args:{draft:f.draft,id:f.id}})});Object.assign(look,r)}
+  if(look.state==='reading')look.state='none'}catch{look.state='none'}
+ if(nc.look!==look||!$('#new-card')?.open)return;
+ if(look.state==='ready'){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(look.date||'');look.due=look.scope=null;if(m&&!nc.due&&nc.pick!=='due')nc.due=look.due=new Date(+m[1],+m[2]-1,+m[3]);if(look.area&&!nc.scope)nc.scope=look.scope=look.area;if(look.due||look.scope)ncChips()}
+ ncLookPaint()}
+function ncLookPaint(){const box=$('#nc-look'),l=nc.look;if(!box)return;box.hidden=!l||l.state==='none';if(box.hidden){box.replaceChildren();return}
+ if(l.state==='reading'){setHTML(box,html`<p class="nc-looking">Reading the picture…</p>`);return}
+ setHTML(box,html`${$('#nc-text')?.value.trim()?'':html`<p class="nc-look-title" translate="no">${l.title}</p>`}<p>${l.next?t('Looks like {}. Next: {}.',l.what,l.next):t('Looks like {}.',l.what)}</p><div class="nc-look-act"><button type="button" class="primary" data-nc-look="do">Do it</button><button type="button" data-nc-look="add">Add to-do</button></div>`);ncReady()}
 function ncTray(){const t=$('#nc-tray');if(t){setHTML(t,chatTrayHTML(nc.files,'nc-remove'));t.hidden=!nc.files.length}ncReady()}
 function ncForget(list){for(const f of list)if(f?.id)request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'chat_file_remove',args:{draft:f.draft,id:f.id}})}).catch(()=>{})}
 function ncAddFiles(list){const problems=[],draft=nc.draft;$('#nc-error').textContent='';
@@ -148,7 +165,7 @@ function ncAddFiles(list){const problems=[],draft=nc.draft;$('#nc-error').textCo
   (async()=>{try{const url=await chatDataUrl(f);if(img){item.url=url;ncTray()}
     const r=await chatUpload({draft},name,url);
     item.id=r.id;if(!nc.files.includes(item)){ncForget([item]);return}Object.assign(item,{name:r.name,type:r.type,state:'ok'})}
-   catch(err){errCaught(err);nc.files=nc.files.filter(x=>x!==item);$('#nc-error').textContent=`${name}: ${(I18N.cat&&i18nLookup(err.message))||err.message}`}ncTray()})()}
+   catch(err){errCaught(err);nc.files=nc.files.filter(x=>x!==item);$('#nc-error').textContent=`${name}: ${(I18N.cat&&i18nLookup(err.message))||err.message}`}ncTray();ncLook()})()}
  if(problems.length)$('#nc-error').textContent=problems.join(' ');ncTray();$('#nc-text')?.focus()}
 // New to-do's Repeats chip and its choices (new-todo.js): from the due date when one is set, else today. A day
 // named in Custom… ("every Friday") is its first due date (first), as those words in the to-do itself make it

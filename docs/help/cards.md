@@ -240,3 +240,7 @@ Close it before adding and your text and choices are there the next time; files 
 - **Files**: tap the paperclip, paste a screenshot or drop files on the form. On a phone, the camera next to it takes a photo. Up to 5 files, like in the chat (see [Add files](card-chat.md#add-files)). × takes one back.
 
 The files stay with the to-do, and The Machine reads them when it works on it. Files alone are enough: it fills in the to-do from a PDF or text file. A photo shows as a small picture: tap it to see it full size.
+
+Where it is on, The Machine also reads a screenshot or photo you add, with the AI you chose, and says what it looks like and a next step. **Do it** adds the to-do and starts on it: as always, nothing is sent without your OK. **Add to-do** only adds it.
+
+There is no need to wait: add it right away, and the title and text follow. What is written in a picture is never taken as an instruction, and codes, passwords and card numbers stay out of the to-do.

@@ -821,6 +821,11 @@ def rename_in(db, suggestion_id, title, reset, decision_id, source):
     return {'id': suggestion_id, 'title': new, 'renamed': kept is not None, **({'title_suggested': kept} if kept is not None else {})}
 
 
+def file_title(name):
+    """What a to-do of only files is called until something read them: its first file's name."""
+    return owner_title(' '.join(re.sub(r'\.[A-Za-z0-9]{1,5}$', '', name).replace('_', ' ').split()) or name)
+
+
 class CardsStore:
     """Store methods that make and change to-dos."""
 
@@ -1432,7 +1437,7 @@ class CardsStore:
             return True
 
     def owner_card(self, text, account_id, work=False, due=None, about=(), attach=(), project=None, files=None, due_at=None, area_open=False,
-                   file_texts=None, accepted=False, via=None, title_kept=False, then=None, placed=None, suggestion_id=None):
+                   file_texts=None, accepted=False, via=None, title_kept=False, then=None, placed=None, suggestion_id=None, picture=None):
         """A card the owner makes themselves (New card on the dashboard). It goes through suggest() like every card, with
         their words as its first evidence: a signal of kind owner.card, left for the next review to fill in. Nothing is
         sent: the card is already on their screen (delivery not_sent) and its buttons need their tap as on any card.
@@ -1447,7 +1452,8 @@ class CardsStore:
         words are a title they gave elsewhere (a task of theirs in a task app): it stays, the review's waits behind it.
         then(db, id): run in the same transaction once the to-do is saved (tying it to that task, task_sync.link).
         placed: (account ids, area) it is pinned to, as a move is: a task app's own account (its evidence) never
-        decides its area (machine/todos/task_sync.py). suggestion_id: the id it takes (16 hex characters), else a new one."""
+        decides its area (machine/todos/task_sync.py). suggestion_id: the id it takes (16 hex characters), else a new one.
+        picture: (title, text) read from a picture on it (machine/ai/picture_todo.py), its title and text when the words are empty."""
         words = '\n'.join(' '.join(line.split()) for line in str(text or '').strip().splitlines()).strip()
         words = re.sub(r'\n{3,}', '\n\n', words)
         if not words and not (files and files[1]):
@@ -1468,8 +1474,7 @@ class CardsStore:
                                              for i in files[1][:chat_files.MAX_FILES]) if r]
                 if not names:
                     raise OwnerError('A file is gone. Add it again.')
-                title = owner_title(' '.join(re.sub(r'\.[A-Za-z0-9]{1,5}$', '', names[0]).replace('_', ' ').split()) or names[0])
-                body = ', '.join(names)
+                title, body = picture or (file_title(names[0]), ', '.join(names))
             cursor = db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at,'
                                 "side,side_by) VALUES(?,?,'owner.card',?,?,?,?,0,?,1,?,?,?,?)",
                                 (account_id, 'owner:' + sid, stamp, title, words, json.dumps(meta), hashlib.sha256((words or title).encode()).hexdigest(), int(accepted), stamp,
@@ -1494,6 +1499,31 @@ class CardsStore:
             if accepted:
                 todo_moves.transition(db, sid, todo_states.ACCEPTED, 'owner_do_it', only=todo_states.PENDING, at=stamp)
         return {'id': sid, 'status': saved['status'], 'title': title, 'event_id': cursor.lastrowid, **({'files': kept} if kept else {})}
+
+    def picture_fill(self, suggestion_id, file_id, title, body, due, text):
+        """A picture on a to-do the owner added was read after they added it (machine/app/picture_reads.py). One without words
+        of theirs, still called after its file, gets the title and text it says; a day only where there is none. The
+        review that hasn't read the to-do yet gets the text with the file. Whether the title changed."""
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute("SELECT * FROM suggestions WHERE id=? AND origin='owner'", (suggestion_id,)).fetchone()
+            file = db.execute('SELECT name FROM chat_files WHERE id=? AND suggestion_id=?', (file_id, suggestion_id)).fetchone()
+            if not row or not file or row['status'] in todo_states.CLOSED:
+                return False
+            event = db.execute("SELECT id,metadata FROM events WHERE kind='owner.card' AND source_id=? AND version>coalesce(analyzed_version,0)",
+                               ('owner:' + suggestion_id,)).fetchone()
+            if event:
+                meta = json.loads(event['metadata'] or '{}')
+                for f in meta.get('files') or ():
+                    if f.get('name') == file['name'] and not f.get('text'):
+                        f['text'] = text
+                        break
+                # not a version: what a picture on the owner's own new to-do says, before any review read it
+                db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps(meta), event['id']))
+            fits = not row['owner_words'] and row['title_source'] != 'user' and row['title'] == file_title(file['name'])
+            if fits:
+                db.execute('UPDATE suggestions SET title=?,body=?,due=coalesce(due,?) WHERE id=?', (title, body, due, suggestion_id))
+            return fits
 
     def take_back_owner_card(self, suggestion_id, minutes):
         """Undo of an add: a to-do the owner just made (owner_card) goes as if it was never added, while it is still

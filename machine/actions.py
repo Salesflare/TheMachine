@@ -293,6 +293,7 @@ CHAT_ACTIONS = {
     'chat_stop',
     'chat_upload',
     'model_trial',  # Settings, Model: the whole trial of a model none of us checked (machine/quiet_trial.py)
+    'picture_read',  # what a picture added to New to-do looks like (machine/app/picture_reads.py)
 }
 OWNER_ACTIONS |= CHAT_ACTIONS
 # Ask from search (machine/search/ask.py): a question typed into Search answered from the owner's own messages in the area
