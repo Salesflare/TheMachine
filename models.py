@@ -318,6 +318,14 @@ def small_model(config):
     return f'{provider}/{name}', 'off' if entry is not None and entry.get('reasoning') is not True else 'low'
 
 
+def drafts_model(config):
+    """(model ref, thinking) for a short text of ours written with the care of a draft: the model their drafts are prepared on (job_model, else
+    background_model, else the main one), at low thinking where it can."""
+    ref = '/'.join(job_model(config, 'drafts') or background_model(config) or ()) or openclaw_model(config)
+    entry = _provider_model(config, ref) if ref else None
+    return (ref, 'off' if entry is not None and entry.get('reasoning') is not True else 'low') if ref else None
+
+
 def _openclaw_json(config):
     path = Path(openclaw_off.ai(config).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
     try:

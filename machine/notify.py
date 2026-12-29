@@ -163,6 +163,18 @@ def allowed(db, kind, channel):
     return any(chosen.get(d) for d in DEVICES) if channel == 'push' else bool(chosen.get(channel))
 
 
+def story_on(db):
+    """Write it as a story, the owner's switch under the Morning digest (machine/app/morning_story.py): on until they turn it off."""
+    ensure(db)
+    row = db.execute("SELECT value FROM notify_prefs WHERE key='digest.story'").fetchone()
+    return not row or row[0] == 'on'
+
+
+def set_story(db, on):
+    ensure(db)
+    db.execute("INSERT INTO notify_prefs(key,value) VALUES('digest.story',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ('on' if on else 'off',))
+
+
 def push_to(db, kind):
     """The kinds of device (DEVICES) a push of this kind goes to."""
     chosen = prefs(db).get(kind, {})
@@ -573,9 +585,10 @@ def digest_done(db, day, status, channels, digest=None):
 def digest_kept(digest):
     """What a sent digest keeps to show again: its title, its text as the email had it without the headline (the title)
     and the links (the dashboard is where they lead: read), its parts to copy (sections), and how many to-dos it counted
-    done and open per area (counts: To-dos' Digest row says them, digest_row)."""
+    done and open per area (counts: To-dos' Digest row says them, digest_row). A morning told as a story has a section per
+    area with the story ([[text or [text, where it opens]]]) and that area's own lines (machine/app/morning_story.py)."""
     return {'title': digest['subject'], 'text': digest.get('read', ''), 'blocks': digest.get('blocks') or [],
-            'sections': [{'area': s['area'], 'copy': s['copy']} for s in digest.get('sections') or () if s.get('copy')],
+            'sections': [{k: s[k] for k in ('area', 'copy', 'story', 'blocks') if k in s} for s in digest.get('sections') or () if s.get('copy')],
             'counts': digest.get('counts') or {}}
 
 

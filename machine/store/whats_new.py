@@ -42,6 +42,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'morning-story', 'date': '2026-12-30', 'weight': 2, 'flag': 'morning_story', 'title': 'Your morning digest as a story',
+     'text': 'Open your morning digest in To-dos and read your day as a short story, or tap Listen. The list is still under it.',
+     'art': 'opened'},
     {'id': 'delete-connection-data', 'date': '2026-12-29', 'weight': 1, 'title': 'Delete what an account brought in',
      'text': 'Done with an old mailbox or chat app? Under Connections, Delete data takes out its messages, its to-dos and what I learned only there. It first says what goes.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'lessnoise'},

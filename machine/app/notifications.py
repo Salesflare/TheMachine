@@ -8,7 +8,8 @@ import subprocess
 
 from machine.todos import clear_pace
 import i18n
-from machine import locale_prefs
+from machine import feature_flags, locale_prefs
+from machine.app import morning_story
 from machine.app.recap import recap_escape, recap_meetings
 from machine.cards import looks_done, needs_owner, NOT_FOR_OWNER_SQL, snooze_choices, waits_on_others
 from machine.config import LOG
@@ -82,7 +83,10 @@ class NotificationsApp:
         if not owner_dashboard:
             raise OwnerError('The digest is read in the dashboard')
         with self.store.connect() as db:
-            return notify.digest_shown(db, str(args.get('kind') or ''))
+            shown = notify.digest_shown(db, str(args.get('kind') or ''))
+            if shown and not security_levels.notify_text(db, True):  # Careful since it went: no story
+                shown['sections'] = [s for s in shown['sections'] if not s.get('story')]
+            return shown
 
     def area_digest_action(self, name, args, owner_dashboard=False):
         # To-dos, Digest: each area's digest to read and copy (area_digests). The owner's own dashboard only: Personal
@@ -114,7 +118,10 @@ class NotificationsApp:
             digest = self.digest()
             return {'empty': not digest, 'text': digest['text'] if digest else '', 'push': digest['push'] if digest else None}
         with self.store.connect() as db:
-            notify.set_pref(db, str(args.get('kind') or ''), str(args.get('channel') or ''), bool(args.get('on')))
+            if args.get('kind') == 'digest' and args.get('channel') == 'story':  # Write it as a story, under the Morning digest
+                notify.set_story(db, bool(args.get('on')))
+            else:
+                notify.set_pref(db, str(args.get('kind') or ''), str(args.get('channel') or ''), bool(args.get('on')))
         return self.notify_view()
 
     def push_test_action(self, name, args, owner_dashboard=False):
@@ -212,19 +219,24 @@ class NotificationsApp:
     def digest(self, current=None):
         """The morning digest as of `current` (notify.compose), or None when there is nothing to say."""
         current = current or dt.datetime.fromisoformat(now())
-        parts = self.digest_parts(current)
+        digest = self.digest_composed(self.digest_parts(current), self.spam_moved_lately(current), self.routines_ended_lately(current))
+        if digest:
+            # how many each area has open, numbers only (no titles): To-dos' Digest row says them (notify.digest_row).
+            # Nothing done: the morning digest doesn't recap the day (the evening digest does)
+            digest['counts'] = {a: {'done': 0, 'open': len(r[1])} for a, r in self.area_rows(current).items()}
+        return digest
+
+    def digest_composed(self, parts, spam=0, ended=()):
+        """The digest of these parts (digest_parts): all of them, or one area's for its own copy (machine/app/morning_story.py)."""
         meetings, due, overnight, top, ready, promised = (parts[k] for k in ('meetings', 'due', 'overnight', 'top', 'ready', 'promised'))
         root = dashboard_link(self.config)
         when = lambda iso: locale_prefs.clock_text(dt.datetime.fromisoformat(iso).astimezone(local_tz()))
         digest = notify.compose(meetings, due, overnight, root, parts['show'], when, total=parts['total'], top=top, ready=ready, promised=promised,
                                 per=parts['per'], name=parts['name'], replies=[r['id'] for r in ready if reply_waits(r)], asking=parts['asking'],
-                                own=[r['id'] for r in top if r.get('origin') == 'owner'], spam=self.spam_moved_lately(current), ended=self.routines_ended_lately(current), school=parts['school'])  # "Added by you": always named
+                                own=[r['id'] for r in top if r.get('origin') == 'owner'], spam=spam, ended=ended, school=parts['school'])  # "Added by you": always named
         if digest:  # the to-dos it speaks of, listed or counted: their held email lines go with it (digest_step)
             digest['covers'] = sorted({r['id'] for r in due + overnight + top if r.get('id')} |
                                       {p['covers'] for p in promised if p.get('covers')})
-            # how many each area has open, numbers only (no titles): To-dos' Digest row says them (notify.digest_row).
-            # Nothing done: the morning digest doesn't recap the day (the evening digest does)
-            digest['counts'] = {a: {'done': 0, 'open': len(r[1])} for a, r in self.area_rows(current).items()}
         return digest
 
     def routines_ended_lately(self, current):
@@ -341,12 +353,18 @@ class NotificationsApp:
             if not any(prefs.values()):
                 return None
             sent = notify.digest_sent(db, day, stamp)
-        if not notify.digest_due(local, self.config.get('digest_at', '08:30'), WORK_HOURS['start'], WORK_HOURS['end'], is_work_day, sent, WORK_HOURS['morning']):
+        due = lambda at: notify.digest_due(at, self.config.get('digest_at', '08:30'), WORK_HOURS['start'], WORK_HOURS['end'], is_work_day, sent, WORK_HOURS['morning'])  # noqa: E731
+        if not due(local):
+            if due(local + morning_story.AHEAD):  # its story is written ahead (machine/app/morning_story.py)
+                self.story_ready(day, current + morning_story.AHEAD)
+            return None
+        if not self.story_ready(day, current):
             return None
         with self.store.connect() as db:
             if not notify.digest_claim(db, day, stamp):
                 return None
         digest = self.digest(current)
+        digest = digest and self.story_into(digest, day, current)
         went, status = self.digest_send(digest, prefs, 'digest', day, push, telegram_send, mail) if digest else ([], 'empty')
         with self.store.connect() as db:
             notify.digest_done(db, day, status, went, digest)
@@ -596,9 +614,10 @@ class NotificationsApp:
             gone = notify.app_devices_gone(db)
             phones = notify.app_devices(db)  # the mobile app's phones count as devices too, and are listed to remove
             robot = desk.seen(db)  # the desktop app: a desktop device, also without a browser's push
+            story = notify.story_on(db) if feature_flags.on(self.config, morning_story.FLAG) else None  # None: no row for it
         # Phone and Desktop's columns: how many of each kind can get a push (none: its switches wait for one)
         kinds = {'phone': browsers.count('phone') + len(phones), 'desktop': browsers.count('desktop') + (1 if robot else 0)}
-        return {'prefs': prefs, 'telegram': telegram_on(self.config), 'telegram_own': self.telegram_own_view(), 'email': mail_ready(self.config),
+        return {'prefs': prefs, 'story': story, 'telegram': telegram_on(self.config), 'telegram_own': self.telegram_own_view(), 'email': mail_ready(self.config),
                 'push_devices': len(browsers) + len(phones), 'app_devices': phones, 'gone_devices': gone, 'device_kinds': kinds,
                 'app_push_ready': bool(cloud_target(self.config)), 'phone_app': phone_app(self.config),
                 'push_ready': bool(self.config.get('dashboard_host')), 'digest_at': self.config.get('digest_at', '08:30'),

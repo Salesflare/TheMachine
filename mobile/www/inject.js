@@ -126,6 +126,13 @@
     // Android: the Tailscale app itself, for the dashboard's offline bar (Open Tailscale). {state: 'ok'|'off'}; iOS
     // can't open another app by name, so the dashboard links to its App Store page there.
     if (android) window.machinePhone.tailscale = () => ask('tailscale');
+    // Android: a text said by the phone's own voice, as this WebView has none (the morning story's Listen). canSay: whether the phone has
+    // a voice for that language that works on the phone itself; say answers once it is said or stopped.
+    if (android) {
+      window.machinePhone.canSay = async lang => (await ask('canSay', {lang})).state === 'on';
+      window.machinePhone.say = (text, lang) => ask('say', {text, lang});
+      window.machinePhone.sayStop = () => ask('sayStop');
+    }
     // Android: the WebView's microphone request names no frame, so this main frame says first (MachinePhone reaches
     // the app from the main frame only) and the app lets just the next request through (MicGate).
     const media = window.navigator && window.navigator.mediaDevices;
