@@ -5,7 +5,7 @@ summary: Quello che hai ordinato, cosa puoi ancora restituire, i tuoi abbonament
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 43158b67a7ed3f7a
+translated: 801ac2a1fcd50c02
 ---
 **Scartoffie** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. È privata: non viene condivisa con un team o con una Fleet.
 
@@ -57,6 +57,8 @@ Apri un acquisto e premi **Trova il manuale**. La tua Machine cerca sul web una 
 
 L’elenco include gli abbonamenti trovati dalla tua Machine nelle email e quelli trovati dalla routine **Abbonamenti e prove**, una sola volta ciascuno e con il nome più usato. Per comparire, una spesa deve avere una prova che si ripete: l’email lo dice oppure i pagamenti sono regolari. Una fattura isolata compare in **Fatture**, mentre una ricarica o un pacchetto dati per un viaggio compare in **Tutti**.
 
+Un pagamento viene associato solo all’azienda indicata nell’email, non al portale o al commercialista che l’ha inviata. Se l’importo è molto più alto del solito per quell’abbonamento, non viene associato: lo trovi in **Tutti** con l’etichetta **Non so**. Se l’importo compare solo in un PDF allegato, viene conteggiato dopo che il PDF è stato letto. **Importo non presente nelle email** significa che non compare né nell’email né nel PDF.
+
 Sono escluse le email in Spam o nel Cestino e quelle il cui mittente non può essere l’azienda indicata. Nell’elenco trovi anche i contratti di luce, acqua, internet e telefonia, con i consumi se indicati nella fattura annuale.
 
 Se un’email riporta solo le condizioni, per esempio «12 mesi, preavviso di due mesi», vengono calcolati la scadenza e l’ultimo giorno per disdire, e la riga lo indica. Per le assicurazioni e gli altri contratti che si rinnovano automaticamente, le date si spostano al periodo successivo.
@@ -67,7 +69,7 @@ Se hai una o più aziende, l’elenco è diviso in base a chi paga: ogni azienda
 
 Ogni gruppo mostra il costo mensile e annuale approssimativo, nella valuta con cui fai più acquisti. Il grafico mostra quanto hai pagato: la media dei mesi completi dal primo pagamento e il totale dell’ultimo anno.
 
-Per le fatture con importi variabili viene calcolata la media. Gli importi in altre valute vengono convertiti usando i tassi giornalieri della Banca centrale europea. Le righe senza un periodo, un prezzo o una valuta noti non vengono incluse nel totale. Le fatture che invii ai clienti non compaiono nell’elenco.
+Le bollette con importi variabili vengono conteggiate in base alla media. Gli importi in altre valute vengono convertiti usando i tassi giornalieri della Banca centrale europea. Una riga di cui non si conoscono il periodo, il prezzo o la valuta non viene inclusa nel totale. Le fatture che invii ai clienti non compaiono nell’elenco. Una fattura emessa da una tua azienda a un’altra viene conteggiata come costo per l’azienda che la riceve.
 
 **Pagato ogni mese** mostra quanto hai pagato in ciascuno degli ultimi dodici mesi. Ogni fattura e la relativa ricevuta vengono conteggiate una sola volta. Seleziona una barra per vedere l’importo. Il mese in corso è indicato con una barra tratteggiata. I gruppi con pagamenti in meno di sei mesi non hanno un grafico.
 
@@ -79,14 +81,15 @@ Una fattura o una ricevuta senza il nome di un prodotto, un ordine o un pacco no
 
 ## Se qualcosa non è corretto
 
-Se un nome, un importo, una data o l’area **Lavoro** o **Personale** non sono corretti, apri la riga e premi **Correggi**. Le modifiche che inserisci vengono mantenute anche quando arrivano altre email.
+Se il nome, l’importo, la data o la voce Lavoro o Personale non sono corretti, apri la riga e premi **Modifica**. Le informazioni che inserisci restano anche quando arrivano altre email.
 
-Premi ✕ su una riga oppure aprila e premi **Non corretto**. Nelle altre schede, l’acquisto viene rimosso solo da quella scheda. In **Tutti**, viene rimosso del tutto. Non ricompare nemmeno quando arrivano altre email. **Annulla** lo ripristina.
+Premi ✕ su una riga oppure aprila e premi **Rimuovi**. Nelle altre schede, la rimuove solo da quella lista. In **Tutti**, rimuove l’intero acquisto. Resta rimossa anche quando arrivano altre email. **Annulla** la ripristina.
 
 **Non so** indica dove puoi chiarire tu. Apri la riga:
 
 - Nessuna email conferma la consegna: inserisci l’ultimo giorno utile per restituirlo.
-- C’è solo una fattura, inviata da un mittente che non ti ha mai scritto prima: seleziona **Questo è mio** oppure **Non corretto**.
+- Se è solo una fattura e il mittente non ti ha mai inviato altro, premi **Questo è mio** oppure **Rimuovi**.
+- Se un pagamento è molto più alto del solito per quell’azienda, premi **Questo è mio** oppure **Rimuovi**.
 
 Se l’importo non indica chiaramente la valuta, mantiene il simbolo presente nell’email, per esempio $24.00, a meno che altri ordini dello stesso negozio o il paese in cui si trova non permettano di capire a quale dollaro si riferisce.
 
