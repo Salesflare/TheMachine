@@ -76,6 +76,8 @@ def note(db, stamp, seen, fast, rate=None, paused=False):
     rate = float(papers.state(db, 'rate') or 0) if fast else 0
     papers.state(db, 'unlooked', seen['counted'])
     back, lines = seen['open']
+    if not back and not lines and seen['left'] < 1:  # what is left waits for its own file, a day at most: nothing is being read
+        return papers.state(db, 'reading', 'null')
     calls = -(-seen['reads'] // papers.MAILS) + -(-lines // sieve.ASK_LINES) + seen['left'] * AHEAD
     hours = calls / max(rate or (FAST if fast else SLOW), 1)
     day = papers.PLAN_TOKENS_DAY if fast else papers.HELD_TOKENS_DAY

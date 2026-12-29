@@ -598,7 +598,7 @@ class Admin(unittest.TestCase):
         self.assertEqual({(p['usage'], p['unit']) for p in map(json.loads, (r[-1] for r in self.table('admin_papers')))}, {('3420', 'kWh')})
 
     def test_a_day_nobody_wrote_counts_only_for_a_parcel(self):
-        self.mail('Invoice INV-31', 'Invoice INV-31 from Nimbus EUR 9.00, taken soon', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Nimbus', 'invoice': 'INV-31', 'total': '9.00', 'currency': 'EUR',
+        self.mail('Invoice INV-31', 'Invoice INV-31 from Nimbus EUR 9.00, contract C-77120, taken soon', {'role': 'invoice', 'about': 'subscription', 'contract': 'C-77120', 'supplier': 'Nimbus', 'invoice': 'INV-31', 'total': '9.00', 'currency': 'EUR',
                   'next': '2026-06-05', 'ends': '2026-06-06', 'notice_by': '2026-06-07'}, sender='Nimbus <billing@nimbus.example>')
         self.mail('Order 5001 sent', 'Order 5001 comes tomorrow', {'role': 'parcel', 'supplier': 'Brightshop', 'order': '5001', 'parcels': [{'expected': '2026-06-04'}]})
         self.read()
@@ -649,7 +649,7 @@ class Admin(unittest.TestCase):
         watt = {'about': 'utility', 'utility': 'electricity', 'supplier': 'Wattly', 'customer': '771200', 'currency': 'EUR', 'role': 'invoice', 'total': '95.00'}
         for n, meter in enumerate(('541448820000123456', '541448820000999999')):
             self.mail(f'Factuur 881{n}', f'Wattly klant 771200 factuur 881{n} meter {meter} € 95,00', {**watt, 'meter': meter, 'invoice': f'881{n}'}, sender='Wattly <f@wattly.example>')
-        self.mail('Invoice INV-71', 'Nimbus Max invoice INV-71 €9.00', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Nimbus', 'invoice': 'INV-71', 'total': '9.00', 'currency': 'EUR'}, sender='N <b@nimbus.example>')
+        self.mail('Invoice INV-71', 'Nimbus Max invoice INV-71 €9.00', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Nimbus', 'invoice': 'INV-71', 'total': '9.00', 'currency': 'EUR'}, sender='N <b@nimbus.example>', on='2026-05-03')
         self.mail('Receipt INV-72', 'Nimbus Max paid INV-72 €9.00', {'role': 'receipt', 'about': 'subscription', 'supplier': 'Nimbus', 'invoice': 'INV-72', 'total': '9.00', 'currency': 'EUR'}, sender='N <b@nimbus.example>')
         self.buy(None, '20.00', '2026-06-01', role='invoice', invoice='INV-1', words='INV-1')
         self.buy(None, '20.00', '2026-06-02', role='receipt', invoice='INV-2', words='INV-2')

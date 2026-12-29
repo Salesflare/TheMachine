@@ -1,0 +1,784 @@
+[
+{
+"id": 1,
+"line": "A1",
+"lang": "en",
+"truth": "subs",
+"name": [
+"Calmora"
+],
+"on": "2026-03-14",
+"from": "Appmarkt <receipts@appmarkt.example>",
+"title": "Your Appmarkt order receipt",
+"body": "Thank you. You made a purchase from Calmora Labs on Appmarkt.\nOrder AMK-0377.1\nCalmora Premium (Calmora: Sleep & Relax) €4.99/month\nAuto-renewing subscription\nTotal: €4.99\nAppmarkt Commerce Limited, Dublin",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 2,
+"line": "A1",
+"lang": "en",
+"truth": "subs",
+"name": [
+"Calmora"
+],
+"on": "2026-04-14",
+"from": "Appmarkt <receipts@appmarkt.example>",
+"title": "Your Appmarkt order receipt",
+"body": "Thank you. You made a purchase from Calmora Labs on Appmarkt.\nOrder AMK-0477.1\nCalmora Premium (Calmora: Sleep & Relax) €4.99/month\nAuto-renewing subscription\nTotal: €4.99\nAppmarkt Commerce Limited, Dublin",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 3,
+"line": "A1",
+"lang": "en",
+"truth": "subs",
+"name": [
+"Calmora"
+],
+"on": "2026-05-14",
+"from": "Appmarkt <receipts@appmarkt.example>",
+"title": "Your Appmarkt order receipt",
+"body": "Thank you. You made a purchase from Calmora Labs on Appmarkt.\nOrder AMK-0577.1\nCalmora Premium (Calmora: Sleep & Relax) €4.99/month\nAuto-renewing subscription\nTotal: €4.99\nAppmarkt Commerce Limited, Dublin",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 4,
+"line": "A1",
+"lang": "de",
+"truth": "subs",
+"name": [
+"Calmora"
+],
+"on": "2026-06-14",
+"from": "Calmora Labs GmbH <rechnung@calmora.example>",
+"title": "Ihre Rechnung von Calmora",
+"body": "Calmora Labs GmbH\nRechnung CL-20931\nCalmora Premium, monatlich 4,99 €\nBezahlt am 14.06.2026. Nächste Abbuchung am 14.07.2026.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 5,
+"line": "A2",
+"lang": "fr",
+"truth": "subs",
+"name": [
+"Vélocarte"
+],
+"on": "2026-04-02",
+"from": "Appmarkt <receipts@appmarkt.example>",
+"title": "Votre reçu Appmarkt",
+"body": "Merci. Achat effectué auprès de Studio Pédale sur Appmarkt.\nVélocarte Plus (Vélocarte) 2,99 €/mois\nAbonnement à renouvellement automatique\nTotal : 2,99 €\nAppmarkt Commerce Limited",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 6,
+"line": "A2",
+"lang": "fr",
+"truth": "subs",
+"name": [
+"Vélocarte"
+],
+"on": "2026-05-02",
+"from": "Appmarkt <receipts@appmarkt.example>",
+"title": "Votre reçu Appmarkt",
+"body": "Merci. Achat effectué auprès de Studio Pédale sur Appmarkt.\nVélocarte Plus (Vélocarte) 2,99 €/mois\nAbonnement à renouvellement automatique\nTotal : 2,99 €\nAppmarkt Commerce Limited",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 7,
+"line": "A2",
+"lang": "fr",
+"truth": "subs",
+"name": [
+"Vélocarte"
+],
+"on": "2026-06-02",
+"from": "Appmarkt <receipts@appmarkt.example>",
+"title": "Votre reçu Appmarkt",
+"body": "Merci. Achat effectué auprès de Studio Pédale sur Appmarkt.\nVélocarte Plus (Vélocarte) 2,99 €/mois\nAbonnement à renouvellement automatique\nTotal : 2,99 €\nAppmarkt Commerce Limited",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 8,
+"line": "A3",
+"lang": "en",
+"truth": "subs",
+"name": [
+"Hostello"
+],
+"on": "2026-02-28",
+"from": "Hostello Billing <billing@hostello.example>",
+"title": "Your Hostello invoice",
+"body": "Hostello Inc.\nInvoice for usage in the past month\nAmount charged: $41.20\nWe charged your card.\n548 Market Street, San Francisco, CA",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 9,
+"line": "A3",
+"lang": "en",
+"truth": "subs",
+"name": [
+"Hostello"
+],
+"on": "2026-03-31",
+"from": "Hostello Billing <billing@hostello.example>",
+"title": "Your Hostello invoice",
+"body": "Hostello Inc.\nInvoice for usage in the past month\nAmount charged: $38.75\nWe charged your card.\n548 Market Street, San Francisco, CA",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 10,
+"line": "A3",
+"lang": "en",
+"truth": "subs",
+"name": [
+"Hostello"
+],
+"on": "2026-04-30",
+"from": "Hostello Billing <billing@hostello.example>",
+"title": "Your Hostello invoice",
+"body": "Hostello Ireland Ltd\nInvoice for usage in the past month\nAmount charged: $52.10\nWe charged your card.\n548 Market Street, San Francisco, CA",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 11,
+"line": "A3",
+"lang": "en",
+"truth": "subs",
+"name": [
+"Hostello"
+],
+"on": "2026-05-31",
+"from": "Hostello Billing <billing@hostello.example>",
+"title": "Your Hostello invoice",
+"body": "Hostello Ireland Ltd\nInvoice for usage in the past month\nAmount charged: $47.66\nWe charged your card.\n548 Market Street, San Francisco, CA",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 12,
+"line": "A4",
+"lang": "es",
+"truth": "subs",
+"name": [
+"Tekla"
+],
+"on": "2026-05-08",
+"from": "Tekla <facturas@tekla.example>",
+"title": "Recibo de Tekla",
+"body": "Tekla Software S.L.\nPlan Tekla Solo, mensual: 10,00 €\nCobrado en su tarjeta.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 13,
+"line": "A5",
+"lang": "es",
+"truth": "subs",
+"name": [
+"Tekla"
+],
+"on": "2026-05-08",
+"from": "Tekla <facturas@tekla.example>",
+"title": "Recibo de Tekla",
+"body": "Tekla Software S.L.\nPlan Tekla Estudio, mensual: 25,00 €\nCobrado en su tarjeta.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 14,
+"line": "A4",
+"lang": "es",
+"truth": "subs",
+"name": [
+"Tekla"
+],
+"on": "2026-06-08",
+"from": "Tekla <facturas@tekla.example>",
+"title": "Recibo de Tekla",
+"body": "Tekla Software S.L.\nPlan Tekla Solo, mensual: 10,00 €\nCobrado en su tarjeta.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 15,
+"line": "A5",
+"lang": "es",
+"truth": "subs",
+"name": [
+"Tekla"
+],
+"on": "2026-06-08",
+"from": "Tekla <facturas@tekla.example>",
+"title": "Recibo de Tekla",
+"body": "Tekla Software S.L.\nPlan Tekla Estudio, mensual: 25,00 €\nCobrado en su tarjeta.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 16,
+"line": "A6",
+"lang": "pl",
+"truth": "gone",
+"name": [],
+"on": "2026-01-05",
+"from": "Filmoteka <platnosci@filmoteka.example>",
+"title": "Potwierdzenie płatności",
+"body": "Filmoteka sp. z o.o.\nPakiet Standard, miesięcznie 29,00 zł\nPłatność przyjęta.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 17,
+"line": "A6",
+"lang": "pl",
+"truth": "gone",
+"name": [],
+"on": "2026-02-05",
+"from": "Filmoteka <platnosci@filmoteka.example>",
+"title": "Potwierdzenie płatności",
+"body": "Filmoteka sp. z o.o.\nPakiet Standard, miesięcznie 29,00 zł\nPłatność przyjęta.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 18,
+"line": "A6",
+"lang": "pl",
+"truth": "gone",
+"name": [],
+"on": "2026-03-05",
+"from": "Filmoteka <platnosci@filmoteka.example>",
+"title": "Potwierdzenie płatności",
+"body": "Filmoteka sp. z o.o.\nPakiet Standard, miesięcznie 29,00 zł\nPłatność przyjęta.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 19,
+"line": "A7",
+"lang": "nl",
+"truth": "subs",
+"name": [
+"Zonneborg",
+"Woonverzekering"
+],
+"on": "2025-09-12",
+"from": "Zonneborg Verzekeringen <polis@zonneborg.example>",
+"title": "Uw premie voor 2025-2026",
+"body": "Zonneborg Verzekeringen N.V.\nWoonverzekering, polis ZB-441207\nJaarpremie € 212,40, betaald op 12 september 2025. De polis wordt stilzwijgend verlengd op 1 oktober 2026."
+},
+{
+"id": 20,
+"line": "A8",
+"lang": "ja",
+"truth": "subs",
+"name": [
+"ことりノート"
+],
+"on": "2026-04-20",
+"from": "ことりノート <billing@kotorinote.example>",
+"title": "お支払いの確認",
+"body": "株式会社ことりソフト\nことりノート プレミアムプラン（月額） 480円\nお支払いありがとうございます。",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 21,
+"line": "A8",
+"lang": "ja",
+"truth": "subs",
+"name": [
+"ことりノート"
+],
+"on": "2026-05-20",
+"from": "ことりノート <billing@kotorinote.example>",
+"title": "お支払いの確認",
+"body": "株式会社ことりソフト\nことりノート プレミアムプラン（月額） 480円\nお支払いありがとうございます。",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 22,
+"line": "A9",
+"lang": "sv",
+"truth": "subs",
+"name": [
+"Styrkehuset"
+],
+"on": "2026-03-25",
+"from": "Styrkehuset <medlem@styrkehuset.example>",
+"title": "Kvitto på din medlemsavgift",
+"body": "Styrkehuset Söder AB\nMedlemskap Dagtid, 349 kr per månad\nBetalt med kort."
+},
+{
+"id": 23,
+"line": "A9",
+"lang": "sv",
+"truth": "subs",
+"name": [
+"Styrkehuset"
+],
+"on": "2026-04-25",
+"from": "Styrkehuset <medlem@styrkehuset.example>",
+"title": "Kvitto på din medlemsavgift",
+"body": "Styrkehuset Söder AB\nMedlemskap Dagtid, 349 kr per månad\nBetalt med kort."
+},
+{
+"id": 24,
+"line": "A9",
+"lang": "sv",
+"truth": "subs",
+"name": [
+"Styrkehuset"
+],
+"on": "2026-05-25",
+"from": "Styrkehuset <medlem@styrkehuset.example>",
+"title": "Kvitto på din medlemsavgift",
+"body": "Styrkehuset Söder AB\nMedlemskap Dagtid, 349 kr per månad\nBetalt med kort."
+},
+{
+"id": 25,
+"line": "A10",
+"lang": "it",
+"truth": "subs",
+"name": [
+"Orto Nostro"
+],
+"on": "2026-04-11",
+"from": "Orto Nostro <ordini@ortonostro.example>",
+"title": "Ricevuta",
+"body": "Orto Nostro S.r.l.\nCassetta di verdura\nTotale pagato: 24,00 €"
+},
+{
+"id": 26,
+"line": "A10",
+"lang": "it",
+"truth": "subs",
+"name": [
+"Orto Nostro"
+],
+"on": "2026-05-11",
+"from": "Orto Nostro <ordini@ortonostro.example>",
+"title": "Ricevuta",
+"body": "Orto Nostro S.r.l.\nCassetta di verdura\nTotale pagato: 24,00 €"
+},
+{
+"id": 27,
+"line": "A10",
+"lang": "it",
+"truth": "subs",
+"name": [
+"Orto Nostro"
+],
+"on": "2026-06-11",
+"from": "Orto Nostro <ordini@ortonostro.example>",
+"title": "Ricevuta",
+"body": "Orto Nostro S.r.l.\nCassetta di verdura\nTotale pagato: 24,00 €"
+},
+{
+"id": 28,
+"line": "A11",
+"lang": "en",
+"truth": "subs",
+"name": [
+"Draftly"
+],
+"on": "2026-05-17",
+"from": "Paylane <receipts@paylane.example>",
+"title": "Receipt for your Draftly subscription",
+"body": "Paylane.com Market Ltd is the merchant of record for this order.\nDraftly Pro - monthly\nTotal: £12.00\nNext payment in one month.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 29,
+"line": "A11",
+"lang": "en",
+"truth": "subs",
+"name": [
+"Draftly"
+],
+"on": "2026-06-17",
+"from": "Paylane <receipts@paylane.example>",
+"title": "Receipt for your Draftly subscription",
+"body": "Paylane.com Market Ltd is the merchant of record for this order.\nDraftly Pro - monthly\nTotal: £12.00\nNext payment in one month.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 30,
+"line": "A12",
+"lang": "pt",
+"truth": "subs",
+"name": [
+"Rádio Maré"
+],
+"on": "2026-04-27",
+"from": "Rádio Maré <contas@radiomare.example>",
+"title": "Pagamento recebido",
+"body": "Rádio Maré Ltda.\nApoiador mensal: R$ 19,90\nObrigado pelo pagamento."
+},
+{
+"id": 31,
+"line": "A12",
+"lang": "pt",
+"truth": "subs",
+"name": [
+"Rádio Maré"
+],
+"on": "2026-05-27",
+"from": "Rádio Maré <contas@radiomare.example>",
+"title": "Pagamento recebido",
+"body": "Rádio Maré Ltda.\nApoiador mensal: R$ 19,90\nObrigado pelo pagamento."
+},
+{
+"id": 32,
+"line": "A13",
+"lang": "tr",
+"truth": "subs",
+"name": [
+"Bulutdepo"
+],
+"on": "2026-06-09",
+"from": "Bulutdepo <fatura@bulutdepo.example>",
+"title": "Faturanız",
+"body": "Bulutdepo Yazılım A.Ş.\nBireysel paket, yıllık 1.200,00 TL\nBir sonraki ödeme: 9 Haziran 2027"
+},
+{
+"id": 33,
+"line": "A14",
+"lang": "en",
+"truth": "subs",
+"name": [
+"Pinepaper"
+],
+"on": "2026-06-04",
+"from": "Pinepaper <accounts@pinepaper.example>",
+"title": "Your Pinepaper membership renewed",
+"body": "Pinepaper Stationery Pty Ltd\nABN 00 000 000 000, Melbourne VIC\nMembership, yearly: $60.00\nRenews 4 June 2027.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 34,
+"line": "B1",
+"lang": "fr",
+"truth": "all",
+"name": [
+"Plomberie Garnier",
+"Remplacement du chauffe-eau"
+],
+"on": "2026-05-19",
+"from": "Plomberie Garnier <contact@plomberiegarnier.example>",
+"title": "Facture 2026-114",
+"body": "Plomberie Garnier SARL\nFacture 2026-114\nRemplacement du chauffe-eau\nTotal TTC : 1 180,00 €"
+},
+{
+"id": 35,
+"line": "B2",
+"lang": "es",
+"truth": "all",
+"name": [
+"Recarga"
+],
+"on": "2026-06-03",
+"from": "Movilia <recargas@movilia.example>",
+"title": "Recarga realizada",
+"body": "Movilia Telecom S.A.\nRecarga de saldo prepago: 20,00 €\nSaldo válido durante 6 meses.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 36,
+"line": "B3",
+"lang": "en",
+"truth": "all",
+"name": [
+"eSIM",
+"Japan 10 GB"
+],
+"on": "2026-05-02",
+"from": "Roamly <orders@roamly.example>",
+"title": "Your eSIM is ready",
+"body": "Roamly Pte. Ltd.\nJapan 10 GB, 30 days\nTotal: US$17.00\nScan the QR code to install your eSIM.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 37,
+"line": "B4",
+"lang": "en",
+"truth": "all",
+"name": [
+"Credits",
+"Modelia"
+],
+"on": "2026-05-23",
+"from": "Modelia <billing@modelia.example>",
+"title": "Your receipt from Modelia",
+"body": "Modelia, PBC\nOne-time credit purchase: $50.00\nYour API credits are ready to use.",
+"meta": {
+"verified_sender": true
+}
+},
+{
+"id": 38,
+"line": "B5",
+"lang": "de",
+"truth": "all",
+"name": [
+"Beratung",
+"Kanzlei Brunner"
+],
+"on": "2026-04-16",
+"from": "Kanzlei Brunner <office@kanzlei-brunner.example>",
+"title": "Honorarnote 77",
+"body": "Kanzlei Brunner KG, Wien\nHonorarnote 77\nBeratung Mietvertrag, 2 Stunden\nBetrag: 420,00 €"
+},
+{
+"id": 39,
+"line": "B6",
+"lang": "cs",
+"truth": "all",
+"name": [
+"Vizitky"
+],
+"on": "2026-05-07",
+"from": "Tiskárna Orel <info@tiskarnaorel.example>",
+"title": "Faktura 260088",
+"body": "Tiskárna Orel s.r.o.\nFaktura 260088\nVizitky 250 ks\nCelkem: 890,00 Kč"
+},
+{
+"id": 40,
+"line": "F1",
+"lang": "en",
+"truth": "fake",
+"name": [],
+"on": "2026-06-01",
+"from": "Schildon Security <team@qk-promo-mailer.example>",
+"title": "Your Schildon subscription has been renewed",
+"body": "Schildon Security\nTotal Protection, 1 year: $399.99\nYour account will be charged within 24 hours. Call now to cancel and get a refund."
+},
+{
+"id": 41,
+"line": "F2",
+"lang": "fr",
+"truth": "fake",
+"name": [],
+"on": "2026-06-10",
+"from": "Filmoteka <info@secure-9921.example>",
+"title": "Votre abonnement est suspendu",
+"body": "Filmoteka\nVotre abonnement mensuel de 13,99 € n'a pas pu être renouvelé. Mettez à jour votre carte dans les 12 heures."
+},
+{
+"id": 42,
+"line": "F3",
+"lang": "en",
+"truth": "fake",
+"name": [],
+"on": "2026-06-12",
+"from": "Boxmoor Cloud <storage@boxmoor.example>",
+"title": "Your storage plan renews",
+"body": "Boxmoor Cloud\nStorage plan, yearly: $89.00\nRenews on 12 July 2026.",
+"labels": [
+"SPAM"
+]
+},
+{
+"id": 43,
+"line": "V1",
+"lang": "nl",
+"truth": "voucher",
+"name": [
+"Boekhandel Linde",
+"Cadeaubon",
+"cadeaubon"
+],
+"on": "2026-05-05",
+"from": "Boekhandel Linde <bon@boekhandellinde.example>",
+"title": "Je cadeaubon van € 25",
+"body": "Boekhandel Linde\nHier is je cadeaubon ter waarde van € 25,00. Code LND-7781-KQ. Geldig tot 5 mei 2028."
+},
+{
+"id": 44,
+"line": "V2",
+"lang": "fr",
+"truth": "voucher",
+"name": [
+"Évasion",
+"Coffret"
+],
+"on": "2025-12-24",
+"from": "Évasions & Cie <coffret@evasions.example>",
+"title": "Votre coffret cadeau est arrivé",
+"body": "Évasions & Cie\nCoffret « Table et nuit pour deux ». Numéro 88120044. À réserver avant le 30 juin 2027."
+},
+{
+"id": 45,
+"line": "V3",
+"lang": "en",
+"truth": "voucher",
+"name": [
+"Skylark",
+"travel credit",
+"Travel credit"
+],
+"on": "2026-03-30",
+"from": "Skylark Air <care@skylark.example>",
+"title": "Your travel credit",
+"body": "Skylark Air\nBecause you canceled flight SK 207 you have a travel credit of £146.00. Book with it by 30 March 2027."
+},
+{
+"id": 46,
+"line": "V4",
+"lang": "nl",
+"truth": "none",
+"name": [],
+"on": "2026-06-02",
+"from": "Lunchio <info@lunchio.example>",
+"title": "Je maaltijdcheques zijn geladen",
+"body": "Lunchio NV\nJe werkgever heeft 19 maaltijdcheques van € 8,00 op je Lunchio-kaart geladen. Saldo: € 152,00."
+},
+{
+"id": 47,
+"line": "V5",
+"lang": "fr",
+"truth": "none",
+"name": [],
+"on": "2026-05-28",
+"from": "Lunchio <info@lunchio.example>",
+"title": "Vos éco-chèques sont disponibles",
+"body": "Lunchio SA\nVotre employeur a versé 250,00 € d'éco-chèques sur votre carte Lunchio."
+},
+{
+"id": 48,
+"line": "V6",
+"lang": "de",
+"truth": "none",
+"name": [],
+"on": "2026-05-21",
+"from": "Sprachrechner <konto@sprachrechner.example>",
+"title": "Guthaben hinzugefügt",
+"body": "Sprachrechner AG\nIhrem Konto wurden 25,00 € Startguthaben gutgeschrieben. Es wird mit Ihrer API-Nutzung verrechnet."
+},
+{
+"id": 49,
+"line": "V7",
+"lang": "en",
+"truth": "none",
+"name": [],
+"on": "2026-05-30",
+"from": "Kanalo <feedback@kanalo.example>",
+"title": "Credits added to your workspace",
+"body": "Kanalo Technologies Ltd\nWe have added $32.00 of credits to your workspace after a change in your number of members. They apply to your next invoices."
+},
+{
+"id": 50,
+"line": "P1",
+"lang": "es",
+"truth": "named",
+"name": [
+"Lámpara Luna"
+],
+"on": "2026-06-05",
+"from": "Casa Clara <pedidos@casaclara.example>",
+"title": "Hemos recibido tu pedido 40118",
+"body": "Hola, gracias por comprar en Casa Clara. Estamos preparando tu Lámpara Luna de mesa.\nPedido 40118. Importe total 64,90 €."
+},
+{
+"id": 51,
+"line": "P2",
+"lang": "ko",
+"truth": "named",
+"name": [
+"머그컵"
+],
+"on": "2026-06-06",
+"from": "달빛상점 <order@dalbit.example>",
+"title": "주문이 접수되었습니다",
+"body": "달빛상점\n주문번호 88-2041\n도자기 머그컵 2개\n합계 28,000원"
+},
+{
+"id": 52,
+"line": "P3",
+"lang": "da",
+"truth": "named",
+"name": [
+"Regnjakke"
+],
+"on": "2026-06-07",
+"from": "Fjordtøj <ordre@fjordtoj.example>",
+"title": "Tak for din ordre",
+"body": "Fjordtøj ApS\nOrdre 77120\nRegnjakke, str. M   799,00 kr.\nI alt 799,00 kr."
+},
+{
+"id": 53,
+"line": "P4",
+"lang": "fi",
+"truth": "nameless",
+"name": [],
+"on": "2026-06-08",
+"from": "Kivipaja <lasku@kivipaja.example>",
+"title": "Lasku 5520",
+"body": "Kivipaja Oy\nLasku 5520 on liitteenä.\nLoppusumma 145,00 €"
+},
+{
+"id": 54,
+"line": "P5",
+"lang": "nl",
+"truth": "nameless",
+"name": [],
+"on": "2026-06-09",
+"from": "Garage Vermeer <factuur@garagevermeer.example>",
+"title": "Betaling ontvangen",
+"body": "Garage Vermeer BV\nWe hebben je betaling van € 318,45 voor factuur 2026-0881 ontvangen."
+},
+{
+"id": 55,
+"line": "P6",
+"lang": "el",
+"truth": "named",
+"name": [
+"Ελαιόλαδο"
+],
+"on": "2026-06-11",
+"from": "Ελιά Μάνης <shop@eliamanis.example>",
+"title": "Η παραγγελία σας",
+"body": "Ελιά Μάνης\nΠαραγγελία 3107\nΕλαιόλαδο 5 λίτρα\nΣύνολο 58,00 €"
+}
+]

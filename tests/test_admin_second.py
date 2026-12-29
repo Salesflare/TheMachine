@@ -67,7 +67,7 @@ class Second(unittest.TestCase):
         self.assertNotIn('Nieuwsbrief', self.questions[0], 'no day ahead in it')
         rows = {r.get('supplier'): r for r in self.contracts()}
         now = rows['Atlas']
-        self.assertEqual({k: now[k] for k in was if k != 'papers'}, {k: v for k, v in was.items() if k != 'papers'})
+        self.assertEqual({k: now[k] for k in was if k not in ("papers", "of")}, {k: v for k, v in was.items() if k not in ("papers", "of")})
         self.assertEqual((now['price'], now['ends'], now['notice_by'], now['renews']), ('612.40', '2027-01-31', '2026-11-30', True))
         with self.store.connect() as db:
             self.assertEqual([x['name'] for x in documents.section(db, '2026-06-20', 9)['rows']], ['Lantaarn'])

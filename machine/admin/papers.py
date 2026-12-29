@@ -270,6 +270,45 @@ def take_out(db, event):
     changed(db)
 
 
+def count(db, tokens):
+    """What another question took, in the total the owner approved."""
+    calls, used = map(int, (state(db, 'all') or '0 0').split())
+    state(db, 'all', f'{calls} {max(0, used + tokens)}')
+
+
+def aside(db):
+    """(the papers whose mail is in Spam or Trash by now, those whose mail came back from there). Outside a write."""
+    out, back = [], []
+    for r in db.execute("SELECT p.id,p.said,e.metadata FROM admin_papers p JOIN events e ON e.id=p.event_id").fetchall():
+        there, off = bool({'SPAM', 'TRASH'} & set(first_pass.meta(r).get('labels') or ())), json.loads(r['said']).get('off')
+        if there and not off:
+            out.append(r['id'])
+        elif off == 'mail' and not there:
+            back.append(r['id'])
+    return out, back
+
+
+def sent_from(db, ids, site):
+    return [r[0] for r in db.execute('SELECT id,said FROM admin_papers WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)) if json.loads(r[1]).get('site') == site]
+
+
+def note(db, ids, fields):
+    """In a write transaction: what was found out about these papers later (names.py), on the papers themselves; None takes a field off. Their
+    rows are worked out again. `tied`: its product's name ties it to the papers of another supplier with that name."""
+    for paper in ids:
+        r = db.execute('SELECT said FROM admin_papers WHERE id=?', (paper,)).fetchone()
+        if not r:
+            continue
+        p = {k: v for k, v in {**json.loads(r['said']), **fields}.items() if v is not None}
+        db.execute('UPDATE admin_papers SET said=? WHERE id=?', (json.dumps(p, ensure_ascii=False), paper))
+        if p.get('product'):
+            words(db, paper, p['product'])
+            if p.get('tied'):
+                db.execute('INSERT OR IGNORE INTO admin_refs(ref_key,paper_id) VALUES(?,?)', (hashed(db, 's', supplier_key(p['product'])), paper))
+        mark(db, 'again', [x[0] for x in db.execute("SELECT ref_key FROM admin_refs WHERE paper_id=? AND ref_key GLOB '[st]:*'", (paper,))])
+    changed(db)
+
+
 def put_contract(db, row_id, kind, next_on, ends_on, said, events):
     """In a write transaction: a row that isn't worked out from papers (subs.py: what the Subscriptions routine confirmed), with the
     messages it rests on, in place of the one it had."""
@@ -563,12 +602,26 @@ def _refs(db, m, p, **sealed):
             out.add(hashed(db, 's', m['site'], **sealed))
         if p.get('supplier'):
             out.add(hashed(db, 's', supplier_key(p['supplier']), **sealed))
-    words = ' '.join([p.get('supplier', ''), p.get('plan', ''), p.get('utility', ''), *(f"{i['name']} {i.get('is', '')}" for i in p.get('items', ()))])
+    if p.get('product') and p.get('tied'):
+        out.add(hashed(db, 's', supplier_key(p['product']), **sealed))
+    words = ' '.join([p.get('supplier', ''), p.get('plan', ''), p.get('product', ''), p.get('utility', ''), *(f"{i['name']} {i.get('is', '')}" for i in p.get('items', ()))])
     out |= set(m.get('copies') or ())
     return out | {hashed(db, 'w', w, **sealed) for w in passages.stems(words) if len(w) > 1}
 
 
 LEGAL = re.compile(r'\b(?:b\.?v\.?|n\.?v\.?|gmbh|ag|s\.?a\.?r?\.?l?\.?|ltd|limited|inc|llc|s\.?r\.?l\.?|s\.?p\.?a\.?|ab|oy|a/?s|bvba|co|kg|se|plc|sp\. z o\.o\.)(?=\W|$)\.?', re.I)
+
+
+ENDING = re.compile(r'(?<![&+\s])(?:,|\s)\s*\(?(?:b\.?v|n\.?v|gmbh(?: & co\.? kg)?|ag|s\.?a\.?r\.?l|s\.?a\.?s?|ltd|limited|inc|incorporated|corp(?:oration)?|l\.?l\.?c|l\.?l\.?p|pty|plc|s\.?r\.?l|s\.?p\.?a|'
+                    r'a\.?b|a\.?s|a/s|o\.?y\.?j?|b\.?v\.?b\.?a|kg|ug|se|sp\.? z o\.? ?o|s\.?r\.?o|d\.?o\.?o|kft|pte|ltda|s\.?l\.?u?|co\.?)\.?\)?$', re.I)
+
+
+def shown_name(name):
+    """A company's name as people say it: without the legal form at its end ("Harbor Mutual Pty Ltd")."""
+    name = flat(name).strip(' ,')
+    while (cut := ENDING.sub('', name).strip(' ,')) != name and len(cut) > 1:
+        name = cut
+    return name
 
 
 def supplier_key(name):

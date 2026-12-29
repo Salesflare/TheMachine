@@ -27,6 +27,9 @@ class Same(unittest.TestCase):
     def rows(self):
         return self.ask()['all']['rows']
 
+    def bills(self):
+        return self.ask('search', text='Van Dam')['rows']  # search finds them all, under Bills or under All
+
     def order(self, sender=MARKET, number='7741902386', name='Verla shampoo 6 x 250 ml', total='31.90', text='', on='2026-06-03', **more):
         shop = sender.split(' <')[0]
         return self.mail(f'Bestelling {number}', f'{shop}\n{number}\n{name} € {total.replace(".", ",")}\n{text}', {'role': 'order', 'supplier': shop, 'order': number, 'date': None, 'total': total, 'currency': 'EUR',
@@ -41,7 +44,7 @@ class Same(unittest.TestCase):
         self.read()
         (row,) = self.rows()
         self.assertEqual((row['supplier'], row['senders'], row['number'], row['numbers']), ('Marktplein · Van Dam', ['Marktplein', 'Van Dam'], '7741902386', ['DVD-88121']))
-        self.assertEqual((row['total'], row['return']['return_days'], len(row['papers']), len(self.ask()['back']['rows'])), ('31.90', 30, 2, 1), 'the marketplace\'s own term')
+        self.assertEqual((row['total'], row['return']['return_days'], len(row['papers'])), ('31.90', 30, 2), 'the marketplace\'s own term')
         self.assertEqual(self.pairs(), [])
         self.assertEqual(len(self.ask('search', text='DVD-88121')['rows']), 1)
 
@@ -142,7 +145,8 @@ class Same(unittest.TestCase):
         self.bill()
         self.paid()
         self.read()
-        self.assertEqual([len(r['papers']) for r in self.rows()], [2])
+        self.assertEqual([len(r['papers']) for r in self.bills()], [2])
+        self.assertEqual(self.rows(), [], 'nothing named: a bill, not among the purchases')
 
     def test_two_equal_purchases_never_become_one(self):
         for on in ('2026-06-03', '2026-06-04'):
@@ -151,8 +155,8 @@ class Same(unittest.TestCase):
         self.read()
         with self.store.connect() as db:
             shop = {r[0] for r in db.execute("SELECT id FROM events WHERE title LIKE 'Je bon%'")}
-        self.assertTrue(all(len(shop & {p['event'] for p in r['papers']}) < 2 for r in self.rows()), self.rows())
-        self.assertGreater(len(self.rows()), 1)
+        self.assertTrue(all(len(shop & {p['event'] for p in r['papers']}) < 2 for r in self.bills()), self.bills())
+        self.assertGreater(len(self.bills()), 1)
 
     def test_a_dollar_sign_and_its_code_are_one_amount(self):
         self.mail('Order DVD-9', 'Van Dam DVD-9 shampoo $24.00', {'role': 'order', 'supplier': 'Van Dam', 'order': 'DVD-9', 'total': '24.00', 'currency': '$', 'items': [{'name': 'Verla shampoo', 'is': 'shampoo'}]}, sender=SELLER, on='2026-06-03')

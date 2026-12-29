@@ -5,7 +5,7 @@
     chat_plans      dinner agreed in a chat, offered for the calendar
     spam_auto       what Spam cleanup moved to spam by itself, on its routine's card
     detail_sources  where the details on Mila's page come from
-    admin           the Admin page: what is on its way, can go back and is under warranty
+    admin           the Admin page: what is on its way, what can go back, and everything bought
 
 `all` has only those that are on for everyone (on_for_everyone), so the site's demo, recorded from `all`, shows a feature
 from the release that turns its flag on. All of it goes through the app's own code; no model runs."""
@@ -171,6 +171,8 @@ def purchases(base):
     parcel('grinder', 'Kettle & Kin', 'kettleandkin.example', 'KK-1187', 2, 'Your order is on its way', state='shipped', expected=day(3).isoformat())
     order('coat', 'Fjordline', 'fjordline.example', 'FL-5520', 24, 'Wool coat', '189.00', 'coat', back='30')
     order('chair', 'Holm & Elm', 'holmandelm.example', 'HE-9034', 16, 'Desk chair', '249.00', 'chair', back='30', keeps='60')
+    for key, shop, site, number, ago in (('coat', 'Fjordline', 'fjordline.example', 'FL-5520', 21), ('chair', 'Holm & Elm', 'holmandelm.example', 'HE-9034', 12)):  # what came can go back
+        parcel(key, shop, site, number, ago, 'Your parcel was delivered', state='delivered')
     order('phone', 'Voltaro', 'voltaro.example', 'VO-1001', 205, 'Voltaro P9 phone', '699.00', 'phone', keeps='24')
     order('drill', 'Tern Tools', 'terntools.example', 'TT-4417', 260, 'Cordless drill', '134.50', 'drill', keeps='24')
     order('washer', 'Brightwash', 'brightwash.example', 'BW-7702', 320, 'Washing machine', '619.00', 'washing machine', keeps='60')

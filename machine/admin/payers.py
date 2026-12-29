@@ -4,16 +4,19 @@ The company it is billed to comes first, then the company the mailbox belongs to
 owner's connections are in (todo_areas), never a list here. What the owner chose for a supplier wins and stays, also for what
 that supplier sends later. Someone with one side only sees no groups.
 
-Also which amounts add up to a yearly total: each group has its own, of what surely repeats at a known price."""
+Also what a group's lines come to a year, and what was paid in each month, in the owner's own currency (rates.py)."""
 import datetime as dt
+import json
+from collections import Counter
 from decimal import Decimal
 
 from machine import todo_areas
-from machine.admin import papers
+from machine.admin import papers, rates
 from machine.admin.checks import SHARED
 
 PERSONAL, WORK = todo_areas.PERSONAL, todo_areas.WORK
 VARIES = Decimal('1.5')  # two payments further apart than this are no price that went up
+COVERED = 6              # months with a payment the graph needs
 SAME_DAYS = 3            # two lines of one supplier with the same price, paid within so many days, are one
 
 
@@ -60,6 +63,14 @@ def _is(firm, billed):
     known = {papers.supplier_key(firm['name'])} | {papers.supplier_key(d.partition('.')[0]) for d in firm['domains'] if d not in papers.FREE_MAIL}
     words = str(billed or '').split()
     return bool(known - {''} & {papers.supplier_key(' '.join(words[:n])) for n in range(1, len(words) + 1)})
+
+
+def called(name, firm, rows):
+    """A company's name for a heading: as its invoices write it when all that is known of it is its site."""
+    if '.' not in name or not firm:
+        return name
+    billed = Counter(papers.shown_name(r['billed']) for r in rows if _is(firm, r.get('billed')) and '.' not in r['billed'])
+    return billed.most_common(1)[0][0] if billed else todo_areas.name(firm['id'])
 
 
 class Payers:
@@ -140,22 +151,47 @@ def twice(rows):
     return out
 
 
-def totals(rows, a_year):
-    """([[currency, total]], how many are left out because no two bills are the same, how many because their price or period
-    isn't sure): a sign that several currencies share is the one dollar the other lines
-    name, when there is just one."""
-    held = [r['row'] for r in rows]
-    named = {r.get('currency') for r in held} - set(SHARED) - {None, ''}
-    sums, vary, out = {}, 0, 0
-    for row in held:
-        if row.get('trial') or row.get('canceled'):
-            continue
-        if not counted(row, a_year):
-            vary, out = (vary + 1, out) if varies(row) else (vary, out + 1)
-            continue
-        code = row['yearly']['currency']
-        if code in SHARED:
-            meant = named & set(SHARED[code])
-            code = meant.pop() if len(meant) == 1 else code
-        sums[code] = sums.get(code, Decimal(0)) + Decimal(row['yearly']['total'])
-    return [[c, format(t, '.2f')] for c, t in sorted(sums.items(), key=lambda x: -x[1])], vary, out
+def home(db):
+    """The owner's own currency: the one most of their purchases of the newest thousand are in."""
+    seen = Counter(json.loads(r[0]).get('currency') for r in db.execute('SELECT said FROM admin_buys ORDER BY bought_on DESC LIMIT 1000'))
+    if not any(c and c not in SHARED for c in seen):
+        seen = Counter(json.loads(r[0]).get('currency') for r in db.execute("SELECT said FROM admin_contracts WHERE kind<>'document' LIMIT 1000"))
+    return next((c for c, _ in seen.most_common() if c and c not in SHARED), '')
+
+
+def _a_year(row, a_year):
+    """(what it costs a year, its currency): a bill that changes each time by what the last ones came to on average."""
+    if varies(row) and row.get('period') and not _off_beat(row, 365 / a_year[row['period']]):
+        last = [Decimal(c['total']) for c in row['charges'] if c['currency'] == row['currency']][-a_year[row['period']]:]
+        return sum(last) / len(last) * a_year[row['period']], row['currency']
+    return (Decimal(row['yearly']['total']), row['yearly']['currency']) if counted(row, a_year) else (None, '')
+
+
+def total(rows, a_year, to, known):
+    """What these lines come to a year in one currency, or None. One whose currency has no rate, or whose price or period isn't
+    known, is left out."""
+    found = []
+    for row in (r['row'] for r in rows):
+        if not row.get('trial') and not row.get('canceled'):
+            amount, code = _a_year(row, a_year)
+            if amount is not None and (here := rates.turn(amount, code, to, known)) is not None:
+                found.append(here)
+    return format(sum(found), '.2f') if found else None
+
+
+def spent(bars):
+    """{'monthly', 'past'}: what the bars of months() come to, a month over those finished since the first payment, and in all. {} without."""
+    paid = [Decimal(v) for _, v in bars]
+    whole = paid[next((i for i, v in enumerate(paid) if v), 0):-1]
+    return {'monthly': format(sum(whole) / len(whole), '.2f'), 'past': format(sum(paid), '.2f')} if whole else {}
+
+
+def months(rows, today, to, known):
+    """[[month, what was paid in it]] of the last twelve, the running one last, or [] when fewer than COVERED have a payment. An
+    invoice and its receipt are one payment (rows.py)."""
+    year, month = int(today[:4]), int(today[5:7])
+    out = {f'{(year * 12 + month - 1 - n) // 12}-{(year * 12 + month - 1 - n) % 12 + 1:02d}': None for n in range(11, -1, -1)}
+    for c in (c for r in rows for c in r['row'].get('charges', ())):
+        if c['on'][:7] in out and (here := rates.turn(c['total'], c['currency'], to, known)) is not None:
+            out[c['on'][:7]] = (out[c['on'][:7]] or 0) + here
+    return [[m, format(v or 0, '.2f')] for m, v in out.items()] if sum(v is not None for v in out.values()) >= COVERED else []

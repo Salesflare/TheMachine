@@ -1,5 +1,5 @@
 """Which purchases stand in the Admin page's three sections (admin_lines), so the page reads only those, however many there
-are: 'way' on its way, 'maybe' probably arrived, 'back' can go back, 'kept' under warranty. One line per section a purchase is in, with the last day it
+are: 'way' on its way, 'maybe' probably arrived, 'back' can go back. 'bill' a bill, not a thing bought (bills.py), with its own day. One line per section a purchase is in, with the last day it
 is shown there. Worked out with the row (rows.py) and gone with it (the trigger); no words, only the row's id and a day."""
 import datetime as dt
 import json
@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from machine.admin import papers as admin_papers
 
-KINDS = ('way', 'maybe', 'back', 'kept')
+KINDS = ('way', 'maybe', 'back')
 SCHEMA = (
     'CREATE TABLE IF NOT EXISTS admin_lines(section TEXT NOT NULL,until TEXT NOT NULL,row_id TEXT NOT NULL,PRIMARY KEY(section,until,row_id)) WITHOUT ROWID',
     'CREATE INDEX IF NOT EXISTS admin_lines_row ON admin_lines(row_id)',
@@ -17,10 +17,9 @@ QUIET_DAYS = 30     # a parcel without a day, or delayed, that nobody wrote abou
 ARRIVED_DAYS = 7    # this long after its day, or after it went out for delivery, with no word of trouble: it probably arrived
 MAYBE_DAYS = 30     # so long it stands under Probably arrived, one press from On its way again
 PROBLEM_DAYS = 120  # one that went wrong stays until something is said about it, at most this long
-ARRIVE_DAYS = 14  # a return term that starts at the delivery, with no delivery seen: shown this long past the term
 OVER = ('delivered', 'returned')
 FILL = 500
-FILLED = 'lines:2'  # another name after a change to of(): all lines are made again
+FILLED = 'lines:4'  # another name after a change to of(): all lines are made again
 
 
 def on(day, days=0):
@@ -72,11 +71,24 @@ def of(row):
         if row.get('waiting') or not all(_same_day(i, row) for i in parcels):
             out.append(('maybe', on(until, MAYBE_DAYS)))
     gone = row.get('canceled') or _paid_back(row) or any(i.get('state') == 'returned' for i in row.get('parcels', ()))
-    if 'back' not in hidden and (back := row.get('return')) and not gone:
-        out.append(('back', back.get('day') or on(row['bought_on'], back['return_days'] + ARRIVE_DAYS)))
-    if 'kept' not in hidden and (kept := row.get('warranty')) and kept.get('day') and not gone:
-        out.append(('kept', kept['day']))
+    if 'back' not in hidden and (back := row.get('return')) and back.get('day') and not gone and _here(row):
+        out.append(('back', back['day']))
+    if bill(row):
+        out.append(('bill', row['bought_on']))
     return out
+
+
+def bill(row):
+    """Whether only invoices or receipts came, with no thing named, no order and no parcel. One from someone new stays among the purchases, to be settled there."""
+    return not any(row.get(k) for k in ('items', 'parcels', 'unconfirmed')) and all(p['role'] in ('invoice', 'receipt') for p in row['papers'])
+
+
+def _here(row):
+    """Whether it can go back now: it came, it has a name, and nothing says that it is going back or was paid back already."""
+    parcels = row.get('parcels', ())
+    came = row['return'].get('how') == 'owner' or parcels and all(i.get('state') == 'delivered' for i in parcels)
+    return bool(came and row.get('items') and not row.get('refunds') and not row.get('unconfirmed')
+                and not any(p['role'] == 'return' for p in row['papers']))
 
 
 def write(db, row_id, row):

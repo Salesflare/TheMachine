@@ -1,4 +1,4 @@
-"""The Admin page (dashboard/admin.js): what is on its way, can go back or is under warranty (admin_lines), then every purchase,
+"""The Admin page (dashboard/admin.js): what is on its way or can go back (admin_lines), then every purchase,
 newest first, with search, and the subscriptions and contracts (subs.py). Plain code over the rows rows.py worked out; no model.
 
 A line taken off is a correction of the owner's (rows.correct), so it stays away however the row is worked out again: one
@@ -8,7 +8,7 @@ import json
 
 import timeutil
 from machine import chat_files, owner_name
-from machine.admin import by_hand, documents, find, lines, manuals, own, papers, rows, same, sieve, subs
+from machine.admin import bills, by_hand, documents, find, lines, manuals, own, papers, rows, same, sieve, subs
 from machine.routines import subscriptions
 from machine.admin.checks import plain
 from machine.graph import core as graph
@@ -63,10 +63,11 @@ def _urgent(r):
 
 
 def listed(db, after=None):
-    """{rows, next}: purchases, the newest first, SHOWN at a time. A parcel no purchase is known of isn't one."""
+    """{rows, next}: purchases, the newest first, SHOWN at a time. A parcel no purchase is known of isn't one, nor is a bill (bills.py)."""
     out, (day, row_id) = [], after or ('9999', '')
     while len(out) <= SHOWN:
-        ids = [(r[0], r[1]) for r in db.execute('SELECT id,bought_on FROM admin_buys WHERE bought_on<=? AND (bought_on<? OR id<?) ORDER BY bought_on DESC,id DESC LIMIT ?',
+        ids = [(r[0], r[1]) for r in db.execute("SELECT id,bought_on FROM admin_buys WHERE bought_on<=? AND (bought_on<? OR id<?) AND NOT EXISTS (SELECT 1 FROM admin_lines l WHERE l.row_id=admin_buys.id AND l.section='bill') "
+                                                'ORDER BY bought_on DESC,id DESC LIMIT ?',
                                                 (day, day, row_id, SHOWN + 1))]
         out += [r for r in _read(db, [i for i, _ in ids]) if not r.get('only_parcel')]
         if len(ids) <= SHOWN:
@@ -109,7 +110,7 @@ def reading(db, stamp):
     if not papers._held_left(db) or papers.spent_all(db):
         return None
     if held := papers.state(db, 'reading'):
-        return json.loads(held)  # pace.note
+        return json.loads(held)  # pace.note; None when only mail that waits for its file is left
     began = papers.state(db, 'began') or stamp
     days = [r[0] for sure in range(sieve.NEAR_PARCEL, -1, -1) for r in db.execute('SELECT occurred_at FROM admin_queue WHERE done_at IS NULL AND sure=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT 1', (sure, began))]
     return {'to': max(days)[:10]} if days else {}
@@ -118,15 +119,16 @@ def reading(db, stamp):
 def shown(db, stamp, accounts=(), owner=''):
     """The page as it opens. Today is the owner's own day, not UTC's: the last day to return something lasts until their midnight."""
     today = timeutil.local_day_text(stamp)
-    return {'today': today, **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': subs.section(db, today, SECTION, accounts, owner), 'docs': documents.section(db, today, FIRST), 'all': listed(db), 'reading': reading(db, stamp)}
+    listed_subs = subs.section(db, today, SECTION, accounts, owner)
+    return {'today': today, 'bills': bills.section(db, listed_subs, accounts, owner), **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': listed_subs, 'docs': documents.section(db, today, FIRST), 'all': listed(db), 'reading': reading(db, stamp)}
 
 
 def files(db, row_id):
-    """{event: [its files]} of the messages a row rests on, to open from the line."""
+    """{event: [its files]} of the messages a row rests on, by name: a mail's files open in the message, which looks up where they are."""
     ids = [r[0] for r in db.execute('SELECT event_id FROM admin_uses WHERE row_id=? ORDER BY event_id DESC LIMIT 60', (row_id,))]
     out = {}
     for r in db.execute('SELECT id,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)):
-        held = [{'name': str(a['name'])[:120], 'part': str(a['part'])} for a in first_pass.meta(r).get('attachments') or () if isinstance(a, dict) and a.get('name') and a.get('part') is not None]
+        held = [{'name': str(a['name'])[:120]} for a in first_pass.meta(r).get('attachments') or () if isinstance(a, dict) and a.get('name')]
         if held:
             out[r['id']] = held[:FILES]
     return out
@@ -222,7 +224,9 @@ def act(app, args, stamp):
             if op == 'section' and args.get('kind') in lines.KINDS:
                 return section(db, args['kind'], today)
             if op == 'section' and args.get('kind') == 'subs':
-                return subs.section(db, today, SECTION, *whose)
+                found = subs.section(db, today, SECTION, *whose)
+                bills.section(db, found, *whose)
+                return found
             if op == 'section' and args.get('kind') == 'docs':
                 return documents.section(db, today, SECTION)
             if op == 'search':
