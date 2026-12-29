@@ -230,6 +230,32 @@ class FirstLook(unittest.TestCase):
         start = dt.datetime.fromisoformat(queue['starts_at']) - dt.datetime.now(dt.timezone.utc)
         self.assertTrue(dt.timedelta(minutes=13) < start <= dt.timedelta(minutes=16))
 
+    def test_on_day_one_a_full_review_waits_three_minutes_after_the_last_one_also_with_a_to_do(self):
+        import sqlite3
+        import machine.app.first_look as looks
+        current = dt.datetime.now(dt.timezone.utc)
+        ago = lambda **kw: (current - dt.timedelta(**kw)).isoformat()  # noqa: E731
+        settings = {'max_wait_minutes': 15, 'gap_seconds': 600}
+
+        def gap(waiting, todo=True, started=ago(hours=1), runs=0):
+            db = sqlite3.connect(':memory:')
+            self.addCleanup(db.close)
+            db.executescript('CREATE TABLE milestones(name,at); CREATE TABLE suggestions(id); CREATE TABLE review_runs(started_at);'
+                             'CREATE TABLE events(analyzed_version,version,deferrals)')
+            db.executemany('INSERT INTO milestones VALUES(?,?)', [('tracking_since', started), ('first_dig_done', ago(minutes=50))])
+            db.executemany('INSERT INTO suggestions VALUES(?)', [('s1',)] * todo)
+            db.executemany('INSERT INTO review_runs VALUES(?)', [(ago(minutes=5),)] * runs)
+            db.executemany('INSERT INTO events VALUES(0,1,0)', [()] * waiting)
+            out = looks.first_day_waits(db, settings, current)
+            return out['gap_seconds'], out['max_wait_minutes']
+
+        full = looks.RUN_SIGNAL_BUDGET
+        self.assertEqual(gap(full), (180, 15))
+        self.assertEqual(gap(full - 1), (600, 15))  # little waits: the usual pause
+        self.assertEqual(gap(1, todo=False), (180, 3))  # no to-do yet: all of the shorter waits
+        self.assertEqual(gap(full, runs=looks.FIRST_DAY_REVIEWS), (600, 15))
+        self.assertEqual(gap(full, started=ago(days=3)), (600, 15))
+
     def test_new_profiles_wait_for_the_timed_rebuild_and_a_first_import_does_not(self):
         before = self.app.graph_freshness()
         self.store.commit_page('work', {}, [signal('m1')])
