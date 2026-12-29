@@ -38,13 +38,15 @@ from machine.browser import (
     PEEK_EVERY,
     PEEK_WIDTH,
     preparation_steps,
+    PREPARING_DOC,
     PREPARING_DRAFT,
-    PREPARING_THINKING,
+    PREPARING_NEEDS,
     at_work,
     preparing_now,
     signin_handoff,
     slack_step,
     task_page,
+    writing_line,
 )
 from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
@@ -59,7 +61,7 @@ from machine.engine import sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt, writable_calendars
-from machine.store import action_effects, ahead_budget, ahead_rank, open_drafts, runtime_items, steering
+from machine.store import action_effects, after_doc, ahead_budget, ahead_rank, open_drafts, runtime_items, steering
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
@@ -671,6 +673,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             self.stop_stale_runs(runner)
             self.store.resume_connected()  # a run stopped for Slack (say) carries on once Slack is connected
             self.resume_slack_reads()  # a run stopped while its Slack reads were still coming carries on once they are in
+            after_doc.ended(self.store)
             self.store.redraft_intercom_emails()  # an email drafted because Intercom couldn't reply: a reply there, now it can
         # Seed previously accepted cards once; never fabricate new decisions.
         with self.prep_lock(),self.store.connect() as db:
@@ -737,6 +740,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 (s.urgent=1 OR (coalesce(s.due,'')<>'' AND substr(s.due,1,10)<=?)) pressing FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
                 WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)}
                 AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready OR limit_over OR p.suggestion_id=?) AND (? IS NULL OR p.suggestion_id=?)
+                AND NOT {preparation_state.STEP_FIRST}
                 AND NOT EXISTS(SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=p.job_id
                                AND (r.suggestion_id=p.suggestion_id OR r.session_job_id=coalesce(p.session_job_id,p.job_id)))
                 ORDER BY s.early=1,pressing DESC,coalesce(p.decision_id,'') LIKE ? DESC,p.created_at LIMIT ?""",
@@ -825,7 +829,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # its own, or every slot taken. Without a reason it starts within seconds ("I'll start shortly.").
             busy={j['suggestion_id'] for j in active+admitted}
             for row in db.execute(f"""SELECT p.suggestion_id,p.job_id,p.session_job_id,p.retry_at,p.error FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
-                    WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)}""").fetchall():
+                    WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)} AND NOT {preparation_state.STEP_FIRST}""").fetchall():
                 sid=row['suggestion_id']
                 if sid in busy or sid in held:continue
                 if limited:
@@ -1378,13 +1382,25 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         loop = self.__dict__.get('_own_loop')
         return loop.draft_of(job_id) if loop else ('', False)
 
+    def steps_now(self, db, job_id, status, limit=4):
+        """A running to-do's latest steps with what it does now, for its page, its chat and the watch."""
+        steps, loop = preparation_steps(db, job_id, limit), self.__dict__.get('_own_loop')
+        return [*steps, *preparing_now(db, job_id, status, steps[-1]['title'] if steps else '', writing_line(loop.call_of(job_id)) if loop else '')]
+
     def preparation_progress(self, suggestion_id):
         with self.store.connect() as db:
             job = db.execute('SELECT job_id,session_job_id,status,started_at,decision_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+            began = job and (preparation_state.chain_start(db, suggestion_id, job['decision_id']) or job['started_at'])
+            if job and preparation_state.waits_on(db, suggestion_id):  # the app makes its doc; the run after it goes on from there
+                doc = [{'title': PREPARING_DOC, 'at': None}]
+                return {'status': 'starting', 'started_at': began, 'steps': at_work(doc) if feature_flags.on(self.config, 'robot_at_work') else doc,
+                        'browser': None, 'peek': False}
             if job and job['job_id'] in preparation_state.waiting_for_slack(db):  # nothing runs: no step, no time
                 return {'status': job['status'], 'started_at': None, 'steps': [slack_step()], 'browser': None, 'peek': False}
             waiting = browser_wait(db, job['job_id'], job['status']) if job else None
-            steps = [*preparation_steps(db, job['job_id']), *preparing_now(db, job['job_id'], job['status'])] if job and job['status'] in ('starting', 'running') else []
+            # The run after a doc is the same work going on, also in the seconds before it starts (agent_jobs.shown_sql)
+            status = job and ('starting' if job['status'] == 'queued' and str(job['decision_id']).startswith(preparation_state.AFTER) else job['status'])
+            steps = self.steps_now(db, job['job_id'], status) if status in ('starting', 'running') else []
         if not job:
             raise OwnerError('No preparation')
         running = job['status'] in ('starting', 'running')
@@ -1392,8 +1408,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if writes or running and (open_drafts.mine(job['decision_id']) or job['job_id'] in self.change_turns):  # written as they opened it: that is all it does
             steps = [{'title': PREPARING_DRAFT, 'at': None}]
         elif running and job['job_id'] in self.one_turn_shown and steps:  # its start is ready and the turn is thinking (one_turn.py)
-            steps[-1] = {'title': PREPARING_THINKING, 'at': None}
-        return {'status': job['status'], 'started_at': job['started_at'],
+            steps[-1] = {'title': PREPARING_NEEDS, 'at': None}
+        return {'status': status, 'started_at': began,
                 'steps': at_work(steps) if feature_flags.on(self.config, 'robot_at_work') else steps,
                 **({'draft': draft} if draft else {}),  # while it is written (live_draft)
                 'browser': {**waiting, 'link': browser_link(self.config)} if waiting else None,

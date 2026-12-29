@@ -433,6 +433,38 @@ RESTING = ("EXISTS(SELECT 1 FROM preparation_runs w WHERE w.job_id=p.job_id AND 
            "AND (w.held IS NOT NULL OR w.slack_resume_at IS NOT NULL))")
 
 
+# A follow-up that waits for a step the app does by itself, a new private doc (Store.make_new_docs): its decision
+# ('after:' and that step's job) is written once the step is done (settle_doc_write).
+AFTER = 'after:'
+STEP_FIRST = ("(p.status='queued' AND p.decision_id GLOB 'after:*' "
+              "AND NOT EXISTS(SELECT 1 FROM decisions f WHERE f.id=p.decision_id))")
+STEP_MINUTES = 10  # a step that takes longer lets the to-do go: its result shows, and what comes after it starts later
+
+
+def waits_on(db, suggestion_id):
+    """The job of the step this to-do's follow-up waits for (STEP_FIRST), or None."""
+    row = db.execute(f'SELECT p.decision_id FROM preparations p WHERE p.suggestion_id=? AND {STEP_FIRST}', (suggestion_id,)).fetchone()
+    return row and row[0][len(AFTER):]
+
+
+def chain_start(db, suggestion_id, decision_id):
+    """When the work this follow-up goes on with began: one press can be a run, a doc the app makes by itself and a run
+    after it, and its clock counts from the first. None for a run of its own, or one after a step the owner approved."""
+    began = None
+    while str(decision_id or '').startswith(AFTER):
+        step = db.execute('SELECT approval_id,created_at FROM action_jobs WHERE id=?', (decision_id[len(AFTER):],)).fetchone()
+        run = step and str(step[0]).startswith(action_basis.NEW_DOC) and db.execute(
+            'SELECT started_at FROM preparation_runs WHERE suggestion_id=? AND started_at<=? ORDER BY started_at DESC LIMIT 1',
+            (suggestion_id, step[1])).fetchone()
+        if not run or run[0] == began:
+            break
+        began = run[0]
+        row = db.execute('SELECT id FROM decisions WHERE suggestion_id=? AND created_at<=? ORDER BY created_at DESC,rowid DESC LIMIT 1',
+                         (suggestion_id, began)).fetchone()
+        decision_id = row and row[0]
+    return began
+
+
 def waiting_for_slack(db):
     """The jobs of those: nothing runs for them, so their to-dos say Waiting for Slack and count no time."""
     return {r[0] for r in db.execute(f"SELECT p.job_id FROM preparations p WHERE p.status IN ('starting','running') AND {RESTING}")}

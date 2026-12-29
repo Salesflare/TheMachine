@@ -18,6 +18,7 @@ from machine.bot import jobs
 from machine.cards import blocker_questions
 from machine.dashboard_link import dashboard_link
 from machine.owner_error import OwnerError
+from machine.runs import preparation_state
 from machine.store import action_effects, decision_rows, steering
 import next_actions
 from machine import talk_live
@@ -403,8 +404,8 @@ def its_run(app, db, run, entry):
     if decision_of(entry) in [ident for ident, _ in steering.waiting(db, run['job_id'])]:
         return True
     started = db.execute('SELECT suggestion_id,actor FROM decisions WHERE id=?', (decision_id,)).fetchone()
-    if started and started['actor'] == decision_rows.RULE:
-        last = db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND actor='owner' ORDER BY rowid DESC LIMIT 1", (started['suggestion_id'],)).fetchone()
+    if started and started['actor'] == decision_rows.RULE or not started and str(decision_id).startswith(preparation_state.AFTER):  # or its doc is still being made
+        last = db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND actor='owner' ORDER BY rowid DESC LIMIT 1", (entry['suggestion_id'],)).fetchone()
         decision_id = last and last['id']
     return decision_id == decision_of(entry)
 

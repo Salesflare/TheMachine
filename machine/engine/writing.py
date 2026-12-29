@@ -103,6 +103,11 @@ class Writing:
             self.pieces.append(str(said.get('text') or ''))
             self.long += len(self.pieces[-1])
 
+    def call(self):
+        """The call that is being put down right now, as far as it goes; None when there is none."""
+        said, whole = so_far(''.join(self.pieces)) if self.pieces else (None, True)
+        return None if whole else said
+
     def over(self):
         self.pieces, self.long, self.shown, self.read = [], 0, '', (None, '', False)
 

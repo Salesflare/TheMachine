@@ -680,9 +680,23 @@ PREPARING_ACTIONS = {'events': 'Reading the messages', 'read_around': 'Reading t
                      'promise': 'Noting a promise', 'prepare': 'Saving the result', 'preparation_blocked': 'Noting what is needed'}
 PREPARING_MAIL = 'Reading the mail'
 PREPARING_DRAFT = 'Writing the draft'
+PREPARING_DOC = 'Writing the doc…'  # the app makes a new doc by itself, between two runs (after_doc.goes_on)
 PREPARING_PDF = 'Reading the PDF'
 PREPARING_START = 'Reading the messages'  # its start is being put together: the messages, notes and files that bear on it
 PREPARING_THINKING = 'Thinking'  # no step under way: the model is working out the next one, or writing
+PREPARING_NEEDS = 'Working out what’s needed'  # it thinks before any step
+PREPARING_NEXT = 'Working out the next step'  # it thinks after a step that wrote or did something, or that failed
+PREPARING_RESULT = 'Writing up the result'
+_RESULTS, _MESSAGES, _FILE, _PAGE = 'Going through the results', 'Going through the messages', 'Going through the file', 'Going through the page'
+# What it thinks about, from the line of its last step: only what that step says for sure. A step not in here: PREPARING_THINKING.
+PREPARING_AFTER = {
+    'Searching the web': 'Going through the search results', 'Reading a web page': _PAGE, 'Opening a page': _PAGE, 'Reading the page': _PAGE,
+    'Reading the messages': _MESSAGES, PREPARING_MAIL: _MESSAGES, 'Reading a file': _FILE, 'Reading the attachment': _FILE, PREPARING_PDF: _FILE,
+    'Looking through the files': _RESULTS, PREPARING_CALENDAR: _RESULTS, 'Looking up people and projects': _RESULTS, 'Looking for related to-dos': _RESULTS,
+    'Searching memory': _RESULTS, 'Reading earlier work on this to-do': _RESULTS, PREPARING_CONNECTED: _RESULTS, 'Checking GitHub': _RESULTS,
+    'Looking at a picture': PREPARING_NEEDS, 'Checking the to-do': PREPARING_NEEDS,
+    **dict.fromkeys(('Writing notes', 'Working on the page', 'Noting something to remember', 'Noting a promise', 'Saving the result', PREPARING_DRAFT,
+                     *PREPARING_ROUTE.values()), PREPARING_NEXT)}
 THINKING_SECONDS = 2  # after a step ended, before it says so: the next step often follows at once
 # A command is told by the program it runs, never by the rest of its line. gog is told by its service.
 PREPARING_PROGRAMS = {'sleep': None, 'browser-lease.py': None, 'gh': 'Checking GitHub'}
@@ -694,9 +708,10 @@ MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message')
 AT_WORK = {
     **dict.fromkeys(('Reading a file', 'Reading a web page', 'Searching memory', 'Looking at a picture', 'Opening a page', 'Reading the page',
                      'Reading the messages', 'Reading the attachment', 'Looking up people and projects', 'Looking for related to-dos',
-                     'Reading earlier work on this to-do', 'Looking through the files', PREPARING_CALENDAR, PREPARING_MAIL, PREPARING_PDF), 'read'),
+                     'Reading earlier work on this to-do', 'Looking through the files', PREPARING_CALENDAR, PREPARING_MAIL, PREPARING_PDF,
+                     _RESULTS, _MESSAGES, _FILE, _PAGE, 'Going through the search results'), 'read'),
     **dict.fromkeys(('Writing notes', 'Searching the web', 'Working on the page', 'Noting something to remember', 'Noting a promise',
-                     'Saving the result', 'Noting what is needed', PREPARING_DRAFT), 'type')}
+                     'Saving the result', 'Noting what is needed', PREPARING_DRAFT, PREPARING_DOC, PREPARING_RESULT), 'type')}
 
 
 def at_work(steps):
@@ -762,15 +777,33 @@ def preparing_line(tool, params, event_kinds=None):
     return PREPARING_CONNECTED if '__' in str(tool) else PREPARING_OTHER
 
 
-def preparing_now(db, job_id, status):
-    """What a run does while no step of its own is under way, as a last line after its steps: its start being put
-    together, or the model thinking. [] while a step runs, and just after one."""
+def writing_line(said):
+    """The line for a call of The Machine's own tool that the model is still putting down (machine/engine/writing.py), from
+    what there is of it: '' until its kind of step is there. What it writes is never in the line."""
+    if not isinstance(said, dict) or not PREPARING_ACTIONS.get(said.get('action')):
+        return ''
+    if said['action'] != 'prepare':
+        return preparing_line('assistant_signals', said)
+    args = {**said, **(said['args'] if isinstance(said.get('args'), dict) else {})}
+    found = args.get('next_actions') or args.get('next_action') or []
+    kinds = [a.get('kind') for a in (found if isinstance(found, list) else [found]) if isinstance(a, dict)]
+    return PREPARING_DRAFT if any(k in next_actions.SEND_KINDS for k in kinds) else PREPARING_DOC if 'doc_write' in kinds else PREPARING_RESULT
+
+
+def preparing_now(db, job_id, status, last_line='', writing=''):
+    """What a run does while no step of its own is under way, as a last line after its steps: its start being put together,
+    what it is writing (writing_line), or what the model thinks about after its last step (last_line). [] while a step
+    runs, and just after one."""
     if status == 'starting':
         return [{'title': PREPARING_START, 'at': None}]
-    last = db.execute('SELECT max(finished_at),sum(finished_at IS NULL) FROM preparation_calls WHERE job_id=?', (job_id,)).fetchone()
+    last = db.execute('SELECT max(finished_at),sum(finished_at IS NULL),count(*) FROM preparation_calls WHERE job_id=?', (job_id,)).fetchone()
+    if writing and not last[1]:
+        return [{'title': writing, 'at': None}]
     if last[1] or last[0] and (dt.datetime.fromisoformat(timeutil.now()) - dt.datetime.fromisoformat(last[0])).total_seconds() < THINKING_SECONDS:
         return []
-    return [{'title': PREPARING_THINKING, 'at': last[0]}]
+    failed = db.execute('SELECT error FROM preparation_calls WHERE job_id=? ORDER BY finished_at DESC,rowid DESC LIMIT 1', (job_id,)).fetchone()
+    line = PREPARING_NEEDS if not last[2] else PREPARING_NEXT if failed[0] else PREPARING_AFTER.get(last_line, PREPARING_THINKING)
+    return [{'title': line, 'at': last[0]}]
 
 
 def slack_step():

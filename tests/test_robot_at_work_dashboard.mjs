@@ -21,6 +21,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/progress'){res.end(JSON.stringify({status:'running',steps:[STEPS[url.searchParams.get('id')]]}));return}
+ if(url.pathname==='/api/action'&&JSON.parse(body).action==='card_chat'){res.end(JSON.stringify(chatNow()));return}
  if(url.pathname==='/api/action'){res.end(JSON.stringify(ANSWERS[JSON.parse(body).action]||{ok:true}));return}
  if(url.pathname.startsWith('/brand/')){asked.push(url.pathname);try{const f=await readFile(brandFile(url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.end('{}')});
@@ -29,6 +30,8 @@ const base='http://127.0.0.1:'+server.address().port,SHOTS=process.env.SHOT_DIR;
 const FAKE_RTC=()=>{navigator.mediaDevices.getUserMedia=async()=>{const ac=new AudioContext(),d=ac.createMediaStreamDestination();return d.stream};
  window.RTCPeerConnection=class{constructor(){this.connectionState='new'}addTrack(){}createDataChannel(){return this.dc=window.__dc={readyState:'connecting',send(){},close(){this.readyState='closed'}}}
   async createOffer(){return {type:'offer',sdp:'v=0\r\noffer\r\n'}}async setLocalDescription(){}async setRemoteDescription(){setTimeout(()=>{this.connectionState='connected';this.dc.readyState='open';this.dc.onopen?.()},60)}close(){}}};
+const chatNow=()=>({session:true,active:true,status:'running',cursor:null,live:null,step:{title:STEPS[A].title,at:null},steering:true,items:[{kind:'reply',text:'They ask how many people come.',at:Date.now()-300000},
+ {kind:'you',text:'Twelve people',at:Date.now()-42000},{kind:'you',text:'And keep it short',at:Date.now()-3000,steer:'waiting'}]});
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
@@ -75,6 +78,21 @@ try{
   if(SHOTS)await screenshot(page,`${SHOTS}/talk-${w}-${scheme}.png`);
   await page.evaluate(id=>{state.suggestions.find(x=>x.id===id).preparation_status='done'},A);await page.locator('.aw-talk').waitFor({state:'detached',timeout:5000});
   await page.context().close()}
+ // Its chat has the to-do's own row: the same robot, step and clock, also with a message that waits for the run, and its
+ // words stay where they are while his pictures come in. Off: the dots, as before
+ for(const [w,h] of [[390,844],[1440,900]])for(const scheme of ['light','dark']){const at=`chat ${w} ${scheme}`;on=true;
+  let let_in,held=new Promise(r=>let_in=r);const page=await open(w,h,scheme);await page.route('**/brand/work-*',async r=>{await held;r.continue()});
+  await page.evaluate(id=>{location.hash='#chat='+id},A);const row=page.locator('#chat-log .chat-prep');await row.locator('li').waitFor();
+  const left=()=>page.evaluate(()=>{const li=document.querySelector('.chat-prep li').getBoundingClientRect(),r=document.querySelector('.chat-prep').getBoundingClientRect();return [li.left,li.top,r.height]});
+  await page.evaluate(()=>{document.documentElement.classList.remove('aw-on')});const before=await left();let_in();
+  await page.waitForFunction(()=>document.documentElement.matches('.aw-on.aw-go'));const after=await left();
+  after.forEach((x,i)=>assert.ok(Math.abs(x-before[i])<=.5,`${at}: moved ${before} ${after}`));
+  assert.equal(await row.locator('li').innerText(),STEPS[A].title,at);assert.equal(await row.locator('.elapsed').getAttribute('data-since'),cards[0].preparation_started_at,at);
+  assert.equal(await page.evaluate(()=>/work-[\w-]+/.exec(getComputedStyle(document.querySelector('.chat-prep .prep-main'),'::before').backgroundImage)?.[0]),'work-type-s',at);
+  assert.equal(await page.locator('#chat-log .typing').count(),0,at);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),at);
+  if(SHOTS)await screenshot(page,`${SHOTS}/chat-${w}-${scheme}.png`);await page.context().close();
+  on=false;const off=await open(w,h,scheme);await off.evaluate(id=>{location.hash='#chat='+id},A);await off.locator('#chat-log .chat-live .typing').waitFor();
+  assert.equal(await off.locator('.chat-prep').count(),0,at);if(SHOTS)await screenshot(off,`${SHOTS}/chat-off-${w}-${scheme}.png`);await off.context().close();on=true}
  const page=await open(390,844,'light',{reducedMotion:'reduce'});await page.waitForFunction(()=>document.documentElement.matches('.aw-on'));
  assert.equal((await him(page,A)).move,'none','reduced motion: one still');await page.context().close();
  assert.deepEqual(errors,[]);console.log('ok robot at work');
