@@ -29,12 +29,14 @@ class Rows(unittest.TestCase):
         self.config = {'database': 'x', feature_flags.FIRST: True}
         self.at = NOW - dt.timedelta(hours=5)
 
-    def ran(self, *ends, kind='review'):
+    def ran(self, *ends, kind='review', todo=None):
         for status, error in ends:
             self.at += dt.timedelta(minutes=5)
             job = uuid.uuid4().hex
             runtime_items.open_run(self.db, job, job, kind, 'openai', 'gpt-fake', self.at.isoformat())
             runtime_items.mark(self.db, job, status=status, error=error)
+            if todo:
+                self.db.execute('INSERT INTO preparation_runs VALUES(?,?)', (job, todo))
 
     def back(self, now=NOW, kind='review'):
         return steps_back.until(self.db, self.config, kind, now) is not None
@@ -50,6 +52,22 @@ class Rows(unittest.TestCase):
         self.assertFalse(self.back(kind='routine'))  # each kind by itself
         self.ran(('ok', None))  # one that was still going ended well
         self.assertFalse(self.back())
+
+    def test_one_bad_to_do_is_not_enough(self):
+        self.db.execute('CREATE TABLE preparation_runs(job_id TEXT,suggestion_id TEXT)')
+        broken, back = ('error', 'refused'), lambda: self.back(kind='preparation')
+        self.ran(broken, broken, broken, kind='preparation', todo='a')  # tried again, and again
+        self.assertFalse(back())
+        self.ran(broken, kind='preparation', todo='b')
+        self.assertTrue(back())
+        self.ran(broken, kind='preparation', todo='b')  # and it stays so when that one is tried again
+        self.assertTrue(back())
+        self.ran(('ok', None), kind='preparation', todo='c')
+        self.assertFalse(back())
+        self.ran(('ok', steps_back.NOT_SAVED), broken, kind='preparation', todo='d')
+        self.assertFalse(back())
+        self.ran(broken, kind='preparation')  # a run whose to-do isn't known counts by itself
+        self.assertTrue(back())
 
     def test_what_is_a_failure_of_ours(self):
         for end in (('error', 'refused'), ('error', 'context_overflow'), ('error', 'review_not_finished'), ('error', None), ('timed_out', None), ('lost', 'runtime_lost'), ('ok', steps_back.NOT_SAVED)):
