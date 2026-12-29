@@ -190,7 +190,7 @@ def line(r):
             out.append('invoice there, no proof of payment seen')
         out += [f"refunded {_amount(x['currency'], x['total'])}{', email of' if x.get('by') == 'mail' else ' on'} {x['on']}" for x in row.get('refunds', ())]
         out += ['canceled'] if row.get('canceled') else []
-        out += ['not confirmed: only an invoice from a sender that sent nothing else'] if row.get('unconfirmed') else []
+        out += ['not confirmed: ' + ('far more than this company usually costs' if row.get('odd') else 'only an invoice from a sender that sent nothing else')] if row.get('unconfirmed') else []
         for i in row.get('parcels', ())[:4]:
             state = 'went back to the shop, not delivered' if i.get('back') else STATES.get(i.get('state'), 'state not known')
             out.append(' '.join(x for x in ('parcel', i.get('carrier'), i.get('number'), state, f"since {i['at'][:10]}" if i.get('at') else '',

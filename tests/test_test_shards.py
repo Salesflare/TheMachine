@@ -830,7 +830,7 @@ class Limit(unittest.TestCase):
 
     def test_waiting_stops_and_computing_goes_on(self):
         self.assertEqual(self.run_for('import time; time.sleep(60)'), (False, '\nTimed out after 2 s'))
-        self.assertEqual(self.run_for('import time\nwhile time.process_time() < 2.2: pass'), (True, ''))
+        self.assertEqual(self.run_for('import time\nend = time.monotonic() + 2.5\nwhile time.monotonic() < end: pass'), (True, ''))
 
     def test_computing_without_end_stops_too(self):
         self.assertEqual(self.run_for('while True: pass'), (False, '\nTimed out after 4 s'))

@@ -671,7 +671,7 @@
       },
       step(name) {
         doing = STEPS[name] || (name ? 'look' : '');
-        if (doing) session.audio?.times?.looks();
+        if (STEPS[name]) session.audio?.times?.looks(); // not 'look': the voice hands nearly every turn over to think
         later();
       },
       flush,

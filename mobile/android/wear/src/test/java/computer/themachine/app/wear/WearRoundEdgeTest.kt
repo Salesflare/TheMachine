@@ -99,7 +99,7 @@ class WearRoundEdgeTest {
         pending = if (waiting) listOf(PendingRecording("rec1", "2026-12-07T11:02:00Z")) else emptyList(),
     )
 
-    private val talk = LiveTalkUiState.Live(main = true, todoId = "a1b2c3d4e5f60708", todoTitle = "Reply to Sam", elapsedSecs = 1752, typing = true, opensOnPhone = true)
+    private val talk = LiveTalkUiState.Live(main = true, todoId = "a1b2c3d4e5f60708", todoTitle = "Reply to Sam", elapsedSecs = 1752, typing = true)
     private val words = TalkWords(
         (1..4).flatMap {
             listOf(

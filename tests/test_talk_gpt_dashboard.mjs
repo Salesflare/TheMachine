@@ -12,6 +12,7 @@ const now=new Date().toISOString(),A='a1a1a1a1a1a1a1a1',B='b2b2b2b2b2b2b2b2';
 const DRAFT={kind:'email',label:'Reply to Lotte',to:['lotte@example.com'],to_name:'Lotte',from:'me@example.com',subject:'Re: Paint order',body:'Hi Lotte, Thursday after two works. See you then.',revision:'r1',account_id:'mail'};
 const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte asked when the order can be picked up.',status:'prepared',scope:'personal',created_at:now,event_ids:[1],people:[{id:'p1',name:'Lotte'}],next_actions:[DRAFT]},
  {id:B,title:'Decide on the offsite venue',body:'Two venues offered.',status:'pending',scope:'personal',created_at:now,event_ids:[2]}];
+const NEXT_B={id:B,state:'needs you',title:'Decide on the offsite venue'},C='c3c3c3c3c3c3c3c3';
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
 const CONSENT='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.';
 const actions=[];let focus=null,fallback=false,again=false,answer='queued',early=false,elsewhere=false,moved=false,forgot=false,consent=false,gone=false,few=0,ended='',step=false,heard=[];
@@ -26,7 +27,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   const out={
    talk_status:()=>({ready:true,limit:600,warn:540}),
    talk_start:()=>a.old?{id:'0ld0ld0ld0ld0ld0',via:'signin',tools:[],instructions:'Old',limit:1800,warn:1740,main:true,notes:{}}
-    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',failed:'Ask again in a minute.',again:'Ask again.'}},
+    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{next:' Then the next one: it is open already.',done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',failed:'Ask again in a minute.',again:'Ask again.'}},
    talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true,...(gone?{why:USED_UP}:{}),...(again?(again=fallback=false,{again:true}):{})}:{sdp:'v=0\r\nanswer\r\n',...(few?{seconds:few,last:true}:{})},
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
    talk_line:()=>({ok:true}),talk_end:()=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),talk_alive:()=>({moved,...(forgot?{gone:true}:{})}),
@@ -116,7 +117,8 @@ try{
   const at=clock;await speak('assistant',QUESTION,clock+600);await shot('g2-asking');
   await speak('user','Yes, send it.',clock+400);const given=await work('send_answer');await done();
   // A clear yes is judged once, as soon as it is spoken, and told by the page: nothing is left for the backend to say
-  assert.deepEqual(given,{status:'queued',note:'Told.'});assert.equal(actions.filter(a=>a.action==='talk_send').length,1);
+  assert.deepEqual(given,{status:'queued',note:'Told.',next:NEXT_B,left:1});assert.equal(focus,A);  // the next one is only named: Undo is about this one
+ assert.equal(actions.filter(a=>a.action==='talk_send').length,1);
   assert.equal((await sent('session.instructions.append')).at(-1).content,'Say it goes out.');
   assert.equal(actions.findLast(a=>a.action==='talk_send').args.clock,at);
   await page.waitForSelector('[data-talk-undo]');await shot('g3-sending');
@@ -320,11 +322,26 @@ try{
   heard=[WRONG];await speak('user','Do it.');await work('list_todos');await done();await work('ask_to_send');await done();await until(async()=>(await told2()).length===1);
   await speak('assistant','Shall I invite Sam for you?',clock+400);await until(async()=>(await told2()).length===2,12000);assert.deepEqual(await told2(),[ASK[0],ASK[0]]);
   const from=clock;await speak('assistant',STEP,clock+400);await page.waitForFunction(()=>!talk.reading);await speak('user','Yes.',clock+400);
-  assert.deepEqual(await work('send_answer'),{status:'queued',note:'Told.'});await done();assert.equal(actions.findLast(a=>a.action==='talk_send').args.clock,from);
+  assert.deepEqual(await work('send_answer'),{status:'queued',note:'Told.',next:NEXT_B,left:1});await done();assert.equal(actions.findLast(a=>a.action==='talk_send').args.clock,from);
   heard=[WRONG,SCREEN];await speak('user','Now the other.',clock+500);await work('ask_to_send');await done();await until(async()=>(await told2()).at(-1)===ASK[0]&&await page.evaluate(()=>!!talk.reading));const m=(await told2()).length;
   await speak('assistant','Shall I do that one?',clock+400);await until(async()=>(await told2()).length===m+1,12000);await speak('assistant','Is that okay?',clock+400);
   await until(async()=>(await told2()).at(-1)===SCREEN.tell,12000);assert.ok(await page.evaluate(id=>location.hash==='#chat='+id&&!talk.asked&&!talk.reading,A));
   step=false;await page.evaluate(()=>talkEnd());
+  // Going through the list: what settles one also gives the next, opened, and how many are left. No new list, no open_todo
+  cards.push({id:C,title:'Book the train to Ghent',body:'For Friday.',status:'pending',scope:'personal',created_at:'2026-01-01T00:00:00Z',event_ids:[3]});
+  await open();await begun();clock=1000;const act=async args=>{const r=await work('todo_action',args);await done();return r};
+  await speak('user','Mark the first one as done.');
+  assert.ok(!('next' in await act({action:'snooze',id:A,snooze:'tomorrow'})),'no list was asked for');
+  const order=(await work('list_todos')).todos.map(x=>x.id);await done();assert.deepEqual(order,[A,B,C]);
+  let r=await act({action:'mark_done'});assert.equal(r.ok,true);assert.deepEqual([r.next,r.left],[NEXT_B,2]);
+  assert.deepEqual([r.opened.id,r.opened.title,focus],[B,NEXT_B.title,B]);assert.match(r.note,/^Marked done\. .*open already\.$/);
+  r=await act({action:'dismiss',id:C});assert.ok(r.ok&&!('next' in r)&&!('opened' in r)&&focus===B,'another one than the one they are at');
+  r=await act({action:'rename',title:'Pick the venue'});assert.ok(r.ok&&!('next' in r),'still on it');
+  r=await act({action:'snooze',snooze:'tomorrow'});assert.deepEqual([r.next.id,r.opened.id,focus],[C,C,C]);assert.match(r.note,/^It comes back|^Snoozed/);
+  // After the last one: what was skipped. None left: nothing extra
+  r=await act({action:'mark_done'});assert.deepEqual([r.next.id,focus],[A,A]);
+  await page.evaluate(()=>{talkTodos=talkTodos.slice(0,1)});r=await work('todo_action',{action:'mark_done'});await done();assert.ok(r.ok&&!('next' in r)&&!('left' in r)&&!('opened' in r));
+  assert.equal(actions.filter(a=>a.action==='talk_start').length,1);cards.pop();await page.evaluate(()=>talkEnd());
   await context.close();
  }
  assert.deepEqual(errors,[]);console.log('ok Talk on GPT-Live: lines, tools, a draft read and asked, talked over, goodbye, fallback');

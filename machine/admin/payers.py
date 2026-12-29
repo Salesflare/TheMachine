@@ -11,8 +11,8 @@ from collections import Counter
 from decimal import Decimal
 
 from machine import todo_areas
-from machine.admin import papers, rates
-from machine.admin.checks import SHARED
+from machine.admin import alike, papers, rates
+from machine.admin.checks import SHARED, sums_meet
 
 PERSONAL, WORK = todo_areas.PERSONAL, todo_areas.WORK
 VARIES = Decimal('1.5')  # two payments further apart than this are no price that went up
@@ -81,8 +81,8 @@ class Payers:
         self.owner = papers.supplier_key(owner)
 
     def own(self, r):
-        """Whether the owner is the one who sent it: an invoice of their own to a customer. From one of their companies to
-        another it is a cost."""
+        """Whether the owner is the one who sent it: an invoice of their own to a customer, or to the same company. From one of
+        their companies to another it is a cost of that other one."""
         supplier = r['row'].get('supplier')
         by = [f for f in self.firms if _is(f, supplier)]
         if not by:
@@ -132,22 +132,31 @@ def counted(row, a_year):
 
 
 def twice(rows):
-    """The ids of lines that are another line again: the same supplier, price and period, paid on the same days, and no
-    contract numbers that tell them apart. The one with more messages stays."""
+    """The ids of lines that are another line again: the same supplier, price and period, paid on the same days or, under a name that can be the same,
+    with the same next one, and no contract numbers or domain names that tell them apart. The one with more messages stays."""
     out, seen = set(), {}
+
+    def one(a, b):
+        said, told = a.get('numbers') or {}, b.get('numbers') or {}
+        if any(said.get(k) and told.get(k) and said[k] != told[k] for k in said) or a.get('period') and b.get('period') and a['period'] != b['period']:
+            return False
+        if not sums_meet({(a['currency'], a['price'])}, {(b['currency'], b['price'])}) or alike.domains(a) != alike.domains(b):
+            return False
+        first, then = ([_number(c['on']) for c in x.get('charges', ())] for x in (a, b))
+        next_ = [_number(x['next']['day']) for x in (a, b) if x.get('next')]
+        close = len(next_) == 2 and abs(next_[0] - next_[1]) <= SAME_DAYS
+        if first and then and all(any(abs(d - o) <= SAME_DAYS for o in first) for d in then) or close and not (first and then):
+            return a.get('period') == b.get('period') or alike.same_thing(a, b)
+        return close and alike.same_thing(a, b)
     for r in sorted(rows, key=lambda r: (-len(r['row'].get('papers', ())), r['id'])):
         row = r['row']
-        key = (papers.supplier_key(row.get('supplier') or ''), row.get('price'), row.get('currency'), row.get('period'))
-        if not all(key):
+        key = papers.supplier_key(row.get('supplier') or '')
+        if not key or not row.get('price') or not row.get('currency'):
             continue
-        days = [_number(c['on']) for c in row.get('charges', ())] or [_number(n['day']) for n in [row.get('next')] if n]
-        for other, numbers in seen.setdefault(key, []):
-            apart = numbers and row.get('numbers') and any(numbers.get(k) and row['numbers'].get(k) and numbers[k] != row['numbers'][k] for k in numbers)
-            if days and not apart and all(any(abs(d - o) <= SAME_DAYS for o in other) for d in days):
-                out.add(r['id'])
-                break
+        if any(one(o, row) for o in seen.get(key, ())):
+            out.add(r['id'])
         else:
-            seen[key].append((days, row.get('numbers')))
+            seen.setdefault(key, []).append(row)
     return out
 
 

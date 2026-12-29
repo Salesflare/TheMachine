@@ -185,7 +185,6 @@
     <string name="talk_typed">Getippt</string>
     <string name="talk_say_aloud">Sag laut Ja zum Senden.</string>
     <string name="talk_not_passed_on">Nicht weitergegeben. Versuch es erneut.</string>
-    <string name="talk_on_phone">Auf dem Handy weiter</string>
     <string name="talk_on_phone_done">Auf deinem Handy geöffnet</string>
     <string name="talk_step_look">Schaut nach</string>
     <string name="talk_step_calendar">Prüft den Kalender</string>
