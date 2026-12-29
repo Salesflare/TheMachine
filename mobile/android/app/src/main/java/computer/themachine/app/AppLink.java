@@ -16,9 +16,9 @@ final class AppLink {
 
     private AppLink() {}
 
-    /** The to-do's chat for the watch's "Continue on phone" (computer.themachine.app://chat?id=...), or null. */
-    static String chat(String id) {
-        return id != null && ID.matcher(id).matches() ? "chat=" + id : null;
+    /** The to-do's chat for the watch's "Continue on phone" (computer.themachine.app://chat?id=...), or with signin the sign-in it waits on; or null. */
+    static String chat(String id, boolean signin) {
+        return id != null && ID.matcher(id).matches() ? (signin ? "signin-for=" : "chat=") + id : null;
     }
 
     /**

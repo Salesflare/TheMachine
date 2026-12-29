@@ -212,6 +212,12 @@
     <string name="listen_row_bedtime">Bedtime</string>
     <string name="listen_row_mic_off">mic off</string>
     <string name="todo_open_phone">Open on phone</string>
+    <string name="todo_phone_signin">Sign in on phone</string>
+    <string name="todo_phone_connect">Connect on phone</string>
+    <string name="todo_phone_page">Fill in on phone</string>
+    <string name="todo_phone_file">See file on phone</string>
+    <string name="todo_phone_skill">Review on phone</string>
+    <string name="answers_channel">Answers to what you asked</string>
     <string name="todo_chat">Chat</string>
     <string name="todo_read_all">Read it all</string>
     <string name="todo_voice">Say something</string>

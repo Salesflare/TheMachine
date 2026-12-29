@@ -59,9 +59,10 @@ public class AppLinkTest {
 
     @Test
     public void continueOnPhoneOpensOnlyAToDosChat() {
-        assertEquals("chat=" + ID, AppLink.chat(ID));
-        assertNull(AppLink.chat(null));
-        assertNull(AppLink.chat(ID + "&x=1"));
-        assertNull(AppLink.chat("settings"));
+        assertEquals("chat=" + ID, AppLink.chat(ID, false));
+        assertEquals("signin-for=" + ID, AppLink.chat(ID, true));
+        assertNull(AppLink.chat(null, true));
+        assertNull(AppLink.chat(ID + "&x=1", true));
+        assertNull(AppLink.chat("settings", false));
     }
 }

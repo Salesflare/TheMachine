@@ -76,7 +76,11 @@ import androidx.wear.compose.material3.Text
 
 /** What the robot does under the words. */
 internal enum class TalkPose(val picture: Int) {
-    LISTENS(R.drawable.robot_calm), TALKS(R.drawable.robot_talks), LOOKS_UP(R.drawable.robot_laptop)
+    LISTENS(R.drawable.robot_calm), TALKS(R.drawable.robot_talks), LOOKS_UP(R.drawable.robot_laptop),
+    /** With a to-do that stopped or asks something: still, as [LISTENS]. */
+    NEEDS(R.drawable.robot_needs), SORRY(R.drawable.robot_sorry);
+
+    val sways: Boolean get() = this == TALKS || this == LOOKS_UP
 }
 
 @Composable
@@ -254,7 +258,7 @@ internal fun TalkRobot(pose: TalkPose, moves: Boolean, modifier: Modifier) {
     val resolver = LocalContext.current.contentResolver
     val animated = remember { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
     var phase by remember { mutableFloatStateOf(0f) }
-    if (moves && animated && pose != TalkPose.LISTENS) {
+    if (moves && animated && pose.sways) {
         LaunchedEffect(pose) {
             val start = withInfiniteAnimationFrameMillis { it }
             var last = start
@@ -266,7 +270,7 @@ internal fun TalkRobot(pose: TalkPose, moves: Boolean, modifier: Modifier) {
             }
         }
     }
-    val swing = if (moves && animated && pose != TalkPose.LISTENS) kotlin.math.sin(phase * 2f * Math.PI.toFloat()) else 0f
+    val swing = if (moves && animated && pose.sways) kotlin.math.sin(phase * 2f * Math.PI.toFloat()) else 0f
     Image(
         painterResource(pose.picture), contentDescription = null,
         modifier = modifier.graphicsLayer {

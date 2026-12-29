@@ -21,6 +21,7 @@ object WatchProtocol {
     const val PATH_ACTION_ACK = "/machine/wear/action/ack"
     const val PATH_TODO = "/machine/wear/todo"
     const val PATH_TODO_ANSWER = "/machine/wear/todo/answer"
+    const val PATH_ENDED = "/machine/wear/todo/ended"
     const val PATH_REFRESH = "/machine/wear/refresh"
     const val PATH_ADD = "/machine/wear/add"
     const val PATH_UNDO_ADD = "/machine/wear/add/undo"

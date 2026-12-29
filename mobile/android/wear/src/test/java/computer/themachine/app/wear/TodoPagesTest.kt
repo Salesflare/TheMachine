@@ -1,10 +1,19 @@
 package computer.themachine.app.wear
 
+import android.app.NotificationManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -15,7 +24,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.TimeSource
@@ -23,6 +36,7 @@ import androidx.wear.compose.material3.TimeText
 import computer.themachine.app.wear.TodoLink.key
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -35,6 +49,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -48,6 +63,33 @@ private val WAITING = TodoDetail(
     title = TODO.title, about = "Sam asks if Friday at 14:00 still works, and whether you can bring the samples.\n\nHe needs to book the studio today.",
     lead = TodoLead.DO, leadLabel = "Write reply", writes = true, snooze = listOf("2h" to "In 2 hours, 17:40", "tomorrow" to "Tomorrow, 09:00", "3d" to "Thursday, 09:00", "1w" to "Next week, 09:00"),
     done = true, reject = "Not needed",
+)
+private val STOPPED = TodoDetail(
+    title = "Order the green mug", about = "The Toyshop has the mug in green. You wanted to ask the seller about the size.",
+    question = "Toyshop wants you to sign in first.", mood = "needs",
+    lead = TodoLead.PHONE, phoneFor = "signin", snooze = WAITING.snooze, done = true, reject = "Not needed",
+)
+private val CLOCK = object : TimeSource {
+    @Composable
+    override fun currentTime(): String = "10:09"
+}
+
+/** Why it stopped, in the longest languages. */
+private val REASONS = mapOf(
+    "de" to mapOf(
+        "signin" to "Spielzeugladen m\u00F6chte, dass du dich zuerst anmeldest.",
+        "connect" to "Die Verbindung zu deinem Kalender ist abgelaufen. Verbinde ihn neu, dann geht es weiter.",
+        "page" to "Das Formular ist vorbereitet. Pr\u00FCfe deine Angaben und schick es selbst ab.",
+        "file" to "Ich konnte die Datei nicht verschicken. Schau sie dir zuerst an.",
+        "retry" to "Ich konnte das nicht abschlie\u00DFen. Du kannst es erneut versuchen oder die Aufgabe \u00E4ndern.",
+    ),
+    "nl" to mapOf(
+        "signin" to "Speelgoedwinkel wil dat je eerst inlogt.",
+        "connect" to "De koppeling met je agenda is verlopen. Koppel hem opnieuw, dan ga ik verder.",
+        "page" to "Het formulier staat klaar. Controleer je gegevens en verstuur het zelf.",
+        "file" to "Ik kon het bestand niet versturen. Bekijk het eerst even.",
+        "retry" to "Ik kon dit niet afmaken. Je kunt het opnieuw proberen of het verzoek aanpassen.",
+    ),
 )
 private val CHAT = TodoChat(
     lines = listOf(
@@ -68,11 +110,7 @@ abstract class TodoPagesTest(private val size: String) {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun show(name: String?, content: @Composable () -> Unit) {
-        val time = object : TimeSource {
-            @Composable
-            override fun currentTime(): String = "10:09"
-        }
-        rule.setContent { MachineWearTheme { AppScaffold(timeText = { TimeText(timeSource = time) }) { content() } } }
+        rule.setContent { MachineWearTheme { AppScaffold(timeText = { TimeText(timeSource = CLOCK) }) { content() } } }
         rule.waitForIdle()
         if (name != null) shot(name)
     }
@@ -218,6 +256,85 @@ abstract class TodoPagesTest(private val size: String) {
     }
 
     @Test
+    fun aStopSaysWhyAndItsButtonWhatThePhoneIsFor() {
+        var phone = 0
+        show("15-signin") { Page(open(STOPPED), TodoActions(onSnoozeTimes = {}, onOnPhone = { phone++ })) }
+        rule.onNodeWithText(STOPPED.question).assertIsDisplayed() // whole, not cut
+        wholeButton("Sign in on phone")
+        rule.onNodeWithText("Sign in on phone").performClick()
+        assertEquals(1, phone)
+        rule.onAllNodesWithText("Open on phone").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+    }
+
+    @Test
+    fun aFailedRunLooksSorry() {
+        show("16-sorry") { Page(open(STOPPED.copy(question = "I couldn\u2019t finish this. You can try again or change the request.", mood = "sorry", lead = TodoLead.RETRY, leadLabel = "Try again", phoneFor = ""))) }
+        wholeButton("Try again")
+        assertEquals(TalkPose.SORRY, stoppedPose("sorry"))
+        assertEquals(TalkPose.NEEDS, stoppedPose("needs"))
+        assertNull(stoppedPose(""))
+    }
+
+    @Test
+    fun theChatEndsWithWhyItStoppedAndTheButton() {
+        var phone = 0
+        val chat = TodoChat(listOf(TodoLine("you", "Ask if it holds a pint", mine = true), TodoLine("reply", STOPPED.question)))
+        show("17-chat-signin") { TodoChatScreen(STOPPED.title, open(STOPPED, chat), null, true, false, {}, {}, {}) { phone++ } }
+        rule.onNodeWithText(STOPPED.question).assertIsDisplayed()
+        val clock = rule.onAllNodesWithText("10:09").fetchSemanticsNodes().maxOfOrNull { it.boundsInRoot.bottom } ?: 0f
+        assertTrue("its first line is on the screen", rule.onNodeWithText(STOPPED.question).fetchSemanticsNode().boundsInRoot.top >= clock)
+        wholeButton("Sign in on phone")
+        rule.onNodeWithText("Sign in on phone").performClick()
+        assertEquals(1, phone)
+        rule.onNodeWithContentDescription("Say something").assertDoesNotExist() // the button has their place
+        rule.onNode(hasScrollAction()).performTouchInput { swipeDown() }
+        rule.onNodeWithContentDescription("Say something").assertIsDisplayed()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Sign in on phone"))
+        shot("17b-chat-scrolled")
+        val low = rule.onNodeWithText("Sign in on phone").fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue("above the microphone", low <= rule.onNodeWithContentDescription("Say something").fetchSemanticsNode().boundsInRoot.top)
+        rule.onNodeWithText("Sign in on phone").performClick()
+        assertEquals(2, phone)
+    }
+
+    /** The button with these words, whole inside the round screen without scrolling. */
+    private fun wholeButton(words: String) {
+        val box = rule.onNodeWithText(words).fetchSemanticsNode().boundsInRoot
+        val r = rule.onRoot().fetchSemanticsNode().size.width / 2f
+        val end = box.height / 2 // round ends
+        val far = kotlin.math.hypot(box.width / 2 - end, kotlin.math.abs(box.center.y - r)) + end
+        assertTrue("$words: $box in a circle of $r", far <= r)
+        assertTrue("$words is ${box.height} high", box.height >= 48 * rule.density.density - 1)
+    }
+
+    @Test
+    fun everyStopHasItsWholeButtonInTheLongestWordsToo() {
+        var shown by mutableStateOf(Triple("de", "signin", 1f))
+        var chat by mutableStateOf(false)
+        rule.setContent {
+            val (language, what, font) = shown
+            val config = Configuration(LocalConfiguration.current).apply { setLocale(Locale.forLanguageTag(language)); fontScale = font }
+            val context = LocalContext.current.createConfigurationContext(config)
+            val said = REASONS.getValue(language).getValue(what)
+            val detail = STOPPED.copy(title = if (language == "de") "Die gr\u00FCne Tasse beim Spielzeugladen bestellen" else "De groene mok bestellen bij de speelgoedwinkel", question = said,
+                phoneFor = if (what == "retry") "" else what, lead = if (what == "retry") TodoLead.RETRY else TodoLead.PHONE, leadLabel = if (language == "de") "Erneut versuchen" else "Opnieuw proberen")
+            CompositionLocalProvider(LocalConfiguration provides config, LocalContext provides context, LocalDensity provides Density(LocalDensity.current.density, font)) {
+                MachineWearTheme { AppScaffold(timeText = { TimeText(timeSource = CLOCK) }) { key(shown, chat) {
+                    if (chat) TodoChatScreen(detail.title, open(detail, TodoChat(listOf(TodoLine("you", "Frag nach", mine = true), TodoLine("reply", said)))), null, true, false, {}, {}, {})
+                    else TodoDetailScreen(TODO, true, {}, {}, {}, open = open(detail), actions = TodoActions(onSnoozeTimes = {}), nowMs = { 1_000L })
+                } } }
+            }
+        }
+        for (language in REASONS.keys) for (what in REASONS.getValue(language).keys) for (font in listOf(1f, 1.24f)) for (inChat in listOf(false, true)) {
+            if (inChat && what == "retry") continue // said again with the microphone there
+            rule.runOnIdle { shown = Triple(language, what, font); chat = inChat }
+            shot("18-$language-$what-${if (inChat) "chat" else "page"}-${if (font > 1f) "large" else "normal"}")
+            val words = rule.activity.createConfigurationContext(Configuration(rule.activity.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) })
+            wholeButton(if (what == "retry") (if (language == "de") "Erneut versuchen" else "Opnieuw proberen") else words.getString(phoneWords(what)))
+        }
+    }
+
+    @Test
     fun theSnoozeTimes() {
         var picked = ""
         show("14-snooze") { SnoozeScreen(WAITING.snooze) { picked = it } }
@@ -243,8 +360,14 @@ class TodoLinkTest {
     private val carry = TodoLink.carry
     private val clock = TodoLink.clock
 
+    private var buzzes = 0
+    private val buzz = RunEnd.buzz
+
     @Before
     fun setUp() {
+        buzzes = 0
+        RunEnd.buzz = { buzzes++ }
+        RunEnd.clock = { now }
         TodoLink.close()
         TodoLink.carry = { _, body, lost -> asked += body; if (away) lost() }
         TodoLink.clock = { now }
@@ -253,6 +376,8 @@ class TodoLinkTest {
 
     @After
     fun tearDown() {
+        RunEnd.buzz = buzz
+        RunEnd.onScreen(context, "")
         TodoLink.close()
         TodoLink.carry = carry
         TodoLink.clock = clock
@@ -378,6 +503,45 @@ class TodoLinkTest {
         assertTrue(state.gone)
         TodoLink.close()
         assertEquals(TodoOpen(), state)
+    }
+
+    private fun looks(kind: String) {
+        TodoLink.look(context)
+        answer(body = JSONObject().put("title", "x").put("mood", "needs").put("lead", JSONObject().put("kind", kind).put("what", "signin")))
+    }
+
+    private fun ended(id: String = TODO.id) = RunEnd.arrived(context, JSONObject().put("id", id).put("title", "Order the green mug").put("body", "Toyshop wants you to sign in."))
+
+    private val notices get() = shadowOf(context.getSystemService(NotificationManager::class.java))
+
+    @Test
+    fun aRunStartedHereIsFeltOnceWhenItEnds() {
+        looks("phone")
+        assertEquals("nothing was started here", 0, buzzes)
+        assertEquals("signin" to "needs", state.detail!!.phoneFor to state.detail!!.mood)
+        RunEnd.onScreen(context, TODO.id)
+        TodoLink.say(context, "Ask the seller")
+        assertEquals("1", asked.last().getString("tells"))
+        answer()
+        looks("working")
+        assertEquals(0, buzzes)
+        looks("phone")
+        looks("phone")
+        ended() // the phone's word for the same end
+        assertEquals(1, buzzes)
+        assertEquals(0, notices.size())
+    }
+
+    @Test
+    fun awayFromItsPageTheReasonIsANotificationThatGoesOnceItIsOpened() {
+        ended()
+        val shown = notices.getNotification(TODO.id, 0)
+        assertEquals("Toyshop wants you to sign in.", shown.extras.getCharSequence("android.text").toString())
+        assertEquals("nothing of it while locked", "The Machine", shown.publicVersion.extras.getCharSequence("android.title").toString())
+        ended("../x")
+        assertEquals(1, notices.size())
+        RunEnd.onScreen(context, TODO.id)
+        assertEquals(0, notices.size())
     }
 
     @Test

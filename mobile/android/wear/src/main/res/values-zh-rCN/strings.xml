@@ -201,6 +201,12 @@
     <string name="listen_row_bedtime">就寝时间</string>
     <string name="listen_row_mic_off">麦克风已关闭</string>
     <string name="todo_open_phone">在手机上打开</string>
+    <string name="todo_phone_signin">在手机上登录</string>
+    <string name="todo_phone_connect">在手机上连接</string>
+    <string name="todo_phone_page">在手机上填写</string>
+    <string name="todo_phone_file">在手机上看文件</string>
+    <string name="todo_phone_skill">在手机上查看</string>
+    <string name="answers_channel">对你所问的回答</string>
     <string name="todo_chat">聊天</string>
     <string name="todo_read_all">阅读全文</string>
     <string name="todo_voice">说点什么</string>

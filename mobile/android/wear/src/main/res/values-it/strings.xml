@@ -208,6 +208,12 @@
     <string name="listen_row_bedtime">Ora di dormire</string>
     <string name="listen_row_mic_off">microfono spento</string>
     <string name="todo_open_phone">Apri sul telefono</string>
+    <string name="todo_phone_signin">Accedi dal telefono</string>
+    <string name="todo_phone_connect">Collega dal telefono</string>
+    <string name="todo_phone_page">Compila dal telefono</string>
+    <string name="todo_phone_file">File sul telefono</string>
+    <string name="todo_phone_skill">Controlla dal telefono</string>
+    <string name="answers_channel">Risposte alle tue richieste</string>
     <string name="todo_chat">Chat</string>
     <string name="todo_read_all">Leggi tutto</string>
     <string name="todo_voice">Di\' qualcosa</string>

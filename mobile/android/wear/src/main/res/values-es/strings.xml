@@ -210,6 +210,12 @@
     <string name="listen_row_bedtime">Hora de dormir</string>
     <string name="listen_row_mic_off">micro apagado</string>
     <string name="todo_open_phone">Abrir en el móvil</string>
+    <string name="todo_phone_signin">Iniciar en el móvil</string>
+    <string name="todo_phone_connect">Conectar en el móvil</string>
+    <string name="todo_phone_page">Rellenar en el móvil</string>
+    <string name="todo_phone_file">Archivo en el móvil</string>
+    <string name="todo_phone_skill">Revisar en el móvil</string>
+    <string name="answers_channel">Respuestas a lo que pediste</string>
     <string name="todo_chat">Chat</string>
     <string name="todo_read_all">Leer todo</string>
     <string name="todo_voice">Decir algo</string>

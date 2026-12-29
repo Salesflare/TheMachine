@@ -209,6 +209,12 @@
     <string name="listen_row_bedtime">Hora de dormir</string>
     <string name="listen_row_mic_off">mic. desligado</string>
     <string name="todo_open_phone">Abrir no celular</string>
+    <string name="todo_phone_signin">Entrar no celular</string>
+    <string name="todo_phone_connect">Conectar no celular</string>
+    <string name="todo_phone_page">Preencher no celular</string>
+    <string name="todo_phone_file">Arquivo no celular</string>
+    <string name="todo_phone_skill">Revisar no celular</string>
+    <string name="answers_channel">Respostas ao que você pediu</string>
     <string name="todo_chat">Chat</string>
     <string name="todo_read_all">Ler tudo</string>
     <string name="todo_voice">Dizer algo</string>

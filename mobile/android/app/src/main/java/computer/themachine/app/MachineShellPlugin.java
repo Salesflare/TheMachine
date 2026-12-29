@@ -1305,7 +1305,7 @@ public class MachineShellPlugin extends Plugin {
                     bridge.getWebView().loadUrl(bridge.getLocalUrl() + "/index.html");
                 }
             } else if ("chat".equals(data.getHost())) { // the watch's "Continue on phone"
-                String place = AppLink.chat(data.getQueryParameter("id"));
+                String place = AppLink.chat(data.getQueryParameter("id"), "1".equals(data.getQueryParameter("signin")));
                 if (place != null && machine() != null) open(place);
             }
             intent.setData(null);
