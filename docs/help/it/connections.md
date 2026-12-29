@@ -5,7 +5,7 @@ summary: Tutte le tue fonti in un unico posto: controlla come vanno, aggiungine 
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 08d73323e9a98cd9
+translated: f100e11c54c5b6e7
 ---
 ## Il loro stato
 
@@ -83,11 +83,23 @@ Se disattivi il primo interruttore, la fonte non si sincronizza. Se disattivi il
 
 ## Rimuovere una fonte
 
-Apri la fonte, poi **Dettagli** e **Disconnetti**. La lettura si interrompe, ma i contenuti già acquisiti restano.
+Apri la fonte, **Dettagli**, poi **Disconnetti**. La connessione smette di leggere, ma i dati già acquisiti restano. Ci sono due eccezioni, indicate anche nella finestra: le note di un vault Obsidian vengono eliminate dalla tua Machine, così come la copia delle tue chat di Telegram o Signal conservata dalla tua Machine.
 
-Su una Machine ospitata, la disconnessione richiede uno o due minuti per Google Meet, Google Tasks, Slack, Zoom, Stripe e Salesforce. Per gli account Google o Microsoft condivisi da più connessioni, qui appare **Disconnetti ↗** e si apre la pagina di configurazione. Per Google Docs, Microsoft OneDrive, Teams e To Do appare **Rimuovi ↗**, che apre la relativa voce nella stessa pagina.
+Per eliminare anche quei dati, scegli **Disconnetti ed elimina i suoi dati** oppure, in seguito, **Elimina i dati** sotto **Disconnesso di recente**. Prima viene indicato quanti messaggi e quante attività verranno eliminate. Un’attività presente anche in un’altra connessione, o scritta da te, mantiene il titolo e i file che hai aggiunto. Il testo, la bozza e i risultati vengono eliminati; una bozza che hai modificato o approvato resta.
 
-**Disconnesso di recente** elenca gli account Google, Microsoft, Zoom, Slack, Stripe e Salesforce che hai rimosso negli ultimi 30 giorni, con la data. Finché il servizio non conferma la disconnessione, appare «In attesa» e la tua Machine continua a riprovare. Un account Google viene mostrato una sola volta, anche se Google Meet o Docs avevano un accesso separato. Ogni account appare nella propria categoria: un account Google o Microsoft sotto **Email**, Slack sotto **Chat**.
+Le informazioni apprese restano se le hai indicate anche altrove: in un’altra attività, in una chat o in un messaggio che rimane. Se Google Docs è collegato tramite un account Gmail, la connessione si interrompe insieme a quell’account, ma i dati già acquisiti restano finché non scegli **Elimina i dati** anche per Google Docs.
+
+L’account e i contenuti condivisi con una Fleet di lavoro non cambiano. Una copia di sicurezza resta sulla tua Machine per 7 giorni, poi viene eliminata.
+
+I backup precedenti contengono ancora quei dati: se ne ripristini uno, i dati ricompaiono. Verranno rimossi di nuovo dopo il backup notturno successivo. Se colleghi di nuovo l’account, la tua Machine ne legge di nuovo gli ultimi giorni.
+
+Se ci sono molti messaggi, l’operazione può richiedere un’ora. La tua Machine continua a lavorare e riprende dopo un riavvio.
+
+Su una Machine ospitata, la disconnessione richiede uno o due minuti per Google Meet, Google Tasks, Slack, Zoom, Stripe e Salesforce. Per un account Google o Microsoft condiviso da più connessioni, viene mostrato **Disconnetti ↗**, che apre la pagina di configurazione. Per Google Docs, Microsoft OneDrive, Teams e To Do viene mostrato **Rimuovi ↗**, che apre la relativa riga nella pagina di configurazione.
+
+**Disconnesso di recente** elenca le connessioni i cui dati sono ancora qui e gli account Google, Microsoft, Zoom, Slack, Stripe e Salesforce rimossi negli ultimi 30 giorni.
+
+Finché il servizio non conferma, viene mostrato «In attesa» e la tua Machine continua a riprovare. Un account Google compare una sola volta, anche se Google Meet o Docs aveva un accesso separato. Ogni elemento compare nella categoria corrispondente: un account Google o Microsoft sotto **Email**, Slack sotto **Chat**.
 
 ## Accessi salvati
 

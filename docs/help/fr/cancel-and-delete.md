@@ -6,7 +6,7 @@ covers:
 code: machine/export/moving.py
 site: Cancel subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
-translated: 2bdd6fe5b3e82eae
+translated: 89a9295a984b6d33
 ---
 ## Résilier
 
@@ -24,3 +24,5 @@ Vos données sont conservées pendant {grace_days} jours pour vous permettre de 
 Dans **Paramètres** › **Compte**, sélectionnez **Supprimer le compte**, saisissez DELETE ou votre adresse e-mail, puis sélectionnez **Tout effacer maintenant**. Votre abonnement prend fin, votre Machine oublie ses connexions à Google et Microsoft, et votre Machine, ses sauvegardes ainsi que toutes ses données sont supprimées. Cette action est irréversible.
 
 Si vous n’avez pas de Machine hébergée, le bouton s’intitule **Supprimer mon compte**. Une Machine installée sur votre propre ordinateur ne change pas.
+
+Les données d’une seule connexion ? Consultez [Supprimer une connexion](connections.md#remove-one).

@@ -5,7 +5,7 @@ summary: Consulta el rendimiento de tus sitios en Google Search con Google Searc
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 07f0357171e8d56a
+translated: b710bafa4e20806c
 ---
 ## Qué datos lee
 
@@ -34,7 +34,11 @@ Funciona en una Machine que tengas en tu propio ordenador, cuando conectas Gmail
 
 Una **Propiedad de dominio** incluye todo un dominio y todas sus direcciones. Un **Prefijo de URL** solo incluye las direcciones que empiezan exactamente por esa dirección. Si una dirección pertenece a un dominio de la lista, aparece debajo sin marcar: las cifras del dominio ya cuentan sus visitas. Márcala también para verla por separado. Cada una tiene sus propias cifras, así que no las sumes.
 
-En un navegador del ordenador de tu Machine, el proceso continúa automáticamente cuando hayas permitido el acceso. En tu móvil o en otro ordenador, el navegador acaba en una página que no se abre. Es normal: copia la dirección de esa página, vuelve al panel y pulsa **Pegar**. ¿Has cerrado la página de Google o has vuelto más tarde? La configuración sigue abierta: pulsa **Abrir Google de nuevo**.
+Hazlo en la app de The Machine, desde el móvil o el ordenador: el proceso continúa automáticamente en cuanto permitas el acceso. Lo mismo ocurre si usas un navegador en el ordenador de tu Machine.
+
+En otro navegador, pulsa **Abrir en la app de The Machine**: la configuración continúa allí y la página que has dejado se abre automáticamente. ¿No tienes la app en este dispositivo? Pulsa **Descargar la app** o **Pegar una dirección en su lugar**: permite el acceso, copia la dirección de la página que no se abre y pégala en el panel.
+
+¿Has cerrado la página de Google o has vuelto tarde? La configuración sigue abierta: pulsa **Abrir Google de nuevo**.
 
 Si aparece un mensaje que indica que la API de Search Console está desactivada en tu proyecto de Google Cloud, pulsa **Abrir Google Cloud** allí. Inicia sesión con la cuenta con la que creaste tu aplicación de Google, pulsa **Habilitar**, espera un minuto y pulsa **Reintentar**. Si Google finaliza el inicio de sesión más adelante, Search Console te pedirá que vuelvas a iniciar sesión en **Conexiones**.
 

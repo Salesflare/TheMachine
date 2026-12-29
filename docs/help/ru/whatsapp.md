@@ -5,7 +5,7 @@ summary: Ваши чаты WhatsApp, доступные как на подклю
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: 23247c0d63f6cc38
+translated: 31b7e030be9a38ba
 ---
 ## Что читает
 
@@ -100,7 +100,7 @@ WhatsApp не предоставляет официального способа
 ## Удаление подключения
 
 - На размещённой Machine нажмите **Удалить** рядом с WhatsApp на странице настройки. Ваша Machine отключится и удалит сохранённые данные WhatsApp.
-- На своём компьютере откройте WhatsApp в разделе **Подключения**, выберите **Подробности**, затем **Отключить**. После этого отключите устройство и на телефоне.
+- На своём компьютере: откройте WhatsApp в разделе **Подключения**, выберите **Подробности**, затем **Отключить**. Чаты, которые сохранила ваша Machine, останутся, пока вы не выберете **Отключить и удалить данные** или [Удалить данные](connections.md#remove-one). Затем отключите её и на телефоне.
 
 ## Отключение в WhatsApp
 

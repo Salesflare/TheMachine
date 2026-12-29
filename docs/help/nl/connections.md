@@ -5,7 +5,7 @@ summary: Al je bronnen op één plek: bekijk hoe het ermee gaat, voeg een bron t
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 08d73323e9a98cd9
+translated: f100e11c54c5b6e7
 ---
 ## Hoe het ermee gaat
 
@@ -83,11 +83,23 @@ Als de eerste schakelaar uitstaat, wordt er niets gesynchroniseerd. Als de tweed
 
 ## Een bron verwijderen
 
-Open de bron en kies **Details** en daarna **Ontkoppelen**. De bron wordt niet meer gelezen. Wat al is binnengehaald, blijft staan.
+Open de bron en kies **Details** en daarna **Ontkoppelen**. Je Machine stopt met lezen. Wat hij al heeft binnengehaald, blijft staan. Er zijn twee uitzonderingen, die ook in het venster worden vermeld: de notities uit een Obsidian-kluis en de eigen kopie van je Telegram- of Signal-chats worden van je Machine verwijderd.
 
-Op een gehoste Machine duurt dit een minuut of twee voor Google Meet, Google Tasks, Slack, Zoom, Stripe en Salesforce. Bij een Google- of Microsoft-account dat door meerdere koppelingen kan worden gedeeld, staat **Ontkoppelen ↗**. Hiermee open je je installatiepagina. Bij Google Docs, Microsoft OneDrive, Teams en To Do staat **Verwijderen ↗**. Hiermee open je de bijbehorende rij op die pagina.
+Wil je die gegevens ook verwijderen, kies dan **Ontkoppelen en de gegevens verwijderen**. Je kunt ook later **Gegevens verwijderen** kiezen onder **Onlangs ontkoppeld**. Je Machine laat eerst zien hoeveel berichten en to-do's worden verwijderd. Een to-do die ook op een andere koppeling is gebaseerd, of die je zelf hebt geschreven, behoudt de titel en de bestanden die je hebt toegevoegd. De tekst, het concept en de resultaten worden verwijderd. Een concept dat je hebt aangepast of goedgekeurd, blijft staan.
 
-Onder **Onlangs ontkoppeld** staan de Google-, Microsoft-, Zoom-, Slack-, Stripe- en Salesforce-accounts die je de afgelopen 30 dagen hebt verwijderd, met het tijdstip. Zolang de dienst dit nog niet heeft bevestigd, staat er ‘In behandeling’ en blijft je Machine het proberen. Een Google-account staat er maar één keer, ook als Google Meet of Docs een eigen login had. Elke bron staat onder de eigen soort: een Google- of Microsoft-account onder **E-mail**, Slack onder **Chat**.
+Informatie die je Machine heeft geleerd, blijft staan als je die ook ergens anders hebt genoemd: in een andere to-do, in een chat of in een bericht dat blijft staan. Google Docs-koppelingen die met een Gmail-login lezen, stoppen ook, maar behouden wat ze hebben binnengehaald totdat je ook daarvoor **Gegevens verwijderen** kiest.
+
+Er verandert niets aan het account zelf of aan wat je met een Werk-Fleet hebt gedeeld. Een veiligheidskopie blijft 7 dagen op je Machine staan. Daarna wordt die ook verwijderd.
+
+Oude back-ups bevatten de gegevens nog. Als je er een terugzet, komen de gegevens dus terug. Na de volgende nachtelijke back-up worden ze opnieuw verwijderd. Als je het account opnieuw koppelt, leest je Machine de afgelopen dagen opnieuw in.
+
+Bij veel berichten kan dit een uur duren. Je Machine blijft doorwerken en gaat na een herstart verder.
+
+Op een gehoste Machine duurt het ontkoppelen van Google Meet, Google Tasks, Slack, Zoom, Stripe en Salesforce een minuut of twee. Bij een Google- of Microsoft-account dat meerdere koppelingen delen, staat **Ontkoppelen ↗**. Daarmee open je je installatiepagina. Bij Google Docs, Microsoft OneDrive, Teams en To Do staat **Verwijderen ↗**. Daarmee open je de bijbehorende rij op je installatiepagina.
+
+Onder **Onlangs ontkoppeld** staan de koppelingen waarvan de gegevens nog hier staan, en de Google-, Microsoft-, Zoom-, Slack-, Stripe- en Salesforce-accounts die je de afgelopen 30 dagen hebt verwijderd.
+
+Tot de dienst de ontkoppeling bevestigt, staat er ‘In behandeling’ en blijft je Machine het proberen. Een Google-account staat er maar één keer, ook als Google Meet of Docs een eigen login had. Elk account staat onder de eigen soort: een Google- of Microsoft-account onder **E-mail**, Slack onder **Chat**.
 
 ## Opgeslagen logins
 

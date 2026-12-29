@@ -5,7 +5,7 @@ summary: Vos discussions WhatsApp sont lues comme sur un appareil connecté. Les
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: 23247c0d63f6cc38
+translated: 31b7e030be9a38ba
 ---
 ## Ce que la connexion lit
 
@@ -100,7 +100,7 @@ Si une personne masque sa photo aux personnes qu’elle n’a pas enregistrées,
 ## Supprimer WhatsApp
 
 - Sur une Machine hébergée : appuyez sur **Retirer** à côté de WhatsApp sur la page de configuration. Votre Machine se déconnecte et supprime les données WhatsApp qu’elle a conservées.
-- Sur votre propre ordinateur : ouvrez **Connexions**, puis WhatsApp, **Détails**, et appuyez sur **Déconnecter**. Déconnectez aussi WhatsApp sur votre téléphone.
+- Sur votre propre ordinateur : dans **Connexions**, ouvrez WhatsApp, puis **Détails** et **Déconnecter**. Les discussions conservées par votre Machine restent jusqu’à ce que vous choisissiez **Déconnecter et supprimer ses données** ou [Supprimer les données](connections.md#remove-one). Ensuite, déconnectez-la aussi sur votre téléphone.
 
 ## Déconnecter WhatsApp
 

@@ -3,9 +3,9 @@ title: 購入管理
 area: graph
 summary: メールから、注文したもの、返品できるもの、保証期間内のもの、サブスクリプションと契約、すべての購入を確認できます。
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: f7fa58c381e90dcb
+translated: c02c7d4ccaf50ac2
 ---
 **購入管理**は実験的な機能です。Machineで有効にすると、サイドバーに表示されます。情報は非公開で、チームやFleetと共有されることはありません。
 
@@ -66,10 +66,6 @@ Machineがメールから注文、請求書、領収書、荷物、保証情報�
 各グループには、年間のおよその費用が表示されます。金額がわかっていて定期的に発生するものだけが集計されます。金額が毎回変わる請求や、期間または金額がはっきりしないものは集計から除外され、合計には除外した件数が表示されます。顧客に送った請求書は一覧に表示されません。
 
 終了したものや、請求が止まったものは、自動的に一覧から消えます。
-
-## もうすぐ期限が来るもの
-
-ToDoの上には、期限が近いものがさりげなく表示されます。返品期限は3日前、バウチャーや解約期限は2週間前、点検は1か月前から表示されます。保証の終了日は、その購入品に関するToDoが未完了の間だけ表示されます。1日に表示されるのは最大2件で、それぞれ1回だけです。ToDoではなく、通知も送信されません。項目を押すとここで開き、✕を押すと閉じます。
 
 ## 問題がある場合
 

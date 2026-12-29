@@ -5,7 +5,7 @@ summary: Suas conversas do WhatsApp, lidas como dispositivo conectado. As respos
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: 23247c0d63f6cc38
+translated: 31b7e030be9a38ba
 ---
 ## O que ela lê
 
@@ -100,7 +100,7 @@ Se alguém ocultar a foto de perfil para pessoas que não salvou, as iniciais ap
 ## Remover
 
 - Em uma Machine hospedada: toque em **Remover** ao lado dela na página de configuração. Sua Machine se desconecta e exclui o que guardou do WhatsApp.
-- No seu próprio computador: abra **Conexões**, selecione WhatsApp, toque em **Detalhes** e depois em **Desconectar**. Em seguida, desconecte também pelo celular.
+- No seu próprio computador: abra **Conexões**, selecione WhatsApp, toque em **Detalhes** e depois em **Desconectar**. As conversas que sua Machine guardou continuam lá até você escolher **Desconectar e excluir os dados** ou [Excluir dados](connections.md#remove-one). Depois, desconecte também pelo celular.
 
 ## Desconectar pelo WhatsApp
 

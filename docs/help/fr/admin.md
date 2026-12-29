@@ -3,9 +3,9 @@ title: Administratif
 area: graph
 summary: Ce que vous avez commandé, ce qui peut encore être retourné, ce qui est sous garantie, vos abonnements et contrats, et tous vos achats, à partir de vos e-mails.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: f7fa58c381e90dcb
+translated: c02c7d4ccaf50ac2
 ---
 **Administratif** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou une Fleet.
 
@@ -66,10 +66,6 @@ Si vous avez une ou plusieurs entreprises, la liste est répartie selon la perso
 Chaque catégorie indique le coût annuel approximatif. Seuls les paiements récurrents dont le prix est connu sont pris en compte. Les factures dont le montant varie sont exclues, tout comme les lignes dont la fréquence ou le prix est incertain. Le total indique combien de lignes sont concernées. Les factures que vous envoyez à vos clients n’apparaissent pas dans la liste.
 
 Un abonnement qui a pris fin ou pour lequel les paiements ont cessé disparaît automatiquement de la liste.
-
-## Ce qui approche
-
-Au-dessus de vos tâches, une ligne discrète indique ce qui arrive bientôt à échéance : la date limite pour retourner un achat (trois jours avant), un bon ou le dernier jour pour résilier (deux semaines avant), ou un contrôle (un mois avant). La fin d’une garantie n’apparaît que si une tâche concernant cet achat est en cours. Deux lignes par jour maximum, chacune affichée une seule fois. Ce ne sont pas des tâches et elles n’envoient jamais de notification. Appuyez sur une ligne pour l’ouvrir ici, ou sur ✕ pour la fermer.
 
 ## Quand quelque chose ne va pas
 

@@ -5,7 +5,7 @@ summary: Veja o desempenho dos seus sites na Pesquisa Google com o Google Search
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 07f0357171e8d56a
+translated: b710bafa4e20806c
 ---
 ## O que ela consulta
 
@@ -34,7 +34,11 @@ Ela funciona em uma Machine no seu próprio computador, desde que o Gmail ou o G
 
 Uma **Propriedade de domínio** inclui um domínio inteiro e todos os endereços dele. Um **Prefixo do URL** inclui apenas os endereços que começam exatamente com aquele endereço. Um endereço dentro de um domínio da sua lista aparece logo abaixo dele, desmarcado. Os números do domínio já incluem as visitas a esse endereço. Marque-o também para ver os números dele separadamente. Cada um mantém seus próprios números, então não some os valores.
 
-No navegador do computador em que sua Machine está, o processo continua automaticamente depois que você permite o acesso. No celular ou em outro computador, o navegador termina em uma página que não abre. Isso mesmo: copie o endereço dessa página, volte ao painel e pressione **Colar**. Fechou a página do Google ou voltou tarde? A configuração continua aberta: pressione **Abrir o Google de novo**.
+Faça isso no app da The Machine, no celular ou computador: depois que você permitir o acesso, a configuração continua automaticamente. O mesmo vale para um navegador no computador da própria Machine.
+
+Em outro navegador, pressione **Abrir no app da The Machine**: a configuração continua por lá, e a página que você deixou continua automaticamente. Não tem o app neste dispositivo? Pressione **Baixar o app** ou **Colar um endereço**: permita o acesso, copie o endereço da página que não abrir e cole no painel.
+
+Fechou a página do Google ou voltou depois? A configuração continua aberta: pressione **Abrir o Google de novo**.
 
 Se aparecer uma mensagem dizendo que a API do Search Console está desativada no seu projeto do Google Cloud, pressione **Abrir o Google Cloud**. Faça login com a conta que criou seu app do Google, pressione **Ativar**, espere um minuto e pressione **Tentar de novo**. Se o Google encerrar o login mais tarde, o Search Console em **Conexões** vai pedir que você faça login novamente.
 

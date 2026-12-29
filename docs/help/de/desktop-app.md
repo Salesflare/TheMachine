@@ -5,7 +5,7 @@ summary: The Machine für Windows, Mac und Linux: dein Dashboard in einem eigene
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: d98c31a0cac83a2a
+translated: c501e97d87459507
 ---
 Die Desktop-App öffnet dein Dashboard in einem eigenen Fenster. In einer Bildschirmecke sitzt ein kleiner Roboter: Klick darauf, um eine Aufgabe hinzuzufügen, Fragen zu deinen Nachrichten zu stellen oder zu sehen, was für dich ansteht. Die App ist ein Prototyp.
 
@@ -53,7 +53,7 @@ Für das Linux-AppImage und das .deb gibt es außerdem eine Signaturdatei danebe
 
 Beim ersten Start öffnet sich ein Fenster, in dem du dich anmeldest. Bei einer gehosteten Machine oder einer auf The Machine Network wird dein Konto im Browser geöffnet und du kehrst anschließend zur App zurück. Bei einer selbst gehosteten Machine brauchst du ihre Adresse, die du von einem Computer in deinem Tailscale-Netzwerk abrufen kannst. Auf dem Computer, auf dem deine Machine selbst läuft, unter Linux oder macOS, meldet sich die App ohne Tailscale automatisch an.
 
-Eine Seite deiner Machine kann die App über einen eigenen Link in den Vordergrund holen: `computer.themachine.desktop://open`. Der Link öffnet nur die App oder eine deiner Aufgaben darin.
+Eine Seite deiner Machine kann die App über einen eigenen Link in den Vordergrund holen: `computer.themachine.desktop://open`. Der Link öffnet nur die App, eine deiner Aufgaben oder eine Anmeldung, die du gerade eingerichtet hast.
 
 Wenn **Open in The Machine** oder **Chat** bei einer Aufgabe in Todoist, Microsoft To Do oder Google Tasks im Browser geöffnet wird und du auf dem Computer die Desktop-App verwendest, fragt die Seite **Diese Aufgabe in der Desktop-App öffnen?** Mit **Öffnen** wird die Aufgabe dort geöffnet. Die Seite im Browser funktioniert weiterhin.
 

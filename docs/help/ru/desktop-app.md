@@ -5,7 +5,7 @@ summary: The Machine для Windows, Mac и Linux: панель управлен
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: d98c31a0cac83a2a
+translated: c501e97d87459507
 ---
 Приложение открывает панель управления в отдельном окне. В углу экрана появляется небольшой робот: нажмите на него, чтобы добавить задачу, задать вопрос о сообщениях или посмотреть, что для вас есть. Это прототип.
 
@@ -53,7 +53,7 @@ AppImage и .deb подписаны. AppImage обновляется автом�
 
 При первом запуске откроется окно для входа. Для размещённой Machine или Machine в The Machine Network откроется ваша учётная запись в браузере, а затем приложение вернётся на передний план. Для самостоятельно размещённой Machine понадобится её адрес, доступный с компьютера в вашей сети Tailscale. На компьютере, где работает сама ваша Machine (Linux или macOS), приложение войдёт в неё автоматически, без Tailscale.
 
-Страница вашей Machine может вывести приложение на передний план по специальной ссылке `computer.themachine.desktop://open`. Ссылка только открывает приложение или одну из ваших задач в нём.
+Страница вашей Machine может вывести приложение на передний план по собственной ссылке `computer.themachine.desktop://open`. Она открывает только приложение, одну из ваших задач или страницу входа, которую вы настраивали.
 
 Если на компьютере с установленным приложением пункты **Open in The Machine** или **Чат** в задаче Todoist, Microsoft To Do или Google Tasks открываются в браузере, страница спросит: **Открыть эту задачу в приложении для компьютера?** Нажмите **Открыть**, чтобы открыть задачу в приложении. Страница в браузере тоже продолжит работать.
 

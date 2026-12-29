@@ -5,7 +5,7 @@ summary: Scopri come vanno i tuoi siti nella Ricerca Google con Google Search Co
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 07f0357171e8d56a
+translated: b710bafa4e20806c
 ---
 ## Cosa legge
 
@@ -34,7 +34,11 @@ Funziona su una Machine sul tuo computer, una volta collegati Gmail o Google Cal
 
 Una **Proprietà di dominio** include un intero dominio e tutti i suoi indirizzi. Un **Prefisso URL** include solo gli indirizzi che iniziano esattamente con quello. Un indirizzo contenuto in un dominio del tuo elenco compare sotto di esso, non selezionato: i suoi accessi sono già conteggiati nei dati del dominio. Selezionalo anche per visualizzarlo separatamente. Ognuno ha i propri dati, quindi non sommarli.
 
-Se usi un browser sul computer della Machine, la procedura si completa automaticamente dopo aver autorizzato l’accesso. Sul telefono o su un altro computer, il browser termina su una pagina che non si apre. È normale: copia l’indirizzo di quella pagina, torna alla dashboard e premi **Incolla**. Hai chiuso la pagina di Google o sei tornato tardi? La procedura è ancora aperta: premi **Apri di nuovo Google**.
+Fallo nell’app di The Machine, sul telefono o sul computer: si avvia da sola appena autorizzi l’accesso. Lo stesso vale per un browser sul computer della tua Machine.
+
+In un altro browser, premi **Apri nell’app di The Machine**: la configurazione continua lì e la pagina che avevi lasciato si apre da sola. Non hai l’app su questo dispositivo? Premi **Scarica l’app** oppure **Incolla un indirizzo invece**: autorizza l’accesso, poi copia l’indirizzo della pagina che non si apre e incollalo nella dashboard.
+
+Hai chiuso la pagina di Google o è passato un po’ di tempo? La configurazione è ancora aperta: premi **Apri di nuovo Google**.
 
 Se compare un messaggio che dice che l’API di Search Console è disattivata nel tuo progetto Google Cloud, premi **Apri Google Cloud**. Accedi con l’account con cui hai creato la tua app Google, premi **Abilita**, attendi un minuto e poi premi **Riprova**. Se in seguito Google termina la sessione, Search Console in **Connessioni** ti chiederà di accedere di nuovo.
 

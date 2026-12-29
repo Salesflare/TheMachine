@@ -5,7 +5,7 @@ summary: The Machine op Windows, Mac en Linux: je dashboard in een eigen venster
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: d98c31a0cac83a2a
+translated: c501e97d87459507
 ---
 De desktopapp opent je dashboard in een eigen venster. In een hoek van je scherm staat een kleine robot. Klik erop om een to-do toe te voegen, iets te vragen over je berichten of te zien wat er voor je is. Het is een prototype.
 
@@ -53,7 +53,7 @@ Bij de Linux-AppImage en de .deb staat ook een handtekening (`.sig`) naast het b
 
 De eerste keer verschijnt in het venster een login. Bij een gehoste Machine of een Machine op The Machine Network opent je account in de browser en keert de app daarna terug. Voor een zelfgehoste Machine moet je het adres invoeren vanaf een computer in je Tailscale-netwerk. Op de computer waarop je Machine zelf draait (Linux of macOS) logt de app automatisch in, zonder Tailscale.
 
-Een pagina van je Machine kan de app naar voren halen met een eigen link: `computer.themachine.desktop://open`. De link opent alleen de app of een van je to-do's erin.
+Een pagina van je Machine kan de app naar de voorgrond halen via een eigen link, `computer.themachine.desktop://open`. De link opent alleen de app, een van je to-do's of een login die je aan het instellen was.
 
 Als je in Todoist, Microsoft To Do of Google Tasks op een taak op **Open in The Machine** of **Chat** klikt en die opent in je browser, vraagt de pagina op een computer waarop je de desktopapp gebruikt: **Deze to-do openen in de desktopapp?** Klik op **Open** om de to-do daar te openen. De pagina in de browser blijft ook werken.
 

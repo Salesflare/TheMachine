@@ -5,7 +5,7 @@ summary: Welk AI-model je antwoorden geeft, hoeveel denktijd het gebruikt en hoe
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 920b5dbb7a92a697
+translated: 251f53ddd31790a9
 ---
 **Instellingen**, **Model** laat zien welke AI-modellen je werk doen en hoe je bent ingelogd, bijvoorbeeld met ChatGPT. Bij elk model staat waarvoor het wordt gebruikt: **Lezen en to-do's**, **Concepten** of **Lezen, to-do's en concepten** als één model alles doet. Als je ChatGPT- of Claude-abonnement het gekozen model niet bevat, doet het eerstvolgende kleinere model van je abonnement het werk. Daarbij staat welk model dat is.
 
@@ -61,7 +61,9 @@ Als je ChatGPT-login ooit verloopt, gaat je Machine terug naar de manier waarop 
 
 Je vraag en de berichten die nodig zijn om die te beantwoorden, gaan naar OpenAI. Als **Ook voor werk dat hij zelf doet** aanstaat, gaan ook de berichten die The Machine leest voor controles, briefings en concepten naar OpenAI. Een vraag van iemand in je gezin gebruikt deze login nooit.
 
-Je logt in op de website van ChatGPT. In de app van The Machine op je telefoon of computer, en op de computer waarop je Machine draait, word je daarna vanzelf weer ingelogd. In een andere browser moet je aan het einde één adres kopiëren: nadat je akkoord bent gegaan, verschijnt er een pagina die niet wordt geopend. Kopieer het adres en plak het in het venster dat erop wacht. Heb je dat venster gesloten? Met **Tonen** bij **Instellingen**, **Model** open je het weer.
+Inloggen gebeurt op de eigen pagina van ChatGPT. In de app van The Machine, op je telefoon of computer, en op de computer waarop je Machine draait, ben je daarna automatisch ingelogd.
+
+Gebruik je een andere browser? Tik op **Openen in de app van The Machine** en log daar in. Staat de app niet op dit apparaat? Kies **In plaats daarvan een adres plakken**. Nadat je akkoord bent gegaan, verschijnt er een pagina die niet vanzelf opent. Kopieer het adres en plak het in het venster dat erop wacht. Heb je dat venster gesloten? Met **Tonen** onder **Instellingen**, **Model** open je het weer.
 
 Je login wordt alleen bewaard op de computer of server waarop je Machine draait. Nergens anders. Als je eenmaal bent ingelogd, kun je het op elk apparaat zien en uitloggen.
 
