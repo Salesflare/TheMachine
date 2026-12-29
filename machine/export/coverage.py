@@ -89,7 +89,7 @@ LEFT_OUT = {
     'counts of what the AI work used: calls, tokens and times, no content': {'runtime_calls', 'model_use'},
     'messages to the bot and its replies, gone after a week (what they led to is in the to-dos)': {'bot_jobs', 'bot_conversations', 'bot_outbox', 'telegram_said'},
     'settings, kept by the full export': {
-        'enrich_prefs', 'error_feed_prefs', 'follow_up_rules', 'handoff_mail_prefs', 'meet_prefs', 'notify_prefs', 'pacing_prefs',
+        'enrich_prefs', 'error_feed_prefs', 'follow_up_rules', 'handoff_mail_prefs', 'archive_prefs', 'meet_prefs', 'notify_prefs', 'pacing_prefs',
         'security_prefs', 'team_learning_prefs', 'voice_prefs', 'whatsapp_photo_prefs', 'own_address_choices', 'own_addresses',
         'own_domains', 'own_address_fetched', 'chat_models', 'digest_interests', 'subs_kept', 'touch_people', 'secondhand_searches',
         'linkedin_sequences', 'linkedin_limits',
@@ -152,9 +152,9 @@ LEFT_OUT = {
         'merge_effects', 'milestones', 'missed_audit_calibration', 'missed_audit_items', 'missed_audits', 'moved_in', 'note_kinds', 'notify_app_lines',
         'notify_digests', 'notify_queue', 'pacing_starts', 'person_summary_runs', 'preparation_calls', 'preparation_runs', 'preparations',
         'profile_runs', 'project_org_backfill', 'project_org_checks', 'project_splits', 'project_spread_kept', 'project_stall_items', 'project_stall_runs', 'opportunity_items', 'opportunity_runs', 'opportunity_facts', 'opportunity_asked', 'project_success', 'project_success_checks', 'promise_log', 'promises_next', 'recap_items', 'recaps', 'record_changes', 'review_misses',
-        'scheduled_send_log', 'scheduled_sends', 'recurring_cards', 'recurring_offers', 'offers', 'offers_shown', 'try_log', 'try_state', 'recurring_series', 'routine_asks', 'mail_cleanup_items', 'mail_cleanup_senders', 'mail_cleanup_spam', 'mail_spam_moved', 'facebook_birthdays', 'digest_items', 'digest_spend', 'secondhand_seen', 'secondhand_spend', 'secondhand_todos', 'subs_items', 'subs_state', 'reorder_mail', 'purchases', 'reorder_todos', 'discover_topics', 'discover_finds', 'discover_seen', 'ms_photo_accounts', 'reconnect_asks', 'retention_runs', 'routine_changes', 'routine_offers', 'routine_runs', 'routines', 'review_runs', 'review_save_failures', 'review_given', 'review_cut', 'review_missed', 'review_missed_counts', 'first_pass','rule_changes', 'self_record_backups',
+        'scheduled_send_log', 'scheduled_sends', 'recurring_cards', 'recurring_offers', 'offers', 'offers_shown', 'try_log', 'try_state', 'recurring_series', 'routine_asks', 'inbox_cleanup', 'inbox_cleanup_senders', 'mail_cleanup_items', 'mail_cleanup_senders', 'mail_cleanup_spam', 'mail_spam_moved', 'facebook_birthdays', 'digest_items', 'digest_spend', 'secondhand_seen', 'secondhand_spend', 'secondhand_todos', 'subs_items', 'subs_state', 'reorder_mail', 'purchases', 'reorder_todos', 'discover_topics', 'discover_finds', 'discover_seen', 'ms_photo_accounts', 'reconnect_asks', 'retention_runs', 'routine_changes', 'routine_offers', 'routine_runs', 'routines', 'review_runs', 'review_save_failures', 'review_given', 'review_cut', 'review_missed', 'review_missed_counts', 'first_pass','rule_changes', 'self_record_backups',
         'skill_task_decided', 'slipped', 'state', 'store_fixes', 'schema_migrations', 'search_order_counts', 'plain_key_pass', 'seal_backfills', 'suggestion_keys', 'sync_activity', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'task_links', 'task_pages',
-        'thread_snoozes', 'voice_merges', 'linkedin_welcome_people', 'linkedin_welcome_steps',
+        'thread_snoozes', 'mail_archives', 'voice_merges', 'linkedin_welcome_people', 'linkedin_welcome_steps',
     },
     'settings of this Machine and their history, not knowledge (the full export carries them)': {'grant_history', 'action_grants', 'grant_lists_key', 'ai_ledger'},
 }

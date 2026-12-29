@@ -63,6 +63,11 @@ try{
   await tab('subs');assert.equal(await says('subs','Wattly'),'Wattly Comfort Vast Electricity Cancel by Jan 31 €95.00 a month');
   await tab('subs');assert.match(await says('subs','Streamly'),/^Streamly Standard Next charge Jan 5 Goes up to €12\.99 on Feb 1 €9\.99 a month$/);
   await tab('subs');assert.match(await says('subs','Notely'),/Next charge Jan 15 Was \$10\.00 \$12\.00 a month$/);
+  // a price that rose has the color on what it was, never on the amount; a few cents more have none, and what is still to come has it too
+  {const colors=()=>line('subs','Notely').evaluate(l=>[...l.querySelectorAll('.pu-m b')].map(b=>[b.textContent.replace(/\s+/g,' '),getComputedStyle(b).color!==getComputedStyle(l.querySelector('.pu-m')).color]).concat([getComputedStyle(l.querySelector('.pu-r')).color===getComputedStyle(l.querySelector('.pu-t')).color])),was=data,notely=d=>d.subs.rows.find(r=>r.name.startsWith('Notely'));
+   assert.deepEqual(await colors(),[['Was $10.00',true],true]);await shot('rose');
+   for(const [put,want] of [[{before:{price:'11.94',on:'2026-12-05',rose:true},rose:1},[true]],[{change:{price:'14.00',currency:'USD',from:'2027-01-15'}},[['Goes up to $14.00 on Jan 15',true],true]]]){data=structuredClone(data);Object.assign(notely(data),put);await open();await tab('subs');assert.deepEqual(await colors(),want)}
+   data=was;await open();await tab('subs')}
   // a page kept from before a section was there: everything else shows, and nothing throws
   data=household();for(const k of['bills','docs','maybe'])delete data[k];await open();assert.deepEqual((await tabs()).map(x=>x.replace(/\d+$/,'').trim()),['On its way','Returns','Subscriptions','All']);await tab('subs');assert.ok(await line('subs','Streamly').count());
   // an amount that no email says, one still in a file to be read, and one far above the rest

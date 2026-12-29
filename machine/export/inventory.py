@@ -65,8 +65,8 @@ _BY_PART = {
         email_bounces email_bounce_backfill own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures review_given review_cut review_missed review_missed_counts first_pass first_look_ahead ahead_holds feedback_prompts
-        recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls quotes_left tool_servers
-        recurring_cards recurring_offers recurring_series routines routine_offers time_drain_times time_drain_mark offers offers_shown try_log try_state routine_runs routine_changes routine_asks openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam mail_spam_moved facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
+        recaps recap_items thread_snoozes mail_archives slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls quotes_left tool_servers
+        recurring_cards recurring_offers recurring_series routines routine_offers time_drain_times time_drain_mark offers offers_shown try_log try_state routine_runs routine_changes routine_asks openclaw_jobs openclaw_import_state inbox_cleanup inbox_cleanup_senders mail_cleanup_items mail_cleanup_senders mail_cleanup_spam mail_spam_moved facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_days_off follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
         runs run_attempts run_inputs run_turns runtime_items runtime_runs runtime_calls model_use run_imports prompt_parts result_files
@@ -78,7 +78,7 @@ _BY_PART = {
     'memories': _names('''facts fact_about fact_said fact_overturns goals goal_evidence goal_runs experiments experiment_steps ai_questions ai_question_days bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
         note_kinds memory_use note_versions'''),
     'preferences': _names('''learned_fixes learning_changes learning_signals learning_claims learning_change_signals learning_outdated learning_state rule_changes voices voice_merges voice_prefs
-        pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
+        pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs archive_prefs
         whatsapp_photo_prefs team_learning_prefs digest_interests subs_kept touch_people secondhand_searches'''),
     'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_doubles graph_history graph_history_events graph_imports graph_links graph_merges graph_names graph_offers
         graph_org_asks graph_parted graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
@@ -297,6 +297,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     learning_change_signals message:ref/kind=miss
     learning_claims message:ref/kind=miss
     learning_signals message:ref/kind=miss
+    inbox_cleanup_senders account:account_id person:address@
     mail_cleanup_items todo:suggestion_id account:account_id person:address@
     mail_cleanup_senders person:address@
     mail_cleanup_spam account:account_id person:address@
@@ -409,6 +410,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     inbox_areas message:event_id account:account_id
     inbox_state message:event_id message:latest_id message:ended_event account:account_id
     thread_snoozes job:job_id account:account_id
+    mail_archives todo:suggestion_id message:event_id account:account_id
     todo_moves todo:suggestion_id
     topic_routes message:event_id
     touch_people person:node_id
@@ -541,7 +543,9 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     graph_offers: when an offer was made
     graph_state: when the Graph was built and how long it took
     handoff_mail_prefs: settings
+    archive_prefs: a setting, how often its question was answered, and the ids of the connections it works for
     help_topics: help topics asked about per day
+    inbox_cleanup: Inbox Cleanup's switches, when each part last read, and the ids of its open to-do and last press
     learning_outdated: ids of learned rules and facts
     learning_state: bookkeeping
     load_speed: page timings

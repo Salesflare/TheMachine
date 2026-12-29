@@ -28,7 +28,7 @@ Press **Not needed** on what you don't want to see, and pick why: your Machine l
 
 ## To-dos from one newsletter or sender
 
-Say so in the chat of one of its to-dos, like "Nothing from this mailing list needs a to-do". It says **Saved to what I’ve learned**, and later checks go by it. **Learning** lists it, with **Edit** and **Remove**.
+To stop a newsletter from giving you to-dos, say so in the chat of one of its to-dos, like "Nothing from this newsletter needs a to-do". It says **Saved to what I’ve learned**, and later checks go by it. **Learning** lists it, with **Edit** and **Remove**.
 
 The mail still comes in. To stop that too, unsubscribe, yourself or with [Newsletter cleanup](routines.md#templates).
 

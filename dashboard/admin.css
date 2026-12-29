@@ -10,7 +10,7 @@
 .pu-list button.pu-t[aria-expanded=true]{display:block;white-space:normal}
 /* the title's press area is the whole line; its links and ✕ lie on top */
 .pu-t::after{content:"";position:absolute;inset:0}.pu-t:focus-visible{outline:0}.pu-line:has(.pu-t:focus-visible){outline:2px solid var(--c-accent);outline-offset:-2px;border-radius:var(--r-lg)}
-.pu-m{display:block;max-height:2.8em;margin-top:2px;overflow:hidden;color:var(--c-text-2);font-size:var(--fs-sm);line-height:1.4}.pu-m>span:not(.pu-s){white-space:nowrap}.pu-m i{font-style:normal}.pu-m i[hidden]{display:block!important;height:0;overflow:hidden}
+.pu-m{display:block;max-height:2.8em;margin-top:2px;overflow:hidden;color:var(--c-text-2);font-size:var(--fs-sm);line-height:1.4}.pu-m>span:not(.pu-s){white-space:nowrap}.pu-m i{font-style:normal}.pu-m b{color:var(--c-amber);font-weight:inherit;white-space:normal}.pu-m i[hidden]{display:block!important;height:0;overflow:hidden}
 .pu a.pu-a,.pu button.pu-a{position:relative;z-index:1;display:inline;width:auto;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--c-text);font:inherit;text-align:left;text-decoration:underline;text-decoration-color:var(--c-line-strong);text-underline-offset:3px}
 .pu-links{display:flex;gap:14px;margin-top:2px;overflow:hidden;font-size:var(--fs-sm);line-height:1.5;white-space:nowrap}
 .pu-r{padding-left:32px;text-align:right;font:var(--fw-medium) var(--fs-md)/1.35 var(--sans);color:var(--c-text);font-variant-numeric:tabular-nums;white-space:nowrap}

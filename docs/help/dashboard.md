@@ -61,6 +61,8 @@ Examples: the phone app when many to-dos come in, the watch app when your Androi
 
 **Try it** opens the place where the feature is offered, like its row in **Settings**, **Apps**, and lights it up for a moment. **Not for me** or **Try it** ends that suggestion for good. The **×** means later: not again for 30 days. A suggestion shows on its day only, never on a busy day, and never by email or notification.
 
+Where it is on, **Take care of this** can take that turn, on a to-do with several people in it or one you snoozed three times: at most once a week, and never again after two times **Not now**.
+
 It comes only from what your Machine already has, like how many emails came from a service this month or how many video calls are on your calendar. Nothing about it leaves your Machine. Turn it off in **Settings**, **General**, **Suggestions to try**.
 
 ## New versions

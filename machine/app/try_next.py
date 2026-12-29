@@ -14,6 +14,8 @@ Never a routine either while Routines' Suggested or the cleanup offer (machine/r
 only fits an owner with no routine at all and none waiting. On the dashboard it shows only when no other offer line
 (Repeat?, the cleanup offer, a usage reset) is at the top of To-dos.
 
+Take care of this on a to-do it fits (flag `care_hints`, machine/app/care_hints.py) takes a day's turn like a feature does.
+
 When: the pick runs on the worker's ten-minute round (WorkersApp), once a day, and only
 - from START_DAYS after the first look; on the dashboard only once the setup to-do is closed or done, or SETUP_DAYS
   after the first look with it still open (view's setup_until, read by try-next.js), so nobody is led out of setup;
@@ -40,6 +42,7 @@ import statistics
 import i18n
 import timeutil
 from machine import kinds, table_names
+from machine.app import care_hints
 from machine.delivery import desk
 from machine.owner_error import OwnerError
 from machine.sources.mail_senders import mails_from
@@ -335,6 +338,10 @@ def pick_step(store, config, current=None, team=False, model=None):
         last = db.execute('SELECT max(day) FROM try_log WHERE shown_at IS NOT NULL').fetchone()[0]
         if last and (today - dt.date.fromisoformat(last)).days < GAP_DAYS or _news_today(db, current):
             return None
+        if hint := care_hints.pick(db, config, current, today):  # Take care of this, on a to-do: it takes the day's turn
+            db.execute('INSERT INTO try_log(id,day,held,picked_at,view) VALUES(?,?,0,?,?)',
+                       (care_hints.CARE + hint[0], today.isoformat(), current.isoformat(), json.dumps({'why': hint[1]})))
+            return care_hints.CARE + hint[0]
         found = candidates(db, config, current, sig, team, model)
         if not found:
             return None
@@ -374,6 +381,18 @@ def view(store, current=None):
     return {k: v for k, v in out.items() if v is not None}
 
 
+def care_view(store, current=None):
+    """Today's turn when it went to Take care of this, on its to-do (care_hints.shown), or None."""
+    current = current or timeutil.clock()
+    with store.connect() as db:
+        try:
+            row = db.execute("SELECT id,view FROM try_log WHERE day=? AND answer IS NULL AND id LIKE 'care:%'",
+                             (current.astimezone(timeutil.local_tz()).date().isoformat(),)).fetchone()
+        except sqlite3.OperationalError:
+            return None
+        return care_hints.shown(db, row) if row and not off(db) and not busy(db, current) else None
+
+
 def answer(store, fid, said, current=None):
     """The dashboard showed today's suggestion (seen), or Try it (tried), Not for me (never) or × (later) on it."""
     if said not in ANSWERS + ('seen',) or not isinstance(fid, str) or len(fid) > 80:
@@ -404,7 +423,7 @@ def report(db):
     out = {}
     for group, flag in (('shown', 0), ('held', 1)):
         r = db.execute("SELECT count(*),sum(answer='tried'),sum(answer='never'),sum(answer='later'),"
-                       'sum(used_at IS NOT NULL) FROM try_log WHERE held=? AND shown_at IS NOT NULL', (flag,)).fetchone()
+                       "sum(used_at IS NOT NULL) FROM try_log WHERE held=? AND shown_at IS NOT NULL AND id NOT LIKE 'care:%'", (flag,)).fetchone()
         out[group] = {'picks': r[0], 'tried': r[1] or 0, 'never': r[2] or 0, 'later': r[3] or 0, 'adopted': r[4] or 0}
     return out
 

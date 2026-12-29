@@ -101,7 +101,7 @@ async function quickRun(id,action,approval){if(!/^[a-f0-9]{16}$/.test(id))return
  if(!s||closed(s)||s.status==='snoozed'||action==='prepare'&&!chasing(s)){chatGo(id);return}
  if(action==='prepare'){await saveDecision(id,'accept');return}
  const done=await decideOrWait(id,[{choice:run[0],feedback:'',...(run[1]?{snooze_option:run[1]}:{})}],run[0]);await refresh();if(done?.waiting)return;
- if(run[0]==='complete'){toast(t('Marked done'),false,id);return}
+ if(run[0]==='complete'){toast(t('Marked done'),false,id);archiveSay(id,done);return}
  lazyRun('snooze',()=>quickSnoozed(id,done))}
 function openSnooze(id,custom=false,after){lazyOpen('snooze',()=>{if(snoozeOpen(id,custom))after?.()})}
 function openSnoozeLink(){const link=/^#snooze(-custom)?=([a-f0-9]{16})$/.exec(location.hash);if(link&&state.suggestions){if(state.suggestions.some(s=>s.id===link[2]&&!closed(s))){if($('#snooze-dialog').open)$('#snooze-dialog').close();openSnooze(link[2],!!link[1])}history.replaceState(null,'',location.pathname)}}

@@ -5,7 +5,7 @@
     "touch": 2450,
     "looks": 2300,
     "holiday": 4400,
-    "areadigest": 3200,
+    "areadigest": 3900,
     "ask": 1200,
     "promiseclose": 900,
     "repeatpick": 1250,
@@ -77,7 +77,7 @@
     "learning": 12350,
     "learnfacts": 1050,
     "goals": 3950,
-    "care": 1500,
+    "care": 1550,
     "leftwork": 1200,
     "crmsync": 1400,
     "liwelcome": 2250,
@@ -108,7 +108,7 @@
     "tally": 3200,
     "extras": 2850,
     "cheer": 2950,
-    "newtodo": 9000,
+    "newtodo": 9550,
     "older": 1900,
     "omarchy": 1050,
     "palette": 7350,
@@ -166,7 +166,7 @@
     "sendlater": 1500,
     "redo": 1250,
     "sentwhere": 1650,
-    "settings": 36000,
+    "settings": 36200,
     "skills": 10900,
     "acctsec": 3200,
     "support": 1600,
@@ -182,8 +182,10 @@
     "subs": 3000,
     "talk": 24800,
     "voice": 5700,
-    "whatsnew": 7600,
-    "trynext": 2150
+    "whatsnew": 7790,
+    "trynext": 2150,
+    "archive": 1700,
+    "inboxclean": 4000
   },
   "apps": {
     "todos": 40960

@@ -67,7 +67,13 @@ def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None):
 
 
 def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None, prompt=whatsapp_images.PROMPT):
-    """What the Machine's model reads in one photo: (description, text), or None when it didn't answer. seen: a dict
+    """What the Machine's model reads in one photo: (description, text), or None when it didn't answer (said)."""
+    answer = said(config, path, model, run, seen, prompt)
+    return whatsapp_images.parse(answer) if answer else None
+
+
+def said(config, path, model, run, seen, prompt):
+    """What a model answers to `prompt` about one picture, or None when it didn't. seen: a dict
     that gets the provider and model OpenClaw says answered (its --json answer names them) and, under 'failed', the
     models its routing tried before (reached). model: that model alone, or None for OpenClaw's own image routing.
     OpenClaw 2026.11.10's `infer image describe --model` tries agents.defaults.imageModel's fallbacks after the model
@@ -82,7 +88,7 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None, prom
     if claude:
         try:
             data = Path(path).read_bytes()
-            said = claude_print.image(config, prompt, data, whatsapp_images.check(data) or 'image/jpeg', claude, 180, openclaw_cli.ungated(run))
+            answer = claude_print.image(config, prompt, data, whatsapp_images.check(data) or 'image/jpeg', claude, 180, openclaw_cli.ungated(run))
         except claude_print.Failed as error:
             if claude_print.refused(error):
                 raise SignedOut() from None
@@ -91,10 +97,10 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None, prom
             return None
         if isinstance(seen, dict):
             seen.update(zip(('provider', 'model'), claude.split('/', 1)))
-        return whatsapp_images.parse(said)
-    said = by_our_engine(config, prompt, path, model, 120, purpose='photo', seen=seen)
-    if said is not None:
-        return whatsapp_images.parse(said) if said else None
+        return answer
+    answer = by_our_engine(config, prompt, path, model, 120, purpose='photo', seen=seen)
+    if answer is not None:
+        return answer or None
     command =[str(config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path), '--prompt', prompt,
                '--timeout-ms', '120000', '--json', *(['--model', model] if model else [])]
     try:
@@ -113,5 +119,4 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None, prom
             count = next((usage[n] for n in names if type(usage.get(n)) is int), None)
             if count is not None:
                 seen[key] = count
-    said = ' '.join(str(o.get('text') or '').strip() for o in outputs or [] if isinstance(o, dict)).strip()
-    return whatsapp_images.parse(said) if said else None
+    return ' '.join(str(o.get('text') or '').strip() for o in outputs or [] if isinstance(o, dict)).strip() or None

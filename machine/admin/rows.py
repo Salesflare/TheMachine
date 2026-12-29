@@ -34,6 +34,7 @@ REFUND_DAYS = 180    # a refund without a number
 TOUCHED = 40         # suppliers and parcels worked out in one round
 CLOSE = 4000         # papers worked out together at most, the newest
 PAIR_DAYS = 5        # an invoice and its receipt: this close
+REMIND_DAYS = 25     # a bill sent again, with the same number and amount
 FINAL_DAYS = 45      # a contract's last bill comes this long after its end at most
 CHARGES = 160        # payments a contract's row keeps: three years of weekly ones
 PUBLISH = 200        # rows one write puts down
@@ -731,17 +732,24 @@ def _contract(db, g, area, shops, clear, today):
             return c['role'] != p['role'] or c['site'] != p.get('site') or not (c['number'] and p.get('invoice')) or bare(c['number']) == bare(p['invoice'])
         if (c['site'] in admin_papers.PAYERS) != (p.get('site') in admin_papers.PAYERS):
             return True  # each has a number of its own
-        return c['number'] == p['invoice'] if c['number'] and p.get('invoice') else c['role'] != p['role']
+        return bare(c['number']) == bare(p['invoice']) if c['number'] and p.get('invoice') else c['role'] != p['role'] or bool(c['number'] or p.get('invoice'))
+
+    def again(c, p, days):
+        """Whether a paper is about this payment, so many days from it: close by, or its reminder or copy, with the same number."""
+        return days <= PAIR_DAYS and one(c, p) or days <= REMIND_DAYS and c['role'] == p['role'] and bool(c['number'] and p.get('invoice')) and bare(c['number']) == bare(p['invoice'])
     for p in papers:
         if p.get('total') and p['role'] in ('receipt', 'invoice', 'order') and not p.get('settlement'):
             on = p.get('date') or p['at'][:10]
-            key = next((k for k, c in charges.items() if c['total'] == p['total'] and c['currency'] == p['currency'] and abs((_day(c['on']) - _day(on)).days) <= PAIR_DAYS
-                        and one(c, p)), p['id'])
+            key = next((k for k, c in charges.items() if c['total'] == p['total'] and c['currency'] == p['currency'] and again(c, p, abs((_day(c['on']) - _day(on)).days))), p['id'])
             charges[key] = {'on': on, 'total': p['total'], 'currency': p['currency'], 'event': p['event'], 'role': p['role'], 'site': p.get('site'), 'number': p.get('invoice') or charges.get(key, {}).get('number'),
                             'paid': proves(p) or charges.get(key, {}).get('paid', False)}
     charges = sorted(charges.values(), key=lambda c: c['on'])
+    collected = bool(charges) and all(p.get('site') in admin_papers.PAYERS for p in papers if p.get('total'))
     charges = [{k: v for k, v in c.items() if k not in ('role', 'site', 'number') and v} for c in charges]
     period, how = _period(papers, charges)
+    sums, coming = payers.by_month(charges) if period in (None, 'month') else ([], '')
+    if sums and not period:
+        period, how = 'month', 'worked out'
     until = _runs(papers, period, today)
     if until['ends'] and charges and papers[-1]['role'] != 'canceled':  # paid for after that day: the trial became a plan, or the contract went on
         tried = any(p.get('trial') and p.get('ends') == until['ends'] for p in papers)
@@ -750,19 +758,19 @@ def _contract(db, g, area, shops, clear, today):
     stated = _last(papers, 'next')
     following = {'day': stated, 'how': 'stated'} if stated and stated >= today else None
     if not following and period and charges:
-        following = {'day': _after(charges[-1]['on'], period).isoformat(), 'how': 'worked out'}
+        following = {'day': max(_after(coming or charges[-1]['on'], period).isoformat(), charges[-1]['on']), 'how': 'worked out'}
     over = bool(following and following['how'] == 'worked out' and stopped(charges[-1]['on'], period, today))  # a payment that never came
     ending = next((p for p in reversed(papers) if p.get('ends')), {})
-    last = charges[-1] if charges else {}
+    last = (sums or charges or [{}])[-1]
     measured = next((p for p in reversed(papers) if p.get('usage')), None)
     row = {'supplier': _last(papers, 'supplier') or '', 'product': _last(papers, 'product'), 'through': _last(papers, 'through'), 'named': any(p.get('named') for p in papers), 'of': [p['id'] for p in by_day],
            'plan': _last(papers, 'plan'), 'domain': _only(sorted(g.domains)), 'several': len(g.domains) > 1, 'utility': _last(papers, 'utility'), 'numbers':
            {k: _last(papers, k) for k in ('contract', 'customer') if _last(papers, k)}, 'price': last.get('total') or _last(papers, 'total'),
-           'currency': last.get('currency') or _last(papers, 'currency'), 'period': period, 'period_by': how, 'next': None if over else following, 'charges': charges[-CHARGES:], 'more': len(charges) > CHARGES,
+           'currency': last.get('currency') or next((p.get('currency') for p in reversed(papers) if p.get('total')), None), 'sums': sums, 'collected': collected, 'period': period, 'period_by': how, 'next': None if over else following, 'charges': charges[-CHARGES:], 'more': len(charges) > CHARGES,
            **until, 'trial': bool(ending.get('trial')) and until['ends'] == ending['ends'], 'canceled': papers[-1]['role'] == 'canceled', 'quiet': over,
            'address': _last(papers, 'address'), 'meter': _last(papers, 'meter'), 'power': _last(papers, 'power'),
            'usage': measured and {k: measured[k] for k in ('usage', 'unit', 'usage_from', 'usage_to') if measured.get(k)},
-           'yearly': _yearly(papers, charges, period), **(payers.side(db, _last(papers, 'supplier')) or _side(papers, area)), 'papers': _evidence(by_day[-60:]), 'added': papers[-1].get('by') == 'second'}
+           'yearly': _yearly(papers, sums or charges, period), **(payers.side(db, _last(papers, 'supplier')) or _side(papers, area)), 'papers': _evidence(by_day[-60:]), 'added': papers[-1].get('by') == 'second'}
     change = next((p for p in reversed(papers) if p.get('new_price')), None)
     if change and (not change.get('new_from') or change['new_from'] >= today):
         row['change'] = {'price': change['new_price'], 'currency': change['currency'], 'from': change.get('new_from'), 'event': change['event']}
@@ -1041,11 +1049,13 @@ def _worked_out(db, refs, areas, today):
     for area, papers in sorted(parts.items()):  # Personal and a company's, or two companies', never meet
         shops, clear, wrote = _shops(papers), _clear(papers), _wrote(papers)
         groups, once = _odd(_group_contracts([p for p in papers if p['about'] not in ('purchase', 'document')], apart, along))
+        law = {p['supplier'] for p in papers if p.get('bill') and p.get('supplier')}
         for g in groups:
             wrong |= _misnamed(g)
             row_id, kind, row = _contract(db, g, area, shops, clear, today)
             events = {p['event'] for p in g.papers}
-            if _repeats(g.papers, row) or any(c['what_kind'] == 'set' and c['event_id'] in events and OF_CONTRACT & c['said'].keys() for c in said):
+            bill = not row.get('price') and any(alike.same_name(row['supplier'], n) for n in law) if row.get('supplier') else False  # as this company's others are (names.py)
+            if _repeats(g.papers, row) and not bill or any(c['what_kind'] == 'set' and c['event_id'] in events and OF_CONTRACT & c['said'].keys() for c in said):
                 rows.append({'id': row_id, 'kind': kind, 'row': row, 'events': events})
             else:
                 once += [p for p in g.papers if p['role'] in ('order', 'invoice', 'receipt', 'refund', 'canceled')]

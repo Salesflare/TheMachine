@@ -285,6 +285,10 @@
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
+        <!-- The phone's own voice, for the morning story's Listen (PhoneVoice) -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <!-- The browsers: a hosted Machine's link the app doesn't open goes to one of them (MachineShellPlugin.openBrowser) -->
         <intent>
             <action android:name="android.intent.action.VIEW" />

@@ -39,7 +39,7 @@ def words(app, db, o, tiles, have, level='read'):
     if o['kind'] in ('cleanup', 'routine'):
         from machine.routines import offers as routine_offers
         if o['kind'] == 'cleanup':
-            offer = routine_offers.view(db)
+            offer = routine_offers.view(db, app.config)
             why = f"{offer['name']}: {offer['what']} " + (f"{o['n']} older messages are in." if offer['key'] == 'revisit' else f"There are {o['n']} for it now.")
         else:
             row = db.execute('SELECT name FROM routines WHERE id=?', (o['key'].partition(':')[2],)).fetchone()

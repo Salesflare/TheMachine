@@ -845,6 +845,8 @@ class StatusApp:
             result['living_pages'] = True
         if self.admin_on():
             result['admin_page'] = True
+        if feature_flags.on(self.config, 'screenshot_todos'):
+            result['screenshot_todos'] = True
         if feature_flags.on(self.config, 'robot_at_work'):
             result['robot_at_work'] = True
             if feature_flags.on(self.config, 'robot_moods'):
@@ -873,6 +875,16 @@ class StatusApp:
             result['try_next'], result['try_next_on'] = try_next.view(self.store), self.try_next_on()
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('try next error=%s', type(error).__name__); result['try_next'], result['try_next_on'] = None, True
+        if feature_flags.on(self.config, 'care_hints'):  # Take care of this: says what it does, and where it fits (machine/app/care_hints.py)
+            result['care_hints'] = True
+            try:
+                result['care_hint'] = try_next.care_view(self.store)
+            except (sqlite3.Error, ValueError, TypeError) as error:
+                LOG.warning('care hint error=%s', type(error).__name__); result['care_hint'] = None
+        try:  # Settings, General: archive the email when its last to-do is done (machine/app/archive_on_done.py)
+            result['archive_on_done'], result['archive_stays'] = self.archive_when(), self.archive_stays()
+        except (sqlite3.Error, ValueError, TypeError) as error:
+            LOG.warning('archive on done error=%s', type(error).__name__); result['archive_on_done'] = result['archive_stays'] = None
         try:  # a milestone on done to-dos, celebrated once on To-dos (machine/store/done_milestones.py)
             result['done_milestone'] = self.store.done_milestone((result.get('done_counts') or {}).get('all'))
         except (sqlite3.Error, ValueError, TypeError) as error:

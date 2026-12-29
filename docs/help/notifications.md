@@ -95,6 +95,18 @@ Open shows that to-do in your list, highlighted, also when it's done or snoozed.
 
 The push says the same without links. Tap it, or the link at the end of the email, to read this digest again in **To-dos**.
 
+### As a story
+
+This is being tried out and isn't on for everyone yet. With **Write it as a story** on, under **Morning digest** in Settings, **Notifications**, the digest you open in **To-dos** starts with a short story of your day: the one or two things that matter most and why, what moved since your last work day and what's coming. What it names is a link.
+
+It doesn't name everything. The usual list is under it, and the notification and email stay as they are.
+
+Work and Personal each have their own part, made from their own items only, so **Copy Work** never has anything Personal in it. With the **Work** or **Personal** filter on, you see and copy that part alone.
+
+**Listen** reads it aloud with your device's own voice, so nothing is sent anywhere for it. **Stop** ends it. A device without a voice for your language has no button.
+
+Your Machine checks every sentence against the to-dos and meetings it's about, and leaves out one that doesn't hold up. When too little is left, or the story isn't ready in time, you get the digest without one. The same on a day with one thing to tell, and when [Careful](security-levels.md) or **Text in notifications** hides to-do text.
+
 ## The evening digest
 
 It comes once on work days at its time in **Work hours**, by default 15 minutes before **Until**, the ways you picked in its row above. It only comes on a day you were there: you used the dashboard, or made a choice on a to-do there, in Telegram, in chat or by voice. A day without a to-do done or a meeting held gets none.

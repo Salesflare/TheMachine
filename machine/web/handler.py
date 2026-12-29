@@ -121,7 +121,7 @@ PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'c
 LOOKS_UP = ('ai_connections', 'browser_logins', 'bug_offer_open', 'bug_preview', 'bug_queued', 'chat_file_remove', 'chat_upload', 'compose_from',
             'fleet_contact_options', 'fleet_contact_preview', 'gbrain_status', 'graph_import_ai_status', 'help_article', 'help_ask',
             'linkedin_sequence_get', 'linkedin_sequence_people', 'linkedin_sequences_view', 'linkedin_welcome_view', 'meeting_notes',
-            'memory_import_prompt', 'message_info', 'message_mentions', 'message_person', 'message_reply', 'message_reply_status', 'notify_preview',
+            'memory_import_prompt', 'message_info', 'message_mentions', 'message_person', 'message_reply', 'message_reply_status', 'notify_preview', 'picture_read',
             'search_ask', 'search_ask_examples', 'skill_example', 'skill_get', 'talk_status', 'teammate_line', 'voice_prepare', 'voice_status', 'voice_transcribe')
 # What shows in the to-dos and nowhere else in the status, without a suggestion_id of its own: the next status makes the
 # ones it changed or added again, and doesn't wait for the whole list (StatusApp.status_after_press)

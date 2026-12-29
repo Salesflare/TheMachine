@@ -58,7 +58,7 @@ The list has what your Machine read in your email and what the **Subscriptions a
 
 What nobody can cancel is under **Bills** too: a tax, social security, the contribution to a health fund that the law asks. So is what a payment service keeps of your customers' payments. A payout to you is no cost and isn't on the page.
 
-One product that writes under two names, the brand and the company behind it, is one line. Something you pay through an app store has its own name, without the store's.
+One product that writes under two names, the brand and the company behind it, is one line. So is one whose payment service sends receipts next to its own; **Keep** or **Cancel it** counts for both. Something you pay through an app store has its own name, without the store's.
 
 After an update that sorts everything again, the page says **Sorting your subscriptions again**. The totals may change until that is gone.
 
@@ -74,7 +74,9 @@ With a company of your own, or several, the list is split by who pays: each comp
 
 Each group says about what it costs a month and a year, in the currency you buy most in. With a graph, that is what was paid: the average of the finished months since the first payment, and the total of the past year.
 
-Bills that change each time count by their average. Other currencies are converted with the European Central Bank's daily rates. A line whose period, price or currency isn't known is left out of the total. Invoices you send to customers aren't on the list. One from a company of yours to another is a cost of that other one.
+Bills that change each time count by their average. A company that sends several a month shows what they come to together in the last finished month; with two customer numbers it is two lines. **Was** says what a line cost before the price went up, in color when that was by 5% or more.
+
+Other currencies are converted with the European Central Bank's daily rates. A line whose period, price or currency isn't known is left out of the total. Invoices you send to customers aren't on the list. One from a company of yours to another is a cost of that other one.
 
 **Paid each month** shows what was paid in each of the last twelve months, an invoice and its receipt once. Press a bar for its amount. The month that isn't over has a dashed bar. A group with payments in fewer than six months has none.
 

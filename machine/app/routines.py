@@ -53,7 +53,7 @@ from machine import error_feed
 from models import background_model, key_configured, openclaw_model, small_model
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
-from machine.routines import spam_auto
+from machine.routines import inbox_cleanup, spam_auto
 from machine.routines import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
@@ -461,6 +461,11 @@ class RoutinesApp:
             for routine in out['routines'] + out['suggested']:  # asked for in a to-do: a link back to it
                 got = routine['todo'] and db.execute('SELECT id,title FROM suggestions WHERE id=?', (routine['todo'],)).fetchone()
                 routine['todo'] = dict(got) if got else None
+            hidden, theirs = inbox_cleanup.hidden(db, self.config), inbox_cleanup.edited(db) if inbox_cleanup.on(self.config) else {}
+            out['routines'] = [r for r in out['routines'] if r['id'] not in hidden]  # paused underneath (machine/routines/inbox_cleanup.py)
+            for routine in out['routines']:
+                if routine['id'] in theirs:
+                    routine['move_over'] = True
             names = {r['id']: r for r in skills.named(db)}
             for routine in out['routines'] + out['suggested'] + out['trying']:
                 if routine['skill']:  # the skill it follows: its name, and whether it's on (gone: neither)
@@ -474,7 +479,9 @@ class RoutinesApp:
             key = self.routine_view_words(routine)
             if key == 'digest':  # what it picks for, on its card to see and edit (machine/app/reading_digest.py)
                 routine['interests'] = self.template('digest').digest_interests()
-            if key == 'spam':  # what it moved by itself, with Not spam (machine/routines/spam_auto.py)
+            if key == 'inbox':  # its switches, on its card (machine/app/inbox_cleanup.py)
+                routine['switches'] = self.template('inbox').inbox_view()
+            if key in ('spam', 'inbox'):  # what it moved by itself, with Not spam (machine/routines/spam_auto.py)
                 moved = self.template('spam').spam_moved_view()
                 if moved or spam_auto.on(self.config):
                     routine['moved'] = moved
@@ -1609,6 +1616,10 @@ class RoutinesApp:
             raise OwnerError('That template is gone')
         if key == 'spam' and not self.cleanup_spam_accounts():
             raise OwnerError('Spam cleanup needs a connected mail account.')
+        if inbox_cleanup.on(self.config) and (key == inbox_cleanup.KEY or key in inbox_cleanup.OLD):  # one routine, a switch each
+            if not self.cleanup_accounts():
+                raise OwnerError('Inbox Cleanup needs a connected mail account.')
+            return self.template(inbox_cleanup.KEY).inbox_add(None if key == inbox_cleanup.KEY else (key,), self.routines_stamp())
         # one added many times (Second-hand finds: a routine per search) comes with its own setup, checked by its code
         made = self.template(key).setup_of(args) if template.get('many') else None
         now, stamp = self.routines_now(), self.routines_stamp()

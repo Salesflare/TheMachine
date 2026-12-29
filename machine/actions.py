@@ -31,6 +31,9 @@ OWNER_ACTIONS = {
     *CONNECT_ACTIONS,
     'admin_page',
     'ai_training_done',
+    'archive_answer',
+    'archive_setting',
+    'archive_told',
     'bind_feedback_prompt',
     'board_default',
     'board_delete',
@@ -293,6 +296,7 @@ CHAT_ACTIONS = {
     'chat_stop',
     'chat_upload',
     'model_trial',  # Settings, Model: the whole trial of a model none of us checked (machine/quiet_trial.py)
+    'picture_read',  # what a picture added to New to-do looks like (machine/app/picture_reads.py)
 }
 OWNER_ACTIONS |= CHAT_ACTIONS
 # Ask from search (machine/search/ask.py): a question typed into Search answered from the owner's own messages in the area
@@ -598,6 +602,10 @@ ROUTINE_ACTIONS = {
     'birthdays_facebook',
     'digest_feedback',
     'digest_interest',
+    'inbox_clean',
+    'inbox_move',
+    'inbox_switch',
+    'inbox_undo',
     'reorder_checkout',
     'routine_accept',
     'routine_change_keep',
@@ -659,6 +667,9 @@ DASHBOARD_ACTIONS = frozenset({
     'ai_training_done',
     'app_push_register',
     'app_push_unregister',
+    'archive_answer',
+    'archive_setting',
+    'archive_told',
     'area_digest',
     'board_default',
     'board_delete',

@@ -57,14 +57,14 @@ function puAll(r){const back=r.refunds?.at(-1);
 const puPer=(p,x)=>({week:t('{} a week',x),month:t('{} a month',x),quarter:t('{} every 3 months',x),halfyear:t('{} every 6 months',x),year:t('{} a year',x)}[p]||x);
 const puUtility=u=>({electricity:t('Electricity'),gas:t('Gas'),energy:t('Energy'),water:t('Water'),internet:t('Internet'),phone:t('Phone'),tv:t('TV'),heating:t('Heating'),waste:t('Waste')}[u]||'');
 const puUp=r=>{const c=r.change;if(!c)return '';const up=+c.price>+r.price,to=puMoney(c.price,c.currency);return c.from?t(up?'Goes up to {} on {}':'Goes down to {} on {}',to,puDay(c.from)):t(up?'Goes up to {}':'Goes down to {}',to)};
-function puSubs(r){const ahead=d=>d&&d>=puData.today,soon=d=>ahead(d)&&puDays(d)<8,price=puMoney(r.price,r.currency),next=r.next?.day,rose=r.before?.rose&&r.before.on&&puDays(r.before.on)>-45;
+const puNews=(x,on)=>x&&on?html`<b>${x}</b>`:x;
+function puSubs(r){const ahead=d=>d>=puData.today,price=puMoney(r.price,r.currency),next=r.next?.day;
  const what=r.choice==='cancel'&&!r.canceled?t('Canceling'):r.trial&&ahead(r.ends)?t('Trial ends {}',puDay(r.ends)):r.canceled?t('Ends {}',puDay(r.ends)):ahead(r.notice_by)&&puDays(r.notice_by)<61?t('Cancel by {}',puDay(r.notice_by)):ahead(next)?t('Next charge {}',puDay(next)):r.charges.length?t('Last paid {}',puDay(r.charges.at(-1).on)):ahead(r.ends)&&!r.renews?t('Ends {}',puDay(r.ends)):'';
- const urgent=!r.canceled&&r.choice!=='cancel'&&(r.trial&&soon(r.ends)||soon(r.notice_by));
- return [[puUtility(r.utility),what,puUp(r)||(rose?t('Was {}',puMoney(r.before.price,r.currency)):'')],price||(r.waits||r.canceled||r.trial?'':html`<small>${t('Amount not in the emails')}</small>`),r.varies?t(r.period==='month'?'last month':'last bill'):price&&r.period?puPer(r.period,'').trim():'',urgent||r.change||rose?'soon':'']}
+ return [[puUtility(r.utility),puNews(what,!r.canceled&&r.choice!=='cancel'&&[r.trial&&r.ends,r.notice_by].some(d=>ahead(d)&&puDays(d)<8)),puNews(puUp(r),1)||r.rose&&puNews(t('Was {}',puMoney(r.before.price,r.currency)),r.rose>1)],price||(r.waits||r.canceled||r.trial?'':html`<small>${t('Amount not in the emails')}</small>`),r.varies?t(r.period==='month'?'last month':'last bill'):price&&r.period?puPer(r.period,'').trim():'']}
 // A voucher, inspection or certificate (machine/admin/documents.py): until when it counts, and what a voucher is worth
 const puKind=r=>({voucher:t('Voucher'),inspection:t('Inspection'),certificate:t('Certificate')}[r.document]);
 const puCounts=r=>r.ends?t(r.document==='inspection'?'Check again by {}':'Valid until {}',puDay(r.ends)):'';
-function puDocs(r){return [[puKind(r),r.supplier!==r.name&&r.supplier,puCounts(r)],puMoney(r.price,r.currency),'',r.ends&&puDays(r.ends)<31?'soon':'']}
+function puDocs(r){return [[puKind(r),r.supplier!==r.name&&r.supplier,puNews(puCounts(r),r.ends&&puDays(r.ends)<31)],puMoney(r.price,r.currency)]}
 // The bills of one company (machine/admin/bills.py): the newest, and all of them in the opened line
 const puBilled=({n,bills:[b]})=>[['',n>1&&t(['{} bill','{} bills'],n)],puMoney(b.total,b.currency),puDay(b.at)];
 const PU={way:puWay,maybe:puMaybe,back:puBack,subs:puSubs,docs:puDocs,bills:puBilled,all:puAll};

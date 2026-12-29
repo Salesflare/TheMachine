@@ -5,10 +5,11 @@ import uuid
 import timeutil
 from machine import kinds as kinds_registry
 from machine import todo_states
-from machine.store import inbox_threads, thread_snoozes
+from machine.store import archive_on_done, inbox_threads, thread_snoozes
 
 
 CHATS = kinds_registry.of(family=kinds_registry.CHAT)
+MAIL_KINDS = kinds_registry.of(family=kinds_registry.MAIL)  # which mailboxes can be archived in: archive_on_done.accounts
 
 
 def ensure(db):
@@ -69,16 +70,18 @@ def end(db, row, stamp, why, event_id=None):
         db.execute('UPDATE inbox_state SET ended_at=?,ended_by=?,ended_event=? WHERE id=?',
                    (stamp, why, event_id, row['id']))
         thread_snoozes.end_inbox_move(db, row['id'], stamp, why)
+        archive_on_done.ended(db, row['id'], why, stamp)
 
 
-def put(db, thread, row, state, until, stamp, source, decisions, previous=None):
+def put(db, thread, row, state, until, stamp, source, decisions, previous=None, move=True):
+    """move: whether the mailbox follows. False when the owner is asked about it first (archive_on_done)."""
     end(db, previous, stamp, 'replace')
     choice = 'inbox-' + uuid.uuid4().hex
     db.execute("""INSERT INTO inbox_state(id,thread,account_id,event_id,message_at,latest_id,latest_at,state,until,at,source,decisions,previous_id)
                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                (choice, thread, row['account_id'], row['id'], row['occurred_at'], row['id'], row['occurred_at'],
                 state, until, stamp, source, json.dumps(decisions), previous['id'] if previous else None))
-    if row['kind'] == 'gmail.message':
+    if move and row['kind'] == 'gmail.message':
         meta = inbox_threads._meta(row)
         if meta.get('thread_id'):  # source_id is the connector's Gmail message id
             anchor = db.execute('SELECT source_id FROM events WHERE id=?', (row['id'],)).fetchone()[0]
@@ -127,14 +130,20 @@ def decision(store, db, suggestion_id, choice, source, result, decision_id):
         return
     if choice not in ('complete', 'accept', 'reopen', 'undo'):
         return
-    stamp = timeutil.now()
+    stamp, asks, closed = timeutil.now(), archive_on_done.on(config), []
     for thread, row in inbox_threads.todo_threads(db, suggestion_id):
         previous = get(db, thread)
         if choice == 'complete' and result['status'] == todo_states.COMPLETED:
             if row['kind'] not in CHATS and not inbox_threads.linked(db, row, todo_states.OPEN) and not _new_since(store, db, suggestion_id, row):
-                put(db, thread, row, 'done', None, stamp, 'todo', [decision_id], previous)
+                # One snoozed in the Inbox is out of Gmail's inbox already: only its label goes, as ever
+                move = not asks or bool(previous and previous['state'] == 'snoozed' and row['kind'] == 'gmail.message')
+                made = put(db, thread, row, 'done', None, stamp, 'todo', [decision_id], previous, move)
+                if not move and row['kind'] in MAIL_KINDS:
+                    closed.append((made, row))
         elif previous and (choice in ('reopen', 'undo') or result.get('unsnoozed')):
             end(db, previous, stamp, 'undo')
+    if closed and (said := archive_on_done.done(store, db, suggestion_id, decision_id, closed, source, stamp)):
+        result['archive'] = said
 
 
 def _new_since(store, db, suggestion_id, row):

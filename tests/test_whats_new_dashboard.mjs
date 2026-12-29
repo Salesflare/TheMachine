@@ -59,6 +59,8 @@ const BROWSING={id:'browser-prepare',title:catalogText(en,'Browser history can h
 const AIWORK={id:'connected-ai-todo-work',title:catalogText(en,'More ways to work on to-dos with your AI'),
  text:catalogText(en,'Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.'),
  action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'aiwork'};
+// Entries with a real screenshot, as they ship (brand/news)
+const SHOTS=JSON.parse(execFileSync('python3',['-c',"import json; from machine.store.whats_new import ENTRIES; print(json.dumps([e for e in ENTRIES if e.get('shot')]))"],{encoding:'utf8'}));
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
 const cards=[{id:ID,title:'Reply to Sam about pricing',body:'Sam asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
@@ -75,7 +77,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
 const base=()=>'http://127.0.0.1:'+server.address().port;
-const open=async(width,hash='',colorScheme='light',height=800)=>{const context=await browser.newContext({viewport:{width,height},hasTouch:width<600,colorScheme});
+const open=async(width,hash='',colorScheme='light',height=800)=>{const context=await browser.newContext({viewport:{width,height},hasTouch:width<600,colorScheme,deviceScaleFactor:process.env.WHATS_NEW_SHOTS?3:1});
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base()+'/'+hash);await page.locator('#task-'+ID).first().waitFor({state:'attached'});return {context,page}};
@@ -104,6 +106,18 @@ try{
    if(entry!==news.entries.at(-1))await page.locator('#whats-new .wn-acts .primary').click();
   }
   await callAfter(page,'whats_new_seen',()=>page.locator('#whats-new .wn-view.on [data-wn-run]').click());
+  await context.close();
+ }
+ // A real screenshot in place of the drawing, in the page's own light or dark, next to an entry that keeps its drawing
+ for(const width of [1440,390])for(const colorScheme of ['light','dark']){
+  news={entries:[...SHOTS,GOALS]};const {context,page}=await open(width,'',colorScheme);await dialog(page).waitFor();
+  for(const entry of news.entries){
+   assert.equal(await shown(page),entry.title);const on=page.locator('#whats-new .wn-art.on');
+   if(entry.shot){const img=on.locator('img');assert.equal(await img.getAttribute('alt'),entry.shot);assert.equal(await img.getAttribute('src'),`/brand/news/${entry.id}-${colorScheme}.webp`);
+    await page.waitForFunction(()=>document.querySelector('#whats-new .wn-art.on img').naturalWidth===880);assert.deepEqual(await runs(page),['Try it'])}
+   else{assert.equal(await on.locator('img').count(),0);await on.locator('svg').waitFor()}
+   if(process.env.WHATS_NEW_SHOTS)await page.screenshot({animations:'disabled',path:`${process.env.WHATS_NEW_SHOTS}/${entry.id}-${width}-${colorScheme}.png`});
+   if(entry!==GOALS)await page.locator('#whats-new .wn-acts .primary').click()}
   await context.close();
  }
  for(const width of [1440,390])for(const colorScheme of ['light','dark']){

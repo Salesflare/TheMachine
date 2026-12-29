@@ -21,7 +21,7 @@ const trial=sub('Canvasly Pro','15.00','2027-01-02',{trial:true,ends:'2027-01-02
  film=sub('Streamly Standard','9.99','2027-01-05',{change:{price:'12.99',currency:'EUR',from:'2027-02-01',event:3002}}),
  power=sub('Wattly Comfort Vast','95.00','2027-01-04',{kind:'utility',utility:'electricity',power:'9.2 kVA',ends:'2027-02-28',notice_by:'2027-01-31',numbers:{customer:'771200'},usage:{usage:'3480',unit:'kWh',usage_from:'2025-11-01',usage_to:'2026-10-31'},yearly:{total:'1184.20',currency:'EUR',how:'settlement',event:3003}}),
  news=sub('Morning Paper Digital','29.00','2027-01-19',{canceled:true,ends:'2027-01-19'}),
- notes=sub('Notely Team with shared folders and history','12.00','2027-01-15',{currency:'USD',yearly:{total:'144.00',currency:'USD',how:'worked out'},before:{price:'10.00',on:'2026-12-05',rose:true}}),
+ notes=sub('Notely Team with shared folders and history','12.00','2027-01-15',{currency:'USD',yearly:{total:'144.00',currency:'USD',how:'worked out'},before:{price:'10.00',on:'2026-12-05',rose:true},rose:2}),
  cloud=sub('Cloudvault Family','99.00','2027-09-12',{period:'year',yearly:{total:'99.00',currency:'EUR',how:'worked out'}});
 const counts=(document,name,supplier,ends,more={})=>{const id='d:'+(++n);return {id,document,name,supplier,ends,side:'personal',side_by:'mailbox',papers:[{event:n*10,role:'notice',at:'2026-10-02'}],...more}};
 const docs=[counts('inspection','Boiler inspection','Morel Heating','2027-01-18',{number:'MH-0918'}),counts('voucher','Harbor Books','Harbor Books','2027-06-20',{price:'50.00',currency:'EUR',number:'HB-4471'}),counts('certificate','First aid certificate','Riverside First Aid','2028-11-30',{number:'RFA-66120'})];

@@ -8,6 +8,7 @@ import threading
 
 from machine.agents import jobs as agent_jobs
 from machine.app.agents import AgentsApp
+from machine.app.archive_on_done import ArchiveOnDoneApp
 from machine.app.ai_access import AiApp
 from machine.app.calendar import CalendarApp
 import chat_model
@@ -74,6 +75,7 @@ from machine.app.meeting_writes import MeetingWritesApp
 from machine.app.ai_test import AiTestApp
 from machine.app.model_pacing import ModelPacingApp
 from machine.app.new_cards import NewCardsApp
+from machine.app.morning_story import MorningStoryApp
 from machine.app.notifications import NotificationsApp
 from machine.app.phone_notifications import PhoneNotificationsApp
 from machine.app.browser_history import BrowserHistoryApp
@@ -148,6 +150,7 @@ from machine import openclaw_cli, openclaw_off, openclaw_use, todo_states
 from machine.graph import asked as graph_asked
 from machine.app.meet import MeetApp
 from machine.app.mail_cleanup import CleanupTemplate
+from machine.app.inbox_cleanup import InboxCleanupTemplate
 from machine.app.reading_digest import DigestTemplate
 from machine.app.subscriptions import SubscriptionsTemplate
 from machine.app.utilities import UtilitiesTemplate
@@ -179,6 +182,7 @@ from machine.sources.reading import credential, owner_credential
 from machine.app.support import SupportApp
 from timeutil import now, set_timezone, set_work_hours, zone_name
 from machine.app.whatsapp_images import WhatsAppImagesApp
+from machine.app.picture_reads import PictureReadsApp
 
 LAYER = 4
 
@@ -200,7 +204,7 @@ APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
 APP_MIXINS += (PrepContextApp, StartLookupsApp, StartRelatedApp, OneTurnApp, OneTurnChangeApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, OwnAiApp, ToolSignInsApp, TelegramOwnApp)
 APP_MIXINS += (ServeApp,)
-APP_MIXINS += (NewCardsApp,)
+APP_MIXINS += (NewCardsApp, PictureReadsApp)
 APP_MIXINS += (MailApp,)
 APP_MIXINS += (SyncApp,)
 APP_MIXINS += (ActionRunsApp, SendLaterApp)
@@ -213,10 +217,10 @@ APP_MIXINS += (HandledCheckApp,)
 APP_MIXINS += (DoneElsewhereApp,)
 APP_MIXINS += (ProfileApp,)
 APP_MIXINS += (BrowserApp,)
-APP_MIXINS += (NotificationsApp, SettingsActionsApp)
+APP_MIXINS += (NotificationsApp, MorningStoryApp, SettingsActionsApp)
 APP_MIXINS += (RecapSettingsApp,)
 APP_MIXINS += (SearchAskApp, FamilyQuestionsApp)
-APP_MIXINS += (InboxApp,)
+APP_MIXINS += (InboxApp, ArchiveOnDoneApp)
 APP_MIXINS += (MessageReplyApp,)
 APP_MIXINS += (ReviewSavesApp,)
 APP_MIXINS += (CalendarClashesApp, PlanTodosApp)
@@ -252,7 +256,7 @@ class BirthdaysTemplate(BirthdaysFacebook, Birthdays):
 
 # Routine templates: each one's code is a routine_templates.Template, not an App mixin. The routines worker, the
 # service's start and App.action load them from this list (App.template)
-ROUTINE_TEMPLATES = (CleanupTemplate, DigestTemplate, BirthdaysTemplate, SubscriptionsTemplate, StayInTouch, SecondhandTemplate, ReorderTemplate, ConnectDots, DiscoverTemplate, UtilitiesTemplate)
+ROUTINE_TEMPLATES = (CleanupTemplate, InboxCleanupTemplate, DigestTemplate, BirthdaysTemplate, SubscriptionsTemplate, StayInTouch, SecondhandTemplate, ReorderTemplate, ConnectDots, DiscoverTemplate, UtilitiesTemplate)
 
 
 def heal_timezone(config, config_path=None):

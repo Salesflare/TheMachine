@@ -1193,7 +1193,7 @@ class EarlierReadings(unittest.TestCase):
                 else:
                     bare.append(f'{rel}:{number}')
         self.assertEqual(bare, [], 'keep the reading first (event_versions.keep) or say why it is not a version')
-        self.assertEqual((kept, exempt), (2, 13))  # the sync and the owner's meeting notes keep; paragraph spacing is not a reading
+        self.assertEqual((kept, exempt), (2, 14))  # the sync and the owner's meeting notes keep; paragraph spacing is not a reading
 
     def test_only_the_store_and_the_full_export_name_the_table(self):
         # search, the similarity index, prompts and sharing read `events` only; the portable copy for another AI reads
@@ -1433,12 +1433,12 @@ class JournalScrub(unittest.TestCase):
 MODEL_RUN_SITES = {
     'machine/app/admin.py': 1, 'machine/app/birthdays.py': 1, 'machine/app/bring_in.py': 2, 'machine/todos/bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'machine/app/goals.py': 1, 'machine/app/history_notes.py': 1, 'machine/learning/kept_lessons.py': 1,
     'machine/app/learned_skills.py': 1,
-    'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'machine/learning/missed_work.py': 1, 'machine/app/reading_digest.py': 1,
+    'machine/app/inbox_cleanup.py': 1, 'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'machine/learning/missed_work.py': 1, 'machine/app/reading_digest.py': 1,
     'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routine_chat.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
     'machine/experiments/turns.py': 1, 'machine/knowledge/page_making.py': 1,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
     'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1, 'machine/app/one_turn_change.py': 2,
-    'machine/app/draft_first.py': 1, 'machine/app/draft_language.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
+    'machine/app/draft_first.py': 1, 'machine/app/draft_language.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/morning_story.py': 1, 'machine/app/message_reply.py': 1,
     'machine/app/promise_checks.py': 3, 'machine/app/promise_look.py': 1, 'machine/app/result_checks.py': 1, 'machine/app/same_ask.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2, 'machine/app/settled.py': 1, 'machine/app/plan_look.py': 1,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/words_only.py': 1, 'machine/app/lasting.py': 1, 'machine/app/workers.py': 1, 'machine/app/school_days.py': 1,
     'machine/app/shop_todos.py': 1, 'machine/app/talk_steps.py': 1, 'model_fallback.py': 1,
