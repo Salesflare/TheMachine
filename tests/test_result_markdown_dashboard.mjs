@@ -14,7 +14,7 @@ const card=(id,title,more)=>({id:id.repeat(16),title,status:'prepared',scope:'wo
  outcome:JSON.stringify({state:'done'}),...more});
 const MD='# Garden studio homepage: working proposal\n\nInternal draft, not ready to send.\n\n## Two directions\n\n### Direction 1: quiet and editorial\n\nA warm off-white palette, a large serif headline and one strong photo.\n\n### Direction 2: bold and structured\n\n- Dark navy and a tighter grid\n- **Project tiles** up front\n\nA tag <img src=x onerror="window.hit=1"> stays text.';
 const TXT='# not a heading in a text file\nSecond line.';
-const cards=[card('a','Draft the garden studio homepage proposal',{result_files:[{name:'garden-studio-proposal.md',path:'memory/assistant/garden-studio-proposal.md'}]}),
+const cards=[card('a','Draft the garden studio homepage proposal',{body:'The [working proposal](memory/assistant/garden-studio-proposal.md) is ready to read.',result_files:[{name:'garden-studio-proposal.md',path:'memory/assistant/garden-studio-proposal.md'}]}),
  card('b','Write the meeting notes',{result_files:[{name:'notes.txt',path:'memory/assistant/notes.txt'}]})];
 const server=createServer(async(req,res)=>{for await(const _ of req);const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -39,10 +39,12 @@ try{
   const open=async c=>{await page.evaluate(id=>openResult(id),c.repeat(16));await page.locator('#result-dialog[open]').waitFor()};
   const close=()=>page.evaluate(()=>document.querySelector('#result-dialog').close());
   // A Markdown file: headings drawn (as bold lines, like the chat), lists as lists, no literal marks
-  await open('a');
+  // (opened by its link in the to-do's text, which has words of its own instead of the file's name)
+  await page.locator('#task-'+'a'.repeat(16)+' [data-result="read"]',{hasText:'working proposal'}).click();await page.locator('#result-dialog[open]').waitFor();
   await page.waitForFunction(()=>[...document.images].every(i=>i.complete));
   assert.deepEqual(await page.evaluate(()=>[...document.images].filter(i=>i.getClientRects().length&&!i.naturalWidth).map(i=>i.src)),[],'every image shown loaded');
-  if(shots)await page.screenshot({path:`${shots}/result-md-${width}.png`});
+  if(shots)for(const mode of ['light','dark']){await page.emulateMedia({colorScheme:mode});await page.screenshot({path:`${shots}/result-md-${width}-${mode}.png`,animations:'disabled'})}
+  await page.emulateMedia({colorScheme:'light'});
   const text=await content.innerText();
   assert.doesNotMatch(text,/^#/m,'no literal heading marks');
   assert.match(text,/Direction 1: quiet and editorial/);

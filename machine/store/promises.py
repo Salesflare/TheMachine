@@ -380,8 +380,8 @@ OWED_CHECK_HOURS = 24  # only recent unsure sends are judged in the background (
 
 def _owed_body(who, stamp, unsure=False):
     said = locale_prefs.day_text(dt.datetime.fromisoformat(stamp).astimezone(local_tz()))
-    return (i18n.t('Replied to {} on {}. Kept open in case the work is still to do.', who, said) if unsure else
-            i18n.t('Replied to {} on {}. The work is still to do.', who, said))[:700]
+    return (i18n.t('Your reply to {} was sent on {}. Kept open in case the work is still to do.', who, said) if unsure else
+            i18n.t('Your reply to {} was sent on {}. The work is still to do.', who, said))[:700]
 
 
 def _owed_events(db, event_ids):
