@@ -873,8 +873,8 @@ class DecisionsStore:
 
     def resume_slack_run(self, suggestion_id, job_id, read=True):
         """A run that ended its turn for Slack reads (sync.py slack_park, resume_slack_reads): its session carries on
-        (a 'continue' step, as after a doc), with the retries it had left. read: the reads are in; else they never
-        came. True when it was queued; False when that run isn't the to-do's current one any more."""
+        (a 'continue' step, as after a doc), with the retries it had left. read: the reads are in; else the
+        run waited long enough. True when it was queued; False when that run isn't the to-do's current one any more."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
@@ -882,8 +882,8 @@ class DecisionsStore:
                 return False
             step = ('Slack has read the conversations this run waited for: call slack_read again for each, then carry on '
                     'where you left off.' if read else
-                    "Slack didn't read the conversations this run waited for in time: carry on without them, and say "
-                    'plainly which one you could not read.')
+                    "Slack hasn't read every conversation this run waited for: call slack_read again for each. It gives what is "
+                    'here and up to when. Carry on where you left off with that; nothing more is waited for.')
             decision = (preparation_state.SLACK_CONTINUED if read else preparation_state.SLACK_UNREAD) + job_id
             self._carry_on(db, suggestion_id, job_id, decision, step)
             return True

@@ -126,8 +126,8 @@ def initialize(db):
         db.execute('ALTER TABLE preparation_runs ADD COLUMN input_event_ids TEXT')
     if 'explanation' not in run_columns:
         db.execute('ALTER TABLE preparation_runs ADD COLUMN explanation TEXT')
-    # The Slack reads a run asked for (machine/app/sync.py run_slack_wait): its own first ask, the conversations as
-    # [account id, channel id, asked at], when it was told to stop waiting, and when its blocker began waiting for them
+    # The Slack reads a run asked for (slack_asks), as [account id, channel id, asked at], and since when it waits for them.
+    # slack_wait_at and slack_told_at were written until 2026-12-29
     if 'slack_wait_at' not in run_columns:
         db.execute('ALTER TABLE preparation_runs ADD COLUMN slack_wait_at REAL')
     if 'slack_read_ids' not in run_columns:
@@ -375,22 +375,18 @@ def note_explanation(db, job_id, suggestion_id, pointer):
                (json.dumps(pointer), job_id, suggestion_id))
 
 
-def note_slack_ask(db, job_id, account_id, channel_id, asked, stamp):
-    """The run asked slack_read for this conversation (asked: when that read was asked for). Its clock (slack_wait_at)
-    starts at its own first ask; asking again, or for another conversation, never moves it. Nothing without a run."""
-    row = db.execute('SELECT slack_read_ids FROM preparation_runs WHERE job_id=?', (str(job_id),)).fetchone()
-    if not row:
-        return
-    asks = json.loads(row['slack_read_ids'] or '[]')
-    if any(a == account_id and c == channel_id for a, c, _ in asks):
-        return  # asked before: its first ask time stands
-    db.execute('UPDATE preparation_runs SET slack_wait_at=coalesce(slack_wait_at,?),slack_read_ids=? WHERE job_id=?',
-               (stamp, json.dumps(asks + [[account_id, channel_id, asked]]), str(job_id)))
+def slack_asks(db, job_id):
+    """{(account id, channel id): when this run first asked slack_read for that conversation}."""
+    row = db.execute('SELECT slack_read_ids FROM preparation_runs WHERE job_id=?', (str(job_id),)).fetchone() if job_id else None
+    return {(a, c): at for a, c, at in json.loads((row and row['slack_read_ids']) or '[]')}
 
 
-def note_slack_told(db, job_id, stamp):
-    """The run was told it waited enough for its Slack reads: its blocker then waits for them."""
-    db.execute('UPDATE preparation_runs SET slack_told_at=coalesce(slack_told_at,?) WHERE job_id=?', (stamp, str(job_id)))
+def note_slack_ask(db, job_id, account_id, channel_id, asked):
+    """The run asked slack_read for this conversation, at `asked`; its first ask stands. Nothing without a run."""
+    asks = slack_asks(db, job_id)
+    if (account_id, channel_id) not in asks:
+        db.execute('UPDATE preparation_runs SET slack_read_ids=? WHERE job_id=?',
+                   (json.dumps([*([a, c, at] for (a, c), at in asks.items()), [account_id, channel_id, asked]]), str(job_id)))
 
 
 def park_slack_run(db, job_id, stamp):
@@ -399,33 +395,20 @@ def park_slack_run(db, job_id, stamp):
     db.execute('UPDATE preparation_runs SET slack_resume_at=coalesce(slack_resume_at,?) WHERE job_id=?', (stamp, str(job_id)))
 
 
-# A run carried on after its Slack reads (Store.resume_slack_run): its decision id, then the ended run's job id
-SLACK_CONTINUED, SLACK_UNREAD = 'slack-continue:', 'slack-unread:'
-SLACK_CARRY_ONS = 3  # carry-ons per to-do and conversation, since the owner's last word on it, before its runs no longer end their turn for reads
+# A run carried on after its Slack reads (Store.resume_slack_run, or a blocker tried again): its decision id, then the ended run's job id
+SLACK_CONTINUED, SLACK_UNREAD, SLACK_RETRIED = 'slack-continue:', 'slack-unread:', 'slack-read:'
 
 
-def slack_waited_out(db, job_id, conversations):
-    """Whether this run's to-do waited for Slack's reads of these conversations ((account id, channel id) pairs, all of
-    them) enough, since the owner's last word on it: a carry-on said they never came, or SLACK_CARRY_ONS carry-ons
-    came from runs that asked for each. Its runs then never end their turn for them again: they say plainly what they
-    couldn't read (sync.py slack_read_once), so a to-do is never Preparing for good. Per conversation: a to-do whose
-    reads all landed still waits once for one it never asked for."""
-    conversations = {tuple(c) for c in conversations or ()}
-    row = db.execute('SELECT suggestion_id FROM preparation_runs WHERE job_id=?', (str(job_id),)).fetchone()
-    if not row or not conversations:
-        return False
-    since = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND actor='owner'", (row['suggestion_id'],)).fetchone()[0] or ''
-    counts, unread = {}, set()
-    for decision in db.execute('SELECT id FROM decisions WHERE suggestion_id=? AND created_at>=? AND (id LIKE ? OR id LIKE ?)',
-                               (row['suggestion_id'], since, SLACK_CONTINUED + '%', SLACK_UNREAD + '%')).fetchall():
-        never = decision['id'].startswith(SLACK_UNREAD)
-        ended = decision['id'][len(SLACK_UNREAD if never else SLACK_CONTINUED):]
-        asked = db.execute('SELECT slack_read_ids FROM preparation_runs WHERE job_id=?', (ended,)).fetchone()
-        for account_id, channel_id, _ in json.loads((asked and asked['slack_read_ids']) or '[]'):
-            counts[(account_id, channel_id)] = counts.get((account_id, channel_id), 0) + 1
-            if never:
-                unread.add((account_id, channel_id))
-    return all(c in unread or counts.get(c, 0) >= SLACK_CARRY_ONS for c in conversations)
+def slack_work(db, job_id):
+    """(whether this run is work prepared ahead, the asks (slack_asks) of the run it was carried on from after waiting for
+    Slack, or None). Such a run never waits for Slack again: a to-do waits once, and never asks for the same read twice."""
+    run = db.execute('SELECT r.*,p.decision_id,p.action_id,s.early FROM preparation_runs r JOIN preparations p ON p.job_id=r.job_id '
+                     'JOIN suggestions s ON s.id=r.suggestion_id WHERE r.job_id=?', (str(job_id),)).fetchone() if job_id else None
+    if not run:
+        return False, None
+    decision = str(run['decision_id'] or '')
+    before = next((decision[len(p):] for p in (SLACK_CONTINUED, SLACK_UNREAD, SLACK_RETRIED) if decision.startswith(p)), None)
+    return prepared_ahead(db, run), None if before is None else slack_asks(db, before)
 
 
 def slack_parked(db, job_id, ended=False):
@@ -448,6 +431,11 @@ def waits_for_result(db, job_id):
 # the owner's own work. On `preparations p`
 RESTING = ("EXISTS(SELECT 1 FROM preparation_runs w WHERE w.job_id=p.job_id AND w.finished_at IS NOT NULL "
            "AND (w.held IS NOT NULL OR w.slack_resume_at IS NOT NULL))")
+
+
+def waiting_for_slack(db):
+    """The jobs of those: nothing runs for them, so their to-dos say Waiting for Slack and count no time."""
+    return {r[0] for r in db.execute(f"SELECT p.job_id FROM preparations p WHERE p.status IN ('starting','running') AND {RESTING}")}
 
 
 def handed_back(db, suggestion_id):

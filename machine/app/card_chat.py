@@ -24,10 +24,11 @@ from machine.fleet import reviews as fleet_reviews
 from machine import grant_history
 import i18n
 from machine.briefings import prep as meeting_prep
+from machine.runs import preparation_state
 from machine.runs.preparation_state import provider_wait_note
 from machine import action_basis, names as display_names, openclaw_off, openclaw_use
 from machine.app import draft_first
-from machine.browser import PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser
+from machine.browser import PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser, slack_step
 from machine.cards import CHAT_HANDLE, blocker_questions
 from machine.delivery.push import NOTICE_DECISION
 from machine.chat import (
@@ -154,13 +155,14 @@ class CardChatApp:
             # a run from before has no steps kept: the session shows them while the Gateway answers, else this record
         # The run's latest journaled step, for a run whose own steps don't reach the chat (Claude Code). Read before the
         # conversation: a run whose steps do reach it has written the step there by then, so it never shows as well.
-        step = None
+        step, waits = None, False
         if job['status'] in ('starting', 'running'):
             with self.store.connect() as db:
-                step = (preparation_steps(db, job['job_id'], 1) or [None])[-1]
-            if job['job_id'] in self.one_turn_shown:  # a plain reply in one turn (one_turn.py) has no steps of its own
+                waits = job['job_id'] in preparation_state.waiting_for_slack(db)
+                step = slack_step() if waits else (preparation_steps(db, job['job_id'], 1) or [None])[-1]
+            if not waits and job['job_id'] in self.one_turn_shown:  # a plain reply in one turn (one_turn.py) has no steps of its own
                 step = {'title': PREPARING_DRAFT if self.one_turn_draft(job['job_id']) or job['job_id'] in self.change_turns else PREPARING_THINKING, 'at': None}
-            elif writes:
+            elif writes and not waits:
                 step = {'title': PREPARING_DRAFT, 'at': None}
         own_run = self.chat_own_run(suggestion_id, job, gateway_cursor, digest) if active and run_record.reads(self.config) else {}
         if 'cursor' in own_run:
@@ -188,7 +190,7 @@ class CardChatApp:
                           if flight and active and not self.chat_run_notes(own, found.get('messages')) else None)
         unchanged = found.get('kind') == 'delta' and bool(gateway_cursor)
         own_steps = own_steps if unchanged else active and chat_run_steps(found.get('messages'), job['job_id'])
-        result['step'] = None if own_steps and not writes else step
+        result['step'] = None if own_steps and not (writes or waits) else step
         result['cursor'] = found['deltaCursor'] + '|' + digest + '+' * own_steps if isinstance(found.get('deltaCursor'), str) else None
         if unchanged:
             return {**result, 'unchanged': True}

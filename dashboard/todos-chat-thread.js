@@ -324,7 +324,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
  // The draft a run is saving grows below that while it is written (chat.draft), with no buttons: those come with the saved one.
  // The log is a polite live region: what is beside the dots is what a screen reader hears, else the dots say Working.
  if(chat.active){const you=items.findLast(i=>i.kind==='you'||i.kind==='reply'),wait=you?.kind==='you'&&Date.now()-you.at,
-   since=wait>=CHAT_LONG_WAIT&&wait<36e5?new Date(you.at).toISOString():'',note=chat.step?.title||chat.status_note||'';
+   since=wait>=CHAT_LONG_WAIT&&wait<36e5&&!chat.step?.waits?new Date(you.at).toISOString():'',note=chat.step?.title||chat.status_note||'';
   const dots=raw(`<div class="bubble typing" ${note?'aria-hidden="true"':'role="status" aria-label="Working"'}><i></i><i></i><i></i></div>`);
   const aside=note||since?html`<span class="chat-live-note">${note?html`<span class="chat-live-say" title="${note}">${note}</span>`:''}${note&&since?html`<span aria-hidden="true"> · </span>`:''}${since?html`<span class="elapsed" data-since="${since}">${elapsed(since)}</span>`:''}</span>`:'';
   out.push(html`<div class="chat-msg machine chat-live">${chat.live?.text?html`<div class="bubble" translate="no">${chatMarkdown(chat.live.text)}</div>`:html`<div class="chat-live-wait">${dots}${aside}</div>`}${chat.draft?html`<div class="chat-result current only-draft chat-writing" aria-live="off"><div class="chat-draft"><div class="chat-draft-head"><span>Draft</span></div><div translate="no">${chat.draft}</div></div></div>`:''}</div>`)}

@@ -882,7 +882,7 @@ class SlackBusyWorkspace(SlackSetUp):
                 mock.patch('time.sleep', lambda s: clock.__setitem__(0, clock[0] + s)), mock.patch.object(client, 'get', page), \
                 mock.patch.object(app_history, 'now', lambda: dt.datetime.fromtimestamp(clock[0], dt.timezone.utc).isoformat()), \
                 mock.patch.object(app_history, 'SLACK_GAP_SECONDS', 180), \
-                mock.patch.object(app_history, 'slack_read_asked', return_value=clock[0] if asked else None):
+                mock.patch.object(app_history, 'slack_ask', return_value=(0, clock[0]) if asked else None):
             client.last_limited = client.last_call = clock[0] - 500
             self.app.history_step()  # the list of conversations: no Slack call
             while clock[0] < start.timestamp() + hours * 3600:

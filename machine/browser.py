@@ -17,6 +17,7 @@ import urllib.parse
 
 from machine.setup import browser_login
 import browser_viewer
+import i18n
 from machine import locale_prefs
 import next_actions
 from machine import run_calls
@@ -751,6 +752,11 @@ def preparing_now(db, job_id, status):
     if last[1] or last[0] and (dt.datetime.fromisoformat(timeutil.now()) - dt.datetime.fromisoformat(last[0])).total_seconds() < THINKING_SECONDS:
         return []
     return [{'title': PREPARING_THINKING, 'at': last[0]}]
+
+
+def slack_step():
+    """The one line of a to-do whose run ended its turn for Slack (preparation_state.waiting_for_slack)."""
+    return {'title': i18n.t('Waiting for {}…', 'Slack'), 'at': None, 'waits': True}
 
 
 def preparation_steps(db, job_id, limit=4, scan=60):

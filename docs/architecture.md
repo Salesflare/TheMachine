@@ -407,11 +407,12 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   message in full. Within one run, a message it already read whole comes back from
   `events` or `related` as its id under `already_read` with a short note, instead of the whole text again;
   `again: true` reads it anew. A `preparation_history` page it already got comes back as `unchanged`, and `slack_read`
-  lists only the messages new since the run's last read of that conversation. A run that asked `slack_read` for a
-  conversation Slack hasn't read yet ends its turn and carries on by itself in its session once it is read, instead of
-  sleeping or waiting and asking again. Reads that never came, after 2 hours, carry it on told so; from then on, or after
-  3 carry-ons for the same conversation since the owner's last word, its runs carry on without that conversation and
-  say so. A conversation the to-do never asked for still gets its wait. A tool call resends
+  lists only the messages new since the run's last read of that conversation. `slack_read`
+  answers from what is here when that is recent and Slack told of nothing newer (`slack_fresh`), with up to when it was
+  read (`as_of`). Else the run ends its turn and carries on by itself in its session once its conversation, and the
+  thread its to-do comes from, are read, or after 3 minutes with what is here. A to-do waits once: the run that carried on
+  never waits for Slack again. One prepared ahead never does. Meanwhile the to-do says Waiting for Slack and counts no
+  time (`preparation_state.waiting_for_slack`). A tool call resends
   the whole session, so each call saved is a large share of a run. Slack is asked for the resting conversations with the
   to-do's people as the run starts, so they are usually in by the time it saves. A message or handoff saved while
   Slack still reads the people's conversations doesn't wait at all. On the owner's own Do it the draft shows at once, with the line

@@ -855,6 +855,7 @@ const writtenHere=s=>{if(['starting','running'].includes(s.preparation_status)||
 // shortly." for minutes. No hold: it starts within seconds. ai: its start waits for the Gateway to come back (a reboot,
 // a restart), shown instead of a live "Preparing…" timer; it carries on by itself (assistant.py PREPARATION_WAITING).
 function holdNote(h){if(!h)return '';const when=pauseWhen(h.until);
+ if(h.why==='slack')return t('Waiting for {}…','Slack');
  if(h.why==='ai')return h.note||t('Waiting for the AI to come back. Then I’ll carry on.');
  if(h.why==='signin')return t('{} is signed out. Sign in again and I’ll carry on.',h.name);
  if(h.why==='limit')return when?t('Waiting for the usage limit to reset. Starts around {}.',when):t('Your AI is at its limit. I’ll carry on when there’s room.');
@@ -863,6 +864,7 @@ function holdNote(h){if(!h)return '';const when=pauseWhen(h.until);
  return {after:t('Starts after the current one.'),busy:t('Starts when one of the running to-dos finishes.'),others:t('Starts after the other to-dos.'),paused:t('Follow-ups are paused.')}[h.why]||''}
 // folded: the run's technical details sit under the to-do's one Details (techPanel), not in a second toggle here.
 function preparationNote(s,ask='',folded=false){
+if(s.preparation_hold?.why==='slack')return html`<p class="note">${holdNote(s.preparation_hold)}</p>`;
 if(s.preparation_status==='starting'&&s.preparation_error==='openclaw_unavailable')return html`<p class="note">${holdNote({why:'ai'})}</p>`;
 if(s.preparation_status==='queued')return html`<p class="note">${holdNote(s.preparation_hold)||(s.preparation_ran_long?'This is taking longer than usual. Trying once more.':s.preparation_retried?'That attempt didn’t finish, so I’m trying once more…':s.preparation_signed_in?'Signed in. I’ll start shortly.':'I’ll start shortly.')}</p>`;
 // A blocker that asks the owner already leads as the Needs you line: not said twice.
