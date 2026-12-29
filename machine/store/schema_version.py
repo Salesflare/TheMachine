@@ -108,11 +108,11 @@ MIGRATIONS = {
     84: 'follow_up_days_off: the public holidays on the holidays calendars the owner follows, dates only (machine/people/follow_ups.py), a new table, empty',
     85: 'fact_said: where else the owner said a fact, ids and times only (machine/store/facts.py), a new table, empty',
     86: 'archive_prefs and mail_archives: whether the mail of a finished to-do is archived too, and each such move, ids and codes only (machine/store/archive_on_done.py), new tables, empty',
-    87: 'inbox_cleanup: Inbox Cleanup’s switches and what it took over (machine/routines/inbox_cleanup.py), a new table, empty; mail_cleanup_items gets batch, was and moved, empty',
+    87: 'inbox_cleanup and inbox_cleanup_senders: Inbox Cleanup’s switches, what it took over and what archiving learned (machine/routines/inbox_cleanup.py), new tables, empty; mail_cleanup_items gets batch, was and moved, empty',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '4cc17fadc09b766d36352961930efe0a04674163bd900bd8ab2fd54c1c0896df'
+TABLES_DIGEST = 'bf7704f1315bb14c2700b799373c27c58d8afb21486e6712840dee39b1dbdc3d'
 
 
 def tables_digest(names):

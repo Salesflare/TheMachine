@@ -19,29 +19,48 @@ paused, stopped and declined ones stay so, and an edited one is left alone, with
 flag turns off they come back as they were, with what the owner changed meanwhile. The remembered senders are the same tables, so
 no choice is lost; open old to-dos finish as they are, and what is on them is not suggested here.
 
-Tables (this module owns them): inbox_cleanup, a few settings by key."""
+Archiving never takes a conversation with something open in it: the guards of Archive when done (machine/store/archive_on_done.py)
+are asked when it is suggested, at the press, and again with what the mailbox holds right before it moves.
+
+Tables (this module owns them): inbox_cleanup, a few settings by key; inbox_cleanup_senders, what archiving learned."""
 import datetime as dt
+import itertools
 import json
 
 import i18n
 from machine import feature_flags, todo_states
 from machine.routines import core as routines
-from machine.routines import mail_cleanup
+from machine.routines import mail_cleanup, spam_auto
 from machine.routines import templates as routine_templates
+from machine.store import inbox_threads
+from machine.store.archive_on_done import live, unfinished
+from machine.store.review_wait import People, mail_wait
 import timeutil
 
 FLAG = 'inbox_cleanup'
 KEY = 'inbox'
 ORIGIN = 'template:' + KEY
-FNS = ('spam', 'newsletters')
-START = ('spam', 'newsletters')  # the switches on when it is added new
+FNS = ('spam', 'newsletters', 'archive', 'rollup')
+MOVES = ('archive', 'rollup')  # the functions that archive: only where the mailbox lets it
+START = ('spam', 'newsletters', 'archive')  # the switches on when it is added new
 OLD = ('newsletters', 'spam')  # the templates it takes over from: each a function here
 # How often the background model may be asked a day, by function: the plain code decides first
-CALLS = {'spam': 12}
+CALLS = {'spam': 24, 'archive': 2, 'rollup': 2}
 WAITING = 100  # suggestions kept behind the ones on the to-do
 UNDO_FOR = dt.timedelta(days=1)  # how long the to-do offers to take the last press back
 TRY_FOR = dt.timedelta(days=1)  # how long a step the mailbox didn't answer is tried again
 AGAIN = dt.timedelta(minutes=5)
+# Archive what needs no attention: list mail and notifications, unread for a while, by senders the owner hardly opens
+UNREAD_FOR = dt.timedelta(days=3)
+LOOK_BACK = dt.timedelta(days=30)
+OPENED_AT_MOST = 5  # one in five
+DOUBTS = 40  # senders the daily call reads
+THREADS = 30  # conversations one row archives
+LOOKED = 400  # conversations checked a day, newest first
+KEPT_AT_MOST = 3  # Keeps for a sender in a mailbox, after which it isn't suggested there again
+# Read, sum up, then archive: list mail the owner does read, or kept, that is still unread after a day
+ROLLUP_MAX, ROLLUP_TEXT = 8, 3000
+ROLLUP_FROM, ROLLUP_BACK = dt.timedelta(days=1), dt.timedelta(days=7)
 
 
 def on(config):
@@ -51,6 +70,9 @@ def on(config):
 def ensure(db):
     mail_cleanup.ensure(db)
     db.execute('CREATE TABLE IF NOT EXISTS inbox_cleanup(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
+    # per mailbox and sender, for archiving: how often the owner kept its mail in a row, and up to which mail it was decided on
+    db.execute('CREATE TABLE IF NOT EXISTS inbox_cleanup_senders(account_id TEXT NOT NULL,address TEXT NOT NULL,fn TEXT NOT NULL,kept INTEGER NOT NULL DEFAULT 0,'
+               'upto TEXT NOT NULL,PRIMARY KEY(account_id,address,fn))')
 
 
 def get(db, key, default=None):
@@ -251,6 +273,123 @@ class Stats:
         n, opened = self.of(account, address)
         return n >= 2 and opened * 2 >= n
 
+    def hardly(self, account, address):
+        """The owner opens at most one in five of them."""
+        n, opened = self.of(account, address)
+        return opened * OPENED_AT_MOST <= n
+
+
+def _listed(db, accounts, now, back, waited, own, fn):
+    """The mail archiving may look at, newest first, as (row, metadata, name, address): in the inbox and unread since `waited`
+    ago, list mail or a notification, no star, by nobody the owner knows, not decided on before."""
+    people, known = People(db), mail_cleanup.Known(db)
+    before, theirs = (now - waited).isoformat(), {}
+    decided = {(r['account_id'], r['address']): r for r in db.execute('SELECT * FROM inbox_cleanup_senders WHERE fn=?', (fn,))}
+    for r, m in mail_cleanup._rows(db, accounts, (now - back).isoformat()):
+        labels = set(m.get('labels') or ())
+        if r['occurred_at'] > before or not {'INBOX', 'UNREAD'} <= labels or 'STARRED' in labels or not m.get('thread_id'):
+            continue
+        name, address = mail_cleanup.sender(m)
+        kept = decided.get((r['account_id'], address))
+        if not address or kept and (kept['kept'] >= KEPT_AT_MOST or r['occurred_at'] <= kept['upto']):
+            continue
+        if mail_wait(m, r['title'] or '', people) is None or known.wrote_in(r['account_id'], m['thread_id']):
+            continue
+        if address not in theirs:
+            theirs[address] = known.wrote_to(address) or spam_auto.known_to_them(db, address, own)
+        if not theirs[address]:
+            yield r, m, name, address
+
+
+def _thread(db, r, m):
+    """A conversation as an item keeps it: what of it was there when it was suggested, so anything newer keeps it in the inbox."""
+    about = [e['id'] for e in inbox_threads._thread_id_query(db, r, ('thread_id', m['thread_id']))]
+    return {'thread': m['thread_id'], 'event': r['id'], 'about': about}
+
+
+def _read_as(db, since):
+    """{event id: how the review read it} since then."""
+    out = {}
+    for (items,) in db.execute("SELECT items FROM analyses WHERE status='complete' AND started_at>=?", (since,)):
+        try:
+            out.update({int(i['id']): i.get('read') for i in json.loads(items or '[]') if isinstance(i, dict)})
+        except (TypeError, ValueError, KeyError):
+            continue
+    return out
+
+
+def archivable(store, db, accounts, now, own, stats, skip):
+    """(senders whose mail surely needs no attention, those the daily call decides on): one item per sender and mailbox, with
+    its conversations (threads). Sure is only list mail that the review read as a newsletter, all of it."""
+    found, sure, doubt = {}, [], []
+    read = _read_as(db, (now - LOOK_BACK).isoformat())
+    for r, m, name, address in itertools.islice(_listed(db, accounts, now, LOOK_BACK, UNREAD_FOR, own, 'archive'), LOOKED):
+        key = (r['account_id'], address)
+        if address in skip or not stats.hardly(*key) or unfinished(store, db, r['id'], about=(kept := _thread(db, r, m))['about']):
+            continue
+        item = found.get(key)
+        if not item:
+            item = found[key] = {**mail_cleanup._item(r, m, name, address, 0), 'fn': 'archive', 'pick': 'go', 'why': stats.why(*key), 'upto': r['occurred_at'],
+                                 'threads': [], 'sure': True, 'snippet': ' '.join(str(r['body'] or '').split())[:mail_cleanup.SNIPPET]}
+        if len(item['threads']) >= THREADS or any(t['thread'] == kept['thread'] for t in item['threads']):
+            continue
+        item['threads'].append(kept)
+        item['count'] += 1
+        item['sure'] = item['sure'] and read.get(r['id']) == 'newsletters'
+    for item in found.values():
+        (sure if item.pop('sure') else doubt).append(item)
+    return [{k: v for k, v in i.items() if k != 'snippet'} for i in sure], doubt[:DOUBTS]
+
+
+def archive_reply(reply, doubt):
+    """The doubtful ones the call says need nothing, or None when its reply isn't one."""
+    got = _json(reply)
+    if got is None or not isinstance(got.get('nothing_needed'), list):
+        return None
+    ids = {i for i in got['nothing_needed'] if isinstance(i, int) and not isinstance(i, bool)}
+    return [{k: v for k, v in i.items() if k != 'snippet'} for i in doubt if i['event'] in ids]
+
+
+def to_sum_up(store, db, accounts, now, own, stats, skip):
+    """The mail to read and sum up, at most ROLLUP_MAX, one per sender: list mail the owner opens now and then, or kept."""
+    out, seen = [], set()
+    kept = {r[0] for r in db.execute("SELECT address FROM mail_cleanup_senders WHERE kind='newsletters' AND choice='keep'")}
+    for r, m, name, address in _listed(db, accounts, now, ROLLUP_BACK, ROLLUP_FROM, own, 'rollup'):
+        if address in skip or address in seen or not (m.get('list_id') or m.get('list_unsubscribe')) or \
+                stats.hardly(r['account_id'], address) and address not in kept:
+            continue
+        thread = _thread(db, r, m)
+        if unfinished(store, db, r['id'], about=thread['about']):
+            continue
+        seen.add(address)
+        out.append({**mail_cleanup._item(r, m, name, address), 'fn': 'rollup', 'pick': 'go', 'why': '', 'upto': r['occurred_at'], 'threads': [thread],
+                    'text': str(r['body'] or '')[:ROLLUP_TEXT]})
+        if len(out) >= ROLLUP_MAX:
+            break
+    return out
+
+
+def rollup_reply(reply, mails):
+    """Those mails with their two lines (sum), or None when the reply isn't one. One without lines stays in the inbox."""
+    got = _json(reply)
+    if got is None or not isinstance(got.get('mails'), list):
+        return None
+    lines = {}
+    for one in got['mails']:
+        if isinstance(one, dict) and isinstance(one.get('event_id'), int) and isinstance(one.get('lines'), list):
+            said = [' '.join(x.split())[:180] for x in one['lines'] if isinstance(x, str) and x.strip()]
+            lines[one['event_id']] = said[:2]
+    return [{**{k: v for k, v in i.items() if k != 'text'}, 'sum': lines[i['event']]} for i in mails if lines.get(i['event'])]
+
+
+def _json(reply):
+    text = str(reply or '')
+    try:
+        got = json.loads(text[text.find('{'):text.rfind('}') + 1])
+    except ValueError:
+        return None
+    return got if isinstance(got, dict) else None
+
 
 def newsletters(db, accounts, start, own, stats):
     """Newsletter cleanup's own list, each with why, and Keep picked for one the owner reads."""
@@ -308,7 +447,9 @@ def count_open(db, sid):
 
 def _memory(db, row):
     """What is remembered of a row's sender now, to put back on Undo: [table, choice, at], or None."""
-    if row['kind'] == 'spam':
+    if row['kind'] in MOVES:
+        found = db.execute('SELECT kept,upto FROM inbox_cleanup_senders WHERE account_id=? AND address=? AND fn=?', (row['account_id'], row['address'], row['kind'])).fetchone()
+    elif row['kind'] == 'spam':
         found = db.execute('SELECT choice,at FROM mail_cleanup_spam WHERE account_id=? AND address=?', (row['account_id'], row['address'])).fetchone()
     else:
         found = db.execute('SELECT choice,at FROM mail_cleanup_senders WHERE kind=? AND address=?', (row['kind'], row['address'])).fetchone()
@@ -318,7 +459,11 @@ def _memory(db, row):
 def _forget(db, row):
     """Undo: the sender as it was before the press."""
     was = json.loads(row['was'] or 'null')
-    if row['kind'] == 'spam':
+    if row['kind'] in MOVES:
+        db.execute('DELETE FROM inbox_cleanup_senders WHERE account_id=? AND address=? AND fn=?', (row['account_id'], row['address'], row['kind']))
+        if was:
+            db.execute('INSERT INTO inbox_cleanup_senders(account_id,address,fn,kept,upto) VALUES(?,?,?,?,?)', (row['account_id'], row['address'], row['kind'], *was))
+    elif row['kind'] == 'spam':
         db.execute('DELETE FROM mail_cleanup_spam WHERE account_id=? AND address=?', (row['account_id'], row['address']))
         if was:
             db.execute('INSERT INTO mail_cleanup_spam(account_id,address,choice,at) VALUES(?,?,?,?)', (row['account_id'], row['address'], *was))
@@ -330,13 +475,42 @@ def _forget(db, row):
 
 def press(db, sid, picks, batch, stamp):
     """The owner's one press: every open row of their picks, as one batch. Returns the row numbers to do."""
+    items = evidence(db, sid)[1].get('items') or []
     for row in mail_cleanup.items_of(db, sid).values():
         if row['state'] == 'open' and picks.get(str(row['item'])) in ('keep', 'go'):
             db.execute('UPDATE mail_cleanup_items SET batch=?,was=?,how=NULL WHERE suggestion_id=? AND item=?',
                        (batch, json.dumps(_memory(db, row)), sid, row['item']))
+            if row['kind'] in MOVES:
+                learn(db, row, picks[str(row['item'])], (items[row['item']].get('upto') if row['item'] < len(items) else None) or stamp)
     todo = mail_cleanup.pick(db, sid, picks, stamp)
     put(db, 'pressed', {'todo': sid, 'batch': batch, 'at': stamp})
     return todo
+
+
+def learn(db, row, choice, upto):
+    """The owner's word on archiving a sender's mail in that mailbox: decided up to its newest one, and Keeps in a row count."""
+    db.execute('INSERT INTO inbox_cleanup_senders(account_id,address,fn,kept,upto) VALUES(?,?,?,?,?) ON CONFLICT(account_id,address,fn) '
+               'DO UPDATE SET kept=CASE WHEN excluded.kept=0 THEN 0 ELSE kept+1 END,upto=max(upto,excluded.upto)',
+               (row['account_id'], row['address'], row['kind'], 1 if choice == 'keep' else 0, upto))
+
+
+def moved(row):
+    """{thread: {message id: the mailbox's version of it before the first try}} of a row's work."""
+    return json.loads(row['moved'] or '{}')
+
+
+def may_move(store, db, sid, n, thread, marks, messages, stamp):
+    """In one transaction, right before a conversation moves: why it stays, or None with what moves kept on the row."""
+    row = mail_cleanup.items_of(db, sid).get(n)
+    if not row or row['state'] != 'working' or row['how'] != 'now':
+        return 'taken_back'
+    about = set(thread['about'])
+    why = unfinished(store, db, thread['event'], about=about) or live(db, thread['event'], None, messages, about)
+    if not why:
+        kept = moved(row)
+        kept.setdefault(thread['thread'], marks)
+        db.execute('UPDATE mail_cleanup_items SET moved=?,updated_at=? WHERE suggestion_id=? AND item=?', (json.dumps(kept, sort_keys=True), stamp, sid, n))
+    return why
 
 
 def begin(db, sid, n, stamp):

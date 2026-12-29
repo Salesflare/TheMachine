@@ -61,7 +61,7 @@ EVERY_3_HOURS = {'unit': 'hour', 'n': 3}  # routines.hours: Second-hand finds, o
 TEMPLATES = {
     # one for every cleanup (machine/routines/inbox_cleanup.py): with its flag on it takes the place of the two below
     'inbox': {'name': 'Inbox Cleanup', 'what': 'Clears what doesn’t need you. You decide what goes.', 'rule': HOURLY,
-              'words': 'Find the emails I don’t need: spam that got through and newsletters I don’t read. Put them in one to-do with '
+              'words': 'Find the emails I don’t need: spam that got through, newsletters I don’t read and automated mail that asks nothing of me. Put them in one to-do with '
                        'why for each, where I keep what I want and clean up the rest in one go.'},
     'newsletters': {'name': 'Newsletter cleanup', 'what': 'Every morning, one to-do with the past day’s newsletters. Keep or unsubscribe each one.',
                     'words': 'Find the newsletters and mailing list emails that came in since the last run, one per sender. '

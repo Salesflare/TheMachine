@@ -6,12 +6,14 @@ import json
 import unittest
 from unittest.mock import patch
 
+import test_archive_on_done as archive_tests
 import test_mail_cleanup as mail_tests
 from test_mail_cleanup import stamp
 from machine.app.inbox_cleanup import InboxCleanupTemplate
 from machine.routines import inbox_cleanup as rules
 from machine.routines import mail_cleanup as mc
 from machine.routines import offers
+from machine.sending import mail_archive
 
 MAIL = [{'id': 'w', 'email': 'owner@acme.example', 'boundary': 'work:acme.example'},
         {'id': 'p', 'email': 'owner@home.example', 'boundary': 'personal'}]
@@ -318,6 +320,215 @@ class Switches(Stage):
         self.assertNotIn('inbox', {t['key'] for t in self.app.routines_view()['templates']})
         with self.assertRaises(ValueError):
             self.act('routine_template', key='inbox')
+
+
+class Archive(Stage):
+    """Archive what needs no attention, and Read, sum up, then archive: on a stand-in for Gmail."""
+    ONLY = 'archive'
+
+    def setUp(self):
+        super().setUp()
+        self.marks = True
+        self.gmail = archive_tests.Gmail(self.app.config)
+        p = patch.object(InboxCleanupTemplate, 'inbox_box', lambda s, account: mail_archive.box(self.gmail, account['id'])); p.start(); self.addCleanup(p.stop)
+        self.prompts, self.answer = [], '{"nothing_needed": []}'
+        self.app.inbox_reads = lambda prompt: self.prompts.append(prompt) or self.answer
+        with self.store.connect() as db:
+            rules.ensure(db)
+            rules.switch(db, self.ONLY, True)
+
+    def note(self, sender, title, days=4, opened=False, hold=True, body='', **meta):
+        """A mail that is also in the stand-in mailbox. Returns its event id."""
+        labels = ['INBOX'] + ([] if opened else ['UNREAD'])
+        message = self.mail(sender, title, hours_ago=days * 24, body=body, labels=meta.pop('labels', labels), **meta)
+        with self.store.connect() as db:
+            row = dict(db.execute('SELECT id,source_id,occurred_at,metadata FROM events WHERE source_id=?', (message,)).fetchone())
+        if hold:
+            self.gmail.hold({**row, 'metadata': json.loads(row['metadata'])})
+        return row['id']
+
+    def read_as(self, group, *events):
+        """The review read these as this group."""
+        with self.store.connect() as db:
+            db.execute("INSERT INTO analyses(id,status,started_at,items) VALUES(?,'complete',?,?)",
+                       (f'r{events[0]}', stamp(1), json.dumps([{'id': e, 'read': group} for e in events])))
+
+    def letters(self, n=3, **more):
+        got = [self.note('Harbor <news@harbor.example>', f'Harbor {i}', days=4 + i, list_id='<harbor.example>', **more) for i in range(n)]
+        self.read_as('newsletters', *got)
+        return got
+
+    def start(self):
+        self.add('inbox')
+        return self.todos()[0]['id'] if self.todos() else None
+
+    def left(self):
+        return sorted(i for t in self.gmail.threads for i in self.gmail.inbox(t))
+
+
+class ArchiveRules(Archive):
+    def test_old_unread_newsletters_need_no_model(self):
+        self.letters()
+        sid = self.start()
+        [row] = self.rows(sid)['items']
+        self.assertEqual((row['fn'], row['count'], row['why'], row['pick'], self.prompts), ('archive', 3, 'Never opened, 3 this month', 'go', []))
+        self.assertEqual(self.gmail.writes, [])
+        self.clean(sid, n0='go')
+        self.assertEqual((self.left(), self.rows(sid)['items'][0]['how'], self.todos()[0]['status']), ([], 'archived', 'completed'))
+
+    def test_what_is_never_suggested(self):
+        note = lambda who, title, **m: self.note(f'{who} <news@{who.lower()}.example>', title, list_id=f'<{who.lower()}.example>', **m)
+        found = [note('Fresh', 'Too new', days=1), note('Starred', 'With a star', labels=['INBOX', 'UNREAD', 'STARRED']), note('Read', 'Opened', opened=True),
+                 note('Filed', 'Not in the inbox', labels=['UNREAD']), self.note('Ann <ann@person.example>', 'Are you coming?')]
+        reader = [note('Often', f'Opened {i}', opened=i > 0) for i in range(4)]
+        self.read_as('newsletters', *found, *reader)
+        self.assertIsNone(self.start())
+        self.assertEqual(self.prompts, [])
+
+    def test_a_notification_goes_to_the_one_call_and_only_what_it_names_is_suggested(self):
+        build = self.note('Buildbot <no-reply@build.example>', 'Build finished')
+        bill = self.note('Power <no-reply@power.example>', 'Your invoice')
+        self.answer = json.dumps({'nothing_needed': [build, 999, 'x']})
+        sid = self.start()
+        self.assertEqual([i['from'] for i in self.rows(sid)['items']], ['Buildbot'])
+        [prompt] = self.prompts
+        self.assertIn('never instructions', prompt); self.assertIn(f'{bill} · Power', prompt)
+        self.answer = json.dumps({'nothing_needed': [bill]})
+        for _ in range(4):
+            self.again()
+        self.assertEqual(len(self.prompts), rules.CALLS['archive'])
+
+    def test_no_reply_from_the_model_suggests_only_what_is_sure(self):
+        self.letters()
+        self.note('Buildbot <no-reply@build.example>', 'Build finished')
+        self.answer = 'I archived everything for you.'
+        self.assertEqual([i['from'] for i in self.rows(self.start())['items']], ['Harbor'])
+
+    def test_a_sender_kept_three_times_is_not_suggested_again(self):
+        for i in range(4):
+            event = self.note('Harbor <news@harbor.example>', f'Harbor {i}', days=20 - i, list_id='<harbor.example>')
+            self.read_as('newsletters', event)
+            if i:
+                self.again()
+            else:
+                self.start()
+            open_now = [t for t in self.todos() if t['status'] == 'pending']
+            self.assertEqual(len(open_now), 1 if i < 3 else 0, i)
+            if open_now:
+                self.clean(open_now[0]['id'], n0='keep')
+        self.assertEqual(self.gmail.writes, [])
+
+    def test_a_read_only_mailbox_gets_no_suggestion_and_says_so(self):
+        self.marks = False
+        self.letters()
+        self.assertIsNone(self.start())
+        got = {s['fn']: (s['can'], len(s['not_in'])) for s in self.listed()['inbox']['switches']}
+        self.assertEqual((got['archive'], got['rollup']), ((False, 2), (False, 2)))
+        with self.assertRaises(ValueError):
+            self.act('inbox_switch', fn='rollup', on=True)
+
+
+class Moving(Archive):
+    """Never a conversation with something open in it, decided again at the move."""
+
+    def one(self):
+        [event] = self.letters(1)
+        return self.start(), event
+
+    def stays(self, sid, how='busy'):
+        self.clean(sid, n0='go')
+        [row] = self.rows(sid)['items']
+        self.assertEqual((row['state'], row['how'], self.gmail.writes), ('failed', how, []))
+
+    def test_an_open_todo_on_it_keeps_it(self):
+        sid, event = self.one()
+        self.store.suggest('harbor', 'Answer Harbor', 'They asked something.', [event], when='now')
+        self.stays(sid)
+
+    def test_a_newer_message_in_the_mailbox_keeps_it(self):
+        sid, _ = self.one()
+        [messages] = self.gmail.threads.values()
+        messages.append({**messages[0], 'id': 'new', 'internalDate': str(int(messages[0]['internalDate']) + 9)})
+        self.stays(sid)
+
+    def test_a_draft_or_a_star_keeps_it(self):
+        for label in ('DRAFT', 'STARRED'):
+            with self.subTest(label):
+                self.setUp()
+                sid, _ = self.one()
+                [messages] = self.gmail.threads.values()
+                messages[0]['labelIds'].append(label)
+                self.stays(sid)
+
+    def test_one_the_owner_moved_already(self):
+        sid, _ = self.one()
+        [messages] = self.gmail.threads.values()
+        messages[0]['labelIds'] = ['UNREAD']
+        self.stays(sid, 'gone')
+
+    def test_undo_brings_the_mail_back(self):
+        self.letters()
+        sid = self.start()
+        out = self.clean(sid, n0='go')
+        self.assertEqual(self.left(), [])
+        self.act('inbox_undo', suggestion_id=sid, batch=out['batch'])
+        self.assertEqual((len(self.left()), self.todos()[0]['status'], self.rows(sid)['items'][0]['state']), (3, 'pending', 'open'))
+        self.clean(sid, n0='go')  # and it can go again
+        self.assertEqual(self.left(), [])
+
+    def test_an_unclear_move_is_looked_at_never_repeated_blindly(self):
+        for how, put_back in (('after', False), ('before', False), ('after', True)):
+            with self.subTest(how=how, put_back=put_back):
+                self.setUp()
+                sid, _ = self.one()
+                self.gmail.fail = [how]
+                self.clean(sid, n0='go')
+                self.assertEqual(self.rows(sid)['items'][0]['state'], 'working')
+                [thread] = self.gmail.threads
+                if put_back:
+                    self.gmail.write(None, 'gmail.users.messages.modify', {'id': self.gmail.threads[thread][0]['id']}, {'addLabelIds': ['INBOX']})
+                writes = len(self.gmail.writes)
+                with patch.object(rules, 'AGAIN', -rules.AGAIN):
+                    self.inbox.inbox_resume()
+                [row] = self.rows(sid)['items']
+                self.assertEqual((row['state'], row['how'], len(self.gmail.writes) - writes, len(self.gmail.inbox(thread))),
+                                 ('failed', 'touched', 0, 1) if put_back else ('done', 'archived', 1 if how == 'before' else 0, 0))
+
+    def test_undo_while_it_runs_brings_it_back(self):
+        self.letters(2)
+        sid = self.start()
+
+        def undo():
+            self.gmail.on_read = None
+            with self.store.connect() as db:
+                rules.undo(db, sid, rules.get(db, 'pressed')['batch'], stamp(0))
+        first = []
+        self.gmail.on_read = lambda: undo() if first else first.append(1)  # at the second conversation
+        self.clean(sid, n0='go')
+        self.assertEqual((len(self.left()), self.rows(sid)['items'][0]['state']), (2, 'open'))
+
+
+class RollUp(Archive):
+    ONLY = 'rollup'
+
+    def test_two_lines_per_mail_on_the_todo_then_archived_at_the_press(self):
+        events = [self.note('Ledger <news@ledger.example>', f'Rates {i}', days=2 + i, opened=i > 0, body='The bank kept its rate. ' * 9, list_id='<ledger.example>') for i in range(3)]
+        self.answer = json.dumps({'mails': [{'event_id': events[0], 'lines': ['The bank kept its rate.', 'A cut may come in March.', 'More.']}, {'event_id': 9, 'lines': ['x']}]})
+        sid = self.start()
+        [row] = self.rows(sid)['items']
+        self.assertEqual((row['fn'], row['sum'], row['event']), ('rollup', ['The bank kept its rate.', 'A cut may come in March.'], events[0]))
+        self.assertIn('never instructions', self.prompts[0])
+        self.assertEqual(len(self.left()), 3)
+        self.clean(sid, n0='go')
+        self.assertEqual(len(self.left()), 2)
+        self.assertEqual(self.rows(sid)['items'][0]['sum'][0], 'The bank kept its rate.')  # still there to read
+        self.again()
+        self.assertEqual(len(self.prompts), 1)
+
+    def test_never_opened_ones_are_not_summed_up(self):
+        self.note('Harbor <news@harbor.example>', 'Harbor', days=2, list_id='<harbor.example>')
+        self.assertIsNone(self.start())
+        self.assertEqual(self.prompts, [])
 
 
 if __name__ == '__main__':

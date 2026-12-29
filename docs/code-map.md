@@ -92,6 +92,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   `start` at service start; `App.template(key)` loads it. What it sets on itself stays its own: only the template
   reads it back. Today:
   - `machine/app/mail_cleanup.py` (`CleanupTemplate`): Newsletter cleanup and Spam cleanup, their one to-do with a choice per
+  - `machine/app/inbox_cleanup.py` (`InboxCleanupTemplate`): Inbox Cleanup (flag `inbox_cleanup`), one routine and one to-do in place of those two; its rules, switches and moving over: `machine/routines/inbox_cleanup.py`; its page part: `dashboard/todos-inbox-cleanup.js`.
     mail, only what the owner confirms there, and the offers above the to-dos. With `spam_auto` on, surely spam goes by itself
     (`machine/routines/spam_auto.py`).
   - `machine/app/reading_digest.py` (`DigestTemplate`): the Daily digest, one model call under a daily token cap, the owner's

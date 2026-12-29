@@ -95,8 +95,9 @@ def set_accounts(db, ids):
 
 # May it go
 
-def unfinished(store, db, event_id, suggestion_id):
-    """Why the conversation of this message has to stay in the inbox, by what The Machine knows, or None."""
+def unfinished(store, db, event_id, suggestion_id=None, about=None):
+    """Why the conversation of this message has to stay in the inbox, by what The Machine knows, or None. about: the event ids
+    the person knows of (Inbox Cleanup's suggestion), when no to-do is about the conversation; else the to-do's evidence."""
     event = db.execute(f'SELECT {inbox_threads.COLUMNS} FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
     field = event and check_now.thread_field(event['kind'], inbox_threads._meta(event))
     if not field:
@@ -107,7 +108,7 @@ def unfinished(store, db, event_id, suggestion_id):
         return 'promise'
     if _sending(db, event['account_id'], field[1]):
         return 'reply'
-    return _unseen(store, db, event, field, suggestion_id)
+    return _unseen(store, db, event, field, _evidence(db, suggestion_id) if about is None else about)
 
 
 def _promised(db, event, field):
@@ -137,10 +138,10 @@ def _evidence(db, suggestion_id):
     return {r[0] for r in db.execute('SELECT ref FROM ref_suggestion_events WHERE suggestion_id=?', (suggestion_id,))}
 
 
-def _unseen(store, db, event, field, suggestion_id):
+def _unseen(store, db, event, field, about):
     """A message from someone else, newer than what the to-do was about, that is unread or that no check has read yet."""
     from machine.store.inbox_state import _owners
-    rows, about = inbox_threads._thread_query(db, event, field).fetchall(), _evidence(db, suggestion_id)
+    rows = inbox_threads._thread_query(db, event, field).fetchall()
     since = max((r['occurred_at'] for r in rows if r['id'] in about), default='')
     for row in rows:  # newest first
         if row['occurred_at'] <= since:
@@ -156,7 +157,7 @@ def _unseen(store, db, event, field, suggestion_id):
     return None
 
 
-def live(db, event_id, suggestion_id, messages):
+def live(db, event_id, suggestion_id, messages, about=None):
     """The same for what the mailbox itself holds right now (mail_archive.Message): a draft reply, or a newer message that is
     unread or that The Machine hasn't read yet."""
     event = db.execute(f'SELECT {inbox_threads.COLUMNS} FROM events WHERE id=?', (event_id,)).fetchone()
@@ -164,7 +165,7 @@ def live(db, event_id, suggestion_id, messages):
     if not field:
         return 'gone'
     ids = [r['id'] for r in inbox_threads._thread_id_query(db, event, field)]
-    refs = _evidence(db, suggestion_id)
+    refs = _evidence(db, suggestion_id) if about is None else about
     known = {r['source_id']: r['id'] in refs for r in db.execute(
         'SELECT id,source_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
     since = max((m.at for m in messages if known.get(m.id)), default=0)

@@ -670,7 +670,10 @@ def settle(db, suggestion_id, n, state, stamp, how=None, link=None):
 
 def remember(db, kind, address, choice, stamp, sure=None, account=None):
     """A sender's pick. Spam: saved in that mailbox (mail_cleanup_spam), the newest per mailbox and address, only for an
-    item straight from an exact address (sure: its exact); any other is for that mail alone."""
+    item straight from an exact address (sure: its exact); any other is for that mail alone. What Inbox Cleanup archives
+    has its own table (inbox_cleanup_senders)."""
+    if kind in ('archive', 'rollup'):
+        return
     if kind == 'spam':
         if sure == 1 and account:
             db.execute('INSERT OR REPLACE INTO mail_cleanup_spam(account_id,address,choice,at) VALUES(?,?,?,?)', (account, address, choice, stamp))
@@ -709,7 +712,7 @@ def view(db, suggestion_id, metas, have=None):
                           'plan': item.get('how'),  # what the pick will do, read when the run made it (machine/app/mail_cleanup.py)
                           'pick': item.get('pick') if row['state'] == 'open' else None,  # picked already: Spam before (spam_candidates)
                           'link': row['link'] if row['state'] == 'yours' else None,
-                          **({'fn': row['kind'], 'area': item.get('area')} if m['cleanup'] == 'inbox' else {})})
+                          **({'fn': row['kind'], 'area': item.get('area'), **({'sum': item['sum']} if item.get('sum') else {})} if m['cleanup'] == 'inbox' else {})})
         if m['cleanup'] == 'inbox':
             from machine.routines import inbox_cleanup  # here, not at the top: it reads this module
             return {'kind': 'inbox', **inbox_cleanup.shown(db, suggestion_id, m, items)}
