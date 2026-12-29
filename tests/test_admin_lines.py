@@ -1,11 +1,12 @@
 """One line per thing on the Admin page (flag `admin`; machine/admin/alike.py, rows.py, late_files.py): a portal that mails the invoices of many suppliers
 to several companies, one plan written two ways, a bill of another amount each month, and an amount that stands only in the PDF. Made-up
 companies and mail in several languages, stand-in models, no call."""
+import datetime as dt
 import json
 import time
 import unittest
 
-from machine.admin import alike, checks, late_files, papers, rows, subs
+from machine.admin import alike, checks, late_files, papers, payers, rows, subs
 from tests import test_admin_names, test_admin_payers
 
 on = test_admin_payers.on
@@ -317,6 +318,128 @@ class Lines(unittest.TestCase):
         (row,) = self.subs()['rows']
         self.assertEqual([g['yearly'] for g in self.subs()['groups'] if g['n']], ['588.00'])
         self.assertEqual({v for g in self.subs()['groups'] for _, v in g['months']} - {'0.00'}, {'49.00'})
+
+    def collected(self, days, supplier, total, sign, **said):
+        """The same payment as the service that collects for the seller confirms it."""
+        return self.mail('Your receipt', f'{supplier} {sign} {total} {" ".join(str(v) for v in said.values())}', {'role': 'receipt', 'about': 'subscription', 'supplier': supplier, 'total': total, 'currency': sign, **said},
+                         sender=f'{supplier} <receipts@stripe.com>', on=on(-days))
+
+    def twofold(self, legal='Hafenlicht Holdings Inc', sign='$'):
+        for n, days in enumerate((155, 125, 95, 65, 35, 5)):
+            self.paid(days, 'Klarnote', '14.50', sign=sign, customer='KN-88120', period='month')
+            self.collected(days, legal, '14.50', 'USD', customer='cus-55211', period='month')
+        self.sorts = {'Klarnote': {}, 'Hafenlicht': {}}
+
+    def test_a_dollar_sign_and_usd_on_the_same_days_are_one_line_in_usd(self):
+        for legal in ('Hafenlicht Holdings Inc', 'Klarnote Inc'):
+            with self.subTest(legal):
+                self.setUp()
+                self.twofold(legal)
+                self.read()
+                (row,) = self.subs()['rows']
+                self.assertEqual((row['currency'], {c['currency'] for c in row['charges']}, row['yearly']['currency']), ('USD', {'USD'}, 'USD'))
+
+    def test_keep_on_either_half_counts_and_undo_takes_it_off_both(self):
+        for half in (0, 1):
+            with self.subTest(half):
+                self.setUp()
+                self.twofold()
+                self.read()
+                with self.store.connect() as db:
+                    ids = sorted((r['id'] for r in subs.known(db)), key=lambda i: i != self.subs()['rows'][0]['id'])
+                    subs.note(db, ids[half], 'keep', '14.50', 'USD', on(-1) + 'T09:00:00+00:00')
+                self.assertEqual(len(ids), 2)
+                self.read()
+                (row,) = self.subs()['rows']
+                self.assertEqual(row.get('choice'), 'keep')
+                self.ask('choose', id=row['id'], choice='')
+                self.read()
+                self.assertFalse(self.subs()['rows'][0].get('choice'))
+
+    def test_two_that_a_service_collects_or_that_differ_a_day_too_often_stay_two(self):
+        for days in (95, 65, 35, 5):
+            self.collected(days, 'Aarde', '9.00', 'EUR', period='month')
+            self.collected(days, 'Zonnig', '9.00', 'EUR', period='month')
+            self.paid(days - 3, 'Midden', '9.00', period='month')
+        self.read()
+        self.assertEqual(len(self.subs()['rows']), 3)
+
+    # --- two bills a month
+
+    def two_a_month(self, numbers=(None, None)):
+        """The 12th to 17th and the 15th; the last month is over."""
+        last = self.day().year * 12 + self.day().month - 1
+        for n, m in enumerate(f'{(last - back) // 12}-{(last - back) % 12 + 1:02d}' for back in (4, 3, 2, 1)):
+            for day, total, number, who in (((12, 17, 13, 14)[n], f'{300 + 10 * n}.00', f'A-{m}1', numbers[0]), (15, f'{40 + n}.50', f'B-{m}2', numbers[1])):
+                self.paid((self.day() - self.date(f'{m}-{day}')).days, 'Wolkenhuis', total, role='invoice', invoice=number, period='month', **({'customer': who} if who else {}))
+
+    def date(self, text):
+        return dt.date.fromisoformat(text)
+
+    def day(self):
+        return self.date(on(0)[:10])
+
+    def test_two_bills_a_month_are_one_amount_a_month(self):
+        self.two_a_month()
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertEqual((row['price'], row['before']['price'], len(row['charges']), row['period'], row['varies']), ('373.50', '362.50', 6, 'month', True))
+        self.assertEqual([g['yearly'] for g in self.subs()['groups'] if g['n']], ['4284.00'], 'their average')
+
+    def test_a_month_that_has_only_its_first_bill_yet_waits_for_the_other(self):
+        self.two_a_month()
+        with self.subTest('by itself'):
+            charges = [{'on': d, 'total': t, 'currency': 'EUR', 'event': 1} for d, t in (('2026-03-12', '30.00'), ('2026-03-15', '5.00'), ('2026-04-12', '31.00'), ('2026-04-15', '5.00'), ('2026-05-13', '32.00'))]
+            sums, coming = payers.by_month(charges)
+            self.assertEqual(([c['total'] for c in sums], coming), (['35.00', '36.00'], '2026-04-15'))
+            self.assertEqual(payers.by_month(charges[:1] + charges[2:3])[0], [], 'one a month')
+            self.assertEqual(payers.by_month([{'on': d, 'total': '9.00', 'currency': 'EUR', 'event': 1} for d in ('2026-01-01', '2026-01-31', '2026-03-02', '2026-04-01', '2026-05-01')])[0], [], 'every 30 days')
+
+    def test_two_customer_numbers_are_two_lines(self):
+        self.two_a_month(('KL-10001', 'KL-20002'))
+        self.read()
+        self.assertEqual(sorted(r['price'] for r in self.subs()['rows']), ['330.00', '43.50'])
+
+    def test_a_bill_sent_again_counts_once(self):
+        for days in (65, 35, 5):
+            self.paid(days, 'Wolkenhuis', '80.00', role='invoice', invoice=f'W-{days}01', period='month')
+            self.paid(days - 3, 'Wolkenhuis', '80.00', role='invoice', period='month')
+        self.paid(20, 'Wolkenhuis', '80.00', role='invoice', invoice='W-3501', period='month')
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertEqual((len(row['charges']), row['price'], row['yearly']['total']), (3, '80.00', '960.00'))
+
+    # --- after the update
+
+    def test_the_lines_that_are_there_are_sorted_once_more_and_nothing_is_asked(self):
+        self.two_a_month()
+        self.read()
+        with self.store.connect() as db:
+            papers.state(db, 'lines-began', '2')
+            for r in db.execute('SELECT id,said FROM admin_contracts').fetchall():
+                said = {k: v for k, v in json.loads(r['said']).items() if k != 'sums'} | {'price': '43.50'}
+                db.execute('UPDATE admin_contracts SET said=? WHERE id=?', (json.dumps(said), r['id']))
+        asked = len(self.asked)
+        self.read()
+        self.assertEqual((self.subs()['rows'][0]['price'], len(self.asked)), ('373.50', asked))
+
+    def test_a_law_line_without_an_amount_is_with_its_others(self):
+        for days in (95, 5):
+            self.paid(days, 'Sociaal Fonds Oost', '409.30', 'north', role='invoice', period='quarter')
+        self.sorts = {'Sociaal Fonds': {'name': 'Sociaal Fonds Oost', 'kind': 'law'}}
+        self.read()
+        self.sorts = {'Sociaal Fonds': {}}
+        self.mail('Bericht', 'Sociaal Fonds Oost: uw bijdrage, klant SF-7781234 kwartaal', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Sociaal Fonds Oost', 'period': 'quarter', 'customer': 'SF-7781234', 'currency': 'IDR'},
+                  sender='Sociaal Fonds Oost <info@sociaalfondsoost.example>', on=on(-3), account='north')
+        self.read()
+        self.assertEqual(self.subs()['rows'], [])
+        self.assertEqual([b['name'] for b in self.ask()['bills']['rows']], ['Sociaal Fonds Oost'])
+
+    def test_a_currency_without_an_amount_is_not_said(self):
+        self.mail('Bericht', 'Wolkenhuis: uw rekening staat klaar maand klant KL-7781234', {'customer': 'KL-7781234', 'role': 'invoice', 'about': 'subscription', 'supplier': 'Wolkenhuis', 'period': 'month', 'currency': 'IDR'}, sender='Wolkenhuis <info@wolkenhuis.example>', on=on(-3))
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertNotIn('currency', row)
 
     # --- a name of another line
 

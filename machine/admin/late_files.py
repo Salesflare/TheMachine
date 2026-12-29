@@ -9,7 +9,7 @@ from machine.admin import alike, names as names_, papers
 from machine.admin.checks import mended, plain, unlisted
 from machine.store import first_pass
 
-VERSION = '2'
+VERSION = '3'
 WAITS, READ = 'file-late', 'file-again'
 MOST = 300      # of the mail read before this was here
 ROUND = 60      # put back in one go
@@ -29,6 +29,9 @@ def begin(db):
     if before == VERSION:
         return
     papers.state(db, 'lines-began', VERSION)
+    if before == '2':  # only the working out changed: nothing is asked again
+        papers.sort_again(db)
+        return
     names = {r['id']: {k: p[k] for k in ('supplier', 'plan', 'product') if (p := json.loads(r['said'])).get(k)} for r in db.execute('SELECT id,said FROM admin_papers')}
     seen = f" {' '.join(plain(n).casefold() for of in names.values() for n in of.values())} "
     for paper, of in names.items():
