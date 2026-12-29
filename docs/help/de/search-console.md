@@ -5,7 +5,7 @@ summary: So schneiden deine Websites in der Google-Suche ab, mit Google Search C
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 07f0357171e8d56a
+translated: b710bafa4e20806c
 ---
 ## Was sie liest
 
@@ -34,7 +34,11 @@ Sie funktioniert auf einer Machine auf deinem eigenen Computer, sobald Gmail ode
 
 Eine **Domain-Property** umfasst eine ganze Domain mit allen zugehörigen Adressen. Ein **URL-Präfix** umfasst nur Adressen, die mit genau dieser Adresse beginnen. Eine Adresse innerhalb einer Domain in deiner Liste steht darunter und ist nicht ausgewählt: Die Zahlen der Domain enthalten ihre Besuche bereits. Wähle sie ebenfalls aus, wenn du sie auch einzeln sehen möchtest. Für jede Adresse werden eigene Zahlen erfasst. Addiere sie also nicht.
 
-In einem Browser auf dem Computer deiner Machine wird die Verbindung automatisch hergestellt, sobald du den Zugriff erlaubt hast. Auf deinem Handy oder einem anderen Computer landest du im Browser auf einer Seite, die sich nicht öffnen lässt. Das ist richtig: Kopiere die Adresse dieser Seite, kehre zum Dashboard zurück und klicke auf **Einfügen**. Hast du die Google-Seite geschlossen oder bist du zu spät zurückgekommen? Die Einrichtung ist noch offen: Klicke auf **Google noch einmal öffnen**.
+Mach das in der App von The Machine auf deinem Handy oder Computer. Sobald du den Zugriff erlaubst, läuft die Einrichtung automatisch weiter. Das gilt auch für einen Browser auf dem Computer, auf dem deine Machine läuft.
+
+Öffne in einem anderen Browser **In der App von The Machine öffnen**: Die Einrichtung läuft dort weiter und die Seite, die du verlassen hast, wird automatisch geöffnet. Keine App auf diesem Gerät? Klicke auf **App herunterladen** oder **Stattdessen eine Adresse einfügen**: Erlaube den Zugriff, kopiere dann die Adresse der Seite, die sich nicht öffnet, und füge sie im Dashboard ein.
+
+Hast du die Google-Seite geschlossen oder bist du erst später zurückgekommen? Die Einrichtung ist noch offen: Klicke auf **Google noch einmal öffnen**.
 
 Wenn angezeigt wird, dass die Search Console API in deinem Google Cloud-Projekt deaktiviert ist, klicke dort auf **Google Cloud öffnen**. Melde dich mit dem Konto an, mit dem du deine Google-App erstellt hast. Klicke auf **Aktivieren**, warte eine Minute und klicke dann auf **Erneut versuchen**. Wenn Google die Anmeldung später beendet, fordert dich Search Console unter **Verbindungen** auf, dich erneut anzumelden.
 

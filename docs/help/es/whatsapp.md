@@ -5,7 +5,7 @@ summary: Tus chats de WhatsApp, leídos como dispositivo vinculado. Las respuest
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: 23247c0d63f6cc38
+translated: 31b7e030be9a38ba
 ---
 ## Qué lee
 
@@ -100,7 +100,7 @@ Si alguien oculta su foto a las personas que no tiene guardadas, verás sus inic
 ## Quitar WhatsApp
 
 - En una Machine alojada: pulsa **Quitar** junto a WhatsApp en la página de configuración. Tu Machine se desvinculará y eliminará lo que haya guardado de WhatsApp.
-- En tu propio ordenador: abre **Conexiones**, selecciona WhatsApp y luego **Detalles**. Pulsa **Desconectar**. Después, desvincúlalo también desde tu teléfono.
+- En tu propio ordenador: ve a **Conexiones**, abre WhatsApp y selecciona **Detalles**. Luego, pulsa **Desconectar**. Los chats que tu Machine haya conservado seguirán ahí hasta que elijas **Desconectar y eliminar sus datos** o [Eliminar datos](connections.md#remove-one). Después, desvincula WhatsApp también en tu teléfono.
 
 ## Desvincular WhatsApp
 

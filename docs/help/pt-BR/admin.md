@@ -3,9 +3,9 @@ title: Papelada
 area: graph
 summary: O que você pediu, o que ainda dá para devolver, o que está na garantia, suas assinaturas e contratos e todas as compras, no seu e-mail.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: f7fa58c381e90dcb
+translated: c02c7d4ccaf50ac2
 ---
 **Papelada** é um experimento. Quando está ativada na sua Machine, aparece na barra lateral. Ela é privada: nada nela é compartilhado com uma equipe ou com um Fleet.
 
@@ -66,10 +66,6 @@ Se você tem uma ou mais empresas, a lista é separada por quem paga: cada empre
 Cada grupo mostra uma estimativa do custo anual. Só são considerados os pagamentos recorrentes com preço conhecido. Contas cujo valor muda a cada cobrança ficam de fora, assim como itens sem período ou preço definido. O total informa quantos itens foram considerados. Notas fiscais que você envia a clientes não aparecem na lista.
 
 Uma assinatura que terminou ou parou de gerar cobranças sai da lista automaticamente.
-
-## O que está por vencer
-
-Acima das suas tarefas, uma linha discreta mostra o que vence em breve: o prazo para devolver uma compra (três dias antes), um comprovante ou o último dia para cancelar (duas semanas antes), ou uma inspeção (um mês antes). A data de término de uma garantia só aparece enquanto houver uma tarefa aberta sobre aquele item. Aparecem no máximo duas linhas por dia, uma vez cada. Elas não são tarefas e nunca enviam notificações. Toque em uma para abri-la aqui ou em ✕ para fechá-la.
 
 ## Quando algo não está certo
 

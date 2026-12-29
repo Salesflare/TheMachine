@@ -6,7 +6,7 @@ covers:
 code: machine/export/moving.py
 site: Cancel subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
-translated: 2bdd6fe5b3e82eae
+translated: 89a9295a984b6d33
 ---
 ## Отмена подписки
 
@@ -24,3 +24,5 @@ translated: 2bdd6fe5b3e82eae
 В разделе **Настройки** › **Аккаунт** нажмите **Удалить аккаунт**, введите DELETE или свой адрес электронной почты и нажмите **Стереть всё сейчас**. Подписка закончится, ваша Machine забудет данные для входа в Google и Microsoft, а сама Machine, её резервные копии и все данные будут удалены. Это действие нельзя отменить.
 
 Если у вас нет Machine в облаке, кнопка называется **Удалить мой аккаунт**. Machine на вашем компьютере останется без изменений.
+
+Данные только одного подключения? См. [Удалить одно подключение](connections.md#remove-one).

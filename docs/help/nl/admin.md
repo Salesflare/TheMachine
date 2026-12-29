@@ -3,9 +3,9 @@ title: Administratie
 area: graph
 summary: Wat je hebt besteld, wat nog terug kan, wat onder garantie valt, je abonnementen en contracten en al je aankopen, uit je e-mail.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: f7fa58c381e90dcb
+translated: c02c7d4ccaf50ac2
 ---
 **Administratie** is een experiment. Als die is ingeschakeld voor je Machine, staat het in de zijbalk. Alles blijft privé: er wordt niets gedeeld met een team of een Fleet.
 
@@ -66,10 +66,6 @@ Heb je een eigen bedrijf of meerdere bedrijven, dan is de lijst uitgesplitst naa
 Bij elke groep staat ongeveer wat die per jaar kost. Alleen terugkerende kosten met een bekende prijs tellen mee. Wisselende rekeningen tellen niet mee, net als regels waarvan de periode of prijs onzeker is. Bij het totaal staat hoeveel regels zijn uitgesloten. Facturen die je naar klanten stuurt staan niet in de lijst.
 
 Een abonnement dat is afgelopen of waarvoor geen afschrijvingen meer zijn, verdwijnt vanzelf uit de lijst.
-
-## Wat eraan komt
-
-Boven je to-do’s staat één regel die aangeeft wat binnenkort afloopt: de laatste dag om iets te retourneren (drie dagen van tevoren), een voucher of de laatste dag om op te zeggen (twee weken van tevoren), of een keuring (een maand van tevoren). De einddatum van een garantie wordt alleen getoond zolang er een open to-do over dat product is. Er staan maximaal twee regels per dag, en elke regel verschijnt maar één keer. Het zijn geen to-do’s en er wordt nooit een melding verstuurd. Tik op een regel om die hier te openen, of op ✕ om hem te sluiten.
 
 ## Als er iets niet klopt
 

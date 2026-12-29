@@ -5,7 +5,7 @@ summary: Quale modello di IA ti risponde, quanto ragiona e quanto ha consumato d
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 920b5dbb7a92a697
+translated: 251f53ddd31790a9
 ---
 In **Impostazioni**, **Modello** vedi quali modelli di IA svolgono il tuo lavoro e come hai effettuato l’accesso, per esempio con ChatGPT. La riga di ogni modello indica a cosa serve: **Lettura e attività**, **Bozze** oppure **Lettura, attività e bozze** se un modello fa tutto. Se il tuo piano ChatGPT o Claude non include il modello scelto, il lavoro viene svolto dal modello successivo più piccolo incluso nel piano. La riga indica quale.
 
@@ -61,7 +61,9 @@ Se ChatGPT termina la sessione, la tua Machine torna a funzionare come prima e t
 
 La tua domanda e i messaggi necessari per rispondere vengono inviati a OpenAI. Quando è attiva l’opzione **Anche per il lavoro che svolge da sola**, vengono inviati anche i contenuti che la tua Machine legge per revisioni, brief e bozze. Le domande di una persona della tua famiglia non usano mai questo accesso.
 
-L’accesso avviene sulla pagina di ChatGPT. Nell’app di The Machine, sul telefono o sul computer, e sul computer su cui gira la tua Machine, torni automaticamente alla sessione dopo aver effettuato l’accesso. In un altro browser, alla fine devi copiare un indirizzo: dopo aver confermato, compare una pagina che non si apre. Copia il suo indirizzo e incollalo nella finestra in attesa. L’hai chiusa? **Mostra**, in **Impostazioni**, **Modello**, la riapre.
+L’accesso avviene sulla pagina di ChatGPT. Nell’app di The Machine, sul telefono o sul computer, e sul computer su cui gira la tua Machine, l’accesso viene ripristinato automaticamente.
+
+In un altro browser, premi **Apri nell’app di The Machine** e accedi lì. Non hai l’app su questo dispositivo? Premi **Incolla un indirizzo invece**: dopo aver confermato, viene mostrata una pagina che non si apre. Copia il suo indirizzo e incollalo nella finestra in attesa. L’hai chiusa? **Mostra**, in **Impostazioni**, **Modello**, la riapre.
 
 L’accesso viene conservato solo sul computer o sul server su cui gira la tua Machine, in nessun altro posto. Una volta effettuato l’accesso, puoi vederlo e uscire da qualsiasi dispositivo.
 

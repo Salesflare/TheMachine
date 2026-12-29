@@ -3,9 +3,9 @@ title: 구매 관리
 area: graph
 summary: 이메일에서 주문한 물건, 반품 가능 여부, 보증 기간, 구독 및 계약, 모든 구매 내역을 확인할 수 있어요.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: f7fa58c381e90dcb
+translated: c02c7d4ccaf50ac2
 ---
 **구매 관리**는 실험 기능이에요. 내 Machine에서 켜면 사이드바에 표시돼요. 비공개로 유지되며 팀이나 Fleet과 공유되지 않아요.
 
@@ -66,10 +66,6 @@ translated: f7fa58c381e90dcb
 각 그룹에는 연간 예상 비용이 표시돼요. 금액이 정해져 있고 반복되는 항목만 계산해요. 매번 금액이 달라지는 청구서와 결제 주기나 금액이 확실하지 않은 항목은 제외하고, 총액에 제외한 항목 수를 표시해요. 고객에게 보내는 청구서는 목록에 표시되지 않아요.
 
 종료됐거나 더 이상 결제되지 않는 항목은 목록에서 자동으로 사라져요.
-
-## 다가오는 일정
-
-할 일 위에 표시되는 한 줄에서 곧 끝나는 항목을 확인할 수 있어요. 반품 마감일은 3일 전, 증빙 서류 만료일이나 취소 마감일은 2주 전, 점검일은 한 달 전에 표시돼요. 보증 만료일은 해당 항목에 관한 할 일이 열려 있을 때만 표시돼요. 하루에 최대 두 줄까지 표시하고, 각 항목은 한 번만 알려줘요. 할 일로 등록되지는 않으며 알림도 보내지 않아요. 항목을 누르면 여기서 열리고, ✕를 누르면 닫혀요.
 
 ## 정보가 맞지 않을 때
 

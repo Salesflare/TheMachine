@@ -3,9 +3,9 @@ title: 购买管理
 area: graph
 summary: 从邮件中查看你买过什么、哪些商品仍可退货、哪些商品在保修期内、你的订阅和合同，以及所有购买记录。
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: f7fa58c381e90dcb
+translated: c02c7d4ccaf50ac2
 ---
 **购买管理**是一项实验功能。为你的Machine启用后，它会显示在侧边栏中。内容仅你可见，不会与团队或Fleet共享。
 
@@ -66,10 +66,6 @@ translated: f7fa58c381e90dcb
 每个分组都会显示预估年费。只有价格确定且会重复扣费的项目才会计入。每次金额不同的账单不会计入，周期或价格不确定的项目也不会计入；总额旁会显示计入的项目数量。你发给客户的发票不会列在这里。
 
 已结束或不再扣费的订阅会自动从列表中移除。
-
-## 即将到期的事项
-
-待办上方会显示一条提醒，告知近期即将到期的事项：商品退货期限（提前三天）、优惠凭证或取消订阅的最后期限（提前两周）、检查日期（提前一个月）。只有相关待办尚未完成时，保修到期提醒才会显示。每天最多显示两条提醒，每条只显示一次。这些提醒不是待办，也不会发送通知。点击提醒可在此处打开对应记录，点击✕可关闭提醒。
 
 ## 信息不正确时
 

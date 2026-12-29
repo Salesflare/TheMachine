@@ -5,7 +5,7 @@ summary: The Machine no Windows, Mac e Linux: seu painel em uma janela própria 
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: d98c31a0cac83a2a
+translated: c501e97d87459507
 ---
 O app para computador abre seu painel em uma janela própria. Um robô pequeno fica no canto da tela: clique nele para adicionar uma tarefa, perguntar sobre suas mensagens ou ver o que é para você. É um protótipo.
 
@@ -53,7 +53,7 @@ O AppImage e o .deb para Linux também vêm com uma assinatura ao lado, em um ar
 
 Na primeira vez, a janela do app abre para você entrar. Se sua Machine estiver hospedada ou estiver na The Machine Network, o app abre sua conta no navegador e depois retorna. Para uma Machine auto-hospedada, use o endereço dela em um computador da sua rede Tailscale. No computador em que sua Machine está instalada (Linux ou macOS), o app entra na sua conta automaticamente, sem Tailscale.
 
-Uma página da sua Machine pode trazer o app para a frente por meio de um link próprio, `computer.themachine.desktop://open`. O link só abre o app ou uma das suas tarefas nele.
+Uma página da sua Machine pode colocar o app em primeiro plano por meio de um link próprio, `computer.themachine.desktop://open`. O link só abre o app, uma das suas tarefas ou uma tela de login que você estava configurando.
 
 Quando **Open in The Machine** ou **Chat** em uma tarefa no Todoist, Microsoft To Do ou Google Tasks abre no navegador, em um computador em que você usa o app para computador, a página pergunta **Abrir esta tarefa no app para computador?**. **Abrir** abre a tarefa no app. A página no navegador continua funcionando.
 

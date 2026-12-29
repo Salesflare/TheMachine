@@ -5,7 +5,7 @@ summary: Bekijk hoe je sites presteren in Google Search met Google Search Consol
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 07f0357171e8d56a
+translated: b710bafa4e20806c
 ---
 ## Wat de koppeling leest
 
@@ -34,7 +34,11 @@ De koppeling werkt op een Machine op je eigen computer zodra Gmail of Google Cal
 
 Een **Domeineigenschap** omvat een heel domein met alle bijbehorende adressen. Een **URL-prefix** omvat alleen URL's die met dat exacte adres beginnen. Een adres binnen een domein in je lijst staat eronder en is niet aangevinkt: de cijfers van het domein tellen de bezoeken eraan al mee. Vink het ook aan om de cijfers ervan apart te bekijken. Elk heeft eigen cijfers, dus tel ze niet bij elkaar op.
 
-In een browser op de computer van de Machine gaat het vanzelf verder zodra je toegang hebt gegeven. Op je telefoon of een andere computer kom je in je browser op een pagina terecht die niet opent. Dat klopt: kopieer het adres van die pagina, ga terug naar het dashboard en klik op **Plakken**. Heb je de Google-pagina gesloten of ben je later teruggekomen? De installatie staat nog open: klik op **Google opnieuw openen**.
+Doe dit in de app van The Machine, op je telefoon of computer. Zodra je toegang hebt gegeven, gaat de installatie vanzelf verder. Dat geldt ook voor een browser op de computer waarop je Machine draait.
+
+Kies in een andere browser **Openen in de app van The Machine**. De installatie gaat daar verder en de pagina die je hebt verlaten wordt vanzelf geopend. Staat de app niet op dit apparaat? Kies dan **Download de app** of **In plaats daarvan een adres plakken**. Geef toegang, kopieer daarna het adres van de pagina die niet opengaat en plak het in het dashboard.
+
+Heb je de pagina van Google gesloten of ben je later teruggekomen? De installatie staat nog open. Kies **Google opnieuw openen**.
 
 Krijg je de melding dat de Search Console API is uitgeschakeld in je Google Cloud-project? Klik daar op **Google Cloud openen**. Log in met het account waarmee je je Google-app hebt gemaakt, klik op **Inschakelen**, wacht een minuut en klik daarna op **Opnieuw proberen**. Als je Google-login later verloopt, vraagt Search Console in **Koppelingen** je om opnieuw in te loggen.
 

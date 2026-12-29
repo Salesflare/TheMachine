@@ -5,7 +5,7 @@ summary: 在Windows、Mac和Linux上使用The Machine：在独立窗口中查看
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: d98c31a0cac83a2a
+translated: c501e97d87459507
 ---
 桌面应用会在独立窗口中打开你的仪表板。屏幕角落里还有一个小机器人：点击它即可添加待办、询问消息相关问题，或查看待你处理的内容。这还是一个原型。
 
@@ -53,7 +53,7 @@ Linux的AppImage和.deb旁边也有签名文件（文件名相同，后缀为`.s
 
 首次打开时，应用窗口会显示登录页面。如果是托管的Machine或The Machine Network上的Machine，应用会在浏览器中打开你的账号页面，然后返回应用。自托管的Machine需要填写自己的地址，该地址需来自Tailscale网络中的电脑。如果你的Machine本身运行在这台电脑上（Linux或macOS），应用无需使用Tailscale即可自动登录。
 
-你的Machine页面可以通过专属链接将应用置于最前方，链接格式为`computer.themachine.desktop://open`。该链接只会打开应用，或在应用中打开某个待办。
+你的Machine中的页面可以通过专属链接`computer.themachine.desktop://open`调出应用。此链接只能打开应用、某项待办，或你正在设置的登录流程。
 
 在Todoist、Microsoft To Do或Google Tasks中，如果待办上的**Open in The Machine**或**聊天**链接是在浏览器中打开的，并且这台电脑上正在使用桌面应用，页面会询问**要在桌面端应用中打开此待办吗？**点击**打开**即可在桌面应用中查看。浏览器页面仍可继续使用。
 

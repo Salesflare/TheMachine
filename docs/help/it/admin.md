@@ -3,9 +3,9 @@ title: Scartoffie
 area: graph
 summary: Quello che hai ordinato, cosa si può ancora restituire, cosa è in garanzia, i tuoi abbonamenti e contratti e tutti gli acquisti, dalle email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: f7fa58c381e90dcb
+translated: c02c7d4ccaf50ac2
 ---
 **Scartoffie** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. È privata: non viene condivisa con un team o con una Fleet.
 
@@ -66,10 +66,6 @@ Se hai una o più aziende, l’elenco è diviso in base a chi paga: ogni azienda
 Per ogni gruppo è indicato il costo annuo approssimativo. Vengono conteggiate solo le spese ricorrenti con un prezzo noto. Le bollette con importi variabili sono escluse, così come le righe per cui non è chiaro il periodo o il prezzo; il totale indica quante sono. Le fatture che invii ai clienti non compaiono nell’elenco.
 
 Gli abbonamenti scaduti o per cui non vengono più addebitati pagamenti spariscono automaticamente dall’elenco.
-
-## In arrivo a breve
-
-Sopra le tue attività, una riga discreta indica cosa scade a breve: l’ultimo giorno per restituire un acquisto (tre giorni prima), un buono o l’ultimo giorno per disdire (due settimane prima), una revisione (un mese prima). La scadenza di una garanzia compare solo se c’è un’attività aperta relativa a quell’acquisto. Vengono mostrate al massimo due righe al giorno, una sola volta ciascuna. Non sono attività e non inviano notifiche. Premi una riga per aprirla qui oppure premi ✕ per chiuderla.
 
 ## Se qualcosa non è corretto
 

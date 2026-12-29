@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: ada0906384fcdf9c
+translated: c7d1546a0af4a304
 ---
 ## Cosa legge
 
@@ -59,9 +59,13 @@ Sul tuo computer, dopo averlo [abbinato al tuo account](friends.md#a-machine-on-
 
 L’abbinamento collega la Machine al tuo account. Gmail richiede comunque un accesso Google separato. Se una connessione a Gmail mostra **Configurazione non ancora completata**, premi **Collega Gmail** per autorizzarla. Fino ad allora resta in attesa e non viene conteggiata come sincronizzazione non riuscita.
 
-Se la Machine non è abbinata al tuo account o usi il tuo client OAuth di Google, apri **Usa la tua app** oppure esegui `assistant connect gmail`. Premi **Apri Google** ed effettua l’accesso. Si collega anche Google Calendar per lo stesso indirizzo.
+Preferisci non abbinarla? Usa il tuo client OAuth di Google: apri **Usa la tua app** lì oppure esegui `assistant connect gmail`. Premi **Apri Google** e accedi. Si collega anche Google Calendar per lo stesso indirizzo.
 
-Se usi un browser sul computer della Machine, la configurazione si completa automaticamente dopo aver autorizzato l’accesso. Se usi il telefono o un altro computer, il browser termina su una pagina che non si apre. È normale: copia l’indirizzo di quella pagina, torna alla dashboard e premi **Incolla**. Hai chiuso la pagina di Google o sei tornato in ritardo? La configurazione è ancora aperta: premi **Apri di nuovo Google**.
+Nell’app di The Machine, sul telefono o sul computer, e in un browser sul computer della Machine, la configurazione prosegue automaticamente dopo che hai autorizzato l’accesso.
+
+In un altro browser, premi **Apri nell’app di The Machine**: la configurazione continua lì e la pagina che hai lasciato si aggiorna da sola. Non hai l’app su questo dispositivo? Premi **Scarica l’app** oppure **Incolla un indirizzo invece**: autorizza l’accesso, poi copia l’indirizzo della pagina che non si apre e incollalo nella dashboard.
+
+Hai chiuso la pagina di Google o hai ripreso più tardi? La configurazione è ancora aperta: premi **Apri di nuovo Google**.
 
 Un amministratore di Google Workspace potrebbe dover autorizzare prima l’app dalla Console di amministrazione.
 

@@ -3,9 +3,9 @@ title: Papierkram
 area: graph
 summary: Was du bestellt hast, was du noch zurückgeben kannst, was unter Garantie steht, deine Abos und Verträge und alle Käufe aus deinen E-Mails.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: f7fa58c381e90dcb
+translated: c02c7d4ccaf50ac2
 ---
 **Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
 
@@ -66,10 +66,6 @@ Wenn du ein oder mehrere eigene Unternehmen hast, ist die Liste danach aufgeteil
 Für jede Gruppe werden die ungefähren jährlichen Kosten angezeigt. Gezählt werden nur regelmäßige Zahlungen zu einem bekannten Preis. Rechnungen, deren Betrag sich jedes Mal ändert, bleiben außen vor. Das gilt auch für Einträge, bei denen Zeitraum oder Preis unklar sind. In der Summe steht, wie viele Einträge nicht berücksichtigt wurden. Rechnungen, die du an Kundinnen und Kunden schickst, erscheinen nicht in der Liste.
 
 Was abgelaufen ist oder wofür keine Zahlungen mehr anfallen, verschwindet von selbst aus der Liste.
-
-## Was bald ansteht
-
-Über deinen Aufgaben steht in einer unaufdringlichen Zeile, was bald abläuft: die letzte Möglichkeit, etwas zurückzugeben (drei Tage vorher), ein Gutschein oder die letzte Kündigungsfrist (zwei Wochen vorher) und eine Inspektion (einen Monat vorher). Das Ende einer Garantie wird nur angezeigt, solange zu diesem Kauf eine Aufgabe offen ist. Pro Tag gibt es höchstens zwei Zeilen, jede wird nur einmal angezeigt. Daraus entstehen keine Aufgaben und es werden keine Benachrichtigungen gesendet. Tippe auf eine Zeile, um den Eintrag hier zu öffnen, oder auf ✕, um sie zu schließen.
 
 ## Wenn etwas nicht stimmt
 

@@ -5,7 +5,7 @@ summary: Suivez les performances de vos sites dans la recherche Google avec Goog
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 07f0357171e8d56a
+translated: b710bafa4e20806c
 ---
 ## Données consultées
 
@@ -34,7 +34,11 @@ L’intégration fonctionne sur une Machine installée sur votre ordinateur, une
 
 Une **propriété de domaine** couvre tout un domaine et toutes ses adresses. Un **Préfixe d’URL** ne couvre que les adresses qui commencent exactement par celle-ci. Une adresse incluse dans un domaine de votre liste apparaît en dessous, sans être cochée : les chiffres du domaine incluent déjà ses visites. Cochez-la aussi pour la consulter séparément. Chaque élément conserve ses propres chiffres, ne les additionnez pas.
 
-Si vous utilisez un navigateur sur l’ordinateur où se trouve la Machine, la connexion s’effectue automatiquement une fois l’accès autorisé. Sur votre téléphone ou un autre ordinateur, votre navigateur arrive sur une page qui ne s’ouvre pas. C’est normal : copiez l’adresse de cette page, revenez au tableau de bord et appuyez sur **Coller**. Vous avez fermé la page de Google ou êtes revenu trop tard ? La configuration est toujours en cours : appuyez sur **Rouvrir Google**.
+Faites-le dans l’app The Machine, sur votre téléphone ou votre ordinateur : la configuration se poursuit automatiquement une fois l’accès autorisé. C’est aussi le cas dans un navigateur ouvert sur l’ordinateur de la Machine.
+
+Dans un autre navigateur, appuyez sur **Ouvrir dans l’app The Machine** : la configuration s’y poursuit et la page que vous avez quittée s’ouvre automatiquement. Pas d’app sur cet appareil ? Appuyez sur **Télécharger l’app** ou sur **Coller une adresse à la place** : autorisez l’accès, puis copiez l’adresse de la page qui ne s’ouvre pas et collez-la dans le tableau de bord.
+
+Vous avez fermé la page de Google ou vous êtes revenu trop tard ? La configuration est toujours ouverte : appuyez sur **Rouvrir Google**.
 
 Si un message indique que l’API Search Console est désactivée dans votre projet Google Cloud, appuyez sur **Ouvrir Google Cloud**. Connectez-vous avec le compte qui a créé votre application Google, appuyez sur **Activer**, attendez une minute, puis appuyez sur **Réessayer**. Si Google met fin à la connexion par la suite, Search Console vous demandera de vous reconnecter dans **Connexions**.
 

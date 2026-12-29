@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: ada0906384fcdf9c
+translated: c7d1546a0af4a304
 ---
 ## O que ela lê
 
@@ -59,9 +59,13 @@ No seu próprio computador, depois de [parear sua Machine com sua conta](friends
 
 O pareamento vincula sua Machine à sua conta. O Gmail ainda precisa de um login próprio do Google. Se uma conexão do Gmail mostrar **Ainda não configurado**, toque em **Conectar Gmail** nela para conceder acesso. Até lá, ela fica aguardando e não conta como uma sincronização com falha.
 
-Se não estiver pareada ou você estiver usando seu próprio cliente OAuth do Google, abra **Usar seu próprio app** nessa tela ou execute `assistant connect gmail`. Toque em **Abrir o Google** e faça login. O Google Agenda do mesmo endereço também é conectado.
+Prefere não parear? Use seu próprio cliente OAuth do Google: abra **Usar seu próprio app** ali ou execute `assistant connect gmail`. Toque em **Abrir o Google** e faça login. O Google Agenda do mesmo endereço também é conectado.
 
-Em um navegador no computador da própria Machine, o processo continua automaticamente depois que você permite o acesso. No celular ou em outro computador, o navegador termina em uma página que não abre. É assim mesmo: copie o endereço dessa página, volte ao painel e toque em **Colar**. Fechou a página do Google ou voltou depois? A configuração continua aberta: toque em **Abrir o Google de novo**.
+No app da The Machine, no celular ou computador, e em um navegador no próprio computador da Machine, a conexão é feita automaticamente depois que você permite o acesso.
+
+Em outro navegador, toque em **Abrir no app da The Machine**. A configuração continua por lá, e a página que você deixou continua automaticamente. Não tem o app neste dispositivo? Toque em **Baixar o app** ou em **Colar um endereço**. Permita o acesso, copie o endereço da página que não abriu e cole no painel.
+
+Fechou a página do Google ou voltou tarde? A configuração ainda está aberta. Toque em **Abrir o Google de novo**.
 
 Talvez um administrador do Google Workspace precise permitir o app primeiro, no Admin console.
 

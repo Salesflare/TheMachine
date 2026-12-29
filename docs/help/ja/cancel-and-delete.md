@@ -6,7 +6,7 @@ covers:
 code: machine/export/moving.py
 site: Cancel subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
-translated: 2bdd6fe5b3e82eae
+translated: 89a9295a984b6d33
 ---
 ## 解約
 
@@ -24,3 +24,5 @@ translated: 2bdd6fe5b3e82eae
 **設定** › **アカウント**で**アカウントを削除**を押し、DELETEまたはメールアドレスを入力して、**今すぐすべて消去**を押します。サブスクリプションが終了し、MachineからGoogleとMicrosoftのログイン情報が削除され、Machine本体、バックアップ、すべてのデータが削除されます。この操作は取り消せません。
 
 ホスティング版Machineを利用していない場合、ボタンは**アカウントを削除**と表示されます。自分のコンピューター上のMachineはそのまま残ります。
+
+接続1つ分のデータだけを削除する場合は、[1つだけ削除](connections.md#remove-one)をご覧ください。

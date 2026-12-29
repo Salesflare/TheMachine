@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: ada0906384fcdf9c
+translated: c7d1546a0af4a304
 ---
 ## 읽는 항목
 
@@ -59,9 +59,13 @@ Google로 가입하면서 해당 화면에서 Gmail과 캘린더 사용을 허�
 
 페어링하면 Machine이 계정에 연결돼요. Gmail은 별도로 Google에 로그인해야 해요. Gmail 연결에 **아직 설정되지 않음**이라고 표시되면 **Gmail 연결**을 눌러 액세스 권한을 부여해요. 그전까지는 연결이 대기 상태이며 동기화 실패로 처리되지 않아요.
 
-아직 페어링하지 않았거나 내 Google OAuth 클라이언트를 사용하는 경우, 그 화면에서 **내 앱 사용**을 열거나 `assistant connect gmail`을 실행해요. **Google 열기**를 누르고 로그인해요. 같은 주소의 Google 캘린더도 함께 연결돼요.
+페어링하지 않으려면 **내 앱 사용**을 열거나 `assistant connect gmail`을 실행해 직접 Google OAuth 클라이언트를 사용하세요. **Google 열기**를 누르고 로그인하면 같은 주소의 Google 캘린더도 함께 연결돼요.
 
-Machine이 있는 컴퓨터의 브라우저에서는 액세스를 허용하면 자동으로 계속 진행돼요. 휴대폰이나 다른 컴퓨터에서는 열리지 않는 페이지에서 끝나요. 정상이에요. 해당 페이지의 주소를 복사하고 대시보드로 돌아와 **붙여넣기**를 눌러요. Google 페이지를 닫았거나 늦게 돌아왔나요? 설정은 계속 열려 있으니 **Google 다시 열기**를 누르면 돼요.
+휴대폰이나 컴퓨터의 The Machine 앱에서, 또는 Machine 자체 컴퓨터의 브라우저에서 설정하면 액세스를 허용한 뒤 자동으로 계속 진행돼요.
+
+다른 브라우저에서 **The Machine 앱에서 열기**를 누르면 설정이 그쪽에서 계속 진행되고, 나갔던 페이지도 자동으로 이어져요. 이 기기에 앱이 없나요? **앱 다운로드**를 누르거나 **대신 주소 붙여 넣기**를 선택하세요. 액세스를 허용한 다음 열리지 않는 페이지의 주소를 복사해 대시보드에 붙여 넣어요.
+
+Google 페이지를 닫았거나 늦게 돌아왔나요? 설정은 아직 열려 있어요. **Google 다시 열기**를 누르세요.
 
 Google Workspace 관리자가 Admin 콘솔에서 먼저 앱 사용을 허용해야 할 수도 있어요.
 

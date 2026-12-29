@@ -5,7 +5,7 @@ summary: Welches KI-Modell für dich antwortet, wie intensiv es nachdenkt und wi
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 920b5dbb7a92a697
+translated: 251f53ddd31790a9
 ---
 Unter **Einstellungen**, **Modell** siehst du, welche KI-Modelle deine Aufgaben erledigen und wie du angemeldet bist, zum Beispiel bei ChatGPT. In der Zeile jedes Modells steht, wofür es verwendet wird: **Lesen und Aufgaben**, **Entwürfe** oder **Lesen, Aufgaben und Entwürfe**, wenn ein Modell alles übernimmt. Wenn dein ChatGPT- oder Claude-Tarif das ausgewählte Modell nicht umfasst, übernimmt das nächstkleinere Modell deines Tarifs die Arbeit. In der Zeile steht dann, welches Modell das ist.
 
@@ -61,7 +61,9 @@ Wenn ChatGPT die Anmeldung beendet, funktioniert deine Machine wieder wie zuvor 
 
 Deine Frage und die Nachrichten, die zum Beantworten nötig sind, werden an OpenAI gesendet. Wenn **Auch für Aufgaben, die sie selbst erledigt** eingeschaltet ist, gilt das auch für das, was The Machine für Überprüfungen, Briefings und Entwürfe liest. Eine Frage von jemandem aus deiner Familie wird nie über diese Anmeldung gestellt.
 
-Die Anmeldung erfolgt auf der eigenen Seite von ChatGPT. In der App von The Machine auf deinem Handy oder Computer und auf dem Computer, auf dem deine Machine läuft, bist du danach automatisch angemeldet. In einem anderen Browser kopierst du am Ende eine Adresse: Nachdem du zugestimmt hast, wird eine Seite angezeigt, die sich nicht öffnet. Kopiere ihre Adresse und füge sie in das dafür geöffnete Fenster ein. Hast du es geschlossen? Mit **Anzeigen** unter **Einstellungen**, **Modell** öffnest du es wieder.
+Die Anmeldung erfolgt auf der eigenen Seite von ChatGPT. In der App von The Machine, auf deinem Handy oder Computer und auf dem Computer, auf dem deine Machine läuft, bist du danach automatisch angemeldet.
+
+In einem anderen Browser tippst du auf **In der App von The Machine öffnen** und meldest dich dort an. Gibt es auf diesem Gerät keine App? Tippe auf **Stattdessen eine Adresse einfügen**. Nachdem du zugestimmt hast, wird eine Seite angezeigt, die sich nicht öffnet. Kopiere ihre Adresse und füge sie in das dafür geöffnete Fenster ein. Schon geschlossen? Unter **Einstellungen**, **Modell** öffnet **Anzeigen** die Seite erneut.
 
 Die Anmeldung wird ausschließlich auf dem Computer oder Server gespeichert, auf dem deine Machine läuft. Sobald du angemeldet bist, kannst du sie auf jedem Gerät sehen und dich abmelden.
 

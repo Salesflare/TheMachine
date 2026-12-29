@@ -5,7 +5,7 @@ summary: リンク済みデバイスとしてWhatsAppのチャットを読み込
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: 23247c0d63f6cc38
+translated: 31b7e030be9a38ba
 ---
 ## 読み取る内容
 
@@ -100,7 +100,7 @@ WhatsAppの同期では、Graphの人物とアクティブなグループの写�
 ## 削除する
 
 - ホスティング版Machineの場合：セットアップページでWhatsAppの横にある**削除**を押します。Machineのリンクが解除され、WhatsApp用に保存されていたデータが削除されます。
-- 自分のコンピューターの場合：**接続**からWhatsAppを開き、**詳細**を選んで**接続を解除**を押します。その後、スマートフォンでもリンクを解除してください。
+- 自分のコンピューターの場合：**接続**でWhatsAppを開き、**詳細**から**接続を解除**を選びます。Machineに保存されたチャットは、**接続を解除してデータを削除**を選ぶか、[データを削除](connections.md#remove-one)するまで残ります。その後、スマートフォンでもリンクを解除します。
 
 ## WhatsAppでリンクを解除する
 

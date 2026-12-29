@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: ada0906384fcdf9c
+translated: c7d1546a0af4a304
 ---
 ## Was gelesen wird
 
@@ -59,9 +59,13 @@ Auf deinem eigenen Computer, nachdem du ihn [mit deinem Konto verknüpft hast](f
 
 Durch die Verknüpfung wird die Machine mit deinem Konto verbunden. Für Gmail ist weiterhin eine eigene Google-Anmeldung nötig. Wenn bei einer Gmail-Verbindung **Noch nicht eingerichtet** steht, drücke dort auf **Gmail verbinden**, um den Zugriff zu erlauben. Bis dahin wartet die Verbindung und zählt nicht als fehlgeschlagene Synchronisierung.
 
-Wenn die Machine nicht verknüpft ist oder du deinen eigenen Google-OAuth-Client verwendest, öffne dort **Eigene App nutzen** oder führe `assistant connect gmail` aus. Drücke auf **Google öffnen** und melde dich an. Google Kalender für dieselbe Adresse wird ebenfalls verbunden.
+Möchtest du lieber keine Verbindung herstellen? Verwende deinen eigenen Google-OAuth-Client: Öffne dort **Eigene App nutzen** oder führe `assistant connect gmail` aus. Drücke auf **Google öffnen** und melde dich an. Google Kalender wird für dieselbe Adresse ebenfalls verbunden.
 
-In einem Browser auf dem Computer der Machine wird die Verbindung automatisch hergestellt, sobald du den Zugriff erlaubt hast. Auf deinem Handy oder einem anderen Computer landest du im Browser auf einer Seite, die sich nicht öffnet. Das ist normal: Kopiere die Adresse dieser Seite, gehe zurück zum Dashboard und drücke auf **Einfügen**. Hast du die Google-Seite geschlossen oder bist du erst später zurückgekommen? Die Einrichtung ist noch offen. Drücke auf **Google noch einmal öffnen**.
+In der App von The Machine, auf deinem Handy oder Computer und in einem Browser auf dem Computer der Machine geht es von selbst weiter, sobald du den Zugriff erlaubt hast.
+
+Drücke in einem anderen Browser auf **In der App von The Machine öffnen**: Die Einrichtung wird dort fortgesetzt und die Seite, die du verlassen hast, aktualisiert sich automatisch. Keine App auf diesem Gerät? Drücke auf **App herunterladen** oder auf **Stattdessen eine Adresse einfügen**: Erlaube den Zugriff, kopiere dann die Adresse der Seite, die sich nicht öffnet, und füge sie im Dashboard ein.
+
+Googles Seite geschlossen oder erst spät zurückgekommen? Die Einrichtung ist noch geöffnet: Drücke auf **Google noch einmal öffnen**.
 
 Ein Google-Workspace-Administrator muss der App möglicherweise zuerst in der Admin-Konsole Zugriff gewähren.
 

@@ -5,7 +5,7 @@ summary: Alle deine Quellen an einem Ort: ihr Status, wie du eine neue hinzufüg
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 08d73323e9a98cd9
+translated: f100e11c54c5b6e7
 ---
 ## So läuft es
 
@@ -83,11 +83,23 @@ Ist der erste Schalter ausgeschaltet, wird nichts synchronisiert. Ist der zweite
 
 ## Quelle entfernen
 
-Öffne die Quelle, dann **Details** und anschließend **Trennen**. Die Quelle wird nicht mehr eingelesen. Bereits eingelesene Daten bleiben erhalten.
+Öffne die Quelle, wähle **Details** und dann **Trennen**. Sie wird nicht mehr eingelesen. Bereits eingelesene Daten bleiben erhalten. Zwei Ausnahmen, die auch im Fenster genannt werden: Die Notizen aus einem Obsidian-Vault werden von deiner Machine entfernt, ebenso ihre eigene Kopie deiner Telegram- oder Signal-Chats.
 
-Auf einer gehosteten Machine dauert das bei Google Meet, Google Tasks, Slack, Zoom, Stripe und Salesforce ein bis zwei Minuten. Bei einem Google- oder Microsoft-Konto, das mehrere Verbindungen gemeinsam verwenden können, wird dort **Trennen ↗** angezeigt. Damit öffnest du deine Einrichtungsseite. Bei Google Docs, Microsoft OneDrive, Teams und To Do wird **Entfernen ↗** angezeigt. Damit öffnest du den jeweiligen Eintrag auf der Einrichtungsseite.
+Damit auch diese Daten gelöscht werden, wähle **Verbindung trennen und Daten löschen** oder später unter **Kürzlich getrennt** die Option **Daten löschen**. Zuerst wird angezeigt, wie viele Nachrichten und Aufgaben gelöscht werden. Eine Aufgabe, die auch auf einer anderen Verbindung beruht oder die du selbst geschrieben hast, behält ihren Titel und die Dateien, die du hinzugefügt hast. Ihr Text, Entwurf und ihre Ergebnisse werden gelöscht. Einen Entwurf, den du geändert oder freigegeben hast, behältst du.
 
-Unter **Kürzlich getrennt** werden die Google-, Microsoft-, Zoom-, Slack-, Stripe- und Salesforce-Konten aufgeführt, die du in den letzten 30 Tagen entfernt hast, samt Zeitpunkt. Bis der Dienst die Trennung bestätigt, steht dort „Ausstehend“ und es wird weiter versucht. Ein Google-Konto wird nur einmal angezeigt, auch wenn Google Meet oder Docs eine eigene Anmeldung hatte. Jede Verbindung wird unter ihrer eigenen Art angezeigt: ein Google- oder Microsoft-Konto unter **E-Mail**, Slack unter **Chat**.
+Was deine Machine gelernt hat, bleibt erhalten, wenn du es auch anderswo gesagt hast: in einer anderen Aufgabe, einem Chat oder einer Nachricht, die bestehen bleibt. Google Docs, die über ein Gmail-Konto eingelesen wurden, werden ebenfalls getrennt. Die bereits eingelesenen Daten bleiben aber erhalten, bis du auch für sie **Daten löschen** auswählst.
+
+Am Konto selbst und an den Inhalten, die du mit einer Work Fleet geteilt hast, ändert sich nichts. Eine Sicherung bleibt 7 Tage auf deiner Machine und wird danach ebenfalls gelöscht.
+
+Frühere Sicherungen enthalten die Daten weiterhin. Wenn du eine davon wiederherstellst, werden die Daten erneut eingespielt. Erst mit der nächsten nächtlichen Sicherung sind sie wieder entfernt. Verbindest du das Konto erneut, werden auch die Daten der letzten Tage wieder eingelesen.
+
+Bei vielen Nachrichten kann es eine Stunde dauern. Deine Machine arbeitet weiter und macht nach einem Neustart weiter.
+
+Auf einer gehosteten Machine dauert das Trennen bei Google Meet, Google Tasks, Slack, Zoom, Stripe und Salesforce ein bis zwei Minuten. Ein Google- oder Microsoft-Konto, das mehrere Verbindungen gemeinsam nutzen, zeigt dort **Trennen ↗** an. Damit öffnest du die Einrichtungsseite. Bei Google Docs, Microsoft OneDrive, Teams und To Do steht **Entfernen ↗**. Damit öffnest du den jeweiligen Eintrag dort.
+
+Unter **Kürzlich getrennt** findest du Verbindungen, deren Daten noch hier sind, sowie Google-, Microsoft-, Zoom-, Slack-, Stripe- und Salesforce-Konten, die du in den letzten 30 Tagen entfernt hast.
+
+Bis der Dienst die Trennung bestätigt, steht dort „Ausstehend“ und deine Machine versucht es weiter. Ein Google-Konto wird nur einmal angezeigt, auch wenn Google Meet oder Docs eine eigene Anmeldung hatten. Jede Verbindung steht unter ihrer jeweiligen Art: ein Google- oder Microsoft-Konto unter **E-Mail**, Slack unter **Chat**.
 
 ## Gespeicherte Anmeldungen
 
