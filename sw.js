@@ -10,10 +10,10 @@ const scopeUrl = () => new URL(self.registration.scope);
 
 // Every brand image and font the page can show (assistant.py BRAND_ASSETS), kept up front, so the app offline looks the
 // same as online: the robot, its moods and the typefaces, also ones this device hasn't shown yet. Inter's Cyrillic
-// letters, the robot at work and setup's (LETTERS) are kept once a page shows them (asset() below): most owners never need them.
+// letters, the robot at work, its larger moods and setup's (LETTERS) are kept once a page shows them (asset() below): most owners never need them.
 const BRAND = ['avatar.png', 'avatar-blink.png', 'favicon-32.png', 'favicon-512.png', 'sleepy.webp', 'sad.webp', 'thinking.webp', 'wave.webp',
-  'wave-blink.webp', 'wave-look.webp', 'wave-hand.webp', 'laugh.webp', 'mood-listen.webp', 'work-read.webp', 'work-type.webp', 'work-think.webp', 'work-read-s.webp', 'work-type-s.webp', 'work-think-s.webp', 'party.webp', 'party-512.webp', 'app-icon-192.png', 'app-icon-maskable-192.png', 'app-icon-maskable-512.png', 'app-icon-badge-96.png', 'serif.woff2', 'sans.woff2', 'sans-cyrillic.woff2', 'sans-cyrillic-ext.woff2', 'idea.webp'];
-const LETTERS = /^(sans-cyrillic|work-|idea)/;
+  'wave-blink.webp', 'wave-look.webp', 'wave-hand.webp', 'laugh.webp', 'mood-listen.webp', 'mood-s.webp', 'mood-speak.webp', 'mood-ways.webp', 'work-read.webp', 'work-type.webp', 'work-think.webp', 'work-read-s.webp', 'work-type-s.webp', 'work-think-s.webp', 'party.webp', 'party-512.webp', 'app-icon-192.png', 'app-icon-maskable-192.png', 'app-icon-maskable-512.png', 'app-icon-badge-96.png', 'serif.woff2', 'sans.woff2', 'sans-cyrillic.woff2', 'sans-cyrillic-ext.woff2', 'idea.webp'];
+const LETTERS = /^(sans-cyrillic|work-|mood-|idea)/;
 const brandOk = r => r.status === 200 && r.type === 'basic' && /^(image|font)\//.test(r.headers.get('Content-Type') || '');
 async function warm() {
   const cache = await caches.open(ASSETS);
