@@ -13,7 +13,8 @@ from machine.config import BRAND_ASSETS  # noqa: E402
 class RobotAtWork(unittest.TestCase):
     def test_every_named_step_is_a_line_a_run_can_say(self):
         said = {*browser.PREPARING_TOOLS.values(), *browser.PREPARING_BROWSER.values(), *browser.PREPARING_ACTIONS.values(),
-                *browser.PREPARING_PROGRAMS.values(), *browser.PREPARING_GOG.values(), browser.PREPARING_DRAFT, browser.PREPARING_PDF}
+                *browser.PREPARING_PROGRAMS.values(), *browser.PREPARING_GOG.values(), browser.PREPARING_DRAFT, browser.PREPARING_PDF,
+                browser.PREPARING_DOC, browser.PREPARING_RESULT, *browser.PREPARING_AFTER.values()}
         self.assertEqual(set(browser.AT_WORK) - said, set())
 
     def test_the_rest_thinks_and_the_step_keeps_its_words(self):
