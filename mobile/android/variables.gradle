@@ -27,6 +27,7 @@ ext {
     wearVersionCode = 100047
     horologistVersion = '0.7.15'
     coroutinesVersion = '1.10.2'
+    guavaVersion = '33.7.2-android' // CVE-2026-102554 before; the phone app gets it through another library
     junitVersion = '4.13.2'
     androidxJunitVersion = '1.3.0'
     androidxEspressoCoreVersion = '3.7.0'
