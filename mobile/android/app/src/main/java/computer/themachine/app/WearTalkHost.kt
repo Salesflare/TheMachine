@@ -35,6 +35,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import computer.themachine.app.talk.OpusVoice
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -79,6 +80,13 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
     @Volatile
     private var words = false
 
+    @Volatile
+    private var quick = false
+
+    override fun quickLink() {
+        quick = true
+    }
+
     override fun wantWords() {
         words = true
     }
@@ -121,6 +129,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
             .put("languages", langArr)
             .put("replace", replace)
             .put("words", words)
+            .put("quick", quick)
 
         mainHandler.post { initWebView(baseUrl, origin) }
         mainHandler.postDelayed(loadTimeoutRunnable, LOAD_TIMEOUT_MS)
@@ -474,6 +483,7 @@ internal object WearTalkSessionManager {
                     parseJson = parse,
                     encodeJson = encode,
                     clockMs = { SystemClock.elapsedRealtime() },
+                    voice = { OpusVoice.create() },
                     onFinished = {
                         if (channelsOpen.get() == 0 && sessions?.busy() != true) WearTalkForeground.stop(app)
                         WearSync.logic(app).refreshTodos(force = true)
@@ -524,6 +534,9 @@ internal object WearTalkSessionManager {
             }
         }
     }
+
+    /** Whether a Talk from the watch goes on: what can wait stays off the link until it is over. */
+    fun talking(): Boolean = sessions?.busy() == true
 
     fun closeActive() {
         sessions?.closeActive()

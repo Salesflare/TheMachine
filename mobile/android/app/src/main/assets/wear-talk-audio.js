@@ -18,6 +18,8 @@
   //   The microphone never pauses, so without this a late packet's delay stayed for the rest of the Talk.
   const MIN_MS = 160;
   const START_MS = 300;
+  // With small sound on the link (Opus) a late packet is the exception: less waits, and it comes down sooner
+  const QUICK = {min: 100, max: 300, start: 140, calm: 20};
   const MAX_MS = 500;
   const STEP_UP_MS = 100;
   const ROOM_MS = 40;
@@ -30,16 +32,17 @@
   const QUIET_MOST = 0.02; // never taken for silence above this, however loud the room (full scale is 1)
 
   // The playout buffer for the watch's microphone: push() as packets arrive, pull() fills each audio block.
-  function playoutBuffer(rate, block, start = START_MS) {
+  function playoutBuffer(rate, block, begin, quick) {
+    const least = quick ? QUICK.min : MIN_MS, most = quick ? QUICK.max : MAX_MS, calm = quick ? QUICK.calm : CALM_MS_A_SECOND, start = begin || (quick ? QUICK.start : START_MS);
     const samples = ms => Math.ceil((rate * ms) / 1000);
-    const cap = samples(MAX_MS + SKIP_OVER_MS) + block + rate; // room for a burst of a second past the skip line
+    const cap = samples(most + SKIP_OVER_MS) + block + rate; // room for a burst of a second past the skip line
     const ring = new Float32Array(cap);
     let head = 0, len = 0, playing = false, last = 0, underruns = 0, mid = 0, skips = 0, drops = 0, drained = 0, grown = 0, held = false;
     let floor = QUIET_MOST, since = 0; // floor: how loud its silence is; since: samples played since the last 10 ms that went
-    let lately = Math.max(MIN_MS, Math.min(MAX_MS, start)) - ROOM_MS, dry = Infinity; // dry: silence played since running dry (Infinity: not dry)
-    const target = () => Math.max(MIN_MS, Math.min(MAX_MS, lately + ROOM_MS));
+    let lately = Math.max(least, Math.min(most, start)) - ROOM_MS, dry = Infinity; // dry: silence played since running dry (Infinity: not dry)
+    const target = () => Math.max(least, Math.min(most, lately + ROOM_MS));
     // A packet of so many ms came so many ms after the quickest ones would have
-    function late(ms, long) { lately = Math.max(Math.min(ms, MAX_MS - ROOM_MS), lately - (CALM_MS_A_SECOND * long) / 1000); }
+    function late(ms, long) { lately = Math.max(Math.min(ms, most - ROOM_MS), lately - (calm * long) / 1000); }
     function push(sample) {
       if (len >= cap) { head = (head + 1) % cap; len--; drops++; }
       ring[(head + len) % cap] = sample;
@@ -55,12 +58,12 @@
     function pull(out) {
       let i = 0, splice = held;
       if (!playing && len >= samples(target()) + block) {
-        if (dry < samples(MID_DRY_MS)) { mid++; lately = Math.min(MAX_MS, target() + STEP_UP_MS) - ROOM_MS; }
+        if (dry < samples(MID_DRY_MS)) { mid++; lately = Math.min(most, target() + STEP_UP_MS) - ROOM_MS; }
         playing = splice = true;
         dry = Infinity;
       }
       if (playing) {
-        if (len > samples(MAX_MS + SKIP_OVER_MS) + block) { // a stuck link: back to the target, spliced
+        if (len > samples(most + SKIP_OVER_MS) + block) { // a stuck link: back to the target, spliced
           const drop = len - samples(target()) - block;
           head = (head + drop) % cap;
           len -= drop;
@@ -111,13 +114,13 @@
     };
   }
 
-  // Milliseconds 0-1000 (a longer one counts as 1000), for p50/p95 without keeping every value.
+  // Milliseconds 0-10000 (a longer one counts as 10000), for p50/p95 without keeping every value.
   function msHist() {
-    const c = new Uint32Array(1001);
+    const c = new Uint32Array(10001);
     let n = 0, max = 0;
     return {
       add(ms) {
-        const v = Math.max(0, Math.min(1000, Math.round(ms)));
+        const v = Math.max(0, Math.min(10000, Math.round(ms)));
         c[v]++;
         n++;
         if (v > max) max = v;
@@ -126,7 +129,7 @@
         if (!n) return 0;
         const k = Math.ceil(q * n);
         for (let i = 0, s = 0; i < c.length; i++) if ((s += c[i]) >= k) return i;
-        return 1000;
+        return 10000;
       },
       get n() { return n; },
       get max() { return max; },
@@ -139,7 +142,7 @@
     registerProcessor('wear-talk-up', class extends AudioWorkletProcessor {
       constructor(options) {
         super();
-        this.buf = playoutBuffer(sampleRate, 128, options?.processorOptions?.start);
+        this.buf = playoutBuffer(sampleRate, 128, options?.processorOptions?.start, options?.processorOptions?.quick);
         this.fill = msHist();
         this.muted = false;
         this.blocks = 0;

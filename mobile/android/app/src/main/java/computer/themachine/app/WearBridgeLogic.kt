@@ -33,6 +33,8 @@ class WearBridgeLogic(
     private val decodeAac: (ByteArray) -> ByteArray? = { null },
     /** The watch started a run of this to-do and will say itself how it ended (WearSync.tell). */
     private val onStarted: (String) -> Unit = {},
+    /** A Talk goes on over the link: the list waits until it ends (it is sent then, WearTalkSessionManager). */
+    private val talking: () -> Boolean = { false },
 ) {
     interface MachineClient {
         fun signedIn(): Boolean
@@ -110,6 +112,7 @@ class WearBridgeLogic(
             watch.pushTodos(TodoSnapshot(signedIn = false, count = 0, todos = emptyList(), updatedAt = ""))
             return true
         }
+        if (talking()) return false
         val answer = machine.act("wear_todos", emptyMap(), timeoutMs = 15_000)
         if (answer.status != 200 || answer.body == null) return false
         val count = (answer.body["count"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0

@@ -17,6 +17,8 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    sourceSets { main { kotlin.srcDir rootProject.file('shared/java') } } // Talk's sound over the link, the same in the watch and the phone app
+
     buildTypes {
         release {
             minifyEnabled false

@@ -23,7 +23,7 @@ class TalkAudioStatsTest {
         h.add(-5)
         h.add(60_000)
         assertEquals(50, h.p(0.5))
-        assertEquals(1000, h.max)
+        assertEquals(10_000, h.max)
     }
 
     @Test
