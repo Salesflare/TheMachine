@@ -312,10 +312,47 @@ ASK_NOTE = 'It is being worked on. Say so in a few words. The answer reaches the
 
 
 
-def cut_kind(kind):
-    """What the voice was sent last before its service cut the talk off, for the log: a kind known here, or 'other'; '' when it wasn't cut."""
+# Why the service cut a talk off, as its error event and session.closed say it: only these words reach the log
+CUT_REASONS = ('content', 'close_requested', 'expired', 'remote_hangup', 'connection_lost')
+CUT_CODES = ('content_filter', 'content_policy_violation', 'ResponsibleAIPolicyViolation', 'moderation_blocked', 'context_injection_incomplete', 'server_error')
+CUT_FILTERS = {re.sub(r'[^a-z]', '', x): x for x in ('jailbreak', 'indirect_attack', 'hate', 'sexual', 'violence', 'self_harm', 'profanity', 'custom_blocklists',
+                                                    'protected_material_text', 'protected_material_code')}
+
+
+def cut_log(kind, events=None):
+    """A talk its service cut off, for the log: the kind of what the voice was sent last, the close reason, the error codes and the
+    filters named in the service's own answer ('question reason=content code=content_filter filter=jailbreak'). Only words
+    known here, else 'other', whatever the page passes; '' when it wasn't cut."""
+    if not kind:
+        return ''
     known = {*SENT_KINDS, 'none', *(tool['name'] for tool in talk_live.TOOLS + talk_live.MAIN_TOOLS)}
-    return '' if not kind else kind if isinstance(kind, str) and kind in known else 'other'
+    word = lambda x, words: x if isinstance(x, str) and x in words else 'other'  # noqa: E731
+    found, left = {'reason': [], 'code': [], 'filter': []}, 400
+
+    def look(value, depth=0):
+        nonlocal left
+        left -= 1
+        if depth > 8 or left < 0:
+            return
+        if isinstance(value, list):
+            for one in value[:50]:
+                look(one, depth + 1)
+        if not isinstance(value, dict):
+            return
+        for key, one in list(value.items())[:50]:
+            name = CUT_FILTERS.get(re.sub(r'[^a-z]', '', str(key).lower()))
+            if key == 'code' and one:
+                found['code'].append(word(one, CUT_CODES))
+            elif key == 'reason' and one:
+                found['reason'].append(word(one, CUT_REASONS))
+            elif isinstance(one, dict) and one.get('filtered') is True:   # {'jailbreak': {'filtered': true, 'detected': true}}
+                found['filter'].append(name or 'other')
+            elif isinstance(one, str) and (named := CUT_FILTERS.get(re.sub(r'[^a-z]', '', one.lower()[:40]))):   # {'category': 'jailbreak'}
+                found['filter'].append(named)
+            else:
+                look(one, depth + 1)
+    look(events)
+    return ' '.join([word(kind, known), *('%s=%s' % (k, ','.join(dict.fromkeys(v))) for k, v in found.items() if v)])
 
 
 def sent_log(entries):

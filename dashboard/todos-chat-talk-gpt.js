@@ -26,7 +26,7 @@ function talkCut(v){talkTone();const how=talkUnknown(v);talkFail(v,how?t('Talk e
 // Only what was approved before is still followed. The Machine keeps what the owner heard (after, talk_live.Talk.carry).
 const GPT_CUTS=3,gptIn=(ms,p)=>Promise.race([p,new Promise(ok=>setTimeout(ok,ms))]);
 async function gptAgain(v){const asked=!!v.asked,cut=v.kind||'none';talkDoing(v,'');gptFlush(v);v.asked=v.reading=null;v.aliveAt=0;talkAlive(v);
- await gptIn(3000,v.posting);await gptIn(6000,v.judging);await gptIn(3000,micPost('talk_end',{id:v.id,cut}).catch(()=>{}));if(talk!==v)return;
+ await gptIn(3000,v.posting);await gptIn(6000,v.judging);await gptIn(3000,micPost('talk_end',{id:v.id,cut,why:v.whys||[]}).catch(()=>{}));if(talk!==v)return;
  if((v.cuts||0)>=GPT_CUTS||v.ending){talkCut(v);return}
  clearInterval(v.tick);v.closed=true;try{v.pc?.close()}catch{}v.audio?.remove();
  const keep=Object.fromEntries(['here','agreed','main','sid','wear','stream','muted','secs','limit','warn','per_use','gpt','queue','relay','known','prep','told','last','sent','earlier','sending','done','order','title','drafts','keys','wake','hiddenAt'].map(k=>[k,v[k]]));
@@ -49,8 +49,8 @@ function gptEvent(v,e){const now=Date.now();
   if(r.type==='response.created')v.called=false;
   else if(r.type==='response.output_item.done'&&r.item?.type==='function_call'){v.called=true;const i=r.item;i.spoke=v.spoke;v.running=(v.running||Promise.resolve()).then(async()=>{await gptSettle(v);return talkTool(v,i)})}
   else if(/^response\.(completed|failed|incomplete)$/.test(r.type)&&!v.called){const judged=v.judging;v.work=0;talkDoing(v,'');v.judging=null;if(r.type==='response.failed')gptFailed(v,judged)}}
- else if(e.type==='session.closed'){v.cut||=e.reason==='content';if(v.ending)talkEnd();else gptClosed(v)}
- else if(e.type==='error'){v.cut||=e.error?.code==='content_filter';console.warn('Talk:',e.error?.code||e.error?.type||'error');if(v.state!=='live'||e.error?.code==='responses_validation_failed')gptBack(v)}
+ else if(e.type==='session.closed'){v.cut||=e.reason==='content';v.whys=[...(v.whys||[]).filter(x=>now-x.at<5000||x.e.error?.code==='content_filter').slice(-3).map(x=>x.e),{...e,session:undefined}];if(v.ending)talkEnd();else gptClosed(v)}
+ else if(e.type==='error'){v.cut||=e.error?.code==='content_filter';(v.whys||=[]).push({at:now,e});console.warn('Talk:',e.error?.code||e.error?.type||'error');if(v.state!=='live'||e.error?.code==='responses_validation_failed')gptBack(v)}
  gptState(v);talkDue(v,false)}
 // The model behind the voice gave no answer (its limit, or it is down): said, never a silence. A yes the Machine took already has its own words
 async function gptFailed(v,judged){const r=await judged;if(talk===v&&!v.ending&&!r?.tell)gptSay(v,v.notes.failed,'failed')}

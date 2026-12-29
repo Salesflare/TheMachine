@@ -1884,7 +1884,7 @@ class Talk:
     def end(self, talk_id, env, moved=False, closed=False, sound=None, cut=''):
         """closed: its session ended without the page, which wants to say why (gpt_live.Cloud.why). sound: a watch talk's
         last numbers, also logged when its page ended it a moment before the phone app did. cut: the voice's service ended it (its
-        content filter), and what the page had sent the voice last (gpt_live.cut_kind): for the log, and carry()."""
+        content filter), and what the page had sent the voice last and why (gpt_live.cut_log): for the log, and carry()."""
         why = None
         with self.lock:
             found = self.open.pop(str(talk_id or ''), None)
