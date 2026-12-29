@@ -5,7 +5,7 @@ summary: Je WhatsApp-chats worden gelezen via een gekoppeld apparaat. Antwoorden
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: 23247c0d63f6cc38
+translated: 31b7e030be9a38ba
 ---
 ## Wat er wordt gelezen
 
@@ -100,7 +100,7 @@ Als iemand zijn foto verbergt voor mensen die die persoon niet heeft opgeslagen,
 ## WhatsApp verwijderen
 
 - Op een gehoste Machine: tik op **Verwijderen** ernaast op je installatiepagina. Je Machine koppelt zichzelf los en verwijdert de gegevens die hij voor WhatsApp heeft bewaard.
-- Op je eigen computer: open WhatsApp bij **Koppelingen**, tik op **Details** en daarna op **Ontkoppelen**. Koppel WhatsApp daarna ook los op je telefoon.
+- Op je eigen computer: open **Koppelingen**, open WhatsApp en tik op **Details**. Tik daarna op **Ontkoppelen**. De chats die je Machine heeft bewaard, blijven staan totdat je **Ontkoppelen en de gegevens verwijderen** kiest of [Gegevens verwijderen](connections.md#remove-one). Ontkoppel WhatsApp daarna ook op je telefoon.
 
 ## WhatsApp ontkoppelen
 

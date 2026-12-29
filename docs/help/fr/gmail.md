@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: ada0906384fcdf9c
+translated: c7d1546a0af4a304
 ---
 ## Ce qu’elle lit
 
@@ -59,9 +59,13 @@ Sur votre propre ordinateur, une fois la Machine [associée à votre compte](fri
 
 L’association relie la Machine à votre compte. Gmail nécessite tout de même une connexion Google distincte. Si une connexion Gmail affiche **Pas encore configuré**, appuyez sur **Connecter Gmail** pour lui donner accès. En attendant, elle reste en pause et n’est pas considérée comme une synchronisation en échec.
 
-Si la Machine n’est pas associée, ou si vous utilisez votre propre client OAuth Google, ouvrez **Utiliser votre propre app** à cet endroit, ou exécutez `assistant connect gmail`. Appuyez sur **Ouvrir Google**, puis connectez-vous. Google Agenda associé à la même adresse est également connecté.
+Vous préférez ne pas l’associer ? Utilisez votre propre client OAuth Google : ouvrez **Utiliser votre propre app** à cet endroit ou exécutez `assistant connect gmail`. Appuyez sur **Ouvrir Google** et connectez-vous. Google Agenda sera également connecté pour la même adresse.
 
-Dans un navigateur sur l’ordinateur de la Machine, la configuration se poursuit automatiquement une fois l’accès autorisé. Sur votre téléphone ou un autre ordinateur, le navigateur aboutit à une page qui ne s’ouvre pas. C’est normal : copiez l’adresse de cette page, retournez au tableau de bord et appuyez sur **Coller**. Vous avez fermé la page Google ou êtes revenu trop tard ? La configuration est toujours en cours : appuyez sur **Rouvrir Google**.
+Dans l’app The Machine, sur votre téléphone ou votre ordinateur, ainsi que dans un navigateur sur l’ordinateur de la Machine, la configuration se poursuit automatiquement dès que vous avez autorisé l’accès.
+
+Dans un autre navigateur, appuyez sur **Ouvrir dans l’app The Machine** : la configuration s’y poursuit et la page que vous avez quittée s’ouvre automatiquement. Vous n’avez pas l’app sur cet appareil ? Appuyez sur **Télécharger l’app** ou sur **Coller une adresse à la place**. Autorisez l’accès, puis copiez l’adresse de la page qui ne s’ouvre pas et collez-la dans le tableau de bord.
+
+Vous avez fermé la page de Google ou êtes revenu trop tard ? La configuration est toujours en cours : appuyez sur **Rouvrir Google**.
 
 Un administrateur Google Workspace devra peut-être d’abord autoriser l’app dans la console d’administration.
 

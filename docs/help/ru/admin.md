@@ -3,9 +3,9 @@ title: Покупки
 area: graph
 summary: Что вы заказали, что ещё можно вернуть, на что действует гарантия, ваши подписки и договоры и все покупки из почты.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: f7fa58c381e90dcb
+translated: c02c7d4ccaf50ac2
 ---
 **Покупки** это экспериментальная функция. Когда она включена для вашей Machine, она появляется на боковой панели. Всё остаётся личным: данные не передаются команде или Fleet.
 
@@ -66,10 +66,6 @@ translated: f7fa58c381e90dcb
 Для каждой группы указана примерная стоимость за год. Учитываются только регулярные платежи с известной ценой. Счета с меняющейся суммой не учитываются. Также не учитывается строка, если периодичность или цена неизвестны. В итоговой сумме указано количество учтённых платежей. Счета, которые вы отправляете клиентам, в список не входят.
 
 Подписка, которая закончилась или перестала списывать деньги, автоматически исчезнет из списка.
-
-## Что скоро истекает
-
-Над списком задач отображается ненавязчивая строка о том, что скоро истекает: срок возврата покупки (за три дня), срок действия купона или последний день для отмены (за две недели), срок техосмотра (за месяц). Срок гарантии отображается только пока открыта задача об этой покупке. В день показывается не больше двух строк, каждая только один раз. Это не задачи, и уведомления по ним не отправляются. Нажмите на строку, чтобы открыть покупку, или на ✕, чтобы закрыть её.
 
 ## Если что-то не так
 

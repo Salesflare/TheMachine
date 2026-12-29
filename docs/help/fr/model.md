@@ -5,7 +5,7 @@ summary: Quel modèle d’IA vous répond, son niveau de réflexion et la part d
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 920b5dbb7a92a697
+translated: 251f53ddd31790a9
 ---
 **Paramètres**, **Modèle** indique quels modèles d’IA s’occupent de vos tâches et comment vous êtes connecté, par exemple avec ChatGPT. Chaque ligne précise à quoi sert le modèle : **Lecture et tâches**, **Brouillons** ou **Lecture, tâches et brouillons** si un seul modèle s’occupe de tout. Si votre forfait ChatGPT ou Claude ne comprend pas le modèle choisi, le modèle inférieur disponible avec votre forfait s’en charge. La ligne indique lequel.
 
@@ -61,7 +61,9 @@ Si ChatGPT met fin à la connexion, votre Machine reprend son fonctionnement pr�
 
 Votre question et les messages nécessaires pour y répondre sont envoyés à OpenAI, ainsi que les contenus que The Machine lit pour les vérifications, les briefs et les brouillons lorsque **Aussi pour les tâches qu’elle effectue seule** est activé. Les questions posées à votre Machine par une personne de votre famille n’utilisent jamais cette connexion.
 
-La connexion se fait sur la page de ChatGPT. Dans l’application The Machine sur votre téléphone ou votre ordinateur, et sur l’ordinateur qui héberge votre Machine, vous êtes automatiquement reconnecté. Dans un autre navigateur, vous devez copier une adresse à la fin de la procédure : après avoir confirmé, une page s’affiche sans s’ouvrir. Copiez son adresse et collez-la dans la fenêtre qui l’attend. Vous l’avez fermée ? **Afficher**, dans **Paramètres**, **Modèle**, permet de la rouvrir.
+La connexion se fait sur la page de ChatGPT. Dans l’app The Machine, sur votre téléphone ou votre ordinateur, ainsi que sur l’ordinateur où fonctionne votre Machine, la session s’ouvre automatiquement à votre retour.
+
+Dans un autre navigateur, appuyez sur **Ouvrir dans l’app The Machine** et connectez-vous. L’app n’est pas installée sur cet appareil ? Appuyez sur **Coller une adresse à la place**. Après confirmation, une page s’affiche, mais ne s’ouvre pas. Copiez son adresse et collez-la dans la fenêtre en attente. Vous l’avez fermée ? **Afficher**, dans **Paramètres**, **Modèle**, permet de la rouvrir.
 
 La connexion est conservée uniquement sur l’ordinateur ou le serveur qui héberge votre Machine. Une fois connecté, vous pouvez consulter la connexion et vous déconnecter depuis n’importe quel appareil.
 

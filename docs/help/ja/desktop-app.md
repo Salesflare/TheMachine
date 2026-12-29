@@ -5,7 +5,7 @@ summary: Windows、Mac、Linuxで使えるThe Machine。専用ウィンドウで
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: d98c31a0cac83a2a
+translated: c501e97d87459507
 ---
 デスクトップアプリでは、専用ウィンドウでダッシュボードを開けます。画面の隅に小さなロボットが表示され、クリックするとToDoを追加したり、メッセージについて質問したり、自分向けの情報を確認したりできます。これはプロトタイプです。
 
@@ -53,7 +53,7 @@ Linux版のAppImageと.debには、署名ファイルも付属します（ファ
 
 初回起動時は、ログイン画面が開きます。ホスティング版MachineまたはThe Machine Network上のMachineでは、ブラウザーでアカウントが開き、ログイン後にアプリへ戻ります。セルフホスト版Machineでは、Tailscaleネットワーク上のコンピューターからMachineのアドレスを入力します。Machine自体を実行しているコンピューター（LinuxまたはmacOS）では、Tailscaleを使わずにアプリが自動でログインします。
 
-Machineのページから専用リンク`computer.themachine.desktop://open`を使うと、アプリを前面に表示できます。このリンクで開けるのは、アプリまたはアプリ内のToDoだけです。
+Machineのページから、専用リンク`computer.themachine.desktop://open`でアプリを前面に表示できます。このリンクで開けるのは、アプリ、ToDoの1件、または設定中のログイン画面だけです。
 
 Todoist、Microsoft To Do、Google Tasksのタスクにある**Open in The Machine**または**チャット**をブラウザーで開くと、デスクトップアプリを使っているコンピューターでは、**このToDoをデスクトップアプリで開きますか？**と表示されます。**開く**を選ぶと、デスクトップアプリで開きます。ブラウザーのページもそのまま使えます。
 

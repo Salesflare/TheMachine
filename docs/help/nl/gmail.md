@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: ada0906384fcdf9c
+translated: c7d1546a0af4a304
 ---
 ## Wat er wordt gelezen
 
@@ -59,9 +59,13 @@ Op je eigen computer, nadat die [aan je account is gekoppeld](friends.md#a-machi
 
 Door je Machine te koppelen, wordt die aan je account verbonden. Voor Gmail is nog steeds een aparte Google-login nodig. Staat er bij een Gmail-koppeling **Nog niet ingesteld**, druk dan op **Gmail koppelen** om toegang te geven. Tot die tijd wacht de koppeling en telt die niet als een mislukte synchronisatie.
 
-Niet gekoppeld, of gebruik je je eigen Google OAuth-client? Open daar **Je eigen app gebruiken**, of voer `assistant connect gmail` uit. Druk op **Google openen** en log in. Google Calendar voor hetzelfde adres wordt ook gekoppeld.
+Liever niet koppelen? Gebruik je eigen Google OAuth-client: open daar **Je eigen app gebruiken** of voer `assistant connect gmail` uit. Druk op **Google openen** en log in. Google Calendar voor hetzelfde adres wordt ook gekoppeld.
 
-In een browser op de eigen computer van de Machine gaat het daarna vanzelf, zodra je toegang hebt gegeven. Op je telefoon of een andere computer kom je in je browser op een pagina terecht die niets opent. Dat klopt: kopieer het adres van die pagina, ga terug naar het dashboard en druk op **Plakken**. Heb je de pagina van Google gesloten of ben je te laat teruggekomen? De installatie staat nog open: druk op **Google opnieuw openen**.
+In de app van The Machine op je telefoon of computer, en in een browser op de computer waarop je Machine draait, gaat de installatie vanzelf verder zodra je toegang hebt gegeven.
+
+Druk in een andere browser op **Openen in de app van The Machine**. De installatie gaat daar verder en de pagina die je hebt achtergelaten wordt vanzelf bijgewerkt. Staat de app niet op dit apparaat? Druk op **Download de app** of **In plaats daarvan een adres plakken**. Geef toegang en kopieer daarna het adres van de pagina die niet opent. Plak dat in het dashboard.
+
+Heb je de Google-pagina gesloten of ben je pas later teruggekomen? De installatie staat nog open: druk op **Google opnieuw openen**.
 
 Een Google Workspace-beheerder moet de app mogelijk eerst toestaan in de Admin-console.
 

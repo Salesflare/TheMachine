@@ -5,7 +5,7 @@ summary: The Machine sur Windows, Mac et Linux : votre tableau de bord dans sa p
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: d98c31a0cac83a2a
+translated: c501e97d87459507
 ---
 L’application de bureau ouvre votre tableau de bord dans sa propre fenêtre. Un petit robot se tient dans un coin de l’écran : cliquez dessus pour ajouter une tâche, poser une question sur vos messages ou voir ce qui vous est destiné. C’est un prototype.
 
@@ -53,7 +53,7 @@ L’AppImage et le fichier .deb pour Linux ont aussi une signature, disponible �
 
 Lors de la première ouverture, une fenêtre vous invite à vous connecter. Pour une Machine hébergée ou une Machine sur The Machine Network, l’application ouvre votre compte dans le navigateur, puis revient dans l’application. Pour une Machine auto-hébergée, saisissez son adresse, accessible depuis un ordinateur connecté à votre réseau Tailscale. Sur l’ordinateur qui héberge votre Machine (Linux ou macOS), l’application se connecte automatiquement, sans Tailscale.
 
-Une page de votre Machine peut ramener l’application au premier plan grâce à son propre lien, `computer.themachine.desktop://open`. Ce lien ouvre uniquement l’application ou l’une de vos tâches dans celle-ci.
+Une page de votre Machine peut faire passer l’application au premier plan grâce à son propre lien, `computer.themachine.desktop://open`. Ce lien ouvre uniquement l’application, l’une de vos tâches ou une connexion que vous étiez en train de configurer.
 
 Si vous ouvrez **Open in The Machine** ou **Chat** sur une tâche dans Todoist, Microsoft To Do ou Google Tasks depuis votre navigateur, sur un ordinateur où l’application de bureau est installée, la page vous demande **Ouvrir cette tâche dans l’application de bureau ?**. Cliquez sur **Ouvrir** pour l’ouvrir dans l’application. La page du navigateur reste aussi accessible.
 

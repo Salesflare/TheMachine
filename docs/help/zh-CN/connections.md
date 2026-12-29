@@ -5,7 +5,7 @@ summary: 集中查看所有来源的状态，添加新来源或断开连接。
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 08d73323e9a98cd9
+translated: f100e11c54c5b6e7
 ---
 ## 状态
 
@@ -83,11 +83,23 @@ Microsoft Teams会显示两次：在**聊天**下显示聊天，在**会议**下
 
 ## 移除来源
 
-打开来源，点击**详情**，再点击**断开连接**。来源会停止读取，已读取的内容会保留。
+打开来源，点击**详情**，再点击**断开连接**。断开后，来源会停止读取，已读取的内容会保留。窗口中也会说明两种例外：Obsidian仓库中的笔记会从你的Machine中删除，Telegram或Signal聊天的本地副本也会删除。
 
-在托管版Machine上，断开Google Meet、Google Tasks、Slack、Zoom、Stripe和Salesforce需要一两分钟。多个连接可能共用同一个Google或Microsoft账号，这种情况下会显示**断开连接 ↗**，点击后会打开账号设置页面。Google Docs、Microsoft OneDrive、Teams和To Do会显示**移除 ↗**，点击后会打开对应的服务页面。
+如果也要删除这些内容，请选择**断开连接并删除数据**，也可以之后在**最近断开连接**中选择**删除数据**。系统会先告知将删除多少条消息和待办。如果某个待办也依赖另一个连接，或是你自己写的，它的标题和你添加的文件会保留。待办正文、草稿和结果会删除；你修改过或批准过的草稿会保留。
 
-**最近断开连接**会列出你在过去30天内移除的Google、Microsoft、Zoom、Slack、Stripe和Salesforce账号，以及移除时间。在服务确认之前，状态会显示为待处理，并持续重试。Google账号只会显示一次，即使Google Meet或Docs使用了单独的登录方式也是如此。每个账号会显示在对应类型下：Google或Microsoft账号在**邮件**下，Slack在**聊天**下。
+如果你也在其他地方提过某项心得，它就会保留，例如在另一个待办、聊天或仍保留的消息中提过。使用Gmail账号读取的Google文档会随该账号停止读取，但已读取的内容会保留，直到你也为它们选择**删除数据**。
+
+账号本身以及你分享给工作Fleet的内容都不会改变。你的Machine上会保留一份安全副本7天，之后也会删除。
+
+之前的备份中仍包含这些数据：恢复旧备份会再次恢复这些数据，直到下一次夜间备份完成后才会删除。如果重新连接账号，它会重新读取最近几天的内容。
+
+如果消息很多，可能需要一个小时。你的Machine会继续处理，并在重启后接着处理。
+
+在托管版Machine上，断开Google Meet、Google Tasks、Slack、Zoom、Stripe和Salesforce的连接需要一两分钟。多个连接共用的Google或Microsoft账号会显示**断开连接 ↗**，点击后会打开设置页面。Google Docs、Microsoft OneDrive、Teams和To Do会显示**移除 ↗**，点击后会打开对应的条目。
+
+**最近断开连接**会列出数据仍保留在这里的连接，以及过去30天内移除的Google、Microsoft、Zoom、Slack、Stripe和Salesforce账号。
+
+服务确认前，状态会显示“待处理”，并继续尝试。Google账号只会显示一次，即使Google Meet或Google Docs曾单独登录也一样。每个账号会显示在对应类型下：Google或Microsoft账号显示在**邮件**下，Slack显示在**聊天**下。
 
 ## 已保存的登录
 

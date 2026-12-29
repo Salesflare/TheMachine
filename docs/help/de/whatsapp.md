@@ -5,7 +5,7 @@ summary: Deine WhatsApp-Chats als verknüpftes Gerät lesen. Antworten werden er
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: 23247c0d63f6cc38
+translated: 31b7e030be9a38ba
 ---
 ## Was gelesen wird
 
@@ -100,7 +100,7 @@ Wenn jemand sein Bild vor Personen verbirgt, die nicht in den Kontakten gespeich
 ## WhatsApp entfernen
 
 - Auf einer gehosteten Machine: Drücke auf der Einrichtungsseite neben WhatsApp auf **Entfernen**. Deine Machine hebt die Verknüpfung auf und löscht alle für WhatsApp gespeicherten Daten.
-- Auf deinem eigenen Computer: Öffne **Verbindungen**, wähle WhatsApp und dann **Details** aus und drücke auf **Trennen**. Hebe anschließend auch auf deinem Handy die Verknüpfung auf.
+- Auf deinem eigenen Computer: Öffne **Verbindungen**, wähle WhatsApp und dann **Details** und **Trennen**. Die Chats, die deine Machine gespeichert hat, bleiben erhalten, bis du **Verbindung trennen und Daten löschen** auswählst oder [Daten löschen](connections.md#remove-one). Hebe die Verknüpfung anschließend auch auf deinem Handy auf.
 
 ## WhatsApp-Verknüpfung aufheben
 

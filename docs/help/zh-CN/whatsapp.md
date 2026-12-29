@@ -5,7 +5,7 @@ summary: 将WhatsApp聊天作为关联设备读取。只有你批准后才会回
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: 23247c0d63f6cc38
+translated: 31b7e030be9a38ba
 ---
 ## 读取内容
 
@@ -100,7 +100,7 @@ WhatsApp同步会为Graph中的联系人和活跃群组查找图片，每天总�
 ## 移除
 
 - 在托管的Machine上：在设置页面点击旁边的**移除**。你的Machine会解除关联，并删除为WhatsApp保留的内容。
-- 在自己的电脑上：打开**连接**，选择WhatsApp，点击**详情**，然后点击**断开连接**。之后也要在手机上解除关联。
+- 在自己的电脑上：打开WhatsApp的**连接**，点击**详情**，再点击**断开连接**。你的Machine上保留的聊天记录会一直留着，直到你选择**断开连接并删除数据**或[删除数据](connections.md#remove-one)。然后也在手机上解除关联。
 
 ## 在WhatsApp中解除关联
 

@@ -5,7 +5,7 @@ summary: 연결된 기기로 WhatsApp 채팅을 읽어요. 답장은 승인한 �
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: 23247c0d63f6cc38
+translated: 31b7e030be9a38ba
 ---
 ## 읽는 내용
 
@@ -100,7 +100,7 @@ WhatsApp 동기화는 Graph에 있는 사람과 활성 그룹의 사진을 하�
 ## 연결 해제하기
 
 - 호스팅된 Machine에서 연결을 해제하려면 설정 페이지에서 해당 항목 옆의 **삭제**를 눌러요. 내 Machine에서 연결을 해제하고 WhatsApp용으로 보관한 내용을 삭제해요.
-- 직접 소유한 컴퓨터에서는 **연결**을 열고 WhatsApp의 **세부 정보**를 선택한 다음 **연결 해제**를 눌러요. 휴대폰에서도 연결을 해제해 주세요.
+- 내 컴퓨터에서 **연결**을 열고 WhatsApp에서 **세부 정보**를 선택한 다음 **연결 해제**를 선택해요. 내 Machine에 보관된 채팅은 **연결을 해제하고 데이터 삭제**를 선택하거나 [데이터 삭제](connections.md#remove-one)를 선택할 때까지 남아 있어요. 그런 다음 휴대폰에서도 연결을 해제해요.
 
 ## WhatsApp에서 연결 해제하기
 

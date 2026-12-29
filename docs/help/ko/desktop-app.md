@@ -5,7 +5,7 @@ summary: Windows, Mac, Linux에서 The Machine을 사용할 수 있어요. 별�
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: d98c31a0cac83a2a
+translated: c501e97d87459507
 ---
 데스크톱 앱은 별도 창으로 대시보드를 열어요. 화면 구석에는 작은 로봇이 있어요. 로봇을 클릭하면 할 일을 추가하고, 메시지에 관해 물어보거나, 나에게 필요한 내용을 확인할 수 있어요. 아직 프로토타입이에요.
 
@@ -53,7 +53,7 @@ Linux용 AppImage와 .deb에는 서명 파일도 함께 제공돼요. 파일 이
 
 처음 실행하면 로그인 화면이 열려요. 호스팅된 Machine이나 The Machine Network의 Machine에서는 브라우저에서 계정이 열리고, 로그인 후 앱으로 돌아와요. 자체 호스팅 Machine에서는 Tailscale 네트워크에 연결된 컴퓨터에서 Machine 주소를 입력해야 해요. Machine 자체가 실행 중인 컴퓨터(Linux 또는 macOS)에서는 Tailscale 없이 앱이 자동으로 로그인해요.
 
-Machine 페이지의 전용 링크 `computer.themachine.desktop://open`를 사용하면 앱을 앞으로 가져올 수 있어요. 링크를 열면 앱이 실행되거나 앱에서 할 일 중 하나가 열려요.
+내 Machine의 페이지에는 앱을 화면 앞으로 가져오는 전용 링크 `computer.themachine.desktop://open`이 있을 수 있어요. 이 링크로는 앱이나 할 일 하나, 또는 설정 중이던 로그인만 열 수 있어요.
 
 Todoist, Microsoft To Do 또는 Google Tasks의 작업에서 **Open in The Machine** 또는 **채팅**을 눌렀을 때 브라우저에서 열리는 경우, 데스크톱 앱을 사용하는 컴퓨터라면 **이 할 일을 데스크톱 앱에서 열까요?**라는 메시지가 표시돼요. **열기**를 누르면 데스크톱 앱에서 열려요. 브라우저 페이지도 계속 사용할 수 있어요.
 

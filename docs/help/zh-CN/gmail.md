@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: ada0906384fcdf9c
+translated: c7d1546a0af4a304
 ---
 ## 会读取哪些内容
 
@@ -59,9 +59,13 @@ Gmail中的表情回应会显示在所回应邮件下方，作为一个小表情
 
 配对会将Machine与你的账号关联起来。Gmail仍需要单独使用Google登录。如果Gmail连接显示**尚未设置**，点击该连接上的**连接Gmail**以授权。在此之前，连接会等待，不会被视为同步失败。
 
-如果尚未配对，或使用自己的Google OAuth客户端，请在那里打开**使用你自己的应用**，或运行`assistant connect gmail`。点击**打开Google**并登录。同一地址的Google日历也会一起连接。
+不想配对？可以使用自己的Google OAuth客户端：在那里打开**使用你自己的应用**，或运行`assistant connect gmail`。点击**打开Google**并登录。同一地址的Google日历也会一并连接。
 
-如果在Machine所在电脑的浏览器中操作，授权后会自动继续。如果使用手机或另一台电脑，浏览器最后会打开一个无法继续的页面。这是正常的：复制该页面的地址，返回控制面板，然后点击**粘贴**。如果关闭了Google页面，或回来得太晚，设置流程仍会保持打开：点击**再次打开Google**。
+在手机或电脑上的The Machine应用中，以及在Machine所在电脑的浏览器中，授权后设置会自动继续。
+
+在其他浏览器中，点击**在The Machine应用中打开**：设置会在那里继续，原页面也会自动继续。此设备上没有应用？点击**下载应用**，或点击**改为粘贴地址**：授权后，复制未能打开的页面地址并粘贴到控制面板。
+
+关闭了Google页面，或回来晚了？设置仍在进行中：点击**再次打开Google**。
 
 Google Workspace管理员可能需要先在管理控制台中允许此应用。
 

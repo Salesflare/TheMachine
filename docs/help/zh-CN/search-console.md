@@ -5,7 +5,7 @@ summary: 了解网站在Google搜索中的表现，数据来自Google Search Con
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: 07f0357171e8d56a
+translated: b710bafa4e20806c
 ---
 ## 它会读取哪些数据
 
@@ -34,7 +34,11 @@ translated: 07f0357171e8d56a
 
 **网域资源**包含整个网域及其所有地址。**URL前缀**只包含以该确切地址开头的网址。列表中某个网域下的网址会缩进显示，且默认不勾选：网域的统计数据已经包含了它的访问量。也可以勾选它，单独查看。每项都有自己的统计数据，不要把它们相加。
 
-如果在Machine所在电脑的浏览器中操作，允许访问后会自动继续。如果在手机或另一台电脑上操作，浏览器会停在一个无法打开的页面。这是正常的：复制该页面的网址，返回控制面板，然后点击**粘贴**。如果关闭了Google页面，或回来得太晚，设置仍然有效：点击**再次打开Google**。
+请在手机或电脑上的The Machine应用中完成此操作：允许访问后，设置流程会自动继续。在你的Machine自己的电脑上的浏览器中也一样。
+
+在另一个浏览器中，点击**在The Machine应用中打开**：设置流程会在那里继续，你刚才离开的页面也会自动跟上。此设备上没有应用？点击**下载应用**或**改为粘贴地址**：允许访问，然后复制无法打开的页面地址，粘贴到控制面板中。
+
+关闭了Google页面，或者回来晚了？设置流程仍然开着，点击**再次打开Google**。
 
 如果提示Google Cloud项目中的Search Console API已关闭，请在那里点击**打开Google Cloud**。使用创建Google应用的账号登录，点击启用，等待一分钟，然后点击**重试**。如果之后Google结束了登录授权，**连接**中的Search Console会提示你重新登录。
 

@@ -5,7 +5,7 @@ summary: Toutes vos sources au même endroit : leur état, comment en ajouter un
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 08d73323e9a98cd9
+translated: f100e11c54c5b6e7
 ---
 ## Leur état
 
@@ -83,11 +83,23 @@ Si le premier interrupteur est désactivé, la source n’est pas synchronisée.
 
 ## En supprimer une
 
-Ouvrez la source, puis **Détails** et **Déconnecter**. La lecture s’arrête, mais les éléments déjà reçus sont conservés.
+Ouvrez la source, puis **Détails** et **Déconnecter**. Elle cesse alors de lire les données. Ce qu’elle a déjà importé reste. Deux exceptions, également indiquées dans la fenêtre : les notes du coffre Obsidian sont supprimées de votre Machine, tout comme sa copie de vos chats Telegram ou Signal.
 
-Sur une Machine hébergée, la déconnexion de Google Meet, Google Tasks, Slack, Zoom, Stripe et Salesforce prend une minute ou deux. Pour un compte Google ou Microsoft partagé par plusieurs connexions, l’option **Déconnecter ↗** ouvre votre page de configuration. Pour Google Docs, Microsoft OneDrive, Teams et To Do, l’option **Retirer ↗** ouvre la ligne correspondante sur cette page.
+Pour supprimer aussi ces données, choisissez **Déconnecter et supprimer ses données**, ou **Supprimer les données** plus tard sous **Déconnecté récemment**. La fenêtre indique d’abord le nombre de messages et de tâches qui seront supprimés. Une tâche qui repose aussi sur une autre connexion, ou que vous avez créée vous-même, conserve son titre et les fichiers que vous avez ajoutés. Son texte, son brouillon et ses résultats sont supprimés. Un brouillon que vous avez modifié ou approuvé est conservé.
 
-**Déconnecté récemment** répertorie les comptes Google, Microsoft, Zoom, Slack, Stripe et Salesforce que vous avez supprimés au cours des 30 derniers jours, ainsi que la date de suppression. Tant que le service n’a pas confirmé la suppression, le statut En attente s’affiche et les tentatives se poursuivent. Un compte Google ne s’affiche qu’une fois, même si Google Meet ou Docs avait ses propres identifiants. Chaque compte apparaît sous son type : un compte Google ou Microsoft sous **E-mail**, Slack sous **Chat**.
+Ce que votre Machine a appris reste si vous l’avez aussi indiqué ailleurs : dans une autre tâche, dans un chat ou dans un message qui reste. Les connexions Google Docs qui utilisent un compte Gmail cessent en même temps que lui, mais conservent les données importées jusqu’à ce que vous choisissiez aussi **Supprimer les données** pour ces connexions.
+
+Rien ne change dans le compte lui-même ni dans ce que vous avez partagé avec une Fleet Travail. Une copie de sécurité reste sur votre Machine pendant 7 jours, puis elle est supprimée.
+
+Les sauvegardes précédentes contiennent toujours ces données : si vous en restaurez une, elles réapparaissent. Elles sont supprimées à nouveau lors de la prochaine sauvegarde nocturne. Si vous reconnectez le compte, il importe à nouveau les données des derniers jours.
+
+Avec beaucoup de messages, la suppression peut prendre une heure. Votre Machine continue de travailler et reprend après un redémarrage.
+
+Sur une Machine hébergée, la déconnexion de Google Meet, Google Tasks, Slack, Zoom, Stripe et Salesforce prend une minute ou deux. Un compte Google ou Microsoft, que plusieurs connexions peuvent utiliser, affiche **Déconnecter ↗**. Ce bouton ouvre votre page de configuration. Google Docs, Microsoft OneDrive, Teams et Microsoft To Do affichent **Retirer ↗**, qui ouvre leur ligne correspondante sur cette page.
+
+**Déconnecté récemment** répertorie les connexions dont les données sont encore présentes, ainsi que les comptes Google, Microsoft, Zoom, Slack, Stripe et Salesforce que vous avez supprimés au cours des 30 derniers jours.
+
+En attendant la confirmation du service, l’état indique En attente et la Machine continue de réessayer. Un compte Google n’apparaît qu’une fois, même si Google Meet ou Google Docs avait sa propre connexion. Chaque connexion apparaît sous son propre type : un compte Google ou Microsoft sous **E-mail**, Slack sous **Chat**.
 
 ## Identifiants enregistrés
 

@@ -5,7 +5,7 @@ summary: Qué modelo de IA responde por ti, cuánto razonamiento aplica y qué p
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 920b5dbb7a92a697
+translated: 251f53ddd31790a9
 ---
 **Ajustes**, **Modelo** muestra qué modelos de IA hacen tu trabajo y cómo has iniciado sesión, por ejemplo, con ChatGPT. La línea de cada modelo indica para qué se usa: **Lectura y tareas**, **Borradores** o **Lectura, tareas y borradores** si un mismo modelo se encarga de todo. Si tu plan de ChatGPT o Claude no incluye el modelo elegido, el siguiente modelo más pequeño de tu plan hace el trabajo y la línea indica cuál es.
 
@@ -61,7 +61,9 @@ Si ChatGPT cierra la sesión, tu Machine vuelve a funcionar como antes y te pide
 
 Tu pregunta y los mensajes necesarios para responderla se envían a OpenAI. También se envía lo que lee para las revisiones, los resúmenes y los borradores cuando está activada la opción **También para el trabajo que hace por su cuenta**. Las preguntas que haga alguien de tu familia nunca usan esta sesión.
 
-El inicio de sesión se hace en la página de ChatGPT. En la app de The Machine, en tu móvil o en tu ordenador, y en el ordenador donde se ejecuta tu Machine, volverás a tener la sesión iniciada automáticamente. En otro navegador, tendrás que copiar una dirección al final: después de que aceptes, aparecerá una página que no se abre. Copia su dirección y pégala en la ventana que está esperando. ¿La has cerrado? **Mostrar**, en **Ajustes**, **Modelo**, vuelve a abrirla.
+El inicio de sesión se hace en la página de ChatGPT. Al volver a la app de The Machine, en el móvil o el ordenador, o al ordenador donde se ejecuta tu Machine, la sesión ya estará iniciada.
+
+En otro navegador, pulsa **Abrir en la app de The Machine** e inicia sesión allí. ¿No tienes la app en este dispositivo? Pulsa **Pegar una dirección en su lugar**. Después de confirmar, aparecerá una página que no se abrirá. Copia su dirección y pégala en la ventana que la está esperando. ¿La has cerrado? Pulsa **Mostrar**, debajo de **Ajustes**, **Modelo**, para abrirla de nuevo.
 
 La sesión se guarda solo en el ordenador o servidor donde se ejecuta tu Machine. No se guarda en ningún otro sitio. Una vez iniciada la sesión, puedes verla y cerrarla desde cualquier dispositivo.
 

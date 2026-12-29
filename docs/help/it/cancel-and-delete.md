@@ -6,7 +6,7 @@ covers:
 code: machine/export/moving.py
 site: Cancel subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
-translated: 2bdd6fe5b3e82eae
+translated: 89a9295a984b6d33
 ---
 ## Disdire
 
@@ -24,3 +24,5 @@ I tuoi dati vengono conservati per {grace_days} giorni, così puoi esportarli, p
 In **Impostazioni** › **Account**, premi **Elimina l’account**, digita DELETE o il tuo indirizzo email e premi **Cancella tutto ora**. L’operazione termina il tuo abbonamento, fa dimenticare alla tua Machine gli accessi a Google e Microsoft ed elimina la tua Machine, i suoi backup e tutti i suoi dati. Non puoi annullare questa operazione.
 
 Se non hai una Machine ospitata, il pulsante è **Elimina il mio account**. La Machine sul tuo computer resta invariata.
+
+Solo i dati di una connessione? Consulta [Rimuovere una connessione](connections.md#remove-one).

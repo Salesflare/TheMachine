@@ -5,7 +5,7 @@ summary: 연결된 소스를 한곳에서 확인하고, 상태를 살펴보거�
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 08d73323e9a98cd9
+translated: f100e11c54c5b6e7
 ---
 ## 상태 확인하기
 
@@ -83,11 +83,23 @@ Google과 Microsoft의 메일과 캘린더는 주소에서 용도를 알 수 있
 
 ## 소스 삭제하기
 
-소스를 열고 **세부 정보**, **연결 해제**를 차례로 누르세요. 읽기가 중단되지만 이미 가져온 항목은 그대로 남아요.
+소스를 열고 **세부 정보**에서 **연결 해제**를 선택하세요. 그러면 더 이상 읽지 않아요. 이미 가져온 항목은 남아 있어요. 단, 창에도 안내되는 예외가 두 가지 있어요. Obsidian 볼트의 노트와 Telegram 또는 Signal 채팅의 자체 사본은 내 Machine에서 삭제돼요.
 
-호스팅 Machine에서 Google Meet, Google Tasks, Slack, Zoom, Stripe, Salesforce의 연결을 해제하는 데는 1~2분 정도 걸려요. 여러 연결에서 공유할 수 있는 Google 또는 Microsoft 계정에는 **연결 해제 ↗**가 표시돼요. 누르면 설정 페이지가 열려요. Google Docs, Microsoft OneDrive, Teams, To Do에는 **삭제 ↗**가 표시되고, 누르면 해당 서비스의 계정 목록이 열려요.
+이 데이터도 삭제하려면 **연결을 해제하고 데이터 삭제**를 선택하세요. 나중에 **최근 연결 해제됨**에서 **데이터 삭제**를 선택해도 돼요. 먼저 삭제할 메시지와 할 일의 개수를 알려줘요. 다른 연결에도 관련 내용이 있거나 직접 작성한 할 일은 제목과 추가한 파일이 남아요. 내용, 초안, 결과는 삭제되지만, 수정하거나 승인한 초안은 남아요.
 
-**최근 연결 해제됨**에는 지난 30일 동안 연결을 해제한 Google, Microsoft, Zoom, Slack, Stripe, Salesforce 계정과 해제 시점이 표시돼요. 서비스에서 확인하기 전에는 대기 중으로 표시되며 계속 다시 시도해요. Google 계정은 한 번만 표시돼요. Google Meet이나 Docs에 자체 로그인이 있었던 경우도 마찬가지예요. 각 계정은 해당 종류 아래에 표시돼요. Google 또는 Microsoft 계정은 **이메일** 아래에, Slack은 **채팅** 아래에 표시돼요.
+다른 곳에도 기록한 배운 점은 남아요. 예를 들어 다른 할 일, 채팅 또는 남아 있는 메시지에 기록한 내용이 있어요. Gmail 계정으로 읽는 Google Docs는 연결 해제와 함께 읽기를 멈추지만, 가져온 항목은 그대로 남아요. Google Docs에서도 **데이터 삭제**를 선택해야 삭제돼요.
+
+계정 자체나 업무 Fleet과 공유한 내용은 바뀌지 않아요. 내 Machine에는 안전 사본이 7일 동안 남아 있다가 삭제돼요.
+
+이전 백업에는 데이터가 남아 있어요. 백업을 복원하면 데이터가 다시 나타나고, 다음 야간 백업이 만들어지면 다시 삭제돼요. 계정을 다시 연결하면 최근 며칠간의 항목을 다시 읽어요.
+
+메시지가 많으면 최대 한 시간 걸릴 수 있어요. 내 Machine은 계속 작업하고, 다시 시작한 뒤에도 이어서 진행해요.
+
+호스팅된 Machine에서 Google Meet, Google Tasks, Slack, Zoom, Stripe, Salesforce의 연결을 해제하는 데는 1~2분 정도 걸려요. 여러 연결에서 함께 사용할 수 있는 Google 또는 Microsoft 계정에는 **연결 해제 ↗**이 표시돼요. 선택하면 설정 페이지가 열려요. Google Docs, Microsoft OneDrive, Teams, To Do에는 **삭제 ↗**이 표시되고, 선택하면 해당 서비스의 항목이 열려요.
+
+**최근 연결 해제됨**에는 데이터가 아직 남아 있는 연결과 지난 30일 동안 삭제한 Google, Microsoft, Zoom, Slack, Stripe, Salesforce 계정이 표시돼요.
+
+서비스에서 확인할 때까지 상태가 **대기 중**으로 표시되고 계속 다시 시도해요. Google 계정은 Google Meet이나 Docs에 별도로 로그인했더라도 한 번만 표시돼요. 각 항목은 종류별로 표시돼요. Google 또는 Microsoft 계정은 **이메일**에, Slack은 **채팅**에 표시돼요.
 
 ## 저장된 로그인
 

@@ -6,7 +6,7 @@ covers:
 code: machine/export/moving.py
 site: Cancel subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
-translated: 2bdd6fe5b3e82eae
+translated: 89a9295a984b6d33
 ---
 ## 취소
 
@@ -24,3 +24,5 @@ translated: 2bdd6fe5b3e82eae
 **설정** › **계정**에서 **계정 삭제**를 누르고 DELETE 또는 이메일 주소를 입력한 다음 **지금 모두 삭제**를 누르세요. 구독을 종료하고, Machine에서 Google 및 Microsoft 로그인 정보를 삭제하며, Machine과 백업 및 모든 데이터를 삭제해요. 이 작업은 되돌릴 수 없어요.
 
 호스팅된 Machine이 없으면 버튼은 **내 계정 삭제**로 표시돼요. 내 컴퓨터에 있는 Machine은 그대로 유지돼요.
+
+연결 하나의 데이터만 삭제하려면 [연결 하나 삭제](connections.md#remove-one)를 참고하세요.

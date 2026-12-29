@@ -5,7 +5,7 @@ summary: The Machine en Windows, Mac y Linux: tu panel en una ventana propia y u
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: d98c31a0cac83a2a
+translated: c501e97d87459507
 ---
 La app de escritorio abre tu panel en una ventana propia. Un pequeño robot aparece en una esquina de la pantalla: haz clic en él para añadir una tarea, preguntar por tus mensajes o ver qué tienes para ti. Es un prototipo.
 
@@ -53,7 +53,7 @@ AppImage y el archivo .deb de Linux también tienen una firma a su lado, en un a
 
 La primera vez, se abre una ventana para iniciar sesión. Si usas una Machine alojada o una de The Machine Network, se abre tu cuenta en el navegador y luego vuelves a la app. Para una Machine autoalojada, necesitas su dirección, desde un ordenador de tu red de Tailscale. En el ordenador donde se ejecuta tu Machine (Linux o macOS), la app inicia sesión automáticamente, sin Tailscale.
 
-Una página de tu Machine puede abrir la app en primer plano con su propio enlace, `computer.themachine.desktop://open`. El enlace solo abre la app o una de tus tareas.
+Una página de tu Machine puede poner la app en primer plano mediante su propio enlace, `computer.themachine.desktop://open`. El enlace solo abre la app, una de tus tareas o el proceso de inicio de sesión que estabas configurando.
 
 Si al hacer clic en **Open in The Machine** o **Chat** en una tarea de Todoist, Microsoft To Do o Google Tasks se abre el navegador, y estás en un ordenador donde usas la app de escritorio, la página te pregunta **¿Abrir esta tarea en la app de escritorio?** **Abrir** la abre en la app. La página del navegador también sigue funcionando.
 

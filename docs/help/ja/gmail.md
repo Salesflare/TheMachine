@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: ada0906384fcdf9c
+translated: c7d1546a0af4a304
 ---
 ## 読み取る内容
 
@@ -59,9 +59,13 @@ Googleで登録し、その画面でGmailとCalendarを許可した場合は、�
 
 ペアリングすると、Machineがアカウントにリンクされます。Gmailには、別途Googleへのログインが必要です。Gmailの接続に**まだ設定されていません**と表示される場合は、その接続の**Gmailに接続**を押してアクセスを許可します。それまでは待機状態となり、同期エラーにはなりません。
 
-ペアリングしていない場合、または独自のGoogle OAuthクライアントを使う場合は、そこで**自分のアプリを使用**を開くか、`assistant connect gmail`を実行します。**Googleを開く**を押してログインします。同じアドレスのGoogle Calendarも一緒に接続されます。
+ペアリングせずに接続する場合は、独自のGoogle OAuthクライアントを使います。そこで**自分のアプリを使用**を開くか、`assistant connect gmail`を実行します。**Googleを開く**を押してログインします。同じアドレスのGoogle カレンダーも一緒に接続されます。
 
-Machineを実行しているパソコンのブラウザーでは、アクセスを許可すると自動的に続行します。スマートフォンや別のパソコンでは、ブラウザーに続行できないページが表示されます。これは正常です。そのページのアドレスをコピーしてダッシュボードに戻り、**貼り付け**を押します。Googleのページを閉じてしまった場合や、戻るのが遅れた場合も、セットアップはそのまま開いています。**Googleをもう一度開く**を押してください。
+スマートフォンやコンピューターのThe Machineのアプリ、またはMachineのコンピューター上のブラウザーでは、アクセスを許可するとセットアップが自動的に続きます。
+
+別のブラウザーでは、**The Machineのアプリで開く**を押します。セットアップはアプリで続き、離れたページも自動的に更新されます。このデバイスにアプリがない場合は、**アプリをダウンロード**するか、**代わりにアドレスを貼り付ける**を押します。アクセスを許可してから、開かないページのアドレスをコピーし、ダッシュボードに貼り付けます。
+
+Googleのページを閉じた場合や、戻るのが遅れた場合も、セットアップは開いたままです。**Googleをもう一度開く**を押します。
 
 Google Workspaceの管理者が、管理コンソールでアプリを許可する必要がある場合があります。
 

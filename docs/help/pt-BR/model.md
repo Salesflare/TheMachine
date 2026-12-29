@@ -5,7 +5,7 @@ summary: Qual modelo de IA responde por você, quanto ele raciocina e quanto dos
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 920b5dbb7a92a697
+translated: 251f53ddd31790a9
 ---
 Em **Configurações**, **Modelo** mostra quais modelos de IA fazem o seu trabalho e como você entrou na conta, por exemplo, com o ChatGPT. A linha de cada modelo informa para que ele é usado: **Leitura e tarefas**, **Rascunhos** ou **Leitura, tarefas e rascunhos**, quando um só modelo faz tudo. Se o modelo escolhido não estiver incluído no seu plano do ChatGPT ou Claude, o próximo modelo mais simples disponível no seu plano faz o trabalho, e a linha informa qual é.
 
@@ -61,7 +61,9 @@ Se o acesso ao ChatGPT expirar, sua Machine volta a funcionar como antes e pede 
 
 Sua pergunta e as mensagens necessárias para respondê-la são enviadas à OpenAI. O mesmo acontece com o conteúdo que ela lê para revisões, resumos e rascunhos quando **Também para o trabalho que ela faz por conta própria** está ativado. Uma pergunta feita à sua Machine por alguém da sua família nunca usa esse acesso.
 
-Você entra pela própria página do ChatGPT. No app da The Machine, no celular ou computador, e no computador em que sua Machine funciona, o acesso é feito automaticamente quando você volta. Em outro navegador, você copia um endereço no fim do processo: depois que você confirma, aparece uma página que não abre. Copie o endereço dela e cole na janela que está aguardando. Fechou a página? **Mostrar**, em **Configurações**, **Modelo**, abre de novo.
+A entrada na conta acontece na própria página do ChatGPT. No app da The Machine, no celular ou computador, e no computador em que sua Machine funciona, você volta com a sessão iniciada automaticamente.
+
+Em outro navegador, toque em **Abrir no app da The Machine** e entre por lá. Não tem o app neste dispositivo? **Colar um endereço**: depois que você confirmar, será exibida uma página que não abre. Copie o endereço e cole na janela que está aguardando. Fechou a janela? **Mostrar**, em **Configurações**, **Modelo**, abre novamente.
 
 O acesso fica salvo somente no computador ou servidor em que sua Machine funciona. Depois que você entrar, poderá ver esse acesso e sair da conta em qualquer dispositivo.
 

@@ -6,7 +6,7 @@ covers:
 code: machine/export/moving.py
 site: Cancel subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
-translated: 2bdd6fe5b3e82eae
+translated: 89a9295a984b6d33
 ---
 ## Cancelar
 
@@ -24,3 +24,5 @@ Seus dados ficam guardados por {grace_days} dias para que você possa exportá-l
 Em **Configurações** › **Conta**, toque em **Excluir conta**, digite DELETE ou seu e-mail e toque em **Apagar tudo agora**. Isso encerra sua assinatura, faz sua Machine esquecer seus logins do Google e da Microsoft e exclui sua Machine, os backups dela e todos os seus dados. Não é possível desfazer essa ação.
 
 Se você não tiver uma Machine hospedada, o botão será **Excluir minha conta**. Uma Machine no seu próprio computador permanece como está.
+
+Quer remover os dados de apenas uma conexão? Consulte [Remover uma](connections.md#remove-one).

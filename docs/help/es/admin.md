@@ -3,9 +3,9 @@ title: Papeleo
 area: graph
 summary: Lo que has pedido, lo que aún puedes devolver, lo que está en garantía, tus suscripciones y contratos y todas tus compras, a partir de tu correo.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: f7fa58c381e90dcb
+translated: c02c7d4ccaf50ac2
 ---
 **Papeleo** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
 
@@ -66,10 +66,6 @@ Si tienes una o varias empresas, la lista se divide según quién paga: cada emp
 Cada grupo muestra un coste anual aproximado. Solo se tienen en cuenta los pagos periódicos con un precio conocido. Se excluyen las facturas cuyo importe cambia cada vez y las líneas cuyo periodo o precio no está claro; el total indica cuántas hay. Las facturas que envías a tus clientes no aparecen en la lista.
 
 Las suscripciones que terminan o dejan de cobrarte desaparecen de la lista por sí solas.
-
-## Lo que se acerca
-
-Encima de tus tareas, aparece una línea discreta con lo que vence pronto: el último día para devolver algo (tres días antes), un justificante o el último día para cancelar (dos semanas antes), o una revisión (un mes antes). La fecha de fin de una garantía solo aparece mientras haya una tarea abierta sobre ese producto. Aparecen como máximo dos líneas al día, una sola vez cada una. No son tareas y nunca envían notificaciones. Pulsa una para abrirla aquí o ✕ para cerrarla.
 
 ## Si algo no está bien
 

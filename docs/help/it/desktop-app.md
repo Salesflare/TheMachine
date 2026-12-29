@@ -5,7 +5,7 @@ summary: The Machine su Windows, Mac e Linux: la tua dashboard in una finestra t
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: d98c31a0cac83a2a
+translated: c501e97d87459507
 ---
 L’app desktop apre la tua dashboard in una finestra tutta sua. Un piccolo robot sta in un angolo dello schermo: fai clic per aggiungere un’attività, chiedere informazioni sui messaggi o vedere cosa c’è per te. È un prototipo.
 
@@ -53,7 +53,7 @@ Anche accanto all’AppImage Linux e al .deb trovi una firma (con lo stesso nome
 
 Al primo avvio, si apre la finestra di accesso. Per una Machine ospitata o una su The Machine Network, si apre il tuo account nel browser e poi si torna all’app. Per una Machine self-hosted serve il suo indirizzo, da un computer sulla tua rete Tailscale. Sul computer che ospita la tua Machine (Linux o macOS), l’app accede automaticamente, senza Tailscale.
 
-Una pagina della tua Machine può portare l’app in primo piano con un link dedicato, `computer.themachine.desktop://open`. Il link apre solo l’app o una delle tue attività al suo interno.
+Una pagina della tua Machine può portare l’app in primo piano tramite un link dedicato, `computer.themachine.desktop://open`. Il link apre solo l’app, una delle tue attività o un accesso che stavi configurando.
 
 Se, su un computer dove usi l’app desktop, **Open in The Machine** o **Chat** su un’attività in Todoist, Microsoft To Do o Google Tasks si apre nel browser, la pagina ti chiede **Aprire questa attività nell’app desktop?**. **Apri** la apre nell’app. Puoi continuare a usare anche la pagina del browser.
 

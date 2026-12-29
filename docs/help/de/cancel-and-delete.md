@@ -6,7 +6,7 @@ covers:
 code: machine/export/moving.py
 site: Cancel subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
-translated: 2bdd6fe5b3e82eae
+translated: 89a9295a984b6d33
 ---
 ## Kündigen
 
@@ -24,3 +24,5 @@ Deine Daten werden {grace_days} Tage lang aufbewahrt, damit du sie exportieren k
 Wähle unter **Einstellungen** › **Konto** die Option **Konto löschen**, gib DELETE oder deine E-Mail-Adresse ein und wähle **Alles jetzt löschen**. Dadurch wird dein Abo beendet, deine Machine meldet sich von Google und Microsoft ab und deine Machine, ihre Backups und alle ihre Daten werden gelöscht. Das lässt sich nicht rückgängig machen.
 
 Ohne gehostete Machine heißt die Schaltfläche **Mein Konto löschen**. Eine Machine auf deinem eigenen Computer bleibt unverändert.
+
+Nur die Daten einer Verbindung löschen? Sieh dir [Eine Verbindung entfernen](connections.md#remove-one) an.

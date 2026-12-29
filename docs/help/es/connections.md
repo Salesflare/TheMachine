@@ -5,7 +5,7 @@ summary: Tus fuentes en un mismo sitio: cómo funciona cada una, cómo añadir o
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 08d73323e9a98cd9
+translated: f100e11c54c5b6e7
 ---
 ## Cómo funcionan
 
@@ -83,11 +83,23 @@ Si desactivas el primer interruptor, la fuente deja de sincronizarse. Si desacti
 
 ## Quitar una fuente
 
-Abre la fuente, pulsa **Detalles** y luego **Desconectar**. Dejará de leer. Lo que ya haya importado se conserva.
+Abre la fuente, **Detalles** y luego **Desconectar**. Dejará de leerla. Lo que ya haya importado se conserva. Hay dos excepciones, que también se indican en la ventana: las notas de una bóveda de Obsidian se eliminan de tu Machine, igual que la copia que guarda de tus chats de Telegram o Signal.
 
-En una Machine alojada, Google Meet, Google Tasks, Slack, Zoom, Stripe y Salesforce tardan uno o dos minutos en desconectarse. Si una cuenta de Google o Microsoft se comparte entre varias conexiones, verás **Desconectar ↗**, que abre la página de configuración. En Google Docs, Microsoft OneDrive, Teams y To Do verás **Quitar ↗**, que abre la fila correspondiente.
+Para eliminar también esos datos, elige **Desconectar y eliminar sus datos** o, más adelante, **Eliminar datos** en **Desconectado hace poco**. Primero te indica cuántos mensajes y tareas se eliminarán. Una tarea que también dependa de otra conexión o que hayas creado tú conserva el título y los archivos que añadiste. Se eliminan el texto, el borrador y los resultados, pero se conserva un borrador que hayas modificado o aprobado.
 
-**Desconectado hace poco** muestra las cuentas de Google, Microsoft, Zoom, Slack, Stripe y Salesforce que has quitado en los últimos 30 días, y cuándo las quitaste. Hasta que el servicio lo confirme, aparecerá como pendiente y se seguirá intentando. Una cuenta de Google aparece una sola vez, aunque Google Meet o Docs tuviera su propio inicio de sesión. Cada cuenta aparece en su propio tipo: una cuenta de Google o Microsoft en **Correo**, y Slack en **Chat**.
+Lo aprendido se conserva si también lo has dicho en otro sitio: en otra tarea, en un chat o en un mensaje que siga ahí. Google Docs que se lean con una cuenta de Gmail dejan de hacerlo al desconectarla, pero conservan lo que ya importaron hasta que elijas **Eliminar datos** también para ellos.
+
+Nada cambia en la cuenta ni en lo que hayas compartido con un Fleet de trabajo. Una copia de seguridad se conserva en tu Machine durante 7 días y después también se elimina.
+
+Las copias de seguridad anteriores aún contienen esos datos: si restauras una, vuelven a aparecer y se eliminan otra vez cuando se haga la siguiente copia de seguridad nocturna. Si vuelves a conectar la cuenta, se volverán a leer los últimos días.
+
+Si hay muchos mensajes, puede tardar una hora. Tu Machine sigue trabajando y continúa después de reiniciarse.
+
+En una Machine alojada, desconectar Google Meet, Google Tasks, Slack, Zoom, Stripe o Salesforce tarda uno o dos minutos. Para una cuenta de Google o Microsoft, que pueden compartir varias conexiones, aparece **Desconectar ↗**, que abre la página de configuración. Google Docs, Microsoft OneDrive, Teams y Microsoft To Do muestran **Quitar ↗**, que abre su propia fila en esa página.
+
+**Desconectado hace poco** muestra las conexiones cuyos datos siguen aquí y las cuentas de Google, Microsoft, Zoom, Slack, Stripe y Salesforce que eliminaste en los últimos 30 días.
+
+Hasta que el servicio lo confirme, aparece como Pendiente y se sigue intentando. Una cuenta de Google aparece una sola vez, aunque Google Meet o Google Docs tuvieran un inicio de sesión propio. Cada una aparece bajo su propio tipo: una cuenta de Google o Microsoft en **Correo**, y Slack en **Chat**.
 
 ## Inicios de sesión guardados
 

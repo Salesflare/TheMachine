@@ -5,7 +5,7 @@ summary: Le tue chat WhatsApp, lette come dispositivo collegato. Le risposte par
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: 23247c0d63f6cc38
+translated: 31b7e030be9a38ba
 ---
 ## Cosa legge
 
@@ -100,7 +100,7 @@ Se qualcuno nasconde la propria immagine alle persone che non ha salvato, vengon
 ## Rimuovere WhatsApp
 
 - Su una Machine ospitata: premi **Rimuovi** accanto a WhatsApp nella pagina di configurazione. La tua Machine si scollega ed elimina i dati conservati per WhatsApp.
-- Sul tuo computer: apri **Connessioni**, scegli WhatsApp, poi **Dettagli** e **Disconnetti**. Scollega WhatsApp anche dal telefono.
+- Sul tuo computer: apri **Connessioni**, WhatsApp, **Dettagli**, poi **Disconnetti**. Le chat conservate dalla tua Machine restano finché non scegli **Disconnetti ed elimina i suoi dati** o [Elimina dati](connections.md#remove-one). Poi scollega la Machine anche dal telefono.
 
 ## Scollegare WhatsApp
 

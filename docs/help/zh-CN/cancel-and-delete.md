@@ -6,7 +6,7 @@ covers:
 code: machine/export/moving.py
 site: Cancel subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
-translated: 2bdd6fe5b3e82eae
+translated: 89a9295a984b6d33
 ---
 ## 取消
 
@@ -24,3 +24,5 @@ translated: 2bdd6fe5b3e82eae
 在**设置**>**账号**中点击**删除账号**，输入DELETE或你的邮箱地址，然后点击**立即清除所有内容**。这会结束你的订阅，让你的Machine退出Google和Microsoft账号，并删除你的Machine、备份和所有数据。此操作无法撤销。
 
 如果没有托管的Machine，按钮会显示为**删除我的账号**。你自己电脑上的Machine会保持原样。
+
+只想删除一个连接的数据？请参阅[移除单个连接](connections.md#remove-one)。
