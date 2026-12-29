@@ -501,7 +501,7 @@ class StoreCore:
             for column in ['origin', 'owner_words', 'title_suggested', 'merge_offer']:
                 if column not in columns:
                     db.execute('ALTER TABLE suggestions ADD COLUMN ' + column + ' TEXT')
-            if 'title_source' not in columns:  # 'auto': written by The Machine and kept current; 'user': the owner named it
+            if 'title_source' not in columns:  # 'auto': written by The Machine and kept current; 'user': the owner named it; 'picture': read from its picture (picture_fill)
                 db.execute("ALTER TABLE suggestions ADD COLUMN title_source TEXT NOT NULL DEFAULT 'auto'")
             if 'kind' not in {r['name'] for r in db.execute('PRAGMA table_info(facts)')}:
                 db.execute("ALTER TABLE facts ADD COLUMN kind TEXT NOT NULL DEFAULT 'fact'")

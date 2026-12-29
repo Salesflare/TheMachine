@@ -845,6 +845,8 @@ class StatusApp:
             result['living_pages'] = True
         if self.admin_on():
             result['admin_page'] = True
+        if feature_flags.on(self.config, 'screenshot_todos'):
+            result['screenshot_todos'] = True
         if feature_flags.on(self.config, 'robot_at_work'):
             result['robot_at_work'] = True
             if feature_flags.on(self.config, 'robot_moods'):

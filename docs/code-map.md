@@ -162,6 +162,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     the owner's picks (`memory_import_prompt`, `memory_import_review`, `memory_import_save`).
   - `machine/app/meet.py` (`MeetApp`): scheduling between Machines: the review's meeting request, the other side's to-do, Book it
     as a calendar write with the invite, and the setting (`MEET_ACTIONS`).
+  - `machine/app/picture_reads.py` (`PictureReadsApp`): a picture added to New to-do, read once while the form is open or after
+    (flag `screenshot_todos`, off); its prompt, and what is left out of the answer: `machine/ai/picture_todo.py`
   - `machine/app/whatsapp_images.py` (`WhatsAppImagesApp`): Read photos and voice notes on a WhatsApp connection and the worker
     that downloads and reads each photo and writes each voice note down.
   - `machine/app/routines.py` (`RoutinesApp`): routines, work The Machine does on its own on a rhythm: the Routines page's

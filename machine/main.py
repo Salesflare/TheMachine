@@ -179,6 +179,7 @@ from machine.sources.reading import credential, owner_credential
 from machine.app.support import SupportApp
 from timeutil import now, set_timezone, set_work_hours, zone_name
 from machine.app.whatsapp_images import WhatsAppImagesApp
+from machine.app.picture_reads import PictureReadsApp
 
 LAYER = 4
 
@@ -200,7 +201,7 @@ APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
 APP_MIXINS += (PrepContextApp, StartLookupsApp, StartRelatedApp, OneTurnApp, OneTurnChangeApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, OwnAiApp, ToolSignInsApp, TelegramOwnApp)
 APP_MIXINS += (ServeApp,)
-APP_MIXINS += (NewCardsApp,)
+APP_MIXINS += (NewCardsApp, PictureReadsApp)
 APP_MIXINS += (MailApp,)
 APP_MIXINS += (SyncApp,)
 APP_MIXINS += (ActionRunsApp, SendLaterApp)
