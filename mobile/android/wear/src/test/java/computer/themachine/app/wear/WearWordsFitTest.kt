@@ -41,7 +41,7 @@ class WearWordsFitTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val recording = RecordingUiState.Recording("rec1", 0L, "2026-12-07T10:00:00Z")
-    private val talk = LiveTalkUiState.Live(main = true, todoId = "a1b2c3d4e5f60708", todoTitle = "Sam", elapsedSecs = 72, limitSecs = 1800, warnSecs = 1740, typing = true, opensOnPhone = true)
+    private val talk = LiveTalkUiState.Live(main = true, todoId = "a1b2c3d4e5f60708", todoTitle = "Sam", elapsedSecs = 72, limitSecs = 1800, warnSecs = 1740, typing = true)
 
     @Composable
     private fun Home(listen: ListenState = ListenState.OFF, recording: RecordingUiState = RecordingUiState.Idle, connected: Boolean = true, count: Int = 3) = HomeScreen(

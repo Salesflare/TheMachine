@@ -178,7 +178,6 @@
     <string name="talk_typed">입력함</string>
     <string name="talk_say_aloud">보내려면 소리 내어 네라고 말해 주세요.</string>
     <string name="talk_not_passed_on">전달되지 않았어요. 다시 시도해 주세요.</string>
-    <string name="talk_on_phone">휴대폰에서 계속</string>
     <string name="talk_on_phone_done">휴대폰에서 열었어요</string>
     <string name="talk_step_look">찾아보는 중</string>
     <string name="talk_step_calendar">캘린더 확인 중</string>

@@ -178,7 +178,6 @@
     <string name="talk_typed">已输入</string>
     <string name="talk_say_aloud">请大声说“是”来发送。</string>
     <string name="talk_not_passed_on">未传达，请重试。</string>
-    <string name="talk_on_phone">在手机上继续</string>
     <string name="talk_on_phone_done">已在手机上打开</string>
     <string name="talk_step_look">正在查找</string>
     <string name="talk_step_calendar">正在查看日历</string>

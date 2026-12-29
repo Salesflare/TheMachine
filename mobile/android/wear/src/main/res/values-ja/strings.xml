@@ -179,7 +179,6 @@
     <string name="talk_typed">入力した内容</string>
     <string name="talk_say_aloud">送信するには「はい」と声に出してください。</string>
     <string name="talk_not_passed_on">伝わりませんでした。もう一度お試しください。</string>
-    <string name="talk_on_phone">スマートフォンで続ける</string>
     <string name="talk_on_phone_done">スマートフォンで開きました</string>
     <string name="talk_step_look">調べています</string>
     <string name="talk_step_calendar">カレンダーを確認中</string>

@@ -55,9 +55,8 @@ sealed class LiveTalkUiState {
         val audioOutputBluetooth: Boolean = false,
         /** The channel to the phone dropped; the Talk goes on on the Machine while the watch gets it back. */
         val reconnecting: Boolean = false,
-        /** The Machine takes typed words, and the phone app opens a to-do's chat. */
+        /** The Machine takes typed words. */
         val typing: Boolean = false,
-        val opensOnPhone: Boolean = false,
         /** The Machine has the robot's moods on (robot_moods), and the owner is speaking. */
         val moods: Boolean = false,
         val heard: Boolean = false,
@@ -95,7 +94,6 @@ data class PhoneTalkStateUpdate(
     val perUse: Boolean = false,
     val undo: TalkUndoState? = null,
     val typing: Boolean = false,
-    val opensOnPhone: Boolean = false,
     val moods: Boolean = false,
     val heard: Boolean = false,
     val error: String = "",
@@ -171,7 +169,6 @@ object LiveTalkLogic {
                     startedElapsedMs = started,
                     audioOutputBluetooth = bluetoothOut,
                     typing = update.typing,
-                    opensOnPhone = update.opensOnPhone,
                     moods = update.moods,
                     heard = update.heard,
                 )

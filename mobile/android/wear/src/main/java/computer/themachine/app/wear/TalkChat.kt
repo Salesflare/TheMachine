@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -92,7 +92,6 @@ class TalkChatActions(
     val onEnd: () -> Unit = {},
     val onUndo: () -> Unit = {},
     val onType: () -> Unit = {},
-    val onOnPhone: () -> Unit = {},
     val onAgain: () -> Unit = {},
     val onTodos: () -> Unit = {},
     val onListenStop: () -> Unit = {},
@@ -140,23 +139,21 @@ internal fun TalkChatScreen(
         doing.isNotEmpty() -> stepText(doing) to WearColors.Primary
         else -> "" to WearColors.OnSurfaceDim
     }
-    // What stays at the bottom: the robot and the buttons, a line above them while there is something to say, and Undo
+    // What stays at the bottom: the robot and the buttons, room for a line above them, and Undo. That room is there without a
+    // line too: the words never move because somebody starts or stops speaking, or something is looked up
     // The robot in the middle, what he does above him, one button on each side
     val r = w / 2f
     val far = r - button / 2f - 4f
     val y = far * 0.66f
     val x = far * 0.75f
     val density = LocalDensity.current
-    var statusHeight by remember { mutableIntStateOf(0) }
     val statusBottom = if (counting) r * 0.78f + 26f else r - y + button / 2f + 2f
-    val foot = if (status.isEmpty()) (w * 0.35f).dp else statusBottom.dp + maxOf(with(density) { statusHeight.toDp() }, 16.dp) + 2.dp
+    val foot = if (live == null) (w * 0.35f).dp else statusBottom.dp + with(density) { MaterialTheme.typography.labelSmall.lineHeight.toDp() } + 2.dp
     val running = recording != null || listenState != ListenState.OFF
     val top = if (running) maxOf(w * 0.3f, 67f) else maxOf(w * 0.15f, 36f)
     val list = rememberLazyListState()
-    // Not while the voice speaks or a line says what goes on: a small watch needs the room for the words
-    val onPhone = live != null && live.opensOnPhone && live.todoId.isNotEmpty() && !talking && status.isEmpty() && look == WordsLook.FULL
     // What comes in at the bottom stays in view, unless the owner scrolled up to read
-    LaunchedEffect(words.lines.size, onPhone, endedNote) { if (list.firstVisibleItemIndex <= 2) list.scrollToItem(0) }
+    LaunchedEffect(words.lines.size, endedNote) { if (list.firstVisibleItemIndex <= 2) list.scrollToItem(0) }
     // Whoever looks again sees the newest line, wherever they had scrolled
     LaunchedEffect(look) { list.scrollToItem(0) }
     val focus = remember { FocusRequester() }
@@ -180,7 +177,6 @@ internal fun TalkChatScreen(
             ) {
                 if (live == null && endedNote.isNotEmpty()) item(key = "ended") { Note(endedNote) }
                 if (wordsVisible) {
-                    if (onPhone) item(key = "phone") { OnPhone(actions.onOnPhone) }
                     items(words.lines.size, key = { words.lines[words.lines.size - 1 - it].key }) { TalkRow(words.lines[words.lines.size - 1 - it], w) }
                     // Before the first words, and with an older phone app or Machine, which sends none: what it is about
                     if (words.lines.isEmpty() && live != null) item(key = "about") {
@@ -191,7 +187,7 @@ internal fun TalkChatScreen(
             // The words go away under the clock instead of being cut
             Box(Modifier.align(Alignment.TopCenter).padding(top = top.dp).fillMaxWidth().height((w * 0.05f).dp).background(Brush.verticalGradient(listOf(Color.Black, Color.Transparent))))
             Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (dim && live != null) Text(clockNow(live.elapsedSecs),color = WearColors.OnSurface, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 11.dp))
+                if (dim && live != null) Text(clockNow(live.elapsedSecs), color = WearColors.OnSurface, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 11.dp))
                 else if (live != null) EndPill(live, near, actions.onEnd) else Text(
                     stringResource(R.string.talk_ended), color = WearColors.OnSurfaceDim, style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(top = 11.dp).widthIn(max = (w * 0.6f).dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -210,8 +206,7 @@ internal fun TalkChatScreen(
             }
             if (status.isNotEmpty()) Text(
                 status, color = statusColor, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                onTextLayout = { statusHeight = it.size.height },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = statusBottom.dp).widthIn(max = (w * 0.76f).dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = statusBottom.dp).widthIn(max = (w * 0.76f).dp).background(WearColors.Background), // a second line goes over the words
             )
             if (counting) {
                 Row(
@@ -236,7 +231,7 @@ internal fun TalkChatScreen(
                     )
                 }
             }
-            val place = Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp)
+            val place = Modifier.testTag("robot").align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp)
             var moods by remember { mutableStateOf(false) } // the same robot once Talk ended
             if (live != null && live.moods != moods) moods = live.moods
             if (moods) MoodRobot(TalkMood.of(live, talking, doing), moves = live != null && look == WordsLook.FULL, place.size((w * 0.236f).dp, (w * 0.224f).dp))
@@ -350,15 +345,6 @@ private fun stepText(doing: String): String = stringResource(
 @Composable
 internal fun Note(text: String) {
     Text(text, color = WearColors.OnSurfaceDim, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 8.dp))
-}
-
-@Composable
-private fun OnPhone(onClick: () -> Unit) {
-    Row(Modifier.clip(CircleShape).clickable(onClick = onClick).heightIn(min = 34.dp).padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-        FitText(stringResource(R.string.talk_on_phone), color = WearColors.Primary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f, fill = false))
-        Spacer(Modifier.width(5.dp))
-        Text("\u203A", color = WearColors.Primary, style = MaterialTheme.typography.titleSmall)
-    }
 }
 
 @Composable

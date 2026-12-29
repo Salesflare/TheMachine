@@ -275,7 +275,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
                     val msg = obj.optString("error", "").ifBlank { "Talk live couldn't start. Try again." }
                     callbacks?.onError(msg)
                 } else {
-                    val out = JSONObject(obj.toString()).put("op", "state").put("opens", true) // the app opens a to-do's chat from the watch (AppLink)
+                    val out = JSONObject(obj.toString()).put("op", "state")
                     callbacks?.onStateJson(out.toString())
                 }
             }

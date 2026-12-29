@@ -186,7 +186,6 @@
     <string name="talk_typed">Digitado</string>
     <string name="talk_say_aloud">Diga sim em voz alta para enviar.</string>
     <string name="talk_not_passed_on">Não foi passado. Tente de novo.</string>
-    <string name="talk_on_phone">Continuar no celular</string>
     <string name="talk_on_phone_done">Aberto no seu celular</string>
     <string name="talk_step_look">Procurando</string>
     <string name="talk_step_calendar">Vendo a agenda</string>
