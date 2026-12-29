@@ -20,3 +20,22 @@ Neither looks in older mail: a question from a connected AI is answered from wha
 
 `trigger.py` checks which tool an AI starts with, from the server's own instructions and tool list: `ask` for 11 of 12 open questions
 (Luna) and 12 of 12 (Sol), and never for the 12 others.
+
+`open_with.py` asks the same question again and again, as one answer says little: what is still open with someone, and what was
+promised. 2026-12-29, GPT-6 Luna without thinking, as Included AI runs it, on a made-up Machine. Before is one round, after is two.
+
+| What is there | Messages | Right before | Right after |
+| --- | --- | --- | --- |
+| An open to-do and promise | off | 19 of 20 | 40 of 40 |
+| | on | 14 of 20 | 40 of 40 |
+| The reply drafted and not sent, its promise marked done | off | 2 of 20 | 40 of 40 |
+| | on | 2 of 20 | 40 of 40 |
+| Promises both ways | off | 20 of 20 | 40 of 40 |
+| A mail that was sent, and a new draft | off | 0 of 10 | 20 of 20 |
+| | on | 1 of 10 | 20 of 20 |
+| The company is also the name of a mailbox | off | 8 of 10 | 20 of 20 |
+| | on | 8 of 10 | 20 of 20 |
+| Nothing: "found nothing" is right | off | 10 of 10 | 20 of 20 |
+| | on | 10 of 10 | 19 of 20 |
+
+The one after that is not right told of someone else's mail first, then said it doesn't know who they asked about.

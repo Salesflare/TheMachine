@@ -129,6 +129,11 @@ def _closed_on_todo(db, row, card):
     return d['created_at'] if d else row['updated_at'], _by((d['actor'] or decision_rows.named(d['source'], d['id'])[0]) if d else None), why
 
 
+def kept_note(page):
+    """What a page of settled promises says with it when one was kept: done is no send."""
+    return {'note': 'Kept means it was marked done. That does not show that a message was sent: `draft` of its to-do does.'} if any(p['outcome'] == 'kept' for p in page) else {}
+
+
 def settled(db, rules, visible, direction=None, event_ids=None, skip=(), days=SETTLED_DAYS, limit=PERSON_SETTLED, offset=0):
     """(promises settled in the last days, the latest first, this page of them; how many there are): what list_promises
     gives, plus outcome, settled_at, who settled it and, with Messages on, how. visible: whether this connection sees a

@@ -26,6 +26,9 @@ NAME_CHARS = 60    # of each one's name there
 TOLD = 4           # connections whose state goes to the answer: more than that, only what doesn't read well
 ADDRESS = re.compile(r'[^\s<>"\'(),;:]+@[^\s<>"\'(),;:]+\.[^\s<>"\'(),;:.?!]+')
 MESSAGE_SERVICES = frozenset(own_addresses.MAIL_SERVICES) | {KINDS[k]['service'] for k in graph.MESSAGE_KINDS if KINDS.get(k, {}).get('service')}
+# What a mailbox or chat account is called by its kind, also one this app doesn't connect
+KIND_WORDS = re.compile(r'\b(?:' + '|'.join(sorted({re.escape(n.casefold()) for k in KINDS.values() if (n := names.service_name(k.get('service')))}
+                                                 | {r'\w*mail', 'mailbox', 'inbox', 'yahoo', 'hotmail', 'icloud', 'proton', 'aol'})) + r')\b')
 CATCHING_UP = 'that read did not get to the end yet, so some messages of the last hours or days can be missing here'
 
 
@@ -89,7 +92,10 @@ def resolve(app, db, plan, found, area, question):
     can_read = {a['id'] for a in own(config)}
     ids, missing, elsewhere, other, outside = [], [], [], [], []
     addresses, words = [], []
-    for pick in plan.get('connections') or ():
+    picks, works = plan.get('connections') or (), _orgs(app, db, plan) if plan.get('connections') else []
+    if _company(works, plan, said) or _made_up(plan, said, found):
+        picks = ()
+    for pick in picks:
         if isinstance(pick, int):
             if 1 <= pick <= len(found):
                 ids.append(found[pick - 1]['id'])
@@ -125,7 +131,7 @@ def resolve(app, db, plan, found, area, question):
             ids += same
         elif area and any(a['id'] not in in_view for a in own(config)):
             outside.append(w)
-        elif len(found) < LISTED and not _known(config, w) and not _theirs(app, db, plan, w):
+        elif len(found) < LISTED and not _known(config, w) and not _theirs(works, w):
             missing.append(w)
     ids = list(dict.fromkeys(ids))
     if not (ids or missing or elsewhere or other or outside):
@@ -136,11 +142,43 @@ def resolve(app, db, plan, found, area, question):
     return {'ids': ids, 'names': [called[i] for i in ids if i in called], 'missing': missing, 'elsewhere': elsewhere, 'other': other, 'outside': outside}
 
 
-def _theirs(app, db, plan, words):
-    """Whether that place is where the person asked about works ("Mila at Northwind Analytics"), and no mailbox: their organization goes by it."""
-    plain = lambda text: ''.join(re.findall(r'\w', str(text or ''))).casefold()
+def _plain(text):
+    return ''.join(re.findall(r'\w', str(text or ''))).casefold()
+
+
+def _orgs(app, db, plan):
+    """The names of where the person asked about works."""
     orgs = [app.search_ask_org(db, row) for row, _, _ in app.search_ask_people(db, plan['person'])[:TOLD]] if plan.get('person') else []
-    return any(o and plain(words) in (plain(o['name']), plain(o['id'].removeprefix('org:').split('.')[0])) for o in orgs)
+    return [n for o in orgs if o for n in (o['name'], o['id'].removeprefix('org:').split('.')[0]) if len(_plain(n)) > 2]
+
+
+def _beside(said, person, words):
+    """Whether the question has these words right at that person's name: "Mila at Northwind", "Mila (Northwind)", "Northwinds Mila"."""
+    text, who, place = _plain(said), re.escape(_plain(person)), re.escape(_plain(words))
+    return bool(who and place and re.search(f'{who}.{{0,6}}{place}|{place}.{{0,4}}{who}', text))
+
+
+def _theirs(works, words):
+    """Whether that place is where the person asked about works, and no mailbox: their organization goes by it, with or without the small
+    word before it."""
+    place = _plain(words)
+    return any((place.startswith(o) or place.endswith(o)) and len(place) - len(o) <= 4 for o in map(_plain, works))
+
+
+def _made_up(plan, said, found):
+    """Whether the plan names a place the question never says ("my mail", for one about a promise): its promises were then not read. Only when it
+    picked every mailbox for a person, so it narrows nothing: a plan can also say the place in another language than the question."""
+    where, picks = (plan.get('where') or '').casefold(), plan.get('connections') or ()
+    return bool(where and plan.get('person')) and {n for n, c in enumerate(found, 1) if c['mail']} <= {p for p in picks if isinstance(p, int)} and not any(w in said for w in re.findall(r'\w{4,}', where) or [where])
+
+
+def _company(works, plan, said):
+    """Whether the place the plan names stands right at the person's name ("Mila at Northwind Analytics") and is where they work, or, when it
+    is none of the numbered connections, no kind of mailbox or chat account: then nothing is asked about a connection, also when one has that name. Left as one, a question about
+    Mila had nothing read (2026-12-29)."""
+    where = plan.get('where') or ''
+    listed = any(isinstance(p, int) for p in plan.get('connections') or ())
+    return bool(plan.get('person') and where) and _beside(said, plan['person'], where) and (_theirs(works, where) or not listed and not KIND_WORDS.search(where.casefold()))
 
 
 def health(view, account, t, tz):

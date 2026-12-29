@@ -291,7 +291,7 @@ def parse_plan(text, today=None):
     picks = picks or [w for w in where.split() if '@' in w]  # an address it named and did not number
     picks = [int(c) if str(c).strip().isdecimal() else ' '.join(str(c).split())[:80] for c in picks[:PICKS] if isinstance(c, (int, str)) and not isinstance(c, bool)]
     return {**({'bought': wanted} if (wanted := _bought(got.get('bought'))) else {}), 'question': got.get('question') is not False, 'person': person, 'said_by': said if person or said == 'owner' and (picks or ago) else 'both',
-            'start': start, 'end': end, 'ago': ago, 'day': None if ago or start else 'birthday' if got.get('day') == 'birthday' else _day(got.get('day')), 'about': ' '.join(str(got.get('about') or '').split())[:120], 'connections': [c for c in picks if c != ''],
+            'start': start, 'end': end, 'ago': ago, 'day': None if ago or start else 'birthday' if got.get('day') == 'birthday' else _day(got.get('day')), 'about': ' '.join(str(got.get('about') or '').split())[:120], 'connections': [c for c in picks if c != ''], 'where': ' '.join(where.split())[:80] if picks else '',
             'words': list(dict.fromkeys(' '.join(w.split())[:30] for w in got['words'][:WORDS] if isinstance(w, str) and w.strip())) if isinstance(got.get('words'), list) and got.get('about') else [],
             'signs': list(dict.fromkeys(' '.join(s.split())[:30] for s in got['signs'][:SIGNS] if isinstance(s, str) and s.strip())) if isinstance(got.get('signs'), list) else [],
             'web': got.get('web') if got.get('web') in WEB else None, 'older': got.get('app') is not True, 'relation': (relation := bool(person) and got.get('called') == 'relation'),
@@ -749,7 +749,10 @@ def plan(question, run, today, lang='en', connections=(), before=(), browsing=Fa
     question = clean_question(question)
     if not counted and limited():
         raise Unavailable('limit')
-    read = parse_plan(run(plan_prompt(question, today, lang, connections, before, browsing, refers, labels, feasts, spoken, admin)), today)
+    asked = plan_prompt(question, today, lang, connections, before, browsing, refers, labels, feasts, spoken, admin)
+    read = parse_plan(said := run(asked), today)
+    if read is None and '{' in str(said or ''):  # broken JSON, now and then from a small model: without a plan nobody knows who it is about
+        read = parse_plan(run(asked), today)
     if read and not browsing:
         read['web'] = None
     return read
