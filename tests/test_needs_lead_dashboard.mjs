@@ -54,6 +54,10 @@ try{
   assert.deepEqual(await lead('send'),['Review and send to Noor']);
   assert.deepEqual(await lead('mate'),['Check in now']);
   for(const id of ['errand','visit','read','send','mate','gone'])assert.equal(await page.locator(`#task-${id} [data-choice="answer"]`).count(),0,id);
+  // What it needs is said once: a line that only repeats the title is left out, its chip stays
+  assert.equal(await page.locator('#task-visit .status-line').count(),0);
+  assert.equal(await page.locator('#task-visit .card-badges .chip').first().textContent(),'Needs you');
+  assert.equal(await page.locator('#task-errand .status-line').textContent(),'Pay the deposit in your bank.');
   // The row fits, on one line under the lead
   assert.ok(await page.locator('#task-say .actions').evaluate(a=>[...a.children].every(c=>c.getBoundingClientRect().right<=a.closest('article').getBoundingClientRect().right+1)));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
