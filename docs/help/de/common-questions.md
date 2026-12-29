@@ -5,7 +5,7 @@ summary: Kurze Antworten auf häufige Fragen, auch wenn die Antwort lautet, dass
 covers:
 code: machine/app/mail.py, dashboard/shell-keys.js
 order: 20
-translated: e412bf254a5bd917
+translated: f3d8056d6402dec2
 ---
 ## Eine E-Mail später zu einer bestimmten Zeit senden
 
@@ -29,7 +29,7 @@ Klick bei allem, was du nicht sehen möchtest, auf **Nicht nötig** und wähle e
 
 ## Aufgaben aus einem Newsletter oder von einem Absender
 
-Sag es im Chat einer Aufgabe aus diesem Newsletter oder von diesem Absender, zum Beispiel: „Aus dieser Mailingliste brauche ich keine Aufgaben.“ Es wird **Im Gelernten gespeichert** angezeigt, und spätere Prüfungen richten sich danach. Unter **Lernen** findest du den Eintrag sowie **Bearbeiten** und **Entfernen**.
+Damit ein Newsletter keine Aufgaben mehr für dich erstellt, sag es im Chat zu einer seiner Aufgaben, zum Beispiel: „Aus diesem Newsletter brauche ich keine Aufgaben.“ Es erscheint **Im Gelernten gespeichert**, und künftige Prüfungen berücksichtigen das. Unter **Lernen** findest du den Eintrag sowie **Bearbeiten** und **Entfernen**.
 
 Die E-Mails kommen weiterhin an. Wenn du auch das stoppen möchtest, bestell den Newsletter selbst ab oder nutze [Newsletter aufräumen](routines.md#templates).
 

@@ -3,10 +3,10 @@ title: 例行程序
 area: cards
 summary: 你的Machine按固定节奏自动处理的工作，例如每周一汇总未完成的商机。它只读取信息。
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: dc59f092f3dd9506
+translated: fa6e650f133e1c9e
 ---
 ## 创建例行程序
 
@@ -100,6 +100,28 @@ translated: dc59f092f3dd9506
 清理待办中的邮件不会发生任何变化，除非你在待办中确认，或在[对话](talk-live.md)中表示同意。点击发件人可以先阅读邮件：邮件会保持未读，且不会发生任何变化。打开新闻邮件会加载其中的图片。使用清理垃圾邮件时，网页图片会保持关闭，因此发件人无法知道你打开过邮件。
 
 你已经作出决定的发件人不会再次被询问。某天没有收到新闻邮件或垃圾邮件时，不会创建待办；这些待办也不会发送通知。
+
+### 收件箱清理
+
+目前仍在测试中，你可能还看不到。它会取代新闻邮件清理和清理垃圾邮件：用一个例行程序处理所有邮箱，并将所有邮件汇总到一个待办中。这个待办会放在个人区域，每一行都会标明**工作**或**个人**。
+
+卡片上有4个开关：**标记垃圾邮件**、**取消订阅新闻邮件**、**归档无需处理的邮件**和**阅读、总结后归档**。添加时，除了最后一项，其他开关都会开启。只读邮箱会注明这一点：你需要自己标记垃圾邮件，邮件也不会被归档。
+
+除非点击**保留**，否则每一行都会纳入清理，并说明列出的原因，例如“从未打开，本月12封”。你经常打开的新闻邮件会默认选中**保留**。点击一行即可阅读其中的邮件。垃圾邮件中的网页图片会保持关闭。
+
+开启**标记垃圾邮件**后，明显的垃圾邮件会像清理垃圾邮件一样自动移入垃圾邮件文件夹。卡片会将每封邮件列出30天，并提供**不是垃圾邮件**，方便你将邮件移回来。只有不确定是否为垃圾邮件的邮件才会放在待办中。
+
+其他邮件会先保留，直到点击**清理**。点击**撤销**可在一天内恢复所有操作，但退订除外，退订后无法撤销。待办未关闭时，新发现的邮件会继续添加到其中。待办最多显示25行，之后会继续显示其余邮件。
+
+**归档无需处理的邮件**会推荐你3天未读、且你很少打开其邮件的发件人所发来的新闻邮件和自动邮件。认识的人发来的邮件以及加了星标的邮件不会推荐。看起来像发票、安全通知、预订或问题的邮件也会排除。
+
+**阅读、总结后归档**适用于你平时会读、但还没来得及看的新闻邮件。每天最多8封，每封会在待办中用两行总结。
+
+对话中只要还有待处理事项，邮件就会留在收件箱：例如相关待办、尚未兑现的承诺、还没发出的回复，或你还没看过的较新消息。归档前会再次检查，相关行会注明邮件仍留在收件箱中。
+
+对垃圾邮件或新闻邮件点击**保留**后，就不会再推荐该发件人。对于归档推荐，点击三次后就不会再推荐。
+
+如果你之前使用过新闻邮件清理或清理垃圾邮件，它们会自动迁移，且只会开启各自原有的开关。你已经决定如何处理的发件人会保留原决定，已暂停的例行程序也会继续暂停。修改过描述的例行程序会保持原样，卡片上会显示**移到收件箱清理**。
 
 所有发件人都处理完毕后，待办会显示已完成，并提供**标记为已完成**。
 

@@ -3,10 +3,10 @@ title: 루틴
 area: cards
 summary: 내 Machine이 정해진 주기에 알아서 하는 작업이에요. 예를 들어 월요일마다 진행 중인 영업 건을 요약해요. 읽기만 해요.
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: dc59f092f3dd9506
+translated: fa6e650f133e1c9e
 ---
 ## 루틴 만들기
 
@@ -100,6 +100,28 @@ Gmail을 읽기 전용으로 연결한 경우, 호스팅된 Machine처럼 메일
 정리 할 일의 메일은 할 일에서 확인하거나 [대화](talk-live.md)에서 동의하기 전까지 바뀌지 않아요. 발신자를 탭해 메일을 먼저 읽어도 돼요. 메일은 읽지 않은 상태로 유지되고 아무것도 바뀌지 않아요. 뉴스레터를 열면 이미지가 불러와져요. 스팸 정리에서는 웹 이미지를 불러오지 않으므로 발신자는 메일을 열었는지 알 수 없어요.
 
 결정을 내린 발신자에 대해서는 다시 묻지 않아요. 뉴스레터나 스팸이 없는 날에는 할 일이 생기지 않고, 이 할 일들은 알림을 보내지 않아요.
+
+### 받은편지함 정리
+
+시험 중이라 아직 표시되지 않을 수 있어요. 뉴스레터 정리와 스팸 정리를 대체해요. 루틴 하나로 모든 메일함을 정리하고, 할 일 하나에 모아 보여 줘요. 할 일은 개인 영역에 표시되고, 각 행에는 **업무** 또는 **개인**이 표시돼요.
+
+카드에는 네 가지 스위치가 있어요. **스팸 처리**, **뉴스레터 구독 취소**, **확인할 필요 없는 이메일 보관**, **읽고 요약한 다음 보관**이에요. 추가하면 마지막 스위치를 제외한 나머지는 모두 켜져 있어요. 메일함이 읽기 전용이면 스위치에 그 점이 표시돼요. 직접 스팸으로 표시해야 하고, 메일은 보관되지 않아요.
+
+**유지**를 누르지 않은 메일은 모두 정리 대상이에요. “이번 달에 12번 열지 않음”처럼 메일이 포함된 이유가 표시돼요. 자주 여는 뉴스레터는 **유지**가 선택된 상태로 표시돼요. 행을 탭하면 해당 메일을 읽을 수 있어요. 스팸 메일의 웹 이미지는 불러오지 않아요.
+
+**스팸 처리**가 켜져 있으면 스팸 정리와 마찬가지로 명백한 스팸을 스팸함으로 자동 이동할 수 있어요. 카드에는 이동한 메일이 30일 동안 표시되고, **스팸 아님**을 누르면 받은편지함으로 돌려놓을 수 있어요. 확실하지 않은 스팸만 할 일에 표시돼요.
+
+나머지 메일은 **정리**를 누를 때까지 기다려요. **실행 취소**를 누르면 구독 취소한 메일을 제외한 모든 메일이 하루 동안 원래 위치로 돌아가요. 구독 취소는 되돌릴 수 없어요. 할 일이 열려 있는 동안 새로 찾은 메일도 같은 할 일에 추가돼요. 한 번에 최대 25개 행이 표시되고, 나머지는 그 뒤에 이어서 표시돼요.
+
+**확인할 필요 없는 이메일 보관**은 3일 동안 읽지 않은 상태로 둔 뉴스레터와 자동 발송 메일 중, 거의 열지 않는 발신자가 보낸 메일을 제안해요. 아는 사람에게서 온 메일이나 별표가 있는 메일은 제외해요. 청구서, 보안 알림, 예약 또는 질문처럼 보이는 메일도 제외해요.
+
+**읽고 요약한 다음 보관**은 읽을 예정이었지만 아직 읽지 못한 뉴스레터를 위한 기능이에요. 하루 최대 8개까지 할 일에 각각 두 줄로 요약해 보여 줘요.
+
+할 일, 약속, 아직 보내야 하는 답장, 또는 아직 확인하지 않은 새 메시지가 있는 대화는 받은편지함에 남아요. 보관하기 직전에 다시 확인하고, 보관하지 않은 메일은 행에 받은편지함에 남겨 뒀다고 표시돼요.
+
+스팸이나 뉴스레터에서 **유지**를 누르면 해당 발신자는 다시 제안되지 않아요. 보관의 경우에는 세 번 유지한 뒤에야 다시 제안되지 않아요.
+
+뉴스레터 정리나 스팸 정리를 사용 중이었다면 각 루틴의 스위치만 켠 채 자동으로 옮겨져요. 발신자에 대해 이미 내린 결정은 그대로 유지되고, 일시 중지한 루틴도 일시 중지 상태로 유지돼요. 문구를 바꾼 루틴은 그대로 유지되며, 카드에 **이쪽으로 옮기기**가 표시돼요.
 
 모든 발신자에 대해 결정을 내리면 할 일에 완료됐다고 표시되고 **완료로 표시**가 나타나요.
 

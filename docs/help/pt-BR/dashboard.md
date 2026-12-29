@@ -5,7 +5,7 @@ summary: Para que serve cada parte do painel, de Tarefas a Conexões.
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 3949bda2585d1a23
+translated: 38ab94460401c2f9
 ---
 ## Abas
 
@@ -61,6 +61,8 @@ Quando a tarefa de configuração é concluída ou fechada, ou depois de uma sem
 Por exemplo: o app para celular quando você recebe muitas tarefas, o app para relógio quando seu celular Android está conectado a um relógio Wear OS ou ChatGPT, Claude ou Le Chat quando você recebe e-mails dessas empresas. Nunca é uma fonte para conectar: essas ficam em Conexões. Recursos maiores de **Novidades** que você ainda não viu também podem aparecer aqui.
 
 **Testar** abre o lugar onde o recurso está disponível, como a linha dele em **Configurações**, **Apps**, e o destaca por alguns instantes. **Não é para mim** ou **Testar** encerra essa sugestão de vez. O **×** significa deixar para depois: a sugestão não aparece de novo por 30 dias. Ela aparece apenas no dia indicado, nunca em um dia cheio e nunca por e-mail ou notificação.
+
+Quando ativado, **Cuidar disso** pode dar o próximo passo em uma tarefa com várias pessoas envolvidas ou que você adiou três vezes. Isso acontece no máximo uma vez por semana e nunca mais se você tocar em **Agora não** duas vezes.
 
 A sugestão se baseia apenas no que sua Machine já tem, como a quantidade de e-mails que você recebeu de um serviço neste mês ou de videochamadas no seu calendário. Nada disso sai da sua Machine. Desative a opção em **Configurações**, **Geral**, **Sugestões para experimentar**.
 

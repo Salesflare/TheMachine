@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2b85241c53681e1c
+translated: 2a3942c05450ab05
 ---
 Weniger Benachrichtigungen oder andere? Wähle unter **Einstellungen** und **Benachrichtigungen** aus, wo dich die einzelnen Arten erreichen:
 
@@ -95,6 +95,18 @@ Standardmäßig kommt sie als Push-Benachrichtigung und per E-Mail. Sie ist so k
 **Öffnen** zeigt die Aufgabe hervorgehoben in deiner Liste, auch wenn sie erledigt oder zurückgestellt ist. Bei einem Versprechen wird die zugehörige Aufgabe geöffnet oder, wenn es noch keine gibt, die eigene Seite des Versprechens.
 
 Die Push-Benachrichtigung enthält denselben Text, aber keine Links. Tippe darauf oder auf den Link am Ende der E-Mail, um die Zusammenfassung unter **Aufgaben** erneut zu lesen.
+
+### Als Geschichte
+
+Das wird gerade getestet und ist noch nicht für alle verfügbar. Wenn unter **Einstellungen** > **Benachrichtigungen** bei **Morgendliche Zusammenfassung** die Option **Als Geschichte schreiben** aktiviert ist, beginnt die Zusammenfassung, die du unter **Aufgaben** öffnest, mit einer kurzen Geschichte über deinen Tag: den ein oder zwei wichtigsten Dingen und warum sie wichtig sind, was sich seit deinem letzten Arbeitstag getan hat und was ansteht. Jeder erwähnte Punkt ist ein Link.
+
+Es wird nicht alles erwähnt. Darunter steht wie gewohnt die Aufgabenliste. An den Benachrichtigungen und E-Mails ändert sich nichts.
+
+**Arbeit** und **Privat** haben jeweils einen eigenen Abschnitt, der nur die dazugehörigen Aufgaben enthält. So ist in **Arbeit kopieren** nie etwas aus **Privat** enthalten. Wenn der Filter **Arbeit** oder **Privat** aktiviert ist, siehst und kopierst du nur diesen Abschnitt.
+
+Mit **Anhören** wird die Zusammenfassung mit der Stimme deines Geräts vorgelesen. Dafür wird nichts irgendwohin gesendet. Mit **Stoppen** beendest du die Wiedergabe. Auf Geräten, die keine Stimme für deine Sprache haben, wird die Schaltfläche nicht angezeigt.
+
+Deine Machine prüft jeden Satz anhand der Aufgaben und Meetings, auf die er sich bezieht, und lässt weg, was sich nicht belegen lässt. Wenn danach zu wenig übrig bleibt oder die Geschichte nicht rechtzeitig fertig wird, erhältst du die Zusammenfassung ohne Geschichte. Das gilt auch an Tagen, an denen es nur eine Sache zu berichten gibt, und wenn [Vorsichtig](security-levels.md) oder **Text in Benachrichtigungen** Aufgabentexte ausblendet.
 
 ## Die abendliche Zusammenfassung
 

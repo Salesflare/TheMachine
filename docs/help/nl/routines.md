@@ -3,10 +3,10 @@ title: Routines
 area: cards
 summary: Werk dat je Machine zelf op vaste momenten uitvoert, zoals elke maandag een overzicht van je openstaande deals. Hij leest alleen.
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: dc59f092f3dd9506
+translated: fa6e650f133e1c9e
 ---
 ## Een routine maken
 
@@ -100,6 +100,28 @@ Met **Spam** wordt alleen die e-mail verplaatst, nooit de rest van het gesprek. 
 Er verandert niets aan een opruim-to-do totdat je je keuze daar bevestigt of ja zegt in [Praten](talk-live.md). Tik op een afzender om de e-mail eerst te lezen. Die blijft ongelezen en er verandert niets. Als je een nieuwsbrief opent, worden de afbeeldingen geladen. Bij Spam opruimen blijven afbeeldingen van internet uitgeschakeld, zodat de afzender niet kan zien dat je de mail hebt geopend.
 
 Over afzenders waarover je een keuze hebt gemaakt, wordt niet opnieuw gevraagd. Een dag zonder nieuwsbrieven of spam levert geen to-do op. Deze to-do's sturen nooit een melding.
+
+### Inbox opruimen
+
+Wordt getest, dus misschien zie je dit nog niet. Deze routine vervangt Nieuwsbrieven opruimen en Spam opruimen: één routine en één to-do voor al je mailboxen. Die to-do staat onder Privé en bij elke regel staat **Werk** of **Privé**.
+
+Op de kaart staan vier schakelaars: **Spam markeren**, **Afmelden voor nieuwsbrieven**, **Archiveren wat geen aandacht nodig heeft** en **Lezen, samenvatten en daarna archiveren**. Als je de routine toevoegt, staan alle schakelaars aan, behalve de laatste. Bij een mailbox die alleen-lezen is gekoppeld, staat dat erbij: spam moet je daar zelf markeren en er wordt niets gearchiveerd.
+
+Elke regel wordt meegenomen, tenzij je op **Houden** tikt. Er staat bij waarom, bijvoorbeeld: “Nooit geopend, 12 deze maand”. Bij een nieuwsbrief die je vaak opent, is **Houden** alvast geselecteerd. Tik op een regel om de e-mail te lezen. Bij spam blijven afbeeldingen van internet uitgeschakeld.
+
+Als **Spam markeren** aanstaat, kan duidelijke spam vanzelf naar je spammap worden verplaatst, net als bij Spam opruimen. Op de kaart staat elk bericht 30 dagen, met **Geen spam** om het terug te zetten. Alleen spam waarover de routine twijfelt, komt op de to-do.
+
+De rest blijft staan tot je op **Opruimen** tikt. Met **Ongedaan maken** zet je alles een dag lang terug, behalve een afmelding. Die is definitief. Nieuwe vondsten komen op dezelfde to-do zolang die openstaat. Er staan maximaal 25 regels op; de rest volgt daarna.
+
+**Archiveren wat geen aandacht nodig heeft** stelt nieuwsbrieven en automatische e-mails voor die je 3 dagen ongelezen hebt gelaten, van afzenders die je bijna nooit opent. E-mails van iemand die je kent of met een ster worden nooit meegenomen. Ook berichten die op een factuur, beveiligingsmelding, boeking of vraag lijken, worden overgeslagen.
+
+**Lezen, samenvatten en daarna archiveren** is bedoeld voor nieuwsbrieven die je wel leest, maar nog niet hebt kunnen lezen: maximaal 8 per dag, elk samengevat in twee regels op de to-do.
+
+Een gesprek met iets dat nog openstaat, blijft in je inbox: een andere to-do, een belofte, een antwoord dat nog verstuurd moet worden of een nieuwer bericht dat je nog niet hebt gezien. Vlak voor het archiveren controleert de routine dit opnieuw. Bij de regel staat dan dat het bericht in je inbox is gebleven.
+
+Als je bij spam of een nieuwsbrief op **Houden** tikt, wordt die afzender niet opnieuw voorgesteld. Bij archiveren gebeurt dat nadat je het drie keer hebt gedaan.
+
+Als je Nieuwsbrieven opruimen of Spam opruimen gebruikte, worden ze vanzelf overgezet, met alleen hun eigen schakelaars aan. Je eerdere keuzes voor afzenders blijven staan en een gepauzeerde routine blijft gepauzeerd. Een routine waarvan je de instructie hebt aangepast, blijft zoals hij is. Op de kaart staat **Verplaatsen**.
 
 Zodra je voor elke afzender een keuze hebt gemaakt, staat er op de to-do dat hij is afgerond en verschijnt **Als gedaan markeren**.
 

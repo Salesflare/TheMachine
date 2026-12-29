@@ -3,10 +3,10 @@ title: Routine
 area: cards
 summary: Attività che la tua Machine svolge da sola, con una certa frequenza, come un riepilogo del lunedì delle trattative aperte. Si limita a leggere.
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: dc59f092f3dd9506
+translated: fa6e650f133e1c9e
 ---
 ## Creare una routine
 
@@ -100,6 +100,28 @@ Non ti verrà più chiesto né verranno spostate altre email nella stessa casell
 Le email di un’attività di pulizia non cambiano finché non confermi nell’attività o non dici di sì in [Talk](talk-live.md). Tocca un mittente per leggere prima l’email: resterà non letta e non cambierà nulla. Aprendo una newsletter, le immagini vengono caricate. Da Pulizia spam le immagini esterne non vengono caricate, quindi il mittente non può sapere che l’hai aperta.
 
 Non ti verrà più chiesto cosa fare dei mittenti per cui hai già deciso. Se in un giorno non arrivano newsletter o spam, non viene creata un’attività. Queste attività non inviano mai notifiche.
+
+### Pulizia della posta in arrivo
+
+È in fase di test, quindi potresti non vederla ancora. Sostituisce Pulizia newsletter e Pulizia spam: una sola routine e un’attività per tutte le tue caselle. L’attività è in Personale e ogni riga indica **Lavoro** o **Personale**.
+
+La scheda ha quattro opzioni: **Segna come spam**, **Annulla l’iscrizione alle newsletter**, **Archivia ciò che non richiede attenzione** e **Leggi, riepiloga e poi archivia**. Quando la aggiungi, sono attive tutte tranne l’ultima. Se una casella è in sola lettura, l’opzione lo indica: devi contrassegnare tu lo spam e non viene archiviato nulla.
+
+Ogni riga viene inclusa nella pulizia, a meno che tu non prema **Tieni**. La riga spiega perché è stata inclusa, per esempio «Mai aperta, 12 questo mese». Per una newsletter che apri spesso, **Tieni** è già selezionato. Tocca una riga per leggere l’email. Per lo spam, le immagini web restano disattivate.
+
+Se **Segna come spam** è attivo, lo spam evidente può essere spostato automaticamente nella cartella spam, come con Pulizia spam. La scheda elenca ogni email per 30 giorni, con **Non è spam** per ripristinarla. Nell’attività compare solo lo spam su cui non è sicura.
+
+Il resto resta in attesa finché non premi **Pulisci**. Con **Annulla** ripristini tutto per un giorno, tranne le disiscrizioni, che sono definitive. Le nuove email trovate si aggiungono alla stessa attività finché è aperta. L’attività mostra fino a 25 righe; le altre arrivano in seguito.
+
+**Archivia ciò che non richiede attenzione** propone newsletter ed email automatiche che hai lasciato non lette per 3 giorni, da mittenti che apri raramente. Non include mai email di persone che conosci o contrassegnate con una stella. Esclude anche tutto ciò che sembra una fattura, un avviso di sicurezza, una prenotazione o una domanda.
+
+**Leggi, riepiloga e poi archivia** è pensato per le newsletter che leggi, ma che non hai ancora avuto modo di aprire: al massimo 8 al giorno, ognuna riassunta in due righe nell’attività.
+
+Una conversazione con qualcosa ancora in sospeso resta nella posta in arrivo: un’altra attività, una promessa, una risposta da inviare o un messaggio più recente che non hai ancora visto. Prima di archiviare, controlla di nuovo; la riga indica che la conversazione è rimasta nella posta in arrivo.
+
+Se scegli **Tieni** per lo spam o una newsletter, quel mittente non verrà più proposto. Per l’archiviazione, questo vale dopo tre volte.
+
+Se usavi Pulizia newsletter o Pulizia spam, vengono trasferite automaticamente, mantenendo attive solo le rispettive opzioni. Le decisioni sui mittenti restano valide e una routine in pausa resta in pausa. Se avevi modificato le istruzioni di una routine, questa resta invariata e sulla sua scheda trovi **Sposta in Pulizia della posta in arrivo**.
 
 Quando hai deciso cosa fare per tutti i mittenti, l’attività risulta completata e mostra **Segna come completata**.
 

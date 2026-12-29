@@ -5,7 +5,7 @@ summary: Was du bestellt hast, was du noch zurückgeben kannst, deine Abos und V
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9be398a904c904e9
+translated: 21e4bfe6d124eb7f
 ---
 **Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
 
@@ -59,7 +59,7 @@ Die Liste enthält, was deine Machine in deinen E-Mails gefunden hat und was die
 
 Auch was sich nicht kündigen lässt, steht unter **Rechnungen**: Steuern, Sozialabgaben und gesetzlich vorgeschriebene Beiträge zur Krankenkasse. Dazu zählt auch, was ein Zahlungsdienst von den Zahlungen deiner Kunden einbehält. Eine Auszahlung an dich ist keine Ausgabe und erscheint nicht auf der Seite.
 
-Ein Produkt, das unter zwei Namen geführt wird, dem der Marke und dem des dahinterstehenden Unternehmens, erscheint in einer Zeile. Was du über einen App Store bezahlst, hat einen eigenen Namen, ohne den des Stores.
+Ein Produkt, das unter zwei Namen geführt wird, dem der Marke und dem des dahinterstehenden Unternehmens, erscheint in einer Zeile. Das gilt auch, wenn der Zahlungsdienst zusätzlich zu seinen eigenen Belegen Belege für das Produkt schickt. **Behalten** oder **Kündigen** gilt für beide. Was du über einen App Store bezahlst, bekommt einen eigenen Namen, ohne den des Stores.
 
 Nach einem Update, bei dem alles neu sortiert wird, erscheint auf der Seite **Deine Abos werden erneut sortiert**. Die Summen können sich ändern, bis dieser Hinweis verschwindet.
 
@@ -75,7 +75,9 @@ Wenn du ein oder mehrere eigene Unternehmen hast, ist die Liste danach aufgeteil
 
 Für jede Gruppe werden ungefähr die monatlichen und jährlichen Kosten in der Währung angezeigt, in der du am meisten einkaufst. Bei einem Diagramm siehst du, was tatsächlich bezahlt wurde: den Durchschnitt der abgeschlossenen Monate seit der ersten Zahlung und die Gesamtsumme des vergangenen Jahres.
 
-Rechnungen mit wechselnden Beträgen werden mit ihrem Durchschnitt berücksichtigt. Andere Währungen werden mit den Tageskursen der Europäischen Zentralbank umgerechnet. Eine Zeile, bei der Zeitraum, Preis oder Währung unbekannt ist, wird nicht in die Summe eingerechnet. Rechnungen, die du an Kunden schickst, werden nicht aufgeführt. Eine Rechnung von einem deiner Unternehmen an ein anderes zählt als Ausgabe des anderen Unternehmens.
+Bei Rechnungen, deren Betrag sich jedes Mal ändert, wird der Durchschnitt zugrunde gelegt. Bei einem Unternehmen mit mehreren Rechnungen pro Monat wird der Gesamtbetrag des letzten abgeschlossenen Monats angezeigt. Bei zwei Kundennummern erscheinen zwei Zeilen. **Vorher** zeigt, was eine Zeile vor einer Preiserhöhung gekostet hat. Bei einer Erhöhung um mindestens 5 % wird der Betrag farbig angezeigt.
+
+Andere Währungen werden mit den Tageskursen der Europäischen Zentralbank umgerechnet. Eine Zeile, bei der Zeitraum, Preis oder Währung unbekannt sind, wird nicht in die Summe eingerechnet. Rechnungen, die du an Kunden schickst, erscheinen nicht in der Liste. Eine Rechnung, die ein Unternehmen von dir an ein anderes stellt, zählt als Ausgabe des anderen Unternehmens.
 
 **Monatlich bezahlt** zeigt, was in jedem der letzten zwölf Monate bezahlt wurde. Eine Rechnung und der dazugehörige Beleg werden nur einmal gezählt. Tippe auf einen Balken, um den Betrag zu sehen. Für den noch laufenden Monat ist der Balken gestrichelt. Für eine Gruppe mit Zahlungen in weniger als sechs Monaten wird kein Diagramm angezeigt.
 

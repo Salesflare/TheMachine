@@ -3,10 +3,10 @@ title: Caixa de entrada
 area: getting-started
 summary: Leia e responda a e-mails e chats. Veja também quem está esperando uma resposta de quem.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 12aada9c25ebebde
+translated: c8d0f6429fdfa7ae
 ---
 ## O que aparece na Caixa de entrada
 
@@ -54,6 +54,18 @@ Em uma conversa aberta, você vê o que fez entre as mensagens e quando fez: "Co
 Uma tarefa concluída continua feita, a menos que uma nova mensagem exija que você volte a agir.
 
 Se a conexão com o Gmail já tiver permissão para mover mensagens, **Marcar como feita** arquiva a conversa nele, e **Adiar** a remove da caixa de entrada do Gmail até que volte. Sem essa permissão, e nas contas do Outlook e de outros serviços de e-mail, a alteração vale apenas na The Machine.
+
+## Arquivar o e-mail de uma tarefa concluída
+
+Esse recurso está sendo testado primeiro em algumas Machines. Nelas, ao marcar como feita a última [tarefa](cards.md) de uma conversa por e-mail, aparece a pergunta: **Concluído. Quer arquivar o e-mail também?** Escolha **Arquivar** para tirar a conversa da caixa de entrada do Gmail ou Outlook. Se você deixar o aviso como está ou dispensá-lo com um gesto, a conversa continua na caixa de entrada.
+
+Depois que você arquiva duas vezes, aparece uma oferta única para fazer isso sempre. Se você dispensar o aviso com um gesto duas vezes seguidas ou ignorá-lo cinco vezes, ele não aparece por 30 dias. Altere essa opção em **Configurações**, **Geral**, **Arquivar e-mails quando eu marcar como concluído**: **Perguntar**, **Sempre** ou **Nunca**. Com **Sempre**, marcar uma tarefa como feita no Telegram também arquiva o e-mail.
+
+A conversa continua na caixa de entrada enquanto houver algo em aberto nela: outra tarefa, mesmo que adiada, uma promessa, uma resposta em rascunho, agendada ou a caminho, ou uma mensagem mais recente que você ainda não leu. Sua Machine verifica isso novamente antes de mover qualquer coisa. Se algo surgir depois de **Concluído e arquivado.**, ela avisa uma vez que o e-mail continuará na caixa de entrada.
+
+**Desfazer** e **Reabrir** restauram a tarefa e a conversa. Se, nesse meio-tempo, você tiver movido ou excluído o e-mail, ele continua onde você o deixou.
+
+Funciona com o Outlook quando a The Machine pode enviar e-mails por essa conta e com o Gmail somente quando sua conexão já tem permissão para mover mensagens. Nos outros serviços, a pergunta não aparece. **Marcar como feita** em uma conversa na própria Caixa de entrada é uma ação separada: no Gmail, ela também arquiva o e-mail, mesmo com **Nunca**.
 
 ## Abrir e responder
 

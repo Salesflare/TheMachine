@@ -5,7 +5,7 @@ summary: Korte antwoorden op veelgestelde vragen, ook als het antwoord is dat ie
 covers:
 code: machine/app/mail.py, dashboard/shell-keys.js
 order: 20
-translated: e412bf254a5bd917
+translated: f3d8056d6402dec2
 ---
 ## Een e-mail later, op een vast tijdstip versturen
 
@@ -29,7 +29,7 @@ Druk bij iets wat je niet meer wilt zien op **Niet nodig** en kies waarom. Je Ma
 
 ## To-do's van één nieuwsbrief of afzender
 
-Zeg het in de chat van een van de bijbehorende to-do's, bijvoorbeeld: 'Van deze mailinglijst hoeft niets een to-do te worden'. Je ziet **Bewaard bij wat ik geleerd heb** en voortaan houdt hij daar rekening mee. Je vindt dit onder **Leren**, met **Bewerken** en **Verwijderen**.
+Wil je voorkomen dat een nieuwsbrief to-do's oplevert? Zeg dan in de chat van een van de bijbehorende to-do's bijvoorbeeld: “Voor deze nieuwsbrief zijn geen to-do's nodig.” Je ziet **Bewaard bij wat ik geleerd heb** en toekomstige controles houden daar rekening mee. Je vindt dit bij **Leren**, met **Bewerken** en **Verwijderen**.
 
 De e-mails blijven wel binnenkomen. Wil je dat ook stoppen, meld je dan zelf af of gebruik [Nieuwsbrieven opruimen](routines.md#templates).
 

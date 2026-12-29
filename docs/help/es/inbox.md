@@ -3,10 +3,10 @@ title: Bandeja de entrada
 area: getting-started
 summary: Lee y responde correos y chats, y consulta quién está esperando a quién.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 12aada9c25ebebde
+translated: c8d0f6429fdfa7ae
 ---
 ## Qué muestra la bandeja de entrada
 
@@ -54,6 +54,18 @@ Al abrir una conversación, verás entre sus mensajes lo que hiciste y cuándo: 
 Una tarea completada sigue hecha, a menos que un mensaje nuevo requiera que vuelvas a ocuparte de ella.
 
 Si tu conexión de Gmail ya tiene permiso para mover mensajes, **Marcar como hecha** archiva el hilo allí y **Posponer** lo quita de la bandeja de entrada de Gmail hasta que vuelva. Sin ese permiso, y en Outlook y otras cuentas de correo, el cambio solo se aplica en The Machine.
+
+## Archivar el correo de una tarea hecha
+
+Primero se prueba en unas pocas Machines. Allí, al marcar como hecha la última [tarea](cards.md) de una conversación de correo, aparece la pregunta **Hecho. ¿También quieres archivar el correo?** Elige **Archivar** para quitar la conversación de la bandeja de entrada de Gmail o Outlook. Si dejas el mensaje o lo deslizas para quitarlo, seguirá allí.
+
+Después de archivar dos veces, te ofrece hacerlo siempre. Si deslizas para quitarlo dos veces seguidas o lo ignoras cinco veces, no volverá a preguntarte durante 30 días. Puedes cambiarlo en **Ajustes**, **General**, **Archivar el correo cuando lo marque como hecho**: **Preguntar**, **Siempre** o **Nunca**. Con **Siempre**, marcar una tarea como hecha en Telegram también archiva el correo.
+
+Una conversación permanece en la bandeja de entrada mientras tenga algo pendiente: otra tarea, incluso si está pospuesta, una promesa, una respuesta en borrador, programada o que se está enviando, o un mensaje más reciente que no hayas leído. Tu Machine lo comprueba de nuevo justo antes de mover nada. Si surge algo después de **Hecho y archivado.**, te avisa una vez de que el correo seguirá en la bandeja de entrada.
+
+**Deshacer** y **Reabrir** restauran tanto la tarea como la conversación. Si entretanto moviste o eliminaste el correo por tu cuenta, se queda donde lo pusiste.
+
+Funciona con Outlook si The Machine tiene permiso para enviar desde esa cuenta, y con Gmail solo si tu conexión ya tiene permiso para mover mensajes. En los demás casos, no te pregunta. **Marcar como hecha** en una conversación desde la bandeja de entrada tiene su propio botón: también la archiva en Gmail, incluso si has elegido **Nunca**.
 
 ## Abrir y responder
 

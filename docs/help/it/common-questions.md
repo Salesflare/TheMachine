@@ -5,7 +5,7 @@ summary: Risposte brevi alle domande più frequenti, anche quando la risposta è
 covers:
 code: machine/app/mail.py, dashboard/shell-keys.js
 order: 20
-translated: e412bf254a5bd917
+translated: f3d8056d6402dec2
 ---
 ## Inviare un’email più tardi, a un orario preciso
 
@@ -29,7 +29,7 @@ Premi **Non serve** su ciò che non vuoi vedere e scegli il motivo: la tua Machi
 
 ## Attività da una newsletter o da un mittente
 
-Scrivilo nella chat di una delle attività, per esempio: «Da questa mailing list non voglio attività». Vedrai **Salvato in ciò che ho imparato** e, in seguito, la tua Machine terrà conto di questa indicazione. La trovi in **Apprendimento**, dove puoi usare **Modifica** e **Rimuovi**.
+Per evitare che una newsletter generi attività, scrivilo nella chat di una delle sue attività, per esempio: «Questa newsletter non deve generare attività». Comparirà **Salvato in ciò che ho imparato** e la tua Machine ne terrà conto nei controlli successivi. La voce **Apprendimento** elenca questa preferenza, con le opzioni **Modifica** e **Rimuovi**.
 
 Le email continueranno ad arrivare. Per interrompere anche quelle, annulla l’iscrizione, da te oppure con [Pulizia newsletter](routines.md#templates).
 

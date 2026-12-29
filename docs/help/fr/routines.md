@@ -3,10 +3,10 @@ title: Routines
 area: cards
 summary: Les tâches que votre Machine effectue seule, à intervalles réguliers, comme le récap de vos ventes en cours chaque lundi. Elle ne fait que lire.
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: dc59f092f3dd9506
+translated: fa6e650f133e1c9e
 ---
 ## En créer une
 
@@ -100,6 +100,28 @@ La routine ne vous interroge plus sur un expéditeur pour lequel vous avez chois
 Aucun message d’une tâche de nettoyage n’est modifié avant que vous le confirmiez dans la tâche ou que vous répondiez oui dans [Talk](talk-live.md). Appuyez sur un expéditeur pour lire son e-mail : il reste non lu et rien ne change. L’ouverture d’une newsletter charge ses images. Depuis Tri du spam, les images Web restent désactivées, pour que l’expéditeur ne puisse pas savoir que vous l’avez ouverte.
 
 La routine ne vous interroge plus sur les expéditeurs pour lesquels vous avez pris une décision. S’il n’y a aucune newsletter ou aucun spam pendant une journée, aucune tâche n’est créée. Ces tâches n’envoient jamais de notification.
+
+### Nettoyage de la boîte de réception
+
+Cette fonctionnalité est en cours de test. Vous ne la voyez peut-être pas encore. Elle remplace Tri des newsletters et Tri du spam : une seule routine et une seule tâche pour toutes vos boîtes de réception. Cette tâche se trouve dans Perso, et chaque ligne indique **Travail** ou **Perso**.
+
+Sa fiche comporte quatre options : **Marquer comme spam**, **Se désabonner des newsletters**, **Archiver ce qui ne demande pas d’attention** et **Lire, résumer, puis archiver**. Quand vous l’ajoutez, toutes sont activées, sauf la dernière. Pour une boîte aux lettres en lecture seule, l’option l’indique : vous devez signaler les spams vous-même, et rien n’est archivé.
+
+Chaque ligne est incluse dans le nettoyage, sauf si vous appuyez sur **Garder**. Elle indique pourquoi elle est là, par exemple : « Jamais ouvert, 12 ce mois-ci ». **Garder** est déjà sélectionné pour les newsletters que vous ouvrez souvent. Appuyez sur une ligne pour lire l’e-mail correspondant. Les images Web restent désactivées pour les spams.
+
+Si **Marquer comme spam** est activé, les spams évidents peuvent être déplacés automatiquement dans votre dossier de spam, comme avec Tri du spam. La fiche les liste pendant 30 jours, avec l’option **Pas du spam** pour les remettre dans votre boîte de réception. Seuls les spams incertains apparaissent dans la tâche.
+
+Le reste attend que vous appuyiez sur **Nettoyer**. **Annuler** restaure tout pendant une journée, sauf les désinscriptions, qui sont définitives. Les nouvelles trouvailles s’ajoutent à la même tâche tant qu’elle est ouverte. Elle affiche jusqu’à 25 lignes, puis les autres apparaissent à la suite.
+
+**Archiver ce qui ne demande pas d’attention** suggère les newsletters et les e-mails automatiques que vous n’avez pas lus depuis 3 jours et que vous ouvrez rarement. Les messages d’une personne que vous connaissez ou marqués d’une étoile ne sont jamais concernés. Les messages qui ressemblent à une facture, une alerte de sécurité, une réservation ou une question sont également exclus.
+
+**Lire, résumer, puis archiver** concerne les newsletters que vous lisez, mais que vous n’avez pas eu le temps de consulter : jusqu’à 8 par jour, chacune résumée en deux lignes dans la tâche.
+
+Une conversation contenant un élément en attente reste dans votre boîte de réception : une autre tâche, une promesse, une réponse à envoyer ou un nouveau message que vous n’avez pas encore vu. Juste avant l’archivage, la routine vérifie à nouveau. La ligne indique alors que le message a été laissé dans votre boîte de réception.
+
+Avec **Garder** pour un spam ou une newsletter, cet expéditeur ne vous sera plus proposé. Pour l’archivage, cela arrive après trois fois.
+
+Si vous utilisiez Tri des newsletters ou Tri du spam, ces routines sont transférées automatiquement, avec uniquement leurs propres options activées. Vos décisions concernant les expéditeurs sont conservées, et une routine en pause le reste. Si vous en aviez modifié le texte, elle reste inchangée et sa fiche affiche **Déplacer**.
 
 Une fois votre décision prise pour chaque expéditeur, la tâche indique qu’elle est terminée et affiche **Marquer comme fait**.
 

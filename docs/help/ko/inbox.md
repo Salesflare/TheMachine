@@ -3,10 +3,10 @@ title: 받은편지함
 area: getting-started
 summary: 이메일과 채팅을 확인하고 답장하며, 누가 누구의 답변을 기다리는지 확인해요.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 12aada9c25ebebde
+translated: c8d0f6429fdfa7ae
 ---
 ## 받은편지함에 표시되는 내용
 
@@ -54,6 +54,18 @@ Salesflare 이메일은 고객 이름 아래 표시되고, 제목은 Gmail과 �
 완료된 할 일은 새 메시지로 다시 조치해야 하는 경우가 아니면 완료 상태로 남아요.
 
 Gmail 연결에 이미 메시지를 이동할 권한이 있으면 **완료로 표시**할 때 Gmail의 대화목록이 보관처리되고, **미루기**를 선택하면 다시 표시될 때까지 Gmail 받은편지함에서 빠져요. 해당 권한이 없거나 Outlook 및 다른 이메일 계정을 사용하는 경우 변경 사항은 The Machine에만 적용돼요.
+
+## 완료한 할 일의 이메일 보관
+
+일부 Machine에서 먼저 시험 적용해요. 이런 Machine에서는 이메일 대화의 마지막 [할 일](cards.md)을 완료로 표시하면 **완료했어요. 이메일도 보관할까요?**라고 물어봐요. **보관**을 선택하면 Gmail 또는 Outlook 받은편지함에서 대화가 빠져요. 메시지를 그대로 두거나 밀어 닫으면 받은편지함에 남아요.
+
+두 번 보관하면 다음에는 매번 보관할지 한 번 물어봐요. 연속으로 두 번 밀어 닫거나 다섯 번 무시하면 30일 동안 다시 묻지 않아요. **설정**의 **일반**에서 **완료로 표시하면 이메일 보관하기**를 **물어보기**, **항상** 또는 **안 함**으로 변경할 수 있어요. **항상**을 선택하면 Telegram에서 할 일을 완료로 표시해도 이메일을 보관해요.
+
+대화에 처리할 항목이 남아 있으면 받은편지함에 계속 표시돼요. 다른 할 일이나 미뤄 둔 할 일, 약속, 초안이거나 예약되었거나 전송 중인 답장, 읽지 않은 새 메시지가 있는 경우예요. 내 Machine은 항목을 옮기기 직전에 다시 확인해요. **완료 후 보관했어요.**라는 알림이 표시된 뒤 처리할 항목이 생기면 이메일이 받은편지함에 남는다고 한 번 알려 줘요.
+
+**실행 취소**와 **다시 열기**를 선택하면 할 일과 대화가 모두 돌아와요. 그사이에 직접 옮기거나 삭제한 이메일은 옮기거나 삭제한 위치에 그대로 남아요.
+
+The Machine에서 메일을 보낼 수 있는 Outlook 연결에서 사용할 수 있고, 메시지를 이동할 권한이 이미 있는 Gmail 연결에서만 사용할 수 있어요. 그 밖의 경우에는 묻지 않아요. 받은편지함에서 대화의 **완료로 표시** 버튼을 누르는 동작은 별도로 적용돼요. **안 함**을 선택했어도 Gmail에서는 이메일을 보관처리해요.
 
 ## 열고 답장하기
 

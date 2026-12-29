@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2b85241c53681e1c
+translated: 2a3942c05450ab05
 ---
 ¿Quieres recibir menos notificaciones o cambiar cuáles recibes? En **Ajustes**, **Notificaciones**, elige dónde recibes cada tipo:
 
@@ -95,6 +95,18 @@ De forma predeterminada, se envía como notificación push y por correo. Es brev
 **Abrir** muestra la tarea resaltada en tu lista, aunque esté hecha o pospuesta. Al abrir una promesa, se muestra su tarea o, si todavía no tiene una, su propia página.
 
 La notificación push incluye lo mismo, pero sin enlaces. Tócala o pulsa el enlace al final del correo para volver a leer el resumen en **Tareas**.
+
+### Como un relato
+
+Estamos probando esta función y todavía no está disponible para todo el mundo. Si activas **Escríbelo como un relato** en **Ajustes**, **Notificaciones**, debajo de **Resumen matutino**, el resumen que abras en **Tareas** empezará con un breve relato de tu día: las una o dos cosas más importantes y por qué, qué ha cambiado desde tu último día laborable y qué viene después. Cada elemento que mencione incluirá un enlace.
+
+No lo menciona todo. Debajo aparece la lista habitual, y las notificaciones y los correos siguen igual.
+
+**Trabajo** y **Personal** tienen cada uno su propia sección, formada solo por sus propios elementos. Así, **Copiar Trabajo** nunca incluirá nada de Personal. Si aplicas el filtro **Trabajo** o **Personal**, solo verás esa sección y podrás copiarla.
+
+**Escuchar** lo lee en voz alta con la voz del dispositivo, así que no se envía a ningún sitio. **Detener** para la lectura. Si el dispositivo no tiene una voz para tu idioma, no aparecerá el botón.
+
+Tu Machine comprueba cada frase con las tareas y reuniones a las que se refiere, y omite las que no se sostienen. Si queda muy poco o el relato no está listo a tiempo, recibirás el resumen sin él. Lo mismo ocurre si solo hay una cosa que contar y cuando [Prudente](security-levels.md) o **Texto en las notificaciones** ocultan el texto de las tareas.
 
 ## El resumen de la tarde
 

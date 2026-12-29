@@ -5,7 +5,7 @@ summary: Lo que has pedido, lo que aún puedes devolver, tus suscripciones y con
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9be398a904c904e9
+translated: 21e4bfe6d124eb7f
 ---
 **Papeleo** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
 
@@ -59,7 +59,7 @@ La lista incluye lo que tu Machine ha encontrado en el correo y lo que ha encont
 
 Lo que nadie puede cancelar también aparece en **Facturas**: un impuesto, la Seguridad Social o la aportación obligatoria por ley a un fondo de salud. También aparece lo que un servicio de pago se queda de los pagos de tus clientes. Un ingreso para ti no es un gasto y no aparece en la página.
 
-Un producto que aparece con dos nombres, el de la marca y el de la empresa que está detrás, ocupa una sola línea. Lo que pagas a través de una tienda de aplicaciones aparece con su propio nombre, sin el de la tienda.
+Un producto que aparece con dos nombres, el de la marca y el de la empresa que está detrás, se muestra en una sola línea. Lo mismo ocurre cuando el servicio de pago envía recibos junto con los suyos: **Mantener** o **Dar de baja** se aplica a ambos. Lo que pagas a través de una tienda de aplicaciones aparece con su propio nombre, sin el de la tienda.
 
 Después de una actualización que vuelve a ordenar todo, aparece **Ordenando tus suscripciones de nuevo** en la página. Los totales pueden cambiar hasta que desaparezca.
 
@@ -75,7 +75,9 @@ Si tienes una o varias empresas, la lista se divide según quién paga: cada emp
 
 Cada grupo indica cuánto cuesta aproximadamente al mes y al año, en la moneda en la que más compras. Si hay un gráfico, muestra lo que has pagado: la media de los meses completos desde el primer pago y el total del último año.
 
-Las facturas con importes variables se cuentan según su media. Las demás monedas se convierten con los tipos de cambio diarios del Banco Central Europeo. Las líneas cuyo periodo, precio o moneda se desconoce no se incluyen en el total. Las facturas que envías a clientes no aparecen en la lista. Una factura de una empresa tuya a otra se cuenta como gasto de esta última.
+Las facturas cuyo importe varía se cuentan según su media. Si una empresa envía varias al mes, se muestra el total del último mes completo; si tienes dos números de cliente, aparecen dos líneas. **Antes** indica cuánto costaba una línea antes de la subida de precio. Se muestra en color si la subida fue del 5 % o más.
+
+Las demás monedas se convierten con los tipos de cambio diarios del Banco Central Europeo. Las líneas cuyo periodo, precio o moneda se desconoce no se incluyen en el total. Las facturas que envías a tus clientes no aparecen en la lista. Una factura que una de tus empresas envía a otra se cuenta como gasto de esta última.
 
 **Pagado cada mes** muestra lo que has pagado en cada uno de los últimos doce meses, con cada factura y su recibo una sola vez. Pulsa una barra para ver el importe. El mes en curso aparece con una barra discontinua. Los grupos con pagos en menos de seis meses no tienen gráfico.
 

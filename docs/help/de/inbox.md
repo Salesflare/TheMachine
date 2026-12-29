@@ -3,10 +3,10 @@ title: Posteingang
 area: getting-started
 summary: Lies und beantworte E-Mails und Chats und sieh, wer auf wen wartet.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 12aada9c25ebebde
+translated: c8d0f6429fdfa7ae
 ---
 ## Was im Posteingang angezeigt wird
 
@@ -54,6 +54,18 @@ In einer geöffneten Unterhaltung wird zwischen den Nachrichten angezeigt, was d
 Eine abgeschlossene Aufgabe bleibt erledigt, es sei denn, eine neue Nachricht erfordert, dass du dich wieder darum kümmerst.
 
 Wenn deine Gmail-Verbindung bereits die Berechtigung hat, Nachrichten zu verschieben, wird der E-Mail-Verlauf mit „**Als erledigt markieren**“ dort archiviert. Mit „**Zurückstellen**“ wird er aus dem Gmail-Posteingang entfernt, bis er wieder erscheint. Ohne diese Berechtigung sowie bei Outlook und anderen E-Mail-Konten gilt die Änderung nur in The Machine.
+
+## E-Mail archivieren, wenn eine Aufgabe erledigt ist
+
+Das wird zuerst bei einigen Installationen von The Machine ausprobiert. Dort wirst du gefragt, wenn du die letzte [Aufgabe](cards.md) einer E-Mail-Unterhaltung als erledigt markierst: **Erledigt. E-Mail auch archivieren?** Wähle **Archivieren**, um die Unterhaltung aus deinem Gmail- oder Outlook-Posteingang zu entfernen. Lässt du die Meldung stehen oder wischst sie weg, bleibt die Unterhaltung dort.
+
+Nachdem du zweimal archiviert hast, bietet dir The Machine einmal an, das künftig immer zu tun. Wischst du die Meldung zweimal hintereinander weg oder ignorierst sie fünfmal, wirst du 30 Tage lang nicht mehr gefragt. Ändere die Einstellung unter **Einstellungen** > **Allgemein** > **E-Mail archivieren, wenn ich sie als erledigt markiere**: **Fragen**, **Immer** oder **Nie**. Bei **Immer** wird die E-Mail auch archiviert, wenn du eine Aufgabe in Telegram als erledigt markierst.
+
+Eine Unterhaltung bleibt in deinem Posteingang, solange darin noch etwas offen ist: eine weitere Aufgabe, auch eine zurückgestellte, ein Versprechen, eine Antwort, die als Entwurf vorliegt, geplant ist oder gerade gesendet wird, oder eine neuere Nachricht, die du noch nicht gelesen hast. Deine Machine prüft das noch einmal, bevor sie etwas verschiebt. Wenn nach **Erledigt und archiviert.** noch etwas dazukommt, weist sie dich einmal darauf hin, dass die E-Mail im Posteingang bleibt.
+
+Mit **Rückgängig** und **Wieder öffnen** stellst du sowohl die Aufgabe als auch die Unterhaltung wieder her. E-Mails, die du inzwischen selbst verschoben oder gelöscht hast, bleiben dort, wo du sie abgelegt hast.
+
+Das funktioniert mit Outlook, wenn The Machine darüber E-Mails senden darf, und mit Gmail nur, wenn deine Verbindung bereits die Berechtigung hat, Nachrichten zu verschieben. Bei anderen Konten wirst du nicht gefragt. Die Schaltfläche **Als erledigt markieren** direkt an einer Unterhaltung im Posteingang archiviert sie auch bei **Nie** in Gmail.
 
 ## Öffnen und antworten
 
