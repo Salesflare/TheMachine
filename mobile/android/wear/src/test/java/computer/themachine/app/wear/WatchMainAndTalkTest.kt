@@ -231,6 +231,27 @@ abstract class WatchMainAndTalkTest(private val size: String) {
     }
 
     @Test
+    fun withHisMoodsTheRobotShowsWhoseTurnItIs() {
+        val lines = arrayOf(mine("Am I free then?"), its("Yes, until 15:30. Then you have the budget call with Alex."))
+        val on = live(29, todo = "Reply to Sam about Friday").copy(moods = true)
+        var now by mutableStateOf<LiveTalkUiState>(on)
+        var talking by mutableStateOf(false)
+        var doing by mutableStateOf("")
+        rule.mainClock.autoAdvance = false
+        show("talk-mood-calm", clock = false) { Talk(now, *lines, talking = talking, doing = doing) }
+        fun then(name: String) { rule.mainClock.advanceTimeBy(1_000L); shot(name) }
+        now = on.copy(heard = true)
+        then("talk-mood-listens")
+        talking = true
+        then("talk-mood-speaks")
+        now = on
+        talking = false
+        doing = "calendar"
+        then("talk-mood-looks")
+        rule.onNodeWithText("Checking the calendar").assertIsDisplayed()
+    }
+
+    @Test
     fun lookingUpShowsAFixedLine() {
         val lines = arrayOf(its("Sam asks if Friday at 14:00 still works."), mine("Am I free then?"))
         show("talk-looks-up", clock = false) { Talk(live(21), *lines, doing = "calendar") }

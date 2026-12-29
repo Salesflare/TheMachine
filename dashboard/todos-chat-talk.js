@@ -42,7 +42,7 @@ function talkGoView(){if(location.hash==='#talk')talkViewShow();else location.ha
 function talkViewShow(){const sec=$('#talk-view');if(sec.hidden)talkBack=!$('#settings').hidden?'settings':document.querySelector('nav button.active')?.dataset.tab||'inbox';
  for(const x of document.querySelectorAll('main>section'))x.hidden=x!==sec;
  for(const b of document.querySelectorAll('nav button')){b.classList.remove('active');b.setAttribute('aria-current','false')}
- $('#open-settings')?.setAttribute('aria-current','false');lazyRun('talk',()=>{talkViewPaint();talkPaint()});talkSide();scrollTo(0,0);talkFit();requestAnimationFrame(talkFit)}
+ $('#open-settings')?.setAttribute('aria-current','false');lazyRun('talk',()=>{talkViewPaint();talkPaint()});moodAt(1);talkSide();scrollTo(0,0);talkFit();requestAnimationFrame(talkFit)}
 // Talk's view is as tall as the window below the header: the page doesn't scroll, the transcript and the to-do do
 function talkFit(){const sec=$('#talk-view');if(!sec||sec.hidden)return;const log=sec.querySelector('.talk-log'),end=!log||talkAtEnd(log);
  const vh=visualViewport?.height||innerHeight,m=getComputedStyle(sec.parentElement),below=(parseFloat(m.paddingBottom)||0)+(parseFloat(m.marginBottom)||0);

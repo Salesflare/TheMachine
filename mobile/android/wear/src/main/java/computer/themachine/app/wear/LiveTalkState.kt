@@ -58,6 +58,9 @@ sealed class LiveTalkUiState {
         /** The Machine takes typed words, and the phone app opens a to-do's chat. */
         val typing: Boolean = false,
         val opensOnPhone: Boolean = false,
+        /** The Machine has the robot's moods on (robot_moods), and the owner is speaking. */
+        val moods: Boolean = false,
+        val heard: Boolean = false,
     ) : LiveTalkUiState()
 
     data class Ended(
@@ -93,6 +96,8 @@ data class PhoneTalkStateUpdate(
     val undo: TalkUndoState? = null,
     val typing: Boolean = false,
     val opensOnPhone: Boolean = false,
+    val moods: Boolean = false,
+    val heard: Boolean = false,
     val error: String = "",
     val reason: String = "",
     val message: String = "",
@@ -167,6 +172,8 @@ object LiveTalkLogic {
                     audioOutputBluetooth = bluetoothOut,
                     typing = update.typing,
                     opensOnPhone = update.opensOnPhone,
+                    moods = update.moods,
+                    heard = update.heard,
                 )
             }
             "ended" -> LiveTalkUiState.Ended(
