@@ -78,6 +78,11 @@ BRAND_ASSETS = {
     '/brand/work-read-s.webp': ROOT / 'brand/work-read-s.webp',
     '/brand/work-type-s.webp': ROOT / 'brand/work-type-s.webp',
     '/brand/work-think-s.webp': ROOT / 'brand/work-think-s.webp',
+    # His moods (robot_moods, todos-moods.js): Talk's, the ways between them, and the small ones on a to-do.
+    '/brand/mood-listen.webp': ROOT / 'brand/mood-listen.webp',
+    '/brand/mood-speak.webp': ROOT / 'brand/mood-speak.webp',
+    '/brand/mood-ways.webp': ROOT / 'brand/mood-ways.webp',
+    '/brand/mood-s.webp': ROOT / 'brand/mood-s.webp',
     '/brand/party.webp': ROOT / 'brand/party.webp',
     '/brand/party-512.webp': ROOT / 'brand/party-512.webp',  # the milestone image to share, drawn at 1080 px
     # Home-screen app icons; maskable ones keep the robot inside Android's crop.

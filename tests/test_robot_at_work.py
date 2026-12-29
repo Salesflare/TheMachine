@@ -5,7 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from machine import browser  # noqa: E402
+from machine import browser, feature_flags  # noqa: E402
+from machine.app import workers  # noqa: E402
 from machine.config import BRAND_ASSETS  # noqa: E402
 
 
@@ -26,6 +27,15 @@ class RobotAtWork(unittest.TestCase):
         self.assertEqual(len(names), 6)
         for name in names:
             self.assertTrue(BRAND_ASSETS['/' + name].is_file(), name)
+
+    def test_the_moods_are_served_and_off_until_switched_on(self):
+        code = (ROOT / 'dashboard/todos-moods.js').read_text(encoding='utf-8') + (ROOT / 'dashboard/todos-moods.css').read_text(encoding='utf-8')
+        names = {f'mood-{n}' for n in re.findall(r"mood-(listen|speak|ways|s)(?='|[.]webp)", code)}
+        self.assertEqual(names, {'mood-listen', 'mood-speak', 'mood-ways', 'mood-s'})
+        for name in names:
+            self.assertTrue(BRAND_ASSETS[f'/brand/{name}.webp'].is_file(), name)
+        self.assertFalse(feature_flags.on({}, 'robot_moods'))
+        self.assertIn('robot_moods', workers.LIVE_ENGINE)
 
 
 if __name__ == '__main__':

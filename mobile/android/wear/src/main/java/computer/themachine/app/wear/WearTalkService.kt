@@ -417,6 +417,8 @@ class WearTalkService : Service() {
                     undo = undo,
                     typing = obj.optBoolean("typing", false),
                     opensOnPhone = obj.optBoolean("opens", false),
+                    moods = obj.optBoolean("moods", false),
+                    heard = obj.optBoolean("heard", false),
                     error = obj.optString("error", ""),
                 )
                 val wasLive = current is LiveTalkUiState.Live

@@ -851,6 +851,8 @@ class StatusApp:
                 LOG.warning('near error=%s', type(error).__name__)
         if feature_flags.on(self.config, 'robot_at_work'):
             result['robot_at_work'] = True
+            if feature_flags.on(self.config, 'robot_moods'):
+                result['robot_moods'] = True
         owner = self.owner_full_name()
         result['first_name'] = notify.first_name(owner)  # as the digest greets them ('' when none is known)
         result['profile'] = self.profile_lines_view()  # What I've learned, Your profile: USER.md's profile lines (status_mark watches the file)

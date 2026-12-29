@@ -239,7 +239,11 @@ internal fun TalkChatScreen(
                     )
                 }
             }
-            TalkRobot(pose, moves = live != null && wordsVisible, Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp).size((w * 0.27f).dp, (w * 0.224f).dp))
+            val place = Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp)
+            var moods by remember { mutableStateOf(false) } // the same robot once Talk ended
+            if (live != null && live.moods != moods) moods = live.moods
+            if (moods) MoodRobot(TalkMood.of(live, talking, doing), moves = live != null && wordsVisible, place.size((w * 0.236f).dp, (w * 0.224f).dp))
+            else TalkRobot(pose, moves = live != null && wordsVisible, place.size((w * 0.27f).dp, (w * 0.224f).dp))
         }
     }
 }
