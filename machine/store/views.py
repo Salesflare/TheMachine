@@ -1320,10 +1320,10 @@ class ViewsStore(ConversationStore):
             result.update(self.press_parts(db, closed, newest))
             result['clear_pace'] = clear_pace.seconds(db)  # seconds per action, the owner's own: To-dos' time to clear
             result['areas'] = todo_areas.areas(accounts)  # where a to-do can move (More, Move to)
-            try:  # Connections, Disconnected lately (machine/sources/mail_grants.py receipts): one row per account, named (names.py)
+            try:  # Connections, Disconnected lately (machine/sources/mail_grants.py receipts) and whose data is still here (connections_left.py)
                 from machine.sources import mail_grants
-                from machine import names
-                result['disconnected'] = names.disconnected_rows(mail_grants.receipts(self.config)) if self.config.get('database') else []
+                from machine.store import connections_left
+                result['disconnected'] = connections_left.rows(db, self.config, mail_grants.receipts(self.config)) if self.config.get('database') else []
             except Exception:  # noqa: BLE001 - never costs the status
                 result['disconnected'] = []
             part('connections')

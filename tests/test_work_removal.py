@@ -482,6 +482,7 @@ class Removal(unittest.TestCase):
         self.store.commit_page('other-slack', {}, [event('other-slack', 'other-slack-1', 'theirs')])
         self.disconnect('acme-gmail', 'acme-intercom', 'personal-gmail', 'other-slack')
         saved = json.loads(self.path.read_text())
+        self.assertTrue(saved['left_accounts']['acme-intercom'].pop('at'))
         self.assertEqual(saved['left_accounts']['acme-intercom'], {'id': 'acme-intercom', 'service': 'intercom', 'boundary': 'work:Acme', 'order': 2, 'own': True})  # no credential
         self.assertEqual(len(self.rows('SELECT 1 FROM events')), 7)  # a disconnect alone keeps what they brought in
         result = work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)

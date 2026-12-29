@@ -3138,7 +3138,8 @@ fills every linked table with made-up rows to check that each path leaves nothin
 | Delete permanently on a person | `delete_person_everywhere` in `machine/app/graph_actions.py` | the person, their messages, the notes about them, the LinkedIn welcome's row for them with what it sent; in the LinkedIn reader's send log, who each send to them went to and its text (a salted send id stays, so it's never sent twice); their place in every chat group's member list (`chat_groups.forget`, also on a restore by the journal's hashes alone), every Telegram mirror's group asks (also on a restore), and any later list a source gives (checked against the hashes at save, and by the mirror as it writes its answer); every Telegram and Signal mirror keeps their ids out, also one where they never wrote |
 | Leaving a Work Fleet | `work_removal.purge`, then the Fleet's own forget | the company's messages, to-dos made only from them, their decisions and jobs, the accounts, what the Fleet shared |
 | Deleted or revoked at the source | the tombstone in `machine/store/events.py` | the message's text, its earlier readings and the copies of its words (search vectors and passages) |
-| Disconnecting an account | `onboarding.disconnect` | only a chat source's own copy (Telegram, Signal); what the account brought in stays |
+| Disconnecting an account | `onboarding.disconnect` | only a chat source's own copy (Telegram, Signal), and an Obsidian vault's notes; what the account brought in stays |
+| Deleting one connection's data | `machine/connection_data.py` | its messages, the to-dos made only from them, the text, drafts and results written from them on to-dos that stay, and what was learned only there (`fact_said` and the messages kept with a fact say where else the owner said it) |
 | Deleting the account | the control plane | the server and its disk, whole; the keys of its backups, so none can be read |
 
 What stays on purpose:

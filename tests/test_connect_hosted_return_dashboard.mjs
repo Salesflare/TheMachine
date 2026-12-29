@@ -12,7 +12,7 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage();
 const MANAGE='https://app.example.org/setup',PLAY='https://play.google.com/store/apps/details?id=computer.themachine.app';
 let known='Acme';  // the company the Machine knows, in a Work Fleet; '' for none
-let states={},asked=[],posted=[],approved=[],ended=[],refuse='',connectors=[],needsYou=[],started=[],statuses=0;
+let states={},asked=[],posted=[],approved=[],ended=[],deletes=[],refuse='',connectors=[],needsYou=[],started=[],statuses=0;
 const PROVIDERS=['google','microsoft','microsoft_docs','zoom','stripe','intercom','github','whatsapp','android'];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -31,6 +31,8 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/_machine/connect-state'){const key=url.searchParams.get('s')+'/'+url.searchParams.get('c');asked.push(key);
   const next=states[key];if(!next){res.statusCode=404;res.end('{"error":"unknown"}');return}res.end(JSON.stringify(Array.isArray(next)?next.length>1?next.shift():next[0]:next));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);
+  if(action==='connection_data'){res.end(JSON.stringify({messages:3,todos:1,kept:0,learned:0}));return}
+  if(action==='connection_delete_data'){deletes.push(args);res.end(JSON.stringify({removed:args.account,live:true,restarting:false,state:'deleting'}));return}
   if(action==='connect_start'){started.push(args);res.end(JSON.stringify({session:'s1',source:'imap',label:'IMAP mail',group:'mail',state:'running',lines:[],question:{id:'q1',kind:'text',prompt:'App password for sam@example.org'}}));return}
   if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:MANAGE,sources:[
    {name:'gmail',service:'gmail',group:'mail',label:'Gmail',connected:0,broker:true,hosted_signin:'google'},
@@ -311,15 +313,23 @@ try{
   const off=billing.locator('[data-disconnect]');await off.waitFor();
   assert.equal(await billing.locator(`a[href^="${MANAGE}"]`).count(),0,'no way out to the account page');
   await shot(page,`disconnect-${tag}`);
-  page.once('dialog',d=>d.dismiss());await off.click();assert.equal(ended.length,0,'not without a yes');
-  page.once('dialog',d=>d.accept());await off.click();
+  await off.click();await page.locator('#cd-dialog button',{hasText:'Cancel'}).or(page.locator('#cd-dialog button[aria-label=Close]')).first().click();assert.equal(ended.length,0,'not without a yes');
+  await off.click();await page.locator('#cd-ok').click();
   await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Stop sharing it with Acme first.'));
   assert.equal(await off.isEnabled(),true);
-  refuse='';page.once('dialog',d=>d.accept());await off.click();
+  refuse='';await off.click();await page.locator('#cd-ok').click();
   await page.waitForFunction(()=>document.querySelector('[data-disconnect]')?.textContent==='Disconnecting…');
   await page.evaluate(()=>refresh());assert.equal(await off.isDisabled(),true,'still going after a refresh');
   await shot(page,`disconnecting-${tag}`);
   assert.deepEqual(ended,[{account:'billing'},{account:'billing'}]);
+  // Disconnect and delete its data: the account side is asked first, and only its yes reaches the Machine
+  for(const [no,want] of [['Stop sharing it with Acme first.',0],['',1]]){refuse=no;deletes=[];ended=[];
+   await page.goto('about:blank');await page.goto(base+'/');
+   await page.evaluate(()=>{document.querySelector('nav [data-tab="health"]').click();cardShow('billing')});await billing.waitFor({timeout:10000});
+   await billing.evaluate(e=>{for(const d of [e,...e.querySelectorAll('details')])if('open' in d)d.open=true});
+   await off.click();await page.locator('#cd-dialog button[value=other]').click();await page.locator('#cd-ok:enabled').click();
+   await page.waitForFunction(said=>document.querySelector('#toast')?.textContent.includes(said),no||'Deleting its data.');
+   assert.deepEqual([ended.length,deletes],[1,want?[{account:'billing',hosted:true}]:[]])}
   connectors=[{id:'acme-outlook',service:'outlook',display_name:'Work Outlook',email:'alex@acme.example',error:'microsoft_signin_expired',failures:3,
    account_page:MANAGE+'#microsoft',hosted_signin:'microsoft',last_success:'2026-10-20T08:00:00+00:00'}];
   await page.goto('about:blank');await page.goto(base+'/');await needs.first().click();

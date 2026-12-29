@@ -37,6 +37,22 @@ class Press:
         self.context = contextvars.copy_context()  # who pressed and where (decision_rows.tapped)
 
 
+def forget(folder, sealer, todos):
+    """The notes of presses on these to-dos, which are deleted, go. One that can't be read is left to the next start."""
+    try:
+        notes = list(folder.iterdir())
+    except OSError:
+        return
+    for path in notes:
+        try:
+            data = path.read_bytes()
+            about = json.loads(sealer.open_bytes(data) if sealer else data)['args'].get('suggestion_id')
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+        if about in todos:
+            path.unlink(missing_ok=True)
+
+
 class PressesApp:
     ACTIONS = {}  # the web handler sends the dashboard's decide here
 

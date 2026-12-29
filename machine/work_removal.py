@@ -58,13 +58,14 @@ import timeutil
 from machine import stamps, table_names
 from machine.bot import jobs as bot_jobs
 from machine.graph import fill as graph_fill
-from machine.store import entities, review_whys
+from machine.store import connections_left, entities, review_whys
 from machine.work_or_personal import ADDRESS_SCOPE, company_of
 
 LAYER = 4  # a company's work data leaves this Machine: its accounts, their sign-ins and what they brought in
 
 LOG = logging.getLogger('personal-assistant')
 BACKUP_DAYS = 7
+BACKUPS = 'work-removal-backups'
 PENDING = 'work-removal-pending.json'
 OWN_ADDRESS = {*ADDRESS_SCOPE, 'docs', 'google_meet'}  # their address is the account; elsewhere (Slack, a CRM) it is only who signs in
 FLEET_ID = re.compile(r'fl_[0-9a-f]{16}')  # fleet.FLEET_ID, a Work Fleet's
@@ -239,19 +240,19 @@ def _data_dir(config):
 
 
 def prune(config, days=BACKUP_DAYS):
-    """Backups older than `days` go: they hold the removed company's data. So do lessons that waited that long for
-    the owner without being kept (kept_lessons.expire)."""
+    """Backups older than `days` go: they hold the removed company's data, but for the copy of a deletion that isn't done yet
+    (machine/connection_data.py writes in it). So do lessons that waited that long for the owner without being kept (kept_lessons.expire)."""
     with contextlib.suppress(OSError, sqlite3.Error):
         path = Path(config['database']).expanduser()
         if path.is_file():
             with contextlib.closing(sqlite3.connect(path, timeout=60)) as db:
                 kept_lessons.expire(db)
-    root = _data_dir(config) / 'work-removal-backups'
+    root = _data_dir(config) / BACKUPS
     if not root.is_dir():
         return 0
-    gone = 0
+    gone, wanted = 0, {i.get('copy') for i in connections_left.items(config)}
     for folder in root.iterdir():
-        if folder.is_dir() and not folder.is_symlink() and time.time() - folder.stat().st_mtime > days * 86400:
+        if folder.name not in wanted and folder.is_dir() and not folder.is_symlink() and time.time() - folder.stat().st_mtime > days * 86400:
             shutil.rmtree(folder, ignore_errors=True)
             gone += 1
     return gone
@@ -259,13 +260,25 @@ def prune(config, days=BACKUP_DAYS):
 
 def backup(config_path, config):
     """A private copy of config.json and the database (with its sealing key), before anything changes."""
+    folder = backup_folder(config)
+    shutil.copy2(config_path, folder / 'config.json')
+    backup_database(config, folder)
+    return folder
+
+
+def backup_folder(config):
+    """A private folder for a safety copy (prune)."""
     stamp = timeutil.clock().strftime('%Y%m%dT%H%M%SZ')
-    root = _data_dir(config) / 'work-removal-backups'
+    root = _data_dir(config) / BACKUPS
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(root, 0o700)
     folder = root / stamp
     folder.mkdir(mode=0o700, exist_ok=True)
-    shutil.copy2(config_path, folder / 'config.json')
+    return folder
+
+
+def backup_database(config, folder):
+    """The database and its sealing key into that folder. One that was cut off is made again."""
     db_path = Path(config['database']).expanduser()
     if db_path.is_file():
         with contextlib.closing(sqlite3.connect(db_path, timeout=60)) as source, \
@@ -277,7 +290,6 @@ def backup(config_path, config):
             shutil.copy2(key, folder / Path(key).name)
     for item in folder.iterdir():
         os.chmod(item, 0o600)
-    return folder
 
 
 def _store(config):
@@ -293,13 +305,24 @@ def _ids(value):
     return found if isinstance(found, list) else []
 
 
+def tables_of(db):
+    """{table: its columns}, without the search index's own."""
+    return {r[0]: {c[0] for c in db.execute('SELECT name FROM pragma_table_info(?)', (r[0],))}
+            for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
+                                "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
+
+
+def drop_cards(db, cards):
+    """These to-dos and the decisions on them, last: what hangs on them went before."""
+    _chunks(db, 'DELETE FROM decisions WHERE suggestion_id IN ({})', cards)
+    _chunks(db, 'DELETE FROM suggestions WHERE id IN ({})', cards)
+
+
 def _leaving(db, account_ids):
     """What these accounts brought in, read only: (tables with their columns, event ids, the to-dos made only from
     them, the decisions on those)."""
     gone_accounts = set(account_ids)
-    tables = {r[0]: {c[0] for c in db.execute('SELECT name FROM pragma_table_info(?)', (r[0],))}
-              for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
-                                  "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
+    tables = tables_of(db)
     events = {r[0] for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(gone_accounts)),))}
     # A task app's task (machine/todos/task_sync.py) is evidence of the to-do it was imported as, never a source of its own: the to-do's
     # text is filed under the mailbox it was placed on (its owner.card event), so it goes with that mailbox's work data
@@ -334,13 +357,13 @@ def _file_rows(db, tables):
             for table, (column, _, _) in _file_folders().items() if column in tables.get(table, ())}
 
 
-def _drop_files(config, dropped, jobs):
+def _drop_files(config, dropped, jobs, presses=True):
     """The files of the rows that went (WhatsApp photos, files added to to-dos, the agent-jobs/<id> folders,
     Change prompt receipts) and the attachments folders of the to-dos' Do it jobs: gone from the disk, so no export or
     backup takes them. A photo or chat file a crash leaves behind is a stray their own sweep removes
-    (portable.drop_strays)."""
+    (portable.drop_strays). presses: the presses noted on a to-do go too, all of them (False: the caller takes its own)."""
     from machine.sources import mail_attachments  # noqa: PLC0415
-    if config.get('database'):  # a press noted on one of them (machine/app/presses.py): one still going in needs no note
+    if presses and config.get('database'):  # a press noted on one of them (machine/app/presses.py): one still going in needs no note
         portable.shred_tree(Path(config['database']).expanduser().parent / 'presses')
     folders = _file_folders()
     for table, keys in dropped.items():

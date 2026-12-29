@@ -226,6 +226,7 @@ class ServeApp:
         if paired:
             threading.Thread(target=self.bug_queue_worker, name='bug-queue', daemon=True).start()
         threading.Thread(target=self.retention_worker, daemon=True).start()
+        self.connection_data_start()  # Delete data the last start didn't finish (machine/app/connection_data.py)
         threading.Thread(target=self.grant_sweep_worker, name='grant-sweep', daemon=True).start()  # sign-ins no connection uses
         threading.Thread(target=self.plain_keys_worker, name='plain-keys', daemon=True).start()  # once (machine/store/plain_keys.py)
         threading.Thread(target=self.run_import_worker, name='run-import', daemon=True).start()  # once (machine/runs/run_import.py)

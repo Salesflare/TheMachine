@@ -75,7 +75,7 @@ _BY_PART = {
         follow_up_sends merge_effects edits_offered linkedin_sequences linkedin_limits linkedin_welcome_people linkedin_welcome_steps'''),
     'decisions': _names('decisions decision_annotations inbox_areas inbox_state tool_approval_proposals'),
     'promises': _names('promises promise_log'),
-    'memories': _names('''facts fact_about fact_overturns goals goal_evidence goal_runs experiments experiment_steps ai_questions ai_question_days bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
+    'memories': _names('''facts fact_about fact_said fact_overturns goals goal_evidence goal_runs experiments experiment_steps ai_questions ai_question_days bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
         note_kinds memory_use note_versions'''),
     'preferences': _names('''learned_fixes learning_changes learning_signals learning_claims learning_change_signals learning_outdated learning_state rule_changes voices voice_merges voice_prefs
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
@@ -164,6 +164,7 @@ DELETION_PATHS = {
              ('message', 'todo', 'decision', 'job', 'account', 'fleet')),
     'source': ('Deleted or revoked at the source', 'machine/store/events.py commit_page (the tombstone)', ('message',)),
     'connection': ('Disconnect: it stops reading, what it brought in stays', 'onboarding.disconnect', ('store',)),
+    'data': ('Delete data for one connection', 'machine/connection_data.py run', ('message', 'todo', 'decision', 'job', 'account', 'store')),
     'account': ('Account deletion: the server and its disk go whole, and the keys of its backups', 'the control plane', tuple(DELETION_KINDS)),
 }
 LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
@@ -237,6 +238,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     facebook_birthdays todo:suggestion_id
     fact_about person:node_id fact:fact_id
     fact_overturns message:event_id fact:fact_id
+    fact_said fact:fact_id todo:suggestion_id decision:decision_id
     fact_search fact:rowid
     fact_vectors fact:fact_id
     forgotten_vectors fact:fact_id

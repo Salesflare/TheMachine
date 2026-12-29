@@ -22,6 +22,8 @@ def ensure(db):
     db.execute('CREATE INDEX IF NOT EXISTS inbox_state_filter ON inbox_state(state,until,latest_id) WHERE ended_at IS NULL')
     db.execute('CREATE INDEX IF NOT EXISTS inbox_state_latest ON inbox_state(state,latest_at,latest_id) WHERE ended_at IS NULL')
     db.execute('CREATE INDEX IF NOT EXISTS inbox_state_history ON inbox_state(thread,at)')
+    for column in ('event_id', 'latest_id', 'ended_event'):  # a deletion goes by the message
+        db.execute(f'CREATE INDEX IF NOT EXISTS inbox_state_{column} ON inbox_state({column})')
     if 'seen_at' not in {r[1] for r in db.execute('PRAGMA table_info(inbox_state)')}:
         db.execute('ALTER TABLE inbox_state ADD COLUMN seen_at TEXT')  # a thread back from snooze, opened since
 

@@ -11,6 +11,7 @@ from timeutil import now
 def ensure(db):
     db.execute('CREATE TABLE IF NOT EXISTS review_given(analysis_id TEXT NOT NULL, event_id INTEGER NOT NULL, length INTEGER NOT NULL, '
                'PRIMARY KEY(analysis_id,event_id))')
+    db.execute('CREATE INDEX IF NOT EXISTS review_given_event ON review_given(event_id)')  # a deletion goes by the message
     db.execute('CREATE TABLE IF NOT EXISTS review_cut(event_id INTEGER NOT NULL, version INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY(event_id,version))')
 
 

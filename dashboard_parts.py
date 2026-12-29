@@ -59,6 +59,7 @@ LAZY = {
     'signinchrome': ('connections-signin-chrome.js',),  # the sign-in's Try it in my Chrome; not in 'signin', which is at its budget
     'logins': ('connections-logins.css', 'connections-logins.js'),
     'deliveries': ('connections-deliveries.js',),
+    'conndata': ('connections-data.css', 'connections-data.js'),  # Disconnect's question and Delete data
     'loginimport': ('connections-login-import.css', 'connections-login-import.js'),
     'emailframe': ('events-email-frame.js',),
     # Reply under a message opened outside its to-do and the reply window it opens (also from an Inbox row); not in

@@ -52,7 +52,8 @@ def _read(text):
     what = json.loads(text)
     one = {'names': set(what['names']), 'since': experience._when(what['since']) if what['since'] else None,
            'prints': {tuple(p) for p in what['prints']}}
-    return {i: one for i in what['ids']}, set(what['tied'])
+    rest = {**one, 'names': set(), 'prints': set()}  # the note's words are its messages' together: said once, a large note is matched in seconds
+    return {i: rest if n else one for n, i in enumerate(what['ids'])}, set(what['tied'])
 
 
 def settle(store, note, found=None, tied=None):
@@ -86,7 +87,7 @@ def saved(db, job_id, call_id):
     texts = [t for t in tuple(row)[2:] if isinstance(t, str) and t]
     for what, in db.execute('SELECT what FROM quotes_left WHERE at>=?', (_before(began.astimezone(dt.timezone.utc).isoformat(), WRITING),)).fetchall():
         found, _ = _read(what)
-        if experience.quotes(texts, found):
+        if experience.quotes(db, texts, found):
             experience.forget_call(db, row[0])
             return True
     return False

@@ -302,6 +302,25 @@ def drafts_follow(db, cards, new, kept):
             proposals.note(db, card, 'system')
 
 
+def off_todos(db, event_ids, account):
+    """Messages of a connection whose data goes (machine/connection_data.py) leave the to-dos that rest on something else too, and
+    the connection leaves such a to-do with its last one. Returns those to-dos."""
+    from machine.store.cards import source_line  # the cards module reads the store's events
+    gone = set(event_ids)
+    found = list_refs.holding(db, 'suggestions', 'event_ids', [*gone, *map(str, gone)]) or []
+    for (_, sid) in found:
+        row = db.execute('SELECT event_ids,account_ids FROM suggestions WHERE id=?', (sid,)).fetchone()
+        kept = [i for i in json.loads(row['event_ids'] or '[]') if str(i) not in {str(g) for g in gone}]
+        rows = {r['id']: r for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN '
+                                               '(SELECT value FROM json_each(?))', (json.dumps(kept),))}
+        accounts = json.loads(row['account_ids'] or '[]')
+        if account not in {r['account_id'] for r in rows.values()}:
+            accounts = [a for a in accounts if a != account]
+        db.execute('UPDATE suggestions SET event_ids=?,account_ids=?,source_line=? WHERE id=?',
+                   (json.dumps(kept), json.dumps(accounts), source_line([rows[i] for i in kept if i in rows], db), sid))
+    return [sid for (_, sid) in found]
+
+
 def notice_off_todos(db, event_id, account):
     """A phone notification found to be The Machine's own notice (gmail.machine_notice) leaves the evidence of the
     to-dos it was on before, where other evidence stays: a to-do is about what that evidence says, and the bot's chat
