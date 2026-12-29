@@ -189,7 +189,6 @@
     <string name="talk_typed">Набрано</string>
     <string name="talk_say_aloud">Скажите «да» вслух для отправки.</string>
     <string name="talk_not_passed_on">Не передано. Попробуйте ещё раз.</string>
-    <string name="talk_on_phone">Продолжить на телефоне</string>
     <string name="talk_on_phone_done">Открыто на телефоне</string>
     <string name="talk_step_look">Ищет</string>
     <string name="talk_step_calendar">Смотрит календарь</string>

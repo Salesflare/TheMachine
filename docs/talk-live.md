@@ -260,7 +260,8 @@ them on (`words`, `WearTalkSessionLogic.Words`), only to a watch whose start ask
 out stay on the page: the watch only gets that it was read. The watch keeps the lines in memory (`TalkWords`) and drops them when
 Talk is closed; the phone keeps the last 40 to send again after a lost link, until Talk ends. They show whenever the owner can look at their own
 watch: in full, or dim and still on an always-on screen, where Wear OS 6 keeps the app (`WordsRule`). Only a locked watch, or one that
-was off the wrist for 4 seconds, hides them. While a Talk is live its screen stays on.
+was off the wrist for 4 seconds, hides them. While a Talk is live its screen stays on, and
+nothing on it moves because somebody starts or stops speaking: the line that says what goes on has its own room.
 
 What the owner types on the watch reaches the voice as a note from them, and is kept as a line with the role `typed`. Only `user`
 lines, which are speech, are judged for a yes, so a typed one never sends. While a question waits, the watch, and the page too,
@@ -291,7 +292,7 @@ the watch, `up` the microphone on its way to the voice. `w_app` is the watch app
 | Stretch | Good | Otherwise |
 |---|---|---|
 | What the person waits for | `w_felt50` under 1500: from the end of their words to the first sound of the answer; `w_own50` under 1000: to their own words on the screen | the stretches below say where |
-| The voice's own share of it | `j_ans50`, and `j_look50` when something was looked up: from the end of their words to its first sound, both at the phone; `j_own50`: to their words | the voice; what `w_felt50` has beyond it is the link and the buffers |
+| The voice's own share of it | `j_ans50`, and `j_look50` when a tool was used in between (before phone app 45: also when it only thought): from the end of their words to its first sound, both at the phone; `j_own50`: to their words | the voice; what `w_felt50` has beyond it is the link and the buffers |
 | The words on the screen | `w_hid_lock`, `w_hid_off` (off the wrist), `w_hid_app` (not on the screen): seconds they were hidden, 0; `w_dim`: seconds on an always-on screen | words that went away |
 | Small sound on the link | `w_small` 1; `w_cut` and `p_cut` (ms of late sound left out, up and down) near 0 | an older app or no Opus; a link that stalls |
 | From the voice to the page | `j_rtc_made` under 5 (sound made up, per 1000), `j_rtc_lost` under 1% of `j_rtc_got` | the phone's network |

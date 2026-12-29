@@ -334,7 +334,6 @@ class MainActivity : ComponentActivity() {
                                 listenState = listenState,
                                 onListenStop = { ListenService.send(applicationContext, ListenService.ACTION_STOP) },
                                 onType = { typeToTalk() },
-                                onOnPhone = { LiveTalkLogic.todoIdOf(liveTalkState).let(::openOnPhone) },
                                 state = liveTalkState,
                                 onMuteToggle = { muted -> WearTalkService.setMuted(applicationContext, muted) },
                                 onEnd = { WearTalkService.end(applicationContext) },

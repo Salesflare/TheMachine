@@ -189,7 +189,6 @@
     <string name="talk_typed">Typed</string>
     <string name="talk_say_aloud">Say yes aloud to send it.</string>
     <string name="talk_not_passed_on">Not passed on. Try again.</string>
-    <string name="talk_on_phone">Continue on phone</string>
     <string name="talk_on_phone_done">Opened on your phone</string>
     <string name="talk_step_look">Looking it up</string>
     <string name="talk_step_calendar">Checking the calendar</string>

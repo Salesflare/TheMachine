@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -173,7 +174,7 @@ abstract class WatchMainAndTalkTest(private val size: String) {
         secs: Int, muted: Boolean = false, asking: Boolean = false, undo: TalkUndoState? = null, todo: String = "", typing: Boolean = true, limit: Int = 1800,
     ) = LiveTalkUiState.Live(
         main = true, muted = muted, elapsedSecs = secs, limitSecs = limit, warnSecs = limit - 60, askingConfirm = asking, undo = undo,
-        todoId = if (todo.isEmpty()) "" else "a1b2c3d4e5f60708", todoTitle = todo, typing = typing, opensOnPhone = typing,
+        todoId = if (todo.isEmpty()) "" else "a1b2c3d4e5f60708", todoTitle = todo, typing = typing,
     )
 
     private var said = 0
@@ -199,7 +200,6 @@ abstract class WatchMainAndTalkTest(private val size: String) {
         typedNote = note,
         listenState = listen,
         onType = { pressed += "type" },
-        onOnPhone = { pressed += "phone" },
         onListenStop = { pressed += "stop listening" },
         recordingState = recording,
         nowElapsedMsProvider = { 868_000L },
@@ -211,7 +211,6 @@ abstract class WatchMainAndTalkTest(private val size: String) {
         val lines = arrayOf(mine("Am I free then?"), its("Yes, until 15:30. Then you have the budget call with Alex."))
         var talking by mutableStateOf(true)
         show("talk-answers", clock = false) { Talk(live(29, todo = "Reply to Sam about Friday"), *lines, talking = talking) }
-        rule.onAllNodesWithText("Continue on phone").assertCountEquals(0) // the room is for what it says
         val density = rule.activity.resources.displayMetrics.density
         val top = rule.onNodeWithContentDescription("End").fetchSemanticsNode().boundsInRoot.bottom - 18 * density
         // at rest, no words stand under End
@@ -219,13 +218,11 @@ abstract class WatchMainAndTalkTest(private val size: String) {
             for (node in rule.onAllNodesWithText(text).fetchSemanticsNodes()) assertTrue(node.boundsInRoot.top >= top) // a small watch has scrolled the first away
         }
         talking = false
-        shot("talk-on-phone")
-        rule.onNodeWithText("Continue on phone").assertIsDisplayed().performClick()
         rule.onNodeWithContentDescription("Type").performClick()
         rule.onNodeWithContentDescription("Mute").performClick()
         val end = rule.onNodeWithContentDescription("End")
         end.performClick()
-        assertEquals(listOf("phone", "type", "mute true", "end"), pressed)
+        assertEquals(listOf("type", "mute true", "end"), pressed)
         val box = end.fetchSemanticsNode().boundsInRoot
         assertTrue("$box", box.height >= 48 * density - 1 && box.width >= 48 * density - 1)
     }
@@ -256,7 +253,6 @@ abstract class WatchMainAndTalkTest(private val size: String) {
         val lines = arrayOf(its("Sam asks if Friday at 14:00 still works."), mine("Am I free then?"))
         show("talk-looks-up", clock = false) { Talk(live(21), *lines, doing = "calendar") }
         rule.onNodeWithText("Checking the calendar").assertIsDisplayed()
-        rule.onAllNodesWithText("Continue on phone").assertCountEquals(0) // no to-do open
     }
 
     @Test
@@ -358,6 +354,57 @@ abstract class WatchMainAndTalkTest(private val size: String) {
         look = WordsLook.FULL
         rule.onNodeWithText("Yes, until 15:30. Then you have the budget call with Alex.").assertIsDisplayed()
         rule.onNodeWithContentDescription("End").assertIsDisplayed()
+    }
+
+    @Test
+    fun nothingMovesWhenSomebodySpeaks() {
+        val question = mine("Am I free then?")
+        val answer = its("Yes, until 15:30. Then you have the budget call with Alex.")
+        val on = live(29, todo = "Reply to Sam about Friday").copy(moods = true)
+        var now by mutableStateOf<LiveTalkUiState>(on)
+        var talking by mutableStateOf(false)
+        var doing by mutableStateOf("")
+        var lines by mutableStateOf(arrayOf(question, answer))
+        show(null, clock = false) { Talk(now, *lines, talking = talking, doing = doing) }
+        fun around() = listOf(
+            rule.onNodeWithContentDescription("End"), rule.onNodeWithContentDescription("Type"),
+            rule.onNodeWithContentDescription(if ((now as LiveTalkUiState.Live).muted) "Unmute" else "Mute"), rule.onNodeWithTag("robot"),
+        ).map { it.fetchSemanticsNode().boundsInRoot }
+        fun words(line: TalkLine.Said = answer) = rule.onNodeWithText(line.text).fetchSemanticsNode().boundsInRoot
+        val stays = around()
+        val stand = words()
+        fun step(name: String, change: () -> Unit) {
+            change()
+            shot("talk-still-$name")
+            assertEquals(name, stays, around())
+            assertEquals(name, stand, words())
+        }
+        step("heard") { now = on.copy(heard = true) }
+        step("looks-up") { now = on; doing = "calendar" }
+        step("speaks") { doing = ""; talking = true }
+        step("quiet") { talking = false }
+        step("thinks") { doing = "look" }
+        step("asks-yes") { doing = ""; now = on.copy(askingConfirm = true) }
+        step("muted") { now = on.copy(muted = true) }
+        step("reconnects") { now = on.copy(reconnecting = true) }
+        // A new line stands where the last one stood; the rest of the screen stays
+        now = on
+        val next = mine("Then tell him yes.")
+        lines = arrayOf(question, answer, next)
+        rule.waitForIdle()
+        assertEquals(stays, around())
+        assertEquals(stand.bottom, words(next).bottom, 0.5f)
+        // And while the voice speaks that line's end stays put as it grows
+        val said = its("I will tell him.")
+        talking = true
+        lines = arrayOf(question, answer, next, said)
+        rule.waitForIdle()
+        val more = said.copy(text = said.text + " Anything else you want to go over today, or was that all?")
+        lines = arrayOf(question, answer, next, more)
+        rule.waitForIdle()
+        assertEquals(stays, around())
+        assertEquals(stand.bottom, words(more).bottom, 0.5f)
+        rule.onAllNodesWithText("Continue on phone").assertCountEquals(0)
     }
 
     @Test
