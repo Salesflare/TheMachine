@@ -5,9 +5,11 @@ time (machine/search/attachment_passages.py), so theirs often comes later. Once 
 what it says counts only when it brings the amount. Mail read before this was here: the newest MOST, once."""
 import json
 
-from machine.admin import alike, papers
+from machine.admin import alike, names as names_, papers
+from machine.admin.checks import mended, plain, unlisted
 from machine.store import first_pass
 
+VERSION = '2'
 WAITS, READ = 'file-late', 'file-again'
 MOST = 300      # of the mail read before this was here
 ROUND = 60      # put back in one go
@@ -20,21 +22,34 @@ def _short(found):
 
 
 def begin(db):
-    """Once, with the version that brought this, in a write transaction: every line is worked out again, a line that held two suppliers' or two
-    payers' papers is asked about again (names.py), and the mail whose amount may be in its file is noted."""
-    if papers.state(db, 'lines-began'):
+    """Once, with the version that brought this and again with VERSION, in a write transaction: every line is worked out again and asked about
+    again (names.py: whether it is a cost at all, and which two are one). The first time a line that held two suppliers' or two payers' papers
+    loses its name, and so does, each time, one whose name stands nowhere in its own papers. The first time the mail whose amount may be in its file is noted."""
+    before = papers.state(db, 'lines-began')
+    if before == VERSION:
         return
-    papers.state(db, 'lines-began', '1')
+    papers.state(db, 'lines-began', VERSION)
+    names = {r['id']: {k: p[k] for k in ('supplier', 'plan', 'product') if (p := json.loads(r['said'])).get(k)} for r in db.execute('SELECT id,said FROM admin_papers')}
+    seen = f" {' '.join(plain(n).casefold() for of in names.values() for n in of.values())} "
+    for paper, of in names.items():
+        put = {k: mended(unlisted(n) if k == 'supplier' else n, seen) for k, n in of.items()}
+        if put != of:
+            papers.note(db, [paper], put)
+    papers.unname(db, names_.lost(db))
+    lines = [json.loads(r[0]).get('of', ()) for r in db.execute("SELECT said FROM admin_contracts WHERE kind<>'document'")]
+    papers.note(db, sorted({i for of in lines for i in of}), {'named': None})
+    papers.sort_again(db)
+    if before:
+        return
     said = {r['id']: (r['event_id'], json.loads(r['said'])) for r in db.execute('SELECT id,event_id,said FROM admin_papers')}
     mixed = set()
-    for r in db.execute("SELECT said FROM admin_contracts WHERE kind<>'document'"):
-        of = [i for i in json.loads(r['said']).get('of', ()) if i in said]
+    for of in lines:
+        of = [i for i in of if i in said]
         names = {said[i][1]['supplier'] for i in of if said[i][1].get('supplier')}
         billed = {said[i][1]['billed'] for i in of if said[i][1].get('company')}
         if any(not alike.same_name(a, b) for one in (names, billed) for a in one for b in one):
             mixed.update(of)
     papers.unname(db, mixed)
-    papers.mark(db, 'again', [r[0] for r in db.execute("SELECT DISTINCT ref_key FROM admin_refs WHERE ref_key GLOB '[st]:*'")])
     by_mail = {}
     for event, p in said.values():
         by_mail.setdefault(event, []).append(p)

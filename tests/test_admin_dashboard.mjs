@@ -211,6 +211,7 @@ try{
   const reads=(hours,more)=>({to:'2026-11-14',by:new Date(+NOW+hours*36e5).toISOString(),...more});
   for(const[hours,says,more]of[[.4,/follows within the hour\./],[5,/follows today\./],[24,/follows tomorrow\./],[24*6,/follows in about 6 days\./],[24*40,/over the next weeks\./],[5,/when your AI plan has room again\./,{waits:true}]]){
    data={...household(),reading:reads(hours,more)};await open();const said=await page.locator('#pu-top').innerText();assert.match(said,/Back to Nov\s14 so far\. /);assert.match(said,says)}
+  data={...household(),reading:{sorts:true}};await open();assert.match(await page.locator('#pu-top').innerText(),/^Sorting your subscriptions again\s+Totals may change\.$/);await shot('sorting');
   data={...household(),reading:reads(5)};await open();await shot('reading',true);
   // what it finds shows up by itself while it reads, not under someone who fills something in
   data={...household(),reading:reads(4)};data.all.rows[0]={...data.all.rows[0],id:'b:fresh',items:[{name:'Fresh umbrella',qty:1}]};await page.evaluate(()=>puLoad(true));await tab('all');await line('all','Fresh umbrella').waitFor();

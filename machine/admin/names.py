@@ -3,12 +3,12 @@ contracts, vouchers, an invoice from someone new), never over the mail again.
 
 Plain code decides what repeats and what is one line (rows.py). What it can't know is asked here, once for each line: what people call the
 thing, who only collects the money (an app store, a payment service, a reseller), the seller's country (what its "$" stands for),
-whether it was bought once, whether a voucher is one to spend, and whether the sender can be the company it says it is. Every name
-has to stand in the line itself. The answer is kept on the line's papers (papers.note), so it holds however the rows are worked out again."""
+whether it was bought once, whether it is a cost they can end, whether a voucher is one to spend, and whether the sender can be the company it says it is. Every name
+has to stand in the line itself, or be that of another line of the same company. The answer is kept on the line's papers (papers.note), so it holds however the rows are worked out again."""
 import json
 import re
 
-from machine.admin import papers
+from machine.admin import alike, papers, payers
 from machine.admin.checks import Text, flat
 from machine.store import first_pass
 
@@ -18,7 +18,7 @@ TRIES = 2
 KNOWN = 150     # names already given that a question shows, so one thing keeps one name
 ANSWER = 4500    # tokens, the model's own thinking with it: 3,164 for 22 lines
 LOOK = 'name-look'
-OFF_SENDER, OFF_VOUCHER = 'sender', 'voucher'
+OFF_SENDER, OFF_VOUCHER, OFF_INCOME = 'sender', 'voucher', 'income'
 
 
 def begin(db):
@@ -26,7 +26,7 @@ def begin(db):
     if papers.state(db, 'names-began'):
         return
     papers.state(db, 'names-began', '1')
-    papers.mark(db, 'again', [r[0] for r in db.execute("SELECT DISTINCT r.ref_key FROM admin_papers p JOIN admin_refs r ON r.paper_id=p.id WHERE r.ref_key GLOB '[st]:*'")])
+    papers.sort_again(db)
 
 
 def _calls(db, stamp):
@@ -47,7 +47,7 @@ def asking(db):
         if row.get('of') and not row.get('named'):
             held.append({'id': r['id'], 'kind': row.get('document') or r['kind'], 'row': row, 'tries': ids[r['id']]})
     gone = sorted(ids.keys() - {h['id'] for h in held})
-    held = sorted(held, key=lambda h: (papers.supplier_key(h['row'].get('supplier') or ''), h['id']))[:LINES]
+    held = _beside(sorted(held, key=lambda h: (papers.supplier_key(h['row'].get('supplier') or ''), h['id'])))[:LINES]
     newest = {h['id']: max(p['event'] for p in h['row']['papers']) for h in held}
     mails = {r['id']: r for r in db.execute('SELECT id,account_id,title,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(newest.values())),))}
     checks = set()
@@ -59,11 +59,22 @@ def asking(db):
             checks.add(h['account'])
     for h in held:  # a mailbox that checks its senders, and couldn't confirm this one
         h['doubt'] = bool(h['account'] in checks and not h['checked'])
-    names = {}  # {a name on the list already: the papers of its lines}
+    names = {}  # {a name on the list already: its lines}
     for (said,) in db.execute('SELECT said FROM admin_contracts ORDER BY rowid DESC LIMIT 600'):
         if (row := json.loads(said)).get('product') and (row['product'] in names or len(names) < KNOWN):
-            names.setdefault(row['product'], []).extend(row.get('of', ()))
+            names.setdefault(row['product'], []).append(row)
     return held, names, gone
+
+
+def _beside(held):
+    """With lines of two companies that cost the same on the same days one after the other: a brand and the company behind it are in one question."""
+    out, rest, beats = [], list(held), {h['id']: payers.beat(h['row']) for h in held}
+    while rest:
+        one = rest.pop(0)
+        twins = [h for h in rest if payers.together(one['row'], h['row'], beats[one['id']], beats[h['id']])]
+        out += [one, *twins]
+        rest = [h for h in rest if h not in twins]
+    return out
 
 
 def _line(h):
@@ -86,6 +97,7 @@ For each line, leaving out what doesn't apply:
 - country: two letters, where the company that sells it has its seat, only when you are sure.
 - once: true when it doesn't go on by itself: a top-up, prepaid credit, a data pack for a trip, one loose invoice, a bill for what was used now and then. Not for a plan, a membership, insurance or a contract, nor for payments that come back at a regular pace.
 - same: the number of an earlier line about the same product of the same company, whatever the spelling or the legal name. Not another plan, and not another product of that company.
+- kind, only for these three: "income" when the money comes to this person or their company: a payout, a commission, a partner program's or marketplace's statement of what was sold through it; never a sender's note that this person's own payment came in. "handling" when a payment service bills what it kept for handling payments of this company's own customers. "law" when the law says it has to be paid and nobody can end it: a tax, social security, the statutory contribution to a health fund; never an insurance or a fund someone chose.
 - fake: true when the sender's site can't be that of the company it says it is, nor of a service that sends mail or bills for companies. When in doubt leave it out.
 - voucher, for a (voucher) line only: "spend" (a gift card, an experience, travel credit or store credit the person still has to use, and could forget), "credit" (credit with a supplier that goes down by using its service, or a bill for it), "pay" (meal, eco or other cheques an employer gives, loaded by themselves).
 {f"Names already on the list, to use again for the same thing: {papers._data(' | '.join(names))}" if names else ''}
@@ -116,6 +128,38 @@ def _misfit(site, supplier):
     return bool(label and name) and site not in papers.SHARED_SITES and label not in name and name not in label
 
 
+def _fits(name, h, words, others):
+    """Whether a name another line has can be this one's: it stands in this line or is its sender's own, or that line is of the same company or paid
+    the same on the same days."""
+    return bool(words.name(name, 60)) or alike.own_site(h['site'], name) or any(
+        alike.same_name(x.get('supplier'), h['row'].get('supplier')) or payers.together(x, h['row']) for x in others)
+
+
+def lost(db):
+    """The papers a name stands nowhere in: it was another line's. Each company of a line for itself; one that was paid the same on the same days as
+    one it does stand in is the company behind it."""
+    rows = [row for (said,) in db.execute("SELECT said FROM admin_contracts WHERE kind<>'document'") if (row := json.loads(said)).get('product') and row.get('of')]
+    held = {r['id']: {**json.loads(r['said']), 'id': r['id'], 'event': r['event_id'], 'at': r['occurred_at']} for r in db.execute(
+        'SELECT id,event_id,occurred_at,said FROM admin_papers WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([i for r in rows for i in r['of']]),))}
+    titles = dict(db.execute('SELECT id,title FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted({p['event'] for p in held.values()})),)).fetchall())
+    out = set()
+    for row in rows:
+        by, there, not_ = {}, [], []
+        for p in (held[i] for i in row['of'] if i in held):
+            by.setdefault(papers.supplier_key(p.get('supplier') or ''), []).append(p)
+        for of in by.values():
+            text = Text(*(x for p in of for x in (titles.get(p['event']), p.get('supplier'), p.get('plan'), *(i['name'] for i in p.get('items', ())))))
+            (there if text.name(row['product'], 60) or any(alike.own_site(p.get('site'), row['product']) for p in of) else not_).append(of)
+        out.update(p['id'] for of in not_ if not any(payers.together(_paid(of), _paid(x)) for x in there) for p in of)
+    return out
+
+
+def _paid(of):
+    """What payers.together takes of a line, from its papers."""
+    paid = sorted((p for p in of if p.get('total')), key=lambda p: p['at'])
+    return {'charges': [{'on': p.get('date') or p['at'][:10]} for p in paid], **({'price': paid[-1]['total'], 'currency': paid[-1]['currency']} if paid else {})}
+
+
 def answered(db, lines, names, reply, tokens=0, used=()):
     """The answer kept on the papers of each line, in a write transaction. One that got none twice stays as it is. How many were read."""
     if took := sum(u.get(k, 0) for u in used for k in ('input', 'cached', 'output')):
@@ -136,23 +180,27 @@ def answered(db, lines, names, reply, tokens=0, used=()):
             continue
         row = h['row']
         words = Text(row.get('supplier'), row.get('plan'), h['title'], *(i['name'] for i in row.get('items', ())))
-        name = one.get('name') if one.get('name') in names else words.name(one.get('name'), 60)
-        name = papers.shown_name(name or '')
-        fields = {'named': 1, 'product': name or None, 'through': papers.shown_name(words.name(one.get('through'), 60) or '') or None, 'once': one.get('once') is True or None,
+        own = papers.shown_name(row.get('supplier') or '')
+        known = one.get('name') in names
+        name = one['name'] if known and _fits(one['name'], h, words, names[one['name']]) else own if known else words.name(one.get('name'), 60)
+        known, name = known and name == one['name'], papers.shown_name(name or '')
+        fields = {'named': 1, 'asked': row.get('supplier') or None, 'product': name or None, 'through': papers.shown_name(words.name(one.get('through'), 60) or '') or None, 'once': one.get('once') is True or None, 'bill': one.get('kind') in ('handling', 'law') or None,
                   'country': one['country'].lower() if re.fullmatch('[A-Za-z]{2}', str(one.get('country') or '')) else None}
         same = one.get('same')
-        if isinstance(same, int) and same in given and same < n and given[same]:
+        if isinstance(same, int) and same in given and same < n and given[same] and _fits(given[same], h, words, [lines[same - 1]['row']]):
             fields['product'] = given[same]
             tied |= {same, n}
         given[n] = fields['product']
-        if one.get('name') in names:
+        if known:
             tied.add(n)
-            papers.note(db, names[one['name']], {'tied': 1})
+            papers.note(db, [i for x in names[name] for i in x.get('of', ())], {'tied': 1})
         elif name:  # collected by another company in one of two lines with that name: one thing
             for m in (m for m, x in given.items() if m != n and x and papers.supplier_key(x) == papers.supplier_key(name) and (fields['through'] or kept.get(m, {}).get('through'))):
                 tied |= {m, n}
         if one.get('fake') is True and (h['doubt'] or _misfit(h['site'], row.get('supplier'))):
             fields = {'off': OFF_SENDER}
+        elif one.get('kind') == 'income':
+            fields['off'] = OFF_INCOME
         elif h['kind'] == 'voucher' and one.get('voucher') == 'pay':
             fields['off'] = OFF_VOUCHER
         elif h['kind'] == 'voucher' and one.get('voucher') == 'credit':

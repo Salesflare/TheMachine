@@ -24,7 +24,7 @@ import re
 
 from machine import kinds, todo_areas
 from machine.admin import carriers
-from machine.admin.checks import Text, bare, flat, largest, plain, tells
+from machine.admin.checks import Text, bare, flat, largest, mended, plain, tells, unlisted
 from machine.meetings import bookings
 from machine.routines import mail_cleanup, subscriptions
 from machine.search import attachment_passages, passages
@@ -98,7 +98,8 @@ REST_HOURS = 6      # after no answer at all; on the owner's own plan
 PLAN_REST_HOURS = 1 / 6
 FILE_WAIT = 24      # hours a mail waits for its file to be read (machine/search/attachment_passages.py)
 HEAD, MORE, FILE = 3000, 700, 2600  # characters of a mail's start, of its later lines with an amount or number, of its files
-NAMED = ('named', 'product', 'through', 'once', 'country', 'tied')  # what names.py found out about a paper
+NAMED = ('named', 'asked', 'product', 'through', 'once', 'bill', 'country', 'tied')  # what names.py found out about a paper
+SORTING = 'sorting'  # in admin_state while every row is worked out again
 PAPERS = 4          # papers in one mail at most
 ITEMS = 12
 MAIL_KINDS = tuple(k for service in ('gmail', 'outlook', 'imap') for k in kinds.of(family=kinds.MAIL, service=service))
@@ -258,6 +259,13 @@ def mark(db, prefix, ids):
     db.executemany("INSERT OR IGNORE INTO admin_state(name,value) VALUES(?,'')", [(f'{prefix}:{i}',) for i in ids])
 
 
+def sort_again(db):
+    """In a write transaction, after an update that changes how rows are worked out: all of them again. The page says so until it is done."""
+    if refs := [r[0] for r in db.execute("SELECT DISTINCT ref_key FROM admin_refs WHERE ref_key GLOB '[st]:*'")]:
+        mark(db, 'again', refs)
+        state(db, SORTING, '1')
+
+
 def unname(db, ids):
     """In a write transaction: what names.py answered about these papers is asked again: it was asked about a line that mixed two."""
     for r in db.execute('SELECT id,event_id,said FROM admin_papers WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)).fetchall():
@@ -318,6 +326,8 @@ def note(db, ids, fields):
             continue
         p = {k: v for k, v in {**json.loads(r['said']), **fields}.items() if v is not None}
         db.execute('UPDATE admin_papers SET said=? WHERE id=?', (json.dumps(p, ensure_ascii=False), paper))
+        if fields.get('supplier'):
+            db.execute('INSERT OR IGNORE INTO admin_refs(ref_key,paper_id) VALUES(?,?)', (hashed(db, 's', supplier_key(p['supplier'])), paper))
         if p.get('product'):
             words(db, paper, p['product'])
             if p.get('tied'):
@@ -495,9 +505,12 @@ def checked(x, m, said, owner=''):
     parcel_company = carriers.site_of(m['site'])
     if not p['supplier'] and not parcel_company and m['site'] not in SHARED_SITES and m['kind'] in MAIL_KINDS:
         p['supplier'] = flat(m['name'], 80) or m['site']
+    # a mailing list writes the sender as "'Name' via the list"
+    p['supplier'] = flat(unlisted(m['name'] if plain(p['supplier']).split() == re.sub(r'[\'"\u2018\u2019\u201c\u201d]', '', plain(m['name'])).split() else p['supplier']), 80)
     for field in ('order', 'invoice', 'customer', 'contract'):
         p[field] = said.reference(x.get(field))
     p['plan'], p['billed'] = said.name(x.get('plan'), 80), said.name(x.get('billed'), 80)
+    p['supplier'], p['plan'] = mended(p['supplier'], said.words), mended(p['plan'], said.words)
     p['company'] = bool(p['billed'] and x.get('company') is True)
     p['date'] = said.day(x.get('date'), sent, before=m.get('back', 400), after=3)
     total, code = _apart(x.get('total'))

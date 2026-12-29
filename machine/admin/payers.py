@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from machine import todo_areas
 from machine.admin import alike, papers, rates
-from machine.admin.checks import SHARED, sums_meet
+from machine.admin.checks import SHARED, plain, sums_meet
 
 PERSONAL, WORK = todo_areas.PERSONAL, todo_areas.WORK
 VARIES = Decimal('1.5')  # two payments further apart than this are no price that went up
@@ -131,10 +131,46 @@ def counted(row, a_year):
     return row['yearly'].get('how') == 'settlement' or bool(row.get('period')) and not _off_beat(row, 365 / a_year[row['period']])
 
 
+def beat(row):
+    """(the days a line was paid, the same with the ones so close to them)."""
+    days = frozenset(_number(on) for on in {c['on'] for c in row.get('charges', ())})
+    return days, frozenset(d + n for d in days for n in range(-SAME_DAYS, SAME_DAYS + 1))
+
+
+def together(a, b, *beats):
+    """Whether two lines cost the same and were paid on the same days, two at least and nearly all of them: a message can be missing. beats: their beat(), when it is known."""
+    (days, _), (_, near) = sorted(beats or (beat(a), beat(b)), key=lambda x: len(x[0]))
+    return len(days) > 1 and 4 * len(days & near) >= max(8, 3 * len(days)) and bool(a.get('price')) and a['price'] == b.get('price') and sums_meet({(a['currency'], 0)}, {(b['currency'], 0)})
+
+
+def _in_step(a, b):
+    """Whether an amount that changed did so in both, on the same day."""
+    first, then = ([(_number(c['on']), c['currency'], c['total']) for c in x.get('charges', ())] for x in (a, b))
+    few, many = sorted((first, then), key=len)
+    return len({x[2] for x in few}) > 1 and all(any(abs(d - o) <= SAME_DAYS and sums_meet({(c, t)}, {(k, s)}) for o, k, s in many) for d, c, t in few)
+
+
+def _named_by(a, b):
+    """Whether one line says the other's company or product: a brand, and the company behind it."""
+    names = [[x[k] for k in ('supplier', 'product') if x.get(k)] for x in (a, b)]
+    if any(alike.same_name(x, y) for x in names[0] for y in names[1]):
+        return True
+    said = [f" {' '.join(plain(x.get(k)).casefold() for k in ('supplier', 'plan', 'through'))} " for x in (a, b)]
+    return any(len(n) > 2 and f' {n} ' in text for of, text in zip(names, reversed(said)) for n in (plain(papers.shown_name(x)).casefold() for x in of))
+
+
 def twice(rows):
     """The ids of lines that are another line again: the same supplier, price and period, paid on the same days or, under a name that can be the same,
-    with the same next one, and no contract numbers or domain names that tell them apart. The one with more messages stays."""
-    out, seen = set(), {}
+    with the same next one, and no contract numbers or domain names that tell them apart; or two suppliers paid the same on the
+    same days each time, one of which names the other or whose amounts changed together. The one with more messages stays."""
+    out, seen, stay = set(), {}, {}
+
+    def named(a, b):
+        """A brand and the company behind it: each has its own numbers and its own words for the plan. Two of one company are told apart by them."""
+        if alike.same_name(a.get('supplier'), b.get('supplier')):
+            return one(a, b)
+        ours, theirs = alike.domains(a), alike.domains(b)
+        return not (a.get('period') and b.get('period') and a['period'] != b['period']) and not (ours and theirs and not ours & theirs) and (_named_by(a, b) or _in_step(a, b))
 
     def one(a, b):
         said, told = a.get('numbers') or {}, b.get('numbers') or {}
@@ -153,9 +189,11 @@ def twice(rows):
         key = papers.supplier_key(row.get('supplier') or '')
         if not key or not row.get('price') or not row.get('currency'):
             continue
-        if any(one(o, row) for o in seen.get(key, ())):
+        mine = beat(row)
+        if any(one(o, row) for o in seen.get(key, ())) or any(together(o, row, days, mine) and named(o, row) for o, days in stay.get(row['price'], ())):
             out.add(r['id'])
         else:
+            stay.setdefault(row['price'], []).append((row, mine))
             seen.setdefault(key, []).append(row)
     return out
 

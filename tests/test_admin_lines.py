@@ -2,9 +2,10 @@
 to several companies, one plan written two ways, a bill of another amount each month, and an amount that stands only in the PDF. Made-up
 companies and mail in several languages, stand-in models, no call."""
 import json
+import time
 import unittest
 
-from machine.admin import alike, late_files, papers
+from machine.admin import alike, checks, late_files, papers, rows, subs
 from tests import test_admin_names, test_admin_payers
 
 on = test_admin_payers.on
@@ -32,8 +33,8 @@ class Alike(unittest.TestCase):
 
 
 class Lines(unittest.TestCase):
-    small, mail, step, read, ask, buys, paid, model, setUp, confirm, contracts, routine_model, act, todos, view, add, subs = (
-        getattr(test_admin_names.Sorted, k) for k in ('small', 'mail', 'step', 'read', 'ask', 'buys', 'paid', 'model', 'setUp', 'confirm', 'contracts', 'routine_model', 'act', 'todos', 'view', 'add', 'subs'))
+    small, names, mail, step, read, ask, buys, paid, model, setUp, confirm, contracts, routine_model, act, todos, view, add, subs = (
+        getattr(test_admin_names.Sorted, k) for k in ('small', 'names', 'mail', 'step', 'read', 'ask', 'buys', 'paid', 'model', 'setUp', 'confirm', 'contracts', 'routine_model', 'act', 'todos', 'view', 'add', 'subs'))
 
     def portal(self, days, supplier, total, billed, number, sign='EUR', words='Er staat een nieuwe factuur van {} klaar voor {}. Factuurnummer {}, totaal {} {} per maand', **said):
         return self.mail('Nieuwe factuur', words.format(supplier, billed, number, total, sign), {'role': 'invoice', 'about': 'subscription', 'supplier': supplier, 'total': total, 'currency': sign,
@@ -226,8 +227,8 @@ class Lines(unittest.TestCase):
 
     def test_a_long_file_shows_its_start_and_the_lines_around_the_total(self):
         event = self.late()
-        rows = [f'Regel {n} dienst nummer {n} zonder bedrag' for n in range(400)]
-        self.file(event, ['Factuur W-2026\n' + '\n'.join(rows[:200]), '\n'.join(rows[200:]) + '\nBTW 21%\n€ 860,00\nTotaal te betalen\n€ 4.955,00\nVoorwaarden'])
+        text_ = [f'Regel {n} dienst nummer {n} zonder bedrag' for n in range(400)]
+        self.file(event, ['Factuur W-2026\n' + '\n'.join(text_[:200]), '\n'.join(text_[200:]) + '\nBTW 21%\n€ 860,00\nTotaal te betalen\n€ 4.955,00\nVoorwaarden'])
         with self.store.connect() as db:
             text = papers._files(db, event)
         self.assertLessEqual(len(text), papers.FILE)
@@ -244,6 +245,222 @@ class Lines(unittest.TestCase):
             self.paid(days, 'Bluebird', '500.00', 'north', role='invoice', period='month', billed='Northwind', company=True)
         self.read()
         self.assertEqual([(r['supplier'], r['price']) for r in self.subs()['rows']], [('Bluebird', '500.00')])
+
+    # --- sorted again after an update
+
+    def again(self, version='1'):
+        """As the version before left it: everything is to be sorted once more."""
+        with self.store.connect() as db:
+            papers.state(db, 'lines-began', version)
+            late_files.begin(db)
+
+    def left(self):
+        with self.store.connect() as db:
+            return [r[0] for r in db.execute(rows.WAITING, (999,))]
+
+    def test_what_a_portal_ties_together_is_worked_out_once_and_subscriptions_come_first(self):
+        self.many()
+        for n in range(3):
+            self.paid(9 + n, f'Winkel{n}', '35.00', role='order', about='purchase', order=f'W-{n}771')
+        self.read()
+        self.again()
+        with self.store.connect() as db:
+            contracts = {papers.hashed(db, 's', papers.supplier_key(n)) for n in ('Loonbureau Vael', 'Sociaal Fonds Oost', 'Telekabel')} | {papers.hashed(db, 's', 'boekhoudpoort.example')}
+        waiting = self.left()
+        self.assertEqual({n[6:] for n in waiting[:len(contracts)]}, contracts)
+        self.assertTrue(self.ask()['reading'].get('sorts'), 'the page says so')
+        accounts = self.app.config['accounts']
+        self.assertGreaterEqual(rows.settle(self.store, accounts, on(0), limit=1), len(contracts), 'one round does all that the portal ties')
+        while rows.settle(self.store, accounts, on(0)):
+            pass
+        self.assertEqual(self.left(), [])
+        self.assertFalse((self.ask()['reading'] or {}).get('sorts'))
+        self.assertEqual(len(self.rows_()), 4)
+
+    def test_it_goes_on_between_two_steps_and_gives_way(self):
+        self.many()
+        self.read()
+        self.again()
+        self.app.admin_at, self.app._admin_thread = time.monotonic(), None
+        self.app.admin_sorts = time.monotonic()
+        self.assertFalse(self.app.admin_step())
+        self.assertTrue(self.left(), 'not within the minute')
+        self.app.admin_sorts -= 61
+        self.app.admin_gives_way = lambda since: since or time.monotonic()
+        self.app.admin_step()
+        self.assertTrue(self.left(), 'a person works beside it')
+        self.app.admin_gives_way = lambda since: None
+        self.app.admin_step()
+        self.assertEqual(self.left(), [])
+        self.assertIsNone(self.app.admin_sorts)
+
+    # --- one thing under two names
+
+    def test_a_brand_and_the_company_behind_it_that_names_it(self):
+        for days in (65, 35, 5):
+            self.paid(days, 'Klarnote', '14.50', period='month')
+            self.paid(days, 'Hafenlicht Software GmbH', '14.50', plan='Klarnote Pro', period='month')
+            self.paid(days, 'Andere Dienste', '14.50', plan='Basis', period='month')
+        self.read()
+        self.assertEqual(len(self.subs()['rows']), 2)
+        self.assertEqual([g['yearly'] for g in self.subs()['groups'] if g['n']], ['348.00'])
+
+    def test_the_same_plan_under_the_brand_and_the_company_for_a_year(self):
+        for n in range(13):
+            days = 5 + 30 * n
+            if n != 4:
+                self.paid(days, 'Statwise', '49.00', plan='Statwise Pro 100 M events per month', customer='ST-88120', period='month')
+            if n != 9:
+                self.paid(days - 1, 'Kvarn Analytics Ltd', '49.00', plan='Statwise Pro 100M - Monthly', customer='cus-55211')
+        self.sorts = {'Kvarn': {}, 'Statwise': {}}  # no help from the question
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertEqual([g['yearly'] for g in self.subs()['groups'] if g['n']], ['588.00'])
+        self.assertEqual({v for g in self.subs()['groups'] for _, v in g['months']} - {'0.00'}, {'49.00'})
+
+    # --- a name of another line
+
+    def three(self):
+        n = 5000
+        for days in (65, 35, 5):
+            for supplier, total in (('Telekabel', '30.17'), ('Statwise', '49.00'), ('Loonbureau Vael', '410.00')):
+                n += 1
+                self.portal(days, supplier, total, 'Northwind BV', f'P-{n}')
+
+    def test_each_company_in_a_portal_keeps_its_own_name_whatever_the_answer_says(self):
+        self.three()
+        self.sorts = {'Statwise': {'name': 'Statwise'}, 'Telekabel': {'name': 'Statwise', 'same': 2}, 'Loonbureau': {'name': 'Loonbureau Vael'}}
+        self.read()
+        self.assertEqual(self.names(), ['Loonbureau Vael', 'Statwise', 'Telekabel'])
+        self.paid(4, 'Kabelnet', '12.00', 'north', period='month')
+        self.sorts['Kabelnet'] = {'name': 'Statwise'}  # a name of the list
+        self.read()
+        self.assertEqual(self.names(), ['Kabelnet', 'Loonbureau Vael', 'Statwise', 'Telekabel'])
+
+    def test_a_name_from_when_they_were_one_line_goes_and_is_asked_again(self):
+        self.three()
+        self.sorts = {k: {'name': k} for k in ('Statwise', 'Telekabel', 'Loonbureau Vael')}
+        self.read()
+        with self.store.connect() as db:
+            ids = [r[0] for r in db.execute('SELECT id FROM admin_papers')]
+        for asked in ({'asked': 'Statwise', 'tied': None}, {'asked': None, 'tied': 1}):  # as the versions with and without that note left it
+            with self.store.connect() as db:
+                papers.note(db, ids, {'named': 1, 'product': 'Statwise', **asked})
+            self.lines = []
+            if not asked['asked']:
+                while rows.settle(self.store, self.app.config['accounts'], on(0)):
+                    pass
+                self.assertEqual(self.names().count('Telekabel'), 0, 'the wrong name is there')
+                self.again()
+            self.read()
+            self.assertEqual(self.names(), ['Loonbureau Vael', 'Statwise', 'Telekabel'])
+            self.assertTrue([x for x in self.lines if 'company: Telekabel' in x])
+
+    def test_the_name_the_owner_gave_stays(self):
+        self.three()
+        self.sorts = {k: {'name': k} for k in ('Statwise', 'Telekabel', 'Loonbureau Vael')}
+        self.read()
+        row = next(r for r in self.subs()['rows'] if r['name'] == 'Telekabel')
+        self.ask('correct', id=row['id'], plan='Internet kantoor')
+        self.again()
+        self.read()
+        self.assertIn('Internet kantoor', self.names())
+
+    def test_two_names_whose_amounts_changed_on_the_same_day(self):
+        for days, total in ((125, '20.00'), (95, '20.00'), (65, '24.00'), (35, '24.00'), (5, '24.00')):
+            self.paid(days, 'Tegami', total, period='month')
+            self.paid(days - 1, '青空ソフト', total, period='month')
+        self.read()
+        self.assertEqual(len(self.subs()['rows']), 1)
+
+    def test_two_that_only_cost_the_same_are_asked_about_beside_each_other(self):
+        for days in (65, 35, 5):
+            self.paid(days, 'Aarde', '14.50', period='month')
+            self.paid(days, 'Midden', '3.00', period='month')
+            self.paid(days, 'Zonnig', '14.50', period='month')
+        self.read()
+        self.assertEqual(len(self.subs()['rows']), 3)
+        said = [x.split('company: ')[1].split(' |')[0] for x in self.lines if 'company: ' in x][:3]
+        self.assertEqual(abs(said.index('Aarde') - said.index('Zonnig')), 1, said)
+
+    def test_an_invoice_and_its_receipt_on_one_day_are_one_payment(self):
+        for days in (65, 35, 5):
+            self.paid(days, 'Kalendra', '12.00', role='invoice', invoice=f'INV-{days}01', period='month')
+            self.paid(days, 'Kalendra', '12.00', role='receipt', invoice=f'RCP-{days}99', period='month')
+            self.paid(days, 'Kalendra', '12.00', role='receipt', period='month')
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertEqual(len(row['charges']), 3)
+        self.assertEqual({v for g in self.subs()['groups'] for _, v in g['months']} - {'0.00', '12.00'}, set())
+
+    # --- names
+
+    def test_a_mailing_list_and_a_break_in_a_word(self):
+        for name, want in (("'Statwise' via info@northwind.example readers", 'Statwise'), ('"Équipe Bleue" via Liste Achats', 'Équipe Bleue'), ("Rock 'n' Roll Records", "Rock 'n' Roll Records"), ("'t Hoekje", "'t Hoekje"), ('Nimbus', 'Nimbus')):
+            self.assertEqual(checks.unlisted(name), want)
+        for name, seen, want in (('Suite W orkspace', '', 'Suite Workspace'), ('Suite T eams', ' suite teams ', 'Suite Teams'), ('Plan A basic', ' plan basic ', 'Plan A basic'), ('Vitamin C complex', '', 'Vitamin C complex')):
+            self.assertEqual(checks.mended(name, seen), want)
+
+    def test_mail_through_a_list_joins_the_same_company_also_when_it_was_read_before(self):
+        for days in (95, 65, 35):
+            self.paid(days, 'Statwise', '49.00', plan='W orkspace Pro', period='month')
+        event = self.paid(5, 'Statwise', '49.00', period='month')
+        self.read()
+        with self.store.connect() as db:
+            (paper,) = [r[0] for r in db.execute('SELECT id FROM admin_papers WHERE event_id=?', (event,))]
+            papers.note(db, [paper], {'supplier': "'Statwise' via info@northwind.example readers"})
+            db.execute("DELETE FROM admin_refs WHERE paper_id=? AND ref_key GLOB 's:*'", (paper,))
+        self.again()
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertEqual((row['name'], len(row['charges'])), ('Statwise Workspace Pro', 4))
+
+    def test_a_store_is_never_in_front_of_what_it_sells(self):
+        for days in (35, 5):
+            self.paid(days, 'Appmarkt Commerce', '4.99', plan='Calmora Premium', period='month')
+            self.paid(days, 'Appmarkt Commerce', '2.99', plan='Vélocarte', period='month')
+        self.sorts = {'Calmora': {'name': 'Appmarkt Calmora', 'through': 'Appmarkt Commerce'}}
+        self.read()
+        self.assertEqual(self.names(), ['Calmora Premium', 'Vélocarte'])
+        self.assertEqual(subs._title({'product': 'Appmarkt Calmora', 'through': 'Appmarkt', 'supplier': 'Calmora Labs'}), 'Calmora')
+
+    def test_a_plan_that_names_the_product_stands_alone(self):
+        for row, want in (({'supplier': 'Nimbus Cloud EMEA Ltd', 'plan': 'Nimbus Workspace Starter'}, 'Nimbus Workspace Starter'), ({'supplier': 'Hafenlicht', 'plan': 'Klarnote Pro', 'known': True}, 'Klarnote Pro'),
+                          ({'supplier': 'Kalendra', 'plan': 'Team'}, 'Kalendra Team')):
+            self.assertEqual(subs._title(row), want)
+
+    # --- a host
+
+    def test_a_hosts_bills_for_several_domains_are_one_line_under_its_own_name(self):
+        for n, (days, total, sign) in enumerate(((305, '66.10', '$'), (275, '98.20', 'USD'), (244, '71.35', 'USD'), (214, '80.05', '$'), (183, '90.90', 'USD'), (153, '77.70', '$'), (122, '60.10', 'USD'), (92, '61.20', 'USD'),
+                                                 (61, '70.80', '$'), (31, '75.00', 'USD'), (1, '99.10', '$'))):
+            names = 'maple-hill.example pine-road.example' if n % 2 else 'maple-hill.example'
+            self.paid(days, 'Serverio', total, sign=sign, role='invoice', plan=f'Hosting {names}', contract=f'SV-{n}7{n}31')
+        self.sorts = {'Serverio': {'name': 'maple-hill.example'}}
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertEqual((row['name'], row['period'], row['currency'], len(row['every']) if 'every' in row else len(row['charges'])), ('Serverio', 'month', 'USD', 6))
+
+    def test_a_domain_in_capitals_is_the_same_domain(self):
+        self.paid(370, 'Naamhuis', '14.00', plan='Verlenging MAPLE-HILL.EXAMPLE', period='year')
+        self.paid(5, 'Naamhuis', '15.00', plan='Domein maple-hill.example 1 jaar', period='year')
+        self.paid(5, 'Naamhuis', '60.00', plan='Hosting maple-hill.example', period='year')
+        self.read()
+        self.assertEqual(sorted(len(r['charges']) for r in self.subs()['rows']), [1, 2])
+
+    # --- no subscription
+
+    def test_a_payout_a_payment_services_own_bill_and_what_the_law_asks(self):
+        for days in (65, 35, 5):
+            self.paid(days, 'Partnerly', '310.00', 'north', period='month')
+            self.paid(days, 'Kassadienst', '21.10', 'north', role='invoice', period='month')
+            self.paid(days, 'Sociaal Fonds Oost', '409.30', 'north', role='invoice', period='quarter')
+            self.mail('Invoice', f'Stripe EUR 18.{days} month', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Stripe', 'total': f'18.{days:02d}', 'currency': 'EUR', 'period': 'month'}, sender='Stripe <invoices@stripe.com>', on=on(-days), account='north')
+        self.sorts = {'Partnerly': {'name': 'Partnerly', 'kind': 'income'}, 'Kassadienst': {'name': 'Kassadienst', 'kind': 'handling'}, 'Sociaal Fonds': {'name': 'Sociaal Fonds Oost', 'kind': 'law'}}
+        self.read()
+        self.assertEqual(self.subs()['rows'], [])
+        self.assertEqual(sorted(b['name'] for b in self.ask()['bills']['rows']), ['Kassadienst', 'Sociaal Fonds Oost'])
+        self.assertEqual({b['supplier'] for b in self.buys()}, {'Kassadienst', 'Sociaal Fonds Oost', 'Stripe'}, 'a payout is no cost')
 
 
 if __name__ == '__main__':

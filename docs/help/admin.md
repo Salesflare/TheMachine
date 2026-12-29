@@ -56,6 +56,12 @@ Open something you bought and press **Find the manual**. Your Machine searches t
 
 The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once, under the name people use for it. A line needs proof that it repeats: the email says so, or the payments come at a regular pace. A loose invoice is under **Bills**, a top-up or a data pack for a trip under **All**.
 
+What nobody can cancel is under **Bills** too: a tax, social security, the contribution to a health fund that the law asks. So is what a payment service keeps of your customers' payments. A payout to you is no cost and isn't on the page.
+
+One product that writes under two names, the brand and the company behind it, is one line. Something you pay through an app store has its own name, without the store's.
+
+After an update that sorts everything again, the page says **Sorting your subscriptions again**. The totals may change until that is gone.
+
 A payment counts only for the company the email names, not for the portal or accountant that sent it. One that is far more than a line usually costs isn't added to it: it is under **All** as **Not sure**. When the amount stands only in an attached PDF, it follows once the PDF is read. **Amount not in the emails** means neither says it.
 
 Email in Spam or Trash, and email whose sender can't be the company it names, is left out. Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
