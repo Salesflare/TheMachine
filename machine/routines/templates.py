@@ -62,7 +62,11 @@ TEMPLATES = {
     # one for every cleanup (machine/routines/inbox_cleanup.py): with its flag on it takes the place of the two below
     'inbox': {'name': 'Inbox Cleanup', 'what': 'Clears what doesn’t need you. You decide what goes.', 'rule': HOURLY,
               'words': 'Find the emails I don’t need: spam that got through, newsletters I don’t read and automated mail that asks nothing of me. Put them in one to-do with '
-                       'why for each, where I keep what I want and clean up the rest in one go.'},
+                       'why for each, where I keep what I want and clean up the rest in one go.',
+              # with `spam_auto` on, as for `spam` below
+              'auto': {'what': 'Clears what doesn’t need you. Obvious spam goes by itself, you decide on the rest.',
+                       'words': 'Find the emails I don’t need: spam that got through, newsletters I don’t read and automated mail that asks nothing of me. Move what is '
+                                'surely spam to my spam folder. Put the rest in one to-do with why for each, where I keep what I want and clean up the rest in one go.'}},
     'newsletters': {'name': 'Newsletter cleanup', 'what': 'Every morning, one to-do with the past day’s newsletters. Keep or unsubscribe each one.',
                     'words': 'Find the newsletters and mailing list emails that came in since the last run, one per sender. '
                              'Put them in one to-do where I pick Keep or Unsubscribe for each.'},
@@ -221,7 +225,7 @@ def _flat(text):
 
 
 def _now(key, config):
-    """A template as it works on this Machine: Spam cleanup says what it does by itself while `spam_auto` is on."""
+    """A template as it works on this Machine: Spam cleanup and Inbox Cleanup say what they do by themselves while `spam_auto` is on."""
     t = TEMPLATES[key]
     return t['auto'] if 'auto' in t and (config or {}).get('spam_auto') is True else t
 

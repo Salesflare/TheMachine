@@ -7,7 +7,7 @@ The to-do: "Inbox Cleanup: 14 suggestions", grouped by function, each row with w
 New finds join it while it is open. At most mail_cleanup.MAX_ITEMS rows wait for an answer at a time; more wait behind them
 (`waiting` on the to-do's evidence) and follow once those are settled. All settled: it closes, and the next find makes
 a new one. Nothing is done before the owner's one press, which is one batch: Undo takes it back, but an unsubscribe
-can't be undone.
+can't be undone. With `spam_auto` on, sure spam never gets here: it goes by itself (machine/routines/spam_auto.py).
 
 An item's row is a mail_cleanup_items row with its function as `kind`. On one of this to-do's rows `batch` names the
 press it was settled by, `was` what was remembered of its sender before that, and while its state is working, `how` says
@@ -54,7 +54,7 @@ AGAIN = dt.timedelta(minutes=5)
 UNREAD_FOR = dt.timedelta(days=3)
 LOOK_BACK = dt.timedelta(days=30)
 OPENED_AT_MOST = 5  # one in five
-DOUBTS = 40  # senders the daily call reads
+DOUBTS = 40  # conversations the daily call reads, by subject and first words
 THREADS = 30  # conversations one row archives
 LOOKED = 400  # conversations checked a day, newest first
 KEPT_AT_MOST = 3  # Keeps for a sender in a mailbox, after which it isn't suggested there again
@@ -301,10 +301,9 @@ def _listed(db, accounts, now, back, waited, own, fn):
             yield r, m, name, address
 
 
-def _thread(db, r, m):
-    """A conversation as an item keeps it: what of it was there when it was suggested, so anything newer keeps it in the inbox."""
-    about = [e['id'] for e in inbox_threads._thread_id_query(db, r, ('thread_id', m['thread_id']))]
-    return {'thread': m['thread_id'], 'event': r['id'], 'about': about}
+def _thread(r, m):
+    """A conversation as an item keeps it. about: the one message of it the row shows or sums up, so a newer unread one keeps it in the inbox."""
+    return {'thread': m['thread_id'], 'event': r['id'], 'about': [r['id']]}
 
 
 def _read_as(db, since):
@@ -319,30 +318,38 @@ def _read_as(db, since):
 
 
 def archivable(store, db, accounts, now, own, stats, skip):
-    """(senders whose mail surely needs no attention, those the daily call decides on): one item per sender and mailbox, with
-    its conversations (threads). Sure is only list mail that the review read as a newsletter, all of it."""
-    found, sure, doubt = {}, [], []
+    """(conversations that surely need no attention, those the daily call decides on, at most DOUBTS): each judged by itself, as one
+    sender's newsletter and invoice are not the same. Sure is only one that the review read as a newsletter."""
+    seen, each, sure, doubt = set(), {}, [], []
     read = _read_as(db, (now - LOOK_BACK).isoformat())
     for r, m, name, address in itertools.islice(_listed(db, accounts, now, LOOK_BACK, UNREAD_FOR, own, 'archive'), LOOKED):
-        key = (r['account_id'], address)
-        if address in skip or not stats.hardly(*key) or unfinished(store, db, r['id'], about=(kept := _thread(db, r, m))['about']):
+        key, kept = (r['account_id'], address), _thread(r, m)
+        if (key, kept['thread']) in seen or address in skip or not stats.hardly(*key) or unfinished(store, db, r['id'], about=kept['about']):
             continue
-        item = found.get(key)
-        if not item:
-            item = found[key] = {**mail_cleanup._item(r, m, name, address, 0), 'fn': 'archive', 'pick': 'go', 'why': stats.why(*key), 'upto': r['occurred_at'],
-                                 'threads': [], 'sure': True, 'snippet': ' '.join(str(r['body'] or '').split())[:mail_cleanup.SNIPPET]}
-        if len(item['threads']) >= THREADS or any(t['thread'] == kept['thread'] for t in item['threads']):
-            continue
-        item['threads'].append(kept)
-        item['count'] += 1
-        item['sure'] = item['sure'] and read.get(r['id']) == 'newsletters'
-    for item in found.values():
-        (sure if item.pop('sure') else doubt).append(item)
-    return [{k: v for k, v in i.items() if k != 'snippet'} for i in sure], doubt[:DOUBTS]
+        seen.add((key, kept['thread']))
+        one = {**mail_cleanup._item(r, m, name, address), 'fn': 'archive', 'pick': 'go', 'why': stats.why(*key), 'upto': r['occurred_at'], 'threads': [kept]}
+        if read.get(r['id']) == 'newsletters':
+            sure.append(one)
+        else:
+            each[key] = each.get(key, 0) + 1
+            doubt.append((each[key], {**one, 'snippet': ' '.join(str(r['body'] or '').split())[:mail_cleanup.SNIPPET]}))
+    doubt.sort(key=lambda d: d[0])  # every sender's newest first, so one that sends a lot never takes up the call
+    return sure, [d for _, d in doubt[:DOUBTS]]
+
+
+def by_sender(found):
+    """One row per sender and mailbox, showing its newest of these conversations, with all of them as its threads."""
+    rows = {}
+    for one in sorted(found, key=lambda i: i['upto'], reverse=True):
+        row = rows.setdefault((one['account'], one['address']), {**one, 'count': 0, 'threads': []})
+        if len(row['threads']) < THREADS:
+            row['threads'] = row['threads'] + one['threads']
+            row['count'] += 1
+    return list(rows.values())
 
 
 def archive_reply(reply, doubt):
-    """The doubtful ones the call says need nothing, or None when its reply isn't one."""
+    """The doubtful conversations the call says need nothing, or None when its reply isn't one."""
     got = _json(reply)
     if got is None or not isinstance(got.get('nothing_needed'), list):
         return None
@@ -358,7 +365,7 @@ def to_sum_up(store, db, accounts, now, own, stats, skip):
         if address in skip or address in seen or not (m.get('list_id') or m.get('list_unsubscribe')) or \
                 stats.hardly(r['account_id'], address) and address not in kept:
             continue
-        thread = _thread(db, r, m)
+        thread = _thread(r, m)
         if unfinished(store, db, r['id'], about=thread['about']):
             continue
         seen.add(address)

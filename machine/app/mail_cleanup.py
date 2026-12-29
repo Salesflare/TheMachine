@@ -249,33 +249,16 @@ class CleanupTemplate(routine_templates.Template):
     # --- what goes by itself (machine/routines/spam_auto.py) --------------------------------------------------------------
 
     def spam_auto_pass(self, run, found, since, examples=()):
-        """Senders marked before first, without a model; then the one call over the rest: what it is sure about and the code lets
-        go is moved, what is left is on the to-do. A reply that isn't one fails the run: the next one reads the rest again."""
-        again = self.cleanup_spam_ways([c for c in mail_cleanup.picked_spam(found, []) if c.get('pick') == 'go'])
-        moved, left = self.spam_auto_move([(c, 'again') for c in again if c['how'] != 'in_mail'])  # in_mail: just not asked again
-        items = left + self.cleanup_spam_ways([c for c in mail_cleanup.picked_spam(found, []) if c.get('pick') != 'go'])
-        if mail_cleanup.for_model(found):
-            reply = self.cleanup_spam_ask(spam_auto.prompt(found, since, examples, spam_auto.about(self.profile_lines_view())))
-            picks = mail_cleanup.spam_reply(reply)
-            if picks is None:
-                with self.store.connect() as db:
-                    db.execute('BEGIN IMMEDIATE')
-                    self.routine_failed(db, run['id'], 'no_result' if reply else 'runtime_error', self.routines_stamp())
-                return
-            sure, asked = spam_auto.judged(found, picks)
-            ways = {c['event']: c for c in self.cleanup_spam_ways(asked)}
+        """The spam that is sure goes (spam_auto_sort), what is left is on the to-do. A reply that isn't one fails the run: the
+        next one reads the rest again."""
+        moved, items, reply, read = self.spam_auto_sort(found, since, examples, self.cleanup_spam_ask)
+        if not read:
             with self.store.connect() as db:
-                own, rest = mail_cleanup.own_sites(db, self.config), spam_auto.resting(db, timeutil.clock())
-                go = [(ways[c['event']], kind) for c, kind in sure if kind not in rest and c['event'] in ways
-                      and ways[c['event']]['how'] != 'in_mail' and spam_auto.may(db, c, own)]
-            n, _ = self.spam_auto_move(go)
-            moved += n
-            with self.store.connect() as db:
-                gone = {c['event'] for c in ways.values()} - {c['event'] for c in spam_auto.fresh(db, list(ways.values()))}
-                gone -= {r[0] for r in db.execute("SELECT event_id FROM mail_spam_moved WHERE state='failed'")}
-            items += [c for e, c in ways.items() if e not in gone]
+                db.execute('BEGIN IMMEDIATE')
+                self.routine_failed(db, run['id'], 'no_result' if reply else 'runtime_error', self.routines_stamp())
+            return
         listed, missed, made, added = self.cleanup_todos(run, 'spam', items) if items else (0, 0, 0, 0)
-        said = [i18n.t('Moved {} spam emails.', moved)] if moved else []
+        said = [i18n.t('Moved {} spam emails.', len(moved))] if moved else []
         if listed or missed:
             said.append(self.cleanup_said('spam', listed, made, missed, added))
         with self.store.connect() as db:
@@ -285,9 +268,33 @@ class CleanupTemplate(routine_templates.Template):
             else:
                 routines.report(db, run['id'], text=' '.join(said), nothing=not said, why=None if said else i18n.t('No spam'), stamp=self.routines_stamp())
 
+    def spam_auto_sort(self, found, since, examples, ask):
+        """Senders marked before first, without a model; then the one call (ask) over the rest: what it is sure about and the code
+        lets go is moved. Returns (the mails it moved, the items to ask the owner about, the reply, whether that was an answer)."""
+        again = self.cleanup_spam_ways([c for c in mail_cleanup.picked_spam(found, []) if c.get('pick') == 'go'])
+        moved, left = self.spam_auto_move([(c, 'again') for c in again if c['how'] != 'in_mail'])  # in_mail: just not asked again
+        items = left + self.cleanup_spam_ways([c for c in mail_cleanup.picked_spam(found, []) if c.get('pick') != 'go'])
+        if mail_cleanup.for_model(found):
+            reply = ask(spam_auto.prompt(found, since, examples, spam_auto.about(self.profile_lines_view())))
+            picks = mail_cleanup.spam_reply(reply)
+            if picks is None:
+                return moved, items, reply, False
+            sure, asked = spam_auto.judged(found, picks)
+            ways = {c['event']: c for c in self.cleanup_spam_ways(asked)}
+            with self.store.connect() as db:
+                own, rest = mail_cleanup.own_sites(db, self.config), spam_auto.resting(db, timeutil.clock())
+                go = [(ways[c['event']], kind) for c, kind in sure if kind not in rest and c['event'] in ways
+                      and ways[c['event']]['how'] != 'in_mail' and spam_auto.may(db, c, own)]
+            moved += self.spam_auto_move(go)[0]
+            with self.store.connect() as db:
+                gone = {c['event'] for c in ways.values()} - {c['event'] for c in spam_auto.fresh(db, list(ways.values()))}
+                gone -= {r[0] for r in db.execute("SELECT event_id FROM mail_spam_moved WHERE state='failed'")}
+            items += [c for e, c in ways.items() if e not in gone]
+        return moved, items, '', True
+
     def spam_auto_move(self, items):
-        """Moves these ([(item, kind)]) to spam, at most what today still allows. Returns (how many, the items left to ask about)."""
-        moved, left = 0, []
+        """Moves these ([(item, kind)]) to spam, at most what today still allows. Returns (the moved, the items left to ask about)."""
+        moved, left = [], []
         for item, kind in items:
             midnight = self.routines_now().replace(hour=0, minute=0, second=0, microsecond=0)
             day = midnight.astimezone(dt.timezone.utc).isoformat()
@@ -303,7 +310,7 @@ class CleanupTemplate(routine_templates.Template):
                 LOG.warning('spam move failed error=%s', type(error).__name__)
                 done = False
             if done:
-                moved += 1
+                moved.append(item)
                 continue
             left.append(item)
             with self.store.connect() as db:

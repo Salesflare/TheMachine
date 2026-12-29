@@ -481,7 +481,7 @@ class RoutinesApp:
                 routine['interests'] = self.template('digest').digest_interests()
             if key == 'inbox':  # its switches, on its card (machine/app/inbox_cleanup.py)
                 routine['switches'] = self.template('inbox').inbox_view()
-            if key == 'spam':  # what it moved by itself, with Not spam (machine/routines/spam_auto.py)
+            if key in ('spam', 'inbox'):  # what it moved by itself, with Not spam (machine/routines/spam_auto.py)
                 moved = self.template('spam').spam_moved_view()
                 if moved or spam_auto.on(self.config):
                     routine['moved'] = moved

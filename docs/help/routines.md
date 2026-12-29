@@ -108,7 +108,9 @@ Its card has four switches: **Mark spam**, **Unsubscribe from newsletters**, **A
 
 Every row goes along with the cleanup unless you press **Keep**. It says why it is there, like “Never opened, 12 this month”. A newsletter you often open comes with **Keep** pressed. Tap a row to read the email under it. For spam, web pictures stay off.
 
-Nothing happens until you press **Clean up**. **Undo** brings it all back for a day, except an unsubscribe: that one is final. New finds join the same to-do while it is open. It shows up to 25 rows, and more follow after those.
+With **Mark spam** on, obvious spam can go to your spam folder by itself, as Spam cleanup does. Its card lists each one for 30 days, with **Not spam** to bring it back. Only spam it isn’t sure about is on the to-do.
+
+The rest waits until you press **Clean up**. **Undo** brings it all back for a day, except an unsubscribe: that one is final. New finds join the same to-do while it is open. It shows up to 25 rows, and more follow after those.
 
 **Archive what needs no attention** suggests newsletters and automated mail you left unread for 3 days, from senders you hardly ever open. Never mail from someone you know or with a star. Anything that looks like an invoice, a security notice, a booking or a question is left out too.
 
