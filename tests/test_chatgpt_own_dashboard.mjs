@@ -12,11 +12,13 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage(process.env.DASHBOARD),posts=[];
 const OUT={offered:true,signed_in:false,plan:false,background:false,email:null,welcome:false,failing:false,ended:false,waiting:false,limited:false,problem:null};
 const IN={...OUT,signed_in:true,plan:true,email:'robin@larkspur.example',welcome:true};
-let own,through=true,kind='plus',refuse=false,openai='/openai',stores={};
+let own,through=true,kind='plus',refuse=false,ready=false,hops=[],openai='/openai',stores={};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname.startsWith('/brand/')){const mark=url.pathname.startsWith('/brand/logos/'),name=mark?url.pathname.replace('/brand/','dashboard/'):url.pathname.endsWith('.png')?'brand/app-icon-192.png':'';
   try{const bytes=await readFile(new URL('../'+name,import.meta.url));res.setHeader('Content-Type',mark?'image/svg+xml':'image/png');res.end(bytes)}catch{res.statusCode=404;res.end()}return}
+ if(url.pathname==='/_machine/setup-bar'){res.end(JSON.stringify({steps:['Mail','Username','Passkey','AI'].map((label,i)=>({label,state:i<3?'done':'now'})),ready}));return}
+ if(url.pathname==='/_machine/account-hop'){hops.push(body);res.setHeader('Content-Type','text/html');res.end('<title>setup</title>Setup');return}
  if(url.pathname==='/openai'){res.setHeader('Content-Type','text/html');res.end('<title>OpenAI stand-in</title>');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],
   model_status:{model:'openai/example-model',provider:'openai',chatgpt:through,plan:kind,windows:[{label:'5h',used:20}],usage_page:'https://chatgpt.com/codex/cloud/settings/usage',checked_at:new Date().toISOString()},...(own?{chatgpt_own:own}:{}),...stores}));return}
@@ -84,6 +86,34 @@ try{
   await sheet.getByText('Copy that page’s address, come back here and paste it.').waitFor();
   const [tab]=await Promise.all([context.waitForEvent('page'),press('Sign in with ChatGPT').click()]);await tab.close();await sheet.locator('[data-as-address]').waitFor();
   own=null;await page.goto('about:blank');await page.goto(`http://machine.example:${server.address().port}/#connect=chatgpt`);await page.getByText('This isn’t available on this Machine.').waitFor();
+  await context.close();
+ }
+ // From setup it is a step of setup: the whole page, its step bar, and every way out leads back there, by itself once the AI works
+ for(const [width,height,tag] of [[1440,900,'desktop'],[390,844,'phone'],[320,700,'small']])for(const colorScheme of ['light','dark']){
+  const small=width<600,context=await browser.newContext({viewport:{width,height},isMobile:small,hasTouch:small,locale:'en-US',colorScheme});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='machine.example'?route.continue():route.abort());
+  await context.addInitScript(()=>{window.went=[];navigation.addEventListener('navigate',e=>{if(e.destination.url.startsWith('computer.')){went.push(e.destination.url);e.preventDefault()}})});
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));const sheet=page.locator('#ai-sheet'),press=n=>sheet.getByRole('button',{name:n,exact:true}),link=`http://machine.example:${server.address().port}/#connect=chatgpt_setup`;
+  const shot=async n=>{if(process.env.SHOT_DIR){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:`${process.env.SHOT_DIR}/setup-${n}-${tag}-${colorScheme}.png`,animations:'disabled'})}};
+  const back=async()=>{await page.getByText('Setup',{exact:true}).waitFor({timeout:15000});assert.deepEqual(hops.splice(0),['to=ai'])},open=async()=>{await page.goto('about:blank');await page.goto(link);await sheet.waitFor()};
+  own={...OUT,start:true};posts.length=0;ready=false;await page.goto(link);await press('Open in The Machine’s app').waitFor();
+  assert.equal(await sheet.getByRole('heading',{name:'Sign in to ChatGPT'}).count(),1);await sheet.locator('.asu-bar li').nth(3).waitFor();assert.deepEqual(await sheet.locator('.asu-bar li').evaluateAll(l=>l.map(x=>x.className)),['done','done','done','now']);
+  const box=await sheet.boundingBox();assert.deepEqual([box.x,box.y,box.height],[0,0,height]);assert.ok(await sheet.evaluate(e=>e.scrollWidth<=e.clientWidth),'no sideways scroll');
+  assert.equal(await sheet.locator('button.primary').count(),1);assert.equal(await press('Not now').count(),0);await shot('1-start');
+  await press('Open in The Machine’s app').click();await sheet.getByText('Go on in the app.').waitFor();await shot('2-in-the-app');
+  assert.deepEqual(await page.evaluate(()=>went),[small?'computer.themachine.app://connected?h=connect%3Dchatgpt_setup':'computer.themachine.desktop://open?connect=chatgpt_setup']);  // as a step of setup there too
+  await press('Paste an address instead').click();await press('Sign in with ChatGPT').waitFor();await shot('3-paste-steps');
+  const [tab]=await Promise.all([context.waitForEvent('page'),press('Sign in with ChatGPT').click()]);await tab.close();await sheet.locator('[data-as-address]').waitFor();await shot('4-paste');
+  own={...IN,welcome:false,start:true,taking:true};await page.evaluate(()=>refresh().then(()=>asDraw()));await sheet.getByText('Trying it with a short question.').waitFor({timeout:15000});await shot('5-trying');
+  own={...own,taking:false,not_taken:'ChatGPT didn’t answer.'};await sheet.getByRole('alert').getByText('ChatGPT didn’t answer.').waitFor({timeout:15000});await shot('7-error');
+  await press('Try again').click();await sheet.getByText('Trying it with a short question.').waitFor();
+  own={...IN,welcome:false};await sheet.getByText('Setup goes on by itself.').waitFor({timeout:15000});await shot('6-works');assert.deepEqual(hops,[]);  // not before the account knows
+  ready=true;await back();
+  own={...OUT,start:true};await open();await press('Use another AI').click();await back();  // no AI from here: back to the choice
+  await open();await sheet.locator('h1').waitFor();await page.keyboard.press('Escape');await back();
+  await open();await sheet.locator('h1').waitFor();await page.goto('about:blank');await page.goto(link.split('#')[0]);await sheet.locator('.asu-bar').waitFor();  // loaded again: still that step
+  own=null;await page.evaluate(()=>localStorage.clear());await page.goto('about:blank');await page.goto(link);await back();  // not to be had here
+  if(!small){await context.addInitScript(()=>{window.machineDesktop={signIn:1}});own={...IN,welcome:false};await page.goto('about:blank');await page.goto(link);await sheet.getByText('Go on in your browser.').waitFor();await press('Back to setup').click();await back()}  // the desktop app
   await context.close();
  }
  stores={};

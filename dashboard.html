@@ -6,6 +6,8 @@
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do (?compact=1#card=<id>, todos-compact.js), once in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
+// Setup's ChatGPT step (shell-ai-setup.js): no dashboard under it while it loads.
+if(location.hash=='#connect=chatgpt_setup'){const c=document.documentElement.classList;c.add('setting-up');setTimeout(()=>c.remove('setting-up'),9e3)}
 // --vv-h, --vv-top (todos-chat-compose.js).
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
@@ -250,6 +252,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/shell-ai-signin.js*/
 /*@include dashboard/shell-ai-switch.js*/
 /*@include dashboard/shell-ai-own.js*/
+/*@include dashboard/shell-ai-setup.js*/
 /*@include dashboard/shell-chatgpt-ask.js*/
 /*@include dashboard/connections-cards.js*/
 /*@include dashboard/connections-link.js*/

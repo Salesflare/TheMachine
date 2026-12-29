@@ -70,6 +70,7 @@ BRAND_ASSETS = {
     '/brand/wave-blink.webp': ROOT / 'brand/wave-blink.webp',
     '/brand/wave-look.webp': ROOT / 'brand/wave-look.webp',
     '/brand/wave-hand.webp': ROOT / 'brand/wave-hand.webp',
+    '/brand/idea.webp': ROOT / 'brand/idea.webp',  # setup's AI step (shell-ai-setup.js)
     '/brand/laugh.webp': ROOT / 'brand/laugh.webp',
     # The robot at work next to a running to-do's step (-s) and big in Talk: a strip of frames per picture (todos-at-work.css).
     '/brand/work-read.webp': ROOT / 'brand/work-read.webp',
