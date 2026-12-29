@@ -1337,7 +1337,8 @@ class CardsStore:
                 pinned = next(iter(linked))
                 accounts = todo_areas.accounts_in(pinned, mine)
         # Done or dismissed, it keeps the title it had: Done shows what the to-do was, its status line how it ended.
-        retitle = KEEP_OWNER_TITLE + ',' if card['status'] not in todo_states.CLOSED else ''
+        # One read from its picture stays too (picture_fill): this review may have read the to-do before that.
+        retitle = KEEP_OWNER_TITLE + ',' if card['status'] not in todo_states.CLOSED and card['title_source'] != 'picture' else ''
         # Its draft stays ready under the new text: what the draft follows stays with it
         based = card['based_on'] if card['status'] == 'prepared' and card['next_action'] else kept_based_on(card, body)
         db.execute('UPDATE suggestions SET ' + retitle + 'based_on=?,body=?,event_ids=?,account_ids=?,source_line=?,due=coalesce(due,?) WHERE id=?',
@@ -1489,6 +1490,8 @@ class CardsStore:
                 db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**meta, 'files': [
                     {'name': f['name'], 'type': f['type'], **({'text': read[f['id']]} if read.get(f['id']) else {})} for f in kept]}), cursor.lastrowid))
             db.execute('UPDATE suggestions SET origin=?,owner_words=?,deliver_after=NULL,due_at=? WHERE id=?', ('owner', words, due_at, sid))
+            if picture and not words:
+                db.execute("UPDATE suggestions SET title_source='picture' WHERE id=?", (sid,))
             if title_kept:
                 db.execute("UPDATE suggestions SET title_source='user' WHERE id=?", (sid,))
             if placed and placed[0]:
@@ -1502,8 +1505,10 @@ class CardsStore:
 
     def picture_fill(self, suggestion_id, file_id, title, body, due, text):
         """A picture on a to-do the owner added was read after they added it (machine/app/picture_reads.py). One without words
-        of theirs, still called after its file, gets the title and text it says; a day only where there is none. The
-        review that hasn't read the to-do yet gets the text with the file. Whether the title changed."""
+        of theirs and not renamed gets the title it says, also when a review named it after the file meanwhile, and the review
+        leaves that title be (title_source 'picture', fill_owner_card). Its text only while it is still the file's name, a day
+        only where there is none, and nothing once a result stands. The review that hasn't read the to-do yet gets the text
+        with the file. Whether the title changed."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute("SELECT * FROM suggestions WHERE id=? AND origin='owner'", (suggestion_id,)).fetchone()
@@ -1520,9 +1525,13 @@ class CardsStore:
                         break
                 # not a version: what a picture on the owner's own new to-do says, before any review read it
                 db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps(meta), event['id']))
-            fits = not row['owner_words'] and row['title_source'] != 'user' and row['title'] == file_title(file['name'])
+            fits = not row['owner_words'] and row['title_source'] != 'user' and row['status'] not in todo_states.WITH_RESULT
             if fits:
-                db.execute('UPDATE suggestions SET title=?,body=?,due=coalesce(due,?) WHERE id=?', (title, body, due, suggestion_id))
+                names = ', '.join(r['name'] for r in db.execute('SELECT name FROM chat_files WHERE suggestion_id=?', (suggestion_id,)))
+                same = sorted((row['body'] or '').split(', ')) == sorted(names.split(', '))  # no review wrote its text yet
+                db.execute("UPDATE suggestions SET title=?,title_source='picture',body=?,due=coalesce(due,?) WHERE id=?",
+                           (title, body if same else row['body'], due, suggestion_id))
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
             return fits
 
     def take_back_owner_card(self, suggestion_id, minutes):

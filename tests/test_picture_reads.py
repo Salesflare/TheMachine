@@ -135,6 +135,42 @@ class PictureReads(unittest.TestCase):
         self.finished()
         self.assertEqual(self.row(sid)[0]['title'], 'My own title')
 
+    def review(self, sid, title='Look at the screenshot'):
+        """A review's pass over the to-do."""
+        with self.store.connect() as db:
+            card = db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone()
+            event = db.execute('SELECT * FROM events WHERE source_id=?', ('owner:' + sid,)).fetchone()
+            self.store.fill_owner_card(db, card, title, 'The review wrote this.', [event['id']], ['home'], [event], None, False, None, [event['id']])
+
+    def test_a_review_before_the_answer_does_not_name_the_to_do(self):
+        self.go.clear()
+        sid = self.add([self.picture()])
+        self.review(sid)  # it only had the file's name
+        self.assertEqual(self.row(sid)[0]['title'], 'Look at the screenshot')
+        self.go.set()
+        self.finished()
+        row, _ = self.row(sid)
+        self.assertEqual((row['title'], row['body']), (SAID['title'], 'The review wrote this.'))
+
+    def test_a_review_that_ends_after_the_answer_does_not_either(self):
+        self.go.clear()
+        late = self.add([self.picture()])
+        self.go.set()
+        self.finished()
+        picture = self.picture('Screenshot_2.png')
+        self.read(picture)
+        for sid in (late, self.add([picture])):  # filled in later, or made with it
+            self.review(sid)
+            self.assertEqual(self.row(sid)[0]['title'], SAID['title'])
+
+    def test_a_title_the_owner_gives_afterwards_stays(self):
+        picture = self.picture()
+        self.read(picture)
+        sid = self.add([picture])
+        self.app.action('card_rename', {'suggestion_id': sid, 'title': 'My own title', 'decision_id': 'r1'}, owner_dashboard=True)
+        self.review(sid)
+        self.assertEqual(self.row(sid)[0]['title'], 'My own title')
+
     def test_no_answer_leaves_the_to_do_as_it_was(self):
         self.reply = None
         picture = self.picture()
