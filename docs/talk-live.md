@@ -132,6 +132,9 @@ new session on the same microphone (`gptAgain`), at most three times in a talk, 
 - A yes given before or during the cut sends nothing. After it only the button does, or a yes to a question asked in the new session.
 - Approved before the cut, and its outcome not known yet: "Talk ended by itself. I don’t know yet whether it went out. The to-do shows it.", and it
   is followed on, as always.
+- The watch keeps its Talk screen and the words on it, with **Reconnecting…** (`again` with the state). That draft's own page opens there, with its
+  Send that waits until it was read, and back leads to Talk (`screen`, only to a watch whose start says it can; for an older one the voice
+  says the draft is in the to-do).
 - After the third, or when no new session can start, two falling notes sound, and the page says that nothing new was sent or done, or that sentence
   (`talkCut`, `talkUnknown`; also when the connection is lost). In the background that waits for them.
 

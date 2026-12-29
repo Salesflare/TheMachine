@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
         data object Add : Route()
         data object Talk : Route()
         data object Todos : Route()
-        data class TodoDetail(val id: String, val fromMain: Boolean = false) : Route()
+        data class TodoDetail(val id: String, val fromMain: Boolean = false, val fromTalk: Boolean = false) : Route()
         data class TodoChat(val todo: TodoDetail, val fromTop: Boolean = false) : Route()
         data class Draft(val todo: TodoDetail, val draft: TodoDraft, val back: Route = todo) : Route()
         data class Snooze(val todo: TodoDetail) : Route()
@@ -166,7 +166,8 @@ class MainActivity : ComponentActivity() {
         var last by remember(id) { mutableStateOf(listed) }
         if (listed != null) last = listed
         val open by TodoLink.open.collectAsState()
-        return listed ?: last?.takeIf { open.id == id && open.detail != null }
+        val here = open.takeIf { it.id == id }?.detail ?: return listed
+        return listed ?: last ?: WatchTodo(id, here.title, here.about) // opened from Talk, and not among the listed ones
     }
 
     /** Listen all day waits for the microphone permission the owner is asked for. */
@@ -255,6 +256,15 @@ class MainActivity : ComponentActivity() {
                     if (route !is Route.TodoDetail && route !is Route.TodoChat && route !is Route.Draft && route !is Route.Snooze) TodoLink.close()
                 }
 
+                val talkDraft by WatchStore.talkDraft.collectAsState()
+                LaunchedEffect(talkDraft) {
+                    when {
+                        talkDraft.isEmpty() -> Unit
+                        (route as? Route.Draft)?.todo?.id == talkDraft -> WatchStore.setTalkDraft("") // it is open already
+                        else -> route = Route.Talk
+                    }
+                }
+
                 AppScaffold {
                     when (val r = route) {
                         Route.Home -> HomeScreen(
@@ -317,6 +327,7 @@ class MainActivity : ComponentActivity() {
                             val look = rememberWordsLook(WatchStore.wordsTimes)
                             KeepScreenOn(LiveTalkLogic.isActive(liveTalkState) && look.visible)
                             StayOnAlwaysOn(LiveTalkLogic.isActive(liveTalkState))
+                            if (talkDraft.isNotEmpty()) OpenTalkDraft(talkDraft)
                             LaunchedEffect(typedNote) {
                                 if (typedNote != null) {
                                     delay(6_000L)
@@ -472,8 +483,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Where a to-do was opened from: the main screen, or the whole list. */
-    private fun from(detail: Route): Route = if ((detail as? Route.TodoDetail)?.fromMain == true) Route.Home else Route.Todos
+    /** Where a to-do was opened from: the main screen, Talk, or the whole list. */
+    private fun from(detail: Route): Route = when {
+        (detail as? Route.TodoDetail)?.fromTalk == true -> Route.Talk
+        (detail as? Route.TodoDetail)?.fromMain == true -> Route.Home
+        else -> Route.Todos
+    }
+
+    /**
+     * Talk wants a draft on the screen (its call was cut off while the draft waited for an OK): it opens as soon as it is here,
+     * over the Talk screen, which stays until then and is where back leads. It sends only by its own Send, read first as always.
+     */
+    @Composable
+    private fun OpenTalkDraft(todoId: String) {
+        val open by TodoLink.open.collectAsState()
+        FollowTodo(todoId, withChat = false)
+        LaunchedEffect(open) {
+            val detail = open.takeIf { it.id == todoId }?.detail ?: return@LaunchedEffect
+            val todo = Route.TodoDetail(todoId, fromTalk = true)
+            route = detail.drafts.singleOrNull()?.let { Route.Draft(todo, it, Route.Talk) } ?: todo
+            WatchStore.setTalkDraft("")
+        }
+    }
 
     /** "09:12"; another day's with its day: "Sun 09:12". */
     private fun sinceText(ms: Long): String = android.text.format.DateUtils.formatDateTime(

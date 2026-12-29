@@ -69,6 +69,12 @@ class WearTalkSessionLogicTest {
             typed.add(text)
         }
 
+        @Volatile var opensDrafts = false
+
+        override fun opensDrafts() {
+            opensDrafts = true
+        }
+
         override fun wantWords() {
             wantsWords.set(true)
         }
@@ -347,10 +353,14 @@ class WearTalkSessionLogicTest {
         )
         val first = Pipe()
         val runner = Thread { sessions.handle("talk_cccccccccccc", first.phoneIn, first.phoneOut) }.apply { start() }
-        WearTalkProtocol.writeJsonFrame(first.watchOut, 0, 1, """{"op":"start","main":true,"words":true}""")
+        WearTalkProtocol.writeJsonFrame(first.watchOut, 0, 1, """{"op":"start","main":true,"words":true,"screen":true}""")
         assertTrue(host.started.await(5, TimeUnit.SECONDS))
         assertTrue(host.wantsWords.get())
+        assertTrue(host.opensDrafts)
         val cb = host.callbacksRef.get()!!
+        cb.onScreen("../elsewhere") // no to-do: nothing goes
+        cb.onScreen("a".repeat(16))
+        assertEquals("""{"op":"screen","todo_id":"${"a".repeat(16)}"}""", WearTalkProtocol.readFrame(first.watchIn)!!.jsonText())
         cb.onStateJson("""{"op":"state","state":"live"}""")
         WearTalkProtocol.readFrame(first.watchIn)
         cb.onWords(listOf("t1" to """{"k":"t1","text":"What is"}"""), "")

@@ -599,6 +599,8 @@
     const payload = {
       type: 'state',
       state: stateName,
+      // The voice's service ended the call and a new session goes on (gptAgain): the watch keeps what it shows
+      ...(stateName === 'connecting' && v.from ? {again: true} : {}),
       main: !!v.main,
       muted: !!v.muted,
       todo_id: String(v.sid || ''),
@@ -794,6 +796,9 @@
       out: remoteStream => audio.attachOutput(remoteStream),
       lag: () => audio.lag(),
       ...(session.words ? {say: item => session.words.say(item), step: name => session.words.step(name)} : {}),
+      // A draft waits for their OK: its page opens on the watch. Only with one that can (screen in its start): without
+      // this the voice says that it is in the to-do
+      ...(msg.screen === true ? {screen: id => { if (active === session && !session.closed) postJson({type: 'screen', todo_id: String(id || '')}); }} : {}),
       ev: type => {
         if (active !== session || session.closed) return;
         if (type === 'input_audio_buffer.speech_started' || type === 'output_audio_buffer.cleared') {

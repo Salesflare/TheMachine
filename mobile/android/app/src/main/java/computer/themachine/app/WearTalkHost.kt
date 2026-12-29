@@ -83,6 +83,13 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
     @Volatile
     private var quick = false
 
+    @Volatile
+    private var screen = false
+
+    override fun opensDrafts() {
+        screen = true
+    }
+
     override fun quickLink() {
         quick = true
     }
@@ -129,6 +136,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
             .put("languages", langArr)
             .put("replace", replace)
             .put("words", words)
+            .put("screen", screen)
             .put("quick", quick)
 
         mainHandler.post { initWebView(baseUrl, origin) }
@@ -286,6 +294,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
                 }
                 afterWords { it.onWords(items, obj.optString("doing", "")) }
             }
+            "screen" -> callbacks?.onScreen(obj.optString("todo_id", ""))
             "typed" -> callbacks?.onTyped(obj.optString("how", ""))
             "numbers" -> {
                 val numbers = obj.optJSONObject("audio")?.let { GeminiLink.plain(it) }.orEmpty()

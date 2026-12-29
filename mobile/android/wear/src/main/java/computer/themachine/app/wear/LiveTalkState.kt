@@ -53,7 +53,7 @@ sealed class LiveTalkUiState {
         val undo: TalkUndoState? = null,
         val startedElapsedMs: Long = 0L,
         val audioOutputBluetooth: Boolean = false,
-        /** The channel to the phone dropped; the Talk goes on on the Machine while the watch gets it back. */
+        /** The channel to the phone dropped, or the voice's service ended the call: the same Talk is on its way back. */
         val reconnecting: Boolean = false,
         /** The Machine takes typed words. */
         val typing: Boolean = false,
@@ -83,6 +83,8 @@ sealed class LiveTalkUiState {
 
 data class PhoneTalkStateUpdate(
     val state: String, // "connecting", "live", "error", "ended"
+    /** With "connecting": the same Talk goes on in a new session by itself. */
+    val again: Boolean = false,
     val main: Boolean = true,
     val muted: Boolean = false,
     val todoId: String = "",
@@ -143,7 +145,10 @@ object LiveTalkLogic {
         val todoTitle = update.todoTitle.ifBlank { if (todoId == prevTodoId) prevTodoTitle else "" }
 
         return when (update.state) {
-            "connecting" -> LiveTalkUiState.Connecting(
+            // The same Talk in a new session: what is on the screen stays, and a question asked in the old one is gone
+            "connecting" -> if (update.again && current is LiveTalkUiState.Live) current.copy(
+                todoId = todoId, todoTitle = todoTitle, askingConfirm = false, undo = update.undo, heard = false, reconnecting = true,
+            ) else LiveTalkUiState.Connecting(
                 main = update.main,
                 todoId = todoId,
                 todoTitle = todoTitle,

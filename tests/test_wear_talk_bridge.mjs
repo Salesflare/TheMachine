@@ -63,7 +63,7 @@ const server = createServer(async (req, res) => {
         limit: a.main ? 1800 : 600, warn: a.main ? 1740 : 540, main: !!a.main,
         tools: [], instructions: 'You are The Machine.', languages: ['en'],
         turn: {type: 'semantic_vad', eagerness: 'low', create_response: true, interrupt_response: true},
-        notes: {queued: 'Joins.', done: 'Done: {answer}', stopped: 'Stopped.', again: 'Say that again?', sent: 'Sent.', not_sent: 'Not sent.'},
+        notes: {queued: 'Joins.', done: 'Done: {answer}', stopped: 'Stopped.', again: 'Say that again?', sent: 'Sent.', not_sent: 'Not sent.', back_screen: 'On the screen: {title}'},
       }),
       talk_status: () => ({ready: true, limit: 600, warn: 540, ...(a.open ? {open: openWhere} : {})}),
       talk_offer: () => ({sdp: 'v=0\r\nanswer\r\n'}),
@@ -330,6 +330,7 @@ try {
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.state === 'live'));
   // How far the watch is behind: from its numbers when the phone app passes them on; before the first ones the page has its own
   assert.equal(await page.evaluate(() => talk.wear.lag()), null);
+  assert.equal(await page.evaluate(() => talk.wear.screen), undefined, 'an older watch app opens no draft by itself: the voice names the to-do');
   await page.evaluate(() => __fromWatch({op: 'stats', stats: {w_rtt: 480, w_queue: 360, w_trk_buf: 160}}));
   const behind = await page.evaluate(() => talk.wear.lag());
   assert.ok(behind >= 1120 && behind <= 1720, `the round trip, the watch's buffers and the phone's: ${behind}`);
@@ -372,7 +373,7 @@ try {
   assert.equal(await page.evaluate(() => window.__watchEvents.filter(e => e.type === 'words').length), 0, 'an older watch app is sent none');
   await page.evaluate(() => { __fromWatch({op: 'end'}); window.__watchEvents.length = 0; window.__dc = null; window.__loud = 0; });
   actions.length = 0;
-  await page.evaluate(() => __fromWatch({op: 'start', main: true, todo_id: '', languages: ['en'], words: true}));
+  await page.evaluate(() => __fromWatch({op: 'start', main: true, todo_id: '', languages: ['en'], words: true, screen: true}));
   await page.waitForFunction(() => window.__dc?.readyState === 'open');
   await page.evaluate(() => __say({type: 'session.started'}));
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.state === 'live' && e.typing === true));
@@ -423,6 +424,20 @@ try {
   await backend('todo_action', {action: 'snooze', snooze: 'tomorrow'}, 'w3');
   await holds(h => h.lines.some(l => l.did === 'snooze' && l.title === 'Reply to Dana about Thursday' && l.until === '2027-01-04T08:00:00Z'), 'snoozed');
   ask = null;
+
+  // The service ends the call while a draft waits for an OK: the same Talk goes on in a new session. The watch hears that it is
+  // the same one (again), which draft to open, and its next lines come under the ones it has
+  const lines = (await held()).lines;
+  await page.evaluate(id => { window.__watchEvents.length = 0; window.__was = window.__dc; talk.sid = id; talk.asked = 'r1'; }, A);
+  await page.evaluate(() => { __say({type: 'error', error: {code: 'content_filter'}}); __say({type: 'session.closed', reason: 'content'}); });
+  await page.waitForFunction(() => window.__dc !== window.__was && window.__dc.readyState === 'open');
+  await page.evaluate(() => __say({type: 'session.started'}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.state === 'live'));
+  const cut = await page.evaluate(() => window.__watchEvents.filter(e => ['state', 'screen', 'ended', 'error'].includes(e.type)));
+  assert.ok(cut.filter(e => e.state === 'connecting').length && cut.every(e => e.type === 'screen' || e.type === 'state' && (e.state === 'live' ? !('again' in e) : e.state === 'connecting' && e.again === true)), JSON.stringify(cut));
+  assert.deepEqual(cut.filter(e => e.type === 'screen'), [{type: 'screen', todo_id: A}]);
+  await words('input', 'And after that', 1000);
+  await holds(h => h.lines.some(l => l.mine && l.text === 'And after that' && !lines.some(x => x.k === l.k)), 'a line of its own');
 
   // End on the watch: the session is told, and the Talk ends on the Machine
   await page.evaluate(() => { window.__loud = 0; __fromWatch({op: 'end'}); });
