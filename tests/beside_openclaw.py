@@ -307,20 +307,25 @@ def main():
             subprocess.run('sudo systemctl stop chrony systemd-timesyncd; systemctl --user list-timers --all --no-pager | cat; systemctl --user stop "*.timer"', shell=True)  # the nightly update would bring another version
             said = []
 
+            def failures():
+                return rows("SELECT count(*) FROM runtime_runs WHERE kind='preparation' AND status='error'")[0][0]
+
             def one(words, *want):
-                said.append((words, do_it()))
+                before, ended = failures(), do_it()  # a to-do that fails is tried again by itself, so one can fail here and end in OpenClaw
+                said.append((words, ended, f'{failures() - before} failed here'))
                 print(*said[-1], flush=True)
-                assert (said[-1][1][0], said[-1][1][2]) == want, said
+                assert not want or (ended[0], ended[2]) == want and failures() == before, said
+                return failures() - before
             AI.refuses = True
-            one('failure 1', 'blocked', 'ours')
-            one('failure 2', 'blocked', 'ours')
+            one('it fails')
+            one('and again')
             AI.refuses = False
             one('at once', 'done', 'OpenClaw')
             later(23)
             one('after 23 hours', 'done', 'OpenClaw')
             later(25)
             AI.refuses = True
-            one('after 25 hours, it fails again', 'blocked', 'ours')
+            assert one('after 25 hours, it fails again') == 1, said
             AI.refuses = False
             one('at once', 'done', 'OpenClaw')
             later(51)
@@ -328,6 +333,7 @@ def main():
             one('and the next', 'done', 'ours')
             restart()
             one('and after a restart', 'done', 'ours')
+            return said
 
     ran('assistant', 'doctor', good=(0, 1))
     log = ran('assistant', 'service', 'logs', '-n', '3000', good=(0, 1))

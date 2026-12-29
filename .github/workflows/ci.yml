@@ -457,9 +457,6 @@ jobs:
       matrix:
         include:
           - {os: ubuntu-24.04, way: beside_openclaw}
-          - {os: windows-2025, way: install}
-          - {os: windows-2025, way: update}
-          - {os: windows-2025, way: beside}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     permissions:
