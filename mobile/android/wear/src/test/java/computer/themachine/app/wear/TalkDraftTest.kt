@@ -37,7 +37,7 @@ abstract class TalkDraftTest(private val size: String) {
     private val id = "a".repeat(16)
     private val asked = mutableListOf<JSONObject>()
     private val carry = TodoLink.carry
-    private val live = LiveTalkUiState.Live(main = true, todoId = id, todoTitle = "Reply to Sam about Friday", startedElapsedMs = 1L)
+    private val live = LiveTalkUiState.Live(main = true, todoId = id, todoTitle = "Reply to Sam about Friday", elapsedSecs = 252, startedElapsedMs = 1L)
 
     @Before
     fun setUp() {
@@ -91,6 +91,7 @@ abstract class TalkDraftTest(private val size: String) {
         rule.runOnIdle { WatchStore.setLiveTalkState(LiveTalkLogic.reducePhoneState(live, PhoneTalkStateUpdate("connecting", again = true), 1L)) }
         rule.runOnIdle { WatchStore.setTalkDraft(id) }
         rule.onNodeWithText("Shall I send this to Sam by email?").assertIsDisplayed()
+        rule.onNodeWithText("4:12", substring = true).assertExists() // the time stays where it was
         shot("1-back")
         rule.runOnIdle { WatchStore.setLiveTalkState(live) }
         answer("open", todo("r1"))

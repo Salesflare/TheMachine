@@ -42,14 +42,14 @@ class TalkWordsTest {
         assertEquals(line, WatchStore.talkWords.value.lines)
         WatchStore.setTalkOpen(true)
         // The voice's service ended the call and a new session goes on: the same screen and words. An older phone doesn't say so
-        val asked = WatchStore.liveTalkState.value.let { (it as LiveTalkUiState.Live).copy(askingConfirm = true, todoId = "t1", todoTitle = "Order the green mug") }
+        val asked = WatchStore.liveTalkState.value.let { (it as LiveTalkUiState.Live).copy(askingConfirm = true, todoId = "t1", todoTitle = "Order the green mug", elapsedSecs = 252) }
         val again = LiveTalkLogic.reducePhoneState(asked, PhoneTalkStateUpdate("connecting", again = true), 9_000L) as LiveTalkUiState.Live
         assertEquals(asked.copy(askingConfirm = false, reconnecting = true), again)
         assertTrue(LiveTalkLogic.reducePhoneState(asked, PhoneTalkStateUpdate("connecting"), 9_000L) is LiveTalkUiState.Connecting)
         WatchStore.setLiveTalkState(again)
         assertEquals(line, WatchStore.talkWords.value.lines)
-        val back = LiveTalkLogic.reducePhoneState(again, PhoneTalkStateUpdate("live", elapsedSecs = 9), 9_500L)
-        assertEquals(asked.startedElapsedMs.takeIf { it > 0 } ?: 500L, (back as LiveTalkUiState.Live).startedElapsedMs)
+        val back = LiveTalkLogic.reducePhoneState(again, PhoneTalkStateUpdate("live", elapsedSecs = 253), 9_500L)
+        assertEquals("the time goes on where it was", listOf(252, 253), listOf(again.elapsedSecs, (back as LiveTalkUiState.Live).elapsedSecs))
         assertEquals(false, back.reconnecting)
         WatchStore.setTalkDraft("t1")
         WatchStore.setLiveTalkState(back)

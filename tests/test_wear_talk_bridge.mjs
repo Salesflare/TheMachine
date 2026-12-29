@@ -428,7 +428,7 @@ try {
   // The service ends the call while a draft waits for an OK: the same Talk goes on in a new session. The watch hears that it is
   // the same one (again), which draft to open, and its next lines come under the ones it has
   const lines = (await held()).lines;
-  await page.evaluate(id => { window.__watchEvents.length = 0; window.__was = window.__dc; talk.sid = id; talk.asked = 'r1'; }, A);
+  await page.evaluate(id => { window.__watchEvents.length = 0; window.__was = window.__dc; talk.sid = id; talk.asked = 'r1'; talk.t0 -= 252e3; }, A);
   await page.evaluate(() => { __say({type: 'error', error: {code: 'content_filter'}}); __say({type: 'session.closed', reason: 'content'}); });
   await page.waitForFunction(() => window.__dc !== window.__was && window.__dc.readyState === 'open');
   await page.evaluate(() => __say({type: 'session.started'}));
@@ -436,6 +436,7 @@ try {
   const cut = await page.evaluate(() => window.__watchEvents.filter(e => ['state', 'screen', 'ended', 'error'].includes(e.type)));
   assert.ok(cut.filter(e => e.state === 'connecting').length && cut.every(e => e.type === 'screen' || e.type === 'state' && (e.state === 'live' ? !('again' in e) : e.state === 'connecting' && e.again === true)), JSON.stringify(cut));
   assert.deepEqual(cut.filter(e => e.type === 'screen'), [{type: 'screen', todo_id: A}]);
+  assert.ok(cut.filter(e => e.state === 'live').every(e => e.secs >= 252 && e.secs < 330), `the time goes on where it was: ${JSON.stringify(cut.map(e => [e.state, e.secs]))}`);
   await words('input', 'And after that', 1000);
   await holds(h => h.lines.some(l => l.mine && l.text === 'And after that' && !lines.some(x => x.k === l.k)), 'a line of its own');
 
