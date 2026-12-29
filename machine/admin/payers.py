@@ -17,6 +17,7 @@ from machine.admin.checks import SHARED, plain, sums_meet
 PERSONAL, WORK = todo_areas.PERSONAL, todo_areas.WORK
 VARIES = Decimal('1.5')  # two payments further apart than this are no price that went up
 COVERED = 6              # months with a payment the graph needs
+STEADY = 4               # payments on the same days that prove two lines one
 SAME_DAYS = 3            # two lines of one supplier with the same price, paid within so many days, are one
 
 
@@ -110,11 +111,32 @@ def varies(row):
     """Whether what it costs changes from bill to bill (an ad account, a cloud bill): no price, so nothing a year adds up to."""
     if (row.get('yearly') or {}).get('how') == 'settlement':
         return False
-    last = [c for c in row.get('charges', ()) if c['currency'] == row.get('currency')][-4:]
+    last = [c for c in _paid(row) if c['currency'] == row.get('currency')][-4:]
     amounts = [Decimal(c['total']) for c in last]
     if len(set(amounts)) < 2 or len(amounts) > 2 and amounts[-1] == amounts[-2]:  # the same again: a first month for less is over
         return False
     return len(set(amounts)) > 2 or max(amounts) > VARIES * max(min(amounts), Decimal('0.01'))
+
+
+def by_month(charges):
+    """([what was paid in each month], the payment the next one comes a month after) of a company that sends several bills a month, or ([], ''). A month
+    with fewer than the one before isn't over yet: left out."""
+    months = {}
+    for c in charges:
+        months.setdefault(c['on'][:7], []).append(c)
+    of = [months[m] for m in sorted(months)]
+    begun = of.pop() if len(of) > 1 and len(of[-1]) < len(of[-2]) else []
+    last = of[-4:]
+    numbers = [int(m[0]['on'][:4]) * 12 + int(m[0]['on'][5:7]) for m in last]
+    several = sum(len(m) > 1 for m in last)
+    if several < 2 or 2 * several < len(last) or numbers[-1] - numbers[0] != len(last) - 1 or len({c['currency'] for m in last for c in m}) > 1:
+        return [], ''
+    return [{'on': m[0]['on'], 'total': format(sum(Decimal(c['total']) for c in m), 'f'), 'currency': m[-1]['currency'], 'event': m[-1]['event']} for m in of[-13:]], of[-1][len(begun)]['on']
+
+
+def _paid(row):
+    """What a line's price comes from: its payments, or each month's together when several come in one."""
+    return row.get('sums') or row.get('charges', ())
 
 
 def _off_beat(row, length):
@@ -159,18 +181,48 @@ def _named_by(a, b):
     return any(len(n) > 2 and f' {n} ' in text for of, text in zip(names, reversed(said)) for n in (plain(papers.shown_name(x)).casefold() for x in of))
 
 
+def _collected(a, b):
+    """Whether one line has the company's own receipts and the other those of the service that collects for it: the same payments, though each has numbers
+    of its own. Without a name they share, STEADY of them, each on the same day."""
+    if bool(a.get('collected')) == bool(b.get('collected')):
+        return False
+    first, then = sorted((beat(x)[0] for x in (a, b)), key=len)
+    same = sum(any(abs(d - o) <= 1 for o in then) for d in first)
+    return same == len(first) and same >= STEADY and len(first) * 4 >= 3 * len(then) or _named_by(a, b)
+
+
+def join(row, other):
+    """A line takes over what only its other half says (twice): the owner's Keep or Cancel, the newest one, and which currency a shared sign is."""
+    if (theirs := other.get('choice')) and theirs['at'] > (row.get('choice') or {}).get('at', ''):
+        row['choice'] = theirs
+    sign, code = row.get('currency'), other.get('currency')
+    if code in SHARED.get(sign, ()):
+        row['currency'] = code
+        for one in (*row.get('charges', ()), *row.get('sums', ()), *(x for x in (row.get('yearly'), row.get('change')) if x)):
+            if one.get('currency') == sign:
+                one['currency'] = code
+
+
 def twice(rows):
-    """The ids of lines that are another line again: the same supplier, price and period, paid on the same days or, under a name that can be the same,
+    """The ids of the lines that are another line again."""
+    return set(doubles(rows))
+
+
+def doubles(rows):
+    """{the id of a line that is another line again: that one's row}: the same supplier, price and period, paid on the same days or, under a name that can be the same,
     with the same next one, and no contract numbers or domain names that tell them apart; or two suppliers paid the same on the
     same days each time, one of which names the other or whose amounts changed together. The one with more messages stays."""
-    out, seen, stay = set(), {}, {}
+    out, seen, stay = {}, {}, {}
 
     def named(a, b):
         """A brand and the company behind it: each has its own numbers and its own words for the plan. Two of one company are told apart by them."""
         if alike.same_name(a.get('supplier'), b.get('supplier')):
             return one(a, b)
+        return fits(a, b) and (_named_by(a, b) or _in_step(a, b))
+
+    def fits(a, b):
         ours, theirs = alike.domains(a), alike.domains(b)
-        return not (a.get('period') and b.get('period') and a['period'] != b['period']) and not (ours and theirs and not ours & theirs) and (_named_by(a, b) or _in_step(a, b))
+        return not (a.get('period') and b.get('period') and a['period'] != b['period']) and not (ours and theirs and not ours & theirs)
 
     def one(a, b):
         said, told = a.get('numbers') or {}, b.get('numbers') or {}
@@ -190,8 +242,9 @@ def twice(rows):
         if not key or not row.get('price') or not row.get('currency'):
             continue
         mine = beat(row)
-        if any(one(o, row) for o in seen.get(key, ())) or any(together(o, row, days, mine) and named(o, row) for o, days in stay.get(row['price'], ())):
-            out.add(r['id'])
+        into = next((o for o in seen.get(key, ()) if one(o, row)), None) or next((o for o, days in stay.get(row['price'], ()) if together(o, row, days, mine) and (named(o, row) or fits(o, row) and _collected(o, row))), None)
+        if into:
+            out[r['id']] = into
         else:
             stay.setdefault(row['price'], []).append((row, mine))
             seen.setdefault(key, []).append(row)
@@ -209,7 +262,7 @@ def home(db):
 def _a_year(row, a_year):
     """(what it costs a year, its currency): a bill that changes each time by what the last ones came to on average."""
     if varies(row) and row.get('period') and not _off_beat(row, 365 / a_year[row['period']]):
-        last = [Decimal(c['total']) for c in row['charges'] if c['currency'] == row['currency']][-a_year[row['period']]:]
+        last = [Decimal(c['total']) for c in _paid(row) if c['currency'] == row['currency']][-a_year[row['period']]:]
         return sum(last) / len(last) * a_year[row['period']], row['currency']
     return (Decimal(row['yearly']['total']), row['yearly']['currency']) if counted(row, a_year) else (None, '')
 

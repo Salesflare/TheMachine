@@ -24,6 +24,7 @@ READ = 600       # contracts read for the list at most
 SEEN_DAYS = 400  # one without a period or a next day is shown this long after its last message
 LATE_DAYS = 10   # a routine's row whose next charge never came is shown this long after it
 LOOK_DAYS = 30   # what ends, renews or has to be canceled within these days needs a look
+ROSE = Decimal('1.05')  # a price that went up this much is news
 ROSE_DAYS = 45   # a price that went up counts as news this long
 CHARGES = 6      # payments an opened line shows
 SEEDED = 36      # to-dos of the routine read once, for what it found before
@@ -160,7 +161,7 @@ def _around(held):
 
 def _before(row):
     """{'price', 'until', 'rose'}: what it cost before the last price, the day of the first payment at the new one."""
-    charges = row.get('charges', ())
+    charges = row.get('sums') or row.get('charges', ())
     last = charges[-1] if charges else None
     for n in range(len(charges) - 2, -1, -1):
         if charges[n]['currency'] != last['currency']:
@@ -192,6 +193,25 @@ def chosen(db, r):
     return dict(kept) if kept else None
 
 
+def _one_each(db, lines):
+    """These lines without the ones that are another line again (payers.doubles); what the owner chose on either half counts."""
+    again, of = payers.doubles(lines), {id(r['row']): r for r in lines}
+    for r in lines:
+        if r['id'] in again:
+            into = of[id(again[r['id']])]
+            for one in (r, into):
+                one['row']['choice'] = chosen(db, one)
+            payers.join(into['row'], r['row'])
+    return [r for r in lines if r['id'] not in again]
+
+
+def _halves(db, r):
+    """A line, and those that are the same one again."""
+    lines = known(db)
+    again, own = payers.doubles(lines), next((x['row'] for x in lines if x['id'] == r['id']), None)
+    return [r, *(x for x in lines if x['id'] in again and again[x['id']] is own)]
+
+
 def running(db, today):
     """The contracts and the routine's own rows the page shows, each once."""
     return [r for r in known(db) if live(r['row'], today)]
@@ -209,13 +229,21 @@ def currencies(db, today):
     return {code for r in running(db, today) for c in r['row'].get('charges', ())[-1:] if (code := c['currency']) not in SHARED} | ({payers.home(db)} - {''})
 
 
+def _rose(view, today):
+    """{'rose': 1} when the price went up lately, 2 when by enough to be news, else {}."""
+    before = view.get('before') or {}
+    if not before.get('rose') or (before.get('on') or '') < _on(today, -ROSE_DAYS):
+        return {}
+    return {'rose': 2 if Decimal(view['price']) >= ROSE * Decimal(before['price']) else 1}
+
+
 def _look(r, today):
     """Whether a line needs a look now: a trial or contract that ends or renews soon, the last day to cancel, a higher price."""
     if r.get('canceled') or (r.get('choice') == 'cancel'):
         return False
     days = [r.get('ends'), r.get('notice_by'), (r.get('next') or {}).get('day') if r.get('period') in ('halfyear', 'year') else None]
-    before, change = r.get('before') or {}, r.get('change')
-    return any(d and today <= d <= _on(today, LOOK_DAYS) for d in days) or bool(before.get('rose') and (before.get('on') or '') >= _on(today, -ROSE_DAYS)) \
+    change = r.get('change')
+    return any(d and today <= d <= _on(today, LOOK_DAYS) for d in days) or r.get('rose') == 2 \
         or bool(change and Decimal(change['price']) > Decimal(r.get('price') or 0))
 
 
@@ -226,18 +254,17 @@ def section(db, today, limit, accounts=(), owner=''):
     subscriptions.ensure(db)
     who = payers.Payers(db, accounts, owner)
     every = [r for r in known(db) if not who.own(r)]
-    again = payers.twice(every)
     held, paid, own, have = {}, {}, payers.home(db), rates.held(db)
-    for r in every:
-        if r['id'] not in again:
-            group = who.group(r)
-            paid.setdefault(group, []).append(r)
-            if live(r['row'], today):
-                held.setdefault(group, []).append(r)
+    for r in _one_each(db, every):
+        group = who.group(r)
+        paid.setdefault(group, []).append(r)
+        if live(r['row'], today):
+            held.setdefault(group, []).append(r)
     out = []
     for group, lines in held.items():
         for r in lines:
             view = _view(r, chosen(db, r))
+            view.update(_rose(view, today))
             out.append({**view, 'payer': group, 'every': r['row'].get('charges', ()), **({'varies': True} if payers.varies(r['row']) else {}), **({'look': True} if _look(view, today) else {})})
     late = late_files.waiting(db)
     names, domain = {}, {r['id']: r['row'].get('domain') for lines in held.values() for r in lines}
@@ -402,7 +429,7 @@ def joined(db, scanned, today):
     contracts = [r for r in held if r['id'][:2] != 'r:']
     known = set().union(*(r['keys'] for r in contracts))
     off = {r['key'] for r in held if r['id'] in hidden}
-    out = [c for r in contracts if r['id'] not in hidden and live(r['row'], today) and (c := _candidate(db, r, today))]
+    out = [c for r in _one_each(db, [r for r in contracts if r['id'] not in hidden and live(r['row'], today)]) if (c := _candidate(db, r, today))]
     none = _no_line(db, {c['event'] for c in scanned})
     out += [c for c in scanned if c['key'] not in off and c['event'] not in none and not (({c['key']} | _named(c['name'])) & known)]
     out.sort(key=lambda c: c['next'])
@@ -426,11 +453,12 @@ def choose(db, row_id, choice, stamp):
         raise ValueError(row_id)
     row, refs = r['row'], []
     amount = (row.get('change') or {}).get('price') or row.get('price')
-    if r['key']:
-        subscriptions.remember(db, r['key'], choice, amount, row.get('currency'), stamp)
-        subscriptions.mark_open(db, r['key'], choice, stamp)
-    if row_id[:2] != 'r:':
-        refs = note(db, row_id, choice, amount, row.get('currency'), stamp)
+    for one in _halves(db, r):
+        if one['key']:
+            subscriptions.remember(db, one['key'], choice, amount, row.get('currency'), stamp)
+            subscriptions.mark_open(db, one['key'], choice, stamp)
+        if one['id'][:2] != 'r:':
+            refs += note(db, one['id'], choice, amount, row.get('currency'), stamp)
     link, reply = _exits(db, row) if choice == 'cancel' else ('', '')
     return refs, {'name': _title(row)[:subscriptions.NAME], 'link': link, 'reply': reply}
 
