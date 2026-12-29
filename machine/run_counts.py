@@ -1,5 +1,5 @@
 """How the to-do runs went per local day and per engine (The Machine's own, or OpenClaw), for the hosted health report
-(activity_report's `todo_runs`): whole numbers only, never a title, a name, an address, an id, a model's or an error's words.
+(activity_report's `todo_runs`): whole numbers and fixed codes only, never a title, a name, an address, an id, a model's or an error's words.
 
     [{'day': '2026-12-23', 'engine': 'own', 'runs': 6, 'failed': 1, 'empty': 0, 'median_s': 14, 'slowest_s': 40, ...}, ...]
 
@@ -7,6 +7,8 @@
 - handed: runs of ours that gave their to-do to OpenClaw, which can do something ours can't (machine/engine/tools/hand_over.py):
   neither run nor failed, since the to-do goes on there at once.
 - browser, browser_failed: runs of ours that used the browser, and how many of them failed or saved nothing.
+- endings: how those failed and empty runs of ours ended, as {code: runs}; a day without any has none. The code is the one runtime_runs keeps
+  (not_saved: it left its to-do open without a result), else how the run ended; settled: it left no words, and its to-do wasn't open anymore.
 - held: how often a look in code held a save back once (machine/engine/checks.py); own engine only.
 - changed, edited, dismissed, undone, sent, sent_as_is: what the owner did that day with a to-do, counted under the engine
   of the last run that ended on it before. edited: drafts they changed by hand; sent_as_is: sent without that.
@@ -36,6 +38,14 @@ CHOICES = {'other': 'changed', 'reject': 'dismissed', 'undo': 'undone', 'reopen'
 OURS, OPENCLAW = 'own', 'openclaw'
 
 
+CODE = re.compile('[a-z_]{1,40}')
+
+
+def code(error, status):
+    """How a run ended, as a code: anything else that was kept there never leaves."""
+    return next((str(c) for c in (error, status) if CODE.fullmatch(str(c or ''))), 'other')
+
+
 def _at(stamp):
     try:
         at = dt.datetime.fromisoformat(str(stamp))
@@ -54,7 +64,7 @@ def report(db, tz, current):
     since = dt.datetime.combine(first, dt.time(), tz).astimezone(dt.timezone.utc)
     ours = dict(db.execute('SELECT id,error FROM runtime_runs')) if 'runtime_runs' in tables else {}
     looked = {r[0] for r in db.execute("SELECT DISTINCT run_id FROM runtime_calls WHERE tool='browser' AND at>=?", (since.isoformat(),))} if 'runtime_calls' in tables else set()
-    days, seconds, last = {}, {}, {}
+    days, seconds, last, endings = {}, {}, {}, {}
 
     def add(at, engine, what, n=1):
         day = at.astimezone(tz).date()
@@ -77,6 +87,8 @@ def report(db, tz, current):
         add(b, engine, 'runs')
         add(b, engine, 'failed', int(status != 'ok'))
         add(b, engine, 'empty', int(status == 'ok' and not saved))
+        if engine == OURS and (status != 'ok' or not saved) and b.astimezone(tz).date() <= today:
+            endings.setdefault((b.astimezone(tz).date().isoformat(), engine), Counter())[code(ours[run_id], 'settled' if status == 'ok' else status)] += 1
         if run_id in looked:
             add(b, engine, 'browser')
             add(b, engine, 'browser_failed', int(status != 'ok' or not saved))
@@ -112,11 +124,10 @@ def report(db, tz, current):
         for (stamp,) in db.execute("SELECT at FROM runtime_calls WHERE tool='held' AND at>=?", (start,)):
             if at := _at(stamp):
                 add(at, OURS, 'held')
-    return [{'day': day, 'engine': engine, **counts} for (day, engine), counts in sorted(days.items()) if any(counts.values())]
+    return [{'day': day, 'engine': engine, **counts, **({'endings': dict(endings[day, engine])} if (day, engine) in endings else {})} for (day, engine), counts in sorted(days.items()) if any(counts.values())]
 
 
 KINDS = {'preparation': 'to-dos', 'review': 'new messages', 'profile': 'learning about you', 'skills': 'Find my skills', 'routine': 'routines', 'page': 'pages', 'connector': 'connectors'}
-CODE = re.compile('[a-z_]{1,40}')
 
 
 def by_kind(db, now, since, alone=False):
@@ -141,7 +152,7 @@ def by_kind(db, now, since, alone=False):
             took.setdefault(kind, []).append((b - a).total_seconds())
         else:
             entry['failed'] += 1
-            why.setdefault(kind, Counter())[error if CODE.fullmatch(str(error or '')) else str(status) if CODE.fullmatch(str(status)) else 'other'] += 1
+            why.setdefault(kind, Counter())[code(error, status)] += 1
     for kind, entry in found.items():
         entry['median_s'] = round(statistics.median(took[kind])) if kind in took else None
         entry['why'] = [code for code, _ in why.get(kind, Counter()).most_common(2)]

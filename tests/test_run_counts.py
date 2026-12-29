@@ -56,7 +56,7 @@ class RunCounts(unittest.TestCase):
         self.run_of('h', 't8', '10T09:30')  # too long ago
         self.run_of('i', 't9', '23T09:40', kind='review')
         self.assertEqual(self.report(), {('22', 'own'): {'runs': 2, 'median_s': 20, 'slowest_s': 30},
-                                         ('23', 'own'): {'runs': 3, 'failed': 1, 'empty': 1, 'median_s': 31, 'slowest_s': 50},
+                                         ('23', 'own'): {'runs': 3, 'failed': 1, 'empty': 1, 'median_s': 31, 'slowest_s': 50, 'endings': {'timed_out': 1, 'settled': 1}},
                                          ('23', 'openclaw'): {'runs': 1, 'median_s': 40, 'slowest_s': 40}})
 
     def test_a_to_do_given_to_openclaw_is_no_failure(self):
@@ -105,6 +105,15 @@ class RunCounts(unittest.TestCase):
         self.assertTrue(all(type(v) is int for k, v in found[0].items() if k not in ('day', 'engine')))
         self.assertNotIn('ecret', json.dumps(found))
         self.assertEqual(run_counts.report(sqlite3.connect(':memory:'), TZ, NOW), [])  # an older database
+
+    def test_how_a_run_without_a_result_ended_is_a_code(self):
+        for n, status, error in (('a', 'ok', 'not_saved'), ('b', 'ok', None), ('c', 'error', 'provider_error'), ('d', 'error', 'Secret words to Priya'), ('e', 'ok', 'not_saved')):
+            self.run_of(n, n, '23T09:00', status=status, saved=False)
+            self.db.execute('UPDATE runtime_runs SET error=? WHERE id=?', (error, n))
+        self.run_of('f', 'f', '23T10:00', status='failed', saved=False, ours=False)  # OpenClaw's: no code of ours
+        self.run_of('g', 'g', '22T10:00')
+        self.assertEqual({key: e.get('endings') for key, e in self.report().items()},
+                         {('22', 'own'): None, ('23', 'own'): {'not_saved': 2, 'settled': 1, 'provider_error': 1, 'error': 1}, ('23', 'openclaw'): None})
 
     def test_the_doctor_says_how_each_kind_of_work_went(self):
         self.run_of('a', 't1', '23T10:00', 10)
