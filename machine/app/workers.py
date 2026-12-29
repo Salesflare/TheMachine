@@ -651,17 +651,20 @@ class WorkersApp:
 
     def claude_trial_worker(self):
         """With `own_loop` on and OpenClaw on too, a Claude plan does its short trial here, so our own engine may take the work it is switched on
-        for. Without OpenClaw, turning it off did that. Never beside other work; one that failed is tried again after an hour, then a day.
+        for. With OpenClaw off or never there, turning it off tried what was in use then: a plan connected after that, on a hosted Machine's
+        account page, is tried here within a minute, since nobody else can do its work. Never beside other work; one that failed is tried
+        again after an hour, then a day (an hour without OpenClaw).
         Where our engine is the default of a self-hosted Machine, model_trial_worker does it for every model."""
         wait, failed = 60, 0
         while not self.stop.wait(wait):
-            wait = 300
+            off = openclaw_off.on(self.config)
+            wait = 60 if off else 300
             try:
-                if not feature_flags.on(self.config, 'own_loop') or openclaw_off.on(self.config) or feature_flags.first(self.config):
+                if not feature_flags.on(self.config, 'own_loop') or not off and feature_flags.first(self.config):
                     continue
                 from machine import openclaw_switch  # only with the flag, as in recall_worker
                 with self.store.connect() as db:
-                    busy = openclaw_switch.running(db)
+                    busy = (openclaw_switch.running_here if off else openclaw_switch.running)(db)  # off: what waits for this trial isn't work going on
                     found = model_check.last(db)
                     away = any(model_check.away(found, name, now()) for name in ('claude-cli', 'anthropic'))  # down: a try now would only make it wait longer
                 if busy:
@@ -671,7 +674,7 @@ class WorkersApp:
                     continue
                 code = openclaw_switch.prove_claude(self.config)
                 if code:
-                    wait, failed = 3600 if not failed else 86400, failed + 1
+                    wait, failed = 3600 if off or not failed else 86400, failed + 1
             except Exception as error:  # noqa: BLE001 - tried again; never stops the service
                 wait = 3600
                 LOG.error('claude trial error=%s', type(error).__name__)

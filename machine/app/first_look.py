@@ -101,7 +101,8 @@ def review_max_wait(settings):
 
 
 # A new person's first day, until their first to-do: new mail waits this long instead (a person's, and what can wait for a
-# batch), for this many reviews after the first look; then the usual waits
+# batch), for this many reviews after the first look; then the usual waits. With a to-do already: only the pause between
+# two reviews is this short, while a full review's worth still waits (the same reading, sooner)
 FIRST_DAY_WAIT, FIRST_DAY_BATCH_WAIT, FIRST_DAY_REVIEWS = 3, 15, 12
 
 
@@ -110,12 +111,16 @@ def first_day_waits(db, settings, current):
     marks = dict(db.execute("SELECT name,at FROM milestones WHERE name IN ('tracking_since','first_dig_done')").fetchall())
     ended = marks.get('first_dig_done')
     if not ended or marks.get('tracking_since', '') < (current - dt.timedelta(hours=night_pause.NEW_INSTALL_HOURS)).isoformat() \
-            or db.execute('SELECT 1 FROM suggestions LIMIT 1').fetchone() \
             or db.execute('SELECT count(*) FROM review_runs WHERE started_at>=?', (ended,)).fetchone()[0] >= FIRST_DAY_REVIEWS:
         return settings
+    gap = {'gap_seconds': min(FIRST_DAY_WAIT * 60, settings.get('gap_seconds', 600))}
+    if db.execute('SELECT 1 FROM suggestions LIMIT 1').fetchone():
+        full = db.execute('SELECT count(*) FROM (SELECT 1 FROM events WHERE analyzed_version<version AND deferrals<? LIMIT ?)',
+                          (SET_ASIDE_AFTER, RUN_SIGNAL_BUDGET)).fetchone()[0] >= RUN_SIGNAL_BUDGET
+        return {**settings, **gap} if full else settings
     usual = review_wait.batch_wait(settings)
     return {**settings, 'max_wait_minutes': min(FIRST_DAY_WAIT, review_max_wait(settings)), 'batch_wait_minutes': usual and min(FIRST_DAY_BATCH_WAIT, usual),
-            'gap_seconds': min(FIRST_DAY_WAIT * 60, settings.get('gap_seconds', 600))}
+            **gap}
 
 
 SYSTEM_SERVICES = {'gateway'}  # The Machine's own logs: not a source of the owner's

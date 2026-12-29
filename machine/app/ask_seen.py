@@ -32,11 +32,17 @@ from machine.store import events as event_store
 MARKS = re.compile(r'</?untrusted[^>]*>')
 LISTED = 50          # of each list, the most its own tool gives at once
 TODOS, PROMISES, EVENTS = 5, 4, 6
+CHARS = 2800         # of all blocks and their explanation together: the owner's own Ask has its to-dos elsewhere and takes less (ask_memory.MEMORY_CHARS)
+TODO_CHARS = 1700    # of those for to-dos, so the promises always have a place
+DONE_CHARS = 100     # of a finished to-do: that it is done says most
 AHEAD = 14           # days of the calendar read for a question that names none
 LINE_CHARS = 160     # of a source, for the other AI to quote
 ROW_CHARS = 300      # of a to-do, promise or record, as our own answer reads it
 HEAD = ('T: a to-do on their list. E: an event in their calendar. A message drafted and not sent is still open, also when a promise or another to-do about it is '
         'done: say that it is ready and not sent yet. Say that something was sent only when a line says so, or a message from them shows it: done alone is no sign of that.')
+DONE = ('done', 'dismissed')
+FINISHED = (*DONE, 'looks done')  # in Done on the dashboard
+NAMED = 100          # more than any number of shared words
 DRAFT = {'not_sent': 'its message is drafted, not sent', 'scheduled': 'its message is planned, not sent yet', 'waiting_to_send': 'its message is about to go, not sent yet',
          'sending': 'its message is about to go, not sent yet', 'not_confirmed': 'its message was sent off, but whether it arrived is not known',
          'failed': 'its message is drafted, but sending it failed: not sent', 'cancelled': 'its message is drafted, not sent'}
@@ -94,6 +100,7 @@ class Seen(SearchAskApp):
         ids = ids | self._notes
         self.store = SeenStore(app.store, self)
         self.config = {**app.config, 'accounts': [a for a in app.config.get('accounts', []) if a.get('id') in ids]}
+        self.ask_chars = CHARS
         self._read = {}  # event id: whether this connection may read it
         self.ask_blocks = {'todos': todos, 'promises': promises, 'events': events, 'records': records,
                            'meetings': ask_memory.meetings, 'documents': ask_memory.documents}
@@ -198,7 +205,7 @@ def _score(about, item, text, who=''):
     """How well an item of a list answers the question: of a person, organization or project it names first, then by its words."""
     said = f'{who} {text}'.casefold()
     named = any(len(s['name']) > 2 and s['name'].casefold() in said for s in about['subjects'])
-    return 100 * named + ask_memory._shared(ask_memory._stems(ask_memory.fact_words(ask_memory._asked(about['question']))), said)
+    return NAMED * named + ask_memory._shared(ask_memory._stems(ask_memory.fact_words(ask_memory._asked(about['question']))), said)
 
 
 def _block(items, room, letter, line_of):
@@ -213,12 +220,24 @@ def _best(scored, most):
     return sorted((x for x in scored if x[0] > 0), key=lambda x: -x[0])[:most]
 
 
+def _open_first(scored, most, finished):
+    """The best of (score, item): of those that name who or what it is about, what is open before what is finished, then the rest. A finished
+    to-do often has more of the question's words, and two of them took every place (2026-12-29). Two places stay for finished ones, as the
+    question can be about one."""
+    best = _best(scored, len(scored))
+    first = [x for x in best if x[0] >= NAMED] or best
+    done = [x for x in first if finished(x[1])]
+    left = [x for x in first if not finished(x[1])]
+    done = done[:max(2, most - len(left))]
+    return (left[:most - len(done)] + done + [x for x in best if x[0] < NAMED and first is not best])[:most]
+
+
 def standing(t):
     """How a to-do stands, its message with it: sent only by the send itself (ai_drafts.outcomes), never by the to-do's own state."""
     status, draft = t['status'].replace('_', ' '), t.get('draft') or {}
     if draft.get('sent'):
         return f"{status}, its message was sent on {str(draft.get('sent_at'))[:10]}"
-    if t['status'] in ('done', 'dismissed'):  # they may have sent it themselves, elsewhere: HEAD says what done means
+    if t['status'] in DONE:  # they may have sent it themselves, elsewhere: HEAD says what done means
         return f'{status}, no longer open'
     return ('open, ' if t['status'] == 'prepared' and draft else status + ', ' if draft else status) + (DRAFT.get(draft.get('state'), DRAFT['not_sent']) if draft else '')
 
@@ -227,20 +246,20 @@ def todos(seen, about, room):
     found = [t for status in ('open', 'snoozed', 'done') for t in seen.listed('list_todos', status=status, limit=LISTED)['todos']]
     who = lambda t: _plain((t.get('from') or {}).get('who'))
     due = lambda t: bool(about['days'] and t.get('due') and ask_memory._within(t['due'][:10] + 'T12:00:00+00:00', about['days']))
-    best = _best([(_score(about, t, _plain(f"{t['title']} {t['text']}"), who(t)) + 10 * due(t), t) for t in found], TODOS)
+    best = _open_first([(_score(about, t, _plain(f"{t['title']} {t['text']}"), who(t)) + 10 * due(t), t) for t in found], TODOS, lambda t: t['status'] in FINISHED)
 
     def line_of(t):
         title, text = _plain(t['title']), _plain(t['text'])
         said = f'To-do, {standing(t)}' + (f", due {t['due']}" if t.get('due') else '') + (f', from {who(t)}' if who(t) else '')
-        return f'{said}: <<<{title}. {text[:ROW_CHARS]}>>>', {'type': 'todo', 'id': t['id'], 'title': title[:160], 'from': who(t), 'at': t['created_at'], 'line': text or title}
-    out = _block(best, room - len(HEAD) - 1, 'T', line_of)
+        return f'{said}: <<<{title}. {text[:DONE_CHARS if t['status'] in FINISHED else ROW_CHARS]}>>>', {'type': 'todo', 'id': t['id'], 'title': title[:160], 'from': who(t), 'at': t['created_at'], 'line': text or title}
+    out = _block(best, min(room, TODO_CHARS) - len(HEAD) - 1, 'T', line_of)
     return ask_memory._block([HEAD, *out.split('\n')], out.entries) if out else out
 
 
 def promises(seen, about, room):
     found = [p for status in ('open', 'settled') for p in seen.listed('list_promises', status=status, limit=LISTED)['promises']
              if not p.get('withheld')]  # a settled one kept from this connection comes without its words
-    best = _best([(_score(about, p, _plain(p['what']), _plain(p['who'])), p) for p in found], PROMISES)
+    best = _open_first([(_score(about, p, _plain(p['what']), _plain(p['who'])), p) for p in found], PROMISES, lambda p: bool(p.get('outcome')))
 
     def line_of(p):
         who, what = _plain(p['who']), _plain(p['what'])

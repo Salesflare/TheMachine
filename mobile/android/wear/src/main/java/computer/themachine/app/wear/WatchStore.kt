@@ -255,6 +255,9 @@ object WatchStore {
         if (!talkOpen && !LiveTalkLogic.isActive(state)) forgetTalk()
     }
 
+    /** How the words of the Talk going on stood on the screen, and how long. */
+    val wordsTimes = WordsTimes { android.os.SystemClock.elapsedRealtime() }
+
     fun addTalkWords(lines: List<TalkLine>, doing: String) = _talkWords.update { it.with(lines, doing) }
 
     fun setTalking(on: Boolean) {

@@ -182,6 +182,7 @@ class Until(threading.Event):
 
 class SearchAskApp:
     ACTIONS = {'search_ask': 'search_ask_action', 'search_ask_examples': 'search_ask_examples_action'}
+    ask_chars = None  # the room for those: ask_memory.MEMORY_CHARS unless it has its own
     ask_blocks = ask_memory.BLOCKS  # what is read beside the messages; a connected AI's question has its own (machine/app/ask_seen.py)
 
     def search_ask_action(self, name, args, owner_dashboard):

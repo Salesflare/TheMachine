@@ -183,7 +183,7 @@ abstract class WatchMainAndTalkTest(private val size: String) {
 
     @Composable
     private fun Talk(
-        state: LiveTalkUiState, vararg lines: TalkLine, doing: String = "", talking: Boolean = false, visible: Boolean = true,
+        state: LiveTalkUiState, vararg lines: TalkLine, doing: String = "", talking: Boolean = false, look: WordsLook = WordsLook.FULL,
         note: WatchStore.TypedNote? = null, listen: ListenState = ListenState.OFF, recording: RecordingUiState = RecordingUiState.Idle,
     ) = LiveTalkScreen(
         state = state,
@@ -195,7 +195,7 @@ abstract class WatchMainAndTalkTest(private val size: String) {
         onDone = { pressed += "todos" },
         words = TalkWords(lines.toList(), doing),
         talking = talking,
-        wordsVisible = visible,
+        look = look,
         typedNote = note,
         listenState = listen,
         onType = { pressed += "type" },
@@ -343,8 +343,26 @@ abstract class WatchMainAndTalkTest(private val size: String) {
     }
 
     @Test
-    fun inAlwaysOnOrOffTheWristNoWordsShow() {
-        show(null, clock = false) { Talk(live(29, todo = "Reply to Sam about Friday"), mine("Am I free then?"), visible = false) }
+    fun alwaysOnKeepsTheWordsDimWithTheTime() {
+        val lines = arrayOf(mine("Am I free then?"), its("Yes, until 15:30. Then you have the budget call with Alex."))
+        var look by mutableStateOf(WordsLook.FULL)
+        show(null, clock = false) { Talk(live(41, todo = "Reply to Sam about Friday").copy(moods = true), *lines, look = look) }
+        look = WordsLook.DIM
+        shot("talk-always-on")
+        rule.onNodeWithText("Yes, until 15:30. Then you have the budget call with Alex.").assertIsDisplayed()
+        rule.onAllNodesWithContentDescription("End").assertCountEquals(0) // nothing to press on a screen that doesn't take a tap
+        rule.onAllNodesWithContentDescription("Mute").assertCountEquals(0)
+        look = WordsLook.OFF_WRIST
+        shot("talk-off-wrist")
+        rule.onAllNodesWithText("Am I free then?").assertCountEquals(0)
+        look = WordsLook.FULL
+        rule.onNodeWithText("Yes, until 15:30. Then you have the budget call with Alex.").assertIsDisplayed()
+        rule.onNodeWithContentDescription("End").assertIsDisplayed()
+    }
+
+    @Test
+    fun offTheWristNoWordsShow() {
+        show(null, clock = false) { Talk(live(29, todo = "Reply to Sam about Friday"), mine("Am I free then?"), look = WordsLook.OFF_WRIST) }
         rule.onAllNodesWithText("Am I free then?").assertCountEquals(0)
         rule.onAllNodesWithText("Reply to Sam about Friday").assertCountEquals(0)
         rule.onNodeWithContentDescription("End").assertIsDisplayed()

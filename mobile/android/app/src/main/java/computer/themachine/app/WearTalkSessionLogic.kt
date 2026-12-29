@@ -153,7 +153,7 @@ class WearTalkSessionLogic(
             val before = clockMs()
             sender.send(pcm16, nowTs())
             stats.cut(sender.cutMs)
-            stats.down(pcm16.size, clockMs() - before)
+            stats.down(clockMs() - before)
         }
 
         override fun onStateJson(json: String) {
@@ -277,7 +277,7 @@ class WearTalkSessionLogic(
                         if (frame.asks) write { WearTalkProtocol.writeFrame(it, WearTalkProtocol.TYPE_HERE, seqOut.getAndIncrement(), frame.timestampMs) }
                         val pcm = if (frame.type == WearTalkProtocol.TYPE_AUDIO_PCM16) frame.payload else codec.value?.decode(frame.payload) ?: ByteArray(0)
                         if (pcm.isNotEmpty()) {
-                            stats.up(pcm.size)
+                            stats.up()
                             host.sendAudio(pcm)
                         }
                     }

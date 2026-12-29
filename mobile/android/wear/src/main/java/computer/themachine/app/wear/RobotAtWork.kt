@@ -65,7 +65,7 @@ internal fun RobotAtWork(look: String, step: String, small: Boolean = false) {
     val moves = remember { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
     val owner = LocalLifecycleOwner.current
     var frame by remember(work) { mutableIntStateOf(0) }
-    if (moves) {
+    if (moves && !LocalDim.current) {
         LaunchedEffect(work, owner) {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {

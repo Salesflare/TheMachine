@@ -58,14 +58,11 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
     private var inPackets = 0
     private var inSamples = 0L
     private var inLast = -1L
-    private var odd = 0
     private var inPeak = 0
-    private var inClips = 0
     private var outSamples = 0L
     private var micFrames = 0
     private var micLast = -1L
     private var micPeak = 0
-    private var micClips = 0
     private var clears = 0
     private var reconnects = 0
     private val fixed = LinkedHashMap<String, Number>()
@@ -80,11 +77,9 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
         if (inLast >= 0) inGaps.add(now - inLast)
         inLast = now
         inPackets++
-        if (pcm16le.size % 2 != 0) odd++
         inSamples += pcm16le.size / 2
-        val (peak, clips) = levels(pcm16le)
+        val peak = peakOf(pcm16le)
         if (peak > inPeak) inPeak = peak
-        inClips += clips
     }
 
     /** A ping's round trip. */
@@ -111,10 +106,9 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
         micLast = now
         micFrames++
         micSends.add(sendBlockedMs)
-        val (peak, clips) = levels(pcm16le)
+        val peak = peakOf(pcm16le)
         if (peak > micPeak) micPeak = peak
         felt.mic(peak, pcm16le.size / 2 * 1000 / sampleRate)
-        micClips += clips
     }
 
     /** The mic stopped (mute, reconnect): the next frame's spacing doesn't count the pause. */
@@ -150,7 +144,6 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
             put("w_in_pps", perSec(inPackets))
             put("w_in_gap50", inGaps.p(0.5))
             put("w_in_gap95", inGaps.p(0.95))
-            put("w_in_gapmax", inGaps.max)
             put("w_late50", lates.p(0.5))
             put("w_late95", lates.p(0.95))
             put("w_latemax", lates.max)
@@ -160,9 +153,7 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
             put("w_rttq95", tripsQuiet.p(0.95))
             put("w_in_hz", rate(inSamples))
             put("w_out_hz", rate(outSamples))
-            put("w_odd", odd)
             put("w_in_peak", inPeak)
-            put("w_in_clip", inClips)
             put("w_fill50", fill.p(0.5))
             put("w_fill95", fill.p(0.95))
             put("w_under", underruns)
@@ -177,7 +168,6 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
             put("w_mic_send95", micSends.p(0.95))
             put("w_mic_sendmax", micSends.max)
             put("w_mic_peak", micPeak)
-            put("w_mic_clip", micClips)
             put("w_reconn", reconnects)
             put("w_felt50", felt.sound.p(0.5))
             put("w_felt95", felt.sound.p(0.95))
@@ -187,17 +177,15 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
         }
     }
 
-    private fun levels(pcm16le: ByteArray): Pair<Int, Int> {
+    private fun peakOf(pcm16le: ByteArray): Int {
         var peak = 0
-        var clips = 0
         var i = 0
         while (i + 1 < pcm16le.size) {
             val s = (pcm16le[i].toInt() and 0xFF) or (pcm16le[i + 1].toInt() shl 8)
             val a = kotlin.math.abs(s.toShort().toInt())
             if (a > peak) peak = a
-            if (a >= Short.MAX_VALUE) clips++
             i += 2
         }
-        return peak to clips
+        return peak
     }
 }

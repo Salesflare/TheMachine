@@ -719,6 +719,7 @@ const undo=closed(s)&&s.undo_until&&Date.parse(s.undo_until)>Date.now();
 const confirming=!closed(s)&&snoozeChecks(s),status=confirming?t('Sending…'):cardState(s),tn=confirming?'lavender':lapsed(s)||toRead(s)?'muted':tone(cleanupSettled(s)?'prepared':(s.needs_owner||snoozeNeedsAttention(s))?'pending':s.status);
 // One status line, under the title: where it stands and what's left for you. A later sign that it's
 // handled wins over the result's own line; nothing else repeats it.
+const letters=x=>String(x||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),titleSays=x=>letters(x)===letters(s.title);  // "Reseal the shower." under that title says nothing
 const statusLine=(()=>{const line=(text,cls='',mood)=>html`<p class="note status-line${cls}"${moodAt(mood)}>${format(text)}</p>`;
  // Snoozed from a Change ("remind me about this on Tuesday"): the card says until when, like the Snooze button's.
  if(s.send_later&&(s.status==='snoozed'||s.send_later.unread))return line(laterLine(s));
@@ -745,9 +746,9 @@ const statusLine=(()=>{const line=(text,cls='',mood)=>html`<p class="note status
  // With a teammate (and nothing new to send them): their line says where it is, not an older "Needs you".
  if(withTeammate(s)||['asked','waiting for them'].includes(s.fleet_handoff?.stage)&&!redirect(s)&&['needs_you','your_step'].includes(o?.state))return '';
  // Only a holding reply is ready, the work itself is still to do (holding_reply, machine/cards.py)
- if(s.needs_owner&&smart.some(a=>a.still_owed))return line(cap(s.needs_owner),' outcome','needs');
+ if(s.needs_owner&&!titleSays(s.needs_owner)&&smart.some(a=>a.still_owed))return line(cap(s.needs_owner),' outcome','needs');
  // What the run left for the owner: amber only on a Needs you one (its chip says so); beside a ready draft, plain
- if(o?.state==='needs_you'&&(!skillDecided(s)||/\?$/.test(o.needs)||o.owner_step||stepLeft(s)))return line(/\?$/.test(o.needs)&&!needsAsk(s)?t(messageDrafts(s).length||copyLead(s,smart)?'The draft is ready. One question: {}':'The result is ready. One question: {}',o.needs):cap(sentence(o.needs)),s.needs_owner?' outcome':'',s.needs_owner&&'needs');
+ if(o?.state==='needs_you'&&!titleSays(o.needs)&&(!skillDecided(s)||/\?$/.test(o.needs)||o.owner_step||stepLeft(s)))return line(/\?$/.test(o.needs)&&!needsAsk(s)?t(messageDrafts(s).length||copyLead(s,smart)?'The draft is ready. One question: {}':'The result is ready. One question: {}',o.needs):cap(sentence(o.needs)),s.needs_owner?' outcome':'',s.needs_owner&&'needs');
  // Waiting on a step still open elsewhere (a review, a merge, their reply): an open to-do, never "Looks done"
  if(o?.state==='waiting')return line(t('Waiting on: {}',sentence(o.waiting_on||'')),' outcome');
  // For you's header says it once (sectionNote)

@@ -226,10 +226,20 @@ abstract class TodoPagesTest(private val size: String) {
     fun aDraftNobodyCanSeeIsNotRead() {
         var seen = 0
         rule.mainClock.autoAdvance = false
-        rule.setContent { MachineWearTheme { AppScaffold { DraftScreen(DRAFT.copy(text = "Yes"), open(WAITING), false, { seen++ }, {}, {}) } } }
+        var look by mutableStateOf(WordsLook.OFF_WRIST)
+        rule.setContent { MachineWearTheme { AppScaffold { WordsPage(look) { DraftScreen(DRAFT.copy(text = "Yes"), open(WAITING), look.visible, { seen++ }, {}, {}) } } } }
         rule.mainClock.advanceTimeBy(6_000L)
         assertEquals(0, seen)
         rule.onAllNodesWithText("Yes").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+        look = WordsLook.DIM // there on an always-on screen, but nobody may be looking
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() // the clock stands still here
+        rule.mainClock.advanceTimeBy(6_000L)
+        rule.onNodeWithText("Yes").assertIsDisplayed()
+        assertEquals(0, seen)
+        look = WordsLook.FULL
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() // the clock stands still here
+        rule.mainClock.advanceTimeBy(6_000L)
+        assertTrue("read once it is looked at", seen > 0)
     }
 
     @Test

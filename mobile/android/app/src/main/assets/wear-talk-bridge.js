@@ -150,10 +150,42 @@
       gaps,
     };
   }
-  window.__wearTalkDiag = {msHist, blockClock};
+  window.__wearTalkDiag = {msHist, blockClock, voiceTimes};
 
   let active = null;
   let binaryOut = true;
+
+  // What the voice itself takes, seen from this page: from the owner's last loud packet to the voice's first sound (look: when
+  // something was looked up in between), and to their own words. So what the watch felt beyond that is the link and the buffers.
+  function voiceTimes(clock) {
+    const LOUD = 700, WORD_MS = 200, GAP_MS = 1200, QUIET_MS = 600;
+    const all = {ans: msHist(), look: msHist(), own: msHist()};
+    let floor = LOUD, spoken = 0, ended = -Infinity, sounded = -Infinity, open = false, looked = false, own = -1;
+    function tell() {
+      if (own >= 0) all.own.add(Math.max(0, own - ended));
+      own = -1;
+    }
+    return {
+      all,
+      mic(peak, ms) {
+        const now = clock();
+        if (now - sounded < QUIET_MS) return;
+        floor = Math.min(LOUD, Math.max(100, Math.min(peak, floor * 1.01)));
+        if (peak < Math.max(LOUD, floor * 4)) return;
+        if (now - ended > GAP_MS) { tell(); spoken = 0; }
+        spoken += ms;
+        ended = now;
+        if (spoken >= WORD_MS) { open = true; looked = false; }
+      },
+      looks() { looked = true; },
+      own() { if (spoken >= WORD_MS) own = clock(); },
+      voice() {
+        const now = clock();
+        if (now - sounded >= QUIET_MS && open) { all[looked ? 'look' : 'ans'].add(now - ended); open = false; }
+        sounded = now;
+      },
+    };
+  }
 
   function postJson(obj) {
     try {
@@ -226,6 +258,7 @@
     // How late each packet of the microphone is, against the quickest of the last 15 to 30 seconds: by the sound that came
     // before it, as it never pauses. A mute or a dropped channel starts it over.
     const upLates = msHist(), downGaps = msHist();
+    const times = voiceTimes(() => performance.now());
     let sound = 0, quickest = Infinity, before = Infinity, windowAt = 0, downLast = -1, rtc = {};
     function lateness(now, long) {
       sound += long;
@@ -266,6 +299,9 @@
       upPackets++;
       const pcm = new Int16Array(buffer, 0, Math.floor(buffer.byteLength / 2));
       upIn += pcm.length;
+      let peak = 0;
+      for (const v of pcm) if (Math.abs(v) > peak) peak = Math.abs(v);
+      times.mic(peak, (pcm.length * 1000) / TARGET_RATE);
       const samples = [];
       upsample(pcm, s => samples.push(s));
       upOut += samples.length;
@@ -335,6 +371,7 @@
         silentFrames = 0;
         const now = performance.now();
         if (now - voiceAt > 700) voiceFrom = now;
+        if (peak > 300) times.voice();
         voiceAt = now;
       } else if (hushUntil && silentFrames >= HUSH_FRAMES - 1) {
         const late = performance.now() > hushUntil;
@@ -474,6 +511,7 @@
         j_dn_gap95: downGaps.p(0.95), j_dn_gapmax: downGaps.max,
         j_dn_pps: Math.round((downPackets / secs) * 10) / 10,
         j_dn_peak: downPeak, j_dn_clip: downClips, j_clears: clears,
+        j_ans50: times.all.ans.p(0.5), j_ans_n: times.all.ans.n, j_look50: times.all.look.p(0.5), j_look_n: times.all.look.n, j_own50: times.all.own.p(0.5),
         ...rtc,
       };
     }
@@ -494,6 +532,7 @@
     }
 
     return {
+      times,
       watchNumbers,
       lag,
       stream: dest.stream,
@@ -627,10 +666,12 @@
           ? {k: 'd' + ++count, did: String(item.did), title: String(item.title || '').slice(0, 120), ...(item.until ? {until: String(item.until).slice(0, 40)} : {})}
           : {k: item.k || 'm' + ++count, mine: !!item.mine, ...(item.typed ? {typed: true} : {}), text: text.length > WORDS_MOST ? '…' + text.slice(-WORDS_MOST) : text};
         waiting.set(out.k, out);
+        if (out.mine && !out.typed) session.audio?.times?.own();
         later();
       },
       step(name) {
         doing = STEPS[name] || (name ? 'look' : '');
+        if (doing) session.audio?.times?.looks();
         later();
       },
       flush,
