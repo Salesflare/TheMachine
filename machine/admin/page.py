@@ -120,7 +120,7 @@ def shown(db, stamp, accounts=(), owner=''):
     """The page as it opens. Today is the owner's own day, not UTC's: the last day to return something lasts until their midnight."""
     today = timeutil.local_day_text(stamp)
     listed_subs = subs.section(db, today, SECTION, accounts, owner)
-    return {'today': today, 'bills': bills.section(db, listed_subs, accounts, owner), **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': listed_subs, 'docs': documents.section(db, today, FIRST), 'all': listed(db), 'reading': reading(db, stamp)}
+    return {'today': today, 'bills': bills.section(db, listed_subs, accounts, owner), **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': listed_subs, 'docs': documents.section(db, today, FIRST), 'all': listed(db), 'reading': {'sorts': True} if papers.state(db, papers.SORTING) and rows.left(db) else reading(db, stamp)}
 
 
 def files(db, row_id):

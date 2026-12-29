@@ -82,6 +82,25 @@ def sums_meet(a, b):
     return bool(wide(a) & wide(b))
 
 
+def unlisted(name):
+    """The sender's own name in the one a mailing list gives its mail ("'Nimbus' via info readers"), in any language: a quoted name with more behind it."""
+    text = str(name or '').strip()
+    ends = [at for at in (text.find(mark + ' ', 3) for mark in '\'"\u2019\u201d') if at > 0] if text[:1] in tuple('\'"\u2018\u201c') else ()
+    return text[1:min(ends)].strip() if ends and len(text[min(ends) + 1:].split()) > 1 else name
+
+
+_BROKEN = re.compile(r'(?<![^\W_])([^\W\d_]) ([^\W\d_]{2,})')
+
+
+def mended(name, seen=''):
+    """A name without the break a PDF puts behind a wide first letter ("W orkspace"): when `seen`, words between spaces, has it whole, or the
+    letter is one that is set apart like that."""
+    def whole(m):
+        one, rest = m.groups()
+        return one + rest if one.isupper() and rest.islower() and (one in 'VWY' or f' {(one + rest).casefold()} ' in seen) else m.group()
+    return _BROKEN.sub(whole, name) if name else name
+
+
 def bare(value):
     """A number as compared: letters and digits only ("INV-2026/00 12" is "INV20260012")."""
     return ''.join(c for c in plain(value).upper() if c.isalnum())

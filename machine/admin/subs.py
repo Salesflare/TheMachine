@@ -15,7 +15,7 @@ import hashlib
 import json
 from decimal import Decimal
 
-from machine.admin import late_files, papers, payers, rates, rows
+from machine.admin import alike, late_files, papers, payers, rates, rows
 from machine.admin.checks import SHARED, plain
 from machine.routines import subscriptions
 from machine.store import first_pass
@@ -80,9 +80,21 @@ def single(held):
     return [r for r in held if not r['keys'] & (known if r['id'][:2] == 'r:' else theirs if r['row'].get('added') else set())]
 
 
+def _no_line(db, events):
+    """Those of these messages whose papers say that it is no subscription (names.py): bought once, a bill, or no cost of theirs."""
+    said = {}
+    for r in db.execute('SELECT event_id,said FROM admin_papers WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(events)),)):
+        said.setdefault(r['event_id'], []).append(json.loads(r['said']))
+    return {e for e, of in said.items() if all(p.get('bill') or p.get('off') or p.get('once') for p in of)}
+
+
 def _held(db):
     held = _keys(db, [{'id': r['id'], 'kind': r['kind'], 'row': json.loads(r['said'])} for r in
                       db.execute("SELECT id,kind,said FROM admin_contracts WHERE kind<>'document' ORDER BY rowid DESC LIMIT ?", (READ,))])
+    theirs = {r['id']: r['row']['papers'][-1]['event'] for r in held if r['id'][:2] == 'r:'}
+    none = _no_line(db, theirs.values())
+    held = [r for r in held if theirs.get(r['id']) not in none]
+    _around(held)
     for r in held:
         r['row'].update(payers.side(db, r['row'].get('supplier')))
     return held
@@ -116,11 +128,34 @@ def live(row, today):
 # ------------------------------------------------------------------------------------------------- the list
 
 def _title(row):
-    """What people call it (names.py); until that is known the supplier with its plan, or the plan alone when that names the supplier."""
-    if row.get('product'):
-        return row['product']
-    supplier, plan = papers.shown_name(row.get('supplier')), row.get('plan') or ''
-    return plan if plain(supplier).casefold() in plain(plan).casefold() else f'{supplier} {plan}'.strip()
+    """What people call it (names.py); until that is known the supplier with its plan, or the plan alone when that names the supplier or a product
+    that is known. Never the store in front of what it sells, and a host's bill for several domain names by the host's own name."""
+    if row.get('plan') and 'plan' in row.get('set', ()):
+        return row['plan']  # the owner's own word
+    supplier, plan, product = papers.shown_name(row.get('supplier')), row.get('plan') or '', row.get('product') or ''
+    if row.get('several') or row.get('period') == 'month' and payers.varies(row):
+        product, plan = ('' if alike.domains({'plan': x}) else x for x in (product, plan))
+    if product or not plan:
+        return _without(product, row.get('through')) or supplier
+    first = (plain(supplier).casefold().split() or [''])[0]
+    return _without(plan, row.get('through')) if row.get('known') or len(first) > 2 and first in plain(plan).casefold().split() else f'{supplier} {plan}'.strip()
+
+
+def _without(name, store):
+    """A name without the store that sells it in front of it."""
+    words, front = name.split(), papers.shown_name(store or '').casefold().split()
+    return ' '.join(words[len(front):]).lstrip(' :-') or name if front and name.casefold().split()[:len(front)] == front else name
+
+
+def _around(held):
+    """Which lines are known by their plan alone (`known`): what a company sells that only collects the money on another line, a store, and a
+    plan that names a product of the list."""
+    lines = [r['row'] for r in held]
+    stores = {papers.supplier_key(x['through']) for x in lines if x.get('through')}
+    products = {f" {plain(x['product']).casefold()} " for x in lines if len(x.get('product') or '') > 2}
+    for x in lines:
+        text = f" {plain(x.get('plan')).casefold()} "
+        x['known'] = bool(x.get('plan')) and (papers.supplier_key(x.get('supplier') or '') in stores or any(p in text for p in products))
 
 
 def _before(row):
@@ -212,7 +247,7 @@ def section(db, today, limit, accounts=(), owner=''):
         names.setdefault((r['payer'], r['name'].casefold()), []).append(r)
     for same in names.values():
         for r in same if len(same) > 1 else ():  # two plans of one product: their names tell them apart
-            r['name'] = domain[r['id']] or (r['plan'] if plain(r['name']).casefold() in plain(r.get('plan') or '').casefold() else f"{r['name']} {r.get('plan') or ''}".strip())
+            r['name'] = r['name'] if not domain[r['id']] and alike.domains(r) else domain[r['id']] or (r['plan'] if plain(r['name']).casefold() in plain(r.get('plan') or '').casefold() else f"{r['name']} {r.get('plan') or ''}".strip())
     out.sort(key=lambda r: (not r.get('look'), _when(r, today), r['name'].casefold()))
     groups = []
     for area, name in [*who.all, *((g, '') for g in held if g not in who.ids)]:
@@ -368,7 +403,8 @@ def joined(db, scanned, today):
     known = set().union(*(r['keys'] for r in contracts))
     off = {r['key'] for r in held if r['id'] in hidden}
     out = [c for r in contracts if r['id'] not in hidden and live(r['row'], today) and (c := _candidate(db, r, today))]
-    out += [c for c in scanned if c['key'] not in off and not (({c['key']} | _named(c['name'])) & known)]
+    none = _no_line(db, {c['event'] for c in scanned})
+    out += [c for c in scanned if c['key'] not in off and c['event'] not in none and not (({c['key']} | _named(c['name'])) & known)]
     out.sort(key=lambda c: c['next'])
     return [{**c, 'id': n} for n, c in enumerate(out, 1)]
 

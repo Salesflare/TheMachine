@@ -162,11 +162,11 @@ class AdminApp:
 
     def admin_step(self, every=EVERY):
         """About every ten minutes: new mail that may hold a paper is noted (when there is none, a stretch of held mail),
-        rows a change touched are worked out again, and one model call reads the newest few that wait, in a thread of its
+        rows a change touched are worked out again (every minute while an update has them all sorted again), and one model call reads the newest few that wait, in a thread of its
         own, within the usage budget and CALLS_DAY. On the owner's own plan the mail from before is read call after call instead
         (admin_rounds), looked after here every minute. True when a call started."""
         if not self.admin_on() or time.monotonic() - self.__dict__.get('admin_at', -every) < (min(every, RESUME) if self.__dict__.get('admin_reads_on') else every):
-            return False
+            return self.admin_sort_on()
         self.admin_at = time.monotonic()
         thread = getattr(self, '_admin_thread', None)
         if thread and thread.is_alive():
