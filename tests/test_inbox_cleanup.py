@@ -240,6 +240,102 @@ class Undo(Stage):
         self.assertEqual(len(self.clicked), 1)
 
 
+class SpamByItself(Stage):
+    """With `spam_auto` on, sure spam goes by itself as in Spam cleanup (tests/test_spam_auto.py has its rules)."""
+    def setUp(self):
+        super().setUp()
+        self.marks = self.app.config['spam_auto'] = True
+
+    def spam(self, name, **more):
+        return self.mail(f'{name} <{name.lower()}@{name.lower()}.example>', f'{name} offers', hours_ago=more.pop('hours_ago', -0.01), **more)
+
+    def found(self, **sure):
+        """The one call's answer: {mail: whether it is sure}."""
+        with self.store.connect() as db:
+            event = {r[1]: r[0] for r in db.execute('SELECT id,source_id FROM events')}
+        self.reply = json.dumps({'spam': [{'event_id': event[m], 'kind': 'pitch', 'sure': s, 'why': 'Cold pitch'} for m, s in sure.items()]})
+
+    def marked(self, address):
+        with self.store.connect() as db:
+            mc.remember(db, 'spam', address, 'gone', stamp(5), 1, 'w')
+
+    def result(self):
+        return self.runs()[-1]['result']
+
+    def test_sure_spam_goes_once_and_only_the_rest_is_on_the_todo(self):
+        self.add('inbox')
+        self.marked('leads@leads.example')
+        again, sure, unsure = self.spam('Leads'), self.spam('Ranks'), self.spam('Fair')
+        self.found(**{sure: True, unsure: False})
+        before = len(self.asked)
+        self.again()
+        self.assertEqual((self.moved, len(self.asked) - before), ([again, sure], 1))
+        self.assertNotIn('Leads offers', self.asked[-1])  # marked before: no model reads it
+        [todo] = self.todos()
+        self.assertEqual([i['from'] for i in self.rows(todo['id'])['items']], ['Fair'])
+        self.assertEqual(self.result(), 'Moved 2 spam emails. Found 1 suggestion.')
+        self.assertEqual({(x['from'], x['why']) for x in self.listed()['inbox']['moved']}, {('Leads', 'Marked as spam before'), ('Ranks', 'Cold sales pitch')})
+        self.again()  # their new labels only come with the next sync
+        self.assertEqual((len(self.moved), len(self.asked) - before, len(self.todos())), (2, 1, 1))
+        with self.store.connect() as db:
+            event = db.execute('SELECT id FROM events WHERE source_id=?', (sure,)).fetchone()[0]
+        self.act('spam_back', event=event)
+        self.assertEqual(self.unmarked, [sure])
+        self.spam('Ranks')
+        self.again()
+        self.assertEqual((len(self.moved), len(self.todos())), (2, 1))  # Not spam holds for good
+
+    def test_mark_spam_off_moves_nothing(self):
+        self.add('inbox')
+        self.act('inbox_switch', fn='spam', on=False)
+        self.marked('leads@leads.example')
+        self.spam('Leads')
+        self.found(**{self.spam('Ranks'): True})
+        before = len(self.asked)
+        self.again()
+        self.assertEqual((self.moved, len(self.asked), self.todos()), ([], before, []))
+
+    def test_a_failed_call_and_the_days_cap_read_it_again(self):
+        self.add('inbox')
+        mail = self.spam('Ranks')
+        self.reply = 'Sure, all spam'
+        self.again()
+        self.assertEqual((self.moved, self.runs()[-1]['error']), ([], 'runtime_error'))
+        self.found(**{mail: True})
+        with patch.dict(rules.CALLS, {'spam': 0}):
+            self.again()
+            self.assertEqual(self.moved, [])
+        self.again()
+        self.assertEqual(self.moved, [mail])
+
+    def test_try_it_moves_nothing(self):
+        self.add('inbox')
+        self.found(**{self.spam('Ranks'): True})
+        with self.store.connect() as db:
+            rid = db.execute("SELECT id FROM routines WHERE origin='template:inbox'").fetchone()[0]
+        self.act('routine_try', id=rid, words=self.listed()['inbox']['instructions'])
+        self.app.routines_step()
+        self.assertEqual((self.moved, self.todos()), ([], []))
+
+    def test_the_flag_off_and_on_again(self):
+        self.flag(False)
+        self.add('spam')
+        run = lambda key: (self.act('routine_run_now', id=self.listed()[key]['id']), self.app.routines_step())
+        went = []
+        for i, (on, key) in enumerate(((False, 'spam'), (True, 'inbox'), (False, 'spam'), (True, 'inbox'))):
+            self.flag(on); self.step()
+            went.append(self.spam(f'Ranks{i}'))
+            self.found(**{went[-1]: True})
+            run(key)
+            self.assertEqual((self.moved, len(self.listed()[key]['moved'])), (went, i + 1))
+        self.assertEqual(self.todos(), [])
+        self.app.config['spam_auto'] = False  # then it all waits for the press
+        last = self.spam('Last')
+        self.found(**{last: True})
+        run('inbox')
+        self.assertEqual((self.moved, [i['from'] for i in self.rows(self.todos()[0]['id'])['items']]), (went, ['Last']))
+
+
 class MovingOver(Stage):
     FLAG = False
 
@@ -394,6 +490,16 @@ class ArchiveRules(Archive):
         self.clean(sid, n0='go')
         self.assertEqual((self.left(), self.rows(sid)['items'][0]['how'], self.todos()[0]['status']), ([], 'archived', 'completed'))
 
+    def test_a_sender_whose_spam_just_went_by_itself_is_on_no_row(self):
+        self.app.config['spam_auto'] = True
+        self.answer = json.dumps({'nothing_needed': [self.note('Ranks <sales@ranks.example>', 'Ranks report', list_id='<ranks.example>')]})
+        with self.store.connect() as db:
+            rules.switch(db, 'spam', True)
+            mc.remember(db, 'spam', 'sales@ranks.example', 'gone', stamp(5), 1, 'w')
+        self.mail('Ranks <sales@ranks.example>', 'Buy more', hours_ago=-0.01, labels=['INBOX', 'UNREAD'])
+        self.assertIsNone(self.start())
+        self.assertEqual(len(self.moved), 1)
+
     def test_what_is_never_suggested(self):
         note = lambda who, title, **m: self.note(f'{who} <news@{who.lower()}.example>', title, list_id=f'<{who.lower()}.example>', **m)
         found = [note('Fresh', 'Too new', days=1), note('Starred', 'With a star', labels=['INBOX', 'UNREAD', 'STARRED']), note('Read', 'Opened', opened=True),
@@ -415,6 +521,41 @@ class ArchiveRules(Archive):
         for _ in range(4):
             self.again()
         self.assertEqual(len(self.prompts), rules.CALLS['archive'])
+
+    def test_each_conversation_of_a_sender_is_judged_by_itself(self):
+        sender = 'Harbor <news@harbor.example>'
+        news, sale, bill = self.note(sender, 'Harbor news', list_id='<harbor.example>'), self.note(sender, 'Summer sale', days=5), \
+            self.note(sender, 'Your invoice', days=6, body='Please pay 120 euros')
+        self.read_as('newsletters', news)
+        self.answer = json.dumps({'nothing_needed': [sale]})
+        sid = self.start()
+        [prompt] = self.prompts
+        self.assertIn(f'{bill} · Harbor <news@harbor.example> · Your invoice · Please pay 120 euros', prompt)
+        self.assertNotIn('Harbor news', prompt)  # sure already
+        [row] = self.rows(sid)['items']
+        self.assertEqual((row['title'], row['count']), ('Harbor news', 2))  # one row, and how many it archives
+        self.clean(sid, n0='go')
+        with self.store.connect() as db:
+            self.assertEqual(self.left(), [db.execute('SELECT source_id FROM events WHERE id=?', (bill,)).fetchone()[0]])
+
+    def test_the_row_shows_a_conversation_that_passed(self):
+        sender = 'Harbor <news@harbor.example>'
+        self.note(sender, 'Your invoice')
+        self.answer = json.dumps({'nothing_needed': [self.note(sender, 'Summer sale', days=5)]})
+        [row] = self.rows(self.start())['items']
+        self.assertEqual((row['title'], row['count']), ('Summer sale', 1))
+
+    def test_one_sender_never_takes_up_the_call(self):
+        for i in range(rules.DOUBTS + 5):
+            self.note('Buildbot <no-reply@build.example>', f'Build {i}', days=4)
+        self.note('Power <no-reply@power.example>', 'Meter reading', days=9)
+        self.start()
+        self.assertEqual((self.prompts[0].count('Buildbot'), self.prompts[0].count('Meter reading')), (rules.DOUBTS - 1, 1))
+
+    def test_a_newer_unread_message_the_row_does_not_show_keeps_it(self):
+        self.answer = json.dumps({'nothing_needed': [self.note('Buildbot <no-reply@build.example>', 'Build finished', thread_id='build')]})
+        self.note('Ann <ann@person.example>', 'Re: Build finished', days=2, thread_id='build')
+        self.assertIsNone(self.start())
 
     def test_no_reply_from_the_model_suggests_only_what_is_sure(self):
         self.letters()

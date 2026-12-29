@@ -4,6 +4,7 @@ Outlook, and Undo. No real mailbox; every name and address is made up."""
 import datetime as dt
 import json
 import unittest
+from unittest.mock import patch
 
 import next_actions
 import test_inbox
@@ -388,6 +389,48 @@ class Unclear(Base):
         self.store.decide(todo, 'reopen', '', 'reopen', 'dashboard')
         self.app.archive_step(self.box)
         self.assertEqual((self.status('t'), self.box.threads['t'][0]['labelIds']), ('restored', ['TRASH']))
+
+
+class OutlookTodo(Base):
+    """Mark done on an Outlook conversation's to-do asks with the same checks. The mailbox's own calls: Outlook, below."""
+
+    def setUp(self):
+        account = {**test_inbox.ACCOUNTS[0], 'service': 'outlook'}
+        for p in (patch.object(test_inbox, 'ACCOUNTS', [account, *test_inbox.ACCOUNTS[1:]]),
+                  patch.object(mail_archive, 'box', lambda mover, account_id: mail_archive.GmailBox(mover, mover.account(account_id)))):
+            p.start(); self.addCleanup(p.stop)
+        super().setUp()
+
+    def letter(self, thread, *labels, minutes=30, sender=QUINN):
+        event = {**mail(sender, 'Updated estimate', thread, minutes, labels=labels or ('INBOX',)), 'kind': 'outlook.message'}
+        self.box.hold(event)
+        return self.add(event)[0]
+
+    def test_it_asks_moves_and_comes_back(self):
+        todo = self.todo(self.letter('t'))
+        self.assertEqual(self.answer(self.finish(todo)), {'archived': 1, 'offer': False})
+        self.app.archive_step(self.box)
+        self.assertEqual((self.box.inbox('t'), self.status('t')), ([], 'archived'))
+        self.store.decide(todo, 'undo', '', 'undo', 'dashboard')
+        self.app.archive_step(self.box)
+        self.assertEqual((len(self.box.inbox('t')), self.status('t')), (1, 'restored'))
+
+    def test_always_goes_without_a_question_and_never_with_something_open(self):
+        self.app.archive_action('archive_setting', {'when': 'always'}, True)
+        self.assertEqual(self.finish(self.todo(self.letter('t'))), {'always': True})
+        event = self.letter('open')
+        first = self.todo(event)
+        self.store.suggest('second', 'Call Quinn', 'About the estimate.', [event], when='now')
+        self.assertIsNone(self.finish(first))
+        self.assertEqual([r['thread_id'] for r in self.rows()], ['t'])
+
+    def test_a_read_only_mailbox_and_the_flag_off_ask_nothing(self):
+        self.store.config['archive_on_done'] = False
+        self.assertIsNone(self.finish(self.todo(self.letter('t'))))
+        self.store.config['archive_on_done'] = True
+        self.run_sql("UPDATE archive_prefs SET value='[]' WHERE key='accounts'")
+        self.assertIsNone(self.finish(self.todo(self.letter('u'))))
+        self.assertEqual((self.rows(), self.box.writes), ([], []))
 
 
 class Outlook(test_ms_graph.Base):

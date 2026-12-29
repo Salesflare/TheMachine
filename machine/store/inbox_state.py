@@ -9,6 +9,7 @@ from machine.store import archive_on_done, inbox_threads, thread_snoozes
 
 
 CHATS = kinds_registry.of(family=kinds_registry.CHAT)
+MAIL_KINDS = kinds_registry.of(family=kinds_registry.MAIL)  # which mailboxes can be archived in: archive_on_done.accounts
 
 
 def ensure(db):
@@ -134,10 +135,10 @@ def decision(store, db, suggestion_id, choice, source, result, decision_id):
         previous = get(db, thread)
         if choice == 'complete' and result['status'] == todo_states.COMPLETED:
             if row['kind'] not in CHATS and not inbox_threads.linked(db, row, todo_states.OPEN) and not _new_since(store, db, suggestion_id, row):
-                # One snoozed in the Inbox is out of the mailbox's inbox already: only its label goes, as ever
-                move = not asks or bool(previous and previous['state'] == 'snoozed')
+                # One snoozed in the Inbox is out of Gmail's inbox already: only its label goes, as ever
+                move = not asks or bool(previous and previous['state'] == 'snoozed' and row['kind'] == 'gmail.message')
                 made = put(db, thread, row, 'done', None, stamp, 'todo', [decision_id], previous, move)
-                if not move and row['kind'] == 'gmail.message':
+                if not move and row['kind'] in MAIL_KINDS:
                     closed.append((made, row))
         elif previous and (choice in ('reopen', 'undo') or result.get('unsnoozed')):
             end(db, previous, stamp, 'undo')
