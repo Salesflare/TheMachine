@@ -513,7 +513,7 @@
  "Added to the purchase": "購入品に追加しました",
  "Added to your addresses.": "アドレスに追加しました。",
  "Added to your calendar ({}). Nobody was invited.": "カレンダー（{}）に追加しました。招待した人はいません。",
- "Added to your calendar, {}": "カレンダーに{}を追加しました",
+ "Added to your calendar, {}": "カレンダーに追加しました：{}",
  "Added to your goals.": "目標に追加しました。",
  "Added to your to-dos.": "ToDoに追加しました。",
  "Added to {}": "{}に追加しました",
@@ -7020,7 +7020,7 @@
  "Restore": "復元",
  "Restored from a backup: sends after it aren’t known here": "バックアップから復元しました。復元後の送信状況は確認できません。",
  "Restored.": "復元しました。",
- "Restoring an older backup takes it out again, once tonight’s backup is made.": "古いバックアップから復元したデータは、今夜のバックアップが作成された後に再び削除されます。",
+ "Restoring an older backup takes it out again, once tonight’s backup is made.": "今夜のバックアップが作成された後は、古いバックアップを復元しても、削除したデータは再び削除されます。",
  "Restricted Stripe key (rk_…)": "Stripeの制限付きキー（rk_…）",
  "Restricted: {}. Before: {}.": "制限：{0}。変更前：{1}。",
  "Rests while your own connection {} reads the same.": "自分の接続{}が同じ内容を読み込んでいる間は待機します。",
@@ -8609,7 +8609,7 @@
  "That is not the address Google sent you to": "Googleから案内されたアドレスではありません",
  "That is the same organization already": "すでに同じ組織です",
  "That is too long": "長すぎます",
- "That is too long for one message: 20,000 characters at most. Add it as a file instead.": "1件のメッセージに長すぎます。最大20,000文字までです。代わりにファイルとして追加してください。",
+ "That is too long for one message: 20,000 characters at most. Add it as a file instead.": "1件のメッセージとしては長すぎます。最大20,000文字までです。代わりにファイルとして追加してください。",
  "That is too long, or has a line break": "長すぎるか、改行が含まれています",
  "That isn't a .skill or .zip file": ".skillまたは.zipファイルではありません",
  "That isn't a ClawHub skill": "ClawHubのスキルではありません",
@@ -10773,7 +10773,7 @@
  "Your Machine rewrote it with what it learned. Nothing else changes.": "Machineは学んだ内容をもとに書き直しました。それ以外は変更されません。",
  "Your Machine still works. Sign in again and answers come faster.": "Machineは引き続き使えます。もう一度ログインすると、回答が速くなります。",
  "Your Machine stops asking and answering in it.": "自分のMachineはそこで質問も回答もしなくなります。",
- "Your Machine then works on your ChatGPT plan: what you ask it, and the reviews, briefs and drafts it does by itself. The messages for these go to OpenAI.": "MachineではChatGPTのプランを使えます。質問した内容や、自動で作成するレビュー、ブリーフ、下書きが対象です。これらのメッセージはOpenAIに送信されます。",
+ "Your Machine then works on your ChatGPT plan: what you ask it, and the reviews, briefs and drafts it does by itself. The messages for these go to OpenAI.": "その後、MachineはあなたのChatGPTプランで動作します。あなたが質問した内容と、Machineが自動で作成するレビュー、ブリーフ、下書きが対象です。これらのメッセージはOpenAIに送信されます。",
  "Your Machine uses it to do tasks on websites for you. Sign in to a site here so it can act there. Nothing runs in it until you ask.": "Machineはこれを使って、ウェブサイト上でタスクを実行します。サイトで操作できるよう、ここからログインしてください。頼むまで、サイト上では何も実行されません。",
  "Your Machine uses your {} key.": "Machineは自分の{}キーを使います。",
  "Your Machine was busy. The next run checks the rest.": "Machineは処理中でした。次回の実行で残りを確認します。",
@@ -12610,7 +12610,7 @@
   "other": "{0}件のToDoを{1}まで保留"
  },
  "{} to-dos made only from it, with their drafts and files": {
-  "other": "アカウントだけを元に作成したToDo{}件（下書きとファイルを含む）"
+  "other": "このアカウントだけを元に作成したToDo{}件（下書きとファイルを含む）"
  },
  "{} to-dos ready for your OK.": {
   "other": "{}件のToDoが承認待ちです。"
