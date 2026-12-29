@@ -988,11 +988,11 @@ def conversation_filter(thread_id):
     return f"conversationId eq '{quoted}'"
 
 
-def conversation_messages(config, credential, account, thread_id, folder=None):
-    """Read all pages before acting on a conversation, or fail closed if the scan can't finish."""
+def conversation_messages(config, credential, account, thread_id, folder=None, fields=''):
+    """Read all pages before acting on a conversation, or fail closed if the scan can't finish. fields: more to select."""
     method, route = ('folders.messages', {'id': folder}) if folder else ('messages.list', {})
     params = {**route, '$filter': conversation_filter(thread_id), '$top': 50,
-              '$select': 'id,parentFolderId,receivedDateTime'}
+              '$select': 'id,parentFolderId,receivedDateTime' + (',' + fields if fields else '')}
     messages, seen = {}, set()
     for _ in range(10):  # At most 500 messages.
         page = call(config, credential, account, method, params)

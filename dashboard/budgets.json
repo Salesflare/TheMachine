@@ -183,7 +183,8 @@
     "talk": 24800,
     "voice": 5700,
     "whatsnew": 7600,
-    "trynext": 2150
+    "trynext": 2150,
+    "archive": 1700
   },
   "apps": {
     "todos": 40960

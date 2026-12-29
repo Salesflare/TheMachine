@@ -210,6 +210,7 @@ LAZY = {
     'moods': ('todos-moods.css', 'todos-moods.js'),  # he listens and speaks in Talk, asks and is sorry on a to-do (robot_moods)
     'compact': ('todos-compact.css', 'todos-compact.js'),
     'whatsnew': ('shell-whats-new.css', 'shell-whats-new.js'),
+    'archive': ('todos-archive.js',),  # Archive the email too?, after Mark done, and its row in Settings (archive_on_done)
     'trynext': ('try-next.css', 'try-next.js'),  # Try next's row (machine/app/try_next.py): only on a day with a suggestion
     'leftwork': ('learning-kept.js',),
     'backup': ('settings-backup.css', 'settings-backup.js'),  # Settings, Export, Backup; not in 'settings', which is at its budget  # lessons that wait after leaving a Work Fleet (machine/learning/kept_lessons.py); not in 'learning', which is at its budget
