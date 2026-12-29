@@ -179,7 +179,7 @@ app = type("App", (recap.RecapApp,), {"store": store, "config": config})()
 with store.connect() as db:
     said = detail_page.answer(db, "email:mila@northwindanalytics.example", "title")
     out = {"flags": [config.get(f) for f in ahead.FLAGS], "trips": [t["name"] for t in trip_notes.ahead(db, now)], "spam": [m["why"] for m in spam_auto.moved(db)],
-           "admin": [page.section(db, k, now.date().isoformat())["n"] for k in ("way", "back", "kept")], "bought": len(page.listed(db)["rows"]),
+           "admin": [page.section(db, k, now.date().isoformat())["n"] for k in ("way", "back")], "bought": len(page.listed(db)["rows"]),
            "said": [v["value"] for v in said["values"]], "before": [b["value"] for b in said["before"]],
            "plans": [r[0] for r in db.execute("SELECT title FROM suggestions WHERE dedupe_key LIKE 'chat-plan:%'")], "school": [r[0].partition(":")[0].rpartition(" ")[0] and r[1].split(":")[0] for r in db.execute("SELECT title,dedupe_key FROM suggestions WHERE dedupe_key LIKE 'school-day:%'")]}
 week = app.recap_page_action("recap_page", {}, True)
@@ -193,7 +193,7 @@ print(json.dumps({**out, "lead": week["lead"], "needs": len(week["needs"]), "nex
         self.assertEqual(later, sorted({*on, 'trip_line'}))
         self.assertRegex(got.pop('lead'), r'^A busy week: \d+ to-dos done, \d+ more than usual\.')
         self.assertEqual(got, {'flags': [True] * len(flags), 'trips': ['Lisbon'], 'spam': ['Cold sales pitch', 'Phishing', 'Fake invoice', 'Marked as spam before', 'Scam'],
-                               'admin': [3, 4, 5], 'bought': 9, 'said': ['Head of Data', 'Data Analyst'], 'before': ['Senior Data Lead'],
+                               'admin': [3, 2], 'bought': 9, 'said': ['Head of Data', 'Data Analyst'], 'before': ['Senior Data Lead'],
                                'plans': ['Add to your calendar: Dinner with Elise'], 'school': ['school-day', 'school-day'], 'needs': 3, 'next': 3})
 
 

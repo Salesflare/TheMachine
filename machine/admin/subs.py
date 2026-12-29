@@ -15,7 +15,7 @@ import hashlib
 import json
 from decimal import Decimal
 
-from machine.admin import papers, payers, rows
+from machine.admin import papers, payers, rates, rows
 from machine.admin.checks import SHARED, plain
 from machine.routines import subscriptions
 from machine.store import first_pass
@@ -107,14 +107,19 @@ def live(row, today):
         return bool(ends)
     if row.get('by') == 'routine':
         return row['next']['day'] >= _on(today, -LATE_DAYS)
-    return bool(row.get('period') or row.get('next') or ends) or row['papers'][-1]['at'] >= _on(today, -SEEN_DAYS)
+    if ends or (row.get('next') or {}).get('day', '') >= today:
+        return True
+    last = row['charges'][-1]['on'] if row.get('charges') else row['papers'][-1]['at']
+    return not rows.stopped(last, row['period'], today) if row.get('period') else last >= _on(today, -SEEN_DAYS)
 
 
 # ------------------------------------------------------------------------------------------------- the list
 
 def _title(row):
-    """'Nimbus Pro': the supplier with its plan, or the plan alone when that names the supplier."""
-    supplier, plan = row.get('supplier') or '', row.get('plan') or ''
+    """What people call it (names.py); until that is known the supplier with its plan, or the plan alone when that names the supplier."""
+    if row.get('product'):
+        return row['product']
+    supplier, plan = papers.shown_name(row.get('supplier')), row.get('plan') or ''
     return plan if plain(supplier).casefold() in plain(plan).casefold() else f'{supplier} {plan}'.strip()
 
 
@@ -138,9 +143,9 @@ def _when(r, today):
 
 def _view(r, choice):
     row = r['row']
-    keep = ('supplier', 'plan', 'utility', 'price', 'currency', 'period', 'next', 'ends', 'trial', 'notice_by', 'canceled', 'change', 'yearly', 'numbers', 'address', 'usage',
+    keep = ('plan', 'through', 'utility', 'price', 'currency', 'period', 'next', 'ends', 'trial', 'notice_by', 'canceled', 'change', 'yearly', 'numbers', 'address', 'usage',
             'papers', 'side', 'side_by', 'worked', 'renews', 'power')
-    return {'id': r['id'], 'kind': r['kind'], 'name': _title(row), **{k: row[k] for k in keep if row.get(k)}, 'charges': row.get('charges', [])[-CHARGES:],
+    return {'id': r['id'], 'kind': r['kind'], 'name': _title(row), 'supplier': papers.shown_name(row.get('supplier')), **{k: row[k] for k in keep if row.get(k)}, 'charges': row.get('charges', [])[-CHARGES:],
             **({'before': before} if (before := _before(row)) else {}), **({'choice': choice['choice']} if choice else {})}
 
 
@@ -154,9 +159,19 @@ def chosen(db, r):
 
 def running(db, today):
     """The contracts and the routine's own rows the page shows, each once."""
+    return [r for r in known(db) if live(r['row'], today)]
+
+
+def known(db):
+    """Those, and the ones that stopped: what was paid for them still counts in its month."""
     held = _held(db)
     hidden = _hidden(db, held)
-    return [r for r in single(held) if r['id'] not in hidden and live(r['row'], today)]
+    return [r for r in single(held) if r['id'] not in hidden]
+
+
+def currencies(db, today):
+    """The currencies a total has to bring together."""
+    return {code for r in running(db, today) for c in r['row'].get('charges', ())[-1:] if (code := c['currency']) not in SHARED} | ({payers.home(db)} - {''})
 
 
 def _look(r, today):
@@ -170,27 +185,37 @@ def _look(r, today):
 
 
 def section(db, today, limit, accounts=(), owner=''):
-    """{rows, n, more, groups}: the list, what matters soonest on top. groups: [{id, name, n, yearly, vary, out}] by who pays
-    (payers.py), each with its own [[currency, total]] a year and how many lines are left out of it; there is no total over
-    them. A row has its group in `payer`, `look` when it needs one, `varies` when no two bills are the same."""
+    """{rows, n, more, groups}: the list, what matters soonest on top. groups: [{id, name, n, yearly, currency, months}] by who pays
+    (payers.py), each with what it comes to a year and what was paid in each month (payers.months), in the owner's own currency;
+    there is no total over them. A row has its group in `payer`, `look` when it needs one, `varies` when no two bills are the same."""
     subscriptions.ensure(db)
     who = payers.Payers(db, accounts, owner)
-    found = [r for r in running(db, today) if not who.own(r)]
-    again = payers.twice(found)
-    held = {}
-    for r in found:
+    every = [r for r in known(db) if not who.own(r)]
+    again = payers.twice(every)
+    held, paid, own, have = {}, {}, payers.home(db), rates.held(db)
+    for r in every:
         if r['id'] not in again:
-            held.setdefault(who.group(r), []).append(r)
+            group = who.group(r)
+            paid.setdefault(group, []).append(r)
+            if live(r['row'], today):
+                held.setdefault(group, []).append(r)
     out = []
     for group, lines in held.items():
         for r in lines:
             view = _view(r, chosen(db, r))
-            out.append({**view, 'payer': group, **({'varies': True} if payers.varies(r['row']) else {}), **({'look': True} if _look(view, today) else {})})
+            out.append({**view, 'payer': group, 'every': r['row'].get('charges', ()), **({'varies': True} if payers.varies(r['row']) else {}), **({'look': True} if _look(view, today) else {})})
+    names = {}
+    for r in out:
+        names.setdefault((r['payer'], r['name'].casefold()), []).append(r)
+    for same in names.values():
+        for r in same if len(same) > 1 else ():  # two plans of one product: their names tell them apart
+            r['name'] = r['plan'] if plain(r['name']).casefold() in plain(r.get('plan') or '').casefold() else f"{r['name']} {r.get('plan') or ''}".strip()
     out.sort(key=lambda r: (not r.get('look'), _when(r, today), r['name'].casefold()))
     groups = []
     for area, name in [*who.all, *((g, '') for g in held if g not in who.ids)]:
-        sums, vary, left = payers.totals(held.get(area, ()), rows.A_YEAR)
-        groups.append({'id': area, 'name': name, 'n': len(held.get(area, ())), 'yearly': sums, 'vary': vary, 'out': left})
+        lines, firm = held.get(area, ()), next((f for f in who.firms if f['id'] == area), None)
+        groups.append({'id': area, 'name': payers.called(name, firm, paid.get(area, ())), 'n': len(lines), 'yearly': payers.total(lines, rows.A_YEAR, own, have), 'currency': own,
+                       'months': payers.months(paid.get(area, ()), today, own, have) if own else []})
     return {'rows': out[:limit], 'n': len(out), 'more': len(out) > limit, 'groups': groups}
 
 

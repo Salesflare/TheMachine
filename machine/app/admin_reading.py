@@ -83,7 +83,7 @@ class AdminReadingApp:
             busy = self.admin_gives_way(busy)
             gives_way = busy is not None and time.monotonic() - busy <= GIVE_WAY
             if not over and not waits and not gives_way:
-                found = self._admin_pick(stamp, flying, asking, go)
+                found = self._admin_pick(stamp, flying, asking, go, stopped)
                 picked, over = found is True, found is None
             with turn:
                 failed, calls, mails = any(not ok for ok, _ in done), len(done), sum(n for _, n in done)
@@ -114,7 +114,7 @@ class AdminReadingApp:
             db.execute('BEGIN IMMEDIATE')
             sieve.stop(db, now())
             pace.note(db, now(), papers._held_left(db) and left, True, None, waits)
-        while self.admin_same_ask():
+        while self.admin_same_ask() or self.admin_names_ask():
             pass
         self._admin_hour(seen)
 
@@ -128,10 +128,10 @@ class AdminReadingApp:
             papers.state(db, 'held', '1')
             return True
 
-    def _admin_pick(self, stamp, flying, asking, go):
+    def _admin_pick(self, stamp, flying, asking, go, stopped):
         """Starts what can go now, up to LANES calls: whether one did; None when the budget or a rest holds it."""
         picked = False
-        while len(flying) < LANES:
+        while len(flying) < LANES and not stopped.is_set():
             with self.store.connect() as db:
                 if not papers.room(db, stamp, papers.ANSWER, fast=True):
                     return None

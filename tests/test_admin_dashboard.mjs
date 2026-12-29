@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {quiet,settled,trackRequests} from './page-calls.mjs';
 import {base} from './head-states.mjs';
-import {NOW,empty,household,companies} from './admin-household.mjs';
+import {NOW,billed,empty,household,companies} from './admin-household.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The Admin page (dashboard/admin.js, flag `admin`): nothing of it without the flag; its lists at 390 and 1440, light and dark,
@@ -15,8 +15,10 @@ const ROOT=new URL('..',import.meta.url),dashboard=await dashboardPage(),SHOTS=p
 const ASSET={'/brand/serif.woff2':['font/woff2','brand/fonts/source-serif-4-latin.woff2'],'/brand/sans.woff2':['font/woff2','brand/fonts/inter-latin.woff2'],'/brand/wave.webp':['image/webp','brand/wave.webp'],'/brand/avatar.png':['image/png','brand/app-icon-192.png']};
 let on=true,data=household(),fails=false;const posts=[],uploads=[],errors=[];
 const status=()=>({...base(),admin_page:on||undefined,inbox:true,locale:{locale:'en',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{},saveable:true}});
-const answer=a=>{if(a.op==='page')return data;if(a.op==='section')return household()[a.kind];if(a.op==='files')return {files:{2001:[{name:'invoice-2026-88.pdf',part:'2'}]},manuals:data.kept.rows.find(r=>r.id===a.id)?.items[0].name.includes('Voltaro P9')?[0]:[]};
- if(a.op==='search')return {rows:a.text==='phone'?data.kept.rows.filter(r=>r.items[0].name.startsWith('Phone')):[],more:false};
+let off=null;  // what was taken off stays off through a refresh, until Undo or other data
+const left=()=>{if(off?.of!==data)return data;const d=structuredClone(data);for(const k of off.kind==='all'?['way','back','all']:[off.kind]){const n=d[k].rows.length;d[k].rows=d[k].rows.filter(r=>r.id!==off.id);if(d[k].n)d[k].n-=n-d[k].rows.length}return d};
+const answer=a=>{if(a.op==='off')off={of:data,kind:a.kind,id:a.id};if(a.op==='undo')off=null;if(a.op==='page')return left();if(a.op==='section')return household()[a.kind];if(a.op==='files')return {files:{2001:[{name:'invoice-2026-88.pdf'}]},manuals:data.all.rows.find(r=>r.id===a.id)?.items[0].name.includes('Voltaro P9')?[0]:[]};
+ if(a.op==='search')return {rows:a.text==='phone'?data.all.rows.filter(r=>r.items[0].name.startsWith('Phone')):[],more:false};
  if(a.op==='list')return {rows:[{...data.all.rows[0],id:'b:old',bought_on:'2025-05-02'}],next:null};if(a.op==='manual')return a.wait?{done:true,manual:{url:'https://support.voltaro.example/p9.pdf',title:'Voltaro P9 user manual'}}:{looking:true};if(['off','arrived','join','apart','waiting','details','unfile','correct','new','same','payer'].includes(a.op))return {undo:7};if(a.op==='receipt')return a.wait?{form:{name:'Tent Fjell 2',supplier:'Kampeerhuis',total:'249.00',currency:'EUR',date:'2024-05-04',more:0}}:{looking:true};if(a.op==='shown'||a.op==='close')return {near:[]};if(a.op==='near')return {rows:data.all.rows.slice(0,3)};if(a.op==='choose')return {choice:a.choice||null,...(a.choice==='cancel'?{draft:{to:'help@streamly.example',subject:'Cancel my Streamly Standard subscription',body:'Hello',link:'https://streamly.example/cancel'}}:{})};return {done:true}};
 const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://fixture.invalid').pathname,send=(type,body)=>{res.setHeader('Content-Type',type);res.end(body)};
  if(path==='/')return send('text/html',dashboard.replace('__BASE__','/'));
@@ -42,7 +44,7 @@ try{
   assert.equal(await page.locator('#tab-admin').getAttribute('hidden'),'');assert.equal(posts.length,0);assert.ok(await page.locator('#admin').isHidden());
   on=true;data=household();await open();
   assert.equal(await page.locator('#page-head .page-title').innerText(),'Admin');assert.equal(await page.title(),'The Machine · Admin');assert.equal(await page.locator('#tab-admin .nl').textContent(),'Admin');
-  assert.deepEqual(await tabs(),['On its way 4','Returns and warranty 8','Subscriptions 6','Vouchers 3','All']);assert.equal(new URL(page.url()).hash,'#admin/way');
+  assert.deepEqual(await tabs(),['On its way 4','Returns 3','Subscriptions 6','Vouchers 3','All']);assert.equal(new URL(page.url()).hash,'#admin/way');
   // a tab is a step: Back goes to the one before, the last one is there again next time, and none is cut off
   await tab('subs');assert.equal(new URL(page.url()).hash,'#admin/subs');await tab('all');await page.goBack();await line('subs','Notely').waitFor();assert.equal(new URL(page.url()).hash,'#admin/subs');await open();await line('subs','Notely').waitFor();
   await page.goto('about:blank');await page.goto(url+'#admin/docs');await line('docs','Boiler').waitFor();
@@ -56,11 +58,28 @@ try{
   await tab('back');assert.equal(await says('back','Wool coat'),'Wool coat Fjordline €189.00 until Wed, Dec 30 2 days left');
   await tab('back');assert.match(await says('back','Desk chair'),/30 days from delivery until Fri, Jan 15 18 days left$/);
   await tab('all');assert.equal(await says('all','Notebooks'),'Notebooks and pens Pine & Paper Dec 21 Paid $24.00');  // the sign the email gives, and no pill
-  assert.equal(await page.locator('.pu-q').count(),1);await tab('back');assert.equal(await page.locator('.pu-q').count(),1);  // only where it can be settled: no delivery seen, and an invoice from a new sender
+  assert.equal(await page.locator('.pu-q').count(),1);await tab('back');assert.equal(await page.locator('.pu-q').count(),0);  // only where it can be settled: an invoice from a new sender
   await tab('subs');assert.equal(await says('subs','Canvasly'),'Canvasly Pro Trial ends Jan 2 €15.00 a month');
   await tab('subs');assert.equal(await says('subs','Wattly'),'Wattly Comfort Vast Electricity Cancel by Jan 31 €95.00 a month');
   await tab('subs');assert.match(await says('subs','Streamly'),/^Streamly Standard Next charge Jan 5 Goes up to €12\.99 on Feb 1 €9\.99 a month$/);
   await tab('subs');assert.match(await says('subs','Notely'),/Next charge Jan 15 Was \$10\.00 \$12\.00 a month$/);
+  // paid each month: twelve bars above a group's list, one amount on a press, by keyboard too; none for a group with too few months
+  data=companies();await open();await tab('subs');const bars=page.locator('.pu-bars');assert.equal(await bars.count(),1);const north=page.locator('#pu-list section',{hasText:'Northwind'}),paid=north.locator('.pu-paid p');
+  assert.deepEqual(await bars.locator('button').evaluateAll(l=>[l.length,l[2].ariaLabel,l[0].ariaLabel,l[11].ariaLabel]),[12,'March: €861.90','January: €0.00','December so far: €346.00']);assert.equal(await paid.innerText(),'Paid each month');
+  assert.deepEqual(await bars.locator('rect').evaluateAll(l=>[l[11],l[10]].map(r=>getComputedStyle(r).strokeDasharray!=='none')),[true,false]);assert.ok(await bars.evaluate(b=>b.getBoundingClientRect().bottom<=b.closest('section').querySelector('.pu-list').getBoundingClientRect().top));
+  await press(bars.locator('button').nth(2));assert.equal(await paid.innerText(),'€861.90 March');assert.equal(await bars.locator('[aria-pressed=true]').count(),1);assert.equal(await paid.getAttribute('role'),'status');await shot('graph',true);
+  // the line over the graph is what its bars come to: the ones that are finished since the first payment, and all of them
+  {const bar=(await bars.locator('button').evaluateAll(l=>l.map(b=>+b.ariaLabel.split('€')[1]))),whole=bar.slice(1,-1),sum=l=>l.reduce((a,b)=>a+b,0),euros=n=>'€'+Math.round(n).toLocaleString('en-US');
+  assert.equal(await north.locator('.pu-sum').innerText(),`About ${euros(sum(whole)/whole.length)} a month · ${euros(sum(bar))} in the past year`);}
+  if(!phone){await bars.locator('button').nth(11).focus();await page.keyboard.press('Enter');assert.equal(await paid.innerText(),'€346.00 December so far');assert.ok(await page.evaluate(()=>document.activeElement.matches('.pu-bars button:last-child:focus-visible')&&['outlineStyle','boxShadow'].some(k=>getComputedStyle(document.activeElement)[k]!=='none')),'the bar in focus shows it, and keeps it')}
+  await press(bars.locator('[aria-pressed=true]'));assert.equal(await paid.innerText(),'Paid each month');
+  // bills are a tab of their own, without a count and only when there are any: by who pays, a company opens to its bills, each with its email
+  assert.ok(!(await tabs()).includes('Bills'));data=companies();data.bills=billed();Object.assign(data.subs.rows.find(r=>r.name==='Hostway'&&r.payer==='work:Northwind'),{bills:[{event:7001,at:'2026-08-03',total:'12.00',currency:'EUR'}]});await open();assert.deepEqual((await tabs()).slice(-2),['Bills','All']);await tab('bills');const list=page.locator('#pu-list');
+  assert.deepEqual((await list.locator('h3').allInnerTexts()).map(x=>x.replace(/\s+/g,' ')),['Bluebird 2','Northwind 2','Personal 2']);assert.equal((await list.locator('li').first().innerText()).replace(/\s+/g,' '),'Tallyworks Accountants 3 bills €420.00 Dec 9');
+  await press(list.locator('.pu-t',{hasText:'Tallyworks'}));assert.equal((await list.locator('.pu-in').innerText()).replace(/\s+/g,' '),'Bills Dec 9 €420.00 Sep 8 €420.00 Jun 10 €395.00');assert.equal(await list.locator('.pu-in [data-pu-mail]').count(),3);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('bills',true);await press(list.locator('.pu-t',{hasText:'Tallyworks'}));assert.equal(await list.locator('.pu-in').count(),0);assert.equal(await list.locator('.pu-x').count(),0,'a company with its bills has no Not right');
+  // no name in the email: the shop, once
+  data=household();Object.assign(data.all.rows[0],{items:[],number:'KK-7712'});await open();await tab('all');assert.equal(await says('all','Kettle'),'Kettle & Kin Dec 24 Paid €129.00');data=household();await open();
   // in bounds, a line at most three lines high, the values on one right edge
   let dots=0,outs=0,mores=0;for(const id of['way','back','subs','docs','all']){await tab(id);
   await page.evaluate(()=>document.activeElement.blur());  // the line in focus shows its ✕
@@ -83,29 +102,29 @@ try{
   await tab('back');const coat=line('back','Wool coat').first(),x=coat.locator('.pu-x');
   if(phone)assert.ok(await x.isHidden());else{await page.mouse.move(5,5);assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'0');await coat.hover();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1');assert.ok(await coat.evaluate(l=>l.querySelector('.pu-r').getBoundingClientRect().right<=l.querySelector('.pu-x').getBoundingClientRect().left),'the value makes room for ✕');await shot('hover');
    await page.mouse.move(5,5);await page.keyboard.press('Tab');await coat.locator('.pu-t').focus();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1')}
-  await tab('back');await press(line('kept','Phone').first().locator('.pu-t'));const inside=line('kept','Phone').locator('.pu-in');await inside.getByText('invoice-2026-88.pdf').waitFor();
+  await tab('all');await press(line('all','Phone').first().locator('.pu-t'));const inside=line('all','Phone').locator('.pu-in');await inside.getByText('invoice-2026-88.pdf').waitFor();
   const text=(await inside.innerText()).replace(/\s+/g,' ');for(const part of['356938035643809','BR-1001','€704.95','Delivered Jun 9','until Jun 9, 2028 · 2 years from delivery','Invoice','Not right'])assert.ok(text.includes(part),part+' in '+text);
-  assert.equal(await inside.getByText('invoice-2026-88.pdf').getAttribute('href'),'api/attachment?id=&event=2001&part=2');
-  await tab('back');await toView(line('kept','Phone'));await shot('open');await press(line('kept','Phone').first().locator('.pu-t'));assert.equal(await page.locator('.pu-in').count(),0);
+  assert.equal(await inside.locator('button',{hasText:'invoice-2026-88.pdf'}).getAttribute('data-pu-mail'),'2001');
+  await tab('all');await toView(line('all','Phone'));await shot('open');await press(line('all','Phone').first().locator('.pu-t'));assert.equal(await page.locator('.pu-in').count(),0);
   // a parcel to pick up says where, the code and until when, with no dot before the first part; two more are offered, one more is shown
   await tab('way');await press(line('way','Floor lamp').first().locator('.pu-t'));const pick=(await line('way','Floor lamp').locator('.pu-in dd').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim());
   assert.ok(pick.some(x=>/Corner Kiosk · Code 4821 · by Sat, Jan 2/.test(x)),pick.join('|'));assert.ok(pick.every(x=>!x.startsWith('·')),pick.join('|'));await tab('way');await press(line('way','Floor lamp').first().locator('.pu-t'));
   // off one section only, with Undo; it goes at once
   await tab('back');posts.length=0;if(phone){await press(coat.locator('.pu-t'));await press(coat.locator('.pu-in [data-pu-off]'))}else{await coat.hover();await x.click()}
-  await tab('back');assert.equal(await line('back','Wool coat').count(),0);await tab('all');assert.equal(await line('all','Wool coat').count(),1);assert.match(await page.locator('#toast').innerText(),/^Wool coat taken off\s+Undo$/);await shot('taken-off');
+  await tab('back');assert.equal(await line('back','Wool coat').count(),0);await tab('all');assert.equal(await line('all','Wool coat').count(),1);await page.locator('#toast',{hasText:'Wool coat taken off'}).waitFor();assert.match(await page.locator('#toast').innerText(),/^Wool coat taken off\s+Undo$/);await shot('taken-off');
   const off=posts.find(p=>p.op==='off');assert.equal(off.kind,'back');await press(page.locator('#toast button'));await tab('back');await line('back','Wool coat').waitFor();assert.deepEqual(posts.find(p=>p.op==='undo'),{op:'undo',undo:7});
   // under All purchases: the purchase, everywhere
   await tab('all');await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').locator('.pu-in [data-pu-off]'));assert.equal(await page.locator('[data-pu]',{hasText:'Wool coat'}).count(),0);assert.equal(posts.filter(p=>p.op==='off').at(-1).kind,'all');
   await press(page.locator('#toast button'));await tab('all');await line('all','Wool coat').waitFor();
   // the manual: looked up only on a press, then a link to the maker's own site, or that there is none
-  await tab('back');await press(line('kept','Phone').locator('.pu-t'));const tel=line('kept','Phone').locator('.pu-in');await tel.getByText('Find the manual').waitFor();assert.ok(!posts.some(p=>p.op==='manual'));
+  await tab('all');await press(line('all','Phone').locator('.pu-t'));const tel=line('all','Phone').locator('.pu-in');await tel.getByText('Find the manual').waitFor();assert.ok(!posts.some(p=>p.op==='manual'));
   await press(tel.getByText('Find the manual'));await tel.getByText('Looking…').waitFor();await tel.getByText('Open the manual').waitFor({timeout:9000});
   assert.equal(await tel.getByText('Open the manual').getAttribute('href'),'https://support.voltaro.example/p9.pdf');assert.equal(await tel.getByText('Find the manual').count(),0);
-  await tab('back');await line('kept','Phone').scrollIntoViewIfNeeded();await shot('manual');await press(line('kept','Phone').locator('.pu-t'));
+  await tab('all');await line('all','Phone').scrollIntoViewIfNeeded();await shot('manual');await press(line('all','Phone').locator('.pu-t'));
   // what the owner adds: a warranty day, a serial number of one of the things, and the document
-  data=household();const last=data.kept.rows.find(r=>r.items[0].name.startsWith('Phone'));last.files=[{id:'cf_0123456789abcdef0123',name:'Warranty card.pdf'}];last.warranty={day:'2028-06-09',how:'owner'};await open();
-  await tab('back');assert.equal(await line('kept','Phone').locator('.pu-links a').getAttribute('href'),'api/chat-file?id=cf_0123456789abcdef0123');
-  await tab('back');await press(line('kept','Phone').locator('.pu-t'));const mine=line('kept','Phone').locator('.pu-in');await press(mine.getByText('Add warranty or serial number'));const form=mine.locator('.pu-form');
+  data=household();const last=data.all.rows.find(r=>r.items[0].name.startsWith('Phone'));last.files=[{id:'cf_0123456789abcdef0123',name:'Warranty card.pdf'}];last.warranty={day:'2028-06-09',how:'owner'};await open();
+
+  await tab('all');await press(line('all','Phone').locator('.pu-t'));const mine=line('all','Phone').locator('.pu-in');await press(mine.getByText('Add warranty or serial number'));const form=mine.locator('.pu-form');
   assert.equal(await form.locator('[name=warranty]').inputValue(),'2028-06-09');await form.locator('[name=warranty]').fill('2029-06-09');await form.locator('select').selectOption('1');await form.locator('[name=serial]').fill('SN 1');
   await form.locator('[type=file]').setInputFiles({name:'Card.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});await toView(form.locator('.primary'));await shot('add');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await press(form.locator('.primary'));await page.locator('#toast',{hasText:'Saved'}).waitFor();
@@ -136,8 +155,8 @@ try{
   data=household();await open();
   // by who pays: each its own total and no other, long ones folded, and one choice moves a line
   data=companies();await open();await tab('subs');const heads=()=>page.locator('#pu-list h3').evaluateAll(l=>l.map(h=>h.innerText.replace(/\s+/g,' ').trim())),sums=()=>page.locator('.pu-sum').allInnerTexts();
-  assert.deepEqual(await heads(),['Bluebird 4','Northwind 13','Personal 5']);assert.deepEqual(await sums(),['About €1,068 a year · 1 varies','About €7,860 and $144 a year · 1 varies · 2 unclear','About €1,403 a year']);
-  const inNorth=page.locator('#pu-list section',{hasText:'Northwind'}).locator('[data-pu]');assert.equal(await inNorth.count(),5);assert.match((await inNorth.first().innerText()).replace(/\s+/g,' '),/^Notely/);assert.match(await says('subs','Adreach'),/varies$/);
+  assert.deepEqual(await heads(),['Bluebird 4','Northwind 13','Personal 5']);assert.deepEqual(await sums(),['About €89 a month · €1,068 a year','About €684 a month · €7,188 in the past year','About €117 a month · €1,403 a year']);
+  const inNorth=page.locator('#pu-list section',{hasText:'Northwind'}).locator('[data-pu]');assert.equal(await inNorth.count(),5);assert.match((await inNorth.first().innerText()).replace(/\s+/g,' '),/^Notely/);assert.match(await says('subs','Adreach'),/last month$/);
   await page.evaluate(()=>scrollTo(0,0));await shot('payers',true);
   // longer words than English: still two rows on a phone, and none cut off
   if(phone)for(const [lang,words] of Object.entries({de:['Unterwegs','Rückgabe und Garantie','Abonnements','Gutscheine','Alle'],fr:['En route','Retours et garantie','Abonnements','Bons d’achat','Tout']})){const fits=await page.locator('#pu-tabs .sub-tabs').evaluate((box,words)=>{const tabs=[...box.children];tabs.forEach((b,i)=>{b.firstChild.data=words[i]+' '});
@@ -173,21 +192,21 @@ try{
   // refused: it comes back, with the error
   fails=true;await tab('back');await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await quiet(page);fails=false;await open();
   // what isn't sure is settled in the opened line
-  await tab('back');await press(line('back','Bluetooth').locator('.pu-t'));await line('back','Bluetooth').locator('input[type=date]').fill('2027-01-05');await page.evaluate(()=>puDraw());assert.equal(await line('back','Bluetooth').locator('input[type=date]').inputValue(),'2027-01-05','what is typed stays through a redraw');await toView(line('back','Bluetooth'));await shot('not-sure');await Promise.all([page.waitForResponse(r=>r.request().postData()?.includes('"until"')),press(line('back','Bluetooth').getByText('Save'))]);await quiet(page);
+  await tab('all');await press(line('all','Bluetooth').locator('.pu-t'));await line('all','Bluetooth').locator('input[type=date]').fill('2027-01-05');await page.evaluate(()=>puDraw());assert.equal(await line('all','Bluetooth').locator('input[type=date]').inputValue(),'2027-01-05','what is typed stays through a redraw');await toView(line('all','Bluetooth'));await shot('not-sure');await Promise.all([page.waitForResponse(r=>r.request().postData()?.includes('"until"')),press(line('all','Bluetooth').getByText('Save'))]);await quiet(page);
   assert.equal(posts.find(p=>p.op==='until').day,'2027-01-05');
   await tab('all');await press(line('all','Garden').locator('.pu-t'));await press(line('all','Garden').getByText('This is mine'));await quiet(page);assert.ok(posts.some(p=>p.op==='mine'));
   // the rest of a section, the next purchases, a search that goes on typing through a redraw
-  data=household();data.kept.rows=data.kept.rows.slice(0,3);await open();await tab('back');assert.equal(await page.locator('[data-pu^="kept:"]').count(),3);await press(page.getByText('Show all 5'));await page.waitForFunction(()=>document.querySelectorAll('[data-pu^="kept:"]').length===5);await tab('all');await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();
+  data=household();data.back.rows=data.back.rows.slice(0,2);await open();await tab('back');assert.equal(await page.locator('[data-pu^="back:"]').count(),2);await press(page.getByText('Show all 3'));await page.waitForFunction(()=>document.querySelectorAll('[data-pu^="back:"]').length===3);await tab('all');await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();
   // a search is there on every tab, goes over all of it, and a tab ends it
   data=household();await open();await tab('subs');await page.locator('#pu-find').fill('phone');await page.locator('.pu-hits',{hasText:'1 found'}).waitFor();assert.equal(await page.locator('[data-pu-tab][aria-selected="true"]').count(),0);assert.ok(await page.locator('#pu-find').evaluate(e=>e===document.activeElement));await shot('search');await tab('subs');assert.equal(await page.locator('#pu-find').inputValue(),'');await line('subs','Notely').waitFor();
   await page.locator('#pu-find').fill('zebra');await page.getByText('Nothing found').waitFor();await page.locator('#pu-find').fill('');await tab('all');await line('all','Wool coat').waitFor();
   // nothing yet, and while the first reading goes on
-  data=empty(null);await open();assert.equal((await page.locator('.pu').innerText()).replace(/\s+/g,' '),'Nothing here yet Orders, parcels, returns, warranties and subscriptions from your email show up here by themselves. Add a purchase');await shot('empty');
+  data=empty(null);await open();assert.equal((await page.locator('.pu').innerText()).replace(/\s+/g,' '),'Nothing here yet Orders, parcels, returns and subscriptions from your email show up here by themselves. Add a purchase');await shot('empty');
   data=empty({});await open();assert.match(await page.locator('.pu').innerText(),/^Reading your mail/);
   const reads=(hours,more)=>({to:'2026-11-14',by:new Date(+NOW+hours*36e5).toISOString(),...more});
   for(const[hours,says,more]of[[.4,/follows within the hour\./],[5,/follows today\./],[24,/follows tomorrow\./],[24*6,/follows in about 6 days\./],[24*40,/over the next weeks\./],[5,/when your AI plan has room again\./,{waits:true}]]){
    data={...household(),reading:reads(hours,more)};await open();const said=await page.locator('#pu-top').innerText();assert.match(said,/Back to Nov\s14 so far\. /);assert.match(said,says)}
-  data={...household(),reading:reads(5)};data.kept=empty().kept;await open();await shot('reading',true);
+  data={...household(),reading:reads(5)};await open();await shot('reading',true);
   // what it finds shows up by itself while it reads, not under someone who fills something in
   data={...household(),reading:reads(4)};data.all.rows[0]={...data.all.rows[0],id:'b:fresh',items:[{name:'Fresh umbrella',qty:1}]};await page.evaluate(()=>puLoad(true));await tab('all');await line('all','Fresh umbrella').waitFor();
   // and what was opened further stays open meanwhile

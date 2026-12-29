@@ -201,3 +201,25 @@ no open parcel marked as arrived, none gone from sight.
 - The changed question has a price in `cases-came.json`, read again with it: still 12/12 came and 10/10 open, but 3 of the 6 that never are a parcel now
   stand under On its way (the meal, a service visit, groceries for the next day), where it was 1. Not fixed.
 - The four open ones under Probably arrived in the second set can't be told from their mails, says the one who wrote them.
+
+## Does it belong on the list, and what is it called? (2026-12-29)
+
+`cases-sorted.json`: 55 mails about 36 things in 16 languages, read on 2026-06-20. Plans billed by an app store or a payment service, one product under
+several legal names, two plans of one product, one that stopped, loose invoices and top-ups, three mails that aren't what they say, seven vouchers of which
+three are to spend, and purchases with and without a named thing. `sorted.py` scores it. Written by who wrote the rules, so it shows that they do what they
+are for, not how often real mail is like this. Frozen before the first run; the papers read once by Luna, the lines asked about once
+(1,714 tokens in, 3,164 out for 22 lines).
+
+| code | things that are right | subscriptions there, once | with the name people use | mail that isn't what it says, left out |
+|---|---|---|---|---|
+| before (`2bfabb4f`) | 22/36 | 12/13 | 2/13 | 2/3 |
+| after, first run | 32/36 | 12/13 | 10/13 | 3/3 |
+| after one fix | 33/36 | 12/13 | 10/13 | 3/3 |
+
+- The fix after the first run: a purchase without a named thing got the shop's name as if it were one.
+- Still wrong: a weekly box paid three times that the reader calls three purchases; two lines called by their company alone, where the set asks for the
+  shorter name or the kind of insurance.
+- Seen while reading the question, before its answer came: a fake in a real company's name would have taken that company's own mail along. Only what the
+  doubtful sender sent goes now.
+- A thing named in the mail and missed by the reader: 2 of 173 purchase papers over this set and the three of "Did it arrive?"; 8 more have no name because
+  the mail has none.
