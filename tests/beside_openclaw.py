@@ -24,7 +24,7 @@ sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
 from clean_install import DATA, ENV, HOME, MODEL, ROOT, Model  # noqa: E402
 from machine import openclaw_gateway  # noqa: E402
 
-RELEASE = 'release-20261228-0155'  # the last one before our engine is the default
+RELEASE = 'release-20261228-1546'  # the last one before our engine is the default
 APP, THEIRS = HOME / '.the-machine/app', HOME / '.openclaw/openclaw.json'
 PORT, MAC = 18951, sys.platform == 'darwin'
 NIGHT = {'ASSISTANT_QUIET_HOURS': f'{time.localtime().tm_hour}-{(time.localtime().tm_hour + 3) % 24}', 'ASSISTANT_SWAP_QUIET': '5'}
@@ -295,9 +295,45 @@ def main():
             until(lambda: said.exists() and '}' in said.read_text(), 40, 'no answer: a window may be asking')
             assert json.loads(said.read_text())['loggedIn'], said.read_text()
 
+    began = time.time(), time.monotonic()
+    if os.environ.get('MOVE_THE_CLOCK'):  # this whole computer's, so only where it is thrown away afterwards
+        def later(hours):
+            real = began[0] + time.monotonic() - began[1]
+            subprocess.run(['sudo', 'date', '-s', f'@{real + hours * 3600:.0f}'], check=True)
+            signed.clear()
+
+        @step('two failures, a day with OpenClaw, one more failure, another day, and then our engine again')
+        def _():
+            subprocess.run('sudo systemctl stop chrony systemd-timesyncd; systemctl --user list-timers --all --no-pager | cat; systemctl --user stop "*.timer"', shell=True)  # the nightly update would bring another version
+            said = []
+
+            def one(words, *want):
+                said.append((words, do_it()))
+                print(*said[-1], flush=True)
+                assert (said[-1][1][0], said[-1][1][2]) == want, said
+            AI.refuses = True
+            one('failure 1', 'blocked', 'ours')
+            one('failure 2', 'blocked', 'ours')
+            AI.refuses = False
+            one('at once', 'done', 'OpenClaw')
+            later(23)
+            one('after 23 hours', 'done', 'OpenClaw')
+            later(25)
+            AI.refuses = True
+            one('after 25 hours, it fails again', 'blocked', 'ours')
+            AI.refuses = False
+            one('at once', 'done', 'OpenClaw')
+            later(51)
+            one('a day after that', 'done', 'ours')
+            one('and the next', 'done', 'ours')
+            restart()
+            one('and after a restart', 'done', 'ours')
+
     ran('assistant', 'doctor', good=(0, 1))
     log = ran('assistant', 'service', 'logs', '-n', '3000', good=(0, 1))
     print('Traceback in the log' if 'Traceback' in log else 'No traceback in the log')
+    if os.environ.get('MOVE_THE_CLOCK'):
+        later(0)
     print(f'{len(failed)} failed: {"; ".join(failed)}' if failed else 'All of it went well.')
     return bool(failed)
 

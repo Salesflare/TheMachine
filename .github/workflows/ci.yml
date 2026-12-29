@@ -455,10 +455,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26]
-        way: [clean_install, beside_openclaw]  # the second: beside a real OpenClaw of the owner's, from the last release on (tests/beside_openclaw.py)
+        include:
+          - {os: ubuntu-24.04, way: beside_openclaw}
+          - {os: windows-2025, way: install}
+          - {os: windows-2025, way: update}
+          - {os: windows-2025, way: beside}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
@@ -474,7 +477,13 @@ jobs:
           for _ in $(seq 50); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep .2; done
       - if: matrix.way == 'beside_openclaw'
         run: npm install --global openclaw@2026.11.33 @anthropic-ai/claude-code
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tests/windows_try.ps1 -Way ${{ matrix.way }} -From release-20261228-1546 -To release-20261228-2357
       - name: Install, use and update
+        if: runner.os == 'Linux'
+        env:
+          MOVE_THE_CLOCK: '1'
         run: ${{ runner.os == 'Linux' && '/usr/bin/' || '' }}python3 tests/${{ matrix.way }}.py  # Ubuntu's own Python
 
   gate:
