@@ -15,7 +15,7 @@ const connectors=[{id:'g',service:'gmail',group:'mail',display_name:'alex@acme.e
 const row=(card_title,card_subtitle,mark,provider_name,when,state='removed')=>({card_title,card_subtitle,mark,provider_name,at:when,state,group:mark==='slack'?'chat':'mail'});
 const disconnected=[row('alex.long.address@subsidiary.acme-holdings.example','Google account','google','Google',at,'pending'),
  row('robin@contoso.example','Microsoft account','microsoft','Microsoft',earlier),row('old@acme.example','Google account','google','Google',week),row('Slack','','slack','Slack',week)];
-const deletes=[];let answer;const late=new Promise(done=>answer=done);
+const deletes=[];let answer;const held=new Promise(done=>answer=done);
 const server=createServer(async(req,res)=>{
  const logo=/^\/brand\/(logos\/(?:mono\/)?[a-z_]+\.(?:svg|png))$/.exec(req.url),file=brand[req.url]||(logo?'dashboard/'+logo[1]:'');
  if(file){try{res.setHeader('Content-Type',file.endsWith('.png')?'image/png':file.endsWith('.svg')?'image/svg+xml':'font/woff2');res.end(await readFile(new URL('../'+file,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);
   if(action==='connection_delete_data'){deletes.push(args.account);res.end('{"live":true}');return}
-  if(action==='connection_data'){if(args.account==='slow')await late;res.end(JSON.stringify({messages:args.account==='slow'?111:222,todos:0,kept:2,learned:0}));return}}
+  if(action==='connection_data'){if(args.account==='slow')await held;res.end(JSON.stringify({messages:args.account==='slow'?111:222,todos:0,kept:2,learned:0}));return}}
  if(req.url.startsWith('/api/status')){res.end(JSON.stringify({suggestions:[],promises:[],connectors,disconnected,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -60,8 +60,9 @@ try{
  const words=()=>page.locator('#cd-body').innerText();
  await page.locator('[data-delete-data=slow]').click();await page.locator('#cd-dialog button[aria-label=Close]').click();
  let hold=true;await page.route('**/api/action',async r=>{const {args}=r.request().postDataJSON();while(hold&&args.account==='quick')await new Promise(d=>setTimeout(d,20));await r.continue()});
- await page.locator('[data-delete-data=quick]').click();answer();
- await page.waitForTimeout(400);
+ const late=page.waitForResponse(r=>r.request().postData()?.includes('"slow"'));
+ await page.locator('[data-delete-data=quick]').click();answer();await (await late).finished();
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));  // the page has read it
  assert.match(await words(),/Counting/);assert.ok(await page.locator('#cd-ok').isDisabled(),'not enabled by another connection’s count');
  hold=false;await page.locator('#cd-ok:enabled').waitFor();
  const look=await page.locator('#cd-ok').evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(document.querySelector('#cd-dialog button[value=""]:not([aria-label])')).backgroundColor]);
@@ -75,7 +76,8 @@ try{
  await two.goto('http://127.0.0.1:'+server.address().port+'/#connections=mail');await two.locator('[data-delete-data=quick]').waitFor();
  await two.evaluate(()=>{for(const id of ['slow','quick'])document.querySelector(`[data-delete-data=${id}]`).click()});
  await two.locator('#cd-ok:enabled').waitFor();assert.match(await two.locator('#cd-body').innerText(),/quick@acme\.example/);
- await two.locator('#cd-ok').click();await two.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Deleting its data'));await two.waitForTimeout(300);
+ await two.locator('#cd-ok').click();await two.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Deleting its data'));
+ await two.waitForResponse(r=>r.url().includes('/api/status'));  // the page reads its rows again: by then a second yes would have come in
  assert.deepEqual(deletes,['quick']);await two.close();
  // Disconnect says what goes with it, by service
  const says=async id=>{await page.evaluate(id=>{const b=document.createElement('button');b.dataset.disconnect=id;b.dataset.name=id;connDisconnect(b)},id);const said=await words();await page.locator('#cd-dialog button[aria-label=Close]').click();return said};
