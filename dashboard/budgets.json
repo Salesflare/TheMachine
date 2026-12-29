@@ -184,7 +184,8 @@
     "voice": 5700,
     "whatsnew": 7790,
     "trynext": 2150,
-    "archive": 1700
+    "archive": 1700,
+    "inboxclean": 4000
   },
   "apps": {
     "todos": 40960

@@ -49,7 +49,7 @@ from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil
 
-KINDS = ('newsletters', 'spam')
+KINDS = ('newsletters', 'spam', 'inbox')  # inbox: Inbox Cleanup's, whose rows each have their own (machine/routines/inbox_cleanup.py)
 MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message')
 MAX_ITEMS = 25  # items on one to-do: a phone's screen or two
 SPAM_LOOK = 40  # mails by unknown senders a spam run's turn reads, newest first
@@ -78,8 +78,16 @@ def ensure(db):
       CREATE TABLE IF NOT EXISTS mail_cleanup_spam(
         account_id TEXT NOT NULL,address TEXT NOT NULL,choice TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(account_id,address));
     ''')
-    if 'exact' not in {r[1] for r in db.execute('PRAGMA table_info(mail_cleanup_items)')}:
+    have = {r[1] for r in db.execute('PRAGMA table_info(mail_cleanup_items)')}
+    if 'exact' not in have:
         db.execute('ALTER TABLE mail_cleanup_items ADD COLUMN exact INTEGER')  # 1: a spam item straight from its address (exact)
+    # Inbox Cleanup's Undo: the press, what was remembered of the sender before it, and the messages it moved
+    if 'batch' not in have:
+        db.execute('ALTER TABLE mail_cleanup_items ADD COLUMN batch TEXT')
+    if 'was' not in have:
+        db.execute('ALTER TABLE mail_cleanup_items ADD COLUMN was TEXT')
+    if 'moved' not in have:
+        db.execute('ALTER TABLE mail_cleanup_items ADD COLUMN moved TEXT')
 
 
 def _rows(db, accounts, since, lag=False):
@@ -343,7 +351,7 @@ def notifications(db, since):
     return found
 
 
-def newsletters(db, accounts, since, own=()):
+def newsletters(db, accounts, since, own=(), most=MAX_ITEMS):
     """Newsletters and list mail since then, one item per sender (its newest mail, with how many came), newest first.
     A newsletter is what review_wait.mail_wait calls 'list' (List-Unsubscribe or List-Id), never someone the owner
     knows and never what the review sorted as a notification (a receipt, an order or a payment); senders asked before
@@ -354,7 +362,7 @@ def newsletters(db, accounts, since, own=()):
     for r, m, name, address, via in _newsletter_mail(db, accounts, since, own):
         if address in found:
             found[address]['count'] += 1
-        elif len(found) < MAX_ITEMS:
+        elif len(found) < most:
             found[address] = _item(r, m, name, address, via=via)
     return list(found.values())
 
@@ -665,12 +673,64 @@ def settle(db, suggestion_id, n, state, stamp, how=None, link=None):
 
 def remember(db, kind, address, choice, stamp, sure=None, account=None):
     """A sender's pick. Spam: saved in that mailbox (mail_cleanup_spam), the newest per mailbox and address, only for an
-    item straight from an exact address (sure: its exact); any other is for that mail alone."""
+    item straight from an exact address (sure: its exact); any other is for that mail alone. What Inbox Cleanup archives
+    has its own table (inbox_cleanup_senders)."""
+    if kind in ('archive', 'rollup'):
+        return
     if kind == 'spam':
         if sure == 1 and account:
             db.execute('INSERT OR REPLACE INTO mail_cleanup_spam(account_id,address,choice,at) VALUES(?,?,?,?)', (account, address, choice, stamp))
         return
     db.execute('INSERT OR REPLACE INTO mail_cleanup_senders(kind,address,choice,at) VALUES(?,?,?,?)', (kind, address, choice, stamp))
+
+
+# Inbox Cleanup's rows (machine/routines/inbox_cleanup.py says what these states mean)
+
+def remembered(db, row):
+    """What is kept of a row's sender (remember) now, to put back on Undo: [choice, at], or None."""
+    if row['kind'] == 'spam':
+        found = db.execute('SELECT choice,at FROM mail_cleanup_spam WHERE account_id=? AND address=?', (row['account_id'], row['address'])).fetchone()
+    else:
+        found = db.execute('SELECT choice,at FROM mail_cleanup_senders WHERE kind=? AND address=?', (row['kind'], row['address'])).fetchone()
+    return list(found) if found else None
+
+
+def forget(db, row, was):
+    """Undo: what is kept of a row's sender as it was (remembered) before the press."""
+    if row['kind'] == 'spam':
+        db.execute('DELETE FROM mail_cleanup_spam WHERE account_id=? AND address=?', (row['account_id'], row['address']))
+        if was:
+            db.execute('INSERT INTO mail_cleanup_spam(account_id,address,choice,at) VALUES(?,?,?,?)', (row['account_id'], row['address'], *was))
+        return
+    db.execute('DELETE FROM mail_cleanup_senders WHERE kind=? AND address=?', (row['kind'], row['address']))
+    if was:
+        db.execute('INSERT INTO mail_cleanup_senders(kind,address,choice,at) VALUES(?,?,?,?)', (row['kind'], row['address'], *was))
+
+
+def pressed(db, row, batch, was):
+    """An open row is settled by this press; was: its sender before it, as JSON."""
+    db.execute('UPDATE mail_cleanup_items SET batch=?,was=?,how=NULL WHERE suggestion_id=? AND item=?', (batch, was, row['suggestion_id'], row['item']))
+
+
+def begin(db, suggestion_id, n, stamp):
+    """A row's work begins: False when it was taken back meanwhile."""
+    return db.execute("UPDATE mail_cleanup_items SET how='now',updated_at=? WHERE suggestion_id=? AND item=? AND state='working' AND how IS NULL",
+                      (stamp, suggestion_id, n)).rowcount == 1
+
+
+def moving(db, suggestion_id, n, moved, stamp):
+    """What a row's work is about to move, as JSON, kept before it does."""
+    db.execute('UPDATE mail_cleanup_items SET moved=?,updated_at=? WHERE suggestion_id=? AND item=?', (moved, stamp, suggestion_id, n))
+
+
+def bring_back(db, row, stamp):
+    db.execute("UPDATE mail_cleanup_items SET state='working',how='back',updated_at=? WHERE suggestion_id=? AND item=?", (stamp, row['suggestion_id'], row['item']))
+
+
+def reopen(db, row, stamp):
+    """A row the owner decides on again."""
+    db.execute("UPDATE mail_cleanup_items SET state='open',choice=NULL,how=NULL,link=NULL,batch=NULL,was=NULL,moved=NULL,updated_at=? "
+               'WHERE suggestion_id=? AND item=?', (stamp, row['suggestion_id'], row['item']))
 
 
 def all_settled(db, suggestion_id):
@@ -703,7 +763,11 @@ def view(db, suggestion_id, metas, have=None):
                           'count': item.get('count') or 1, 'why': item.get('why') or '', 'state': row['state'], 'how': row['how'],
                           'plan': item.get('how'),  # what the pick will do, read when the run made it (machine/app/mail_cleanup.py)
                           'pick': item.get('pick') if row['state'] == 'open' else None,  # picked already: Spam before (spam_candidates)
-                          'link': row['link'] if row['state'] == 'yours' else None})
+                          'link': row['link'] if row['state'] == 'yours' else None,
+                          **({'fn': row['kind'], 'area': item.get('area'), **({'sum': item['sum']} if item.get('sum') else {})} if m['cleanup'] == 'inbox' else {})})
+        if m['cleanup'] == 'inbox':
+            from machine.routines import inbox_cleanup  # here, not at the top: it reads this module
+            return {'kind': 'inbox', **inbox_cleanup.shown(db, suggestion_id, m, items)}
         return {'kind': m['cleanup'], 'items': items}
     return None
 

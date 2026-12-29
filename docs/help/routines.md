@@ -3,7 +3,7 @@ title: Routines
 area: cards
 summary: Work your Machine does on its own, on a rhythm, like a Monday summary of your open deals. It only reads.
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
 ---
@@ -99,6 +99,26 @@ A sender you picked **Not spam** for isn’t asked about or moved again in that 
 Nothing on a cleanup to-do changes until you confirm there, or say yes in [Talk](talk-live.md). Tap a sender to read the email first: it stays unread and nothing changes. Opening a newsletter loads its pictures. From Spam cleanup, web pictures stay off, so the sender can’t see it was opened.
 
 Senders you decided on aren’t asked again. A day without newsletters or spam makes no to-do, and these to-dos never send a notification.
+
+### Inbox Cleanup
+
+Being tried out, so you may not see it yet. It takes the place of Newsletter cleanup and Spam cleanup: one routine, and one to-do for all your mailboxes. That to-do sits under Personal, and each row says **Work** or **Personal**.
+
+Its card has four switches: **Mark spam**, **Unsubscribe from newsletters**, **Archive what needs no attention** and **Read, sum up, then archive**. When you add it, all but the last are on. Where a mailbox is read-only, the switch says so: you mark spam there yourself, and nothing is archived.
+
+Every row goes along with the cleanup unless you press **Keep**. It says why it is there, like “Never opened, 12 this month”. A newsletter you often open comes with **Keep** pressed. Tap a row to read the email under it. For spam, web pictures stay off.
+
+Nothing happens until you press **Clean up**. **Undo** brings it all back for a day, except an unsubscribe: that one is final. New finds join the same to-do while it is open. It shows up to 25 rows, and more follow after those.
+
+**Archive what needs no attention** suggests newsletters and automated mail you left unread for 3 days, from senders you hardly ever open. Never mail from someone you know or with a star. Anything that looks like an invoice, a security notice, a booking or a question is left out too.
+
+**Read, sum up, then archive** is for newsletters you do read but didn’t get to: at most 8 a day, each in two lines on the to-do.
+
+A conversation with something open in it stays in your inbox: another to-do, a promise, a reply that still has to go out, or a newer message you haven’t seen. It checks that again right before archiving, and the row then says it was left in your inbox.
+
+**Keep** on spam or a newsletter means that sender isn’t suggested again. For archiving, that is after three times.
+
+If you had Newsletter cleanup or Spam cleanup, they move over by themselves, with only their own switches on. Senders you decided on stay decided, and a paused one stays paused. One whose words you changed stays as it is, with **Move it over** on its card.
 
 Once every sender is decided, the to-do says it’s finished and **Mark done** is on it.
 

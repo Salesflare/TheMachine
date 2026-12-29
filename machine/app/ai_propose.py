@@ -132,7 +132,7 @@ def suggested(app, db, key):
     """(what it does, when, Routines preview if present), or None when the suggestion is gone."""
     name = key.removeprefix('routine:')
     if name in routine_offers.KEYS:
-        view = routine_offers.view(db)
+        view = routine_offers.view(db, app.config)
         if view and view['key'] == name:
             return f"{view['name']}: {view['what']}", rhythm(routine_templates.rule(name), app.routines_now().date(), routine_templates.AT), None
         return None

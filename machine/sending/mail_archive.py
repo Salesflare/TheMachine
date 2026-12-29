@@ -15,7 +15,8 @@ from machine.sending.outlook_snooze import OutlookSnooze, outlook
 from machine.sources import ms_graph
 
 # mark: the mailbox's version of the message, another one after any change ('' when it gives none). at: a number that sorts by time. put_away: archived, not in the inbox, the trash, spam or a folder of the owner's.
-Message = collections.namedtuple('Message', 'id at inbox put_away sent draft unread gone mark')
+# star: starred, or flagged in Outlook.
+Message = collections.namedtuple('Message', 'id at inbox put_away sent draft unread gone mark star', defaults=(False,))
 
 ARCHIVED, NOT_IN_INBOX, STOPPED, PUT_BACK, RESTORED = 'archived', 'not_in_inbox', 'stopped', 'put_back', 'restored'
 
@@ -71,7 +72,7 @@ class GmailBox:
             labels = set(m.get('labelIds') or ())
             gone = bool(labels & {'TRASH', 'SPAM'})
             out.append(Message(m['id'], int(m.get('internalDate') or 0), 'INBOX' in labels, not gone and 'INBOX' not in labels,
-                               'SENT' in labels, 'DRAFT' in labels, 'UNREAD' in labels, gone, str(m.get('historyId') or '')))
+                               'SENT' in labels, 'DRAFT' in labels, 'UNREAD' in labels, gone, str(m.get('historyId') or ''), 'STARRED' in labels))
         return out
 
     def _labels(self, message_id, body):
@@ -96,11 +97,12 @@ class OutlookBox:
         known = ms_graph.folders(config, credential, self.account)
         archive_id = self.graph.call(self.account, 'folders.get', {'id': 'archive', '$select': 'id'})['id']
         out = []
-        for m in ms_graph.conversation_messages(config, credential, self.account, thread_id, fields='isRead,isDraft,changeKey'):
+        for m in ms_graph.conversation_messages(config, credential, self.account, thread_id, fields='isRead,isDraft,changeKey,flag'):
             folder, at = m.get('parentFolderId'), m.get('receivedDateTime')
             out.append(Message(m['id'], ms_graph._stamp(at).timestamp() if at else 0, folder == known.get('inbox'), folder == archive_id,
                                folder == known.get('sentitems'), bool(m.get('isDraft')), not m.get('isRead'),
-                               folder in (known.get('deleteditems'), known.get('junkemail')), str(m.get('changeKey') or '')))
+                               folder in (known.get('deleteditems'), known.get('junkemail')), str(m.get('changeKey') or ''),
+                               (m.get('flag') or {}).get('flagStatus') == 'flagged'))
         return out
 
     def _move(self, message_id, folder):

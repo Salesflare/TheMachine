@@ -2,12 +2,12 @@
 <title>The Machine · To-dos</title>
 <meta name="theme-color" content="#1b1c1f">
 <script>
-// NO_BUY: desktop/src/dash.rs
+// NO_BUY: dash.rs
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
-// One to-do (#card=<id>, todos-compact.js), once in
+// todos-compact.js
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
 if(/=chatgpt_setup$/.test(location.hash))document.documentElement.className+=' setting-up'
-// --vv-h, --vv-top (todos-chat-compose.js).
+// --vv-*
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
@@ -131,6 +131,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/todos-extras.css*/
 /*@include dashboard/todos-cheer.css*/
 /*@include dashboard/todos-cleanup.css*/
+/*@include dashboard/todos-inbox-cleanup.css*/
 /*@include dashboard/todos-digest.css*/
 /*@include dashboard/todos-secondhand.css*/
 /*@include dashboard/todos-subs.css*/
@@ -328,6 +329,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-extras.js*/
 /*@include dashboard/todos-cheer.js*/
 /*@include dashboard/todos-cleanup.js*/
+/*@include dashboard/todos-inbox-cleanup.js*/
 /*@include dashboard/todos-routine-change.js*/
 /*@include dashboard/todos-digest.js*/
 /*@include dashboard/todos-secondhand.js*/

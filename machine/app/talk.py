@@ -377,7 +377,7 @@ class TalkApp(TalkSteps):
                 status = 'changed'
             else:
                 picks = {str(n): p for n, p in asked['picks'].items() if p}
-                self.action('routine_cleanup', {'suggestion_id': asked['sid'], 'picks': picks}, owner_dashboard=True)
+                self.action('inbox_clean' if cleanup.get('kind') == 'inbox' else 'routine_cleanup', {'suggestion_id': asked['sid'], 'picks': picks}, owner_dashboard=True)
                 LOG.info('talk live picks saved items=%d', len(picks))
                 return {'status': 'saved', 'say': talk_live.SAY['picks_yes']}
         return {'status': status, 'say': talk_live.SAY.get('picks_' + status) or talk_live.SAY[status]}
