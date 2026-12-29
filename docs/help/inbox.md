@@ -56,15 +56,15 @@ If your Gmail connection already has permission to move messages, **Mark done** 
 
 ## Archive the email of a finished to-do
 
-This is tried out on a few Machines first. There, marking the last [to-do](cards.md) of an email conversation done asks: **Done. Archive the email too?** Choose **Archive** to take the conversation out of your Gmail or Outlook inbox. Leave the message or swipe it away to keep it there.
+This is tried out on a few Machines first. There, marking the last [to-do](cards.md) of an email conversation done asks: **Done. Archive the email too?** Choose **Archive** to take the conversation out of your Gmail or Outlook inbox. Leave the message or swipe it away and it stays there.
 
-After you archived twice, it offers once to do it every time. After two times no in a row, it doesn't ask for 30 days. Change it in **Settings**, **General**, **Archive email when I mark it done**: **Ask**, **Always** or **Never**. With **Always**, marking a to-do done on Telegram archives too.
+After you archived twice, it offers once to do it every time. Swiped away twice in a row, or ignored five times, it doesn't ask for 30 days. Change it in **Settings**, **General**, **Archive email when I mark it done**: **Ask**, **Always** or **Never**. With **Always**, marking a to-do done on Telegram archives too.
 
-A conversation stays in your inbox while something in it is open: another to-do, also a snoozed one, a promise, a reply that is a draft, scheduled or on its way, or a newer message you haven't read. Your Machine checks that again right before it moves anything.
+A conversation stays in your inbox while something in it is open: another to-do, also a snoozed one, a promise, a reply that is a draft, scheduled or on its way, or a newer message you haven't read. Your Machine checks that again right before it moves anything. When something came up after **Done and archived.**, it says once that the email stays in your inbox.
 
 **Undo** and **Reopen** bring back both the to-do and the conversation. Email you moved or deleted yourself in the meantime stays where you put it.
 
-It works for Outlook when The Machine may send from it, and for Gmail only when your connection already has permission to move messages. Elsewhere it doesn't ask. **Mark done** on a conversation in the Inbox itself works as described above.
+It works for Outlook when The Machine may send from it, and for Gmail only when your connection already has permission to move messages. Elsewhere it doesn't ask. **Mark done** on a conversation in the Inbox itself is its own button: it archives in Gmail also with **Never**.
 
 ## Open and reply
 

@@ -3,23 +3,26 @@
 // has ask (the decision it asks about) or always. Here is only the question, in the message Mark done shows, and the
 // row in Settings, General.
 //
-// No answer is an answer when the message ran its whole time on screen, or was swiped away: not now. One that another
-// message, another to-do or Undo took off the screen says nothing.
+// Swiped away is a no. One whose time ran out on screen was ignored, which only counts toward asking less. One that
+// another message, another to-do or Undo took off the screen says nothing. A conversation that stayed in the inbox after
+// Done and archived is said once (arStays, state.archive_stays).
 function arAsk(id,a){const shown=toastEl.querySelector('[data-undo]');if(!toastEl.classList.contains('show')||shown?.dataset.undo!==id)return;
  if(a.always){arDone(id);return}
- arToast(t('Done. Archive the email too?'),[[t('Archive'),()=>arYes(id,a.ask)]],id);arUnanswered(()=>sharePost('archive_answer',{decision_id:a.ask,yes:false}).catch(errCaught))}
+ arToast(t('Done. Archive the email too?'),[[t('Archive'),()=>arYes(id,a.ask)]],id);arUnanswered(said=>sharePost('archive_answer',{decision_id:a.ask,said}).catch(errCaught))}
+const arStayed=id=>toast(t('It stays in your inbox: something in it is still open.'),false,id);
+async function arStays(s){if(s&&!document.hidden&&!(toastEl.classList.contains('show')&&toastEl.querySelector('[data-archive]'))&&(state.archive_stays=null,await sharePost('archive_told',{id:s.id}).catch(errCaught))?.say)arStayed(s.suggestion_id)}
 const arDone=id=>toast(t('Done and archived.'),false,id);
 function arToast(text,buttons,undoId=null){toast(text,false,undoId);const undo=toastEl.querySelector('[data-undo]'),row=make('span');
  row.style.display='inline-flex';row.style.flexWrap='wrap';toastEl.append(' ',row);if(undo)row.append(undo);
  for(const[label,run]of buttons){const b=make('button',{type:'button','data-archive':''},label);b.onclick=e=>{e.stopPropagation();for(const x of toastEl.querySelectorAll('button'))x.disabled=true;clearTimeout(toastTimer);run()};
   if(undo)undo.before(b,' ');else row.append(b,' ')}
  toastFor(todoUndoMs);toastLift(toastEl)}
-function arUnanswered(no){const mark=toastEl.firstChild,at=Date.now(),o=new MutationObserver(all=>{if(mark.parentNode!==toastEl){o.disconnect();return}
+function arUnanswered(told){const mark=toastEl.firstChild,at=Date.now(),o=new MutationObserver(all=>{if(mark.parentNode!==toastEl){o.disconnect();return}
   if(toastEl.classList.contains('show'))return;o.disconnect();
-  if(!document.hidden&&(Date.now()-at>todoUndoMs-500||all.some(m=>/\bleaving\b/.test(m.oldValue||''))))no()});
+  if(all.some(m=>/\bleaving\b/.test(m.oldValue||'')))told('no');else if(!document.hidden&&Date.now()-at>todoUndoMs-500)told('ignored')});
  o.observe(toastEl,{childList:true,attributes:true,attributeFilter:['class'],attributeOldValue:true})}
-async function arYes(id,decision_id){try{const r=await sharePost('archive_answer',{decision_id,yes:true});
-  if(!r.archived)toast(t('It stays in your inbox: something in it is still open.'),false,id);
+async function arYes(id,decision_id){try{const r=await sharePost('archive_answer',{decision_id,said:'yes'});
+  if(!r.archived)arStayed(id);
   else if(r.offer)arToast(t('Archive the email every time?'),[[t('Yes, always'),()=>arAlways(id)],[t('Keep asking'),()=>arDone(id)]]);
   else arDone(id)}
  catch(e){errCaught(e);toast(e.message,true)}}

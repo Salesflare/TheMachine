@@ -12,15 +12,17 @@ mail_archives, one row per conversation, under the id of its Done in the Inbox (
 (Undo, Reopen, someone writing) ends this too (ended):
 
     asked      the question shows
-    declined   No, or its time ran out; lapsed: nobody saw it
+    declined   No (the question was swiped away); ignored: its time ran out; lapsed: nobody saw it
     queued     yes: waiting for the mailbox
-    moving     the ids about to move are kept (`moved`) and the move began: until it is confirmed, its result is
-               unknown, and the next step reads the mailbox before it does anything
+    moving     the messages about to move are kept with the mailbox's version of each (`moved`) and the move began: until it
+               is confirmed, its result is unknown, and the next step reads the mailbox before it does anything
     archived   confirmed
-    kept       not moved, `error` says why
+    kept       not moved, `error` says why; `told` once the dashboard said so (stays)
     taken_back Undo, Reopen or a new message, before it moved
     restore    Undo: what `moved` lists goes back; restored: it did
-    failed     tried TRIES times"""
+    failed     tried TRIES times
+
+When in doubt a message stays in the inbox: a second try moves only what nobody touched since the first."""
 import datetime as dt
 import json
 
@@ -33,7 +35,9 @@ FLAG = 'archive_on_done'
 WHEN = ('ask', 'always', 'never')
 OFFER_AFTER = 2                   # yeses, before the one offer to do it every time
 QUIET_AFTER = 2                   # noes in a row
+IGNORED_AFTER = 5                 # questions in a row whose time ran out
 QUIET = dt.timedelta(days=30)
+TELL = dt.timedelta(hours=1)      # how long the dashboard may still say that one stayed
 UNSEEN = dt.timedelta(days=1)     # a question nobody answered or saw
 TRIES = 5
 RESTORE_TRIES = 12
@@ -46,7 +50,7 @@ def ensure(db):
     db.execute('CREATE TABLE IF NOT EXISTS archive_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
     db.execute("""CREATE TABLE IF NOT EXISTS mail_archives(
         id TEXT PRIMARY KEY,decision_id TEXT NOT NULL,suggestion_id TEXT NOT NULL,account_id TEXT NOT NULL,thread_id TEXT NOT NULL,
-        event_id INTEGER NOT NULL,status TEXT NOT NULL,moved TEXT,attempts INTEGER NOT NULL DEFAULT 0,retry_at TEXT,error TEXT,
+        event_id INTEGER NOT NULL,status TEXT NOT NULL,moved TEXT,attempts INTEGER NOT NULL DEFAULT 0,retry_at TEXT,error TEXT,told INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,updated_at TEXT NOT NULL)""")
     db.execute('CREATE INDEX IF NOT EXISTS mail_archives_status ON mail_archives(status,created_at)')
     db.execute('CREATE INDEX IF NOT EXISTS mail_archives_decision ON mail_archives(decision_id)')
@@ -77,7 +81,7 @@ def choose(db, value):
     """Settings, or the offer's yes. The owner's word starts the counting anew."""
     if value not in WHEN:
         raise ValueError('Unknown choice')
-    _set(db, when=value, noes=None, quiet_until=None)
+    _set(db, when=value, noes=None, ignored=None, quiet_until=None)
 
 
 def accounts(kept):
@@ -198,26 +202,45 @@ def _in_inbox(db, row):
     return any('INBOX' in (inbox_threads._meta(r).get('labels') or ()) for r in inbox_threads._thread_query(db, row, field))
 
 
-def answer(store, db, decision_id, yes, stamp):
-    """The owner's answer to the question of one Mark done, counted once. {'archived': how many go, 'offer': whether to offer
-    doing it every time}: 0 when something came up in the meantime."""
+def answer(store, db, decision_id, said, stamp):
+    """What became of the question of one Mark done, counted once: 'yes', 'no' (swiped away) or 'ignored' (its time ran out on
+    screen, which is no answer). {'archived': how many go, 'offer': whether to offer doing it every time}: 0 when something
+    came up in the meantime."""
     asked = db.execute("SELECT * FROM mail_archives WHERE decision_id=? AND status='asked'", (decision_id,)).fetchall()
     if not asked:
         return {'archived': 0, 'offer': False}
     kept, count = prefs(db), 0
     for row in asked:
-        why = yes and (None if _still_done(db, row['id']) else 'reopened') or yes and unfinished(store, db, row['event_id'], row['suggestion_id'])
-        _put(db, row['id'], 'declined' if not yes else 'kept' if why else 'queued', stamp, error=why or None)
-        count += bool(yes and not why)
-    if not yes:
-        noes = int(kept.get('noes') or 0) + 1
-        quiet = noes >= QUIET_AFTER
-        _set(db, noes=None if quiet else noes, quiet_until=(dt.datetime.fromisoformat(stamp) + QUIET).isoformat() if quiet else None)
+        why = said == 'yes' and ((None if _still_done(db, row['id']) else 'reopened') or unfinished(store, db, row['event_id'], row['suggestion_id'])) or None
+        _put(db, row['id'], 'declined' if said == 'no' else 'ignored' if said != 'yes' else 'kept' if why else 'queued', stamp, error=why)
+        if why:  # the answer itself says so
+            db.execute('UPDATE mail_archives SET told=1 WHERE id=?', (row['id'],))
+        count += said == 'yes' and not why
+    if said != 'yes':
+        key, most = ('noes', QUIET_AFTER) if said == 'no' else ('ignored', IGNORED_AFTER)
+        times = int(kept.get(key) or 0) + 1
+        if times >= most:
+            _set(db, noes=None, ignored=None, quiet_until=(dt.datetime.fromisoformat(stamp) + QUIET).isoformat())
+        else:
+            _set(db, **{'ignored': None, key: times})  # a no is an answer: it ends a row of ignored ones, not the other way
         return {'archived': 0, 'offer': False}
     yeses = int(kept.get('yeses') or 0) + 1
     offer = yeses >= OFFER_AFTER and not kept.get('offered_at') and when(kept) == 'ask'
-    _set(db, yeses=yeses, noes=None, **({'offered_at': stamp} if offer else {}))
+    _set(db, yeses=yeses, noes=None, ignored=None, **({'offered_at': stamp} if offer else {}))
     return {'archived': count, 'offer': offer}
+
+
+def stays(db, stamp):
+    """The to-do of a conversation that stayed in the inbox after the dashboard said Done and archived, to say once, or None."""
+    since = (dt.datetime.fromisoformat(stamp) - TELL).isoformat()
+    row = db.execute("SELECT id,suggestion_id FROM mail_archives WHERE told=0 AND updated_at>=? AND error IN ('todo','promise','reply','message') "
+                     "AND status IN ('kept','taken_back','restore','restored') ORDER BY updated_at LIMIT 1", (since,)).fetchone()
+    return dict(row) if row else None
+
+
+def told(db, row_id):
+    """Whether this press of the message was the first: one dashboard says it, not each open one."""
+    return db.execute('UPDATE mail_archives SET told=1 WHERE id=? AND told=0', (row_id,)).rowcount == 1
 
 
 def _still_done(db, choice_id):
@@ -226,7 +249,8 @@ def _still_done(db, choice_id):
 
 def ended(db, choice_id, why, stamp):
     """The conversation's Done ended (inbox_state.end). One that hasn't moved stays; Undo and Reopen bring back one that did."""
-    db.execute("UPDATE mail_archives SET status='taken_back',updated_at=? WHERE id=? AND status IN ('asked','queued')", (stamp, choice_id))
+    db.execute("UPDATE mail_archives SET status='taken_back',error=CASE WHEN status='queued' THEN ? END,updated_at=? WHERE id=? AND status IN ('asked','queued')",
+               ('message' if why == 'incoming' else why, stamp, choice_id))  # 'todo': a new one opened in it
     if why in ('undo', 'reopen'):
         db.execute("UPDATE mail_archives SET status='restore',attempts=0,retry_at=NULL,updated_at=? WHERE id=? "
                    "AND status IN ('moving','archived','failed') AND moved IS NOT NULL", (stamp, choice_id))
@@ -250,7 +274,12 @@ def lapse(db, stamp):
     db.execute("UPDATE mail_archives SET status='lapsed',updated_at=? WHERE status='asked' AND created_at<?", (stamp, before))
 
 
-def begin(store, db, row, ids, messages, stamp):
+def moved(row):
+    """{message id: the mailbox's version of it before the first try}, or None before one."""
+    return json.loads(row['moved']) if row['moved'] else None
+
+
+def begin(store, db, row, marks, messages, stamp):
     """In one transaction, right before the move: may it still go, and if so, what moves is kept. False when it may not."""
     if not _still_done(db, row['id']):
         why = 'reopened'
@@ -259,9 +288,8 @@ def begin(store, db, row, ids, messages, stamp):
     if why:
         stay(db, row['id'], why, stamp)
         return False
-    moved = sorted({*json.loads(row['moved'] or '[]'), *ids})
     return db.execute("UPDATE mail_archives SET status='moving',moved=?,error=NULL,updated_at=? WHERE id=? AND status IN ('queued','moving')",
-                      (json.dumps(moved), stamp, row['id'])).rowcount == 1
+                      (json.dumps(moved(row) or marks, sort_keys=True), stamp, row['id'])).rowcount == 1
 
 
 def stay(db, row_id, why, stamp):

@@ -38,7 +38,7 @@ class Gmail:
         for e in events:
             at = int(dt.datetime.fromisoformat(e['occurred_at']).timestamp() * 1000)
             self.threads.setdefault(e['metadata']['thread_id'], []).append(
-                {'id': e['source_id'], 'internalDate': str(at), 'labelIds': list(e['metadata']['labels'])})
+                {'id': e['source_id'], 'internalDate': str(at), 'labelIds': list(e['metadata']['labels']), 'historyId': '1'})
 
     def thread(self, account, thread_id):
         found = json.loads(json.dumps({'messages': self.threads[thread_id]}))
@@ -53,6 +53,7 @@ class Gmail:
         if how != 'before':
             message = next(m for t in self.threads.values() for m in t if m['id'] == params['id'])
             message['labelIds'] = [x for x in message['labelIds'] if x not in body.get('removeLabelIds', ())] + body.get('addLabelIds', [])
+            message['historyId'] = str(int(message['historyId']) + 1)
         if how:
             raise RuntimeError(f'{method} failed')
 
@@ -85,8 +86,8 @@ class Base(unittest.TestCase):
     def finish(self, todo, source='dashboard'):
         return self.store.decide(todo, 'complete', '', f'done-{todo}', source).get('archive')
 
-    def answer(self, said, yes=True):
-        return self.app.archive_action('archive_answer', {'decision_id': said['ask'], 'yes': yes}, True)
+    def answer(self, said, how='yes'):
+        return self.app.archive_action('archive_answer', {'decision_id': said['ask'], 'said': how}, True)
 
     def rows(self, thread=None):
         with self.store.connect() as db:
@@ -130,7 +131,7 @@ class Asking(Base):
             self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (todo,)).fetchone()[0], 'pending')
 
     def test_only_the_owner_answers(self):
-        for name in ('archive_answer', 'archive_setting'):
+        for name in ('archive_answer', 'archive_setting', 'archive_told'):
             with self.assertRaises(OwnerError):
                 self.app.archive_action(name, {'when': 'always'}, False)
 
@@ -147,15 +148,27 @@ class Asking(Base):
     def test_two_noes_in_a_row_are_quiet_for_30_days(self):
         def ask(n):
             return self.finish(self.todo(self.letter(f'n{n}')))
-        self.answer(ask(0), yes=False)
+        self.answer(ask(0), 'no')
         self.answer(ask(1))
-        self.answer(ask(2), yes=False)  # a yes between them: not in a row
-        self.answer(ask(3), yes=False)
+        self.answer(ask(2), 'no')  # a yes between them: not in a row
+        self.answer(ask(3), 'no')
         self.assertIsNone(ask(4))
         self.clock.move(days=29)
         self.assertIsNone(ask(5))
         self.clock.move(days=2)
         self.assertTrue(ask(6))
+
+    def test_a_question_whose_time_ran_out_is_no_answer(self):
+        def ask(n):
+            return self.finish(self.todo(self.letter(f'i{n}')))
+        for n in range(4):
+            self.answer(ask(n), 'ignored')
+        self.answer(ask(4), 'no')  # one no, and the ignored ones start again
+        for n in range(5, 10):
+            self.answer(ask(n), 'ignored')
+        self.assertIsNone(ask(10))
+        self.clock.move(days=31)
+        self.assertTrue(ask(11))
 
     def test_telegram_asks_nothing_and_an_unseen_question_lapses(self):
         self.assertIsNone(self.finish(self.todo(self.letter('tg')), 'telegram'))
@@ -251,9 +264,26 @@ class Outstanding(Base):
             with self.subTest(labels):
                 event, todo = self.conversation()
                 self.answer(self.finish(todo))
-                self.box.threads[f't{event}'].append({'id': f'unknown{event}', 'internalDate': at, 'labelIds': labels})
+                self.box.threads[f't{event}'].append({'id': f'unknown{event}', 'historyId': '1', 'internalDate': at, 'labelIds': labels})
                 self.app.archive_step(self.box)
                 self.assertEqual((self.box.writes, self.status(f't{event}')), ([], 'kept'))
+
+    def test_a_late_refusal_is_said_once(self):
+        event, todo = self.conversation()
+        self.answer(self.finish(todo))
+        self.assertIsNone(self.app.archive_stays())
+        self.newer(event)  # ends the Done itself
+        said = self.app.archive_stays()
+        self.assertEqual((said['suggestion_id'], self.status(f't{event}')), (todo, 'taken_back'))
+        self.app.archive_action('archive_told', {'id': said['id']}, True)
+        event, todo = self.conversation()
+        self.answer(self.finish(todo))
+        self.promise(event)
+        self.app.archive_step(self.box)
+        said = self.app.archive_stays()
+        self.assertEqual(said['suggestion_id'], todo)
+        self.assertEqual([self.app.archive_action('archive_told', {'id': said['id']}, True)['say'] for _ in range(2)], [True, False])
+        self.assertIsNone(self.app.archive_stays())
 
     def test_a_newer_message_that_was_read_and_checked_is_no_reason(self):
         event, todo = self.conversation()
@@ -269,7 +299,7 @@ class Outstanding(Base):
         write = self.box.write
 
         def meanwhile(*args):
-            self.box.threads[f't{event}'].append({'id': 'just-in', 'internalDate': '9' * 13, 'labelIds': ['INBOX', 'UNREAD']})
+            self.box.threads[f't{event}'].append({'id': 'just-in', 'historyId': '1', 'internalDate': '9' * 13, 'labelIds': ['INBOX', 'UNREAD']})
             write(*args)
         self.box.write = meanwhile
         self.app.archive_step(self.box)
@@ -311,6 +341,20 @@ class Unclear(Base):
         self.app.archive_step(self.box)
         self.app.archive_step(self.box)
         self.assertEqual((self.status('t'), len(self.box.inbox('t'))), ('restored', 3))
+
+    def test_one_the_owner_put_back_stays(self):
+        self.begin('after')  # the first landed, its answer didn't come back; the second never went
+        message = self.box.threads['t'][0]
+        message['labelIds'], message['historyId'] = ['INBOX'], '3'
+        self.assertEqual((self.again(), self.status('t')), (0, 'restore'))
+        self.app.archive_step(self.box)
+        self.assertEqual((len(self.box.inbox('t')), self.status('t'), self.app.archive_stays()), (2, 'restored', None))
+
+    def test_one_that_cannot_be_told_stays(self):
+        self.begin('before')
+        for message in self.box.threads['t']:
+            del message['historyId']
+        self.assertEqual((self.again(), len(self.box.inbox('t'))), (0, 2))
 
     def test_undo_while_unclear_brings_it_back(self):
         todo = self.begin('after')
@@ -365,7 +409,7 @@ class Outlook(test_ms_graph.Base):
         # Graph takes a well-known folder's name as the destination; the stand-in keeps what it was given
         before, kept = self.where(), []
         self.assertTrue(self.mailbox.allowed())
-        said = mail_archive.archive(self.mailbox, 'conv-9', lambda messages: None, lambda ids: kept.extend(ids) or True)
+        said = mail_archive.archive(self.mailbox, 'conv-9', lambda messages: None, lambda marks: kept.extend(marks) or True)
         self.assertEqual((said, sorted(kept)), ('archived', ['in1', 'in2']))
         self.assertEqual({k: v.removeprefix('f-') for k, v in self.where().items()},
                          {'in1': 'archive', 'in2': 'archive', 'mine': before['mine'].removeprefix('f-'), 'old': 'other'})

@@ -11,17 +11,18 @@ const raw=await dashboardPage(process.env.DASHBOARD_PAGE||undefined);
 const CSRF='c'.repeat(64),SCOPE='a1'.repeat(16),iso=new Date().toISOString();
 const id=n=>String(n).repeat(16),titles=['Send Robin the signed quote','Confirm the venue with Sam','Answer Alex about the invoice','Pick a date for the review'];
 const card=n=>({id:id(n),title:titles[(n-1)%4],body:'Robin asked for it by Friday.',status:'pending',scope:'work',created_at:iso,event_ids:[n]});
-let cards=[],when='ask',archive=null,offer=false,archived=1,sent=[];
+let stays=null,cards=[],when='ask',archive=null,offer=false,archived=1,sent=[];
 const page=()=>raw.replace('__CSRF__','').replaceAll('__UI_VERSION__','v1').replace('__BASE__','/').replace('__CACHE_SCOPE__',SCOPE);
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(page());return}
  if(url.pathname==='/api/session'){res.end(JSON.stringify({csrf:CSRF,cache_scope:SCOPE}));return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:cards,archive_on_done:when,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_runs:[],connectors:[],fleet:{on:false},ui_version:'v1'}));return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:cards,archive_on_done:when,archive_stays:stays,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_runs:[],connectors:[],fleet:{on:false},ui_version:'v1'}));return}
  if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body||'{}');
   if(action==='decide'){const status={complete:'completed',undo:'pending'}[args.choice];sent.push([args.choice,args.suggestion_id]);
    cards=cards.map(c=>c.id===args.suggestion_id?{...c,status}:c);
    res.end(JSON.stringify({status,...(args.choice==='complete'&&archive?{archive:archive==='ask'?{ask:args.decision_id}:{always:true}}:{})}));return}
-  if(action==='archive_answer'){sent.push(['answer',args.yes]);res.end(JSON.stringify({archived:args.yes?archived:0,offer:args.yes&&offer}));return}
+  if(action==='archive_answer'){sent.push(['answer',args.said]);const yes=args.said==='yes';res.end(JSON.stringify({archived:yes?archived:0,offer:yes&&offer}));return}
+  if(action==='archive_told'){sent.push(['told',args.id]);const say=!!stays;stays=null;res.end(JSON.stringify({say}));return}
   if(action==='archive_setting'){sent.push(['when',args.when]);when=args.when;res.end(JSON.stringify({archive_on_done:when}));return}
   res.end('{"ok":true}');return}
  res.end(url.pathname==='/api/events'?'[]':'{}')});
@@ -45,7 +46,7 @@ const run=async(width,theme)=>{
  // The question, and Archive
  await done(1);await says('Done. Archive the email too? Archive Undo');await fits();await shot('1-question');
  await toast.getByRole('button',{name:'Archive',exact:true}).click();await says('Done and archived. Undo');await shot('2-archived');
- assert.deepEqual(sent,[['complete',id(1)],['answer',true]]);
+ assert.deepEqual(sent,[['complete',id(1)],['answer','yes']]);
  await toast.getByRole('button',{name:'Undo'}).click();await tab.waitForFunction(x=>state.suggestions.find(s=>s.id===x).status==='pending',id(1));
  assert.deepEqual(sent.at(-1),['undo',id(1)]);
 
@@ -67,7 +68,14 @@ const run=async(width,theme)=>{
  await done(7);await says('Done. Archive the email too? Archive Undo');await still();
  const no=tab.waitForResponse(r=>(r.request().postData()||'').includes('archive_answer')),b=await toast.boundingBox();await tab.mouse.move(b.x+12,b.y+b.height/2);await tab.mouse.down();await tab.mouse.move(b.x+12+b.width*.6,b.y+b.height/2,{steps:6});await tab.mouse.up();
  await no;
- assert.deepEqual(sent.filter(x=>x[0]==='answer'),[['answer',false]]);
+ assert.deepEqual(sent.filter(x=>x[0]==='answer'),[['answer','no']]);
+
+ // Its time ran out: ignored, not a no
+ sent=[];cards=[1,2,3,4,5,6,7].map(card);await tab.evaluate(()=>refresh());await done(6);await says('Done. Archive the email too? Archive Undo');
+ const over=tab.waitForResponse(r=>(r.request().postData()||'').includes('archive_answer'),{timeout:25000});await tab.mouse.move(2,2);await over;assert.deepEqual(sent.at(-1),['answer','ignored']);
+
+ // One that stayed after Done and archived: said once
+ sent=[];stays={id:'x1',suggestion_id:id(6)};await tab.evaluate(()=>refresh());await says('It stays in your inbox: something in it is still open. Undo');assert.deepEqual(sent,[['told','x1']]);
 
  // Settings, General
  await tab.evaluate(()=>{location.hash='#settings/general'});const pick=tab.locator('#archive-when');await pick.waitFor();assert.equal(await pick.inputValue(),'always');

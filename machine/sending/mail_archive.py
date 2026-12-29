@@ -3,7 +3,9 @@ Two functions, archive and restore, on a Box (box): whoever calls says when a co
 moves before it does (`keep`). Neither decides anything about to-dos: machine/store/archive_on_done.py does.
 
 - Only the messages that were read and are in the inbox move, one by one: one that comes in meanwhile stays there.
-- Both read the mailbox first, so calling again after a move with an unknown result moves only what is still to move.
+- After a move with an unknown result, the caller passes what it kept (`before`): only a message that is still in the inbox
+  and that nobody touched since (its `mark`, the mailbox's own version of it) is moved then. One that was put back, or that
+  can't be told, stays, and archive says PUT_BACK.
 - An error is raised as it is: some of the messages may have moved. The caller calls again later, or restores.
 
 IMAP mailboxes are never written to."""
@@ -12,10 +14,10 @@ import collections
 from machine.sending.outlook_snooze import OutlookSnooze, outlook
 from machine.sources import ms_graph
 
-# at: a number that sorts by time. put_away: archived, not in the inbox, the trash, spam or a folder of the owner's.
-Message = collections.namedtuple('Message', 'id at inbox put_away sent draft unread gone')
+# mark: the mailbox's version of the message, another one after any change ('' when it gives none). at: a number that sorts by time. put_away: archived, not in the inbox, the trash, spam or a folder of the owner's.
+Message = collections.namedtuple('Message', 'id at inbox put_away sent draft unread gone mark')
 
-ARCHIVED, NOT_IN_INBOX, STOPPED, RESTORED = 'archived', 'not_in_inbox', 'stopped', 'restored'
+ARCHIVED, NOT_IN_INBOX, STOPPED, PUT_BACK, RESTORED = 'archived', 'not_in_inbox', 'stopped', 'put_back', 'restored'
 
 
 def can_move(account):
@@ -29,19 +31,21 @@ def box(mover, account_id):
     return (OutlookBox if outlook(account) else GmailBox)(mover, account)
 
 
-def archive(mailbox, thread_id, may, keep):
+def archive(mailbox, thread_id, may, keep, before=None):
     """Move a conversation out of the inbox. may(messages): why it has to stay, or None, asked with what the mailbox holds now.
-    keep(ids): keeps the ids about to move, and False when it is off after all. Returns ARCHIVED, NOT_IN_INBOX, STOPPED or
-    may's answer."""
+    keep(marks): keeps {id: mark} of the messages about to move, and False when it is off after all. before: what keep got in
+    an earlier try with an unknown result. Returns ARCHIVED, NOT_IN_INBOX, STOPPED, PUT_BACK or may's answer."""
     messages = mailbox.messages(thread_id)
     if why := may(messages):
         return why
-    ids = [m.id for m in messages if m.inbox]
-    if not ids:
+    here = {m.id: m.mark for m in messages if m.inbox}
+    if not here:
         return NOT_IN_INBOX
-    if not keep(ids):
+    if not keep(here):
         return STOPPED
-    for message_id in ids:
+    if before is not None and any(not mark or before.get(i) != mark for i, mark in here.items()):
+        return PUT_BACK
+    for message_id in here:
         mailbox.put_away(message_id)
     return ARCHIVED
 
@@ -67,7 +71,7 @@ class GmailBox:
             labels = set(m.get('labelIds') or ())
             gone = bool(labels & {'TRASH', 'SPAM'})
             out.append(Message(m['id'], int(m.get('internalDate') or 0), 'INBOX' in labels, not gone and 'INBOX' not in labels,
-                               'SENT' in labels, 'DRAFT' in labels, 'UNREAD' in labels, gone))
+                               'SENT' in labels, 'DRAFT' in labels, 'UNREAD' in labels, gone, str(m.get('historyId') or '')))
         return out
 
     def _labels(self, message_id, body):
@@ -92,11 +96,11 @@ class OutlookBox:
         known = ms_graph.folders(config, credential, self.account)
         archive_id = self.graph.call(self.account, 'folders.get', {'id': 'archive', '$select': 'id'})['id']
         out = []
-        for m in ms_graph.conversation_messages(config, credential, self.account, thread_id, fields='isRead,isDraft'):
+        for m in ms_graph.conversation_messages(config, credential, self.account, thread_id, fields='isRead,isDraft,changeKey'):
             folder, at = m.get('parentFolderId'), m.get('receivedDateTime')
             out.append(Message(m['id'], ms_graph._stamp(at).timestamp() if at else 0, folder == known.get('inbox'), folder == archive_id,
                                folder == known.get('sentitems'), bool(m.get('isDraft')), not m.get('isRead'),
-                               folder in (known.get('deleteditems'), known.get('junkemail'))))
+                               folder in (known.get('deleteditems'), known.get('junkemail')), str(m.get('changeKey') or '')))
         return out
 
     def _move(self, message_id, folder):

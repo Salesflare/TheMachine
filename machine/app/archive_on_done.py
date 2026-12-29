@@ -18,10 +18,11 @@ LOOK_EVERY = 3600  # seconds between looks at what the mail accounts' sign-ins a
 
 class ArchiveOnDoneApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
-    ACTIONS = {'archive_answer': 'archive_action', 'archive_setting': 'archive_action'}
+    ACTIONS = {'archive_answer': 'archive_action', 'archive_setting': 'archive_action', 'archive_told': 'archive_action'}
 
     def archive_action(self, name, args, owner_dashboard=False):
-        """archive_answer: Archive (yes) or not, for one Mark done by its decision_id. archive_setting: Ask, Always or Never."""
+        """archive_answer: yes, no or ignored, for one Mark done by its decision_id. archive_setting: Ask, Always or Never.
+        archive_told: the dashboard is about to say that one stayed in the inbox."""
         if not owner_dashboard:
             raise OwnerError('Only the owner decides this, on the dashboard')
         if not kept.on(self.config):
@@ -31,7 +32,12 @@ class ArchiveOnDoneApp:
             if name == 'archive_setting':
                 kept.choose(db, args.get('when'))
                 return {'archive_on_done': args['when']}
-            return kept.answer(self.store, db, str(args.get('decision_id') or ''), args.get('yes') is True, timeutil.now())
+            if name == 'archive_told':
+                return {'say': kept.told(db, str(args.get('id') or ''))}
+            said = args.get('said')
+            if said not in ('yes', 'no', 'ignored'):
+                raise ValueError('Unknown answer')
+            return kept.answer(self.store, db, str(args.get('decision_id') or ''), said, timeutil.now())
 
     def archive_when(self):
         """What Settings shows: ask, always or never; None where no connected mailbox can be archived in."""
@@ -41,6 +47,13 @@ class ArchiveOnDoneApp:
             prefs = kept.prefs(db)
         ids = {a['id'] for a in self.config['accounts']}
         return kept.when(prefs) if ids & set(kept.accounts(prefs)) else None
+
+    def archive_stays(self):
+        """A conversation that stayed in the inbox after all, for the dashboard to say once."""
+        if not kept.on(self.config):
+            return None
+        with self.store.connect() as db:
+            return kept.stays(db, timeutil.now())
 
     def archive_accounts(self, mover):
         """Once an hour, and after an account is added or removed: which mailboxes may be archived in. Kept, so Mark done never waits for it."""
@@ -80,7 +93,7 @@ class ArchiveOnDoneApp:
         try:
             mailbox = mail_archive.box(mover, row['account_id'])
             if row['status'] == 'restore':
-                status = mail_archive.restore(mailbox, row['thread_id'], set(json.loads(row['moved'] or '[]')))
+                status = mail_archive.restore(mailbox, row['thread_id'], set(kept.moved(row) or ()))
             else:
                 status = self.archive_move(mailbox, row)
         except Exception as error:  # noqa: BLE001 - some of it may have moved: read again later, never repeated blindly
@@ -102,12 +115,12 @@ class ArchiveOnDoneApp:
                 return None
             return 'no_permission'
 
-        def keep(ids):
+        def keep(marks):
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                return kept.begin(self.store, db, row, ids, seen, timeutil.now())
+                return kept.begin(self.store, db, row, marks, seen, timeutil.now())
 
-        said = mail_archive.archive(mailbox, row['thread_id'], may, keep)
+        said = mail_archive.archive(mailbox, row['thread_id'], may, keep, kept.moved(row))
         if said == mail_archive.ARCHIVED or said == mail_archive.NOT_IN_INBOX and row['moved']:  # the earlier try did move it
             return 'archived'
         if said != mail_archive.STOPPED:
