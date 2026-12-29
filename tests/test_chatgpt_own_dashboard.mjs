@@ -97,7 +97,7 @@ try{
   const shot=async n=>{if(process.env.SHOT_DIR){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:`${process.env.SHOT_DIR}/setup-${n}-${tag}-${colorScheme}.png`,animations:'disabled'})}};
   const back=async()=>{await page.getByText('Setup',{exact:true}).waitFor({timeout:15000});assert.deepEqual(hops.splice(0),['to=ai'])},open=async()=>{await page.goto('about:blank');await page.goto(link);await sheet.waitFor()};
   own={...OUT,start:true};posts.length=0;ready=false;await page.goto(link);await press('Open in The Machine’s app').waitFor();
-  assert.equal(await sheet.getByRole('heading',{name:'Sign in to ChatGPT'}).count(),1);await sheet.locator('.asu-bar li').nth(3).waitFor();assert.deepEqual(await sheet.locator('.asu-bar li').evaluateAll(l=>l.map(x=>x.className)),['done','done','done','now']);
+  assert.equal(await sheet.getByRole('heading',{name:'Sign in with ChatGPT'}).count(),1);await sheet.locator('.asu-bar li').nth(3).waitFor();assert.deepEqual(await sheet.locator('.asu-bar li').evaluateAll(l=>l.map(x=>x.className)),['done','done','done','now']);
   const box=await sheet.boundingBox();assert.deepEqual([box.x,box.y,box.height],[0,0,height]);assert.ok(await sheet.evaluate(e=>e.scrollWidth<=e.clientWidth),'no sideways scroll');
   assert.equal(await sheet.locator('button.primary').count(),1);assert.equal(await press('Not now').count(),0);await shot('1-start');
   await press('Open in The Machine’s app').click();await sheet.getByText('Go on in the app.').waitFor();await shot('2-in-the-app');
