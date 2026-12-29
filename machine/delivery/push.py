@@ -14,6 +14,7 @@ from machine.agents import jobs as agent_jobs
 from machine.fleet import core as fleet
 import i18n
 from machine.briefings import writer as meeting_writer
+from machine.browser import signin_words
 from machine.cards import NOT_FOR_OWNER_SQL, NUDGE, ask_question, back_to_chase, needs_owner, plain, still_line
 from machine.config import LOG, ROOT, WORKSPACE
 from machine.delivery import desk
@@ -195,7 +196,7 @@ def push_notify(store, config, row, sender=None):
         needs = ready and row.get('needs_owner')  # nothing ready, only a need of the owner's: that is the body
         # one key per lead, so the dashboard never reads a bare "{}: {}" into other text; no lead: the title alone
         payload = {'title': (i18n.t(lead + ': {}', row['title']) if lead else row['title']) if text else i18n.t(lead or 'To-do'),
-                   'body': plain(needs or strip_result_links(row['body']) if ready else row.get('preparation_reason') or '') if text else '',
+                   'body': plain(needs or strip_result_links(row['body']) if ready else stop_line(row)) if text else '',
                    'url': signin or notify.todo_link(root, row['id'])}  # the to-do in the list, not its chat
         # The mobile app's own line, short (it asks this Machine for it: notify.app_line), and ready or needs-you
         payload['_line'] = (notify.app_line_text(lead + ': {}', row['title']) if lead else notify.clip(row['title'], notify.APP_LINE)) if text else i18n.t(lead or 'To-do')
@@ -511,7 +512,7 @@ def app_notice(store, config, tag, kind=None, version=1, shared_labels=False):
             return {'gone': True}
         blocked = row.get('preparation_status') == 'blocked'
         browser = (store.suggestion_result(row, db).get('preparation_browser') or {}) if blocked else {}
-        row['needs_owner'] = needs_owner(row, db)
+        row['needs_owner'], row['preparation_browser'] = needs_owner(row, db), browser
         ready_lead = result_lead(db, row)
         notes_of = notes_ready(db, row)
     if row.get('preparation_status') == agent_jobs.WORKING:  # a job handed off after a stuck run is on it: not Stuck
@@ -557,11 +558,16 @@ def app_notice(store, config, tag, kind=None, version=1, shared_labels=False):
             'events': events}
 
 
+def stop_line(row):
+    """Why a to-do's run stopped: the site that wants the owner's sign-in, else the run's own blocker."""
+    return signin_words(row, i18n.t('I carry on by myself once you’re in.')) or row.get('preparation_reason') or ''
+
+
 def app_next_step(row, blocked=False):
     """The next step of a to-do in one line: what it needs from the owner, the draft waiting for their OK ("Reply to
     Sam: confirm Tuesday 10:00"), or what it is about."""
     if blocked:
-        return plain(row.get('preparation_reason') or '')
+        return plain(stop_line(row))
     try:
         outcome = json.loads(row.get('outcome') or '{}') or {}
     except (TypeError, ValueError):

@@ -11,7 +11,7 @@ import time
 from connectors import shop as shop_connector
 import i18n
 from machine import chat_files, feature_flags, kinds, locale_prefs, openclaw_cli
-from machine.admin import by_hand, find, late, lines, manuals, own, pace, page, papers, rows, same, second, shop, sieve, subs
+from machine.admin import by_hand, find, late, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs
 from machine.app import sent_files
 from machine.config import LOG
 from machine.learning import memory_use
@@ -179,13 +179,18 @@ class AdminApp:
             with self.store.connect() as db:
                 second.begin(db, stamp)
                 same.begin(db)
+                names.begin(db)
             self.admin_look(stamp, sieve.BATCH, held=not fast)  # on their own plan admin_rounds looks at the older mail, once the last two months are read
             with self.store.connect() as db:
                 left, listed = pace.look(db, self.admin_since(stamp)), subs.before(db)  # before the write lock
+                moved = papers.aside(db) if papers.state(db, 'day') != today else ()
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 sieve.stop(db, stamp)
                 same.left(db)
+                for ids, off in zip(moved, ('mail', None)):
+                    if ids:
+                        papers.note(db, ids, {'off': off})
                 self.admin_day(db, today, listed)
                 while lines.fill(db):  # once, after the update that brought the page
                     pass
@@ -193,6 +198,7 @@ class AdminApp:
                 pace.note(db, stamp, held and left, fast, paused=waits)
             self.admin_settle(today, SETTLE_SECONDS)
             self.admin_late(today)
+            self.admin_rates(today)
             if self.admin_shop_due(today):
                 return False
             self.admin_reads_on = fast and held
@@ -203,7 +209,7 @@ class AdminApp:
                 self._admin_thread.start()
                 return True
             with self.store.connect() as db:
-                reads = same.waits(db) or papers.waiting(db) and (papers.room(db, stamp) or papers.room(db, stamp, 0, 'asks', sieve.ASKS_DAY))
+                reads = same.waits(db) or names.waits(db, stamp) or papers.waiting(db) and (papers.room(db, stamp) or papers.room(db, stamp, 0, 'asks', sieve.ASKS_DAY))
             if not reads:
                 return self.admin_second()
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:  # the next round goes on from the same place
@@ -256,6 +262,53 @@ class AdminApp:
         LOG.info('admin same pairs=%d one=%d', len(pairs), n)
         self.admin_settle(now()[:10])
         return bool(reply)
+
+    def admin_names_ask(self):
+        """The question about what lines are called and whether they belong there (names.py), one call. True when it was answered."""
+        from machine.help import chat as help_chat
+        with self.store.connect() as db:
+            lines, given, gone = names.asking(db) if names.waits(db, now()) else ([], [], [])
+        if not lines and not gone:
+            return False
+        text, used, reply = names.question(lines, given), [], None
+        tokens = papers.tokens_of(text) + names.ANSWER
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if not names.reserve(db, now(), lines, gone, tokens):
+                return False
+        try:
+            reply = self.admin_ask(text, used)
+        except help_chat.Unavailable:
+            LOG.info('admin names: no model now')
+        except (OSError, ValueError, TypeError) as error:
+            LOG.warning('admin names error=%s', type(error).__name__)
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            n = names.answered(db, lines, given, reply, tokens, used)
+        LOG.info('admin names lines=%d answered=%d', len(lines), n)
+        self.admin_settle(local_day_text(now()))
+        return bool(reply)
+
+    def admin_rates(self, today):
+        """The day's exchange rates, in a thread of its own, when a total needs them (rates.py)."""
+        with self.store.connect() as db:
+            need = papers.state(db, 'rates-day') != today and subs.currencies(db, today)
+        if need and len(need) > 1:
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                go = rates.due(db, today, need)
+            if go:
+                threading.Thread(target=self.admin_rates_get, name='admin-rates', daemon=True).start()
+
+    def admin_rates_get(self):
+        try:
+            found = rates.parse(getattr(self, 'admin_rates_text', rates.fetch)())  # tests: their own list
+        except OSError as error:
+            return LOG.info('admin rates error=%s', type(error).__name__)
+        if found:
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                rates.keep(db, found)
 
     def admin_shop_due(self, today):
         """Once a day, only while a Personal purchase may still have to come: Shop is asked for the orders since that one, in
@@ -359,6 +412,7 @@ class AdminApp:
         """The slow pace: the first question when mail waits for it, then one call over the newest mails to read, and their rows
         worked out. Returns how many papers it kept."""
         self.admin_same_ask()
+        self.admin_names_ask()
         self.admin_question()
         stamp = now()
         with self.store.connect() as db:

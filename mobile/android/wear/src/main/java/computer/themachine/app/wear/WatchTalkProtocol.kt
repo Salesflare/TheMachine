@@ -40,6 +40,12 @@ object WatchTalkProtocol {
     const val TYPE_PING: Byte = 4
     const val TYPE_PONG: Byte = 5
 
+    /** Sound as Opus (OpusVoice), and "it is here" for a packet that asked ([FLAG_ASKS]) with that packet's time: only once both sides said
+     * they know them (link in the watch's start, "link" from the phone). */
+    const val TYPE_AUDIO_SMALL: Byte = 6
+    const val TYPE_HERE: Byte = 7
+    const val FLAG_ASKS: Byte = 1
+
     const val MAX_AUDIO_PAYLOAD_BYTES = 4096
     const val MAX_CONTROL_PAYLOAD_BYTES = 16_384
 
@@ -56,7 +62,10 @@ object WatchTalkProtocol {
         val seq: Int,
         val timestampMs: Int,
         val payload: ByteArray,
+        val flags: Byte = 0,
     ) {
+        val asks: Boolean get() = flags.toInt() and FLAG_ASKS.toInt() != 0
+
         fun jsonText(): String = String(payload, StandardCharsets.UTF_8)
 
         override fun equals(other: Any?): Boolean {
@@ -83,13 +92,13 @@ object WatchTalkProtocol {
     }
 
     fun maxPayloadFor(type: Byte): Int = when (type) {
-        TYPE_AUDIO_PCM16 -> MAX_AUDIO_PAYLOAD_BYTES
+        TYPE_AUDIO_PCM16, TYPE_AUDIO_SMALL -> MAX_AUDIO_PAYLOAD_BYTES
         TYPE_CONTROL_JSON -> MAX_CONTROL_PAYLOAD_BYTES
-        TYPE_CLEAR_AUDIO, TYPE_PING, TYPE_PONG -> 0
+        TYPE_CLEAR_AUDIO, TYPE_PING, TYPE_PONG, TYPE_HERE -> 0
         else -> -1
     }
 
-    fun encodeFrame(type: Byte, seq: Int, timestampMs: Int, payload: ByteArray = EMPTY): ByteArray {
+    fun encodeFrame(type: Byte, seq: Int, timestampMs: Int, payload: ByteArray = EMPTY, asks: Boolean = false): ByteArray {
         val max = maxPayloadFor(type)
         require(max >= 0) { "Unknown frame type" }
         require(payload.size <= max) { "Frame payload exceeds limit" }
@@ -98,7 +107,7 @@ object WatchTalkProtocol {
         buf.put(MAGIC_0)
         buf.put(MAGIC_1)
         buf.put(type)
-        buf.put(0)
+        buf.put(if (asks) FLAG_ASKS else 0)
         buf.putShort((seq and 0xFFFF).toShort())
         buf.putInt(timestampMs)
         buf.putShort((payload.size and 0xFFFF).toShort())
@@ -106,8 +115,8 @@ object WatchTalkProtocol {
         return out
     }
 
-    fun writeFrame(out: OutputStream, type: Byte, seq: Int, timestampMs: Int, payload: ByteArray = EMPTY) {
-        out.write(encodeFrame(type, seq, timestampMs, payload))
+    fun writeFrame(out: OutputStream, type: Byte, seq: Int, timestampMs: Int, payload: ByteArray = EMPTY, asks: Boolean = false) {
+        out.write(encodeFrame(type, seq, timestampMs, payload, asks))
         out.flush()
     }
 
@@ -127,7 +136,7 @@ object WatchTalkProtocol {
         val buf = ByteBuffer.wrap(header).order(ByteOrder.BIG_ENDIAN)
         buf.position(2)
         val type = buf.get()
-        buf.get()
+        val flags = buf.get()
         val seq = buf.short.toInt() and 0xFFFF
         val ts = buf.int
         val length = buf.short.toInt() and 0xFFFF
@@ -135,7 +144,7 @@ object WatchTalkProtocol {
         if (max < 0) throw IllegalArgumentException("Unknown frame type")
         if (length > max) throw IllegalArgumentException("Frame payload too large")
         val payload = if (length == 0) EMPTY else ByteArray(length).also { readFully(input, it, 0, length) }
-        return TalkFrame(type = type, seq = seq, timestampMs = ts, payload = payload)
+        return TalkFrame(type = type, seq = seq, timestampMs = ts, payload = payload, flags = flags)
     }
 
     private fun readFully(input: InputStream, dest: ByteArray, offset: Int, length: Int) {

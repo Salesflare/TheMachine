@@ -196,11 +196,11 @@ class HandledElsewhere(unittest.TestCase):
         self.assertEqual(self.asked(), set())
 
     def test_a_read_since_the_start_counts_only_for_a_run_that_is_not_long(self):
-        for since, held in ((500, False), (700, True)):
+        for since, held in ((500, False), (1000, True)):
             sid, app = self.card(), self.app()
             app.handled_ask(sid, 'job1')
             app._handled_waits['start:job:job1'] -= since
-            self.commit([], trio_scan=time.time() - since + 30)  # read right after the start, over FRESH_SECONDS ago
+            self.commit([], trio_scan=time.time() - since + 30)  # read right after the start, over SLACK_FRESH ago
             self.assertEqual(isinstance(app.handled_gate(sid, 'job1', self.HANDOFF), handled_check.Hold), held, since)
 
     def test_a_save_is_not_sent_back_for_messages_the_run_has_whole(self):
@@ -281,6 +281,7 @@ class HandledElsewhere(unittest.TestCase):
                 db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,'d',?,'running',?,?)",
                            (sid, job, MONDAY, MONDAY))
             slack_source.READ_NOW.clear()
+            slack_source.READ_THREADS.clear()
             self.assertEqual(app.action('slack_read', {'channel': OTHER['id'], 'job_id': job})['status'], 'reading')
             self.assertEqual(set(slack_source.slack_read_threads('work-slack', OTHER['id'])), named)
 

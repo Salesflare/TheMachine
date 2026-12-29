@@ -32,7 +32,7 @@ def mailbox():
     folder = tempfile.TemporaryDirectory()
     store = Store(Path(folder.name) / 'events.sqlite')
     store.commit_page('home', None, [{'account_id': 'home', 'source_id': f"s{c['id']}", 'kind': 'gmail.message', 'occurred_at': f"{c['on']}T{8 + c['id'] // 60:02d}:{c['id'] % 60:02d}:00+00:00", 'title': c['title'],
-                                      'body': c['body'], 'deleted': False, 'metadata': {'from': c['from'], 'labels': ['INBOX'], 'thread_id': f"s{c['id']}"}} for c in cases], record_sync=False)
+                                      'body': c['body'], 'deleted': False, 'metadata': {'from': c['from'], "labels": c.get("labels") or ["INBOX"], "thread_id": f"s{c['id']}", **c.get("meta", {})}} for c in cases], record_sync=False)
     with store.connect() as db:
         of = {int(r[1][1:]): r[0] for r in db.execute('SELECT id,source_id FROM events')}
         rows = {r['id']: r for r in db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events')}

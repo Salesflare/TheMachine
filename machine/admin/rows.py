@@ -26,6 +26,7 @@ from machine.admin import carriers, lines, papers as admin_papers, payers, same
 from machine.admin.checks import SHARED, bare, flat, months_on, plain, sums_meet
 
 SAME_DAYS = 14       # an order, its invoice and its receipt without a number: this close
+AGAIN_DAYS = 3       # the same order told twice, once without its number
 SHIP_DAYS = 45       # a shipping notice without a number: this long after its order
 REFUND_DAYS = 180    # a refund without a number
 TOUCHED = 40         # suppliers and parcels worked out in one round
@@ -92,6 +93,7 @@ class _Group:
         self.sums = {(p['currency'], p['total'])} if p.get('total') else set()
         self.plan = plain(p.get('plan')).casefold()
         self.utility = p.get('utility') or ''
+        self.product = admin_papers.supplier_key(p.get('product') or '')
         self.shop = p.get('by') == 'shop'
         self.markets, self.proven, self.several = set(), set(), False  # one order of several senders (same.py)
 
@@ -105,7 +107,7 @@ class _Group:
         self.shop |= other.shop
         self.sums |= other.sums
         self.day, self.last = min(self.day, other.day), max(self.last, other.last)
-        self.plan, self.utility = self.plan or other.plan, self.utility or other.utility
+        self.plan, self.utility, self.product = self.plan or other.plan, self.utility or other.utility, self.product or other.product
         self.markets |= other.markets
         self.proven |= other.proven
         self.several |= other.several
@@ -153,6 +155,10 @@ def _only(found):
     return found[0] if len(found) == 1 else None
 
 
+def _things(g):
+    return {plain(i['name']).casefold() for p in g.papers for i in p.get('items', ())}
+
+
 def _without_number(g, others):
     """The one purchase a paper without an order number belongs to, or None."""
     if g.numbers['order']:
@@ -160,6 +166,10 @@ def _without_number(g, others):
     near = [h for h in others if h.suppliers & g.suppliers and not (h.numbers['invoice'] and g.numbers['invoice'])]
     back = g.roles <= {'refund', 'return', 'canceled'}
     if g.sums:
+        # the shop wrote about one order twice, once without its number
+        twice = [h for h in near if sums_meet(h.sums, g.sums) and h.roles & g.roles and not back and abs((h.day - g.day).days) <= AGAIN_DAYS and _things(h) & _things(g)]
+        if len(twice) == 1:
+            return twice[0]
         days = REFUND_DAYS if back else SAME_DAYS
         return _only([h for h in near if sums_meet(h.sums, g.sums) and not h.roles & g.roles and abs((h.day - g.day).days) <= days])
     if g.roles <= {'parcel', 'warranty', 'return', 'canceled'}:
@@ -225,9 +235,18 @@ def _fits(g, h):
     """Whether two papers can be about one contract: nothing they say goes against it."""
     if not h.suppliers & g.suppliers or g.utility and h.utility and g.utility != h.utility:
         return False
+    if g.product and h.product and g.product != h.product:
+        return False
     if any(g.numbers[k] and h.numbers[k] and not g.numbers[k] & h.numbers[k] for k in ('contract', 'customer', 'meter')):
         return False
-    return not (g.plan and h.plan and g.plan not in h.plan and h.plan not in g.plan)
+    a, b = (_plan_words(x) for x in (g, h))
+    return not (a and b and not a <= b and not b <= a)
+
+
+def _plan_words(g):
+    """A plan's own words: without the supplier's and the product's, so "Nimbus Pro" and "Pro" are one plan."""
+    known = {w for p in g.papers for name in (p.get('supplier'), p.get('product')) for w in plain(name).casefold().split()}
+    return set(g.plan.split()) - known
 
 
 def _group_contracts(papers, apart, along):
@@ -239,7 +258,7 @@ def _group_contracts(papers, apart, along):
         numbered = [h for h in fit if g.numbers['contract'] & h.numbers['contract'] or g.numbers['customer'] & h.numbers['customer']]
         fit = numbered or fit
         if len(fit) > 1:  # two plans at one company: the one that costs this
-            fit = [h for h in fit if h.sums & g.sums]
+            fit = [h for h in fit if h.sums & g.sums] or ([h for h in fit if not h.plan and not h.product] if not g.plan and not g.product else [])  # those that say no more share one line
         into = _only(fit)
         if into is None:
             out.append(g)
@@ -303,7 +322,7 @@ def _which(sign, g, clear):
     when neither says so."""
     codes = set(SHARED[sign])
     named = codes & set().union(*(clear.get(ref, ()) for ref in g.suppliers))
-    return _only(sorted(named or codes & {SITES.get(p['site'].rpartition('.')[2]) for p in g.papers if p.get('site')}))
+    return _only(sorted(named or codes & {SITES.get(p['site'].rpartition('.')[2]) for p in g.papers if p.get('site')} or codes & {SITES.get(p['country']) for p in g.papers if p.get('country')}))
 
 
 def _told(g, clear):
@@ -487,7 +506,11 @@ def _buy(db, g, area, shops, clear, called, wrote):
     # what the marketplace itself says of returns and warranty counts before what its seller does
     terms = sorted(papers, key=lambda p: p['event'] in g.markets) if g.markets else papers
     numbers = [n for n in dict.fromkeys(p['order'] for p in papers if p.get('order')) if bare(n) != bare(number)] if g.several else []
-    row = {'supplier': ' · '.join(senders) or supplier or '', 'senders': senders if len(senders) > 1 else None, 'number': number, 'numbers': numbers, 'bought_on': bought, 'bought_by': None if stated else 'mail', 'items': _items(papers, g.several), 'parcels': parts,
+    items = _items(papers, g.several)
+    if not items:  # a mail that names it as a plan; the shop's own name is no thing
+        shop = {admin_papers.supplier_key(p.get('supplier') or '') for p in papers}
+        items = [{'name': x} for x in (_last(papers, 'plan'), _last(papers, 'product')) if x and admin_papers.supplier_key(x) not in shop][:1]
+    row = {'supplier': ' · '.join(senders) or supplier or '', 'senders': senders if len(senders) > 1 else None, 'number': number, 'numbers': numbers, 'bought_on': bought, 'bought_by': None if stated else 'mail', 'items': items, 'parcels': parts,
            'total': main and main['total'], 'currency': main and main['currency'], 'currency_by': main and main.get('currency_by'),
            'paid': proof and {'on': proof.get('date') or proof['at'][:10], 'event': proof['event'], **({} if proof.get('date') else {'by': 'mail'})},
            'invoices': [{'event': p['event'], 'number': p.get('invoice')} for p in papers if p.get('invoice') or p['role'] == 'invoice'],
@@ -495,6 +518,8 @@ def _buy(db, g, area, shops, clear, called, wrote):
            'canceled': any(p['role'] == 'canceled' for p in papers), 'return': _until(terms, 'return', 'return_days', bought, delivered),
            'warranty': _until(terms, 'warranty', 'warranty_months', bought, delivered), **_side(papers, area), 'papers': _evidence(papers),
            'unconfirmed': _new_sender(g, wrote), 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
+    if row['unconfirmed']:
+        row.update(named=any(p.get('named') for p in papers), of=[p['id'] for p in papers])
     if not back and not row['refunds'] and not row['canceled'] and not row['only_parcel']:
         _went_back(parts)
     return _row_id(db, 'b', g, number and bare(number), area), {k: v for k, v in row.items() if v not in (None, [], False)}
@@ -512,6 +537,11 @@ def _period(papers, charges):
 
 def _after(day, period):
     return _day(day) + dt.timedelta(days=7) if period == 'week' else months_on(_day(day), MONTHS[period])
+
+
+def stopped(last, period, today):
+    """Whether a payment has been away for one period and a half."""
+    return _after_end(last, 365 * 3 // (2 * A_YEAR[period])) < today
 
 
 def _after_end(day, days):
@@ -562,11 +592,12 @@ def _contract(db, g, area, shops, clear, today):
     following = {'day': stated, 'how': 'stated'} if stated and stated >= today else None
     if not following and period and charges:
         following = {'day': _after(charges[-1]['on'], period).isoformat(), 'how': 'worked out'}
-    over = bool(following and following['how'] == 'worked out' and _after(following['day'], period).isoformat() < today)  # a payment that never came
+    over = bool(following and following['how'] == 'worked out' and stopped(charges[-1]['on'], period, today))  # a payment that never came
     ending = next((p for p in reversed(papers) if p.get('ends')), {})
     last = charges[-1] if charges else {}
     measured = next((p for p in reversed(papers) if p.get('usage')), None)
-    row = {'supplier': _last(papers, 'supplier') or '', 'plan': _last(papers, 'plan'), 'utility': _last(papers, 'utility'), 'numbers':
+    row = {'supplier': _last(papers, 'supplier') or '', 'product': _last(papers, 'product'), 'through': _last(papers, 'through'), 'named': any(p.get('named') for p in papers), 'of': [p['id'] for p in by_day],
+           'plan': _last(papers, 'plan'), 'utility': _last(papers, 'utility'), 'numbers':
            {k: _last(papers, k) for k in ('contract', 'customer') if _last(papers, k)}, 'price': last.get('total') or _last(papers, 'total'),
            'currency': last.get('currency') or _last(papers, 'currency'), 'period': period, 'period_by': how, 'next': None if over else following, 'charges': charges[-CHARGES:], 'more': len(charges) > CHARGES,
            **until, 'trial': bool(ending.get('trial')) and until['ends'] == ending['ends'], 'canceled': papers[-1]['role'] == 'canceled', 'quiet': over,
@@ -579,6 +610,24 @@ def _contract(db, g, area, shops, clear, today):
     number = row['numbers'].get('contract') or row['numbers'].get('customer')
     tail = f"{bare(number)}|{bare(row.get('meter')) if not row['numbers'].get('contract') else ''}|{g.utility}|{'' if row['numbers'].get('contract') else plain(row['plan']).casefold()}" if number else None
     return _row_id(db, 'c', g, tail, area), kind, {k: v for k, v in row.items() if v not in (None, [], {}, False)}
+
+
+TELLS = ('period', 'next', 'renews', 'trial', 'ends', 'term_months', 'term_days', 'notice_by', 'notice_months', 'notice_days', 'new_price', 'settlement', 'advance', 'usage', 'meter', 'contract')
+OF_CONTRACT = {'choice', 'plan', 'period', 'price', 'next', 'ends', 'notice_by', 'hide_subs'}  # what the owner says only of one
+STEADY = 3  # payments at a regular pace that prove it repeats, whatever they come to; two do when they are the same amount
+
+
+def _repeats(papers, row):
+    """Whether something proves that it is paid again and again: a message says so, or the payments come at a regular pace. Else it was
+    bought once, however the reader called it."""
+    charges = row.get('charges', ())
+    if _pace(charges) and (len(charges) >= STEADY or charges[-1]['total'] == charges[-2]['total']):
+        return True
+    return not any(p.get('once') for p in papers) and any(p.get(k) for p in papers for k in TELLS)
+
+
+def _pace(charges):
+    return _period([], charges)[0] if len(charges) > 1 else None
 
 
 def _runs(papers, period, today):
@@ -625,7 +674,7 @@ def _group_documents(papers, apart, along):
 def _document(db, g, area):
     papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
     number, worth = _last(papers, 'contract'), next((p for p in reversed(papers) if p.get('total')), {})
-    row = {'document': papers[0]['document'], 'supplier': _last(papers, 'supplier') or '', 'plan': _last(papers, 'plan'), 'number': number, 'ends': _last(papers, 'ends'),
+    row = {'document': papers[0]['document'], 'named': any(p.get('named') for p in papers), 'of': [p['id'] for p in papers], 'supplier': _last(papers, 'supplier') or '', 'plan': _last(papers, 'plan'), 'number': number, 'ends': _last(papers, 'ends'),
            'price': worth.get('total'), 'currency': worth.get('currency'), 'canceled': papers[-1]['role'] == 'canceled', **_side(papers, area), 'papers': _evidence(papers[-60:])}
     return _row_id(db, 'd', g, number and f"{row['document']}|{bare(number)}", area), {k: v for k, v in row.items() if v not in (None, [], {}, False)}
 
@@ -797,8 +846,9 @@ def settle(store, accounts, today, limit=TOUCHED, names=None):
 
 def _worked_out(db, refs, areas, today):
     """(the rows of the papers these touch, the corrections that found their row under another id, the messages read)."""
-    every = _papers(db, refs)
-    said, rows = _said(db, every), []
+    found = _papers(db, refs)
+    every = [p for p in found if not p.get('off')]  # what turned out to be spam, or no voucher
+    said, rows = _said(db, found), []
     apart, links = {c['event_id'] for c in said if c['what_kind'] == 'apart'}, same.links(db)
     along = [(c['event_id'], c['said'].get('event')) for c in said if c['what_kind'] == 'with']
     called = same.called(db, [m for *_, m in links if m], {p['event'] for p in every})
@@ -807,22 +857,27 @@ def _worked_out(db, refs, areas, today):
         parts.setdefault(areas.get(p['account'], p['account']), []).append(p)
     for area, papers in sorted(parts.items()):  # Personal and a company's, or two companies', never meet
         shops, clear, wrote = _shops(papers), _clear(papers), _wrote(papers)
-        for g in _group_buys([p for p in papers if p['about'] == 'purchase'], apart, along, links):
+        once = []
+        for g in _group_contracts([p for p in papers if p['about'] not in ('purchase', 'document')], apart, along):
+            row_id, kind, row = _contract(db, g, area, shops, clear, today)
+            events = {p['event'] for p in g.papers}
+            if _repeats(g.papers, row) or any(c['what_kind'] == 'set' and c['event_id'] in events and OF_CONTRACT & c['said'].keys() for c in said):
+                rows.append({'id': row_id, 'kind': kind, 'row': row, 'events': events})
+            else:
+                once += [p for p in g.papers if p['role'] in ('order', 'invoice', 'receipt', 'refund', 'canceled')]
+        for g in _group_buys([*(p for p in papers if p['about'] == 'purchase'), *once], apart, along, links):
             row_id, row = _buy(db, g, area, shops, clear, called, wrote)
             rows.append({'id': row_id, 'kind': 'purchase', 'row': row, 'events': {p['event'] for p in g.papers}})
         for g in _group_documents([p for p in papers if p['about'] == 'document'], apart, along):
             row_id, row = _document(db, g, area)
             rows.append({'id': row_id, 'kind': 'document', 'row': row, 'events': {p['event'] for p in g.papers}})
-        for g in _group_contracts([p for p in papers if p['about'] not in ('purchase', 'document')], apart, along):
-            row_id, kind, row = _contract(db, g, area, shops, clear, today)
-            rows.append({'id': row_id, 'kind': kind, 'row': row, 'events': {p['event'] for p in g.papers}})
     seen = set()
     for r in rows:  # two rows never share an id (one number on two contracts of a supplier)
         while r['id'] in seen:
             r['id'] += '+'
         seen.add(r['id'])
     moved = _put_right(rows, said)
-    return rows, moved, {p['event'] for p in every}
+    return rows, moved, {p['event'] for p in found}
 
 
 def _differences(db, rows, events):
@@ -857,5 +912,7 @@ def _write(db, r):
     elif not r.get('gone'):
         db.execute('INSERT INTO admin_contracts(id,kind,next_on,ends_on,said) VALUES(?,?,?,?,?)',
                    (r['id'], r['kind'], _look_on(row), row.get('ends'), r['text']))
+    if not r.get('gone') and row.get('of') and not row.get('named'):
+        admin_papers.mark(db, 'name-look', [r['id']])
     # what it rests on stays noted for one the owner took out too, so it isn't made again and goes with its messages
     db.executemany('INSERT INTO admin_uses(event_id,row_id) VALUES(?,?)', [(e, r['id']) for e in sorted(r['events'])])

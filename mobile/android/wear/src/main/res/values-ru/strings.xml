@@ -212,6 +212,12 @@
     <string name="listen_row_bedtime">Время сна</string>
     <string name="listen_row_mic_off">микрофон выкл.</string>
     <string name="todo_open_phone">Открыть на телефоне</string>
+    <string name="todo_phone_signin">Войти на телефоне</string>
+    <string name="todo_phone_connect">Подключить с телефона</string>
+    <string name="todo_phone_page">Заполнить с телефона</string>
+    <string name="todo_phone_file">Файл на телефоне</string>
+    <string name="todo_phone_skill">Проверить с телефона</string>
+    <string name="answers_channel">Ответы на ваши просьбы</string>
     <string name="todo_chat">Чат</string>
     <string name="todo_read_all">Прочитать всё</string>
     <string name="todo_voice">Сказать</string>

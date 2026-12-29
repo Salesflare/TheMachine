@@ -19,9 +19,9 @@ package computer.themachine.app.wear
  */
 class TalkPlayout(
     private val sampleRate: Int = WatchTalkProtocol.SAMPLE_RATE_HZ,
-    private val minMs: Int = 160,
+    private var minMs: Int = 160,
     startMs: Int = 300,
-    private val maxMs: Int = 600,
+    private var maxMs: Int = 600,
 ) {
     private val cap = sampleRate * 2 // two seconds; past that the oldest samples go
     private val ring = ShortArray(cap)
@@ -35,6 +35,7 @@ class TalkPlayout(
     private var lateMs = (startMs - ROOM_MS).toDouble()
     private val targetMs: Int get() = (lateMs.toInt() + ROOM_MS).coerceIn(minMs, maxMs)
     private var held = false
+    private var calm = CALM_MS_A_SECOND
     private var hushed = 0 // samples of silence just played
     private var drySamples = Long.MAX_VALUE // silence played since the voice ran dry (MAX: not after a dry run)
 
@@ -68,6 +69,16 @@ class TalkPlayout(
         lateMs = (ms.coerceIn(minMs, maxMs) - ROOM_MS).toDouble()
     }
 
+    /** Small sound on the link (Opus): a late packet is the exception, so less waits, and it comes down sooner.
+     * What comes later than [QUICK_MAX_MS] is a stall: a break then, and not every answer later for the next one. */
+    @Synchronized
+    fun quick(startMs: Int) {
+        minMs = QUICK_MIN_MS
+        maxMs = QUICK_MAX_MS
+        calm = QUICK_CALM
+        startFrom(startMs)
+    }
+
     /** The most that waited (ms) since this was last asked. */
     @Synchronized
     fun worstQueueMs(): Int = worst.also { worst = 0 }
@@ -88,7 +99,7 @@ class TalkPlayout(
     /** A packet of little-endian PCM16 as it arrived, [late] ms after the quickest ones would have. */
     @Synchronized
     fun push(pcm16le: ByteArray, late: Int = 0) {
-        lateMs = maxOf(late.coerceAtMost(maxMs - ROOM_MS).toDouble(), lateMs - CALM_MS_A_SECOND * (pcm16le.size / 2.0 / sampleRate))
+        lateMs = maxOf(late.coerceAtMost(maxMs - ROOM_MS).toDouble(), lateMs - calm * (pcm16le.size / 2.0 / sampleRate))
         var i = 0
         while (i + 1 < pcm16le.size) {
             val s = ((pcm16le[i].toInt() and 0xFF) or (pcm16le[i + 1].toInt() shl 8)).toShort()
@@ -203,6 +214,10 @@ class TalkPlayout(
         const val SKIP_OVER_MS = 800
         const val CALM_MS_A_SECOND = 5 // stalls come every 8 to 12 s on a bad link: the next one still fits
         const val DRAIN_OVER_MS = 40
+        const val QUICK_MIN_MS = 100
+        const val QUICK_MAX_MS = 300
+        const val QUICK_START_MS = 140
+        const val QUICK_CALM = 20
         const val QUIET_MOST = 650.0 // never taken for silence above this (-34 dB)
     }
 }

@@ -897,7 +897,7 @@ class AiApp:
             with self.store.connect() as db:
                 page, total = ai_records.settled(db, self.ai_rules(db, connection, ids, want), lambda p: self.ai_promise_ok(p, want), direction,
                                                  limit=limit, offset=offset)
-            return {'promises': page, 'days': ai_records.SETTLED_DAYS, **more_of(total, offset, len(page))}, i18n.t('{} promises', len(page))
+            return {'promises': page, 'days': ai_records.SETTLED_DAYS, **ai_records.kept_note(page), **more_of(total, offset, len(page))}, i18n.t('{} promises', len(page))
         out = []
         for p in self.store.promises():
             if p['state'] not in ('open', 'card') or (direction and p['direction'] != direction):

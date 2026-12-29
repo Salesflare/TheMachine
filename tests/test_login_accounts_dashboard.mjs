@@ -196,7 +196,8 @@ try{
   assert.deepEqual([fill.use_saved,fill.suggestion_id],['b2b2b2b2b2b2b2b2',TASK]);
   // Picked for this to-do: that one account, with Other account for the rest.
   pick='b2b2b2b2b2b2b2b2';
-  await page.goto('about:blank');await page.goto(base+'/#signin-for='+TASK);
+  // The phone app with its page open already: the link only changes the address.
+  await page.goto('about:blank');await page.goto(base+'/');await page.waitForFunction(()=>state);await page.evaluate(id=>{location.hash='#signin-for='+id},TASK);
   await page.locator('#signin-saved button.primary').waitFor();
   assert.equal(await page.locator('#signin-saved button.primary').innerText(),'Sign in as sam@acme.example · Work');
   assert.ok(!/Which account/.test(await page.locator('#signin-saved').innerText()));

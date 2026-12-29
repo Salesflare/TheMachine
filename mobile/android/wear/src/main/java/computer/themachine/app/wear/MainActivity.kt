@@ -382,7 +382,7 @@ class MainActivity : ComponentActivity() {
                                         onChat = { route = Route.TodoChat(r) },
                                         onSnoozeTimes = { route = Route.Snooze(r) },
                                         onReject = { TodoLink.press(applicationContext, "reject") },
-                                        onOnPhone = { openOnPhone(r.id) },
+                                        onOnPhone = { openOnPhone(r.id, open.detail?.phoneFor.orEmpty()) },
                                         onUndo = { TodoLink.undo(applicationContext) },
                                     ),
                                     onTalkClick = { item ->
@@ -410,6 +410,7 @@ class MainActivity : ComponentActivity() {
                                 onVoice = { sayInChat() },
                                 onType = { typeInChat() },
                                 onDraft = { route = Route.Draft(r.todo, it, r) },
+                                onOnPhone = { openOnPhone(r.todo.id, open.detail?.phoneFor.orEmpty()) },
                             )
                         }
 
@@ -476,9 +477,10 @@ class MainActivity : ComponentActivity() {
             .onFailure { WatchStore.setTypedNote(WatchStore.TypedNote.NOT_PASSED_ON) }
     }
 
-    /** The to-do's chat in the phone app; Wear OS opens it there (the owner unlocks the phone). */
-    private fun openOnPhone(todoId: String) {
-        val link = Intent(Intent.ACTION_VIEW, Uri.parse("computer.themachine.app://chat").buildUpon().appendQueryParameter("id", todoId).build())
+    /** The to-do's chat in the phone app, or the sign-in it waits on; Wear OS opens it there (the owner unlocks the phone). */
+    private fun openOnPhone(todoId: String, what: String = "") {
+        val link = Intent(Intent.ACTION_VIEW, Uri.parse("computer.themachine.app://chat").buildUpon().appendQueryParameter("id", todoId)
+            .apply { if (what == "signin") appendQueryParameter("signin", "1") }.build())
             .addCategory(Intent.CATEGORY_BROWSABLE)
         lifecycleScope.launch {
             val opened = runCatching { RemoteActivityHelper(applicationContext).startRemoteActivity(link).await() }.isSuccess

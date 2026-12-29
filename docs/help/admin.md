@@ -1,7 +1,7 @@
 ---
 title: Admin
 area: graph
-summary: What you ordered, what can still be returned, what is under warranty, your subscriptions and contracts and every purchase, from your email.
+summary: What you ordered, what can still be returned, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
@@ -17,8 +17,8 @@ One order is one line, whoever writes: the marketplace, the shop that sells ther
 Each kind has its own tab, and a tab with nothing in it isn't there. The search on top looks in all your purchases.
 
 - **On its way**: parcels that aren't there yet, what to pick up on top, with the day the shop gave and a link to follow the parcel where the carrier has one. What should have come already stands apart, under **Should be here by now**.
-- **Returns and warranty**: until which day a purchase can be returned, the first to end on top. When an email only says "30 days from delivery", the day is worked out, and the line says so.
-  Below that, what is under warranty and until when, with the warranty and the invoice one press away.
+- **Returns**: what arrived and can still go back, and until which day, the first to end on top. What you sent back or got money back for isn't there. When an email only says "30 days from delivery", the day is worked out, and the line says so.
+  A warranty that an email names is in the opened purchase.
 - **Subscriptions**: what you pay for again and again, with the next charge and the price. What needs you soonest is on top: a trial that ends, a last day to cancel, a price going up.
 - **Vouchers**: also inspections and certificates. Gift cards and store credit with what they are worth, the next car or boiler check, permits and certificates, the first to end on top. Press **I used it** once a voucher is spent. Codes from ads aren’t in it.
 - **All**: every purchase, the newest first. Search by thing, shop, order number or serial number.
@@ -54,7 +54,9 @@ Open something you bought and press **Find the manual**. Your Machine searches t
 
 ## Subscriptions
 
-The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once. Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
+The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once, under the name people use for it. A line needs proof that it repeats: the email says so, or the payments come at a regular pace. A loose invoice is under **Bills**, a top-up or a data pack for a trip under **All**.
+
+Email in Spam or Trash, and email whose sender can't be the company it names, is left out. Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
 
 When an email gives only the terms, like "12 months, two months' notice", the end and the last day to cancel are worked out, and the line says so. For insurance and other contracts that renew by themselves, the days move on to the next term.
 
@@ -62,9 +64,17 @@ Open a subscription and press **Keep** or **Cancel it**. It is one decision with
 
 With a company of your own, or several, the list is split by who pays: each company and **Personal**, by the name on the invoice, else by the mailbox it came to. Open a line and pick another one under **Paid by** to move it. That supplier stays there from then on.
 
-Each group says about what it costs a year. Only what repeats at a known price is counted. Bills that change each time are left out, and so is a line whose period or price isn't sure; the total says how many. Invoices you send to customers aren't on the list.
+Each group says about what it costs a month and a year, in the currency you buy most in. With a graph, that is what was paid: the average of the finished months since the first payment, and the total of the past year.
 
-One that ended, or that stopped charging, leaves the list by itself.
+Bills that change each time count by their average. Other currencies are converted with the European Central Bank's daily rates. A line whose period, price or currency isn't known is left out of the total. Invoices you send to customers aren't on the list.
+
+**Paid each month** shows what was paid in each of the last twelve months, an invoice and its receipt once. Press a bar for its amount. The month that isn't over has a dashed bar. A group with payments in fewer than six months has none.
+
+One that ended leaves the list by itself, and so does one that hasn't charged for one and a half periods.
+
+## Bills
+
+A bill or receipt that names no thing, with no order and no parcel, isn't something you bought to keep. A company that is under Subscriptions has them in its opened line. The others are under **Bills**: one line per company, by who pays, with the latest amount. Press a line for all of them. Search finds them too.
 
 ## When something isn't right
 

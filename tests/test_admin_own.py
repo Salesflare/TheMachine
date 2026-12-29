@@ -29,15 +29,15 @@ class Own(unittest.TestCase):
         self.read()
         row, file = self.row()['id'], self.upload()
         undo = self.ask('details', id=row, warranty='2028-06-10', serial='SN 4471-A', n=0, draft=DRAFT, file=file)['undo']
-        got = self.ask()['kept']['rows'][0]
+        got = self.ask()['all']['rows'][0]
         self.assertEqual((got['warranty'], got['items'][0]['serial'], got['files']), ({'day': '2028-06-10', 'how': 'owner'}, 'SN 4471-A', [{'id': file, 'name': 'Warranty.pdf'}]))
         self.assertEqual(len(self.ask('search', text='4471')['rows']), 1)
         self.order('Scarf', 'FX-1002')  # it holds when the shop's mail is worked out again
         self.read()
-        self.assertEqual(self.ask()['kept']['rows'][0]['files'][0]['id'], file)
+        self.assertEqual(next(r for r in self.ask()['all']['rows'] if r['id'] == row)['files'][0]['id'], file)
         self.assertEqual(self.ask('details', id=row, warranty='2028-06-10', serial='SN 4471-A', n=0), {})  # nothing new
         self.assertTrue(self.ask('undo', undo=undo)['done'])
-        self.assertEqual(self.ask()['kept']['n'], 0)
+        self.assertNotIn('warranty', next(r for r in self.ask()['all']['rows'] if r['id'] == row))
 
     def test_a_file_goes_a_day_after_nothing_names_it(self):
         self.order()
@@ -73,7 +73,7 @@ class Own(unittest.TestCase):
         self.way(expected='2026-06-25')
         self.read()
         got = self.ask()
-        self.assertEqual((got['way']['n'], got['back']['rows'][0]['return'].get('day')), (1, None))
+        self.assertEqual((got['way']['n'], got['back']['rows']), (1, []))
         undo = self.ask('arrived', id=got['way']['rows'][0]['id'])['undo']
         got = self.ask()
         self.assertEqual((got['way']['n'], got['back']['rows'][0]['return']['day'], got['all']['rows'][0]['parcels'][0]['state']), (0, '2026-07-20', 'delivered'))

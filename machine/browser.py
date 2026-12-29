@@ -17,10 +17,12 @@ import urllib.parse
 
 from machine.setup import browser_login
 import browser_viewer
+import i18n
 from machine import locale_prefs
 import next_actions
 from machine import run_calls
 from machine import openclaw_cli
+import i18n
 from machine.cards import HANDOFF
 from machine.config import ROOT
 from machine.dashboard_link import dashboard_link
@@ -139,6 +141,7 @@ BROWSER_WAIT = 45  # seconds on the browser before a card offers it to the owner
 
 
 SIGNIN_WATCH = 20  # seconds between looks at the browser while a task waits on the owner's sign-in
+SIGNIN_NEAR = (5, 600)  # the seconds between looks, and for how long, once the owner opened that sign-in
 
 
 def step_params(call):
@@ -156,7 +159,8 @@ def step_params(call):
 def browser_wait(db, job_id, status, at=None, reason=None):
     """The browser a preparation waits on, as {since, page, sign_in}: it has been on the browser for BROWSER_WAIT seconds or
     more (a sign-in, a captcha, a code or a page that does not load), or it stopped right after a browser step and
-    asks for help. None otherwise. `page` is the last address it opened, when it said one.
+    asks for help. None otherwise. `page` is the last address it opened, when it said one; for a run that stopped in a tab
+    an earlier step or run had opened, where its steps say it stood (task_page).
 
     A blocker that hands a sign-in to the owner (`reason`, see HANDOFF) counts whenever the run used the browser at
     all: the handoff releases the browser lease (a command) after its last browser step, so the steps no longer end
@@ -183,7 +187,11 @@ def browser_wait(db, job_id, status, at=None, reason=None):
     since = streak[-1]['started_at']
     if status != 'blocked' and (at or timeutil.clock()) - dt.datetime.fromisoformat(since) < dt.timedelta(seconds=BROWSER_WAIT):
         return None
-    return {'since': since, 'page': run_page(db, job_id, calls), 'sign_in': bool(sign_in)}
+    page = run_page(db, job_id, calls)
+    if not page and status == 'blocked':
+        of = db.execute('SELECT suggestion_id FROM preparations WHERE job_id=?', (job_id,)).fetchone()
+        page = (of and task_page(db, of[0]) or {}).get('url')
+    return {'since': since, 'page': page, 'sign_in': bool(sign_in)}
 
 
 def run_page(db, job_id, calls):
@@ -299,6 +307,18 @@ def signin_name(reason, page):
     """The site's name as the task's blocker says it ("the open Drone Portal tab"), else its address."""
     found = re.search(r"\b(?:the|open)\s+(?:[a-z]+\s+)?([A-Z][\w.]*(?:\s+[A-Z][\w.]*){0,2})\s+(?:login\s+|sign-?in\s+)?tab\b", reason or '')
     return found.group(1) if found else browser_login.site(urllib.parse.urlsplit(page or '').hostname)
+
+
+def signin_words(row, then=''):
+    """Why a run that waits on the owner's sign-in stopped, in plain words and in their language, then what to do (`then`,
+    already in it). '' for another stop, or while the site is unknown: the run's own blocker says it then."""
+    wait, reason = row.get('preparation_browser') or {}, row.get('preparation_reason')
+    if not wait.get('sign_in') or not wait.get('page'):
+        return ''
+    name = signin_name(reason, wait['page'])
+    says = (i18n.t('{} wants a quick check that you’re not a robot.', name) if signin_kind(reason) == 'captcha' else
+            i18n.t('{} wants you to sign in first.', name))
+    return f'{says} {then}'.strip()
 
 
 def same_site(a, b):
@@ -751,6 +771,11 @@ def preparing_now(db, job_id, status):
     if last[1] or last[0] and (dt.datetime.fromisoformat(timeutil.now()) - dt.datetime.fromisoformat(last[0])).total_seconds() < THINKING_SECONDS:
         return []
     return [{'title': PREPARING_THINKING, 'at': last[0]}]
+
+
+def slack_step():
+    """The one line of a to-do whose run ended its turn for Slack (preparation_state.waiting_for_slack)."""
+    return {'title': i18n.t('Waiting for {}…', 'Slack'), 'at': None, 'waits': True}
 
 
 def preparation_steps(db, job_id, limit=4, scan=60):

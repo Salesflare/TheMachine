@@ -1,5 +1,7 @@
 package computer.themachine.app
 
+import computer.themachine.app.talk.TalkSender
+import computer.themachine.app.talk.VoiceCodec
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.ArrayBlockingQueue
@@ -31,6 +33,8 @@ class WearTalkSessionLogic(
     private val clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
     private val onFinished: () -> Unit = {},
     private val resumeGraceMs: Long = RESUME_GRACE_MS,
+    /** Small sound for the link, or null where this phone can't make it. */
+    private val voice: () -> VoiceCodec? = { null },
 ) {
     interface HostCallbacks {
         fun onAudio(pcm16: ByteArray)
@@ -52,6 +56,9 @@ class WearTalkSessionLogic(
         fun sendAudio(pcm16: ByteArray)
         fun setMuted(muted: Boolean)
         fun undoSend()
+
+        /** Said before [start]: the sound comes small, so the link keeps up and little needs to wait. */
+        fun quickLink() {}
 
         /** Said before [start]: the watch shows both sides' words. */
         fun wantWords() {}
@@ -89,7 +96,25 @@ class WearTalkSessionLogic(
     @Volatile
     private var lastState: String? = null
 
-    private val words = Words()
+    private val words = Words(parseJson, encodeJson)
+
+    private val codec = lazy { voice() }
+
+    /** What the watch said it knows: that packets are confirmed, and small sound. Null: a watch app from before this. */
+    @Volatile
+    private var watchReads: Boolean? = null
+
+    private val sender = TalkSender(clockMs) { packet, small, ts, asks ->
+        write { WearTalkProtocol.writeFrame(it, if (small) WearTalkProtocol.TYPE_AUDIO_SMALL else WearTalkProtocol.TYPE_AUDIO_PCM16, seqOut.getAndIncrement(), ts, packet, asks) }
+    }
+
+    /** Tells the watch what goes over this channel from now on. */
+    private fun agree() {
+        val small = watchReads ?: return
+        val made = if (small) codec.value else null
+        sendJson(mapOf("op" to "link", "small" to (made != null)))
+        sender.start(made)
+    }
 
     @Volatile
     var lastRttMs: Int = -1
@@ -126,7 +151,8 @@ class WearTalkSessionLogic(
         override fun onAudio(pcm16: ByteArray) {
             if (pcm16.isEmpty() || pcm16.size > WearTalkProtocol.MAX_AUDIO_PAYLOAD_BYTES) return
             val before = clockMs()
-            write { WearTalkProtocol.writeFrame(it, WearTalkProtocol.TYPE_AUDIO_PCM16, seqOut.getAndIncrement(), nowTs(), pcm16) }
+            sender.send(pcm16, nowTs())
+            stats.cut(sender.cutMs)
             stats.down(pcm16.size, clockMs() - before)
         }
 
@@ -145,6 +171,7 @@ class WearTalkSessionLogic(
         }
 
         override fun onClearAudio() {
+            sender.clear()
             write { WearTalkProtocol.writeFrame(it, WearTalkProtocol.TYPE_CLEAR_AUDIO, seqOut.getAndIncrement(), nowTs()) }
         }
 
@@ -199,6 +226,10 @@ class WearTalkSessionLogic(
                 .orEmpty()
 
             if (startMsg["words"] == true) host.wantWords()
+            words.grows = startMsg["grows"] == true
+            if (startMsg["confirms"] == true) watchReads = startMsg["small"] == true
+            agree()
+            if (watchReads == true && codec.value != null) host.quickLink()
             host.start(main, todoId, todoTitle, languages, callbacks, startMsg["replace"] == true)
 
             while (!closed.get()) {
@@ -207,12 +238,14 @@ class WearTalkSessionLogic(
                 if (ended || closed.get()) break
                 // The channel dropped: the Talk goes on while the watch comes back on a new one
                 synchronized(writeLock) { link = null }
+                sender.stop()
                 val next = handover.poll(resumeGraceMs, TimeUnit.MILLISECONDS) ?: break
                 Thread.interrupted() // an interrupt meant for the old channel's read
                 current = next
                 stats.reconnected()
                 synchronized(writeLock) { link = next }
                 if (closed.get()) break
+                agree()
                 lastState?.let { state -> write { WearTalkProtocol.writeJsonFrame(it, seqOut.getAndIncrement(), nowTs(), state) } }
                 writeWords(words.all())
             }
@@ -222,6 +255,8 @@ class WearTalkSessionLogic(
             closed.set(true)
             synchronized(writeLock) { link = null }
             words.clear()
+            sender.stop()
+            if (codec.isInitialized()) runCatching { codec.value?.close() }
             current.done.countDown()
             handover.poll()?.done?.countDown()
             handStats()
@@ -238,12 +273,15 @@ class WearTalkSessionLogic(
             while (!closed.get()) {
                 val frame = WearTalkProtocol.readFrame(input) ?: return false
                 when (frame.type) {
-                    WearTalkProtocol.TYPE_AUDIO_PCM16 -> {
-                        if (frame.payload.isNotEmpty()) {
-                            stats.up(frame.payload.size)
-                            host.sendAudio(frame.payload)
+                    WearTalkProtocol.TYPE_AUDIO_PCM16, WearTalkProtocol.TYPE_AUDIO_SMALL -> {
+                        if (frame.asks) write { WearTalkProtocol.writeFrame(it, WearTalkProtocol.TYPE_HERE, seqOut.getAndIncrement(), frame.timestampMs) }
+                        val pcm = if (frame.type == WearTalkProtocol.TYPE_AUDIO_PCM16) frame.payload else codec.value?.decode(frame.payload) ?: ByteArray(0)
+                        if (pcm.isNotEmpty()) {
+                            stats.up(pcm.size)
+                            host.sendAudio(pcm)
                         }
                     }
+                    WearTalkProtocol.TYPE_HERE -> sender.confirmed(frame.timestampMs)
                     WearTalkProtocol.TYPE_CONTROL_JSON -> {
                         val msg = runCatching { parseJson(frame.jsonText()) }.getOrDefault(emptyMap())
                         when (msg["op"]) {
@@ -312,8 +350,14 @@ class WearTalkSessionLogic(
         const val TYPED_MOST = 300
     }
 
-    /** The last lines the watch shows, in memory, so one that comes back on a new channel gets them again. */
-    internal class Words {
+    /**
+     * The last lines the watch shows, in memory, so one that comes back on a new channel gets them again. A line that grew goes
+     * as what is new in it (at: the letters that stay, text: what follows them) to a watch that knows how ([grows]).
+     */
+    internal class Words(private val parse: (String) -> Map<String, Any?> = { emptyMap() }, private val encode: (Map<String, Any?>) -> String = { "" }) {
+        @Volatile
+        var grows = false
+        private val said = HashMap<String, String>()
         private val kept = LinkedHashMap<String, String>()
         private var doing = ""
 
@@ -322,15 +366,28 @@ class WearTalkSessionLogic(
         fun add(items: List<Pair<String, String>>, doing: String): List<String> {
             this.doing = if (DOING.matches(doing)) doing else ""
             for ((key, json) in items) kept[key] = json
-            while (kept.size > KEEP) kept.remove(kept.keys.first())
-            return frames(items.map { it.second })
+            while (kept.size > KEEP) kept.keys.first().let { kept.remove(it); said.remove(it) }
+            return frames(items.map { (key, json) -> if (grows) grown(key, json) else json })
+        }
+
+        private fun grown(key: String, json: String): String {
+            val line = runCatching { parse(json) }.getOrNull() ?: return json
+            val text = line["text"] as? String ?: return json
+            val had = said.put(key, text).orEmpty()
+            var same = text.commonPrefixWith(had).length
+            if (same < had.length && same < SAME_LEAST) return json // another line in its place
+            if (same > 0 && text[same - 1].isHighSurrogate()) same--
+            return if (same < SAME_LEAST) json else encode(mapOf("k" to key, "at" to same, "text" to text.substring(same)))
         }
 
         @Synchronized
         fun all(): List<String> = if (kept.isEmpty() && doing.isEmpty()) emptyList() else frames(kept.values.toList())
 
         @Synchronized
-        fun clear() = kept.clear()
+        fun clear() {
+            kept.clear()
+            said.clear()
+        }
 
         private fun frames(items: List<String>): List<String> {
             val out = mutableListOf<String>()
@@ -355,6 +412,7 @@ class WearTalkSessionLogic(
 
         private companion object {
             const val KEEP = 40
+            const val SAME_LEAST = 12
             const val FRAME = WearTalkProtocol.MAX_CONTROL_PAYLOAD_BYTES - 100
             val DOING = Regex("[a-z]{0,12}")
         }

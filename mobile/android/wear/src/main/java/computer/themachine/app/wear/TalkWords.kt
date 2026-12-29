@@ -6,7 +6,7 @@ import org.json.JSONObject
 sealed class TalkLine {
     abstract val key: String
 
-    data class Said(override val key: String, val mine: Boolean, val text: String, val typed: Boolean = false) : TalkLine()
+    data class Said(override val key: String, val mine: Boolean, val text: String, val typed: Boolean = false, val at: Int = 0) : TalkLine()
 
     /** [did]: done, snooze, added, read… (TalkChat has the words); [detail]: a to-do's title, a name or the page's own words. */
     data class Did(override val key: String, val did: String, val detail: String = "", val until: String = "") : TalkLine()
@@ -20,8 +20,11 @@ data class TalkWords(val lines: List<TalkLine> = emptyList(), val doing: String 
     /** The phone's next lines: a known key takes its line's place (a sentence that grows), one without text goes away. */
     fun with(next: List<TalkLine>, doing: String): TalkWords {
         val out = lines.toMutableList()
-        for (line in next) {
-            val at = out.indexOfFirst { it.key == line.key }
+        for (new in next) {
+            val at = out.indexOfFirst { it.key == new.key }
+            val had = (if (at >= 0) out[at] else null) as? TalkLine.Said
+            // What is new in a line that grew: behind the letters that stay
+            val line = if (new !is TalkLine.Said || new.at == 0) new else if (had == null || had.text.length < new.at) continue else had.copy(text = had.text.take(new.at) + new.text)
             val gone = line is TalkLine.Said && line.text.isBlank()
             when {
                 gone && at >= 0 -> out.removeAt(at)
@@ -46,7 +49,7 @@ data class TalkWords(val lines: List<TalkLine> = emptyList(), val doing: String 
                 when {
                     key.isEmpty() -> null
                     did.isNotEmpty() -> TalkLine.Did(key, did, o.optString("title", ""), o.optString("until", ""))
-                    else -> TalkLine.Said(key, o.optBoolean("mine"), o.optString("text", ""), o.optBoolean("typed"))
+                    else -> TalkLine.Said(key, o.optBoolean("mine"), o.optString("text", ""), o.optBoolean("typed"), o.optInt("at", 0).coerceAtLeast(0))
                 }
             }
         }

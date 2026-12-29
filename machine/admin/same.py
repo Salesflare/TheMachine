@@ -452,22 +452,17 @@ def reserve(db, stamp, pairs, tokens):
     if n >= CALLS or papers._held_left(db) and papers.spent_all(db):
         return False
     papers.state(db, 'same-asks', f'{stamp[:10]} {n + 1}')
-    _count(db, tokens)
+    papers.count(db, tokens)
     for a, b, *_ in pairs:
         _, tries, *again = papers.state(db, _name(a, b)).split()
         papers.state(db, _name(a, b), ' '.join(('ask', str(int(tries) + 1), *again)))
     return True
 
 
-def _count(db, tokens):
-    calls, used = map(int, (papers.state(db, 'all') or '0 0').split())
-    papers.state(db, 'all', f'{calls} {max(0, used + tokens)}')
-
-
 def answered(db, pairs, reply, tokens=0, used=()):
     """The model's word on each, in a write transaction. One it can't tell, or that got no answer twice, is left for the owner. How many are one."""
     if took := sum(u.get(k, 0) for u in used for k in ('input', 'cached', 'output')):
-        _count(db, took - tokens)
+        papers.count(db, took - tokens)
     text = str(reply or '')
     start, end = text.find('{'), text.rfind('}')
     try:

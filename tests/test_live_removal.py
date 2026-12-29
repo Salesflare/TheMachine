@@ -15,6 +15,7 @@ import assistant
 import machine.app.sync as machine_app_sync
 import machine.app.workers as machine_app_workers
 import machine.main as machine_main
+from machine.runs import preparation_state
 from machine.owner_error import OwnerError
 from machine.sources import phone_app
 from seams import patch_everywhere
@@ -475,11 +476,11 @@ class LiveRemoval(unittest.TestCase):
 
     def test_a_run_waiting_on_a_disconnected_slacks_read_waits_no_more(self):
         self.app.store.checkpoint = lambda account_id: {'channels': [{'id': 'C1', 'name': 'sales', 'type': 'channel', 'last_scan': 0}]}
-        wait = {'asks': {('team', 'C1'): time.time()}, 'first': time.time()}
         self.app.config['accounts'].append({'id': 'team', 'service': 'slack'})
-        self.assertEqual(self.app.slack_waiting_in(wait)[0], ['#sales'])
-        self.assertTrue(self.app.retire_account('team'))
-        self.assertEqual(self.app.slack_waiting_in(wait), ([], None))
+        with patch.object(preparation_state, 'slack_asks', lambda db, job_id: {('team', 'C1'): time.time()}):
+            self.assertEqual([c['name'] for c, _ in self.app.slack_still_coming('job').values()], ['sales'])
+            self.assertTrue(self.app.retire_account('team'))
+            self.assertEqual(self.app.slack_still_coming('job'), {})
 
     def test_sources_a_start_sets_up_still_restart(self):
         accounts = [{'id': 'chats', 'service': 'telegram'}, {'id': 'whatsapp', 'service': 'whatsapp'},

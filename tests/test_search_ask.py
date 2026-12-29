@@ -716,7 +716,7 @@ class AskMemory(unittest.TestCase):
         found = self.ask('what is open with kim vale?', 'work')
         text = self.memory()
         self.assertIn('<<<send the signed contract>>>', text)
-        self.assertIn(', done, nothing left to do, said', text)  # closed in the last 30 days: still told, as kept
+        self.assertIn(', done, no longer open, said', text)  # closed in the last 30 days: still told, as kept
         self.assertNotIn('book the table', text)
         self.assertIn('Summary of Kim Vale', text)
         self.assertIn('<<<Moving the pilot to March with the budget unchanged.>>>', text)
@@ -876,10 +876,10 @@ class AskMemory(unittest.TestCase):
         self.assertIn('[1] gmail from Kim Vale', prompt)  # the messages are still there
         logged = sum(r[3] for r in self.log() if r[0] != 'signal' or r[2] != 'search') + len(ask_memory.INTRO)
         self.assertLessEqual(logged, ask_memory.MEMORY_CHARS)
-        with mock.patch.object(app_ask.ask_memory, 'MEMORY_CHARS', 300):  # no room for a block: it stays out whole, and unlogged
+        with mock.patch.object(app_ask.ask_memory, 'MEMORY_CHARS', 400):  # no room for a block: it stays out whole, and unlogged
             before = len(self.log())
             self.ask('what is the state of the initech pilot?', 'work')
-        self.assertLessEqual(len(ask_memory.INTRO) + len(self.memory()), 300)
+        self.assertLessEqual(len(ask_memory.INTRO) + len(self.memory()), 400)
         self.assertEqual({'signal'}, {r[0] for r in self.log()[before:] if r[2] == 'search'} | {'signal'})
 
 
@@ -1154,7 +1154,7 @@ class MailboxSearch(unittest.TestCase):
         self.ask('vandelay notice', 'work')  # not a question
         self.asked(ago=30)
         self.app.config = BOXES
-        self.asked(where='my work mail', connections=[1])
+        self.asked('what notice did we agree with vandelay in my work mail?', where='my work mail', connections=[1])
         self.assertEqual(self.lookups, [])
 
     def test_only_the_owners_own_searchable_mailboxes_of_the_area(self):
@@ -1225,7 +1225,7 @@ class OwnConnections(unittest.TestCase):
             graph.build(db, self.app.config, tg.at(0))
 
     def about(self, question, area=None, **plan):
-        self.plan = {'question': True, 'person': None, 'said_by': 'both', 'from': None, 'to': None, 'about': '', 'where': 'there', 'connections': [], **plan}
+        self.plan = {'question': True, 'person': None, 'said_by': 'both', 'from': None, 'to': None, 'about': '', 'where': question, 'connections': [], **plan}
         before = len(self.prompts)
         self.ask(question, area)
         return self.prompts[-1] if len(self.prompts) > before else ''

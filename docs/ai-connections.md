@@ -420,6 +420,11 @@ brother" is without gathering it itself. It gives `answer`, `missing` when somet
 8 `sources`: `type`, `id`, `read` (the tool that opens it), `who`, `at`, `title`, a `line` to quote and a to-do's `link`. It asks back
 (`which`) when more than one person fits. Answer and sources come back marked as untrusted. It changes and sends nothing.
 
+A to-do is told with its message (`ask_seen.standing`): drafted and not sent, planned, about to go, failed, or sent on a day. Sent comes
+from the send itself only (`ai_drafts.outcomes`), never from a to-do or promise marked done. `list_promises` with `settled` says so too:
+its `note` points to the to-do's `draft`. A place that stands right at a person's name ("Mila at Northwind Analytics") is where they work,
+never one of the owner's connections, also when a mailbox has that name (`ask_connections._company`).
+
 It reads only what this connection may see. `machine/app/ask_seen.py` gives Ask a view of the app (`Seen`) in place of the app, so
 every read goes through it, not only the finished answer:
 

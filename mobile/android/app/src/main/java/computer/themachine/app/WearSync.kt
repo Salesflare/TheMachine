@@ -33,6 +33,7 @@ object WearSync {
     private const val FLUSH_JOB = 7322
     private const val BACKOFF_MS = 60_000L
     private const val TASK_TIMEOUT_SEC = 10L
+    private const val STARTED_MS = 12 * 60 * 60_000L
     private val WORKER = Executors.newSingleThreadExecutor()
 
     @Volatile
@@ -47,6 +48,8 @@ object WearSync {
             audio = WearAudioStore(app),
             watch = AndroidWatchReply(app),
             decodeAac = WearAac::toWav,
+            talking = { WearTalkSessionManager.talking() },
+            onStarted = { id -> started(app).edit().putLong(id, System.currentTimeMillis()).apply() },
         )
         logicInstance = created
         return created
@@ -62,6 +65,24 @@ object WearSync {
             logic(app).refreshTodos(force = true)
             ensurePeriodic(app)
         }
+    }
+
+    private fun started(c: Context) = c.getSharedPreferences("wear_started", Context.MODE_PRIVATE)
+
+    /** Whether the watch started this to-do's last run and says itself how it ended: this phone's notification then stays off the watch. */
+    @JvmStatic
+    fun startedOnWatch(context: Context, todoId: String): Boolean = started(context).getLong(todoId, 0L) > System.currentTimeMillis() - STARTED_MS
+
+    /** Tells the watch how that run ended, in its notification's own words: once. False when the watch isn't there. Not on the main thread. */
+    @JvmStatic
+    fun tell(context: Context, todoId: String, title: String, body: String): Boolean {
+        val bytes = JSONObject().put("id", todoId).put("title", title).put("body", body).toString().toByteArray(StandardCharsets.UTF_8)
+        val told = watchNodeIds(context).count { node ->
+            runCatching { Tasks.await(Wearable.getMessageClient(context).sendMessage(node, WearBridgeLogic.PATH_ENDED, bytes), TASK_TIMEOUT_SEC, TimeUnit.SECONDS) }.isSuccess
+        } > 0
+        val old = System.currentTimeMillis() - STARTED_MS
+        started(context).edit().apply { for ((id, at) in started(context).all) if (told && id == todoId || (at as? Long ?: 0L) < old) remove(id) }.apply()
+        return told
     }
 
     /** Called when the signed-in Machine dashboard loads in the phone app. */

@@ -815,10 +815,9 @@ def slack_prompt(config):
         return ''
     return (f"\n- Slack is connected ({', '.join(found)}): its messages are in events. A conversation's newest messages that "
             "aren't there yet (a quiet channel is read about once a day): assistant_signals slack_read args channel=<its id or "
-            "#name>; ask for every conversation you need at once. While one is reading, end your turn as its note says: this run "
-            "carries on by itself once Slack has read them (it reads one conversation every few minutes); then read their "
-            "event_ids with events. A read "
-            "still to come is a wait, never a blocker or a question for the owner: don't ask them to paste what is in it. "
+            "#name>; ask for every conversation you need at once, and read their event_ids with events; as_of says up to when "
+            "Slack was read. While one is reading, end your turn as its note says: this run carries on by itself within a few "
+            "minutes. A read still to come is a wait, never a blocker or a question for the owner: don't ask them to paste what is in it. "
             "Only one that comes back cannot_read is: say plainly which conversation you couldn't read. Never open Slack "
             "in the browser for it.")
 

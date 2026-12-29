@@ -255,8 +255,8 @@ sound (`gptAgo`): a yes that began before the watch had finished the question do
 The phone app can give the delay as it is now (`wear.lag`); without that it is 1.8 seconds.
 
 **Talk's words on the watch.** The page tells the bridge the lines it shows (`v.wear.say`), what Talk did and which kind of
-lookup runs (`v.wear.step`). The bridge gathers them for 0.4 seconds and the phone app sends them on (`words`, `WearTalkSessionLogic.Words`),
-only to a watch whose start asked for them. A kind of lookup is one of five fixed names, never what is looked for. The words of a draft that is read
+lookup runs (`v.wear.step`). The bridge gathers them shortly (0.12 seconds, 0.4 for a watch without small sound) and the phone app sends
+them on (`words`, `WearTalkSessionLogic.Words`), only to a watch whose start asked for them. A line that grew goes as what is new in it. A kind of lookup is one of five fixed names, never what is looked for. The words of a draft that is read
 out stay on the page: the watch only gets that it was read. The watch keeps the lines in memory (`TalkWords`) and drops them when
 Talk is closed; the phone keeps the last 40 to send again after a lost link, until Talk ends. They show only while the screen is really on, unlocked and on
 the wrist (`rememberWordsVisible`).
@@ -271,15 +271,26 @@ app sends them itself (`WearTalkReport`), every 15 seconds and with the end, so 
 there when the phone goes away without a word. `end unsaid` is a talk nobody ended: the
 Machine forgot it after its limit. No end at all: it is still going, or the Machine restarted.
 
+**The link between the watch and the phone** is Bluetooth, and raw sound (256 kbit/s each way) can be more than it carries. What
+doesn't fit waits inside Play services, unseen, and the words and everything else wait behind it. So the sound goes as Opus
+(`OpusVoice`, 24 kbit/s) where both can make it, and `TalkSender` keeps the queue on our side: about ten times a second the other
+end confirms a packet, with 250 ms unconfirmed new sound waits, and of what waits longer than 300 ms the silences go first, then
+the oldest. The watch says in its start what it knows (`confirms`, `small`, `grows`) and the phone answers with `link`; with an
+older app on either side the sound goes as it always did. Both apps build these two files from `mobile/android/shared`. The to-do
+list and recordings wait until the Talk is over. `TalkSlowLinkTest` runs a Talk over a link that is too slow, before and after.
+
 Over Bluetooth the watch gets the sound in bursts, so both ends play it from a buffer (`TalkPlayout` on the watch, `playoutBuffer`
 in `wear-talk-audio.js` for the microphone). It follows how late the packets come: a little more than the latest one lately, it
-grows in the pauses between words, and it comes down 5 ms a second. It begins where the last talk's ended.
+grows in the pauses between words, and it comes down 5 ms a second (20 with small sound, which also begins lower). It begins
+where the last talk's ended.
 
 What a good minute looks like in that line, stretch by stretch. The names say the direction: `dn` is the voice on its way to
 the watch, `up` the microphone on its way to the voice. `w_app` is the watch app's build.
 
 | Stretch | Good | Otherwise |
 |---|---|---|
+| What the person waits for | `w_felt50` under 1500: from the end of their words to the first sound of the answer; `w_own50` under 1000: to their own words on the screen | the stretches below say where |
+| Small sound on the link | `w_small` 1; `w_cut` and `p_cut` (ms of late sound left out, up and down) near 0 | an older app or no Opus; a link that stalls |
 | From the voice to the page | `j_rtc_made` under 5 (sound made up, per 1000), `j_rtc_lost` under 1% of `j_rtc_got` | the phone's network |
 | Through the page | `j_dn_gap95` under 60, `j_dn_gapmax` under 200 | the page was held up |
 | Over the watch link | `w_late95` under 300, `w_latemax` under 600 | the link stalls; if `w_rttv50` is also far above `w_rttq50`, the sound is too much for it |

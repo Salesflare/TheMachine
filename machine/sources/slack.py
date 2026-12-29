@@ -540,34 +540,63 @@ def slack_rest(config, channel):
     return max(60, slack_interval(config, {**channel, 'type': 'channel'}))
 
 
-# Conversations a to-do's run asked to have read now (SyncApp.slack_read_action): {(account id, channel id): when it
-# asked}. A quiet channel rests up to a day between reads, so a message posted there after its last read was nowhere to
-# be found, and a run went looking in the browser instead (2026-11-09). In memory only: after a restart the run asks
-# again. An ask counts until the conversation's next read starts after it, or for READ_NOW_MAX at most.
+# Conversations to read next: {(account id, channel id): {who asked: [first asked, last asked]}}. A to-do's run waits on
+# its read (SyncApp.slack_read_action), a check before a save or a promise can use it (handled_check.handled_reads), and
+# Slack's own notice says there is something new (slack_woken): in that order, and within each the oldest ask first
+# (slack_next_due). They stood in one line, so a run waited behind every busy conversation (2026-12-29). An ask counts until
+# a read that started after it is in. In memory only: after a restart the run asks again.
+RUN, CHECK, WAKE = 0, 1, 2
 READ_NOW, READ_NOW_LOCK, READ_NOW_MAX = {}, threading.Lock(), 1800
-# The threads those runs' to-dos come from, read along (slack_evidence_threads): {(account id, channel id): {thread ts: …}}.
+# A notice stands until its read: while it does, what is here isn't the newest (slack_fresh)
+ASK_LASTS = {RUN: READ_NOW_MAX, CHECK: READ_NOW_MAX, WAKE: 6 * 3600}
+# The threads to read along with them (slack_evidence_threads): {(account id, channel id): {thread ts: {…, 'who', 'at'}}}.
 READ_THREADS, READ_THREADS_EACH = {}, 2
+# A conversation read this recently counts as read when no notice of a newer message waits. Longer than the 10 minutes
+# between two checks of a direct message. A missing notice proves nothing by itself: Slack sends one per message, to one
+# member of the workspace who can see it, who may be a teammate.
+SLACK_FRESH = 900
 
 
-def slack_read_now(account_id, channel_id, threads=None):
-    """Ask for this conversation's next read to come first, with these threads of it; returns when it was asked (an
-    earlier ask stands, unless it had not named one of these threads: its read may have started without them)."""
+def slack_read_now(account_id, channel_id, threads=None, who=RUN):
+    """Ask for this conversation's next read to come first, with these threads of it. An earlier ask stands, also when a
+    thread is named later. A wake is a message of its own: its read has to start after the last one."""
+    stamp = time.time()
     with READ_NOW_LOCK:
         key = (account_id, channel_id)
-        if key in READ_NOW and time.time() - READ_NOW[key] > READ_NOW_MAX:
-            READ_NOW.pop(key)
-        if key not in READ_NOW:
-            READ_THREADS.pop(key, None)
+        ask = READ_NOW.setdefault(key, {}).setdefault(who, [stamp, stamp])
+        if who == WAKE:
+            ask[1] = stamp
         named = READ_THREADS.setdefault(key, {})
-        if any(ts not in named for ts in threads or ()):
-            READ_NOW.pop(key, None)
-            named.update({ts: t for ts, t in threads.items() if ts not in named})
-        return READ_NOW.setdefault(key, time.time())
+        for ts, thread in (threads or {}).items():
+            if ts not in named or who == WAKE:
+                named[ts] = {**thread, 'at': stamp, 'who': min(who, named.get(ts, {}).get('who', who))}
 
 
 def slack_read_threads(account_id, channel_id):
+    """The threads to read along, a to-do's own before a wake's."""
     with READ_NOW_LOCK:
-        return dict(READ_THREADS.get((account_id, channel_id)) or {})
+        named = dict(READ_THREADS.get((account_id, channel_id)) or {})
+    return dict(sorted(named.items(), key=lambda t: t[1]['who']))
+
+
+def slack_seen(channel):
+    """Up to when this conversation's own messages are here: its last whole read, the page of one whose threads are still
+    read, or a check that showed nothing newer (slack_next_due, a direct message)."""
+    return max(float(channel.get(k) or 0) for k in ('last_scan', 'page_read', 'checked'))
+
+
+def slack_has(channel, threads, since):
+    """Whether what this conversation, and these threads of it, had at `since` is here."""
+    return slack_seen(channel) >= since and slack_threads_fresh(channel, threads, since)
+
+
+def slack_fresh(account_id, channel, threads=None):
+    """Whether what is here of a conversation is good enough to work with, with no new read."""
+    slack_ask(account_id, channel)
+    with READ_NOW_LOCK:
+        if WAKE in READ_NOW.get((account_id, channel.get('id')), ()):
+            return False
+    return bool(channel.get('last_scan')) and slack_has(channel, threads, time.time() - SLACK_FRESH)
 
 
 def slack_evidence_threads(db, event_ids):
@@ -598,15 +627,30 @@ def slack_thread_read(channel, ts, at):
     channel['threads_read'] = {**read, ts: at}
 
 
-def slack_read_asked(account_id, channel):
-    """When a run asked to have this conversation read, while that read is still to come; else None."""
+def slack_ask(account_id, channel):
+    """(who, since) of the ask of this conversation that goes first, while a read is still to come for it; else None.
+    What was read or lasted too long goes from the line."""
+    key, stamp, seen, left = (account_id, channel.get('id')), time.time(), slack_seen(channel), {}
     with READ_NOW_LOCK:
-        at = READ_NOW.get((account_id, channel.get('id')))
-        if at is not None and time.time() - at > READ_NOW_MAX:
-            READ_NOW.pop((account_id, channel.get('id')))
-            READ_THREADS.pop((account_id, channel.get('id')), None)
-            at = None
-    return at if at is not None and float(channel.get('last_scan') or 0) < at else None
+        for who, (first, last) in READ_NOW.get(key, {}).items():
+            if seen < last and stamp - first <= ASK_LASTS[who]:
+                left[who] = [first if seen < first else last, last]
+        for ts, thread in READ_THREADS.get(key, {}).items():
+            if stamp - thread['at'] <= ASK_LASTS[thread['who']] and not slack_threads_fresh(channel, {ts: thread}, thread['at']):
+                left.setdefault(thread['who'], [thread['at'], thread['at']])
+        if not left:
+            READ_NOW.pop(key, None)
+            READ_THREADS.pop(key, None)
+            return None
+        READ_NOW[key] = left
+        who = min(left)
+        return who, left[who][0]
+
+
+def slack_read_asked(account_id, channel):
+    """When someone asked to have this conversation read (slack_ask), while that read is still to come; else None."""
+    ask = slack_ask(account_id, channel)
+    return ask[1] if ask else None
 
 
 def slack_read_drop(account_id, channel_id):
@@ -616,23 +660,29 @@ def slack_read_drop(account_id, channel_id):
 
 
 def slack_asked_turn(account, state):
-    """A conversation a run asked for doesn't wait behind another one's read under way: a daily replay pages for many
-    turns, minutes apart, and the run waited through all of them (2026-11-25). That read is set aside as it stands and
-    carries on once no ask is left, found again by its conversation's id. The asked conversation's own first read never
-    is: there is no quick read before it, so it would only start over."""
+    """A conversation asked for doesn't wait behind another one's read under way: a daily replay pages for many turns,
+    minutes apart, and the run waited through all of them (2026-11-25). That read is set aside as it stands and carries on
+    once no ask is left, found again by its conversation's id. An asked read's threads don't hold up a run that waits for
+    another conversation either: its page is in, and what is left of it is asked for again. The asked conversation's own
+    first read never stops: there is no quick read before it, so it would only start over."""
     channels, scan = state['channels'], state.get('scan')
-    asked = [c for c in channels if slack_read_asked(account['id'], c) is not None]
+    asks = {i: ask for i, c in enumerate(channels) if (ask := slack_ask(account['id'], c)) is not None}
 
-    def own_first(channel, scan):
-        return channel in asked and bool(not channel.get('last_scan') or scan.get('step'))
+    def own_first(index, scan):
+        return index in asks and bool(not channels[index].get('last_scan') or scan.get('step'))
     if scan:
-        channel = channels[state['index']]
-        if asked and not scan.get('asked') and not state.get('set_aside') and not own_first(channel, scan):
-            state['set_aside'] = {'channel': channel['id'], 'scan': state.pop('scan')}
+        index = state['index']
+        if not asks or own_first(index, scan):
+            return
+        if scan.get('asked'):
+            if any(who == RUN for who, _ in asks.values()) and asks.get(index, (None,))[0] != RUN:
+                state.pop('scan')
+        elif not state.get('set_aside'):
+            state['set_aside'] = {'channel': channels[index]['id'], 'scan': state.pop('scan')}
         return
     aside = state.get('set_aside')
     index = next((i for i, c in enumerate(channels) if c['id'] == aside['channel']), None) if aside else None
-    if not aside or asked and not (index is not None and own_first(channels[index], aside['scan'])):
+    if not aside or asks and not (index is not None and own_first(index, aside['scan'])):
         return
     state.pop('set_aside')
     if index is None:  # they left it meanwhile
@@ -651,8 +701,8 @@ def slack_next_due(store, config, account, source, state):
     first. A plain walk through the list in order let a daily batch of quiet conversations hold busy channels
     up for half a day (2026-11-05). Ties keep the list order from the current index. Skipping costs no Slack
     call, except for a direct message, where conversations.info shows its newest message: only a new one there
-    makes it worth a history read, also for the daily full read when nothing in it is in the window anyway. A
-    conversation a to-do's run asked for (slack_read_now) goes first, rested or not: the run waits on it."""
+    makes it worth a history read, also for the daily full read when nothing in it is in the window anyway. An asked
+    one goes first, rested or not (slack_read_now): a run's before a check's and a wake's, then the oldest ask."""
     now, channels = time.time(), state['channels']
     if now >= state.get('next_discovery', 0):
         state.update(phase='discover', index=0)
@@ -661,12 +711,12 @@ def slack_next_due(store, config, account, source, state):
     retained = max(float(state.get('after') or 0), now - config.get('bootstrap_days', 7) * 86400)
     start, best, moved = state['index'] % len(channels), None, False
     hiccups, checked = [], False  # direct messages whose check hiccuped; whether any check answered
-    for offset in range(len(channels)):
+    asks = [(ask, i) for i, c in enumerate(channels) if (ask := slack_ask(account['id'], c)) is not None]
+    if asks:
+        best = (float('inf'), min(asks)[1])
+    for offset in range(0 if asks else len(channels)):
         i = (start + offset) % len(channels)
         channel = channels[i]
-        if slack_read_asked(account['id'], channel) is not None:
-            best = (float('inf'), i)
-            break
         if now < channel.get('due', 0):
             continue
         news = False
@@ -697,7 +747,7 @@ def slack_next_due(store, config, account, source, state):
                 newest = float(latest.get('ts') or 0)
                 seen = max(float(channel.get('last_activity') or 0), float(channel['last_scan']))
                 if newest <= seen and (fresh or newest < retained):
-                    channel['due'] = now + slack_interval(config, channel)
+                    channel.update(due=now + slack_interval(config, channel), checked=now)
                     if not fresh:
                         channel['next_full'] = now + 86400
                     moved = True

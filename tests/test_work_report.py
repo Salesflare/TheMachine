@@ -24,7 +24,8 @@ class WorkReport(unittest.TestCase):
         self.db.executemany('INSERT INTO review_runs VALUES(?,?,?,?)', rows)
         self.db.execute("INSERT INTO routine_runs VALUES('r','failed','2026-11-27T19:00:00+00:00','No API key found for provider anthropic')")
         found = work_report.report(self.db, NOW)
-        self.assertEqual(found, {'reviews': {'ok': 1, 'failed': 2, 'auth': 1}, 'routines': {'ok': 0, 'failed': 1, 'auth': 1}})
+        self.assertEqual(found, {'reviews': {'ok': 1, 'failed': 2, 'auth': 1, 'why': {'error': 1, 'runtime_error': 1}},
+                                 'routines': {'ok': 0, 'failed': 1, 'auth': 1, 'why': {'failed': 1}}})
         self.assertNotIn('login', json.dumps(found))  # counts, never the error's words
 
     def test_a_routine_run_that_was_ready_or_had_nothing_new_finished_well(self):
@@ -38,7 +39,7 @@ class WorkReport(unittest.TestCase):
         db.executemany("INSERT INTO routine_runs(id,routine_id,period,version,state,started_at,finished_at,error) "
                        "VALUES(?,'r',?,1,?,'2026-11-27T18:00:00+00:00','2026-11-27T19:00:00+00:00',?)",
                        [(i, i, state, error) for i, state, error in rows])
-        self.assertEqual(work_report.report(db, NOW)['routines'], {'ok': 2, 'failed': 2, 'auth': 0})
+        self.assertEqual(work_report.report(db, NOW)['routines'], {'ok': 2, 'failed': 2, 'auth': 0, 'why': {'not_started': 1, 'no_result': 1}})
 
     def test_jobs_that_found_no_model_are_counted_from_the_log_for_a_day(self):
         level = LOG.level

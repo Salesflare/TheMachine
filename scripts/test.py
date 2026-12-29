@@ -119,9 +119,20 @@ def browsers():
                 yield str(Path(base) / 'Google/Chrome/Application/chrome.exe')
 
 
+def computing(pid, seconds):
+    """Whether this process, with those it waited for, used at least a quarter of `seconds` of CPU: it works on a computer
+    that is full, and isn't waiting for something that never comes. Linux only, else False."""
+    try:
+        fields = Path(f'/proc/{pid}/stat').read_text(encoding='utf-8', errors='replace').rpartition(')')[2].split()
+        return sum(map(int, fields[11:15])) / os.sysconf('SC_CLK_TCK') >= seconds / 4
+    except (OSError, ValueError):
+        return False
+
+
 def execute(command, env, limit, folder):
     """Run one test file: (passed, output, CPU seconds or None). On Linux and macOS the CPU time is the file's own
-    process and every process it waited for (a browser, a server), from wait4."""
+    process and every process it waited for (a browser, a server), from wait4. A file that is still computing at its
+    limit gets it once more: on a full CI runner a long file has less than half a core (2026-12)."""
     if not hasattr(os, 'wait4'):
         try:
             result = subprocess.run(command, cwd=ROOT, env=env, timeout=limit, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -133,12 +144,14 @@ def execute(command, env, limit, folder):
     log = folder / '.test-output'
     with open(log, 'wb') as sink:
         process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=sink, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
-    deadline, status, usage, late = time.monotonic() + limit, 0, None, False
+    deadline, status, usage, late, more = time.monotonic() + limit, 0, None, False, 0
     while True:
         pid, status, usage = os.wait4(process.pid, os.WNOHANG)
         if pid:
             break
-        if time.monotonic() > deadline:
+        if time.monotonic() > deadline and not more and computing(process.pid, limit):
+            deadline, more = deadline + limit, limit
+        elif time.monotonic() > deadline:
             process.kill()
             _, status, usage = os.wait4(process.pid, 0)
             late = True
@@ -147,7 +160,7 @@ def execute(command, env, limit, folder):
     process.returncode = os.waitstatus_to_exitcode(status)
     output = log.read_bytes().decode(errors='replace')
     if late:
-        return False, output + f'\nTimed out after {limit} s', usage.ru_utime + usage.ru_stime
+        return False, output + f'\nTimed out after {limit + more} s', usage.ru_utime + usage.ru_stime
     return process.returncode == 0, output, usage.ru_utime + usage.ru_stime
 
 

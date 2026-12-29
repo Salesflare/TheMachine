@@ -642,6 +642,100 @@ class Check(unittest.TestCase):
             self.app.model_check_run(keyed, True, StandIn(main=(True, None)))
         self.assertEqual(self.look(6)['state'], 'due')
 
+    def own_key(self, model='openai/gpt-6.1-sol'):
+        p = patch_everywhere(a, 'main_model', side_effect=lambda *x: model); p.start(); self.addCleanup(p.stop)
+        provider = model.split('/')[0]
+        self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': model}},
+                                             'auth': {'profiles': {provider + ':default': {'provider': provider, 'mode': 'api_key'}}}}))
+        return model
+
+    GONE = "Couldn't sign in to the AI service. Sign in again under Models. | model_not_found"  # OpenClaw's words for OpenAI's 403
+    RESTS = 'Provider openai has auth issue (skipping all models)'
+    NO = (False, 'HTTP 403: Project `proj_x` does not have access to model `gpt-6.1-sol` | model_not_found | invalid_request_error')
+
+    def test_a_key_that_works_without_this_model_is_not_a_refused_key_and_the_next_model_starts_the_first_look(self):
+        from machine import error_feed
+        sol, terra, luna = self.own_key(), 'openai/gpt-6-sol', 'openai/gpt-6-luna'
+        asked, says = [], {sol: self.NO, terra: self.NO, luna: (True, None)}
+        ask = lambda config, model: asked.append(model) or says[model]  # noqa: E731
+        with mock.patch.object(mc, 'ask_key', ask), mock.patch.object(mc, 'probe', StandIn(main=(False, self.GONE), **{luna: (False, self.RESTS)})) as model, \
+                self.later(0), self.assertLogs(a.LOG, 'INFO'):
+            self.app.model_check_run(sol, True)
+        self.assertEqual((asked, model.calls), ([terra, luna], [None, luna]))  # OpenClaw isn't asked for one that isn't there: it would rest for it
+        look = self.look()
+        self.assertEqual((look['why'], look['no_model'], look['provider'], look['unreached']), ('model_check', 'GPT-6.1 Sol', 'openai', True))
+        self.assertNotIn('key_refused', look)
+        with self.store.connect() as db:
+            error_feed.ensure(db)
+            self.assertEqual(db.execute('SELECT count(*) FROM error_feed').fetchone()[0], 0)
+        # OpenClaw's rest is over: the main model is asked past it, and the first look goes on the one that answers
+        asked.clear()
+        with mock.patch.object(mc, 'ask_key', ask), mock.patch.object(mc, 'probe', StandIn(**{luna: (True, None)})) as model, self.later(6), self.assertLogs(a.LOG, 'INFO'):
+            self.app.model_check_run(sol, True)
+        self.assertEqual((asked, model.calls), ([sol, terra, luna], [luna]))
+        self.assertEqual(self.look(6)['state'], 'due')
+
+    def test_a_key_without_any_of_the_models_says_what_to_allow(self):
+        sol = self.own_key()
+        with mock.patch.object(mc, 'ask_key', lambda config, model: self.NO), mock.patch.object(mc, 'probe', StandIn(main=(False, self.GONE))), \
+                self.later(0), self.assertLogs(a.LOG, 'INFO'):
+            self.app.model_check_run(sol, True)
+        look = self.look()
+        self.assertEqual((look['no_model'], look.get('unreached'), look.get('key_refused')), ('GPT-6.1 Sol', None, None))
+        # allowed since: the main model itself again
+        with mock.patch.object(mc, 'ask_key', lambda config, model: (True, None)), mock.patch.object(mc, 'probe', StandIn(main=(True, None))), \
+                self.later(6), self.assertLogs(a.LOG, 'INFO'):
+            self.app.model_check_run(sol, True)
+        self.assertEqual(self.look(6)['state'], 'due')
+
+    def test_openclaws_rest_never_hides_why(self):
+        sol = self.own_key()
+        rest = lambda config, model: (False, self.RESTS)  # noqa: E731
+        first = mc.check(None, self.app.config, sol, a.now(), run=lambda *_: (False, self.GONE))
+        self.assertTrue(first['no_model'])
+        second = mc.check(first, self.app.config, sol, a.now(), run=rest)  # nothing can be asked past it: the first words stay
+        self.assertEqual((second['error'], second['no_model'], second['failed']), (self.GONE, True, 2))
+        # nothing said before it, or another main model since: the provider is asked itself
+        self.assertTrue(mc.check(None, self.app.config, sol, a.now(), run=rest, ask=lambda *_: self.NO)['no_model'])
+        self.assertTrue(mc.check(None, self.app.config, sol, a.now(), run=rest, ask=lambda *_: (False, 'HTTP 401: Incorrect API key provided'))['key_refused'])
+        waits = mc.check(first, self.app.config, sol, a.now(), run=rest, ask=lambda *_: (True, None))
+        self.assertTrue(waits['resting'] and mc.unreached(waits))
+        self.assertFalse({'no_model', 'key_refused', 'limit'} & set(waits))
+        self.assertNotIn('no_model', mc.check(None, self.app.config, sol, a.now(), run=rest))  # nobody can say: nothing is claimed
+
+    def test_a_refused_key_and_no_credits_are_no_missing_model(self):
+        for words in ('HTTP 401: Incorrect API key provided', '429 insufficient_quota', 'You exceeded your current quota', '503 overloaded'):
+            self.assertNotIn('no_model', mc.check(None, self.app.config, self.own_key(), a.now(), run=lambda *_, words=words: (False, words)), words)
+        self.assertEqual([mc.model_name(m) for m in ('openai/gpt-6.1-sol', 'openai/gpt-6-luna', 'anthropic/claude-opus-5-6', 'mistral/mistral-large-latest')],
+                         ['GPT-6.1 Sol', 'GPT-6 Luna', 'Claude Opus 5.6', 'Mistral Large'])
+
+    def test_one_short_question_goes_straight_to_the_keys_own_provider(self):
+        import io
+        import urllib.error
+        from machine.engine import account, route
+        sent = []
+
+        def says(status, body):
+            def opener(call, timeout):
+                sent.append((call.full_url, dict(call.header_items()), json.loads(call.data)))
+                if status >= 400:
+                    raise urllib.error.HTTPError(call.full_url, status, '', {}, io.BytesIO(json.dumps(body).encode()))
+                return io.BytesIO(b'{}')
+            return opener
+        for provider, model, end in (('openai', 'gpt-6.1-sol', '/responses'), ('anthropic', 'claude-opus-5-6', '/messages'), ('mistral', 'mistral-large-latest', '/chat/completions'),
+                                     ('google', 'gemini-3.8-flash', '/chat/completions'), ('openrouter', 'openai/gpt-6-luna', '/chat/completions')):
+            api, address, _ = route.PROVIDERS[provider]
+            with mock.patch.object(route, 'way_to', return_value=route.Route(address, 'made-up-key', model, provider, api=api)):
+                self.assertEqual(account.ask_key({}, f'{provider}/{model}', says(200, {})), (True, None))
+                url, headers, body = sent.pop()
+                self.assertEqual((url, body['model']), (address + end, model))
+                self.assertIn('made-up-key', ' '.join(headers.values()))
+                ok, error = account.ask_key({}, f'{provider}/{model}', says(404, {'error': {'message': 'no', 'code': 'model_not_found'}}))
+                self.assertEqual((ok, error), (False, 'HTTP 404: no | model_not_found'))
+                self.assertIsNone(account.ask_key({}, f'{provider}/{model}', says(503, {})))
+        with mock.patch.object(route, 'way_to', return_value=route.Route('https://mine.example/v1', 'made-up-key', 'x', 'openai', api='responses')):
+            self.assertIsNone(account.ask_key({}, 'openai/x', says(200, {})))  # an address of the owner's own is not asked
+
     def test_a_key_openclaw_rests_after_an_auth_or_billing_failure_is_the_owners_and_never_reported(self):
         """2026-12: a new self-hosted owner's own key failed its first calls; OpenClaw then rested it, every later check
         said so in OpenClaw's words, and each went to the error reports as a bug while the dashboard said to sign in again."""

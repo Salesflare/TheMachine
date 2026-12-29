@@ -32,6 +32,9 @@ import androidx.wear.ongoing.Status
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.Wearable
+import computer.themachine.app.talk.OpusVoice
+import computer.themachine.app.talk.TalkSender
+import computer.themachine.app.talk.VoiceCodec
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Locale
@@ -46,7 +49,8 @@ import org.json.JSONObject
 /**
  * Foreground microphone service for full Talk live mode on Wear OS:
  * - Checks phone connectivity BEFORE starting (refuses plainly without opening mic or foreground service if away).
- * - Streams 16 kHz mono 16-bit PCM in 20 ms frames (640 bytes) over one full-duplex Wearable Data Layer ChannelClient.
+ * - Streams 16 kHz mono sound over one full-duplex Wearable Data Layer ChannelClient: as Opus (OpusVoice) when the phone app
+ *   knows it, else 16-bit PCM, and never more ahead of the link than TalkSender lets it.
  * - Routes reply audio to connected Bluetooth earbuds (BLE Headset / SCO) when present, else built-in watch speaker,
  *   with hardware acoustic echo cancellation (VOICE_COMMUNICATION + AEC) and instant playback flush on interruption.
  * - Battery & privacy invariant: hardware AudioRecord is ONLY open while LiveTalkLogic.shouldCaptureMic is true
@@ -70,6 +74,16 @@ class WearTalkService : Service() {
     private val seqOut = AtomicInteger(0)
     private var playout = TalkPlayout()
     private val lateness = LateMeter()
+
+    /** Small sound for the link, when this watch and the phone can both make it; null: the sound goes as it is. */
+    @Volatile
+    private var codec: VoiceCodec? = null
+
+    @Volatile
+    private var smallLink = false
+    private val sender = TalkSender({ SystemClock.elapsedRealtime() }) { packet, small, ts, asks ->
+        safeWrite { out -> WatchTalkProtocol.writeFrame(out, if (small) WatchTalkProtocol.TYPE_AUDIO_SMALL else WatchTalkProtocol.TYPE_AUDIO_PCM16, seqOut.getAndIncrement(), ts, packet, asks) }
+    }
 
     @Volatile
     private var stats = TalkAudioStats({ SystemClock.elapsedRealtime() })
@@ -196,6 +210,8 @@ class WearTalkService : Service() {
     private fun runChannelSession(nodeId: String, main: Boolean, todoId: String, todoTitle: String, replace: Boolean) {
         val app = applicationContext
         val client = Wearable.getChannelClient(app)
+        codec = OpusVoice.create()
+        smallLink = false
         val sessionId = "talk_${UUID.randomUUID().toString().replace("-", "").take(16)}"
         val path = WatchTalkProtocol.talkChannelPath(sessionId)
         val startMsg = JSONObject()
@@ -206,6 +222,9 @@ class WearTalkService : Service() {
             .put("languages", JSONArray().put(Locale.getDefault().toLanguageTag()))
             .put("replace", replace)
             .put("words", true)
+            .put("grows", true)
+            .put("confirms", true)
+            .put("small", codec != null)
             .toString()
 
         val side = object : TalkLink.Side {
@@ -220,6 +239,7 @@ class WearTalkService : Service() {
                 outputStream = Tasks.await(client.getOutputStream(next), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
                 lastInboundElapsed = SystemClock.elapsedRealtime()
                 lateness.reset()
+                sender.stop() // until the phone says what it knows ("link")
             }
 
             override fun hello(resuming: Boolean) {
@@ -285,11 +305,15 @@ class WearTalkService : Service() {
         } finally {
             running.set(false)
             stopMicCapture()
-            if (SystemClock.elapsedRealtime() - sessionStartedElapsed > 20_000L) linkPrefs().edit().putInt(PREF_TARGET, playout.target).apply()
+            if (SystemClock.elapsedRealtime() - sessionStartedElapsed > 20_000L) linkPrefs().edit().putInt(if (smallLink) PREF_TARGET_SMALL else PREF_TARGET, playout.target).apply()
             val endState = WatchStore.liveTalkState.value
             val drainMs = if (endState is LiveTalkUiState.Ended && endState.reason == "goodbye") GOODBYE_DRAIN_MS else 0L
             teardownAudioOutput(drainMs)
             channel = null
+            sender.stop()
+            codec?.close()
+            codec = null
+            PhoneBridge.afterTalk(app)
             val next = nextStart
             nextStart = null
             if (next == null) {
@@ -336,13 +360,16 @@ class WearTalkService : Service() {
             val frame = WatchTalkProtocol.readFrame(input) ?: break
             lastInboundElapsed = SystemClock.elapsedRealtime()
             when (frame.type) {
-                WatchTalkProtocol.TYPE_AUDIO_PCM16 -> {
+                WatchTalkProtocol.TYPE_AUDIO_PCM16, WatchTalkProtocol.TYPE_AUDIO_SMALL -> {
+                    if (frame.asks) safeWrite { out -> WatchTalkProtocol.writeFrame(out, WatchTalkProtocol.TYPE_HERE, seqOut.getAndIncrement(), frame.timestampMs) }
                     if (frame.payload.isNotEmpty() && !ending) {
                         val late = lateness.late(frame.timestampMs, nowTs())
-                        stats.voiceIn(frame.payload, late)
-                        playout.push(frame.payload, late)
+                        val pcm = if (frame.type == WatchTalkProtocol.TYPE_AUDIO_PCM16) frame.payload else codec?.decode(frame.payload) ?: ByteArray(0)
+                        stats.voiceIn(pcm, late)
+                        playout.push(pcm, late)
                     }
                 }
+                WatchTalkProtocol.TYPE_HERE -> sender.confirmed(frame.timestampMs)
                 WatchTalkProtocol.TYPE_CLEAR_AUDIO -> {
                     stats.cleared()
                     clearPlaybackBuffer()
@@ -437,7 +464,20 @@ class WearTalkService : Service() {
                     running.set(false)
                 }
             }
-            "words" -> WatchStore.addTalkWords(TalkWords.parse(obj), obj.optString("doing", ""))
+            "link" -> {
+                val small = if (obj.optBoolean("small")) codec else null
+                sender.start(small)
+                if (small != null && !smallLink) {
+                    smallLink = true
+                    playout.quick(linkPrefs().getInt(PREF_TARGET_SMALL, TalkPlayout.QUICK_START_MS).coerceAtMost(QUICK_START_MOST_MS))
+                }
+            }
+            "words" -> {
+                val lines = TalkWords.parse(obj)
+                WatchStore.addTalkWords(lines, obj.optString("doing", ""))
+                val own = lines.any { it is TalkLine.Said && !it.typed && (it.mine || it.at > 0 && WatchStore.talkWords.value.lines.any { had -> had is TalkLine.Said && had.key == it.key && had.mine && !had.typed }) }
+                if (own) stats.felt.ownWords()
+            }
             "typed" -> WatchStore.setTypedNote(
                 if (obj.optString("how") == "aloud") WatchStore.TypedNote.SAY_YES_ALOUD else WatchStore.TypedNote.NOT_PASSED_ON,
             )
@@ -624,15 +664,7 @@ class WearTalkService : Service() {
                 }
                 if (filled == frame.size && micActive.get() && running.get()) {
                     val before = SystemClock.elapsedRealtime()
-                    safeWrite { out ->
-                        WatchTalkProtocol.writeFrame(
-                            out,
-                            WatchTalkProtocol.TYPE_AUDIO_PCM16,
-                            seqOut.getAndIncrement(),
-                            nowTs(),
-                            frame,
-                        )
-                    }
+                    sender.send(frame.copyOf(), nowTs())
                     stats.micFrame(frame, SystemClock.elapsedRealtime() - before)
                 }
             }
@@ -741,6 +773,7 @@ class WearTalkService : Service() {
                 val queued = playout.queuedSamples
                 val voiced = playout.pull(chunk)
                 quiet = if (voiced && chunk.any { it > TalkPlayout.HUSH_PEAK }) 0 else quiet + 1
+                if (quiet == 0) stats.felt.voice(track.bufferSizeInFrames * 1000 / track.sampleRate.coerceAtLeast(1))
                 WatchStore.setTalking(quiet < QUIET_FRAMES)
                 val before = SystemClock.elapsedRealtime()
                 val wrote = track.write(chunk, 0, chunk.size, AudioTrack.WRITE_BLOCKING)
@@ -805,6 +838,9 @@ class WearTalkService : Service() {
         s.set("drain", playout.drainedMs)
         s.set("grow", playout.grownMs)
         s.set("mid_under", playout.midUnderruns)
+        s.set("small", if (smallLink) 1 else 0)
+        s.set("cut", sender.cutMs)
+        s.felt.tellWords()
         val obj = JSONObject().put("op", "stats")
         for ((k, v) in s.summary(playout.underruns, playout.skips, playout.drops)) obj.put(k, v)
         writeControl(obj.toString())
@@ -978,6 +1014,8 @@ class WearTalkService : Service() {
         private const val RECONNECT_PAUSE_MS = 1_000L
         private const val PREF_TARGET = "target_ms"
         private const val START_MOST_MS = 500
+        private const val PREF_TARGET_SMALL = "target_small_ms"
+        private const val QUICK_START_MOST_MS = 250
         private const val TYPED_MOST = 300
         private const val QUIET_FRAMES = 25 // half a second: the robot stops talking
         private const val HEARTBEAT_MS = 1_000L
