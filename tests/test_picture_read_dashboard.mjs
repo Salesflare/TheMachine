@@ -53,6 +53,7 @@ try{
   assert.equal(await page.locator('[data-nc="personal"]').getAttribute('aria-pressed'),'true');
   assert.match(await page.locator('#nc-chips .set[data-nc="due"]').textContent(),/^Due /);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await dialog.evaluate(d=>Promise.all(d.getAnimations().map(a=>a.finished.catch(()=>{}))));  // on a phone it slides up first
   const box=await dialog.boundingBox();assert.ok(box.y>=0&&box.y+box.height<=height+1,'the form fits');
   await shot('ready');
   // The owner's own words are the title then
