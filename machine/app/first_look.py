@@ -271,7 +271,7 @@ class FirstLookApp:
                     **({'error': found.get('error') or '', 'checked_at': found.get('at'),
                         **({'limit': found['limit']} if found.get('limit') else {}), **({'free_tier': True} if found.get('free_tier') else {}),
                         **({'key_refused': True} if found.get('key_refused') else {}),
-                        **({'unreached': True} if model_check.unreached(found) else {}),
+                        **model_check.no_model(found), **({'unreached': True} if model_check.unreached(found) else {}),
                         **model_check.plan_note(found, status)} if failed else {})}
         mail = self.mail_backfill(db)
         if not quick_done and sources:
@@ -433,6 +433,8 @@ class FirstLookApp:
                     LOG.info('model check usage limit')
                 elif found.get('key_refused'):
                     LOG.info('model check key refused')  # the owner's own key: theirs to replace, not a bug (Needs you says so)
+                elif found.get('no_model') or found.get('resting'):
+                    LOG.info('model check: this key does not have the model, or OpenClaw rests it')  # the owner's project to change, not a bug
                 elif found.get('limit') == 'quota' and key_configured(self.config, model):
                     LOG.info('model check out of credits')  # the owner's own key's account: theirs to top up (Needs you says so)
                 elif not found['ok']:

@@ -118,6 +118,8 @@ If your AI doesn't answer its short test in time, or is still starting, To-dos s
 
 If your AI provider refuses your API key or its billing before your first look, for example because the key was deleted, the first look waits. **Needs you** says "Your API key stopped working. Check its credits, add a new key or use another AI."
 
+If your key works but can't use the main model, The Machine first tries another model your key can use, and the first look starts with that one. If there is none, **Needs you** says which model to allow, like "Your OpenAI key can't use GPT-6.1 Sol. Allow it in your OpenAI project, or use another AI."
+
 On a hosted Machine, **Pick your AI** opens Your AI, where you paste a new key, and **Use Included AI** switches over in one press. Once the new key answers a short test, the first look starts by itself.
 
 For other limits, a hosted Machine that offers Included AI asks once the limit is reached: "Your ChatGPT limit is reached. Continue on Included AI until it resets?" **Use Included AI** lets your work go on right away. Under **AI** you also read "Your sign-in works. The limit resets at 16:30." You don't need to sign in again for a limit.

@@ -14,9 +14,11 @@ const AI_PLAN={chatgpt:['','This ChatGPT account is on the free plan. The Machin
 const AI_LIMIT={limit:'Your AI reached its usage limit. Your first look starts by itself once it resets.',quota:'Your AI account is out of credits. Add credits with your provider, and your first look starts by itself.'};
 // The owner's own API key refused (model_check.key_refused): only a new key or another AI helps, and the first look waits for it
 const AI_KEY_REFUSED='Your API key stopped working. Check its credits, add a new key or use another AI.';
+// A key that works, but not for this model (model_check.NO_MODEL): its project or account has to allow it
+const aiNoModel=fl=>t(fl.provider==='openai'?'Your OpenAI key can’t use {}. Allow it in your OpenAI project, or use another AI.':'Your API key can’t use {}. Allow it with your provider, or use another AI.',fl.no_model);
 // A check that never reached the AI (model_check.unreached: no answer in time, the Gateway still starting): retried by itself
 const AI_UNREACHED='Your AI didn’t answer yet. It tries again in a few minutes.';
-const aiFailedText=fl=>fl.unreached?t(AI_UNREACHED):fl.free_tier?aiFreeText():fl.key_refused?t(AI_KEY_REFUSED):AI_LIMIT[fl.limit]?t(fl.limit==='quota'&&self.NO_BUY?'Your AI account is out of credits. Your first look starts by itself once it has credits again.':AI_LIMIT[fl.limit]):[AI_FAILED,fl.plan==='chatgpt'&&self.NO_BUY?'':AI_PLAN[fl.plan]?.[fl.plan_free?1:0]].filter(Boolean).map(x=>t(x)).join(' ');
+const aiFailedText=fl=>fl.unreached?t(AI_UNREACHED):fl.no_model?aiNoModel(fl):fl.free_tier?aiFreeText():fl.key_refused?t(AI_KEY_REFUSED):AI_LIMIT[fl.limit]?t(fl.limit==='quota'&&self.NO_BUY?'Your AI account is out of credits. Your first look starts by itself once it has credits again.':AI_LIMIT[fl.limit]):[AI_FAILED,fl.plan==='chatgpt'&&self.NO_BUY?'':AI_PLAN[fl.plan]?.[fl.plan_free?1:0]].filter(Boolean).map(x=>t(x)).join(' ');
 const flDetail=i=>i.detail?make('details',{class:'fl-detail'},make('summary',{},t('Details')),make('p',{translate:'no'},i.detail)):'';
 const firstLookDays=(fl,run)=>{const hours=run?run.window_hours:fl?.quick&&fl.hours;return hours?Math.max(1,Math.round(hours/24)):fl?.days||7};
 function reviewLiveRows(live){const rows=[];const name=id=>{const c=(state.connectors||[]).find(c=>c.id===id);return c?(c.display_name||c.email||id):id};
