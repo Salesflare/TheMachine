@@ -48,6 +48,7 @@ object WearSync {
             audio = WearAudioStore(app),
             watch = AndroidWatchReply(app),
             decodeAac = WearAac::toWav,
+            talking = { WearTalkSessionManager.talking() },
             onStarted = { id -> started(app).edit().putLong(id, System.currentTimeMillis()).apply() },
         )
         logicInstance = created

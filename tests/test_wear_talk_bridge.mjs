@@ -464,7 +464,7 @@ try {
   assert.ok(ended.length > endsBefore && ended.at(-1).args.id === 'feedfeedfeedfeed', 'release ends the Talk on the Machine');
   assert.equal(summary.j_rate, 16000, JSON.stringify(summary));
   assert.equal(summary.j_wk, 1, `the audio ran in the AudioWorklet: ${JSON.stringify(summary)}`);
-  assert.ok(summary.j_up_lost === 0 && summary.j_dn_lost === 0, JSON.stringify(summary));
+  assert.ok(!summary.j_up_lost && !summary.j_dn_lost, JSON.stringify(summary));
   for (const [k, v] of Object.entries(summary)) assert.ok(/^[wpj]_[a-z0-9_]+$/.test(k) && Number.isFinite(v), `${k}=${v}`);
   assert.ok('j_up_late95' in summary && 'j_dn_gapmax' in summary && Object.keys(summary).length <= 58, `${Object.keys(summary).length} numbers`);
   assert.ok(summary.j_up_pps > 0 && summary.j_dn_in_hz > 0, `the page counted both directions: ${JSON.stringify(summary)}`);
@@ -553,6 +553,15 @@ try {
     const run = (from, to) => { for (let t = from; t < to; t += 8) { if (t % 40 === 0) { buf.late(t === 1000 ? 400 : 0, 40); for (let i = 0; i < 640; i++, fed++) buf.push(fed % 16000 < 12000 ? 0.4 * Math.sin(fed / 9) : 0); } buf.pull(chunk); } return Math.round(buf.queued / 16); };
     return {before: run(0, 1000), after: run(1000, 6000), underruns: buf.underruns, target: buf.target};
   });
+  // With small sound on the link less waits, and a long stall doesn't make every answer later
+  const quick = await page.evaluate(() => {
+    const buf = window.__wearTalkPlayout(16000, 128, undefined, true), start = buf.target;
+    buf.late(900, 40);
+    const stalled = buf.target;
+    for (let i = 0; i < 400; i++) buf.late(0, 40);
+    return {start, stalled, after: buf.target};
+  });
+  assert.deepEqual(quick, {start: 140, stalled: 300, after: 100});
   assert.ok(grew.before < 280 && grew.after > 330 && grew.underruns === 0, `one late packet, and no break needed: ${JSON.stringify(grew)}`);
   assert.ok(stalls.knowing.maxStep < 0.1 && stalls.start === 460 && stalls.most === 500, JSON.stringify(stalls));
 

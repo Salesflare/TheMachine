@@ -1,8 +1,8 @@
 package computer.themachine.app.wear
 
-/** Milliseconds 0-1000 counted per value (a longer one counts as 1000): p50/p95/max in 1001 counters. */
+/** Milliseconds 0-10000 counted per value (a longer one counts as 10000): p50/p95/max in 10001 counters. */
 class MsHistogram {
-    private val counts = IntArray(1001)
+    private val counts = IntArray(MOST + 1)
     var n = 0
         private set
     var max = 0
@@ -10,7 +10,7 @@ class MsHistogram {
 
     @Synchronized
     fun add(ms: Long) {
-        val v = ms.coerceIn(0L, 1000L).toInt()
+        val v = ms.coerceIn(0L, MOST.toLong()).toInt()
         counts[v]++
         n++
         if (v > max) max = v
@@ -25,7 +25,11 @@ class MsHistogram {
             s += counts[i]
             if (s >= k) return i
         }
-        return 1000
+        return MOST
+    }
+
+    private companion object {
+        const val MOST = 10_000 // a second hid how far behind a link really was
     }
 }
 
@@ -37,6 +41,7 @@ class MsHistogram {
  * - voice in from the phone: packets and their spacing, odd-sized payloads (a half sample: a click), peak and
  *   full-scale samples, the playout buffer's fill each 20 ms, its underruns, skips and overflow drops, clears;
  * - the AudioTrack: its real rate and buffer, how long each write blocked, Android's own underrun count;
+ * - felt: from the end of the person's words to the first sound of the answer, and own: to their words on the screen (TalkFelt);
  * - the microphone: its real rate, frames sent, the spacing of full frames, how long a send blocked (a long one
  *   overruns the recorder), peak and full-scale samples; echo canceller and noise suppressor state.
  */
@@ -64,6 +69,9 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
     private var clears = 0
     private var reconnects = 0
     private val fixed = LinkedHashMap<String, Number>()
+
+    /** What the person waits for. */
+    val felt = TalkFelt(clockMs)
 
     @Synchronized
     fun voiceIn(pcm16le: ByteArray, late: Int = 0) {
@@ -105,6 +113,7 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
         micSends.add(sendBlockedMs)
         val (peak, clips) = levels(pcm16le)
         if (peak > micPeak) micPeak = peak
+        felt.mic(peak, pcm16le.size / 2 * 1000 / sampleRate)
         micClips += clips
     }
 
@@ -170,6 +179,11 @@ class TalkAudioStats(private val clockMs: () -> Long, private val sampleRate: In
             put("w_mic_peak", micPeak)
             put("w_mic_clip", micClips)
             put("w_reconn", reconnects)
+            put("w_felt50", felt.sound.p(0.5))
+            put("w_felt95", felt.sound.p(0.95))
+            put("w_felt_n", felt.sound.n)
+            put("w_own50", felt.words.p(0.5))
+            put("w_own95", felt.words.p(0.95))
         }
     }
 

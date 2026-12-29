@@ -1,11 +1,11 @@
 package computer.themachine.app
 
 /**
- * Milliseconds 0-1000 counted per value (a longer one counts as 1000), for p50/p95/max without keeping every value:
- * bounded at 1001 counters however long a Talk runs.
+ * Milliseconds 0-10000 counted per value (a longer one counts as 10000), for p50/p95/max without keeping every value:
+ * bounded at 10001 counters however long a Talk runs.
  */
 class MsHistogram {
-    private val counts = IntArray(1001)
+    private val counts = IntArray(MOST + 1)
     var n = 0
         private set
     var max = 0
@@ -13,7 +13,7 @@ class MsHistogram {
 
     @Synchronized
     fun add(ms: Long) {
-        val v = ms.coerceIn(0L, 1000L).toInt()
+        val v = ms.coerceIn(0L, MOST.toLong()).toInt()
         counts[v]++
         n++
         if (v > max) max = v
@@ -28,7 +28,11 @@ class MsHistogram {
             s += counts[i]
             if (s >= k) return i
         }
-        return 1000
+        return MOST
+    }
+
+    private companion object {
+        const val MOST = 10_000 // a second hid how far behind a link really was
     }
 }
 
@@ -47,6 +51,7 @@ class WearTalkStats(private val clockMs: () -> Long) {
     private var upLast = -1L
     private var downLast = -1L
     private var odd = 0
+    private var cutMs = 0
     private var reconnects = 0
     private var watch: Map<String, Number> = emptyMap()
 
@@ -67,6 +72,12 @@ class WearTalkStats(private val clockMs: () -> Long) {
         downPackets++
         downWrites.add(blockedMs)
         if (bytes % 2 != 0) odd++
+    }
+
+    /** Late sound of the voice left out so far (TalkSender). */
+    @Synchronized
+    fun cut(ms: Int) {
+        cutMs = ms
     }
 
     @Synchronized
@@ -100,12 +111,13 @@ class WearTalkStats(private val clockMs: () -> Long) {
             "p_dn_wr95" to downWrites.p(0.95),
             "p_dn_wrmax" to downWrites.max,
             "p_odd" to odd,
+            "p_cut" to cutMs,
             "p_reconn" to reconnects,
         )
     }
 
     companion object {
         private val WATCH_KEY = Regex("w_[a-z0-9_]{1,30}")
-        private const val MAX_WATCH_KEYS = 54
+        private const val MAX_WATCH_KEYS = 60
     }
 }

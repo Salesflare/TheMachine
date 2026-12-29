@@ -321,7 +321,13 @@ object PhoneBridge {
         flushPendingRecordings(app, node, skipSent = true)
     }
 
+    /** Recordings that waited for a Talk to end go now. */
+    fun afterTalk(app: Context) = WORKER.execute {
+        if (WatchStore.pendingAudioSessions(app).isNotEmpty()) sendWaiting(app)
+    }
+
     private fun flushPendingRecordings(app: Context, node: String, skipSent: Boolean = false) {
+        if (LiveTalkLogic.isActive(WatchStore.liveTalkState.value)) return // the link is Talk's: afterTalk
         WatchStore.finishLeftRecordings(app, MeetingRecorderService.activeSessions)
         val sessions = WatchStore.pendingAudioSessions(app)
         sent.removeAll { key -> key.substringBefore('/') !in sessions }

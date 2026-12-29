@@ -28,6 +28,7 @@
   const HUSH_MS = 1500;
   const WORDS_LATE_MS = 1050;
   const WORDS_MS = 400;
+  const WORDS_QUICK_MS = 120; // where only what is new in a line goes over the link
   const WORDS_MOST = 1500; // letters of one side's turn (its end)
   const WORDS_FRAME = 5000; // a frame holds 16 KB, and a letter can take three bytes
   // What the voice is busy with, by the tool it runs (the watch has one fixed line for each)
@@ -43,6 +44,7 @@
   if (!playoutBuffer || !msHist) return;
   const FADE = 160;
   const LINK_KEY = 'machine-wear-link-ms';
+  const QUICK_KEY = 'machine-wear-quick-ms'; // the same, with small sound on the link
   // Where the page's AudioWorklet loads wear-talk-audio.js: WearTalkHost answers this one address on the Machine's
   // origin from the app (the page's policy loads scripts from its own origin only)
   const WORKLET_PATH = '/__machine-wear-talk-audio.js';
@@ -185,7 +187,8 @@
 
   // The page's two audio paths run in an AudioWorklet (wear-talk-audio.js), on the audio thread. A WebView where it
   // doesn't load falls back to ScriptProcessorNodes on the main thread, where each late callback loses a block.
-  async function createAudioBridge() {
+  async function createAudioBridge(quick) {
+    const linkKey = quick ? QUICK_KEY : LINK_KEY;
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) throw new Error('Audio is not available on this phone.');
     let ac;
@@ -210,8 +213,8 @@
     const procSize = worklet ? 128 : rate <= 16000 ? 1024 : rate <= 32000 ? 2048 : 4096;
     // The link is about as it was in the last talk: the buffer begins where that one ended
     let start;
-    try { start = Number(localStorage.getItem(LINK_KEY)) || undefined; } catch (e) {}
-    const up = worklet ? null : playoutBuffer(rate, procSize, start);
+    try { start = Number(localStorage.getItem(linkKey)) || undefined; } catch (e) {}
+    const up = worklet ? null : playoutBuffer(rate, procSize, start, quick);
     const upsample = upsampler(rate);
     const t0 = performance.now();
     // Diagnostics (numbers only): what arrives from the watch, how full the buffer runs, what the callbacks do
@@ -284,7 +287,7 @@
 
     let upNode;
     if (worklet) {
-      upNode = new AudioWorkletNode(ac, 'wear-talk-up', {numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: {start}});
+      upNode = new AudioWorkletNode(ac, 'wear-talk-up', {numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: {start, quick}});
       upNode.port.onmessage = e => { if (e.data && typeof e.data === 'object') upNums = e.data; };
       upPort = upNode.port;
     } else {
@@ -421,7 +424,7 @@
 
     function stop() {
       const end = up ? up.target : upNums.target;
-      try { if (performance.now() - t0 > 20000 && end > 0) localStorage.setItem(LINK_KEY, String(Math.round(end))); } catch (e) {}
+      try { if (performance.now() - t0 > 20000 && end > 0) localStorage.setItem(linkKey, String(Math.round(end))); } catch (e) {}
       if (up) up.clear();
       if (upPort) upPort.onmessage = null;
       resetDownlink();
@@ -458,8 +461,10 @@
         j_up_under: n(u.under), j_up_mid: n(u.mid), j_up_target: n(u.target),
         j_up_skip: n(u.skip), j_up_drop: n(u.drop), j_up_drain: n(u.drain), j_up_grow: n(u.grow), j_odd: odd,
         // the fallback's callbacks only (the worklet loses none)
-        j_up_cb95: upClock.gaps.p(0.95), j_up_cbmax: upClock.gaps.max, j_up_lost: upClock.skipped,
-        j_dn_cb95: downClock.gaps.p(0.95), j_dn_cbmax: downClock.gaps.max, j_dn_lost: downClock.skipped,
+        ...(worklet ? {} : {
+          j_up_cb95: upClock.gaps.p(0.95), j_up_cbmax: upClock.gaps.max, j_up_lost: upClock.skipped,
+          j_dn_cb95: downClock.gaps.p(0.95), j_dn_cbmax: downClock.gaps.max, j_dn_lost: downClock.skipped,
+        }),
         // since the reply's audio was attached: in_hz near 16000 there means the feed keeps real time; gated is the
         // silence not sent to the watch (so the watch's w_in_hz is out_hz less gated_hz)
         j_dn_secs: downAt < 0 ? 0 : Math.round((performance.now() - downAt) / 1000),
@@ -590,7 +595,7 @@
   }
 
   // What both sides said, what was done and what is being looked up, for the watch's Talk screen (it asks for them: words in
-  // its start). At most every WORDS_MS, only what changed: a sentence that grows goes again as a whole. In memory only.
+  // its start). At most every wordsMs, only what changed: a sentence that grows goes again as a whole. In memory only.
   function wordsFor(session) {
     const waiting = new Map();
     let count = 0, doing = '', sentDoing = '', timer = 0, last = 0;
@@ -613,7 +618,7 @@
       if (waiting.size) later();
     }
     function later() {
-      if (!timer) timer = setTimeout(flush, Math.max(0, WORDS_MS - (Date.now() - last)));
+      if (!timer) timer = setTimeout(flush, Math.max(0, session.wordsMs - (Date.now() - last)));
     }
     return {
       say(item) {
@@ -722,7 +727,7 @@
 
     let audio;
     try {
-      audio = await createAudioBridge();
+      audio = await createAudioBridge(msg.quick === true);
     } catch (e) {
       postJson({type: 'error', message: e && e.message ? String(e.message) : 'Audio isn’t available on this phone.'});
       return;
@@ -736,6 +741,7 @@
       lastKey: '',
       fallbackTitle,
       words: null,
+      wordsMs: msg.quick === true ? WORDS_QUICK_MS : WORDS_MS,
     };
     active = session;
     if (msg.words === true) session.words = wordsFor(session);

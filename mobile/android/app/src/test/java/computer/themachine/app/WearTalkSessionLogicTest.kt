@@ -381,6 +381,55 @@ class WearTalkSessionLogicTest {
     }
 
     @Test
+    fun aLineThatGrewGoesAsWhatIsNewToAWatchThatKnowsHow() {
+        val words = WearTalkSessionLogic.Words(::simpleParse, ::simpleEncode)
+        fun say(text: String) = words.add(listOf("t1" to """{"k":"t1","mine":true,"text":"$text"}"""), "").single()
+        assertTrue(say("Move the green mug").contains("Move the green mug")) // an older watch: whole lines
+        words.grows = true
+        assertTrue(say("Move the green mug to").contains("Move the green mug to")) // the first one it counts from
+        assertEquals("""{"op":"words","doing":"","items":[{"k":"t1","at":21,"text":" Friday"}]}""", say("Move the green mug to Friday"))
+        assertTrue(say("No").contains(""""mine":true,"text":"No"""")) // another line in its place
+        assertTrue("whole again after a drop", words.all().single().contains(""""mine":true,"text":"No""""))
+    }
+
+    /** What the phone writes to a watch that starts with [start], then two packets of the voice. */
+    private fun startedWith(start: String): List<WearTalkProtocol.TalkFrame> {
+        val fromWatch = PipedOutputStream()
+        val toWatch = PipedOutputStream()
+        val watchReads = PipedInputStream(toWatch, 64 * 1024)
+        val host = FakeTalkHost()
+        val codec = object : computer.themachine.app.talk.VoiceCodec {
+            override fun encode(pcm16: ByteArray) = byteArrayOf(7)
+            override fun decode(packet: ByteArray) = ByteArray(1280)
+            override fun close() {}
+        }
+        val phoneReads = PipedInputStream(fromWatch, 64 * 1024)
+        val session = WearTalkSessionLogic({ true }, host, ::simpleParse, ::simpleEncode, voice = { codec })
+        val run = Thread { session.run(phoneReads, toWatch) }.apply { start() }
+        WearTalkProtocol.writeJsonFrame(fromWatch, 0, 0, start)
+        assertTrue(host.started.await(5, TimeUnit.SECONDS))
+        repeat(2) { host.callbacksRef.get()!!.onAudio(ByteArray(1280)) }
+        if (start.contains("confirms")) {
+            WearTalkProtocol.writeFrame(fromWatch, WearTalkProtocol.TYPE_AUDIO_SMALL, 1, 77, byteArrayOf(7), asks = true)
+        }
+        val got = (0 until if (start.contains("confirms")) 4 else 2).map { WearTalkProtocol.readFrame(watchReads)!! }
+        session.close()
+        run.join(5000)
+        return got
+    }
+
+    @Test
+    fun smallSoundOnlyGoesToAWatchThatAskedForIt() {
+        assertEquals("an older watch gets what it always got", listOf(1280, 1280), startedWith("""{"op":"start","main":true}""").map { it.payload.size })
+        val got = startedWith("""{"op":"start","main":true,"confirms":true,"small":true}""")
+        assertEquals("""{"op":"link","small":"true"}""".replace("\"true\"", "true"), got.first().jsonText())
+        assertEquals(listOf(WearTalkProtocol.TYPE_AUDIO_SMALL, WearTalkProtocol.TYPE_AUDIO_SMALL), got.drop(1).filter { it.type != WearTalkProtocol.TYPE_HERE }.map { it.type })
+        assertEquals("the watch's packet is confirmed", 77, got.single { it.type == WearTalkProtocol.TYPE_HERE }.timestampMs)
+        val raw = startedWith("""{"op":"start","main":true,"confirms":true,"small":false}""")
+        assertTrue("a watch without Opus", raw.any { it.type == WearTalkProtocol.TYPE_AUDIO_PCM16 && it.payload.size == 1280 })
+    }
+
+    @Test
     fun manyWordsGoInFramesThatFit() {
         val words = WearTalkSessionLogic.Words()
         val long = "あ".repeat(1500)
@@ -510,6 +559,6 @@ class WearTalkSessionLogicTest {
         h.add(5_000)
         assertEquals(51, h.p(0.5))
         assertEquals(96, h.p(0.95))
-        assertEquals(1000, h.max)
+        assertEquals(5000, h.max)
     }
 }

@@ -26,6 +26,13 @@ class TalkWordsTest {
     }
 
     @Test
+    fun aLineGrowsByWhatIsNewInIt() {
+        val had = TalkWords().with(words("""{"items":[{"k":"m1","mine":true,"text":"Move the green mug"}]}"""), "")
+        val more = had.with(words("""{"items":[{"k":"m1","at":14,"text":" cup to Friday"},{"k":"m9","at":5,"text":"of a line it never had"}]}"""), "")
+        assertEquals(listOf(TalkLine.Said("m1", true, "Move the green cup to Friday")), more.lines)
+    }
+
+    @Test
     fun theWordsGoWhenTalkIsClosed() {
         val line = listOf(TalkLine.Said("t1", true, "What is next?"))
         WatchStore.setTalkOpen(true)
