@@ -6,6 +6,7 @@ read by the cloud's daily check): counts only, never content or an error's words
 - ok, failed, auth: from the table each job keeps its runs in (JOBS), finished in the window; `auth` counts the
   failures whose error is about the sign-in or a missing model (AUTH), as on 2026-11-27, when every Gateway turn was
   "Not logged in" and nothing said so.
+- why: how the failed ones ended, as {code: runs}; not there without any. A code only (run_counts.code), never an error's words.
 - no_model: the jobs that log "<job>: no model now" and keep no runs (trip extract, meeting prep, the handled and promise
   checks), counted from the log since the app started (Counter, on the app's LOG)."""
 from __future__ import annotations
@@ -17,6 +18,7 @@ import re
 import threading
 import time
 
+from machine import run_counts
 from machine.routines import core as routines
 from machine.config import LOG
 
@@ -63,6 +65,8 @@ def report(db, current, now_s=None):
         failed = [r for r in rows if r[0] in FAILED]
         out[job] = {'ok': sum(r[0] in ok for r in rows), 'failed': len(failed),
                     'auth': sum(bool(AUTH.search(str(r[1] or ''))) for r in failed)}
+        if failed:
+            out[job]['why'] = dict(collections.Counter(run_counts.code(error, state) for state, error in failed))
     now_s = time.time() if now_s is None else now_s
     with _lock:
         for job, times in _seen.items():
