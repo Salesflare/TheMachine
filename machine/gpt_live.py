@@ -176,7 +176,8 @@ def backend(title, language, now, zone, fixed=False):
            '- Hello, or what needs them: list_todos. Say how many there are for them and what the first is about: opened has it, it is open already.',
            '- One at a time, in the order given. Say who it is from and what they want, and whether a reply is ready. Leave out the ones that are preparing, waiting or '
            'snoozed, except how many are preparing.',
-           '- "Next", "skip", "go back": open_todo the right one. When one is handled, open the next and say what it is.',
+           '- "Next", "skip", "go back": open_todo the right one. When one is handled, go on with the next and say what it is: the answer that handled it has it (next), and with opened it '
+           'is open already. Never ask for the list again to find it.',
            '- Everything about "this one" is the to-do opened last. For another one: do_it and todo_action take its id as they are, for the rest open it first.',
            '- "Do it", "handle it", "start it", "continue": do_it. "It’s done", "I did it": todo_action mark_done. Work on a website goes through do_it.',
            '- People, companies, projects, messages, meetings, promises: search, then open_record; calendar for a day. What the owner said or decided '
@@ -295,7 +296,7 @@ def answered(out):
 # What the page tells the voice between turns: plain words to pass on, since they are said, not followed. Each goes once, at a
 # pause (talkTellNext), so the voice's own instructions say nothing about news: told to mention what came in, it once made some up.
 SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'tell', 'text', 'question', 'close', 'failed', 'typed')
-NOTES = {'queued': talk_live.QUEUED_NOTE, 'failed': 'That didn’t work just now. Please ask again in a minute.', 'again': 'Ask them to say that again, in a few words.', 'done': 'About "{title}": {answer}',
+NOTES = {'next': ' Then go on with the next one: it is open already.', 'queued': talk_live.QUEUED_NOTE, 'failed': 'That didn’t work just now. Please ask again in a minute.', 'again': 'Ask them to say that again, in a few words.', 'done': 'About "{title}": {answer}',
          'stopped': 'The work on "{title}" stopped before there was an answer to: {request}. It can be asked again.',
          'new': 'A new to-do just came in: "{title}", from {from}. They can hear it if they want.',
          'ready': 'The to-do "{title}", from {from}, is ready now. They can hear it if they want.',

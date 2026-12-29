@@ -216,6 +216,9 @@ TOOLS = [
      'parameters': NONE},
 ]
 TOOL = {t['name']: t for t in TOOLS}
+# What settles a to-do while the owner goes through the list also gives the one after it (the dashboard's talkNext)
+NEXT = ('Going through the list, the answer also has the next to-do (next) and how many still need the owner (left): go on with that one, '
+        'without a new list_todos. With opened, it is open already: no open_todo either.')
 # The main conversation's tools: the same reading, chat and send tools, about the to-do in focus, and two to move
 # between to-dos. list_todos and open_todo are the dashboard's own (it knows what each list shows, and opens it).
 MAIN_TOOLS = [
@@ -326,7 +329,7 @@ MAIN_TOOLS = [
      'description': ('Do what a to-do’s other buttons on the dashboard do, for the to-do in focus or the one with this id: '
                      'mark it done ("mark it done", "it’s done", "I did it"; never for "do it"), dismiss it (not needed), '
                      'snooze it or bring it back, reopen a done or dismissed one, rename it, try again when preparing got '
-                     'stuck, or say one that looks done isn’t. Only when the owner clearly asks. It never sends anything.'),
+                     'stuck, or say one that looks done isn’t. Only when the owner clearly asks. It never sends anything. ' + NEXT),
      'parameters': {'type': 'object', 'properties': {
          'action': {'type': 'string', 'enum': list(TODO_ACTIONS)},
          'id': {'type': 'string', 'description': 'The to-do’s id. Leave out for the one in focus.'},
@@ -355,7 +358,7 @@ MAIN_TOOLS = [
      'parameters': {'type': 'object', 'properties': {
          'ids': {'type': 'array', 'items': {'type': 'string'}, 'description': 'The to-dos’ ids, at most 5.'}},
          'required': ['ids'], 'additionalProperties': False}},
-    TOOL['send_answer'], {**TOOL['send_status'], 'parameters': {'type': 'object', 'properties': {
+    {**TOOL['send_answer'], 'description': TOOL['send_answer']['description'] + ' ' + NEXT}, {**TOOL['send_status'], 'parameters': {'type': 'object', 'properties': {
         'id': {'type': 'string', 'description': 'The to-do’s id. Leave out for the one in focus.'}}, 'additionalProperties': False}},
     TOOL['undo_send'], TOOL['report_bug'], TOOL['pick_items'], TOOL['end_talk'],
 ]

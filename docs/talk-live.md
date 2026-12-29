@@ -395,6 +395,10 @@ or key; else it says Talk doesn't work on this Machine right now.
 
 - `list_todos` (the page's own): every open to-do in the order the lists show (For you, what's due by tomorrow first, preparing ones among them,
   Waiting on others, Later; not one that looks done, which sits in Done), at most 30, each with its id, state, title and who it's from, and `counts` per state.
+- **The next one.** Going through the list, `todo_action` (done, not needed, snoozed) and a `send_answer` that sent also give `next`, the to-do after it
+  as the list has it, and `left`, how many still need the owner (`talkNext`). What was skipped comes at the end. So no new list is asked for, about a
+  second of silence each. On GPT-Live `todo_action` opens it too (`opened`, with what `open_todo` gives). After a send it is only named, as Undo is still about what was sent. Nothing is added when
+  no list was asked for, when it was another to-do than the one in focus, in a to-do's own Talk, or when none is left.
 - `open_todo`: the page shows that to-do in Talk's view, tells the Machine (`talk_focus`) and returns `todo_details`; a
   closed one too, even one the page hasn't loaded.
 - The to-do tools above, about the to-do in focus (`find_todos` with ids here), plus `ask_to_send_all`.

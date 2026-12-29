@@ -92,8 +92,16 @@ function talkFocus(v,id){if(talk!==v||v.sid===id)return v.focusing;v.sid=id;v.as
 const talkWho=s=>String((s.people||[])[0]?.name||'').slice(0,80);
 const TALK_STATE={ready:'prepared',needs:'needs you',read:'to read',preparing:'preparing',waiting:'waiting on others',later:'snoozed'};
 const talkNeeds=()=>talkTodos.filter(([,l])=>l==='ready'||l==='needs').map(([s])=>s);
-function talkList(){const counts={};for(const [,l] of talkTodos)counts[TALK_STATE[l]]=(counts[TALK_STATE[l]]||0)+1;
- return {todos:talkTodos.slice(0,30).map(([s,l])=>({id:s.id,state:TALK_STATE[l],title:String(s.title||'').slice(0,200),...(talkWho(s)?{from:talkWho(s)}:{}),...(s.handoff_still?.name?{with:String(s.handoff_still.name).slice(0,80)}:{})})),count:talkTodos.length,counts}}
+const talkRow=([s,l])=>({id:s.id,state:TALK_STATE[l],title:String(s.title||'').slice(0,200),...(talkWho(s)?{from:talkWho(s)}:{}),...(s.handoff_still?.name?{with:String(s.handoff_still.name).slice(0,80)}:{})});
+function talkList(v){v.order=talkNeeds().map(s=>s.id);const counts={};for(const [,l] of talkTodos)counts[TALK_STATE[l]]=(counts[TALK_STATE[l]]||0)+1;
+ return {todos:talkTodos.slice(0,30).map(talkRow),count:talkTodos.length,counts}}
+// Going through the list, what settled the to-do in focus also gives the one after it, as the list has it, so no new list
+// is asked for (about a second of silence each): then what was skipped. With open it is opened too, with what open_todo gives.
+async function talkNext(v,output,gone,open){const at=v.order?.indexOf(gone[0])??-1;if(at<0)return output;
+ const rest=talkTodos.filter(([s])=>talkNeeds().includes(s)&&!gone.includes(s.id)),next=rest.find(([s])=>v.order.indexOf(s.id)>at)||rest[0];if(!next)return output;
+ output.next=talkRow(next);output.left=rest.length;
+ const id=next[0].id,got=open&&await talkOpen(v,id);if(got&&!got.error){output.opened={id,...got};output.note+=v.notes.next}
+ return output}
 async function talkOpen(v,id){if(!/^[a-f0-9]{16}$/.test(id))return {error:'No to-do with that id. Use list_todos or find_todos.'};  // a closed one too (Done / dismissed)
  const known=state.suggestions?.some(s=>s.id===id);
  if(!known)try{await micPost('talk_focus',{id:v.id,suggestion_id:id})}catch{return {error:'No to-do with that id. Use list_todos or find_todos.'}}
@@ -358,10 +366,11 @@ async function talkTool(v,e){let args={},output,day=talkDay();talkDoing(v,e.name
  if(TALK_CHANGES.includes(e.name)&&talkUnclear(v,e))output={error:'What the owner said wasn’t clear, so nothing was done.',note:v.notes.again||'Say only: "Sorry, say that again?"'};
  else if(day&&TALK_DAYS.includes(e.name)&&(e.name!=='todo_action'||args.snooze_until))output={error:`It is past midnight: today is ${day} now. Nothing was done yet. Work out the day they meant from today, then call this again.`};
  else if(e.name==='ask_chat'){const req=String(args.request||'').trim().slice(0,2000);output=req?await talkAsk(v,req):{error:'Say what to ask.'};if(output.ok&&!output.note)output.note=output.queued?v.notes.queued||v.note:v.note}
- else if(e.name==='list_todos'&&v.main){output=talkList();if(v.gpt&&!v.sid&&talkNeeds()[0])output.opened={id:talkNeeds()[0].id,...await talkOpen(v,talkNeeds()[0].id)}}
+ else if(e.name==='list_todos'&&v.main){output=talkList(v);if(v.gpt&&!v.sid&&talkNeeds()[0])output.opened={id:talkNeeds()[0].id,...await talkOpen(v,talkNeeds()[0].id)}}
  else if(e.name==='create_todo')output=await talkCreate(v,args);
  else if(e.name==='machine_status'&&v.main)output=talkStatus();
- else if(e.name==='todo_action')output=await talkDo(v,v.main?args:{...args,id:v.sid});  // a to-do's own Talk: that to-do only
+ else if(e.name==='todo_action'){const id=v.sid;output=await talkDo(v,v.main?args:{...args,id});  // a to-do's own Talk: that to-do only
+  if(output.ok&&['mark_done','dismiss','snooze'].includes(args.action)&&(args.id||id)===id)await talkNext(v,output,[id],v.gpt)}
  else if(e.name==='do_it')output=await talkDoIt(v,v.main?args:{});
  else if(e.name==='undo_last_action')output=await talkUndoLast(v);
  else if(e.name==='undo_send')output=await talkUndoSend(v);
@@ -372,11 +381,12 @@ async function talkTool(v,e){let args={},output,day=talkDay();talkDoing(v,e.name
  else if(v.main&&!v.sid&&['ask_chat','read_draft','ask_to_send'].includes(e.name))output={error:'No to-do is open. Call open_todo first.'};
  else if(e.name==='read_draft')output=await talkAskSend(v,{...args,read:true});
  else if(e.name==='ask_to_send')output=await talkAskSend(v,args);
- else if(e.name==='send_answer')output=await(v.gpt?gptAnswer:talkAnswer)(v);
+ else if(e.name==='send_answer'){const id=v.sid;output=await(v.gpt?gptAnswer:talkAnswer)(v);
+  if(output.status==='queued')await talkNext(v,output,[id,...(v.sent?.items||[]).map(x=>x.suggestion_id)])}  // only named: Undo is still about what was sent
  else try{output=talkAsked(v,(await micPost('talk_tool',{id:v.id,name:e.name,args})).output)}catch(err){output={error:err.message}}
  if(day&&output&&!output.error)output.today=day;
  if(output?.card){const card=output.card;delete output.card;if(talk===v&&v.main){talkLog.push({record:card});talkViewPaint()}}  // open_record: shown in the transcript
- if(output?.steps||output?.screen||output?.on_screen)output.on_screen=!document.hidden&&(v.main?talkViewOn():chatOpen()?.id===v.sid);  // said only when it is true
+ for(const o of [output,output?.opened])if(o?.steps||o?.screen||o?.on_screen)o.on_screen=!document.hidden&&(v.main?talkViewOn():chatOpen()?.id===v.sid);  // said only when it is true
  if(talk!==v||v.dc?.readyState!=='open')return;
  if(v.gpt){gptOut(v,e,output);return}
  v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify(output)}}));
