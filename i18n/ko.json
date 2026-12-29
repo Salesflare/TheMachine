@@ -6917,8 +6917,6 @@
  "Replaces the saved {} sign-in": "저장된 {} 로그인 정보를 대체해요",
  "Replied once, not twice": "한 번만 답장했어요",
  "Replied to a thread:": "스레드에 답장:",
- "Replied to {} on {}. Kept open in case the work is still to do.": "{0}에게 {1}에 답장했어요. 아직 할 일이 남아 있을 수 있어 열린 상태로 유지했어요.",
- "Replied to {} on {}. The work is still to do.": "{0}에게 {1}에 답장했어요. 작업은 아직 할 일로 남아 있어요.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "이 Intercom 계정에서는 답장 기능이 꺼져 있어요. 소유자가 직접 Intercom에 로그인해야 켤 수 있어요(Fleet에서 공유한 토큰은 읽기만 가능해요). 대신 본문에 답장 내용을 입력해 주세요.",
  "Replies as {}, only after you press Send.": "보내기를 눌러야만 {}(으)로 답장해요.",
  "Replies from here go to one person, not to a group or channel": "여기서 보내는 답장은 그룹이나 채널이 아닌 한 사람에게 전달돼요",

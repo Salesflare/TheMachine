@@ -6917,8 +6917,6 @@
  "Replaces the saved {} sign-in": "替换已保存的{}登录信息",
  "Replied once, not twice": "只回复一次，不会重复",
  "Replied to a thread:": "回复了讨论串：",
- "Replied to {} on {}. Kept open in case the work is still to do.": "已于{1}回复{0}。暂时保留为待办，以防还有后续工作。",
- "Replied to {} on {}. The work is still to do.": "已回复{0}，日期为{1}。这项工作仍是待办。",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "此Intercom账号未启用回复功能：所有者需要亲自登录Intercom才能启用（Fleet分享令牌只能读取）。请改为在正文中提供回复内容。",
  "Replies as {}, only after you press Send.": "以{}身份回复，只有你点击“发送”后才会发出。",
  "Replies from here go to one person, not to a group or channel": "从这里发出的回复只会发给一个人，不会发到群组或频道",

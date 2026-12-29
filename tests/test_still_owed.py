@@ -84,7 +84,7 @@ class StillOwed(unittest.TestCase):
         row = self.suggestion()
         self.assertEqual((row['status'], row['due'], row['next_action'], row['outcome']), ('pending', '2026-10-20', None, None))
         self.assertIsNone(row['based_on'])
-        self.assertRegex(row['body'], r'^Replied to Ash Moore on .+\. The work is still to do\.$')  # not the draft's line
+        self.assertRegex(row['body'], r'^Your reply to Ash Moore was sent on .+\. The work is still to do\.$')  # not the draft's line
         self.assertNotIn('Nothing has been sent', row['body'])
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT status FROM action_jobs").fetchone()[0], 'sent')
@@ -206,7 +206,7 @@ class StillOwed(unittest.TestCase):
         row = self.suggestion()
         self.assertEqual(self.mine(), [])  # not "send the statements by Oct 20": the sent reply never said it
         self.assertEqual((row['status'], row['due'], row['next_action']), ('pending', None, None))  # open until it shows done
-        self.assertRegex(row['body'], r'^Replied to Ash Moore on .+\. Kept open in case the work is still to do\.$')
+        self.assertRegex(row['body'], r'^Your reply to Ash Moore was sent on .+\. Kept open in case the work is still to do\.$')
         with self.store.connect() as db:
             chat = json.dumps(self.app().card_chat_service(db, self.sid), ensure_ascii=False)
             [sent] = [dict(r) for r in db.execute('SELECT status,payload FROM action_jobs')]
@@ -515,7 +515,7 @@ class EditedOwedFollowUp(unittest.TestCase):
                 self.assertNotIn(OWED['what'], prompts[0])  # the dropped draft promise is never fed to the judge
                 row = self.suggestion()
                 self.assertEqual((row['status'], row['due']), ('pending', '2026-10-20'))
-                self.assertRegex(row['body'], r'^Replied to Ash Moore on .+\. The work is still to do\.$')
+                self.assertRegex(row['body'], r'^Your reply to Ash Moore was sent on .+\. The work is still to do\.$')
                 self.assertEqual(self.mine(), [(OWED['what'], '2026-10-20', 'card')])
                 with self.store.connect() as db:
                     job_id = db.execute('SELECT id FROM action_jobs').fetchone()[0]
