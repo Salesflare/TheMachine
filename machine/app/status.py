@@ -875,6 +875,12 @@ class StatusApp:
             result['try_next'], result['try_next_on'] = try_next.view(self.store), self.try_next_on()
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('try next error=%s', type(error).__name__); result['try_next'], result['try_next_on'] = None, True
+        if feature_flags.on(self.config, 'care_hints'):  # Take care of this: says what it does, and where it fits (machine/app/care_hints.py)
+            result['care_hints'] = True
+            try:
+                result['care_hint'] = try_next.care_view(self.store)
+            except (sqlite3.Error, ValueError, TypeError) as error:
+                LOG.warning('care hint error=%s', type(error).__name__); result['care_hint'] = None
         try:  # a milestone on done to-dos, celebrated once on To-dos (machine/store/done_milestones.py)
             result['done_milestone'] = self.store.done_milestone((result.get('done_counts') or {}).get('all'))
         except (sqlite3.Error, ValueError, TypeError) as error:

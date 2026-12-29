@@ -91,6 +91,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   keys it runs, its to-do kind (`machine/todo_kinds.py`), its `ACTIONS`, an optional worker `step` and an optional
   `start` at service start; `App.template(key)` loads it. What it sets on itself stays its own: only the template
   reads it back. Today:
+  - `machine/app/care_hints.py`: Take care of this suggested on a to-do it fits, on Try next's turn (flag `care_hints`, off)
   - `machine/app/mail_cleanup.py` (`CleanupTemplate`): Newsletter cleanup and Spam cleanup, their one to-do with a choice per
     mail, only what the owner confirms there, and the offers above the to-dos. With `spam_auto` on, surely spam goes by itself
     (`machine/routines/spam_auto.py`).
