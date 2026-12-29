@@ -22,7 +22,7 @@ function micBrowser(v){const SR=micSR(),sr=new SR(),code=((typeof dictation==='o
 const micAway=v=>v.chat&&v.chat!==chatId;
 function micPaint(v){if(micAway(v)){if(v.state==='rec')micStop();else if(v.state==='error')micClose(v);return}if(!v.box.isConnected){const box=document.getElementById(v.input)?.closest('.chat-box,.mic-wrap');if(!box){micCancel();return}v.box=box}
  let bar=v.box.querySelector(':scope>.mic-bar');if(!bar){bar=document.createElement('div');bar.className='mic-bar';bar.setAttribute('role','status');v.box.append(bar)}v.box.classList.add('mic-on');
- const x=html`<button type="button" class="mic-x" data-mic-cancel aria-label="Cancel" title="Cancel">×</button>`,rec=v.state==='rec'||v.state==='start';
+ const x=html`<button type="button" class="mic-x" data-mic-cancel aria-label="Cancel" title="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`,rec=v.state==='rec'||v.state==='start';
  // Drawn once per state, so a button never changes under a finger; the clock, the level and the progress update in place
  const key=v.state+'|'+(v.error||'')+'|'+!!v.wav+'|'+!!v.capped;
  if(bar.dataset.k!==key){bar.dataset.k=key;setHTML(bar,rec?html`${x}<span class="mic-live"><i class="mic-dot" aria-hidden="true"></i><span class="mic-time">0:00</span><span class="mic-wave" aria-hidden="true">${v.levels.map(()=>html`<i></i>`)}</span><span class="mic-hint">${t(v.state==='start'?'Starting the microphone…':v.browser?'Your browser writes this one down.':'Listening…')}</span></span><button type="button" class="chat-send mic-done" data-mic-stop aria-label="Done" title="Done"${v.state==='start'?html` disabled`:''}>${CHECK}</button>`

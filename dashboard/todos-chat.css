@@ -229,7 +229,7 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
    happening (the clock and the level while it listens) and Done. */
 .chat-mic{display:grid;place-items:center;flex:none;width:34px;height:34px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--chat-quiet);box-shadow:none;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .chat-mic:hover{color:var(--text);background:color-mix(in srgb,var(--text) 7%,transparent)}
-.chat-mic svg,.mic-done svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mic-done svg{stroke-width:2.4}
+.chat-mic svg,.mic-done svg,.mic-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mic-done svg{stroke-width:2.4}
 .chat-box,.mic-wrap{position:relative}
 .mic-wrap textarea{padding-right:46px}.mic-wrap>.chat-mic{position:absolute;right:6px;bottom:6px}
 /* over the box's own border; a long message grows it upward rather than cutting it off */
