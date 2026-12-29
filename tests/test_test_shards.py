@@ -820,5 +820,21 @@ class ScratchHome(unittest.TestCase):
         self.assertNotIn('still there', said)
 
 
+@unittest.skipUnless(sys.platform == 'linux', 'reads /proc')
+class Limit(unittest.TestCase):
+    """A test file that waits stops at its limit; one that is still computing, on a full runner, gets the limit once more."""
+
+    def run_for(self, code):
+        with tempfile.TemporaryDirectory() as folder:
+            return runner.execute([sys.executable, '-c', code], dict(os.environ), 2, Path(folder))[:2]
+
+    def test_waiting_stops_and_computing_goes_on(self):
+        self.assertEqual(self.run_for('import time; time.sleep(60)'), (False, '\nTimed out after 2 s'))
+        self.assertEqual(self.run_for('import time\nwhile time.process_time() < 2.2: pass'), (True, ''))
+
+    def test_computing_without_end_stops_too(self):
+        self.assertEqual(self.run_for('while True: pass'), (False, '\nTimed out after 4 s'))
+
+
 if __name__ == '__main__':
     unittest.main()
