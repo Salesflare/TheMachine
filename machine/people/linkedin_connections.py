@@ -304,6 +304,9 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
         return {'error': 'linkedin_odd_page'}
     changed = noted = matched = 0
     with connect() as db:
+        if stamps.counts(db, READ) is None:
+            stamps.watch_graph_shared(db)  # once: a Machine without a team may not count these yet
+    with connect() as db:
         for last in (False, False, True):  # everyone in the Graph, a second on a large one: read before the write lock, and again when it changed meanwhile
             if last:
                 db.execute('BEGIN IMMEDIATE')
