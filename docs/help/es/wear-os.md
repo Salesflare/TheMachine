@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5fd382a3d217b725
+translated: 477407855b037f3b
 ---
 La app complementaria para Wear OS viene incluida con [The Machine para Android](mobile-app.md) en Google Play (Wear OS 4 y versiones posteriores). Funciona con la sesión iniciada que ya tienes en tu teléfono Android emparejado. No hace falta emparejar ni iniciar sesión por separado en el reloj.
 
@@ -47,7 +47,7 @@ Abre cualquier tarea en el reloj y pulsa **Hablar** para hablar solo de esa tare
 
 El audio usa el micrófono y el altavoz del reloj o, si hay auriculares Bluetooth conectados, esos auriculares. Se transmite a través del teléfono Android emparejado. Habla para interrumpir. El micrófono del reloj solo está activo cuando la conversación está **En marcha** y no está silenciado, y el audio nunca se guarda. La actividad en curso mantiene la conversación activa aunque la pantalla esté apagada. Di adiós para terminarla.
 
-Si se interrumpe brevemente la conexión con el teléfono, el reloj muestra **Reconectando…** y retoma la misma conversación. Si la conversación ya está abierta en tu ordenador, el reloj ofrece **Terminarlo y empezar aquí**.
+Si se interrumpe por un momento la conexión con el móvil o el servicio de voz termina la llamada, el reloj muestra **Reconectando…** y reanuda la misma conversación por voz. Si al terminar la llamada había un borrador pendiente de tu visto bueno, se abre en el reloj con el botón **Enviar**. Si ya tienes abierta la conversación por voz en el ordenador, el reloj te ofrece **Terminarlo y empezar aquí**.
 
 Al enviar por voz, se aplican las mismas reglas que en tu Machine: se lee en voz alta el borrador completo (destinatarios, Cc, Cco, asunto, archivos y texto), solo se envía si respondes claramente que sí, **Deshacer** muestra una cuenta atrás en la pantalla del reloj y por voz, y los borradores demasiado largos esperan a que uses la pantalla del teléfono o del ordenador.
 

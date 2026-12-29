@@ -5,7 +5,7 @@ summary: 查看你在邮件中订购的商品、仍可退货的商品、订阅�
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 801ac2a1fcd50c02
+translated: 9be398a904c904e9
 ---
 **购买管理**是一项实验功能。为你的Machine启用后，它会显示在侧边栏中。内容仅你可见，不会与团队或Fleet共享。
 
@@ -56,6 +56,12 @@ translated: 801ac2a1fcd50c02
 ## 订阅
 
 列表会显示你的Machine从邮件中读取的内容，以及**订阅和试用期**例行程序找到的内容，同一项只显示一次，并使用大家熟悉的名称。只有在有证据表明会重复扣费时，项目才会列入其中：邮件中明确说明了这一点，或付款按固定周期发生。单独的发票会显示在**账单**中，旅行用的充值或流量包会显示在**全部**中。
+
+无法取消的项目也会显示在**账单**中，例如税费、社保，以及法律规定缴纳的健康基金费用。支付服务商从客户付款中扣留的金额也会显示在这里。支付给你的款项不算费用，不会显示在此页面。
+
+同一款产品如果以两个名称显示，一个是品牌名，一个是其背后的公司名，只会列为一项。通过应用商店付款的项目会使用自己的名称，不会使用应用商店的名称。
+
+更新后，系统会重新整理所有内容。整理期间，页面会显示**正在重新整理你的订阅**。提示消失前，合计金额可能会变化。
 
 付款只会计入邮件中提到的公司，不会计入发送邮件的门户或会计师所在公司。金额远高于该公司单笔常见金额的付款不会计入该公司，而会显示在**全部**中，并标为**不确定**。金额只写在附件PDF中时，读取PDF后才会计入。**邮件中未提及的金额**表示邮件中都没有写明金额。
 

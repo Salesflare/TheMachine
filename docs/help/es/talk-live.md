@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: fea112c9eb345a88
+translated: 84f54672fe2676f6
 ---
 ## Inicia una conversación
 
@@ -105,6 +105,6 @@ Si usas tu propio ordenador, tu Machine necesita una de estas opciones:
 - **No se ha podido iniciar el micrófono**: puede que otra aplicación lo esté usando. Ciérrala e inténtalo de nuevo.
 - **La conversación en directo no pudo empezar**: comprueba que has iniciado sesión en ChatGPT o que la clave de OpenAI es correcta, e inténtalo de nuevo.
 - **La conversación ha tardado demasiado en iniciarse** o la IA de tu Machine **no responde**: inténtalo de nuevo dentro de un minuto.
-- **La conversación terminó sola**: el servicio de voz ha terminado la llamada. Oirás dos notas cortas y The Machine te dirá si queda algo por enviar. Vuelve a empezar para continuar.
+- **La conversación terminó por sí sola**: el servicio de voz terminó la llamada. A veces lo hace al oír palabras inofensivas. Normalmente, Hablar se reanuda al cabo de un momento en la misma tarea, y el borrador que estaba leyendo queda en pantalla, listo para enviarlo. Si no puede continuar, oirás dos tonos cortos y Hablar te dirá si se ha enviado algo. Vuelve a empezar para continuar.
 - **La conversación en directo perdió la conexión**: vuelve a empezar. Lo que se ha dicho permanece en el chat.
 - Si te dice que no entiende lo que dices, comprueba el micrófono o escribe en el chat.

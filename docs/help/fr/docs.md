@@ -5,7 +5,7 @@ summary: Commentaires, mentions et modifications suivies dans vos fichiers Word 
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 1d3281b37f225db0
+translated: 05cce4ed8faa4c7f
 ---
 ## Ce que l’assistante lit
 
@@ -54,7 +54,7 @@ Pour l’utiliser uniquement pour effectuer des actions, désactivez **Lire les 
 
 Votre Machine peut créer un document ou modifier un document concerné par une tâche :
 
-- Elle crée immédiatement un nouveau document si la tâche ou une compétence le demande. Il est privé et se trouve dans votre propre OneDrive ou Google Drive. La tâche affiche **Ouvrir le document**. Le partage du document ou l’envoi de son lien attend votre accord.
+- Elle crée immédiatement un nouveau document lorsqu’une tâche ou une compétence en demande un. Il est privé et enregistré dans votre propre OneDrive ou Google Drive. La tâche affiche **Ouvrir le document**. Le partage du document ou l’envoi de son lien attend votre accord. S’il reste une étape à effectuer, par exemple répondre avec le lien, la tâche reste en cours jusqu’à ce qu’elle soit prête elle aussi.
 - Pour modifier un document existant, elle prépare les changements. Appuyez sur **Relire les modifications** pour voir chaque paragraphe avant et après, puis sur **Enregistrer**. Elle effectue immédiatement les modifications que vous demandez dans le chat de la tâche.
 - Elle écrit uniquement dans le document tel que vous l’avez vu. Si quelqu’un l’a modifié entre-temps, rien n’est écrit et la tâche vous l’indique. Demandez un nouveau brouillon.
 - Dans Parler, elle lit toute la modification à voix haute et attend un oui clair.

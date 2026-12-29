@@ -5,7 +5,7 @@ summary: Comentarios, menciones y cambios controlados en tus archivos de Word de
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 1d3281b37f225db0
+translated: 05cce4ed8faa4c7f
 ---
 ## Qué lee
 
@@ -54,7 +54,7 @@ Para que solo realice tareas, desactiva **Leer comentarios y publicaciones compa
 
 Tu Machine puede crear un documento nuevo o modificar uno relacionado con una tarea:
 
-- Puede crear un documento nuevo en el momento si la tarea o una habilidad lo pide. Es privado y se guarda en tu propio OneDrive o Google Drive. La tarea muestra **Abrir el documento**. Compartirlo o enviar el enlace espera tu visto bueno.
+- Un documento nuevo que crea en el momento si una tarea o una habilidad se lo pide. Es privado y se guarda en tu propio OneDrive o Google Drive. La tarea muestra **Abrir el documento**. Compartirlo o enviar su enlace espera tu visto bueno. Si queda algo pendiente, como responder con el enlace, la tarea sigue abierta hasta que eso también esté listo.
 - Los cambios en un documento existente se preparan primero. Pulsa **Revisar cambios** para ver cada párrafo antes y después, y luego **Guardar**. Los cambios que pidas en el chat de la tarea se hacen en el momento.
 - Solo escribe en el documento tal como lo has visto. Si alguien lo ha modificado mientras tanto, no escribe nada y la tarea te lo indica. Pide un borrador nuevo.
 - En Hablar, lee en voz alta todos los cambios y espera un sí claro.

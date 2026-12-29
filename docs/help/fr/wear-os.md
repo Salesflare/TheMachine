@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5fd382a3d217b725
+translated: 477407855b037f3b
 ---
 L’application compagnon Wear OS est fournie avec [The Machine pour Android](mobile-app.md) sur Google Play (Wear OS 4 et versions ultérieures). Elle utilise la session ouverte sur votre téléphone Android associé. Aucun jumelage ni aucune connexion distincte ne sont nécessaires sur la montre.
 
@@ -47,7 +47,7 @@ Ouvrez une tâche sur la montre et appuyez sur **Parler** pour discuter uniqueme
 
 Le son passe par le micro et le haut-parleur de la montre, ou par des écouteurs Bluetooth connectés, le cas échéant, et est transmis par votre téléphone Android associé. Parlez pour interrompre. Le micro de la montre est activé uniquement lorsque **En direct** est affiché et que le son n’est pas coupé. L’audio n’est jamais stocké. Une activité en cours permet de poursuivre la conversation même lorsque l’écran est éteint. Dites au revoir pour y mettre fin.
 
-Si la connexion à votre téléphone est brièvement interrompue, la montre affiche **Reconnexion…** et reprend la même conversation. Si une conversation est déjà ouverte sur votre ordinateur, la montre propose **L’arrêter et commencer ici**.
+Si la connexion avec votre téléphone est brièvement interrompue ou si le service vocal met fin à l’appel, la montre affiche **Reconnexion…** et reprend la même conversation vocale. Si un brouillon attendait votre accord à la fin de l’appel, il s’ouvre sur la montre avec son bouton **Envoyer**. Si Parler est déjà ouvert sur votre ordinateur, la montre propose **L’arrêter et commencer ici**.
 
 L’envoi à la voix suit les mêmes règles que sur votre Machine : le brouillon entier est lu à voix haute (destinataires, Cc, Cci, objet, fichiers et texte), seul un oui sans ambiguïté permet l’envoi, **Annuler** affiche un compte à rebours sur l’écran de la montre et à la voix, et les brouillons trop longs attendent que vous utilisiez l’écran de votre téléphone ou de votre ordinateur.
 

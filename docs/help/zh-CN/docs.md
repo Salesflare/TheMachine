@@ -5,7 +5,7 @@ summary: OneDrive中Word文件的评论、提及和修订。新文档和编辑�
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 1d3281b37f225db0
+translated: 05cce4ed8faa4c7f
 ---
 ## 会读取的内容
 
@@ -54,7 +54,7 @@ Microsoft会在2026年11月停止列出这些文件。此后，共享文件和�
 
 你的Machine可以新建文档，也可以修改待办涉及的文档：
 
-- 待办或技能要求新建文档时，它会立即创建。文档是私密的，保存在你自己的OneDrive或Google云端硬盘中。待办会显示**打开文档**。分享文档或发送文档链接会等待你确认。
+- 待办或技能要求新建文档时，它会立即创建一份。文档仅你自己可见，保存在你自己的OneDrive或Google云端硬盘中。待办中会显示**打开文档**。分享文档或发送链接前，它会先征求你的确认。如果之后还有后续步骤，例如发送附有文档链接的回复，待办会继续处理，直到这一步也准备就绪。
 - 修改现有文档时，它只会先准备好修改内容。点击**审核更改**，查看每段修改前后的内容，然后点击**保存**。如果你在待办聊天中要求修改，它会立即完成。
 - 它只会根据你查看时的文档内容进行修改。如果期间有人修改了文档，它就不会写入任何内容，并会在待办中说明。请重新要求它起草。
 - 在Talk中，它会朗读全部修改内容，并等待你明确确认。

@@ -5,7 +5,7 @@ summary: Quello che hai ordinato, cosa puoi ancora restituire, i tuoi abbonament
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 801ac2a1fcd50c02
+translated: 9be398a904c904e9
 ---
 **Scartoffie** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. È privata: non viene condivisa con un team o con una Fleet.
 
@@ -56,6 +56,12 @@ Apri un acquisto e premi **Trova il manuale**. La tua Machine cerca sul web una 
 ## Abbonamenti
 
 L’elenco include gli abbonamenti trovati dalla tua Machine nelle email e quelli trovati dalla routine **Abbonamenti e prove**, una sola volta ciascuno e con il nome più usato. Per comparire, una spesa deve avere una prova che si ripete: l’email lo dice oppure i pagamenti sono regolari. Una fattura isolata compare in **Fatture**, mentre una ricarica o un pacchetto dati per un viaggio compare in **Tutti**.
+
+Anche ciò che non si può disdire compare in **Fatture**: imposte, contributi previdenziali e contributi a un fondo sanitario previsti dalla legge. Lo stesso vale per la quota che un servizio di pagamento trattiene dai pagamenti dei tuoi clienti. Un pagamento ricevuto non è un costo e non compare nella pagina.
+
+Un prodotto che compare con due nomi, quello del marchio e quello dell’azienda che lo produce, occupa una sola riga. Un acquisto effettuato tramite uno store di app ha un nome proprio, senza quello dello store.
+
+Dopo un aggiornamento che riordina tutto, nella pagina compare **Sto riordinando di nuovo i tuoi abbonamenti**. I totali possono cambiare finché l’avviso non scompare.
 
 Un pagamento viene associato solo all’azienda indicata nell’email, non al portale o al commercialista che l’ha inviata. Se l’importo è molto più alto del solito per quell’abbonamento, non viene associato: lo trovi in **Tutti** con l’etichetta **Non so**. Se l’importo compare solo in un PDF allegato, viene conteggiato dopo che il PDF è stato letto. **Importo non presente nelle email** significa che non compare né nell’email né nel PDF.
 

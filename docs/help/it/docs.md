@@ -5,7 +5,7 @@ summary: Commenti, menzioni e modifiche rilevate nei tuoi file Word su OneDrive.
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 1d3281b37f225db0
+translated: 05cce4ed8faa4c7f
 ---
 ## Cosa legge
 
@@ -54,7 +54,7 @@ Per usare la tua Machine solo per svolgere attività, disattiva **Leggere commen
 
 La tua Machine può creare un nuovo documento o modificare un documento a cui si riferisce un’attività:
 
-- Può creare subito un nuovo documento quando l’attività o una skill lo richiede. È privato e viene salvato nel tuo OneDrive o Google Drive personale. Nell’attività compare **Apri il documento**. La condivisione del documento o l’invio del relativo link aspettano il tuo OK.
+- Un nuovo documento che crea subito quando l’attività o una skill ne richiede uno. È privato e si trova nel tuo OneDrive o Google Drive. Nell’attività compare **Apri il documento**. Condividerlo o inviarne il link richiede il tuo OK. Se resta da fare altro, per esempio inviare una risposta con il link, l’attività continua finché anche quel passaggio non è pronto.
 - Può preparare una modifica a un documento esistente. Premi **Rivedi le modifiche** per vedere ogni paragrafo prima e dopo, poi premi **Salva**. Se chiedi una modifica nella chat dell’attività, la tua Machine la applica subito.
 - Scrive solo nel documento così come l’hai visto. Se nel frattempo qualcuno lo ha modificato, non viene scritto nulla e l’attività te lo segnala. Chiedi di preparare una nuova bozza.
 - In Parla, legge ad alta voce tutta la modifica e aspetta un sì esplicito.

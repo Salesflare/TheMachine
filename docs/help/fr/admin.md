@@ -5,7 +5,7 @@ summary: Vos commandes, ce que vous pouvez encore retourner, vos abonnements et 
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 801ac2a1fcd50c02
+translated: 9be398a904c904e9
 ---
 **Administratif** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou une Fleet.
 
@@ -56,6 +56,12 @@ Ouvrez un achat et appuyez sur **Trouver la notice**. Votre Machine effectue une
 ## Abonnements
 
 La liste regroupe ce que votre Machine a trouvé dans vos e-mails et ce que la routine **Abonnements et essais** a trouvé, sans doublons et sous le nom usuel de chaque abonnement. Une ligne n’apparaît que si des éléments prouvent que le paiement est récurrent : l’e-mail le précise ou les paiements sont réguliers. Une facture isolée apparaît sous **Factures**. Une recharge ou un forfait de données pour un voyage apparaît sous **Tout**.
+
+Ce que personne ne peut résilier figure aussi sous **Factures** : un impôt, des cotisations de sécurité sociale ou une cotisation à une caisse d’assurance maladie exigée par la loi. Il en va de même des sommes qu’un service de paiement retient sur les paiements de vos clients. Un versement qui vous est destiné n’est pas une dépense et n’apparaît pas sur la page.
+
+Un même produit facturé sous deux noms, celui de la marque et celui de l’entreprise qui la commercialise, apparaît sur une seule ligne. Un achat payé via une boutique d’applications apparaît sous son propre nom, sans celui de la boutique.
+
+Après une mise à jour qui reclasse tout, la page affiche **Tri de vos abonnements en cours**. Les totaux peuvent changer jusqu’à ce que ce message disparaisse.
 
 Un paiement n’est pris en compte que pour l’entreprise mentionnée dans l’e-mail, pas pour le portail ou le comptable qui l’a envoyé. Un paiement très supérieur au montant habituel d’une ligne n’y est pas ajouté : il apparaît sous **Tout**, avec la mention **Je ne sais pas**. Si le montant figure uniquement dans un PDF joint, il est ajouté une fois le PDF lu. **Montant absent des e-mails** signifie qu’il ne figure ni dans l’un ni dans l’autre.
 

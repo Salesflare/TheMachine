@@ -5,7 +5,7 @@ summary: Opmerkingen, vermeldingen en bijgehouden wijzigingen in je Word-bestand
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 1d3281b37f225db0
+translated: 05cce4ed8faa4c7f
 ---
 ## Wat het leest
 
@@ -54,7 +54,7 @@ Wil je hem alleen dingen laten doen, zet dan **Opmerkingen en gedeelde documente
 
 Je Machine kan een nieuw document maken of een document wijzigen waar een to-do over gaat:
 
-- Een nieuw document dat hij meteen maakt wanneer een to-do of skill daarom vraagt. Het is privé en staat in je eigen OneDrive of Google Drive. De to-do toont **Open het document**. Delen of de link versturen wacht op je OK.
+- Een nieuw document dat hij meteen maakt wanneer een to-do of skill daarom vraagt. Het is privé en staat in je eigen OneDrive of Google Drive. De to-do toont **Open het document**. Delen of de link versturen wacht op je OK. Moet er daarna nog iets gebeuren, zoals het versturen van een antwoord met de link, dan werkt de to-do verder totdat ook dat klaar is.
 - Een wijziging aan een bestaand document bereidt hij alleen voor. Druk op **Wijzigingen nakijken** om elke alinea voor en na de wijziging te zien en druk daarna op **Opslaan**. Een wijziging waar je in de chat van de to-do om vraagt, voert hij meteen uit.
 - Hij schrijft alleen in het document zoals jij dat hebt gezien. Heeft iemand het intussen gewijzigd, dan wordt er niets geschreven en laat de to-do dat weten. Vraag om een nieuw concept.
 - In Talk leest hij de hele wijziging hardop voor en wacht hij op een duidelijk ja.
