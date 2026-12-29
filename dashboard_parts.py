@@ -325,7 +325,7 @@ LAZY_WITH = {
     'chatgptown': ('settings', 'chatgptask'),  # asked for only once Settings is in (renderModelUsage)
     'aiswitch': ('aisheet',),  # asked for only by the sheet's asTest
     'aisheet': ('chatgptask', 'chatgptown', 'aiown', 'aisetup'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for all three before it draws
-    'aisetup': ('aisheet', 'aiown'),  # asked for only by aiSheet('own'), once those are in
+    'aisetup': ('aisheet',),  # asked for only by aiSheet('own'), once those are in
     'aiown': ('aisheet', 'chatgptask', 'chatgptown', 'aisetup'),  # asked for only by aiSheet('own'), once those are in
     'telegramown': ('settings',),  # asked for only by renderNotify
     'ownai': ('settings',),  # asked for only once Settings is in (renderModelUsage)
