@@ -1,11 +1,11 @@
 ---
 title: Papierkram
 area: graph
-summary: Was du bestellt hast, was du noch zurückgeben kannst, was unter Garantie steht, deine Abos und Verträge und alle Käufe aus deinen E-Mails.
+summary: Was du bestellt hast, was du noch zurückgeben kannst, deine Abos und Verträge und alle Käufe aus deinen E-Mails.
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: c02c7d4ccaf50ac2
+translated: 43158b67a7ed3f7a
 ---
 **Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
 
@@ -18,8 +18,8 @@ Eine Bestellung ist eine Zeile, egal wer schreibt: der Marktplatz, der Shop, der
 Jede Kategorie hat einen eigenen Tab. Tabs ohne Einträge werden nicht angezeigt. Die Suche oben durchsucht alle Käufe.
 
 - **Unterwegs**: Pakete, die noch nicht angekommen sind, und was du noch abholen musst. Oben steht, wann der Shop die Lieferung angekündigt hat. Wo es einen Link zur Sendungsverfolgung gibt, findest du ihn hier. Was schon hätte ankommen sollen, steht separat unter **Sollte inzwischen da sein**.
-- **Rücksendungen und Garantie**: Bis wann du einen Kauf zurückgeben kannst, wobei das früheste Datum oben steht. Wenn in einer E-Mail nur „30 Tage ab Lieferung“ steht, wird das Datum berechnet und in der Zeile kenntlich gemacht.
-Darunter findest du, was noch unter Garantie steht und bis wann, mit der Garantie und Rechnung nur einen Fingertipp entfernt.
+- **Rücksendungen**: Was angekommen ist und noch zurückgegeben werden kann, mit dem letzten Rückgabetag. Was zuerst abläuft, steht oben. Was du zurückgeschickt hast oder wofür du dein Geld zurückbekommen hast, wird hier nicht angezeigt. Wenn in einer E-Mail nur „30 Tage ab Lieferung“ steht, wird der letzte Tag berechnet und in der Zeile entsprechend gekennzeichnet.
+Eine in einer E-Mail erwähnte Garantie findest du im geöffneten Kauf.
 - **Abonnements**: Was du regelmäßig bezahlst, mit dem nächsten Zahlungstermin und dem Preis. Oben steht, was am dringendsten ist: eine auslaufende Testphase, die letzte Kündigungsfrist oder eine Preiserhöhung.
 - **Gutscheine**: Dazu gehören auch Inspektionen und Bescheinigungen. Geschenkkarten und Shop-Guthaben samt Wert, die nächste Auto- oder Heizkesselinspektion, Genehmigungen und Bescheinigungen. Was zuerst abläuft, steht oben. Tippe auf **Eingelöst**, sobald du einen Gutschein verwendet hast. Rabattcodes aus Werbung werden nicht angezeigt.
 - **Alle**: Alle Käufe, die neuesten zuerst. Suche nach Produkt, Shop, Bestellnummer oder Seriennummer.
@@ -55,7 +55,9 @@ Mit **Rückgängig** kannst du jede dieser Änderungen rückgängig machen.
 
 ## Abos
 
-Die Liste enthält alles, was deine Machine in deinen E-Mails gefunden hat, und alles, was die Routine **Abos und Testphasen** gefunden hat, jeweils nur einmal. Auch Verträge für Strom, Wasser, Internet und Handy stehen darin. Wenn die Jahresrechnung deinen Verbrauch angibt, wird er ebenfalls angezeigt.
+Die Liste enthält, was deine Machine in deinen E-Mails gefunden hat und was die Routine **Abos und Testphasen** gefunden hat. Jeder Eintrag erscheint nur einmal, unter dem Namen, den die meisten dafür verwenden. Ein Eintrag braucht einen Beleg dafür, dass es sich wiederholt: Entweder steht es in der E-Mail oder die Zahlungen erfolgen regelmäßig. Eine einzelne Rechnung findest du unter **Rechnungen**, eine Aufladung oder ein Datenpaket für eine Reise unter **Alle**.
+
+E-Mails im Spam oder Papierkorb sowie E-Mails, deren Absender nicht zu dem darin genannten Unternehmen gehören kann, werden ausgelassen. Energie-, Wasser-, Internet- und Handyverträge sind ebenfalls dabei. Bei der Jahresrechnung wird auch dein Verbrauch angezeigt.
 
 Wenn in einer E-Mail nur die Vertragsbedingungen stehen, zum Beispiel „12 Monate, Kündigungsfrist zwei Monate“, werden das Vertragsende und die letzte Kündigungsfrist berechnet. Das wird in der Zeile kenntlich gemacht. Bei Versicherungen und anderen Verträgen, die sich automatisch verlängern, werden die Daten für die nächste Vertragslaufzeit angezeigt.
 
@@ -63,9 +65,17 @@ Wenn in einer E-Mail nur die Vertragsbedingungen stehen, zum Beispiel „12 Mona
 
 Wenn du ein oder mehrere eigene Unternehmen hast, ist die Liste danach aufgeteilt, wer bezahlt: nach den einzelnen Unternehmen und **Privat**. Maßgeblich ist der Name auf der Rechnung, andernfalls das Postfach, an das sie gesendet wurde. Öffne eine Zeile und wähle unter **Bezahlt von** eine andere Option aus, um sie zu verschieben. Künftige Einträge dieses Anbieters werden dann derselben Option zugeordnet.
 
-Für jede Gruppe werden die ungefähren jährlichen Kosten angezeigt. Gezählt werden nur regelmäßige Zahlungen zu einem bekannten Preis. Rechnungen, deren Betrag sich jedes Mal ändert, bleiben außen vor. Das gilt auch für Einträge, bei denen Zeitraum oder Preis unklar sind. In der Summe steht, wie viele Einträge nicht berücksichtigt wurden. Rechnungen, die du an Kundinnen und Kunden schickst, erscheinen nicht in der Liste.
+Für jede Gruppe werden ungefähr die monatlichen und jährlichen Kosten in der Währung angezeigt, in der du am meisten einkaufst. Bei einem Diagramm siehst du, was tatsächlich bezahlt wurde: den Durchschnitt der abgeschlossenen Monate seit der ersten Zahlung und die Gesamtsumme des vergangenen Jahres.
 
-Was abgelaufen ist oder wofür keine Zahlungen mehr anfallen, verschwindet von selbst aus der Liste.
+Bei Rechnungen mit wechselnden Beträgen wird der Durchschnitt zugrunde gelegt. Andere Währungen werden zum Tageskurs der Europäischen Zentralbank umgerechnet. Ein Eintrag, bei dem Abrechnungszeitraum, Preis oder Währung unbekannt sind, wird nicht in die Summe aufgenommen. Rechnungen, die du an Kunden schickst, erscheinen nicht in der Liste.
+
+**Monatlich bezahlt** zeigt, was in jedem der letzten zwölf Monate bezahlt wurde. Eine Rechnung und der dazugehörige Beleg werden nur einmal gezählt. Tippe auf einen Balken, um den Betrag zu sehen. Für den noch laufenden Monat ist der Balken gestrichelt. Für eine Gruppe mit Zahlungen in weniger als sechs Monaten wird kein Diagramm angezeigt.
+
+Ein Abo, das beendet wurde, verschwindet automatisch aus der Liste. Das gilt auch für ein Abo, für das seit eineinhalb Abrechnungszeiträumen keine Zahlung eingegangen ist.
+
+## Rechnungen
+
+Eine Rechnung oder ein Beleg ohne Angabe dazu, was gekauft wurde, und ohne Bestellung oder Paket gehört nicht zu etwas, das du gekauft hast, um es zu behalten. Bei einem Unternehmen, das unter **Abos und Testphasen** aufgeführt ist, findest du solche Belege in der geöffneten Zeile. Alle anderen findest du unter **Rechnungen**: eine Zeile pro Unternehmen und zahlender Person, mit dem neuesten Betrag. Tippe auf eine Zeile, um alle Belege zu sehen. Über die Suche findest du sie ebenfalls.
 
 ## Wenn etwas nicht stimmt
 

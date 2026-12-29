@@ -5,7 +5,7 @@ summary: Qué modelo de IA responde por ti, cuánto razonamiento aplica y qué p
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 251f53ddd31790a9
+translated: ac1d2c6a74a4cfb2
 ---
 **Ajustes**, **Modelo** muestra qué modelos de IA hacen tu trabajo y cómo has iniciado sesión, por ejemplo, con ChatGPT. La línea de cada modelo indica para qué se usa: **Lectura y tareas**, **Borradores** o **Lectura, tareas y borradores** si un mismo modelo se encarga de todo. Si tu plan de ChatGPT o Claude no incluye el modelo elegido, el siguiente modelo más pequeño de tu plan hace el trabajo y la línea indica cuál es.
 
@@ -118,6 +118,8 @@ Los límites de las claves gratuitas son demasiado bajos para tu Machine, y espe
 Si tu IA no responde a tiempo a la prueba breve o todavía se está iniciando, Tareas muestra «Tu IA aún no ha respondido. Volverá a intentarlo en unos minutos». No tienes que hacer nada: la prueba se repite automáticamente.
 
 Si el proveedor de IA rechaza tu clave de API o la facturación antes de la primera comprobación, por ejemplo, porque se ha eliminado la clave, la primera comprobación queda en espera. **Te necesita** muestra «Tu clave de API ha dejado de funcionar. Comprueba tu saldo, añade una clave nueva o usa otra IA».
+
+Si tu clave funciona, pero no puede usar el modelo principal, The Machine prueba primero otro modelo disponible para tu clave y la primera comprobación se inicia con ese modelo. Si no hay ninguno, **Te necesita** indica qué modelo tienes que permitir. Por ejemplo: «Tu clave de OpenAI no puede usar GPT-6.1 Sol. Permítelo en tu proyecto de OpenAI o usa otra IA».
 
 En una Machine alojada, **Elige tu IA** abre la sección Tu IA, donde puedes pegar una clave nueva, y **Usar la IA incluida** cambia de opción con una sola pulsación. Cuando la clave nueva responda a una prueba breve, la primera comprobación se iniciará automáticamente.
 

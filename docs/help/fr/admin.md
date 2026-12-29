@@ -1,11 +1,11 @@
 ---
 title: Administratif
 area: graph
-summary: Ce que vous avez commandé, ce qui peut encore être retourné, ce qui est sous garantie, vos abonnements et contrats, et tous vos achats, à partir de vos e-mails.
+summary: Vos commandes, ce que vous pouvez encore retourner, vos abonnements et contrats, et tous vos achats trouvés dans vos e-mails.
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: c02c7d4ccaf50ac2
+translated: 43158b67a7ed3f7a
 ---
 **Administratif** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou une Fleet.
 
@@ -18,8 +18,8 @@ Une commande correspond à une ligne, quel que soit l’expéditeur : la marketp
 Chaque catégorie a son propre onglet. Les onglets vides n’apparaissent pas. La recherche en haut porte sur tous vos achats.
 
 - **En route** : les colis qui ne sont pas encore arrivés, avec ceux à récupérer en premier, la date annoncée par le vendeur et un lien de suivi si le transporteur en propose un. Les colis qui auraient déjà dû arriver apparaissent à part, sous **Devrait déjà être arrivé**.
-- **Retours et garanties** : la date limite pour retourner un achat, en commençant par celle qui arrive le plus tôt. Si un e-mail indique seulement « 30 jours après la livraison », la date est calculée et la ligne le précise.
-En dessous, les articles encore sous garantie et la date de fin de garantie. La garantie et la facture sont accessibles en un clic.
+- **Retours** : les articles reçus que vous pouvez encore retourner, avec la date limite. Ceux dont la date limite est la plus proche apparaissent en premier. Les articles retournés ou remboursés n’apparaissent pas ici. Si un e-mail indique seulement « 30 jours après la livraison », la date est calculée et la ligne le précise.
+Une garantie mentionnée dans un e-mail apparaît dans l’achat correspondant, une fois celui-ci ouvert.
 - **Abonnements** : vos paiements récurrents, avec la prochaine échéance et le prix. Les échéances les plus proches apparaissent en premier : fin d’un essai, dernier jour pour résilier ou hausse de prix.
 - **Bons** : cette catégorie inclut aussi les contrôles et les certificats. Vous y trouverez les cartes-cadeaux et les avoirs avec leur montant, la prochaine révision de votre voiture ou de votre chaudière, ainsi que les permis et certificats. Ceux dont l’échéance approche apparaissent en premier. Appuyez sur **Je l’ai utilisé** une fois un bon utilisé. Les codes promotionnels n’apparaissent pas ici.
 - **Tout** : tous vos achats, du plus récent au plus ancien. Recherchez par produit, vendeur, numéro de commande ou numéro de série.
@@ -55,7 +55,9 @@ Ouvrez un achat et appuyez sur **Trouver la notice**. Votre Machine effectue une
 
 ## Abonnements
 
-La liste rassemble ce que votre Machine a repéré dans vos e-mails et ce que la routine **Abonnements et essais** a trouvé, sans doublons. Les contrats d’énergie, d’eau, d’Internet et de téléphone y figurent aussi, avec votre consommation si elle apparaît sur la facture annuelle.
+La liste regroupe ce que votre Machine a trouvé dans vos e-mails et ce que la routine **Abonnements et essais** a trouvé, sans doublons et sous le nom usuel de chaque abonnement. Une ligne n’apparaît que si des éléments prouvent que le paiement est récurrent : l’e-mail le précise ou les paiements sont réguliers. Une facture isolée apparaît sous **Factures**. Une recharge ou un forfait de données pour un voyage apparaît sous **Tout**.
+
+Les e-mails dans Spam ou la corbeille sont exclus, tout comme ceux dont l’expéditeur ne peut pas être l’entreprise mentionnée. Les contrats d’énergie, d’eau, d’Internet et de téléphone apparaissent aussi, avec votre consommation lorsqu’elle figure sur la facture annuelle.
 
 Quand un e-mail indique seulement les conditions, par exemple « 12 mois, préavis de deux mois », la date de fin et le dernier jour pour résilier sont calculés, et la ligne le précise. Pour les assurances et les autres contrats à renouvellement automatique, les dates sont reportées à la période suivante.
 
@@ -63,9 +65,17 @@ Ouvrez un abonnement, puis sélectionnez **Garder** ou **Résilier**. Votre choi
 
 Si vous avez une ou plusieurs entreprises, la liste est répartie selon la personne qui paie : chaque entreprise et **Perso**. Le classement se fait d’après le nom figurant sur la facture, ou, à défaut, selon la boîte mail qui l’a reçue. Ouvrez une ligne et choisissez une autre option sous **Payé par** pour la déplacer. Ce fournisseur restera ensuite dans cette catégorie.
 
-Chaque catégorie indique le coût annuel approximatif. Seuls les paiements récurrents dont le prix est connu sont pris en compte. Les factures dont le montant varie sont exclues, tout comme les lignes dont la fréquence ou le prix est incertain. Le total indique combien de lignes sont concernées. Les factures que vous envoyez à vos clients n’apparaissent pas dans la liste.
+Chaque groupe indique le coût mensuel et annuel approximatif, dans la devise de vos achats les plus fréquents. Le graphique montre les sommes payées : la moyenne des mois complets depuis le premier paiement et le total de l’année écoulée.
 
-Un abonnement qui a pris fin ou pour lequel les paiements ont cessé disparaît automatiquement de la liste.
+Les factures dont le montant varie sont calculées selon leur moyenne. Les autres devises sont converties selon les taux quotidiens de la Banque centrale européenne. Les lignes dont la période, le montant ou la devise est inconnue ne sont pas incluses dans le total. Les factures que vous envoyez à vos clients n’apparaissent pas dans la liste.
+
+**Payé chaque mois** indique les sommes payées au cours des douze derniers mois. Une facture et son reçu ne sont comptés qu’une fois. Sélectionnez une barre pour voir son montant. Le mois en cours est représenté par une barre en pointillés. Les groupes avec moins de six mois de paiements n’ont pas de graphique.
+
+Un abonnement terminé disparaît automatiquement de la liste. C’est aussi le cas d’un abonnement sans paiement depuis une période et demie.
+
+## Factures
+
+Une facture ou un reçu qui ne mentionne aucun article, aucune commande ni aucun colis ne correspond pas à un achat que vous avez conservé. Si l’entreprise figure dans Abonnements, ces documents apparaissent dans la ligne correspondante, une fois ouverte. Les autres apparaissent sous **Factures** : une ligne par entreprise, classée selon la personne qui paie, avec le dernier montant. Sélectionnez une ligne pour voir tous les documents. La recherche les trouve aussi.
 
 ## Quand quelque chose ne va pas
 

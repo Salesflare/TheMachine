@@ -5,7 +5,7 @@ summary: Welches KI-Modell für dich antwortet, wie intensiv es nachdenkt und wi
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 251f53ddd31790a9
+translated: ac1d2c6a74a4cfb2
 ---
 Unter **Einstellungen**, **Modell** siehst du, welche KI-Modelle deine Aufgaben erledigen und wie du angemeldet bist, zum Beispiel bei ChatGPT. In der Zeile jedes Modells steht, wofür es verwendet wird: **Lesen und Aufgaben**, **Entwürfe** oder **Lesen, Aufgaben und Entwürfe**, wenn ein Modell alles übernimmt. Wenn dein ChatGPT- oder Claude-Tarif das ausgewählte Modell nicht umfasst, übernimmt das nächstkleinere Modell deines Tarifs die Arbeit. In der Zeile steht dann, welches Modell das ist.
 
@@ -118,6 +118,8 @@ Die Limits eines kostenlosen Tarifs sind für deine Machine zu niedrig. Warten �
 Wenn deine KI nicht rechtzeitig auf ihren kurzen Test antwortet oder noch startet, steht unter „Aufgaben“: „Deine KI hat noch nicht geantwortet. Sie versucht es in ein paar Minuten erneut.“ Du musst nichts tun. Der Test wird automatisch wiederholt.
 
 Wenn dein KI-Anbieter deinen API-Schlüssel oder die Abrechnung ablehnt, bevor du zum ersten Mal nachsiehst, wartet der erste Blick. Das kann zum Beispiel passieren, wenn der Schlüssel gelöscht wurde. Unter **Braucht dich** steht dann: „Dein API-Schlüssel funktioniert nicht mehr. Prüfe dein Guthaben, füge einen neuen Schlüssel hinzu oder verwende eine andere KI.“
+
+Wenn dein Schlüssel funktioniert, aber das Hauptmodell nicht nutzen kann, versucht The Machine zuerst ein anderes Modell, das dein Schlüssel nutzen kann. Der erste Blick startet dann mit diesem Modell. Gibt es keins, steht unter **Braucht dich**, welches Modell du freigeben musst, zum Beispiel: „Dein OpenAI-Schlüssel kann GPT-6.1 Sol nicht nutzen. Gib es in deinem OpenAI-Projekt frei oder verwende eine andere KI.“
 
 Auf einer gehosteten Machine öffnet **Wähle deine KI** den Bereich „Deine KI“, wo du einen neuen Schlüssel einfügst. Mit **Enthaltene KI verwenden** wechselst du mit einem Klick. Sobald der neue Schlüssel einen kurzen Test beantwortet, startet der erste Blick automatisch.
 

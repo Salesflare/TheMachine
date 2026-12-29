@@ -5,7 +5,7 @@ summary: Un’attività per ogni cosa che richiede il tuo intervento, pronta per
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: c3db7dee043662af
+translated: 3032794d15142d82
 ---
 La tua Machine legge tutto ciò che arriva e crea un’attività solo quando qualcosa richiede il tuo intervento. Una sola attività per ogni questione, anche se coinvolge molti messaggi.
 
@@ -168,7 +168,9 @@ Un’attività che serve solo fino a un momento preciso, come una conferma da in
 
 Prima che un messaggio o un passaggio per qualcun altro risulti pronto, la tua Machine controlla le chat recenti con le persone coinvolte, incluse le chat di gruppo, e legge i messaggi Slack. Se un messaggio successivo dimostra che l’attività è già stata completata, per esempio perché qualcuno è stato interpellato e ha risposto di sì, l’attività si chiude automaticamente. **Annulla** la riporta nell’elenco per un giorno.
 
-Dopo **Fallo**, la bozza compare subito con la dicitura «Controllo di Slack in corso» finché il controllo non è terminato. Puoi già inviarla. Se qualcosa in Slack la modifica, la bozza si aggiorna, a meno che tu non l’abbia modificata, aperta per inviarla o già inviata. Se si scopre che l’attività è già stata completata, non viene chiusa: compare come **Sembra fatto**, con il motivo, e puoi decidere tu. Una bozza preparata in anticipo aspetta prima il controllo di Slack.
+Dopo **Fallo**, la bozza compare subito, con «Slack è ancora in fase di controllo» finché il controllo non è terminato. Puoi già inviarla. Se qualcosa su Slack la modifica, la bozza si aggiorna, a meno che tu non l’abbia modificata, aperta per inviarla o inviata. Se invece risulta che l’attività è già stata completata, non si chiude: viene contrassegnata come **Sembra fatto** e ne viene spiegato il motivo. Decidi tu cosa fare. Una bozza preparata in anticipo non aspetta Slack: usa le informazioni che la tua Machine ha già.
+
+Se per completare l’attività serve una conversazione Slack che la tua Machine non ha letto di recente, compare **In attesa di Slack…**. L’attività prosegue da sola entro circa 3 minuti, usando quello che c’è a quel punto.
 
 Se qualcun altro ha scritto nella stessa conversazione dopo la creazione della bozza, **Invia** la mette in pausa e mostra «Non inviata: nuovo messaggio nella conversazione». L’attività mostra quel messaggio con **Leggila** e **Rifai per questo messaggio**. Una risposta inviata da **Leggila** viene conteggiata nella stessa attività. Premi di nuovo **Invia** per inviare la bozza così com’è.
 

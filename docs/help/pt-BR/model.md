@@ -5,7 +5,7 @@ summary: Qual modelo de IA responde por você, quanto ele raciocina e quanto dos
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 251f53ddd31790a9
+translated: ac1d2c6a74a4cfb2
 ---
 Em **Configurações**, **Modelo** mostra quais modelos de IA fazem o seu trabalho e como você entrou na conta, por exemplo, com o ChatGPT. A linha de cada modelo informa para que ele é usado: **Leitura e tarefas**, **Rascunhos** ou **Leitura, tarefas e rascunhos**, quando um só modelo faz tudo. Se o modelo escolhido não estiver incluído no seu plano do ChatGPT ou Claude, o próximo modelo mais simples disponível no seu plano faz o trabalho, e a linha informa qual é.
 
@@ -118,6 +118,8 @@ Os limites das chaves gratuitas são baixos demais para sua Machine, e esperar n
 Se sua IA não responder ao teste rápido a tempo ou ainda estiver iniciando, Tarefas informa: "Sua IA ainda não respondeu. Ela vai tentar de novo em alguns minutos." Você não precisa fazer nada: o teste será repetido automaticamente.
 
 Se o provedor da sua IA recusar sua chave de API ou a cobrança antes da sua primeira consulta, por exemplo, porque a chave foi excluída, a primeira consulta fica aguardando. **Precisa de você** informa: "Sua chave de API parou de funcionar. Confira seus créditos, adicione uma chave nova ou use outra IA."
+
+Se sua chave funcionar, mas não puder usar o modelo principal, a The Machine tenta primeiro outro modelo disponível para ela, e a primeira consulta começa com esse modelo. Se não houver nenhum, **Precisa de você** informa qual modelo precisa ser autorizado, por exemplo: “Sua chave da OpenAI não pode usar o GPT-6.1 Sol. Autorize o acesso no seu projeto da OpenAI ou use outra IA.”
 
 Em uma Machine hospedada, **Escolha sua IA** abre Sua IA, onde você cola uma chave nova, e **Usar a IA incluída** muda para ela com um toque. Quando a chave nova responder a um teste rápido, a primeira consulta começará automaticamente.
 

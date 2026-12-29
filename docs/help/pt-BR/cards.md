@@ -5,7 +5,7 @@ summary: Uma tarefa para cada coisa que precisa de você, pronta para receber su
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: c3db7dee043662af
+translated: 3032794d15142d82
 ---
 Sua Machine lê tudo que chega e cria uma tarefa só quando algo precisa de você. Uma tarefa por assunto, mesmo que envolva várias mensagens.
 
@@ -168,7 +168,9 @@ Uma tarefa que só importa até um horário determinado, como uma confirmação 
 
 Antes de uma mensagem ou tarefa encaminhada para alguém aparecer como pronta, sua Machine verifica as conversas recentes com as pessoas envolvidas, inclusive conversas em grupo, e também olha no Slack. Se uma mensagem posterior mostrar que uma tarefa já foi concluída, como quando alguém recebeu um pedido e respondeu que sim, ela é fechada automaticamente. **Desfazer** traz a tarefa de volta por um dia.
 
-Depois de **Fazer**, o rascunho aparece imediatamente, com "Verificando o Slack" até a verificação terminar. Você já pode enviar. Se algo no Slack mudar a situação, o rascunho será atualizado, a menos que você o tenha editado, aberto para enviar ou enviado. Se a tarefa já tiver sido concluída, ela não será fechada: aparece como **Parece feito**, com o motivo, para você decidir. Um rascunho preparado com antecedência espera a verificação do Slack.
+Depois de **Fazer**, o rascunho aparece na hora, com “Ainda verificando o Slack” até a verificação terminar. Você já pode enviar. Se algo no Slack mudar o rascunho, ele será atualizado, a menos que você o tenha editado, aberto para enviar ou enviado. Se a tarefa já estiver concluída, ela não será fechada: aparecerá como **Parece feito**, com o motivo, e você decide o que fazer. Um rascunho preparado com antecedência não espera pelo Slack: ele usa o que sua Machine já tem.
+
+Quando a tarefa depender de uma conversa no Slack que sua Machine não leu recentemente, ela mostra **Aguardando o Slack…**. A tarefa continua sozinha em cerca de 3 minutos, com o que houver até lá.
 
 Se outra pessoa escreveu na mesma conversa depois que seu rascunho foi criado, **Enviar** pausa o envio e mostra: "Não enviado: há uma nova mensagem na conversa". A tarefa mostra essa mensagem com **Ler** e **Refazer para esta mensagem**. Uma resposta enviada por **Ler** conta para a mesma tarefa. Pressione **Enviar** novamente para enviar o rascunho como está.
 

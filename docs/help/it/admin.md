@@ -1,11 +1,11 @@
 ---
 title: Scartoffie
 area: graph
-summary: Quello che hai ordinato, cosa si può ancora restituire, cosa è in garanzia, i tuoi abbonamenti e contratti e tutti gli acquisti, dalle email.
+summary: Quello che hai ordinato, cosa puoi ancora restituire, i tuoi abbonamenti e contratti e tutti i tuoi acquisti, dalle email.
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: c02c7d4ccaf50ac2
+translated: 43158b67a7ed3f7a
 ---
 **Scartoffie** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. È privata: non viene condivisa con un team o con una Fleet.
 
@@ -18,8 +18,8 @@ Un ordine occupa una sola riga, a prescindere da chi scrive: il marketplace, il 
 Ogni tipo ha la sua scheda. Le schede vuote non vengono mostrate. La ricerca in alto include tutti i tuoi acquisti.
 
 - **In arrivo**: i pacchi che non sono ancora arrivati, con quelli da ritirare in cima, la data indicata dal negozio e un link per seguire il pacco, se il corriere ne fornisce uno. Quelli che dovrebbero essere già arrivati sono separati, sotto **Dovrebbe essere già arrivato**.
-- **Resi e garanzia**: l’ultimo giorno utile per restituire un acquisto, con quello più vicino in cima. Se un’email dice solo «30 giorni dalla consegna», la data viene calcolata e la riga lo indica.
-Sotto trovi gli acquisti ancora in garanzia e la relativa scadenza, con la garanzia e la fattura a portata di un tocco.
+- **Resi**: ciò che è arrivato e puoi ancora restituire, con l’ultimo giorno utile. Quello con la scadenza più vicina è in cima. Gli articoli che hai restituito o per cui hai ricevuto un rimborso non compaiono. Se un’email dice solo «30 giorni dalla consegna», viene calcolato l’ultimo giorno utile e la riga lo indica.
+La garanzia indicata in un’email è visibile quando apri l’acquisto.
 - **Abbonamenti**: le spese ricorrenti, con la prossima data di addebito e il prezzo. In cima trovi ciò di cui devi occuparti prima: una prova in scadenza, l’ultimo giorno per disdire o un aumento di prezzo.
 - **Buoni**: anche revisioni e certificati. Trovi carte regalo e credito del negozio con il relativo valore, la prossima revisione dell’auto o della caldaia, permessi e certificati, con quello in scadenza per primo in cima. Premi **L’ho usato** quando hai utilizzato un buono. I codici promozionali non sono inclusi.
 - **Tutti**: tutti gli acquisti, dal più recente. Cerca per prodotto, negozio, numero d’ordine o numero di serie.
@@ -55,7 +55,9 @@ Apri un acquisto e premi **Trova il manuale**. La tua Machine cerca sul web una 
 
 ## Abbonamenti
 
-L’elenco raccoglie, una sola volta, ciò che la tua Machine ha trovato nelle email e ciò che ha individuato la routine **Abbonamenti e prove**. Ci sono anche i contratti di luce, acqua, internet e telefonia, con i consumi se compaiono nella bolletta annuale.
+L’elenco include gli abbonamenti trovati dalla tua Machine nelle email e quelli trovati dalla routine **Abbonamenti e prove**, una sola volta ciascuno e con il nome più usato. Per comparire, una spesa deve avere una prova che si ripete: l’email lo dice oppure i pagamenti sono regolari. Una fattura isolata compare in **Fatture**, mentre una ricarica o un pacchetto dati per un viaggio compare in **Tutti**.
+
+Sono escluse le email in Spam o nel Cestino e quelle il cui mittente non può essere l’azienda indicata. Nell’elenco trovi anche i contratti di luce, acqua, internet e telefonia, con i consumi se indicati nella fattura annuale.
 
 Se un’email riporta solo le condizioni, per esempio «12 mesi, preavviso di due mesi», vengono calcolati la scadenza e l’ultimo giorno per disdire, e la riga lo indica. Per le assicurazioni e gli altri contratti che si rinnovano automaticamente, le date si spostano al periodo successivo.
 
@@ -63,9 +65,17 @@ Apri un abbonamento e premi **Tieni** oppure **Disdici**. È la stessa scelta de
 
 Se hai una o più aziende, l’elenco è diviso in base a chi paga: ogni azienda e **Personale**. L’attribuzione si basa sul nome riportato in fattura oppure, in mancanza, sulla casella email a cui è arrivata. Apri una riga e scegli un’altra voce in **Pagato da** per spostarla. Da quel momento, quel fornitore resta associato alla voce scelta.
 
-Per ogni gruppo è indicato il costo annuo approssimativo. Vengono conteggiate solo le spese ricorrenti con un prezzo noto. Le bollette con importi variabili sono escluse, così come le righe per cui non è chiaro il periodo o il prezzo; il totale indica quante sono. Le fatture che invii ai clienti non compaiono nell’elenco.
+Ogni gruppo mostra il costo mensile e annuale approssimativo, nella valuta con cui fai più acquisti. Il grafico mostra quanto hai pagato: la media dei mesi completi dal primo pagamento e il totale dell’ultimo anno.
 
-Gli abbonamenti scaduti o per cui non vengono più addebitati pagamenti spariscono automaticamente dall’elenco.
+Per le fatture con importi variabili viene calcolata la media. Gli importi in altre valute vengono convertiti usando i tassi giornalieri della Banca centrale europea. Le righe senza un periodo, un prezzo o una valuta noti non vengono incluse nel totale. Le fatture che invii ai clienti non compaiono nell’elenco.
+
+**Pagato ogni mese** mostra quanto hai pagato in ciascuno degli ultimi dodici mesi. Ogni fattura e la relativa ricevuta vengono conteggiate una sola volta. Seleziona una barra per vedere l’importo. Il mese in corso è indicato con una barra tratteggiata. I gruppi con pagamenti in meno di sei mesi non hanno un grafico.
+
+Un abbonamento terminato scompare automaticamente dall’elenco. Lo stesso vale per uno che non registra addebiti da un ciclo e mezzo.
+
+## Fatture
+
+Una fattura o una ricevuta senza il nome di un prodotto, un ordine o un pacco non indica un acquisto da tenere. Per le aziende presenti in Abbonamenti, le fatture e le ricevute compaiono nella riga che apri. Le altre sono in **Fatture**: una riga per azienda, divisa in base a chi paga e con l’importo più recente. Seleziona una riga per vedere tutte le fatture e le ricevute. Puoi trovarle anche con la ricerca.
 
 ## Se qualcosa non è corretto
 
