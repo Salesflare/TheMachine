@@ -545,6 +545,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     handoff_mail_prefs: settings
     archive_prefs: a setting, how often its question was answered, and the ids of the connections it works for
     help_topics: help topics asked about per day
+    inbox_cleanup: Inbox Cleanup's switches, when each part last read, and the ids of its open to-do and last press
     learning_outdated: ids of learned rules and facts
     learning_state: bookkeeping
     load_speed: page timings
