@@ -112,12 +112,12 @@ FACTS = {'purchase': ('name', 'supplier', 'total', 'day', 'side'), 'document': (
 CONTRACT = ('supplier', 'plan', 'total', 'ends', 'side')
 
 
-def facts(db, row_id, args, today):
-    """The correction for what the Correct form holds: only what differs from what is there."""
+def facts(db, row_id, args, today, shown=None):
+    """The correction for what the Correct form holds: only what differs from what is there. shown: the row as the page has it, when that is two in one."""
     held = db.execute("SELECT 'purchase' AS kind,said FROM admin_buys WHERE id=? UNION ALL SELECT kind,said FROM admin_contracts WHERE id=?", (row_id, row_id)).fetchone()
     if not held or row_id.startswith('r:'):
         raise ValueError(row_id)
-    kind, row, said = held['kind'], json.loads(held['said']), {}
+    kind, row, said = held['kind'], shown or json.loads(held['said']), {}
     may = FACTS.get(kind, CONTRACT)
     for field, size in (('supplier', 80), ('plan', 80)):
         if field in may and (value := flat(str(args.get(field) or ''), size)) and value != row.get(field):

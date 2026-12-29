@@ -356,6 +356,59 @@ class Lines(unittest.TestCase):
                 self.read()
                 self.assertFalse(self.subs()['rows'][0].get('choice'))
 
+    def shown(self):
+        return [(r['name'], r['payer']) for r in self.subs()['rows']]
+
+    def test_remove_edit_and_paid_by_count_for_both_halves_and_undo_brings_both_back(self):
+        self.twofold()
+        self.read()
+        before, (row,) = self.shown(), self.subs()['rows']
+        for name, args in (('remove', {'op': 'off', 'kind': 'subs'}), ('edit', {'op': 'correct', 'supplier': 'Hafenlicht', 'plan': 'Notes', 'total': '16.00', 'currency': 'USD'}), ('paid by', {'op': 'payer', 'payer': 'work:Northwind'})):
+            with self.subTest(name):
+                done = self.ask(args['op'], id=row['id'], **{k: v for k, v in args.items() if k != 'op'})
+                self.read()
+                self.assertEqual(len(self.shown()), 0 if name == 'remove' else 1)
+                self.assertNotEqual(self.shown(), before)
+                with self.store.connect() as db:  # each half says it by itself, so it stays when they come apart
+                    halves = [r['row'] | {'group': payers.Payers(db, self.app.config['accounts']).group(r)} for r in subs._held(db)]
+                self.assertEqual(len(halves), 2)
+                for half in halves:
+                    self.assertTrue({'remove': 'subs' in half.get('hide', ()), 'edit': (half.get('plan'), half['price']) == ('Notes', '16.00'), 'paid by': half['group'] == 'work:Northwind'}[name])
+                self.ask('undo', undo=done['undo'])
+                self.read()
+                self.assertEqual(self.shown(), before)
+
+    def test_an_edit_that_leaves_the_price_alone_does_not_fix_it(self):
+        self.twofold()
+        self.read()
+        (row,) = self.subs()['rows']
+        self.ask('correct', id=row['id'], supplier=row['supplier'], plan='Notes', total=row['price'], currency=row['currency'])
+        with self.store.connect() as db:
+            self.assertFalse([r for r in subs._held(db) if {'price', 'currency'} & set(r['row'].get('set', ()))])
+
+    def test_what_was_said_of_one_half_before_they_were_one_line_counts_for_the_line(self):
+        for half in ('Klarnote', 'Hafenlicht Holdings Inc'):
+            for name, args in (('remove', {'op': 'off', 'kind': 'subs'}), ('edit', {'op': 'correct', 'plan': 'Notes', 'total': '16.00', 'currency': 'USD'}), ('paid by', {'op': 'payer', 'payer': 'work:Northwind'})):
+                with self.subTest((half, name)):
+                    self.setUp()
+                    self.sorts = {'Klarnote': {}, 'Hafenlicht': {}}
+                    pay = {'Klarnote': lambda d: self.paid(d, 'Klarnote', '14.50', sign='USD', customer='KN-88120', period='month'),
+                           'Hafenlicht Holdings Inc': lambda d: self.collected(d, 'Hafenlicht Holdings Inc', '14.50', 'USD', customer='cus-55211', period='month')}
+                    days = (155, 125, 95, 65, 35, 5)
+                    for d in days:
+                        pay[half](d)
+                    self.read()
+                    self.ask(args['op'], id=self.subs()['rows'][0]['id'], **{k: v for k, v in args.items() if k != 'op'})
+                    for d in days:
+                        next(v for k, v in pay.items() if k != half)(d)
+                    self.read()
+                    got = self.subs()['rows']
+                    self.assertEqual(len(got), 0 if name == 'remove' else 1)
+                    if name == 'edit':
+                        self.assertEqual((got[0]['plan'], got[0]['price']), ('Notes', '16.00'))
+                    if name == 'paid by':
+                        self.assertEqual(got[0]['payer'], 'work:Northwind')
+
     def test_two_that_a_service_collects_or_that_differ_a_day_too_often_stay_two(self):
         for days in (95, 65, 35, 5):
             self.collected(days, 'Aarde', '9.00', 'EUR', period='month')

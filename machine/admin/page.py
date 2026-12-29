@@ -208,6 +208,16 @@ def choose(app, row_id, choice, stamp):
     return {'choice': choice, **({'draft': subscriptions.draft(way, signature)} if choice == 'cancel' else {})}
 
 
+def _both(app, keep, stamp):
+    """What the owner says of a line under Subscriptions, kept on each that is the same one (subs.halves). {'undo'}, or {}."""
+    with app.store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        kept, refs = keep(db)
+    if refs:
+        again(app, refs, timeutil.local_day_text(stamp))
+    return {'undo': kept[0] if len(kept) == 1 else 'all:' + ','.join(map(str, kept))} if kept else {}
+
+
 def act(app, args, stamp):
     """What the page asks (AdminApp.admin_action): op and its values. Reading and the owner's own corrections, nothing else."""
     op, row_id, today = args.get('op'), str(args.get('id') or '')[:80], timeutil.local_day_text(stamp)
@@ -237,12 +247,14 @@ def act(app, args, stamp):
         return app.admin_manual(row_id, args.get('n'), stamp, bool(args.get('wait')))
     if op == 'choose':
         return choose(app, row_id, args.get('choice') or None, stamp)
-    if row_id.startswith('r:') and (op == 'off' and args.get('kind') == 'subs' or op == 'undo'):
+    if row_id.startswith('r:') and op == 'undo':
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            done = subs.off(db, row_id, op == 'off')
-        return {'done': done, **({'undo': row_id} if done and op == 'off' else {})}
-    if op == 'off' and args.get('kind') in (*lines.KINDS, 'subs', 'docs', 'all'):
+            return {'done': subs.off(db, row_id, False)}
+    if op == 'off' and args.get('kind') == 'subs':
+        found = _both(app, lambda db: subs.take_off(db, row_id, stamp), stamp)
+        return {'done': bool(found), **found} if row_id.startswith('r:') else found
+    if op == 'off' and args.get('kind') in (*lines.KINDS, 'docs', 'all'):
         return change(app, row_id, None if args['kind'] == 'all' else {'hide_' + args['kind']: True}, stamp)
     if op == 'details':
         with app.store.connect() as db:
@@ -253,6 +265,8 @@ def act(app, args, stamp):
         return app.admin_receipt(args.get('draft'), args.get('file'), stamp, bool(args.get('wait')))
     if op == 'new':
         return new(app, args, stamp)
+    if op == 'correct' and row_id.startswith('c:'):
+        return _both(app, lambda db: subs.correct(db, row_id, args, today, stamp), stamp)
     if op == 'correct':
         return change(app, row_id, lambda db: by_hand.corrected(db, row_id, args, stamp), stamp)
     if op == 'near':
@@ -283,7 +297,7 @@ def act(app, args, stamp):
     if op == 'undo' and str(args.get('undo')).startswith('all:'):
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            refs = [ref for n in args['undo'][4:].split(',') for ref in rows.take_back(db, int(n)) or ()]
+            refs = subs.take_back(db, args['undo'][4:].split(','))
         again(app, refs, today)
         return {'done': bool(refs)}
     if op == 'payer' or op == 'undo' and str(args.get('undo')).startswith('payer:'):
