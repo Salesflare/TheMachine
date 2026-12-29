@@ -259,7 +259,7 @@ class TalkApp(TalkSteps):
             # audio: the watch Talk's summary from the phone (sample rates, packet timing, buffer fill, underruns): numbers
             # under short names only, one line, so a crackle report can be read from the log
             return self.talk.end(args.get('id'), env, closed=args.get('closed') is True,
-                                 sound=talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None, cut=gpt_live.cut_kind(args.get('cut')))
+                                 sound=talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None, cut=gpt_live.cut_log(args.get('cut'), args.get('why')))
         if name == 'talk_line':
             with self.store.connect() as db:
                 kept = self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True)

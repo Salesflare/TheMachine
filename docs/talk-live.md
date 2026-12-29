@@ -171,8 +171,9 @@ pause. The voice's instructions say nothing about news: told to mention what cam
 
 **In the log**, `talk live to the voice:` lists what the page sent it: seconds into the conversation, the kind (`new`, `text`,
 `question`, a tool's name for its answer) and the to-do's ID. Never the words. It goes along with `talk_alive`, every 10
-seconds and at the end. A talk its service cut off ends with `cut=` and the kind of what was sent last (`cut=question`), and the one after it
-starts with `after=cut`.
+seconds and at the end. A talk its service cut off ends with `cut=` and the kind of what was sent last, then the close reason, the error code
+and the filters the service named in its error or in `session.closed` (`cut=question reason=content code=content_filter filter=jailbreak`; only words from
+a fixed list, else `other`: `gpt_live.cut_log`). The one after it starts with `after=cut`.
 
 **Taking turns is the model's.** GPT-Live hears the owner while it talks, and decides itself when to start, wait and stop.
 The page never lowers, mutes or holds back its sound. What we give it is OpenAI's own wording for interruptions and patience,

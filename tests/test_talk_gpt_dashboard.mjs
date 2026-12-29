@@ -299,14 +299,15 @@ try{
    await page.locator('#talk-view [data-talk-close]').click();await page.waitForFunction(()=>window.__dc.readyState==='closed')}  // its channel closes 0.4 s later: the next one is never taken for it
   ended='';
   // The voice's service ends the call at some words: a sound, that nothing was done, and a way on. Approved and not known yet: that is said
-  const CUT=[{type:'error',error:{code:'content_filter'}},{type:'session.closed',reason:'content'}],ENDED='Talk ended by itself. Nothing new was sent or done. Start it again to go on.',NOT_KNOWN='Talk ended by itself. I don’t know yet whether it went out. The to-do shows it.';
+  const CUT=[{type:'error',error:{code:'content_filter'}},{type:'session.closed',reason:'content',session:{instructions:'Long'}}],ENDED='Talk ended by itself. Nothing new was sent or done. Start it again to go on.',NOT_KNOWN='Talk ended by itself. I don’t know yet whether it went out. The to-do shows it.';
   // It goes on by itself in a new session: at the same to-do, the minutes counted on, its draft with its button on the screen, and nothing read again.
   // A yes given before the cut sends nothing, and neither does one after it without a new question
   const back=async n=>{await until(()=>starts().length===n+1);await page.waitForFunction(()=>window.__dc?.readyState==='open'&&!window.__dc.sent.length);await say({type:'session.started',session:{id:'live_'+n}});await live()};
   await open();await begun();clock=1000;await page.evaluate(()=>{window.__was=talk;talk.t0-=300e3});await speak('user','Read it to me and send it.');await work('list_todos');await done();await work('read_draft');await done();
   await until(async()=>(await sent('session.instructions.append')).length===1);await speak('assistant','It’s for Lotte. '+DRAFT.body,clock+400);await until(async()=>(await sent('session.instructions.append')).length===2);
   await speak('assistant',QUESTION,clock+400);await page.waitForFunction(()=>!talk.reading);await speak('user','Yes, send it.',clock+400);await say({type:'session.delegation.created',delegation:{id:'late'}},...CUT);
-  await back(1);assert.deepEqual(actions.filter(a=>a.action==='talk_end').map(a=>a.args.cut),['question']);assert.equal(starts()[1].after,'feedfeedfeedfeed');assert.equal(actions.filter(a=>a.action==='talk_send').length,0);
+  await back(1);assert.deepEqual(actions.filter(a=>a.action==='talk_end').map(a=>[a.args.cut,a.args.why]),[['question',[CUT[0],{type:'session.closed',reason:'content'}]]]);  // the service's own answer, the error first
+  assert.equal(starts()[1].after,'feedfeedfeedfeed');assert.equal(actions.filter(a=>a.action==='talk_send').length,0);
   await until(async()=>(await sent()).length>0);assert.deepEqual((await sent()).map(x=>[x.type,x.content]),[['session.commentary.append','On the screen: '+cards[0].title]]);
   assert.ok(await page.evaluate(()=>talk!==window.__was&&talk.stream===window.__was.stream&&talk.stream.getAudioTracks()[0].readyState==='live'&&!talk.asked&&talk.secs>=300&&talk.limit===1800));
   assert.ok(await page.locator('#talk-view .talk-about .chat-draft').isVisible()&&await page.locator('#talk-view .talk-about-step button').isVisible());await shot('cut-goes-on');
