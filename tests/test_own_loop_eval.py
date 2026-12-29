@@ -261,7 +261,11 @@ class CompareTest(Arms):
                 self.skipTest('no pi here')
             folder = tempfile.TemporaryDirectory()
             self.addCleanup(folder.cleanup)
-            subprocess.run(['npm', 'install', '--prefix', folder.name, '--ignore-scripts', '--no-audit', '--no-fund', '@earendil-works/pi-coding-agent@' + PI_VERSION], check=True, capture_output=True, timeout=300)
+            for _ in range(2):  # a download that drops is tried once more; what npm said stands in the failure
+                got = subprocess.run(['npm', 'install', '--prefix', folder.name, '--ignore-scripts', '--no-audit', '--no-fund', '@earendil-works/pi-coding-agent@' + PI_VERSION], capture_output=True, text=True, timeout=150)
+                if got.returncode == 0:
+                    break
+            self.assertEqual(got.returncode, 0, got.stderr[-1500:])
             package = folder.name + '/node_modules/@earendil-works/pi-coding-agent'
         self.speed('--pi', package)
         rows, calls = self.arm('pi', '--pi', package)
