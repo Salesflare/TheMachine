@@ -179,7 +179,7 @@ app = type("App", (recap.RecapApp,), {"store": store, "config": config})()
 with store.connect() as db:
     said = detail_page.answer(db, "email:mila@northwindanalytics.example", "title")
     out = {"flags": [config.get(f) for f in ahead.FLAGS], "trips": [t["name"] for t in trip_notes.ahead(db, now)], "spam": [m["why"] for m in spam_auto.moved(db)],
-           "admin": [page.section(db, k, now.date().isoformat())["n"] for k in ("way", "back")], "bought": len(page.listed(db)["rows"]),
+           "admin": [page.section(db, k, now.date().isoformat())["n"] for k in ("way", "back")], "bought": len(page.listed(db, [])["rows"]),
            "said": [v["value"] for v in said["values"]], "before": [b["value"] for b in said["before"]],
            "plans": [r[0] for r in db.execute("SELECT title FROM suggestions WHERE dedupe_key LIKE 'chat-plan:%'")], "school": [r[0].partition(":")[0].rpartition(" ")[0] and r[1].split(":")[0] for r in db.execute("SELECT title,dedupe_key FROM suggestions WHERE dedupe_key LIKE 'school-day:%'")]}
 week = app.recap_page_action("recap_page", {}, True)

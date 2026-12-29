@@ -179,7 +179,7 @@ class Lines(unittest.TestCase):
 
     def test_a_file_that_comes_after_the_day_gets_its_mail_one_more_look(self):
         event = self.late()
-        self.assertNotIn('price', self.subs()['rows'][0])
+        self.assertEqual((self.subs()['rows'], self.all_()), ([], ['Wolkenhuis factuur']))
         asked = len(self.asked)
         self.read(3)
         self.assertEqual(len(self.asked), asked, 'nothing is asked while the file is not there')
@@ -205,14 +205,34 @@ class Lines(unittest.TestCase):
             late_files.better(db, {**m, 'at': '2025-06-01'}, [])
             self.assertEqual(late_files.ready(db), [], 'not the mail from before')
 
+    def all_(self):
+        return [r.get('name') or r['supplier'] for r in self.ask()['all']['rows']]
+
+    def test_a_line_with_nothing_to_pay_is_under_all_until_a_payment_comes(self):
+        self.mail('Abonnement', 'Nimbus Pro abonnement K-44101 EUR 5,00, proef gestart', {'role': 'contract', 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Pro', 'trial': True, 'customer': 'K-44101'}, sender='Nimbus <hi@nimbus.example>', on=on(-90))
+        self.mail('Abonnement', f'Kalendra abonnement EUR 5,00, essai fin {on(9)}', {'role': 'contract', 'about': 'subscription', 'supplier': 'Kalendra', 'trial': True, 'ends': on(9)}, sender='Kalendra <hi@kalendra.example>', on=on(-5))
+        self.mail('Vertrag', 'Assura Nord Vertrag P-55102', {'role': 'contract', 'about': 'subscription', 'supplier': 'Assura Nord', 'contract': 'P-55102'}, sender='Assura <hi@assuranord.example>', on=on(-200))
+        for days in range(215, 5, -30):
+            self.mail('Invoice 請求書', 'Tegami invoice 請求書の準備ができました 月 EUR 5,00', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Tegami', 'period': 'month', 'plan': 'Tegami'}, sender='Tegami <hi@tegami.example>', on=on(-days))
+        self.mail('Factuur', 'Papero factuur maand EUR 5,00', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Papero', 'plan': 'Papero', 'period': 'month'}, sender='Papero <hi@papero.example>', on=on(-20))
+        self.read()
+        self.assertEqual(self.names(), ['Assura Nord', 'Kalendra', 'Tegami'])
+        self.assertEqual(self.all_(), ['Papero', 'Nimbus Pro'], self.contracts())
+        self.assertEqual([r['name'] for r in self.ask('search', text='pape')['rows']], ['Papero'])
+        self.assertEqual(self.ask('list', after=[on(-21), 'x'])['rows'][0]['name'], 'Nimbus Pro')
+        self.assertEqual(self.ask('list', after=[on(-91), 'x'])['rows'], [])
+        self.paid(2, 'Papero', '6.00', plan='Papero', period='month')
+        self.read()
+        self.assertIn('Papero', self.names())
+        self.assertEqual(self.all_(), ['Nimbus Pro'])
+
     def test_a_second_look_without_an_amount_takes_nothing_away(self):
         event = self.late()
         self.file(event, ['scan'])
         self.says[event] = []
         self.read(4)
-        (row,) = self.subs()['rows']
-        self.assertEqual(row['supplier'], 'Wolkenhuis')
-        self.assertFalse(row.get('waits'))
+        self.assertEqual(self.subs()['rows'], [])
+        self.assertEqual(self.all_(), ['Wolkenhuis factuur'], 'one mail without its amount, and nothing ahead')
         with self.store.connect() as db:
             self.assertFalse(late_files.ready(db))
 

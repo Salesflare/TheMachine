@@ -22,6 +22,7 @@ from machine.store import first_pass
 
 READ = 600       # contracts read for the list at most
 SEEN_DAYS = 400  # one without a period or a next day is shown this long after its last message
+OFTEN = 6        # months of those with a message: one that writes that often runs
 LATE_DAYS = 10   # a routine's row whose next charge never came is shown this long after it
 LOOK_DAYS = 30   # what ends, renews or has to be canceled within these days needs a look
 ROSE_DAYS = 45   # a price that went up counts as news this long
@@ -123,6 +124,30 @@ def live(row, today):
         return True
     last = row['charges'][-1]['on'] if row.get('charges') else row['papers'][-1]['at']
     return not rows.stopped(last, row['period'], today) if row.get('period') else last >= _on(today, -SEEN_DAYS)
+
+
+def idle(r, today, late=()):
+    """Whether a line has nothing to pay any more, as far as the messages say: no payment in SEEN_DAYS and no day ahead (a trial's end, a renewal, the
+    last day to cancel). A contract stays while it runs, and so does one that writes at a regular pace without its amount ("your invoice is ready"),
+    one whose file is still to be read (late), and one the owner said something of. It is under All, and back with its next payment."""
+    row = r['row']
+    if r['kind'] == 'utility' or row.get('by') == 'routine' or row.get('set') or row.get('choice') or row.get('renews') or row.get('notice') or (row.get('numbers') or {}).get('contract') \
+            or row.get('price') and row.get('period'):
+        return False
+    days = [row.get('ends'), row.get('notice_by'), (row.get('next') or {}).get('day'), (row.get('change') or {}).get('from')]
+    if any(d and d >= today for d in days) or any(c['on'] >= _on(today, -SEEN_DAYS) for c in row.get('charges', ())):
+        return False
+    wrote = sorted({p['at'][:10] for p in row['papers'] if p['at'][:10] >= _on(today, -SEEN_DAYS)})
+    pace = len(wrote) >= rows.STEADY and rows._pace([{'on': d} for d in wrote])
+    return not (len({d[:7] for d in wrote}) >= OFTEN or pace and not rows.stopped(wrote[-1], pace, today) or any(p['event'] in late for p in row['papers']))
+
+
+def idles(db, today, accounts=(), owner=''):
+    """Those lines, for the list of all purchases: as section() has them, by the day of their last message."""
+    subscriptions.ensure(db)
+    who, late = payers.Payers(db, accounts, owner), late_files.waiting(db)
+    return [{**_view(r, chosen(db, r)), 'charges': [], 'payer': who.group(r), 'bought_on': r['row']['papers'][-1]['at'][:10]}
+            for r in known(db) if live(r['row'], today) and idle(r, today, late) and not who.own(r)]
 
 
 # ------------------------------------------------------------------------------------------------- the list
@@ -227,19 +252,18 @@ def section(db, today, limit, accounts=(), owner=''):
     who = payers.Payers(db, accounts, owner)
     every = [r for r in known(db) if not who.own(r)]
     again = payers.twice(every)
-    held, paid, own, have = {}, {}, payers.home(db), rates.held(db)
+    held, paid, own, have, late = {}, {}, payers.home(db), rates.held(db), late_files.waiting(db)
     for r in every:
         if r['id'] not in again:
             group = who.group(r)
             paid.setdefault(group, []).append(r)
-            if live(r['row'], today):
+            if live(r['row'], today) and not idle(r, today, late):
                 held.setdefault(group, []).append(r)
     out = []
     for group, lines in held.items():
         for r in lines:
             view = _view(r, chosen(db, r))
             out.append({**view, 'payer': group, 'every': r['row'].get('charges', ()), **({'varies': True} if payers.varies(r['row']) else {}), **({'look': True} if _look(view, today) else {})})
-    late = late_files.waiting(db)
     names, domain = {}, {r['id']: r['row'].get('domain') for lines in held.values() for r in lines}
     for r in out:
         if not r.get('price') and any(p['event'] in late for p in r['papers']):

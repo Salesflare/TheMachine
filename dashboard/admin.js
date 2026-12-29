@@ -177,7 +177,7 @@ async function puFindManual({id,r},n){const key=id+n,item=r.items[n],ask=wait=>p
  try{let got=await ask();for(let i=0;got.looking&&i<60;i++){await new Promise(done=>setTimeout(done,2500));got=await ask(true)}
   if(got.done){item.manual=got.manual;puLooks.delete(key);const can=puFiles[id+':manuals'];if(got.manual&&can)puFiles[id+':manuals']=can.filter(x=>x!==n)}else puLooks.set(key,got.missing||'late')}
  catch(e){puLooks.delete(key);puOops(e)}puDraw()}
-function puInside(r,kind){if(kind==='subs')return puInsideSubs(r);if(kind==='docs')return puInsideDocs(r);if(kind==='bills')return html`<div class="pu-in"><dl><dt>${t('Bills')}</dt><dd>${r.bills.map(puBill)}</dd></dl></div>`;const facts=[],add=(...a)=>puFact(facts,...a),from=puBy,many=(r.items||[]).length>1,files=puFiles[r.id];
+function puInside(r,kind){if(r.charges)return puInsideSubs(r);if(kind==='docs')return puInsideDocs(r);if(kind==='bills')return html`<div class="pu-in"><dl><dt>${t('Bills')}</dt><dd>${r.bills.map(puBill)}</dd></dl></div>`;const facts=[],add=(...a)=>puFact(facts,...a),from=puBy,many=(r.items||[]).length>1,files=puFiles[r.id];
  if(r.supplier)add(t('Shop (a seller)'),puBdi(r.supplier));
  if(many)add(t('Items (an order)'),r.items.map(i=>html`<span><bdi translate="no">${i.name}</bdi>${i.qty>1?' × '+i.qty:''}${i.price?html` <small>${puMoney(i.price,r.currency)}</small>`:''}</span>`));
  if(!r.loose)add(t('Bought'),puDay(r.bought_on),r.bought_by==='mail'?html` <small>${t('the day of the email')}</small>`:'');

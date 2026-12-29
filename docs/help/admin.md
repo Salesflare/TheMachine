@@ -64,6 +64,8 @@ After an update that sorts everything again, the page says **Sorting your subscr
 
 A payment counts only for the company the email names, not for the portal or accountant that sent it. One that is far more than a line usually costs isn't added to it: it is under **All** as **Not sure**. When the amount stands only in an attached PDF, it follows once the PDF is read. **Amount not in the emails** means neither says it.
 
+A line without a payment in the past 13 months stays only while it has a day ahead, like the end of a trial or a renewal, while a contract runs, or while the company goes on sending invoices. Without any of those it is under **All**, and comes back by itself with its next payment.
+
 Email in Spam or Trash, and email whose sender can't be the company it names, is left out. Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
 
 When an email gives only the terms, like "12 months, two months' notice", the end and the last day to cancel are worked out, and the line says so. For insurance and other contracts that renew by themselves, the days move on to the next term.
