@@ -208,6 +208,12 @@
     <string name="listen_row_bedtime">Schlafenszeit</string>
     <string name="listen_row_mic_off">Mikro aus</string>
     <string name="todo_open_phone">Auf dem Handy öffnen</string>
+    <string name="todo_phone_signin">Auf dem Handy anmelden</string>
+    <string name="todo_phone_connect">Auf dem Handy verbinden</string>
+    <string name="todo_phone_page">Auf dem Handy ausfüllen</string>
+    <string name="todo_phone_file">Datei auf dem Handy</string>
+    <string name="todo_phone_skill">Auf dem Handy prüfen</string>
+    <string name="answers_channel">Antworten auf deine Fragen</string>
     <string name="todo_chat">Chat</string>
     <string name="todo_read_all">Alles lesen</string>
     <string name="todo_voice">Etwas sagen</string>

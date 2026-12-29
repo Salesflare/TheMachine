@@ -31,6 +31,8 @@ class WearBridgeLogic(
     private val clock: () -> Long = { System.currentTimeMillis() },
     /** A watch's AAC chunk (ADTS frames) as WAV for the Machine, or null when it doesn't decode (WearAac.toWav). */
     private val decodeAac: (ByteArray) -> ByteArray? = { null },
+    /** The watch started a run of this to-do and will say itself how it ended (WearSync.tell). */
+    private val onStarted: (String) -> Unit = {},
 ) {
     interface MachineClient {
         fun signedIn(): Boolean
@@ -196,6 +198,7 @@ class WearBridgeLogic(
             got.status == 400 -> answer(false, errorMessage(got))
             else -> answer(false, "reach")
         }
+        if (got.status == 200 && args["do"] in STARTS && payload["tells"] == "1") onStarted(todoId)
         if (got.status == 200 && call.changes) refreshTodos(force = true)
     }
 
@@ -451,6 +454,7 @@ class WearBridgeLogic(
         const val PATH_ADD_ACK = "/machine/wear/add/ack"
         const val PATH_TODO = "/machine/wear/todo"
         const val PATH_TODO_ANSWER = "/machine/wear/todo/answer"
+        const val PATH_ENDED = "/machine/wear/todo/ended"
         const val PATH_REFRESH = "/machine/wear/refresh"
         const val PATH_MEETING_CHUNK_PREFIX = "/machine/wear/meeting/chunk/"
         const val PATH_MEETING_ACK = "/machine/wear/meeting/ack"
@@ -472,6 +476,8 @@ class WearBridgeLogic(
             "send" to TodoCall("wear_send", listOf("revision", "digest", "approval"), changes = true),
             "undo" to TodoCall("wear_send_undo", listOf("approval"), changes = true),
         )
+        /** The presses on the watch that start a run. */
+        private val STARTS = setOf("do", "retry", "say")
         private const val NOT_HERE = "Operation is not available here"
 
         const val MIN_REFRESH_MS = 15 * 60_000L

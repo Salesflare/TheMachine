@@ -211,6 +211,12 @@
     <string name="listen_row_bedtime">Coucher</string>
     <string name="listen_row_mic_off">micro coupé</string>
     <string name="todo_open_phone">Ouvrir sur le téléphone</string>
+    <string name="todo_phone_signin">Connexion sur téléphone</string>
+    <string name="todo_phone_connect">Associer sur téléphone</string>
+    <string name="todo_phone_page">Remplir sur téléphone</string>
+    <string name="todo_phone_file">Fichier sur téléphone</string>
+    <string name="todo_phone_skill">Vérifier sur téléphone</string>
+    <string name="answers_channel">Réponses à vos demandes</string>
     <string name="todo_chat">Chat</string>
     <string name="todo_read_all">Tout lire</string>
     <string name="todo_voice">Dire quelque chose</string>

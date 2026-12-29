@@ -30,6 +30,10 @@ data class TodoDetail(
     val writes: Boolean = false,
     /** The words of the button for adding something while he works; "" when what is said waits for the next run. */
     val add: String = "",
+    /** What the phone is for (signin, connect, page, file, skill): the words of that button, and what opens there. */
+    val phoneFor: String = "",
+    /** It stopped, or asks something: needs or sorry, for how the robot looks; "" otherwise. */
+    val mood: String = "",
 )
 
 data class TodoLine(val kind: String, val text: String, val from: String = "", val mine: Boolean = false)
@@ -135,7 +139,7 @@ object TodoLink {
     /** One press: do, retry, done, snooze ([option]) or reject. */
     fun press(context: Context, what: String, option: String = "") {
         if (_open.value.pressed.isNotEmpty()) return
-        val args = mapOf("do" to what, "decision_id" to pressId("$what $option")) + if (option.isEmpty()) emptyMap() else mapOf("option" to option)
+        val args = mapOf("do" to what, "decision_id" to pressId("$what $option")) + tells(context) + if (option.isEmpty()) emptyMap() else mapOf("option" to option)
         val before = _open.value
         _open.update { it.copy(pressed = what, why = "") } // first: the answer may be faster than this line
         if (!ask(context, "act", what, args)) _open.value = before
@@ -147,8 +151,11 @@ object TodoLink {
         if (said.isEmpty() || _open.value.pressed.isNotEmpty()) return false
         val before = _open.value
         _open.update { it.copy(pressed = "say", said = said, why = "") }
-        return ask(context, "act", "say", mapOf("do" to "say", "text" to said, "decision_id" to pressId("say $said"))).also { if (!it) _open.value = before }
+        return ask(context, "act", "say", mapOf("do" to "say", "text" to said, "decision_id" to pressId("say $said")) + tells(context)).also { if (!it) _open.value = before }
     }
+
+    /** The phone then leaves saying how it ended to this watch ([RunEnd]). */
+    private fun tells(context: Context) = if (RunEnd.canTell(context)) mapOf("tells" to "1") else emptyMap()
 
     /** The whole draft was on the screen, to its last line, long enough to read ([ReadGate]). */
     fun seen(context: Context, draft: TodoDraft) = ask(context, "seen", draft.key, mapOf("revision" to draft.revision, "digest" to draft.digest))
@@ -206,6 +213,7 @@ object TodoLink {
         if (!json.optBoolean("ok", false)) return fail(ask, json.optString("why", WHY_REACH))
         val body = json.optJSONObject("body") ?: JSONObject()
         if (ask.kind == "act") last = null
+        if (ask.kind == "act" && ask.detail !in GOING) RunEnd.started(ask.todoId)
         if (ask.kind == "open") remember(true)
         // A look asked before the press shows how it was: it must not take back what the press did
         if (ask.kind in setOf("act", "send", "undo")) synchronized(waiting) { waiting.values.removeAll { it.kind == "open" || it.kind == "chat" } }
@@ -223,6 +231,8 @@ object TodoLink {
                 else -> now
             }
         }
+        val now = _open.value
+        if (ask.kind == "open" && now.id == ask.todoId && now.pressed.isEmpty()) app?.let { RunEnd.looked(it, now.id, working = now.detail?.lead == TodoLead.WORKING) }
     }
 
     private val GOING = setOf("done", "snooze", "reject")
@@ -240,7 +250,7 @@ object TodoLink {
             snooze = objects(o, "snooze").map { it.optString("option") to it.optString("label") },
             done = o.optBoolean("done"), reject = o.optString("reject"), look = working.optString("look"), step = working.optString("step"),
             question = o.optString("question"), sending = sending.optString("state"), sendingWhy = sending.optString("why"),
-            writes = lead.optBoolean("writes"), add = working.optString("add"),
+            writes = lead.optBoolean("writes"), add = working.optString("add"), phoneFor = lead.optString("what"), mood = o.optString("mood"),
         )
     }
 

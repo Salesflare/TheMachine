@@ -1,11 +1,14 @@
 package computer.themachine.app.wear
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -29,14 +33,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -61,6 +68,7 @@ import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.Text
 import computer.themachine.app.wear.TodoLink.key
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** What a to-do's page can ask for. */
 class TodoActions(
@@ -102,9 +110,21 @@ fun TodoDetailScreen(
     val why = whyText(open.why)
     val adds = look != null && detail?.add.orEmpty().isNotEmpty() // goes into the work that is going on
     val waiting = detail == null && !open.old && open.why.isEmpty() && phoneConnected && todo.lead.isEmpty() && look == null
-    WearListScreen {
+    val stopped = if (look == null && detail?.question.orEmpty().isNotEmpty()) stoppedPose(detail?.mood.orEmpty()) else null
+    val stop = if (stopped == null || detail == null || sending != null || why != null || !wordsVisible) null else when (detail.lead) {
+        TodoLead.PHONE -> StopButton(stringResource(phoneWords(detail.phoneFor)), null, true, actions.onOnPhone)
+        TodoLead.RETRY -> StopButton(detail.leadLabel, R.drawable.ic_undo, !busy) { actions.onDo("retry") }
+        TodoLead.ANSWER -> StopButton(detail.leadLabel, R.drawable.ic_mic, !busy, actions.onChat)
+        else -> null
+    }
+    WearListScreen(topShare = if (stop != null) STOP_TOP else null) {
+        if (stop != null) item { StopHead(detail?.title?.ifEmpty { null } ?: todo.title, detail?.question.orEmpty(), stopped!!, stop, actions.onRead) }
+        else if (stopped != null) item {
+            val width = LocalConfiguration.current.screenWidthDp * 0.2f
+            Image(painterResource(stopped.picture), contentDescription = null, modifier = Modifier.size(width.dp, (width * 0.95f).dp))
+        }
         if (look != null) item { RobotAtWork(look, step.ifEmpty { stringResource(R.string.robot_preparing) }, small = adds) }
-        item {
+        if (stop == null) item {
             Column(Modifier.fillMaxWidth().roundSafeText().padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(detail?.title?.ifEmpty { null } ?: todo.title, color = WearColors.OnSurface, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 val said = detail?.question.orEmpty().ifEmpty { detail?.about.orEmpty() }.ifEmpty { todo.summary }.takeIf { it != todo.title }.orEmpty()
@@ -112,7 +132,8 @@ fun TodoDetailScreen(
                     Spacer(Modifier.height(4.dp))
                     // The start of it; a tap opens all of it with the chat. Without that page, all there is stands here.
                     val opens = !open.old && open.id.isNotEmpty()
-                    if (opens) TextWithMore(said.replace(Regex("\\s+"), " "), actions.onRead)
+                    // Why it stopped, or what it asks: as good as always whole
+                    if (opens) TextWithMore(said.replace(Regex("\\s+"), " "), if (detail?.question.isNullOrEmpty()) 2 else 6, actions.onRead)
                     else Text(said, color = WearColors.OnSurfaceDim, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 }
                 dueText(detail?.due.orEmpty().ifEmpty { todo.due.orEmpty() })?.let {
@@ -126,6 +147,7 @@ fun TodoDetailScreen(
         val lead = detail?.lead
         var led = true
         when {
+            stop != null -> if (detail?.due.orEmpty().isNotEmpty()) item { dueText(detail?.due.orEmpty())?.let { Text(it, color = WearColors.Primary, style = MaterialTheme.typography.labelSmall) } }
             adds -> item { LeadButton(detail?.add.orEmpty(), R.drawable.ic_mic, !busy, actions.onChat) }
             look != null || sending?.over == false -> led = false
             waiting -> item { LeadButton("\u2026", null, false) {} }
@@ -136,7 +158,7 @@ fun TodoDetailScreen(
             lead == TodoLead.DRAFT -> for (draft in detail.drafts) item {
                 LeadButton(if (detail.drafts.size == 1) detail.leadLabel else draft.label, R.drawable.ic_send, !busy) { actions.onDraft(draft) }
             }
-            lead == TodoLead.PHONE -> item { LeadButton(stringResource(R.string.todo_open_phone), null, true, actions.onOnPhone) }
+            lead == TodoLead.PHONE -> item { LeadButton(stringResource(phoneWords(detail.phoneFor)), null, true, actions.onOnPhone) }
             lead == TodoLead.DONE -> item { LeadButton(stringResource(R.string.action_mark_done), R.drawable.ic_check, !busy) { onMarkDone(todo) } }
             else -> led = false
         }
@@ -156,9 +178,47 @@ fun TodoDetailScreen(
     }
 }
 
-/** The first two lines and a green More where they stop: a tap on any of it opens the whole text with the chat. */
+private class StopButton(val label: String, val icon: Int?, val enabled: Boolean, val onClick: () -> Unit)
+
+/**
+ * A to-do that stopped, on one screen without scrolling: the robot, its title, why, and the whole button that settles
+ * it. The words come first: the robot gets the height they leave, and stays away when that is next to nothing.
+ */
 @Composable
-private fun TextWithMore(text: String, onRead: () -> Unit) {
+private fun StopHead(title: String, reason: String, pose: TalkPose, button: StopButton, onRead: () -> Unit) {
+    val w = LocalConfiguration.current.screenWidthDp
+    Column(Modifier.fillMaxWidth().heightIn(min = (w * (STOP_END - STOP_TOP)).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            val height = minOf(maxHeight, (w * 0.19f).dp)
+            if (height >= 18.dp) Image(painterResource(pose.picture), contentDescription = null, modifier = Modifier.height(height))
+        }
+        Text(
+            title, color = WearColors.OnSurface, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.roundSafeText(),
+        )
+        Spacer(Modifier.height(2.dp))
+        Box(Modifier.padding(horizontal = (w * 0.05f).dp)) { TextWithMore(reason.replace(Regex("\\s+"), " "), 3, onRead) }
+        Spacer(Modifier.height(5.dp))
+        LowButton(button)
+    }
+}
+
+/** A button low on the round screen: narrow and flat enough to be whole inside the circle. */
+@Composable
+private fun LowButton(button: StopButton, modifier: Modifier = Modifier) = Button(
+    onClick = button.onClick, enabled = button.enabled, modifier = modifier.width((LocalConfiguration.current.screenWidthDp * 0.7f).dp).heightIn(min = 48.dp),
+    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+    colors = ButtonDefaults.buttonColors(containerColor = WearColors.Primary, contentColor = WearColors.OnPrimary),
+    label = { ActionLabel(button.label, fontWeight = FontWeight.SemiBold, icon = button.icon) },
+)
+
+/** Where that screen starts, under the clock, and where its button ends, as shares of the screen: the button is inside the circle. */
+private const val STOP_TOP = 0.13f
+private const val STOP_END = 0.905f
+
+/** The first [lines] lines and a green More where they stop: a tap on any of it opens the whole text with the chat. */
+@Composable
+private fun TextWithMore(text: String, lines: Int, onRead: () -> Unit) {
     val more = "\u2026 " + stringResource(R.string.todo_more)
     val config = LocalConfiguration.current
     var cut by remember(text, more, config.screenWidthDp, config.fontScale) { mutableStateOf(text.length) }
@@ -168,7 +228,7 @@ private fun TextWithMore(text: String, onRead: () -> Unit) {
             append((if (cut < text.length && !text[cut].isWhitespace()) shown.substringBeforeLast(' ') else shown).trimEnd()) // whole words
             if (cut < text.length) withStyle(SpanStyle(color = WearColors.Primary, fontWeight = FontWeight.SemiBold)) { append(more) }
         },
-        color = WearColors.OnSurfaceDim, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Clip,
+        color = WearColors.OnSurfaceDim, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = lines, overflow = TextOverflow.Clip,
         onTextLayout = { if (it.hasVisualOverflow && cut > 0) cut = (minOf(cut, it.getLineEnd(it.lineCount - 1, true)) - if (cut == text.length) more.length else 2).coerceAtLeast(0) },
         modifier = Modifier.clickable(onClick = onRead, onClickLabel = stringResource(R.string.todo_read_all)),
     )
@@ -186,6 +246,23 @@ private fun SideButton(text: String, icon: Int?, enabled: Boolean, onClick: () -
     onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth(),
     label = { ActionLabel(text, icon = icon, tint = WearColors.Primary) },
 )
+
+/** What the phone is for, on its button. */
+internal fun phoneWords(what: String): Int = when (what) {
+    "signin" -> R.string.todo_phone_signin
+    "connect" -> R.string.todo_phone_connect
+    "page" -> R.string.todo_phone_page
+    "file" -> R.string.todo_phone_file
+    "skill" -> R.string.todo_phone_skill
+    else -> R.string.todo_open_phone
+}
+
+/** The robot with a to-do that stopped or asks something; null with any other. */
+internal fun stoppedPose(mood: String): TalkPose? = when (mood) {
+    "" -> null
+    "sorry" -> TalkPose.SORRY
+    else -> TalkPose.NEEDS
+}
 
 /** Why the last press or look got nowhere, in the watch's language; what the Machine said itself is already in its owner's. */
 @Composable
@@ -332,7 +409,7 @@ data class Hearing(val words: String = "", val level: Float = 0f)
 @Composable
 fun TodoChatScreen(
     title: String, open: TodoOpen, hearing: Hearing?, wordsVisible: Boolean, fromTop: Boolean,
-    onVoice: () -> Unit, onType: () -> Unit, onDraft: (TodoDraft) -> Unit,
+    onVoice: () -> Unit, onType: () -> Unit, onDraft: (TodoDraft) -> Unit, onOnPhone: () -> Unit = {},
 ) {
     val w = LocalConfiguration.current.screenWidthDp
     val button = roundIconSize()
@@ -350,21 +427,31 @@ fun TodoChatScreen(
     val far = r - button / 2f - 4f
     val y = far * 0.66f
     val x = far * 0.75f
-    val foot = if (status.isEmpty()) (w * 0.35f).dp else (r - y + button / 2f + 20f).dp
     val list = rememberLazyListState()
     val lines = chat?.lines.orEmpty()
     val drafts = detail?.drafts.orEmpty().takeIf { !working }.orEmpty()
     val about = detail?.about.orEmpty()
+    val phoneFor = detail?.phoneFor.orEmpty().takeIf { !working && hearing == null && detail?.lead == TodoLead.PHONE }.orEmpty()
+    // It ended with something for the phone: that button stands in the place of the keyboard and the microphone, until
+    // the person scrolls or taps
+    var alone by remember(phoneFor, lines.size) { mutableStateOf(phoneFor.isNotEmpty() && !fromTop) }
+    val asks = alone && phoneFor.isNotEmpty() && status.isEmpty() && open.said.isEmpty()
+    var placing by remember { mutableStateOf(false) }
+    if (asks) LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress && !placing }.first { it }; alone = false }
+    val foot = if (asks) (w * 0.36f).dp else if (status.isEmpty()) (if (phoneFor.isEmpty()) w * 0.35f else r - y + button / 2f + 3f).dp else (r - y + button / 2f + 20f).dp
     // Newest at the bottom; opened by a tap on its text, it starts there instead
     var placed by remember { mutableStateOf(!fromTop) }
-    LaunchedEffect(lines.size, chat?.live, open.said, hearing?.words, drafts.size, detail == null) {
+    LaunchedEffect(lines.size, chat?.live, open.said, hearing?.words, drafts.size, phoneFor, detail == null) {
         if (!placed) {
             if (detail != null) {
                 list.scrollToItem(lines.size + 9) // past the last: it stops at its first line
                 list.scrollBy(100_000f)
                 placed = true
             }
-        } else if (list.firstVisibleItemIndex <= 2 && !fromTop || hearing != null || open.said.isNotEmpty()) list.scrollToItem(0)
+        } else if (list.firstVisibleItemIndex <= 2 && !fromTop || hearing != null || open.said.isNotEmpty()) {
+            placing = true
+            try { list.scrollToItem(0) } finally { placing = false }
+        }
     }
     val focus = remember { FocusRequester() }
     ScreenScaffold(
@@ -372,7 +459,7 @@ fun TodoChatScreen(
         scrollIndicator = { if (list.canScrollForward || list.canScrollBackward) ScrollIndicator(list, modifier = Modifier.align(Alignment.CenterEnd), reverseDirection = true) },
         modifier = Modifier.fillMaxSize().background(WearColors.Background),
     ) {
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().pointerInput(asks) { if (asks) detectTapGestures { alone = false } }) {
             LazyColumn(
                 state = list, reverseLayout = true,
                 modifier = Modifier.fillMaxSize().requestFocusOnHierarchyActive().rotaryScrollable(RotaryScrollableDefaults.behavior(list), focus, reverseDirection = true)
@@ -385,6 +472,7 @@ fun TodoChatScreen(
                 else for (d in drafts.asReversed()) item(key = "d" + d.key) {
                     LeadButton(if (drafts.size == 1) detail?.leadLabel.orEmpty().ifEmpty { d.label } else d.label, R.drawable.ic_send, open.pressed.isEmpty()) { onDraft(d) }
                 }
+                if (phoneFor.isNotEmpty() && !asks) item(key = "phone") { LeadButton(stringResource(phoneWords(phoneFor)), null, true, onOnPhone) }
                 if (open.said.isNotEmpty()) item(key = "said") { Bubble(open.said, true, w) }
                 if (!chat?.live.isNullOrEmpty()) item(key = "live") { Bubble(chat?.live.orEmpty(), false, w) }
                 items(lines.size, key = { lines.size - 1 - it }) { ChatRow(lines[lines.size - 1 - it], w) }
@@ -402,12 +490,17 @@ fun TodoChatScreen(
                 status, color = if (why != null) WearColors.OfflineAmber else WearColors.Primary, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (r - y + button / 2f + 2f).dp).widthIn(max = (w * 0.76f).dp),
             )
+            if (asks) {
+                LowButton(StopButton(stringResource(phoneWords(phoneFor)), null, true, onOnPhone), Modifier.align(Alignment.BottomCenter).padding(bottom = (w * (1f - STOP_END)).dp))
+                return@Box
+            }
             RoundIcon(R.drawable.ic_keyboard, stringResource(R.string.talk_type), button, onType, Modifier.align(Alignment.Center).offset((-x).dp, y.dp))
             RoundIcon(
                 if (hearing != null) R.drawable.ic_stop else R.drawable.ic_mic, stringResource(if (hearing != null) R.string.todo_voice_stop else R.string.todo_voice), button, onVoice,
                 Modifier.align(Alignment.Center).offset(x.dp, y.dp), WearColors.Primary, WearColors.OnPrimary,
             )
-            TalkRobot(if (working) TalkPose.LOOKS_UP else TalkPose.LISTENS, wordsVisible, Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp).size((w * 0.27f).dp, (w * 0.224f).dp))
+            val stopped = stoppedPose(detail?.mood.orEmpty()).takeIf { hearing == null }
+            TalkRobot(if (working) TalkPose.LOOKS_UP else stopped ?: TalkPose.LISTENS, wordsVisible, Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp).size((w * 0.27f).dp, (w * 0.224f).dp))
         }
     }
 }
@@ -441,7 +534,8 @@ internal fun FollowTodo(todoId: String, withChat: Boolean) {
         TodoLink.open(context, todoId)
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var since = Long.MAX_VALUE / 2
-            while (true) {
+            RunEnd.onScreen(context, todoId)
+            try { while (true) {
                 TodoLink.expire()
                 val now = TodoLink.open.value
                 if (now.sureOld) return@repeatOnLifecycle
@@ -454,7 +548,7 @@ internal fun FollowTodo(todoId: String, withChat: Boolean) {
                 }
                 delay(TICK_MS)
                 since += TICK_MS
-            }
+            } } finally { RunEnd.onScreen(context, "") }
         }
     }
 }

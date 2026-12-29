@@ -155,6 +155,8 @@ public class MachinePushService extends MessagingService {
             .setStyle(new NotificationCompat.BigTextStyle().bigText(under))
             .setContentIntent(open(c, id, opens));
         if (quiet) full.setSilent(true);
+        // Started on the watch: that says it itself, once it can, and this one isn't passed on there as well
+        if ("result".equals(kind) && WearSync.startedOnWatch(c, tag) && (line == null || WearSync.tell(c, tag, line, under))) full.setLocalOnly(true);
         if (line != null) {
             for (String action : notice.actions) {
                 String label = notice.labels.get(action);

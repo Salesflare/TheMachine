@@ -209,6 +209,12 @@
     <string name="listen_row_bedtime">Bedtijd</string>
     <string name="listen_row_mic_off">microfoon uit</string>
     <string name="todo_open_phone">Open op telefoon</string>
+    <string name="todo_phone_signin">Log in op telefoon</string>
+    <string name="todo_phone_connect">Koppel op telefoon</string>
+    <string name="todo_phone_page">Vul in op telefoon</string>
+    <string name="todo_phone_file">Bestand op telefoon</string>
+    <string name="todo_phone_skill">Bekijk op telefoon</string>
+    <string name="answers_channel">Antwoorden op je vragen</string>
     <string name="todo_chat">Chat</string>
     <string name="todo_read_all">Alles lezen</string>
     <string name="todo_voice">Zeg iets</string>

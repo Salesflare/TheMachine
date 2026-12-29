@@ -151,6 +151,20 @@ class WearBridgeLogicTest {
     }
 
     @Test
+    fun onlyARunTheWatchStartedAndWillTellOfIsRemembered() {
+        val m = FakeMachine()
+        val started = mutableListOf<String>()
+        val logic = WearBridgeLogic(m, FakeAudio(), FakeWatch(), { 10_000_000L }, onStarted = { started += it })
+        m.answers["wear_act"] = WearBridgeLogic.Answer(200, mapOf("ok" to true))
+        for (press in listOf("done", "snooze")) logic.handleTodo("watch-1", todo("act", "do" to press, "tells" to "1"))
+        logic.handleTodo("watch-1", todo("act", "do" to "say", "text" to "Ask the seller")) // an older watch, or one that may not notify
+        assertEquals(emptyList<String>(), started)
+        logic.handleTodo("watch-1", todo("act", "do" to "say", "text" to "Ask the seller", "tells" to "1"))
+        assertEquals(listOf(todoA), started)
+        assertFalse("the Machine isn't asked with it", m.actions.any { "tells" in it.second })
+    }
+
+    @Test
     fun aTodosPageSaysWhyItGotNoAnswer() {
         val (logic, machine, pair) = build()
         fun why(answer: WearBridgeLogic.Answer): Any? {

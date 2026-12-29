@@ -15,6 +15,7 @@ import org.json.JSONObject
  * - /machine/wear/action/ack: clears Mark done / Snooze from the watch queue once done, refused (with a note) or
  *   made for another Machine (with a note); keeps it queued when it couldn't get through.
  * - /machine/wear/todo/answer: the answer to the to-do that is open (TodoLink), kept in memory only.
+ * - /machine/wear/todo/ended: a run started here ended (RunEnd): felt, and shown as a notification.
  * - /machine/wear/meeting/ack: deletes the watch's local WAV chunk immediately once the Machine confirms receipt.
  * - /machine/wear/meeting/done: deletes the session folder and shows the meeting notes confirmation (or, for a
  *   recording made for another Machine, deletes it with a note).
@@ -68,6 +69,7 @@ class WearDataListenerService : WearableListenerService() {
                 }
             }
             WatchProtocol.PATH_TODO_ANSWER -> TodoLink.onAnswer(json)
+            WatchProtocol.PATH_ENDED -> RunEnd.arrived(app, json)
             WatchProtocol.PATH_ADD_ACK -> {
                 val id = json.optString("id", "")
                 if (id.isNotEmpty()) {
