@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   const out={
    talk_status:()=>({ready:true,limit:600,warn:540}),
    talk_start:()=>a.old?{id:'0ld0ld0ld0ld0ld0',via:'signin',tools:[],instructions:'Old',limit:1800,warn:1740,main:true,notes:{}}
-    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{next:' Then the next one: it is open already.',done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',failed:'Ask again in a minute.',again:'Ask again.'}},
+    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{next:' Then the next one: it is open already.',done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',failed:'Ask again in a minute.',again:'Ask again.',back:'Back: {title}',back_screen:'On the screen: {title}',back_todo:'In the to-do: {title}',back_unknown:'Not known: {title}'}},
    talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true,...(gone?{why:USED_UP}:{}),...(again?(again=fallback=false,{again:true}):{})}:{sdp:'v=0\r\nanswer\r\n',...(few?{seconds:few,last:true}:{})},
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
    talk_line:()=>({ok:true}),talk_end:()=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),talk_alive:()=>({moved,...(forgot?{gone:true}:{})}),
@@ -299,10 +299,37 @@ try{
    await page.locator('#talk-view [data-talk-close]').click();await page.waitForFunction(()=>window.__dc.readyState==='closed')}  // its channel closes 0.4 s later: the next one is never taken for it
   ended='';
   // The voice's service ends the call at some words: a sound, that nothing was done, and a way on. Approved and not known yet: that is said
-  for(const [sent,shown] of [[false,'Talk ended by itself. Nothing new was sent or done. Start it again to go on.'],[true,'Talk ended by itself. I don’t know yet whether it went out. The to-do shows it.']]){
-   await open();await begun();await page.evaluate(on=>{const again=window.__tones!=null;window.__tones=0;const real=AudioContext.prototype.createOscillator;if(!again)AudioContext.prototype.createOscillator=function(){window.__tones++;return real.call(this)};if(on)talk.sent={items:[],until:Date.now()+9000}},sent);
-   await say({type:'error',error:{code:'content_filter'}},{type:'session.closed',reason:'content'});
-   await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,shown);assert.equal(await page.evaluate(()=>window.__tones),2);
+  const CUT=[{type:'error',error:{code:'content_filter'}},{type:'session.closed',reason:'content'}],ENDED='Talk ended by itself. Nothing new was sent or done. Start it again to go on.',NOT_KNOWN='Talk ended by itself. I don’t know yet whether it went out. The to-do shows it.';
+  // It goes on by itself in a new session: at the same to-do, the minutes counted on, its draft with its button on the screen, and nothing read again.
+  // A yes given before the cut sends nothing, and neither does one after it without a new question
+  const back=async n=>{await until(()=>starts().length===n+1);await page.waitForFunction(()=>window.__dc?.readyState==='open'&&!window.__dc.sent.length);await say({type:'session.started',session:{id:'live_'+n}});await live()};
+  await open();await begun();clock=1000;await page.evaluate(()=>{window.__was=talk;talk.t0-=300e3});await speak('user','Read it to me and send it.');await work('list_todos');await done();await work('read_draft');await done();
+  await until(async()=>(await sent('session.instructions.append')).length===1);await speak('assistant','It’s for Lotte. '+DRAFT.body,clock+400);await until(async()=>(await sent('session.instructions.append')).length===2);
+  await speak('assistant',QUESTION,clock+400);await page.waitForFunction(()=>!talk.reading);await speak('user','Yes, send it.',clock+400);await say({type:'session.delegation.created',delegation:{id:'late'}},...CUT);
+  await back(1);assert.deepEqual(actions.filter(a=>a.action==='talk_end').map(a=>a.args.cut),['question']);assert.equal(starts()[1].after,'feedfeedfeedfeed');assert.equal(actions.filter(a=>a.action==='talk_send').length,0);
+  await until(async()=>(await sent()).length>0);assert.deepEqual((await sent()).map(x=>[x.type,x.content]),[['session.commentary.append','On the screen: '+cards[0].title]]);
+  assert.ok(await page.evaluate(()=>talk!==window.__was&&talk.stream===window.__was.stream&&talk.stream.getAudioTracks()[0].readyState==='live'&&!talk.asked&&talk.secs>=300&&talk.limit===1800));
+  assert.ok(await page.locator('#talk-view .talk-about .chat-draft').isVisible()&&await page.locator('#talk-view .talk-about-step button').isVisible());await shot('cut-goes-on');
+  clock=500;await speak('user','Yes.',clock);assert.equal((await work('send_answer')).status,'not_asked');await done();assert.equal(focus,A);
+  // Cut again and again: three new sessions in a talk, then it ends and says so. With nothing waiting for an OK it only says it is back
+  for(const n of [2,3]){await say(...CUT);await back(n);await until(async()=>(await sent()).length>0);assert.deepEqual((await sent()).map(x=>x.content),['Back: '+cards[0].title])}
+  await say(...CUT);await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,ENDED);assert.equal(starts().length,4);assert.equal(actions.filter(a=>a.action==='talk_end').length,4);
+  await page.locator('#talk-view [data-talk-close]').click();
+  // Approved before the cut, and not known yet: that is said, here and by the voice, and it is followed on
+  await open();await begun();await page.evaluate(id=>{talk.sid=id;talk.sent={items:[],until:Date.now()+9000}},A);await say(...CUT);await back(1);
+  await page.waitForFunction(w=>document.querySelector('#toast').textContent===w,NOT_KNOWN);await until(async()=>(await sent()).some(x=>x.content==='Not known: '+cards[0].title));assert.ok(await page.evaluate(()=>!!talk.sent));
+  await page.evaluate(()=>{talkEnd();$('#toast')?.classList.remove('show')});await page.waitForFunction(()=>window.__dc.readyState==='closed');
+  // On the watch the draft's page comes up there (screen); a phone app that can't yet has the voice name the to-do
+  for(const can of [true,false]){await open();await begun();
+   await page.evaluate(([id,can])=>{window.__told=[];talk.sid=id;talk.asked='r1';talk.wear={args:{surface:'wear'},mic:async()=>talk.stream,out(){},sync:v=>__told.push(v.state),...(can?{screen:id=>__told.push('screen '+id)}:{})}},[A,can]);
+   await say(...CUT);await back(1);await until(async()=>(await sent()).length>0);assert.equal((await sent())[0].content,(can?'On the screen: ':'In the to-do: ')+cards[0].title);
+   assert.equal(starts()[1].surface,'wear');assert.equal(await page.evaluate(id=>__told.includes('screen '+id),A),can);assert.ok(await page.evaluate(()=>!__told.includes('error')));
+   await page.evaluate(()=>{talk.wear=null;talkEnd()});await page.waitForFunction(()=>window.__dc.readyState==='closed')}
+  // No new session to be had: it ends as it always did
+  for(const [approved,shown] of [[false,ENDED],[true,NOT_KNOWN]]){
+   await open();await begun();await page.evaluate(on=>{const again=window.__tones!=null;window.__tones=0;const real=AudioContext.prototype.createOscillator;if(!again)AudioContext.prototype.createOscillator=function(){window.__tones++;return real.call(this)};if(on)talk.sent={items:[],until:Date.now()+9000}},approved);
+   fallback=true;await say(...CUT);
+   await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,shown);assert.equal(await page.evaluate(()=>window.__tones),2);assert.equal(starts().length,2);fallback=false;
    await page.locator('#talk-view [data-talk-close]').click();await page.waitForFunction(()=>window.__dc.readyState==='closed')}
   // The Machine never answered whether the yes counted: not known either, and never that nothing was done
   assert.match(await page.evaluate(async()=>{const real=request;request=()=>Promise.reject(new Error('No connection'));const v=talk={asked:'r1',gpt:true,askClock:1,posting:null};

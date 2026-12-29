@@ -1,7 +1,8 @@
 // Talk live's session (todos-chat-talk.js has the rest: its button, its view and its bar), which loads when first
 // needed (dashboard_parts.LAZY): starting a conversation loads it first. Everything here runs only while one is open.
+const talkFresh=given=>({state:'start',muted:false,secs:0,before:0,limit:600,warn:540,per_use:false,said:new Set(),posting:Promise.resolve(),queue:[],relay:null,heard:{},responding:false,tell:[],wire:[],pending:new Set(),dropped:new Set(),respFor:{},after:{},prep:new Set(),sent:null,last:null,told:new Set(),lastUser:'',...given});
 async function talkStart(main,first=null,wear=null,here=false,agreed=false){const s=main?null:wear&&first?state.suggestions?.find(x=>x.id===first)||{id:first}:chatOpen();if(talk||!main&&!s||main&&!wear&&!talkOk())return;talkToastClear();micCancel();
- const v=talk={here,agreed,main:!!main,sid:s?.id||null,wear,state:'start',muted:false,secs:0,limit:600,warn:540,per_use:false,said:new Set(),posting:Promise.resolve(),queue:[],relay:null,heard:{},responding:false,tell:[],wire:[],pending:new Set(),dropped:new Set(),respFor:{},after:{},known:new Set(talkNeeds().map(x=>x.id)),prep:new Set(),sent:null,last:null,told:new Set(),lastUser:''};talkPaint();talkSide();talkViewPaint();
+ const v=talk=talkFresh({here,agreed,main:!!main,sid:s?.id||null,wear,known:new Set(talkNeeds().map(x=>x.id))});talkPaint();talkSide();talkViewPaint();
  try{v.stream=wear?await wear.mic():(await lazyPart('voice'),await micStream(()=>talk!==v))}
  catch(e){if(talk!==v)return;const d=self.micTrouble?await micTrouble(e):{msg:e.message};if(talk!==v)return;if(!d){talkEnd();return}v.settings=!!d.settings;talkFail(v,d.msg);return}
  if(talk!==v){v.stream.getTracks().forEach(x=>x.stop());return}
@@ -9,9 +10,10 @@ async function talkStart(main,first=null,wear=null,here=false,agreed=false){cons
 // The session and its connection: GPT-Live when the Machine has it (v.gpt, todos-chat-talk-gpt.js), else, or with old
 // after it couldn't start, the Gateway's Realtime session.
 async function talkConnect(v,old){const {main,wear,first}=v;
- try{const r=await micPost('talk_start',{...(main?{main:true}:{suggestion_id:v.sid}),...wear?.args,...(old?{old:true}:{}),...(v.here?{replace:true}:{}),...(v.agreed?{agreed:true}:{}),...(wear?{}:{client:talkClient()}),languages:(wear?.langs||navigator.languages||[]).slice(0,8)});if(talk!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
+ try{const r=await micPost('talk_start',{...(main?{main:true}:{suggestion_id:v.sid}),...wear?.args,...(old?{old:true}:{}),...(v.here?{replace:true}:{}),...(v.agreed?{agreed:true}:{}),...(v.from?{after:v.from}:{}),...(wear?{}:{client:talkClient()}),languages:(wear?.langs||navigator.languages||[]).slice(0,8)});if(talk!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
   Object.assign(v,{id:r.id,gpt:!!r.gpt,limit:r.limit||600,warn:r.warn||540,per_use:!!r.per_use,usedUp:r.used_up||'',tools:r.tools||[],instructions:r.instructions||'',note:r.ask_note||'',notes:r.notes||{},voice:r.voice||'',speed:r.speed||0,turn:r.turn||null,noise:r.noise||null,transcription:r.transcription||null,transcriptionNext:r.transcription_next||null,languages:r.languages||['en']});talkPaint();
-  if(v.main&&(first||!wear&&chatOpen()))talkFocus(v,first||chatOpen().id);  // started from a to-do's chat: that one first
+  if(v.from){if(v.main&&v.sid)v.focusing=micPost('talk_focus',{id:v.id,suggestion_id:v.sid}).catch(()=>{})}
+  else if(v.main&&(first||!wear&&chatOpen()))talkFocus(v,first||chatOpen().id);  // started from a to-do's chat: that one first
   const pc=v.pc=new RTCPeerConnection();v.audio=document.createElement('audio');v.audio.autoplay=true;v.audio.hidden=true;document.body.append(v.audio);
   pc.ontrack=e=>{v.audio.srcObject=e.streams[0];if(wear){v.audio.muted=true;wear.out(e.streams[0])}v.audio.play?.().catch(()=>{})};pc.addTrack(v.stream.getAudioTracks()[0],v.stream);
   // disconnected often comes back by itself (a phone between networks): lost when it's still so (or failed) 5 s on
@@ -19,7 +21,7 @@ async function talkConnect(v,old){const {main,wear,first}=v;
   v.stream.getAudioTracks()[0]?.addEventListener('ended',()=>talkLost(v));  // iPhone stops the mic when the app leaves the screen
   const dc=v.dc=pc.createDataChannel('oai-events');dc.onopen=()=>v.gpt||talkReady(v);dc.onmessage=e=>talkEvent(v,e.data);
   const offer=await pc.createOffer();await pc.setLocalDescription(offer);if(v.gpt)await gptGathered(pc);if(talk!==v)return;
-  const a=await micPost('talk_offer',{id:v.id,sdp:v.gpt&&pc.localDescription?.sdp||offer.sdp});if(talk!==v)return;if(a.fallback){v.why=a.why;gptBack(v,!a.again);return}if(a.last)v.monthLeft=a.seconds;if(a.seconds<v.limit){v.limit=a.seconds;v.warn=a.seconds-60;v.month=a.last}if(v.gpt)v.late=setTimeout(()=>gptBack(v),8000);await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
+  const a=await micPost('talk_offer',{id:v.id,sdp:v.gpt&&pc.localDescription?.sdp||offer.sdp});if(talk!==v)return;if(a.fallback){v.why=a.why;gptBack(v,!a.again);return}const left=a.seconds+v.before/1000;if(a.last)v.monthLeft=left;if(left<v.limit){v.limit=left;v.warn=left-60;v.month=a.last}if(v.gpt)v.late=setTimeout(()=>gptBack(v),8000);await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
  catch(err){if(talk===v&&v.gpt&&!err.offline){gptBack(v);return}v.other=err.field==='replace';v.ask=err.field==='talk_consent';if(err.offline)netSet(true,err.restarting);talkFail(v,err.offline&&!err.slow?t('Offline. Start it again when you’re back online.'):v.other?t('Talk is open somewhere else.'):v.why?t(v.why):err.message||t('Talk live couldn’t start. Try again.'))}}
 // A page that goes away (a reload, a closed tab, the update) ends its conversation. When that fails, the Machine still
 // lets this browser start again (client), and any other one after a minute without talkAlive.
@@ -31,8 +33,8 @@ document.addEventListener('click',e=>{const v=talk;if(v?.other&&e.target.closest
 function talkAlive(v){if(Date.now()-(v.aliveAt||0)<1e4)return;v.aliveAt=Date.now();const id=v.id;
  micPost('talk_alive',{id,...(v.wire.length?{sent:v.wire.splice(0)}:{})}).then(r=>{if(r.moved&&talk===v&&v.state!=='error'){const why=t('Talk went on somewhere else.');if(v.wear)talkFail(v,why);else{talkEnd();toast(why)}}else if(r.gone&&v.id===id&&v.state==='live')talkLost(v)}).catch(()=>{})}
 // The voice's own setup: this page's instructions and tools (never the Gateway's agent), and what the owner says written down
-function talkReady(v){if(talk!==v)return;v.state='live';v.t0=Date.now();v.day=talkDay();if(!v.wear){talkWake(v);talkMedia(v)}
- if(v.gpt){v.bye=()=>gptBye(v);v.tick=setInterval(()=>{gptTick(v);talkTick(v)},250);v.ear=setInterval(()=>gptHear(v),60);talkPaint();return}
+function talkReady(v){if(talk!==v)return;v.state='live';v.t0=Date.now()-v.before;v.day=talkDay();if(!v.wear){talkWake(v);talkMedia(v)}
+ if(v.gpt){v.bye=()=>gptBye(v);v.tick=setInterval(()=>{gptTick(v);talkTick(v)},250);v.ear=setInterval(()=>gptHear(v),60);if(v.from)gptBackAt(v);talkPaint();return}
  const s=m=>v.dc.send(JSON.stringify({type:'session.update',session:{type:'realtime',...m}}));
  s({instructions:v.instructions,tools:v.tools,tool_choice:'auto',audio:{input:{transcription:v.transcription||{model:'gpt-4o-mini-transcribe'},...(v.noise?{noise_reduction:v.noise}:{}),...(v.turn?{turn_detection:v.turn}:{})},output:{...(v.voice?{voice:v.voice}:{}),...(v.speed?{speed:v.speed}:{})}}});
  s({include:['item.input_audio_transcription.logprobs']});
@@ -415,7 +417,8 @@ function talkEager(v,on){if(!v.turn||v.dc?.readyState!=='open'||!!v.eager===on)r
 function talkToScreen(v,id){v.asked=null;if(v.wear||document.hidden)return;if(chatOpen()?.id===id)chatToEnd();else location.hash='#chat='+id}
 async function talkAnswer(v){let r={status:'not_asked'};
  for(let i=0,tries=!v.asked?1:!v.gpt?14:v.askClock==null?1:4;i<tries&&talk===v;i++){  // the owner's words can still be on their way from OpenAI (up to ~10 s)
-  await v.posting;v.sending=true;try{r=await micPost('talk_send',{id:v.id,...(v.gpt?{clock:v.askClock}:{})});v.sending=false}catch(err){return {error:err.message}}
+  await v.posting;if(v.over)break;  // the call was cut off: what was said there approves nothing anymore
+  v.sending=true;try{r=await micPost('talk_send',{id:v.id,...(v.gpt?{clock:v.askClock}:{})});v.sending=false}catch(err){return {error:err.message}}
   if(!['no_answer','not_asked'].includes(r.status))break;await new Promise(ok=>setTimeout(ok,700));if(v.gpt)gptFlush(v)}
  if(r.status==='queued'){v.asked=null;v.yesAt=v.heardAt;if(talkUnsettled(v.sent)){(v.earlier||=[]).push(v.sent);talkSentWatch(v,v.sent)}  // followed on: a second yes doesn't settle the first
   v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000)};talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}

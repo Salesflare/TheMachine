@@ -233,7 +233,7 @@ def pieces(text, size=PIECE):
 
 def readout(asked):
     """What the voice is given, in order: each draft that has a text, whole and word for word, then the question."""
-    mark = lambda text: '<say>%s</say>' % re.sub(r'</?say>', '', text)  # noqa: E731
+    mark = lambda text: '<say>%s</say>' % re.sub(r'</?say>|\*\*(?=\S)|(?<=\S)\*\*', '', text)  # noqa: E731  (no bold marks: nothing to say)
     out = []
     for draft in [asked['draft']] if asked.get('draft') else asked.get('drafts') or []:
         if not draft.get('text'):
@@ -295,15 +295,27 @@ def answered(out):
 
 # What the page tells the voice between turns: plain words to pass on, since they are said, not followed. Each goes once, at a
 # pause (talkTellNext), so the voice's own instructions say nothing about news: told to mention what came in, it once made some up.
-SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'tell', 'text', 'question', 'close', 'failed', 'typed')
+SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'tell', 'text', 'question', 'close', 'failed', 'typed', 'back')
+BACK = 'The call dropped for a moment and is on again.'
 NOTES = {'next': ' Then go on with the next one: it is open already.', 'queued': talk_live.QUEUED_NOTE, 'failed': 'That didn’t work just now. Please ask again in a minute.', 'again': 'Ask them to say that again, in a few words.', 'done': 'About "{title}": {answer}',
          'stopped': 'The work on "{title}" stopped before there was an answer to: {request}. It can be asked again.',
          'new': 'A new to-do just came in: "{title}", from {from}. They can hear it if they want.',
          'ready': 'The to-do "{title}", from {from}, is ready now. They can hear it if they want.',
          'sent': 'It was sent, at {at}.', 'did': 'It went through, at {at}.', 'not_sent': 'It didn’t go out ({what}): {why} The to-do shows it.',
+         # The service's filter ended the call and the page has a new one (gptAgain)
+         'back': BACK + ' They were at the to-do "{title}". Say in a few words that you are back, and ask what you can do.',
+         'back_screen': BACK + ' What waits for their OK in "{title}" is on the screen, with its button. Say so in one short sentence of your own, and ask them to press it there. Don’t read or sum up what it says.',
+         'back_todo': BACK + ' What waits for their OK is in the to-do "{title}", with its button. Say so in one short sentence of your own, and ask them to press it there. Don’t read or sum up what it says.',
+         'back_unknown': BACK + ' They had approved something in "{title}", and it isn’t known yet whether it went out: the to-do shows it. Say that in one short sentence, and never offer to send it again.',
          'over': 'The owner spoke meanwhile, so nothing was read or asked. Go by what they said last.'}
 ASK_NOTE = 'It is being worked on. Say so in a few words. The answer reaches the owner by itself; nothing goes to anyone without their yes.'
 
+
+
+def cut_kind(kind):
+    """What the voice was sent last before its service cut the talk off, for the log: a kind known here, or 'other'; '' when it wasn't cut."""
+    known = {*SENT_KINDS, 'none', *(tool['name'] for tool in talk_live.TOOLS + talk_live.MAIN_TOOLS)}
+    return '' if not kind else kind if isinstance(kind, str) and kind in known else 'other'
 
 
 def sent_log(entries):
