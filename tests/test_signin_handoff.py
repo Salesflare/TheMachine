@@ -252,6 +252,55 @@ class SigninHandoff(unittest.TestCase):
                 self.app.watch_sign_ins(every=0)
         self.assertEqual(self.job()['status'], 'blocked')
 
+    TAB = 'A' * 32
+
+    def stopped_in_an_open_tab(self, engine):
+        """The run worked in a tab the run before it had opened: none of its own steps names an address."""
+        url = 'https://www.example.com/messages'
+        self.steps(('browser', {'action': 'tabs'}), ('browser', {'action': 'snapshot', 'targetId': self.TAB}))
+        said = ({'content': [], 'stands': {'tab': {'targetId': self.TAB, 'url': url, 'title': 'Messages'}, 'open': [self.TAB]}} if engine else
+                {'content': [{'type': 'text', 'text': '---\n' + json.dumps({'targetId': self.TAB, 'url': url})}]})
+        with self.store.connect() as db:
+            db.execute("UPDATE preparation_calls SET result=? WHERE call_id='1'", (json.dumps(said),))
+            job = self.job()['job_id']
+            session = db.execute('SELECT session_job_id FROM preparation_runs WHERE job_id=?', (job,)).fetchone()
+            db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES('before',?,?,'ok','2026-10-20T08:00:00+00:00')", (self.sid, session[0]))
+            db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,result,started_at) VALUES('before','0','browser',?,?,'2026-10-20T08:00:01+00:00')",
+                       (json.dumps({'action': 'open'}), json.dumps(said)))
+        self.store.preparation_blocked(self.sid, self.job()['job_id'], HANDOFF)
+        return [{'id': 'other', 'url': 'https://www.example.com/'}, {'id': self.TAB, 'url': url}]
+
+    def test_sign_in_opens_the_tab_an_earlier_step_had_opened(self):
+        for engine in (True, False):
+            with self.subTest(engine=engine):
+                self.setUp()
+                tabs = self.stopped_in_an_open_tab(engine)
+                with patch.object(a.App, 'signin_tabs', return_value=tabs), patch.object(a.browser_viewer, 'focus') as focus:
+                    shown = self.app.action('browser_login_open', {'suggestion_id': self.sid}, owner_dashboard=True)
+                self.assertEqual((shown['state'], focus.call_args.kwargs['target']), ('open', self.TAB))
+
+    def test_a_form_that_came_and_went_on_the_same_address_carries_on(self):
+        tabs = self.stopped_in_an_open_tab(True)
+        looks = [[], [{'id': '0:' + self.TAB, 'host': 'www.example.com'}], []]
+        with patch.object(a.browser_login, 'pages', side_effect=lambda config: looks.pop(0)), patch.object(a.App, 'signin_tabs', return_value=tabs):
+            for status in ('blocked', 'blocked', 'queued'):
+                self.app.watch_sign_ins(every=0)
+                self.assertEqual(self.job()['status'], status)
+
+    def test_once_the_owner_opened_the_sign_in_the_watcher_looks_more_often(self):
+        tabs = self.stopped_in_an_open_tab(True)
+        with patch.object(a.App, 'signin_tabs', return_value=tabs), patch.object(a.browser_viewer, 'focus'), patch.object(a.browser_login, 'pages', return_value=[]):
+            self.app.action('browser_login_open', {'suggestion_id': self.sid}, owner_dashboard=True)
+            self.app.watch_sign_ins()
+            self.assertLess(self.app.signin_watch['next'] - a.time.monotonic(), 6)
+
+    def test_open_the_browser_without_a_known_page_shows_it_as_it_is(self):
+        self.steps(('browser', {'action': 'tabs'}))
+        self.store.preparation_blocked(self.sid, self.job()['job_id'], HANDOFF)
+        with patch.object(a.browser_viewer, 'focus', return_value='https://other.invalid/') as focus:
+            self.assertEqual(self.app.action('browser_focus', {'suggestion_id': self.sid}, owner_dashboard=True), {'shown': True, 'unknown': True})
+        self.assertIsNone(focus.call_args[0][0])
+
     def test_the_watcher_waits_while_no_tab_of_the_site_is_past_the_sign_in(self):
         self.block()
         with patch.object(a.browser_login, 'pages', side_effect=[[{'host': 'www.example.com'}], [], []]), \
@@ -343,14 +392,14 @@ class PerTaskSite(unittest.TestCase):
         self.assertEqual(self.pages(self.other, [], walls)['walls'], [walls[1]])
         self.assertEqual(self.pages(self.sid, None, walls)['walls'], [])  # a form to fill comes first: no wall looked for
 
-    def test_an_unknown_site_offers_nothing_rather_than_another_tasks(self):
+    def test_an_unknown_site_shows_the_browser_as_it_is_and_never_another_tasks_page(self):
         with self.store.connect() as db:
             db.execute("DELETE FROM preparation_calls WHERE job_id='old'")
         self.assertIsNone(self.app.signin_page(self.other))
         self.assertEqual(self.pages(self.other), {'pages': [], 'walls': [], 'task_site': None})
         with patch.object(a.browser_viewer, 'focus') as focus:
-            self.assertEqual(self.app.action('browser_focus', {'suggestion_id': self.other}, owner_dashboard=True), {'shown': False, 'unknown': True})
-        focus.assert_not_called()
+            self.assertEqual(self.app.action('browser_focus', {'suggestion_id': self.other}, owner_dashboard=True), {'shown': True, 'unknown': True})
+        self.assertIsNone(focus.call_args[0][0])
         with self.store.connect() as db:
             row = dict(db.execute('SELECT * FROM suggestions WHERE id=?', (self.other,)).fetchone())
             self.assertIsNone(self.store.suggestion_result(row, db)['preparation_browser']['page'])

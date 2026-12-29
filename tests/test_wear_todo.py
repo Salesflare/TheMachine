@@ -167,6 +167,63 @@ class WearTodo(unittest.TestCase):
         self.assertEqual([(i['kind'], i['text'], i['mine']) for i in got['items']],
                          [('source', 'Which day works?', False), ('you', 'Say Thursday', True), ('reply', 'Done.', False)])
 
+    def blocked(self, reason, error=None, questions='[]', steps=()):
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='accepted',body='Dana asks which color.' WHERE id=?", (SID,))
+            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,reason,error,questions,created_at,updated_at) "
+                       "VALUES(?,'d1','j1','blocked',?,?,?,'2026-11-28T09:00:00Z','2026-11-28T09:00:00Z')", (SID, reason, error, questions))
+            for i, (params, result) in enumerate(steps):
+                db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,result,started_at) VALUES('j1',?,'browser',?,?,?)",
+                           (str(i), json.dumps(params), json.dumps(result), f'2026-11-28T09:00:0{i}Z'))
+
+    CHAT = {'session': True, 'active': False, 'cursor': 'c1', 'items': [{'kind': 'you', 'text': 'Ask for the green one', 'at': 7}]}
+
+    def chat(self, found=None, **args):
+        with patch.object(self.app, 'card_chat', side_effect=lambda sid, cursor=None: {**self.CHAT, **(found or {}), **({'unchanged': True} if cursor else {})}):
+            return self.act('wear_chat', {'id': SID, **args})
+
+    def test_a_stop_for_a_sign_in_says_so_on_the_page_and_at_the_chats_end(self):
+        self.blocked('Sign in in the open Toyshop tab so I can ask the seller, then tap Continue.',
+                     steps=[({'action': 'open', 'url': 'https://www.toyshop.example/messages'}, {})])
+        got, said = self.todo(), 'Toyshop wants you to sign in first.'
+        self.assertEqual((got['lead'], got['question'], got['mood']), ({'kind': 'phone', 'label': '', 'what': 'signin'}, said, 'needs'))
+        self.assertEqual(got['about'], 'Dana asks which color.')  # still there, with its chat
+        last = self.chat()['items'][-1]
+        self.assertEqual((last['kind'], last['text'], last['mine']), ('reply', said, False))
+
+    def test_every_other_stop_says_why(self):
+        for reason, error, questions, words, mood in (
+                ('The shop has no green one.', None, '[]', 'The shop has no green one.', 'needs'),
+                ('Which size?', None, '[{"question": "Which size?"}]', 'Which size?', 'needs'),
+                ('This took too long.', 'timeout', '[]', 'This took too long.', 'sorry'),
+                (None, 'crashed', '[]', 'I couldn’t finish this. You can try again or change the request.', 'sorry'),
+                ('Stopped', 'stopped', '[]', 'Stopped. Write what to do next, or tap Try again.', 'needs')):
+            with self.subTest(words):
+                with self.store.connect() as db:
+                    db.execute('DELETE FROM preparations')
+                self.blocked(reason, error, questions)
+                got = self.todo()
+                self.assertEqual((got['question'], got['mood']), (words, mood))
+                self.assertEqual(self.chat()['items'][-1]['text'], words)
+                told = {'items': [*self.CHAT['items'], {'kind': 'reply', 'text': 'Sorry. ' + words}]}
+                self.assertEqual(len(self.chat(told)['items']), 2)  # the run said it itself: not twice
+
+    def test_the_last_words_also_reach_a_chat_that_was_open(self):
+        self.blocked('The shop has no green one.')
+        got = self.chat(cursor='c1')  # it had everything the run itself said
+        self.assertEqual(got['items'][-1]['text'], 'The shop has no green one.')
+        self.assertTrue(self.chat(cursor=got['cursor'])['unchanged'])
+
+    def test_a_run_that_finished_without_a_word_still_ends_with_an_answer(self):
+        self.ready(**SHORT)
+        with self.store.connect() as db:
+            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,'d1','j1','done','2026-11-28T09:00:00Z','2026-11-28T09:00:00Z') "
+                       "ON CONFLICT DO UPDATE SET status='done'", (SID,))
+        self.assertEqual(self.chat()['items'][-1]['text'], 'Ready to approve. Nothing goes out until you do.')
+        told = {'items': [*self.CHAT['items'], {'kind': 'reply', 'text': 'Here it is.'}]}
+        self.assertEqual(self.chat(told)['items'][-1]['text'], 'Here it is.')
+        self.assertEqual(self.chat({'active': True})['items'][-1]['kind'], 'you')  # still at it
+
     def test_the_watch_is_its_own_surface(self):
         self.ready(**SHORT)
         pin = self.pinned()
