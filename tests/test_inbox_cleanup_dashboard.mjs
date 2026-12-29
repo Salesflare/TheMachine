@@ -112,7 +112,7 @@ try{
   const rt=page.locator('#routines-view article[data-rt="r1"]');await rt.locator('[data-ic-switch]').first().waitFor();
   assert.deepEqual(await rt.locator('.ic-switches label>span').evaluateAll(l=>l.map(x=>x.firstChild.textContent)),['Mark spam','Unsubscribe from newsletters','Archive what needs no attention','Read, sum up, then archive']);
   assert.match(await text(rt.locator('.ic-switches')),/Read-only, so you mark it there yourself: owner@office\.example/);
-  await shot('settings');
+  if(SHOTS)await toast.waitFor({state:'hidden'});await shot('settings');
   await rt.locator('[data-ic-switch="rollup"]').click();
   await rt.locator('[data-ic-switch="rollup"][aria-checked="true"]').waitFor();
   assert.deepEqual(posts.filter(p=>p.action==='inbox_switch'),[{action:'inbox_switch',fn:'rollup',on:true}]);

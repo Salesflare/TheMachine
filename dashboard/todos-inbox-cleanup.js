@@ -21,7 +21,7 @@ function inboxcleanBox(s){const c=s.cleanup,p=icPicksOf(s),rows=c.items.filter(i
    return mine.length?html`<section class="ic-group"><h4>${t(IC[fn][0])} <span>${mine.length}</span></h4><ul class="cl-list">${mine.map(i=>icRow(s,i,p))}</ul></section>`:''})}${c.more?html`<p class="fine cl-fine">${t('+{} more after these',c.more)}</p>`:''}${
   open?html`<p class="fine cl-fine">${t(rows.some(i=>i.fn==='newsletters'&&p[i.n]==='go')?'You can undo it, except an unsubscribe.':'You can undo it.')}</p>
   <p class="cl-acts"><button type="button" class="primary" data-ic-go="${s.id}">${go?t('Clean up {}',go):t('Keep all')}</button></p>`:''}${
-  c.undo?html`<p class="cl-acts"><button type="button" class="link" data-ic-undo="${s.id}" data-batch="${c.undo}">${t('Undo the last cleanup')}</button></p>`:''}`}
+  c.undo?html`<p class="cl-acts"><button type="button" class="ic-link" data-ic-undo="${s.id}" data-batch="${c.undo}">${t('Undo the last cleanup')}</button></p>`:''}`}
 // The mail under its row, as the viewer draws it: spam without anything from outside (a picture would tell the sender it was read)
 function icFill(){for(const box of document.querySelectorAll('.ic-mail:not([data-on])')){box.dataset.on='';icMail(box).catch(e=>{errCaught(e);box.style.minHeight='';setHTML(box,html`<p class="muted">${e.message}</p>`)})}}
 async function icMail(box){const local='local' in box.dataset;
@@ -48,7 +48,7 @@ const icNote=w=>!w.not_in.length?'':w.fn==='spam'?t(w.can?'Read-only, so you mar
 const icSwitches=r=>html`<div class="ic-switches">${r.switches.map(w=>{const note=icNote(w),off=!w.can&&w.fn!=='spam';
  return html`<label><span>${t(IC[w.fn][1])}${note?html`<small>${note}</small>`:''}</span><button type="button" class="lookup-switch" role="switch" aria-checked="${w.on&&!off}" data-ic-switch="${w.fn}"${off?html` disabled`:''}></button></label>`})}</div>`;
 // A Newsletter or Spam cleanup the owner had made their own: it stays, and one tap moves it to Inbox Cleanup
-const icMove=r=>html`<p class="rt-what ic-move">${t('Inbox Cleanup can do this too.')} <button type="button" class="link" data-ic-move="${r.id}">${t('Move it over')}</button></p>`;
+const icMove=r=>html`<p class="rt-what ic-move">${t('Inbox Cleanup can do this too.')} <button type="button" class="ic-link" data-ic-move="${r.id}">${t('Move it over')}</button></p>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ic-switch],[data-ic-move]');if(!b||b.disabled)return;
  if(b.dataset.icMove){rtDo('inbox_move',{id:b.dataset.icMove},b,t('Moved to Inbox Cleanup'));return}
  rtDo('inbox_switch',{fn:b.dataset.icSwitch,on:b.getAttribute('aria-checked')!=='true'},b)});
