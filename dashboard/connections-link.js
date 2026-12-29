@@ -22,10 +22,10 @@ async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([c
  if(n==='chatgpt_setup')return lazyRun('aisheet',()=>state.chatgpt_own?aiSheet('own',{steps:true,setup:1}):asAway());
  if(n==='codex')return lazyRun('aisheet',()=>aiSheet('codex'));
  await connectLinkTo(m,n);if(!m[2])connectLinkOn(n)}
-// Its setup already runs, started in a browser that can't finish it (handOpen): then the step it is on takes the new form's
-// place. Asked once that form shows, so no link ever waits for it, and not when they went on meanwhile
+// Its setup already waits on Google's page, opened in a browser that can't finish it (handOpen): then that step takes the new
+// form's place (any other setup stays as it is: its form's Connect starts it anew). Asked once that form shows, so no link ever waits for it, and not when they went on meanwhile
 async function connectLinkOn(n){const cut=connectCut,r=await connectPost('connect_running').catch(()=>null);
- if(r?.source!==n||!r.session||cut!==connectCut||connectRun||[...document.querySelectorAll('#connect-add input')].some(f=>f.type!=='checkbox'&&f.type!=='radio'&&f.value!==f.defaultValue))return;
+ if(r?.source!==n||!r.session||!r.question?.google||cut!==connectCut||connectRun||[...document.querySelectorAll('#connect-add input')].some(f=>f.type!=='checkbox'&&f.type!=='radio'&&f.value!==f.defaultValue))return;
  connectForm=connectSignin=connectGbrain=null;connectRun=r;$('#connect-add').dataset.sig='';renderConnectRun();connectPoll()}
 async function connectLinkTo(m,n){
  if(!Object.prototype.hasOwnProperty.call(SIGNIN_COPY,n)){
