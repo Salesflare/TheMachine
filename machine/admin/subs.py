@@ -15,7 +15,7 @@ import hashlib
 import json
 from decimal import Decimal
 
-from machine.admin import alike, late_files, papers, payers, rates, rows
+from machine.admin import alike, by_hand, late_files, papers, payers, rates, rows
 from machine.admin.checks import SHARED, plain
 from machine.routines import subscriptions
 from machine.store import first_pass
@@ -108,7 +108,12 @@ def _off_name(db, key):
 def _hidden(db, held):
     names = {_off_name(db, r['key']): r['id'] for r in held if r['key']}
     off = {names[r[0]] for r in db.execute('SELECT name FROM admin_state WHERE name IN (SELECT value FROM json_each(?))', (json.dumps(list(names)),))}
-    return off | {r['id'] for r in held if 'subs' in r['row'].get('hide', ())}
+    off |= {r['id'] for r in held if 'subs' in r['row'].get('hide', ())}
+    if off:  # one half of a line takes the other along, also when it came later
+        again, of = payers.doubles(lines := single(held)), {id(r['row']): r['id'] for r in held}
+        gone = {of[id(again[r['id']])] if r['id'] in again else r['id'] for r in lines if r['id'] in off}
+        off |= gone | {i for i, row in again.items() if of[id(row)] in gone}
+    return off
 
 
 def live(row, today):
@@ -202,14 +207,56 @@ def _one_each(db, lines):
             for one in (r, into):
                 one['row']['choice'] = chosen(db, one)
             payers.join(into['row'], r['row'])
+            if not payers.pin(db, into['row'].get('supplier')) and (pin := payers.pin(db, r['row'].get('supplier'))):
+                into['pin'] = pin
+                into['row'].update(payers.side(db, r['row']['supplier']))
     return [r for r in lines if r['id'] not in again]
 
 
-def _halves(db, r):
-    """A line, and those that are the same one again."""
+def halves(db, row_id):
+    """A line as the page shows it, and those that are the same one again: what the owner says of it counts for each. [] when it isn't there."""
     lines = known(db)
-    again, own = payers.doubles(lines), next((x['row'] for x in lines if x['id'] == r['id']), None)
-    return [r, *(x for x in lines if x['id'] in again and again[x['id']] is own)]
+    again, own = payers.doubles(lines), next((x for x in lines if x['id'] == row_id), None)
+    if not own:
+        return [r] if (r := _one(db, row_id)) else []
+    whole = again.get(row_id, own['row'])
+    found = [own, *(x for x in lines if x is not own and (x['row'] is whole or again.get(x['id']) is whole))]
+    _one_each(db, found)
+    return found
+
+
+def take_off(db, row_id, stamp):
+    """Remove on a line that is several, in a write transaction. ([what undo needs, each], the refs to work out again)."""
+    kept, refs = [], []
+    for one in halves(db, row_id):
+        if one['id'][:2] == 'r:':
+            kept += [one['id']] if off(db, one['id']) else []
+        elif n := rows.correct(db, one['id'], 'set', {'hide_subs': True}, stamp):
+            kept.append(n)
+            refs += rows.refs(db, n)
+    return kept, refs
+
+
+def correct(db, row_id, args, today, stamp):
+    """Edit on a line, the same way."""
+    found = halves(db, row_id)
+    said = by_hand.facts(db, row_id, args, today, found[0]['row'] if len(found) > 1 else None)
+    kept, refs = [], []
+    for one in found if said else ():
+        if one['id'][:2] != 'r:':
+            by_hand.found_by(db, one['id'], said)
+            n = rows.correct(db, one['id'], 'set', {**said, **({'one': row_id} if len(found) > 1 else {})}, stamp)
+            kept.append(n)
+            refs += rows.refs(db, n)
+    return kept, refs
+
+
+def take_back(db, kept):
+    """Undo of either, in a write transaction: the refs to work out again."""
+    for one in kept:
+        if one[:2] == 'r:':
+            off(db, one, False)
+    return [ref for one in kept if one[:2] != 'r:' for ref in rows.take_back(db, int(one)) or ()]
 
 
 def running(db, today):
@@ -290,23 +337,26 @@ def move(db, row_id, area, accounts, stamp):
     r = _one(db, row_id)
     if not r or area not in [i for i, _ in payers.of(accounts)] or not papers.supplier_key(r['row'].get('supplier') or ''):
         raise ValueError(area)
-    supplier = papers.supplier_key(r['row']['supplier'])
-    was, refs, kept = payers.pin(db, supplier), [], []
-    payers.pin(db, supplier, area)
+    suppliers = {papers.supplier_key(x['row'].get('supplier') or ''): x['id'] for x in reversed(halves(db, row_id))}
+    suppliers.pop('', None)
+    was, refs, kept = {i: payers.pin(db, supplier) for supplier, i in suppliers.items()}, [], []
+    for supplier in suppliers:
+        payers.pin(db, supplier, area)
     for same in _held(db):
-        if same['id'][:2] != 'r:' and papers.supplier_key(same['row'].get('supplier') or '') == supplier:
+        if same['id'][:2] != 'r:' and papers.supplier_key(same['row'].get('supplier') or '') in suppliers:
             if n := rows.correct(db, same['id'], 'set', {'side': area if area == payers.PERSONAL else payers.WORK}, stamp):
                 kept.append(n)
                 refs += rows.refs(db, n)
-    back = next((i for i, _ in payers.of(accounts) if payers.mark(db, i) == was), '')
-    return f"payer:{json.dumps([row_id, back, kept], ensure_ascii=False)}", refs
+    back = {i: next((a for a, _ in payers.of(accounts) if payers.mark(db, a) == pin), '') for i, pin in was.items()}
+    return f"payer:{json.dumps([back, kept], ensure_ascii=False)}", refs
 
 
 def move_back(db, said):
     """Undo of a move, in a write transaction. Returns the refs to work out again."""
-    row_id, back, kept = json.loads(said)
-    if r := _one(db, str(row_id)):
-        payers.pin(db, papers.supplier_key(r['row'].get('supplier') or ''), str(back))
+    back, kept = json.loads(said)
+    for row_id, area in back.items():
+        if r := _one(db, str(row_id)):
+            payers.pin(db, papers.supplier_key(r['row'].get('supplier') or ''), str(area))
     return [ref for n in kept for ref in rows.take_back(db, int(n)) or ()]
 
 
@@ -453,7 +503,7 @@ def choose(db, row_id, choice, stamp):
         raise ValueError(row_id)
     row, refs = r['row'], []
     amount = (row.get('change') or {}).get('price') or row.get('price')
-    for one in _halves(db, r):
+    for one in halves(db, row_id):
         if one['key']:
             subscriptions.remember(db, one['key'], choice, amount, row.get('currency'), stamp)
             subscriptions.mark_open(db, one['key'], choice, stamp)

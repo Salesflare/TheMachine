@@ -92,7 +92,7 @@ class Payers:
 
     def group(self, r):
         row = r['row']
-        if chosen := pin(self.db, row.get('supplier')):
+        if chosen := r.get('pin') or pin(self.db, row.get('supplier')):
             if found := next((i for i in self.ids if mark(self.db, i) == chosen), None):
                 return found
         if row.get('side_by') == 'owner' and row.get('side') == PERSONAL:
@@ -192,7 +192,13 @@ def _collected(a, b):
 
 
 def join(row, other):
-    """A line takes over what only its other half says (twice): the owner's Keep or Cancel, the newest one, and which currency a shared sign is."""
+    """A line takes over what only its other half says (twice): the owner's Keep or Cancel, the newest one, what they put right, and which currency a
+    shared sign is."""
+    for field in set(other.get('set', ())) - set(row.get('set', ())):
+        row.update({k: other[k] for k in (field, *{'price': ('yearly',), 'side': ('side_by',)}.get(field, ())) if k in other})
+        row['set'] = [*row.get('set', ()), field]
+        if field == 'ends':
+            row['worked'] = [x for x in row.get('worked', ()) if x != 'ends']
     if (theirs := other.get('choice')) and theirs['at'] > (row.get('choice') or {}).get('at', ''):
         row['choice'] = theirs
     sign, code = row.get('currency'), other.get('currency')
@@ -203,6 +209,12 @@ def join(row, other):
                 one['currency'] = code
 
 
+def _as_paid(row):
+    """A line with the price of its last payment, whatever the owner put there: that is what its other half has."""
+    last = (_paid(row) or [None])[-1]
+    return {**row, 'price': last['total'], 'currency': last['currency']} if last and {'price', 'currency'} & set(row.get('set', ())) else row
+
+
 def twice(rows):
     """The ids of the lines that are another line again."""
     return set(doubles(rows))
@@ -211,7 +223,7 @@ def twice(rows):
 def doubles(rows):
     """{the id of a line that is another line again: that one's row}: the same supplier, price and period, paid on the same days or, under a name that can be the same,
     with the same next one, and no contract numbers or domain names that tell them apart; or two suppliers paid the same on the
-    same days each time, one of which names the other or whose amounts changed together. The one with more messages stays."""
+    same days each time, one of which names the other or whose amounts changed together, or that the owner corrected as one line (`one`). The one with more messages stays."""
     out, seen, stay = {}, {}, {}
 
     def named(a, b):
@@ -237,17 +249,18 @@ def doubles(rows):
             return a.get('period') == b.get('period') or alike.same_thing(a, b)
         return close and alike.same_thing(a, b)
     for r in sorted(rows, key=lambda r: (-len(r['row'].get('papers', ())), r['id'])):
-        row = r['row']
+        row = _as_paid(r['row'])
         key = papers.supplier_key(row.get('supplier') or '')
         if not key or not row.get('price') or not row.get('currency'):
             continue
         mine = beat(row)
-        into = next((o for o in seen.get(key, ()) if one(o, row)), None) or next((o for o, days in stay.get(row['price'], ()) if together(o, row, days, mine) and (named(o, row) or fits(o, row) and _collected(o, row))), None)
+        into = next((whole for o, whole in seen.get(key, ()) if one(o, row)), None) or next((whole for o, days, whole in stay.get(row['price'], ()) if together(o, row, days, mine) and (
+            row.get('one') and row['one'] == o.get('one') or named(o, row) or fits(o, row) and _collected(o, row))), None)
         if into:
             out[r['id']] = into
         else:
-            stay.setdefault(row['price'], []).append((row, mine))
-            seen.setdefault(key, []).append(row)
+            stay.setdefault(row['price'], []).append((row, mine, r['row']))
+            seen.setdefault(key, []).append((row, r['row']))
     return out
 
 
