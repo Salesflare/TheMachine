@@ -42,7 +42,7 @@ CALLERS = {
     'machine/run_status.py:check': (FIRST, 'how such a run goes'),
     'machine/app/talk.py:memory_search': (FIRST, 'the notes OpenClaw’s own chats left, when its index is the one in use'),
     'machine/app/secondhand.py:secondhand_photo_ask': (FIRST, 'a picture no way of ours takes'),
-    'machine/ai/photo_reading.py:describe': (FIRST, 'the same for a photo from a chat'),
+    'machine/ai/photo_reading.py:said': (FIRST, 'the same for a photo from a chat or on a new to-do'),
     'machine/signin_search.py:provider_set_up': (FIRST, 'whether a search provider is set up, when its settings can’t be read'),
     'machine/signin_search.py:_chatgpt': (FIRST, 'a search on a ChatGPT sign-in that only OpenClaw has, or that OpenAI refused us'),
     'machine/app/meeting_prep.py:meeting_prep_search': (STAYS, 'the search provider the owner set up in OpenClaw: it has the key'),

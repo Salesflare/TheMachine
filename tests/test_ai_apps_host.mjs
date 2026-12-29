@@ -19,7 +19,7 @@ const dashboard = {
   $: () => ({dataset: {}}), closed: s => s.status === 'completed', looksDone: () => false, waitsOnOthers: s => s.status === 'waiting',
   atOnceSaving: new Map(), atOnceOK: () => false, OUTBOX_CHOICES: [], decidePost: async () => dashboard.saved,
   changing: new Set(), dismissing: new Set(), self: {}, focusKept: () => {}, render: () => {}, refresh: async () => {},
-  crypto: {randomUUID: () => 'test'}, cardOf: () => ({}), localEdits: 0,
+  crypto: {randomUUID: () => 'test'}, cardOf: () => ({}), localEdits: 0, archiveSay: () => {},
 };
 const startDecision = decisions.indexOf('async function saveDecision(');
 runInNewContext(kitRules + '\n' + sentWhere + '\n' + decisions.slice(startDecision,
