@@ -27,7 +27,7 @@ Setup is one step per screen, and the top shows which step you're on. The last o
    A key from your AI provider is under **Other ways**, and the provider bills you per use. **Save key** checks it first. If the provider refuses it, the step says why right under the key, and nothing is saved.
 **Back** and your browser's back button go to the step before. Once mail and your AI work, you land on your dashboard.
 
-Your Machine starts its first look as soon as your AI passes a short test and the first mail is in. It checks the newest mail first, then your last 7 days. To-dos shows the first look until the summary is ready. If a check fails and has to try again, To-dos says so.
+Your Machine starts its first look as soon as your AI passes a short test and the first mail is in. It checks the newest mail first, then your last 7 days, and your past month when that week gave few to-dos. To-dos shows the first look until the summary is ready. If a check fails and has to try again, To-dos says so.
 
 Setup asks nothing optional. Afterwards, **Add more any time** on the setup page has **More sources**, like Slack, WhatsApp, GitHub, [Telegram](telegram.md) and [Codex](hand-to-agent.md). Your dashboard also suggests one when it helps, like GitHub once its mail keeps coming in.
 

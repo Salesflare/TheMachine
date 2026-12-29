@@ -23,7 +23,7 @@ const flDetail=i=>i.detail?make('details',{class:'fl-detail'},make('summary',{},
 const firstLookDays=(fl,run)=>{const hours=run?run.window_hours:fl?.quick&&fl.hours;return hours?Math.max(1,Math.round(hours/24)):fl?.days||7};
 function reviewLiveRows(live){const rows=[];const name=id=>{const c=(state.connectors||[]).find(c=>c.id===id);return c?(c.display_name||c.email||id):id};
 for(const r of live.runs||[]){const total=r.planned||r.claimed_count||0,done=Math.min(r.done_count||0,total||Infinity);const steps=r.steps||[],[latest,...earlier]=steps;
-const what=r.preview||r.promising||r.window_hours?t(r.preview&&!r.auto?'Preview: your last {} days':'First look: your last {} days',firstLookDays(live.first_look,r)):'Checking new messages';
+const what=r.preview||r.promising||r.window_hours?t(r.preview&&!r.auto?'Preview: your last {} days':'First look: your last {} days',live.first_dig?.days||firstLookDays(live.first_look,r)):'Checking new messages';
 rows.push(make('div',{class:'review-live','data-run':r.run_id},chipNode(r.status==='recovering'?'Paused':'Checking','amber'),
  make('span',{class:'grow'},what,total?[' · ',make('b',{},`${done} of ${total}`),' signals']:'',(r.account_ids||[]).length?' · '+[...new Set(r.account_ids.map(name))].join(', '):''),timeNode(r.started_at),'\n',
  latest?make('ul',{class:'steps','aria-live':'polite'},make('li',{},latest.title)):make('p',{class:'muted'},'Starting…'),
@@ -64,7 +64,9 @@ function firstLookInfo(live){const run=(live.runs||[]).find(r=>r.preview||r.wind
 if(dig&&(dig.total||!run)){const total=flTotal=Math.max(flTotal,0,+dig.total|0),todos=+dig.todos|0,ahead=run?Math.max(0,flRunDone(run,dig.pace)-(run.done_count||0)):0,read=flRead=Math.min(total,Math.max(flRead,flInt(dig.read))),done=Math.min(total,Math.max(flPeak,read+ahead));flPeak=done;flMark();
  const first=todos===1&&typeof dig.first?.title==='string'&&dig.first.title.trim();
  return{title:t('Taking a first look at your last {} days',dig.days||7),bar:true,on:!!run,done,read,batch:Math.min(flLeft(run),total-read),total,unit:dig.unit,first:!!first&&!(!run&&dig.failing),names:Array.isArray(dig.names)?dig.names.filter(n=>typeof n==='string'&&n.trim()):[],
-  wait:!run&&dig.failing?(flFailing(dig)?t('The last tries did not finish. Still trying.'):t(FIRST_LOOK_WAIT.retry)):first?t('First one’s in: {}. Still reading…',first):!dig.read&&!run?.done_count?'':todos?t(['Found {} to-do. Reading on.','Found {} to-dos. Reading on.'],todos):flWithEta(t('Nothing for you yet. Reading on.'))}}
+  // the week is read and held little: it reads the month before it now, with no count until it chose from that
+  ...(!run&&dig.month==='ahead'?{total:0}:{}),
+  wait:!run&&dig.month==='ahead'?t('Your past week is read. Now looking through the past month.'):!run&&dig.failing?(flFailing(dig)?t('The last tries did not finish. Still trying.'):t(FIRST_LOOK_WAIT.retry)):first?t('First one’s in: {}. Still reading…',first):!dig.read&&!run?.done_count?'':todos?t(['Found {} to-do. Reading on.','Found {} to-dos. Reading on.'],todos):flWithEta(t('Nothing for you yet. Reading on.'))}}
 // A batch still ending after the first look stopped digging (first_look_done) is not a new count: its own "9 of 40" after
 // "30 of 132" looked like it went back (2026-11-09); the ending's line says what it read
 if(state.first_look_done&&!(run?.started_at>state.first_look_done.at)&&!firstLookEnding(live))return null;
@@ -149,7 +151,7 @@ function firstLookEnd(){const d=state.first_look_done;if(!d||d.todos>1)return ''
  const line=!kinds?t('Nothing came in from the past week yet.'):d.since?t('Read {} since {}. Nothing needs you so far.',kinds,flSince(d.since)):read?t('Read {} from the past week: {}.',kinds,read):t('Read {} from the past week.',kinds);
  return html`<div class="empty all-clear first-look-end"><img class="sticker" src="brand/wave.webp" alt=""><div><span class="fl-read">${line}</span>${d.month?html`<small>${t('I also looked through the past month for open questions, bills and bookings.')}</small>`:''}${state.reviews_on?html`<small>${t('New mail gets a look as it comes in.')}</small>`:''}${flLearned()}</div><div class="fl-next">${flNext(d).map((x,i)=>x.service?html`<button type="button" class="${i?'quiet':''}" data-connect-open="${x.service}">${x.label}</button>`:html`<button type="button" class="${i?'quiet':''}" data-fl-next="${x.key}">${x.label}</button>`)}</div></div>`}
 function firstLookNote(shown){const d=state.first_look_done;if(!d||!d.todos||d.acted||!shown||scopeFilter!=='all')return '';const kinds=flList(d.kinds,FL_KINDS);if(!kinds)return '';
- return html`<p class="first-look-note">${t(['Read {} from the past week and found {} to-do.','Read {} from the past week and found {} to-dos.'],kinds,d.todos)} ${flLearned()}</p>`}
+ return html`<p class="first-look-note">${t(['Read {} from the past week and found {} to-do.','Read {} from the past week and found {} to-dos.'],kinds,d.todos)} ${d.month?t('I also looked through the past month for open questions, bills and bookings.')+' ':''}${flLearned()}</p>`}
 $('#suggestions').addEventListener('click',e=>{const b=e.target.closest('[data-fl-next]');if(!b)return;const k=b.dataset.flNext;
  if(k==='talk'){talkMain();return}if(k==='todo'){newTodo();return}if(k==='ask'){lazyRun('palette',()=>{palShow();pal.hint={q:t('what changed this week?')};palTry()});return}showTab('health','add');connectAdd(true)});
 function renderFirstLook(live){const i=firstLookInfo(live),el=$('#first-look'),empty=$('#suggestions .all-clear');
