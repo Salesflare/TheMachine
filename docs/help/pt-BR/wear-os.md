@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5fd382a3d217b725
+translated: 477407855b037f3b
 ---
 O app complementar para Wear OS vem com [The Machine para Android](mobile-app.md) no Google Play (Wear OS 4 ou superior). Ele funciona com a sessão já iniciada no seu celular Android pareado, sem precisar parear ou fazer login separadamente no relógio.
 
@@ -47,7 +47,7 @@ Abra qualquer tarefa no relógio e toque em **Falar** para falar só sobre ela (
 
 O áudio usa o microfone e o alto-falante do relógio ou, se estiverem conectados, fones de ouvido Bluetooth. A transmissão passa pelo celular Android pareado. Fale para interromper a conversa. O microfone do relógio fica ligado somente durante **Ao vivo** e quando não está no mudo. O áudio nunca é armazenado. Uma atividade em andamento mantém a conversa ativa com a tela desligada. Diga tchau para encerrá-la.
 
-Se a conexão com o celular cair por um instante, o relógio mostra **Reconectando…** e retoma a mesma conversa. Se a conversa já estiver aberta no computador, o relógio oferece **Encerrar e começar aqui**.
+Se a conexão com o celular cair por um instante ou o serviço de voz encerrar a chamada, o relógio mostra **Reconectando…** e retoma a mesma conversa por voz. Se um rascunho estiver aguardando sua confirmação quando a chamada terminar, ele será aberto no relógio com o botão **Enviar**. Se Falar já estiver aberto no computador, o relógio oferece **Encerrar e começar aqui**.
 
 O envio por voz segue as mesmas regras da sua Machine: o rascunho inteiro é lido em voz alta (destinatários, Cc, Cco, assunto, arquivos e texto), só um “sim” claro envia, **Desfazer** mostra uma contagem regressiva na tela do relógio e por voz, e rascunhos longos demais esperam até você usar a tela do celular ou do computador.
 

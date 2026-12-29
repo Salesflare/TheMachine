@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5fd382a3d217b725
+translated: 477407855b037f3b
 ---
 Wear OS 컴패니언 앱은 Google Play에서 [Android용 The Machine](mobile-app.md)을 설치하면 함께 제공돼요(Wear OS 4 이상). 페어링된 Android 휴대전화의 기존 로그인 정보를 사용하므로 워치에서 따로 페어링하거나 로그인할 필요가 없어요.
 
@@ -47,7 +47,7 @@ Wear OS 컴패니언 앱은 Google Play에서 [Android용 The Machine](mobile-ap
 
 오디오는 워치의 마이크와 스피커를 사용해요. 연결된 Bluetooth 이어폰이 있으면 이어폰을 사용하며, 오디오는 페어링된 Android 휴대전화를 통해 스트리밍돼요. 대화 도중 말을 시작하면 재생이 중단돼요. 마이크는 **대화 중** 상태이고 음소거가 아닐 때만 켜지며, 오디오는 저장되지 않아요. 화면이 꺼져도 진행 중인 활동이 대화를 계속 이어 줘요. 작별 인사를 하면 대화가 끝나요.
 
-휴대전화 연결이 잠시 끊기면 워치에 **다시 연결 중…**이 표시되고 같은 대화를 다시 이어 가요. 컴퓨터에서 이미 대화가 열려 있으면 워치에 **종료하고 여기서 시작**이 표시돼요.
+휴대전화 연결이 잠시 끊기거나 음성 서비스가 통화를 종료하면 워치에 **다시 연결 중…**이 표시되고 같은 대화를 이어서 시작해요. 통화가 끝날 때 전송 확인을 기다리던 초안이 있으면 워치에서 열리고 **보내기** 버튼이 표시돼요. 컴퓨터에서 이미 대화가 열려 있으면 워치에 **종료하고 여기서 시작**이 표시돼요.
 
 음성으로 보내는 메시지에도 내 Machine의 규칙이 적용돼요. 초안 전체를 받는 사람, 참조, 숨은 참조, 제목, 파일과 본문까지 소리 내 읽어 줘요. 명확하게 "네"라고 답해야만 전송돼요. **실행 취소** 카운트다운은 워치 화면과 음성으로 안내하고, 너무 긴 초안은 휴대전화나 컴퓨터 화면에서 처리할 때까지 대기해요.
 

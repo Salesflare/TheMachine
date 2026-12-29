@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: fea112c9eb345a88
+translated: 84f54672fe2676f6
 ---
 ## 开始对话
 
@@ -105,6 +105,6 @@ translated: fea112c9eb345a88
 - **无法启动麦克风**：可能是另一个应用正在使用麦克风。关闭那个应用，然后重试。
 - **无法启动实时对话**：检查ChatGPT登录状态或OpenAI密钥，然后重试。
 - **实时对话启动时间过长**，或你的Machine上的AI**没有响应**：等一分钟后重试。
-- **实时对话自动结束**：语音服务结束了通话。你会听到两声短音，实时对话也会告诉你是否还有内容要发出。重新开始即可继续。
+- **语音对话自行结束**：语音服务结束了通话，有时会在听到一些无关紧要的词时这样做。通常，语音对话稍后会在同一待办中继续，正在朗读的草稿会留在屏幕上，等待发送。如果无法继续，你会听到两声短音，语音对话会说明是否还有内容会发出。重新开始即可继续。
 - **实时对话连接中断**：重新开始即可。之前说的内容仍保留在聊天中。
 - 如果它说听不清你的话，请检查麦克风，或在聊天中输入内容。

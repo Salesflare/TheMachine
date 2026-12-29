@@ -5,7 +5,7 @@ summary: Kommentare, Erwähnungen und nachverfolgte Änderungen in deinen Word-D
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 1d3281b37f225db0
+translated: 05cce4ed8faa4c7f
 ---
 ## Was gelesen wird
 
@@ -54,7 +54,7 @@ Wenn du die Funktion nur zum Erledigen von Aufgaben verwenden möchtest, deaktiv
 
 Deine Machine kann ein neues Dokument erstellen oder ein Dokument ändern, um das es in einer Aufgabe geht:
 
-- Ein neues Dokument erstellt sie sofort, wenn eine Aufgabe oder ein Skill danach fragt. Es ist privat und wird in deinem eigenen OneDrive oder Google Drive gespeichert. In der Aufgabe erscheint **Dokument öffnen**. Das Teilen des Dokuments oder Senden des Links wartet auf dein OK.
+- Ein neues Dokument erstellt sie sofort, wenn eine Aufgabe oder ein Skill danach fragt. Es ist privat und wird in deinem eigenen OneDrive oder Google Drive gespeichert. In der Aufgabe wird **Dokument öffnen** angezeigt. Das Dokument zu teilen oder seinen Link zu senden, wartet auf dein OK. Wenn danach noch etwas zu erledigen ist, etwa die Antwort mit dem Link, bleibt die Aufgabe offen, bis auch das erledigt ist.
 - Eine Änderung an einem vorhandenen Dokument bereitet sie nur vor. Wähle **Änderungen prüfen**, um jeden Absatz vorher und nachher zu sehen, und dann **Speichern**. Eine Änderung, die du im Chat der Aufgabe anforderst, nimmt sie sofort vor.
 - Sie schreibt nur in das Dokument, so wie du es gesehen hast. Wenn jemand es inzwischen geändert hat, wird nichts geschrieben und die Aufgabe weist dich darauf hin. Bitte um einen neuen Entwurf.
 - In Talk liest sie die gesamte Änderung laut vor und wartet auf ein klares Ja.

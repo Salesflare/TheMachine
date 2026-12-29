@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5fd382a3d217b725
+translated: 477407855b037f3b
 ---
 Wear OS配套应用随[The Machine安卓版](mobile-app.md)一起在Google Play提供（Wear OS 4及更高版本）。它通过已配对的Android手机使用现有登录状态，无需在手表上单独配对或登录。
 
@@ -47,7 +47,7 @@ Wear OS配套应用随[The Machine安卓版](mobile-app.md)一起在Google Play�
 
 音频通过手表的麦克风和扬声器播放；如果连接了蓝牙耳机，则使用耳机。音频会通过已配对的Android手机传输。你可以直接插话打断。只有在**实时**且未静音时，手表麦克风才会开启，音频绝不会被保存。即使屏幕关闭，持续活动也会让交谈继续；说再见即可结束。
 
-如果手表与手机的连接短暂中断，手表会显示**正在重新连接…**，然后继续同一段交谈。如果电脑上已打开交谈，手表会显示**结束并在这里开始**。
+如果手机连接短暂中断，或语音服务结束了通话，手表会显示**正在重新连接…**，并恢复同一段对话。如果通话结束时有草稿等待你确认，手表会打开草稿并显示**发送**按钮。如果电脑上已经打开对话，手表会提供**结束并在这里开始**选项。
 
 通过语音发送时，会遵循你的Machine的同一套规则：系统会朗读完整草稿（收件人、抄送、密送、主题、文件和正文），只有明确说“是”才会发送；**撤销**会在手表屏幕上倒计时，也可以通过语音操作；过长的草稿则会留待你在手机或电脑屏幕上处理。
 

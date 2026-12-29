@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: fea112c9eb345a88
+translated: 84f54672fe2676f6
 ---
 ## Avvia una conversazione
 
@@ -105,6 +105,6 @@ In **Impostazioni**, **Generale**, **Input vocale** puoi vedere se Parla dal viv
 - **Impossibile avviare il microfono**: potrebbe essere in uso da un’altra app. Chiudi quell’app e riprova.
 - **Impossibile avviare Parla dal vivo**: controlla l’accesso a ChatGPT o la chiave OpenAI, poi riprova.
 - **L’avvio di Parla ha richiesto troppo tempo** oppure l’IA sulla tua Machine **non risponde**: riprova tra un minuto.
-- **La conversazione si è chiusa da sola**: il servizio vocale ha terminato la chiamata. Sentirai due brevi note e Parla ti dirà se qualcosa verrà ancora inviato. Riavvialo per continuare.
+- **Parla si è interrotta da sola**: il servizio vocale ha terminato la chiamata. A volte succede con parole innocue. Di solito Parla riprende dopo un momento dalla stessa attività e la bozza che stava leggendo resta sullo schermo, pronta per l’invio. Se non può continuare, senti due brevi note e Parla ti dice se è stato inviato qualcosa. Riavvia Parla per continuare.
 - **Parla dal vivo ha perso la connessione**: riavvialo. Quello che è stato detto resta nella chat.
 - Se dice che non riesce a capire le tue parole, controlla il microfono oppure scrivi nella chat.

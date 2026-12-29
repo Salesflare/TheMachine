@@ -5,7 +5,7 @@ summary: Lo que has pedido, lo que aún puedes devolver, tus suscripciones y con
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 801ac2a1fcd50c02
+translated: 9be398a904c904e9
 ---
 **Papeleo** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
 
@@ -56,6 +56,12 @@ Abre algo que hayas comprado y pulsa **Buscar el manual**. Tu Machine hace una b
 ## Suscripciones
 
 La lista incluye lo que tu Machine ha encontrado en el correo y lo que ha encontrado la rutina **Suscripciones y pruebas**, una sola vez cada uno y con el nombre por el que se conoce. Para incluir algo en la lista, debe haber pruebas de que es recurrente: el correo lo indica o los pagos se hacen con regularidad. Una factura suelta aparece en **Facturas**; una recarga o un paquete de datos para un viaje, en **Todo**.
+
+Lo que nadie puede cancelar también aparece en **Facturas**: un impuesto, la Seguridad Social o la aportación obligatoria por ley a un fondo de salud. También aparece lo que un servicio de pago se queda de los pagos de tus clientes. Un ingreso para ti no es un gasto y no aparece en la página.
+
+Un producto que aparece con dos nombres, el de la marca y el de la empresa que está detrás, ocupa una sola línea. Lo que pagas a través de una tienda de aplicaciones aparece con su propio nombre, sin el de la tienda.
+
+Después de una actualización que vuelve a ordenar todo, aparece **Ordenando tus suscripciones de nuevo** en la página. Los totales pueden cambiar hasta que desaparezca.
 
 Un pago solo se cuenta para la empresa que se menciona en el correo, no para el portal o la gestoría que lo haya enviado. Si el importe es muy superior al habitual de una suscripción, no se suma a ella: aparece en **Todo** como **No está claro**. Si el importe solo figura en un PDF adjunto, se cuenta cuando se lee el PDF. **Importe no incluido en los correos** significa que no aparece en ninguno de los dos.
 

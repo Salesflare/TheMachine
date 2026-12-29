@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: fea112c9eb345a88
+translated: 84f54672fe2676f6
 ---
 ## Een gesprek beginnen
 
@@ -105,6 +105,6 @@ Onder **Instellingen**, **Algemeen** en **Spraakinvoer** zie je of Live praten k
 - **De microfoon kon niet worden gestart**: misschien gebruikt een andere app de microfoon. Sluit die app en probeer het opnieuw.
 - **Live praten kon niet worden gestart**: controleer je ChatGPT-login of OpenAI-sleutel en probeer het opnieuw.
 - **Het duurde te lang om Praten te starten**, of de AI op je Machine **antwoordt niet**: probeer het over een minuut opnieuw.
-- **Praten is vanzelf beëindigd**: de spraakdienst heeft het gesprek beëindigd. Je hoort twee korte tonen. Praten vertelt of er nog iets wordt verstuurd. Begin opnieuw om verder te gaan.
+- **Praten is vanzelf beëindigd**: de spraakservice heeft het gesprek beëindigd. Dat gebeurt soms bij onschuldige woorden. Meestal gaat Praten na een moment verder bij dezelfde to-do. Een concept dat hij aan het voorlezen was, staat op je scherm klaar om te versturen. Lukt verdergaan niet, dan hoor je twee korte tonen en vertelt Praten of er nog iets wordt verstuurd. Begin opnieuw om verder te gaan.
 - **Live praten heeft de verbinding verloren**: begin opnieuw. Wat je hebt gezegd, blijft in de chat staan.
 - Zegt hij dat hij je woorden niet kan verstaan? Controleer je microfoon of typ in de chat.

@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5fd382a3d217b725
+translated: 477407855b037f3b
 ---
 Wear OSのコンパニオンアプリは、Google Playの[The Machine for Android](mobile-app.md)に付属しています（Wear OS 4以降）。ペアリング済みのAndroidスマートフォンでのログインを使うため、ウォッチとの別のペアリングやログインは必要ありません。
 
@@ -47,7 +47,7 @@ Wear OSのコンパニオンアプリは、Google Playの[The Machine for Androi
 
 音声にはウォッチのマイクとスピーカーを使います。接続済みのBluetoothイヤホンがある場合は、そちらを使い、ペアリング済みのAndroidスマートフォン経由で音声をストリーミングします。話しかけると、再生中の音声に割り込めます。ウォッチのマイクがオンになるのは、ミュートされていない**会話中**の間だけです。音声が保存されることはありません。アクティビティが進行中なら、画面が消えてもトークは続きます。「さようなら」と言うと終了します。
 
-スマートフォンとの接続が一時的に切れると、ウォッチに**再接続中…**と表示され、同じトークを再開します。パソコンですでにトークを開いている場合は、ウォッチに**終了してここで開始**と表示されます。
+スマートフォンとの接続が一時的に切れたり、音声サービスが通話を終了したりすると、ウォッチに**再接続中…**と表示され、同じ会話が再開されます。通話終了時に確認待ちの下書きがあった場合は、ウォッチで開き、**送信**ボタンが表示されます。コンピューターですでに会話を開いている場合は、ウォッチに**終了してここで開始**が表示されます。
 
 音声で送信する場合も、Machineの通常のルールが適用されます。下書き全体（宛先、Cc、Bcc、件名、ファイル、本文）が読み上げられ、明確な肯定があった場合にのみ送信されます。**元に戻す**のカウントダウンはウォッチの画面と音声で確認できます。長すぎる下書きは、スマートフォンかパソコンの画面で確認するまで保留されます。
 

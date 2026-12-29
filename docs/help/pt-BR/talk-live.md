@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: fea112c9eb345a88
+translated: 84f54672fe2676f6
 ---
 ## Começar uma conversa
 
@@ -105,6 +105,6 @@ Em **Configurações**, **Geral**, **Entrada por voz**, você vê se a Conversa 
 - **Não foi possível iniciar o microfone**: outro app pode estar usando o microfone. Feche esse app e tente novamente.
 - **A conversa ao vivo não conseguiu começar**: confira seu login no ChatGPT ou sua chave da OpenAI e tente novamente.
 - **A conversa demorou demais para começar** ou a IA da sua Machine **não está respondendo**: tente novamente em um minuto.
-- **A Conversa terminou sozinha**: o serviço de voz encerrou a ligação. Você ouvirá dois bipes curtos, e a Conversa informará se algo ainda será enviado. Comece outra para continuar.
+- **A conversa terminou sozinha**: o serviço de voz encerrou a ligação, o que às vezes acontece com palavras inofensivas. Normalmente, a Conversa continua depois de um instante, na mesma tarefa, e o rascunho que ela estava lendo fica na tela, aguardando o envio. Se não puder continuar, você ouvirá dois tons curtos, e a Conversa dirá se algo ainda será enviado. Comece outra conversa para continuar.
 - **A conversa ao vivo perdeu a conexão**: comece outra. O que foi dito continua no chat.
 - Se ela disser que não entendeu o que você falou, confira o microfone ou digite no chat.

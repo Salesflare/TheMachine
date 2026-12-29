@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5fd382a3d217b725
+translated: 477407855b037f3b
 ---
 De Wear OS-app wordt meegeleverd met [The Machine voor Android](mobile-app.md) op Google Play (Wear OS 4 en hoger). De app gebruikt de bestaande login op je gekoppelde Android-telefoon. Je hoeft je horloge niet apart te koppelen of in te loggen.
 
@@ -47,7 +47,7 @@ Open een to-do op je horloge en tik op **Praten** om alleen over die to-do te pr
 
 Je horloge gebruikt de microfoon en luidspreker, of een verbonden Bluetooth-koptelefoon als die beschikbaar is. De audio wordt via je gekoppelde Android-telefoon gestreamd. Praat gewoon door om te onderbreken. De microfoon van je horloge staat alleen aan wanneer **Live** is ingeschakeld en het geluid niet is gedempt. Audio wordt nooit opgeslagen. Een actieve activiteit houdt Praten gaande wanneer het scherm uit is. Als je afscheid neemt, wordt Praten beëindigd.
 
-Als de verbinding met je telefoon even wegvalt, toont je horloge **Opnieuw verbinden…** en wordt hetzelfde gesprek hervat. Als Praten al openstaat op je computer, biedt je horloge **Daar stoppen en hier starten** aan.
+Als de verbinding met je telefoon even wegvalt of de spraakdienst het gesprek beëindigt, toont je horloge **Opnieuw verbinden…** en hervat het dezelfde Praten-sessie. Stond er nog een concept klaar voor je akkoord toen het gesprek eindigde? Dan opent het op je horloge met de knop **Versturen**. Is Praten al geopend op je computer, dan biedt je horloge **Daar stoppen en hier starten** aan.
 
 Berichten met je stem versturen volgt dezelfde regels als op je Machine: het volledige concept wordt hardop voorgelezen (ontvangers, Cc, Bcc, onderwerp, bestanden en tekst), alleen een duidelijk 'ja' verstuurt het bericht en **Ongedaan maken** telt af op het horlogescherm en met je stem. Concepten die te lang zijn, wachten tot je het scherm van je telefoon of computer gebruikt.
 
