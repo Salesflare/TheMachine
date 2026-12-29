@@ -4,7 +4,7 @@ one line per company, split by who pays as the subscriptions are (payers.py). Se
 import datetime as dt
 import json
 
-from machine.admin import papers, payers, rates, subs
+from machine.admin import alike, papers, payers, rates, subs
 
 READ = 1000     # the newest that are looked at
 SHOWN = 12      # of one company
@@ -39,7 +39,8 @@ def section(db, listed, accounts=(), owner=''):
             continue
         area, key = who.group(r), papers.supplier_key(row.get('supplier') or '')
         bill = {'event': row['papers'][-1]['event'], 'at': row['bought_on'], **{k: row[k] for k in ('total', 'currency') if row.get(k)}}
-        if len(line := lines.get((area, key), ())) == 1:
+        line = lines.get((area, key), ())
+        if len(line) == 1 and not (bill.get('total') and alike.odd(rates.Decimal(bill['total']), [rates.Decimal(c['total']) for c in line[0]['every'] if c['currency'] == bill['currency']])):
             into = line[0]
             if _paid(into, bill):
                 into['papers'] = [*into['papers'], {**row['papers'][-1]}]

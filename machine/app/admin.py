@@ -11,7 +11,7 @@ import time
 from connectors import shop as shop_connector
 import i18n
 from machine import chat_files, feature_flags, kinds, locale_prefs, openclaw_cli
-from machine.admin import by_hand, find, late, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs
+from machine.admin import by_hand, find, late, late_files, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs
 from machine.app import sent_files
 from machine.config import LOG
 from machine.learning import memory_use
@@ -184,8 +184,11 @@ class AdminApp:
             with self.store.connect() as db:
                 left, listed = pace.look(db, self.admin_since(stamp)), subs.before(db)  # before the write lock
                 moved = papers.aside(db) if papers.state(db, 'day') != today else ()
+                files = late_files.ready(db)
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
+                late_files.begin(db)
+                late_files.put_back(db, files, stamp)
                 sieve.stop(db, stamp)
                 same.left(db)
                 for ids, off in zip(moved, ('mail', None)):

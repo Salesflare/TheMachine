@@ -56,6 +56,12 @@ def tells(line):
     return bool(REFERENCE.search(line)) or any(_BEFORE.search(line[:m.start()]) or _AFTER.search(line[m.end():]) for m in _PLAIN.finditer(line))
 
 
+def largest(line):
+    """The largest amount with cents on a line that names a currency, else 0."""
+    line = plain(line)
+    return max((float(max(_values(m.group()))) for m in (*_NUMBER.finditer(line), *_PLAIN.finditer(line)) if re.search(r'[.,]\d{2}$', m.group())), default=0)
+
+
 def flat(text, size=None):
     return ' '.join(str(text or '').split())[:size]
 

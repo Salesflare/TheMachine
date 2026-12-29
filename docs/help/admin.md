@@ -56,6 +56,8 @@ Open something you bought and press **Find the manual**. Your Machine searches t
 
 The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once, under the name people use for it. A line needs proof that it repeats: the email says so, or the payments come at a regular pace. A loose invoice is under **Bills**, a top-up or a data pack for a trip under **All**.
 
+A payment counts only for the company the email names, not for the portal or accountant that sent it. One that is far more than a line usually costs isn't added to it: it is under **All** as **Not sure**. When the amount stands only in an attached PDF, it follows once the PDF is read. **Amount not in the emails** means neither says it.
+
 Email in Spam or Trash, and email whose sender can't be the company it names, is left out. Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
 
 When an email gives only the terms, like "12 months, two months' notice", the end and the last day to cancel are worked out, and the line says so. For insurance and other contracts that renew by themselves, the days move on to the next term.
@@ -66,7 +68,7 @@ With a company of your own, or several, the list is split by who pays: each comp
 
 Each group says about what it costs a month and a year, in the currency you buy most in. With a graph, that is what was paid: the average of the finished months since the first payment, and the total of the past year.
 
-Bills that change each time count by their average. Other currencies are converted with the European Central Bank's daily rates. A line whose period, price or currency isn't known is left out of the total. Invoices you send to customers aren't on the list.
+Bills that change each time count by their average. Other currencies are converted with the European Central Bank's daily rates. A line whose period, price or currency isn't known is left out of the total. Invoices you send to customers aren't on the list. One from a company of yours to another is a cost of that other one.
 
 **Paid each month** shows what was paid in each of the last twelve months, an invoice and its receipt once. Press a bar for its amount. The month that isn't over has a dashed bar. A group with payments in fewer than six months has none.
 
@@ -78,14 +80,15 @@ A bill or receipt that names no thing, with no order and no parcel, isn't someth
 
 ## When something isn't right
 
-When a name, amount, day or Work or Personal is wrong, open the line and press **Correct**. What you fill in stays, also when more email comes in.
+When a name, amount, day or Work or Personal is wrong, open the line and press **Edit**. What you fill in stays, also when more email comes in.
 
-Press ✕ on a line, or open the line and press **Not right**. In the other tabs that takes it off that list only. Under **All** it takes off the whole purchase. It stays away, also when more email comes in. **Undo** brings it back.
+Press ✕ on a line, or open the line and press **Remove**. In the other tabs that takes it off that list only. Under **All** it takes off the whole purchase. It stays away, also when more email comes in. **Undo** brings it back.
 
 **Not sure** shows where you can settle it yourself. Open the line:
 
 - No email says it arrived: fill in the last day to return it.
-- Only an invoice, from a sender who never sent you anything else: press **This is mine**, or **Not right**.
+- Only an invoice, from a sender who never sent you anything else: press **This is mine**, or **Remove**.
+- A payment that is much more than usual for that company: the same.
 
 An amount without a clear currency keeps the sign from the email, like $24.00, unless the shop's other orders or its country say which dollar it is.
 

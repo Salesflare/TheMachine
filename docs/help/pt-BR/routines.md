@@ -125,7 +125,7 @@ Amigos que não estão no seu Graph são contados e alguns nomes são mostrados.
 
 **Assinaturas e testes** lê seus recibos, faturas e avisos de renovação uma vez por mês e reúne suas assinaturas em uma tarefa: o preço de cada uma, a próxima data de cobrança e um aviso quando um teste terminar ou o preço aumentar. A lista inclui apenas as assinaturas que a The Machine identifica com segurança. Se nenhuma for encontrada, não há tarefa. Se a [Papelada](admin.md) estiver ativada, as assinaturas também aparecem na lista dela.
 
-Escolha **Manter** ou **Cancelar** para cada assinatura. A rotina não pergunta novamente sobre uma assinatura mantida, a menos que o preço mude. **Cancelar** mostra a página de cancelamento ou um rascunho pedindo o cancelamento, que só é enviado quando você o envia. Entre uma execução e outra, a rotina verifica as assinaturas diariamente e cria uma tarefa quando um teste ou uma renovação estiver a até 7 dias de ser cobrado.
+Escolha **Manter** ou **Encerrar** para cada assinatura. A rotina não pergunta novamente sobre uma assinatura mantida, a menos que o preço mude. **Encerrar** mostra a página de cancelamento ou um rascunho pedindo o cancelamento, que só é enviado quando você o envia. Entre uma execução e outra, a rotina verifica as assinaturas diariamente e cria uma tarefa quando um teste ou uma renovação estiver a até 7 dias de ser cobrado.
 
 Para fazer a alteração no site, como mudar para um plano gratuito, peça no chat da tarefa. Seu pedido vale como autorização: a The Machine faz isso no próprio navegador, e qualquer coisa além do que você pediu aguarda sua confirmação (consulte [Fazer](do-it.md)).
 

@@ -11,7 +11,7 @@ translated: affe3155af9829b0
 
 Pulsa **Chat** en la tarea o selecciónala en la lista de la barra lateral. Si pulsas o haces clic en el título, podrás editarlo.
 
-Si una tarea tiene opciones para cada elemento, como **Mantener** o **Cancelar** en cada suscripción, también aparecerán en su chat.
+Si una tarea tiene opciones para cada elemento, como **Mantener** o **Dar de baja** en cada suscripción, también aparecerán en su chat.
 
 ## Correos en el chat
 
