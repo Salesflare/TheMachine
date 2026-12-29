@@ -123,7 +123,7 @@ async function ncSearch(k,q){q=q.trim();const list=$('#nc-hits');if(!list)return
  try{if(k==='about')nc.hits=await pickerFind(q,n=>['person','org','project'].includes(n.kind)&&!nc.about.some(a=>a.id===n.id));
   else{const r=await request('api/events?account=all&kind=message&q='+encodeURIComponent(q));nc.hits=(Array.isArray(r)?r:[]).filter(e=>NC_SOURCE[e.kind]).filter(e=>!nc.attach.some(a=>a.id===e.id)).slice(0,6).map(ncHit)}}
  catch(e){nc.hits=[]}
- if(nc.pick!==k||$('#nc-find')?.value.trim()!==q)return;
+ if(nc.pick!==k||document.getElementById('nc-find')?.value.trim()!==q)return;
  setHTML(list,k==='about'?pickerFindRows(nc.hits,'Nobody by that name.'):nc.hits.length?html`${nc.hits.map((h,i)=>html`<li><button type="button" class="nc-msg" data-hit="${i}"><span class="nc-msg-title" translate="no">${h.title}</span><small><span class="nc-src">${h.source}</span>${[h.who,h.when].filter(Boolean).map(x=>html`<span class="nc-msg-meta">${x}</span>`)}</small></button></li>`)}`:html`<li class="nc-read">No messages match.</li>`)}
 function ncChoose(i){const h=nc.hits[i];if(!h)return;if(nc.pick==='about')nc.about.push({id:h.id,name:h.name});else nc.attach.push({id:h.id,title:h.title});ncPick(null);$('#nc-text').focus()}
 function ncOpen(o={}){const d=ncDialog();if(d.open)return;Object.assign(nc,{scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null,due:null,repeat:null,about:o.about||[],attach:[],files:[],look:null,
@@ -132,14 +132,15 @@ function ncOpen(o={}){const d=ncDialog();if(d.open)return;Object.assign(nc,{scop
  if(o.text){t.value=o.text;t.dispatchEvent(new Event('input'))}}
 // draft: this form's own key, so Add pressed again after a lost answer gives the to-do already made, never a second one
 // doIt: Do it on what a picture looks like (ncLook): the to-do is added, then pressed like any other
-async function ncCreate(doIt=false){const text=$('#nc-text').value.trim();if((!text&&!nc.files.length)||nc.busy||nc.files.some(f=>f.state==='up'))return;if(nc.pick==='due'){const d=ncDue($('#nc-find')?.value);if(d)nc.due=d}nc.busy=true;ncReady();$('#nc-error').textContent='';
+async function ncCreate(doIt=false){const text=$('#nc-text').value.trim();if((!text&&!nc.files.length)||nc.busy||nc.files.some(f=>f.state==='up'))return;if(nc.pick==='due'){const d=ncDue(document.getElementById('nc-find')?.value);if(d)nc.due=d}nc.busy=true;ncReady();$('#nc-error').textContent='';
  try{const made=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'card_new',args:{text,scope:nc.scope,due:nc.due?ncISO(nc.due):null,due_at:nc.due?.timed?ncAt(nc.due):null,about:nc.about.map(a=>a.id),attach:nc.attach.map(a=>a.id),...(nc.repeat?{repeat:nc.repeat}:{}),draft:nc.draft,...(nc.files.length?{files:nc.files.map(f=>f.id)}:{})}})});
   nc.files=[];self.keptBoxGone?.('new');$('#new-card').close();toast(made.repeats?t('Added. {}.',repeatText(made.repeats.rule,made.repeats.anchor)):'Added');if(chatId)chatGo(made.id);else{showTab('inbox');history.replaceState(null,'',location.pathname+location.search+'#card='+made.id)}await refresh();if(doIt===true)saveDecision(made.id,'accept').catch(e=>{errCaught(e);toast(e.message,true)})}
  catch(e){errCaught(e);$('#nc-error').textContent=e.message||'Couldn’t add the to-do'}finally{nc.busy=false;ncReady()}}
 // New to-do's files (machine/chat_files.py, as in the chat): each uploads at once under the form's draft key, and the to-do
 // takes them when it is added. Closed without adding, they are taken back (and would go after a day anyway). Files
 // alone are enough (a PDF shared from the phone): the Machine reads them and fills the to-do in.
-function ncReady(){const b=$('#nc-add');if(b)b.disabled=nc.busy||(!$('#nc-text')?.value.trim()&&!nc.files.length)||nc.files.some(f=>f.state==='up');
+const ncTyped=()=>document.getElementById('nc-text')?.value.trim();
+function ncReady(){const b=$('#nc-add');if(b)b.disabled=nc.busy||(!ncTyped()&&!nc.files.length)||nc.files.some(f=>f.state==='up');
  for(const x of document.querySelectorAll('[data-nc-look]'))x.disabled=!!b?.disabled}
 // What the first picture looks like (flag screenshot_todos; machine/app/picture_reads.py): its to-do and next step, with Do it
 // and Add to-do. Adding never waits for it: an answer that comes later fills the to-do in on the Machine. The day and side
@@ -154,7 +155,7 @@ async function ncLook(){if(state?.screenshot_todos!==true)return;const f=nc.file
  ncLookPaint()}
 function ncLookPaint(){const box=$('#nc-look'),l=nc.look;if(!box)return;box.hidden=!l||l.state==='none';if(box.hidden){box.replaceChildren();return}
  if(l.state==='reading'){setHTML(box,html`<p class="nc-looking">Reading the picture…</p>`);return}
- setHTML(box,html`${$('#nc-text')?.value.trim()?'':html`<p class="nc-look-title" translate="no">${l.title}</p>`}<p>${l.next?t('Looks like {}. Next: {}.',l.what,l.next):t('Looks like {}.',l.what)}</p><div class="nc-look-act"><button type="button" class="primary" data-nc-look="do">Do it</button><button type="button" data-nc-look="add">Add to-do</button></div>`);ncReady()}
+ setHTML(box,html`${ncTyped()?'':html`<p class="nc-look-title" translate="no">${l.title}</p>`}<p>${l.next?t('Looks like {}. Next: {}.',l.what,l.next):t('Looks like {}.',l.what)}</p><div class="nc-look-act"><button type="button" class="primary" data-nc-look="do">Do it</button><button type="button" data-nc-look="add">Add to-do</button></div>`);ncReady()}
 function ncTray(){const t=$('#nc-tray');if(t){setHTML(t,chatTrayHTML(nc.files,'nc-remove'));t.hidden=!nc.files.length}ncReady()}
 function ncForget(list){for(const f of list)if(f?.id)request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'chat_file_remove',args:{draft:f.draft,id:f.id}})}).catch(()=>{})}
 function ncAddFiles(list){const problems=[],draft=nc.draft;$('#nc-error').textContent='';
