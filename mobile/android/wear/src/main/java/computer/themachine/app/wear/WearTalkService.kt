@@ -188,6 +188,7 @@ class WearTalkService : Service() {
         sessionStartedElapsed = SystemClock.elapsedRealtime()
         lostSinceElapsed = 0L
         stats = TalkAudioStats({ SystemClock.elapsedRealtime() })
+        WatchStore.wordsTimes.startOver()
         // The link is about as it was in the last talk: begin with the buffer that one came to
         playout = TalkPlayout().apply { startFrom(linkPrefs().getInt(PREF_TARGET, target).coerceAtMost(START_MOST_MS)) }
         lateness.reset()
@@ -841,6 +842,10 @@ class WearTalkService : Service() {
         s.set("small", if (smallLink) 1 else 0)
         s.set("cut", sender.cutMs)
         s.felt.tellWords()
+        s.set("dim", WatchStore.wordsTimes.secs(WordsLook.DIM))
+        s.set("hid_lock", WatchStore.wordsTimes.secs(WordsLook.LOCKED))
+        s.set("hid_off", WatchStore.wordsTimes.secs(WordsLook.OFF_WRIST))
+        s.set("hid_app", WatchStore.wordsTimes.secs(WordsLook.AWAY))
         val obj = JSONObject().put("op", "stats")
         for ((k, v) in s.summary(playout.underruns, playout.skips, playout.drops)) obj.put(k, v)
         writeControl(obj.toString())

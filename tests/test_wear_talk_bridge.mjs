@@ -466,6 +466,19 @@ try {
   assert.equal(summary.j_wk, 1, `the audio ran in the AudioWorklet: ${JSON.stringify(summary)}`);
   assert.ok(!summary.j_up_lost && !summary.j_dn_lost, JSON.stringify(summary));
   for (const [k, v] of Object.entries(summary)) assert.ok(/^[wpj]_[a-z0-9_]+$/.test(k) && Number.isFinite(v), `${k}=${v}`);
+  const voice = await page.evaluate(() => {
+    let now = 5000;
+    const t = window.__wearTalkDiag.voiceTimes(() => now);
+    const says = ms => { for (let i = 0; i < ms; i += 40) { t.mic(8000, 40); now += 40; } };
+    const quiet = ms => { for (let i = 0; i < ms; i += 40) { t.mic(20, 40); now += 40; } };
+    const answers = () => { for (let i = 0; i < 2000; i += 40) { t.voice(); t.mic(9000, 40); now += 40; } }; // its own echo is not the owner
+    says(1200); quiet(600); t.own(); quiet(300); answers(); quiet(2000); // 900 + the last packet's 40
+    says(800); quiet(400); t.looks(); quiet(1600); answers(); quiet(2000);
+    says(80); quiet(1000); answers(); // a knock is not a question
+    return {ans: [t.all.ans.n, t.all.ans.p(0.5)], look: [t.all.look.n, t.all.look.p(0.5)], own: t.all.own.p(0.5)};
+  });
+  assert.deepEqual(voice, {ans: [1, 960], look: [1, 2040], own: 640});
+  assert.ok('j_ans50' in summary && 'j_look50' in summary && 'j_own50' in summary, JSON.stringify(summary));
   assert.ok('j_up_late95' in summary && 'j_dn_gapmax' in summary && Object.keys(summary).length <= 58, `${Object.keys(summary).length} numbers`);
   assert.ok(summary.j_up_pps > 0 && summary.j_dn_in_hz > 0, `the page counted both directions: ${JSON.stringify(summary)}`);
   assert.ok(summary.j_up_target >= 160 && 'j_dn_gated_hz' in summary && 'j_dn_secs' in summary, JSON.stringify(summary));

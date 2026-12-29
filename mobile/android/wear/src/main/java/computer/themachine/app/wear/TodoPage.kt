@@ -340,7 +340,7 @@ fun DraftScreen(draft: TodoDraft, open: TodoOpen, wordsVisible: Boolean, onSeen:
     val read = draft.key in open.read
     val why = whyText(open.why)
     val seen by rememberUpdatedState(onSeen)
-    if (!draft.long && !read && wordsVisible) LaunchedEffect(draft.key) {
+    if (!draft.long && !read && wordsVisible && !LocalDim.current) LaunchedEffect(draft.key) {
         while (true) {
             delay(250L)
             val shown = list.layoutInfo
@@ -500,7 +500,7 @@ fun TodoChatScreen(
                 Modifier.align(Alignment.Center).offset(x.dp, y.dp), WearColors.Primary, WearColors.OnPrimary,
             )
             val stopped = stoppedPose(detail?.mood.orEmpty()).takeIf { hearing == null }
-            TalkRobot(if (working) TalkPose.LOOKS_UP else stopped ?: TalkPose.LISTENS, wordsVisible, Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp).size((w * 0.27f).dp, (w * 0.224f).dp))
+            TalkRobot(if (working) TalkPose.LOOKS_UP else stopped ?: TalkPose.LISTENS, wordsVisible && !LocalDim.current, Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp).size((w * 0.27f).dp, (w * 0.224f).dp))
         }
     }
 }
