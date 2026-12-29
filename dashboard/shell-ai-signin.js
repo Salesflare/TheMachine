@@ -17,8 +17,8 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 .as-body :is(button,a).primary{display:grid;place-items:center;width:100%;min-height:46px;margin:0;padding:8px 14px;border-radius:var(--r-sm);box-sizing:border-box;background:var(--mint);color:var(--charcoal);font-weight:600;text-align:center;text-decoration:none}
 .as-body label{display:grid;gap:6px;color:var(--muted);font-size:var(--fs-sm)}.as-body input{width:100%;margin:0;box-sizing:border-box}
 .as-wait{display:flex;align-items:center;gap:10px;color:var(--muted)}.as-wait .spin{flex:none;width:14px;height:14px;border:2px solid var(--muted);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
-.as-more{display:flex;flex-wrap:wrap;gap:8px 18px}
-.as-body .link{min-height:0;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--fs-sm);text-align:left;text-decoration:underline;text-underline-offset:2px}
+.as-more{display:flex;flex-wrap:wrap;gap:8px 16px}
+.as-body .link,.as-more a{min-height:0;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--fs-sm);text-align:left;text-decoration:underline;text-underline-offset:2px}
 .as-body details{font-size:var(--fs-sm);color:var(--muted)}.as-body summary{cursor:pointer;padding:4px 0}
 .as-body dl{display:grid;gap:10px;margin:8px 0 0}.as-body dt{color:var(--text);font-weight:var(--fw-strong)}.as-body dd{margin:2px 0 0;line-height:1.5}
 .as-off{padding:10px 12px;border-radius:var(--r-sm);background:var(--sunken);color:var(--text);font-size:var(--fs-sm)}
