@@ -5,7 +5,7 @@ summary: Lo que has pedido, lo que aún puedes devolver, tus suscripciones y con
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 43158b67a7ed3f7a
+translated: 801ac2a1fcd50c02
 ---
 **Papeleo** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
 
@@ -57,6 +57,8 @@ Abre algo que hayas comprado y pulsa **Buscar el manual**. Tu Machine hace una b
 
 La lista incluye lo que tu Machine ha encontrado en el correo y lo que ha encontrado la rutina **Suscripciones y pruebas**, una sola vez cada uno y con el nombre por el que se conoce. Para incluir algo en la lista, debe haber pruebas de que es recurrente: el correo lo indica o los pagos se hacen con regularidad. Una factura suelta aparece en **Facturas**; una recarga o un paquete de datos para un viaje, en **Todo**.
 
+Un pago solo se cuenta para la empresa que se menciona en el correo, no para el portal o la gestoría que lo haya enviado. Si el importe es muy superior al habitual de una suscripción, no se suma a ella: aparece en **Todo** como **No está claro**. Si el importe solo figura en un PDF adjunto, se cuenta cuando se lee el PDF. **Importe no incluido en los correos** significa que no aparece en ninguno de los dos.
+
 Se excluyen los correos de Spam o de la Papelera, y los correos cuyo remitente no puede ser la empresa que mencionan. También aparecen los contratos de luz, agua, internet y móvil, junto con tu consumo cuando la factura anual lo indica.
 
 Si un correo solo indica las condiciones, como «12 meses, con dos meses de preaviso», se calculan la fecha de finalización y el último día para cancelar, y se indican en la línea. En los seguros y otros contratos que se renuevan automáticamente, las fechas pasan al siguiente periodo.
@@ -67,7 +69,7 @@ Si tienes una o varias empresas, la lista se divide según quién paga: cada emp
 
 Cada grupo indica cuánto cuesta aproximadamente al mes y al año, en la moneda en la que más compras. Si hay un gráfico, muestra lo que has pagado: la media de los meses completos desde el primer pago y el total del último año.
 
-Las facturas cuyo importe cambia se calculan según la media. Las demás monedas se convierten usando los tipos de cambio diarios del Banco Central Europeo. Las líneas cuyo periodo, precio o moneda se desconoce no se incluyen en el total. Las facturas que envías a tus clientes no aparecen en la lista.
+Las facturas con importes variables se cuentan según su media. Las demás monedas se convierten con los tipos de cambio diarios del Banco Central Europeo. Las líneas cuyo periodo, precio o moneda se desconoce no se incluyen en el total. Las facturas que envías a clientes no aparecen en la lista. Una factura de una empresa tuya a otra se cuenta como gasto de esta última.
 
 **Pagado cada mes** muestra lo que has pagado en cada uno de los últimos doce meses, con cada factura y su recibo una sola vez. Pulsa una barra para ver el importe. El mes en curso aparece con una barra discontinua. Los grupos con pagos en menos de seis meses no tienen gráfico.
 
@@ -79,14 +81,15 @@ Una factura o un recibo que no identifica ningún artículo y no está vinculado
 
 ## Si algo no está bien
 
-Si el nombre, el importe, la fecha o el área de Trabajo o Personal son incorrectos, abre la línea y pulsa **Corregir**. Los cambios que hagas se conservan, aunque lleguen más correos.
+Si el nombre, el importe, la fecha o el área Trabajo o Personal son incorrectos, abre la línea y pulsa **Editar**. Los datos que introduzcas se mantienen, aunque lleguen más correos.
 
-Pulsa ✕ en una línea o ábrela y pulsa **No es correcto**. En las demás pestañas, esto solo la quita de esa lista. En **Todo**, quita la compra entera. No volverá a aparecer, aunque lleguen más correos. **Deshacer** la recupera.
+Pulsa ✕ en una línea o ábrela y pulsa **Quitar**. En las otras pestañas, solo la quita de esa lista. En **Todo**, quita la compra entera. No vuelve a aparecer, aunque lleguen más correos. **Deshacer** la recupera.
 
 **No está claro** te indica qué puedes resolver por tu cuenta. Abre la línea:
 
 - Si ningún correo indica que ha llegado: introduce la fecha límite para devolverlo.
-- Si solo hay una factura de un remitente que nunca te ha enviado nada más, pulsa **Esto es mío** o **No es correcto**.
+- Si solo hay una factura de un remitente que nunca te ha enviado nada más: pulsa **Esto es mío** o **Quitar**.
+- Si un pago es muy superior a lo habitual de esa empresa: haz lo mismo.
 
 Si no se sabe con claridad cuál es la moneda, se conserva el símbolo del correo, como en $24.00, salvo que los otros pedidos de la tienda o el país indiquen a qué dólar se refiere.
 

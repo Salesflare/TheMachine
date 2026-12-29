@@ -5,7 +5,7 @@ summary: Vos commandes, ce que vous pouvez encore retourner, vos abonnements et 
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 43158b67a7ed3f7a
+translated: 801ac2a1fcd50c02
 ---
 **Administratif** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou une Fleet.
 
@@ -57,6 +57,8 @@ Ouvrez un achat et appuyez sur **Trouver la notice**. Votre Machine effectue une
 
 La liste regroupe ce que votre Machine a trouvé dans vos e-mails et ce que la routine **Abonnements et essais** a trouvé, sans doublons et sous le nom usuel de chaque abonnement. Une ligne n’apparaît que si des éléments prouvent que le paiement est récurrent : l’e-mail le précise ou les paiements sont réguliers. Une facture isolée apparaît sous **Factures**. Une recharge ou un forfait de données pour un voyage apparaît sous **Tout**.
 
+Un paiement n’est pris en compte que pour l’entreprise mentionnée dans l’e-mail, pas pour le portail ou le comptable qui l’a envoyé. Un paiement très supérieur au montant habituel d’une ligne n’y est pas ajouté : il apparaît sous **Tout**, avec la mention **Je ne sais pas**. Si le montant figure uniquement dans un PDF joint, il est ajouté une fois le PDF lu. **Montant absent des e-mails** signifie qu’il ne figure ni dans l’un ni dans l’autre.
+
 Les e-mails dans Spam ou la corbeille sont exclus, tout comme ceux dont l’expéditeur ne peut pas être l’entreprise mentionnée. Les contrats d’énergie, d’eau, d’Internet et de téléphone apparaissent aussi, avec votre consommation lorsqu’elle figure sur la facture annuelle.
 
 Quand un e-mail indique seulement les conditions, par exemple « 12 mois, préavis de deux mois », la date de fin et le dernier jour pour résilier sont calculés, et la ligne le précise. Pour les assurances et les autres contrats à renouvellement automatique, les dates sont reportées à la période suivante.
@@ -67,7 +69,7 @@ Si vous avez une ou plusieurs entreprises, la liste est répartie selon la perso
 
 Chaque groupe indique le coût mensuel et annuel approximatif, dans la devise de vos achats les plus fréquents. Le graphique montre les sommes payées : la moyenne des mois complets depuis le premier paiement et le total de l’année écoulée.
 
-Les factures dont le montant varie sont calculées selon leur moyenne. Les autres devises sont converties selon les taux quotidiens de la Banque centrale européenne. Les lignes dont la période, le montant ou la devise est inconnue ne sont pas incluses dans le total. Les factures que vous envoyez à vos clients n’apparaissent pas dans la liste.
+Les factures dont le montant varie sont comptabilisées selon leur moyenne. Les autres devises sont converties au taux quotidien de la Banque centrale européenne. Les lignes dont la période, le prix ou la devise sont inconnus ne sont pas incluses dans le total. Les factures que vous envoyez à vos clients n’apparaissent pas dans la liste. Une facture envoyée par l’une de vos entreprises à une autre est comptabilisée comme une dépense de cette dernière.
 
 **Payé chaque mois** indique les sommes payées au cours des douze derniers mois. Une facture et son reçu ne sont comptés qu’une fois. Sélectionnez une barre pour voir son montant. Le mois en cours est représenté par une barre en pointillés. Les groupes avec moins de six mois de paiements n’ont pas de graphique.
 
@@ -79,14 +81,15 @@ Une facture ou un reçu qui ne mentionne aucun article, aucune commande ni aucun
 
 ## Quand quelque chose ne va pas
 
-Si un nom, un montant, une date ou la catégorie Travail ou Perso est incorrect, ouvrez la ligne et appuyez sur **Corriger**. Les informations saisies sont conservées, même si de nouveaux e-mails arrivent.
+Si un nom, un montant, une date ou la catégorie Travail ou Perso est incorrect, ouvrez la ligne et appuyez sur **Modifier**. Les informations saisies sont conservées, même si d’autres e-mails arrivent.
 
-Appuyez sur ✕ sur une ligne, ou ouvrez-la et appuyez sur **Incorrect**. Dans les autres onglets, cela retire l’élément de cet onglet uniquement. Dans **Tout**, cela retire l’achat entier. Il ne réapparaîtra pas, même si de nouveaux e-mails arrivent. **Annuler** permet de le rétablir.
+Appuyez sur ✕ sur une ligne, ou ouvrez-la et appuyez sur **Retirer**. Dans les autres onglets, cela retire la ligne de cette liste uniquement. Sous **Tout**, cela retire l’achat entier. Il reste masqué, même si d’autres e-mails arrivent. **Annuler** permet de le rétablir.
 
 **Je ne sais pas** indique ce que vous pouvez vérifier vous-même. Ouvrez la ligne :
 
 - Aucun e-mail ne confirme la livraison : indiquez la date limite de retour.
-- Vous n’avez reçu qu’une facture, d’un expéditeur qui ne vous a jamais rien envoyé d’autre : appuyez sur **C’est à moi** ou sur **Incorrect**.
+- Une facture seule, provenant d’un expéditeur qui ne vous a jamais rien envoyé d’autre : appuyez sur **C’est à moi** ou sur **Retirer**.
+- Un paiement dont le montant est très supérieur à la normale pour cette entreprise : procédez de la même façon.
 
 Si la devise d’un montant n’est pas clairement indiquée, le symbole figurant dans l’e-mail est conservé, comme $24.00, sauf si les autres commandes passées dans ce magasin ou le pays permettent de déterminer de quel dollar il s’agit.
 

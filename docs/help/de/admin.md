@@ -5,7 +5,7 @@ summary: Was du bestellt hast, was du noch zurückgeben kannst, deine Abos und V
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 43158b67a7ed3f7a
+translated: 801ac2a1fcd50c02
 ---
 **Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
 
@@ -57,6 +57,8 @@ Mit **Rückgängig** kannst du jede dieser Änderungen rückgängig machen.
 
 Die Liste enthält, was deine Machine in deinen E-Mails gefunden hat und was die Routine **Abos und Testphasen** gefunden hat. Jeder Eintrag erscheint nur einmal, unter dem Namen, den die meisten dafür verwenden. Ein Eintrag braucht einen Beleg dafür, dass es sich wiederholt: Entweder steht es in der E-Mail oder die Zahlungen erfolgen regelmäßig. Eine einzelne Rechnung findest du unter **Rechnungen**, eine Aufladung oder ein Datenpaket für eine Reise unter **Alle**.
 
+Eine Zahlung wird nur dem Unternehmen zugeordnet, das in der E-Mail genannt wird, nicht dem Portal oder Steuerbüro, das sie geschickt hat. Ein Betrag, der deutlich über dem üblichen Betrag einer Position liegt, wird nicht dazugerechnet. Du findest ihn unter **Alle** als **Unsicher**. Wenn der Betrag nur in einem angehängten PDF steht, wird er erst berücksichtigt, wenn das PDF gelesen wurde. **Betrag nicht in den E-Mails** bedeutet, dass weder die E-Mail noch das PDF den Betrag enthält.
+
 E-Mails im Spam oder Papierkorb sowie E-Mails, deren Absender nicht zu dem darin genannten Unternehmen gehören kann, werden ausgelassen. Energie-, Wasser-, Internet- und Handyverträge sind ebenfalls dabei. Bei der Jahresrechnung wird auch dein Verbrauch angezeigt.
 
 Wenn in einer E-Mail nur die Vertragsbedingungen stehen, zum Beispiel „12 Monate, Kündigungsfrist zwei Monate“, werden das Vertragsende und die letzte Kündigungsfrist berechnet. Das wird in der Zeile kenntlich gemacht. Bei Versicherungen und anderen Verträgen, die sich automatisch verlängern, werden die Daten für die nächste Vertragslaufzeit angezeigt.
@@ -67,7 +69,7 @@ Wenn du ein oder mehrere eigene Unternehmen hast, ist die Liste danach aufgeteil
 
 Für jede Gruppe werden ungefähr die monatlichen und jährlichen Kosten in der Währung angezeigt, in der du am meisten einkaufst. Bei einem Diagramm siehst du, was tatsächlich bezahlt wurde: den Durchschnitt der abgeschlossenen Monate seit der ersten Zahlung und die Gesamtsumme des vergangenen Jahres.
 
-Bei Rechnungen mit wechselnden Beträgen wird der Durchschnitt zugrunde gelegt. Andere Währungen werden zum Tageskurs der Europäischen Zentralbank umgerechnet. Ein Eintrag, bei dem Abrechnungszeitraum, Preis oder Währung unbekannt sind, wird nicht in die Summe aufgenommen. Rechnungen, die du an Kunden schickst, erscheinen nicht in der Liste.
+Rechnungen mit wechselnden Beträgen werden mit ihrem Durchschnitt berücksichtigt. Andere Währungen werden mit den Tageskursen der Europäischen Zentralbank umgerechnet. Eine Zeile, bei der Zeitraum, Preis oder Währung unbekannt ist, wird nicht in die Summe eingerechnet. Rechnungen, die du an Kunden schickst, werden nicht aufgeführt. Eine Rechnung von einem deiner Unternehmen an ein anderes zählt als Ausgabe des anderen Unternehmens.
 
 **Monatlich bezahlt** zeigt, was in jedem der letzten zwölf Monate bezahlt wurde. Eine Rechnung und der dazugehörige Beleg werden nur einmal gezählt. Tippe auf einen Balken, um den Betrag zu sehen. Für den noch laufenden Monat ist der Balken gestrichelt. Für eine Gruppe mit Zahlungen in weniger als sechs Monaten wird kein Diagramm angezeigt.
 
@@ -79,14 +81,15 @@ Eine Rechnung oder ein Beleg ohne Angabe dazu, was gekauft wurde, und ohne Beste
 
 ## Wenn etwas nicht stimmt
 
-Wenn ein Name, Betrag oder Datum nicht stimmt oder die Angabe für **Arbeit** oder **Privat** falsch ist, öffne die Zeile und tippe auf **Korrigieren**. Deine Angaben bleiben gespeichert, auch wenn weitere E-Mails eingehen.
+Stimmt ein Name, Betrag, Datum oder die Zuordnung zu **Arbeit** oder **Privat** nicht, öffne die Zeile und tippe auf **Bearbeiten**. Deine Änderungen bleiben erhalten, auch wenn weitere E-Mails eingehen.
 
-Tippe in einer Zeile auf ✕ oder öffne sie und tippe auf **Nicht richtig**. In den anderen Tabs wird der Eintrag dadurch nur aus diesem Tab entfernt. Unter **Alle** wird der ganze Kauf entfernt. Er bleibt ausgeblendet, auch wenn weitere E-Mails eingehen. Mit **Rückgängig** kannst du ihn wiederherstellen.
+Tippe in einer Zeile auf ✕ oder öffne sie und tippe auf **Entfernen**. In den anderen Tabs wird der Eintrag dadurch nur aus der jeweiligen Liste entfernt. Unter **Alle** wird der gesamte Kauf entfernt. Er bleibt entfernt, auch wenn weitere E-Mails eingehen. Mit **Rückgängig** stellst du ihn wieder her.
 
 **Unsicher** zeigt dir, was du selbst klären kannst. Öffne die Zeile:
 
 - In keiner E-Mail steht, dass der Kauf angekommen ist: Trage den letzten Tag ein, an dem du ihn zurückgeben kannst.
-- Es gibt nur eine Rechnung von einem Absender, von dem du sonst nie etwas bekommen hast: Tippe auf **Das gehört mir** oder **Nicht richtig**.
+- Nur eine Rechnung von einem Absender, der dir noch nie etwas anderes geschickt hat: Tippe auf **Das gehört mir** oder **Entfernen**.
+- Eine Zahlung, die für dieses Unternehmen deutlich höher ist als üblich: Geh genauso vor.
 
 Bei einem Betrag ohne eindeutige Währung wird das Währungssymbol aus der E-Mail übernommen, zum Beispiel $24.00, außer andere Bestellungen beim Shop oder das Land des Shops verraten, um welchen Dollar es sich handelt.
 

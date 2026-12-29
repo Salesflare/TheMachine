@@ -5,7 +5,7 @@ summary: O que você comprou, o que ainda pode devolver, suas assinaturas e cont
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 43158b67a7ed3f7a
+translated: 801ac2a1fcd50c02
 ---
 **Papelada** é um experimento. Quando está ativada na sua Machine, aparece na barra lateral. Ela é privada: nada nela é compartilhado com uma equipe ou com um Fleet.
 
@@ -57,6 +57,8 @@ Abra uma compra e toque em **Encontrar o manual**. Sua Machine faz uma busca na 
 
 A lista reúne o que sua Machine encontrou no e-mail e o que a rotina **Assinaturas e testes** encontrou, sem repetir itens, com o nome mais conhecido de cada um. Uma linha só aparece quando há indícios de que a cobrança se repete: o e-mail diz isso ou os pagamentos seguem uma frequência regular. Uma fatura avulsa fica em **Faturas**. Uma recarga ou pacote de dados para uma viagem fica em **Todos**.
 
+Um pagamento só é associado à empresa mencionada no e-mail, não ao portal ou contador que o enviou. Um valor muito acima do que aquela linha costuma custar não é somado a ela: aparece em **Todos**, como **Não tenho certeza**. Quando o valor aparece apenas em um PDF anexado, ele é associado à linha depois que o PDF é lido. **Valor não consta nos e-mails** significa que o valor não aparece nem no e-mail nem no PDF.
+
 E-mails na pasta Spam ou Lixeira, e e-mails cujo remetente não pode ser da empresa mencionada, ficam de fora. Contratos de energia, água, internet e celular também aparecem, com os dados de consumo quando a fatura anual os informa.
 
 Quando um e-mail informa apenas as condições, como “12 meses, aviso prévio de dois meses”, a data de término e o último dia para cancelar são calculados, e isso aparece na linha. Para seguros e outros contratos com renovação automática, as datas avançam para o período seguinte.
@@ -67,7 +69,7 @@ Se você tem uma ou mais empresas, a lista é separada por quem paga: cada empre
 
 Cada grupo mostra o custo aproximado por mês e por ano, na moeda em que você mais compra. Com um **Graph**, você vê o que foi pago: a média dos meses completos desde o primeiro pagamento e o total do último ano.
 
-Faturas com valores variáveis são calculadas pela média. Outras moedas são convertidas pelas taxas diárias do Banco Central Europeu. Uma linha sem período, preço ou moeda definidos fica fora do total. Faturas que você envia a clientes não aparecem na lista.
+Faturas com valores que variam são contabilizadas pela média. Outras moedas são convertidas pelas taxas diárias do Banco Central Europeu. Uma linha sem período, preço ou moeda definidos fica fora do total. As faturas que você envia a clientes não aparecem na lista. Uma fatura de uma das suas empresas para outra é contabilizada como custo da empresa que a recebeu.
 
 **Pago por mês** mostra o que foi pago em cada um dos últimos doze meses, contando cada fatura e seu recibo uma única vez. Toque em uma barra para ver o valor. O mês ainda em andamento aparece com uma barra tracejada. Grupos com pagamentos em menos de seis meses não têm gráfico.
 
@@ -79,14 +81,15 @@ Uma fatura ou recibo sem produto identificado, pedido ou encomenda não correspo
 
 ## Quando algo não está certo
 
-Quando o nome, o valor, a data ou a indicação de **Trabalho** ou **Pessoal** estiver errada, abra a linha e toque em **Corrigir**. As informações que você inserir serão mantidas, mesmo quando chegarem novos e-mails.
+Se o nome, o valor, a data ou a categoria Trabalho ou Pessoal estiverem errados, abra a linha e toque em **Editar**. O que você preencher será mantido, mesmo quando chegarem mais e-mails.
 
-Toque em ✕ na linha ou abra-a e toque em **Não está certo**. Nas outras abas, isso remove o item apenas daquela lista. Em **Todos**, remove a compra inteira. Ela continua removida mesmo quando chegam novos e-mails. **Desfazer** restaura a compra.
+Toque em ✕ na linha ou abra a linha e toque em **Remover**. Nas outras abas, isso remove o item apenas daquela lista. Em **Todos**, remove a compra inteira. O item continuará removido, mesmo quando chegarem mais e-mails. **Desfazer** restaura o item.
 
 **Não tenho certeza** mostra o que você pode resolver por conta própria. Abra a linha:
 
 - Nenhum e-mail diz que chegou: informe até que dia dá para devolver.
-- Há apenas uma fatura, de um remetente que nunca enviou mais nada: toque em **Isso é meu** ou em **Não está certo**.
+- Apenas uma fatura, de um remetente que nunca enviou mais nada: toque em **Isso é meu** ou em **Remover**.
+- Um pagamento muito acima do normal para essa empresa: faça o mesmo.
 
 Um valor sem indicação clara de moeda mantém o símbolo que aparece no e-mail, como $24.00, a menos que outros pedidos da loja ou o país dela indiquem de qual dólar se trata.
 

@@ -5,7 +5,7 @@ summary: Wat je hebt besteld, wat je nog kunt retourneren, je abonnementen en co
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 43158b67a7ed3f7a
+translated: 801ac2a1fcd50c02
 ---
 **Administratie** is een experiment. Als die is ingeschakeld voor je Machine, staat het in de zijbalk. Alles blijft privé: er wordt niets gedeeld met een team of een Fleet.
 
@@ -57,6 +57,8 @@ Open een aankoop en tik op **Vind de handleiding**. Je Machine zoekt één keer 
 
 De lijst bevat alles wat je Machine in je e-mail heeft gelezen en wat de routine **Abonnementen en proefperiodes** heeft gevonden. Elk abonnement staat er één keer in, onder de naam die mensen ervoor gebruiken. Er moet bewijs zijn dat iets terugkomt: de e-mail zegt dat, of er zijn regelmatig betalingen. Een losse factuur staat onder **Facturen**, een opwaardering of databundel voor een reis onder **Alle**.
 
+Een betaling telt alleen mee voor het bedrijf dat in de e-mail wordt genoemd, niet voor het portaal of de accountant die de e-mail heeft verstuurd. Een betaling die veel hoger is dan wat een regel normaal kost, wordt er niet aan toegevoegd: die staat onder **Alle** als **Niet zeker**. Staat het bedrag alleen in een bijgevoegde pdf, dan telt het mee zodra de pdf is gelezen. **Bedrag staat niet in de e-mails** betekent dat het bedrag in geen van beide staat.
+
 E-mails in spam of de prullenbak, en e-mails waarvan de afzender niet het genoemde bedrijf kan zijn, worden overgeslagen. Energie-, water-, internet- en telefooncontracten staan er ook in, met je verbruik als dat op de jaarfactuur staat.
 
 Staat er in een e-mail alleen iets over de voorwaarden, zoals ‘12 maanden, opzegtermijn van twee maanden’, dan worden de einddatum en de laatste dag om op te zeggen berekend. Dat staat erbij. Bij verzekeringen en andere contracten die automatisch worden verlengd, schuiven de datums door naar de volgende looptijd.
@@ -67,7 +69,7 @@ Heb je een eigen bedrijf of meerdere bedrijven, dan is de lijst uitgesplitst naa
 
 Elke groep toont ongeveer wat die per maand en per jaar kost, in de valuta waarin je het meest koopt. Bij een grafiek gaat het om wat er is betaald: het gemiddelde van de volledige maanden sinds de eerste betaling en het totaal van het afgelopen jaar.
 
-Facturen met wisselende bedragen tellen mee op basis van hun gemiddelde. Bedragen in andere valuta worden omgerekend met de dagkoersen van de Europese Centrale Bank. Een regel waarvan de periode, prijs of valuta onbekend is, telt niet mee in het totaal. Facturen die je naar klanten stuurt, staan niet in de lijst.
+Wisselende facturen tellen mee op basis van hun gemiddelde. Andere valuta worden omgerekend met de dagkoersen van de Europese Centrale Bank. Een regel waarvan de periode, prijs of valuta onbekend is, telt niet mee in het totaal. Facturen die je naar klanten stuurt, staan niet in de lijst. Een factuur van het ene eigen bedrijf aan het andere telt als kosten voor dat andere bedrijf.
 
 **Per maand betaald** toont wat er in elk van de afgelopen twaalf maanden is betaald. Een factuur en het bijbehorende ontvangstbewijs tellen één keer mee. Tik op een balk voor het bedrag. De huidige, nog niet afgelopen maand heeft een gestreepte balk. Een groep met betalingen in minder dan zes maanden heeft geen grafiek.
 
@@ -79,14 +81,15 @@ Een factuur of ontvangstbewijs waarop geen artikel staat en die niet bij een bes
 
 ## Als er iets niet klopt
 
-Staat er een naam, bedrag, datum of **Werk** of **Privé** verkeerd, open dan de regel en tik op **Corrigeren**. Wat je invult blijft staan, ook als er later meer e-mail binnenkomt.
+Klopt een naam, bedrag, datum of categorie Werk of Privé niet? Open dan de regel en tik op **Bewerken**. Wat je invult blijft staan, ook als er meer e-mails binnenkomen.
 
-Tik op ✕ bij een regel, of open de regel en tik op **Niet juist**. In de andere tabbladen verdwijnt de regel alleen uit dat tabblad. Onder **Alle** wordt de hele aankoop verwijderd. Hij blijft weg, ook als er later meer e-mail binnenkomt. Met **Ongedaan maken** zet je hem terug.
+Tik op ✕ bij een regel, of open de regel en tik op **Verwijderen**. In de andere tabbladen wordt de regel alleen uit die lijst verwijderd. Onder **Alle** wordt de hele aankoop verwijderd. De regel blijft weg, ook als er meer e-mails binnenkomen. Met **Ongedaan maken** zet je de aankoop terug.
 
 **Niet zeker** laat zien wat je zelf kunt oplossen. Open de regel:
 
 - Staat er in geen enkele e-mail dat het pakket is aangekomen? Vul dan de laatste dag in waarop je het nog kunt retourneren.
-- Er is alleen een factuur, van een afzender die je nooit iets anders heeft gestuurd: tik op **Dit is van mij** of **Niet juist**.
+- Alleen een factuur van een afzender die je nooit eerder een andere e-mail heeft gestuurd: tik op **Dit is van mij** of **Verwijderen**.
+- Een betaling die veel hoger is dan gebruikelijk voor dat bedrijf: hetzelfde.
 
 Als een bedrag geen duidelijke valuta heeft, blijft het valutateken uit de e-mail staan, zoals $24.00, tenzij andere bestellingen bij die winkel of het land van de winkel duidelijk maken om welke dollar het gaat.
 
