@@ -223,3 +223,10 @@ are for, not how often real mail is like this. Frozen before the first run; the 
   doubtful sender sent goes now.
 - A thing named in the mail and missed by the reader: 2 of 173 purchase papers over this set and the three of "Did it arrive?"; 8 more have no name because
   the mail has none.
+
+## What kind of cost a line is
+
+`kinds.py`: 28 made-up lines in nine languages, asked the question of `machine/admin/names.py`: five payouts and commissions, three bills of a payment service for
+the payments it handled, five things the law asks, two products that write under two companies' names, and 14 ordinary subscriptions and insurances, some of the same companies.
+Written by who wrote the question. gpt-6-luna, 2026-12-29, three runs: every kind right each time, both pairs seen as one (the script counts one of them wrong in two
+runs, where the answer points from the brand to the company instead of back), about 2,500 tokens in and 2,000 to 2,700 out for the 28 lines.

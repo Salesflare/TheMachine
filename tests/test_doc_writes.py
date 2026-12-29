@@ -15,6 +15,8 @@ from unittest.mock import patch
 from connectors import docs
 from machine.sending import doc_writes as w
 from machine.sources import mail_grants
+from machine.store import after_doc
+from machine.bot import run as bot_run
 import next_actions as n
 from machine import talk_live
 from test_connectors import Response
@@ -675,6 +677,104 @@ class Google(unittest.TestCase):
         self.assertIn('Created “Launch notes” in Google Docs (https://docs.google.com/document/d/new1/edit)', step['feedback'])
         self.assertIn('Reply to Robin with the link', step['feedback'])
         self.assertIn('never send it', step['feedback'])
+
+    def pressed(self, **draft):
+        """A Do it whose run saved a doc with a step after it; its to-do had been told of before."""
+        self.fake.granted.add(docs.FILE_SCOPE)
+        self.decide('accept')
+        with self.store.connect() as db:
+            db.execute("INSERT OR REPLACE INTO deliveries(suggestion_id,status,reminder,message_id,updated_at) VALUES(?,'sent',0,'7','2026-12-01T00:00:00+00:00')", (self.sid,))
+            job, self.began = db.execute('SELECT job_id,created_at FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()
+            db.execute("UPDATE preparations SET status='running',started_at=? WHERE job_id=?", (self.began, job))
+            db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at,finished_at) VALUES(?,?,?,'ok',?,?)",
+                       (job, self.sid, job, self.began, self.began))
+        self.app().action('prepare', {'suggestion_id': self.sid, 'job_id': job, 'body': 'Doc ready in Google Docs.', 'outcome': 'needs_you', 'needs': 'Look at the doc', 'next_action': {
+            'kind': 'doc_write', 'op': 'create', 'account_id': 'acme-docs', 'title': 'Launch notes', 'body': '# Launch',
+            'then': 'Reply to Robin with the link', **draft}})
+        return job
+
+    def prep(self):
+        with self.store.connect() as db:
+            return dict(db.execute('SELECT * FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone())
+
+    def told(self):
+        """Whether a notice of this to-do is on its way."""
+        from machine.delivery import deliver
+        with self.store.connect() as db:
+            return bool(db.execute('SELECT 1' + deliver.QUEUED, ('9999', '9999', None, None)).fetchone())
+
+    def test_one_press_stays_one_job_while_the_app_makes_its_doc(self):
+        first = self.pressed()
+        app = self.app()
+        row = self.row()
+        self.assertEqual((row['status'], row['preparation_status'], row['preparation_started_at']), ('accepted', 'starting', self.began))
+        self.assertEqual([x['title'] for x in app.preparation_progress(self.sid)['steps']], ['Writing the doc…'])
+        self.assertEqual(app.preparation_progress(self.sid)['started_at'], self.began)
+        self.assertFalse(self.told())
+        with self.store.connect() as db:  # the Slack bot goes on following it
+            asked = db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND choice='accept'", (self.sid,)).fetchone()[0]
+            with patch.object(bot_run, 'decision_of', lambda entry: asked):
+                self.assertTrue(bot_run.its_run(app, db, self.prep(), {'suggestion_id': self.sid}))
+        started = []
+        begin = lambda request: started.append(request) or {'status': 'admitted'}
+        app.preparation_step(begin)
+        self.assertEqual((started, self.row()['status']), ([], 'accepted'))  # the run after it waits for the doc
+        app.action_step(self.transport())
+        self.assertEqual((self.job()['status'], len(self.uploads())), ('sent', 1))
+        after = self.prep()
+        self.assertEqual((after['status'], after['decision_id']), ('queued', 'after:' + self.job()['id']))
+        self.assertNotEqual(after['job_id'], first)
+        self.assertEqual((self.row()['preparation_status'], app.preparation_progress(self.sid)['status']), ('starting', 'starting'))
+        with self.store.connect() as db:
+            self.assertIn('Reply to Robin with the link', db.execute('SELECT feedback FROM decisions WHERE id=?', (after['decision_id'],)).fetchone()[0])
+        app.preparation_step(begin)
+        self.assertEqual([r['job_id'] for r in started], [after['job_id']])
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='running',started_at='2099-01-01T00:00:00+00:00' WHERE suggestion_id=?", (self.sid,))
+        self.assertEqual(self.row()['preparation_started_at'], self.began)  # its clock counts on
+        self.assertFalse(self.told())
+        app.action('prepare', {'suggestion_id': self.sid, 'job_id': after['job_id'], 'body': 'The reply is ready.', 'outcome': 'done'})
+        self.assertEqual(self.row()['status'], 'prepared')
+        self.assertTrue(self.told())
+
+    def test_a_step_that_comes_to_nothing_shows_the_result_and_tells_it(self):
+        for how in ('refused', 'unclear', 'late'):
+            with self.subTest(how):
+                self.setUp()
+                self.pressed()
+                if how == 'refused':
+                    self.fake.upload_refused = b'{"error":{"code":403,"errors":[{"reason":"accessNotConfigured"}]}}'
+                elif how == 'unclear':
+                    self.fake.upload_fails = True
+                if how == 'late':
+                    with self.store.connect() as db:
+                        db.execute("UPDATE action_jobs SET created_at='2000-01-01T00:00:00+00:00'")
+                else:
+                    self.app().action_step(self.transport())
+                after_doc.ended(self.store)
+                self.assertEqual((self.row()['status'], self.prep()['status']), ('prepared', 'done'))
+                self.assertTrue(self.told())
+                if how == 'late':  # made after all: it goes on from there
+                    self.app().action_step(self.transport())
+                    self.assertEqual((self.job()['status'], self.row()['status'], self.prep()['status']), ('sent', 'accepted', 'queued'))
+
+    def test_a_doc_that_is_the_last_of_it_is_a_result(self):
+        self.pressed(last=True)
+        self.assertEqual(self.row()['status'], 'prepared')
+        self.assertTrue(self.told())
+
+    def test_stop_and_a_message_while_the_app_makes_the_doc(self):
+        self.pressed()
+        self.assertTrue(self.app().chat_stop(self.sid)['stopped'])
+        self.app().action_step(self.transport())
+        after_doc.ended(self.store)
+        self.assertEqual((len(self.uploads()), self.job()['status'], self.prep()['status']), (0, 'cancelled', 'blocked'))
+        self.setUp()
+        self.pressed()
+        self.app().action('decide', {'suggestion_id': self.sid, 'choice': 'other', 'feedback': 'Not a doc, only a reply', 'decision_id': 'said-1'}, owner_dashboard=True)
+        self.app().action_step(self.transport())
+        after_doc.ended(self.store)
+        self.assertEqual((len(self.uploads()), self.prep()['decision_id'], self.prep()['status'], self.row()['status']), (0, 'said-1', 'queued', 'instructions'))
 
     def test_a_refused_new_doc_says_what_and_waits_for_the_owner(self):
         """The 403 line said only "Google Docs refused it (error 403)". It says what was refused now, and the owner can

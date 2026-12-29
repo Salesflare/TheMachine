@@ -225,6 +225,7 @@ class WearTalkService : Service() {
             .put("words", true)
             .put("grows", true)
             .put("confirms", true)
+            .put("screen", true)
             .put("small", codec != null)
             .toString()
 
@@ -433,6 +434,7 @@ class WearTalkService : Service() {
                 }
                 val update = PhoneTalkStateUpdate(
                     state = obj.optString("state", "connecting"),
+                    again = obj.optBoolean("again", false),
                     main = obj.optBoolean("main", LiveTalkLogic.mainOf(current)),
                     muted = heldMute ?: obj.optBoolean("muted", false),
                     todoId = obj.optString("todo_id", ""),
@@ -478,6 +480,7 @@ class WearTalkService : Service() {
                 val own = lines.any { it is TalkLine.Said && !it.typed && (it.mine || it.at > 0 && WatchStore.talkWords.value.lines.any { had -> had is TalkLine.Said && had.key == it.key && had.mine && !had.typed }) }
                 if (own) stats.felt.ownWords()
             }
+            "screen" -> WatchStore.setTalkDraft(obj.optString("todo_id", "").takeIf { WatchProtocol.TODO_ID.matches(it) }.orEmpty())
             "typed" -> WatchStore.setTypedNote(
                 if (obj.optString("how") == "aloud") WatchStore.TypedNote.SAY_YES_ALOUD else WatchStore.TypedNote.NOT_PASSED_ON,
             )

@@ -299,8 +299,8 @@ class Lookups(unittest.TestCase):
             seen.append(self.app.preparation_progress(self.sid)['steps'])
             return draft()
         self.do(first, second)
-        self.assertEqual([s['title'] for s in seen[0]], ['Thinking'])
-        self.assertEqual(seen[1][-1]['title'], 'Thinking')
+        self.assertEqual([s['title'] for s in seen[0]], ['Working out what’s needed'])
+        self.assertEqual(seen[1][-1]['title'], 'Working out what’s needed')
         self.assertEqual({s['title'] for s in seen[1][:-1]}, {'Reading the messages', 'Checking the calendar'})
 
     # A to-do with more behind it (machine/app/one_turn_start.py)

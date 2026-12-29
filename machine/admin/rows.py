@@ -50,17 +50,17 @@ def _day(value):
 
 
 def _papers(db, refs):
-    """The papers these suppliers and parcels are on, and the ones tied to them, oldest first, each with its refs. What the
-    owner put together is always worked out together, whichever side changed."""
+    """(the papers these suppliers and parcels are on, and the ones tied to them, oldest first, each with its refs; all the suppliers and
+    parcels that are complete with them). What the owner put together is always worked out together, whichever side changed."""
     along = [(r['event_id'], json.loads(r['said']).get('event')) for r in db.execute("SELECT event_id,said FROM admin_said WHERE what_kind='with'")] + [k[:2] for k in same.links(db)]
     while True:
-        out = _tied(db, refs)
+        out, whole = _tied(db, refs)
         events = {p['event'] for p in out}
         other = [b if a in events else a for a, b in along if (a in events) != (b in events)]
         more = {r[0] for r in db.execute("SELECT r.ref_key FROM admin_papers p JOIN admin_refs r ON r.paper_id=p.id WHERE p.event_id IN (SELECT value FROM json_each(?)) AND r.ref_key GLOB '[st]:*'",
                                          (json.dumps(other),))} - set(refs)
         if not more:
-            return out
+            return out, whole
         refs = [*refs, *sorted(more)]
 
 
@@ -82,7 +82,7 @@ def _tied(db, refs):
     for p in out:  # without the site that isn't this supplier's own
         other = p.get('supplier') and p.get('site') and not alike.own_site(p['site'], p['supplier'])
         p['who'] = p['suppliers'] - {admin_papers.hashed(db, 's', p['site'])} if other else p['suppliers']
-    return sorted(out, key=lambda p: (p['at'], p['id']))
+    return sorted(out, key=lambda p: (p['at'], p['id'])), set(refs) if front else seen
 
 
 # ------------------------------------------------------------------------------------------------- which belong together
@@ -287,7 +287,16 @@ def _fits(g, h):
     if one and other and not one & other:
         return False
     a, b = (_plan_words(x) for x in (g, h))
+    if one & other:  # one domain name, worded another way each year
+        a, b = ({w for w in x if w not in one | other} for x in (a, b))
+        if g.sums & h.sums or _step(min(abs((x.day - y.last).days) for x, y in ((g, h), (h, g)))) == 'year' and _near(g.sums, h.sums):
+            return True
     return not (a and b and not a <= b and not b <= a)
+
+
+def _near(sums, others):
+    """Whether amounts can be one price that went up."""
+    return any(sums_meet({(c, 0)}, {(k, 0)}) and max(Decimal(a), Decimal(b)) <= payers.VARIES * min(Decimal(a), Decimal(b)) for c, a in sums for k, b in others)
 
 
 def _plan_words(g):
@@ -355,16 +364,17 @@ def _chained(groups):
 
 def _monthly(groups):
     """One account whose bill is another amount each time and that gives every bill a number or a name of its own: payments of one supplier,
-    each on a line by itself, that come at one pace, are one line. Three that can be the same thing, or four of any name."""
+    each on a line by itself, that come at one pace, are one line; not when they name other domain names. Three that can be the same thing, or four of any name."""
     out, loose = [], []
     for g in groups:
-        (loose if len(g.paid()) == 1 and not g.domains else out).append(g)
+        (loose if len(g.paid()) == 1 else out).append(g)
     loose.sort(key=lambda g: g.paid()[0])
     while loose:
-        first, rest, line = loose[0], [], [loose[0]]
+        first, rest, line, about = loose[0], [], [loose[0]], set(loose[0].domains)
         for g in loose[1:]:
-            fits = _one_deal(first, g) and sums_meet({(line[-1].paid()[0][1], 0)}, {(g.paid()[0][1], 0)}) and _regular([x.paid()[0][0] for x in (*line, g)], _length(g) or _length(first))
+            fits = _one_deal(first, g) and (not about or not g.domains or about & g.domains) and sums_meet({(line[-1].paid()[0][1], 0)}, {(g.paid()[0][1], 0)}) and _regular([x.paid()[0][0] for x in (*line, g)], _length(g) or _length(first))
             (line if fits else rest).append(g)
+            about |= g.domains if fits else set()
         if len(line) > STEADY or len(line) == STEADY and all(alike.same_thing(first.said(), g.said()) for g in line):
             for g in line[1:]:
                 first.take(g)
@@ -373,6 +383,22 @@ def _monthly(groups):
         else:
             out.append(first)
             loose = loose[1:]
+    return _followed(out)
+
+
+def _followed(groups):
+    """The bill of one more month that stayed apart from a line whose amount changes from bill to bill: it comes one period after another
+    of them. One about a domain name joins only a line that has several, or that one."""
+    out = list(groups)
+    for g in groups:
+        if len(mine := g.paid()) != 1:
+            continue
+        fit = [h for h in out if h is not g and len(theirs := h.paid()) >= STEADY and len({x[2] for x in theirs}) > 1 and _one_deal(h, g)
+               and sums_meet({(theirs[-1][1], 0)}, {(mine[0][1], 0)}) and (not g.domains or len(h.domains) > 1 or g.domains & h.domains)
+               and _regular(sorted({x[0] for x in (*theirs, *mine)}), _length(g) or _length(h))]
+        if into := _only(fit):
+            into.take(g)
+            out.remove(g)
     return out
 
 
@@ -699,7 +725,10 @@ def _contract(db, g, area, shops, clear, today):
     charges = {}
 
     def one(c, p):
-        """Whether a paper is about this payment: an invoice and its receipt are, and so are the supplier's receipt and the payment service's."""
+        """Whether a paper is about this payment: an invoice and its receipt are, and so are the supplier's receipt and the payment service's. On
+        one day only two of one kind from one sender, each with a number of its own, are two."""
+        if abs((_day(c['on']) - _day(p.get('date') or p['at'])).days) <= 1:
+            return c['role'] != p['role'] or c['site'] != p.get('site') or not (c['number'] and p.get('invoice')) or bare(c['number']) == bare(p['invoice'])
         if (c['site'] in admin_papers.PAYERS) != (p.get('site') in admin_papers.PAYERS):
             return True  # each has a number of its own
         return c['number'] == p['invoice'] if c['number'] and p.get('invoice') else c['role'] != p['role']
@@ -727,7 +756,7 @@ def _contract(db, g, area, shops, clear, today):
     last = charges[-1] if charges else {}
     measured = next((p for p in reversed(papers) if p.get('usage')), None)
     row = {'supplier': _last(papers, 'supplier') or '', 'product': _last(papers, 'product'), 'through': _last(papers, 'through'), 'named': any(p.get('named') for p in papers), 'of': [p['id'] for p in by_day],
-           'plan': _last(papers, 'plan'), 'domain': _only(sorted(g.domains)), 'utility': _last(papers, 'utility'), 'numbers':
+           'plan': _last(papers, 'plan'), 'domain': _only(sorted(g.domains)), 'several': len(g.domains) > 1, 'utility': _last(papers, 'utility'), 'numbers':
            {k: _last(papers, k) for k in ('contract', 'customer') if _last(papers, k)}, 'price': last.get('total') or _last(papers, 'total'),
            'currency': last.get('currency') or _last(papers, 'currency'), 'period': period, 'period_by': how, 'next': None if over else following, 'charges': charges[-CHARGES:], 'more': len(charges) > CHARGES,
            **until, 'trial': bool(ending.get('trial')) and until['ends'] == ending['ends'], 'canceled': papers[-1]['role'] == 'canceled', 'quiet': over,
@@ -742,6 +771,12 @@ def _contract(db, g, area, shops, clear, today):
     return _row_id(db, 'c', g, tail, area), kind, {k: v for k, v in row.items() if v not in (None, [], {}, False)}
 
 
+def _misnamed(g):
+    """The papers of a line that were named (names.py) while they were on a line of another company."""
+    called = {p['supplier'] for p in g.papers if p.get('supplier')}
+    return {p['id'] for p in g.papers if called and p.get('asked') and not any(alike.same_name(p['asked'], n) for n in called)}
+
+
 TELLS = ('period', 'next', 'renews', 'trial', 'ends', 'term_months', 'term_days', 'notice_by', 'notice_months', 'notice_days', 'new_price', 'settlement', 'advance', 'usage', 'meter', 'contract')
 OF_CONTRACT = {'choice', 'plan', 'period', 'price', 'next', 'ends', 'notice_by', 'hide_subs'}  # what the owner says only of one
 STEADY = 3  # payments at a regular pace that prove it repeats, whatever they come to; two do when they are the same amount
@@ -750,6 +785,8 @@ STEADY = 3  # payments at a regular pace that prove it repeats, whatever they co
 def _repeats(papers, row):
     """Whether something proves that it is paid again and again: a message says so, or the payments come at a regular pace. Else it was
     bought once, however the reader called it."""
+    if any(p.get('bill') for p in papers) or all(p.get('site') in admin_papers.PAYERS and alike.own_site(p['site'], p.get('supplier')) for p in papers):
+        return False  # paid by law, or what a payment service kept of the payments it handled (names.py): a bill
     charges = row.get('charges', ())
     if _pace(charges) and (len(charges) >= STEADY or charges[-1]['total'] == charges[-2]['total']):
         return True
@@ -945,19 +982,25 @@ def passed(db, today):
                "JOIN admin_papers p ON p.event_id=u.event_id JOIN admin_refs r ON r.paper_id=p.id WHERE c.next_on<? AND r.ref_key GLOB 's:*'", (today,))
 
 
+WAITING = ("SELECT s.name FROM admin_state s WHERE s.name>='again:' AND s.name<'again;' ORDER BY EXISTS(SELECT 1 FROM admin_refs r JOIN admin_papers p ON p.id=r.paper_id "
+           "JOIN admin_uses u ON u.event_id=p.event_id JOIN admin_contracts c ON c.id=u.row_id WHERE r.ref_key=substr(s.name,7) AND c.kind<>'document') DESC,s.name LIMIT ?")
+
+
 def settle(store, accounts, today, limit=TOUCHED, names=None):
     """Work out again what new, changed and gone papers touch ('again:' in admin_state). The working out holds no write
     lock; only the rows that came out different are written, PUBLISH at a time, and only while nothing changed since it
-    was read. names: only these of them. Returns how many suppliers and parcels it did; none waiting, or something changed
-    meanwhile: 0."""
+    was read. names: only these of them. Those of subscriptions come first, and every supplier and parcel that is whole with the papers
+    read is done with them: a portal ties many together, and they are never worked out twice. Returns how many it did; none waiting,
+    or something changed meanwhile: 0."""
     with store.connect() as db:
         change = admin_papers.state(db, 'change')
-        names = [r[0] for r in (db.execute("SELECT name FROM admin_state WHERE name>='again:' AND name<'again;' ORDER BY name LIMIT ?", (limit,)) if names is None else
+        names = [r[0] for r in (db.execute(WAITING, (limit,)) if names is None else
                                 db.execute('SELECT name FROM admin_state WHERE name IN (SELECT value FROM json_each(?))', (json.dumps(names),)))]
         if not names:
             return 0
-        rows, moved, events = _worked_out(db, [n[len('again:'):] for n in names], admin_papers.areas(accounts), today)
+        rows, moved, events, whole, wrong = _worked_out(db, [n[len('again:'):] for n in names], admin_papers.areas(accounts), today)
         writes, stale = _differences(db, rows, events)
+    names = sorted({*names, *('again:' + ref for ref in whole)})
     while True:
         part, writes = writes[:PUBLISH], writes[PUBLISH:]
         with store.connect() as db:
@@ -971,24 +1014,35 @@ def settle(store, accounts, today, limit=TOUCHED, names=None):
                     db.execute('DELETE FROM admin_uses WHERE row_id=?', (old,))  # its row goes with them (admin_use_gone)
                 db.executemany('UPDATE admin_said SET row_id=? WHERE id=?', moved)
                 db.execute('DELETE FROM admin_state WHERE name IN (SELECT value FROM json_each(?))', (json.dumps(names),))
+                if wrong:  # and asked again (names.py)
+                    admin_papers.unname(db, wrong)
+                if not left(db):
+                    admin_papers.forget(db, admin_papers.SORTING)
                 return len(names)
 
 
+def left(db):
+    """Whether something still waits to be worked out."""
+    return bool(db.execute("SELECT 1 FROM admin_state WHERE name>='again:' AND name<'again;' LIMIT 1").fetchone())
+
+
 def _worked_out(db, refs, areas, today):
-    """(the rows of the papers these touch, the corrections that found their row under another id, the messages read)."""
-    found = _papers(db, refs)
+    """(the rows of the papers these touch, the corrections that found their row under another id, the messages read, the refs that are whole, the
+    papers whose name was given to another company's line)."""
+    found, whole = _papers(db, refs)
     every = [p for p in found if not p.get('off')]  # what turned out to be spam, or no voucher
     said, rows = _said(db, found), []
     apart, links = {c['event_id'] for c in said if c['what_kind'] == 'apart'}, same.links(db)
     along = [(c['event_id'], c['said'].get('event')) for c in said if c['what_kind'] == 'with']
     called = same.called(db, [m for *_, m in links if m], {p['event'] for p in every})
-    parts = {}
+    parts, wrong = {}, set()
     for p in every:
         parts.setdefault(areas.get(p['account'], p['account']), []).append(p)
     for area, papers in sorted(parts.items()):  # Personal and a company's, or two companies', never meet
         shops, clear, wrote = _shops(papers), _clear(papers), _wrote(papers)
         groups, once = _odd(_group_contracts([p for p in papers if p['about'] not in ('purchase', 'document')], apart, along))
         for g in groups:
+            wrong |= _misnamed(g)
             row_id, kind, row = _contract(db, g, area, shops, clear, today)
             events = {p['event'] for p in g.papers}
             if _repeats(g.papers, row) or any(c['what_kind'] == 'set' and c['event_id'] in events and OF_CONTRACT & c['said'].keys() for c in said):
@@ -1007,7 +1061,7 @@ def _worked_out(db, refs, areas, today):
             r['id'] += '+'
         seen.add(r['id'])
     moved = _put_right(rows, said)
-    return rows, moved, {p['event'] for p in found}
+    return rows, moved, {p['event'] for p in found}, whole, wrong
 
 
 def _differences(db, rows, events):

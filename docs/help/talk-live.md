@@ -104,6 +104,6 @@ On your own computer, your Machine needs one of these:
 - **The microphone couldn’t start**: another app may be using it. Close that app and try again.
 - **Talk live couldn’t start**: check your ChatGPT sign-in or OpenAI key and try again.
 - **Talk took too long to start**, or the AI on your Machine **isn’t answering**: try again in a minute.
-- **Talk ended by itself**: the voice service ended the call. You hear two short notes, and Talk says whether anything still goes out. Start again to go on.
+- **Talk ended by itself**: the voice service ended the call, which it sometimes does at harmless words. Usually Talk goes on after a moment at the same to-do, and a draft it was reading waits on your screen to send. When it can’t go on, you hear two short notes, and Talk says whether anything still goes out. Start again to go on.
 - **Talk live lost its connection**: start again. What was said stays in the chat.
 - It says it can't make out your words: check your microphone, or type in the chat.

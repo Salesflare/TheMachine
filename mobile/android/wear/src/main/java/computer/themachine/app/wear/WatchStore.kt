@@ -252,6 +252,7 @@ object WatchStore {
     fun setLiveTalkState(state: LiveTalkUiState) {
         if (state is LiveTalkUiState.Connecting && _liveTalkState.value !is LiveTalkUiState.Connecting) forgetTalk()
         _liveTalkState.value = state
+        if (!LiveTalkLogic.isActive(state)) _talkDraft.value = ""
         if (!talkOpen && !LiveTalkLogic.isActive(state)) forgetTalk()
     }
 
@@ -262,6 +263,15 @@ object WatchStore {
 
     fun setTalking(on: Boolean) {
         _talking.value = on
+    }
+
+    private val _talkDraft = MutableStateFlow("")
+
+    /** The to-do whose draft Talk wants on the screen now, for the owner to read and send; "" for none. */
+    val talkDraft: StateFlow<String> = _talkDraft.asStateFlow()
+
+    fun setTalkDraft(todoId: String) {
+        _talkDraft.value = todoId
     }
 
     fun setTypedNote(note: TypedNote?) {

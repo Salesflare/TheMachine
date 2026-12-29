@@ -139,11 +139,14 @@ def handing_off(db):
 
 def shown_sql(handing, prep='p', card='p.suggestion_id'):
     """shown_preparation's SQL, with jobs (handing_off) and without: a query that shows it is written for both."""
+    # What comes after a doc the app makes by itself is the same work going on (preparation_state.STEP_FIRST), not a run that is next up
+    run = (f"CASE WHEN {prep}.status='queued' AND {prep}.decision_id GLOB 'after:*' AND {prep}.attempts=0 AND {prep}.retry_at IS NULL "
+           f"THEN 'starting' ELSE {prep}.status END")
     if not handing:
-        return f'{prep}.status'
+        return run
     return (f"CASE WHEN {prep}.status='blocked' THEN coalesce((SELECT CASE WHEN coalesce(j.started_at,j.updated_at)<={prep}.updated_at THEN NULL "
             f"WHEN j.status IN ({','.join(repr(s) for s in ACTIVE)}) THEN '{WORKING}' WHEN j.status='result' THEN '{HANDED_BACK}' END "
-            f"FROM agent_jobs j WHERE j.suggestion_id={card} ORDER BY j.created_at DESC LIMIT 1),{prep}.status) ELSE {prep}.status END")
+            f"FROM agent_jobs j WHERE j.suggestion_id={card} ORDER BY j.created_at DESC LIMIT 1),{prep}.status) ELSE {run} END")
 
 
 def find(name, command=None):

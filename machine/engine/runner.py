@@ -400,6 +400,11 @@ class Runner:
         run = self.runs.get(job)
         return run.writing.draft(run) if run and not run.over.is_set() else ('', False)
 
+    def call_of(self, job):
+        """The Machine's own call this run's model is putting down right now, as far as it goes, for the line on its to-do."""
+        run = self.runs.get(job)
+        return run.writing.call() if run and not run.over.is_set() else None
+
     def found(self, job):
         """The run going under this id, taken up again when the app ended in the middle of it; else None."""
         with self.lock:

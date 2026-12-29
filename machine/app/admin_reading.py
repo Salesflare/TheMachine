@@ -19,6 +19,7 @@ BATCH = 500        # messages looked at in one go: the pages stay quick meanwhil
 BETWEEN = .4       # seconds between two of those
 WAIT = 5           # seconds at most until it looks again how things are
 GIVE_WAY = 120
+RESUME = 60        # seconds between two pieces of sorting
 NOTE = 15          # seconds between two updates of what the page says
 HOUR = 3600
 BUSY = ("SELECT EXISTS(SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') AND julianday(updated_at)>julianday('now','-10 minutes')) "
@@ -168,6 +169,22 @@ class AdminReadingApp:
 
     def admin_settle(self, today, seconds=5):
         """The rows a new paper or a change touched, worked out for `seconds` at most. One at a time: only this thread or admin_step does it."""
-        until = time.monotonic() + seconds
-        while (rows.settle(self.store, self.config.get('accounts') or [], today) or self.admin_same()) and time.monotonic() < until:
-            pass
+        began, done = time.monotonic(), 0
+        while (n := rows.settle(self.store, self.config.get('accounts') or [], today)) or self.admin_same():
+            done += n
+            if time.monotonic() - began > seconds:
+                break
+        with self.store.connect() as db:
+            self.admin_sorts = time.monotonic() if rows.left(db) else None
+        if self.admin_sorts or done > rows.TOUCHED:
+            LOG.info('admin sorted refs=%d ms=%d left=%s', done, 1000 * (time.monotonic() - began), bool(self.admin_sorts))
+
+    def admin_sort_on(self):
+        """Between two steps: what is still to be worked out, a short piece every RESUME seconds, giving way as the reading does. Never a call, so False."""
+        thread, since = getattr(self, '_admin_thread', None), self.__dict__.get('admin_sorts')
+        if since is None or time.monotonic() - since < RESUME or thread and thread.is_alive():
+            return False
+        self.admin_sort_busy = self.admin_gives_way(self.__dict__.get('admin_sort_busy'))
+        if self.admin_sort_busy is None or time.monotonic() - self.admin_sort_busy > GIVE_WAY:
+            self.admin_settle(local_day_text(now()))
+        return False

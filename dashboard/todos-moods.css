@@ -2,8 +2,8 @@
    (todos-at-work.css), beside the first line of the question or the reason. */
 /*@lazy*/
 .mood-on .card [data-mood]{display:block;position:relative;padding-left:20px}
-.mood-on .card [data-mood]::before,.mood-on .card .prep-main.mood-way.mood-way::before{content:'';position:absolute;left:-2px;top:calc(.5lh - 9px);width:18px;height:17px;background:url(brand/mood-s.webp) calc(var(--m,13)*-18px) 0/324px 17px no-repeat!important;animation:none!important}
-.mood-on .card .prep-main.mood-way.mood-way::before{top:calc(50% - 8.5px)}
+.mood-on .card [data-mood]::before,.mood-on :is(.card,.chat-prep) .prep-main.mood-way.mood-way::before{content:'';position:absolute;left:-2px;top:calc(.5lh - 9px);width:18px;height:17px;background:url(brand/mood-s.webp) calc(var(--m,13)*-18px) 0/324px 17px no-repeat!important;animation:none!important}
+.mood-on :is(.card,.chat-prep) .prep-main.mood-way.mood-way::before{top:calc(50% - 8.5px)}
 .mood-on .card [data-mood=sorry]{--m:17}
 /* While a change to it is worked on, only that line has him */
 .mood-on .card:has(.redo-box) [data-mood]:not(.redo-box *){padding-left:0}.mood-on .card:has(.redo-box) [data-mood]:not(.redo-box *)::before{content:none}

@@ -123,8 +123,20 @@ provider. The page sends `session.close` at the end.
 **When the backend gives no answer** (`response.failed`: its limit, or it is down) the voice says to ask again in a minute
 (`gptFailed`), instead of a silence. A clear yes is judged by the Machine without the backend, so then only its own words are said.
 
-**When the service ends the call** (its content filter does that at some words) two falling notes sound, and the page says that nothing new was sent or done,
-or, when something was approved and its outcome isn't known, "I don’t know yet whether it went out. The to-do shows it." (`talkCut`, `talkUnknown`; also when the connection is lost). In the background that waits for them.
+**When the service ends the call** (its content filter does that at some words, and now and then at harmless ones) the talk goes on by itself in a
+new session on the same microphone (`gptAgain`), at most three times in a talk, with the minutes counted on:
+
+- It goes back to the same to-do. When a draft was being read or a question was open, that draft and its button are on the screen
+  and the voice says so in its own words (`gpt_live.NOTES`, `back_screen`). The same text is never read again in that talk
+  (`Talk.carry`): one heard whole before the cut only gets its question, any other waits on the screen.
+- A yes given before or during the cut sends nothing. After it only the button does, or a yes to a question asked in the new session.
+- Approved before the cut, and its outcome not known yet: "Talk ended by itself. I don’t know yet whether it went out. The to-do shows it.", and it
+  is followed on, as always.
+- The watch keeps its Talk screen and the words on it, with **Reconnecting…** (`again` with the state). That draft's own page opens there, with its
+  Send that waits until it was read, and back leads to Talk (`screen`, only to a watch whose start says it can; for an older one the voice
+  says the draft is in the to-do).
+- After the third, or when no new session can start, two falling notes sound, and the page says that nothing new was sent or done, or that sentence
+  (`talkCut`, `talkUnknown`; also when the connection is lost). In the background that waits for them.
 
 **Past midnight.** The session was told the day it began. The first tool call with a day in it after that is given the new date and done again (`TALK_DAYS`).
 
@@ -162,7 +174,9 @@ pause. The voice's instructions say nothing about news: told to mention what cam
 
 **In the log**, `talk live to the voice:` lists what the page sent it: seconds into the conversation, the kind (`new`, `text`,
 `question`, a tool's name for its answer) and the to-do's ID. Never the words. It goes along with `talk_alive`, every 10
-seconds and at the end.
+seconds and at the end. A talk its service cut off ends with `cut=` and the kind of what was sent last, then the close reason, the error code
+and the filters the service named in its error or in `session.closed` (`cut=question reason=content code=content_filter filter=jailbreak`; only words from
+a fixed list, else `other`: `gpt_live.cut_log`). The one after it starts with `after=cut`.
 
 **Taking turns is the model's.** GPT-Live hears the owner while it talks, and decides itself when to start, wait and stop.
 The page never lowers, mutes or holds back its sound. What we give it is OpenAI's own wording for interruptions and patience,

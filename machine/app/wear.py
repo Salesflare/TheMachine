@@ -46,6 +46,7 @@ import wave
 from concurrent.futures import Future
 
 from machine.agents import jobs as agent_jobs
+from machine.runs import preparation_state
 import i18n
 import next_actions
 from machine import locale_prefs
@@ -225,8 +226,8 @@ def _working(db, current):
     (or the Claude Code or Codex job that took over) started within WORKING_FOR. One that still waits to start, is stuck
     or hangs doesn't count."""
     since = dt.datetime.fromisoformat(current) - WORKING_FOR
-    runs = db.execute("SELECT p.suggestion_id,p.started_at FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id "
-                      f"WHERE p.status IN ('starting','running') AND s.status IN {todo_states.sql(todo_states.PREPARING)}").fetchall()
+    runs = db.execute("SELECT p.suggestion_id,coalesce(p.started_at,p.created_at) FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id "
+                      f"WHERE (p.status IN ('starting','running') OR {preparation_state.STEP_FIRST}) AND s.status IN {todo_states.sql(todo_states.PREPARING)}").fetchall()
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_jobs'").fetchone():
         runs += db.execute("SELECT j.suggestion_id,coalesce(j.started_at,j.created_at) FROM agent_jobs j JOIN suggestions s ON s.id=j.suggestion_id "
                            f"WHERE j.status='running' AND s.status IN {todo_states.sql(todo_states.PREPARING)}").fetchall()

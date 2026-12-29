@@ -46,6 +46,9 @@ class WearTalkSessionLogic(
 
         /** Typed words the voice didn't get: "aloud" (a question waits for a spoken yes) or "gone". */
         fun onTyped(how: String) {}
+
+        /** A draft of this to-do waits for the owner's OK: the watch opens its page. */
+        fun onScreen(todoId: String) {}
         fun onEnded(reason: String, message: String)
         fun onError(message: String)
     }
@@ -62,6 +65,9 @@ class WearTalkSessionLogic(
 
         /** Said before [start]: the watch shows both sides' words. */
         fun wantWords() {}
+
+        /** Said before [start]: the watch can open a draft's page when asked to. */
+        fun opensDrafts() {}
 
         /** What the owner typed on the watch, for the voice to answer. */
         fun typed(text: String) {}
@@ -170,6 +176,10 @@ class WearTalkSessionLogic(
             sendJson(mapOf("op" to "typed", "how" to how))
         }
 
+        override fun onScreen(todoId: String) {
+            if (WearTalkProtocol.TODO_ID.matches(todoId)) sendJson(mapOf("op" to "screen", "todo_id" to todoId))
+        }
+
         override fun onClearAudio() {
             sender.clear()
             write { WearTalkProtocol.writeFrame(it, WearTalkProtocol.TYPE_CLEAR_AUDIO, seqOut.getAndIncrement(), nowTs()) }
@@ -226,6 +236,7 @@ class WearTalkSessionLogic(
                 .orEmpty()
 
             if (startMsg["words"] == true) host.wantWords()
+            if (startMsg["screen"] == true) host.opensDrafts()
             words.grows = startMsg["grows"] == true
             if (startMsg["confirms"] == true) watchReads = startMsg["small"] == true
             agree()

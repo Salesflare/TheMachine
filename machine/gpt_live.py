@@ -233,7 +233,7 @@ def pieces(text, size=PIECE):
 
 def readout(asked):
     """What the voice is given, in order: each draft that has a text, whole and word for word, then the question."""
-    mark = lambda text: '<say>%s</say>' % re.sub(r'</?say>', '', text)  # noqa: E731
+    mark = lambda text: '<say>%s</say>' % re.sub(r'</?say>|\*\*(?=\S)|(?<=\S)\*\*', '', text)  # noqa: E731  (no bold marks: nothing to say)
     out = []
     for draft in [asked['draft']] if asked.get('draft') else asked.get('drafts') or []:
         if not draft.get('text'):
@@ -295,15 +295,64 @@ def answered(out):
 
 # What the page tells the voice between turns: plain words to pass on, since they are said, not followed. Each goes once, at a
 # pause (talkTellNext), so the voice's own instructions say nothing about news: told to mention what came in, it once made some up.
-SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'tell', 'text', 'question', 'close', 'failed', 'typed')
+SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'tell', 'text', 'question', 'close', 'failed', 'typed', 'back')
+BACK = 'The call dropped for a moment and is on again.'
 NOTES = {'next': ' Then go on with the next one: it is open already.', 'queued': talk_live.QUEUED_NOTE, 'failed': 'That didn’t work just now. Please ask again in a minute.', 'again': 'Ask them to say that again, in a few words.', 'done': 'About "{title}": {answer}',
          'stopped': 'The work on "{title}" stopped before there was an answer to: {request}. It can be asked again.',
          'new': 'A new to-do just came in: "{title}", from {from}. They can hear it if they want.',
          'ready': 'The to-do "{title}", from {from}, is ready now. They can hear it if they want.',
          'sent': 'It was sent, at {at}.', 'did': 'It went through, at {at}.', 'not_sent': 'It didn’t go out ({what}): {why} The to-do shows it.',
+         # The service's filter ended the call and the page has a new one (gptAgain)
+         'back': BACK + ' They were at the to-do "{title}". Say in a few words that you are back, and ask what you can do.',
+         'back_screen': BACK + ' What waits for their OK in "{title}" is on the screen, with its button. Say so in one short sentence of your own, and ask them to press it there. Don’t read or sum up what it says.',
+         'back_todo': BACK + ' What waits for their OK is in the to-do "{title}", with its button. Say so in one short sentence of your own, and ask them to press it there. Don’t read or sum up what it says.',
+         'back_unknown': BACK + ' They had approved something in "{title}", and it isn’t known yet whether it went out: the to-do shows it. Say that in one short sentence, and never offer to send it again.',
          'over': 'The owner spoke meanwhile, so nothing was read or asked. Go by what they said last.'}
 ASK_NOTE = 'It is being worked on. Say so in a few words. The answer reaches the owner by itself; nothing goes to anyone without their yes.'
 
+
+
+# Why the service cut a talk off, as its error event and session.closed say it: only these words reach the log
+CUT_REASONS = ('content', 'close_requested', 'expired', 'remote_hangup', 'connection_lost')
+CUT_CODES = ('content_filter', 'content_policy_violation', 'ResponsibleAIPolicyViolation', 'moderation_blocked', 'context_injection_incomplete', 'server_error')
+CUT_FILTERS = {re.sub(r'[^a-z]', '', x): x for x in ('jailbreak', 'indirect_attack', 'hate', 'sexual', 'violence', 'self_harm', 'profanity', 'custom_blocklists',
+                                                    'protected_material_text', 'protected_material_code')}
+
+
+def cut_log(kind, events=None):
+    """A talk its service cut off, for the log: the kind of what the voice was sent last, the close reason, the error codes and the
+    filters named in the service's own answer ('question reason=content code=content_filter filter=jailbreak'). Only words
+    known here, else 'other', whatever the page passes; '' when it wasn't cut."""
+    if not kind:
+        return ''
+    known = {*SENT_KINDS, 'none', *(tool['name'] for tool in talk_live.TOOLS + talk_live.MAIN_TOOLS)}
+    word = lambda x, words: x if isinstance(x, str) and x in words else 'other'  # noqa: E731
+    found, left = {'reason': [], 'code': [], 'filter': []}, 400
+
+    def look(value, depth=0):
+        nonlocal left
+        left -= 1
+        if depth > 8 or left < 0:
+            return
+        if isinstance(value, list):
+            for one in value[:50]:
+                look(one, depth + 1)
+        if not isinstance(value, dict):
+            return
+        for key, one in list(value.items())[:50]:
+            name = CUT_FILTERS.get(re.sub(r'[^a-z]', '', str(key).lower()))
+            if key == 'code' and one:
+                found['code'].append(word(one, CUT_CODES))
+            elif key == 'reason' and one:
+                found['reason'].append(word(one, CUT_REASONS))
+            elif isinstance(one, dict) and one.get('filtered') is True:   # {'jailbreak': {'filtered': true, 'detected': true}}
+                found['filter'].append(name or 'other')
+            elif isinstance(one, str) and (named := CUT_FILTERS.get(re.sub(r'[^a-z]', '', one.lower()[:40]))):   # {'category': 'jailbreak'}
+                found['filter'].append(named)
+            else:
+                look(one, depth + 1)
+    look(events)
+    return ' '.join([word(kind, known), *('%s=%s' % (k, ','.join(dict.fromkeys(v))) for k, v in found.items() if v)])
 
 
 def sent_log(entries):

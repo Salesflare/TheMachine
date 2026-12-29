@@ -106,7 +106,7 @@ class StuckThenHandedOff(unittest.TestCase):
     def test_a_machine_without_handing_off_reads_its_runs_as_they_are(self):
         with self.store.connect() as db:
             db.execute('DROP TABLE agent_jobs')
-            self.assertEqual(agent_jobs.shown_preparation(db), 'p.status')
+            self.assertNotIn('agent_jobs', agent_jobs.shown_preparation(db))
         self.assertEqual(self.card()['preparation_status'], 'blocked')
 
 

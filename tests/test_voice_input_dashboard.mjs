@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {dashboardPage} from './dashboard-page.mjs';
+import {brandFile,dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Voice input (machine/voice/voice_input.py): the mic in the to-do chat's box, New to-do and Help. Tap to talk and tap Done, or hold
@@ -37,7 +37,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   res.end(JSON.stringify(r.action==='card_chat'?{session:true,status:'done',active:false,cursor:'k',items:[{kind:'reply',text:'Lotte asked when the order can be picked up. Want me to answer her?',at:Date.now()-60000}]}:{}));return}
  // brand/avatar.png is the app icon, as assistant.py serves it
  if(/^\/brand\/voices\/[a-z]+\.mp3$/.test(url.pathname)){fetched.push(url.pathname);try{res.setHeader('Content-Type','audio/mpeg');res.end(await readFile(new URL('..'+url.pathname,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
- if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(new URL('..'+(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname),import.meta.url));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
+ if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(brandFile(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.statusCode=200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const SHOTS=process.env.SHOT_DIR;
@@ -70,6 +70,19 @@ try{
   await page.goto(base+'#chat='+id);await page.locator('#chat-input').waitFor();await page.waitForTimeout(600);
   const tag=`${w}-${scheme}`,shot=async n=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n}-${tag}.png`})};
   const box='.chat-compose .chat-box',mic=box+' [data-mic]';
+  // Everything in the bar stands on one center line, as it is drawn: a copy of the bar that stands still, with an H for its words
+  const level=async at=>{const parts=await page.evaluate(sel=>{const bar=document.querySelector(sel+' .mic-bar'),c=bar.cloneNode(true);c.id='level';c.style.zIndex=9;c.style.background='#fff';bar.after(c);
+    const style=document.createElement('style');style.id='level-css';style.textContent='#level *{animation:none!important;color:#000!important}#level .mic-prog{display:none}#level .mic-wave i{background:#000;opacity:1}#level .mic-spin{border-color:#000!important}#level .mic-done,#level .mic-retry{background:none!important;border-color:transparent!important;opacity:1!important}';document.head.append(style);
+    for(const n of c.querySelectorAll('.mic-time,.mic-hint'))if(n.textContent)n.textContent='H';
+    const box=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}},b=box(c),out={};
+    for(const [k,q] of [['x','.mic-x svg'],['done','.mic-done svg'],['dot','.mic-dot'],['spin','.mic-spin'],['wave','.mic-wave'],['time','.mic-time'],['hint','.mic-hint']]){const n=c.querySelector(q);if(n?.checkVisibility()&&(n.textContent||!['time','hint'].includes(k))){const r=box(n);out[k]={x:r.x,width:r.width,y:b.y+3,height:b.height-6}}}
+    return {mid:b.y+b.height/2,out}},box);const r={};
+   for(const [k,clip] of Object.entries(parts.out)){const png=(await page.screenshot({clip,scale:'device'})).toString('base64');
+    const ink=await page.evaluate(async png=>{const i=new Image;i.src='data:image/png;base64,'+png;await i.decode();const c=new OffscreenCanvas(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);const d=x.getImageData(0,0,i.width,i.height).data,rows=[];
+     for(let y=0;y<i.height;y++)for(let q=0;q<i.width;q++){const o=(y*i.width+q)*4;if(d[o]+d[o+1]+d[o+2]<540){rows.push(y);break}}return (rows[0]+rows.at(-1)+1)/2/i.height},png);
+    r[k]=+(clip.y+ink*clip.height-parts.mid).toFixed(2)}
+   await page.evaluate(()=>{document.querySelector('#level').remove();document.querySelector('#level-css').remove()});console.log(tag,at,JSON.stringify(r));
+   assert.ok(Object.values(r).every(y=>Math.abs(y)<=.5)&&Object.keys(r).length,`${tag} ${at}: ${JSON.stringify(r)}`)};
   const tap=sel=>phone?page.locator(sel).tap():page.locator(sel).click();
   const sent=()=>actions.filter(a=>a.action==='decide'||a.action==='card_chat_send').length;
   // Idle: the mic sits next to Send, the same size, inside the box
@@ -78,9 +91,10 @@ try{
   await shot('1-idle');
 
   // Tap: it records, with a clock and Done; Cancel throws it away and nothing goes to the Machine
+  await page.evaluate(sel=>{const box=document.querySelector(sel);window.__v={box,input:'chat-input',chat:chatId,state:'start',levels:Array(18).fill(0),secs:0};mic=window.__v;micPaint(mic)},box);await level('starting');await shot('1b-starting');await page.evaluate(()=>micCancel());
   await page.locator('#chat-input').fill('Sure.');actions.length=0;
   await tap(mic);await page.waitForSelector(box+'.mic-on .mic-time');await page.waitForTimeout(1300);
-  assert.match(await page.locator(box+' .mic-time').textContent(),/^0:0[1-9]$/,'the clock runs');
+  assert.match(await page.locator(box+' .mic-time').textContent(),/^0:0[1-9]$/,'the clock runs');await level('recording');
   assert.ok(await page.locator(box+' [data-mic-stop]').isEnabled(),'Done is there');
   await shot('2-recording');
   await tap(box+' [data-mic-cancel]');await page.waitForSelector(box+':not(.mic-on)');
@@ -91,7 +105,7 @@ try{
   let release;hold=new Promise(r=>release=r);
   await tap(mic);await page.waitForSelector(box+' .mic-time');await page.waitForTimeout(700);await tap(box+' [data-mic-stop]');
   await page.waitForFunction(()=>document.querySelector('.chat-compose .mic-hint')?.textContent==='Writing it down…');
-  await shot('3-transcribing');release();hold=null;
+  await shot('3-transcribing');await level('writing');release();hold=null;
   await page.waitForFunction(()=>!document.querySelector('.chat-compose .mic-bar'));
   assert.equal(await page.locator('#chat-input').inputValue(),'Sure. '+said,'the text lands after what was typed');
   assert.ok(await page.locator('[data-chat-send]').isEnabled(),'Send is ready for the owner to press');
@@ -142,7 +156,7 @@ try{
    assert.ok(actions.some(a=>a.action==='voice_prepare'),'the first tap asks the Machine to get ready');
    local={state:'preparing',step:'model',done:42,total:100};
    await page.waitForFunction(()=>document.querySelector('.chat-compose .mic-hint')?.textContent==='Getting voice ready… 42%');
-   await shot('4-getting-ready');
+   await shot('4-getting-ready');await level('getting ready');
    local={state:'ready'};
    await page.waitForFunction(()=>document.querySelector('#chat-input').value.length>0,null,{timeout:8000});
    assert.equal(await page.locator('#chat-input').inputValue(),said,'then it writes it');
@@ -154,7 +168,7 @@ try{
    await page.waitForFunction(()=>/Kept until you’re back online/.test(document.querySelector('.chat-compose .mic-hint')?.textContent||''));
    await page.waitForSelector('#chat-offline:not([hidden]) [data-net-retry]');
    assert.ok(await page.locator('#chat-offline [data-net-retry]').isVisible(),'the offline bar shows in the chat');
-   await shot('5-offline');
+   await shot('5-offline');await level('offline');
    // The Machine answers from the tap on, not before: the app's own retry would otherwise take the bar away first
    const back=page.waitForEvent('console',m=>m.text()==='try now').then(()=>{down=false});
    await page.evaluate(()=>document.querySelector('#chat-offline [data-net-retry]').addEventListener('click',()=>console.log('try now'),{once:true}));
@@ -166,7 +180,7 @@ try{
    await page.locator('#chat-input').fill('');
    for(const [mode,text] of [['denied',/microphone is blocked/],['none',/No microphone found/]]){
     await page.evaluate(m=>{window.__mic.mode=m;window.__mic.asked=0},mode);await tap(mic);await page.waitForSelector(box+' .mic-err');
-    assert.match(await page.locator(box+' .mic-err').textContent(),text);assert.equal(await page.evaluate(()=>window.__mic.asked),1,mode+' is asked once');
+    assert.match(await page.locator(box+' .mic-err').textContent(),text);await level(mode);assert.equal(await page.evaluate(()=>window.__mic.asked),1,mode+' is asked once');
     assert.ok(await page.evaluate(()=>{const b=document.querySelector('.chat-compose .mic-bar'),e=b.querySelector('.mic-err').getBoundingClientRect(),r=b.getBoundingClientRect();return e.top>=r.top&&e.bottom<=r.bottom}),'the whole message shows');if(mode==='denied')await shot('6-blocked');
     await tap(box+' [data-mic-cancel]');await page.waitForSelector(box+':not(.mic-on)')}
    // The first ask fails (right after the system's own question): asked once more, it records
@@ -198,7 +212,7 @@ try{
    // The 2-minute limit: the last 15 seconds count down, then it stops by itself and writes what it has
    await page.locator('#chat-input').fill('');
    await tap(mic);await page.waitForSelector(box+' .mic-time');await page.evaluate(()=>{window.__skew=110000});
-   await page.waitForFunction(()=>/left$/.test(document.querySelector('.chat-compose .mic-time')?.textContent||''));
+   await page.waitForFunction(()=>/left$/.test(document.querySelector('.chat-compose .mic-time')?.textContent||''));await level('near the limit');
    assert.ok(await page.locator(box+' .mic-live.near').count(),'the clock turns orange near the limit');
    await shot('7-near-limit');
    await page.evaluate(()=>{window.__skew=121000});

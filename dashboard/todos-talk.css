@@ -43,13 +43,15 @@
 @media(min-width:1024px){#talk-dock{left:calc(50% + var(--side-w,0px)/2)}}
 .side-talk[hidden]{display:none!important}
 @media (max-width:520px){.talk-hint{display:none}}
-.mic-x{display:grid;place-items:center;flex:none;width:34px;height:34px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--chat-quiet);font:400 24px/1 var(--sans);cursor:pointer}
+.mic-x{display:grid;place-items:center;flex:none;width:34px;height:34px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--chat-quiet);cursor:pointer}
 .mic-x:hover{color:var(--text);background:color-mix(in srgb,var(--text) 7%,transparent)}
 .mic-live{flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:var(--text);font:500 .95rem/1.3 var(--sans)}
-.mic-dot{flex:none;align-self:baseline;transform:translateY(calc(5px - .364em));width:10px;height:10px;border-radius:50%;background:#d93025;animation:mic-pulse 1.4s ease-in-out infinite}
-.mic-time{flex:none;align-self:baseline;min-width:2.4em;font-variant-numeric:tabular-nums}.mic-live.near .mic-time{color:var(--orange);font-weight:600}
+.mic-dot{flex:none;width:10px;height:10px;border-radius:50%;background:#d93025;animation:mic-pulse 1.4s ease-in-out infinite}
+/* The figures and words stand on the same center line as the dot, the wave and the buttons: their box is the height of a capital */
+.mic-time,.mic-hint{text-box:trim-both cap alphabetic;transform:translateY(-.02em)}
+.mic-time{flex:none;min-width:2.4em;font-variant-numeric:tabular-nums}.mic-live.near .mic-time{color:var(--orange);font-weight:600}
 .mic-wave{flex:none;display:flex;align-items:center;gap:2px;height:24px}.mic-wave i{display:block;width:3px;height:3px;border-radius:2px;background:var(--c-accent);opacity:.75}
-.mic-hint{min-width:0;overflow:hidden;color:var(--muted);font-weight:400;text-overflow:ellipsis;white-space:nowrap}
+.mic-hint{min-width:0;overflow-x:clip;color:var(--muted);font-weight:400;text-overflow:ellipsis;white-space:nowrap}
 .mic-spin{flex:none;width:16px;height:16px;margin-left:4px;border:2px solid color-mix(in srgb,var(--text) 18%,transparent);border-top-color:var(--c-accent);border-radius:50%;animation:spin .8s linear infinite}.mic-bar[data-k^="wait|"] .mic-spin{display:none}
 .mic-err{display:block;color:var(--orange);font-size:.86rem;font-weight:600;line-height:1.25;white-space:normal}
 .mic-retry{flex:none;width:auto;min-height:30px;margin:0;padding:4px 12px;border:1px solid var(--c-line-strong);border-radius:999px;background:none;box-shadow:none;color:var(--text);font:500 .84rem/1.2 var(--sans);white-space:nowrap;cursor:pointer}

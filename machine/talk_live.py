@@ -1399,6 +1399,7 @@ class Talk:
         self.open = {}      # talk ID -> {'suggestion_id', 'started', 'secret', 'offer_url', 'offer_headers', 'voice_session_id', 'via', 'offered', 'surface',
                             # 'held' (its helper, which keeps the session's Gateway connection)} (+ 'main' and 'focus' for the
                             # main conversation, whose suggestion_id is '')
+        self.cuts = {}      # talk ID -> what the last talk its service cut off had read out (carry)
         self.moved = set()  # talk IDs that ended because one started elsewhere: their page is told (alive)
         self.ready = (clock() - 1, {'ready': True, 'model': ''}) if could else None   # (good until, {'ready', 'model'}) from the Gateway's catalog
 
@@ -1695,7 +1696,10 @@ class Talk:
     def unheard(self, db, talk_id, sid, revision, digest_):
         """What the voice left out of this draft since it was handed over, in plain words (readback.missing): [] when
         it read all that matters. Drafts handed together (send all) are each checked on their own stretch of speech."""
-        found = self.get(talk_id)
+        return self.missed(db, talk_id, self.get(talk_id), sid, revision, digest_)
+
+    @staticmethod
+    def missed(db, talk_id, found, sid, revision, digest_):
         kept = found['read'].get((sid, revision))
         if not kept or kept['digest'] != digest_:
             return ['the draft']
@@ -1710,9 +1714,25 @@ class Talk:
         kept['done'] = not missing
         return missing
 
+    def carry(self, db, before, talk_id):
+        """The voice's service cut `before` off and this one goes on from there: what was read out whole there counts as heard, and
+        the draft it was at isn't read again (cut). No question comes along: a yes answers only one asked in this conversation."""
+        with self.lock:
+            old, found = self.cuts.pop(str(before or ''), None), self.open.get(talk_id)
+        if not old or not found or old['main'] != bool(found.get('main')):
+            return
+        for (sid, revision), kept in old['read'].items():
+            self.missed(db, before, old, sid, revision, kept['digest'])
+        last = max((k['at'] for k in old['read'].values()), default=0)
+        with self.lock:
+            found['read'] = {key: {**kept, 'cut': kept.get('cut') or kept['at'] == last} for key, kept in old['read'].items()}
+            found['for_screen'], found['picks'] = old.get('for_screen', ()), old.get('picks') or {}
+
     def on_screen(self, talk_id, sid, revision):
-        """Whether this draft was read out MISSES times without all that matters: it waits on the screen now."""
-        return bool((self.get(talk_id)['read'].get((sid, revision)) or {}).get('screen'))
+        """Why this draft isn't read out anymore and waits on the screen, '' when it can be: read MISSES times without all that
+        matters, or the service ended the talk at it (carry)."""
+        kept = self.get(talk_id)['read'].get((sid, revision)) or {}
+        return 'was read out twice without all of it' if kept.get('screen') else 'was being read out when the call dropped' if kept.get('cut') else ''
 
     def reading(self, talk_id, sid, revision, digest_, draft, at, order=0):
         """The voice was handed this draft to read out (Assistant.talk_spoken: who, the subject, the files and the
@@ -1850,18 +1870,21 @@ class Talk:
             return 'unclear', voice, ''
         return '', voice, last
 
-    def over(self, found, how='end'):
-        """In the log: that it ended, after how long, and how a watch talk's sound went as far as it was told (alive)."""
-        LOG.info('talk live %s via=%s surface=%s seconds=%d', how, found.get('via'), found.get('surface') or 'page', self.clock() - found['started'])
+    def over(self, found, how='end', cut=''):
+        """In the log: that it ended, after how long, at what the service's filter cut it off if it did, and how a watch talk's sound
+        went as far as it was told (alive)."""
+        LOG.info('talk live %s via=%s surface=%s seconds=%d%s', how, found.get('via'), found.get('surface') or 'page', self.clock() - found['started'],
+                 ' cut=' + cut if cut else '')
         self.sounded(found.get('sound'))
 
     def sounded(self, sound):
         if sound:
             LOG.info('talk wear audio %s', json.dumps(sound, separators=(',', ':'), sort_keys=True))
 
-    def end(self, talk_id, env, moved=False, closed=False, sound=None):
+    def end(self, talk_id, env, moved=False, closed=False, sound=None, cut=''):
         """closed: its session ended without the page, which wants to say why (gpt_live.Cloud.why). sound: a watch talk's
-        last numbers, also logged when its page ended it a moment before the phone app did."""
+        last numbers, also logged when its page ended it a moment before the phone app did. cut: the voice's service ended it (its
+        content filter), and what the page had sent the voice last and why (gpt_live.cut_log): for the log, and carry()."""
         why = None
         with self.lock:
             found = self.open.pop(str(talk_id or ''), None)
@@ -1874,7 +1897,10 @@ class Talk:
             if closed and talk_id in self.moved:   # the new one ended it a moment before its page heard
                 why = MOVED
         else:
-            self.over(found)
+            self.over(found, cut=cut)
+            if cut:
+                with self.lock:
+                    self.cuts = {talk_id: {k: found.get(k) for k in ('read', 'confirm', 'for_screen', 'picks') if k in found} | {'main': bool(found.get('main'))}}
             why = found['held'].why() if closed and hasattr(found['held'], 'why') else None
             found['held'].ask({'method': 'end', 'session_key': SESSION_PREFIX + (found['suggestion_id'] or 'main'),
                                'voice_session_id': found.get('voice_session_id')}, timeout=25)

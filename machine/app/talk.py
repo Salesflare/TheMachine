@@ -228,7 +228,7 @@ class TalkApp(TalkSteps):
             spoken = talk_live.spoken(language, voice_prefs['language'], locale_prefs.view().get('locale'), browser)
             surface = str(args.get('surface') or '')
             if args.get('old') is not True and (surface != 'wear' or self.talk_watch_live()) and gpt_live.ready(self.config) and self.talk_agreed(args):
-                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True, surface)
+                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True, surface, args.get('after'))
             started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'))
             LOG.info('talk live start via=%s main=%s surface=%s', started.get('via'), main, surface or 'page')
             view = self.talk_view()
@@ -259,7 +259,7 @@ class TalkApp(TalkSteps):
             # audio: the watch Talk's summary from the phone (sample rates, packet timing, buffer fill, underruns): numbers
             # under short names only, one line, so a crackle report can be read from the log
             return self.talk.end(args.get('id'), env, closed=args.get('closed') is True,
-                                 sound=talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None)
+                                 sound=talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None, cut=gpt_live.cut_log(args.get('cut'), args.get('why')))
         if name == 'talk_line':
             with self.store.connect() as db:
                 kept = self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True)
@@ -316,7 +316,7 @@ class TalkApp(TalkSteps):
         """The way this session goes: the control plane, which counts the month's minutes, or straight to the provider."""
         return gpt_live.Cloud(self.config, session, limit, args.get('agreed') is True, self.talk_kept) if gpt_live.hosted(self.config) else gpt_live.Direct(self.config, session)
 
-    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client, agreed=False, surface=''):
+    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client, agreed=False, surface='', after=None):
         """A conversation on GPT-Live (gpt_live.py): what the page needs of it. The voice's instructions and tools stay here,
         in the session this service makes when the page's offer comes (talk_offer)."""
         main = sid is None
@@ -328,7 +328,10 @@ class TalkApp(TalkSteps):
         session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, talk_live.MAIN_TOOLS if main else talk_live.TOOLS)
         started = self.talk.start(sid, env, voice, spoken, surface=surface, replace=replace, client=client,
                                   held=self.talk_held(session, limit, {'agreed': agreed}))
-        LOG.info('talk live start via=live main=%s surface=%s', main, surface or 'page')
+        if after:
+            with self.store.connect() as db:
+                self.talk.carry(db, after, started['id'])
+        LOG.info('talk live start via=live main=%s surface=%s%s', main, surface or 'page', ' after=cut' if after else '')
         return {**started, 'gpt': True, 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
                 **self.talk_after(),
                 'limit': limit, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
@@ -527,8 +530,8 @@ class TalkApp(TalkSteps):
                 return self.talk_only_read(action, 'It %s, so it is sent on the screen.' % long)
             return {'error': 'This %s %s. The owner reviews it on the screen.' % ('doc change' if action['kind'] == 'doc_write' else 'draft', long), 'on_screen': True,
                     'note': 'Say why in a sentence. read_draft gives you what it says.'}
-        if read and self.talk.on_screen(args.get('id'), sid, revision):
-            return {'error': 'This draft was read out twice without all of it. The owner reviews it on the screen.', 'on_screen': True}
+        if read and (why := self.talk.on_screen(args.get('id'), sid, revision)):
+            return {'error': 'This draft %s. The owner reviews it on the screen.' % why, 'on_screen': True}
         if read:
             self.talk.reading(args.get('id'), sid, revision, d, draft, at)
         message = action['kind'] in talk_live.SEND_KINDS
@@ -560,7 +563,7 @@ class TalkApp(TalkSteps):
             everyone, name = self.talk_who(action)
             draft = self.talk_reads(action, everyone)
             read = not self.talk_told(action) and not self.talk_seen(talk_id, sid, action['revision'], action)
-            if (long := self.talk_turned(action) or read and self.talk_too_long(action, draft)):
+            if (long := self.talk_turned(action) or read and (self.talk_too_long(action, draft) or self.talk.on_screen(talk_id, sid, action['revision']))):
                 blocked.append({'what': self.talk_phrase(action), 'why': long})
                 continue
             d = talk_live.digest(action)
@@ -596,7 +599,7 @@ class TalkApp(TalkSteps):
         for sid in ids:
             mine = self.talk_drafts(sid)
             read = len(mine) == 1 and not self.talk_seen(args.get('id'), sid, mine[0]['revision'], mine[0])
-            long = len(mine) == 1 and (self.talk_turned(mine[0]) or read and (self.talk_too_long(mine[0]) or self.talk.on_screen(args.get('id'), sid, mine[0]['revision']) and 'was read out twice without all of it'))
+            long = len(mine) == 1 and (self.talk_turned(mine[0]) or read and (self.talk_too_long(mine[0]) or self.talk.on_screen(args.get('id'), sid, mine[0]['revision'])))
             if len(mine) != 1 or long:
                 skipped.append({'id': sid, 'title': clamp(titles.get(sid) or '', 120),
                                 'why': 'more than one draft' if len(mine) > 1 else long or 'no draft ready to send by voice'})
