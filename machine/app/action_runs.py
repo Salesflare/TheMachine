@@ -137,7 +137,8 @@ def settle_doc_write(store, db, suggestion_id, job_id, action, url=None):
             return False
         return settle_sent(store, db, suggestion_id, job_id, next_actions.label(action), doc_writes.done(action))
     row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-    if not row or row['status'] != 'prepared':
+    waited = preparation_state.waits_on(db, suggestion_id) == job_id  # what comes after it is queued already (after_doc.goes_on)
+    if not row or row['status'] != ('accepted' if waited else 'prepared'):
         return False
     finished = {r[0] for r in db.execute("SELECT revision FROM action_jobs WHERE suggestion_id=? AND status IN ('sent','done')", (suggestion_id,))}
     if any(a['kind'] in next_actions.APPROVE_KINDS + next_actions.FINISH_KINDS and a['revision'] not in finished
@@ -153,6 +154,8 @@ def settle_doc_write(store, db, suggestion_id, job_id, action, url=None):
     db.execute('UPDATE suggestions SET body=?,outcome=NULL,early=0,undo_until=NULL WHERE id=?', (body, suggestion_id))
     todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'doc_then_next', at=stamp)
     store.queue_preparation(db, suggestion_id, 'after:' + job_id)
+    if waited and hasattr(db, 'queued_run'):
+        db.queued_run = True  # it can start now
     return True
 
 
@@ -207,7 +210,7 @@ class ActionRunsApp:
                 db.execute('BEGIN IMMEDIATE')
                 cancel_ai_sends(db, ai_access.stamp())
                 for candidate in db.execute("SELECT j.id,j.revision,j.suggestion_id,s.status,s.next_action FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.status IN ('queued','blocked')").fetchall():
-                    if not send_later.may_go(db,candidate['suggestion_id'],candidate['status']) or not next_actions.selected(candidate['next_action'],candidate['revision']):
+                    if not send_later.may_go(db,candidate['suggestion_id'],candidate['status'],candidate['id']) or not next_actions.selected(candidate['next_action'],candidate['revision']):
                         db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE id=?",(now(),candidate['id']))
             job=None
             stamp = now()
@@ -390,7 +393,7 @@ class ActionRunsApp:
             current=db.execute("SELECT j.status,s.status suggestion_status,s.next_action,s.account_ids,s.area FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.id=? AND j.approval_id=?",(job['id'],job['approval_id'])).fetchone()
             if not current or current['status']!='queued':return 'skipped'
             latest = next_actions.selected(current['next_action'], job['revision'])
-            if not send_later.may_go(db,job['suggestion_id'],current['suggestion_status']) or not latest:
+            if not send_later.may_go(db,job['suggestion_id'],current['suggestion_status'],job['id']) or not latest:
                 db.execute("UPDATE action_jobs SET status='cancelled' WHERE id=?",(job['id'],));return 'skipped'
             if approved:
                 connection = db.execute('SELECT * FROM ai_connections WHERE id=?', (job['source'][3:],)).fetchone()

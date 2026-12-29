@@ -53,7 +53,7 @@ To use it only for doing things, turn off **Read comments and shares** under **D
 
 Your Machine can write a new doc, or change a doc a to-do is about:
 
-- A new doc it makes right away when the to-do or a skill asks for one. It's private, in your own OneDrive or Google Drive. The to-do shows **Open the doc**. Sharing it or sending its link waits for your OK.
+- A new doc it makes right away when the to-do or a skill asks for one. It's private, in your own OneDrive or Google Drive. The to-do shows **Open the doc**. Sharing it or sending its link waits for your OK. When something is left after it, such as the reply with its link, the to-do keeps working until that is ready too.
 - A change to an existing doc it only prepares. Press **Review changes** to see each paragraph before and after, then **Save**. A change you ask for in the to-do's chat it makes right away.
 - It writes only into the doc as you saw it. If someone changed it in the meantime, nothing is written and the to-do says so. Ask for a new draft.
 - In Talk, it reads the whole change aloud and waits for a clear yes.

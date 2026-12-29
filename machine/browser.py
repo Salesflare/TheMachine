@@ -680,6 +680,7 @@ PREPARING_ACTIONS = {'events': 'Reading the messages', 'read_around': 'Reading t
                      'promise': 'Noting a promise', 'prepare': 'Saving the result', 'preparation_blocked': 'Noting what is needed'}
 PREPARING_MAIL = 'Reading the mail'
 PREPARING_DRAFT = 'Writing the draft'
+PREPARING_DOC = 'Writing the doc…'  # the app makes a new doc by itself, between two runs (after_doc.goes_on)
 PREPARING_PDF = 'Reading the PDF'
 PREPARING_START = 'Reading the messages'  # its start is being put together: the messages, notes and files that bear on it
 PREPARING_THINKING = 'Thinking'  # no step under way: the model is working out the next one, or writing
@@ -696,7 +697,7 @@ AT_WORK = {
                      'Reading the messages', 'Reading the attachment', 'Looking up people and projects', 'Looking for related to-dos',
                      'Reading earlier work on this to-do', 'Looking through the files', PREPARING_CALENDAR, PREPARING_MAIL, PREPARING_PDF), 'read'),
     **dict.fromkeys(('Writing notes', 'Searching the web', 'Working on the page', 'Noting something to remember', 'Noting a promise',
-                     'Saving the result', 'Noting what is needed', PREPARING_DRAFT), 'type')}
+                     'Saving the result', 'Noting what is needed', PREPARING_DRAFT, PREPARING_DOC), 'type')}
 
 
 def at_work(steps):

@@ -44,7 +44,7 @@ from machine.briefings import prep as meeting_prep
 from machine import action_basis, hand_back, new_post, todo_kinds
 from models import model_ready
 import next_actions
-from machine.store import calendar_steps, decision_rows, done_checks, message_view, outcomes, send_later
+from machine.store import after_doc, calendar_steps, decision_rows, done_checks, message_view, outcomes, send_later
 from machine.store.action_effects import ready_steps
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
@@ -615,7 +615,9 @@ class CardActionsApp:
             saved['done_now']=self.store.confirm_action(args['suggestion_id'],doable[0]['revision'],'asked:'+uuid.uuid4().hex,'assistant',basis=self.asked_basis(turn))
         if any(a['kind']=='doc_write' and a.get('op')=='create' for a in next_actions.actions(action)) and not saved.get('replayed'):
             # A new private doc in the owner's own Drive: made now, no OK needed (make_new_docs). Sharing it waits.
-            saved['doc_created']='being made now in the owner’s own Drive, private to them; the to-do shows its link' if self.store.make_new_docs(args['suggestion_id']) else 'waits for the owner'
+            made=self.store.make_new_docs(args['suggestion_id'])
+            after_doc.goes_on(self.store,args['suggestion_id'],made)
+            saved['doc_created']='being made now in the owner’s own Drive, private to them; the to-do shows its link' if made else 'waits for the owner'
         if any(a['kind']=='merge' for a in next_actions.actions(action)) and not saved.get('replayed'):
             # The service decides, never the agent: a small, tested fix to its own error merges by itself.
             why=self.store.auto_merge(args['suggestion_id'],self.config)

@@ -1117,6 +1117,8 @@ class ViewsStore(ConversationStore):
         for suggestion in cards:
             looks = timeutil.looked()
             job=found.get(suggestion['id'])
+            if job and job['status']=='starting' and getattr(self,'preparation_holds',{}).get(suggestion['id'],{}).get('why','after')!='after':
+                job['status']='queued'  # what comes after its doc waits for a place or the usage limit, and says so
             if job and job['job_id'] in checking and suggestion['status'] == 'prepared':  # its draft shows before Slack is read (draft_first.py)
                 suggestion['checking'] = i18n.t('Still checking Slack')
             if reply := replies.get(suggestion['id']):
@@ -1130,7 +1132,7 @@ class ViewsStore(ConversationStore):
             asks=bool(job) and job['status']=='blocked' and not job['error']
             wait=preparation_state.provider_wait_note(job['status'],job['error'],job['provider_wait']) if job else None
             if job: suggestion.update(preparation_status=job['status'],preparation_reason=job['reason'],preparation_error=job['error'],
-                                      preparation_details=job['details'],preparation_started_at=None if job['job_id'] in slack else job['started_at'],preparation_retried=job['auto_retries']>0,
+                                      preparation_details=job['details'],preparation_started_at=None if job['job_id'] in slack else preparation_state.chain_start(db,suggestion['id'],job['decision_id']) or job['started_at'],preparation_retried=job['auto_retries']>0,
                                       preparation_ran_long=job['status'] in ('queued','starting','running') and preparation_state.ran_long(db,job),
                                       preparation_questions=blocker_questions(job.get('questions')) if asks else [],
                                       preparation_no_questions=asks and job.get('questions')=='[]',

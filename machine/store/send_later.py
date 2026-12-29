@@ -23,7 +23,7 @@ import json
 import sqlite3
 import uuid
 
-from machine.runs import activity_log
+from machine.runs import activity_log, preparation_state
 from machine.sending import unclear_send
 from machine.people import follow_ups
 from machine import grant_history
@@ -102,9 +102,11 @@ def approved(db, suggestion_id):
         "SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending','uncertain')", (suggestion_id,)).fetchone())
 
 
-def may_go(db, suggestion_id, status):
+def may_go(db, suggestion_id, status, job_id=None):
     """Whether an approved message of a to-do in this status still goes: a ready one, or one that only sleeps because another
-    of its messages was scheduled."""
+    of its messages was scheduled. job_id: a new doc also goes while its to-do stays at work for it (after_doc.goes_on)."""
+    if status == todo_states.ACCEPTED and job_id:
+        return preparation_state.waits_on(db, suggestion_id) == job_id
     return status == todo_states.PREPARED or status == todo_states.SNOOZED and bool(waiting(db, suggestion_id))
 
 

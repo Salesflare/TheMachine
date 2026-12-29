@@ -28,7 +28,7 @@ from machine.runs import preparation_state
 from machine.runs.preparation_state import provider_wait_note
 from machine import action_basis, names as display_names, openclaw_off, openclaw_use
 from machine.app import draft_first
-from machine.browser import PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser, slack_step
+from machine.browser import PREPARING_DOC, PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser, slack_step
 from machine.cards import CHAT_HANDLE, blocker_questions
 from machine.delivery.push import NOTICE_DECISION
 from machine.chat import (
@@ -164,6 +164,9 @@ class CardChatApp:
                 step = {'title': PREPARING_DRAFT if self.one_turn_draft(job['job_id']) or job['job_id'] in self.change_turns else PREPARING_THINKING, 'at': None}
             elif writes and not waits:
                 step = {'title': PREPARING_DRAFT, 'at': None}
+        elif active:
+            with self.store.connect() as db:
+                step = {'title': PREPARING_DOC, 'at': None} if preparation_state.waits_on(db, suggestion_id) else None
         own_run = self.chat_own_run(suggestion_id, job, gateway_cursor, digest) if active and run_record.reads(self.config) else {}
         if 'cursor' in own_run:
             items = {'items': chat_items(own_run['messages'], owner, results), 'more': own_run['more']} if 'messages' in own_run else {'unchanged': True}
