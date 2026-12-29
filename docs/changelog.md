@@ -2,6 +2,67 @@
 
 What changed in The Machine, by week: new features, improvements and fixes in the app and on themachine.computer. Newest first. Site and hosted service changes have no public source link.
 
+## Week of December 28, 2026
+
+I keep your place in Telegram when a bot is replaced.
+
+**Highlights**
+
+- **Your Place Stays in Telegram.** I keep your place when a Telegram bot is replaced, so you can pick up where you left off. ([#3952](https://github.com/Salesflare/TheMachine/pull/3952))
+
+**Added**
+
+- Ask your connected AI an open question and it can pass it to The Machine, which answers with its sources ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/ai-connections.md))
+- When Gmail or another source needs you to sign in again, one message says so, and since when nothing new came in ([#3954](https://github.com/Salesflare/TheMachine/pull/3954), [Help](help/connections.md))
+- Slack threads show as threads, with the message they answer ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- On your own computer, up to 12 calendar changes from one to-do with one press ([#3949](https://github.com/Salesflare/TheMachine/pull/3949), [Help](help/google-calendar.md))
+- Connect your own OpenClaw to The Machine with one command ([#3949](https://github.com/Salesflare/TheMachine/pull/3949), [Help](help/ai-connections.md))
+- The watch shows a to-do's whole text, its main button and its chat ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+
+**Improved**
+
+- Search stays quick while you type on a busy Machine ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- Search by meaning is faster when you have years of messages ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Older messages come in faster for search by meaning ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- In your first week I look back at older email when the new mail held nothing for you ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Search finds words inside Japanese, Chinese and Thai messages ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- The weekly recap is one short message: how the week went, what needs you and what is next ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/weekly-recap.md))
+- Telegram answers questions from your messages, and counts your to-dos as the app does ([#3954](https://github.com/Salesflare/TheMachine/pull/3954), [Help](help/ask-in-chat.md))
+- The Telegram bot reads scans and whole tables in the files you send ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/ask-in-chat.md))
+- When your ChatGPT or Claude plan is at its limit, your work waits and goes on by itself ([#3949](https://github.com/Salesflare/TheMachine/pull/3949), [Help](help/model.md))
+- A scheduled message that couldn't be sent says so on its to-do ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Send again looks for the earlier try first, so nothing goes out twice ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Clicking through people and the Graph waits less while The Machine is saving ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Clearer texts in ten languages, in the app and its help pages ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Private matters are never kept in what it learns from your own mail ([#3954](https://github.com/Salesflare/TheMachine/pull/3954), [Help](help/history.md))
+- A LinkedIn sequence tries again after a failure, and a to-do says when it stops and why ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/linkedin.md))
+- Follow any number of Search Console sites, with domain properties marked ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/search-console.md))
+- Claude Opus 5.5 becomes Opus 5.6 by itself, when your plan or key has it ([#3954](https://github.com/Salesflare/TheMachine/pull/3954), [Help](help/model.md))
+- Trakkr connects by signing in, on any paid plan, without an API key ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/trakkr.md))
+- Signing in to a tool brings you back by itself, with no address to paste ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+
+**Fixed**
+
+- Reply all keeps everyone, also past 20 people ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- A to-do is no longer lost when the AI gets its date or teammate wrong ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Two different requests from the same person stay two to-dos ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- Several Slack direct messages in a row from the reply window stay in the conversation, no longer in a thread under an older message ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- A Slack message from the last week that is deleted there is deleted here too, with everything it said ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Connections no longer says a source is caught up when it needs you ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- Today is your own day everywhere, also when your Machine's server is in another time zone ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Days your calendar isn't read for yet are no longer called free ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Talk understands a spoken no in Korean, Chinese and Japanese ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- The Telegram bot loses no message when your Machine restarts ([#3949](https://github.com/Salesflare/TheMachine/pull/3949))
+- Telegram readers keep their place when a bot is replaced ([#3952](https://github.com/Salesflare/TheMachine/pull/3952))
+- A LinkedIn message is never sent twice after a crash, and your own pause stays ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- A briefing closes when you decline its meeting ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- A linked chat you put under Work is saved as Work ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- Keep private and Only you hold for everything a Work Fleet shares ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+
+### December 28, 2026
+
+Released in [release-20261228-2246](https://github.com/Salesflare/TheMachine/releases/tag/release-20261228-2246).
+
 ## Week of December 21, 2026
 
 Talk runs on GPT-Live, so you can cut in any time. Ask me what your accountant asked for: I know who that is.
@@ -193,220 +254,9 @@ Released in [release-20261222-2251](https://github.com/Salesflare/TheMachine/rel
 
 Released in [release-20261222-0545](https://github.com/Salesflare/TheMachine/releases/tag/release-20261222-0545).
 
-## Week of December 14, 2026
-
-Your to-dos show up inside ChatGPT and Claude. A holiday look brings snow and a Santa hat until January 4.
-
-**Highlights**
-
-- **Find me inside ChatGPT and Claude.** Ask either one what needs you today, and your to-dos show up right in the chat. Press Do it, mark one done or have a draft rewritten there. In ChatGPT you can press Send too, with Undo. ([#3206](https://github.com/Salesflare/TheMachine/pull/3206), [#3133](https://github.com/Salesflare/TheMachine/pull/3133), [#3139](https://github.com/Salesflare/TheMachine/pull/3139), [Help](help/ai-connections.md))
-- **I dressed up for the holidays.** Until January 4, snow falls on the dashboard and I wear a Santa hat. Not in the mood? Turn it off in Settings, This device. ([#3299](https://github.com/Salesflare/TheMachine/pull/3299), [Help](help/dashboard.md))
-- **Tell me what you’re working toward.** Give me a goal, or confirm one I found, and to-dos that help you get there show up sooner. ([#3208](https://github.com/Salesflare/TheMachine/pull/3208))
-- **I write my own meeting notes.** After a meeting with notes or a transcript I add notes of my own, with names corrected and facts checked against the files you shared. ([#3051](https://github.com/Salesflare/TheMachine/pull/3051), [Help](help/calendar.md))
-- **Take my skills with you.** Eight ready-made skills, like Never miss a follow-up, come with me in ChatGPT and Claude, and are on ClawHub for OpenClaw.
-
-**Also new.** A still wash of color sits behind the app, WhatsApp group replies can mention people, and LinkedIn invites and follow-ups go out as a sequence you approve first. The Machine is in Microsoft’s store for Edge add-ons too.
-
-**Added**
-
-- Your to-dos show as cards in Claude and ChatGPT, with Do it, done and undo right in the chat ([#3206](https://github.com/Salesflare/TheMachine/pull/3206), [Help](help/ai-connections.md))
-- A holiday look appears on the dashboard each year from December 14 through January 4 ([#3299](https://github.com/Salesflare/TheMachine/pull/3299))
-- Tell The Machine your goals, or confirm one it found, and to-dos that help show up sooner ([#3208](https://github.com/Salesflare/TheMachine/pull/3208))
-- The Machine adds meeting notes with corrected names and facts checked against shared files ([#3051](https://github.com/Salesflare/TheMachine/pull/3051))
-- In ChatGPT, a to-do card can send a ready email draft when you press Send, with Undo ([#3133](https://github.com/Salesflare/TheMachine/pull/3133))
-- In Claude and ChatGPT, a to-do card can rewrite a ready email draft without sending it ([#3139](https://github.com/Salesflare/TheMachine/pull/3139))
-- WhatsApp group replies let you mention members, and sending the message tags them ([#3304](https://github.com/Salesflare/TheMachine/pull/3304))
-- Set up LinkedIn invites and follow-ups as a sequence; nothing goes out before you approve it ([#3223](https://github.com/Salesflare/TheMachine/pull/3223), [Help](help/linkedin.md))
-- React to LinkedIn messages with an emoji, right from The Machine ([#3208](https://github.com/Salesflare/TheMachine/pull/3208), [Help](help/linkedin.md))
-- Some to-dos offer a second draft or suggested edits when they fit ([#2972](https://github.com/Salesflare/TheMachine/pull/2972))
-- Say “read me my brief” to your connected AI to hear your morning summary ([#3208](https://github.com/Salesflare/TheMachine/pull/3208), [Help](help/ai-connections.md))
-- Ask your connected AI what’s on your calendar and who you’re meeting ([#3208](https://github.com/Salesflare/TheMachine/pull/3208), [Help](help/ai-connections.md))
-- Eight ready-made skills, like Never miss a follow-up, come with The Machine in ChatGPT and are on ClawHub for OpenClaw
-- Try next: one feature that fits how you work, at most every three days, at the top of To-dos; off in Settings, General ([#3350](https://github.com/Salesflare/TheMachine/pull/3350))
-- Replies in Intercom can carry files, such as a PDF a customer asked for ([#3121](https://github.com/Salesflare/TheMachine/pull/3121))
-- Fireflies meeting notes and transcripts appear alongside other notes in Calendar ([#3052](https://github.com/Salesflare/TheMachine/pull/3052))
-- IMessage on a Mac can appear in your Inbox and to-dos, with replies after approval ([#3048](https://github.com/Salesflare/TheMachine/pull/3048))
-- Add The Machine to Le Chat from Settings, Apps ([#3372](https://github.com/Salesflare/TheMachine/pull/3372), [Help](help/mistral.md))
-- Save a screenshot or file as private background for a to-do ([#3321](https://github.com/Salesflare/TheMachine/pull/3321), [Help](help/ai-connections.md))
-- Go through adds Not needed, and keyboard controls work throughout ([#3142](https://github.com/Salesflare/TheMachine/pull/3142))
-- Delegate an outcome from a goal with “Take care of this” ([#3339](https://github.com/Salesflare/TheMachine/pull/3339))
-- Connected AIs can answer to-do questions and continue work on that same to-do ([#3316](https://github.com/Salesflare/TheMachine/pull/3316))
-- On a Machine we host, your plan and billing are in Settings, Account ([#3269](https://github.com/Salesflare/TheMachine/pull/3269))
-- On a Machine we host, export everything and manage how you sign in from Settings ([#3268](https://github.com/Salesflare/TheMachine/pull/3268))
-- On a Machine we host, see what a Fleet costs, start one or leave one in the Fleet tab ([#3267](https://github.com/Salesflare/TheMachine/pull/3267), [Help](help/fleet.md))
-- The Machine’s skills are in Claude’s directory as one plugin, for the Claude apps and Claude Code
-- The Machine for Edge is in Microsoft’s store for Edge add-ons ([Help](help/browser.md))
-- The Machine is in the integration directories of Notion and Shortcut
-- New models from your AI plan show up in the model picker by themselves ([#3247](https://github.com/Salesflare/TheMachine/pull/3247))
-- Ask your connected AI what’s connected, or for a link to add a source ([#3208](https://github.com/Salesflare/TheMachine/pull/3208), [Help](help/ai-connections.md))
-- Connected AIs can read your meeting notes with Messages on, add people and companies, and match how you write to someone ([#3135](https://github.com/Salesflare/TheMachine/pull/3135))
-- To-do cards in connected AI chats load reliably and keep their buttons working during updates ([#3206](https://github.com/Salesflare/TheMachine/pull/3206), [#3173](https://github.com/Salesflare/TheMachine/pull/3173))
-- A self-hosted Machine tells you when someone else gets a certificate for its address for AIs ([#3152](https://github.com/Salesflare/TheMachine/pull/3152))
-- The desktop app signs in automatically on the computer running your own Machine ([#3143](https://github.com/Salesflare/TheMachine/pull/3143))
-- A first install on your own computer opens your dashboard in the browser ([#3138](https://github.com/Salesflare/TheMachine/pull/3138))
-- An AI can approve access to a self-hosted Machine with a passkey, from any browser ([#3150](https://github.com/Salesflare/TheMachine/pull/3150))
-- The installer can use the Claude Code you're already signed in to set up your Machine ([#3097](https://github.com/Salesflare/TheMachine/pull/3097))
-- Pair a Machine on your own computer with your account from the terminal ([#3081](https://github.com/Salesflare/TheMachine/pull/3081))
-- A connected AI can see how far your Machine's first look has progressed and when to-dos should arrive ([#3066](https://github.com/Salesflare/TheMachine/pull/3066))
-- Machines can now be unpaired from the terminal ([#3104](https://github.com/Salesflare/TheMachine/pull/3104))
-- Some to-dos explain a choice and link to an earlier message or learned rule ([#2970](https://github.com/Salesflare/TheMachine/pull/2970))
-- To-dos show completion counts and leave the list more smoothly ([#2977](https://github.com/Salesflare/TheMachine/pull/2977))
-
-**Improved**
-
-- The dashboard has a still, colorful wash behind its pages, with clearer card edges and a stronger wash on phones ([#3285](https://github.com/Salesflare/TheMachine/pull/3285), [#3296](https://github.com/Salesflare/TheMachine/pull/3296))
-- The to-do list has fewer already answered chats, team requests, and unsolicited pitches ([#2985](https://github.com/Salesflare/TheMachine/pull/2985))
-- A payment, booking or event already done from another to-do shows Already done before you confirm it again ([#3337](https://github.com/Salesflare/TheMachine/pull/3337), [Help](help/do-it.md))
-- See when you already replied to the same email before you send another reply ([#3317](https://github.com/Salesflare/TheMachine/pull/3317), [Help](help/card-chat.md))
-- To-dos show what you act on and when they came in; the area is under Details, work in progress pulses gently, and long text ends in "…" instead of fading ([#3283](https://github.com/Salesflare/TheMachine/pull/3283), [Help](help/cards.md))
-- The dashboard refreshes faster, and to-dos prepare sooner when meaning search is slow ([#2973](https://github.com/Salesflare/TheMachine/pull/2973))
-- Your Machine prepares your highest-ranked to-dos first and gives work you ask for priority ([#2975](https://github.com/Salesflare/TheMachine/pull/2975))
-- LinkedIn and X replies from to-dos send faster ([#3038](https://github.com/Salesflare/TheMachine/pull/3038))
-- Take care of this follows a goal across enabled channels on the same side ([#3374](https://github.com/Salesflare/TheMachine/pull/3374), [#3378](https://github.com/Salesflare/TheMachine/pull/3378))
-- The top of To-dos is calmer, with each fact once and sections that line up ([#3095](https://github.com/Salesflare/TheMachine/pull/3095))
-- Project boards show booked calls, offer to merge duplicate projects, and keep tiles inside their lanes ([#3236](https://github.com/Salesflare/TheMachine/pull/3236))
-- Phone pages have consistent space below the top bar ([#3295](https://github.com/Salesflare/TheMachine/pull/3295))
-- To-do chat shows one clear progress indicator while a reply is running ([#3382](https://github.com/Salesflare/TheMachine/pull/3382))
-- Calendar, chat, and Talk headers now have a lighter, translucent look ([#3365](https://github.com/Salesflare/TheMachine/pull/3365))
-- Catch the Zzz has a night sky, glowing Z's and a result card, and fills a phone's screen ([#3306](https://github.com/Salesflare/TheMachine/pull/3306))
-- Robot mood illustrations have cleaner, sharper edges ([#3353](https://github.com/Salesflare/TheMachine/pull/3353))
-- The desktop box is more see-through over the system blur ([#3335](https://github.com/Salesflare/TheMachine/pull/3335), [#3293](https://github.com/Salesflare/TheMachine/pull/3293))
-- Learned skills have clearer names and more useful descriptions of when to use them ([#3338](https://github.com/Salesflare/TheMachine/pull/3338))
-- Connected AIs can decline suggestions, undo promise changes, and run prepared to-dos ([#3313](https://github.com/Salesflare/TheMachine/pull/3313))
-- Connected AIs keep the requested message in view and can page through long conversations ([#3318](https://github.com/Salesflare/TheMachine/pull/3318))
-- Routines notify you once about repeated setup failures and pause until setup returns ([#3322](https://github.com/Salesflare/TheMachine/pull/3322))
-- To-do chats show ended runs and their steps even when the Gateway is unavailable ([#3314](https://github.com/Salesflare/TheMachine/pull/3314))
-- Page-specific help opens in the Help panel, and the dashboard footer is gone ([#3308](https://github.com/Salesflare/TheMachine/pull/3308))
-- Skills moved from Settings to Learning ([#3300](https://github.com/Salesflare/TheMachine/pull/3300), [Help](help/skills.md))
-- Connected AI message search shows exact matches first and filters by account, participant and dates ([#3229](https://github.com/Salesflare/TheMachine/pull/3229), [Help](help/ai-connections.md))
-- Hosted Fleet settings now include security controls, recently removed members, and activity ([#3266](https://github.com/Salesflare/TheMachine/pull/3266))
-- WhatsApp and Signal group mentions show names instead of IDs ([#3298](https://github.com/Salesflare/TheMachine/pull/3298))
-- Linux desktop users can see when updates are ready, and .deb downloads are signed ([#3273](https://github.com/Salesflare/TheMachine/pull/3273))
-- Conversations can show messages from Android notifications while the full messages are still coming in ([#3178](https://github.com/Salesflare/TheMachine/pull/3178))
-- The Inbox's Snoozed, Done and All views moved into a ⋯ menu, so the view row fits on every screen ([#3136](https://github.com/Salesflare/TheMachine/pull/3136))
-- Finished reads from connectors your Machine built wait for their usual interval ([#3177](https://github.com/Salesflare/TheMachine/pull/3177))
-- LinkedIn sequences can create their own key, offer a message or invite step, and explain skipped steps ([#3131](https://github.com/Salesflare/TheMachine/pull/3131))
-- More than three extras over the to-dos fold into one row of names, with the rest under All ([#3140](https://github.com/Salesflare/TheMachine/pull/3140))
-- Dates next to snoozed conversations and to-dos read fully in your language ([#3141](https://github.com/Salesflare/TheMachine/pull/3141))
-- Without mail or a calendar, the top of To-dos and your connected AI say what to connect ([#3114](https://github.com/Salesflare/TheMachine/pull/3114))
-- A link to connect something opens that source's form, including on a Machine you run yourself ([#3083](https://github.com/Salesflare/TheMachine/pull/3083))
-- A connected AI's brief says who made each promise, you or the other person ([#3085](https://github.com/Salesflare/TheMachine/pull/3085))
-- A connected AI can see settled promises, plus the facts and summary on a person's page ([#3077](https://github.com/Salesflare/TheMachine/pull/3077))
-- Connected AIs go through your to-dos one by one, with each draft shown in full ([#3108](https://github.com/Salesflare/TheMachine/pull/3108))
-- Fast browser steps wait for pages to finish loading after a click, so slow pages take fewer steps ([#3071](https://github.com/Salesflare/TheMachine/pull/3071))
-- Fast browser steps can see options, buttons, and links whose names contain a colon ([#3106](https://github.com/Salesflare/TheMachine/pull/3106))
-- Fast browser steps no longer wait 8 seconds when a page redraws a control ([#3110](https://github.com/Salesflare/TheMachine/pull/3110))
-- LinkedIn sequences accept short first names like Alex for Alexander, and let you restart someone stopped for another name ([#3134](https://github.com/Salesflare/TheMachine/pull/3134))
-- LinkedIn sequence setup shows errors beside the fields that need attention and keeps its controls together ([#3096](https://github.com/Salesflare/TheMachine/pull/3096))
-- To-do cards keep their place, size, and draft while a change is being made ([#3128](https://github.com/Salesflare/TheMachine/pull/3128))
-- Open to-do groups no longer show an extra line or inset their cards ([#3132](https://github.com/Salesflare/TheMachine/pull/3132))
-- The top of To-dos uses a consistent text size and alignment ([#3054](https://github.com/Salesflare/TheMachine/pull/3054))
-- A connected AI's access choice carries over from the free trial without another confirmation ([#3064](https://github.com/Salesflare/TheMachine/pull/3064))
-- Slack and Zoom connect directly; Stripe offers updated options, and existing connections keep working ([#3033](https://github.com/Salesflare/TheMachine/pull/3033))
-- Self-hosted Machines update overnight on Macs and alert owners when updates fail or fall behind ([#2982](https://github.com/Salesflare/TheMachine/pull/2982))
-- Your Machine can find and build on conclusions from earlier AI work ([#2979](https://github.com/Salesflare/TheMachine/pull/2979))
-- Hosted setup offers included AI first, with personal plans available now or later ([#2995](https://github.com/Salesflare/TheMachine/pull/2995))
-- Hosted sign-up offers phone passkeys first and shows other options after cancellation ([#2994](https://github.com/Salesflare/TheMachine/pull/2994))
-- Daily to-do celebrations are easier to see, with distinct still pictures for reduced motion ([#3013](https://github.com/Salesflare/TheMachine/pull/3013))
-- The Machine for Chrome always blocks pages on your computer or home network ([#3030](https://github.com/Salesflare/TheMachine/pull/3030))
-- What's new highlights fewer needless to-dos and a clearer conversation history ([#3010](https://github.com/Salesflare/TheMachine/pull/3010))
-- To-do counters and activity details align more evenly at the top of the list ([#3012](https://github.com/Salesflare/TheMachine/pull/3012))
-
-**Fixed**
-
-- Sending a reply starts right away, even when the database is busy ([#3194](https://github.com/Salesflare/TheMachine/pull/3194))
-- To-dos that wait for a date come back on that date, and The Machine does the check it promised ([#3246](https://github.com/Salesflare/TheMachine/pull/3246))
-- Old emails you archive or move no longer turn into new to-dos ([#3275](https://github.com/Salesflare/TheMachine/pull/3275))
-- Replies stay visible when you reopen a conversation. The to-do shows that your reply was sent, then updates as soon as it knows whether anything is left to do ([#3241](https://github.com/Salesflare/TheMachine/pull/3241))
-- The first tap on Chat opens a to-do chat on phones ([#3303](https://github.com/Salesflare/TheMachine/pull/3303))
-- Chats stay in the Inbox when their last to-do is done ([#3189](https://github.com/Salesflare/TheMachine/pull/3189))
-- To-dos carry on when their AI provider is overloaded ([#3240](https://github.com/Salesflare/TheMachine/pull/3240))
-- Prepared web forms can be completed directly, with fewer unnecessary questions ([#3311](https://github.com/Salesflare/TheMachine/pull/3311))
-- Notes to-dos show the full summary and open the complete notes ([#3391](https://github.com/Salesflare/TheMachine/pull/3391))
-- Search works while an Inbox conversation is open, and a snoozed to-do's line says which to-do it is ([#3188](https://github.com/Salesflare/TheMachine/pull/3188), [#3194](https://github.com/Salesflare/TheMachine/pull/3194))
-- To-do actions no longer fail during email imports or other background work ([#3371](https://github.com/Salesflare/TheMachine/pull/3371), [#3373](https://github.com/Salesflare/TheMachine/pull/3373), [#3375](https://github.com/Salesflare/TheMachine/pull/3375))
-- The Network view stays available while message history is importing ([#3366](https://github.com/Salesflare/TheMachine/pull/3366))
-- Holiday snow now falls below folded and scrollable lists ([#3359](https://github.com/Salesflare/TheMachine/pull/3359))
-- Tapping Chat near the edge of a to-do button now opens the chat on phones ([#3346](https://github.com/Salesflare/TheMachine/pull/3346))
-- Handed-back to-dos have Snooze and the usual action menu again ([#3345](https://github.com/Salesflare/TheMachine/pull/3345))
-- Connected AIs show recognizable product names instead of confusing connection labels ([#3333](https://github.com/Salesflare/TheMachine/pull/3333))
-- To-dos that look done no longer offer the option to add private files ([#3330](https://github.com/Salesflare/TheMachine/pull/3330))
-- People lists no longer show a chat service as someone's name ([#3309](https://github.com/Salesflare/TheMachine/pull/3309))
-- To-dos made from old emails you archived or moved close by themselves ([#3289](https://github.com/Salesflare/TheMachine/pull/3289))
-- Connected AI email can be undone until it starts and stops if you take away access ([#3239](https://github.com/Salesflare/TheMachine/pull/3239))
-- Back buttons stay easy to tap beside long titles on phones ([#3301](https://github.com/Salesflare/TheMachine/pull/3301), [#3307](https://github.com/Salesflare/TheMachine/pull/3307))
-- LinkedIn sequences wait and retry after a Gateway or browser restart instead of pausing ([#3284](https://github.com/Salesflare/TheMachine/pull/3284))
-- Connected AIs report when each draft was sent, keep the sender’s sign-off, and update stale to-do descriptions when rewriting drafts ([#3231](https://github.com/Salesflare/TheMachine/pull/3231))
-- LinkedIn messages show attached files and open the conversation in LinkedIn ([#3235](https://github.com/Salesflare/TheMachine/pull/3235))
-- LinkedIn sequences show when each person's message will really go out ([#3243](https://github.com/Salesflare/TheMachine/pull/3243))
-- LinkedIn sequences no longer leave later messages waiting behind people whose messages cannot yet be sent ([#3216](https://github.com/Salesflare/TheMachine/pull/3216))
-- A new mailbox that carries your company's name is marked Work, not Personal ([#3244](https://github.com/Salesflare/TheMachine/pull/3244))
-- Filtered delivery reports still count as bounces, so follow-ups can use the working address and its email thread ([#3227](https://github.com/Salesflare/TheMachine/pull/3227))
-- The change box on a to-do closes once you press Save changes ([#3221](https://github.com/Salesflare/TheMachine/pull/3221))
-- To-dos in connected chats recover Send Undo and report only confirmed delivery outcomes, and to-do results show code without Markdown marks and offer Copy ([#3219](https://github.com/Salesflare/TheMachine/pull/3219))
-- A phone notification split over two lines no longer stays below the message it belongs to ([#3233](https://github.com/Salesflare/TheMachine/pull/3233))
-- LinkedIn sequences send the message after someone accepts ([#3201](https://github.com/Salesflare/TheMachine/pull/3201))
-- Replies sent from a to-do's conversation now count toward that to-do ([#3180](https://github.com/Salesflare/TheMachine/pull/3180), [#3194](https://github.com/Salesflare/TheMachine/pull/3194))
-- Repeating tasks ticked off in TickTick close their to-do, within a minute or two ([#3202](https://github.com/Salesflare/TheMachine/pull/3202))
-- TickTick syncs tasks both ways, even when its Inbox is empty ([#3194](https://github.com/Salesflare/TheMachine/pull/3194), [#3198](https://github.com/Salesflare/TheMachine/pull/3198))
-- Connected AI to-do lists show For you before Waiting on others ([#3194](https://github.com/Salesflare/TheMachine/pull/3194))
-- To-do sections fold smoothly without shifting the page or showing false checkmarks ([#3209](https://github.com/Salesflare/TheMachine/pull/3209), [#3181](https://github.com/Salesflare/TheMachine/pull/3181), [#3176](https://github.com/Salesflare/TheMachine/pull/3176))
-- A new Machine's To-dos page shows only its first look until that is done ([#3184](https://github.com/Salesflare/TheMachine/pull/3184), [#3172](https://github.com/Salesflare/TheMachine/pull/3172))
-- The first look shows startup progress and estimates when the first to-dos will be ready ([#3156](https://github.com/Salesflare/TheMachine/pull/3156))
-- Buttons pressed while the to-do list moves no longer miss clicks on busy computers ([#3154](https://github.com/Salesflare/TheMachine/pull/3154), [#3147](https://github.com/Salesflare/TheMachine/pull/3147))
-- Editing a reply keeps its promised follow-up date when the sent message still promises it ([#3149](https://github.com/Salesflare/TheMachine/pull/3149))
-- To-dos no longer show code marks or dates like 2027-02-01 in their text ([#3091](https://github.com/Salesflare/TheMachine/pull/3091))
-- A to-do from your promise no longer names the same person twice ([#3090](https://github.com/Salesflare/TheMachine/pull/3090))
-- The Machine's meeting notes and transcripts include names and numbers checked against shared files ([#3051](https://github.com/Salesflare/TheMachine/pull/3051))
-- The recipient line clearly identifies group chats before a message is sent ([#3039](https://github.com/Salesflare/TheMachine/pull/3039))
-- Paired Machines guide Google setup, keep saved documents after sign-in failures, and offer pairing again ([#3028](https://github.com/Salesflare/TheMachine/pull/3028))
-- Dashboard recovers from stalled phone connections, and queued changes keep moving ([#3002](https://github.com/Salesflare/TheMachine/pull/3002), [#3005](https://github.com/Salesflare/TheMachine/pull/3005))
-- Task app date updates no longer repeat snoozes, which now share one chat line ([#2974](https://github.com/Salesflare/TheMachine/pull/2974))
-- Graph Timeline shows each message once and identifies who shared it ([#3022](https://github.com/Salesflare/TheMachine/pull/3022))
-- Phone notifications can be set up again when their registration is lost ([#3026](https://github.com/Salesflare/TheMachine/pull/3026))
-- Sign-in explains when another app's browser won't work and offers a link to copy ([#3000](https://github.com/Salesflare/TheMachine/pull/3000))
-- Toasts stay above the footer and bottom bars ([#3049](https://github.com/Salesflare/TheMachine/pull/3049))
-- To-dos waiting for the AI stop when their deadline passes ([#3044](https://github.com/Salesflare/TheMachine/pull/3044))
-- Inbox Back keeps conversation history after opening a profile ([#3023](https://github.com/Salesflare/TheMachine/pull/3023))
-- A mail connection that timed out can no longer damage the Machine's database ([#3204](https://github.com/Salesflare/TheMachine/pull/3204))
-- Notes about your own life no longer appear as facts about people you message ([#3061](https://github.com/Salesflare/TheMachine/pull/3061))
-- Disconnect and Withdraw reach older Machines even if they cannot remove an excluded site’s history ([#3159](https://github.com/Salesflare/TheMachine/pull/3159))
-- Canceled jobs stop running and stay canceled, even when canceled just after they start ([#3356](https://github.com/Salesflare/TheMachine/pull/3356))
-- Confetti uses brighter colors in light mode ([#3009](https://github.com/Salesflare/TheMachine/pull/3009))
-- Running the Windows install command again keeps The Machine on signed releases ([#3076](https://github.com/Salesflare/TheMachine/pull/3076))
-- Updates on slower Machines no longer fail while the app is starting ([#3205](https://github.com/Salesflare/TheMachine/pull/3205))
-- Links in a to-do's text no longer show as raw markup, and the offline notice lines up with the headings ([#3274](https://github.com/Salesflare/TheMachine/pull/3274))
-
-### December 20, 2026
-
-Released in [release-20261220-2310](https://github.com/Salesflare/TheMachine/releases/tag/release-20261220-2310).
-
-### December 19, 2026
-
-Released in [release-20261220-0927](https://github.com/Salesflare/TheMachine/releases/tag/release-20261220-0927).
-
-### December 18, 2026
-
-Released in [release-20261219-0343](https://github.com/Salesflare/TheMachine/releases/tag/release-20261219-0343).
-
-### December 17, 2026
-
-Released in [release-20261218-0444](https://github.com/Salesflare/TheMachine/releases/tag/release-20261218-0444).
-
-### December 16, 2026
-
-Released in [release-20261216-2237](https://github.com/Salesflare/TheMachine/releases/tag/release-20261216-2237).
-
-### December 15, 2026
-
-Released in [release-20261216-0020](https://github.com/Salesflare/TheMachine/releases/tag/release-20261216-0020).
-
-### December 14, 2026
-
-Released in [release-20261214-2350](https://github.com/Salesflare/TheMachine/releases/tag/release-20261214-2350).
-
 ## Older weeks
 
+- [Week of December 14, 2026](changelog/2026-12-14.md)
 - [Week of December 7, 2026](changelog/2026-12-07.md)
 - [Week of November 30, 2026](changelog/2026-11-30.md)
 - [Week of November 23, 2026](changelog/2026-11-23.md)

@@ -1,4 +1,403 @@
 {
+ "2026-12-28": {
+  "fixed": [
+   {
+    "text": "Admin no longer holds up other work while it reads your mail",
+    "refs": [
+     "o3962"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "Telegram readers keep their place when a bot is replaced",
+    "refs": [
+     "o3952"
+    ]
+   },
+   {
+    "text": "A Slack message from the last week that is deleted there is deleted here too, with everything it said",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "A to-do is no longer lost when the AI gets its date or teammate wrong",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "A briefing closes when you decline its meeting",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "Keep private and Only you hold for everything a Work Fleet shares",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "Reply all keeps everyone, also past 20 people",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "Days your calendar isn't read for yet are no longer called free",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "Today is your own day everywhere, also when your Machine's server is in another time zone",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "Talk understands a spoken no in Korean, Chinese and Japanese",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "A linked chat you put under Work is saved as Work",
+    "refs": [
+     "o3959"
+    ]
+   },
+   {
+    "text": "Connections no longer says a source is caught up when it needs you",
+    "refs": [
+     "o3959"
+    ]
+   },
+   {
+    "text": "Two different requests from the same person stay two to-dos",
+    "refs": [
+     "o3959"
+    ]
+   },
+   {
+    "text": "A LinkedIn message is never sent twice after a crash, and your own pause stays",
+    "refs": [
+     "o3959"
+    ]
+   },
+   {
+    "text": "Several Slack direct messages in a row from the reply window stay in the conversation, no longer in a thread under an older message",
+    "refs": [
+     "o3959"
+    ]
+   },
+   {
+    "text": "The Telegram bot loses no message when your Machine restarts",
+    "refs": [
+     "o3949"
+    ]
+   }
+  ],
+  "added": [
+   {
+    "text": "Slack threads show as threads, with the message they answer",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "The watch shows a to-do's whole text, its main button and its chat",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "Tabs on the Admin page, and \"It arrived\" in one tap",
+    "refs": [
+     "o3964"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "School days off and events from school mail",
+    "refs": [
+     "o3964"
+    ],
+    "off": "school_days"
+   },
+   {
+    "text": "Ask your connected AI an open question and it can pass it to The Machine, which answers with its sources",
+    "refs": [
+     "o3959"
+    ],
+    "help": "ai-connections"
+   },
+   {
+    "text": "Job changes and birthdays from LinkedIn's Catch up page",
+    "refs": [
+     "o3959"
+    ],
+    "off": "linkedin_catch_up"
+   },
+   {
+    "text": "Titles, phones and addresses from email signatures",
+    "refs": [
+     "o3959"
+    ],
+    "off": "signatures"
+   },
+   {
+    "text": "Who can introduce you, on a company's page",
+    "refs": [
+     "o3959"
+    ],
+    "off": "people_known"
+   },
+   {
+    "text": "The same person twice is merged by itself",
+    "refs": [
+     "o3959"
+    ],
+    "off": "people_doubles"
+   },
+   {
+    "text": "Subscriptions and contracts on the Admin page",
+    "refs": [
+     "o3959"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "When Gmail or another source needs you to sign in again, one message says so, and since when nothing new came in",
+    "refs": [
+     "o3954"
+    ],
+    "app": "connections",
+    "help": "connections"
+   },
+   {
+    "text": "Obvious spam goes to your spam folder by itself",
+    "refs": [
+     "o3954"
+    ],
+    "off": "spam_auto"
+   },
+   {
+    "text": "Plans from your chats, offered for your calendar",
+    "refs": [
+     "o3954"
+    ],
+    "off": "chat_plans"
+   },
+   {
+    "text": "Press a detail on someone's page to see where it comes from",
+    "refs": [
+     "o3954"
+    ],
+    "off": "detail_sources"
+   },
+   {
+    "text": "Admin, with your purchases, parcels and warranties from your mail",
+    "refs": [
+     "o3954"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "On your own computer, up to 12 calendar changes from one to-do with one press",
+    "refs": [
+     "o3949"
+    ],
+    "help": "google-calendar"
+   },
+   {
+    "text": "Connect your own OpenClaw to The Machine with one command",
+    "refs": [
+     "o3949"
+    ],
+    "help": "ai-connections"
+   },
+   {
+    "text": "One line above your to-dos for a trip ahead",
+    "refs": [
+     "o3949"
+    ],
+    "off": "trip_line"
+   },
+   {
+    "text": "Routines that turn on by themselves for new people",
+    "refs": [
+     "o3949"
+    ],
+    "off": "routines_by_default"
+   }
+  ],
+  "improved": [
+   {
+    "text": "In your first week I look back at older email when the new mail held nothing for you",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "Send again looks for the earlier try first, so nothing goes out twice",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "A scheduled message that couldn't be sent says so on its to-do",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "Clicking through people and the Graph waits less while The Machine is saving",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "Search by meaning is faster when you have years of messages",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "Signing in to a tool brings you back by itself, with no address to paste",
+    "refs": [
+     "o3964"
+    ],
+    "app": "connections"
+   },
+   {
+    "text": "Clearer texts in ten languages, in the app and its help pages",
+    "refs": [
+     "o3964"
+    ]
+   },
+   {
+    "text": "Subscriptions by who pays for them, each with its own yearly total",
+    "refs": [
+     "o3964"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "Admin marks a parcel as arrived when the carrier or the shop says so",
+    "refs": [
+     "o3964"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "The weekly recap is one short message: how the week went, what needs you and what is next",
+    "refs": [
+     "o3959"
+    ],
+    "help": "weekly-recap"
+   },
+   {
+    "text": "A LinkedIn sequence tries again after a failure, and a to-do says when it stops and why",
+    "refs": [
+     "o3959"
+    ],
+    "help": "linkedin"
+   },
+   {
+    "text": "Search finds words inside Japanese, Chinese and Thai messages",
+    "refs": [
+     "o3959"
+    ]
+   },
+   {
+    "text": "Older messages come in faster for search by meaning",
+    "refs": [
+     "o3959"
+    ]
+   },
+   {
+    "text": "The Telegram bot reads scans and whole tables in the files you send",
+    "refs": [
+     "o3959"
+    ],
+    "help": "ask-in-chat"
+   },
+   {
+    "text": "Ask looks further when its first answer falls short",
+    "refs": [
+     "o3959"
+    ],
+    "off": "ask_further"
+   },
+   {
+    "text": "Follow any number of Search Console sites, with domain properties marked",
+    "refs": [
+     "o3959"
+    ],
+    "help": "search-console"
+   },
+   {
+    "text": "Trakkr connects by signing in, on any paid plan, without an API key",
+    "refs": [
+     "o3959"
+    ],
+    "help": "trakkr"
+   },
+   {
+    "text": "Search stays quick while you type on a busy Machine",
+    "refs": [
+     "o3959"
+    ]
+   },
+   {
+    "text": "Admin reads the past year in hours instead of weeks",
+    "refs": [
+     "o3959"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "Claude Opus 5.5 becomes Opus 5.6 by itself, when your plan or key has it",
+    "refs": [
+     "o3954"
+    ],
+    "help": "model"
+   },
+   {
+    "text": "Telegram answers questions from your messages, and counts your to-dos as the app does",
+    "refs": [
+     "o3954"
+    ],
+    "help": "ask-in-chat"
+   },
+   {
+    "text": "Private matters are never kept in what it learns from your own mail",
+    "refs": [
+     "o3954"
+    ],
+    "help": "history"
+   },
+   {
+    "text": "Fewer gaps in the sound of Talk on the watch",
+    "refs": [
+     "o3954"
+    ],
+    "off": "watch_store"
+   },
+   {
+    "text": "When your ChatGPT or Claude plan is at its limit, your work waits and goes on by itself",
+    "refs": [
+     "o3949"
+    ],
+    "help": "model"
+   }
+  ],
+  "cloud": true,
+  "last": "ca7544170d498bff0a04c07156e7aa304abba073",
+  "release": "release-20261228-2246"
+ },
  "2026-12-27": {
   "added": [
    {
