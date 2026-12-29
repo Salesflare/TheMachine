@@ -75,11 +75,11 @@ try{
   page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/#connect=fireflies');await page.locator('form[data-connect-setup="fireflies"]').waitFor();await quiet(page);
   assert.equal(await page.evaluate(()=>document.activeElement.tagName),want,phone?'phone':'computer');await context.close()}
  // a setup that a browser handed to the app: the link opens the step it is on, not a new form; another source's link opens its own
- for(const [name,want] of [['gmail','Which account?'],['fireflies','']]){
-  machine=MACHINES.paired;going={session:'s1',state:'running',label:'Gmail',source:'gmail',lines:[],question:{id:1,kind:'ask',prompt:'Which account?',default:''}};
+ for(const [name,want] of [['gmail','robin@larkspur.example'],['fireflies','']]){
+  machine=MACHINES.paired;going={session:'s1',state:'running',label:'Gmail',source:'gmail',lines:[],question:{id:1,kind:'ask',prompt:'Google',default:'',google:{url:'https://accounts.google.com/o/oauth2/v2/auth?state=made-up',email:'robin@larkspur.example',here:true}}};
   const context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/#connect='+name);await (want?page.locator('#connect-add').getByText(want):page.locator('form[data-connect-setup="fireflies"]')).waitFor();
-  await quiet(page);await page.evaluate(()=>{location.hash='#connect=gmail'});await page.locator('#connect-add').getByText('Which account?').waitFor();
+  await quiet(page);await page.evaluate(()=>{location.hash='#connect=gmail'});await page.locator('#connect-add').getByText('robin@larkspur.example').waitFor();
   await context.close()}
  going={};
  const started=calls.filter(c=>/^(connect_start|connect_signin|connect_site_signin|codex_signin|connect_answer)$|^\/_machine\/(connect|account-hop)\b/.test(c.action));
