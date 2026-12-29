@@ -43,6 +43,7 @@ from machine.browser import (
     at_work,
     preparing_now,
     signin_handoff,
+    slack_step,
     task_page,
 )
 from machine.chat import owner_time_line
@@ -1380,6 +1381,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def preparation_progress(self, suggestion_id):
         with self.store.connect() as db:
             job = db.execute('SELECT job_id,session_job_id,status,started_at,decision_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+            if job and job['job_id'] in preparation_state.waiting_for_slack(db):  # nothing runs: no step, no time
+                return {'status': job['status'], 'started_at': None, 'steps': [slack_step()], 'browser': None, 'peek': False}
             waiting = browser_wait(db, job['job_id'], job['status']) if job else None
             steps = [*preparation_steps(db, job['job_id']), *preparing_now(db, job['job_id'], job['status'])] if job and job['status'] in ('starting', 'running') else []
         if not job:

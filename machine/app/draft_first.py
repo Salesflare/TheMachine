@@ -1,6 +1,6 @@
 """Do it shows its finished draft right away, also while Slack still reads the conversations with its people (`draft_before_slack`,
-on unless false). Before, that save was held for those reads, up to 15 minutes (handled_check.hold_save); a draft made ahead
-still is, since nobody waits for it.
+on unless false). Before, that save was held for those reads, up to 15 minutes (handled_check.hold_save). A draft made ahead
+isn't held either: what comes in later is judged as for any to-do that shows (handled_step).
 
 The draft is saved and shown as any result, with one quiet line that Slack is still being checked. Once Slack has read
 them (or the hold's time is over), what came after the to-do's messages gets one short model turn, only when something came:

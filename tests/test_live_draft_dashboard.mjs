@@ -75,7 +75,19 @@ try{
   const whole=await page.locator('#chat-log .chat-draft .chat-clamp').boundingBox();
   assert.ok(Math.abs(whole.height-wide.height)<=wide.height*.15,`the chat folded it away: ${wide.height} to ${whole.height}`);
   if(shots)await page.screenshot({path:`${shots}/live-draft-chat-saved-${width}x${height}.png`});
-  Object.keys(card).forEach(k=>delete card[k]);Object.assign(card,running);
+  // Its run ended its turn for Slack: one plain line, no time counting and no Thinking, on the to-do and in its chat
+  Object.keys(card).forEach(k=>delete card[k]);Object.assign(card,running,{preparation_status:'running',preparation_started_at:null,preparation_hold:{why:'slack'}});
+  progress={status:'running',started_at:null,steps:[{title:'Waiting for Slack…',at:null,waits:true}]};
+  chat={session:true,status:'running',active:true,cursor:null,items:[{...you,at:Date.now()-20*6e4}],step:{title:'Waiting for Slack…',at:null,waits:true}};
+  await page.goto('about:blank');await page.goto(base);await card_.getByText('Waiting for Slack…').waitFor({timeout:15000});await quiet(page);
+  assert.equal(await card_.getByText('Waiting for Slack…').count(),1);
+  assert.equal(await card_.locator('.elapsed').count(),0);assert.ok(!/Thinking/.test(await card_.innerText()));assert.equal(await card_.locator('.prep-word,.steps li').count(),0);
+  if(shots)await page.screenshot({path:`${shots}/waiting-for-slack-${width}x${height}.png`});
+  await page.goto('about:blank');await page.goto(base+'/#chat='+ID);
+  await page.waitForFunction(()=>document.querySelector('#chat-log .chat-live-say')?.textContent==='Waiting for Slack…',null,{timeout:15000});
+  assert.equal(await page.locator('#chat-log .chat-live .elapsed').count(),0);
+  if(shots)await page.screenshot({path:`${shots}/waiting-for-slack-chat-${width}x${height}.png`});
+  Object.keys(card).forEach(k=>delete card[k]);Object.assign(card,running);chat={};
   await context.close();
  }
  assert.deepEqual(errors,[]);

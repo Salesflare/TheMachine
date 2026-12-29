@@ -604,6 +604,13 @@ class CardChat(unittest.TestCase):
             shown = chat([], shown['cursor'], kind='delta')
             self.assertTrue(shown['unchanged'])
             self.assertIsNone(shown['step'])
+        # Its turn ended for Slack's reads: that shows also after its own steps, as nothing runs
+        with self.store.connect() as db:
+            db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at,finished_at,slack_resume_at) VALUES(?,?,?,'running',?,?,1)",
+                       (job['job_id'], self.sid, job['job_id'], timeutil.now(), timeutil.now()))
+        self.assertEqual(chat([], shown['cursor'], kind='delta')['step'], {'title': 'Waiting for Slack…', 'at': None, 'waits': True})
+        with self.store.connect() as db:
+            db.execute('DELETE FROM preparation_runs WHERE job_id=?', (job['job_id'],))
         # Without them an unchanged read still brings the step, as it moves
         bare = chat([])
         with self.store.connect() as db:

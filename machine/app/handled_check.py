@@ -30,7 +30,7 @@ from machine.app.promise_checks import activity_since, newest_since
 from machine.config import LOG
 from machine.prompts.result_check import data as prompt_data
 from machine.sources.calendar import company_domains
-from machine.sources.slack import slack_evidence_threads, slack_threads_fresh, slack_read_asked, slack_read_drop, slack_read_now
+from machine.sources.slack import slack_evidence_threads, slack_threads_fresh, slack_ask, slack_fresh, slack_read_now, CHECK
 from models import background_model, openclaw_model
 from timeutil import now
 from machine import model_reply, todo_states
@@ -293,9 +293,10 @@ class HandledCheckApp:
                 continue
             if float(channel.get('last_scan') or 0) >= since and slack_threads_fresh(channel, own, since):
                 continue
-            if slack_read_asked(account_id, channel) is None:
-                slack_read_drop(account_id, channel_id)  # an earlier ask that was read already: ask anew
-            slack_read_now(account_id, channel_id, own)
+            if slack_fresh(account_id, channel, own):
+                continue
+            slack_ask(account_id, channel)  # an earlier ask that was read already goes
+            slack_read_now(account_id, channel_id, own, CHECK)
             wakes = self.__dict__.get('collector_wakes') or {}
             if account_id in (self.__dict__.get('collector_resting') or ()) and account_id in wakes:
                 wakes[account_id].set()
@@ -395,6 +396,8 @@ class HandledCheckApp:
                 return None
             names = plain_names(db, people)
             pending = self.handled_wait(db, key, ids, row['title'], actions)
+            if pending and preparation_state.slack_work(db, job_id)[0]:
+                pending = []  # work prepared ahead never waits for Slack: what comes in later is judged once it shows (handled_step)
         if pending and not first:
             return Hold(names, pending)
         with self.store.connect() as db:

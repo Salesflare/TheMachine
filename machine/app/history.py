@@ -49,7 +49,7 @@ from machine.sources.gmail import past
 from machine.sources.rows import SKIPPED, Skips
 from machine.sources.whatsapp import ONE_SECOND, page_rows
 from machine.sources.reading import SourceError, rate_limited, upstream_busy
-from machine.sources.slack import slack_deleted, slack_read_asked
+from machine.sources.slack import WAKE, slack_ask, slack_deleted
 from timeutil import local_tz, now
 from machine import todo_areas
 
@@ -1163,7 +1163,7 @@ class HistoryApp:
         shared workspace) the lane gets the next minute. Never during a first import, or while a run waits on a read."""
         every, turns, aid = max(SLACK_TURN_SECONDS, SLACK_TURN_ROUNDS * source.round), self.__dict__.setdefault('slack_turns', {}), account['id']
         if state.get('mode') != 'incremental' or time.monotonic() - turns.get(aid, float('-inf')) < every \
-                or any(slack_read_asked(aid, c) is not None for c in state.get('channels') or ()):
+                or any((slack_ask(aid, c) or (WAKE,))[0] != WAKE for c in state.get('channels') or ()):
             return 0
         days = self.history_depths().get(aid)
         with self.store.connect() as db:

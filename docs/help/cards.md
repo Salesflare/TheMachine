@@ -167,7 +167,9 @@ A to-do that only mattered until a set time, like a confirmation before a meetin
 
 Before a message or handoff for someone shows as ready, your Machine checks your recent chats with the people in it, group chats too, and has Slack read them. When a later message shows a to-do is done already, like they were asked and said yes, it closes by itself. **Undo** brings it back for a day.
 
-After **Do it** the draft shows right away, with "Still checking Slack" until that is done. You can send it already. If something in Slack changes it, the draft updates, unless you edited it, opened it to send or sent it. If it turns out to be done already, it isn’t closed: it shows as **Looks done**, with why, and you decide. A draft prepared ahead waits for Slack first.
+After **Do it** the draft shows right away, with "Still checking Slack" until that is done. You can send it already. If something in Slack changes it, the draft updates, unless you edited it, opened it to send or sent it. If it turns out to be done already, it isn’t closed: it shows as **Looks done**, with why, and you decide. A draft prepared ahead doesn’t wait for Slack: it uses what your Machine has already.
+
+When the work needs a Slack conversation your Machine hasn’t read lately, the to-do says **Waiting for Slack…**. It goes on by itself within about 3 minutes, with what is there by then.
 
 If someone else wrote in the same conversation after your draft was made, **Send** holds it: "Not sent: new message in the thread". The to-do shows that message with **Read it** and **Redo for this message**. A reply you send from **Read it** counts toward the same to-do. Press **Send** again to send your draft as it is.
 

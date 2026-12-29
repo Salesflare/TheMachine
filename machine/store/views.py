@@ -1111,7 +1111,7 @@ class ViewsStore(ConversationStore):
         pre=self.card_reads(db,cards)
         pre['areas']=todo_areas.areas(getattr(self,'accounts',None) or [])
         replies = sent_echo.todo_replies(db, [c['id'] for c in cards if c['status'] in todo_states.OPEN])
-        checking = {r['job_id'] for r in preparation_state.checking(db)}
+        checking, slack = {r['job_id'] for r in preparation_state.checking(db)}, preparation_state.waiting_for_slack(db)
         if timely is not None and timeutil.looked() != looks:
             timely.update(c['id'] for c in cards)
         for suggestion in cards:
@@ -1130,7 +1130,7 @@ class ViewsStore(ConversationStore):
             asks=bool(job) and job['status']=='blocked' and not job['error']
             wait=preparation_state.provider_wait_note(job['status'],job['error'],job['provider_wait']) if job else None
             if job: suggestion.update(preparation_status=job['status'],preparation_reason=job['reason'],preparation_error=job['error'],
-                                      preparation_details=job['details'],preparation_started_at=job['started_at'],preparation_retried=job['auto_retries']>0,
+                                      preparation_details=job['details'],preparation_started_at=None if job['job_id'] in slack else job['started_at'],preparation_retried=job['auto_retries']>0,
                                       preparation_ran_long=job['status'] in ('queued','starting','running') and preparation_state.ran_long(db,job),
                                       preparation_questions=blocker_questions(job.get('questions')) if asks else [],
                                       preparation_no_questions=asks and job.get('questions')=='[]',
@@ -1139,7 +1139,7 @@ class ViewsStore(ConversationStore):
                                       preparation_move_to=job.get('move_to') if job['status']=='blocked' else None,
                                       preparation_use=use_view(db,job.get('use_events')) if job['status']=='blocked' else None,
                                       preparation_connect=job.get('connect') if job['status']=='blocked' and not job['error'] else None,
-                                      preparation_hold={'why':'ai','note':wait} if wait else getattr(self,'preparation_holds',{}).get(suggestion['id']) if job['status']=='queued' else None)
+                                      preparation_hold={'why':'ai','note':wait} if wait else {'why':'slack'} if job['job_id'] in slack else getattr(self,'preparation_holds',{}).get(suggestion['id']) if job['status']=='queued' else None)
             suggestion.update(self.suggestion_result(suggestion, db, pre))
             if 'next_actions' in suggestion:
                 suggestion['next_actions'] = next_actions.todo_visible(suggestion['next_actions'])
