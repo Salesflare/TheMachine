@@ -5,7 +5,7 @@ summary: Eén to-do per ding waarvoor je nodig bent, klaar om door jou goedgekeu
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: c3db7dee043662af
+translated: 3032794d15142d82
 ---
 Je Machine leest alles wat nieuw is en maakt alleen een to-do als er iets van je nodig is. Eén to-do per kwestie, hoeveel berichten er ook bij horen.
 
@@ -168,7 +168,9 @@ Een to-do die maar tot een bepaald tijdstip van belang is, zoals een bevestiging
 
 Voordat een bericht of overdracht voor iemand als klaar wordt weergegeven, controleert je Machine je recente chats met de betrokken personen, ook groepschats, en laat hij Slack die berichten lezen. Als een later bericht laat zien dat een to-do al is afgehandeld, bijvoorbeeld omdat iemand iets gevraagd is en ja heeft gezegd, wordt die automatisch gesloten. Met **Ongedaan maken** zet je hem een dag lang terug.
 
-Na **Doe het** wordt het concept meteen getoond, met "Slack wordt nog gecontroleerd" totdat dat klaar is. Je kunt het alvast versturen. Als iets in Slack aanleiding geeft tot een wijziging, wordt het concept bijgewerkt, tenzij je het zelf hebt bewerkt, hebt geopend om het te versturen of al hebt verstuurd. Als blijkt dat de to-do al is afgehandeld, wordt hij niet gesloten. Hij wordt weergegeven als **Lijkt gedaan**, met uitleg, en jij beslist wat je doet. Een concept dat vooraf is klaargezet, wacht eerst op Slack.
+Na **Doe het** staat het concept meteen klaar, met ‘Slack wordt nog gecontroleerd’ totdat dat is gebeurd. Je kunt het al versturen. Als er in Slack iets verandert, wordt het concept bijgewerkt, tenzij je het hebt bewerkt, hebt geopend om het te versturen of al hebt verstuurd. Blijkt het werk al gedaan, dan wordt de to-do niet gesloten. Hij wordt gemarkeerd als **Lijkt gedaan**, met de reden erbij, en jij beslist wat je ermee doet. Een concept dat vooraf is klaargezet, wacht niet op Slack: daarvoor wordt gebruikt wat je Machine al heeft.
+
+Als je Machine een Slack-gesprek nodig heeft dat hij niet recent heeft gelezen, staat er bij de to-do **Wacht op Slack…**. Binnen ongeveer 3 minuten gaat hij vanzelf verder met wat er dan beschikbaar is.
 
 Als iemand anders iets in hetzelfde gesprek heeft geschreven nadat je concept was gemaakt, houdt **Versturen** het tegen: "Niet verstuurd: nieuw bericht in de thread". De to-do toont dat bericht met **Lezen** en **Opnieuw voor dit bericht**. Een antwoord dat je verstuurt vanuit **Lezen**, telt mee voor dezelfde to-do. Druk nogmaals op **Versturen** om je concept zo te versturen.
 

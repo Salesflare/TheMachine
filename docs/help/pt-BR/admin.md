@@ -1,11 +1,11 @@
 ---
 title: Papelada
 area: graph
-summary: O que você pediu, o que ainda dá para devolver, o que está na garantia, suas assinaturas e contratos e todas as compras, no seu e-mail.
+summary: O que você comprou, o que ainda pode devolver, suas assinaturas e contratos e todas as compras do seu e-mail.
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: c02c7d4ccaf50ac2
+translated: 43158b67a7ed3f7a
 ---
 **Papelada** é um experimento. Quando está ativada na sua Machine, aparece na barra lateral. Ela é privada: nada nela é compartilhado com uma equipe ou com um Fleet.
 
@@ -18,8 +18,8 @@ Um pedido corresponde a uma linha, não importa quem escreveu: o marketplace, a 
 Cada tipo tem sua própria aba, e as abas vazias não aparecem. A busca no topo procura em todas as suas compras.
 
 - **A caminho**: encomendas que ainda não chegaram, com o que precisa de atenção no topo, a data informada pela loja e um link para acompanhar a encomenda, quando a transportadora oferece um. O que já deveria ter chegado aparece separado, em **Já era para ter chegado**.
-- **Devoluções e garantia**: mostra até que dia dá para devolver uma compra, com a data mais próxima no topo. Quando um e-mail informa apenas “30 dias após a entrega”, a data é calculada e isso aparece na linha.
-Abaixo, aparecem os itens com garantia e a data de validade. A garantia e a nota fiscal ficam a um toque de distância.
+- **Devoluções**: o que chegou e ainda pode ser devolvido, até que dia, com o prazo que termina primeiro no topo. O que você devolveu ou já recebeu reembolso não aparece. Quando um e-mail diz apenas “30 dias a partir da entrega”, a data é calculada e aparece na linha.
+Uma garantia mencionada em um e-mail aparece na compra aberta.
 - **Assinaturas**: o que você paga regularmente, com a próxima cobrança e o preço. O que exige sua atenção primeiro aparece no topo: um período de teste que está acabando, o último dia para cancelar ou um aumento de preço.
 - **Comprovantes**: inclui também inspeções e certificados. Cartões-presente e créditos na loja mostram o saldo; revisões do carro ou da caldeira, licenças e certificados aparecem com o que vence primeiro no topo. Toque em **Já usei** quando gastar um comprovante. Códigos promocionais de anúncios não aparecem aqui.
 - **Todos**: todas as compras, das mais recentes às mais antigas. Busque pelo item, pela loja, pelo número do pedido ou pelo número de série.
@@ -55,7 +55,9 @@ Abra uma compra e toque em **Encontrar o manual**. Sua Machine faz uma busca na 
 
 ## Assinaturas
 
-A lista reúne o que sua Machine leu no seu e-mail e o que a rotina **Assinaturas e testes** encontrou, sem duplicatas. Ela também inclui contratos de energia, água, internet e telefone, com o consumo quando a fatura anual informa esse dado.
+A lista reúne o que sua Machine encontrou no e-mail e o que a rotina **Assinaturas e testes** encontrou, sem repetir itens, com o nome mais conhecido de cada um. Uma linha só aparece quando há indícios de que a cobrança se repete: o e-mail diz isso ou os pagamentos seguem uma frequência regular. Uma fatura avulsa fica em **Faturas**. Uma recarga ou pacote de dados para uma viagem fica em **Todos**.
+
+E-mails na pasta Spam ou Lixeira, e e-mails cujo remetente não pode ser da empresa mencionada, ficam de fora. Contratos de energia, água, internet e celular também aparecem, com os dados de consumo quando a fatura anual os informa.
 
 Quando um e-mail informa apenas as condições, como “12 meses, aviso prévio de dois meses”, a data de término e o último dia para cancelar são calculados, e isso aparece na linha. Para seguros e outros contratos com renovação automática, as datas avançam para o período seguinte.
 
@@ -63,9 +65,17 @@ Abra uma assinatura e toque em **Manter** ou **Cancelar**. Essa é uma única de
 
 Se você tem uma ou mais empresas, a lista é separada por quem paga: cada empresa e **Pessoal**. A identificação é feita pelo nome na nota fiscal ou, se não houver, pela caixa de e-mail que recebeu a mensagem. Abra uma linha e escolha outra opção em **Pago por** para movê-la. A partir daí, esse fornecedor permanece nessa opção.
 
-Cada grupo mostra uma estimativa do custo anual. Só são considerados os pagamentos recorrentes com preço conhecido. Contas cujo valor muda a cada cobrança ficam de fora, assim como itens sem período ou preço definido. O total informa quantos itens foram considerados. Notas fiscais que você envia a clientes não aparecem na lista.
+Cada grupo mostra o custo aproximado por mês e por ano, na moeda em que você mais compra. Com um **Graph**, você vê o que foi pago: a média dos meses completos desde o primeiro pagamento e o total do último ano.
 
-Uma assinatura que terminou ou parou de gerar cobranças sai da lista automaticamente.
+Faturas com valores variáveis são calculadas pela média. Outras moedas são convertidas pelas taxas diárias do Banco Central Europeu. Uma linha sem período, preço ou moeda definidos fica fora do total. Faturas que você envia a clientes não aparecem na lista.
+
+**Pago por mês** mostra o que foi pago em cada um dos últimos doze meses, contando cada fatura e seu recibo uma única vez. Toque em uma barra para ver o valor. O mês ainda em andamento aparece com uma barra tracejada. Grupos com pagamentos em menos de seis meses não têm gráfico.
+
+Uma assinatura encerrada sai da lista automaticamente. O mesmo acontece com uma que não gera cobrança há um período e meio.
+
+## Faturas
+
+Uma fatura ou recibo sem produto identificado, pedido ou encomenda não corresponde a algo que você comprou para ficar. Se a empresa estiver em **Assinaturas e testes**, as faturas e os recibos aparecem na linha dela, quando aberta. As demais ficam em **Faturas**: uma linha por empresa, agrupada por quem paga, com o valor mais recente. Toque em uma linha para ver todas. A busca também encontra essas faturas e recibos.
 
 ## Quando algo não está certo
 

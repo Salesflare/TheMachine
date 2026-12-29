@@ -1,11 +1,11 @@
 ---
 title: Papeleo
 area: graph
-summary: Lo que has pedido, lo que aún puedes devolver, lo que está en garantía, tus suscripciones y contratos y todas tus compras, a partir de tu correo.
+summary: Lo que has pedido, lo que aún puedes devolver, tus suscripciones y contratos, y todas tus compras, a partir de tu correo.
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: c02c7d4ccaf50ac2
+translated: 43158b67a7ed3f7a
 ---
 **Papeleo** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
 
@@ -18,8 +18,8 @@ Un pedido aparece en una sola línea, sin importar quién escriba: la plataforma
 Cada tipo tiene su propia pestaña. Si no hay nada en una pestaña, no aparece. El buscador de arriba busca entre todas tus compras.
 
 - **En camino**: paquetes que aún no han llegado, con los que tienes que recoger arriba, la fecha indicada por la tienda y un enlace para seguir el paquete, si la empresa de transporte lo ofrece. Los que ya deberían haber llegado aparecen aparte, en **Ya debería haber llegado**.
-- **Devoluciones y garantía**: hasta qué día se puede devolver cada compra, con la que tenga la fecha más próxima arriba. Si un correo solo dice «30 días desde la entrega», se calcula la fecha y se indica en la línea.
-Debajo, lo que está en garantía y hasta cuándo, con la garantía y la factura a un toque.
+- **Devoluciones**: lo que ha llegado y aún puedes devolver, hasta qué día y, arriba, lo que vence antes. Lo que ya has devuelto o te han reembolsado no aparece. Si un correo solo indica «30 días desde la entrega», se calcula la fecha y se muestra en la línea.
+La garantía que se menciona en un correo aparece al abrir la compra.
 - **Suscripciones**: lo que pagas de forma periódica, con el próximo cobro y el precio. Arriba aparece lo que requiere tu atención antes: una prueba que termina, el último día para cancelar o una subida de precio.
 - **Justificantes**: también revisiones y certificados. Tarjetas regalo y saldo en tienda con su valor, la próxima revisión del coche o de la caldera, permisos y certificados, con lo que antes caduca arriba. Pulsa **Lo he usado** cuando gastes un justificante. No aparecen los códigos promocionales.
 - **Todo**: todas tus compras, de la más reciente a la más antigua. Busca por producto, tienda, número de pedido o número de serie.
@@ -55,7 +55,9 @@ Abre algo que hayas comprado y pulsa **Buscar el manual**. Tu Machine hace una b
 
 ## Suscripciones
 
-La lista incluye lo que tu Machine ha encontrado en tu correo y lo que ha encontrado la rutina **Suscripciones y pruebas**, una sola vez cada elemento. También incluye los contratos de luz, agua, internet y teléfono, con el consumo si aparece en la factura anual.
+La lista incluye lo que tu Machine ha encontrado en el correo y lo que ha encontrado la rutina **Suscripciones y pruebas**, una sola vez cada uno y con el nombre por el que se conoce. Para incluir algo en la lista, debe haber pruebas de que es recurrente: el correo lo indica o los pagos se hacen con regularidad. Una factura suelta aparece en **Facturas**; una recarga o un paquete de datos para un viaje, en **Todo**.
+
+Se excluyen los correos de Spam o de la Papelera, y los correos cuyo remitente no puede ser la empresa que mencionan. También aparecen los contratos de luz, agua, internet y móvil, junto con tu consumo cuando la factura anual lo indica.
 
 Si un correo solo indica las condiciones, como «12 meses, con dos meses de preaviso», se calculan la fecha de finalización y el último día para cancelar, y se indican en la línea. En los seguros y otros contratos que se renuevan automáticamente, las fechas pasan al siguiente periodo.
 
@@ -63,9 +65,17 @@ Abre una suscripción y pulsa **Mantener** o **Cancelar**. Es una sola decisión
 
 Si tienes una o varias empresas, la lista se divide según quién paga: cada empresa y **Personal**. Se usa el nombre que aparece en la factura o, si no aparece, el buzón al que llegó. Abre una línea y selecciona otra opción en **Pagado por** para cambiarla. A partir de entonces, ese proveedor se queda en esa opción.
 
-Cada grupo muestra un coste anual aproximado. Solo se tienen en cuenta los pagos periódicos con un precio conocido. Se excluyen las facturas cuyo importe cambia cada vez y las líneas cuyo periodo o precio no está claro; el total indica cuántas hay. Las facturas que envías a tus clientes no aparecen en la lista.
+Cada grupo indica cuánto cuesta aproximadamente al mes y al año, en la moneda en la que más compras. Si hay un gráfico, muestra lo que has pagado: la media de los meses completos desde el primer pago y el total del último año.
 
-Las suscripciones que terminan o dejan de cobrarte desaparecen de la lista por sí solas.
+Las facturas cuyo importe cambia se calculan según la media. Las demás monedas se convierten usando los tipos de cambio diarios del Banco Central Europeo. Las líneas cuyo periodo, precio o moneda se desconoce no se incluyen en el total. Las facturas que envías a tus clientes no aparecen en la lista.
+
+**Pagado cada mes** muestra lo que has pagado en cada uno de los últimos doce meses, con cada factura y su recibo una sola vez. Pulsa una barra para ver el importe. El mes en curso aparece con una barra discontinua. Los grupos con pagos en menos de seis meses no tienen gráfico.
+
+Una suscripción que ha terminado desaparece de la lista automáticamente, igual que una que no haya generado ningún cobro durante un periodo y medio.
+
+## Facturas
+
+Una factura o un recibo que no identifica ningún artículo y no está vinculado a un pedido ni a un paquete no es algo que hayas comprado para quedártelo. Si la empresa aparece en **Suscripciones y pruebas**, sus facturas están en la línea que se abre al pulsarla. Las demás aparecen en **Facturas**: una línea por empresa, agrupada según quién paga y con el importe más reciente. Pulsa una línea para ver todas sus facturas. También puedes encontrarlas con el buscador.
 
 ## Si algo no está bien
 

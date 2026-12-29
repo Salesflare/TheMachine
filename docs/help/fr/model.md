@@ -5,7 +5,7 @@ summary: Quel modèle d’IA vous répond, son niveau de réflexion et la part d
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 251f53ddd31790a9
+translated: ac1d2c6a74a4cfb2
 ---
 **Paramètres**, **Modèle** indique quels modèles d’IA s’occupent de vos tâches et comment vous êtes connecté, par exemple avec ChatGPT. Chaque ligne précise à quoi sert le modèle : **Lecture et tâches**, **Brouillons** ou **Lecture, tâches et brouillons** si un seul modèle s’occupe de tout. Si votre forfait ChatGPT ou Claude ne comprend pas le modèle choisi, le modèle inférieur disponible avec votre forfait s’en charge. La ligne indique lequel.
 
@@ -118,6 +118,8 @@ Les limites des clés gratuites sont trop basses pour votre Machine, et attendre
 Si votre IA ne répond pas à temps à son court test, ou si elle est encore en cours de démarrage, Tâches affiche « Votre IA n’a pas encore répondu. Elle réessaiera dans quelques minutes. » Aucune action n’est nécessaire : le test se relance automatiquement.
 
 Si votre fournisseur d’IA refuse votre clé API ou votre moyen de paiement avant votre première vérification, par exemple parce que la clé a été supprimée, la vérification est mise en attente. **Vous attend** affiche « Votre clé API ne fonctionne plus. Vérifiez vos crédits, ajoutez une nouvelle clé ou utilisez une autre IA. »
+
+Si votre clé fonctionne, mais ne permet pas d’utiliser le modèle principal, The Machine essaie d’abord un autre modèle compatible avec votre clé. La première vérification démarre avec ce modèle. Si aucun autre modèle n’est disponible, **Vous attend** indique lequel autoriser, par exemple : « Votre clé OpenAI ne permet pas d’utiliser GPT-6.1 Sol. Autorisez-le dans votre projet OpenAI ou utilisez une autre IA. »
 
 Sur une Machine hébergée, **Choisir votre IA** ouvre Votre IA, où vous pouvez coller une nouvelle clé, et **Utiliser l’IA incluse** permet de basculer en une seule action. Dès que la nouvelle clé répond à un court test, la première vérification démarre automatiquement.
 

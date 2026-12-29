@@ -5,7 +5,7 @@ summary: Una tarea por cada cosa que necesita tu atención, lista para que des t
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: c3db7dee043662af
+translated: 3032794d15142d82
 ---
 Tu Machine lee todo lo nuevo y crea una tarea solo cuando algo necesita tu atención. Una tarea por asunto, aunque haya varios mensajes.
 
@@ -168,7 +168,9 @@ Una tarea que solo tiene sentido hasta una hora determinada, como una confirmaci
 
 Antes de indicar que un mensaje o un traspaso está listo para otra persona, tu Machine comprueba los chats recientes que has tenido con las personas implicadas, incluidos los chats de grupo, y también mira en Slack. Si un mensaje posterior indica que la tarea ya está hecha, por ejemplo, porque se lo han pedido y ha dicho que sí, se cierra automáticamente. **Deshacer** la devuelve durante un día.
 
-Después de pulsar **Hazlo**, el borrador aparece enseguida con el aviso «Comprobando Slack» hasta que termine la comprobación. Ya puedes enviarlo. Si algo en Slack cambia la situación, el borrador se actualiza, salvo que lo hayas editado, abierto para enviarlo o enviado. Si resulta que la tarea ya está hecha, no se cierra: aparece como **Parece hecha**, con el motivo, y tú decides. Los borradores preparados de antemano esperan a que Slack termine la comprobación.
+Después de **Hazlo**, el borrador aparece enseguida con «Sigue comprobando Slack» hasta que termine. Ya puedes enviarlo. Si algo cambia en Slack, el borrador se actualiza, a menos que lo hayas editado, abierto para enviarlo o enviado. Si resulta que ya está hecho, no se cierra: aparece como **Parece hecha**, con el motivo, y tú decides. Un borrador preparado con antelación no espera a Slack: usa lo que tu Machine ya sabe.
+
+Cuando el trabajo requiere una conversación de Slack que tu Machine no ha leído hace poco, la tarea indica **Esperando a Slack…**. Continúa automáticamente en unos 3 minutos, con lo que haya para entonces.
 
 Si alguien ha escrito en la misma conversación después de crear el borrador, **Enviar** lo retiene y muestra «No se ha enviado: hay un mensaje nuevo en el hilo». La tarea muestra ese mensaje con **Leerla** y **Rehacer para este mensaje**. Si respondes desde **Leerla**, la respuesta cuenta para la misma tarea. Vuelve a pulsar **Enviar** para enviar el borrador tal como está.
 

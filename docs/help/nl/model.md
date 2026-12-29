@@ -5,7 +5,7 @@ summary: Welk AI-model je antwoorden geeft, hoeveel denktijd het gebruikt en hoe
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 251f53ddd31790a9
+translated: ac1d2c6a74a4cfb2
 ---
 **Instellingen**, **Model** laat zien welke AI-modellen je werk doen en hoe je bent ingelogd, bijvoorbeeld met ChatGPT. Bij elk model staat waarvoor het wordt gebruikt: **Lezen en to-do's**, **Concepten** of **Lezen, to-do's en concepten** als één model alles doet. Als je ChatGPT- of Claude-abonnement het gekozen model niet bevat, doet het eerstvolgende kleinere model van je abonnement het werk. Daarbij staat welk model dat is.
 
@@ -118,6 +118,8 @@ De limieten van een sleutel met een gratis abonnement zijn te laag voor je Machi
 Als je AI niet op tijd antwoordt op de korte test of nog aan het opstarten is, geeft To-do's aan: "Je AI heeft nog niet geantwoord. Over een paar minuten probeert hij het opnieuw." Je hoeft niets te doen. De test wordt vanzelf opnieuw uitgevoerd.
 
 Als je AI-aanbieder je API-sleutel of de bijbehorende facturering weigert voordat je voor het eerst kijkt, bijvoorbeeld omdat de sleutel is verwijderd, wacht de eerste controle. **Wacht op jou** toont: "Je API-sleutel werkt niet meer. Controleer het tegoed, voeg een nieuwe sleutel toe of gebruik een andere AI."
+
+Als je sleutel werkt maar het hoofdmodel niet kan gebruiken, probeert The Machine eerst een ander model dat je sleutel wel kan gebruiken. De eerste controle begint dan met dat model. Is er geen ander model, dan geeft **Wacht op jou** aan welk model je moet toestaan, bijvoorbeeld: “Je OpenAI-sleutel kan GPT-6.1 Sol niet gebruiken. Sta dit toe in je OpenAI-project of gebruik een andere AI.”
 
 Op een gehoste Machine opent **Kies je AI** Je AI, waar je een nieuwe sleutel kunt plakken. Met **Inbegrepen AI gebruiken** schakel je met één druk op de knop over. Zodra de nieuwe sleutel antwoord geeft op een korte test, begint de eerste controle vanzelf.
 

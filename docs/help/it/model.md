@@ -5,7 +5,7 @@ summary: Quale modello di IA ti risponde, quanto ragiona e quanto ha consumato d
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 251f53ddd31790a9
+translated: ac1d2c6a74a4cfb2
 ---
 In **Impostazioni**, **Modello** vedi quali modelli di IA svolgono il tuo lavoro e come hai effettuato l’accesso, per esempio con ChatGPT. La riga di ogni modello indica a cosa serve: **Lettura e attività**, **Bozze** oppure **Lettura, attività e bozze** se un modello fa tutto. Se il tuo piano ChatGPT o Claude non include il modello scelto, il lavoro viene svolto dal modello successivo più piccolo incluso nel piano. La riga indica quale.
 
@@ -118,6 +118,8 @@ I limiti delle chiavi del piano gratuito sono troppo bassi per la tua Machine e 
 Se la tua IA non risponde in tempo al breve test o è ancora in fase di avvio, in Attività compare «La tua IA non ha ancora risposto. Riproverà tra qualche minuto». Non devi fare nulla: il test si ripete automaticamente.
 
 Se il provider della tua IA rifiuta la tua chiave API o la relativa fatturazione prima del primo controllo, per esempio perché la chiave è stata eliminata, il primo controllo resta in attesa. **Serve il tuo intervento** mostra «La tua chiave API ha smesso di funzionare. Controlla i crediti, aggiungi una nuova chiave o usa un’altra IA».
+
+Se la tua chiave funziona ma non può usare il modello principale, The Machine prova prima un altro modello compatibile con la chiave e avvia il primo controllo con quello. Se non ce ne sono, **Serve il tuo intervento** indica quale modello autorizzare, per esempio: «La tua chiave OpenAI non può usare GPT-6.1 Sol. Autorizzalo nel tuo progetto OpenAI oppure usa un’altra IA».
 
 Su una Machine ospitata, **Scegli la tua IA** apre La tua IA, dove puoi incollare una nuova chiave, mentre **Usa l’IA inclusa** passa all’IA inclusa con un solo tocco. Quando la nuova chiave supera un breve test, il primo controllo parte da solo.
 

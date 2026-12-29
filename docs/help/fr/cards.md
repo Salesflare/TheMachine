@@ -5,7 +5,7 @@ summary: Une tâche par élément qui nécessite votre attention, prête à êtr
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: c3db7dee043662af
+translated: 3032794d15142d82
 ---
 Votre Machine lit tous les nouveaux messages et crée une tâche uniquement quand quelque chose nécessite votre attention. Une tâche par sujet, quel que soit le nombre de messages concernés.
 
@@ -168,7 +168,9 @@ Une tâche qui n’est utile que jusqu’à une heure donnée, comme une confirm
 
 Avant qu’un message ou un transfert à quelqu’un soit marqué comme prêt, votre Machine vérifie vos conversations récentes avec les personnes concernées, y compris les chats de groupe, et fait relire Slack. Si un message ultérieur indique que la tâche est déjà terminée, par exemple si la personne a été sollicitée et a répondu oui, elle se ferme automatiquement. **Annuler** la rétablit pendant un jour.
 
-Après avoir choisi **Faire**, le brouillon s’affiche immédiatement, avec la mention « Vérification de Slack en cours » jusqu’à la fin de cette vérification. Vous pouvez déjà l’envoyer. Si un changement dans Slack a une incidence sur le brouillon, celui-ci est mis à jour, sauf si vous l’avez modifié, ouvert pour l’envoyer ou envoyé. S’il s’avère que la tâche est déjà terminée, elle n’est pas fermée : la mention **Semble fait** s’affiche avec la raison, et vous décidez quoi faire. Un brouillon préparé à l’avance attend d’abord la fin de la vérification de Slack.
+Après **Faire**, le brouillon s’affiche immédiatement, avec « Vérification de Slack en cours » jusqu’à ce qu’elle soit terminée. Vous pouvez déjà l’envoyer. Si un changement dans Slack le modifie, le brouillon est mis à jour, sauf si vous l’avez modifié, ouvert pour l’envoyer ou envoyé. Si le travail est déjà terminé, la tâche n’est pas fermée : elle affiche **Semble fait**, avec la raison, et c’est à vous de décider. Un brouillon préparé à l’avance n’attend pas Slack : il s’appuie sur les informations dont votre Machine dispose déjà.
+
+Quand le travail nécessite une conversation Slack que votre Machine n’a pas lue récemment, la tâche affiche **En attente de Slack…**. Elle reprend automatiquement dans les 3 minutes environ, avec les informations disponibles à ce moment-là.
 
 Si une autre personne a écrit dans la même conversation après la création de votre brouillon, **Envoyer** est mis en attente : « Non envoyé : nouveau message dans le fil ». La tâche affiche ce message avec **La lire** et **Refaire pour ce message**. Une réponse envoyée depuis **La lire** est associée à la même tâche. Appuyez de nouveau sur **Envoyer** pour envoyer votre brouillon tel quel.
 

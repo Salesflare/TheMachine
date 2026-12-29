@@ -1,11 +1,11 @@
 ---
 title: Administratie
 area: graph
-summary: Wat je hebt besteld, wat nog terug kan, wat onder garantie valt, je abonnementen en contracten en al je aankopen, uit je e-mail.
+summary: Wat je hebt besteld, wat je nog kunt retourneren, je abonnementen en contracten en al je aankopen, uit je e-mail.
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: c02c7d4ccaf50ac2
+translated: 43158b67a7ed3f7a
 ---
 **Administratie** is een experiment. Als die is ingeschakeld voor je Machine, staat het in de zijbalk. Alles blijft privé: er wordt niets gedeeld met een team of een Fleet.
 
@@ -18,8 +18,8 @@ Eén bestelling is één regel, wie er ook over schrijft: de marktplaats, de win
 Elke soort heeft een eigen tabblad. Een tabblad zonder inhoud zie je niet. Met de zoekbalk bovenaan doorzoek je al je aankopen.
 
 - **Onderweg**: pakketten die er nog niet zijn, met de pakketten die je moet ophalen bovenaan. Je ziet de bezorgdag die de winkel heeft doorgegeven en een link om het pakket te volgen, als de vervoerder die heeft. Pakketten die er al hadden moeten zijn, staan apart onder **Had er nu moeten zijn**.
-- **Retouren en garantie**: tot wanneer je een aankoop kunt retourneren. Wat het eerst verloopt staat bovenaan. Staat er in een e-mail alleen ‘30 dagen na bezorging’, dan wordt de datum berekend en staat dat erbij.
-Daaronder zie je wat onder de garantie valt en tot wanneer, met de garantie en factuur binnen één tik.
+- **Retouren**: wat is aangekomen en nog retour kan, en tot welke dag. Wat het eerst verloopt staat bovenaan. Wat je hebt teruggestuurd of waarvoor je je geld terug hebt gekregen, staat er niet bij. Staat er in een e-mail alleen “30 dagen na bezorging”, dan wordt de datum berekend. Dat staat erbij.
+Een garantie die in een e-mail wordt genoemd, vind je bij de aankoop als je die opent.
 - **Abonnementen**: wat je steeds opnieuw betaalt, met de volgende afschrijving en de prijs. Wat het snelst aandacht nodig heeft staat bovenaan: een proefperiode die afloopt, een laatste dag om op te zeggen of een prijsverhoging.
 - **Vouchers**: ook keuringen en certificaten. Je ziet cadeaubonnen en winkeltegoed met hun waarde, de volgende auto- of cv-ketelkeuring, vergunningen en certificaten. Wat het eerst verloopt staat bovenaan. Tik op **Ik heb het gebruikt** zodra je een voucher hebt besteed. Kortingscodes uit advertenties staan er niet bij.
 - **Alle**: al je aankopen, met de nieuwste bovenaan. Zoek op product, winkel, bestelnummer of serienummer.
@@ -55,7 +55,9 @@ Open een aankoop en tik op **Vind de handleiding**. Je Machine zoekt één keer 
 
 ## Abonnementen
 
-In de lijst staan wat je Machine in je e-mail heeft gevonden en wat de routine **Abonnementen en proefperiodes** heeft gevonden, zonder dubbele vermeldingen. Ook energie-, water-, internet- en telefooncontracten staan erin, met je verbruik als dat op de jaarrekening staat.
+De lijst bevat alles wat je Machine in je e-mail heeft gelezen en wat de routine **Abonnementen en proefperiodes** heeft gevonden. Elk abonnement staat er één keer in, onder de naam die mensen ervoor gebruiken. Er moet bewijs zijn dat iets terugkomt: de e-mail zegt dat, of er zijn regelmatig betalingen. Een losse factuur staat onder **Facturen**, een opwaardering of databundel voor een reis onder **Alle**.
+
+E-mails in spam of de prullenbak, en e-mails waarvan de afzender niet het genoemde bedrijf kan zijn, worden overgeslagen. Energie-, water-, internet- en telefooncontracten staan er ook in, met je verbruik als dat op de jaarfactuur staat.
 
 Staat er in een e-mail alleen iets over de voorwaarden, zoals ‘12 maanden, opzegtermijn van twee maanden’, dan worden de einddatum en de laatste dag om op te zeggen berekend. Dat staat erbij. Bij verzekeringen en andere contracten die automatisch worden verlengd, schuiven de datums door naar de volgende looptijd.
 
@@ -63,9 +65,17 @@ Open een abonnement en kies **Houden** of **Opzeggen**. Dat is dezelfde keuze al
 
 Heb je een eigen bedrijf of meerdere bedrijven, dan is de lijst uitgesplitst naar wie betaalt: per bedrijf en **Privé**. Dat wordt bepaald aan de hand van de naam op de factuur, of anders van de mailbox waar de factuur binnenkwam. Open een regel en kies onder **Betaald door** een andere betaler om de aankoop te verplaatsen. Die leverancier blijft daarna bij die betaler staan.
 
-Bij elke groep staat ongeveer wat die per jaar kost. Alleen terugkerende kosten met een bekende prijs tellen mee. Wisselende rekeningen tellen niet mee, net als regels waarvan de periode of prijs onzeker is. Bij het totaal staat hoeveel regels zijn uitgesloten. Facturen die je naar klanten stuurt staan niet in de lijst.
+Elke groep toont ongeveer wat die per maand en per jaar kost, in de valuta waarin je het meest koopt. Bij een grafiek gaat het om wat er is betaald: het gemiddelde van de volledige maanden sinds de eerste betaling en het totaal van het afgelopen jaar.
 
-Een abonnement dat is afgelopen of waarvoor geen afschrijvingen meer zijn, verdwijnt vanzelf uit de lijst.
+Facturen met wisselende bedragen tellen mee op basis van hun gemiddelde. Bedragen in andere valuta worden omgerekend met de dagkoersen van de Europese Centrale Bank. Een regel waarvan de periode, prijs of valuta onbekend is, telt niet mee in het totaal. Facturen die je naar klanten stuurt, staan niet in de lijst.
+
+**Per maand betaald** toont wat er in elk van de afgelopen twaalf maanden is betaald. Een factuur en het bijbehorende ontvangstbewijs tellen één keer mee. Tik op een balk voor het bedrag. De huidige, nog niet afgelopen maand heeft een gestreepte balk. Een groep met betalingen in minder dan zes maanden heeft geen grafiek.
+
+Een abonnement dat is afgelopen, verdwijnt vanzelf uit de lijst. Dat geldt ook voor een abonnement waarvoor anderhalve periode lang niets is afgeschreven.
+
+## Facturen
+
+Een factuur of ontvangstbewijs waarop geen artikel staat en die niet bij een bestelling of pakket hoort, is geen aankoop om te bewaren. Een bedrijf dat onder Abonnementen staat, heeft de facturen in de geopende regel. De rest staat onder **Facturen**: één regel per bedrijf en betaler, met het nieuwste bedrag. Tik op een regel om alle facturen te zien. Je kunt er ook naar zoeken.
 
 ## Als er iets niet klopt
 

@@ -5,7 +5,7 @@ summary: Eine Aufgabe für jedes Thema, bei dem du gefragt bist, bereit für dei
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: c3db7dee043662af
+translated: 3032794d15142d82
 ---
 Deine Machine liest alles Neue und erstellt nur dann eine Aufgabe, wenn etwas dich braucht. Eine Aufgabe pro Thema, egal über wie viele Nachrichten es sich erstreckt.
 
@@ -168,7 +168,9 @@ Eine Aufgabe, die nur bis zu einem bestimmten Zeitpunkt wichtig war, etwa eine B
 
 Bevor eine Nachricht oder Übergabe für eine andere Person als bereit angezeigt wird, prüft deine Machine deine letzten Chats mit den beteiligten Personen, auch Gruppenchats, und lässt Slack diese lesen. Wenn eine spätere Nachricht zeigt, dass eine Aufgabe bereits erledigt ist, etwa weil jemand gefragt wurde und zugestimmt hat, wird sie automatisch geschlossen. Mit **Rückgängig** kannst du sie innerhalb eines Tages wiederherstellen.
 
-Nach **Ausführen** wird der Entwurf sofort angezeigt. Bis dahin steht dort „Slack wird noch geprüft“. Du kannst ihn bereits senden. Wenn sich durch Slack etwas ändert, wird der Entwurf aktualisiert, es sei denn, du hast ihn bearbeitet, zum Senden geöffnet oder gesendet. Stellt sich heraus, dass die Aufgabe bereits erledigt ist, wird sie nicht geschlossen. Stattdessen wird sie mit **Sieht erledigt aus** und einer Begründung angezeigt, und du entscheidest. Ein im Voraus vorbereiteter Entwurf wartet zuerst auf die Slack-Prüfung.
+Nach **Ausführen** erscheint der Entwurf sofort, zunächst mit „Slack wird noch geprüft“, bis die Prüfung abgeschlossen ist. Du kannst ihn schon senden. Ändert sich etwas in Slack, wird der Entwurf aktualisiert, es sei denn, du hast ihn bearbeitet, zum Senden geöffnet oder gesendet. Stellt sich heraus, dass die Aufgabe bereits erledigt ist, wird sie nicht geschlossen: Sie wird mit **Sieht erledigt aus** und einer Begründung angezeigt. Du entscheidest. Ein vorab vorbereiteter Entwurf wartet nicht auf Slack: Er nutzt die Informationen, die deiner Machine bereits vorliegen.
+
+Wenn die Aufgabe eine Slack-Unterhaltung braucht, die deine Machine seit einiger Zeit nicht mehr gelesen hat, steht dort **Wartet auf Slack …**. Die Aufgabe wird innerhalb von etwa 3 Minuten automatisch fortgesetzt und berücksichtigt dann, was bis dahin vorliegt.
 
 Wenn jemand nach der Erstellung deines Entwurfs in derselben Unterhaltung geschrieben hat, hält **Senden** den Entwurf zurück: „Nicht gesendet: neue Nachricht im Thread“. Bei der Aufgabe wird die Nachricht mit **Lesen** und **Für diese Nachricht neu machen** angezeigt. Eine Antwort, die du über **Lesen** sendest, zählt zur selben Aufgabe. Drücke erneut auf **Senden**, um den Entwurf unverändert zu senden.
 
