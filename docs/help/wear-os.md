@@ -76,6 +76,10 @@ Tap a to-do to open it. Its first button is the one your phone shows, in the sam
 
 After **Do it**, the little Machine works on it and says which step he's on. **Add something** tells him more meanwhile. When the draft is ready, press **Review and send** to read all of it: who it goes to, the subject, the text and the files. **Send** is at the end and works once you've scrolled through the whole draft. You then have 10 seconds to **Undo**.
 
+When it can't go on, the to-do and its chat say why and what it needs. If a site wants you to sign in, **Sign in on phone** opens that sign-in on your phone. When The Machine sees you're in, it carries on by itself. If it doesn't, press **Continue** on your phone.
+
+When something you started on the watch ends, the watch buzzes shortly and says how it went. Your phone keeps its own notification off the watch then.
+
 A draft that's too long for a watch, or a step that needs a choice or a form, opens on your phone.
 
 Tap **More** or **Chat** to read everything about the to-do: why it's there, the message it came from, what was done and what was said. Answer with the microphone or the keyboard in that same chat, and the reply comes back as text. The words are only shown while you wear and look at your watch, and are gone when you close the to-do.
