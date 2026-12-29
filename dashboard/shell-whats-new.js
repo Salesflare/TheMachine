@@ -5,6 +5,8 @@
 // Lazy (dashboard_parts.LAZY), loaded by shell-tabs.js whatsNewMaybe.
 // Pictures ('art'), 440 by 180, no words: c card, f accent tint with accent edge, b text line, s title, m/t accent and
 // its tint, e edge in a card, l accent line, k line on the accent, q quiet line. `new` stands in for a missing one.
+// An entry with a real screenshot (`shot`, its alt text) shows that instead, in the page's light or dark (brand/news, made by
+// sandbox/whats_new_shots.mjs).
 // Shared shapes: wnR a rounded box, wnC a dot or ring, wnBar a line of text, wnTick a done mark, wnStar a sparkle
 // (center, size), wnGo the dashed way from one thing to the next with its arrowhead (g after the dashes)
 const wnStar=(x,y,s,c='m')=>`<path class="${c}" transform="translate(${x} ${y}) scale(${s})" d="M0 -1l.3 .7 .7 .3-.7 .3-.3 .7-.3-.7-.7-.3 .7-.3z"/>`;
@@ -207,7 +209,7 @@ function whatsNewOpen(n){const list=(n?.entries||[]).slice(0,5);if(!list.length|
    else if(a.wnGo)whatsNewGo(+a.wnGo);else if('wnClose'in a)d.close();
    // The dialog is the click target on the backdrop and on its own padding. Close only on the backdrop.
    else if(e.target===d){const r=d.getBoundingClientRect(),{clientX:x,clientY:y}=e;if(x<r.left||x>r.right||y<r.top||y>r.bottom)d.close()}}}
- const drawn=list.some(e=>WN_ART[e.art]);wn={n:list.length,i:0};
- setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" aria-hidden="true">${list.map(e=>html`<div class="wn-art"><svg viewBox="0 0 440 180">${raw((WN_ART[e.art]||WN_ART.new)())}</svg></div>`)}</div>`:''}${list.length>1?html`<div class="wn-dots" translate="no">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}"></button>`)}</div>`:''}<div class="wn-views" translate="no">${list.map(e=>html`<div class="wn-view"><h2>${e.title}</h2><p>${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
+ const drawn=list.some(e=>WN_ART[e.art]||e.shot),theme=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');wn={n:list.length,i:0};
+ setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" translate="no">${list.map(e=>e.shot?html`<div class="wn-art"><img src="/brand/news/${e.id}-${theme}.webp" width="440" height="180" alt="${e.shot}"></div>`:html`<div class="wn-art" aria-hidden="true"><svg viewBox="0 0 440 180">${raw((WN_ART[e.art]||WN_ART.new)())}</svg></div>`)}</div>`:''}${list.length>1?html`<div class="wn-dots" translate="no">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}"></button>`)}</div>`:''}<div class="wn-views" translate="no">${list.map(e=>html`<div class="wn-view"><h2>${e.title}</h2><p>${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
  // no button lit up: Tab reaches them, Esc closes
  whatsNewGo(0);d.showModal();d.focus()}
