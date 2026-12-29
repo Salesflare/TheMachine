@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: fea112c9eb345a88
+translated: 84f54672fe2676f6
 ---
 ## Gespräch starten
 
@@ -105,6 +105,6 @@ Unter **Einstellungen**, **Allgemein** und **Spracheingabe** siehst du, ob Live 
 - **Das Mikrofon konnte nicht gestartet werden**: Möglicherweise wird es von einer anderen App verwendet. Schließe diese App und versuche es noch einmal.
 - **Live sprechen konnte nicht gestartet werden**: Prüfe deine ChatGPT-Anmeldung oder deinen OpenAI-Schlüssel und versuche es noch einmal.
 - **Der Start von Sprechen hat zu lange gedauert** oder die KI auf deiner Machine **antwortet nicht**: Versuche es in einer Minute noch einmal.
-- **Sprechen wurde von selbst beendet**: Der Sprachdienst hat den Anruf beendet. Du hörst zwei kurze Töne, und Sprechen sagt dir, ob noch etwas gesendet wird. Starte erneut, um weiterzumachen.
+- **Sprechen wurde von selbst beendet**: Der Sprachdienst hat den Anruf beendet. Das passiert manchmal bei harmlosen Wörtern. Meistens läuft Sprechen nach einem Moment bei derselben Aufgabe weiter. Ein Entwurf, den The Machine gerade vorgelesen hat, wartet auf dem Bildschirm darauf, gesendet zu werden. Wenn es nicht weitergehen kann, hörst du zwei kurze Töne. Sprechen sagt dir, ob noch etwas gesendet wird. Starte erneut, um weiterzumachen.
 - **Live sprechen hat die Verbindung verloren**: Starte erneut. Das Gesagte bleibt im Chat.
 - The Machine sagt, dass sie dich nicht versteht: Prüfe dein Mikrofon oder schreib im Chat.

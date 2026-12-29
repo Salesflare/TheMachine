@@ -5,7 +5,7 @@ summary: OneDrive에 있는 Word 파일의 댓글, 멘션, 변경 내용 추적�
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 1d3281b37f225db0
+translated: 05cce4ed8faa4c7f
 ---
 ## 읽는 항목
 
@@ -54,7 +54,7 @@ Microsoft는 2026년 11월부터 이런 파일을 목록에 표시하지 않아�
 
 내 Machine은 새 문서를 작성하거나 할 일과 관련된 문서를 수정할 수 있어요.
 
-- 할 일이나 스킬에서 요청하면 새 문서를 바로 만들어요. 내 OneDrive 또는 Google Drive에 비공개로 저장돼요. 할 일에 **문서 열기**가 표시돼요. 공유하거나 링크를 보내려면 승인이 필요해요.
+- 할 일이나 스킬에서 새 문서를 요청하면 바로 만들어요. 내 OneDrive나 Google Drive에 비공개로 저장돼요. 할 일에 **문서 열기**가 표시돼요. 문서를 공유하거나 링크를 보내는 작업은 승인할 때까지 기다려요. 링크를 보내는 답장처럼 후속 작업이 남아 있으면, 그 작업도 준비될 때까지 할 일이 계속 진행돼요.
 - 기존 문서의 수정 사항은 준비만 해요. **변경 사항 검토**를 눌러 수정 전후의 각 단락을 확인한 다음 **저장**을 눌러요. 할 일의 채팅에서 요청한 수정은 바로 적용해요.
 - 확인한 문서에만 내용을 작성해요. 그 사이에 누군가 문서를 수정했다면 내용을 쓰지 않고 할 일에 알려요. 새 초안을 요청해 보세요.
 - Talk에서는 수정 내용을 처음부터 끝까지 소리 내어 읽고 명확한 승인을 기다려요.

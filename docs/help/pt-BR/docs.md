@@ -5,7 +5,7 @@ summary: Comentários, menções e alterações controladas nos seus arquivos do
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 1d3281b37f225db0
+translated: 05cce4ed8faa4c7f
 ---
 ## O que ela lê
 
@@ -54,7 +54,7 @@ Para usar a Machine apenas para executar tarefas, desative **Ler comentários e 
 
 Sua Machine pode criar um documento ou alterar um documento relacionado a uma tarefa:
 
-- Ela cria um documento na hora quando a tarefa ou uma habilidade pede. O documento é privado e fica no seu próprio OneDrive ou Google Drive. A tarefa mostra **Abrir o documento**. O compartilhamento do documento ou o envio do link aguardam sua aprovação.
+- Um novo documento que ela cria na hora quando a tarefa ou uma habilidade pede. Ele é privado e fica no seu próprio OneDrive ou Google Drive. A tarefa mostra **Abrir o documento**. Compartilhar o documento ou enviar o link depende da sua aprovação. Se ainda houver algo a fazer, como enviar uma resposta com o link, a tarefa continua em andamento até isso também ficar pronto.
 - Uma alteração em um documento existente é apenas preparada. Pressione **Revisar alterações** para ver cada parágrafo antes e depois e, em seguida, **Salvar**. Uma alteração que você pede no chat da tarefa é feita na hora.
 - Ela só escreve no documento como você o viu. Se alguém tiver feito alterações nesse meio-tempo, nada será escrito e a tarefa avisará. Peça um novo rascunho.
 - Em Falar, ela lê toda a alteração em voz alta e espera uma confirmação clara.

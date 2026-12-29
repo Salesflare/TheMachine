@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: fea112c9eb345a88
+translated: 84f54672fe2676f6
 ---
 ## Lancer une conversation
 
@@ -105,6 +105,6 @@ Sur votre propre ordinateur, votre Machine doit disposer de l’un des élément
 - **Le microphone n’a pas pu démarrer** : une autre application l’utilise peut-être. Fermez-la et réessayez.
 - **Parler en direct n’a pas pu démarrer** : vérifiez votre connexion ChatGPT ou votre clé OpenAI, puis réessayez.
 - **Parler a mis trop de temps à démarrer** ou l’IA de votre Machine **ne répond pas** : réessayez dans une minute.
-- **La conversation s’est terminée automatiquement** : le service vocal a mis fin à l’appel. Vous entendez deux courtes notes et Parler vous indique si quelque chose part encore. Recommencez pour continuer.
+- **Parler s’est arrêté tout seul** : le service vocal a mis fin à l’appel, ce qui arrive parfois quand il détecte certains mots anodins. En général, Parler reprend au bout d’un moment sur la même tâche, et le brouillon qu’elle lisait reste à l’écran, prêt à être envoyé. Si elle ne peut pas reprendre, vous entendez deux bips courts et Parler vous indique si quelque chose a quand même été envoyé. Recommencez pour continuer.
 - **Parler en direct a perdu la connexion** : recommencez. Les paroles prononcées restent dans le chat.
 - Si elle dit qu’elle ne comprend pas vos paroles, vérifiez votre microphone ou écrivez dans le chat.

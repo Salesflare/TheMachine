@@ -5,7 +5,7 @@ summary: Was du bestellt hast, was du noch zurückgeben kannst, deine Abos und V
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 801ac2a1fcd50c02
+translated: 9be398a904c904e9
 ---
 **Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
 
@@ -56,6 +56,12 @@ Mit **Rückgängig** kannst du jede dieser Änderungen rückgängig machen.
 ## Abos
 
 Die Liste enthält, was deine Machine in deinen E-Mails gefunden hat und was die Routine **Abos und Testphasen** gefunden hat. Jeder Eintrag erscheint nur einmal, unter dem Namen, den die meisten dafür verwenden. Ein Eintrag braucht einen Beleg dafür, dass es sich wiederholt: Entweder steht es in der E-Mail oder die Zahlungen erfolgen regelmäßig. Eine einzelne Rechnung findest du unter **Rechnungen**, eine Aufladung oder ein Datenpaket für eine Reise unter **Alle**.
+
+Auch was sich nicht kündigen lässt, steht unter **Rechnungen**: Steuern, Sozialabgaben und gesetzlich vorgeschriebene Beiträge zur Krankenkasse. Dazu zählt auch, was ein Zahlungsdienst von den Zahlungen deiner Kunden einbehält. Eine Auszahlung an dich ist keine Ausgabe und erscheint nicht auf der Seite.
+
+Ein Produkt, das unter zwei Namen geführt wird, dem der Marke und dem des dahinterstehenden Unternehmens, erscheint in einer Zeile. Was du über einen App Store bezahlst, hat einen eigenen Namen, ohne den des Stores.
+
+Nach einem Update, bei dem alles neu sortiert wird, erscheint auf der Seite **Deine Abos werden erneut sortiert**. Die Summen können sich ändern, bis dieser Hinweis verschwindet.
 
 Eine Zahlung wird nur dem Unternehmen zugeordnet, das in der E-Mail genannt wird, nicht dem Portal oder Steuerbüro, das sie geschickt hat. Ein Betrag, der deutlich über dem üblichen Betrag einer Position liegt, wird nicht dazugerechnet. Du findest ihn unter **Alle** als **Unsicher**. Wenn der Betrag nur in einem angehängten PDF steht, wird er erst berücksichtigt, wenn das PDF gelesen wurde. **Betrag nicht in den E-Mails** bedeutet, dass weder die E-Mail noch das PDF den Betrag enthält.
 

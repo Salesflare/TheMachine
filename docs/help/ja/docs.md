@@ -5,7 +5,7 @@ summary: OneDriveのWordファイルにあるコメント、メンション、�
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 1d3281b37f225db0
+translated: 05cce4ed8faa4c7f
 ---
 ## 読み取る内容
 
@@ -54,7 +54,7 @@ ToDoでドキュメントのテキストが必要になると、Machineはその
 
 Machineは新しいドキュメントを作成したり、ToDoに関連するドキュメントを変更したりできます。
 
-- ToDoやスキルから求められた場合、新しいドキュメントをすぐに作成します。自分のOneDriveまたはGoogle Drive内に非公開で保存されます。ToDoに**ドキュメントを開く**が表示されます。共有やリンクの送信は、確認を待ってから行われます。
+- ToDoやスキルから依頼されると、新しいドキュメントをすぐに作成します。自分のOneDriveまたはGoogle Drive内に非公開で作成されます。ToDoには**ドキュメントを開く**が表示されます。共有したり、リンクを送信したりする前に確認を求めます。その後にリンク付きの返信などの作業が残っている場合は、それも準備できるまでToDoは進行します。
 - 既存のドキュメントへの変更は、まず準備されます。**変更を確認**を押すと、変更前と変更後の段落を確認できます。その後、**保存**を押してください。ToDoのチャットで依頼した変更は、すぐに反映されます。
 - 表示されているドキュメントの内容だけを変更します。その間に誰かがドキュメントを変更していた場合は、何も書き込まず、ToDoでその旨を知らせます。新しい下書きを依頼してください。
 - Talkでは、変更内容全体を読み上げ、明確な承諾を待ちます。

@@ -5,7 +5,7 @@ summary: 이메일에서 주문한 항목, 아직 반품할 수 있는 항목과
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 801ac2a1fcd50c02
+translated: 9be398a904c904e9
 ---
 **구매 관리**는 실험 기능이에요. 내 Machine에서 켜면 사이드바에 표시돼요. 비공개로 유지되며 팀이나 Fleet과 공유되지 않아요.
 
@@ -56,6 +56,12 @@ translated: 801ac2a1fcd50c02
 ## 구독
 
 내 Machine이 이메일에서 찾은 항목과 **구독 및 체험** 루틴에서 찾은 항목을 한 번씩만, 사람들이 흔히 쓰는 이름으로 목록에 표시해요. 반복 결제라는 증거가 있어야 목록에 표시돼요. 이메일에 반복 결제라고 적혀 있거나 정기적으로 결제한 내역이 있어야 해요. 단발성 청구서는 **청구서**에, 여행용 충전이나 데이터 패키지는 **전체**에 표시돼요.
+
+취소할 수 없는 결제도 **청구서**에 표시돼요. 세금, 사회보장 부담금, 법으로 정해진 건강 기금 분담금 등이 해당돼요. 결제 서비스가 고객의 결제액에서 떼는 수수료도 표시돼요. 내게 지급되는 금액은 비용이 아니므로 이 페이지에 표시되지 않아요.
+
+제품 하나가 브랜드명과 제조사명, 두 가지 이름으로 표시돼도 한 줄로 나와요. 앱 스토어를 통해 결제하는 항목은 스토어 이름이 아닌 자체 이름으로 표시돼요.
+
+업데이트 후 전체 목록을 다시 정렬하는 동안 페이지에 **구독을 다시 정렬하고 있어요**라고 표시돼요. 이 문구가 사라질 때까지 합계가 달라질 수 있어요.
 
 결제 금액은 이메일에 적힌 회사에만 반영하고, 이메일을 보낸 포털이나 회계사는 반영하지 않아요. 해당 업체의 일반적인 한 줄 금액보다 훨씬 큰 금액은 그 항목에 추가하지 않고 **전체**의 **잘 모르겠어요**에 표시해요. 금액이 첨부 PDF에만 있으면 PDF를 읽은 뒤 반영돼요. **이메일에 금액이 없어요**는 이메일과 PDF 어디에도 금액이 없다는 뜻이에요.
 

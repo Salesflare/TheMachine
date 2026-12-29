@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5fd382a3d217b725
+translated: 477407855b037f3b
 ---
 Die Wear OS-Begleit-App ist in [The Machine für Android](mobile-app.md) bei Google Play enthalten (Wear OS 4 und höher). Sie nutzt die Anmeldung deiner gekoppelten Android-Uhr, du musst die Uhr also nicht separat koppeln oder dich dort anmelden.
 
@@ -47,7 +47,7 @@ Wenn eine andere App The Machine öffnet, wartet Talk darauf, dass du auf **Talk
 
 Für die Audioübertragung nutzt die Uhr ihr Mikrofon und ihren Lautsprecher oder, falls verbunden, Bluetooth-Kopfhörer. Die Übertragung läuft über dein gekoppeltes Android-Handy. Sprich einfach dazwischen, um zu unterbrechen. Das Mikrofon der Uhr ist nur eingeschaltet, wenn **Live** aktiv und die Stummschaltung aus ist. Audio wird niemals gespeichert. Eine laufende Aktivität hält Talk bei ausgeschaltetem Bildschirm aktiv. Wenn du dich verabschiedest, wird Talk beendet.
 
-Wenn die Verbindung zu deinem Handy kurz abbricht, zeigt die Uhr **Verbindung wird wiederhergestellt…** an und setzt dasselbe Gespräch fort. Wenn Talk bereits auf deinem Computer geöffnet ist, bietet die Uhr **Dort beenden und hier starten** an.
+Wenn die Verbindung zu deinem Handy kurz abbricht oder der Sprachdienst den Anruf beendet, zeigt die Uhr **Verbindung wird wiederhergestellt…** an und setzt denselben Talk fort. Wartet beim Ende des Anrufs noch ein Entwurf auf dein Okay, wird er auf der Uhr mit der Schaltfläche **Senden** geöffnet. Wenn Talk auf deinem Computer bereits geöffnet ist, bietet die Uhr **Dort beenden und hier starten** an.
 
 Beim Senden per Sprache gelten dieselben Regeln wie auf deiner Machine: Der gesamte Entwurf wird laut vorgelesen (Empfänger, Cc, Bcc, Betreff, Dateien und Text). Nur ein eindeutiges Ja löst den Versand aus. **Rückgängig** zeigt auf dem Bildschirm der Uhr und per Sprache einen Countdown an. Zu lange Entwürfe warten auf den Bildschirm deines Handys oder Computers.
 

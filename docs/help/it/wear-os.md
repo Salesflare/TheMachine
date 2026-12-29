@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5fd382a3d217b725
+translated: 477407855b037f3b
 ---
 L’app complementare per Wear OS è inclusa in [The Machine per Android](mobile-app.md) su Google Play (Wear OS 4 e versioni successive). Usa l’accesso già attivo sul tuo telefono Android associato, senza bisogno di un’associazione o di un accesso separati sullo smartwatch.
 
@@ -47,7 +47,7 @@ Apri un’attività sullo smartwatch e tocca **Parla** per parlarne soltanto (fi
 
 L’audio usa il microfono e l’altoparlante dello smartwatch oppure, se sono connessi, gli auricolari Bluetooth. Lo streaming passa dal telefono Android associato. Puoi interrompere la conversazione parlando. Il microfono dello smartwatch è attivo solo quando **Dal vivo** è attivo e l’audio non è disattivato. L’audio non viene mai salvato. Un’attività in corso mantiene attiva la conversazione a schermo spento; per terminarla, basta salutare.
 
-Se la connessione al telefono si interrompe per un momento, sullo smartwatch compare **Riconnessione…** e la stessa conversazione riprende. Se la conversazione è già aperta sul computer, lo smartwatch propone **Chiudilo e inizia qui**.
+Se il collegamento al telefono si interrompe per un momento o il servizio vocale termina la chiamata, sullo smartwatch compare **Riconnessione…** e riprende la stessa conversazione vocale. Se al termine della chiamata c’era una bozza in attesa della tua conferma, si apre sullo smartwatch con il pulsante **Invia**. Se Parla è già aperto sul computer, sullo smartwatch compare **Chiudilo e inizia qui**.
 
 L’invio tramite voce segue le stesse regole della tua Machine: la bozza viene letta per intero (destinatari, Cc, Ccn, oggetto, file e testo), per inviarla serve un sì chiaro, **Annulla** avvia un conto alla rovescia sullo schermo dello smartwatch e tramite voce, mentre le bozze troppo lunghe attendono sul telefono o sul computer.
 
