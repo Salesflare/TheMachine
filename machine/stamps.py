@@ -328,6 +328,16 @@ def fleet_view_stamp(db):
     return None if n is None else f"{n}.{timeutil.clock():%Y%m%d%H}"
 
 
+def counts(db, names):
+    """{counter: n} of these, also inside a transaction; None unless all are there."""
+    try:
+        found = dict(json.loads(db.execute('SELECT json_group_array(json_array(name,n)) FROM data_stamps WHERE name IN (SELECT value FROM json_each(?))',
+                                           (json.dumps(sorted(names)),)).fetchone()[0]))
+    except sqlite3.Error:
+        return None
+    return found if len(found) == len(set(names)) else None
+
+
 def stamp(db, tables):
     """A value that changes with every committed change to any of these tables, or None when one of them is not watched
     or the connection is in a transaction (then nothing is kept). The database file is part of it, so two databases

@@ -7,8 +7,10 @@ from unittest import mock
 
 import graph_equality as g
 import machine.main as machine_main
+from machine.store import graph_history
 import timeutil
-from machine.graph import core as graph, doubles, fill
+from machine import write_turns
+from machine.graph import core as graph, doubles, fill, parted
 
 ANN, WORK, OTHER = 'email:ann.lee@gmail.com', 'email:ann.lee@globex.example', 'email:a.lee@initech.example'
 CHAT, BO = 'li:ann', 'email:bo.berg@acme.example'
@@ -68,6 +70,53 @@ class CarefulNames(unittest.TestCase):
     def asked(self, a, b):
         with self.store.connect() as db:
             return db.execute('SELECT count(*) FROM graph_same WHERE a IN (?,?) AND b IN (?,?)', (a, b, a, b)).fetchone()[0]
+
+    def test_two_who_write_in_an_imported_conversation_are_two(self):
+        two = 'email:a.lee@globex.example'
+        said = lambda i: f'Ann Lee <{i[6:]}>'
+        for n, (one, other, are_one) in enumerate(((WORK, two, True), (two, WORK, False))):  # the first copies the other in; then that one answers
+            g.put(self.store, None, [self.rows.mail(g.NOW - dt.timedelta(days=200, minutes=-n), said(one), g.OWNER, said(other), thread='old')], history=True)
+            with self.store.connect() as db:
+                graph_history.ensure(db)
+                while graph_history.advance(db, (g.NOW - dt.timedelta(days=400)).isoformat(), g.NOW.isoformat(), step=1000):
+                    pass
+            self.assertEqual(self.one(WORK, two), are_one)
+
+    def test_once_the_mail_that_showed_it_is_deleted_they_are_two_again(self):
+        self.mail(WORK, thread='a')
+        self.mail(OTHER, thread='b')
+        self.mail(WORK, cc=[OTHER], thread='c', body='The one mail')
+        self.assertTrue(self.one(WORK, OTHER))
+        for lists in (True, False):  # it stays while that mail is there
+            self.build(True, lists)
+            self.assertTrue(self.now(WORK, OTHER))
+        with self.store.connect() as db:
+            gone = db.execute('SELECT max(id) FROM events').fetchone()[0]
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (gone,))
+            kept = [tuple(r) for r in db.execute('SELECT id,info FROM graph_nodes')]
+        for lists in (True, False):
+            while not fill.some(self.store.connect, self.config, g.NOW.isoformat(), 5):
+                pass
+            with self.store.connect() as db:
+                db.executemany('UPDATE graph_nodes SET info=? WHERE id=?', [(info, i) for i, info in kept])
+            self.build(True, lists)
+            self.assertFalse(self.now(WORK, OTHER))
+
+    def test_who_comes_apart_is_found_before_the_write_lock(self):
+        """Everyone's identities are never read while others wait to write."""
+        self.mail(WORK, cc=[OTHER])
+        self.assertTrue(self.one(WORK, OTHER))
+        real, order, begun = parted._groups, [], write_turns.begun
+        with mock.patch.object(parted, '_groups', lambda *a: order.append('read') or real(*a)), \
+                mock.patch.object(write_turns, 'begun', lambda *a, **k: order.append('lock') or begun(*a, **k)):
+            self.mail(BO, name='Bo Berg')
+            while not fill.some(self.store.connect, self.config, g.NOW.isoformat(), 5):
+                pass
+            with self.store.connect() as db:
+                db.commit()
+                db.isolation_level = None
+                graph.build(db, {**self.config, 'careful_names': True}, g.NOW.isoformat(), history=True, lock_last=False, tries=1)
+        self.assertEqual(order, ['read', 'lock'])
 
     def test_someone_who_copies_their_other_address_in_or_is_written_to_at_both(self):
         self.mail(WORK, cc=[ANN], thread='a')
