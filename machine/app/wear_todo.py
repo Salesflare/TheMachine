@@ -12,15 +12,17 @@ connected AI's chat have them, and what the watch has no room for (a pick, a for
 - wear_draft_seen, wear_send, wear_send_undo: the watch showed a whole draft to its end, and only that exact text
   goes, on the owner's own press, held for Undo as a send by voice is. Only a draft Talk may send too (talk_drafts): an
   event, a merge, a form or one with a recipient to pick opens on the phone."""
+import hashlib
 import json
 import re
 
 import i18n
 import next_actions
 from machine import action_basis, feature_flags, talk_live, todo_kinds, todo_states
-from machine.cards import answered_only, ask_question, controls, needs_owner, page_draft, snooze_choices
+from machine.browser import signin_words
+from machine.cards import CHAT_STOPPED, answered_only, ask_blocked, ask_question, ask_text, controls, needs_owner, page_draft, snooze_choices
 from machine.delivery.deliver import CARD_ROWS, shown_rows
-from machine.delivery.push import strip_result_links
+from machine.delivery.push import app_next_step, strip_result_links
 from machine.owner_error import OwnerError
 from machine.store import decision_rows, proposals, steering
 from machine.text import clamp, code_text
@@ -38,6 +40,7 @@ LINK = re.compile(r'\[([^\[\]]{1,500})\]\([^)\n]{1,2000}\)')
 MARKUP = re.compile(r'(?m)^[ \t]{0,20}#{1,6}[ \t]{1,20}|\*\*|__|`')
 CHOICES = {'do': 'accept', 'retry': 'retry', 'say': 'other', 'done': 'complete', 'snooze': 'snooze', 'reject': 'reject'}
 SIGNAL = 'draft_on_watch'
+SEEN_END = re.compile(r'[a-f0-9]{8}')  # behind a chat's cursor: which last words the watch has (wear_chat)
 
 
 def review_label(label):
@@ -51,6 +54,29 @@ def prose(text, limit):
     """Plain text for a small screen: no markup, no links to files, its lines kept."""
     text = code_text(strip_result_links(str(text or '')), lambda p: MARKUP.sub('', LINK.sub(r'\1', p)))
     return clamp(re.sub(r'\n{3,}', '\n\n', text).strip(), limit)
+
+
+def stop_words(row):
+    """Why its run stopped and what it needs now, in a sentence or two, and how the robot looks with it: (words, needs or
+    sorry). ('', '') while it works, or when it didn't stop."""
+    if row.get('preparation_status') != 'blocked' or row['status'] in todo_states.CLOSED_OR_SNOOZED:
+        return '', ''
+    reason = str(row.get('preparation_reason') or '').strip()
+    if row.get('preparation_error') == 'stopped':
+        return i18n.t(CHAT_STOPPED), 'needs'
+    signin = signin_words(row)
+    if signin:  # its button says where
+        return signin, 'needs'
+    if ask_blocked(row):
+        return prose(ask_text(row), 500), 'needs'
+    return prose(i18n.t(reason) if reason else i18n.t('I couldn’t finish this. You can try again or change the request.'), 500), 'sorry' if row.get('preparation_error') else 'needs'
+
+
+def phone_for(row, steps):
+    """What the phone is for, for the words on that button (TodoPage.kt) and what it opens there."""
+    return ('signin' if (row.get('preparation_browser') or {}).get('sign_in') and row.get('preparation_status') == 'blocked' else
+            'connect' if row.get('reconnect') else 'page' if page_draft(row, steps) else
+            'skill' if row.get('proposed_skill') or row.get('skill_proposal') else 'file' if row.get('result_files') else '')
 
 
 class WearTodo:
@@ -78,7 +104,8 @@ class WearTodo:
                 if action.get('type') != 'url':
                     labels.setdefault(str(action.get('value') or '').rpartition(':')[2], str(b.get('label') or ''))
         steps = row['next_actions'] if row.get('next_actions') is not None else next_actions.visible_actions(row.get('next_action'), for_todo=True)
-        phone = {'kind': 'phone', 'label': ''}
+        what = phone_for(row, steps)
+        phone = {'kind': 'phone', 'label': '', **({'what': what} if what else {})}
         # A kind with its own picks, a proposed skill, a page to fill in, a step a coding agent left: looked through on a bigger screen
         special = bool(todo_kinds.close_only(row) or row.get('proposed_skill') or row.get('skill_proposal') or row.get('reconnect') or page_draft(row, steps) or handed)
         if special or not (row['status'] == 'pending' or answered_only(row)):
@@ -86,7 +113,7 @@ class WearTodo:
         elif labels.get('accept') == i18n.t('Do it'):  # as the dashboard names it: Write reply, Write email
             label = row.get('do_label') or next_actions.do_label(steps)
             labels['accept'], writes = i18n.t(label), label != 'Do it'
-        if special or (row.get('preparation_browser') or {}).get('signin_url'):
+        if special or (row.get('preparation_browser') or {}).get('sign_in'):
             labels.pop('retry', None)
         working = row.get('preparation_status') in ('queued', 'starting', 'running', 'working') or row['status'] == 'accepted' and not row.get('preparation_status')
         if row['status'] in todo_states.CLOSED:
@@ -145,6 +172,11 @@ class WearTodo:
         if lead['kind'] == 'answer':
             steps = row['next_actions'] if row.get('next_actions') is not None else next_actions.visible_actions(row.get('next_action'), for_todo=True)
             out['question'] = prose(ask_question(row, steps), 500)
+        stopped, mood = stop_words(row)
+        if stopped and lead['kind'] not in ('working', 'draft', 'closed'):  # in the place of what it is about, which stays with its chat
+            out['question'] = stopped
+        if out.get('question'):
+            out['mood'] = mood or 'needs'
         going = self.talk_send_status(sid)
         if going['state'] in ('waiting', 'sending', 'failed', 'blocked', 'unsure') or going['state'] == 'sent' and row['status'] in todo_states.CLOSED:
             out['sending'] = {'state': going['state'], 'seconds': going.get('seconds_left', 0), 'why': going.get('why', '')}
@@ -152,11 +184,20 @@ class WearTodo:
 
     def wear_chat(self, args):
         """The to-do's chat as the dashboard has it, short: who said what, what was done and the run's steps, oldest first.
-        cursor: the last answer's; 'unchanged' then means only what goes on now moved. A private note stays on the bigger screens."""
-        cursor = args.get('cursor')
-        found = self.card_chat(args.get('id'), cursor if isinstance(cursor, str) and cursor else None)
-        now_ = {'active': bool(found.get('active')), 'cursor': found.get('cursor') or '', 'unavailable': bool(found.get('unavailable')),
-                'live': clamp((found.get('live') or {}).get('text') or '', CHAT_CHARS), 'step': i18n.t(str((found.get('step') or {}).get('title') or ''))}
+        cursor: the last answer's; 'unchanged' then means only what goes on now moved. A private note stays on the bigger screens.
+        A run that ended without a word gets one as the last line: why it stopped and what it needs, or what is ready (_wear_end)."""
+        cursor = args.get('cursor') if isinstance(args.get('cursor'), str) else ''
+        inner, _, seen = cursor.rpartition('~')
+        if not SEEN_END.fullmatch(seen):
+            inner, seen = cursor, ''
+        found = self.card_chat(args.get('id'), inner or None)
+        end, stopped = ('', False) if found.get('active') or not found.get('session') else self._wear_end(args.get('id'))
+        mark = hashlib.sha256(end.encode()).hexdigest()[:8] if end else ''
+        if found.get('unchanged') and mark != seen:  # it ended with these words since: the whole chat with them
+            found = self.card_chat(args.get('id'), None)
+        step = i18n.t(str((found.get('step') or {}).get('title') or '')) or (found.get('status_note') or '' if found.get('active') else '')
+        now_ = {'active': bool(found.get('active')), 'cursor': (found.get('cursor') or '') + ('~' + mark if mark and found.get('cursor') else ''),
+                'unavailable': bool(found.get('unavailable')), 'live': clamp((found.get('live') or {}).get('text') or '', CHAT_CHARS), 'step': step}
         if found.get('unchanged'):
             return {**now_, 'unchanged': True}
         items = []
@@ -173,7 +214,21 @@ class WearTodo:
             if text:
                 items.append({'kind': kind, 'text': prose(text, CHAT_CHARS), 'from': clamp(str(i.get('from') or i.get('name') or ''), 80),
                               'mine': bool(i.get('mine')) or kind == 'you', 'at': i.get('at') or 0})
+        last = items[-1] if items else {'kind': '', 'text': '', 'at': 0}
+        said = ' '.join(last['text'].split()) if last['kind'] == 'reply' else ''
+        if end and not found.get('active') and (' '.join(end.split()) not in said if stopped else last['kind'] in ('you', 'steps')):
+            items.append({'kind': 'reply', 'text': end, 'from': '', 'mine': False, 'at': last['at']})
         return {**now_, 'items': items[-CHAT_ITEMS:], 'more': len(items) > CHAT_ITEMS or bool(found.get('more'))}
+
+    def _wear_end(self, todo_id):
+        """(the words for how its last run ended, whether it stopped short): what the chat ends with when the run itself said nothing."""
+        row, _ = self._wear_row(todo_id)
+        stopped, _ = stop_words(row)
+        if stopped or row['status'] in todo_states.CLOSED or row.get('preparation_status') != 'done':
+            return stopped, bool(stopped)
+        if self._wear_drafts(row['id']):
+            return i18n.t('Ready to approve. Nothing goes out until you do.'), False
+        return prose(row['needs_owner'] or app_next_step(row) or i18n.t('Done'), 500), False
 
     def wear_act(self, args):
         """One press on the watch: do, retry, say (a message in its chat), done, snooze (option: one of its times) or reject.

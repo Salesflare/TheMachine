@@ -20,7 +20,7 @@ from machine.sources import login_export_mail
 from machine.setup import login_import
 from machine import todo_areas
 from machine.browser import (browser_lease_script, browser_link, browser_wait, preparation_steps, run_tab,
-                             same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, signin_rejected, signin_step, SIGNIN_WATCH,
+                             same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, signin_rejected, signin_step, SIGNIN_NEAR, SIGNIN_WATCH,
                              same_browser, site_language, task_page, task_tabs)
 from machine import browser_control, browser_exit, browser_person
 from machine.config import BROWSER_LEASE, LOG
@@ -120,14 +120,16 @@ class BrowserApp:
     def browser_focus_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
             raise OwnerError('Only the owner brings the browser to the front, from the dashboard')
-        page = args.get('page') if isinstance(args.get('page'), str) else None
+        page, unknown = args.get('page') if isinstance(args.get('page'), str) else None, {}
         if isinstance(args.get('suggestion_id'), str):  # a task's own tab, never another task's
             page = self.signin_page(args['suggestion_id']) or self.preparing_page(args['suggestion_id'])
-            if not page:
+            if page:
+                return self.task_front(page)
+            if not signin_handoff(self.signin_reason(args['suggestion_id'])):
                 return {'shown': False, 'unknown': True}
-            return self.task_front(page)
+            unknown = {'unknown': True}  # it waits on a sign-in there: the browser as it is, for the owner to find the page
         shown = browser_viewer.focus(page, self.config.get('browser_cdp_url') or browser_viewer.CDP_URL)
-        return {'shown': shown is not None}
+        return {'shown': shown is not None, **unknown}
 
     def browser_show_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
@@ -372,12 +374,18 @@ class BrowserApp:
             return {'state': 'unknown', 'site': None, 'kind': None, 'view': view}
         reason = self.signin_reason(suggestion_id)
         opened = self.__dict__.setdefault('signin_opened', {})
+        self.signin_near = time.monotonic() + SIGNIN_NEAR[1]  # they are signing in now: a quick one is seen too
         try:
             tabs = self.signin_tabs()
         except (browser_login.browser_cdp.CdpError, OSError, TypeError, AttributeError):
             browser_login.log_step('browser_login_open', urllib.parse.urlsplit(page).hostname, 'refused')
             raise OwnerError('I couldn’t reach the browser on this computer') from None
-        mine = [t for t in tabs if t['id'] == opened.get(suggestion_id)] + [t for t in tabs if same_site(t['url'], page)]
+        same = [t for t in tabs if same_site(t['url'], page)]
+        if len(same) > 1:  # the one its run was in
+            with self.store.connect() as db:
+                left = (task_page(db, suggestion_id) or {}).get('target')
+            same.sort(key=lambda t: (t['id'] != left, t['url'] != page))
+        mine = [t for t in tabs if t['id'] == opened.get(suggestion_id)] + same
         if mine:  # followed from here on, also through an identity provider on another host
             state, url, opened[suggestion_id] = 'open', mine[0]['url'], mine[0]['id']
         else:
@@ -396,7 +404,7 @@ class BrowserApp:
             state = 'opened'
         base = browser_login.endpoints(self.config)[0]
         try:
-            focused = browser_viewer.focus(url, base)
+            focused = browser_viewer.focus(url, base, target=opened[suggestion_id])
         except (ValueError, OSError):
             focused = None
         kind = signin_kind(reason, [url])
@@ -550,12 +558,13 @@ class BrowserApp:
         at the shared browser (read-only: which sign-in fields show, never what is in them, and the tabs' addresses).
         The task's site was seen at its sign-in (a form, a sign-in address, its identity provider) and now a tab of it
         is past that with no form: the owner got in, so carry on, once per blocked run. Also for sign-ins with
-        nothing to type (itsme or eID, a passkey, a captcha, choosing an account). `now`: look at once (the owner just
-        closed the browser). Returns the tasks it carried on."""
+        nothing to type (itsme or eID, a passkey, a captcha, choosing an account). A form that comes and goes on the same
+        address counts; a sign-in that never showed a form or an address of its own doesn't: Continue is for that. `now`:
+        look at once (the owner just closed the browser). Returns the tasks it carried on."""
         state = self.__dict__.setdefault('signin_watch', {'next': 0.0, 'seen': set(), 'done': set()})
         if time.monotonic() < state['next'] and not now:
             return []
-        state['next'] = time.monotonic() + every
+        state['next'] = time.monotonic() + (min(every, SIGNIN_NEAR[0]) if time.monotonic() < self.__dict__.get('signin_near', 0) else every)
         waits = [(task, job, page) for task, job, page in self.signin_waits() if page and job not in state['done']]
         if not waits:
             state['seen'].clear()

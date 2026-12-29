@@ -39,7 +39,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-task
 {const m=/^#signin-site=(linkedin|x)$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname);openSignin(null,true,null,null,m[1])}}
 {const m=/^#signin(?:=([\w.@:-]{1,100}))?$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname);openSignin(m[1]?decodeURIComponent(m[1]):null,true)}}
 // Telegram's Sign in button on a card waiting on a sign-in: the same dialog, for that task.
-{const m=/^#signin-for=([a-f0-9]{16})$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname);openSignin(null,true,m[1])}}
+// In the phone app the page is often open already: the link then only changes the address.
+function signinLink(){const m=/^#signin-for=([a-f0-9]{16})$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname);openSignin(null,true,m[1])}}
+signinLink();addEventListener('hashchange',signinLink);
 // View in browser: shown only while the task's page is open in the Machine's browser (browser_open); the click brings it
 // to the front there (reopened when it closed since the card was drawn, never a dead tab), and its viewer
 // opens in a new tab (the link itself). From Telegram the dashboard opens with #browser-for=<task> and goes on to the viewer.
