@@ -54,7 +54,9 @@ Open something you bought and press **Find the manual**. Your Machine searches t
 
 ## Subscriptions
 
-The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once, under the name people use for it. A line needs proof that it repeats: the email says so, or the payments come at a regular pace. A loose invoice, a top-up or a data pack for a trip is under **All**. Email in Spam or Trash, and email whose sender can't be the company it names, is left out. Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
+The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once, under the name people use for it. A line needs proof that it repeats: the email says so, or the payments come at a regular pace. A loose invoice is under **Bills**, a top-up or a data pack for a trip under **All**. Email in Spam or Trash, and email whose sender can't be the company it names, is left out.
+
+Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
 
 When an email gives only the terms, like "12 months, two months' notice", the end and the last day to cancel are worked out, and the line says so. For insurance and other contracts that renew by themselves, the days move on to the next term.
 
@@ -62,7 +64,9 @@ Open a subscription and press **Keep** or **Cancel it**. It is one decision with
 
 With a company of your own, or several, the list is split by who pays: each company and **Personal**, by the name on the invoice, else by the mailbox it came to. Open a line and pick another one under **Paid by** to move it. That supplier stays there from then on.
 
-Each group says about what it costs a month and a year, in the currency you buy most in. With a graph, that is what was paid: the average of the finished months since the first payment, and the total of the past year. Bills that change each time count by their average. Other currencies are converted with the European Central Bank's daily rates. A line whose period, price or currency isn't known is left out of the total. Invoices you send to customers aren't on the list.
+Each group says about what it costs a month and a year, in the currency you buy most in. With a graph, that is what was paid: the average of the finished months since the first payment, and the total of the past year.
+
+Bills that change each time count by their average. Other currencies are converted with the European Central Bank's daily rates. A line whose period, price or currency isn't known is left out of the total. Invoices you send to customers aren't on the list.
 
 **Paid each month** shows what was paid in each of the last twelve months, an invoice and its receipt once. Press a bar for its amount. The month that isn't over has a dashed bar. A group with payments in fewer than six months has none.
 
