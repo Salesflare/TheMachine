@@ -399,7 +399,8 @@ SHARED_SCHEMA = {
 # the owner instead. One table per line, sorted, so parallel pull requests merge.
 OTHER_WRITERS = {
     'action_jobs': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
-                    'machine/export/hold.py', 'sandbox/load.py'},  # sandbox: the demo's sends made in one click
+                    'machine/export/hold.py', 'sandbox/load.py',  # sandbox: the demo's sends made in one click
+                    'evals/ask-for-ais/open_with.py'},  # the eval's made-up Machine: a reply that really went out
     # one feature in two steps: papers.py reads a mail into papers, rows.py works the purchases and contracts out of them
     **{f'admin_{t}': {'machine/admin/rows.py'} for t in ('buys', 'contracts', 'said', 'state', 'uses')},
     'admin_queue': {'machine/admin/sieve.py'},  # which mail waits, and the first question's yes or no
@@ -461,6 +462,7 @@ OTHER_WRITERS = {
                     'evals/graph-filters/run.py',  # a made-up Graph to filter
                     'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
                     'evals/people-facts/run.py',  # the people its made-up facts are about
+                    'evals/ask-for-ais/open_with.py',  # its made-up company, named as a Machine that only saw mail does
                     'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: the people its owner knows
     'graph_offers': {'assistant.py'},
     'graph_org_asks': {'assistant.py'},
@@ -551,6 +553,8 @@ STORE_PARTS = {'machine/store/cards.py', 'machine/store/core.py', 'machine/store
                'machine/store/done_milestones.py', 'machine/store/done_tally.py', 'machine/store/trip_line.py', 'machine/store/outcomes.py', 'machine/store/reply_waits.py', 'machine/store/review_whys.py', 'machine/store/todo_moves.py', 'machine/store/send_later.py', 'machine/store/steering.py',
                'machine/store/done_checks.py', 'machine/store/result_checks.py', 'machine/store/decision_rows.py', 'machine/store/row_sides.py', 'machine/main.py'}  # Store and App themselves, out of assistant.py
 
+for made_up in ('promises', 'suggestions'):  # how the reply to a made-up customer stands: drafted, sent, its promise done
+    OTHER_WRITERS.setdefault(made_up, set()).add('evals/ask-for-ais/open_with.py')
 for made_up in ('checkpoints', 'goals', 'org_profiles', 'projects', 'promises', 'routines', 'suggestions'):  # the Pages eval's made-up company and household
     OTHER_WRITERS.setdefault(made_up, set()).add('evals/pages/world.py')
 

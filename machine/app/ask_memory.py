@@ -76,7 +76,7 @@ CHAT_TIMEOUT = 10
 NAMED = 2             # organizations and projects named in one question
 NAME_LETTERS = 4      # a name's first word counts alone from this many letters, when no other record has it
 MEETING_KINDS = tuple(sorted(embeddings.PASSAGE_KINDS - set(graph.MESSAGE_KINDS)))
-INTRO = ("Also from The Machine's own memory, matching the question. P: a promise it tracks, F: something it learned, "
+INTRO = ("Also from The Machine's own memory, matching the question. P: a promise it tracks (marked done means ticked off, never that a message was sent), F: something it learned, "
          "S: its summary of a person, organization or project, M: meeting notes, D: a doc. They count like the "
          "messages. After a "
          "fact from one put its own tag, like [P1], never a message's number.")
@@ -197,8 +197,8 @@ def _lines(found, room, line_of):
 
 def stands(state, due, settled=''):
     """How a promise stands, in words a model can't take for open: "kept, due Friday" read as one still to keep, so a closed one has no due date. settled: when it was
-    marked so, which is not the day it was done."""
-    closed, on = {'kept': ('done', 'nothing left to do'), 'dropped': ('dropped', 'no longer owed'), 'answered': ('answered', 'nothing left to do')}, f' on {settled[:10]}' if settled else ''
+    marked so, which is not the day it was done, nor a sign that a message went out: with "nothing left to do" a reply that was only drafted was told as sent (2026-12-29)."""
+    closed, on = {'kept': ('done', 'no longer open'), 'dropped': ('dropped', 'no longer owed'), 'answered': ('answered', 'no longer open')}, f' on {settled[:10]}' if settled else ''
     return f"{'marked ' if on else ''}{closed[state][0]}{on}, {closed[state][1]}" if state in closed else ('open, a to-do now' if state == 'card' else 'open') + (f', due {due}' if due else ', no date')
 
 

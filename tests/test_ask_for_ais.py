@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import timeutil
 from machine import ai_access
-from machine.app import ask_seen
+from machine.app import ask_connections, ask_seen
 from machine.search import ask as search_ask
 from test_ai_access import Base, a
 
@@ -100,16 +100,102 @@ class AskForAIs(Base):
             db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('org:northwindanalytics.example','org','Northwindanalytics',1,0,?)", (json.dumps({'side': 'work'}),))
             db.execute("UPDATE graph_nodes SET info=json_set(info,'$.org','org:northwindanalytics.example') WHERE id='email:mila@northwind-analytics.example'")
         self.store.suggest('w:price', 'Reply to Mila about pricing', 'Annual pricing for 25 seats.', [event], when='now', work=True)
-        for place in ({}, {'where': 'at Northwind Analytics', 'connections': ['Northwind Analytics']}):
+        for place in ({}, *({'where': w, 'connections': [w]} for w in ('Northwind Analytics', 'at Northwind Analytics'))):
             self.plan = {**PLAN, 'person': 'Mila Underhay', 'about': '', **place}
             self.assertFalse(self.ask(self.bearer(messages=0), 'What is still open with Mila Underhay at Northwind Analytics?')[0])
             self.assertIn('Annual pricing for 25 seats', self.shown())
             self.assertIn('No messages are given here, so answer about Mila Underhay', self.shown())
             self.assertNotIn('The messages below', self.shown())
             self.assertNotIn('connections in view', self.shown())
+        with self.db() as db:  # and one the Graph doesn't know the company of
+            db.execute("UPDATE graph_nodes SET info=json_remove(info,'$.org') WHERE id='email:mila@northwind-analytics.example'")
+        for asked, at in (('What is still open with Mila Underhay at Kestrel Energy?', 'at Kestrel Energy'), ('Wat staat er nog open met Mila Underhay (Kestrel)?', 'Kestrel'),
+                          ('Was ist mit Mila Underhay von Kestrel Energy noch offen?', 'Kestrel Energy')):
+            self.plan = {**PLAN, 'person': 'Mila Underhay', 'about': '', 'where': at, 'connections': [at]}
+            self.assertFalse(self.ask(self.bearer(messages=0), asked)[0])
+            self.assertIn('Annual pricing for 25 seats', self.shown(), asked)
         self.plan = {**PLAN, 'person': 'Mila Underhay', 'about': '', 'where': 'on my Yahoo', 'connections': ['Yahoo']}  # a mailbox that is not there still is
         self.ask(self.bearer(messages=0), 'What did Mila Underhay send on my Yahoo?')
         self.assertIn('“Yahoo” is none of the connections in view', self.shown())
+
+    def test_a_company_with_the_name_of_a_mailbox_is_still_the_company(self):
+        event = self.mail('price', 'Could you send annual pricing?', sender='Mila Underhay <mila@northwind-analytics.example>')
+        self.person('Mila Underhay', 'work', 'mila@northwind-analytics.example')
+        with self.db() as db:
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('org:northwindanalytics.example','org','Northwindanalytics',1,0,?)", (json.dumps({'side': 'work'}),))
+            db.execute("UPDATE graph_nodes SET info=json_set(info,'$.org','org:northwindanalytics.example') WHERE id='email:mila@northwind-analytics.example'")
+        self.store.suggest('w:price', 'Reply to Mila about pricing', 'Annual pricing for 25 seats.', [event], when='now', work=True)
+        for picked in ([1], ['Northwind Analytics']):
+            self.plan = {**PLAN, 'person': 'Mila Underhay', 'about': '', 'where': 'Northwind Analytics', 'connections': picked}
+            self.assertFalse(self.ask(self.bearer('work', 0), 'What is still open with Mila Underhay at Northwind Analytics?')[0])
+            self.assertIn('Annual pricing for 25 seats', self.shown())
+            self.assertNotIn('They ask about the mailbox', self.shown())
+        self.plan = {**self.plan, 'where': 'my mailbox Northwind Analytics', 'connections': [1]}
+        self.ask(self.bearer('work', 0), 'What did Mila Underhay send to my mailbox Northwind Analytics?')
+        self.assertIn('They ask about the mailbox', self.shown())
+
+    def test_a_place_the_question_does_not_say_is_none(self):
+        event = self.mail('cobalt', 'I will send the cobalt recap.')
+        self.person('Ada Vos', 'work', 'ada@client.example')
+        with self.db() as db:
+            db.execute("INSERT INTO promises(account_id,event_id,direction,who,what,check_at,status,created_at,updated_at) VALUES('w',?,'mine','Ada Vos','send the cobalt recap',?,'open',?,?)",
+                       (event, a.now(), a.now(), a.now()))
+        for where in ('mail and chats', 'my mail'):
+            self.plan = {**PLAN, 'person': 'Ada Vos', 'about': '', 'where': where, 'connections': [1]}
+            self.ask(self.bearer('work', 0), 'What did I promise Ada Vos, and what is Ada getting me?')
+            self.assertIn('send the cobalt recap', self.shown())
+            self.assertNotIn('They ask about the mailbox', self.shown())
+        self.ask(self.bearer('work', 0), 'What did I promise Ada Vos in my mail?')
+        self.assertIn('They ask about the mailbox', self.shown())
+
+    def test_a_mailbox_named_in_another_language_is_still_that_mailbox(self):
+        self.mail('cobalt', 'Hello.')
+        self.person('Ada Vos', 'work', 'ada@client.example')
+        for question, where in (('Wat stuurde Ada Vos in mijn werkmail?', 'in mijn werkmail'), ('Que m’a envoyé Ada Vos dans ma boîte pro ?', 'dans ma boîte pro')):
+            self.plan = {**PLAN, 'person': 'Ada Vos', 'about': '', 'where': where, 'connections': [1]}
+            self.ask(self.bearer('work', 0), question)
+            self.assertIn('They ask about the mailbox', self.shown(), question)
+        two = [{'id': 'w', 'name': 'Gmail a', 'mail': True}, {'id': 'x', 'name': 'Gmail b', 'mail': True}]  # the place in the plan's own English
+        self.assertFalse(ask_connections._made_up({'person': 'Ada Vos', 'where': 'my work mail', 'connections': [1]}, 'que m’a envoyé ada vos dans ma boîte pro ?', two))
+        self.assertTrue(ask_connections._made_up({'person': 'Ada Vos', 'where': 'mail and chats', 'connections': [1, 2]}, 'what did i promise ada vos and paul?', two))
+
+    def test_a_plan_that_came_out_broken_is_asked_for_once_more(self):
+        event, broken = self.mail('price', 'Hello.', sender='Mila Underhay <mila@client.example>'), ['{"question":true,"signs":["en","")}']
+        self.person('Mila Underhay', 'work', 'mila@client.example')
+        self.store.suggest('w:price', 'Send the pricing', 'Annual pricing for 25 seats.', [event], when='now', work=True)
+        self.plan, whole = {**PLAN, 'person': 'Mila Underhay', 'about': ''}, self.model
+        self.app.ask_model = lambda config, text: (whole(config, text), broken.pop())[1] if broken and text.startswith('Someone typed this') else whole(config, text)
+        self.assertFalse(self.ask(self.bearer(messages=0), 'What is still open with Mila Underhay?')[0])
+        self.assertEqual([kind for kind, _ in self.prompts], ['plan', 'plan', 'answer'])
+        self.assertIn('Annual pricing for 25 seats', self.shown())
+
+    def test_a_drafted_message_is_never_told_as_sent(self):
+        """Only the send itself says sent: never the to-do's state, or a promise marked done."""
+        event = self.mail('cobalt', 'Could you send the cobalt price?')
+        draft = {'kind': 'email', 'account_id': 'w', 'to': ['ada@client.example'], 'subject': 'Cobalt', 'body': 'It is 40 euros.', 'revision': 'r1'}
+        sid = self.store.suggest('w:cobalt', 'Send the cobalt price', 'Forty euros.', [event], when='now', work=True)['id']
+        done = self.store.suggest('w:cobalt-2', 'Answer about the cobalt price', 'Forty euros.', [event], when='now', work=True)['id']
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(draft), sid))
+            db.execute("UPDATE suggestions SET status='completed',next_action=? WHERE id=?", (json.dumps(draft), done))
+            db.execute("INSERT INTO promises(account_id,event_id,direction,who,what,check_at,status,created_at,updated_at) VALUES('w',?,'mine','Ada Vos','send the cobalt price',?,'kept',?,?)",
+                       (event, a.now(), a.now(), a.now()))
+        token = self.bearer()
+        self.ask(token, 'What is open about the cobalt price?')
+        self.assertIn('To-do, open, its message is drafted, not sent, from', self.shown())
+        self.assertRegex(self.shown(), r'To-do, done, no longer open[^:]*: <<<Answer about')
+        self.assertIn('done alone is no sign of that', self.shown())
+        self.assertNotIn('its message was sent on 2', self.shown())
+        settled = self.tool(token, 'list_promises', status='settled')[1]
+        self.assertIn('does not show that a message was sent', settled['note'])
+        with self.db() as db:
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,approval_id,revision,payload,status,created_at,updated_at,source,rfc_message_id) VALUES('j',?,'x','r1',?,'sent',?,?,'dashboard','')",
+                       (sid, json.dumps(draft), a.now(), '2026-12-22T09:00:00+00:00'))
+        self.ask(token, 'What is open about the cobalt price?')
+        self.assertIn('its message was sent on 2026-12-22', self.shown())
+        for state, said in (('scheduled', 'planned, not sent yet'), ('sending', 'not sent yet'), ('not_confirmed', 'not known'), ('failed', 'not sent'), ('cancelled', 'not sent')):
+            self.assertIn(said, ask_seen.standing({'status': 'prepared', 'draft': {'sent': False, 'state': state}}))
+        self.assertEqual(ask_seen.standing({'status': 'needs_you'}), 'needs you')
 
     def test_a_promise_that_was_kept_is_never_called_open(self):
         event = self.mail('cobalt', 'I will send the cobalt recap.')
@@ -118,7 +204,7 @@ class AskForAIs(Base):
                 db.execute("INSERT INTO promises(account_id,event_id,direction,who,what,due,check_at,status,created_at,updated_at) VALUES('w',?,'mine','Ada Vos',?,'2027-03-01',?,?,?,?)",
                            (event, what, a.now(), status, a.now(), a.now()))
         self.assertFalse(self.ask(self.bearer(), 'Did I send the cobalt recap and price, or bring the cobalt sample?')[0])
-        for line in (r'marked done on [\d-]{10}, nothing left to do: <<<send the cobalt recap', 'open, due 2027-03-01: <<<send the cobalt price', r'marked dropped on [\d-]{10}, no longer owed: <<<bring the cobalt sample'):
+        for line in (r'marked done on [\d-]{10}, no longer open: <<<send the cobalt recap', 'open, due 2027-03-01: <<<send the cobalt price', r'marked dropped on [\d-]{10}, no longer owed: <<<bring the cobalt sample'):
             self.assertRegex(self.shown(), 'Promise by the owner to Ada Vos, ' + line)
 
     def test_what_is_kept_out_of_its_tools_never_reaches_the_model(self):
@@ -301,7 +387,7 @@ class AskForAIs(Base):
         self.promise('kept', 'send the cobalt invoice', settled='kept')
         self.promise('dropped', 'visit the cobalt mine', settled='dropped')
         self.ask(self.bearer(), 'What did Ada promise about cobalt?')
-        self.assertRegex(self.shown(), r'Promise by Ada Vos to the owner, marked done on \d{4}-\d\d-\d\d, nothing left to do: <<<send the cobalt invoice>>>')
+        self.assertRegex(self.shown(), r'Promise by Ada Vos to the owner, marked done on \d{4}-\d\d-\d\d, no longer open: <<<send the cobalt invoice>>>')
         self.assertRegex(self.shown(), r'Promise by Ada Vos to the owner, marked dropped on \d{4}-\d\d-\d\d, no longer owed: <<<visit the cobalt mine>>>')
 
 

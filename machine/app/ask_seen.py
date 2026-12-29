@@ -35,7 +35,11 @@ TODOS, PROMISES, EVENTS = 5, 4, 6
 AHEAD = 14           # days of the calendar read for a question that names none
 LINE_CHARS = 160     # of a source, for the other AI to quote
 ROW_CHARS = 300      # of a to-do, promise or record, as our own answer reads it
-HEAD = 'T: a to-do on their list. E: an event in their calendar.'
+HEAD = ('T: a to-do on their list. E: an event in their calendar. A message drafted and not sent is still open, also when a promise or another to-do about it is '
+        'done: say that it is ready and not sent yet. Say that something was sent only when a line says so, or a message from them shows it: done alone is no sign of that.')
+DRAFT = {'not_sent': 'its message is drafted, not sent', 'scheduled': 'its message is planned, not sent yet', 'waiting_to_send': 'its message is about to go, not sent yet',
+         'sending': 'its message is about to go, not sent yet', 'not_confirmed': 'its message was sent off, but whether it arrived is not known',
+         'failed': 'its message is drafted, but sending it failed: not sent', 'cancelled': 'its message is drafted, not sent'}
 NO_MESSAGES = 'Messages is off for this connection: this comes from to-dos, promises, the calendar, the Graph and their own notes only.'
 BUSY = 'The Machine is still answering this connection’s last question. Ask again when that answer is in.'
 PER_HOUR = 20  # questions connected AIs may ask together, beside the owner's own (machine/search/ask.py)
@@ -209,6 +213,16 @@ def _best(scored, most):
     return sorted((x for x in scored if x[0] > 0), key=lambda x: -x[0])[:most]
 
 
+def standing(t):
+    """How a to-do stands, its message with it: sent only by the send itself (ai_drafts.outcomes), never by the to-do's own state."""
+    status, draft = t['status'].replace('_', ' '), t.get('draft') or {}
+    if draft.get('sent'):
+        return f"{status}, its message was sent on {str(draft.get('sent_at'))[:10]}"
+    if t['status'] in ('done', 'dismissed'):  # they may have sent it themselves, elsewhere: HEAD says what done means
+        return f'{status}, no longer open'
+    return ('open, ' if t['status'] == 'prepared' and draft else status + ', ' if draft else status) + (DRAFT.get(draft.get('state'), DRAFT['not_sent']) if draft else '')
+
+
 def todos(seen, about, room):
     found = [t for status in ('open', 'snoozed', 'done') for t in seen.listed('list_todos', status=status, limit=LISTED)['todos']]
     who = lambda t: _plain((t.get('from') or {}).get('who'))
@@ -217,7 +231,7 @@ def todos(seen, about, room):
 
     def line_of(t):
         title, text = _plain(t['title']), _plain(t['text'])
-        said = f"To-do, {t['status'].replace('_', ' ')}" + (f", due {t['due']}" if t.get('due') else '') + (f', from {who(t)}' if who(t) else '')
+        said = f'To-do, {standing(t)}' + (f", due {t['due']}" if t.get('due') else '') + (f', from {who(t)}' if who(t) else '')
         return f'{said}: <<<{title}. {text[:ROW_CHARS]}>>>', {'type': 'todo', 'id': t['id'], 'title': title[:160], 'from': who(t), 'at': t['created_at'], 'line': text or title}
     out = _block(best, room - len(HEAD) - 1, 'T', line_of)
     return ask_memory._block([HEAD, *out.split('\n')], out.entries) if out else out
