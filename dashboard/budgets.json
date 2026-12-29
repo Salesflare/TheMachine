@@ -160,7 +160,7 @@
     "ibmove": 600,
     "routines": 12800,
     "rtmore": 2700,
-    "routinetodos": 6120,
+    "routinetodos": 6500,
     "samephoto": 1400,
     "secondhand": 1800,
     "sendlater": 1500,
@@ -184,7 +184,8 @@
     "voice": 5700,
     "whatsnew": 7600,
     "trynext": 2150,
-    "archive": 1700
+    "archive": 1700,
+    "inboxclean": 3150
   },
   "apps": {
     "todos": 40960

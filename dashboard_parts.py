@@ -210,6 +210,7 @@ LAZY = {
     'moods': ('todos-moods.css', 'todos-moods.js'),  # he listens and speaks in Talk, asks and is sorry on a to-do (robot_moods)
     'compact': ('todos-compact.css', 'todos-compact.js'),
     'whatsnew': ('shell-whats-new.css', 'shell-whats-new.js'),
+    'inboxclean': ('todos-inbox-cleanup.js',),  # Inbox Cleanup's to-do and its routine's switches; its rows' look is routinetodos' (lazyPeer)
     'archive': ('todos-archive.js',),  # Archive the email too?, after Mark done, and its row in Settings (archive_on_done)
     'trynext': ('try-next.css', 'try-next.js'),  # Try next's row (machine/app/try_next.py): only on a day with a suggestion
     'leftwork': ('learning-kept.js',),
@@ -248,7 +249,7 @@ LAZY_WITH = {
     '': ('talk', 'voice', 'followups', 'settings', 'help', 'sentwhere'),  # sentwhere: only a to-do it marked itself (went)
     'settings': ('support',), 'help': ('support',),  # both come with it (lazyPeer)
     # drawn or opened only by that part
-    'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
+    'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'inboxclean': ('routinetodos', 'routines', 'emailframe', 'mailtext', 'mailhtml'), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message

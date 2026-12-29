@@ -37,6 +37,9 @@ def ensure(db):
 
 
 def had(db, key):
+    from machine.routines import inbox_cleanup  # here, not at the top: it reads mail_cleanup
+    if key in inbox_cleanup.OLD and db.execute('SELECT 1 FROM routines WHERE origin=? LIMIT 1', (inbox_cleanup.ORIGIN,)).fetchone():
+        return True  # Inbox Cleanup has a switch for it
     """The owner has, or once had, this template's routine (on, paused or stopped): it is theirs to decide on there."""
     return bool(db.execute('SELECT 1 FROM routines WHERE origin=? LIMIT 1', ('template:' + key,)).fetchone())
 
@@ -117,7 +120,7 @@ def decline(db, key, stamp):
                "ON CONFLICT(key) DO UPDATE SET status='declined',decided_at=excluded.decided_at WHERE status='open'", (key, stamp, stamp, stamp))
 
 
-def view(db):
+def view(db, config=None):
     """The one open offer the To-dos page shows, or None: {key, n, name, what}, in the owner's language. Not for a
     template the owner has turned on meanwhile (Templates' Add)."""
     try:
@@ -127,5 +130,7 @@ def view(db):
         return None
     if not key:
         return None
-    t = routine_templates.TEMPLATES[key]
-    return {'key': key, 'n': rows[key], 'name': i18n.t(t['name']), 'what': i18n.t(t.get('offer') or t['what'])}
+    t, inbox = routine_templates.TEMPLATES[key], key in routine_templates.CLEANUP and routine_templates.shown(config, 'inbox')
+    if inbox:  # what Turn it on adds then: Inbox Cleanup with this switch
+        t = routine_templates.TEMPLATES['inbox']
+    return {'key': key, 'n': rows[key], 'name': i18n.t(t['name']), 'what': i18n.t(t.get('offer') or t['what']), **({'inbox': True} if inbox else {})}

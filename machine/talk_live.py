@@ -1235,7 +1235,9 @@ def question(action, name):
 
 # A cleanup to-do's picks as Talk says them (mail_cleanup.view's items, todos-cleanup.js's buttons): '' is no pick yet
 PICK_NAMES = {'spam': {'go': 'spam', 'keep': 'not spam', '': 'no pick'},
-              'newsletters': {'go': 'unsubscribe', 'keep': 'keep', '': 'no pick'}}
+              'newsletters': {'go': 'unsubscribe', 'keep': 'keep', '': 'no pick'},
+              'archive': {'go': 'archive', 'keep': 'keep', '': 'no pick'},
+              'rollup': {'go': 'archive', 'keep': 'keep', '': 'no pick'}}
 # Words a yes to save picks may have besides the yes words ("yes, save them"), as clear_answer's names. Never a
 # choice ("yes, mark them all as spam" after a mix is a new instruction: pick_items again, read back again)
 PICK_WORDS = ('save', 'picks', 'them', 'these', 'it')
@@ -1259,21 +1261,22 @@ SCREEN_NOTE = ('Its next step needs the screen: {what}. Say so in your first sen
 
 def pick_view(cleanup, picks):
     """A cleanup to-do's open items with their picks (picks: {item: 'go', 'keep' or ''}), as the voice reads them."""
-    names = PICK_NAMES.get(cleanup.get('kind'), PICK_NAMES['spam'])
+    names = lambda i: PICK_NAMES.get(i.get('fn') or cleanup.get('kind'), PICK_NAMES['spam'])  # fn: Inbox Cleanup's rows
     return [{'item': i['n'], 'from': str(i.get('from') or '')[:80], 'about': str(i.get('why') or i.get('title') or '')[:160],
-             **({'emails': i['count']} if (i.get('count') or 1) > 1 else {}), 'pick': names[picks.get(i['n'], '')]}
+             **({'emails': i['count']} if (i.get('count') or 1) > 1 else {}), 'pick': names(i)[picks.get(i['n'], '')]}
             for i in cleanup['items'] if i['state'] == 'open']
 
 
 def pick_question(cleanup, picks):
     """The one question that reads the picks back before they are saved."""
-    spam = cleanup.get('kind') != 'newsletters'
     rows = [i for i in cleanup['items'] if i['state'] == 'open']
-    who = lambda choice: [str(i.get('from') or '')[:80] for i in rows if picks.get(i['n'], '') == choice]
+    kind = lambda i: i.get('fn') or cleanup.get('kind')
+    who = lambda choice, *kinds: [str(i.get('from') or '')[:80] for i in rows if picks.get(i['n'], '') == choice and (not kinds or kind(i) in kinds)]
     # Every sender whose mail moves is named; what stays may be a count
     say = lambda names, c: ', '.join(names) if len(names) <= 6 or c == 'go' else '%d of them, which stay' % len(names)
-    parts = [(lead % say(who(c), c)) for c, lead in (('go', 'Mark as spam: %s' if spam else 'Unsubscribe from: %s'),
-                                                     ('keep', 'Not spam: %s' if spam else 'Keep: %s'), ('', 'No pick yet: %s')) if who(c)]
+    leads = [('go', 'Mark as spam: %s', ('spam',)), ('go', 'Unsubscribe from: %s', ('newsletters',)), ('go', 'Archive: %s', ('archive', 'rollup')),
+             ('keep', 'Not spam: %s' if cleanup.get('kind') == 'spam' else 'Keep: %s', ()), ('', 'No pick yet: %s', ())]
+    parts = [lead % say(found, c) for c, lead, kinds in leads if (found := who(c, *kinds))]
     return '. '.join(parts) + '. Save these picks?'
 
 

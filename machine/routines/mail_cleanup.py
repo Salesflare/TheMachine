@@ -49,7 +49,7 @@ from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil
 
-KINDS = ('newsletters', 'spam')
+KINDS = ('newsletters', 'spam', 'inbox')  # inbox: Inbox Cleanup's, whose rows each have their own (machine/routines/inbox_cleanup.py)
 MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message')
 MAX_ITEMS = 25  # items on one to-do: a phone's screen or two
 SPAM_LOOK = 40  # mails by unknown senders a spam run's turn reads, newest first
@@ -78,8 +78,13 @@ def ensure(db):
       CREATE TABLE IF NOT EXISTS mail_cleanup_spam(
         account_id TEXT NOT NULL,address TEXT NOT NULL,choice TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(account_id,address));
     ''')
-    if 'exact' not in {r[1] for r in db.execute('PRAGMA table_info(mail_cleanup_items)')}:
+    have = {r[1] for r in db.execute('PRAGMA table_info(mail_cleanup_items)')}
+    if 'exact' not in have:
         db.execute('ALTER TABLE mail_cleanup_items ADD COLUMN exact INTEGER')  # 1: a spam item straight from its address (exact)
+    # Inbox Cleanup's Undo: the press, what was remembered of the sender before it, and the messages it moved
+    for column in ('batch', 'was', 'moved'):
+        if column not in have:
+            db.execute(f'ALTER TABLE mail_cleanup_items ADD COLUMN {column} TEXT')
 
 
 def _rows(db, accounts, since, lag=False):
@@ -343,7 +348,7 @@ def notifications(db, since):
     return found
 
 
-def newsletters(db, accounts, since, own=()):
+def newsletters(db, accounts, since, own=(), most=MAX_ITEMS):
     """Newsletters and list mail since then, one item per sender (its newest mail, with how many came), newest first.
     A newsletter is what review_wait.mail_wait calls 'list' (List-Unsubscribe or List-Id), never someone the owner
     knows and never what the review sorted as a notification (a receipt, an order or a payment); senders asked before
@@ -354,7 +359,7 @@ def newsletters(db, accounts, since, own=()):
     for r, m, name, address, via in _newsletter_mail(db, accounts, since, own):
         if address in found:
             found[address]['count'] += 1
-        elif len(found) < MAX_ITEMS:
+        elif len(found) < most:
             found[address] = _item(r, m, name, address, via=via)
     return list(found.values())
 
@@ -703,7 +708,11 @@ def view(db, suggestion_id, metas, have=None):
                           'count': item.get('count') or 1, 'why': item.get('why') or '', 'state': row['state'], 'how': row['how'],
                           'plan': item.get('how'),  # what the pick will do, read when the run made it (machine/app/mail_cleanup.py)
                           'pick': item.get('pick') if row['state'] == 'open' else None,  # picked already: Spam before (spam_candidates)
-                          'link': row['link'] if row['state'] == 'yours' else None})
+                          'link': row['link'] if row['state'] == 'yours' else None,
+                          **({'fn': row['kind'], 'area': item.get('area')} if m['cleanup'] == 'inbox' else {})})
+        if m['cleanup'] == 'inbox':
+            from machine.routines import inbox_cleanup  # here, not at the top: it reads this module
+            return {'kind': 'inbox', **inbox_cleanup.shown(db, suggestion_id, m, items)}
         return {'kind': m['cleanup'], 'items': items}
     return None
 

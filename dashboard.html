@@ -4,7 +4,7 @@
 <script>
 // NO_BUY: desktop/src/dash.rs
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
-// One to-do (#card=<id>, todos-compact.js), once in
+// todos-compact.js
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
 if(/=chatgpt_setup$/.test(location.hash))document.documentElement.className+=' setting-up'
 // --vv-h, --vv-top (todos-chat-compose.js).
@@ -328,6 +328,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-extras.js*/
 /*@include dashboard/todos-cheer.js*/
 /*@include dashboard/todos-cleanup.js*/
+/*@include dashboard/todos-inbox-cleanup.js*/
 /*@include dashboard/todos-routine-change.js*/
 /*@include dashboard/todos-digest.js*/
 /*@include dashboard/todos-secondhand.js*/

@@ -59,6 +59,10 @@ EVERY_3_HOURS = {'unit': 'hour', 'n': 3}  # routines.hours: Second-hand finds, o
 # key -> its name, what it does (the Templates list) and its words (its routine's words, what Edit shows), in the
 # owner's language at view time (scripts/i18n_extract.py SERVER_TEXT)
 TEMPLATES = {
+    # one for every cleanup (machine/routines/inbox_cleanup.py): with its flag on it takes the place of the two below
+    'inbox': {'name': 'Inbox Cleanup', 'what': 'Clears what doesn’t need you. You decide what goes.', 'rule': HOURLY,
+              'words': 'Find the emails I don’t need: spam that got through and newsletters I don’t read. Put them in one to-do with '
+                       'why for each, where I keep what I want and clean up the rest in one go.'},
     'newsletters': {'name': 'Newsletter cleanup', 'what': 'Every morning, one to-do with the past day’s newsletters. Keep or unsubscribe each one.',
                     'words': 'Find the newsletters and mailing list emails that came in since the last run, one per sender. '
                              'Put them in one to-do where I pick Keep or Unsubscribe for each.'},
@@ -118,7 +122,7 @@ TEMPLATES = {
                            'show me at most three offers. Never sign up, switch or cancel.'},
 }
 CLEANUP = ('newsletters', 'spam')  # an edited one may still end in the cleanup to-do (machine.app.mail_cleanup.routine_cleanup_lines)
-FLAGS = {'revisit': 'what_changed', 'utilities': 'admin'}  # a template behind a config key, off unless it is true (docs/configuration.md)
+FLAGS = {'inbox': 'inbox_cleanup', 'revisit': 'what_changed', 'utilities': 'admin'}  # a template behind a config key, off unless it is true (docs/configuration.md)
 
 
 def shown(config, key):
@@ -242,7 +246,7 @@ def is_own(key, text):
                            *(_flat(x) for x in t.get('auto', {}).values()), *(_flat(i18n.t(x)) for x in t.get('auto', {}).values())}
 
 
-BOUND = ('discover', 'revisit', 'utilities')  # edited searches stay inside their template's source and evidence checks
+BOUND = ('discover', 'inbox', 'revisit', 'utilities')  # edited searches stay inside their template's source and evidence checks
 
 
 def bound(origin):
@@ -267,8 +271,8 @@ def view(db, spam_needs=None, config=None):
     per search), is never added: Add opens its setup (setup) every time."""
     live = {r[0] for r in db.execute("SELECT origin FROM routines WHERE origin LIKE 'template:%' AND state IN ('on','paused')")}
     return [{'key': key, 'name': i18n.t(t['name']), 'what': what(key, config), 'added': not t.get('many') and 'template:' + key in live,
-             **({'needs': spam_needs} if key == 'spam' and spam_needs else {}), **({'setup': True} if t.get('many') else {})}
-            for key, t in TEMPLATES.items() if shown(config, key)]
+             **({'needs': spam_needs} if key in ('spam', 'inbox') and spam_needs else {}), **({'setup': True} if t.get('many') else {})}
+            for key, t in TEMPLATES.items() if shown(config, key) and not (key in CLEANUP and shown(config, 'inbox'))]
 
 
 def ever(db, key):
