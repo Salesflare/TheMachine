@@ -2100,6 +2100,7 @@
  "Delete this event?": "Delete this event?",
  "Delete this sequence? Nobody in it gets anything more.": "Delete this sequence? Nobody in it gets anything more.",
  "Delete this skill? Your Machine stops using it.": "Delete this skill? Your Machine stops using it.",
+ "Delete what an account brought in": "Delete what an account brought in",
  "Delete {} and everything The Machine knows about them? This can’t be undone.": "Delete {} and everything The Machine knows about them? This can’t be undone.",
  "Delete {} events": {
   "one": "Delete {} event",
@@ -2247,6 +2248,7 @@
  "Done when": "Done when",
  "Done when: one short line (up to 140 characters), like \"Listing is live with a link to us\"": "Done when: one short line (up to 140 characters), like \"Listing is live with a link to us\"",
  "Done when: {}": "Done when: {}",
+ "Done with an old mailbox or chat app? Under Connections, Delete data takes out its messages, its to-dos and what I learned only there. It first says what goes.": "Done with an old mailbox or chat app? Under Connections, Delete data takes out its messages, its to-dos and what I learned only there. It first says what goes.",
  "Done {}": "Done {}",
  "Done, except {} to mark as spam yourself.": {
   "one": "Done, except {} to mark as spam yourself.",
@@ -12846,7 +12848,6 @@
   "other": "{} team briefs"
  },
  "{} their time": "{} their time",
- "{} thing learned from those": "{} thing learned from those",
  "{} things for the team": {
   "one": "{} thing for the team",
   "other": "{} things for the team"
@@ -12855,7 +12856,10 @@
   "one": "{} thing for the team: {}",
   "other": "{} things for the team: {}"
  },
- "{} things learned from those": "{} things learned from those",
+ "{} things learned from those": {
+  "one": "{} thing learned from those",
+  "other": "{} things learned from those"
+ },
  "{} things wait for you": {
   "one": "{} thing waits for you",
   "other": "{} things wait for you"
@@ -12896,8 +12900,6 @@
  "{} to decide": "{} to decide",
  "{} to {}": "{} to {}",
  "{} to {} (a message)": "{} to {}",
- "{} to-do also rests on something else. Its title and the files you added stay, its text, draft and results go.": "{} to-do also rests on something else. Its title and the files you added stay, its text, draft and results go.",
- "{} to-do made only from it, with its drafts and files": "{} to-do made only from it, with its drafts and files",
  "{} to-dos": {
   "one": "{} to-do",
   "other": "{} to-dos"
@@ -12906,7 +12908,10 @@
   "one": "{} to-do added",
   "other": "{} to-dos added"
  },
- "{} to-dos also rest on something else. Their titles and the files you added stay, their text, drafts and results go.": "{} to-dos also rest on something else. Their titles and the files you added stay, their text, drafts and results go.",
+ "{} to-dos also rest on something else. Their titles and the files you added stay, their text, drafts and results go.": {
+  "one": "{} to-do also rests on something else. Its title and the files you added stay, its text, draft and results go.",
+  "other": "{} to-dos also rest on something else. Their titles and the files you added stay, their text, drafts and results go."
+ },
  "{} to-dos are being prepared.": {
   "one": "{} to-do is being prepared.",
   "other": "{} to-dos are being prepared."
@@ -12937,7 +12942,10 @@
   "one": "{} to-do held until {}",
   "other": "{} to-dos held until {}"
  },
- "{} to-dos made only from it, with their drafts and files": "{} to-dos made only from it, with their drafts and files",
+ "{} to-dos made only from it, with their drafts and files": {
+  "one": "{} to-do made only from it, with its drafts and files",
+  "other": "{} to-dos made only from it, with their drafts and files"
+ },
  "{} to-dos ready for your OK.": {
   "one": "{} to-do ready for your OK.",
   "other": "{} to-dos ready for your OK."

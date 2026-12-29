@@ -259,6 +259,7 @@ LAZY_WITH = {
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'connlink': ('connections',),  # openConnectLink waits for both
     'asklink': ('connlink', 'connections'),  # the same, for all three
+    'conndata': ('connections',),  # only a button on Connections opens it, and Disconnect on a hosted Machine is there
     'phone': ('connections',),  # asked for only by connections-cards.js
     'phoneapp': ('connections',),  # the same
     'slackbot': ('connections',),  # the same

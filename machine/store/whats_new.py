@@ -42,6 +42,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'delete-connection-data', 'date': '2026-12-29', 'weight': 1, 'title': 'Delete what an account brought in',
+     'text': 'Done with an old mailbox or chat app? Under Connections, Delete data takes out its messages, its to-dos and what I learned only there. It first says what goes.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'lessnoise'},
     {'id': 'silent-stops', 'date': '2026-12-28', 'weight': 1, 'title': 'You hear it when something stops',
      'text': 'If your phone or Mac goes silent, a skill switches itself off or LinkedIn is only partly read, you get one message that says since when.', 'art': 'mail'},
     {'id': 'talk-gpt-live', 'date': '2026-12-28', 'weight': 3, 'who': 'hosted', 'flag': 'talk_live_hosted', 'title': 'Talk to me like to a person',
