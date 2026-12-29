@@ -49,9 +49,10 @@ class OwnAiApp:
         threading.Thread(target=self.own_ai_try, args=(provider, key, lock), name='own-ai', daemon=True).start()
 
     def own_ai_try(self, provider, key, lock):
+        from machine.engine import own_move  # here only: it loads the engine's half, which an app with it off never does
         problem = None
         try:
-            own_ai.choose(self.config, provider, key)
+            own_move.choose(getattr(self, 'config_path', None), self.config, provider, key)
         except own_ai.Refused as refused:
             problem = str(refused)
         except Exception as error:  # noqa: BLE001 - whatever it is, the screen must not wait on it for ever

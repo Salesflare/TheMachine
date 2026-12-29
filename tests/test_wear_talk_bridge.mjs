@@ -193,6 +193,14 @@ try {
   const recalled = await callTool('recall', {words: 'offsite'});
   assert.equal(recalled.found[0].text, 'Decided on Lisbon.');
 
+  // The robot's moods: only a Machine with them says so, with whether the owner speaks (never while muted)
+  assert.ok(await page.evaluate(() => window.__watchEvents.filter(e => e.type === 'state').every(e => !('moods' in e) && !('heard' in e))), 'without the flag the watch hears nothing new');
+  await page.evaluate(() => {state.robot_moods = true; __say({type: 'input_audio_buffer.speech_started'})});
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.moods === true && e.heard === true));
+  await page.evaluate(() => {window.__watchEvents.length = 0; __say({type: 'input_audio_buffer.speech_stopped'})});
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.moods === true && e.heard === false));
+  await page.evaluate(() => {delete state.robot_moods});
+
   // Spoken confirmation + Undo countdown pushed to watch -> watch taps Undo -> calls talk_undo
   await page.evaluate(() => {
     __say({type: 'input_audio_buffer.committed', item_id: 'u1'});

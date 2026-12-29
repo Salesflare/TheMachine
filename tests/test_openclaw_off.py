@@ -330,7 +330,9 @@ class Unused(Here):
         for ways, reason in (([plan, plan], False), ([plan, other], True), ([plan, None], True)):
             with self.subTest(ways), mock.patch.object(openclaw_switch, 'used_models', return_value=['openai/a', 'openai/b']), \
                     mock.patch('machine.engine.route.route', side_effect=ways), mock.patch.object(openclaw_switch, 'kept_from', return_value=[]):
-                self.assertEqual('sorting new messages' in ' '.join(openclaw_switch.engine(self.config)), reason)
+                found = openclaw_switch.engine(self.config)
+                self.assertEqual('sorting new messages' in ' '.join(found), reason)
+                self.assertEqual(all(isinstance(words, openclaw_switch.Stopped) for words in found), None in ways or not reason, found)  # with a plan that ended it is only about the AI
 
     def test_a_plan_alone_is_enough_once_it_may_be_used_for_the_machines_own_work(self):
         self.config['own_loop_kinds'] = [k for k in KINDS if k not in ('once', 'batch_review')]
@@ -733,6 +735,10 @@ class Switch(Here):
         self.enterContext(mock.patch('machine.engine.route.route', return_value=way))
         self.enterContext(mock.patch.object(owner_settings, 'of', lambda *a: SimpleNamespace(keeps=lambda tools: (), search='')))
 
+    def needed(self):
+        """Something else than the AI needs OpenClaw since."""
+        self.enterContext(mock.patch.object(openclaw_switch, 'own_use', lambda config, lean=False: ['A job of yours runs there.']))
+
     def test_told_off_it_goes_off_and_back_when_told_so(self):
         found = self.follow('off')
         self.assertEqual((found['is'], found['why'], found['changed'], found['gateway']), ('off', [], True, 'inactive'))
@@ -743,9 +749,18 @@ class Switch(Here):
         self.assertEqual(self.follow('on')['is'], 'on')
         self.as_it_was()
 
-    def test_another_ai_makes_it_lean_or_brings_all_of_openclaw_back(self):
+    def test_an_ai_that_stops_working_never_brings_openclaw_back_once_it_is_off(self):
         self.follow('off')
-        for ai, is_, gateway in (('plan', 'lean', 'active'), ('key', 'off', 'inactive'), ('none', 'on', 'active'), ('plan', 'lean', 'active'), ('none', 'on', 'active'), ('key', 'off', 'inactive')):
+        self.ran.clear()
+        for ai in ('none', 'plan', 'key'):
+            self.ai(ai)
+            found = self.follow('off')
+            self.assertEqual((found['is'], found['why'], self.gateway, self.ran), ('off', [], 'inactive', []))
+        self.path.write_text(json.dumps({**json.loads(self.path.read_text()), 'own_loop': False}))  # our own way back
+        self.assertEqual((self.follow('off')['is'], self.gateway), ('on', 'active'))
+
+    def test_before_it_is_off_the_ai_says_how_far_it_goes(self):
+        for ai, is_, gateway in (('plan', 'lean', 'active'), ('none', 'on', 'active'), ('plan', 'lean', 'active'), ('none', 'on', 'active'), ('key', 'off', 'inactive')):
             with self.subTest(ai):
                 self.ai(ai)
                 found = self.follow('off')
@@ -759,7 +774,7 @@ class Switch(Here):
         self.ai('key')
         self.assertEqual(self.follow('off')['is'], 'off')
         self.ai('none')  # it ended
-        self.assertEqual((self.follow('off')['is'], self.gateway), ('on', 'active'))
+        self.assertEqual((self.follow('off')['is'], self.gateway), ('off', 'inactive'))
 
     def test_it_stays_on_while_family_asks_this_machine(self):
         with mock.patch.object(openclaw_switch, 'family_asks', return_value=True):
@@ -770,6 +785,7 @@ class Switch(Here):
     def test_a_gateway_that_just_came_back_gets_a_moment_before_lean_counts_as_refused(self):
         self.follow('off')
         self.ai('plan')
+        self.enterContext(mock.patch.object(openclaw_switch, 'own_use', lambda config, lean=False: [] if lean else ['A job of yours runs there.']))
         whole, answers = openclaw_switch.engine, [['not yet'], ['not yet']]
         with mock.patch.object(openclaw_switch, 'engine', lambda config, lean=False, unused=False, untried=True: answers.pop(0) if lean and answers else whole(config, lean)):
             self.assertEqual(self.follow('off')['is'], 'lean')
@@ -804,7 +820,7 @@ class Switch(Here):
 
     def test_work_that_waits_for_openclaw_does_not_keep_it_away(self):
         self.follow('off')
-        self.ai('none')
+        self.needed()
         self.sql("INSERT INTO preparations(status,created_at) VALUES('running','2026-01-01T00:00:00+00:00')")
         self.assertEqual(self.follow('off')['is'], 'off')  # a run that goes on ends first
         self.sql("UPDATE preparations SET status='starting',error='openclaw_unavailable'")
@@ -846,7 +862,7 @@ class Switch(Here):
 
     def test_a_gateway_that_does_not_start_is_tried_again_while_work_needs_it(self):
         self.follow('off')
-        self.ai('none')
+        self.needed()
         stops = self.enterContext(mock.patch.object(openclaw_switch.service, 'stop', return_value=done()))
         self.enterContext(mock.patch.object(openclaw_switch.service, 'start', return_value=done()))
         self.enterContext(mock.patch.object(openclaw_switch, 'own_bot', return_value=True))

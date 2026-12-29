@@ -181,7 +181,7 @@ Each kind of Connections lists every source of that kind this Machine can add, u
 
 How each kind signs in:
 
-- **Google with your own app:** gog's read-only sign-in. It comes back by itself in The Machine's app and on the Machine's own computer. In another browser you paste the address Google sends you to.
+- **Google with your own app:** gog's read-only sign-in. It comes back by itself in The Machine's app and on the Machine's own computer. Another browser offers to go on in the app, or you paste the address Google sends you to.
 - **Outlook:** a device code.
 - **WhatsApp** and other steps that need a terminal (a QR code) say which command to run.
 - **Hosted Machine:** Google and Microsoft link to your account page, which signs them in. The dashboard never shows terminal commands.
@@ -194,7 +194,7 @@ One source at a time; **Stop** ends it.
 - A connection whose sign-in expired or was revoked shows **Reconnect** on Connections. It runs the same steps for that account, keeping its address, calendar and access.
 - For a Google account gog already holds, Reconnect asks Google for exactly the scopes that sign-in has now (checked with gog's dry run), never more or less. When those can't be matched, it says which command to run instead. The terminal command stays under **Or use a terminal**.
 - Each connection's **Details** also has **Reconnect** and **Disconnect**.
-- Disconnect asks first, takes the account out of `config.json` (the old file stays as `config.json.bak`), and the running service stops reading it, with no restart. What it already brought in stays, and so do sign-ins and keys, which other accounts may share.
+- Disconnect asks first, takes the account out of `config.json` (the old file stays as `config.json.bak`), and the running service stops reading it, with no restart. **Disconnect and delete its data**, or **Delete data** on a disconnected connection, also takes out what it brought in (`machine/connection_data.py`): in short steps, carried on after a restart, noted in the backup's journal so a restore takes it out again (from the journal's next upload, at the latest with the nightly backup), and with a copy from just before in `work-removal-backups` for 7 days. Otherwise what it already brought in stays, and so do sign-ins and keys, which other accounts may share.
 - Connecting, Reconnect, Disconnect, Work or Personal, and **Brings in signals** or **Can do things** never restart the service, also from your account page: it stops the old read and starts the new one itself, right away. A read under way finishes first. Telegram, Signal, WhatsApp, the OpenClaw Gateway, Android notifications through OpenClaw, and a connection a Fleet share rests behind still restart it, since only a start sets those up.
 - On a hosted Machine, Google and Microsoft accounts reconnect and disconnect on your account page.
 

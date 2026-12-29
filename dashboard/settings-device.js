@@ -16,6 +16,11 @@ const DEV=(()=>{const ua=navigator.userAgent;let framed=true;try{framed=window.t
 const nudgeable=!DEV.framed&&!desktopApp&&'serviceWorker' in navigator;
 // A phone: by its user agent, or a small touch screen asking for desktop sites. There the phone app is a store link.
 const onPhone=()=>{if(DEV.mobile)return true;try{return matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<600}catch{return false}};
+// A sign-in page that comes back only to 127.0.0.1 comes back by itself in The Machine's app, not in another browser: so that step is
+// offered in the app (connections-google.js, shell-ai-own.js), at the same place (#connect=<place>, connections-link.js). handApp: where
+// to get the app for this device, '' without one or in the app itself. The app's links carry a place only, never a code or an address
+const handApp=()=>DEV.phoneApp||desktopApp?'':(onPhone()?state.phone_app_store?.[DEV.ios?'ios':'android']:state.desktop_app?.on&&state.desktop_app.get)||'';
+const handOpen=place=>{location.href=(onPhone()?'computer.themachine.app://connected?h=connect%3D':'computer.themachine.desktop://open?connect=')+place};
 const inApp=()=>desktopApp||['standalone','fullscreen','window-controls-overlay'].some(m=>matchMedia(`(display-mode: ${m})`).matches)||navigator.standalone===true;
 let installEvt=null,relatedInstalled=false;
 // Seen as the app: kept, as a tab can't tell. An install offer: not installed.

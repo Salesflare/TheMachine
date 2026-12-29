@@ -4,6 +4,7 @@ service or by one the owner set up themselves, which pauses while the dashboard 
 Kept apart from onboarding.py, which it uses for the shared setup helpers (loaded when a step runs)."""
 import re
 import shlex
+import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -61,11 +62,34 @@ def store_paused(store):
             service.start(unit, run=_ob().run)
 
 
+def whatsapp_sync_remove(account):
+    """The Machine's own sync of a disconnected account's store ends. False when something of the owner's own keeps that store
+    (a service of theirs, a wacli that runs): then it is theirs, and stays."""
+    units = store_units(account['store']) or [n for n in (sync_unit(account),) if service.definition_path(n, _ob().home()).exists()]
+    if any(not unit.startswith('the-machine-wacli') for unit in units):
+        return False
+    for unit in units:
+        if service.available():
+            service.disable_now(unit, run=_ob().run)
+        service.definition_path(unit, _ob().home()).unlink(missing_ok=True)
+    if units and service.available():
+        service.reload(run=_ob().run)
+    for _ in range(20):  # it lets go of the store as it ends
+        if not store_busy(account['store']):
+            return True
+        time.sleep(0.25)
+    return False
+
+
+def sync_unit(account):
+    return f"the-machine-wacli-{re.sub(r'[^A-Za-z0-9_-]', '-', account['id'])}.service"
+
+
 def whatsapp_sync(wacli, account, ui):
     """wacli only receives messages while its sync runs: keep one running as a user service (systemd on Linux,
     launchd on macOS), the store's single writer. Sends hand off to it. Skipped when something else already syncs this
     store; a service of the owner's own for it (one that stopped when WhatsApp logged it out) is started again instead."""
-    name = f"the-machine-wacli-{re.sub(r'[^A-Za-z0-9_-]', '-', account['id'])}.service"
+    name = sync_unit(account)
     unit = service.definition_path(name, _ob().home())
     if not unit.exists() and store_busy(account['store']):
         ui.say('  WhatsApp: already kept in sync on this Machine')

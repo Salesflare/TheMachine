@@ -37,7 +37,9 @@ const cgExpect=paid=>html`<small class="cg-expect">${paid?t('Needs a paid plan.'
 const cgYes=()=>t('It uses your plan as it does now, also for the reviews, briefs and drafts it does by itself.');
 const cgSpare=()=>t('Your ChatGPT plan then takes over when Included AI is used up, also for the reviews, briefs and drafts it does by itself.');
 const cgCut=()=>t('Your Machine restarted before the sign-in was done. Try again.');  // here, in the sheet and in Settings
-const cgWhy=c=>c.stands_in?[t('ChatGPT ended your sign-in.'),t('Included AI does the work until you sign in again.')+(c.ended&&c.problem!=='other_account'?'':' '+t('It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.'))]
+// Someone new to it here: from the sign-in on their plan is the AI of this Machine (chatgpt_own.START, kept with the date)
+const cgStartSaid=()=>[t('Use your ChatGPT plan'),t('Your Machine then works on your ChatGPT plan: what you ask it, and the reviews, briefs and drafts it does by itself. The messages for these go to OpenAI.')];
+const cgWhy=c=>c.start?cgStartSaid():c.stands_in?[t('ChatGPT ended your sign-in.'),t('Included AI does the work until you sign in again.')+(c.ended&&c.problem!=='other_account'?'':' '+t('It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.'))]
  :c.dead?[t('ChatGPT ended your sign-in.'),t('Nothing new gets checked or prepared until you sign in again.')+(c.ended&&c.problem!=='other_account'?'':' '+t('It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.'))]
  :c.backup?[c.ended?t('ChatGPT ended your sign-in.'):t('Keep ChatGPT as your backup'),(c.ended?t('Sign in again.'):t('Sign in once more, now for The Machine itself.'))+' '+cgSpare()]
  :c.ended?[t('ChatGPT ended your sign-in.'),t('Your Machine still works. Sign in again and answers come faster.')+(c.problem==='other_account'?' '+cgYes():'')]
@@ -47,7 +49,7 @@ const cgSoon=c=>c.slow?t('Signed in. Your Machine switches over by itself as soo
 const cgPost=async args=>{const r=await sharePost('chatgpt_own',args);state.chatgpt_own=r.chatgpt_own;return r};
 // OpenAI's page, opened in the press itself, so the browser allows it
 async function cgStart(another=false){const tab=!DEV.phoneApp&&!cgInApp()&&!window.machineDesktop?window.open('about:blank','_blank'):null;if(tab)tab.opener=null;
- try{const r=await cgPost({do:'sign_in',another,...(state.chatgpt_own?.move==='sign_in'?{background:true}:{}),...(cgHere?{}:{away:true})});if(r.url){if(tab)tab.location.href=r.url;else location.assign(r.url)}}catch(e){tab?.close();throw e}}
+ try{const r=await cgPost({do:'sign_in',another,...(state.chatgpt_own?.start||state.chatgpt_own?.move==='sign_in'?{background:true}:{}),...(cgHere?{}:{away:true})});if(r.url){if(tab)tab.location.href=r.url;else location.assign(r.url)}}catch(e){tab?.close();throw e}}
 function chatgptAsk(){const c=state.chatgpt_own,move=c?.move;if(c?.done){c.done=false;notice(t('Done. Your Machine now works with your new sign-in.'));cgPost({do:'told'}).catch(errCaught)}
  const show=!c?.later&&!settingUp()&&(move==='sign_in'&&!c.waiting&&!c.dead||move==='switching'&&!c.slow);let el=$('#chatgpt-ask');
  if(!show){if(el)el.hidden=true;return}

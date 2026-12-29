@@ -132,7 +132,10 @@ class RestartAnnounced(unittest.TestCase):
 
     def test_the_connect_results_that_restart_announce_it(self):
         source = (ROOT / 'dashboard' / 'connections-cards.js').read_text(encoding='utf-8')
-        self.assertIn("connectPost('connect_remove',{account:b.dataset.disconnect});if(r.restarting)restartSoon();", source)
+        data = (ROOT / 'dashboard' / 'connections-data.js').read_text(encoding='utf-8')  # Disconnect, with or without its data
+        self.assertIn('function connGone(r,said){if(r.restarting)restartSoon();', data)
+        self.assertIn("connGone(await connectPost('connect_remove',{account:id}),", data)
+        self.assertIn("const r=await connectPost('connection_delete_data',{account:id,...(hosted?{hosted}:{})});connGone(r,", data)
         self.assertIn("connectPost('connect_scope',{account:s.dataset.scope,boundary:b});if(r.restarting)restartSoon();", source)
         self.assertIn("if(connectRun?.state==='done'&&(connectRun.restarting||connectRun.live)&&!connectRun.followed){connectRun.followed=true;if(connectRun.restarting)restartSoon();connectFollow(connectRun);return}", source)
 

@@ -7043,8 +7043,6 @@
  "Replaces the saved {} sign-in": "Substitui o login {} salvo",
  "Replied once, not twice": "Respondido uma vez, não duas",
  "Replied to a thread:": "Resposta a uma thread:",
- "Replied to {} on {}. Kept open in case the work is still to do.": "Respondeu a {0} em {1}. Mantida em aberto caso ainda haja algo a fazer.",
- "Replied to {} on {}. The work is still to do.": "Respondeu a {0} em {1}. O trabalho ainda está por fazer.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "As respostas não estão ativadas para esta conta do Intercom: o dono precisa ativá-las entrando com a própria conta do Intercom (um token compartilhado pelo Fleet só lê). Coloque o texto da resposta no corpo.",
  "Replies as {}, only after you press Send.": "Responde como {}, só depois que você toca em Enviar.",
  "Replies from here go to one person, not to a group or channel": "As respostas daqui vão para uma pessoa, não para um grupo ou canal",

@@ -845,12 +845,10 @@ class StatusApp:
             result['living_pages'] = True
         if self.admin_on():
             result['admin_page'] = True
-            try:  # what comes near among what they bought, one quiet line each (machine/admin/near.py)
-                result['near'] = self.admin_near(now())
-            except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
-                LOG.warning('near error=%s', type(error).__name__)
         if feature_flags.on(self.config, 'robot_at_work'):
             result['robot_at_work'] = True
+            if feature_flags.on(self.config, 'robot_moods'):
+                result['robot_moods'] = True
         owner = self.owner_full_name()
         result['first_name'] = notify.first_name(owner)  # as the digest greets them ('' when none is known)
         result['profile'] = self.profile_lines_view()  # What I've learned, Your profile: USER.md's profile lines (status_mark watches the file)

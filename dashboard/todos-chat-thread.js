@@ -211,12 +211,14 @@ function chatLog(s=chatOpen()){if(!chat)return html`<p class="chat-note">Loading
  const stamp=at=>{if(!at)return;const d=chatDayOf(at);if(d!==day){day=d;side='';out.push(html`<div class="chat-day">${d}</div>`)}};
  const tm=at=>at?html`<time class="chat-time" datetime="${new Date(at).toISOString()}" title="${localeDate(new Date(at),DL,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+' '+fmtHM(at)}">${fmtHM(at)}</time>`:'';
  const push=(i,body)=>{const sd=chatSide(i);out.push(sd!==side?body:htmlEdit(body,c=>{const e=[...c.querySelectorAll('[class]')].find(n=>n.getAttribute('class').startsWith('chat-'));e?.setAttribute('class','cont '+e.getAttribute('class'))}));side=sd};
- // Each send or cancel belongs to the latest draft before it (by its text for a send): only that one says Sent or Not sent
+ // Each send or cancel belongs to the latest draft before it (by its text for a send): only that one says Sent or Not sent.
+ // Spacing doesn't count: what goes out has a blank line before the name, the draft as the run saved it may not
+ const bare=x=>String(x||'').replace(/\s+/g,' ').trim();
  const outcome=new Map();{const open=[];for(const i of items){if(i.kind==='reply')open.push(...(i.drafts||[]));if(i.kind!=='event')continue;
-  const sent=i.sent?.trim(),d=sent?open.findLast(x=>!outcome.has(x)&&x.body.trim()===sent):/^(Send canceled|Didn’t go out)/.test(i.text||'')?open.findLast(x=>!outcome.has(x)):null;if(d)outcome.set(d,sent?'sent':'not')}}
+  const sent=bare(i.sent),d=sent?open.findLast(x=>!outcome.has(x)&&bare(x.body)===sent):/^(Send canceled|Didn’t go out)/.test(i.text||'')?open.findLast(x=>!outcome.has(x)):null;if(d)outcome.set(d,sent?'sent':'not')}}
  const drafts=items.flatMap(i=>i.kind==='reply'?(i.drafts||[]):[]),newest=drafts.at(-1);let prev=null;
  // The card's live send of a draft: the one with its text, else the newest when it is the only one
- const liveOf=d=>{if(d.kind==='finish')return null;const hits=p.sends?.filter(({a})=>a.kind===d.kind&&a.body?.trim?.()===d.body.trim());
+ const liveOf=d=>{if(d.kind==='finish')return null;const hits=p.sends?.filter(({a})=>a.kind===d.kind&&bare(a.body)===bare(d.body));
   return hits?.length===1?hits[0]:d===newest&&p.single&&p.sends?.length===1?p.sends[0]:null};
  const latest=new Map(drafts.map(d=>[liveOf(d),d]));
  const wentOut=d=>outcome.get(d)==='sent'||liveOf(d)?.st.status==='sent';
@@ -239,8 +241,9 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
  const last=rows.findLastIndex(isResult),current=last>=0&&isOpen(rows[last])?last:-1;
  const result=(n,i,inner,only)=>html`<div class="chat-result ${n===current?'current':'earlier'}${only?html` only-draft`:''}">${inner}${tm(i.at)}</div>`;
  // Where the buttons stand on their own: under a handoff's line, and once all its messages went out, under the lines
- // about the send (they are about what's left, never inside the sent message, where Do it read as sending it again)
- const ask=rows[lastMachine];let under=ask?.handoff||ask?.drafts?.[0]&&ask.drafts.every(wentOut)?lastMachine+1:0,lastTo='';
+ // about the send (they are about what's left, never inside the sent message, where Do it read as sending it again).
+ // One edited before it went doesn't match its draft: a send after it on a to-do with nothing left to send says so
+ const ask=rows[lastMachine];let under=ask?.handoff||ask?.drafts?.[0]&&(ask.drafts.every(wentOut)||s?.status==='pending'&&rows.slice(lastMachine).some(i=>i.sent))?lastMachine+1:0,lastTo='';
  while(under&&!ask.handoff&&/event|learned|fixed/.test(rows[under]?.kind))under++;
  const own=under&&options(lastMachine,!ask.handoff);if(own)rows.splice(under,0,{kind:'rc',html:html`<div class="chat-msg machine chat-handoff-options">${own}</div>`});
  rows.forEach((i,n)=>{stamp(i.at);const k=n+':'+i.kind,res=isResult(i,n),quiet=res&&n!==current;

@@ -8,7 +8,7 @@ import json
 
 import timeutil
 from machine import chat_files, owner_name
-from machine.admin import by_hand, documents, find, lines, manuals, near, own, papers, rows, same, sieve, subs
+from machine.admin import by_hand, documents, find, lines, manuals, own, papers, rows, same, sieve, subs
 from machine.routines import subscriptions
 from machine.admin.checks import plain
 from machine.graph import core as graph
@@ -245,11 +245,6 @@ def act(app, args, stamp):
             db.execute('BEGIN IMMEDIATE')
             said = own.details(db, row_id, args, today)
         return change(app, row_id, said, stamp) if said else {}
-    if op in ('shown', 'close'):
-        with app.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            near.seen(db, today) if op == 'shown' else near.hide(db, args.get('kind'), row_id)
-        return {'near': app.admin_near(stamp)}
     if op == 'receipt':
         return app.admin_receipt(args.get('draft'), args.get('file'), stamp, bool(args.get('wait')))
     if op == 'new':

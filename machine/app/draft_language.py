@@ -31,7 +31,7 @@ ASKING = threading.Lock()  # around what is asked and answered (languages_said, 
 
 
 class DraftLanguageApp:
-    ACTIONS = {}  # no actions: a run's start asks it (preparation.py)
+    ACTIONS = {}  # no actions: a run's start asks it, and the preparation worker once the notes changed (preparation.py)
 
     def to_do_messages(self, suggestion_id):
         """The messages a to-do came from, newest first: {'body', 'who' (the addresses on it)}. Never logged or stored."""
@@ -82,6 +82,26 @@ class DraftLanguageApp:
             LOG.info('draft language groups=%d asked=%d rules=%d', len(groups), len(new), sum(kept.get(k) is True for k in groups))
         found = [True if kept.get(k) else False if all(kept.get(key(text)) is False for text in some) else None for k, some in groups.items()]
         return True if True in found else None if None in found else False
+
+    def languages_step(self):
+        """Once the notes on how the owner writes, or their rules for drafts, changed: they are asked about now, so that the next Do it finds the
+        answer. An answer is kept by the words it was asked about, so an old one never stands for changed notes: a start that comes before
+        the new one waits for it, as always. Not while they are still being changed, nor while background work waits."""
+        with self.store.connect() as db:
+            notes = [[v['channel'], v['text']] for v in self.store.voices(db)]
+            notes += [r[0] for r in db.execute("SELECT text FROM facts WHERE kind='draft' AND removed_at IS NULL ORDER BY id")]
+        stamp = hashlib.sha256(json.dumps(notes).encode()).hexdigest()
+        before, self._languages_seen = self.__dict__.get('_languages_seen'), stamp
+        if stamp != before or stamp == self.__dict__.get('_languages_done') or self.background_pause():
+            return
+        self._languages_done = stamp
+        threading.Thread(target=self.languages_ahead, name='draft-language-ahead', daemon=True).start()
+
+    def languages_ahead(self):
+        try:
+            self.notes_set_language()
+        except Exception as error:  # noqa: BLE001 - the next start asks itself
+            LOG.info('draft language not ready error=%s', type(error).__name__)
 
     def languages_kept(self, db=None):
         with contextlib.nullcontext(db) if db else self.store.connect() as db:

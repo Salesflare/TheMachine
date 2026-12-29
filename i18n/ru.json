@@ -7295,8 +7295,6 @@
  "Replaces the saved {} sign-in": "Заменяет сохранённый логин {}",
  "Replied once, not twice": "Ответ уходит один раз, а не дважды",
  "Replied to a thread:": "Ответ в ветке:",
- "Replied to {} on {}. Kept open in case the work is still to do.": "Ответ отправлен: {0}, {1}. Задача оставлена открытой на случай, если её ещё нужно выполнить.",
- "Replied to {} on {}. The work is still to do.": "Ответ отправлен: {0}, {1}. Сама работа ещё не сделана.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "Для этого аккаунта Intercom ответы отключены. Владелец должен войти в Intercom и включить их сам. Токен, которым поделились через Fleet, даёт доступ только на чтение. Вместо этого укажите текст ответа в теле сообщения.",
  "Replies as {}, only after you press Send.": "Отвечает от имени {}, только после того, как вы нажмёте «Отправить».",
  "Replies from here go to one person, not to a group or channel": "Ответы отсюда будут отправляться одному человеку, а не в группу или канал",

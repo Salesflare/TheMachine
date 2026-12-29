@@ -107,4 +107,5 @@ p{margin:.5em 0}
 .muted,small{color:var(--muted)}small{font-size:.82rem}
 .mono{font-family:var(--mono);font-size:.78rem;letter-spacing:.01em}
 [hidden]{display:none!important}
-
+/* On the way to setup's ChatGPT step no dashboard shows under it while it loads, for 9 seconds at most (shell-ai-setup.js) */
+@keyframes setting-up{from,to{visibility:hidden}}.setting-up body{animation:setting-up 9s}.setting-up #ai-sheet{visibility:visible}

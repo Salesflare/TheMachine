@@ -303,7 +303,33 @@ class DisconnectedRows(unittest.TestCase):
             self.assertIn(part, row)
         for gone in ('r.email', 'r.provider}', 'Removed, confirmed', 'time(r.at)}'):
             self.assertNotIn(gone, row)
-        self.assertIn('names.disconnected_rows(', (ROOT / 'machine' / 'store' / 'views.py').read_text(encoding='utf-8'))
+        self.assertIn("result['disconnected'] = connections_left.rows(", (ROOT / 'machine' / 'store' / 'views.py').read_text(encoding='utf-8'))
+        self.assertIn('names.disconnected_rows(', (ROOT / 'machine' / 'store' / 'connections_left.py').read_text(encoding='utf-8'))
+
+    def test_one_whose_data_is_still_here_never_reads_as_an_id(self):
+        # the row with Delete data (connections_left.rows): of every service, also one from before accounts left a note, of
+        # which only the id and service are known, and while its data is being deleted
+        import sqlite3
+        from unittest import mock
+        from machine import services
+        from machine.store import connections_left
+        db = sqlite3.connect(':memory:'); self.addCleanup(db.close)
+        for service, spec in services.SERVICES.items():
+            if not spec.get('group'):
+                continue
+            account = {'id': 'home-tabc1234_x', 'service': service, 'boundary': 'personal:me'}
+            with self.subTest(service=service), mock.patch.object(connections_left, 'left', return_value=[account, {'id': account['id'], 'service': service},
+                                                                                                         {**account, 'email': 'sam@acme.com'}]), \
+                    mock.patch.object(connections_left, 'items', return_value=[{'state': 'deleting', 'at': '', 'card': connections_left.card(account)}]):
+                rows = connections_left.rows(db, {}, [])
+                self.assertEqual([r['state'] for r in rows].count('deleting'), 1)
+                self.assertEqual(len(rows), 4)
+                for row in rows:
+                    title = row['card_title']
+                    self.assertTrue(title.strip())
+                    self.assertFalse(SLUG.fullmatch(title) and '@' not in title, f'{title!r} reads as a key')
+                    for value in (title, row['card_subtitle'], row['provider_name']):
+                        self.assertNotRegex(value, r'tabc1234|_', f'{value!r} shows an id or a key')
 
 
 class StatusCarriesThem(unittest.TestCase):

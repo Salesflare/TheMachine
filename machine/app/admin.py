@@ -11,7 +11,7 @@ import time
 from connectors import shop as shop_connector
 import i18n
 from machine import chat_files, feature_flags, kinds, locale_prefs, openclaw_cli
-from machine.admin import by_hand, find, late, lines, manuals, near, own, pace, page, papers, rows, same, second, shop, sieve, subs
+from machine.admin import by_hand, find, late, lines, manuals, own, pace, page, papers, rows, same, second, shop, sieve, subs
 from machine.app import sent_files
 from machine.config import LOG
 from machine.learning import memory_use
@@ -90,11 +90,6 @@ class AdminApp:
             LOG.warning('admin manual error=%s', type(error).__name__)
         finally:
             self.admin_looks[key] = said
-
-    def admin_near(self, stamp):
-        """The quiet lines over the to-dos (near.py)."""
-        with self.store.connect() as db:
-            return near.view(db, local_day_text(stamp))
 
     def admin_receipt(self, draft, file, stamp, wait=False):
         """A photo or file of a receipt, uploaded for the page's Add a purchase, read in a thread of its own: {'looking'}, then {'form': what it is
@@ -192,7 +187,6 @@ class AdminApp:
                 sieve.stop(db, stamp)
                 same.left(db)
                 self.admin_day(db, today, listed)
-                near.pick(db, today)
                 while lines.fill(db):  # once, after the update that brought the page
                     pass
                 held = papers._held_left(db)

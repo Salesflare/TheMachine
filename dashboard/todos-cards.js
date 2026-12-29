@@ -719,7 +719,7 @@ const undo=closed(s)&&s.undo_until&&Date.parse(s.undo_until)>Date.now();
 const confirming=!closed(s)&&snoozeChecks(s),status=confirming?t('Sending…'):cardState(s),tn=confirming?'lavender':lapsed(s)||toRead(s)?'muted':tone(cleanupSettled(s)?'prepared':(s.needs_owner||snoozeNeedsAttention(s))?'pending':s.status);
 // One status line, under the title: where it stands and what's left for you. A later sign that it's
 // handled wins over the result's own line; nothing else repeats it.
-const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line${cls}">${format(text)}</p>`;
+const statusLine=(()=>{const line=(text,cls='',mood)=>html`<p class="note status-line${cls}"${moodAt(mood)}>${format(text)}</p>`;
  // Snoozed from a Change ("remind me about this on Tuesday"): the card says until when, like the Snooze button's.
  if(s.send_later&&(s.status==='snoozed'||s.send_later.unread))return line(laterLine(s));
  if(s.status==='snoozed'&&s.snoozed_until&&outState(s)==='snoozed')return line('Snoozed until '+snoozedUntil(s.snoozed_until));
@@ -745,9 +745,9 @@ const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line
  // With a teammate (and nothing new to send them): their line says where it is, not an older "Needs you".
  if(withTeammate(s)||['asked','waiting for them'].includes(s.fleet_handoff?.stage)&&!redirect(s)&&['needs_you','your_step'].includes(o?.state))return '';
  // Only a holding reply is ready, the work itself is still to do (holding_reply, machine/cards.py)
- if(s.needs_owner&&smart.some(a=>a.still_owed))return line(cap(s.needs_owner),' outcome');
+ if(s.needs_owner&&smart.some(a=>a.still_owed))return line(cap(s.needs_owner),' outcome','needs');
  // What the run left for the owner: amber only on a Needs you one (its chip says so); beside a ready draft, plain
- if(o?.state==='needs_you'&&(!skillDecided(s)||/\?$/.test(o.needs)||o.owner_step||stepLeft(s)))return line(/\?$/.test(o.needs)&&!needsAsk(s)?t(messageDrafts(s).length||copyLead(s,smart)?'The draft is ready. One question: {}':'The result is ready. One question: {}',o.needs):cap(sentence(o.needs)),s.needs_owner?' outcome':'');
+ if(o?.state==='needs_you'&&(!skillDecided(s)||/\?$/.test(o.needs)||o.owner_step||stepLeft(s)))return line(/\?$/.test(o.needs)&&!needsAsk(s)?t(messageDrafts(s).length||copyLead(s,smart)?'The draft is ready. One question: {}':'The result is ready. One question: {}',o.needs):cap(sentence(o.needs)),s.needs_owner?' outcome':'',s.needs_owner&&'needs');
  // Waiting on a step still open elsewhere (a review, a merge, their reply): an open to-do, never "Looks done"
  if(o?.state==='waiting')return line(t('Waiting on: {}',sentence(o.waiting_on||'')),' outcome');
  // For you's header says it once (sectionNote)
@@ -830,10 +830,12 @@ const browserLink=(id,b)=>!b?'':html`${b.sign_in?html`<button type="button" clas
 // A run that stopped to ask: its questions as the Needs you line, each answered on its own (its quick picks, else a
 // short field with the run's suggestion in it), and one Answer that sends them all (todos-ask.js).
 const askValue=(s,i)=>{const p=askPicks.get(s.id)||{},q=s.preparation_questions[i];return i in p?p[i]:q.options?.length?'':q.suggestion||''};
+// What the robot shows beside a to-do's question or why it stopped (todos-moods.js)
+const moodAt=m=>state?.robot_moods&&m?(lazyPart('moods').catch(()=>{}),html` data-mood="${m}"`):'';
 function askLine(s,ask){const qs=s.preparation_questions||[],one=qs.length===1,miss=askMissing.get(s.id);
- if(!qs.length)return html`<p class="note status-line outcome">${'Needs you: '+sentence(ask)}</p>`;
- return html`<div class="note status-line outcome ask-line">${one?'':html`<span>Needs you:</span>`}${qs.map((q,i)=>{const v=askValue(s,i),f=`ask-${s.id}-${i}`;
-  return html`<div class="ask-q" data-q="${i}"><p id="${f}-q">${(one?'Needs you: ':'')+sentence(q.question)}</p>${q.options?.length?html`<div class="reason-chips" role="group" aria-labelledby="${f}-q">${q.options.map(o=>html`<button type="button" class="reason pick" aria-pressed="${String(v===o)}" data-id="${s.id}" data-choice="pick" data-q="${i}" data-pick="${o}">${o}</button>`)}</div>`:html`<textarea class="ask-field" id="${f}" rows="1" maxlength="500" data-ask-field="${s.id}" data-q="${i}" data-keep="ask|${s.id}|q${q.question}" aria-labelledby="${f}-q" placeholder="Your answer">${v}</textarea>`}${miss?.has(i)?html`<p class="ask-need">${t('Needs an answer')}</p>`:''}</div>`})}<div class="ask-send"><button class="primary" data-id="${s.id}" data-choice="ask-send"${qs.every((q,i)=>q.options?.length&&!askValue(s,i))?html` disabled`:''}>Answer</button></div></div>`}
+ if(!qs.length)return html`<p class="note status-line outcome"${moodAt('needs')}>${'Needs you: '+sentence(ask)}</p>`;
+ return html`<div class="note status-line outcome ask-line">${one?'':html`<span${moodAt('needs')}>Needs you:</span>`}${qs.map((q,i)=>{const v=askValue(s,i),f=`ask-${s.id}-${i}`;
+  return html`<div class="ask-q" data-q="${i}"><p id="${f}-q"${moodAt(one&&'needs')}>${(one?'Needs you: ':'')+sentence(q.question)}</p>${q.options?.length?html`<div class="reason-chips" role="group" aria-labelledby="${f}-q">${q.options.map(o=>html`<button type="button" class="reason pick" aria-pressed="${String(v===o)}" data-id="${s.id}" data-choice="pick" data-q="${i}" data-pick="${o}">${o}</button>`)}</div>`:html`<textarea class="ask-field" id="${f}" rows="1" maxlength="500" data-ask-field="${s.id}" data-q="${i}" data-keep="ask|${s.id}|q${q.question}" aria-labelledby="${f}-q" placeholder="Your answer">${v}</textarea>`}${miss?.has(i)?html`<p class="ask-need">${t('Needs an answer')}</p>`:''}</div>`})}<div class="ask-send"><button class="primary" data-id="${s.id}" data-choice="ask-send"${qs.every((q,i)=>q.options?.length&&!askValue(s,i))?html` disabled`:''}>Answer</button></div></div>`}
 // What is typed is kept for a redraw, and takes the mark off; Ctrl+Enter sends them all, as Answer does (todos-ask.js)
 $('#suggestions').addEventListener('input',e=>{const f=e.target.closest?.('[data-ask-field]');if(!f)return;const id=f.dataset.askField,q=+f.dataset.q;
  askPicks.set(id,{...askPicks.get(id),[q]:f.value});if(f.value.trim()&&askMissing.get(id)?.delete(q))render()});
@@ -864,7 +866,7 @@ function preparationNote(s,ask='',folded=false){
 if(s.preparation_status==='starting'&&s.preparation_error==='openclaw_unavailable')return html`<p class="note">${holdNote({why:'ai'})}</p>`;
 if(s.preparation_status==='queued')return html`<p class="note">${holdNote(s.preparation_hold)||(s.preparation_ran_long?'This is taking longer than usual. Trying once more.':s.preparation_retried?'That attempt didn’t finish, so I’m trying once more…':s.preparation_signed_in?'Signed in. I’ll start shortly.':'I’ll start shortly.')}</p>`;
 // A blocker that asks the owner already leads as the Needs you line: not said twice.
-if(s.preparation_status==='blocked')return html`${ask?(s.preparation_browser?html`<p class="note">${browserLink(s.id,s.preparation_browser)}</p>`:''):html`<p class="note">${format(s.preparation_reason||'I couldn’t finish this. You can try again or change the request.')} ${browserLink(s.id,s.preparation_browser)}</p>`}${s.preparation_details&&!folded?html`<details class="tech" data-tech="${s.id}" ${openTech.has(s.id)?'open':''}><summary>${ask?'Technical details':'Details'}</summary><pre>${linkText(ask?plainDetails(s.preparation_details):s.preparation_details)}</pre></details>`:''}`;
+if(s.preparation_status==='blocked')return html`${ask?(s.preparation_browser?html`<p class="note">${browserLink(s.id,s.preparation_browser)}</p>`:''):html`<p class="note"${moodAt({Stuck:'sorry','Needs your help':'needs'}[cardState(s)])}>${format(s.preparation_reason||'I couldn’t finish this. You can try again or change the request.')} ${browserLink(s.id,s.preparation_browser)}</p>`}${s.preparation_details&&!folded?html`<details class="tech" data-tech="${s.id}" ${openTech.has(s.id)?'open':''}><summary>${ask?'Technical details':'Details'}</summary><pre>${linkText(ask?plainDetails(s.preparation_details):s.preparation_details)}</pre></details>`:''}`;
 return html`<div class="prep"><div class="prep-main"><p class="note">${s.preparation_ran_long?'This is taking longer than usual. Trying once more.':html`<span class="prep-word">Preparing…</span>`} ${s.preparation_started_at?html`<span class="elapsed" data-since="${s.preparation_started_at}">${elapsed(s.preparation_started_at)}</span>`:''}${s.preparation_retried&&!s.preparation_ran_long?' · second try':''} <span data-browser="${s.id}">${browserLink(s.id,s.preparation_browser)}</span></p><ul class="steps" data-steps="${s.id}" aria-live="polite">${stepItems(steps.get(s.id))}</ul></div><div class="peek" data-peek="${s.id}">${peekHTML(s.id)}</div></div><div class="live-draft" data-live-draft="${s.id}">${liveDraft(s.id)}</div>`}
 // While a preparation works in the browser, its card shows that tab live: a small picture every few seconds (right of
 // the steps; below them on a phone), larger on a click. Only the tab the run opened itself. It stays, with its last

@@ -103,6 +103,7 @@ VOICE_MAX = 10
 
 
 VOICE_EXAMPLES = 6        # the owner's own recent messages a draft gets to match, same conversation first
+EXAMPLES_SCAN, LENGTH_SCAN = 200, 400  # the owner's newest messages on a channel that are looked through: for examples, for a chat's length
 
 
 # A chat draft's length target (reply_length): the median of the owner's own recent messages on that channel, in the
@@ -596,8 +597,8 @@ class VoicesStore:
 
     def card_own_messages(self, suggestion_id, scan):
         """The owner's own recent messages (up to scan, newest first) on the card's channel and accounts, with what
-        places them: (kind, the card's conversations, the people on it, its accounts, rows, MachineSent), or None. Without
-        the mail that isn't their writing (not_written)."""
+        places them: (kind, the card's conversations, the people on it, its accounts, rows, MachineSent, how many of the rows are among
+        the newest EXAMPLES_SCAN), or None. Without the mail that isn't their writing (not_written)."""
         ids = sorted(self.owner_user_ids)
         with self.connect() as db:
             db.execute('BEGIN')
@@ -614,19 +615,20 @@ class VoicesStore:
             if not accounts:
                 return None
             rows, own = db.execute(_OWN_OF[kind], (kind, *own_predicate(kind, ids)[1], json.dumps(sorted(accounts)), scan)).fetchall(), self.review_own_addresses(db)
-            rows = [r for r in rows if not not_written(kind, json.loads(r['metadata'] or '{}'), own)]
+            written = [not not_written(kind, json.loads(r['metadata'] or '{}'), own) for r in rows]
             sent = authorship.MachineSent.load(db)
-        return kind, conversations, people, accounts, rows, sent
+        return kind, conversations, people, accounts, [r for r, ok in zip(rows, written) if ok], sent, sum(written[:EXAMPLES_SCAN])
 
-    def own_examples(self, suggestion_id, limit=VOICE_EXAMPLES, scan=200):
+    def own_examples(self, suggestion_id, limit=VOICE_EXAMPLES, found=None):
         """The owner's own recent messages on the card's channel: in the same conversation first, then to the same
-        people, then on the same account. Real examples of how they write there, for the draft to match."""
-        found = self.card_own_messages(suggestion_id, scan)
+        people, then on the same account. Real examples of how they write there, for the draft to match. found: card_own_messages,
+        read before."""
+        found = found or self.card_own_messages(suggestion_id, EXAMPLES_SCAN)
         if not found:
             return []
-        kind, conversations, people, accounts, rows, sent = found
+        kind, conversations, people, accounts, rows, sent, newest = found
         picked = []
-        for row in rows:
+        for row in rows[:newest]:
             text = own_text(row['body'])
             if len(text.split()) < 2 or PROFILE_SKIP.match(text) or sent.wrote(row, unquoted(row['body'])):
                 continue
@@ -659,20 +661,23 @@ class VoicesStore:
                     break
         return out
 
-    def reply_length(self, suggestion_id, scan=400):
+    def reply_length(self, suggestion_id, own=None):
         """How long the owner's own messages are on a chat to-do's channel, for its draft to match: {'channel',
         'median', 'high' (9 in 10 are no longer), 'count', 'here' (counted in this conversation)}, from their last
         CHAT_LENGTH_READ in the to-do's conversation when it has CHAT_LENGTH_MIN, else on the channel; 'median' None
-        when the channel has fewer too. None when the to-do's channel isn't a chat (an email has its examples)."""
+        when the channel has fewer too. None when the to-do's channel isn't a chat (an email has its examples). own: a list that gets
+        what card_own_messages read for it."""
         with self.connect() as db:
             kinds, _ = self.card_channels(suggestion_id, db)
         if not kinds or KINDS[kinds[0]]['family'] != CHAT:
             return None
         none = {'channel': EVENT_CHANNELS[kinds[0]], 'median': None, 'high': None, 'count': 0, 'here': False}
-        found = self.card_own_messages(suggestion_id, scan)
+        found = self.card_own_messages(suggestion_id, LENGTH_SCAN)
         if not found:
             return none
-        kind, conversations, _, _, rows, sent = found
+        if own is not None:
+            own.append(found)
+        kind, conversations, _, _, rows, sent, _ = found
         here, there = [], []
         for row in rows:
             text = own_text(row['body'])
@@ -688,10 +693,10 @@ class VoicesStore:
         return {'channel': EVENT_CHANNELS[kind], 'median': round(statistics.median(ordered)), 'count': len(ordered),
                 'high': ordered[-(-9 * len(ordered) // 10) - 1], 'here': len(here) >= CHAT_LENGTH_MIN}
 
-    def reply_length_text(self, suggestion_id):
+    def reply_length_text(self, suggestion_id, own=None):
         """The length line of a chat to-do's draft: its target from the owner's own messages there (reply_length), or
         the fixed CHAT_LENGTH_FALLBACK without them. '' for a to-do whose channel isn't a chat."""
-        size = self.reply_length(suggestion_id)
+        size = self.reply_length(suggestion_id, own)
         if not size:
             return ''
         channel = size['channel']
@@ -712,14 +717,15 @@ class VoicesStore:
             kinds, events = self.card_channels(suggestion_id, db)
             voices = self.voices(db)
         here = [EVENT_CHANNELS[k] for k in kinds]
-        parts = [part for part in (self.reply_length_text(suggestion_id),) if part]
+        own = []  # a chat's length and its examples come from the same messages, read once
+        parts = [part for part in (self.reply_length_text(suggestion_id, own),) if part]
         if voices:
             parts.append('How the owner writes, per channel. A draft follows the block for the channel it goes out on, plus All; these '
                          'come from the owner\'s own messages and notes and win over general tone notes elsewhere. Follow each line as written, '
                          'no broader: a habit about how sentences start leaves names, places, brands and I capitalized unless the line '
                          'says those are lowercase too, and one channel\'s habits stay on that channel:\n' +
                          '\n'.join(f"- {v['channel']}{' (this card)' if v['channel'] in here else ''}:{voice_lines(v['text'])}" for v in voices))
-        examples = self.own_examples(suggestion_id)
+        examples = self.own_examples(suggestion_id, found=own[0] if own else None)
         if examples:
             parts.append(f"The owner's own recent {examples[0]['channel']} messages, newest first. Match how these read (length, greeting, sign-off, "
                          'language, capitals, punctuation, emoji, formality), not what they say:\n' +

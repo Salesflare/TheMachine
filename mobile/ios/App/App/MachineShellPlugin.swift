@@ -550,6 +550,8 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
               let target = URL(string: saved + "#" + part) else { return }
         if let now = webView.url?.absoluteString, now.hasPrefix(saved) {
             showPart(part)
+        } else if webView.url == nil || onStartPage { // the link started the app: the start page opens the Machine, which would take the part away
+            MachineShellPlugin.pendingPlace = part
         } else {
             webView.load(URLRequest(url: target))
         }

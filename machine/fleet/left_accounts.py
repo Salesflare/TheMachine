@@ -1,7 +1,7 @@
 """The accounts the owner disconnected: what they brought in stays, so leaving a Work Fleet later can still tell whose it is
 (machine/work_removal.py). onboarding.save, which every disconnect goes through (the dashboard's and a hosted Machine's account
 page), notes each in config.json's `left_accounts`: its id, service, who it is there (address, workspace, user) and Work
-or Personal marking. Never a secret, nor anything it read. No table.
+or Personal marking, where its chats' own store is (WhatsApp) and when. Never a secret, nor anything it read. No table.
 
 A note is only ever added, under a key of its own: the running app takes a new key without a restart
 (machine/app/workers.live_changes). `order` says which came last; `own`, that all kept under its id is that account's.
@@ -16,9 +16,10 @@ import sqlite3
 from pathlib import Path
 
 from machine.sources import google_api
+import timeutil
 
 WHO = ('team_id', 'user_id', 'workspace_id', 'workspace', 'admin_id', 'member_id', 'stripe_account', 'identity_sha256', 'login', 'node_id')
-FIELDS = ('id', 'service', 'email', 'signin', 'handle', 'owner_emails', 'calendar_id', *WHO, 'brand_ids', 'boundary', 'boundary_by')
+FIELDS = ('id', 'service', 'email', 'signin', 'handle', 'owner_emails', 'calendar_id', *WHO, 'brand_ids', 'boundary', 'boundary_by', 'store')
 NEW = 'new_id'  # on an account onboarding.new_account just made, until settle
 OWN = 'own_id'  # on a connected account: its id held no other account's messages when it was connected
 
@@ -151,10 +152,19 @@ def saving(before, config, by):
         notes, kept = everyone(config), config.setdefault('left_accounts', {})
         earlier = [n for n in notes if n['id'] == account['id']]
         note = {k: account[k] for k in FIELDS if account.get(k)}
-        note['order'] = max((n.get('order') or 0 for n in notes), default=0) + 1
+        note['order'], note['at'] = max((n.get('order') or 0 for n in notes), default=0) + 1, timeutil.stamp()
         if _own(account, earlier):
             note['own'] = True
         kept[f"{account['id']}#{len(earlier) + 1}" if earlier else account['id']] = note
+
+
+def take(config, ids):
+    """Ids whose data is being deleted (machine/connection_data.py): a note that says nothing of whose they were, so no account
+    connected meanwhile gets one (settle, free) and loses what it brings in."""
+    notes, kept = everyone(config), config.setdefault('left_accounts', {})
+    last = max((n.get('order') or 0 for n in notes), default=0)
+    for number, account_id in enumerate(ids, 1):
+        kept[account_id] = {'id': account_id, 'order': last + number}
 
 
 def drop(config, ids):

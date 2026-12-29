@@ -62,8 +62,9 @@ try{
  // Details: Reconnect and Disconnect (asks first). Back stops the sign-in and shows the kinds; Email shows its card again.
  await page.locator('[data-conn-back]').click();await page.locator('#health-tabs [data-health-pane="mail"]').click();
  await page.locator('#connectors details[id^="sync-details-"] summary').click();
- page.once('dialog',d=>{assert.match(d.message(),/^Disconnect owner@example\.com\? It stops syncing\./);d.accept()});
  await page.locator('#connectors [data-disconnect="work-gmail"]').click();
+ await page.locator('#cd-title',{hasText:'Disconnect owner@example.com?'}).waitFor();
+ assert.match(await page.locator('#cd-body').textContent(),/^It stops syncing\./);await page.locator('#cd-ok').click();
  await page.locator('#toast',{hasText:'Disconnected.'}).waitFor();
  assert.deepEqual(actions.find(a=>a[0]==='connect_remove')[1],{account:'work-gmail'});
  // Details: Work (with its company) or Personal, the owner's own marking (a guess until then). Another company asks its name.

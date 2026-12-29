@@ -99,7 +99,7 @@ Someone who hides their picture from people they haven't saved shows initials un
 ## Remove it
 
 - On a hosted Machine: press **Remove** next to it on your setup page. Your Machine unlinks itself and deletes what it kept for WhatsApp.
-- On your own computer: **Connections**, open WhatsApp, **Details**, then **Disconnect**. Then unlink it on your phone too.
+- On your own computer: **Connections**, open WhatsApp, **Details**, then **Disconnect**. The chats your Machine kept stay until you choose **Disconnect and delete its data** or [Delete data](connections.md#remove-one). Then unlink it on your phone too.
 
 ## Unlink it in WhatsApp
 

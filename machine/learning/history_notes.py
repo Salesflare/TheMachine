@@ -103,7 +103,7 @@ from machine import reactions
 from machine.kinds import CHAT, KINDS as EVENT_KINDS, MAIL
 from machine.store.message_view import in_group
 from machine.store import history as history_store
-from machine.store.facts import history_fact, said_again_at, word_scores
+from machine.store.facts import EVIDENCE, history_fact, said_again_at, word_scores
 from machine.mail_senders import recipients
 from machine.prompts.cut import Cut
 from machine.shared_graph.kept import slack_places
@@ -1208,7 +1208,6 @@ def mark_read(db, account_ids, found):
 
 LATER_RECORDS = 30  # a connection's later passes whose record is kept
 VERSION = 'history_notes_version'  # learning_state: VERSION + ':' + fact id, when the edit a note came from was written
-EVIDENCE = 'history_notes_evidence'  # learning_state: EVIDENCE + ':' + fact id, the messages a note joined from several came from
 RETRY = 'history_notes_retry'  # learning_state: RETRY + ':' + account id, when a first pass that failed may run again
 EVERY_CHANNEL = 'every_channel'  # in a pass's record: it read every channel (READS), not Gmail only as before 2026-12-13
 RETRY_HOURS = 24

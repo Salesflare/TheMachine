@@ -19,6 +19,7 @@ from machine.config import LOG
 from machine.text import quoted_in
 from machine.store import row_sides
 from machine.store.voices import EVENT_CHANNELS, card_channels, voice_channel
+from machine.kinds import KINDS, MAIL
 from machine.learning import memory_use
 from machine.runs import run_record
 from machine.runs import run_stamp
@@ -484,6 +485,74 @@ def read_private(db, said, texts):
             db.execute('UPDATE facts SET not_private=1 WHERE id=? AND side IS NULL AND text=?', (int(fact_id), texts.get(fact_id)))
 
 
+def said_again(db, fact_id, decision_id, suggestion_id):
+    """The owner said a current fact again, in this decision or message: it holds from now, and rests on this one too."""
+    db.execute('UPDATE facts SET confirmed_at=? WHERE id=?', (now(), int(fact_id)))
+    db.execute('INSERT OR REPLACE INTO fact_said(fact_id,decision_id,suggestion_id,at) VALUES(?,?,?,?)', (int(fact_id), str(decision_id), suggestion_id, now()))
+
+
+EVIDENCE = 'history_notes_evidence'  # learning_state: EVIDENCE + ':' + fact id, every message of the owner's a fact is from (machine/learning/history_notes.py)
+KEPT = 'kept'  # the decision id of a fact that rests on nothing but the owner's own word on Learning (kept_at)
+
+
+def said_elsewhere(db, fact_ids, todos, decisions, accounts=(), before='9999'):
+    """Of these current facts, whose to-do, decision or message goes, those that something which stays says too: {fact id: (decision
+    id, to-do or None, source)}. A decision of the owner's (fact_said), else one of their messages (EVIDENCE) not among what goes (what
+    came in from `accounts` until `before`), else their own word on Learning. Only what is still here counts, never a date."""
+    todos, decisions, out = set(todos), set(decisions), {}
+    for fact_id in fact_ids:
+        fact = db.execute('SELECT kept_at,source FROM facts WHERE id=? AND removed_at IS NULL', (fact_id,)).fetchone()
+        if not fact:
+            continue
+        own = None if str(fact['source'] or '').startswith('history:') else fact['source']
+        said = db.execute('SELECT decision_id,suggestion_id FROM fact_said WHERE fact_id=? ORDER BY at DESC', (fact_id,)).fetchall()
+        stays = next(((d, t, own) for d, t in map(tuple, said) if d not in decisions and t not in todos), None) or _said_in(db, fact_id, accounts, before)
+        if stays or fact['kept_at']:
+            out[fact_id] = stays or (KEPT, None, own)
+    return out
+
+
+def _said_in(db, fact_id, accounts, before):
+    """The newest message a fact is from that stays, as history_fact writes it down; None when there is none."""
+    row = db.execute("SELECT s.value FROM learning_state s WHERE s.key=?", (f'{EVIDENCE}:{int(fact_id)}',)).fetchone() if _kept_state(db) else None
+    events = [e for e in json.loads(row[0]) if type(e) is int] if row else []
+    found = events and db.execute('SELECT id,kind,occurred_at FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) '
+                                  'AND NOT (account_id IN (SELECT value FROM json_each(?)) AND ingested_at<=?) ORDER BY occurred_at DESC LIMIT 1',
+                                  (json.dumps(events), json.dumps(sorted(accounts)), before)).fetchone()
+    if not found:
+        return None
+    kind = KINDS.get(found['kind']) or {}
+    return f"history:{str(found['occurred_at'])[:10]}:{found['id']}", None, 'history:' + ('email' if kind.get('family') == MAIL else str(kind.get('service') or 'email'))
+
+
+def _kept_state(db):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='learning_state'").fetchone()
+
+
+def from_messages(db, after=0):
+    """[(fact id, message id)] of the facts taken from a message of the owner's (history_fact), by id from after this one."""
+    found = [(r[0], re.fullmatch(r'history:[\d-]+:(\d+)', r[1])) for r in db.execute("SELECT id,decision_id FROM facts WHERE id>? AND decision_id GLOB 'history:*' ORDER BY id", (after,))]
+    return [(fact, int(m[1])) for fact, m in found if m]
+
+
+def merged_in(db, fact_id):
+    """The facts one took the place of, or that say the same."""
+    return [r[0] for r in db.execute('SELECT id FROM facts WHERE merged_into IN (?,?)', (f'fact:{int(fact_id)}', f'same:{int(fact_id)}'))]
+
+
+def leave(db, fact_ids, todos, decisions, accounts=(), before='9999'):
+    """Before these to-dos, decisions and messages go: a fact said elsewhere too rests on that place from now on, without the
+    words it quoted, and the ones a fact that goes stood for are current again when their own place stays. Returns the ones that stay."""
+    stays = said_elsewhere(db, fact_ids, todos, decisions, accounts, before)
+    for fact_id, (decision, todo, source) in stays.items():
+        db.execute('UPDATE facts SET decision_id=?,suggestion_id=?,source=?,quote=NULL WHERE id=?', (decision, todo, source, fact_id))
+    for fact_id in set(fact_ids) - set(stays):
+        if db.execute('SELECT 1 FROM facts WHERE id=? AND removed_at IS NULL', (fact_id,)).fetchone():
+            back = [i for i in merged_in(db, fact_id) if i not in fact_ids]
+            db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(back),))
+    return set(stays)
+
+
 def said_again_at(db, fact_id, at):
     """A current fact was said again (history_notes.say_again, machine/learning/facts_once.py): it holds from then."""
     db.execute('UPDATE facts SET confirmed_at=? WHERE id=? AND removed_at IS NULL', (at, int(fact_id)))
@@ -943,7 +1012,7 @@ class FactsStore:
                 if not by_ai and not about:  # the same thing in other words: the newer wording takes its place
                     said, how = self.said_before(db, storage, text)
                     if said and how == 'less':  # nothing new: that one was said again
-                        db.execute('UPDATE facts SET confirmed_at=? WHERE id=?', (now(), said['id']))
+                        said_again(db, said['id'], decision_id, note['suggestion_id'])
                         return {'id': said['id'], 'duplicate': True}
                     if said and not said['kept_at']:  # all that one says and more: it takes its place (the owner's own words stay)
                         originals = self.replaced_facts(db, [said['id']])
@@ -967,7 +1036,7 @@ class FactsStore:
                 self.link_fact(db, existing['id'], subjects, 'ai' if by_ai else 'review')
                 if private is False:
                     read_private(db, {existing['id']: False}, {existing['id']: existing['text']})
-                db.execute('UPDATE facts SET confirmed_at=? WHERE id=?', (now(), existing['id']))  # said again: its decay starts over
+                said_again(db, existing['id'], decision_id, note['suggestion_id'])  # its decay starts over
                 return {'id': existing['id'], 'duplicate': True}
             general = lambda ids: db.execute('SELECT count(*) FROM facts WHERE removed_at IS NULL AND id IN (' + ','.join('?' for _ in ids) + ') '
                                              'AND id NOT IN (SELECT fact_id FROM fact_about WHERE removed_at IS NULL)', sorted(ids)).fetchone()[0] if ids else 0

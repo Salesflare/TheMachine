@@ -70,6 +70,7 @@ BRAND_ASSETS = {
     '/brand/wave-blink.webp': ROOT / 'brand/wave-blink.webp',
     '/brand/wave-look.webp': ROOT / 'brand/wave-look.webp',
     '/brand/wave-hand.webp': ROOT / 'brand/wave-hand.webp',
+    '/brand/idea.webp': ROOT / 'brand/idea.webp',  # setup's AI step (shell-ai-setup.js)
     '/brand/laugh.webp': ROOT / 'brand/laugh.webp',
     # The robot at work next to a running to-do's step (-s) and big in Talk: a strip of frames per picture (todos-at-work.css).
     '/brand/work-read.webp': ROOT / 'brand/work-read.webp',
@@ -78,6 +79,11 @@ BRAND_ASSETS = {
     '/brand/work-read-s.webp': ROOT / 'brand/work-read-s.webp',
     '/brand/work-type-s.webp': ROOT / 'brand/work-type-s.webp',
     '/brand/work-think-s.webp': ROOT / 'brand/work-think-s.webp',
+    # His moods (robot_moods, todos-moods.js): Talk's, the ways between them, and the small ones on a to-do.
+    '/brand/mood-listen.webp': ROOT / 'brand/mood-listen.webp',
+    '/brand/mood-speak.webp': ROOT / 'brand/mood-speak.webp',
+    '/brand/mood-ways.webp': ROOT / 'brand/mood-ways.webp',
+    '/brand/mood-s.webp': ROOT / 'brand/mood-s.webp',
     '/brand/party.webp': ROOT / 'brand/party.webp',
     '/brand/party-512.webp': ROOT / 'brand/party-512.webp',  # the milestone image to share, drawn at 1080 px
     # Home-screen app icons; maskable ones keep the robot inside Android's crop.

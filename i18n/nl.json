@@ -7043,8 +7043,6 @@
  "Replaces the saved {} sign-in": "Vervangt de opgeslagen login voor {}",
  "Replied once, not twice": "Eén keer beantwoord, niet twee keer",
  "Replied to a thread:": "Antwoord op een thread:",
- "Replied to {} on {}. Kept open in case the work is still to do.": "Gereageerd op {0} op {1}. Open gelaten voor het geval er nog werk te doen is.",
- "Replied to {} on {}. The work is still to do.": "Geantwoord aan {0} op {1}. Het werk moet nog gebeuren.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "Antwoorden staan niet aan voor dit Intercom-account: de eigenaar zet ze aan door zelf in te loggen met Intercom (een token gedeeld via de Fleet kan alleen lezen). Zet de antwoordtekst in plaats daarvan in de hoofdtekst.",
  "Replies as {}, only after you press Send.": "Antwoordt als {}, pas nadat je op Versturen drukt.",
  "Replies from here go to one person, not to a group or channel": "Reacties vanaf hier gaan naar één persoon, niet naar een groep of kanaal",

@@ -14,11 +14,11 @@ const EMAIL='jules@moreaudesign.example',STATE='abcdefghijklmnopqrstuvwxyz012345
 const LINK='https://accounts.google.com/o/oauth2/auth?'+new URLSearchParams({client_id:'x',redirect_uri:BACK,state:STATE});
 const run=(id,more={})=>({session:'s1',state:'running',label:'Google Search Console',source:'search_console',lines:[],question:{id,kind:'ask',prompt:'The address Google sent you to',default:'',
  google:{url:LINK,email:EMAIL,again:false,here:false,why:'',...more}}});
-let now,answers,polls,drop;
+let now,answers,polls,drop,stores={};
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],...stores}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);
   if(drop&&/^connect_(poll|answer)$/.test(action)){drop--;req.socket.destroy();return}
   if(action==='connect_poll')polls++;
@@ -73,6 +73,24 @@ try{
    await pane.getByText('Working…').waitFor({timeout:15000});
    assert.deepEqual(answers,['a note',`${BACK}?state=${STATE}&code=c`]);
    await context.close();
+  }
+  { // another browser, where The Machine's app is to be had: the app first, the address behind a link
+   stores={phone_app_store:{ios:'https://apps.example/ios',android:'https://apps.example/android'},desktop_app:{on:'linux',get:'https://apps.example/desktop'}};
+   const {context,page,pane,text,shot}=await open(AWAY,run(2),['wentTo',true]),phone=width<500;
+   const first=pane.getByRole('button',{name:'Open in The Machine’s app'});await first.waitFor();
+   assert.match(await text(),/allow read-only access\. In The Machine’s app this goes on by itself\. Open in The Machine’s app Get the app ↗ ?Paste an address instead/);
+   assert.equal(await pane.locator('#connect-answer').count(),0);assert.equal(await pane.locator('.connect-google .primary').count(),1);
+   assert.equal(await pane.getByRole('link',{name:'Get the app'}).getAttribute('href'),'https://apps.example/'+(phone?'android':'desktop'));
+   await shot('9-hand');await first.click();await pane.getByText('Go on in the app.').waitFor();
+   assert.deepEqual(await page.evaluate(()=>went),[phone?'computer.themachine.app://connected?h=connect%3Dsearch_console':'computer.themachine.desktop://open?connect=search_console']);
+   assert.deepEqual(answers,[]);await shot('10-hand-sent');
+   now={...run(0),question:null};await pane.getByText('Working…').waitFor({timeout:15000});  // answered in the app: this page follows
+   await context.close();
+   const other=await open(AWAY,run(2));  // no app here: the address, and a wrong one keeps that way open
+   await other.pane.getByRole('button',{name:'Paste an address instead'}).click();await other.pane.locator('#connect-answer').fill('a note');await other.pane.locator('#connect-answer').press('Enter');
+   await other.pane.getByText('That isn’t the address of that page.').waitFor();assert.equal(await other.pane.locator('#connect-answer').count(),1);
+   await other.context.close();
+   stores={};
   }
   { // a poll lost while the phone was on Google's page doesn't end the setup
    const {context,page,pane}=await open(AWAY,run(2));

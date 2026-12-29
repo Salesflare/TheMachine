@@ -53,8 +53,9 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
     # Strong evidence, never a name alone: the same full name on two identities in one message (someone writing from
     # work with their own address in CC) or one conversation (never through a shared address: machine/graph/join_keys.py), ...
     held = keys.careful = (keys.careful or by_name.ByName(db, read, keys)) if careful else None
-    unsure = {}
+    unsure, shown = {}, Union()  # shown: who still has what makes two of one name one, whatever speaks against it
     for one, other, where in keys.together():
+        shown.join(one, other, where)
         speaks = held and held.joining(union, keys.name_of(one, other), one, other, met=True)
         if not speaks:
             union.join(one, other, where)
@@ -76,6 +77,7 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
     for url, group in sorted(by_profile.items()):
         group = sorted(group, key=lambda i: (not i.startswith('email:'), i))
         for other in group[1:]:
+            shown.join(group[0], other, 'profile')
             if held is None or domain(group[0]) != domain(other):  # it was looked up by name and company: two of one name there get one profile
                 union.join(group[0], other, 'profile')
     for address, number in signature_pairs(db, senders, read.mails, best, known):
@@ -89,14 +91,16 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
         ids = [i for i in ids if not gone(i) and not keys.shared(i) and i[6:] not in keys.owner.emails
                and (i not in known or best(i) is None or plain_name(best(i)) == full)]
         for other in ids if node in known and full else ():
+            shown.join(node, other, 'leaddelta')
             if held is None or not held.joining(union, full, node, other):
                 union.join(node, other, 'leaddelta')
     # The same full name on different channels is one person, unless two people carry it on one channel, someone said
     # they differ, or it is a work contact and a personal chat with nothing but the name in common: then it is a question.
-    # Who was one already stays so, unless something says they are two; a new one also needs that nothing leaves it open.
+    # Who was one already stays so, unless something says they are two or what showed it is gone (the mail was deleted); a new one also
+    # needs that nothing leaves it open.
     keys.join_names(db, union, known, best, held)
     for one, other, why in by_name.before(db, part and part.fresh) if held else ():
-        if one in known and other in known:
+        if one in known and other in known and (plain_name(best(one)) in {plain_name(best(other))} - {None, ''} if why == 'name' else shown.find(one) == shown.find(other)):
             held.keep(union, one, other, why)
     # An address their own chat shows is theirs: they wrote it there, or booked with it from the link the owner sent there.
     sure, asked = chat_proof.find(db, read, union, keys, best, booking_links, part)

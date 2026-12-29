@@ -327,7 +327,7 @@ person (`machine/graph/by_name.py`): plain code, worked out again each build.
 
 You are asked about a name alone (Same person?, on People) only when one of the two is on an open to-do, and at most ten times in 30 days, your answers included.
 
-Who is one person already stays so, unless something says they are two. Then each gets their own back (`machine/graph/parted.py`):
+Who is one person already stays so, unless something says they are two, or the only mail that showed it was deleted. Then each gets their own back (`machine/graph/parted.py`):
 messages and projects by who is on them; a role, where they work, a relation or a fact by the message it came from. What came from no message
 goes to the only one there was at the time, and leaves both pages when both were there (the old value is kept). What you wrote or
 merged yourself stays.
@@ -1735,7 +1735,7 @@ and far above, the smallest models followed what they had read last instead. So 
   (`machine/search/languages.py`). Otherwise notes that describe someone's "short English emails" had a small model answer a French mail
   in English.
 - **The owner's rule goes above it** ("always write in English"). Whether their notes hold one, the sign-in's small model says with a yes or
-  no (`machine/app/draft_language.py`), a few notes at a time and once for each: the yes or no is kept, also
+  no (`machine/app/draft_language.py`), a few notes at a time and once for each, as soon as one changed: the yes or no is kept, also
   over a restart, until that note or rule changes. A rule, no clear answer within 3 seconds (a later one counts for the next start),
   or a model the question isn't measured on: no language is named. Measured on made-up notes in the dashboard's languages
   (`evals/regeneration/draft_language_calibrate.py`).
@@ -3138,7 +3138,8 @@ fills every linked table with made-up rows to check that each path leaves nothin
 | Delete permanently on a person | `delete_person_everywhere` in `machine/app/graph_actions.py` | the person, their messages, the notes about them, the LinkedIn welcome's row for them with what it sent; in the LinkedIn reader's send log, who each send to them went to and its text (a salted send id stays, so it's never sent twice); their place in every chat group's member list (`chat_groups.forget`, also on a restore by the journal's hashes alone), every Telegram mirror's group asks (also on a restore), and any later list a source gives (checked against the hashes at save, and by the mirror as it writes its answer); every Telegram and Signal mirror keeps their ids out, also one where they never wrote |
 | Leaving a Work Fleet | `work_removal.purge`, then the Fleet's own forget | the company's messages, to-dos made only from them, their decisions and jobs, the accounts, what the Fleet shared |
 | Deleted or revoked at the source | the tombstone in `machine/store/events.py` | the message's text, its earlier readings and the copies of its words (search vectors and passages) |
-| Disconnecting an account | `onboarding.disconnect` | only a chat source's own copy (Telegram, Signal); what the account brought in stays |
+| Disconnecting an account | `onboarding.disconnect` | only a chat source's own copy (Telegram, Signal), and an Obsidian vault's notes; what the account brought in stays |
+| Deleting one connection's data | `machine/connection_data.py` | its messages, the to-dos made only from them, the text, drafts and results written from them on to-dos that stay, and what was learned only there (`fact_said` and the messages kept with a fact say where else the owner said it) |
 | Deleting the account | the control plane | the server and its disk, whole; the keys of its backups, so none can be read |
 
 What stays on purpose:

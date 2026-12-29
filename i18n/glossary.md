@@ -187,6 +187,13 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 | `Read the learnings` | A line in Settings, Activity: a connected AI read what Learning has (the owner's rules, facts and voice). Past tense, never a command or an infinitive. |
 | `Phone notifications` | The notifications The Machine itself sends to the owner's phone (a setting, on or off). Never the ones other apps show on it: those are "Android notifications". |
 | `Desktop` | A kind of device: the owner's computers (the desktop app, or a computer's browser), as a column head in Settings, Notifications beside "Phone". Short, one word where the language allows. Never a desktop background or a desk. |
+| `What {} brought in goes from your Machine:` | Delete data's question, above a list. {} is a connected account (an email address, or a name like Slack); what it brought in is the messages The Machine read there. "Goes" means it is deleted. |
+| `What search and people’s pages know only from it` | The last line of that list, after messages and to-dos: what Search and the pages about people say because of this account alone. It is deleted too. |
+| `Restoring an older backup takes it out again, once tonight’s backup is made.` | After Delete data: someone who later puts back a backup from before does not get the deleted data back, as it is deleted again then. That works from tonight’s backup on. "It" is the deleted data, never the backup. |
+| `Connect it again and it reads the last days again.` | After Delete data: if the owner connects the same account again, The Machine reads its messages of the last days again. A fact, not an instruction. |
+| `What this said came from data you deleted.` | Stands in place of a to-do’s text that was removed because it was written from messages the owner deleted. "This" is the to-do’s own text. |
+| `{} things learned from those` | A line in Delete data’s list, below its messages and to-dos: what The Machine learned from those messages and to-dos. |
+| `{} to-dos made only from it, with their drafts and files` | A line in Delete data’s list: "it" is the connected account named above the list. |
 
 ## Buttons and calls to action
 

@@ -9,6 +9,8 @@ note names what went and the call that reads it.
 here. It ends at once as what it is, never as a wait for the AI."""
 import time
 
+from machine.timing import core_wait
+
 REFUSED = {'prompt_too_long', 'invalid_attachments', 'invalid_request', 'engine_cannot', 'own_server'}
 
 # What a to-do stuck on one says. The technical side is in its details.
@@ -86,6 +88,19 @@ class OneWait:
             self.left -= time.monotonic() - begun
 
 
+def used():
+    """What this thread has used so far, in seconds: processor time, waiting for a free processor, and the processor time of the app's
+    other threads."""
+    mine = time.thread_time()
+    return mine, core_wait(), time.process_time() - mine
+
+
+def went_to(spent):
+    """`/cpu:0.9/core:0.3/app:1.1` for the seconds of a part: its own processor time, waiting for a free one, and what the app's other
+    threads used meanwhile (Python runs one at a time). What is left is waiting: for the disk, a program or a model. '' under 0.1 each."""
+    return ''.join(f'/{name}:{s:.1f}' for name, s in zip(('cpu', 'core', 'app'), spent or ()) if s >= 0.1)
+
+
 class StartMessage:
     """The base (always), then blocks (by rank, when they don't all fit), then the tail (always)."""
 
@@ -100,20 +115,23 @@ class StartMessage:
         self.late = OneWait(LATE_WAIT)
         self.reads = {}  # how each part read beside the others went, for the same log line (prep_context.Read)
         self.spans, self.marked = {}, time.monotonic()
+        self.uses, self.used = {}, used()  # what each part's seconds went to (used), for the same line
 
     def mark(self, name):
         """The seconds since the last mark go to `name`: what putting that part together took (a block's text is made
         right before it is added). For the service log's timing line: part names and seconds, never text."""
-        at = time.monotonic()
+        at, now = time.monotonic(), used()
         self.spans[name] = self.spans.get(name, 0) + at - self.marked
-        self.marked = at
+        self.uses[name] = tuple(a + b - c for a, b, c in zip(self.uses.get(name, (0.0, 0.0, 0.0)), now, self.used))
+        self.marked, self.used = at, now
 
     def slowest(self, floor=0.1, most=8):
-        """The parts that took at least `floor` seconds, slowest first, as name:seconds, then what the others took together."""
+        """The parts that took at least `floor` seconds, slowest first, as name:seconds and what they went to (went_to), then what the
+        others took together."""
         spans = sorted(((s, n) for n, s in self.spans.items() if s >= floor), reverse=True)[:most]
         others = sum(self.spans.values()) - sum(s for s, _ in spans)
         spans += [(others, 'others')] if others >= floor else []
-        return ','.join(f'{n}:{s:.1f}' for s, n in spans) or '-'
+        return ','.join(f'{n}:{s:.1f}{went_to(self.uses.get(n))}' for s, n in spans) or '-'
 
     def read(self):
         """How the parts read beside the others went, as name:seconds and what each waited on (prep_context.Read.said)."""

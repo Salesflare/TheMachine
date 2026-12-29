@@ -1,6 +1,7 @@
-// Disconnected lately (names.disconnected_rows): rows like the connected ones, each under its own kind only
-function renderDisconnected(){const list=(state.disconnected||[]).filter(r=>r.group===connShown);setHTML($('#disconnected'),list.length?html`<div class="section-head"><h2>Disconnected lately</h2></div><div class="conn-list disconnected-list">${list.map(r=>{const ok=r.state!=='pending';
- return html`<article><div class="conn-row">${connLogo({service:r.mark})}<span class="conn-row-text"><span class="conn-name">${r.card_title}</span><small>${r.card_subtitle?html`<span class="conn-sub">${r.card_subtitle}</span> · `:''}${ok?htmlT('Removed {}',time(r.at,true)):html`<span class="state-dot t-orange" aria-hidden="true"></span> ${t('Pending: {} hasn’t confirmed. Retrying',r.provider_name)}`}</small></span></div></article>`})}</div>`:html``)}
+// Disconnected lately (connections_left.rows): rows like the connected ones, each under its own kind only. One whose data is still
+// here has Delete data
+function renderDisconnected(){const list=(state.disconnected||[]).filter(r=>r.group===connShown);setHTML($('#disconnected'),list.length?html`<div class="section-head"><h2>Disconnected lately</h2></div><div class="conn-list disconnected-list">${list.map(r=>{const wait=r.state==='pending'&&t('Pending: {} hasn’t confirmed. Retrying',r.provider_name)||r.state==='deleting'&&(r.total?t('Deleting its data: {}%',Math.min(99,Math.floor(100*r.done/r.total))):t('Deleting its data'));
+ return html`<article><div class="conn-row">${connLogo({service:r.mark})}<span class="conn-row-text"><span class="conn-name">${r.card_title}</span><small>${r.card_subtitle?html`<span class="conn-sub">${r.card_subtitle}</span> · `:''}${wait?html`<span class="connection-status"><span class="state-dot t-orange" aria-hidden="true"></span>${wait}</span>`:r.at?htmlT('Removed {}',time(r.at,true)):t('Disconnected')}</small></span>${r.account&&!wait?html`<button type="button" class="ghost" data-delete-data="${r.account}" data-name="${r.card_title}" data-mark="${r.mark}">Delete data</button>`:''}</div></article>`})}</div>`:html``)}
 // The last syncs as bars; none when every one brought nothing and none failed (a row of empty bars says nothing), and
 // none for a lone sync (one bar is no trend; the lines around it say how it went) and none before a first good one (the
 // alert above already says it failed)
@@ -447,14 +448,15 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-reco
  // TickTick's relay reconnects the only account; a pasted token can target any exact account.
  if(b.dataset.reconnect==='ticktick'&&(state.connectors||[]).filter(c=>c.service==='ticktick').length===1){await lazyPart('connlink');if(await ticktickAgain(b.dataset.account))return}
  b.disabled=true;connectRun=null;if(await connectStart(b.dataset.reconnect,b.dataset.account)){showHealthPane('add');$('nav button[data-tab="health"]')?.click();viewTop($('#connect-add'))}b.disabled=false});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-disconnect]');if(!b||!confirm(state.connectors.some(c=>c.reconnect_account===b.dataset.disconnect)?`Disconnect ${b.dataset.name}? It stops syncing, its Google Docs too. What it already brought in stays.`:`Disconnect ${b.dataset.name}? It stops syncing. What it already brought in stays.`))return;
- b.disabled=true;if('hosted' in b.dataset)return hostedDisconnect(b);try{const r=await connectPost('connect_remove',{account:b.dataset.disconnect});if(r.restarting)restartSoon();toast(r.live?'Disconnected.':r.restarting?'Disconnected. Restarting…':'Disconnected. Restart the service to stop syncing it.');connectList=null;setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
+// Their questions are a lazy part (connections-data.js)
+document.addEventListener('click',e=>{const b=e.target.closest('[data-disconnect]'),d=e.target.closest('[data-delete-data]');
+ if(b||d)lazyOpen('conndata',()=>b?connDisconnect(b):connDeleteData(d.dataset.deleteData,d.dataset.name,null,d.dataset.mark))});
 // A sign-in the control plane brokers: it ends it and has this Machine remove the account, a minute or two later (the
 // card says Disconnecting… meanwhile, then goes; after 5 minutes it offers Disconnect again)
 const disconnecting=new Map();
 async function hostedDisconnect(b){const id=b.dataset.disconnect;
  try{await request('/_machine/disconnect',{method:'POST',body:new URLSearchParams({account:id})});disconnecting.set(id,Date.now()+5*60000);
-  toast('Disconnecting. This takes a minute or two.');connectList=null;b.textContent=t('Disconnecting…');for(const wait of [20000,60000,120000])setTimeout(refresh,wait)}
+  toast('Disconnecting. This takes a minute or two.');connectList=null;b.textContent=t('Disconnecting…');for(const wait of [20000,60000,120000])setTimeout(refresh,wait);return true}
  catch(err){errCaught(err);toast(err.message==='unknown'?'Your account doesn’t know this connection yet. Try again in a few minutes.':err.message,true);b.disabled=false}}
 const connectPartIn=()=>{$('#connect-add').dataset.sig='';renderConnectRun()};
 function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.question;if(!r||q?.kind==='many'&&lazyIn('picks')&&picksFill(q))return;

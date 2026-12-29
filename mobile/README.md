@@ -102,6 +102,10 @@ Google's page in a setup with the owner's own Google app (Gmail, Google Calendar
 same way: only `accounts.google.com`, at `/oauth2/callback` on the port in its address, given to the dashboard as `machinegoogle`. The page knows by
 `machinePhone.googleSignIn` (`machineDesktop.googleSignIn` in the desktop app) that it needs no paste step.
 
+A browser can't hear either page, so there the dashboard offers the step in the app: `computer.themachine.app://connected?h=connect=<source>`
+(`chatgpt` for ChatGPT's) opens the saved Machine's dashboard at that step, and starts nothing. A link that starts the app waits until the
+start page has opened the Machine.
+
 The event's `detail` is what came back; `''` when the page was closed (iOS); `null` when the app doesn't listen: its time ran out, or the port is
 taken. The dashboard then offers to open Google again or paste the address. Cancel there goes to `computer.themachine.app://sign-in-stopped`,
 which ends the listener. The answer only goes to the Machine the sign-in was started on.

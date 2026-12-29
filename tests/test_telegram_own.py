@@ -223,7 +223,12 @@ class Own(unittest.TestCase):
         with self.store.connect() as db:
             db.execute('UPDATE deliveries SET message_id=?', (found['messageId'],))
         self.news.append({'update_id': 9, 'callback_query': {'id': '900', 'data': data, 'from': {'id': int(OWNER)}, 'message': {'message_id': int(found['messageId']), 'chat': {'id': int(OWNER)}}}})
-        self.until(lambda: self.row()['status'] == 'completed')
+        self.until(lambda: self.status() == 'completed')
+
+    def status(self):
+        """As kept, whether or not it is still in the list a page gets."""
+        with self.store.connect() as db:
+            return db.execute('SELECT status FROM suggestions WHERE id=?', (self.sid,)).fetchone()[0]
 
     def ask(self):
         """A question after Ask for changes, in our own bot: its number."""

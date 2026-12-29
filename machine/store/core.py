@@ -527,6 +527,8 @@ class StoreCore:
                         db.execute('UPDATE facts SET used_at=? WHERE removed_at IS NULL', (now(),))
             # Who a fact is about: a person, organization or project in the graph (its node id), never the owner, who is no node.
             # A fact without one is about the owner or the world and shows on nobody's page. removed_at: the owner said it isn't about them.
+            # Every other place the owner said a fact: ids and when, no words (machine/store/facts.py leave)
+            db.execute('CREATE TABLE IF NOT EXISTS fact_said(fact_id INTEGER NOT NULL,decision_id TEXT NOT NULL,suggestion_id TEXT,at TEXT NOT NULL,PRIMARY KEY(fact_id,decision_id))')
             db.execute('CREATE TABLE IF NOT EXISTS fact_about(fact_id INTEGER NOT NULL,node_id TEXT NOT NULL,by TEXT NOT NULL,created_at TEXT NOT NULL,removed_at TEXT,PRIMARY KEY(fact_id,node_id))')
             # part: where it goes on their page (machine/people/fact_sort.py): 'care', 'about', 'write', 'account' or 'off' it; 'them', 'rule' and 'once' are from its first version
             if 'part' not in {r[1] for r in db.execute('PRAGMA table_info(fact_about)')}:

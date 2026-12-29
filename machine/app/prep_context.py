@@ -82,13 +82,13 @@ class Read:
     def __init__(self, how=''):
         self.how, self.asked, self.took = how, time.monotonic(), None
         self.queued = self.joined = self.embedding = 0.0
-        self.failed = ()
+        self.failed, self.spent = (), ()
 
     def said(self):
         """`3.2/embedding:3.0/busy`: read in 3.2 s from when it was asked for, 3.0 of it waiting for a vector that never came. `ahead`: read
         before the press. `join`: being read ahead at the press, and that reading ended first. `queue`: for a free thread. `late`: the start went without it."""
         waits = ''.join(f'/{name}:{s:.1f}' for name, s in (('queue', self.queued), ('join', self.joined), ('embedding', self.embedding)) if s >= 0.1)
-        return (self.how or ('late' if self.took is None else f'{self.took:.1f}')) + waits + ''.join('/' + f for f in sorted(set(self.failed)))
+        return (self.how or ('late' if self.took is None else f'{self.took:.1f}')) + waits + ''.join('/' + f for f in sorted(set(self.failed))) + start_message.went_to(self.spent)
 
 
 class PrepContextApp:
@@ -119,7 +119,7 @@ class PrepContextApp:
         # before: what it was before the owner's latest words, when that was read ahead
         # its reads share one connection (opening one reads the whole schema), and it has its own share of the wait for
         # the embedding server
-        read.queued = time.monotonic() - read.asked
+        read.queued, begun = time.monotonic() - read.asked, start_message.used()
         with round_connections(), embeddings.preparing(NOTED_WAIT if before else None), embeddings.watched() as failed:
             try:
                 found = memory.pick(block)
@@ -127,6 +127,7 @@ class PrepContextApp:
             finally:
                 if read.took is None:  # else the reading ahead ended first
                     read.embedding, read.failed, read.took = embeddings.preparing_took(), failed, time.monotonic() - read.asked
+                    read.spent = tuple(a - b for a, b in zip(start_message.used(), begun))
 
     @classmethod
     def _joined(cls, pool, ahead, memory, block, read):

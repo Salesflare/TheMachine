@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS note_page_lines(id INTEGER PRIMARY KEY,note_id INTEGE
   text TEXT NOT NULL,owner_text TEXT,links TEXT,moved_from INTEGER,event_id INTEGER,fact_id INTEGER,data TEXT,by TEXT NOT NULL,created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,removed_at TEXT,UNIQUE(note_id,key));
 CREATE INDEX IF NOT EXISTS note_page_lines_note ON note_page_lines(note_id,pos);
+CREATE INDEX IF NOT EXISTS note_page_lines_event ON note_page_lines(event_id) WHERE event_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS note_page_links(line_id INTEGER NOT NULL,note_id INTEGER NOT NULL,target TEXT NOT NULL,PRIMARY KEY(line_id,target));
 CREATE INDEX IF NOT EXISTS note_page_links_target ON note_page_links(target);
 '''
@@ -72,6 +73,16 @@ def ensure(db):
     for statement in (SCHEMA + KEPT_SCHEMA).split(';'):  # one at a time: executescript would commit an open transaction
         if statement.strip():
             db.execute(statement)
+
+
+def messages_gone(db, event_ids):
+    """Lines that came from messages whose data goes (machine/connection_data.py): gone, but for the owner's own words on them."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='note_page_lines'").fetchone():
+        return
+    lines = json.dumps([r[0] for r in db.execute("SELECT id FROM note_page_lines WHERE by!='owner' AND event_id IN (SELECT value FROM json_each(?))", (json.dumps(list(event_ids)),))])
+    db.execute('DELETE FROM note_page_links WHERE line_id IN (SELECT value FROM json_each(?))', (lines,))
+    db.execute("UPDATE note_page_lines SET text='',links=NULL,data=NULL WHERE owner_text IS NOT NULL AND id IN (SELECT value FROM json_each(?))", (lines,))
+    db.execute('DELETE FROM note_page_lines WHERE owner_text IS NULL AND id IN (SELECT value FROM json_each(?))', (lines,))
 
 
 def node_id(note_id):

@@ -59,6 +59,7 @@ LAZY = {
     'signinchrome': ('connections-signin-chrome.js',),  # the sign-in's Try it in my Chrome; not in 'signin', which is at its budget
     'logins': ('connections-logins.css', 'connections-logins.js'),
     'deliveries': ('connections-deliveries.js',),
+    'conndata': ('connections-data.css', 'connections-data.js'),  # Disconnect's question and Delete data
     'loginimport': ('connections-login-import.css', 'connections-login-import.js'),
     'emailframe': ('events-email-frame.js',),
     # Reply under a message opened outside its to-do and the reply window it opens (also from an Inbox row); not in
@@ -170,7 +171,6 @@ LAZY = {
     'memimport': ('learning-import.css', 'learning-import.js'),
     'mailcheck': ('todos-mail-check.css', 'todos-reset-nudge.css', 'todos-mail-check.js', 'todos-reset-nudge.js'),
     'milestone': ('todos-milestone.css', 'todos-milestone.js'),
-    'near': ('todos-near.js',),  # what comes near among what they bought (Admin), a line each over the to-dos, in the style of 'trips'
     'trips': ('todos-trips.css', 'todos-trips.js'),  # a trip ahead, one line over the to-dos: only fetched while there is one
     'msshare': ('todos-milestone-share.css', 'todos-milestone-share.js'),
     'tally': ('todos-tally.css', 'todos-tally.js'),  # the counters on top of To-dos
@@ -207,6 +207,7 @@ LAZY = {
     'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js', 'todos-chat-talk-gpt.js'),
     'during': ('todos-chat-during.css', 'todos-chat-during.js'),  # a message sent while The Machine works on the to-do (steering)
     'atwork': ('todos-at-work.css', 'todos-at-work.js'),  # the robot next to a running to-do's step and in Talk (robot_at_work)
+    'moods': ('todos-moods.css', 'todos-moods.js'),  # he listens and speaks in Talk, asks and is sorry on a to-do (robot_moods)
     'compact': ('todos-compact.css', 'todos-compact.js'),
     'whatsnew': ('shell-whats-new.css', 'shell-whats-new.js'),
     'trynext': ('try-next.css', 'try-next.js'),  # Try next's row (machine/app/try_next.py): only on a day with a suggestion
@@ -219,6 +220,7 @@ LAZY = {
     'aisheet': ('shell-ai-signin.js',),  # signing in to ChatGPT, Claude or Codex, in one sheet (aiSheet)
     'aiswitch': ('shell-ai-switch.js',),  # that sheet after a sign-in while Included AI does the work; not in 'aisheet', which is at its budget
     'aiown': ('shell-ai-own.js',),  # that sheet for The Machine's own ChatGPT sign-in: its steps and the pasted address
+    'aisetup': ('shell-ai-setup.js',),  # that sheet as a step of a hosted Machine's setup, in setup's look
     'ownai': ('settings-own-ai.js',),  # Settings, Model: choosing the AI on a Machine that never had OpenClaw
     'telegramown': ('settings-telegram-own.js',),  # Settings, Notifications: The Machine's own Telegram bot, only with Telegram on
     'toolsignin': ('connections-tool-signin.js',),  # Connections: The Machine's own sign-ins to the owner's tools, only without OpenClaw
@@ -245,7 +247,6 @@ LAZY_WITH = {
     '': ('talk', 'voice', 'followups', 'settings', 'help', 'sentwhere'),  # sentwhere: only a to-do it marked itself (went)
     'settings': ('support',), 'help': ('support',),  # both come with it (lazyPeer)
     # drawn or opened only by that part
-    'near': ('trips',),  # the same line (lineOf); tripSlot waits for both
     'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
@@ -258,6 +259,7 @@ LAZY_WITH = {
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'connlink': ('connections',),  # openConnectLink waits for both
     'asklink': ('connlink', 'connections'),  # the same, for all three
+    'conndata': ('connections',),  # only a button on Connections opens it, and Disconnect on a hosted Machine is there
     'phone': ('connections',),  # asked for only by connections-cards.js
     'phoneapp': ('connections',),  # the same
     'slackbot': ('connections',),  # the same
@@ -322,8 +324,9 @@ LAZY_WITH = {
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
     'chatgptown': ('settings', 'chatgptask'),  # asked for only once Settings is in (renderModelUsage)
     'aiswitch': ('aisheet',),  # asked for only by the sheet's asTest
-    'aisheet': ('chatgptask', 'chatgptown', 'aiown'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for all three before it draws
-    'aiown': ('aisheet', 'chatgptask', 'chatgptown'),  # asked for only by aiSheet('own'), once those are in
+    'aisheet': ('chatgptask', 'chatgptown', 'aiown', 'aisetup'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for all three before it draws
+    'aisetup': ('aisheet',),  # asked for only by aiSheet('own'), once those are in
+    'aiown': ('aisheet', 'chatgptask', 'chatgptown', 'aisetup'),  # asked for only by aiSheet('own'), once those are in
     'telegramown': ('settings',),  # asked for only by renderNotify
     'ownai': ('settings',),  # asked for only once Settings is in (renderModelUsage)
     'aisource': ('settings',),  # asked for only by Settings' upkeepRender, with the account's view it reads

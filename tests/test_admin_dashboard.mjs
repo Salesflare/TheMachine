@@ -13,8 +13,8 @@ const {chromium}=await import('./browser.mjs');
 // screenshots. Made-up purchases only (admin-household.mjs).
 const ROOT=new URL('..',import.meta.url),dashboard=await dashboardPage(),SHOTS=process.env.SHOTS;
 const ASSET={'/brand/serif.woff2':['font/woff2','brand/fonts/source-serif-4-latin.woff2'],'/brand/sans.woff2':['font/woff2','brand/fonts/inter-latin.woff2'],'/brand/wave.webp':['image/webp','brand/wave.webp'],'/brand/avatar.png':['image/png','brand/app-icon-192.png']};
-let on=true,data=household(),fails=false,near=[];const posts=[],uploads=[],errors=[];
-const status=()=>({...base(),admin_page:on||undefined,near,inbox:true,locale:{locale:'en',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{},saveable:true}});
+let on=true,data=household(),fails=false;const posts=[],uploads=[],errors=[];
+const status=()=>({...base(),admin_page:on||undefined,inbox:true,locale:{locale:'en',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{},saveable:true}});
 const answer=a=>{if(a.op==='page')return data;if(a.op==='section')return household()[a.kind];if(a.op==='files')return {files:{2001:[{name:'invoice-2026-88.pdf',part:'2'}]},manuals:data.kept.rows.find(r=>r.id===a.id)?.items[0].name.includes('Voltaro P9')?[0]:[]};
  if(a.op==='search')return {rows:a.text==='phone'?data.kept.rows.filter(r=>r.items[0].name.startsWith('Phone')):[],more:false};
  if(a.op==='list')return {rows:[{...data.all.rows[0],id:'b:old',bought_on:'2025-05-02'}],next:null};if(a.op==='manual')return a.wait?{done:true,manual:{url:'https://support.voltaro.example/p9.pdf',title:'Voltaro P9 user manual'}}:{looking:true};if(['off','arrived','join','apart','waiting','details','unfile','correct','new','same','payer'].includes(a.op))return {undo:7};if(a.op==='receipt')return a.wait?{form:{name:'Tent Fjell 2',supplier:'Kampeerhuis',total:'249.00',currency:'EUR',date:'2024-05-04',more:0}}:{looking:true};if(a.op==='shown'||a.op==='close')return {near:[]};if(a.op==='near')return {rows:data.all.rows.slice(0,3)};if(a.op==='choose')return {choice:a.choice||null,...(a.choice==='cancel'?{draft:{to:'help@streamly.example',subject:'Cancel my Streamly Standard subscription',body:'Hello',link:'https://streamly.example/cancel'}}:{})};return {done:true}};
@@ -170,14 +170,6 @@ try{
   await add.locator('[name=receipt]').setInputFiles({name:'receipt.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});await page.getByText('Check what it says, then save.').waitFor();
   assert.deepEqual(await add.locator('input:not([type=file])').evaluateAll(l=>l.map(x=>x.value)),['Tent','Kampeerhuis','249.00','EUR','2024-05-04']);await toView(add);await shot('add');
   await press(add.locator('.primary'));await quiet(page);const made=posts.findLast(p=>p.op==='new');assert.deepEqual([made.name,made.day,made.file],['Tent','2024-05-04','cf_0123456789abcdef0123']);assert.equal(await add.count(),0);await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.startsWith('Added'));
-  // what comes near: quiet lines over the to-dos, told once, that open their line here; no count
-  near=[{id:data.docs.rows.find(r=>r.supplier==='Harbor Books').id,kind:'voucher',section:'docs',day:'2027-01-08',name:'Harbor Books',side:'personal'},{id:data.back.rows[0].id,kind:'return',section:'back',day:'2026-12-29',name:'A very long name of a thing bought in a shop far away that goes on',side:'personal'}];
-  posts.length=0;await page.goto('about:blank');await page.goto(url);await page.locator('.trip-line').nth(1).waitFor();assert.match((await page.locator('.trip-line').first().innerText()).replace(/\s+/g,' '),/^Harbor Books Voucher, valid until /);
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await settled(()=>posts.filter(p=>p.op==='shown').length,1,'told once');
-  // drawn again, it sets no second one going
-  assert.equal(await page.evaluate(()=>{const real=setTimeout;let set=0;window.setTimeout=(f,ms,...a)=>{if(ms===1500)set++;return real(f,ms,...a)};try{nearLines();render()}finally{window.setTimeout=real}return set}),0);await shot('near');
-  await press(page.locator('[data-near-x]').nth(1));await quiet(page);assert.equal(await page.locator('.trip-line').count(),1);assert.equal(posts.findLast(p=>p.op==='close').kind,'return');
-  await press(page.locator('[data-near]').first());await line('docs','Harbor').locator('.pu-in').waitFor();near=[];
   // refused: it comes back, with the error
   fails=true;await tab('back');await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await quiet(page);fails=false;await open();
   // what isn't sure is settled in the opened line

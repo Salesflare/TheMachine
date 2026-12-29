@@ -3,7 +3,7 @@ title: Admin
 area: graph
 summary: What you ordered, what can still be returned, what is under warranty, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
 ---
 **Admin** is an experiment. When it's on for your Machine, it shows in the sidebar. It stays private: nothing in it is shared with a team or a Fleet.
@@ -65,10 +65,6 @@ With a company of your own, or several, the list is split by who pays: each comp
 Each group says about what it costs a year. Only what repeats at a known price is counted. Bills that change each time are left out, and so is a line whose period or price isn't sure; the total says how many. Invoices you send to customers aren't on the list.
 
 One that ended, or that stopped charging, leaves the list by itself.
-
-## What comes near
-
-Above your to-dos, one quiet line says what ends soon: the last day to return something (three days before), a voucher or a last day to cancel (two weeks), an inspection (a month). The end of a warranty shows only while a to-do about that thing is open. There are two lines a day at most, each one once. They are no to-dos and never send a notification. Press one to open it here, or ✕ to close it.
 
 ## When something isn't right
 

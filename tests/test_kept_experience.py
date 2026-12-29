@@ -520,6 +520,20 @@ class Fingerprints(unittest.TestCase):
             self.store.exclude_sources(db, 'work', list(source_ids), reason='owner_exclude_rule')
             return [row[0] for row in db.execute('SELECT job_id FROM preparation_calls ORDER BY job_id')]
 
+    def test_a_run_on_another_mailboxes_message_with_the_same_subject_stays(self):
+        """It names that message, which says the same: nothing shows it read the one that goes. Without it, or with words only that one has, it goes."""
+        subject, body = 'Your monthly invoice is ready now', ' '.join(f'word{n}' for n in range(40))
+        with self.store.connect() as db:
+            for n, (source, text) in enumerate((('one', body), ('two', 'Something else'))):
+                db.execute("INSERT INTO events(id,account_id,source_id,kind,occurred_at,ingested_at,title,body,metadata,content_hash) VALUES(?,?,?,'gmail.message',?,?,?,?,'{}',?)",
+                           (9001 + n, source, f'invoice-{source}-mail', '2026-12-20T10:00:00+00:00', '2026-12-20T10:00:00+00:00', subject, text, source))
+            for run, evidence in (('two', {'event_id': 9002, 'title': subject}), ('nobody', {'title': subject}), ('quotes', {'event_id': 9002, 'text': body}), ('one', {'event_id': 9001})):
+                db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence) VALUES(?,'ok','2099-01-01T00:00:00+00:00','2099-01-01T00:00:00+00:00',?)",
+                           ('invoice-' + run, json.dumps(evidence)))
+            experience.forget_messages(db, experience.messages(db, [9001]))
+            left = [r[0] for r in db.execute("SELECT run_id FROM profile_runs WHERE run_id LIKE 'invoice-%' AND coalesce(evidence,'')!=''")]
+        self.assertEqual(left, ['invoice-two'])
+
     def test_a_short_generic_subject_alone_does_not_match(self):
         self.add(message('msg-short-00001', 'work', LEE, 2, 'thread-short-001', 'Re: hi', ''))
         self.build()

@@ -233,8 +233,9 @@ are wiped on Sign out or when the session ends ([On the device](docs/architectur
 computer, sign out.
 
 The desktop app's own link, `computer.themachine.desktop://open`, only brings the app to the front. It carries no
-command: the one thing it may add is a to-do's place, `?card=<id>` or `?chat=<id>` with a 16-hex id, which opens the
-app's own Machine's dashboard there. Any other link of that scheme does nothing.
+command: the one thing it may add is a place, a to-do's (`?card=<id>` or `?chat=<id>` with a 16-hex id) or a source's step in
+Connections (`?connect=<source>`, lowercase letters and `_`), which opens the app's own Machine's dashboard there and
+starts nothing. Any other link of that scheme does nothing.
 
 ### The operating system
 

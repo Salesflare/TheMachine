@@ -494,6 +494,16 @@ class Reach(unittest.TestCase):
         self.assertEqual(self.left('work'), [])
         self.assertLists('work')
 
+    def test_delete_data_for_one_connection(self):
+        from machine import connection_data
+        robin = self.bystander()
+        connection_data.delete(self.store, self.config, ['acme-gmail'])
+        self.assertEqual(self.left('data'), [])
+        self.assertEqual(self.lost('data'), [])
+        self.assertLists('data')
+        with self.store.connect() as db:  # what only a message of it said
+            self.assertEqual(db.execute('SELECT count(*) FROM person_orgs WHERE identifier=?', (robin,)).fetchone()[0], 0)
+
     def test_deleted_at_the_source(self):
         gone = {**self.lee, 'title': '', 'body': '', 'deleted': True, 'gone': 'deleted'}
         self.store.commit_page('acme-gmail', {'cursor': 'after'}, [gone])

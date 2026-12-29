@@ -40,6 +40,7 @@ from machine.app.draft_language import DraftLanguageApp
 from machine.app.card_chat import CardChatApp, save_hours
 from machine.app.check_now import CheckNowApp
 from machine.app.connect import ConnectApp
+from machine.app.connection_data import ConnectionDataApp
 from machine.app.conversation import ConversationApp
 from machine.app.docs import DocsApp
 from machine.app.live_reads import LiveReadsApp
@@ -221,7 +222,7 @@ APP_MIXINS += (ReviewSavesApp,)
 APP_MIXINS += (CalendarClashesApp, PlanTodosApp)
 APP_MIXINS += (MeetingPrepApp,)
 APP_MIXINS += (TripsApp, SchoolDaysApp, AdminApp, AdminReadingApp, AdminSecondApp)
-APP_MIXINS += (ConnectApp,)
+APP_MIXINS += (ConnectApp, ConnectionDataApp)
 APP_MIXINS += (PageWatchApp, DoneChecksApp, ResultChecksApp)
 APP_MIXINS += (NotesApp,)
 APP_MIXINS += (ConnectorBuildsApp,)

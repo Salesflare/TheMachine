@@ -39,6 +39,7 @@ the version."""
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import os
 from pathlib import Path
@@ -356,6 +357,40 @@ def forget_mentions(db, about):
         after = rows[-1][0]
         changed += _forget_rows(db, rows, about)
     return changed
+
+
+def todos_gone(db, suggestion_ids):
+    """Delete data (machine/connection_data.py): the results of these to-dos say what went, so every version kept of them goes, and what
+    later work finds of them by trigger. Returns the paths of their files, to `remove` once this committed: not one another to-do has too."""
+    if not _has(db):
+        return []
+    ids = json.dumps(sorted(suggestion_ids))
+    paths = {p for sid in suggestion_ids for p in linked(db, sid)}
+    paths |= {r[0] for r in db.execute('SELECT path FROM result_files WHERE suggestion_id IN (SELECT value FROM json_each(?))', (ids,))}
+    if not paths:
+        return []
+    db.execute('DELETE FROM result_files WHERE suggestion_id IN (SELECT value FROM json_each(?))', (ids,))
+    return sorted(paths - {r[0] for r in db.execute('SELECT path FROM result_files')})
+
+
+def remove(workspace, paths):
+    """These result files go from the workspace, with their lines in the index of results (README.md, which stays)."""
+    index = Path(workspace) / ROOT / 'README.md'
+    names = set()
+    for path in paths:
+        found = _file(workspace, path)
+        if found is None or found.name.lower() == 'readme.md' or found.suffix.lower() not in SUFFIXES:
+            continue
+        found.unlink(missing_ok=True)
+        names.add(found.name)
+    if names and index.is_file() and not index.is_symlink():
+        try:
+            lines = index.read_text(encoding='utf-8').splitlines(keepends=True)
+            left = [line for line in lines if not any(n in line for n in names)]
+            if left != lines:
+                index.write_text(''.join(left), encoding='utf-8')
+        except (OSError, UnicodeDecodeError) as error:
+            LOG.warning('result index error=%s', type(error).__name__)
 
 
 def _forget_batch(db, after):

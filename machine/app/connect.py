@@ -103,10 +103,12 @@ class ConnectApp:
             return None
         return next(filter(None, (onboarding.company_of('x@' + d) for d in sorted(companies.domains(work, groups)))), str(work.get('name') or '')[:60])
 
-    def connect_action(self, name, args):
+    def connect_action(self, name, args, account_page=False):
         """Connections, Add: the sources this install can add, and adding one with the same steps as `assistant
         connect` (onboarding.connect), its questions answered on the dashboard (onboarding.WebUI). One at a time.
-        A hosted machine's control plane signs in Google and Microsoft itself: those link to its account page."""
+        A hosted machine's control plane signs in Google and Microsoft itself: those link to its account page.
+        account_page: that page agreed to end this one's sign-in, so it stops here too (never from a request's own args:
+        machine/app/connection_data.py)."""
         onboarding = self.connect_onboarding()
         lock = self.__dict__.setdefault('connect_lock', threading.Lock())
         sessions = self.__dict__.setdefault('connect_sessions', {})
@@ -256,7 +258,7 @@ class ConnectApp:
             account = next((a for a in self.config['accounts'] if a['id'] == args.get('account')), None)
             if not account:
                 raise OwnerError('That account is not connected here')
-            if 'account_page' in reconnect_help(account, manage if hosted else None):
+            if not account_page and 'account_page' in reconnect_help(account, manage if hosted else None):
                 raise OwnerError('Your account page signs this one in and out')
             help_ = reconnect_help(account, None)
             if help_.get('shared_by'):

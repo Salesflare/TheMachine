@@ -565,6 +565,7 @@
       asking,
       typing: typeof talkTyped === 'function',
       per_use: !!v.per_use,
+      ...(typeof state === 'object' && state && state.robot_moods ? {moods: true, heard: !!v.speaking && !v.muted} : {}),
       undo: undoPayload(v, kind || '', wait || 0),
       error: stateName === 'error' ? String(v.error || '').slice(0, 240) : '',
     };

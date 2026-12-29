@@ -247,6 +247,23 @@ class LinkedInConnections(unittest.TestCase):
         line, = self.changes(ada)  # LinkedIn's own changed: a line, against what LinkedIn said
         self.assertEqual((line['old']['company'], line['new']['company']), ('Hooli', 'Initech'))
 
+    def test_two_people_told_apart_while_it_reads_the_graph_keep_their_own(self):
+        """What a connection says goes to whom it is about by the Graph as it is when it is written."""
+        old, new, real = 'email:bo@acme.example', 'email:b.tamsin@acme.example', lc.index
+
+        def meanwhile(db):
+            found = real(db)
+            if not db.in_transaction and not split:
+                split.append(1)
+                with self.store.connect() as other:  # a build publishes: the profile was the other one's
+                    other.execute("UPDATE graph_nodes SET info=json_remove(info,'$.profile') WHERE id=?", (old,))
+                    self.person(other, new, 'Bo Tamsin', profile={'linkedin_url': 'https://www.linkedin.com/in/bo-tamsin/'})
+            return found
+        split = []
+        with patch.object(lc, 'index', meanwhile):
+            self.assertEqual(self.step(Reader([[conn('Bo Tamsin', 'VP Sales at Initech', slug='bo-tamsin')]]))['matched'], 1)
+        self.assertEqual((self.facts(old), self.facts(new).get('title')), ({}, 'VP Sales'))
+
     def test_pages_through_slowly_and_starts_again_after_a_week(self):
         pages = [[conn('Bo Tamsin', 'VP at Acme', slug='bo-tamsin')]] * 3
         read = Reader(pages)

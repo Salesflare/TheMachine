@@ -145,6 +145,58 @@ class Named(unittest.TestCase):
             self.kept()
         self.assertEqual((self.named(), len(self.asked)), ('French', 2))
 
+    def steps(self, n=2):
+        for _ in range(n):  # as the preparation worker does every few seconds
+            self.app.languages_step()
+        for thread in threading.enumerate():
+            if thread.name == 'draft-language-ahead':
+                thread.join(10)
+
+    def test_changed_notes_are_asked_about_before_the_next_start(self):
+        self.app.background_pause = lambda: None
+        self.steps()
+        self.assertEqual(self.asked, [])  # nothing to ask
+        self.app.store.save_voice('Email', 'Short, clear English emails.', 'owner')
+        self.steps(1)
+        self.assertEqual(self.asked, [])  # perhaps still being changed
+        self.steps()
+        self.assertEqual(len(self.asked), 2)
+        self.steps(5)
+        self.assertEqual((self.named(), len(self.asked)), ('French', 2))  # the start finds the answer
+        self.say = ['yes', 'yes']
+        self.rule(1, 'Always in English.')
+        self.steps()
+        self.assertEqual((self.named(), len(self.asked)), (None, 4))
+
+    def test_a_start_right_after_a_change_never_uses_the_old_answer(self):
+        self.app.background_pause = lambda: None
+        self.app.store.save_voice('Email', 'Short, clear English emails.', 'owner')
+        self.steps()
+        self.assertEqual(self.named(), 'French')
+        self.app.store.save_voice('Email', 'Always write in English.', 'owner')
+        self.say, answers = ['yes', 'yes'], threading.Event()
+        self.addCleanup(answers.set)
+        with mock.patch.object(draft_language.model_service, 'run', lambda *a, **kw: (answers.wait(10), self.run_model(*a, **kw))[1]):
+            for _ in range(2):
+                self.app.languages_step()
+            threading.Timer(0.3, answers.set).start()
+            self.assertIsNone(self.named())  # it waited for the answer under way
+            self.steps(0)
+        self.assertEqual(len(self.asked), 4)  # and asked nobody a second time
+        self.app.store.save_voice('Email', 'Only ever in English.', 'owner')
+        with mock.patch.object(draft_language, 'SECONDS', 0.05), mock.patch.object(draft_language.model_service, 'run', side_effect=ValueError):
+            self.assertIsNone(self.named())  # no answer yet names nothing
+            self.kept()
+
+    def test_changed_notes_wait_while_background_work_does(self):
+        self.app.background_pause = lambda: {'window': 'limit'}
+        self.app.store.save_voice('Email', 'Short.', 'owner')
+        self.steps(3)
+        self.assertEqual(self.asked, [])
+        self.app.background_pause = lambda: None
+        self.steps(1)
+        self.assertEqual(len(self.asked), 2)
+
     def test_what_was_said_is_kept_over_a_restart_without_a_text(self):
         self.app.store.save_voice('Email', 'Short, clear English emails.', 'owner')
         self.named()

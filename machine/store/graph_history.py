@@ -33,6 +33,7 @@ def ensure(db):
     db.execute('CREATE TABLE IF NOT EXISTS graph_history(id INTEGER PRIMARY KEY CHECK(id=1),since TEXT,at TEXT)')
     db.execute('CREATE TABLE IF NOT EXISTS graph_history_events(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,at TEXT NOT NULL,'
                'direct INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(node_id,event_id))')
+    db.execute('CREATE INDEX IF NOT EXISTS graph_history_events_event ON graph_history_events(event_id)')  # a deletion goes by the message
     if 'direct' not in {r[1] for r in db.execute('PRAGMA table_info(graph_history_events)')}:  # as graph_events has it (2026-11-24): the next build fills it
         db.execute('ALTER TABLE graph_history_events ADD COLUMN direct INTEGER NOT NULL DEFAULT 0')
 
