@@ -37,7 +37,7 @@ from machine.search import asked_vectors, embeddings, local
 from machine.graph import core as graph
 from machine.knowledge import trip_notes
 from machine.store import graph_history
-from machine.store import history, mail_met, mail_spacing
+from machine.store import history, look_back, mail_met, mail_spacing
 from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
 from machine.timing import StepCpu
@@ -62,6 +62,7 @@ SHORT_WAITS = {'review', 'first_import', 'sync', 'run'}  # over soon: tried agai
 MAIL_PAGE = 20  # messages per mail step: one list call and at most this many reads, far inside Gmail's and Graph's limits
 MAIL_SPACING_PAGE = 8  # one profile and up to eight full reads; IMAP and the CRM have one message per step
 MAIL_SPACING_DAYS = 30  # do these before the ordinary history walk; older mail takes the gaps after it
+MONTH_MAIL, MONTH_SECONDS = 200, 60  # history_month reads at most this many messages, for at most this long
 CALENDAR_PAGE = 100
 WHATSAPP_DAYS = 7  # one local read of the WhatsApp store per step covers this many days
 WHATSAPP_LIMIT = 1000  # wacli's most rows per read: a fuller window is split
@@ -1186,8 +1187,33 @@ class HistoryApp:
             state['token'] = None
             return None
 
-    def history_mail(self, account, state):
-        """One page of the mailbox's older mail (Gmail or Outlook, the read-only sign-in it has), newest first."""
+    def history_month(self, accounts, current):
+        """The past month's mail for the look back (machine/store/look_back.py), read at once while the new owner waits:
+        history like any other, newest first, without Gmail's promotions, social and forums. True when all of it is in;
+        False when a mailbox failed or asked to slow down (nothing more is asked then), or MONTH_MAIL or MONTH_SECONDS was
+        reached. The ordinary walk starts later from its own place and skips what is here."""
+        depths, start, whole = self.history_depths(), time.monotonic(), bool(accounts)
+        if start < self.history_rested:
+            return False
+        for n, account in enumerate(accounts, 1):
+            until, left = start + MONTH_SECONDS * n / len(accounts), MONTH_MAIL // len(accounts)
+            state = {'upper': self.history_upper(account, current.isoformat()),
+                     'target': history.before(current.isoformat(), min(look_back.DAYS, depths.get(account['id']) or 0))}
+            done = False
+            try:
+                while not done and left > 0 and time.monotonic() < until:
+                    kept, _, done = self.history_mail(account, state, until)
+                    left -= kept
+            except Exception as error:  # noqa: BLE001 - the look back goes on with what is in
+                LOG.info('look back account=%s waits error=%s', account['id'], error if isinstance(error, SourceError) else type(error).__name__)
+                if isinstance(error, SourceError):
+                    self.history_rest(error)
+            whole = whole and done
+        return whole
+
+    def history_mail(self, account, state, until=None):
+        """One page of the mailbox's older mail (Gmail or Outlook, the read-only sign-in it has), newest first. until:
+        history_month's, by time.monotonic(): then no more is read, and Gmail leaves out what the look back never chooses."""
         reader, event = self.HISTORY_SOURCES['mail']
         source = reader(self.config, account)
         source.profile()  # the right mailbox, as every sync checks
@@ -1195,7 +1221,8 @@ class HistoryApp:
         before = int(dt.datetime.fromisoformat(state['upper']).timestamp())
         if before <= after:
             return 0, None, True
-        params = {'q': f'after:{after} before:{before}', 'maxResults': MAIL_PAGE}
+        aside = ' -category:promotions -category:social -category:forums' if until and account.get('service', 'gmail') == 'gmail' else ''
+        params = {'q': f'after:{after} before:{before}{aside}', 'maxResults': MAIL_PAGE}
         page = self.mail_page(source, params, state)
         if page is None:
             return 0, None, False
@@ -1204,10 +1231,13 @@ class HistoryApp:
             have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))',
                                              (account['id'], json.dumps(list(refs))))} if refs else set()
         events, skipped = [], Skips('invalid_message')  # a message it can't take is counted, as the live sync does: the page goes on
-        failed = None
+        failed, late = None, False
         for ref in refs:
             if ref in have:
                 continue  # here already (a signal, or an earlier try of this page): not read again
+            if until and time.monotonic() >= until:
+                late = True
+                break
             try:
                 raw = source.get('messages/' + ref, {'format': 'full'})
             except SourceError as error:
@@ -1221,6 +1251,8 @@ class HistoryApp:
             if found and found is not SKIPPED:
                 events.append(found)
         kept, oldest = self.history_keep(account, events, state)
+        if late:
+            return kept, oldest, False
         before = state.pop('failing', None) or {}  # this page's earlier tries: the message, how often, what they kept
         kept += before.get('kept', 0)
         if failed:

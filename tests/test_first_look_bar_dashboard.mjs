@@ -153,6 +153,13 @@ try{
   look=null;
   await poll();s=await read();
   assertBar(s,'second-batch',{on:true,count:say('Read {} of {} emails. Reading the next {}…',20,87,40),minWidth:Math.round(100*30/87)});
+  // The week held little: it says that it looks through the month before, with no count until it chose from that
+  runs=[];dig={read:20,total:20,todos:0,goal:3,days:30,month:'ahead',pace:1,unit:'email',names:[],first:null};
+  await poll();s=await read();
+  assert.ok(s.hasBar&&!s.count&&!s.plain,JSON.stringify(s));
+  assert.equal(s.small,say('Your past week is read. Now looking through the past month.'));
+  await page.locator('#suggestions .first-look-empty').getByText(say('Taking a first look at your last {} days',30),{exact:true}).waitFor();
+  await shot('past-month');
   runs=[];dig=null;look={state:'due',quick:true,waiting:20,total:87,batch:20,days:7,unit:'email'};
   await poll();s=await read();
   assertBar(s,'stale-due',{on:false,count:say('Reading {} of {} emails…',20,87),minWidth:Math.round(100*30/87)});

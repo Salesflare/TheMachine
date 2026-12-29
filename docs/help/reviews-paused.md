@@ -16,7 +16,7 @@ While it reads, To-dos shows how far it got ("Read 20 of 132 messages. Reading t
 
 When the first look finds nothing for you, it says what it read and offers next steps, like connecting a service that mails you often or asking what changed this week. Until your first to-do that stays for up to a week, with how many messages it has read so far.
 
-When your past week holds nothing for you, your Machine reads up to 40 older messages from the past month, once: questions you never answered, and bills and bookings with a date still ahead. A to-do from one says how long ago it was written.
+When your past week gives fewer than three to-dos, the first look goes straight on with your email from the past month, once. It reads up to 40 of those emails: questions you never answered, and bills and bookings with a date still ahead. To-dos says so while it looks. A to-do from one says how long ago it was written. With [History](history.md) off for a mailbox, it is left out.
 
 ## Checks are off
 

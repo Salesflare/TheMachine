@@ -1,4 +1,4 @@
-"""The look back: once per new person, when the first look read the whole week and nothing in it needed them.
+"""The look back: once per new person, when the first look read the whole week and found fewer than FEW to-dos.
 
 People with little mail opened an empty page and nothing more came of it: a question someone asked them two weeks ago, or a
 bill that is due next week, came in later as history (machine/store/history.py), which no review reads. So up to MOST of the
@@ -8,7 +8,10 @@ Which ones is told without a model (pick):
 - what still lies ahead: a bill, a booking or other mail (never a mailing) with a date that hasn't passed;
 - a person who asked the owner something and got no answer in that thread.
 
-It waits until the mailboxes' history reaches that far back, at most WAIT_HOURS, so it never holds up the first look or setup."""
+It is the last part of the first look itself (App.first_dig): the month's mail is read right then, ahead of the ordinary
+history (App.history_month), and its review follows at once. When that read was cut short (a rate limit, its time or its
+number of messages) and there is still no to-do, it chooses once more, when the ordinary history reaches that far back or
+after WAIT_HOURS."""
 import datetime as dt
 import json
 import re
@@ -16,14 +19,16 @@ import re
 from machine import said_dates
 from machine.meetings import bookings
 from machine.store import review_wait, todo_likely
+from machine.store.events import SET_ASIDE_AFTER
 
 DAYS, MOST = 30, 40
+FEW = 3          # with this many to-dos there is something to do: no look back
 AHEAD = 15       # at most this many of them for what still lies ahead, so newsletters with a date never crowd out people
 READ_AHEAD = 60  # and it chooses them from the newest so many: bills and bookings first
 WAIT_HOURS = 24  # for the history to reach DAYS back; then what is there
 NEW_DAYS = 7     # a first look that ended longer ago than this gets none
 READ = 3000      # the newest mails it chooses from
-MARK = 'look_back'  # the milestone: when it ran, and {'ids': what it chose}
+MARK = 'look_back'  # the milestone: when it ran, and {'ids': what it chose, 'again': its read was cut short}
 ASIDE = {'SENT', 'DRAFT', 'SPAM', 'TRASH', 'CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_FORUMS'}
 NUMBERED = re.compile(r'(?<!\d)(?<!\d[./-])(\d{1,2})[./-](\d{1,2})[./-](20\d\d)(?!\d|[./-]\d)')
 
@@ -88,28 +93,51 @@ def reached(db, accounts, current):
     return all(found.get(a) for a in accounts)
 
 
-def due(db, accounts, current):
-    """Whether it goes now: the first look ended within NEW_DAYS without a to-do, none came since, nothing waits for a
-    review, and the history is there."""
+def due(db, accounts, current, looking):
+    """'now': the first look is at it (looking(): App.first_dig read the week), or ended within NEW_DAYS with fewer than FEW
+    to-dos and never looked back. 'again': its read was cut short, there is no to-do yet and the history is there. Else None."""
     marks = dict(db.execute("SELECT name,at FROM milestones WHERE name IN ('first_dig_done','look_back')").fetchall())
-    ended = marks.get('first_dig_done')
-    if not accounts or not ended or MARK in marks or ended < (current - dt.timedelta(days=NEW_DAYS)).isoformat():
-        return False
-    if db.execute('SELECT 1 FROM suggestions LIMIT 1').fetchone() or db.execute("SELECT 1 FROM analyses WHERE status IN ('running','retryable') LIMIT 1").fetchone():
-        return False
-    return reached(db, accounts, current) or ended < (current - dt.timedelta(hours=WAIT_HOURS)).isoformat()
+    again, ended = MARK in marks, marks.get('first_dig_done')
+    if not accounts or again and looked(db):
+        return None
+    since = ended or marks.get(MARK)
+    if since and since < (current - dt.timedelta(days=NEW_DAYS)).isoformat():
+        return None
+    if db.execute("SELECT 1 FROM analyses WHERE status IN ('running','retryable') LIMIT 1").fetchone():
+        return None
+    if not again and not ended:
+        return 'now' if looking() else None
+    if db.execute('SELECT count(*) FROM (SELECT 1 FROM suggestions LIMIT ?)', (FEW,)).fetchone()[0] >= (1 if again else FEW):
+        return None
+    if not again:
+        return 'now'
+    return 'again' if reached(db, accounts, current) or since < (current - dt.timedelta(hours=WAIT_HOURS)).isoformat() else None
 
 
-def choose(store, accounts, current, today):
-    """The ids it hands to the next review, maybe none; None while it isn't due. App.look_back_step keeps that it ran."""
-    with store.connect() as db:
-        return pick(store, db, accounts, current, today) if due(db, accounts, current) else None
+def kept(db):
+    """What the milestone keeps ({'ids', 'again'}); None before it ran."""
+    row = db.execute('SELECT detail FROM milestones WHERE name=?', (MARK,)).fetchone()
+    try:
+        return json.loads(row[0] or '{}') if row else None
+    except ValueError:
+        return {}
 
 
 def chosen(db):
     """The ids it chose, as a set; None before it ran."""
-    row = db.execute('SELECT detail FROM milestones WHERE name=?', (MARK,)).fetchone()
-    try:
-        return set(json.loads(row[0] or '{}').get('ids') or ()) if row else None
-    except ValueError:
-        return set()
+    found = kept(db)
+    return None if found is None else set(found.get('ids') or ())
+
+
+def looked(db):
+    """Whether it ran and the month was all there to choose from."""
+    found = kept(db)
+    return found is not None and not found.get('again')
+
+
+def unread(db, accounts=None):
+    """The ids it chose that no review read yet (of these accounts); None before it ran."""
+    ids = chosen(db)
+    return {r[0] for r in db.execute('SELECT id FROM events WHERE analyzed_version<version AND deferrals<? AND id IN (SELECT value FROM json_each(?)) '
+                                     'AND (? IS NULL OR account_id IN (SELECT value FROM json_each(?)))',
+                                     (SET_ASIDE_AFTER, json.dumps(sorted(ids)), *[None if accounts is None else json.dumps(list(accounts))] * 2))} if ids else ids

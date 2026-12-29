@@ -18,7 +18,7 @@ from machine.config import LOG, ROOT
 from machine.credentials import own_chatgpt
 from machine.delivery.push import mailing_sources
 from machine.sources.suggest import suggestions
-from machine.store import look_back, review_wait
+from machine.store import history, look_back, review_wait
 from machine.store.events import as_signals, RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.store.first_look import FIRST_ACTIONS, TIP_SOURCES, note_model_check, note_review_signed_out
 from machine.store.review import FIRST_LOOK_READ, PREVIEW_DAYS
@@ -286,7 +286,7 @@ class FirstLookApp:
             first_page = (recent or mail['filling']) and self.first_mail_pending(db, mail)
             if first_page:
                 return {**out, 'state': 'waiting', 'why': 'mail'}
-            if recent:
+            if recent:  # with what the look back of a quiet week chose
                 quick = {**out, 'waiting': min(recent, QUICK_LOOK_SIGNALS), 'batch': min(recent, QUICK_LOOK_SIGNALS), 'quick': True, 'hours': QUICK_LOOK_HOURS}
                 retry = first_look_retry_at(runs, current)
                 return {**quick, 'state': 'waiting', 'why': 'retry', 'retry_at': retry, 'failing': self.store.reviews_failing(db)} if retry else {**quick, 'state': 'due'}
@@ -301,6 +301,8 @@ class FirstLookApp:
             boxes = json.dumps([a['id'] for a in self.config['accounts'] if a.get('service', 'gmail') in MAIL_SERVICES])
             read = not mail['filling'] and db.execute("SELECT 1 FROM checkpoints WHERE error IS NULL AND last_success IS NOT NULL AND account_id IN "
                                                       '(SELECT value FROM json_each(?)) LIMIT 1', (boxes,)).fetchone()
+            if read and self.look_back_ahead(db, current):  # still reading: the month before it (look_back_step)
+                return {**out, 'state': 'waiting', 'why': 'mail', 'month': True}
             return {**out, 'state': 'waiting', 'why': 'quiet' if read else 'sources'}
         if (waiting < RUN_SIGNAL_BUDGET and not mail['fresh'] and not digging and
                 newest > (current - dt.timedelta(seconds=FIRST_LOOK_SETTLE_SECONDS)).isoformat()):
@@ -311,18 +313,43 @@ class FirstLookApp:
             return {**out, 'state': 'waiting', 'why': 'retry', 'retry_at': retry, 'failing': self.store.reviews_failing(db)}
         return {**out, 'state': 'due'}
 
-    def look_back_step(self, current):
-        """Once per new person whose week held nothing for them: a few older mails go to the next review
-        (machine/store/look_back.py). Never an error: the reviews go on without it."""
+    def look_back_boxes(self, db):
+        """The mailboxes the look back reads: the owner's own, with history on."""
+        chosen = history.choices(db)
+        return [a for a in self.history_accounts() if history.kind(a, self.config) == 'mail' and history.depth(self.config, a, chosen.get(a['id']))]
+
+    def look_back_ahead(self, db, current):
+        """Whether the look back is the first look's next part: reviews are on, it never ran, a mailbox is there to read,
+        and this Machine is new."""
+        since = db.execute("SELECT at FROM milestones WHERE name='tracking_since'").fetchone()
+        return bool((self.config.get('review_worker') or {}).get('enabled') and look_back.chosen(db) is None
+                    and not (since and since[0] < (current - dt.timedelta(days=look_back.NEW_DAYS)).isoformat()) and self.look_back_boxes(db))
+
+    def look_back_step(self, current, look=None):
+        """Once per new person whose week held little for them: a few older mails go to the next review
+        (machine/store/look_back.py), read right now when the ordinary history isn't that far yet. look: App.first_look,
+        for a week with no message at all. Never an error: the reviews go on without it."""
         boxes = [a['id'] for a in self.config.get('accounts', []) if a.get('service', 'gmail') in MAIL_SERVICES and abilities.signals_on(a)]
         try:
-            ids = look_back.choose(self.store, boxes, current, current.astimezone(local_tz()).date())
-            if ids is None:
-                return None
+            with self.store.connect() as db:
+                way = look_back.due(db, boxes, current, lambda: (look or {}).get('month') or (self.first_dig(db, current) or {}).get('month') == 'ahead')
+                if not way:
+                    return None
+                whole, read = way == 'again' or look_back.reached(db, boxes, current), self.look_back_boxes(db)
+            started = time.monotonic()
+            whole = whole or self.history_month(read, current)
+            try:
+                with self.store.connect() as db:
+                    ids = look_back.pick(self.store, db, boxes, current, current.astimezone(local_tz()).date())
+            except Exception as error:  # noqa: BLE001 - never read the month again and again, or hold up the first look's end
+                LOG.warning('look back choice error=%s', type(error).__name__)
+                ids, whole = [], way == 'again'
+            LOG.info('look back whole=%s seconds=%.1f', whole, time.monotonic() - started)
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                if not db.execute('INSERT OR IGNORE INTO milestones(name,at,detail) VALUES(?,?,?)', (look_back.MARK, current.isoformat(), json.dumps({'ids': ids}))).rowcount:
-                    return None
+                before = look_back.chosen(db)
+                db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (look_back.MARK, current.isoformat(), json.dumps(
+                    {'ids': sorted({*(before or ()), *ids}), **({} if whole else {'again': True})})))
                 as_signals(db, ids)
         except Exception as error:  # noqa: BLE001 - tried again on the next round
             LOG.warning('look back error=%s', type(error).__name__)
@@ -333,9 +360,7 @@ class FirstLookApp:
     def look_back_ids(self):
         """What the look back chose and no review read yet, for that review's prompt."""
         with self.store.connect() as db:
-            ids = look_back.chosen(db)
-            return {r[0] for r in db.execute('SELECT id FROM events WHERE analyzed_version<version AND id IN (SELECT value FROM json_each(?))',
-                                             (json.dumps(sorted(ids)),))} if ids else set()
+            return look_back.unread(db) or set()
 
     def first_look_over(self, db):
         """The first look ended (first_dig_done), or this install reviewed before it had one."""
@@ -512,13 +537,15 @@ class FirstLookApp:
         since = (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=QUICK_LOOK_HOURS)).isoformat()
         recent = db.execute(f'SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? AND {review_wait.CONNECTED}',
                             (SET_ASIDE_AFTER, since, review_wait.connected(self.config.get('accounts')))).fetchone()[0]
-        return min(recent, QUICK_LOOK_SIGNALS)
+        return min(recent + len(look_back.unread(db) or ()), QUICK_LOOK_SIGNALS)
 
     def first_dig(self, db, current=None):
         """The first review digging on until it has something to show (FIRST_DIG_CARDS etc.). None when this install
         had no quick first review (it reviewed before); {'done': why} once it stopped, for good: 'cards' (FIRST_DIG_CARDS
         to-dos since it started), 'covered' (nothing of the last PREVIEW_DAYS left to review), 'usage' (first_dig_spent) or
-        'expired' (it started more than FIRST_DIG_HOURS ago); else {'cards', 'left'}: it digs on, next with the most promising of the `left` signals of the week."""
+        'expired' (it started more than FIRST_DIG_HOURS ago); else {'cards', 'left'}: it digs on, next with the most promising of the `left` signals of the week.
+        With the week read and fewer than FIRST_DIG_CARDS to-dos it goes on with the look back (machine/store/look_back.py): 'month' is
+        'ahead' until App.look_back_step read and chose its mails, then 'on', those mails among the `left`."""
         done = db.execute("SELECT detail FROM milestones WHERE name='first_dig_done'").fetchone()
         if done and not self.first_dig_reopen(db, done[0]):
             return {'done': done[0]}
@@ -533,17 +560,22 @@ class FirstLookApp:
         left = db.execute(f"SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? "
                           f"AND account_id IN ({','.join('?' for _ in sources)})",
                           (SET_ASIDE_AFTER, (current - dt.timedelta(days=PREVIEW_DAYS)).isoformat(), *sources)).fetchone()[0] if sources else 0
+        older = look_back.unread(db, sources)
+        left, month = left + len(older or ()), None if older is None else 'on'
         why = 'cards' if cards >= FIRST_DIG_CARDS else 'usage' if self.first_dig_spent(db, start) else \
             'expired' if since < (current - dt.timedelta(hours=FIRST_DIG_HOURS)).isoformat() else None
         if why != 'cards' and (why or not left and not self.mail_backfill(db)['filling']):
             active = db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') "
                                 "AND (window_hours IS NOT NULL OR promising=1) LIMIT 1").fetchone()
-            why = None if active else why or 'covered'
+            if not active and not why and self.look_back_ahead(db, current):
+                month = 'ahead'
+            else:
+                why = None if active else why or 'covered'
         if why:
             db.execute("INSERT OR IGNORE INTO milestones(name,at,detail) VALUES('first_dig_done',?,?)", (now(), why))
             LOG.info('first review done why=%s cards=%s', why, cards)
             return {'done': why}
-        return {'cards': cards, 'left': left}
+        return {'cards': cards, 'left': left, **({'month': month} if month else {})}
 
     def first_dig_reopen(self, db, why):
         """A first look that ended as 'usage' with no to-do, on runs the provider refused for a limit, digs again, once,
@@ -570,7 +602,8 @@ class FirstLookApp:
         """While the first look digs (first_dig, from its quick first review on, also between its batches): how far it got
         over the week, so the dashboard shows one bar that keeps moving until it has its to-dos or has read the week,
         instead of All clear between batches. {'read': signals its batches saved so far, 'total': read plus the week's
-        signals left (at most first_dig_signals in all while more are left), 'todos', 'goal': FIRST_DIG_CARDS, 'days',
+        signals left (at most first_dig_signals in all while more are left), 'todos', 'goal': FIRST_DIG_CARDS, 'days' (the look
+        back's once it is at it, with 'month': first_dig),
         'pace': seconds per signal of the batch that runs now, at the time its last finished batch took (FIRST_DIG_PACE_SECONDS before one finished), 'unit': 'email' when
         every source is a mailbox, else 'message', 'names': who it reads about (Store.first_look_names), 'first': the first
         to-do it found, {'id', 'title'}, or None}. None once it stopped, or on an install that had no first look. Counts,
@@ -603,7 +636,8 @@ class FirstLookApp:
         start = db.execute('SELECT min(started_at) FROM review_runs WHERE window_hours IS NOT NULL').fetchone()[0]
         first = db.execute('SELECT id,title FROM suggestions WHERE created_at>=? AND ' + activity.SHOWN + ' ORDER BY created_at LIMIT 1',
                            (start, now())).fetchone() if dig['cards'] else None
-        return {'read': read, 'total': total, 'todos': dig['cards'], 'goal': FIRST_DIG_CARDS, 'days': PREVIEW_DAYS, 'pace': pace,
+        return {'read': read, 'total': total, 'todos': dig['cards'], 'goal': FIRST_DIG_CARDS, 'pace': pace,
+                'days': look_back.DAYS if dig.get('month') else PREVIEW_DAYS, **({'month': dig['month']} if dig.get('month') else {}),
                 'unit': signal_unit(self.config), 'names': self.store.first_look_names(db, runs, self.config.get('owner_name')),
                 'first': {'id': first['id'], 'title': first['title']} if first else None, 'failing': self.store.reviews_failing(db)}
 
@@ -625,7 +659,7 @@ class FirstLookApp:
         groups its reviewer sorted them into (FIRST_LOOK_READ, finish_analysis read; empty when it gave none), 'todos',
         'acted' (the owner decided a to-do since), 'next': the setup steps that would help most ('calendar': no calendar
         connected; 'inbox': one mailbox only), 'since': when its reading began, once later reviews' messages count along (no to-do
-        yet), 'month': the look back ran (machine/store/look_back.py), 'connect': with FIRST_LOOK_FEW to-dos or fewer, sources that mail the owner
+        yet), 'month': the look back went through the whole month (machine/store/look_back.py; its mails don't count in 'kinds'), 'connect': with FIRST_LOOK_FEW to-dos or fewer, sources that mail the owner
         often and aren't connected (first_look_connect)}. None before, after, or on an install that had no first look."""
         current = current or dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
@@ -643,8 +677,9 @@ class FirstLookApp:
                 for item in json.loads(row['items'] or '[]'):
                     if not item.get('deferred'):
                         seen[int(item['id'])] = item.get('read') or seen.get(int(item['id']))
-            kinds, read = collections.Counter(), collections.Counter(g for g in seen.values() if g in FIRST_LOOK_READ)
-            ids = sorted(seen)
+            older = look_back.chosen(db) or set()
+            kinds, read = collections.Counter(), collections.Counter(g for i, g in seen.items() if g in FIRST_LOOK_READ and i not in older)
+            ids = sorted(set(seen) - older)
             for n in range(0, len(ids), 500):
                 chunk = ids[n:n + 500]
                 kinds.update(signal_family(r[0]) for r in db.execute(f"SELECT kind FROM events WHERE id IN ({','.join('?' * len(chunk))})", chunk))
@@ -657,10 +692,10 @@ class FirstLookApp:
                                     + ','.join('?' * len(FIRST_ACTIONS)) + ') AND created_at>=? LIMIT 1', (*TIP_SOURCES, *FIRST_ACTIONS, start)).fetchone())
             # After its first day, someone who never had a to-do sees what was read up to now: the regular reviews' messages
             # count along, by kind (they sort none into groups)
-            since, older = None, look_back.chosen(db)
+            since, month = None, look_back.looked(db)
             if not todos and ended < (current - dt.timedelta(hours=FIRST_LOOK_DONE_HOURS)).isoformat():  # shown that long: none ever (first_look_ending)
                 more = {int(i['id']) for r in db.execute("SELECT items FROM analyses WHERE status='complete' AND finished_at>?", (ended,))
-                        for i in json.loads(r['items'] or '[]') if not (i.get('deferred') or i.get('excluded'))} - set(seen) - (older or set())
+                        for i in json.loads(r['items'] or '[]') if not (i.get('deferred') or i.get('excluded'))} - set(seen) - older
                 if more:
                     kinds.update(signal_family(r[0]) for r in db.execute('SELECT kind FROM events WHERE id IN (SELECT value FROM json_each(?))', (encoded(sorted(more)),))
                                  if not str(r[0]).startswith(('machine.', 'gateway.')))
@@ -672,7 +707,7 @@ class FirstLookApp:
         connect = self.first_look_connect(services) if todos <= FIRST_LOOK_FEW else []
         return {'at': ended, 'days': PREVIEW_DAYS, 'kinds': dict(kinds), 'read': dict(read), 'todos': todos, 'acted': acted, 'next': nxt,
                 'connect': connect, **({'since': since} if since else {}),
-                **({'month': True} if older is not None and not todos else {}), **({'failed': True} if failed else {})}
+                **({'month': True} if month else {}), **({'failed': True} if failed else {})}
 
     def first_look_connect(self, services):
         """For an ending with few to-dos: the services that mail the owner often and aren't connected (mailing_sources), at
