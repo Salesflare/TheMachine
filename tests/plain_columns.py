@@ -86,7 +86,7 @@ subs_kept.currency subs_state.name subs_state.value suggestions.deliver_after su
 suggestions.merge_offer suggestions.area suggestions.completed_from suggestions.closed_from suggestions.importance suggestions.shape team_asks.asked
 team_records.rid team_blobs.header team_blobs.ct team_blobs.sig team_files.mime team_learning_votes.ref team_learning_votes.vote team_sources.sign
 task_links.service task_links.origin task_links.pushed team_sources.threads team_wants.body thread_snoozes.error todo_moves.reason topic_routes.conv topic_routes.area
-inbox_state.decisions inbox_areas.area thread_snoozes.anchor thread_snoozes.operation mail_archives.moved mail_archives.error archive_prefs.value inbox_cleanup.key
+inbox_state.decisions inbox_areas.area thread_snoozes.anchor thread_snoozes.operation mail_archives.moved mail_archives.error archive_prefs.value inbox_cleanup.key inbox_cleanup.value
         inbox_cleanup_senders.address inbox_cleanup_senders.fn inbox_cleanup_senders.upto mail_cleanup_items.batch mail_cleanup_items.was mail_cleanup_items.moved
 topic_routes.events topic_routes.left voices.channel voices.ref voice_merges.channel voice_merges.merged_ref whatsapp_photos.mime
 whatsapp_photos.sharp whatsapp_photos.sharp_mime whatsapp_pairs.how whatsapp_media_left_out.rules
