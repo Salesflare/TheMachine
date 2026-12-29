@@ -20,7 +20,8 @@ by account, channel, participant or date; page threads only as needed, noting ga
 
 ## Before you answer about someone
 
-`search_graph`, then `get_graph_record`. It beats what you remember. Open work: `list_todos`, `list_promises`.
+Open questions: `ask`. Else `search_graph`, then `get_graph_record`. Open work: `list_todos`,
+`list_promises`.
 
 ## Their one memory
 
