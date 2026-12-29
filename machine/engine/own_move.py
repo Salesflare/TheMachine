@@ -7,6 +7,7 @@ is signed in to here and a Claude plan stays with its own `claude` program. What
 still read there: the assistant's notes and skills, the rules for its tools, and the tool servers with their keys (KEEP, lost)."""
 import dataclasses
 import functools
+import importlib
 import json
 import os
 import re
@@ -223,6 +224,36 @@ def bring(config, used, path, prove):
         forget(path)
         raise
     return new
+
+
+def along(path, config, then=lambda config: None):
+    """A hosted Machine that is off (openclaw_off.takes_over) gets its AI in our own file, as it is; `config`, the caller's, follows. then: what has
+    to go well with it before it counts. Else everything is as it was. Its keys work already, so nothing is asked again."""
+    openclaw_switch = importlib.import_module('machine.openclaw_switch')  # far above this one
+    place = folder(path)
+    forget(path)
+    found, settings = take(config, openclaw_switch.used_models(config), place), place / 'settings.json'
+    try:
+        place.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(place, 0o700)
+        write_private(settings, (json.dumps(found.settings, indent=2) + '\n').encode())  # first: it names the files that are ours (forget)
+        for name, value in found.keys.items():
+            write_private(place / name, value.encode())
+        said = then({**config, openclaw_off.AI: str(settings)})
+        openclaw_switch.settle(path, {openclaw_off.AI: str(settings)})  # the one step that changes which AI it uses
+    except BaseException:
+        forget(path)
+        raise
+    config[openclaw_off.AI] = str(settings)
+    return said
+
+
+def choose(path, config, provider, key=None, model=None, **more):
+    """own_ai.choose(), also on a hosted Machine that is off: the AI it has comes along first, so it can be chosen again. OpenClaw is never
+    started for this, and its settings stay as they are."""
+    if not openclaw_off.takes_over(config) or not path:
+        return own_ai.choose(config, provider, *([key, model] if model or more else [key] if key else []), **more)
+    return along(path, config, lambda config: own_ai.choose(config, provider, key, model, **more))
 
 
 def forget(path):

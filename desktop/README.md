@@ -497,7 +497,9 @@ when it returns, the app quits or it next starts. After a crash in between, what
 `~/.local/share/applications/the-machine-desktop-handler.desktop` with its line in `~/.config/mimeapps.list`. On a Mac the
 app itself names them, as every Mac app does: they go with the app.
 
-Its own link, `computer.themachine.desktop://open`, brings it to the front, as starting it again does (`src/link.rs`).
+Its own link, `computer.themachine.desktop://open`, brings it to the front, as starting it again does (`src/link.rs`). With
+`?card=<id>` or `?chat=<id>` it opens that to-do, and with `?connect=<source>` that source's step in Connections (`chatgpt`: ChatGPT's
+sign-in), for a sign-in that comes back by itself only in the app. It starts nothing.
 `?card=<id>` or `?chat=<id>` (16 hex) opens its own Machine's dashboard at that to-do or its chat, as a notification
 does: the dashboard offers it when a to-do's link from a task app opened in the browser on a computer that has the app
 (`dashboard/settings-desk-link.js`). As the first start's argument too (Windows, Linux), or in a Mac's open event. Any

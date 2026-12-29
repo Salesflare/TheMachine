@@ -142,11 +142,41 @@ class Move(unittest.TestCase):
         view = {'signed_in': True, 'plan': True, 'answered': False, 'background': True}
         for never, model, answered, chosen in ((True, None, True, 1), (True, 'included/x', True, 0), (True, None, False, 0), (False, None, True, 0)):
             with self.subTest(never=never, model=model, answered=answered), mock.patch.object(own, 'status', lambda _: view), \
-                    mock.patch.object(chatgpt_own.openclaw_off, 'ours', lambda _, never=never: never), mock.patch.object(chatgpt_own, 'openclaw_model', lambda _, model=model: model), \
+                    mock.patch.object(chatgpt_own.openclaw_off, 'can_choose', lambda _, never=never: never), mock.patch.object(chatgpt_own, 'openclaw_model', lambda _, model=model: model), \
                     mock.patch.object(own, 'try_again', lambda *_, answered=answered: answered), mock.patch.object(chatgpt_own.openclaw_switch, 'on_plan', lambda _: {}), \
-                    mock.patch.object(chatgpt_own.own_ai, 'choose') as choose, mock.patch.object(chatgpt_own.threading, 'Thread', lambda target, **_: mock.Mock(start=target)):
+                    mock.patch.object(chatgpt_own.own_move, 'choose') as choose, mock.patch.object(chatgpt_own.threading, 'Thread', lambda target, **_: mock.Mock(start=target)):
                 self.app.chatgpt_own_test()
                 self.assertEqual(choose.call_count, chosen)
+
+    def test_without_openclaw_a_first_sign_in_makes_it_the_ai(self):
+        """Never had it or off since, on Included AI or with no AI yet: offered, with one yes to all of it. Nowhere else."""
+        out, folder = {'offered': True, 'signed_in': False, 'plan': False, 'background': False, 'ended': False}, Path(self.app.store.path).parent
+        off = {**HOSTED, 'openclaw_off': True, 'openclaw_want': 'off'}
+        for name, main in (('new', None), ('included', 'included/gpt-6-luna'), ('plan', 'openai/gpt-6.1-sol')):
+            (folder / f'{name}.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': main}}}} if main else {}))
+        def start(name, config, view=out):
+            self.app.config = {**config, 'openclaw_config': str(folder / f'{name}.json')}
+            with mock.patch.object(own, 'status', lambda _: view):
+                return bool((self.app.chatgpt_own_view() or {}).get('start'))
+        with mock.patch.object(own, 'can_sign_in', lambda _: True):
+            for config, name, offered in ((off, 'new', True), (off, 'included', True), (off, 'plan', False), ({**HOSTED, 'openclaw_off': 'never'}, 'included', True), ({**HOSTED, 'openclaw_off': 'lean', 'openclaw_want': 'off'}, 'included', False),
+                                          (HOSTED, 'included', False), ({**off, 'openclaw_want': 'lean'}, 'included', False), ({'openclaw_off': True, 'openclaw_want': 'off'}, 'included', False)):
+                self.assertEqual(start(name, config), offered, (config, name))
+            self.assertTrue(start('included', off, {**out, 'signed_in': True, 'plan': True}))  # it didn't answer: tried again with 'use'
+            tried = []
+            self.app.config, self.app.own_ai_use = {**off, 'openclaw_config': str(folder / 'included.json')}, tried.append
+            with mock.patch.object(own, 'Attempt') as attempt, mock.patch.object(chatgpt_own.threading, 'Thread') as thread, mock.patch.object(own, 'status', lambda _: out):
+                attempt.return_value = mock.Mock(url='https://auth.example/x', away=True, wait=lambda: 'signed_in')
+                attempt.return_value.done.is_set.return_value = False
+                for args, yes in (({'background': True}, chatgpt_own.START), ({}, chatgpt_own.ASKED)):
+                    self.app.chatgpt_own_action('chatgpt_own', {'do': 'sign_in', 'away': True, **args}, True)
+                    self.assertEqual(attempt.call_args.args[1:3], (bool(args), yes))
+                    self.app.chatgpt_own_test = lambda: tried.append('asked only')
+                    self.app.chatgpt_own_wait(*thread.call_args.kwargs['args'])
+            self.assertEqual(tried, ['chatgpt', 'asked only'])
+            with mock.patch.object(own, 'status', lambda _: {**out, 'signed_in': True, 'plan': True}), mock.patch.object(own, 'set_background') as yes:
+                self.app.chatgpt_own_action('chatgpt_own', {'do': 'use'}, True)
+                self.assertEqual((yes.call_args.args[1:], tried[-1]), ((True, chatgpt_own.START), 'chatgpt'))
 
     def test_both_sign_ins_ended(self):
         """Nothing answers: Needs you says so, with the sign-in in Settings. Included AI standing in: the card says that."""

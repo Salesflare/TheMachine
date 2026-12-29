@@ -114,7 +114,7 @@ test('a connection\'s sign-in opens in the sign-in sheet, the account\'s other p
 });
 
 test('a connection\'s sign-in comes back only to a part of the dashboard', () => {
-  for (const ok of ['connect=shortcut/c_0123456789abcdef', 'connect=zoom/f_0123456789abcdef', 'connect=stripe/stopped', 'connect=notion',
+  for (const ok of ['connect=shortcut/c_0123456789abcdef', 'connect=zoom/f_0123456789abcdef', 'connect=stripe/stopped', 'connect=notion', 'connect=search_console', 'connect=chatgpt',
     'signed-in=shortcut', 'signed-in=microsoft_docs/again']) {
     assert.equal(MachineUrl.connectedPart(ok), ok);
   }
