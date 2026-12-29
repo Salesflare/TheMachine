@@ -6,7 +6,7 @@
 //   node sandbox/whats_new_shots.mjs --url http://127.0.0.1:8876
 //   node sandbox/whats_new_shots.mjs --only trip-line --out /tmp/news
 //
-// Keep the top right corner empty: the notice's × is there. A new one: add its entry id to SHOTS with the page (`hash`), what to press there (`open`), what to ring (`ring`) and, when the crop
+// A new one: add its entry id to SHOTS with the page (`hash`), what to press there (`open`), what to ring (`ring`) and, when the crop
 // needs it, how far that stands from the top (`top`, else centered), a wider page (`width`) and what to leave out (`hide`). Then `shot` on its entry.
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
