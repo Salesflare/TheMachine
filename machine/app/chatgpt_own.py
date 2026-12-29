@@ -16,7 +16,7 @@ from machine.app import ai_signin
 from machine.config import LOG
 from machine.credentials import own_chatgpt
 from machine.credentials.vault import VaultError
-from machine.engine import own_ai, own_move
+from machine.engine import own_ai
 from machine.owner_error import OwnerError
 from machine.store.first_look import note_chatgpt_later, note_chatgpt_switch, note_chatgpt_try
 from models import openclaw_model
@@ -245,6 +245,7 @@ class ChatGPTOwnApp:
                 if not view.get('answered'):
                     LOG.info('chatgpt own sign-in answered=%s', (answered := own_chatgpt.try_again(self.config, chatgpt_plan.works)))
                     if answered and openclaw_off.can_choose(self.config) and not openclaw_model(self.config):
+                        from machine.engine import own_move  # here only: it loads the engine's half, which an app with it off never does
                         own_move.choose(getattr(self, 'config_path', None), self.config, 'chatgpt')  # its sign-in on the setup page asked for that, and ended before this answer
                     if not answered:
                         self.chatgpt_own_note('question', 'no_answer')
