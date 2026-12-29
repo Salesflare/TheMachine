@@ -19,6 +19,7 @@ spec.loader.exec_module(release)
 sys.path.insert(0, str(ROOT))
 import dashboard_parts  # noqa: E402
 import timeutil  # noqa: E402
+from machine.config import BRAND_ASSETS  # noqa: E402
 from machine.store import whats_new  # noqa: E402
 
 UTC = dt.timezone.utc
@@ -294,6 +295,18 @@ class WhatsNew(unittest.TestCase):
             config = {'accounts': [{'service': service}] if service else []}
             self.assertEqual([e['id'] for e in whats_new.applies(lines, config=config)], ids, service)
 
+    def test_a_screenshot_only_in_english_and_none_left_behind(self):
+        entry = dict(ENTRIES[2], shot='A line above the to-dos: Lisbon trip')
+        self.morning(5, entries=[entry])
+        shown = lambda entries: self.store.whats_new(at(5, 10), entries)['entries'][0]
+        self.assertEqual(shown([entry])['shot'], entry['shot'])
+        self.assertNotIn('shot', shown([ENTRIES[2]]))
+        with mock.patch.object(whats_new.i18n.locale_prefs, 'language', lambda: 'nl'):
+            self.assertNotIn('shot', shown([entry]))
+        self.assertEqual(whats_new.problems(dict(entry, shot='x')), ['shot: what the screenshot shows, 10 to 120 characters'])
+        shots = {f"{e['id']}-{theme}.webp" for e in whats_new.ENTRIES if e.get('shot') for theme in ('light', 'dark')}
+        self.assertEqual({p.name for p in (ROOT / 'brand/news').iterdir()}, shots)
+
     def test_the_shipped_entries_are_well_formed(self):
         ids = [e['id'] for e in whats_new.ENTRIES]
         self.assertEqual(len(ids), len(set(ids)))
@@ -307,6 +320,9 @@ class WhatsNew(unittest.TestCase):
         for e in whats_new.ENTRIES:
             with self.subTest(entry=e['id']):
                 self.assertEqual(whats_new.problems(e), [])
+                if e.get('shot'):  # its real screenshot, light and dark, small enough
+                    for theme in ('light', 'dark'):
+                        self.assertLessEqual(BRAND_ASSETS[f"/brand/news/{e['id']}-{theme}.webp"].stat().st_size, 40 * 1024)
                 if e.get('art'):  # a picture the dashboard draws
                     self.assertIn(e['art'], pictures - {'new'})
                 run = (e.get('action') or {}).get('run')

@@ -137,6 +137,11 @@ What every pull request needs:
   `art`. Draw it as inline SVG on the 440 by 180 canvas with the classes listed there (they use the theme's colors, so
   it is right in light and dark), no words in it, placeholder bars for text. It should read as its feature without
   the title. Check it at 390 and 1440 wide in both themes; `tests/test_whats_new.py` checks the name exists.
+- Where the real thing shows more than a drawing, add a screenshot too: how to get there in `SHOTS`
+  (`sandbox/whats_new_shots.mjs`), run it against a sandbox, look at both pictures, and give the entry `shot`, one plain
+  line that says what it shows. One highlight, made-up data only, at most 40 KB each. Its button says **Try it** and goes
+  straight to the feature. English shows it; other languages keep the drawing, so `art` stays required. Remove both
+  when the feature's look changes or the entry is over 21 days old.
 - ENTRIES is a pool, not a feed: a release never pushes a notice. Each morning a Machine picks at most five unseen
   candidates for its person (weight, then the newest; only ones dated after they got started and at most 21 days old),
   and the dashboard shows that pick once that day ([Code map](docs/code-map.md)). What isn't picked waits for a later

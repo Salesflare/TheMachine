@@ -30,7 +30,11 @@ top with a new id and the day it merges, then add its strings to the catalogs (s
   so Try next leaves it out for someone who already uses that feature. Only entries with one join Try next.
 - art: the name of its picture in WN_ART (dashboard/shell-whats-new.js): a small drawing of the feature in the
   dashboard's own look, without words (CONTRIBUTING.md says how to draw one). Every new candidate has one; the cut
-  refuses one without. (The dashboard still draws a plain stand-in for an entry that has none.)"""
+  refuses one without. (The dashboard still draws a plain stand-in for an entry that has none.)
+- shot (optional): a real screenshot in place of the drawing, where it shows more: its alt text, one plain English line. The
+  pictures are brand/news/<id>-light.webp and -dark.webp, made from the sandbox's made-up data by
+  sandbox/whats_new_shots.mjs. The page in it is English, so every other language keeps the drawing. Take it and its
+  pictures out once the entry is past KEEP_DAYS."""
 import datetime as dt
 import json
 import re
@@ -93,7 +97,7 @@ ENTRIES = [
      'text': 'Agreed on something in a chat? I offer it for your calendar. It’s only added when you press Add to calendar.', 'art': 'meeting'},
     {'id': 'spam-by-itself', 'date': '2026-12-28', 'weight': 2, 'flag': 'spam_auto', 'service': 'messages', 'title': 'Obvious spam goes by itself',
      'text': 'Spam cleanup moves obvious spam to your spam folder and only asks about the rest. Its card in Routines lists each one, with Not spam to bring it back.',
-     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'mail'},
+     'action': {'label': 'Try it', 'run': 'go-routines'}, 'art': 'mail', 'shot': 'Spam cleanup in Routines: a mail it moved to spam, with Not spam next to it'},
     {'id': 'recap-short', 'date': '2026-12-28', 'weight': 1, 'service': 'messages', 'title': 'Your week in 20 seconds',
      'text': 'The weekly recap is now one short message: how the week went, what needs you and what is next. Tap it for the whole week.', 'art': 'meeting'},
     {'id': 'source-stopped', 'date': '2026-12-28', 'weight': 2, 'service': 'messages', 'title': 'A source that stops tells you',
@@ -105,11 +109,12 @@ ENTRIES = [
      'text': 'When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.', 'art': 'meeting'},
     {'id': 'trip-line', 'date': '2026-12-28', 'weight': 2, 'flag': 'trip_line', 'service': 'messages', 'title': 'Your next trip, above your to-dos',
      'text': 'From a week before you leave, one line shows your trip: nights without a stay, tomorrow’s flight and seat, or a time that changed. Tap it for the whole trip.',
-     'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'meeting'},
+     'action': {'label': 'Try it', 'run': 'go-calendar'}, 'art': 'meeting', 'shot': 'A line above the to-dos: Lisbon trip, Sunday to Wednesday'},
     {'id': 'from-openclaw', 'date': '2026-12-28', 'weight': 1, 'who': 'own-computer', 'title': 'Use me from OpenClaw',
      'text': 'You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps: one command, with skills that tell it when to ask me.', 'art': 'chats'},
     {'id': 'how-do-you-know', 'date': '2026-12-27', 'weight': 2, 'flag': 'detail_sources', 'title': 'How do you know this?',
-     'text': 'Press a detail on someone’s page, like their title or birthday, and I say where I got it. Press Not right, and it won’t come back.', 'art': 'profile'},
+     'text': 'Press a detail on someone’s page, like their title or birthday, and I say where I got it. Press Not right, and it won’t come back.',
+     'action': {'label': 'Try it', 'run': 'go-people'}, 'art': 'profile', 'shot': 'A job title on someone’s page, and under it the email signature and other sources it came from'},
     {'id': 'snooze-until-reply', 'date': '2026-12-27', 'weight': 2, 'service': 'messages', 'title': 'Snooze until they reply',
      'text': 'Nothing to do until someone answers? Press Snooze and pick When they reply. The to-do comes back when their message arrives.', 'art': 'snoozereply'},
     {'id': 'invite-from-todo', 'date': '2026-12-27', 'weight': 2, 'who': 'own-computer', 'service': 'calendar', 'title': 'Invite people from a to-do',
@@ -710,7 +715,7 @@ MARK = 'whats_new'  # milestones: at = when a notice was last closed, detail = {
 
 PICK = 'whats_new_pick'  # milestones: at = when the morning's pick was made, detail = {"day": local day, "ids": [ids]}
 
-KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'service', 'action', 'art', 'feature'}
+KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'service', 'action', 'art', 'shot', 'feature'}
 
 
 def model_id(model):
@@ -730,6 +735,8 @@ def problems(entry):
     art = entry.get('art')
     if art and (not re.fullmatch(r'[a-z]+', str(art)) or art == 'new'):  # `new` is the stand-in, not a picture
         found.append('art: the name of its own picture in WN_ART (lowercase letters)')
+    if 'shot' in entry and not (isinstance(entry['shot'], str) and 10 <= len(entry['shot']) <= 120):
+        found.append('shot: what the screenshot shows, 10 to 120 characters')
     try:
         dt.date.fromisoformat(str(entry.get('date')))
     except ValueError:
@@ -749,7 +756,7 @@ def problems(entry):
     action = entry.get('action')
     if action is not None and not (isinstance(action, dict) and action.get('label') and action.get('run')):
         found.append('action: {label, run}')
-    texts = [entry.get('title') or '', entry.get('text') or '', (action or {}).get('label', '') if isinstance(action, dict) else '']
+    texts = [entry.get('title') or '', entry.get('text') or '', (action or {}).get('label', '') if isinstance(action, dict) else '', entry.get('shot') or '']
     if any(re.search('[—–!]', str(t)) for t in texts):
         found.append('no em or en dashes and no exclamation marks')
     if len(str(entry.get('title') or '')) > 40:
@@ -868,11 +875,12 @@ def due(db, current=None, entries=None, config=None):
 
 def view(db, current=None, entries=None, config=None):
     """The notice for the dashboard's status, in the person's language: {'entries': [{'id', 'title', 'text',
-    'action': {'label', 'run'} or None, 'art': its picture or None}]} (this morning's pick), or None."""
+    'action': {'label', 'run'} or None, 'art': its picture or None, 'shot': its screenshot's alt text, only in English}]} (this morning's pick), or None."""
     new = due(db, current, entries, config)
     if not new:
         return None
     return {'entries': [{'id': e['id'], 'title': i18n.t(e['title']), 'text': i18n.t(e['text']), 'art': e.get('art'),
+                         **({'shot': e['shot']} if e.get('shot') and i18n.language_name() == 'English' else {}),
                          'action': {'label': i18n.t(e['action']['label']), 'run': e['action']['run']} if e.get('action') else None}
                         for e in new[:PICKED]]}
 
