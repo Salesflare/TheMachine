@@ -165,7 +165,7 @@ def context(app, question, area, scope=None, hits=(), starts=None, days=None, be
     days = days if days and any(days) else None
     return {'question': question, 'area': area, 'accounts': accounts, 'subjects': subjects, 'hits': [int(i) for i in hits or ()], 'best': [int(i) for i in best or ()][:PROMISE_HITS],
             'vector': vector, 'starts': dict(starts or {}), 'days': days, 'past': bool(days and days[1] and days[1] <= now()),
-            'keep': lambda rows: app.search_ask_keep(rows, area), 'blocks': list(app.ask_blocks)}
+            'keep': lambda rows: app.search_ask_keep(rows, area), 'blocks': list(app.ask_blocks), 'chars': app.ask_chars or MEMORY_CHARS}
 
 
 def _within(value, days):
@@ -548,12 +548,12 @@ def add(memory, app):
 
 
 def read(memory, about, budget):
-    """The six blocks for the prompt, each fitted (Recalled.fit) to what is left of MEMORY_CHARS inside the prompt's
+    """The six blocks for the prompt, each fitted (Recalled.fit) to what is left of about['chars'] inside the prompt's
     budget: (text, entries by tag). ('', {}) when nothing matched: the prompt is then the one without them."""
-    parts, entries, used = [], {}, len(INTRO) + 1
+    parts, entries, used, most = [], {}, len(INTRO) + 1, about['chars']
     for name in about['blocks']:
         try:
-            text = memory.fit(name, used, budget - MEMORY_CHARS, about, MEMORY_CHARS - used)
+            text = memory.fit(name, used, budget - most, about, most - used)
         except (sqlite3.Error, ValueError, KeyError, TypeError, json.JSONDecodeError) as error:  # one block never costs the answer
             LOG.warning('ask memory block=%s error=%s', name, type(error).__name__)
             memory.drop(name)

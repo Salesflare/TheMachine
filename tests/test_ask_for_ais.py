@@ -100,7 +100,7 @@ class AskForAIs(Base):
             db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('org:northwindanalytics.example','org','Northwindanalytics',1,0,?)", (json.dumps({'side': 'work'}),))
             db.execute("UPDATE graph_nodes SET info=json_set(info,'$.org','org:northwindanalytics.example') WHERE id='email:mila@northwind-analytics.example'")
         self.store.suggest('w:price', 'Reply to Mila about pricing', 'Annual pricing for 25 seats.', [event], when='now', work=True)
-        for place in ({}, *({'where': w, 'connections': [w]} for w in ('Northwind Analytics', 'at Northwind Analytics'))):
+        for place in ({}, *({'where': w, 'connections': [w]} for w in ('Northwind Analytics', 'at Northwind Analytics', 'with Mila Underhay at Northwind Analytics', 'Mila Underhay'))):
             self.plan = {**PLAN, 'person': 'Mila Underhay', 'about': '', **place}
             self.assertFalse(self.ask(self.bearer(messages=0), 'What is still open with Mila Underhay at Northwind Analytics?')[0])
             self.assertIn('Annual pricing for 25 seats', self.shown())
@@ -168,6 +168,33 @@ class AskForAIs(Base):
         self.assertFalse(self.ask(self.bearer(messages=0), 'What is still open with Mila Underhay?')[0])
         self.assertEqual([kind for kind, _ in self.prompts], ['plan', 'plan', 'answer'])
         self.assertIn('Annual pricing for 25 seats', self.shown())
+
+    def test_what_is_open_comes_before_what_is_finished(self):
+        """Finished to-dos with more of the question's words took all the room, and the open one was never read."""
+        event = self.mail('price', 'Could you send the annual price?', sender='Mila Underhay <mila@client.example>')
+        self.person('Mila Underhay', 'work', 'mila@client.example')
+        for n in range(4):
+            sid = self.store.suggest(f'w:prep-{n}', f'Prepare call {n} with Mila Underhay', 'What is still open with Mila Underhay: ' + 'the client asked about pricing and more. ' * 12, [event], when='now', work=True)['id']
+            with self.db() as db:
+                db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (sid,))
+        self.store.suggest('w:price', 'Send the annual price', 'For 25 seats.', [event], when='now', work=True)
+        self.store.suggest('w:else', 'What is still open with the client', 'Someone else.', [self.mail('else', 'Hello.')], when='now', work=True)
+        with self.db() as db:
+            for n in range(6):
+                db.execute("INSERT INTO promises(account_id,event_id,direction,who,what,check_at,status,created_at,updated_at) VALUES('w',?,'mine','Mila Underhay',?,?,?,?,?)",
+                           (event, f'send what is still open {n}' if n else 'send the annual price', a.now(), 'kept' if n else 'open', a.now(), a.now()))
+        self.plan = {**PLAN, 'person': 'Mila Underhay', 'about': ''}
+        self.assertFalse(self.ask(self.bearer(messages=0), 'What is still open with Mila Underhay?')[0])
+        shown = self.shown()
+        self.assertRegex(shown, r'\[T1\][^\n]*Send the annual price')
+        self.assertRegex(shown, r'\[T2\] To-do, done[^\n]*Prepare call')
+        self.assertRegex(shown, r'\[P1\][^\n]*open[^\n]*send the annual price')
+        self.assertRegex(shown, r'\[P2\][^\n]*marked done')
+        self.assertLessEqual(len(shown), search_ask.PROMPT_CHARS)
+        scored = [(100 + n, {'n': n, 'done': n > 2}) for n in range(9)] + [(5, {'n': 'word', 'done': False})]
+        got = [x['n'] for _, x in ask_seen._open_first(scored, 5, lambda x: x['done'])]
+        self.assertEqual(got, [2, 1, 0, 8, 7])
+        self.assertEqual([x['n'] for _, x in ask_seen._open_first(scored[:1] + scored[-1:], 5, lambda x: x['done'])], [0, 'word'])
 
     def test_a_drafted_message_is_never_told_as_sent(self):
         """Only the send itself says sent: never the to-do's state, or a promise marked done."""
