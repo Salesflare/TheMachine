@@ -15,12 +15,19 @@ function openReconnectLink(){const m=/^#reconnect=([a-f0-9]{12})$/.exec(location
 // Without one to follow: that source's form or first step, by its sign-in or its name in + Add, on any Machine. Nothing
 // starts until its button, and an unknown name does nothing.
 async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([cf]_[0-9a-f]{16}|stopped))?$/.exec(location.hash);if(!m)return;
- if(m[1]==='chatgpt'&&!state.chatgpt_own&&shownCached)return;  // the live status says it, and comes back to this link
+ if(/^chatgpt(_setup)?$/.test(m[1])&&!state.chatgpt_own&&shownCached)return;  // the live status says it, and comes back to this link
  history.replaceState(null,'',location.pathname+location.search);const n=m[1];
  if(n==='chatgpt')return state.chatgpt_own?lazyRun('aisheet',()=>aiSheet('own',{steps:true})):toast(t('This isn’t available on this Machine.'),true);
+ // From their account's setup: a step of it (shell-ai-setup.js), or straight back where that can't be
+ if(n==='chatgpt_setup')return lazyRun('aisheet',()=>state.chatgpt_own?aiSheet('own',{steps:true,setup:1}):asAway());
  if(n==='codex')return lazyRun('aisheet',()=>aiSheet('codex'));
- // Its setup already runs, started in a browser that can't finish it (handOpen): the step it is on, not a new form
- if(!m[2]&&(await connectPost('connect_running').catch(()=>null))?.source===n){connectRun=connectForm=connectSignin=connectGbrain=null;connectCut++;showTab('health','add');await connectAdd(true);await connectAddSettled();if(connectRun)return viewTop($('#connect-add'))}
+ await connectLinkTo(m,n);if(!m[2])connectLinkOn(n)}
+// Its setup already waits on Google's page, opened in a browser that can't finish it (handOpen): then that step takes the new
+// form's place (any other setup stays as it is: its form's Connect starts it anew). Asked once that form shows, so no link ever waits for it, and not when they went on meanwhile
+async function connectLinkOn(n){const cut=connectCut,r=await connectPost('connect_running').catch(()=>null);
+ if(r?.source!==n||!r.session||!r.question?.google||cut!==connectCut||connectRun||[...document.querySelectorAll('#connect-add input')].some(f=>f.type!=='checkbox'&&f.type!=='radio'&&f.value!==f.defaultValue))return;
+ connectForm=connectSignin=connectGbrain=null;connectRun=r;$('#connect-add').dataset.sig='';renderConnectRun();connectPoll()}
+async function connectLinkTo(m,n){
  if(!Object.prototype.hasOwnProperty.call(SIGNIN_COPY,n)){
   if(m[2]||!(await connectPost('connect_sources').catch(()=>null))?.sources?.some(v=>v.name===n))return}
  await connectPick();

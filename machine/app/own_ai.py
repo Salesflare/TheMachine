@@ -7,7 +7,7 @@ import threading
 import i18n
 from machine import openclaw_off
 from machine.config import LOG
-from machine.engine import claude_program, own_ai, own_move
+from machine.engine import claude_program, own_ai
 from machine.owner_error import OwnerError
 
 
@@ -49,6 +49,7 @@ class OwnAiApp:
         threading.Thread(target=self.own_ai_try, args=(provider, key, lock), name='own-ai', daemon=True).start()
 
     def own_ai_try(self, provider, key, lock):
+        from machine.engine import own_move  # here only: it loads the engine's half, which an app with it off never does
         problem = None
         try:
             own_move.choose(getattr(self, 'config_path', None), self.config, provider, key)
