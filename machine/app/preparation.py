@@ -40,12 +40,13 @@ from machine.browser import (
     preparation_steps,
     PREPARING_DOC,
     PREPARING_DRAFT,
-    PREPARING_THINKING,
+    PREPARING_NEEDS,
     at_work,
     preparing_now,
     signin_handoff,
     slack_step,
     task_page,
+    writing_line,
 )
 from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
@@ -1381,6 +1382,11 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         loop = self.__dict__.get('_own_loop')
         return loop.draft_of(job_id) if loop else ('', False)
 
+    def steps_now(self, db, job_id, status, limit=4):
+        """A running to-do's latest steps with what it does now, for its page, its chat and the watch."""
+        steps, loop = preparation_steps(db, job_id, limit), self.__dict__.get('_own_loop')
+        return [*steps, *preparing_now(db, job_id, status, steps[-1]['title'] if steps else '', writing_line(loop.call_of(job_id)) if loop else '')]
+
     def preparation_progress(self, suggestion_id):
         with self.store.connect() as db:
             job = db.execute('SELECT job_id,session_job_id,status,started_at,decision_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
@@ -1394,7 +1400,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             waiting = browser_wait(db, job['job_id'], job['status']) if job else None
             # The run after a doc is the same work going on, also in the seconds before it starts (agent_jobs.shown_sql)
             status = job and ('starting' if job['status'] == 'queued' and str(job['decision_id']).startswith(preparation_state.AFTER) else job['status'])
-            steps = [*preparation_steps(db, job['job_id']), *preparing_now(db, job['job_id'], status)] if status in ('starting', 'running') else []
+            steps = self.steps_now(db, job['job_id'], status) if status in ('starting', 'running') else []
         if not job:
             raise OwnerError('No preparation')
         running = job['status'] in ('starting', 'running')
@@ -1402,7 +1408,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if writes or running and (open_drafts.mine(job['decision_id']) or job['job_id'] in self.change_turns):  # written as they opened it: that is all it does
             steps = [{'title': PREPARING_DRAFT, 'at': None}]
         elif running and job['job_id'] in self.one_turn_shown and steps:  # its start is ready and the turn is thinking (one_turn.py)
-            steps[-1] = {'title': PREPARING_THINKING, 'at': None}
+            steps[-1] = {'title': PREPARING_NEEDS, 'at': None}
         return {'status': status, 'started_at': began,
                 'steps': at_work(steps) if feature_flags.on(self.config, 'robot_at_work') else steps,
                 **({'draft': draft} if draft else {}),  # while it is written (live_draft)

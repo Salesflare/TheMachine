@@ -149,7 +149,7 @@ class Steps(unittest.TestCase):
         return [s['title'] for s in self.app.preparation_progress(self.sid)['steps']]
 
     def test_the_to_do_shows_plain_lines_and_never_the_models_title(self):
-        self.assertEqual(self.titles(), ['Thinking'])  # no step yet: the model has it
+        self.assertEqual(self.titles(), ['Working out what’s needed'])  # no step yet: the model has it
         self.calls(('exec', {'command': LEASE + ' claim job-1'}))
         self.assertEqual(self.titles(), [])  # plumbing only: still nothing
         self.calls(signals('events', event_ids=[1]),
@@ -165,7 +165,7 @@ class Steps(unittest.TestCase):
         ended = lambda seconds: (now - dt.timedelta(seconds=seconds)).isoformat()
         self.calls(('web_search', {}))
         self.assertEqual(self.titles(), ['Searching the web'])  # under way
-        for ago, titles in ((0, ['Searching the web']), (30, ['Searching the web', 'Thinking'])):  # the next step often follows at once
+        for ago, titles in ((0, ['Searching the web']), (30, ['Searching the web', 'Going through the search results'])):  # the next step often follows at once
             with self.store.connect() as db:
                 db.execute('UPDATE preparation_calls SET finished_at=?', (ended(ago),))
             self.assertEqual(self.titles(), titles)
@@ -173,6 +173,33 @@ class Steps(unittest.TestCase):
             db.execute('DELETE FROM preparation_calls')
             db.execute("UPDATE preparations SET status='starting'")
         self.assertEqual(self.titles(), ['Reading the messages'])
+
+    def test_what_it_thinks_about_follows_from_its_last_step_only(self):
+        ended = (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(seconds=30)).isoformat()
+        for call, error, line in ((signals('events', event_ids=[1]), None, 'Going through the messages'), (('read', {'path': '/tmp/job/notes.txt'}), None, 'Going through the file'),
+                                  (signals('remember_fact'), None, 'Working out the next step'), (('web_search', {}), 'timed out', 'Working out the next step'),
+                                  (('exec', {'command': 'make report'}), None, 'Thinking')):  # a command says nothing of what it gave
+            with self.subTest(call):
+                with self.store.connect() as db:
+                    db.execute('DELETE FROM preparation_calls')
+                self.calls(call)
+                with self.store.connect() as db:
+                    db.execute('UPDATE preparation_calls SET finished_at=?,error=?', (ended, error))
+                self.assertEqual(self.titles()[-1], line)
+
+    def test_the_line_comes_while_the_call_is_still_being_written(self):
+        from machine.engine import writing
+        heard = writing.Writing()
+        self.app._own_loop = type('Loop', (), {'draft_of': lambda _, job: ('', False), 'call_of': lambda _, job: heard.call()})()
+        for text, line in (('{"act', 'Working out what’s needed'), ('ion":"prep', 'Working out what’s needed'), ('are","args":{"body":"Checking the calendar', 'Writing up the result'),
+                           ('","next_actions":[{"kind":"doc_write","title":"Not', 'Writing the doc…'), ('es"},{"kind":"email"', 'Writing the draft')):
+            heard.hear({'text': text})
+            self.assertEqual(self.titles(), [line], text)
+        heard.hear({'text': '}]}}'})
+        self.assertEqual(self.titles(), ['Working out what’s needed'])  # whole: from here its own record says it
+        heard.hear({'new': True})
+        heard.hear({'text': '{"action":"remember_fact","args":{"fact":"Robin'})
+        self.assertEqual(self.titles(), ['Noting something to remember'])
 
     def test_a_line_that_repeats_shows_once(self):
         self.calls(('browser', {'action': 'open', 'targetUrl': 'https://example.com/'}),
