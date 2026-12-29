@@ -61,7 +61,7 @@ Se excluyen los correos de Spam o de la Papelera, y los correos cuyo remitente n
 
 Si un correo solo indica las condiciones, como «12 meses, con dos meses de preaviso», se calculan la fecha de finalización y el último día para cancelar, y se indican en la línea. En los seguros y otros contratos que se renuevan automáticamente, las fechas pasan al siguiente periodo.
 
-Abre una suscripción y pulsa **Mantener** o **Cancelar**. Es una sola decisión, también para la tarea de la rutina: si la mantienes aquí, no te preguntará allí, salvo que cambie el precio. **Cancelar** te lleva a la página para cancelarla o crea un borrador para pedir la cancelación. No se envía hasta que lo envíes tú.
+Abre una suscripción y pulsa **Mantener** o **Dar de baja**. Es una sola decisión, también para la tarea de la rutina: si la mantienes aquí, no te preguntará allí, salvo que cambie el precio. **Dar de baja** te lleva a la página para cancelarla o crea un borrador para pedir la cancelación. No se envía hasta que lo envíes tú.
 
 Si tienes una o varias empresas, la lista se divide según quién paga: cada empresa y **Personal**. Se usa el nombre que aparece en la factura o, si no aparece, el buzón al que llegó. Abre una línea y selecciona otra opción en **Pagado por** para cambiarla. A partir de entonces, ese proveedor se queda en esa opción.
 

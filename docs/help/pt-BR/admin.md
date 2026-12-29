@@ -61,7 +61,7 @@ E-mails na pasta Spam ou Lixeira, e e-mails cujo remetente não pode ser da empr
 
 Quando um e-mail informa apenas as condições, como “12 meses, aviso prévio de dois meses”, a data de término e o último dia para cancelar são calculados, e isso aparece na linha. Para seguros e outros contratos com renovação automática, as datas avançam para o período seguinte.
 
-Abra uma assinatura e toque em **Manter** ou **Cancelar**. Essa é uma única decisão, junto com a tarefa da rotina: o que você mantém aqui não será perguntado lá, até que o preço mude. **Cancelar** leva à página de cancelamento da empresa ou cria um rascunho pedindo o cancelamento, que só é enviado se você enviar.
+Abra uma assinatura e toque em **Manter** ou **Encerrar**. Essa é uma única decisão, junto com a tarefa da rotina: o que você mantém aqui não será perguntado lá, até que o preço mude. **Encerrar** leva à página de cancelamento da empresa ou cria um rascunho pedindo o cancelamento, que só é enviado se você enviar.
 
 Se você tem uma ou mais empresas, a lista é separada por quem paga: cada empresa e **Pessoal**. A identificação é feita pelo nome na nota fiscal ou, se não houver, pela caixa de e-mail que recebeu a mensagem. Abra uma linha e escolha outra opção em **Pago por** para movê-la. A partir daí, esse fornecedor permanece nessa opção.
 

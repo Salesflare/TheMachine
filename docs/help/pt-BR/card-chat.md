@@ -11,7 +11,7 @@ translated: affe3155af9829b0
 
 Toque em **Chat** na tarefa ou selecione-a na lista da barra lateral. Toque ou clique no título para editá-lo.
 
-Uma tarefa com opções para cada item, como **Manter** ou **Cancelar** para cada assinatura, também mostra essas opções no chat.
+Uma tarefa com opções para cada item, como **Manter** ou **Encerrar** para cada assinatura, também mostra essas opções no chat.
 
 ## E-mails no chat
 

@@ -125,7 +125,7 @@ También se cuentan las amistades que no están en tu Graph, y se muestran algun
 
 **Suscripciones y pruebas** revisa una vez al mes tus recibos, facturas y avisos de renovación, y reúne tus suscripciones en una tarea: cuánto cuesta cada una, cuándo se cobra de nuevo y si termina una prueba o sube el precio. Solo incluye las que puede identificar con seguridad. Si no encuentra ninguna, no crea una tarea. Si tienes [Papeleo](admin.md) activado, también las incluye en su lista.
 
-Elige **Mantener** o **Cancelar** para cada una. No volverá a preguntarte por las que conserves, a menos que cambie su precio. **Cancelar** te lleva a la página para cancelarla o crea un borrador para pedir la cancelación, que solo se envía cuando tú lo haces. Entre ejecuciones, comprueba cada día si una prueba o renovación se cobrará en los próximos 7 días y crea una tarea si es así.
+Elige **Mantener** o **Dar de baja** para cada una. No volverá a preguntarte por las que conserves, a menos que cambie su precio. **Dar de baja** te lleva a la página para cancelarla o crea un borrador para pedir la cancelación, que solo se envía cuando tú lo haces. Entre ejecuciones, comprueba cada día si una prueba o renovación se cobrará en los próximos 7 días y crea una tarea si es así.
 
 Para que la cancelación se haga en la web del servicio, por ejemplo, para cambiar a un plan gratuito, pídelo en el chat de la tarea. Al pedirlo, das tu visto bueno: The Machine lo hace en su navegador y te pide confirmación para cualquier cosa que vaya más allá de lo que has solicitado (consulta [Hazlo](do-it.md)).
 

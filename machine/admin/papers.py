@@ -24,7 +24,7 @@ import re
 
 from machine import kinds, todo_areas
 from machine.admin import carriers
-from machine.admin.checks import Text, bare, flat, plain, tells
+from machine.admin.checks import Text, bare, flat, largest, plain, tells
 from machine.meetings import bookings
 from machine.routines import mail_cleanup, subscriptions
 from machine.search import attachment_passages, passages
@@ -98,6 +98,7 @@ REST_HOURS = 6      # after no answer at all; on the owner's own plan
 PLAN_REST_HOURS = 1 / 6
 FILE_WAIT = 24      # hours a mail waits for its file to be read (machine/search/attachment_passages.py)
 HEAD, MORE, FILE = 3000, 700, 2600  # characters of a mail's start, of its later lines with an amount or number, of its files
+NAMED = ('named', 'product', 'through', 'once', 'country', 'tied')  # what names.py found out about a paper
 PAPERS = 4          # papers in one mail at most
 ITEMS = 12
 MAIL_KINDS = tuple(k for service in ('gmail', 'outlook', 'imap') for k in kinds.of(family=kinds.MAIL, service=service))
@@ -257,6 +258,22 @@ def mark(db, prefix, ids):
     db.executemany("INSERT OR IGNORE INTO admin_state(name,value) VALUES(?,'')", [(f'{prefix}:{i}',) for i in ids])
 
 
+def unname(db, ids):
+    """In a write transaction: what names.py answered about these papers is asked again: it was asked about a line that mixed two."""
+    for r in db.execute('SELECT id,event_id,said FROM admin_papers WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)).fetchall():
+        p = json.loads(r['said'])
+        if p.get('product') and p.get('tied'):
+            own = {hashed(db, 's', x) for x in (p.get('site'), supplier_key(p.get('supplier') or '')) if x}
+            if (ref := hashed(db, 's', supplier_key(p['product']))) not in own:
+                db.execute('DELETE FROM admin_refs WHERE ref_key=? AND paper_id=?', (ref, r['id']))
+        note(db, [r['id']], dict.fromkeys(NAMED))
+
+
+def again(db, event, stamp):
+    """In a write transaction: a mail that was read goes back to the reader."""
+    db.execute('UPDATE admin_queue SET done_at=NULL,since=?,tries=0,sure=max(sure,1),copy_of=NULL WHERE event_id=?', (stamp, event))
+
+
 def words(db, paper, text):
     """These words find the paper too."""
     db.executemany('INSERT OR IGNORE INTO admin_refs(ref_key,paper_id) VALUES(?,?)', [(hashed(db, 'w', w), paper) for w in passages.stems(text) if len(w) > 1])
@@ -326,14 +343,20 @@ def _copy_keys(db, r, meta, **sealed):
 
 
 def _files(db, event_id):
-    """The text of a mail's PDF and Office files as kept already, from the start."""
-    out, used = [], 0
-    for r in db.execute('SELECT text FROM doc_passages WHERE event_id=? ORDER BY seq LIMIT 12', (event_id,)):
-        out.append(r['text'])
-        used += len(r['text'])
-        if used >= FILE:
-            break
-    return '\n'.join(out)[:FILE]
+    """The text of a mail's PDF and Office files as kept already: the start, then the lines around the total, which a long file has at its end."""
+    text = '\n'.join(r['text'] for r in db.execute('SELECT text FROM doc_passages WHERE event_id=? ORDER BY seq LIMIT 80', (event_id,)))
+    if len(text) <= FILE:
+        return text
+    rest = [' '.join(x.split())[:160] for x in text[FILE - MORE:].split('\n')[1:]]
+    told = sorted((n for n, x in enumerate(rest) if tells(x)), key=lambda n: (-largest(rest[n]), -n))
+    pick, used = set(), 0
+    for n in told:  # the largest amount first, then the last ones, each with the line before it: what it is called
+        new = {k for k in (n - 1, n) if k >= 0 and rest[k]} - pick
+        if used + sum(len(rest[k]) + 1 for k in new) < MORE:
+            pick |= new
+            used += sum(len(rest[k]) + 1 for k in new)
+    later = '\n'.join(rest[n] for n in sorted(pick))
+    return text[:FILE - len(later) - 1] + '\n' + later if later else text[:FILE]
 
 
 def file_waits(db, event_id, meta):
@@ -631,8 +654,10 @@ def supplier_key(name):
 
 
 def keep(db, m, found):
-    """One mail's papers, in place of any it had. Returns their supplier and parcel hashes, to be worked out."""
-    old = [r[0] for r in db.execute('SELECT id FROM admin_papers WHERE event_id=?', (m['id'],))]
+    """One mail's papers, in place of any it had. Returns their supplier and parcel hashes, to be worked out. What names.py found out stays."""
+    had = db.execute('SELECT id,said FROM admin_papers WHERE event_id=?', (m['id'],)).fetchall()
+    old, called = [r[0] for r in had], {supplier_key(p.get('supplier') or ''): {k: p[k] for k in NAMED if p.get(k)} for p in (json.loads(r[1]) for r in had)}
+    found = [{**p, **called.get(supplier_key(p.get('supplier') or ''), {})} for p in found]
     touched = set()
     for paper in old:
         touched |= {r[0] for r in db.execute("SELECT ref_key FROM admin_refs WHERE paper_id=? AND ref_key GLOB '[st]:*'", (paper,))}
@@ -676,6 +701,7 @@ def reword(db, sealer):
 
 
 def answered(db, mails, found, stamp):
+    from machine.admin import late_files  # it reads this module
     """The model's reading kept; None (a reply that can't be read): each mail waits for another try, up to TRIES. Returns how many papers.
     What they touch is worked out next (rows.settle)."""
     kept = 0
@@ -685,8 +711,9 @@ def answered(db, mails, found, stamp):
             continue
         if not db.execute('SELECT 1 FROM events WHERE id=? AND deleted=0', (m['id'],)).fetchone():
             continue  # it went while the model read it
-        for ref in keep(db, m, found[m['id']]):
-            state(db, 'again:' + ref, '1')
-        kept += len(found[m['id']])
+        if late_files.better(db, m, found[m['id']]):
+            for ref in keep(db, m, found[m['id']]):
+                state(db, 'again:' + ref, '1')
+            kept += len(found[m['id']])
         db.execute('UPDATE admin_queue SET done_at=? WHERE event_id=?', (stamp, m['id']))
     return kept

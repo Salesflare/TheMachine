@@ -34,7 +34,7 @@ def _day(value):
 def _view(row_id, row):
     """What the page shows of a row: what its messages say, and which message says it."""
     keep = ('supplier', 'number', 'bought_on', 'bought_by', 'items', 'parcels', 'total', 'currency', 'paid', 'refunds', 'canceled', 'return', 'warranty',
-            'side', 'side_by', 'papers', 'unconfirmed', 'only_parcel', 'set', 'files', 'serial', 'senders', 'numbers', 'waiting')
+            'side', 'side_by', 'papers', 'unconfirmed', 'odd', 'only_parcel', 'set', 'files', 'serial', 'senders', 'numbers', 'waiting')
     return {'id': row_id, **{k: row[k] for k in keep if row.get(k)}, **({'loose': True} if own.loose(row) else {})}
 
 

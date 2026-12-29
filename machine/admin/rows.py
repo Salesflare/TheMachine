@@ -8,6 +8,8 @@ Which papers are one purchase (buys):
   when exactly one purchase fits. A shipping notice without a number joins the one purchase of that supplier it can be about.
 - never two papers of one shop with different order numbers. When unsure they stay apart: two rows are easier to put right than one
   that mixes two purchases;
+- a sender's site says who wrote it, never who sold it: the invoices of two suppliers that one portal sends are never one line, nor
+  are those made out to two companies (alike.py);
 - of different senders (a marketplace, its seller, a payment service, a parcel company): what same.py found to be one order.
 
 What a row says: amounts in their own currency, never added up over currencies; paid only with a receipt, never "unpaid"
@@ -22,7 +24,7 @@ import json
 from decimal import Decimal
 
 from machine import todo_areas
-from machine.admin import carriers, lines, papers as admin_papers, payers, same
+from machine.admin import alike, carriers, lines, papers as admin_papers, payers, same
 from machine.admin.checks import SHARED, bare, flat, months_on, plain, sums_meet
 
 SAME_DAYS = 14       # an order, its invoice and its receipt without a number: this close
@@ -31,6 +33,7 @@ SHIP_DAYS = 45       # a shipping notice without a number: this long after its o
 REFUND_DAYS = 180    # a refund without a number
 TOUCHED = 40         # suppliers and parcels worked out in one round
 CLOSE = 4000         # papers worked out together at most, the newest
+PAIR_DAYS = 5        # an invoice and its receipt: this close
 FINAL_DAYS = 45      # a contract's last bill comes this long after its end at most
 CHARGES = 160        # payments a contract's row keeps: three years of weekly ones
 PUBLISH = 200        # rows one write puts down
@@ -76,6 +79,9 @@ def _tied(db, refs):
     out = [{**json.loads(r['said']), 'id': r['id'], 'event': r['event_id'], 'account': r['account_id'], 'at': r['occurred_at'],
             'suppliers': {x for x in found[r['id']] if x[0] == 's'}} for r in
            db.execute('SELECT id,event_id,account_id,occurred_at,said FROM admin_papers WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(found)),))]
+    for p in out:  # without the site that isn't this supplier's own
+        other = p.get('supplier') and p.get('site') and not alike.own_site(p['site'], p['supplier'])
+        p['who'] = p['suppliers'] - {admin_papers.hashed(db, 's', p['site'])} if other else p['suppliers']
     return sorted(out, key=lambda p: (p['at'], p['id']))
 
 
@@ -83,8 +89,11 @@ def _tied(db, refs):
 
 class _Group:
     def __init__(self, p):
-        self.papers = [p]
-        self.suppliers = set(p['suppliers'])
+        self.papers, self.sum, self.sum_of = [p], [], 0  # paid(), and of how many papers
+        self.suppliers, self.who = set(p['suppliers']), set(p['who'])
+        self.names = {p['supplier']} if p.get('supplier') else set()
+        self.payers = {p['billed']} if p.get('company') and not alike.same_name(p['billed'], p.get('supplier')) else set()
+        self.own = not p.get('supplier') or alike.own_site(p.get('site'), p['supplier'])
         self.numbers = {k: {bare(p[k])} if p.get(k) else set() for k in ('order', 'invoice', 'contract', 'customer', 'meter')}
         self.tracks = {bare(i['number']) for i in p.get('parcels', ()) if i.get('number')}
         self.roles = {p['role']}
@@ -94,12 +103,18 @@ class _Group:
         self.plan = plain(p.get('plan')).casefold()
         self.utility = p.get('utility') or ''
         self.product = admin_papers.supplier_key(p.get('product') or '')
+        self.domains = alike.domains(p)
         self.shop = p.get('by') == 'shop'
         self.markets, self.proven, self.several = set(), set(), False  # one order of several senders (same.py)
 
     def take(self, other):
         self.papers += other.papers
         self.suppliers |= other.suppliers
+        self.who |= other.who
+        self.names |= other.names
+        self.domains |= other.domains
+        self.payers |= other.payers
+        self.own = self.own or other.own
         for k, v in other.numbers.items():
             self.numbers[k] |= v
         self.tracks |= other.tracks
@@ -112,6 +127,23 @@ class _Group:
         self.proven |= other.proven
         self.several |= other.several
 
+    def said(self):
+        """What it is about, as alike.py takes it."""
+        return {**{k: _last(self.papers, k) for k in ('supplier', 'plan', 'product')}, 'items': [i for p in self.papers for i in p.get('items', ())]}
+
+    def paid(self):
+        """[(day, currency, amount)] of its payments, an invoice and its receipt once."""
+        if self.sum_of == len(self.papers):
+            return self.sum
+        out = []
+        for p in sorted(self.papers, key=lambda p: p.get('date') or p['at'][:10]):
+            if p.get('total') and p['role'] in ('receipt', 'invoice', 'order') and not p.get('settlement'):
+                one = (_day(p.get('date') or p['at']), p['currency'], p['total'])
+                if not any(sums_meet({x[1:]}, {one[1:]}) and (one[0] - x[0]).days <= PAIR_DAYS for x in out):
+                    out.append(one)
+        self.sum, self.sum_of = out, len(self.papers)
+        return out
+
     def two(self, other):
         """One shop's two orders, by the numbers it gave them."""
         ours, theirs = ({(p['site'], bare(p['order'])) for p in g.papers if p.get('order') and p.get('site') and p['site'] not in admin_papers.SHARED_SITES} for g in (self, other))
@@ -119,7 +151,14 @@ class _Group:
         return any(not {n for x, n in ours if x == s} & {n for x, n in theirs if x == s} for s in shops)
 
     def related(self, other):
-        return bool(self.suppliers & other.suppliers) or not self.suppliers or not other.suppliers
+        return not self.suppliers or not other.suppliers or self.one_shop(other)
+
+    def one_shop(self, other):
+        """The same supplier, or the site of one of them, which names the seller on a marketplace of its own."""
+        return self.one_supplier(other) or bool(self.suppliers & other.suppliers) and (self.own or other.own)
+
+    def one_supplier(self, other):
+        return bool(self.who & other.who) or bool(self.suppliers & other.suppliers and self.names and other.names and alike.one_of(self.names, other.names))
 
     def clash(self, other):
         """Two purchases for sure: each has an order number, and none is the same; or two invoices and no order they share."""
@@ -163,7 +202,7 @@ def _without_number(g, others):
     """The one purchase a paper without an order number belongs to, or None."""
     if g.numbers['order']:
         return None
-    near = [h for h in others if h.suppliers & g.suppliers and not (h.numbers['invoice'] and g.numbers['invoice'])]
+    near = [h for h in others if h.one_shop(g) and not (h.numbers['invoice'] and g.numbers['invoice'])]
     back = g.roles <= {'refund', 'return', 'canceled'}
     if g.sums:
         # the shop wrote about one order twice, once without its number
@@ -231,13 +270,21 @@ def _along(groups, along):
     return groups
 
 
+def _one_deal(g, h):
+    """One supplier and one payer, whatever it is for."""
+    return h.one_supplier(g) and alike.one_of(g.payers, h.payers) and not (g.utility and h.utility and g.utility != h.utility)
+
+
+def _numbers_differ(g, h):
+    return any(g.numbers[k] and h.numbers[k] and not g.numbers[k] & h.numbers[k] for k in ('contract', 'customer', 'meter'))
+
+
 def _fits(g, h):
     """Whether two papers can be about one contract: nothing they say goes against it."""
-    if not h.suppliers & g.suppliers or g.utility and h.utility and g.utility != h.utility:
+    if not _one_deal(g, h) or g.product and h.product and g.product != h.product or _numbers_differ(g, h):
         return False
-    if g.product and h.product and g.product != h.product:
-        return False
-    if any(g.numbers[k] and h.numbers[k] and not g.numbers[k] & h.numbers[k] for k in ('contract', 'customer', 'meter')):
+    one, other = g.domains, h.domains
+    if one and other and not one & other:
         return False
     a, b = (_plan_words(x) for x in (g, h))
     return not (a and b and not a <= b and not b <= a)
@@ -264,7 +311,88 @@ def _group_contracts(papers, apart, along):
             out.append(g)
         else:
             into.take(g)
-    return _along(out + [_Group(p) for p in papers if p['event'] in apart], along)
+    return _along(_monthly(_chained(out)) + [_Group(p) for p in papers if p['event'] in apart], along)
+
+
+def _length(g):
+    """What one payment covers, as a message says it or by the day it names for the next; None when nothing does."""
+    if said := _last(g.papers, 'period'):
+        return said
+    p = next((p for p in reversed(g.papers) if p.get('next')), None)
+    days = p and (_day(p['next']) - _day(p.get('date') or p['at'])).days
+    return _step(days) if days else None
+
+
+def _step(days):
+    return next((name for name, low, high in GAPS if low <= days <= high), None)
+
+
+def _regular(days, length=None):
+    """Whether these days are one period apart each time, of this length when one is known."""
+    gaps = {_step((b - a).days) for a, b in zip(days, days[1:])}
+    return len(gaps) == 1 and None not in gaps and length in (None, *gaps)
+
+
+def _chained(groups):
+    """One subscription whose payments ended up on two lines, a month's receipt that words the plan another way: the same price, a name
+    that can be the same, and payments that go on where the other's stopped. Two paid side by side stay two."""
+    out = []
+    for g in sorted(groups, key=lambda g: -len(g.paid())):
+        mine, fit = g.paid(), []
+        for h in out if mine else ():
+            if not _one_deal(g, h) or not (theirs := h.paid()) or _numbers_differ(g, h) or not sums_meet({x[1:] for x in mine}, {x[1:] for x in theirs}) or not alike.same_thing(g.said(), h.said()):
+                continue
+            lengths = {_length(g), _length(h)} - {None}
+            away = {_step(min(abs((x[0] - y[0]).days) for y in theirs)) for x in mine}  # each one period from the nearest of the other
+            if len(away) == 1 and None not in away and lengths <= away and (lengths or len(theirs) > 1):
+                fit.append(h)
+        if into := _only(fit):
+            into.take(g)
+        else:
+            out.append(g)
+    return out
+
+
+def _monthly(groups):
+    """One account whose bill is another amount each time and that gives every bill a number or a name of its own: payments of one supplier,
+    each on a line by itself, that come at one pace, are one line. Three that can be the same thing, or four of any name."""
+    out, loose = [], []
+    for g in groups:
+        (loose if len(g.paid()) == 1 and not g.domains else out).append(g)
+    loose.sort(key=lambda g: g.paid()[0])
+    while loose:
+        first, rest, line = loose[0], [], [loose[0]]
+        for g in loose[1:]:
+            fits = _one_deal(first, g) and sums_meet({(line[-1].paid()[0][1], 0)}, {(g.paid()[0][1], 0)}) and _regular([x.paid()[0][0] for x in (*line, g)], _length(g) or _length(first))
+            (line if fits else rest).append(g)
+        if len(line) > STEADY or len(line) == STEADY and all(alike.same_thing(first.said(), g.said()) for g in line):
+            for g in line[1:]:
+                first.take(g)
+            out.append(first)
+            loose = rest
+        else:
+            out.append(first)
+            loose = loose[1:]
+    return out
+
+
+def _odd(groups):
+    """(the groups, the papers taken from them): a payment far above what its line usually costs isn't counted there without a question."""
+    out, apart = [], []
+    for g in groups:
+        paid = [p for p in g.papers if p.get('total') and p['role'] in ('receipt', 'invoice', 'order') and not p.get('settlement')]
+        far = set()
+        for p in paid:
+            others = [Decimal(x[2]) for x in g.paid() if x[1] == p['currency']]
+            if Decimal(p['total']) in others:
+                others.remove(Decimal(p['total']))
+            if alike.odd(Decimal(p['total']), others):
+                far.add(p['id'])
+        if far:
+            apart += [{**p, 'odd': 1} for p in g.papers if p['id'] in far]
+            g.papers = [p for p in g.papers if p['id'] not in far]
+        out.append(g)
+    return out, apart
 
 
 # ------------------------------------------------------------------------------------------------- what a row says
@@ -517,8 +645,10 @@ def _buy(db, g, area, shops, clear, called, wrote):
            'refunds': _refunds(papers),
            'canceled': any(p['role'] == 'canceled' for p in papers), 'return': _until(terms, 'return', 'return_days', bought, delivered),
            'warranty': _until(terms, 'warranty', 'warranty_months', bought, delivered), **_side(papers, area), 'papers': _evidence(papers),
-           'unconfirmed': _new_sender(g, wrote), 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
-    if row['unconfirmed']:
+           'unconfirmed': _new_sender(g, wrote), 'odd': any(p.get('odd') for p in papers), 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
+    if row['odd']:
+        row['unconfirmed'] = True
+    elif row['unconfirmed']:
         row.update(named=any(p.get('named') for p in papers), of=[p['id'] for p in papers])
     if not back and not row['refunds'] and not row['canceled'] and not row['only_parcel']:
         _went_back(parts)
@@ -576,7 +706,7 @@ def _contract(db, g, area, shops, clear, today):
     for p in papers:
         if p.get('total') and p['role'] in ('receipt', 'invoice', 'order') and not p.get('settlement'):
             on = p.get('date') or p['at'][:10]
-            key = next((k for k, c in charges.items() if c['total'] == p['total'] and c['currency'] == p['currency'] and abs((_day(c['on']) - _day(on)).days) <= 5
+            key = next((k for k, c in charges.items() if c['total'] == p['total'] and c['currency'] == p['currency'] and abs((_day(c['on']) - _day(on)).days) <= PAIR_DAYS
                         and one(c, p)), p['id'])
             charges[key] = {'on': on, 'total': p['total'], 'currency': p['currency'], 'event': p['event'], 'role': p['role'], 'site': p.get('site'), 'number': p.get('invoice') or charges.get(key, {}).get('number'),
                             'paid': proves(p) or charges.get(key, {}).get('paid', False)}
@@ -597,7 +727,7 @@ def _contract(db, g, area, shops, clear, today):
     last = charges[-1] if charges else {}
     measured = next((p for p in reversed(papers) if p.get('usage')), None)
     row = {'supplier': _last(papers, 'supplier') or '', 'product': _last(papers, 'product'), 'through': _last(papers, 'through'), 'named': any(p.get('named') for p in papers), 'of': [p['id'] for p in by_day],
-           'plan': _last(papers, 'plan'), 'utility': _last(papers, 'utility'), 'numbers':
+           'plan': _last(papers, 'plan'), 'domain': _only(sorted(g.domains)), 'utility': _last(papers, 'utility'), 'numbers':
            {k: _last(papers, k) for k in ('contract', 'customer') if _last(papers, k)}, 'price': last.get('total') or _last(papers, 'total'),
            'currency': last.get('currency') or _last(papers, 'currency'), 'period': period, 'period_by': how, 'next': None if over else following, 'charges': charges[-CHARGES:], 'more': len(charges) > CHARGES,
            **until, 'trial': bool(ending.get('trial')) and until['ends'] == ending['ends'], 'canceled': papers[-1]['role'] == 'canceled', 'quiet': over,
@@ -857,8 +987,8 @@ def _worked_out(db, refs, areas, today):
         parts.setdefault(areas.get(p['account'], p['account']), []).append(p)
     for area, papers in sorted(parts.items()):  # Personal and a company's, or two companies', never meet
         shops, clear, wrote = _shops(papers), _clear(papers), _wrote(papers)
-        once = []
-        for g in _group_contracts([p for p in papers if p['about'] not in ('purchase', 'document')], apart, along):
+        groups, once = _odd(_group_contracts([p for p in papers if p['about'] not in ('purchase', 'document')], apart, along))
+        for g in groups:
             row_id, kind, row = _contract(db, g, area, shops, clear, today)
             events = {p['event'] for p in g.papers}
             if _repeats(g.papers, row) or any(c['what_kind'] == 'set' and c['event_id'] in events and OF_CONTRACT & c['said'].keys() for c in said):

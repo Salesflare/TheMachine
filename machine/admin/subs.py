@@ -15,7 +15,7 @@ import hashlib
 import json
 from decimal import Decimal
 
-from machine.admin import papers, payers, rates, rows
+from machine.admin import late_files, papers, payers, rates, rows
 from machine.admin.checks import SHARED, plain
 from machine.routines import subscriptions
 from machine.store import first_pass
@@ -204,12 +204,15 @@ def section(db, today, limit, accounts=(), owner=''):
         for r in lines:
             view = _view(r, chosen(db, r))
             out.append({**view, 'payer': group, 'every': r['row'].get('charges', ()), **({'varies': True} if payers.varies(r['row']) else {}), **({'look': True} if _look(view, today) else {})})
-    names = {}
+    late = late_files.waiting(db)
+    names, domain = {}, {r['id']: r['row'].get('domain') for lines in held.values() for r in lines}
     for r in out:
+        if not r.get('price') and any(p['event'] in late for p in r['papers']):
+            r['waits'] = True  # its file is still to be read
         names.setdefault((r['payer'], r['name'].casefold()), []).append(r)
     for same in names.values():
         for r in same if len(same) > 1 else ():  # two plans of one product: their names tell them apart
-            r['name'] = r['plan'] if plain(r['name']).casefold() in plain(r.get('plan') or '').casefold() else f"{r['name']} {r.get('plan') or ''}".strip()
+            r['name'] = domain[r['id']] or (r['plan'] if plain(r['name']).casefold() in plain(r.get('plan') or '').casefold() else f"{r['name']} {r.get('plan') or ''}".strip())
     out.sort(key=lambda r: (not r.get('look'), _when(r, today), r['name'].casefold()))
     groups = []
     for area, name in [*who.all, *((g, '') for g in held if g not in who.ids)]:
