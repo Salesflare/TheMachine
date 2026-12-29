@@ -3734,7 +3734,7 @@
  },
  "It stops syncing, and its copy of your chats goes. Messages your Machine already read stay.": "它会停止同步，并删除其聊天记录副本。你的Machine已读取的消息会保留。",
  "It stops syncing, and its notes go from your Machine. Your vault stays as it is.": "它会停止同步，并从你的Machine中删除笔记。你的仓库保持不变。",
- "It stops syncing, its Google Docs too. What it already brought in stays.": "它也会停止同步Google文档。已导入的内容会保留。",
+ "It stops syncing, its Google Docs too. What it already brought in stays.": "它会停止同步，Google文档也会停止同步。已导入的内容会保留。",
  "It stops syncing. What it already brought in stays.": "它会停止同步。已导入的内容会保留。",
  "It syncs again within a minute after.": "之后一分钟内会再次同步。",
  "It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.": "之后，它会像以前一样使用你的套餐，也会用于它自动完成的审阅、简报和草稿。",
