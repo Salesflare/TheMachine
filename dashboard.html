@@ -2,19 +2,18 @@
 <title>The Machine · To-dos</title>
 <meta name="theme-color" content="#1b1c1f">
 <script>
-// Mobile, Mac App Store (NO_BUY, desktop/src/dash.rs): no buying ([data-buy]).
+// No buying (NO_BUY, desktop/src/dash.rs; [data-buy]).
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do (?compact=1#card=<id>, todos-compact.js), once in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
-// Setup's ChatGPT step (shell-ai-setup.js): no dashboard under it while it loads.
-if(location.hash=='#connect=chatgpt_setup'){const c=document.documentElement.classList;c.add('setting-up');setTimeout(()=>c.remove('setting-up'),9e3)}
+if(/=chatgpt_setup$/.test(location.hash))document.documentElement.className+=' setting-up'
 // --vv-h, --vv-top (todos-chat-compose.js).
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
-// To-dos, early (statusFirst).
+// statusFirst.
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
-// For older browsers (test_dashboard_compat.py).
+// Older browsers (test_dashboard_compat.py).
 (()=>{const def=(o,k,f)=>{if(o&&!(k in o))Object.defineProperty(o,k,{value:f,writable:true,configurable:true})};
 const at=function(i){i=Math.trunc(i)||0;if(i<0)i+=this.length;return i<0||i>=this.length?undefined:this[i]};
 for(const c of [Array,String,Object.getPrototypeOf(Int8Array)])def(c.prototype,'at',at);
@@ -195,7 +194,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 <!--@include dashboard/shell-dialogs.html-->
 <!--@include dashboard/connections-dialogs.html-->
 <!--@include dashboard/shell-load-failed.html-->
-<script>// Inline: recovers when the main script fails.
+<script>// If the main script fails.
 (()=>{const box=document.getElementById('load-failed');let at=0;
 const again=()=>{if(self.appStarted||Date.now()-at<5e3||navigator.onLine===false)return;at=Date.now();location.reload()};
 const fail=()=>{if(self.appStarted||!box.hidden)return;box.hidden=false;addEventListener('online',again);document.addEventListener('visibilitychange',()=>{if(!document.hidden)again()})};
