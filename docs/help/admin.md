@@ -54,9 +54,9 @@ Open something you bought and press **Find the manual**. Your Machine searches t
 
 ## Subscriptions
 
-The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once, under the name people use for it. A line needs proof that it repeats: the email says so, or the payments come at a regular pace. A loose invoice is under **Bills**, a top-up or a data pack for a trip under **All**. Email in Spam or Trash, and email whose sender can't be the company it names, is left out.
+The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once, under the name people use for it. A line needs proof that it repeats: the email says so, or the payments come at a regular pace. A loose invoice is under **Bills**, a top-up or a data pack for a trip under **All**.
 
-Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
+Email in Spam or Trash, and email whose sender can't be the company it names, is left out. Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
 
 When an email gives only the terms, like "12 months, two months' notice", the end and the last day to cancel are worked out, and the line says so. For insurance and other contracts that renew by themselves, the days move on to the next term.
 
