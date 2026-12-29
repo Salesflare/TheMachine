@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 85
+SCHEMA_VERSION = 86
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -107,10 +107,11 @@ MIGRATIONS = {
     83: 'graph_parted: whose identities a Graph build told apart, until what was kept on them went to whom it is about (machine/graph/parted.py), a new table, empty',
     84: 'follow_up_days_off: the public holidays on the holidays calendars the owner follows, dates only (machine/people/follow_ups.py), a new table, empty',
     85: 'fact_said: where else the owner said a fact, ids and times only (machine/store/facts.py), a new table, empty',
+    86: 'archive_prefs and mail_archives: whether the mail of a finished to-do is archived too, and each such move, ids and codes only (machine/store/archive_on_done.py), new tables, empty',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'c0ada0c1c7b1ddfcd1a036eed1a8021438c1c3a82d66a085f5d87f53a5387ec1'
+TABLES_DIGEST = 'bf7c0c04921148fbc7351bf3c4b42b155a96c3a4a86fb54fb121fa2d94609e9b'
 
 
 def tables_digest(names):

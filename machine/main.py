@@ -8,6 +8,7 @@ import threading
 
 from machine.agents import jobs as agent_jobs
 from machine.app.agents import AgentsApp
+from machine.app.archive_on_done import ArchiveOnDoneApp
 from machine.app.ai_access import AiApp
 from machine.app.calendar import CalendarApp
 import chat_model
@@ -217,7 +218,7 @@ APP_MIXINS += (BrowserApp,)
 APP_MIXINS += (NotificationsApp, SettingsActionsApp)
 APP_MIXINS += (RecapSettingsApp,)
 APP_MIXINS += (SearchAskApp, FamilyQuestionsApp)
-APP_MIXINS += (InboxApp,)
+APP_MIXINS += (InboxApp, ArchiveOnDoneApp)
 APP_MIXINS += (MessageReplyApp,)
 APP_MIXINS += (ReviewSavesApp,)
 APP_MIXINS += (CalendarClashesApp, PlanTodosApp)

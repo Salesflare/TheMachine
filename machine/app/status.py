@@ -881,6 +881,10 @@ class StatusApp:
                 result['care_hint'] = try_next.care_view(self.store)
             except (sqlite3.Error, ValueError, TypeError) as error:
                 LOG.warning('care hint error=%s', type(error).__name__); result['care_hint'] = None
+        try:  # Settings, General: archive the email when its last to-do is done (machine/app/archive_on_done.py)
+            result['archive_on_done'], result['archive_stays'] = self.archive_when(), self.archive_stays()
+        except (sqlite3.Error, ValueError, TypeError) as error:
+            LOG.warning('archive on done error=%s', type(error).__name__); result['archive_on_done'] = result['archive_stays'] = None
         try:  # a milestone on done to-dos, celebrated once on To-dos (machine/store/done_milestones.py)
             result['done_milestone'] = self.store.done_milestone((result.get('done_counts') or {}).get('all'))
         except (sqlite3.Error, ValueError, TypeError) as error:

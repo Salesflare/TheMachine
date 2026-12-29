@@ -104,7 +104,7 @@ async function decideAtOnce(id,step,said){const s=cardOf(id),before={status:s.st
  try{saved=await going;landed=!saved?.waiting;if(!landed){if(typeof said==='string')$('#toast').classList.remove('show');back();return saved}}
  catch(err){back();refresh().catch(()=>{});throw err}
  finally{atOnceSaving.delete(id);end(landed)}
- if(typeof said==='function')said(saved);
+ if(typeof said==='function')said(saved);archiveSay(id,saved);
  await refresh();return saved}
 // Do it on a to-do that waits for it (no note being typed for it): it shows as being prepared, with its toast, in the
 // frame after the click (the to-dos only; the rest of the page follows once the Machine has it). Should the Machine not
@@ -122,6 +122,8 @@ async function acceptAtOnce(id,feedback,choice='accept'){const s=cardOf(id),{sta
  catch(err){Object.assign(s,{status,preparation_status});localEdits++;focusKept(render);refresh().catch(()=>{});throw err}
  if(/^(pe|ac|pr|in|sn)/.test(saved?.status))s.status=saved.status;localEdits++;focusKept(render);refresh().catch(()=>{});
  if(saved?.already)toast({done:'Already done. See the to-do.',closed:'Nothing is waiting to try again here.'}[saved.already]||'Already carrying on with it.');else if(saved?.held)toast(holdNote(saved.held))}
+// Whether the email goes too (todos-archive.js), once the Machine says it may
+const archiveSay=(id,r)=>{if(r?.archive)lazyRun('archive',()=>arAsk(id,r.archive))};
 async function saveDecision(id,choice,feedback='',answer=false,prefix=''){
 if(choice==='undo'&&atOnceSaving.has(id)&&!await atOnceSaving.get(id))return;  // the change it undoes never landed: nothing to undo
 if(['complete','reject'].includes(choice)&&atOnceOK(id)){await decideAtOnce(id,{choice,feedback},todoSaid(choice));return}
@@ -138,7 +140,7 @@ localEdits++;focusKept(render);refresh().catch(()=>{});
 // Try again on a to-do that already carried on: say so.
 if(saved?.already){toast({done:'Already done. See the to-do.',closed:'Nothing is waiting to try again here.'}[saved.already]||'Already carrying on with it.');return}
 // A Change stays on the card (its "You asked" note has See in chat ›); the chat never opens by itself.
-if(['complete','reject'].includes(choice))toast(todoSaid(choice,saved?.status),false,id);else toast(answer?'Thanks. I’ll carry on.':saved?.held?holdNote(saved.held):choice==='retry'?'Trying again.':todoSaid(choice));
+if(['complete','reject'].includes(choice)){toast(todoSaid(choice,saved?.status),false,id);archiveSay(id,saved)}else toast(answer?'Thanks. I’ll carry on.':saved?.held?holdNote(saved.held):choice==='retry'?'Trying again.':todoSaid(choice));
 }
 document.addEventListener('click',e=>{for(const m of document.querySelectorAll('.more-actions[open]'))if(!m.contains(e.target)||e.target.closest('.more-menu button:not([data-mm-open],[data-mm-back])'))m.open=false});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-change-pill]');if(!b)return;

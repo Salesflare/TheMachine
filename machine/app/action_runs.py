@@ -627,6 +627,8 @@ class ActionRunsApp:
             except Exception as error:LOG.error('merge effects error=%s',type(error).__name__)
             try:self.thread_snooze_step()
             except Exception as error:LOG.error('thread snooze error=%s',type(error).__name__)
+            try:self.archive_step()  # the mail of a finished to-do, out of the inbox or back (archive_on_done)
+            except Exception as error:LOG.error('mail archive error=%s',type(error).__name__)
 
     def follow_worker(self):
         """Follows up on promises, to-dos and what was sent, one check after the other. What it approves by a rule goes to the outbox, never out from here."""

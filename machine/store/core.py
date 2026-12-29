@@ -47,7 +47,7 @@ from machine.sources.exclusions import calendar_title_excluded, email_subject_ex
 from machine.graph import fill as graph_fill
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
-from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
+from machine.store import ahead_hold, ai_asks, archive_on_done, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
 from machine.store import action_outcomes, browsing_refs, event_counts, kinds_held, list_refs, mail_met, mail_spacing, proposals, row_sides, said_days, schema_version
 from machine.search import recall_index
 from machine.store import runtime_items, todo_context, tool_server_use
@@ -623,6 +623,7 @@ class StoreCore:
             inbox_state.ensure(db)
             inbox_areas.ensure(db)  # the owner's Work or Personal per Inbox conversation (machine/store/inbox_areas.py)
             thread_snoozes.ensure(db)
+            archive_on_done.ensure(db)  # whether a finished to-do's mail is archived too, and each such move
             inbox_state.end_todo_snoozes(db)  # a to-do's snooze no longer snoozes its conversation
             inbox_state.end_todo_chats(db)  # nor does a to-do done move its chat to Done
             inbox_state.end_gone(db)  # a snoozed conversation whose newest message was deleted shows again

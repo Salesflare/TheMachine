@@ -3,7 +3,7 @@ title: Inbox
 area: getting-started
 summary: Read and reply to email and chats, and see who is waiting on whom.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
 ---
@@ -53,6 +53,18 @@ An opened conversation shows what you did with it between its messages, at the t
 A completed to-do stays done unless a new message needs you to act on it again.
 
 If your Gmail connection already has permission to move messages, **Mark done** archives the thread there, and **Snooze** takes it out of Gmail's inbox until it returns. Without that permission, and for Outlook and other email accounts, the change applies only in The Machine.
+
+## Archive the email of a finished to-do
+
+This is tried out on a few Machines first. There, marking the last [to-do](cards.md) of an email conversation done asks: **Done. Archive the email too?** Choose **Archive** to take the conversation out of your Gmail or Outlook inbox. Leave the message or swipe it away and it stays there.
+
+After you archived twice, it offers once to do it every time. Swiped away twice in a row, or ignored five times, it doesn't ask for 30 days. Change it in **Settings**, **General**, **Archive email when I mark it done**: **Ask**, **Always** or **Never**. With **Always**, marking a to-do done on Telegram archives too.
+
+A conversation stays in your inbox while something in it is open: another to-do, also a snoozed one, a promise, a reply that is a draft, scheduled or on its way, or a newer message you haven't read. Your Machine checks that again right before it moves anything. When something came up after **Done and archived.**, it says once that the email stays in your inbox.
+
+**Undo** and **Reopen** bring back both the to-do and the conversation. Email you moved or deleted yourself in the meantime stays where you put it.
+
+It works for Outlook when The Machine may send from it, and for Gmail only when your connection already has permission to move messages. Elsewhere it doesn't ask. **Mark done** on a conversation in the Inbox itself is its own button: it archives in Gmail also with **Never**.
 
 ## Open and reply
 
