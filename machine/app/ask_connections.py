@@ -177,6 +177,10 @@ def _company(works, plan, said):
     is none of the numbered connections, no kind of mailbox or chat account: then nothing is asked about a connection, also when one has that name. Left as one, a question about
     Mila had nothing read (2026-12-29)."""
     where = plan.get('where') or ''
+    before, name_, after = where.casefold().partition((plan.get('person') or '').casefold() or '\n')
+    where = after.strip() or before if name_ else where  # "with Mila at Northwind Analytics": the plan can have the name in it
+    if name_ and not where.strip():  # nothing but the person
+        return True
     listed = any(isinstance(p, int) for p in plan.get('connections') or ())
     return bool(plan.get('person') and where) and _beside(said, plan['person'], where) and (_theirs(works, where) or not listed and not KIND_WORDS.search(where.casefold()))
 

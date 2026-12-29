@@ -425,6 +425,9 @@ from the send itself only (`ai_drafts.outcomes`), never from a to-do or promise 
 its `note` points to the to-do's `draft`. A place that stands right at a person's name ("Mila at Northwind Analytics") is where they work,
 never one of the owner's connections, also when a mailbox has that name (`ask_connections._company`).
 
+Of the to-dos and promises about who or what is asked, the open ones come first, and two places stay for finished ones
+(`ask_seen._open_first`). To-dos never take the room the promises need (`ask_seen.CHARS`, `TODO_CHARS`).
+
 It reads only what this connection may see. `machine/app/ask_seen.py` gives Ask a view of the app (`Seen`) in place of the app, so
 every read goes through it, not only the finished answer:
 

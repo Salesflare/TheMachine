@@ -38,4 +38,14 @@ promised. 2026-12-29, GPT-6 Luna without thinking, as Included AI runs it, on a 
 | Nothing: "found nothing" is right | off | 10 of 10 | 20 of 20 |
 | | on | 10 of 10 | 19 of 20 |
 
-The one after that is not right told of someone else's mail first, then said it doesn't know who they asked about.
+Those were `ask` as fixed first (`3f5cd2975`). On the review Machines it then missed what was open beside finished to-dos with more of the
+question's words. With what is open first, all 420 answers of two rounds over every shape were right. The two new shapes:
+
+| What is there | Messages | Right before | Right after |
+| --- | --- | --- | --- |
+| A new draft beside three finished to-dos | off | 0 of 10 | 40 of 40 |
+| | on | 1 of 10 | 40 of 40 |
+| A snoozed reply and an open promise beside two finished ones | off | 3 of 10 | 20 of 20 |
+| | on | 1 of 10 | 20 of 20 |
+
+In the first table, the one after that is not right told of someone else's mail first, then said it doesn't know who they asked about.

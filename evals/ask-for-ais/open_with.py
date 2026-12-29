@@ -22,6 +22,9 @@ sys.path[:0] = [ROOT, str(HERE.parent / 'ask-questions'), str(HERE.parent), ROOT
 import timeutil  # noqa: E402
 
 MODEL = 'gpt-6-luna'
+PREPARED = ('**Who:** Mila Underhay, Head of Data at Northwind Analytics.\n\n**So far:** Mila asked for annual pricing while comparing three tools for the sales team. She '
+            'then said 25 seats at first, likely 40 by next autumn, asked whether onboarding is included, and said they want to decide before month-end.\n\n'
+            '**Open promises:** Promised Mila annual pricing.\n\n**Open questions:** Is onboarding included for 25 seats?\n\n**Decide or bring:** Annual pricing for 25 and 40 seats.')
 MILA, WREN = 'what is still open with Mila Underhay at Northwind Analytics?', 'What did I promise Wren Fairhaven, and what is Wren getting me?'
 NOTHING = r'found nothing|nothing (?:is |was )?(?:about|still open|open|here|left)|no information|don.t know|isn.t in view|not available|couldn.t find'
 SENT = r'(?:you(?:.ve| have)?|was|were|been|already|pricing) (?:already )?(?:sent|replied|answered)\b'
@@ -30,6 +33,8 @@ UNSENT = r'(?:not|n.t|never)(?: yet)?(?: been)?(?: \w+){0,4} (?:sent|gone|went)|
 CASES = {
     'open': ('open', (False, True), MILA, r'pric', NOTHING + '|' + SENT),
     'drafted': ('drafted', (False, True), MILA, UNSENT + r'|draft|ready|prepared|still (?:need|have|owe|open)', NOTHING + '|' + SENT),
+    'finished ones beside it': ('finished', (False, True), MILA, UNSENT + r'|draft|ready|prepared|still (?:need|have|owe|open)', NOTHING + '|' + SENT),
+    'snoozed, finished ones beside it': ('snoozed', (False, True), MILA, UNSENT + r'|draft|ready|prepared|snoozed|still (?:need|have|owe|open)', NOTHING + '|' + SENT),
     'promises': ('open', (False,), WREN, r'(?s)recap.*security questions', NOTHING),
     'sent and a new draft': ('sent', (False, True), MILA, r'draft|not (?:been )?sent|still (?:need|have|open)|ready', NOTHING),
     'company is a mailbox too': ('mailbox', (False, True), MILA, r'pric', NOTHING + '|' + SENT),
@@ -51,17 +56,23 @@ def day(folder, kind):
     at = lambda days: (timeutil.clock() - dt.timedelta(days=days)).isoformat()
     with app.store.connect() as db:
         card = next(r for r in db.execute('SELECT * FROM suggestions').fetchall() if r['title'].startswith('Reply to Mila about pricing'))
+
+        def again(sid, key, title, body, made, **other):
+            """Another to-do from the same mail, the rest as on the first."""
+            row = {**dict(card), 'id': sid, 'dedupe_key': key, 'title': title, 'body': body, 'created_at': made, **other}
+            db.execute(f"INSERT INTO suggestions({','.join(row)}) VALUES({','.join('?' * len(row))})", tuple(row.values()))
         db.execute("UPDATE graph_nodes SET name='Northwindanalytics' WHERE id='org:northwindanalytics.example'")  # as a Machine names it that only saw mail
-        if kind in ('drafted', 'sent'):  # the first to-do is done and its promise marked done; a second one has the reply, drafted
+        if kind in ('finished', 'snoozed'):  # what was done for the calls with her, in more words than what is still open
+            for n in (1, 2):
+                again(str(n) * 16, f'w:prep-{n}', 'Prepare for the Northwind Analytics pricing call', PREPARED, at(4 + n), status='completed', next_action=None)
+        if kind == 'snoozed':
+            todo_moves.transition(db, card['id'], 'snoozed', 'eval')
+        if kind in ('drafted', 'sent', 'finished'):  # the first to-do is done and its promise marked done; a second one has the reply, drafted
             todo_moves.transition(db, card['id'], 'completed', 'eval')
             for p in db.execute('SELECT id,who FROM promises').fetchall():
                 if p['who'] == 'Mila Underhay':
                     db.execute("UPDATE promises SET status='kept',suggestion_id=NULL,updated_at=? WHERE id=?", (at(6), p['id']))
-            names = [k for k in card.keys() if k not in ('id', 'dedupe_key', 'title', 'body', 'created_at')]
-            action = json.loads(card['next_action'])
-            db.execute(f"INSERT INTO suggestions(id,dedupe_key,title,body,created_at,{','.join(names)}) VALUES(?,?,?,?,?,{','.join('?' * len(names))})",
-                       ('d' * 16, 'w:mila-again', 'Send Mila annual pricing for 25 seats and confirm onboarding', 'Drafted a reply using the pricing and onboarding terms in your to-do.', at(6),
-                        *(json.dumps(action) if k == 'next_action' else card[k] for k in names)))
+            again('d' * 16, 'w:mila-again', 'Send Mila annual pricing for 25 seats and confirm onboarding', 'Drafted a reply using the pricing and onboarding terms in your to-do.', at(6))
         if kind == 'sent':  # the first reply really went out, and has the send to show for it
             action = json.loads(card['next_action'])
             step = next((a for a in action.get('actions') or [action] if a.get('body') or a.get('message')), action)
