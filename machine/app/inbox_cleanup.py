@@ -16,7 +16,6 @@ import i18n
 import model_service
 import next_actions
 from machine import todo_areas, todo_states
-from machine.app.mail_cleanup import CleanupTemplate
 from machine.help import chat as help_chat
 from machine.owner_error import OwnerError
 from machine.routines import core as routines
@@ -35,9 +34,9 @@ ASK_TIMEOUT = 180
 LOOK_EVERY = 3600  # seconds between looks at what the mail accounts' sign-ins allow
 
 
-class InboxCleanupTemplate(CleanupTemplate):
+class InboxCleanupTemplate(routine_templates.Template):
     KEYS = (rules.KEY,)
-    KIND = None  # its to-do is a cleanup one (CleanupTemplate): the same rows, the same place in the lists
+    KIND = 'cleanup'  # the same rows and the same place in the lists as the two it takes over from
     ACTIONS = {
         'inbox_clean': 'inbox_clean_action',
         'inbox_undo': 'inbox_undo_action',
@@ -46,6 +45,11 @@ class InboxCleanupTemplate(CleanupTemplate):
     }
     STEP = 'inbox cleanup'
     START = 'inbox cleanup'
+
+    @property
+    def cleaner(self):
+        """Newsletter and Spam cleanup's template, for its ways of unsubscribing and marking spam (CleanupTemplate)."""
+        return self.app.template('spam')
 
     def start(self):
         self.inbox_move_over()
@@ -74,7 +78,7 @@ class InboxCleanupTemplate(CleanupTemplate):
         if last and last[0] == ids and time.monotonic() - last[1] < LOOK_EVERY:
             return
         self._inbox_looked = (ids, time.monotonic())
-        can = [a['id'] for a in accounts if self.cleanup_can_mark(a)]
+        can = [a['id'] for a in accounts if self.cleaner.cleanup_can_mark(a)]
         with self.store.connect() as db:
             rules.put(db, 'can', can)
             rules.put(db, 'archive', [a['id'] for a in accounts if a['id'] in can and mail_archive.can_move(a)])  # the same sign-in allows both
@@ -152,9 +156,9 @@ class InboxCleanupTemplate(CleanupTemplate):
     def inbox_spam(self, found, since, examples):
         """(the spam rows, whether all of it was read, whether the model failed): senders marked before without a model, the
         rest as Spam cleanup asks."""
-        reply = self.inbox_ask('spam', self.cleanup_spam_prompt(found, since, examples), self.cleanup_spam_ask) if mail_cleanup.for_model(found) else '{"spam":[]}'
+        reply = self.inbox_ask('spam', self.cleaner.cleanup_spam_prompt(found, since, examples), self.cleaner.cleanup_spam_ask) if mail_cleanup.for_model(found) else '{"spam":[]}'
         picks = [] if reply is LATER else mail_cleanup.spam_reply(reply)
-        rows = [{**i, 'fn': 'spam', 'pick': 'go'} for i in self.cleanup_spam_ways(mail_cleanup.picked_spam(found, picks or []))]
+        rows = [{**i, 'fn': 'spam', 'pick': 'go'} for i in self.cleaner.cleanup_spam_ways(mail_cleanup.picked_spam(found, picks or []))]
         return rows, reply is not LATER and picks is not None, picks is None
 
     def inbox_daily_found(self, sw, skip):
@@ -164,7 +168,7 @@ class InboxCleanupTemplate(CleanupTemplate):
             own, stats = mail_cleanup.own_sites(db, self.config), rules.Stats(db, accounts, now)
             news = rules.newsletters(db, accounts, rules.since(db, 'newsletters', now), own, stats) if sw['newsletters'] else []
             can, skip = [a for a in accounts if a in rules.get(db, 'archive', [])], skip | rules.taken(db)
-        out = self.cleanup_ways([i for i in news if i['address'] not in skip])
+        out = self.cleaner.cleanup_ways([i for i in news if i['address'] not in skip])
         skip |= {i['address'] for i in out}
         for fn, find, ask, read in (('rollup', rules.to_sum_up, self.inbox_rollup_prompt, rules.rollup_reply),
                                     ('archive', rules.archivable, self.inbox_archive_prompt, rules.archive_reply)):
@@ -233,28 +237,27 @@ class InboxCleanupTemplate(CleanupTemplate):
         now, later = rules.split([], items, 0)
         accounts = self.cleanup_accounts()  # under Personal; the evidence sits in a personal mailbox when there is one
         home = next((a for a in accounts if self.inbox_area(a) == todo_areas.PERSONAL), None) or accounts[0]
-        title, text, source = rules.title(len(items)), self.inbox_text(now), f'inbox-cleanup:{run["id"]}'
+        title, text, source = rules.title(len(now) + len(later)), self.inbox_text(now), f'inbox-cleanup:{run["id"]}'
         event = self.store.reviewed_event(home['id'], source, 'routine.cleanup', title, text,
                                           {'sender_display': i18n.t(routine_templates.TEMPLATES[rules.KEY]['name']), 'routine': run['routine_id'],
                                            'cleanup': rules.KEY, 'items': now, 'waiting': later})
-        sid = self.store.suggest(source, title, text, [event], when='now', company=None, work=False)['id']
+        sid = self.store.suggest(source, title, text, [event], when='now', company=None, work=False, private_area=todo_areas.PERSONAL)['id']
         with self.store.connect() as db:
             rules.record(db, sid, now, self.routines_stamp(), 0)
-            db.execute('UPDATE suggestions SET area=? WHERE id=?', (todo_areas.PERSONAL, sid))
             rules.put(db, 'todo', sid)
         return len(items)
 
     def inbox_text(self, items):
-        return self.cleanup_body(i18n.t('Keep what you want, then press Clean up. Nothing changes before that.'), items)
+        return self.cleaner.cleanup_body(i18n.t('Keep what you want, then press Clean up. Nothing changes before that.'), items)
 
     def inbox_grow(self, sid, event, meta, items=()):
         """The open to-do with these too, or, without any, with the next ones that waited. False when it was closed meanwhile."""
         have = meta.get('items') or []
         with self.store.connect() as db:
-            left = rules.count_open(db, sid)
+            left, shown = rules.count(db, sid, ('open',)), rules.count(db, sid, ('open', 'yours'))
         now, later = rules.split(meta.get('waiting') or [], list(items), left)
         every = have + now
-        if not self.store.cleanup_grow(sid, event, rules.title(left + len(now) + len(later)), self.inbox_text(every[-mail_cleanup.MAX_ITEMS:]),
+        if not self.store.cleanup_grow(sid, event, rules.title(shown + len(now) + len(later)), self.inbox_text(every[-mail_cleanup.MAX_ITEMS:]),
                                        {**meta, 'items': every, 'waiting': later}):
             return False
         with self.store.connect() as db:
@@ -268,7 +271,7 @@ class InboxCleanupTemplate(CleanupTemplate):
         if found and found[0] == sid and (found[2].get('waiting') or not self.inbox_settled(sid)):
             self.inbox_grow(*found)
             return
-        self.cleanup_finish(sid)
+        self.cleaner.cleanup_finish(sid)
 
     def inbox_settled(self, sid):
         with self.store.connect() as db:
@@ -334,7 +337,7 @@ class InboxCleanupTemplate(CleanupTemplate):
     def inbox_do(self, sid, numbers):
         for n in numbers:
             with self.store.connect() as db:
-                if not rules.begin(db, sid, n, self.routines_stamp()):
+                if not mail_cleanup.begin(db, sid, n, self.routines_stamp()):
                     continue  # taken back before it began
             self.inbox_one(sid, n)
         self.inbox_finish(sid)
@@ -357,7 +360,7 @@ class InboxCleanupTemplate(CleanupTemplate):
     def inbox_work(self, row, item, account):
         if row['kind'] in rules.MOVES:
             return self.inbox_archive(row, item, account)
-        return (self.cleanup_unsubscribe if row['kind'] == 'newsletters' else self.cleanup_mark)(account, item)
+        return (self.cleaner.cleanup_unsubscribe if row['kind'] == 'newsletters' else self.cleaner.cleanup_mark)(account, item)
 
     def inbox_box(self, account):
         return mail_archive.box(next_actions.ThreadSnooze(self.config, credential, gog_read), account['id'])
@@ -400,8 +403,8 @@ class InboxCleanupTemplate(CleanupTemplate):
                     mailbox = self.inbox_box(account)
                     for thread, ids in rules.moved(row).items():
                         mail_archive.restore(mailbox, thread, set(ids))
-                elif account and row['kind'] == 'spam' and self.cleanup_can_mark(account):
-                    self.cleanup_unmark(account, item)
+                elif account and row['kind'] == 'spam' and self.cleaner.cleanup_can_mark(account):
+                    self.cleaner.cleanup_unmark(account, item)
             except Exception as error:  # noqa: BLE001 - tried again (inbox_resume)
                 LOG.warning('inbox cleanup undo kind=%s error=%s', row['kind'], type(error).__name__)
                 continue
@@ -431,8 +434,7 @@ class InboxCleanupTemplate(CleanupTemplate):
                 self.inbox_spawn(lambda s=sid, i=n: self.inbox_do(s, [i]))
             else:
                 with self.store.connect() as db:
-                    db.execute("UPDATE mail_cleanup_items SET how='now' WHERE suggestion_id=? AND item=? AND state='working'", (sid, n))
-                    rules.settle(db, sid, n, 'failed' if row['kind'] == 'spam' else 'unknown', self.routines_stamp())
+                    mail_cleanup.settle(db, sid, n, 'failed' if row['kind'] == 'spam' else 'unknown', self.routines_stamp())
                 self.inbox_finish(sid)
 
     def inbox_pressed(self, row):

@@ -32,7 +32,7 @@ class Stage(unittest.TestCase):
         self.unmarked, self.unmark_fails = [], False
         for name, value in (('cleanup_can_mark', lambda s, account: self.marks), ('cleanup_mark', lambda s, account, item: self.mark(item)),
                             ('cleanup_unmark', lambda s, account, item: self.unmark(item))):
-            p = patch.object(InboxCleanupTemplate, name, value); p.start(); self.addCleanup(p.stop)
+            p = patch.object(mail_tests.a.CleanupTemplate, name, value); p.start(); self.addCleanup(p.stop)
         self.inbox = self.app.template('inbox')
 
     def flag(self, on):
@@ -141,6 +141,24 @@ class OneTodo(Stage):
         self.assertEqual((len(got['items']), got['more'], self.todos()[0]['title']), (4, 0, 'Inbox Cleanup: 4 suggestions'))
         self.assertEqual(self.todos()[0]['status'], 'pending')
 
+    def titled(self):
+        todo = self.todos()[-1]
+        got = self.rows(todo['id'])
+        self.assertEqual(todo['title'], rules.title(len(got['items']) + got['more']))
+        return got
+
+    def test_the_title_is_the_rows_and_what_waits(self):
+        item = lambda n: {'account': 'p', 'event': n, 'message': f'm{n}', 'thread': '', 'mail': 'gmail.message', 'from': f'List {n}', 'address': f'news@l{n}.example',
+                          'title': 'News', 'count': 1, 'fn': 'newsletters', 'pick': 'go', 'why': '', 'how': 'hand' if n == 0 else 'one_click'}
+        self.add('inbox')
+        run = {'id': 'r1', 'routine_id': 'x'}
+        self.inbox.inbox_put(run, [item(n) for n in range(mc.MAX_ITEMS + rules.WAITING + 9)])  # more than is kept
+        got = self.titled()
+        self.assertEqual((len(got['items']), got['more']), (mc.MAX_ITEMS, rules.WAITING))
+        self.inbox.inbox_put(run, [item(900)])
+        self.clean(self.todos()[-1]['id'], **{f'n{i["n"]}': 'keep' for i in got['items']})  # one stays for the owner to finish by hand
+        self.titled()
+
     def test_spam_asks_the_model_at_most_so_often_a_day(self):
         self.marks = True
         self.add('inbox')
@@ -214,7 +232,7 @@ class Undo(Stage):
         with patch.object(InboxCleanupTemplate, 'inbox_spawn', lambda s, work: None):  # the service stopped right after the press
             self.clean(sid, n0='go', n1='go')
         with self.store.connect() as db:
-            rules.begin(db, sid, 0, stamp(1))
+            mc.begin(db, sid, 0, stamp(1))
             db.execute('UPDATE mail_cleanup_items SET updated_at=?', (stamp(1),))
         self.inbox.inbox_resume()
         with self.store.connect() as db:

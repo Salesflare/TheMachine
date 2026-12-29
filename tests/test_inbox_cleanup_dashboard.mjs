@@ -29,10 +29,10 @@ const items=()=>[
  row(11,'archive','Cloudbox','Your weekly storage report','Never opened, 4 this month'),
  row(12,'archive','Teamboard','3 tasks moved to Done','Opened 1 of 14 this month'),
  row(13,'archive','Transit Alerts','Works on line 4 this weekend','Never opened, 6 this month')];
-const todo=()=>({id:'ic1',title:'Inbox Cleanup: 14 suggestions',status:'pending',scope:'personal',created_at:now,event_ids:[1],
+const todo=()=>({id:'ic1',title:'Inbox Cleanup: 26 suggestions',status:'pending',scope:'personal',created_at:now,event_ids:[1],
  body:'Keep what you want, then press Clean up. Nothing changes before that.\n\n- Prize Desk: You have been selected',cleanup:{kind:'inbox',more:12,undo:null,items:items()}});
 const SWITCHES=()=>[{fn:'spam',on:true,can:true,not_in:['owner@office.example'],gmail:true},{fn:'newsletters',on:true,can:true,not_in:[]},{fn:'archive',on:true,can:true,not_in:['owner@office.example']},{fn:'rollup',on:false,can:true,not_in:['owner@office.example']}];
-const routine=()=>({id:'r1',name:'Inbox Cleanup',instructions:'Find the emails I don’t need and put them in one to-do.',state:'on',rule:{unit:'hour',n:1},at:'07:30',template:'inbox',when:'Every hour',switches,runs:[{id:'x',state:'ready',started_at:now,ended_at:now,result:'Found 14 suggestions.'}]});
+const routine=()=>({id:'r1',name:'Inbox Cleanup',instructions:'Find the emails I don’t need and put them in one to-do.',state:'on',rule:{unit:'hour',n:1},at:'07:30',template:'inbox',when:'Every hour',switches,runs:[{id:'x',state:'ready',started_at:now,ended_at:now,result:'Found 26 suggestions.'}]});
 const edited=()=>({id:'r2',name:'Boat newsletters',instructions:'List my newsletters about boats.',state:'on',rule:{unit:'day',n:1},at:'07:30',template:'newsletters',edited:true,move_over:moveOver,runs:[]});
 let card,switches,moveOver;
 const mail=(n,from,title,body)=>({kind:'email',event_id:100+n,from:`${from} <news@list.example>`,to:'owner@example.com',occurred_at:now,title,body});
@@ -55,7 +55,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   if(b.action==='inbox_clean'){const p=b.args.picks,go=card.cleanup.items.filter(i=>p[i.n]==='go');
    card.cleanup={...card.cleanup,more:0,undo:'b1',items:card.cleanup.items.map(i=>p[i.n]==='keep'?{...i,state:'kept'}:i.n===12?{...i,state:'failed',how:'busy'}:{...i,state:'done',how:DONE[i.fn]})};
    res.end(JSON.stringify({batch:'b1',n:go.length,unsubscribes:go.filter(i=>i.fn==='newsletters').length}));return}
-  if(b.action==='inbox_undo'){card=todo();card.cleanup.items=card.cleanup.items.map(i=>i.fn==='newsletters'&&i.pick==='go'?{...i,state:'done',how:'one_click'}:i).filter(i=>i.state==='open');card.title=`Inbox Cleanup: ${card.cleanup.items.length} suggestions`;res.end('{"saved":true}');return}
+  if(b.action==='inbox_undo'){card=todo();card.cleanup.items=card.cleanup.items.map(i=>i.fn==='newsletters'&&i.pick==='go'?{...i,state:'done',how:'one_click'}:i).filter(i=>i.state==='open');card.title=`Inbox Cleanup: ${card.cleanup.items.length+card.cleanup.more} suggestions`;res.end('{"saved":true}');return}
   if(b.action==='inbox_switch'){switches=switches.map(x=>x.fn===b.args.fn?{...x,on:b.args.on}:x);res.end(routines());return}
   if(b.action==='inbox_move'){moveOver=null;res.end(routines());return}}
  res.end('{}')});
@@ -73,6 +73,7 @@ try{
   const at=page.locator('#task-ic1');await at.locator('.ic-row').first().waitFor();
   assert.deepEqual(await at.locator('.ic-group h4').allInnerTexts(),['Mark as spam 2','Unsubscribe 5','Read, sum up, archive 2','Archive 5']);
   assert.equal(await at.getByRole('button',{name:'Do it',exact:true}).count(),0);
+  assert.equal(await at.getByText('Read message').count(),0,'each row opens its own');
   const go=at.locator('[data-ic-go]');
   assert.equal(await text(go),'Clean up 13','one the owner reads comes kept');
   assert.equal(await text(at.locator('.cl-fine').first()),'+12 more after these');

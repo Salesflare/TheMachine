@@ -154,14 +154,14 @@ def move(db, config, now_local, stamp):
     return True
 
 
-def _take(db, row, key, stamp):
+def _take(db, row, key, now_local, stamp):
     """One old routine under this one: what it read last, its hour, and that it is paused underneath."""
     put(db, 'old', {**get(db, 'old', {}), row['id']: {'key': key, 'state': row['state']}})
     if last := routines.last_run(db, row['id']):
         put(db, 'since:' + key, last)
     if key == 'newsletters':
         put(db, 'at', row['at'])
-    db.execute("UPDATE routines SET state='paused',updated_at=? WHERE id=?", (stamp, row['id']))
+    routines.set_state(db, row['id'], 'paused', now_local, stamp)
 
 
 def _enter(db, now_local, stamp):
@@ -179,7 +179,7 @@ def _enter(db, now_local, stamp):
         chosen = {fn for fn in OLD if switches(db)[fn]}
     put(db, 'switches', {**kept, **{key: True for key in chosen}})
     for row, key in old:
-        _take(db, row, key, stamp)
+        _take(db, row, key, now_local, stamp)
     if not mine:
         mine = routines.get(db, create(db, now_local, stamp, 'paused'))
     if mine_on:
@@ -211,7 +211,7 @@ def take_edited(db, routine_id, now_local, stamp):
     key = edited(db).get(row['id'])
     if not key:
         raise ValueError('Not a cleanup routine')
-    _take(db, row, key, stamp)
+    _take(db, row, key, now_local, stamp)
     turn_on(db, (key,), now_local, stamp)
 
 
@@ -439,38 +439,28 @@ def record(db, sid, items, stamp, start):
         mail_cleanup.record(db, sid, item['fn'], [item], stamp, start=n)
 
 
-def count_open(db, sid):
-    return db.execute("SELECT count(*) FROM mail_cleanup_items WHERE suggestion_id=? AND state='open'", (sid,)).fetchone()[0]
+def count(db, sid, states):
+    return sum(r['state'] in states for r in mail_cleanup.items_of(db, sid).values())
 
 
 # --- the owner's press, and Undo ------------------------------------------------------------------------------------------
 
 def _memory(db, row):
-    """What is remembered of a row's sender now, to put back on Undo: [table, choice, at], or None."""
-    if row['kind'] in MOVES:
-        found = db.execute('SELECT kept,upto FROM inbox_cleanup_senders WHERE account_id=? AND address=? AND fn=?', (row['account_id'], row['address'], row['kind'])).fetchone()
-    elif row['kind'] == 'spam':
-        found = db.execute('SELECT choice,at FROM mail_cleanup_spam WHERE account_id=? AND address=?', (row['account_id'], row['address'])).fetchone()
-    else:
-        found = db.execute('SELECT choice,at FROM mail_cleanup_senders WHERE kind=? AND address=?', (row['kind'], row['address'])).fetchone()
+    """What is kept of a row's sender now, to put back on Undo: [choice, at] or, for archiving, [kept, upto]; or None."""
+    if row['kind'] not in MOVES:
+        return mail_cleanup.remembered(db, row)
+    found = db.execute('SELECT kept,upto FROM inbox_cleanup_senders WHERE account_id=? AND address=? AND fn=?', (row['account_id'], row['address'], row['kind'])).fetchone()
     return list(found) if found else None
 
 
 def _forget(db, row):
     """Undo: the sender as it was before the press."""
     was = json.loads(row['was'] or 'null')
-    if row['kind'] in MOVES:
-        db.execute('DELETE FROM inbox_cleanup_senders WHERE account_id=? AND address=? AND fn=?', (row['account_id'], row['address'], row['kind']))
-        if was:
-            db.execute('INSERT INTO inbox_cleanup_senders(account_id,address,fn,kept,upto) VALUES(?,?,?,?,?)', (row['account_id'], row['address'], row['kind'], *was))
-    elif row['kind'] == 'spam':
-        db.execute('DELETE FROM mail_cleanup_spam WHERE account_id=? AND address=?', (row['account_id'], row['address']))
-        if was:
-            db.execute('INSERT INTO mail_cleanup_spam(account_id,address,choice,at) VALUES(?,?,?,?)', (row['account_id'], row['address'], *was))
-    else:
-        db.execute('DELETE FROM mail_cleanup_senders WHERE kind=? AND address=?', (row['kind'], row['address']))
-        if was:
-            db.execute('INSERT INTO mail_cleanup_senders(kind,address,choice,at) VALUES(?,?,?,?)', (row['kind'], row['address'], *was))
+    if row['kind'] not in MOVES:
+        return mail_cleanup.forget(db, row, was)
+    db.execute('DELETE FROM inbox_cleanup_senders WHERE account_id=? AND address=? AND fn=?', (row['account_id'], row['address'], row['kind']))
+    if was:
+        db.execute('INSERT INTO inbox_cleanup_senders(account_id,address,fn,kept,upto) VALUES(?,?,?,?,?)', (row['account_id'], row['address'], row['kind'], *was))
 
 
 def press(db, sid, picks, batch, stamp):
@@ -478,8 +468,7 @@ def press(db, sid, picks, batch, stamp):
     items = evidence(db, sid)[1].get('items') or []
     for row in mail_cleanup.items_of(db, sid).values():
         if row['state'] == 'open' and picks.get(str(row['item'])) in ('keep', 'go'):
-            db.execute('UPDATE mail_cleanup_items SET batch=?,was=?,how=NULL WHERE suggestion_id=? AND item=?',
-                       (batch, json.dumps(_memory(db, row)), sid, row['item']))
+            mail_cleanup.pressed(db, row, batch, json.dumps(_memory(db, row)))
             if row['kind'] in MOVES:
                 learn(db, row, picks[str(row['item'])], (items[row['item']].get('upto') if row['item'] < len(items) else None) or stamp)
     todo = mail_cleanup.pick(db, sid, picks, stamp)
@@ -509,14 +498,8 @@ def may_move(store, db, sid, n, thread, marks, messages, stamp):
     if not why:
         kept = moved(row)
         kept.setdefault(thread['thread'], marks)
-        db.execute('UPDATE mail_cleanup_items SET moved=?,updated_at=? WHERE suggestion_id=? AND item=?', (json.dumps(kept, sort_keys=True), stamp, sid, n))
+        mail_cleanup.moving(db, sid, n, json.dumps(kept, sort_keys=True), stamp)
     return why
-
-
-def begin(db, sid, n, stamp):
-    """A row's work begins: False when it was taken back meanwhile."""
-    return db.execute("UPDATE mail_cleanup_items SET how='now',updated_at=? WHERE suggestion_id=? AND item=? AND state='working' AND how IS NULL",
-                      (stamp, sid, n)).rowcount == 1
 
 
 def settle(db, sid, n, state, stamp, how=None, link=None):
@@ -539,7 +522,7 @@ def undo(db, sid, batch, stamp):
             continue
         if row['state'] == 'done' or row['state'] == 'working' and row['how'] == 'now':
             running = row['state'] == 'working'
-            db.execute("UPDATE mail_cleanup_items SET state='working',how='back',updated_at=? WHERE suggestion_id=? AND item=?", (stamp, sid, row['item']))
+            mail_cleanup.bring_back(db, row, stamp)
             if not running:  # its own thread brings back the one that runs
                 back.append(row['item'])
         else:
@@ -550,8 +533,7 @@ def undo(db, sid, batch, stamp):
 def reopened(db, row, stamp):
     """A row the owner decides on again, its sender as before."""
     _forget(db, row)
-    db.execute("UPDATE mail_cleanup_items SET state='open',choice=NULL,how=NULL,link=NULL,batch=NULL,was=NULL,moved=NULL,updated_at=? "
-               'WHERE suggestion_id=? AND item=?', (stamp, row['suggestion_id'], row['item']))
+    mail_cleanup.reopen(db, row, stamp)
 
 
 def undoable(db, sid, now):
