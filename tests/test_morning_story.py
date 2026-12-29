@@ -204,6 +204,25 @@ class TheDigest(unittest.TestCase):
         for prompt in self.prompts:
             self.assertNotEqual('Answer the school' in prompt, 'Approve the September invoices' in prompt)
 
+    def test_a_promise_whose_to_do_moved_to_the_other_area_goes_alone(self):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,suggestion_id,created_at,updated_at,area) "
+                       "VALUES('mine','Sam','send Sam the price list','2026-11-12',?,2,'office','carded',?,?,?,'work')", (MORNING, self.invoice, MORNING, MORNING))
+        self.sql("UPDATE suggestions SET title='Ask about the clinic',body='Robin has the results' WHERE id=?")
+        links = lambda area, shown: [p[1] for s in shown['sections'] if s['area'] == area for para in s['story'] for p in para if not isinstance(p, str)]  # noqa: E731
+        self.assertIn('card=' + self.invoice, links('work', self.sent()))  # both Work: the promise opens its to-do
+        self.app.__dict__.pop('_morning_story', None); self.prompts.clear()
+        with self.store.connect() as db:
+            db.execute('DELETE FROM notify_digests')
+        self.sql("UPDATE suggestions SET area='personal' WHERE id=?")
+        shown = self.sent()
+        self.assertTrue(any(x.startswith('promise/') for x in links('work', shown)), shown['sections'])
+        self.assertIn('card=' + self.invoice, links('personal', shown))
+        for text in (json.dumps([s for s in shown['sections'] if s['area'] == 'work']), *(p for p in self.prompts if 'price list' in p)):
+            self.assertIn('price list', text)
+            for theirs in ('clinic', 'Robin', self.invoice):
+                self.assertNotIn(theirs, text)
+
     def test_written_ahead_of_its_time(self):
         self.pin.move(minutes=-10)
         self.assertIsNone(self.step()); self.assertEqual(self.prompts, [])

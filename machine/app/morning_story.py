@@ -114,6 +114,14 @@ class MorningStoryApp:
             return None
         return suggestion_scope(row['account_ids'], accounts, row.get('area'))
 
+    def promises_in(self, area, promised):
+        """An area's promises (notify.promised_today), each with its to-do (covers) only when that is in the same area: the owner may
+        have moved it since, and its text and people belong where it is now."""
+        with self.store.connect() as db:
+            here = {r['id'] for r in db.execute('SELECT id,account_ids,area FROM suggestions WHERE id IN (SELECT value FROM json_each(?))',
+                                                (json.dumps([p['covers'] for p in promised if p.get('covers')]),)) if self.digest_area('todo', dict(r)) == area}
+        return [p if p.get('covers') in here else {**p, 'covers': None} for p in promised]
+
     def story_parts(self, current):
         """({area: (the digest's parts of that area, its items with what they say about themselves)}, today, the last work day), an
         area without items left out; the days in English, for the model."""
@@ -130,6 +138,7 @@ class MorningStoryApp:
         out = {}
         for area in notify.AREAS:
             parts = self.digest_parts(current, lambda kind, row, area=area: row.get('id') not in skip and self.digest_area(kind, row) == area)
+            parts['promised'] = self.promises_in(area, parts['promised'])
             items = story_items(parts, [r for r in done if self.digest_area('todo', r) == area], clock)
             if items:
                 with self.store.connect() as db:
