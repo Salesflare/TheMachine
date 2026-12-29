@@ -1,14 +1,6 @@
 package computer.themachine.app.wear
 
-import android.app.KeyguardManager
-import android.content.Context
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import android.hardware.display.DisplayManager
 import android.provider.Settings
-import android.view.Display
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -60,9 +51,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.foundation.rotary.rotaryScrollable
@@ -114,14 +102,14 @@ class TalkChatActions(
 /**
  * Talk as a chat: the words of both sides scroll, the robot and one button on each side stay at the bottom, End at the
  * top. [live] is null once it ended: the words stay to read ([endedNote]: why it ended) until the screen is closed.
- * [wordsVisible] false (always-on, locked, off the wrist): no words, the rest stays.
+ * [look]: locked or off the wrist, no words, the rest stays; on an always-on screen the words, the robot and the time, dim and still.
  */
 @Composable
 internal fun TalkChatScreen(
     live: LiveTalkUiState.Live?,
     words: TalkWords,
     talking: Boolean,
-    wordsVisible: Boolean,
+    look: WordsLook,
     actions: TalkChatActions,
     note: WatchStore.TypedNote? = null,
     endedNote: String = "",
@@ -130,6 +118,8 @@ internal fun TalkChatScreen(
     nowElapsedMsProvider: () -> Long = { 0L },
 ) {
     val w = LocalConfiguration.current.screenWidthDp
+    val wordsVisible = look.visible
+    val dim = look == WordsLook.DIM
     val button = roundIconSize()
     val near = live != null && LiveTalkLogic.isLastMinute(live.elapsedSecs, live.limitSecs, live.warnSecs)
     val undo = live?.undo
@@ -164,15 +154,17 @@ internal fun TalkChatScreen(
     val top = if (running) maxOf(w * 0.3f, 67f) else maxOf(w * 0.15f, 36f)
     val list = rememberLazyListState()
     // Not while the voice speaks or a line says what goes on: a small watch needs the room for the words
-    val onPhone = live != null && live.opensOnPhone && live.todoId.isNotEmpty() && !talking && status.isEmpty() && wordsVisible
+    val onPhone = live != null && live.opensOnPhone && live.todoId.isNotEmpty() && !talking && status.isEmpty() && look == WordsLook.FULL
     // What comes in at the bottom stays in view, unless the owner scrolled up to read
-    LaunchedEffect(words.lines.size, onPhone, endedNote, wordsVisible) { if (list.firstVisibleItemIndex <= 2) list.scrollToItem(0) }
+    LaunchedEffect(words.lines.size, onPhone, endedNote) { if (list.firstVisibleItemIndex <= 2) list.scrollToItem(0) }
+    // Whoever looks again sees the newest line, wherever they had scrolled
+    LaunchedEffect(look) { list.scrollToItem(0) }
     val focus = remember { FocusRequester() }
     ScreenScaffold(
         scrollState = list,
         timeText = {},
-        scrollIndicator = { if (list.canScrollForward || list.canScrollBackward) ScrollIndicator(list, modifier = Modifier.align(Alignment.CenterEnd), reverseDirection = true) },
-        modifier = Modifier.fillMaxSize().background(WearColors.Background),
+        scrollIndicator = { if (!dim && (list.canScrollForward || list.canScrollBackward)) ScrollIndicator(list, modifier = Modifier.align(Alignment.CenterEnd), reverseDirection = true) },
+        modifier = Modifier.fillMaxSize().background(WearColors.Background).alwaysOn(dim),
     ) {
         Box(Modifier.fillMaxSize()) {
             LazyColumn(
@@ -199,7 +191,8 @@ internal fun TalkChatScreen(
             // The words go away under the clock instead of being cut
             Box(Modifier.align(Alignment.TopCenter).padding(top = top.dp).fillMaxWidth().height((w * 0.05f).dp).background(Brush.verticalGradient(listOf(Color.Black, Color.Transparent))))
             Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (live != null) EndPill(live, near, actions.onEnd) else Text(
+                if (dim && live != null) Text(clockNow(live.elapsedSecs),color = WearColors.OnSurface, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 11.dp))
+                else if (live != null) EndPill(live, near, actions.onEnd) else Text(
                     stringResource(R.string.talk_ended), color = WearColors.OnSurfaceDim, style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(top = 11.dp).widthIn(max = (w * 0.6f).dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
@@ -229,7 +222,7 @@ internal fun TalkChatScreen(
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.talk_undo), color = WearColors.OnPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
-            } else {
+            } else if (!dim) {
                 val left = Modifier.align(Alignment.Center).offset((-x).dp, y.dp)
                 val right = Modifier.align(Alignment.Center).offset(x.dp, y.dp)
                 if (live == null) {
@@ -246,8 +239,8 @@ internal fun TalkChatScreen(
             val place = Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.02f).dp)
             var moods by remember { mutableStateOf(false) } // the same robot once Talk ended
             if (live != null && live.moods != moods) moods = live.moods
-            if (moods) MoodRobot(TalkMood.of(live, talking, doing), moves = live != null && wordsVisible, place.size((w * 0.236f).dp, (w * 0.224f).dp))
-            else TalkRobot(pose, moves = live != null && wordsVisible, place.size((w * 0.27f).dp, (w * 0.224f).dp))
+            if (moods) MoodRobot(TalkMood.of(live, talking, doing), moves = live != null && look == WordsLook.FULL, place.size((w * 0.236f).dp, (w * 0.224f).dp))
+            else TalkRobot(pose, moves = live != null && look == WordsLook.FULL, place.size((w * 0.27f).dp, (w * 0.224f).dp))
         }
     }
 }
@@ -282,6 +275,13 @@ internal fun TalkRobot(pose: TalkPose, moves: Boolean, modifier: Modifier) {
 }
 
 private const val FRAME_MS = 66L // 15 a second is enough for a sway
+
+/** The time of day, for the always-on screen: read again every ten seconds of the Talk. */
+@Composable
+private fun clockNow(elapsedSecs: Int): String {
+    val context = LocalContext.current
+    return remember(elapsedSecs / 10) { android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date()) }
+}
 
 /** End, with the clock: always there, away from the other two buttons, and at least 48 dp to touch. */
 @Composable
@@ -416,49 +416,4 @@ private fun backAt(iso: String): String? {
     val skeleton = if (android.text.format.DateFormat.is24HourFormat(context)) "EEEHm" else "EEEhma"
     return java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale)
         .format(at.atZone(java.time.ZoneId.systemDefault()))
-}
-
-/**
- * Whether someone looking at the watch may read the words: the screen is really on (not always-on), the app is in front,
- * the watch isn't locked, and it is on the wrist (a watch without that sensor: always).
- */
-@Composable
-internal fun rememberWordsVisible(): Boolean {
-    val context = LocalContext.current
-    val owner = LocalLifecycleOwner.current
-    var visible by remember { mutableStateOf(false) }
-    DisposableEffect(owner) {
-        val displays = context.getSystemService(DisplayManager::class.java)
-        val keyguard = context.getSystemService(KeyguardManager::class.java)
-        val sensors = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        var worn = true
-        fun look() {
-            visible = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && worn &&
-                displays?.getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_ON && keyguard?.isKeyguardLocked != true
-        }
-        val life = LifecycleEventObserver { _, _ -> look() }
-        val screen = object : DisplayManager.DisplayListener {
-            override fun onDisplayAdded(id: Int) = Unit
-            override fun onDisplayRemoved(id: Int) = Unit
-            override fun onDisplayChanged(id: Int) = look()
-        }
-        val body = object : SensorEventListener {
-            override fun onSensorChanged(event: SensorEvent) {
-                worn = event.values.firstOrNull() != 0f
-                look()
-            }
-
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-        }
-        owner.lifecycle.addObserver(life)
-        displays?.registerDisplayListener(screen, null)
-        sensors?.getDefaultSensor(Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT)?.let { runCatching { sensors.registerListener(body, it, SensorManager.SENSOR_DELAY_NORMAL) } }
-        look()
-        onDispose {
-            owner.lifecycle.removeObserver(life)
-            displays?.unregisterDisplayListener(screen)
-            sensors?.unregisterListener(body)
-        }
-    }
-    return visible
 }

@@ -314,6 +314,9 @@ class MainActivity : ComponentActivity() {
                             val words by WatchStore.talkWords.collectAsState()
                             val talking by WatchStore.talking.collectAsState()
                             val typedNote by WatchStore.typedNote.collectAsState()
+                            val look = rememberWordsLook(WatchStore.wordsTimes)
+                            KeepScreenOn(LiveTalkLogic.isActive(liveTalkState) && look.visible)
+                            StayOnAlwaysOn(LiveTalkLogic.isActive(liveTalkState))
                             LaunchedEffect(typedNote) {
                                 if (typedNote != null) {
                                     delay(6_000L)
@@ -323,7 +326,7 @@ class MainActivity : ComponentActivity() {
                             LiveTalkScreen(
                                 words = words,
                                 talking = talking,
-                                wordsVisible = rememberWordsVisible(),
+                                look = look,
                                 typedNote = typedNote,
                                 recordingState = recordingState,
                                 nowElapsedMsProvider = { SystemClock.elapsedRealtime() },
@@ -370,33 +373,36 @@ class MainActivity : ComponentActivity() {
                                 FollowTodo(r.id, withChat = false)
                                 if (open.old) AskWhileWorking(todosState, phoneConnected)
                                 LaunchedEffect(open.gone) { if (open.gone) route = from(r) }
-                                TodoDetailScreen(
-                                    todo = todo,
-                                    phoneConnected = phoneConnected,
-                                    open = open.takeIf { it.id == r.id } ?: TodoOpen(r.id, old = true),
-                                    wordsVisible = rememberWordsVisible(),
-                                    actions = TodoActions(
-                                        onDo = { TodoLink.press(applicationContext, it) },
-                                        onDraft = { route = Route.Draft(r, it) },
-                                        onRead = { route = Route.TodoChat(r, fromTop = true) },
-                                        onChat = { route = Route.TodoChat(r) },
-                                        onSnoozeTimes = { route = Route.Snooze(r) },
-                                        onReject = { TodoLink.press(applicationContext, "reject") },
-                                        onOnPhone = { openOnPhone(r.id, open.detail?.phoneFor.orEmpty()) },
-                                        onUndo = { TodoLink.undo(applicationContext) },
-                                    ),
-                                    onTalkClick = { item ->
-                                        startLiveTalk(main = false, todoId = item.id, todoTitle = item.title)
-                                    },
-                                    onMarkDone = { item ->
-                                        PhoneBridge.sendDecide(applicationContext, item.id, WatchProtocol.ACTION_DONE)
-                                        route = from(r)
-                                    },
-                                    onSnooze = { item ->
-                                        PhoneBridge.sendDecide(applicationContext, item.id, WatchProtocol.ACTION_SNOOZE)
-                                        route = from(r)
-                                    },
-                                )
+                                val look = rememberWordsLook()
+                                WordsPage(look) {
+                                    TodoDetailScreen(
+                                        todo = todo,
+                                        phoneConnected = phoneConnected,
+                                        open = open.takeIf { it.id == r.id } ?: TodoOpen(r.id, old = true),
+                                        wordsVisible = look.visible,
+                                        actions = TodoActions(
+                                            onDo = { TodoLink.press(applicationContext, it) },
+                                            onDraft = { route = Route.Draft(r, it) },
+                                            onRead = { route = Route.TodoChat(r, fromTop = true) },
+                                            onChat = { route = Route.TodoChat(r) },
+                                            onSnoozeTimes = { route = Route.Snooze(r) },
+                                            onReject = { TodoLink.press(applicationContext, "reject") },
+                                            onOnPhone = { openOnPhone(r.id, open.detail?.phoneFor.orEmpty()) },
+                                            onUndo = { TodoLink.undo(applicationContext) },
+                                        ),
+                                        onTalkClick = { item ->
+                                            startLiveTalk(main = false, todoId = item.id, todoTitle = item.title)
+                                        },
+                                        onMarkDone = { item ->
+                                            PhoneBridge.sendDecide(applicationContext, item.id, WatchProtocol.ACTION_DONE)
+                                            route = from(r)
+                                        },
+                                        onSnooze = { item ->
+                                            PhoneBridge.sendDecide(applicationContext, item.id, WatchProtocol.ACTION_SNOOZE)
+                                            route = from(r)
+                                        },
+                                    )
+                                }
                             }
                         }
 
@@ -404,28 +410,36 @@ class MainActivity : ComponentActivity() {
                             val open by TodoLink.open.collectAsState()
                             val heard by hearing.collectAsState()
                             FollowTodo(r.todo.id, withChat = true)
-                            TodoChatScreen(
-                                title = open.detail?.title ?: todosState.todos.firstOrNull { it.id == r.todo.id }?.title.orEmpty(),
-                                open = open, hearing = heard, wordsVisible = rememberWordsVisible(), fromTop = r.fromTop,
-                                onVoice = { sayInChat() },
-                                onType = { typeInChat() },
-                                onDraft = { route = Route.Draft(r.todo, it, r) },
-                                onOnPhone = { openOnPhone(r.todo.id, open.detail?.phoneFor.orEmpty()) },
-                            )
+                            val look = rememberWordsLook()
+                            WordsPage(look) {
+                                TodoChatScreen(
+                                    title = open.detail?.title ?: todosState.todos.firstOrNull { it.id == r.todo.id }?.title.orEmpty(),
+                                    open = open, hearing = heard, wordsVisible = look.visible, fromTop = r.fromTop,
+                                    onVoice = { sayInChat() },
+                                    onType = { typeInChat() },
+                                    onDraft = { route = Route.Draft(r.todo, it, r) },
+                                    onOnPhone = { openOnPhone(r.todo.id, open.detail?.phoneFor.orEmpty()) },
+                                )
+                            }
                         }
 
                         is Route.Draft -> {
                             val open by TodoLink.open.collectAsState()
                             FollowTodo(r.todo.id, withChat = false)
-                            DraftScreen(
-                                draft = r.draft, open = open, wordsVisible = rememberWordsVisible(),
-                                onSeen = { TodoLink.seen(applicationContext, r.draft) },
-                                onSend = {
-                                    TodoLink.send(applicationContext, r.draft)
-                                    route = r.todo // where the send is followed, with its Undo
-                                },
-                                onOnPhone = { openOnPhone(r.todo.id) },
-                            )
+                            val look = rememberWordsLook()
+                            // Talk may be reading it out, for a yes
+                            KeepScreenOn(LiveTalkLogic.isActive(liveTalkState) && look.visible)
+                            WordsPage(look) {
+                                DraftScreen(
+                                    draft = r.draft, open = open, wordsVisible = look.visible,
+                                    onSeen = { TodoLink.seen(applicationContext, r.draft) },
+                                    onSend = {
+                                        TodoLink.send(applicationContext, r.draft)
+                                        route = r.todo // where the send is followed, with its Undo
+                                    },
+                                    onOnPhone = { openOnPhone(r.todo.id) },
+                                )
+                            }
                         }
 
                         is Route.Snooze -> {

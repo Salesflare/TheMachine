@@ -303,7 +303,6 @@ class TalkPlayoutTest {
                 assertTrue("step $step sample $i: ${played[i]} vs $want", abs(played[i] - want) <= 1)
             }
             assertEquals(count * 640, played.size + playout.queuedSamples)
-            assertEquals(0, stats.summary(0, 0, 0)["w_odd"])
         }
     }
 }

@@ -543,7 +543,6 @@ class WearTalkSessionLogicTest {
         assertFalse(stats.containsKey("x_other"))
         assertFalse(stats.containsKey("op"))
         assertEquals(40, stats["p_up_gap50"])
-        assertEquals(0, stats["p_odd"])
         WearTalkProtocol.writeJsonFrame(pipe.watchOut, 21, 3, """{"op":"end"}""")
         phoneThread.join(5000)
         assertTrue(host.closed.get())

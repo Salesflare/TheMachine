@@ -38,7 +38,7 @@ class MsHistogram {
 
 /**
  * The phone's part (p_) of a watch Talk's audio summary, plus the watch's latest (w_) as it sent them: packet counts
- * and timing both ways, how long a write to the watch blocked, odd-sized payloads (a half sample: a click), reconnects.
+ * and timing both ways, how long a write to the watch blocked, late sound left out, reconnects.
  * Numbers only: no audio, no words. The page adds its own and posts one summary to the Machine's log at the end.
  */
 class WearTalkStats(private val clockMs: () -> Long) {
@@ -50,28 +50,25 @@ class WearTalkStats(private val clockMs: () -> Long) {
     private var downPackets = 0
     private var upLast = -1L
     private var downLast = -1L
-    private var odd = 0
     private var cutMs = 0
     private var reconnects = 0
     private var watch: Map<String, Number> = emptyMap()
 
     @Synchronized
-    fun up(bytes: Int) {
+    fun up() {
         val now = clockMs()
         if (upLast >= 0) upGaps.add(now - upLast)
         upLast = now
         upPackets++
-        if (bytes % 2 != 0) odd++
     }
 
     @Synchronized
-    fun down(bytes: Int, blockedMs: Long) {
+    fun down(blockedMs: Long) {
         val now = clockMs()
         if (downLast >= 0) downGaps.add(now - downLast)
         downLast = now
         downPackets++
         downWrites.add(blockedMs)
-        if (bytes % 2 != 0) odd++
     }
 
     /** Late sound of the voice left out so far (TalkSender). */
@@ -107,10 +104,8 @@ class WearTalkStats(private val clockMs: () -> Long) {
             "p_dn_pps" to rate(downPackets),
             "p_dn_gap50" to downGaps.p(0.5),
             "p_dn_gap95" to downGaps.p(0.95),
-            "p_dn_gapmax" to downGaps.max,
             "p_dn_wr95" to downWrites.p(0.95),
             "p_dn_wrmax" to downWrites.max,
-            "p_odd" to odd,
             "p_cut" to cutMs,
             "p_reconn" to reconnects,
         )
