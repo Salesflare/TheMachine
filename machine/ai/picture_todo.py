@@ -10,7 +10,7 @@ from machine.learning.memory_import import secret
 
 LIMITS = {'what': 60, 'title': 100, 'next': 100, 'details': 300}
 YEARS = 2  # a day further away than this is a misread
-AMOUNT = re.compile(r'(?:[€$£¥₹]|\b[A-Z]{3})\s?\d[\d.,\' ]*|\d[\d.,\']*\s?(?:[€$£¥₹]|\b(?:EUR|USD|GBP|CHF|JPY|INR|euros?|dollars?)\b)|\d+[.,]\d{2}\b')
+AMOUNT = re.compile(r'(?:[€$£¥₹]|\b[A-Z]{3})\s?\d[\d.,\' ]{0,15}|\d[\d.,\']{0,15}\s?(?:[€$£¥₹]|\b(?:EUR|USD|GBP|CHF|JPY|INR|euros?|dollars?)\b)|\d{1,12}[.,]\d{2}\b')
 WHEN = re.compile(r'\b(?:19|20)\d{2}\b|\b\d{1,2}[:.]\d{2}\b')
 NUMBER = re.compile(r'\d(?:[ .-]?\d){3,}')  # four digits or more in a row: a code, a PIN, a card or a reference
 
