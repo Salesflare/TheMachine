@@ -169,6 +169,39 @@ def listing(config, opener=None, run=subprocess.run):
     return {'models': rows}
 
 
+QUESTION = {  # how a provider's own address is asked one short question: (its path, the body); all others speak chat completions
+    'responses': ('/responses', lambda model: {'model': model, 'input': model_fallback.PROMPT, 'max_output_tokens': 16, 'store': False}),
+    'messages': ('/messages', lambda model: {'model': model, 'max_tokens': 8, 'messages': [{'role': 'user', 'content': model_fallback.PROMPT}]})}
+
+
+def ask_key(config, ref, opener=None):
+    """(ok, the provider's own words) of one short question with the owner's own API key straight to its provider, or None: not such a
+    key, or no clear answer. OpenClaw rests the whole provider after one refusal ("skipping all models"), and then says neither why nor
+    whether another model of it answers (model_check.check)."""
+    provider, _, model = str(ref or '').split('@', 1)[0].partition('/')
+    way = routes.way_to(config, provider, model, False) if model and provider in ASK else None
+    if not way or not way.key or way.kind() != provider:
+        return None
+    path, body = QUESTION.get(way.api) or ('/chat/completions', lambda name: {'model': name, 'max_tokens': 8, 'messages': [{'role': 'user', 'content': model_fallback.PROMPT}]})
+    headers = {'Authorization': 'Bearer ' + way.key} if way.api != 'messages' else ASK['anthropic'][1](way.key)
+    call = urllib.request.Request(way.base_url + path, json.dumps(body(model)).encode(), {**headers, 'Content-Type': 'application/json', 'User-Agent': 'the-machine'})
+    try:
+        with (opener or model_key._open)(call, timeout=SECONDS):
+            return True, None
+    except urllib.error.HTTPError as error:
+        with error:
+            try:
+                said = json.loads(error.read(100_000))
+            except (OSError, ValueError):
+                said = None
+        said = said[0] if isinstance(said, list) and said else said  # Google's chat completions answer in a list
+        found = said.get('error') if isinstance(said, dict) and isinstance(said.get('error'), dict) else said if isinstance(said, dict) else {}
+        words = ' | '.join(str(found[k]) for k in ('message', 'detail', 'code', 'type') if isinstance(found.get(k), (str, int)))
+        return None if error.code >= 500 else (False, f'HTTP {error.code}: {words}')
+    except (OSError, ValueError):
+        return None
+
+
 def check(config, model=None, ask=None):
     """(ok, error) of one tiny turn on that model alone, for model_check.probe while `own_loop` is on. ask: once.run's shape."""
     ask = ask or importlib.import_module('machine.engine.kinds.once').run

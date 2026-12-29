@@ -15,7 +15,7 @@ look then runs on the first one that answers (App.first_look_model).
 
 The check is stored as the milestone `model_check`: {model, ok, at, error, limit ('quota' or 'limit' when the provider
 said so: limit), free_tier (a limit a free-tier key explains: free_tier), key_refused (the provider refused the owner's
-own API key: key_refused; no fallback then), stamp, failed (failures in a row), fallback, fallback_at}. A check stopped at a usage limit is the
+own API key: key_refused; no fallback then), no_model (the owner's own key works, but not for this model: NO_MODEL), stamp, failed (failures in a row), fallback, fallback_at}. A check stopped at a usage limit is the
 owner's state, not a bug: it stays out of the error reports and says it lifts by itself (an account out of credits:
 add credits); it is checked again on the same rounds, so the first look starts within minutes of the reset. Read by the hosted agent for the setup page (health `model.check`).
 
@@ -78,6 +78,14 @@ AUTH = re.compile(r'unauthori[sz]ed|\b40[13]\b|forbidden|invalid api key|authent
 # OpenClaw rests a key of the owner's own in its config after the provider refused it or its billing (an auth or billing
 # failure only, never a rate limit or a timeout), and says so instead of calling the provider: the key's, as AUTH is
 KEY_RESTING = re.compile(r'API key for provider .{0,80}temporarily disabled after a provider auth/billing failure', re.I)
+# OpenClaw resting a provider or a sign-in after a failure: it asks nobody and says only that, not why. The first cause stays
+RESTING = re.compile(KEY_RESTING.pattern + r'|\(skipping all models\)|\bis in cooldown\b|auth_profile_cooldown|MODEL_FALLBACK_SKIPPED', re.I)
+# A key that works, whose project or account doesn't have this model (OpenAI: 403 or 404 model_not_found, which OpenClaw words as a
+# failed sign-in with the code behind it; Anthropic: 404 not_found_error; Mistral: invalid_model)
+NO_MODEL = re.compile(r'model_not_found|invalid_model|does not have access to model|model .{0,80}does not exist|not_found_error|'
+                      r'model .{0,80}is not found|no endpoints found', re.I)
+# The other models of an OpenAI key that The Machine works well with, in this order, while its project doesn't have the main one
+SIBLINGS = {'openai': ('gpt-6.1-sol', 'gpt-6-sol', 'gpt-6-luna')}
 # A Gateway still starting or restarting (after a config change, on a new install): the check never reached the AI either
 GATEWAY_DOWN = re.compile(r'Gateway not reachable|unavailable during gateway startup', re.I)
 DEAD_GRANT = re.compile(r'\b(?:' + '|'.join(sorted(REVOKED)) + r'|token_invalidated)\b|'
@@ -147,6 +155,27 @@ def probe(config, model=None, run=openclaw_cli.run):
     return False, _error(data, stderr) or 'The model gave an empty answer.'
 
 
+def ask_key(config, model):
+    """One short question with the owner's own key straight to its provider, past OpenClaw: (ok, error), or None when there is no such
+    way or no clear answer (machine/engine/account.py ask_key)."""
+    from machine.engine import account  # only here: it is needed after a failure alone
+    said = account.ask_key(config, model)
+    return said and (said[0], short_error(said[1]))
+
+
+def model_name(ref):
+    """gpt-6.1-sol: GPT-6.1 Sol, as the dashboard's modelName."""
+    words = re.sub(r'-(?:\d{8}|latest)$', '', str(ref or '').split('@', 1)[0].split('/')[-1]).split('-')
+    if words[0].lower() == 'gpt' and len(words) > 1:
+        words[:2] = ['GPT-' + words[1]]
+    return re.sub(r'(?<=\d) (?=\d)', '.', ' '.join(w if w[:1].isupper() else w.capitalize() for w in words))
+
+
+def no_model(found):
+    """For the page: which model the owner's key can't use, {'no_model': its name, 'provider': 'openai'}, else {}."""
+    return {'no_model': model_name(found['model']), 'provider': str(found['model']).split('/')[0]} if found.get('no_model') else {}
+
+
 def limit(error):
     """'quota' when the provider's error says the account is out of credits, 'limit' for a usage or rate limit that
     lifts by itself, else None. A request too long for the model (TOO_LONG) is neither."""
@@ -170,9 +199,12 @@ def free_tier(found, model):
 
 def unreached(found):
     """A failed check that never reached the AI (NOT_REACHED, or the Gateway still starting: GATEWAY_DOWN): nothing for
-    the owner to do, it is made again within minutes (the dashboard says so instead of asking to sign in again)."""
+    the owner to do, it is made again within minutes (the dashboard says so instead of asking to sign in again). The same
+    while OpenClaw still rests a key that does answer (resting), and while the next model is tried (trying)."""
     found = found or {}
     error = str(found.get('error') or '')
+    if found.get('ok') is False and (found.get('resting') or found.get('trying')):
+        return True
     return found.get('ok') is False and not found.get('limit') and (error in NOT_REACHED or bool(GATEWAY_DOWN.search(error)))
 
 
@@ -268,7 +300,7 @@ AWAY_FRESH = 900  # seconds a failed check says something: it is made again well
 
 def away(found, provider, now_text):
     """Whether this check says that the provider doesn't answer: it is down, and it is no limit, sign-in or refused key, and no fallback answers."""
-    if not found or found.get('ok') is not False or str(found.get('model') or '').split('/')[0] != provider or found.get('fallback') or any(found.get(k) for k in ('limit', 'signed_out', 'key_refused')):
+    if not found or found.get('ok') is not False or str(found.get('model') or '').split('/')[0] != provider or found.get('fallback') or any(found.get(k) for k in ('limit', 'signed_out', 'key_refused', 'no_model')):
         return False
     return (dt.datetime.fromisoformat(now_text) - dt.datetime.fromisoformat(found['at'])).total_seconds() < AWAY_FRESH
 
@@ -397,11 +429,38 @@ def candidates(config, model, catalog=None):
     return found[:FALLBACKS]
 
 
-def check(found, config, model, now_text, run=None, status=None):
+def siblings(model, catalog=None):
+    """The other models of the same provider to try while the owner's key can't use `model`: SIBLINGS, else the first ones the
+    provider lists. Never an Astra model: it is only ever the owner's own pick."""
+    own = str(model).split('/')[0]
+    listed = [row['ref'] for row in catalog or [] if isinstance(row, dict) and str(row.get('ref')).startswith(own + '/')]
+    refs = [f'{own}/{name}' for name in SIBLINGS.get(own, ())] or listed
+    return [ref for ref in refs if ref != model and not model_family.astra(ref)][:FALLBACKS]
+
+
+def check(found, config, model, now_text, run=None, status=None, ask=None):
     """The main model's check, made now: the new state to save. A failure's limit (limit_note, with the plan's windows in
-    `status`) is kept with it: the dashboard and the health report (the setup page) read that one."""
-    ok, error = (run or probe)(config, None)
+    `status`) is kept with it: the dashboard and the health report (the setup page) read that one.
+
+    ask: ask_key. A model the owner's key can't use is asked for there first, so that OpenClaw doesn't rest the whole
+    provider again at every check, and the next model can answer; and so is why, when OpenClaw rests it and says no more."""
     same = bool(found) and found.get('model') == model and not found.get('ok')
+    own = key_configured(config, model)
+    ask = ask or (ask_key if run is None else lambda *_: None)
+    said = ask(config, model) if same and found.get('no_model') and own else None
+    if said and not said[0] and NO_MODEL.search(said[1] or ''):
+        ok, error = said
+    else:
+        ok, error = (run or probe)(config, None)
+    rests = False
+    if not ok and RESTING.search(error or ''):
+        said = said or (ask(config, model) if own else None)
+        if said and said[0]:
+            rests = True  # it answers: only OpenClaw still waits
+        elif said:
+            error = said[1]
+        elif same and found.get('error') and not RESTING.search(found['error']) and not unreached(found):
+            error = found['error']  # the first cause, not that OpenClaw waits since
     resting = not ok and bool(KEY_RESTING.search(error or ''))
     if not ok and same and (error == NOT_REACHED[0] and limit(found.get('error')) or resting and limit(found.get('error')) == 'quota'):
         # A key at its provider's limit, a free-tier Gemini key above all, often runs out the clock instead of saying
@@ -414,7 +473,11 @@ def check(found, config, model, now_text, run=None, status=None):
     out = {'model': model, 'ok': ok, 'at': now_text, 'stamp': sign_in_stamp(config), 'failed': failed}
     if error:
         out['error'] = error
-    if not ok:
+    if rests:
+        out['resting'] = True
+    elif not ok and own and NO_MODEL.search(error or ''):
+        out['no_model'] = True  # the key works: another model is tried (look_for_fallback), and the page says what to allow
+    elif not ok:
         provider = signin_provider(model)
         if provider:
             out['oauth_epoch'] = oauth_epoch(found, provider)
@@ -426,14 +489,14 @@ def check(found, config, model, now_text, run=None, status=None):
             out.update(limit_note(out, status))  # for the setup page too (health first_cards.model_check)
             if free_tier(out, model):
                 out['free_tier'] = True  # Needs you says to use a key with billing on, or Included AI
-            elif not out.get('limit') and (AUTH.search(error or '') or resting) and key_configured(config, model):
+            elif not out.get('limit') and (AUTH.search(error or '') or resting) and own:
                 out['key_refused'] = True  # the owner's own key, refused: Needs you asks for a new one, or Included AI
     if ok and found and found.get('model') == model and not found.get('ok'):
         out['recovered_at'] = now_text  # it failed, now it answers: reviews that failed meanwhile go again at once
     elif ok and found and found.get('model') == model and found.get('recovered_at'):
         out['recovered_at'] = found['recovered_at']
     if found and found.get('model') == model and not ok:  # a fallback that answered stays until it is looked for again
-        out.update({k: found[k] for k in ('fallback', 'fallback_at') if k in found})
+        out.update({k: found[k] for k in ('fallback', 'fallback_at', *(('trying',) if out.get('no_model') else ())) if k in found})
     return out
 
 
@@ -442,7 +505,7 @@ def due_fallback(found, current):
     return _seconds(found or {}, 'fallback_at', current) >= FALLBACK_SECONDS
 
 
-def look_for_fallback(found, config, model, catalog, now_text, current, run=None):
+def look_for_fallback(found, config, model, catalog, now_text, current, run=None, ask=None):
     """While the main model fails (its check, or the first look's last pass): the first other model that answers its
     check, at most every FALLBACK_SECONDS. The new state to save, or None when nothing was looked at. A check that got no
     slot (openclaw_cli.SlotBusy) ends the look with nothing saved, so it is made again on the next round."""
@@ -450,6 +513,16 @@ def look_for_fallback(found, config, model, catalog, now_text, current, run=None
         return None
     out = {**found, 'fallback_at': now_text}
     out.pop('fallback', None)
+    out.pop('trying', None)
+    ask = ask or (ask_key if run is None else lambda *_: None)
+    for ref in siblings(model, catalog) if found.get('no_model') else ():  # another model of the same key first
+        said = ask(config, ref)
+        if said and not said[0]:
+            continue  # not that one either: OpenClaw isn't asked, it would rest the provider for it
+        if (run or probe)(config, ref)[0]:
+            return {**out, 'fallback': ref}
+        if said:
+            return {**out, 'trying': ref}  # it answers, and OpenClaw will once its rest is over: looked for again
     for ref in candidates(config, model, catalog):
         ok, _ = (run or probe)(config, ref)
         if ok:

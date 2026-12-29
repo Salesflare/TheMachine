@@ -87,7 +87,7 @@ class AiTestApp:
                 self.ai_test_say('limit')  # the sign-in works, its plan rests
             else:
                 error = str((found or {}).get('error') or '')
-                out = found and (found.get('signed_out') or found.get('key_refused') or model_check.AUTH.search(error))
+                out = found and not found.get('no_model') and (found.get('signed_out') or found.get('key_refused') or model_check.AUTH.search(error))
                 self.ai_test_say('failed', 'auth' if out else 'billing' if found and found.get('limit') else 'timeout')
         except Exception as error:  # noqa: BLE001 - the owner reads that it didn't answer, with Try again
             LOG.error('ai test error=%s', type(error).__name__)

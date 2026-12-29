@@ -365,3 +365,4 @@ row is a button, a page or a setting: a sentence that names it uses that label, 
 - *to-do*: Chinese 待办, Japanese ToDo (as written in Japanese apps), Korean 할 일, Russian задача.
 
 - **Pages** (a sidebar item) and **page**: a private page The Machine keeps up to date from messages and records, named after what it tracks. A page of notes, never a web page or a page of a book. **Pinned** means a block keeps the owner’s edits.
+- *Your OpenAI key can’t use {}*, *Your API key can’t use {}*: {} is an AI model’s name, like GPT-6.1 Sol. The key itself works; the account or project it belongs to doesn’t allow that model. *Your OpenAI project* is a project in the owner’s account at OpenAI, not one in The Machine.
