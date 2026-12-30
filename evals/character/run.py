@@ -71,7 +71,7 @@ def answer(args):
             for text in mine['todos']:
                 app.new_card({'text': text, 'scope': 'work'})
         with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-            got = list(pool.map(lambda c: one(c, Path(own)), cases))
+            got = list(pool.map(lambda c: one(c, Path(own)), cases * args.runs))
     Path(args.out).write_text(json.dumps(got, ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'{len(got)} answered by {args.model}, ${base.SPENT[0]:.2f}')
 
@@ -122,6 +122,7 @@ def main():
     p.add_argument('--model', required=True)
     p.add_argument('--root', default=str(HERE.parents[1]))
     p.add_argument('--only', default='')
+    p.add_argument('--runs', type=int, default=1, help='of `answer`: each chat this many times, to see what is chance')
     p.add_argument('--jobs', type=int, default=4)
     p.add_argument('--dollars', type=float, default=.5, help='stop at this much, at list price')
     p.add_argument('--out')

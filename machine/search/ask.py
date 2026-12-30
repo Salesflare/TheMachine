@@ -559,11 +559,6 @@ def _scope_lines(scope, bare=False, kept='', found=()):
     return lines
 
 
-# After the question, in a chat with the owner (machine/prompts/character.py): the words change, and nothing the rules above ask for
-TONE = ('\n\nThat is what to answer. How you say it, with every rule above as it stands (only what is here, the length, the numbers after each fact, '
-        'the last line, NONE where it applies): ')
-
-
 def _maybe_lines(scope, found):
     """Who someone nobody has as their "What they are to you" may be (scope['maybe'], machine/app/search_ask.py), for the answer's turn to
     weigh: each one with the numbers of the messages that may show it. It says "probably" at most, and asks who it is."""

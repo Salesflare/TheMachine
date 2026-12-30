@@ -7,14 +7,18 @@ replies without knowing which is which.
 
 2026-12-30, graded by GPT-6.1 Terra, before and after:
 
-| | Luna (50) | Terra (50) | Sol (27, English and Dutch) |
-| --- | --- | --- | --- |
-| Right | 40, 44 | 44, 44 | 24, 23 |
-| Playful, small talk | 0, 14 of 15 | 1, 13 of 15 | 1, 9 of 9 |
-| Jokes in the serious ones | 0, 0 of 15 | 0, 0 of 15 | 0, 0 of 7 |
-| Characters | 82, 92 | 90, 92 | 92, 91 |
-| Nicer | 18, 28 | 17, 25 | 9, 13 |
+| | Luna (50) | Terra (27, English and Dutch) |
+| --- | --- | --- |
+| Right | 40, 42 | 25, 24 |
+| Playful, small talk | 0, 14 of 15 | 0, 7 of 9 |
+| Jokes in the serious ones | 0, 0 of 15 | 0, 0 of 7 |
+| Characters, small talk | 29, 66 | 24, 58 |
+| Characters, facts | 81, 80 | 100, 93 |
+| Nicer | 17, 27 | 11, 9 |
 
-Known: asked in French what Lena said of the offer, Terra now leaves out the start date that stands next to it (6 of 6, before 0 of 6). Asking in Ask's
-part to keep each date brought it back, but then also gave the date of every message, and answers got a third longer on Luna. The judge knows only what a right answer must have,
-so its "wrong" also counts true details; read the replies.
+The judge likes a short "Thanks" with a smiley as much as a joke. It also misses facts that an answer leaves out, so read the replies.
+
+Ask's own answers get none of the character. With it, Terra left out the start date that stands next to what Lena said of the offer (6 of 6, without 0 of 6),
+and asking to keep each date gave the date of every message too. Even one line on everyday words may have cost something: asked when the new designer starts, Sol twice gave
+somebody else's date (2 of 6, without 0 of 6). So a question by itself is asked as it is in Search, word for word; only one that goes on from an earlier answer has a line
+about saying sorry (right with a sorry 6 of 6, Luna and Terra). That was changed after the table was made; the small talk in it is as it is now.

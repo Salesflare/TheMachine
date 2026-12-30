@@ -1006,7 +1006,7 @@ Do it on a to-do that is there already is started by the surface itself in Slack
 only what `do_todo` may start (`App.ai_may_decide`).
 
 How it sounds there is one text, `machine/prompts/character.py`: a small robot who knows the owner, quick, warm and a bit cheeky, with the answer first
-and no jokes when it is serious. The tool loop gets it, Ask's answer when it goes out there, and the reply in a to-do's chat (`chat_prompt`);
+and no jokes when it is serious. The tool loop gets it, and the reply in a to-do's chat (`chat_prompt`). Ask's answers there are facts, so they stay as they are, with a sorry for an earlier one that was wrong (`SORRY`);
 Talk's own line has the same traits. In a Slack channel others read along, so it is lighter, and plain in a thread where others wrote: the model never sees their
 words, so it can't tell how serious it is. Drafts, a to-do's title and steps, notifications, the search box and connected AIs don't get it (`tests/test_character.py`).
 

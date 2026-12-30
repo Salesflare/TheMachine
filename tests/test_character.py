@@ -11,7 +11,7 @@ from machine.prompts import character
 import test_owner_tools
 
 ROOT = Path(__file__).resolve().parent.parent
-USERS = {'machine/owner_tools.py', 'machine/bot/run.py', 'machine/app/preparation.py', 'machine/gpt_live.py'}
+USERS = {'machine/owner_tools.py', 'machine/app/ai_ask.py', 'machine/bot/run.py', 'machine/app/preparation.py', 'machine/gpt_live.py'}
 
 
 class Where(unittest.TestCase):
@@ -19,15 +19,12 @@ class Where(unittest.TestCase):
         have = {str(p.relative_to(ROOT)) for p in (ROOT / 'machine').rglob('*.py') if re.search(r'^from machine\.prompts import .*\bcharacter\b', p.read_text(encoding='utf-8'), re.M)}
         self.assertEqual(have, USERS)
 
-    def test_the_bot_answers_with_it_and_so_does_ask(self):
+    def test_the_bot_answers_with_it(self):
         for readers in ('', 'channel', 'thread'):
             app = test_owner_tools.App([json.dumps({'calls': [{'tool': 'ask', 'args': {'question': 'What color is it?'}}]}), json.dumps({'answer': 'Green.'})])
-            tones = []
-            app.ask_tool = lambda question, tone='', **_more: tones.append(tone) or {'error': 'nothing'}
             owner_tools.ask(app, 'slack', 'what color is it?', app.turn, readers=readers)
             for prompt in app.prompts:
                 self.assertIn(character.text(readers), prompt)
-            self.assertEqual(set(tones), {character.text(readers)})
 
     def test_lighter_where_others_read(self):
         self.assertNotIn(character.CHANNEL, character.text())
@@ -42,7 +39,7 @@ class Where(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertEqual(run.readers(body), readers)
 
-    def test_a_connected_ai_and_the_search_box_ask_without_it(self):
+    def test_ask_tells_facts_without_it(self):
         class App:
             def search_ask(self, *args, **more):
                 self.more = more
@@ -50,8 +47,10 @@ class Where(unittest.TestCase):
         app = App()
         ai_ask.answer(app, 'what color is it?')
         self.assertNotIn('tone', app.more)
-        ai_ask.answer(app, 'what color is it?', tone=character.text())
-        self.assertEqual(app.more['tone'], character.text())
+        ai_ask.answer(app, 'what color is it?', via=True)
+        self.assertNotIn('tone', app.more)  # facts are told as they are in Search
+        ai_ask.answer(app, 'no, wrong', before=['what color is it? (you answered: Red.)'], via=True)
+        self.assertEqual(app.more['tone'], character.SORRY)
 
     def test_a_to_dos_chat_has_it_for_the_reply_and_no_other_run_has_it(self):
         job = {'job_id': 'j', 'suggestion_id': 's', 'ahead': False, 'title': 'Call Kim', 'body': 'Call Kim'}
