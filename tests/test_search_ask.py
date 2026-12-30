@@ -1415,10 +1415,13 @@ class OwnConnections(unittest.TestCase):
         # part of a word is no name of theirs, and neither is an address
         for other in ('Zoel', 'zoe@quill.example'):
             self.assertIn(f'found nothing from or with {other}', self.about('the sauna?', person=other, about='sauna'))
-        self.assertIn('messages below name Sauna', self.about('the sauna?', person='Sauna', about='sauna'))  # only in the text: what those say
+        self.assertIn('What is given below names Sauna', self.about('the sauna?', person='Sauna', about='sauna'))  # only in the text: what those say
         # "with the name" never counts what the owner wrote
         with mock.patch.object(self.app, 'search_ask_owner', lambda db: lambda meta: True):
-            self.assertIn('found nothing from or with Zoe', self.about('the sauna, said Zoe', person='Zoe', about='sauna'))
+            prompt = self.about('the sauna, said Zoe', person='Zoe', about='sauna')
+            self.assertNotIn('are from someone with the name they ask about', prompt)
+            self.assertIn('whatsapp from You', prompt)
+            self.assertNotIn('found nothing from or with Zoe', prompt)  # it is in a chat with that name on it
 
     def test_a_sender_who_is_not_in_the_graph_in_a_named_place(self):
         self.add({**work_mail(1, 'Zoë Quill <zoe@quill.example>', 'Hall', 'The hall is free on Friday.'), 'account_id': 'birch'},

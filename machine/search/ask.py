@@ -46,7 +46,7 @@ never pauses for them and never holds them up (no fast mode, no queue slot, no b
 from __future__ import annotations
 
 import datetime as dt
-from machine import kinds, locale_prefs, model_reply
+from machine import folding, kinds, locale_prefs, model_reply
 import re
 import threading
 import time
@@ -210,7 +210,7 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         'mailboxes, no chat account, for their mail as a whole ("check my mail"); all of a kind for that kind. For one not '
         'here: their words, as written.',
         '- called: "relation" when person is who they are to the one asking, also one organization. '
-        'A whole kind ("my customers") is no person. Never when person is someone\'s own name, also when it asks what that one is to them.',
+        'Not a whole kind ("my customers") or a name.',
         *(['- means, with "relation": what they are to them, in English ("my doctor": doctor).',
            '- labels, with "relation": every one of this list that means that relation, in another language or another word for it too (doctor: "GP", '
            '"Huisarts"), each as it is here, without what is in ( ), with what it is in English: {"Huisarts": "doctor", "GP": "doctor"}. Go through the whole list: two or three often mean the same, and each of them counts. Never one that is only near it: a nurse is no doctor, '
@@ -446,8 +446,12 @@ def _web_lines(scope, days):
 def _named(asked, found, kept):
     """Whether anything the turn is given names them: one message, or one line of what the Machine keeps, with each word of it. The rules
     below then never make it say that nothing was found: whatever kind of question the first turn took it for, that is where the answer starts."""
-    words = _data(asked).casefold().split()
-    return bool(words) and any(all(w in text.casefold() for w in words) for text in [*(f"{s['from']} {s['title']} {s['text']}" for s in found), *str(kept or '').splitlines()])
+    words = folding.words(asked)
+
+    def has(text):  # whole words, with a short ending too (Milas); a script without spaces has none
+        said = folding.words(text)
+        return all(any(w == word or (len(w) > 2 and word.startswith(w) and len(word) <= len(w) + 2) or (w[0] >= '\u0e00' and w in word) for word in said) for w in words)
+    return bool(words) and any(has(text) for text in [*(f"{s['from']} {s['title']} {s['text']}" for s in found), *str(kept or '').splitlines()])
 
 
 def _starts_from(asked):
