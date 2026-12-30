@@ -10,7 +10,10 @@ that has a signal, all worked out on this Machine from what it already has:
 - whatsapp (hosted, where WhatsApp signs in): ENOUGH or more emails from people in DAYS days with a WhatsApp link
   (wa.me, chat.whatsapp.com) or that name WhatsApp;
 - account (hosted): an address of the owner's own (own_addresses.yours) that no connected mailbox brings mail from;
-- slack, teams: Connections' Suggested for you counts (machine/sources/suggest.py).
+- slack, teams: Connections' Suggested for you counts (machine/sources/suggest.py);
+- mailbox: the only mailbox is itself nearly silent (quiet_mailbox): the first look read all of it, no to-do ever came,
+  and fewer than one quick look's worth of mails from people came in DAYS days. It also shows beside the first look's
+  ending, where the others wait (`ending`).
 Never without a signal, one at a time, at most one new one a day (milestone setup_nudge: when it was picked, and which),
 closed for good with its × (setup:hint-nudge-<id>, as any row), and only on the dashboard: never by email or push.
 Its line says a count at most, never a message's text, an address or a name."""
@@ -30,6 +33,7 @@ import timeutil
 from machine import kinds, services
 from machine.sources.mail_senders import HINT_MAILS, only_in, sender_domain_in
 from machine.sources.suggest import COUNT_UP_TO, suggestions
+from machine.store import look_back
 
 DAYS = 14             # the owner's first days, and how far back a failed connect and the mail count go
 QUIET_TODOS = 1       # a day with more new to-dos than this needs no suggestion
@@ -38,6 +42,7 @@ MAILS_READ = 400      # the latest emails looked through for WhatsApp
 MAIL_KINDS = tuple(k for k in kinds.of(family=kinds.MAIL) if kinds.KINDS[k]['service'] in services.of(group=services.MAIL))
 WHATSAPP = re.compile(r'https?://(?:wa\.me/|chat\.whatsapp\.com/|api\.whatsapp\.com/send)|\bwhatsapp\b', re.I)
 WHATSAPP_SENDERS = ('whatsapp.com', 'whatsapp.net', 'facebookmail.com', 'facebook.com', 'meta.com')
+MAILBOX = 'mailbox'   # the suggestion that also shows beside the first look's ending
 # The sources a failed connect may be tried again for, and the setup to-do row the suggestion takes the place of
 REPLACES = {'whatsapp': 'whatsapp', 'account': 'account'}
 SOURCE = re.compile(r'[a-z][a-z0-9_]{1,30}')
@@ -84,6 +89,36 @@ def failed_connects(config, current, dashboard=()):
     return found
 
 
+def from_person(row):
+    """The address of the person who wrote this email; '' for one a program sent, a mailing or the owner's own."""
+    try:
+        m = json.loads(row['metadata'] or '{}')
+    except ValueError:
+        return ''
+    if not isinstance(m, dict) or m.get('from_me') or {'SENT', 'DRAFT', 'SPAM'} & set(m.get('labels') or ()):
+        return ''
+    if m.get('list_unsubscribe') or m.get('list_id') or mail_senders.automated(m):
+        return ''
+    sender = (mail_senders.addresses(m.get('from')) or [('', '')])[0][1]
+    return '' if not sender or mail_senders.bulk(sender) or mail_senders.RELAY.search(sender) else sender
+
+
+def quiet_mailbox(db, config, current):
+    """Whether the owner's one mailbox is probably not their main one: the first look and its look back read all there was
+    (first_dig_done 'covered', or no mail all week and nothing to choose from the month: machine/store/look_back.py), no
+    to-do was ever made, and fewer than QUICK_LOOK_SIGNALS emails from people came in DAYS days."""
+    from machine.app.first_look import QUICK_LOOK_SIGNALS  # it reads offers, which reads this
+    boxes = [a.get('id') for a in config.get('accounts') or [] if isinstance(a, dict) and not received(a)
+             and a.get('service', 'gmail') in services.of(group=services.MAIL)]
+    dug, back = db.execute("SELECT detail FROM milestones WHERE name='first_dig_done'").fetchone(), look_back.kept(db)
+    done = dug[0] == 'covered' if dug else back is not None and not back.get('ids')
+    if len(boxes) != 1 or not done or (back or {}).get('again') or db.execute('SELECT 1 FROM suggestions LIMIT 1').fetchone():
+        return False
+    rows = db.execute('SELECT metadata FROM events WHERE account_id=? AND +kind IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? '
+                      'ORDER BY occurred_at DESC LIMIT ?', (boxes[0], json.dumps(MAIL_KINDS), (current - dt.timedelta(days=DAYS)).isoformat(), MAILS_READ))
+    return sum(bool(from_person(r)) for r in rows) < QUICK_LOOK_SIGNALS
+
+
 def whatsapp_mails(db, since, accounts=None, *, visible=None):
     """How many emails from people since `since` link to WhatsApp or name it (never one a program sent, a mailing, the
     owner's own, or WhatsApp's own mail), counting up to COUNT_UP_TO; only in these accounts' mail when given."""
@@ -92,17 +127,8 @@ def whatsapp_mails(db, since, accounts=None, *, visible=None):
     found = 0
     for row in db.execute(f'SELECT * FROM events WHERE kind IN ({marks}) AND deleted=0 AND occurred_at>=?{only} '
                           'ORDER BY occurred_at DESC LIMIT ?', (*MAIL_KINDS, since, *ids, MAILS_READ)):
-        title, body, metadata = row['title'], row['body'], row['metadata']
-        try:
-            m = json.loads(metadata or '{}')
-        except ValueError:
-            continue
-        if not isinstance(m, dict) or m.get('from_me') or {'SENT', 'DRAFT', 'SPAM'} & set(m.get('labels') or ()):
-            continue
-        if m.get('list_unsubscribe') or m.get('list_id') or mail_senders.automated(m):
-            continue
-        sender = (mail_senders.addresses(m.get('from')) or [('', '')])[0][1]
-        if not sender or mail_senders.bulk(sender) or mail_senders.RELAY.search(sender) or sender_domain_in(sender, WHATSAPP_SENDERS):
+        title, body, sender = row['title'], row['body'], from_person(row)
+        if not sender or sender_domain_in(sender, WHATSAPP_SENDERS):
             continue
         text = f'{title if isinstance(title, str) else ""}\n{body if isinstance(body, str) else ""}'
         found += bool(WHATSAPP.search(text)) and (visible is None or visible(row))
@@ -148,6 +174,8 @@ def candidates(db, config, current, failed):
                  i18n.t('Connect {0}? {1} meetings use it this month.', label, s['count']) if s['why'] == 'meetings' else
                  i18n.t('Connect {0}? {1} messages link to it this month.', label, s['count']))
         out.append((s['name'], title, i18n.t('Connect'), link(s['name'], hosted), 'connect', 'connect'))
+    if quiet_mailbox(db, config, current):
+        out.append((MAILBOX, i18n.t('Is this your main mailbox? Add another one for its to-dos.'), i18n.t('Add'), '#connections=add', 'account', 'account'))
     return out
 
 
@@ -158,11 +186,11 @@ def quiet_today(db, current):
     return db.execute('SELECT count(*) FROM suggestions WHERE created_at>=?', (midnight,)).fetchone()[0] <= QUIET_TODOS
 
 
-def pick(store, config, started, dismissed=(), dashboard_failed=(), current=None):
+def pick(store, config, started, dismissed=(), dashboard_failed=(), current=None, ending=False):
     """The suggestion for the setup to-do, or None: {id, title, button, href, icon, replaces, nudge}. `started`: when the
     owner started (App.started_at); `dismissed`: the setup rows closed (setup:<step>); `dashboard_failed`: sources whose
-    connect failed on this dashboard. The one picked today stays today while it has its signal; a new one comes at most
-    once a day."""
+    connect failed on this dashboard; `ending`: the first look's ending is on, with next steps of its own.
+    The one picked today stays today while it has its signal; a new one comes at most once a day."""
     current = current or timeutil.clock()
     try:
         begun = dt.datetime.fromisoformat(str(started or '').replace('Z', '+00:00'))
@@ -178,7 +206,7 @@ def pick(store, config, started, dismissed=(), dashboard_failed=(), current=None
             if not quiet_today(db, current):
                 return None
             found = [c for c in candidates(db, config, current, failed_connects(config, current, dashboard_failed))
-                     if 'hint-nudge-' + c[0] not in closed]
+                     if 'hint-nudge-' + c[0] not in closed and (not ending or c[0] == MAILBOX)]
             kept = db.execute("SELECT at,detail FROM milestones WHERE name='setup_nudge'").fetchone()
             today = current.astimezone(timeutil.local_tz()).date()
             if kept and dt.datetime.fromisoformat(kept[0]).astimezone(timeutil.local_tz()).date() == today:

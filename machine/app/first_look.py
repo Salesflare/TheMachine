@@ -355,6 +355,7 @@ class FirstLookApp:
             LOG.warning('look back error=%s', type(error).__name__)
             return None
         LOG.info('look back signals=%s', len(ids))
+        self._setup_nudge = None  # a mailbox this quiet may get its suggestion now (setup_nudge.quiet_mailbox)
         return len(ids)
 
     def look_back_ids(self):
