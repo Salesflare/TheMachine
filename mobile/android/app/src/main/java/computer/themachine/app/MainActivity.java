@@ -48,6 +48,7 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         MachinePushService.seen(this); // what the notifications counted is on screen now
+        NoticePress.flush(this); // a press on a notification that still waits
         ((MachineShellPlugin) bridge.getPlugin("MachineShell").getInstance()).notesBack(); // back from notification access
     }
 
