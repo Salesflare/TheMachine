@@ -1,20 +1,24 @@
 // In a site's pages only while older chats is on, and it only does something in the tab older.js opened: reads the site's
 // list of chats, or waits until the page has the chat (page.js copies it, relay.js sends it) and says so. It presses and
-// types nothing and asks the site for nothing. It scrolls the list, and the page itself loads more. Anything over the
-// page, a check or another page than the one that was opened ends it; it never tries to get past one.
+// types nothing and asks the site for nothing. It scrolls the list, and up in a long chat, and the page itself loads more. Anything over the
+// page, a check or another page than the one that was opened ends it; it never tries to get past one. A message of the site's
+// own is never pressed away: another chat is tried later, and the third in a row ends it.
 /* global AiChatSites */
 (async function () {
   'use strict';
   const service = AiChatSites.serviceOf(location.href);
   if (!service) return;
-  const SETTLE = 5, MOST = 60, AWAY = 15, STILL = 5;
-  const got = {};
+  const SETTLE = 5, STILL = 5;
+  const LATE = 90000, AWAY = 15000, ASLEEP = 90000;
+  const LOADS = 9;  // of about 10 messages each, above the first: a longer chat comes in without its beginning
+  const got = {}, others = new Set();
   const send = message => { try { return chrome.runtime.sendMessage(message).catch(() => ({})); } catch (e) { return Promise.resolve({}); } };
   const wait = seconds => new Promise(resolve => setTimeout(resolve, seconds * 1000));
   document.addEventListener('the-machine-chat', event => {
     try {
       const {id, what} = JSON.parse(event.detail);
-      got[id] = what;
+      if (what === 'other') others.add(id);
+      else got[id] = what;
     } catch (e) { /* not page.js */ }
   });
   const job = await send({op: 'here'});
@@ -31,22 +35,61 @@
     return over('dialog[open], [role="dialog"], [role="alertdialog"]') ? 'notice' : '';
   };
 
+  // To the top of what the page shows of the chat: the largest part of it that scrolls, outside the menu
+  const up = () => {
+    const area = e => e.clientWidth * e.clientHeight;
+    const box = [...document.querySelectorAll('main, main *, [role="region"], [role="log"]')].filter(e => !e.closest('nav, aside')
+      && e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY)).sort((a, b) => area(b) - area(a))[0];
+    if (!box) return;
+    if (!box.scrollTop) box.scrollTop = 40;
+    box.scrollTop = -box.scrollHeight;
+  };
+
   if (performance.getEntriesByType('navigation')[0]?.responseStatus >= 400) return halt('refused');
 
   if (job.chat) {
     const there = () => location.pathname.toLowerCase().includes(job.chat);
-    let settled = 0;
-    for (let n = 0; n < MOST; n++) {
+    // By the clock, not by rounds: Chrome slows a tab in the background down
+    let begin = Date.now(), before = begin, told = begin, settled = 0, notice = 0, scrolls = 0, had = 0, loads = 0;
+    for (;;) {
       await wait(1);
+      const now = Date.now();
+      if (now - before > ASLEEP) begin = now;  // the computer slept
+      before = now;
+      if (now - told > 60000) {
+        told = now;
+        await send({op: 'here'});
+      }
       const why = sign();
-      if (why) return halt(why);
-      if (got[job.chat] === 'refused') return halt('refused');
-      if (got[job.chat] === 'missing' && ++settled >= SETTLE) return send({op: 'read'});  // deleted there: the next one
-      if (n >= AWAY && !there()) return halt('elsewhere');
-      if (got[job.chat] === 'signin') return halt('signin');
-      if (got[job.chat] === 'chat' && there() && ++settled >= SETTLE) return send({op: 'read'});
+      if (why === 'check') return halt(why);
+      const what = got[job.chat];
+      // The site's own message over the page, such as an advert: it may have the chat all the same. Otherwise a later try
+      if (why) notice ||= now;
+      if (notice && !what && now - notice > AWAY) return halt('notice');
+      const read = () => send({op: 'read', notice: !!notice});
+      if (what === 'refused') return halt('refused');
+      if (what === 'missing' && ++settled >= SETTLE) return read();  // deleted there: the next one
+      if (now - begin > AWAY && !there()) return halt('elsewhere');
+      if (what === 'signin') return halt('signin');
+      const kept = what === 'chat' && self.aiChatDone?.[job.chat];
+      if (kept && there() && ++settled >= SETTLE) {
+        const part = self.aiChatParts?.[job.chat];
+        // In a tab behind another one the page loads nothing above the newest messages: those are what comes in
+        if (document.hidden || notice || !part?.page_info?.has_previous_page || loads >= LOADS || scrolls >= STILL) return read();
+        if (part.messages.length !== had) {
+          loads += had ? 1 : 0;
+          had = part.messages.length;
+          scrolls = 0;
+        }
+        scrolls++;
+        up();
+        await wait(3);
+      }
+      if (!kept && what !== 'missing' && now - begin > LATE) {
+        if (what || others.has(job.chat)) return halt('changed');  // the page did get answers about this chat, from addresses page.js doesn't know
+        if (now - begin > LATE * 2) return halt('silent');
+      }
     }
-    return halt('silent');
   }
 
   const path = location.pathname;
@@ -59,8 +102,7 @@
       await send({op: 'here'});
       continue;
     }
-    const why = sign();
-    if (why) return halt(why);
+    if (sign() === 'check') return halt('check');  // a message of the site's own may stay over the list
     const links = [...document.querySelectorAll('a[href]')].filter(a => a.origin === location.origin && AiChatSites.chatOf(service, a.pathname));
     const fresh = [...new Set(links.map(a => AiChatSites.chatOf(service, a.pathname)))].filter(id => !seen.has(id));
     fresh.forEach(id => seen.add(id));
