@@ -7,9 +7,13 @@
   const own = window.fetch;
   if (typeof own !== 'function') return;
   const ID = '([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})';
-  const CHAT = new RegExp(location.hostname === 'claude.ai'
-    ? '^/api/organizations/([0-9a-f-]{36})/chat_conversations/' + ID + '$'
-    : '^/backend-api/()conversation/' + ID + '$', 'i');
+  // ChatGPT's newer pages ask for conversations/<id>, the newest part, and conversations/<id>/messages?before=, an older
+  // one. Their Delete has an address of its own
+  const claude = location.hostname === 'claude.ai';
+  const CHAT = new RegExp(claude ? '^/api/organizations/([0-9a-f-]{36})/chat_conversations/' + ID + '$'
+    : '^/backend-api/()conversations?/' + ID + '(/messages)?$', 'i');
+  const GONE = claude ? CHAT : new RegExp('^/backend-api/()conversation(?:s|/id)?/' + ID + '$', 'i');
+  const ABOUT = new RegExp('/' + ID + '(?:/|$)', 'i');
   const MOST = 64 * 1024 * 1024;
   const pass = found => document.dispatchEvent(new CustomEvent('the-machine-chat', {detail: JSON.stringify(found)}));
 
@@ -33,12 +37,20 @@
   async function look(input, init, answer) {
     const request = typeof input === 'object' && input !== null && 'url' in input ? input : null;
     const url = new URL(request ? request.url : String(input), location.href);
-    const chat = url.origin === location.origin && CHAT.exec(url.pathname);
-    if (!chat || !wanted()) return;
+    if (url.origin !== location.origin || !wanted()) return;
+    const method = String(init?.method || request?.method || 'GET').toUpperCase();
+    const chat = (method === 'GET' ? CHAT : GONE).exec(url.pathname);
+    if (!chat) {
+      // An address this doesn't know, about a conversation: only that it answered, for older-page.js
+      const about = ABOUT.exec(url.pathname);
+      if (about && (await answer).ok && wanted()) pass({what: 'other', id: about[1].toLowerCase()});
+      return;
+    }
     const who = chat[1].toLowerCase();  // the account, as Claude has it in this address; ChatGPT's says nothing about it
     const id = chat[2].toLowerCase();
-    const method = String(init?.method || request?.method || 'GET').toUpperCase();
     if (method === 'GET') {
+      const before = chat[3] ? url.searchParams.get('before') : '';
+      if (chat[3] && !before) return pass({what: 'other', id});
       const response = await answer;
       if (!wanted()) return;
       if (response.status === 403 || response.status === 429) return pass({what: 'refused', id});
@@ -48,7 +60,7 @@
       const copy = response.clone();  // now: the page reads its own next
       if (!await allowed()) return copy.body?.cancel();
       const text = await copy.text();
-      if (text.length <= MOST && wanted()) pass({what: 'chat', id, who, text});
+      if (text.length <= MOST && wanted()) pass({what: 'chat', id, who, before, text});
     } else if (method === 'DELETE' || method === 'PATCH') {
       // The person's own Delete: Claude's is a DELETE, ChatGPT's hides the conversation
       const body = typeof init?.body === 'string' ? init.body : '';

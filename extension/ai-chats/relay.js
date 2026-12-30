@@ -31,6 +31,8 @@
   if ([401, 403, 429].includes(performance.getEntriesByType('navigation')[0]?.responseStatus)) send({op: 'stop', why: 'refused'});
   else if (/^\/(?:login|auth)(?:\/|$)/.test(location.pathname)) send({op: 'stop', why: 'signin'});
 
+  // The parts of each conversation this page got so far
+  const parts = self.aiChatParts = {};  // older-page.js, in the same world, sees there whether more of it stands above
   document.addEventListener('the-machine-chat', async event => {
     let found;
     try { found = JSON.parse(event.detail); } catch (e) { return; }
@@ -42,7 +44,16 @@
       await new Promise(resolve => setTimeout(resolve, 500));
     }
     if (found.what !== 'chat') return;
-    const got = AiChatSites.read(service, found.id, String(found.text || ''));
+    let whole;
+    try {
+      whole = AiChatSites.join(parts[found.id], JSON.parse(found.text), found.before);
+    } catch (e) {
+      whole = {};  // not as expected: read says so
+    }
+    if (!whole) return;
+    parts[found.id] = whole;
+    const got = AiChatSites.read(service, found.id, whole);
+    if (got.skip) delete parts[found.id];  // nothing more of it is needed
     if (got.changed) send({op: 'stop', why: 'changed'});
     else if (got.chat) send({op: 'chat', chat: got.chat, who: found.who});
   });

@@ -26,7 +26,7 @@ const WHY = {
   notice: name => name + ' showed a message over the page.',
   elsewhere: name => name + ' showed another page, such as its sign-in.',
   silent: () => 'A chat didn’t load.',
-  changed: name => name + ' changed its pages.',
+  changed: name => name + ' changed how it loads chats.',
   signin: name => name + ' asked you to sign in.',
   account: name => 'Another ' + name + ' account or workspace is open in this browser.',
   nolist: () => 'Your list of chats wasn’t there. You may be signed out.',
@@ -44,10 +44,11 @@ function olderState(name, older) {
   if (older.cleared) return 'You deleted what was read, so older chats stay out.';
   if (older.why) return `Stopped on ${day(older.at)}. ${WHY[older.why](name)} It opens nothing until you turn it on again.`;
   const missing = older.full ? '' : ' It didn’t reach the end of your list, so older ones may be missing.';
-  if (older.done) return `Done: ${chats(older.read - older.out)} of the past year read.${missing}`;
+  const partly = older.partly ? `, ${count(older.partly)} without the oldest messages` : '';
+  if (older.done) return `Done: ${chats(older.read - older.out)} of the past year read${partly}.${missing}`;
   if (!older.on) return `It scrolls your list once, in a small window of its own, then opens the chats of the past year, one every 3 minutes in a background tab. Keep this browser open.`;
   if (!older.listed) return `Finding your chats: ${count(older.total)} so far. The small ${name} window closes by itself.`;
-  const far = `${count(older.read)} of ${count(older.total)} read.`;
+  const far = `${count(older.read)} of ${count(older.total)} read${partly}.`;
   return far + (older.paused ? ' Paused.' : ` At most ${hours(older.left)} to go.`) + missing;
 }
 
@@ -82,7 +83,7 @@ function olderPart(service, name, older) {
 
 function stateOf(name, site) {
   if (!site.on && site.why) return `Stopped on ${day(site.at)}. ${WHY[site.why](name)} It reads nothing until you turn it on again.`;
-  if (site.until) return name + ' changed its pages. It tries again after ' + day(site.until) + '.';
+  if (site.until) return name + ' changed how it loads chats. It tries again after ' + day(site.until) + '.';
   if (!site.on) return 'Off';
   if (site.waiting) return site.waiting === 1 ? '1 chat waiting' : site.waiting + ' chats waiting';
   return site.last ? 'Last chat kept ' + day(site.last) : 'On. Reload ' + name + ' if it’s open.';

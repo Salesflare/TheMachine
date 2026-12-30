@@ -1,4 +1,5 @@
-// Made-up answers in the form both sites are known to give their own page. Never checked against a real account yet.
+// Made-up answers in the form both sites give their own page. chatgptPart is the form seen on a real page on December 30, 2026;
+// the two others are what public exporters describe.
 'use strict';
 const ID = '6b1f0c2e-1111-4222-8333-444455556666';
 const at = minutes => Date.parse('2026-12-01T09:00:00Z') / 1000 + minutes * 60;
@@ -21,6 +22,24 @@ function chatgpt() {
   return {title: 'Garden shed roof', create_time: at(0), current_node: 'a3', mapping};
 }
 
+// The newer form: 10 messages at a time out of `questions` questions with an answer each, oldest first. `before`: the ones above that message
+function chatgptPart(questions, before = '') {
+  const all = [];
+  for (let n = 1; n <= questions; n++) {
+    for (const [role, text] of [['user', 'Question ' + n], ['assistant', 'Answer ' + n]]) {
+      all.push({id: role[0] + n, author: {role, name: null, metadata: {}}, create_time: at(n) + (role === 'user' ? 0 : 20), update_time: null,
+        content: {content_type: 'text', parts: [text]}, status: 'finished_successfully', end_turn: role === 'user' ? null : true, weight: 1,
+        metadata: {parent_id: all.length ? all[all.length - 1].id : 'root'}, recipient: 'all', channel: role === 'user' ? null : 'final'});
+    }
+  }
+  const end = before ? all.findIndex(m => m.id === before) : all.length;
+  const start = Math.max(0, end - 10);
+  const messages = all.slice(start, end);
+  const page_info = {start_cursor: messages[0]?.id, end_cursor: messages[messages.length - 1]?.id, has_previous_page: start > 0, has_next_page: end < all.length};
+  return before ? {messages, page_info, safe_urls: []}
+    : {title: 'A long talk about sheds', create_time: at(0), update_time: at(questions), conversation_id: ID, is_temporary_chat: false, current_node: all[all.length - 1].id, messages, page_info, safe_urls: []};
+}
+
 function claude() {
   const message = (uuid, parent, sender, text, minutes, more = {}) => ({uuid, parent_message_uuid: parent, sender, text: '',
     created_at: new Date(at(minutes) * 1000).toISOString(), content: [{type: 'text', text}], attachments: [], files: [], ...more});
@@ -33,4 +52,4 @@ function claude() {
   ]};
 }
 
-module.exports = {ID, chatgpt, claude};
+module.exports = {ID, chatgpt, chatgptPart, claude};

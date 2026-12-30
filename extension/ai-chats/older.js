@@ -1,7 +1,8 @@
 // Older chats, one by one (docs/agents.md, ChatGPT and Claude chats): a part of background.js, and the only one that opens
 // a tab. Off until the person turns it on for a site.
 //  - the press opens the site's own list of chats once, in a small window of its own; after that one chat every PACE, in a tab in the
-//    background that is closed once it was read. The site's page asks its server itself, as always; page.js only copies
+//    background that is closed once it was read, a long one in a small window of its own. The site's page asks its server
+//    itself, as always; page.js only copies
 //  - nothing opens while it is paused, the Machine can't be reached or doesn't allow it, or chats wait for the Machine
 //  - the first refusal, check, sign-in page or message ends it: only the person turns it on again. A refusal or sign-in
 //    page ends the ordinary reading too (background.js end)
@@ -20,14 +21,14 @@ const olderOf = (state, service) => (state.older[service] ||= {on: false, queue:
 const tabs = async () => (await chrome.storage.session.get('tabs')).tabs || {};
 const setTab = async (service, tab) => chrome.storage.session.set({tabs: {...await tabs(), [service]: tab}});
 
-// Closes its own tab, unless the person is looking at it. The list is all there is in its window, so that one closes while it
-// still shows the list
+// Closes its own tab, unless the person is looking at it. The list or a long chat is all there is in its window, so that one
+// closes while it still shows that
 async function closeTab(service) {
   const mine = (await tabs())[service];
   if (!mine) return;
   await setTab(service, null);
   const tab = await chrome.tabs.get(mine.tab).catch(() => null);
-  if (tab && (!tab.active || (mine.list && String(tab.url || '').split(/[?#]/)[0] === AiChatSites.SITES[service].list))) {
+  if (tab && (!tab.active || ((mine.list || mine.window) && String(tab.url || '').split(/[?#]/)[0] === (mine.list ? AiChatSites.SITES[service].list : AiChatSites.SITES[service].chat + mine.chat)))) {
     await chrome.tabs.remove(mine.tab).catch(() => {});
   }
 }
@@ -151,9 +152,10 @@ function tooOld(older, last) {
   return true;
 }
 
-function wasRead(state, service, id) {
+// partly: only its newest messages came in
+function wasRead(state, service, id, partly) {
   const older = olderOf(state, service);
-  older.read[id] = 1;
+  older.read[id] = partly === undefined ? older.read[id] || 1 : partly ? 2 : 1;
   older.queue = older.queue.filter(other => other !== id);
 }
 
@@ -173,6 +175,11 @@ async function olderMessage(service, message, tabId) {
     return {};
   }
   await setTab(service, {...mine, since: Date.now()});
+  if (message.op === 'window') {  // a long chat, or a slow one: the same tab, in a window of its own that isn't in front
+    if (mine.chat) await chrome.windows.create({tabId, focused: false, width: 1100, height: 760}).catch(() => null);
+    if (mine.chat) await setTab(service, {...mine, since: Date.now(), window: true});
+    return {};
+  }
   if (message.op === 'here') return mine.list ? {list: true} : {chat: mine.chat};
   const state = await load();
   const older = olderOf(state, service);
@@ -191,5 +198,5 @@ function olderStatus(state, service) {
   const older = olderOf(state, service);
   const read = Object.keys(older.read).length;
   return {offered: !!older.offered, cleared: !!older.cleared, on: older.on, paused: !!older.paused, listed: !!older.listed, full: !!older.full,
-    done: !!older.done, why: older.why || '', at: older.at || 0, read, total: read + older.queue.length, left: older.queue.length * PACE, out: older.out || 0};
+    done: !!older.done, why: older.why || '', at: older.at || 0, read, total: read + older.queue.length, partly: Object.values(older.read).filter(n => n === 2).length, left: older.queue.length * PACE, out: older.out || 0};
 }

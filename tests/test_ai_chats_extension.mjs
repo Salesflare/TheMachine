@@ -11,7 +11,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from './browser.mjs';
 
-const {ID, chatgpt, claude} = createRequire(import.meta.url)('../extension/ai-chats/tests/samples.js');
+const {ID, chatgpt, chatgptPart, claude} = createRequire(import.meta.url)('../extension/ai-chats/tests/samples.js');
 const root = fileURLToPath(new URL('../extension/', import.meta.url));
 const work = await mkdtemp(join(tmpdir(), 'ai-chats-'));
 const ext = join(work, 'ext');
@@ -28,7 +28,7 @@ await writeFile(join(ext, 'manifest.json'), JSON.stringify(manifest));
 
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-keyout', join(work, 'k.pem'), '-out', join(work, 'c.pem')], {stdio: 'ignore'});
 const asked = [], got = [];
-let broken = false, sent = '', older = 60, missing = '';
+let broken = false, sent = '', older = 60, missing = '', way = 'old', questions = 12;
 const idOf = n => ID.slice(0, -4) + String(n).padStart(4, '0');
 const page = `<!doctype html><title>Made-up site</title><h1>Made-up site</h1><script>
 // How often anything but the page itself read an answer
@@ -36,9 +36,9 @@ window.copies = 0;
 const clone = Response.prototype.clone;
 Response.prototype.clone = function () { const copy = clone.call(this), text = copy.text; copy.text = () => { window.copies++; return text.call(copy); }; return copy; };
 window.org = '${ORG}';
-const api = id => location.host === 'claude.ai' ? '/api/organizations/' + window.org + '/chat_conversations/' + id + '?tree=True' : '/backend-api/conversation/' + id;
+const api = id => location.host === 'claude.ai' ? '/api/organizations/' + window.org + '/chat_conversations/' + id + '?tree=True' : {old: '/backend-api/conversation/' + id, parts: '/backend-api/conversations/' + id + '?num_turns=10', unknown: '/backend-api/talks/' + id}['WAY'];
 window.show = async (id, go = true) => { if (go) history.pushState({}, '', (location.host === 'claude.ai' ? '/chat/' : '/c/') + id); const r = await fetch(api(id)); return (await r.text()).length; };
-window.remove = id => location.host === 'claude.ai' ? fetch(api(id), {method: 'DELETE'}) : fetch(api(id), {method: 'PATCH', body: JSON.stringify({is_visible: false})});
+window.remove = id => location.host === 'claude.ai' ? fetch(api(id), {method: 'DELETE'}) : 'WAY' === 'parts' ? fetch('/backend-api/conversation/id/' + id, {method: 'DELETE'}) : fetch(api(id), {method: 'PATCH', body: JSON.stringify({is_visible: false})});
 // The site's own list, that loads more as it is scrolled, and the page of one conversation, that asks for it itself
 if (location.pathname === '/' || location.pathname === '/recents') {
   const box = document.body.appendChild(Object.assign(document.createElement('nav'), {style: 'height:300px;overflow:auto'}));
@@ -51,6 +51,22 @@ if (location.pathname === '/' || location.pathname === '/recents') {
 }
 const one = /^\\/(?:c|chat)\\/(.{36})$/.exec(location.pathname);
 if (one) setTimeout(() => window.show(one[1], false), 300);
+// ChatGPT's newer page: more of a chat only once its top is in view, so never in a tab behind another one
+if (one && 'WAY' === 'parts') {
+  const main = document.body.appendChild(Object.assign(document.createElement('main'), {style: 'height:300px;overflow:auto'}));
+  main.append(Object.assign(document.createElement('p'), {id: 'top', textContent: 'top'}), Object.assign(document.createElement('div'), {style: 'height:2000px'}));
+  let cursor = '', busy = false;
+  const first = window.show;
+  window.show = async (...args) => { const r = await first(...args); cursor ||= (await (await fetch(api(args[0]) + '&include=cursor')).json()).page_info.start_cursor; main.scrollTop = 2000; return r; };
+  new IntersectionObserver(async seen => {
+    if (busy || !cursor || !seen.at(-1).isIntersecting) return;
+    busy = true;
+    const got = await (await fetch('/backend-api/conversations/' + one[1] + '/messages?before=' + cursor + '&num_turns=10')).json();
+    cursor = got.page_info.has_previous_page ? got.page_info.start_cursor : '';
+    main.scrollTop = 1000;
+    busy = false;
+  }, {root: main}).observe(main.querySelector('#top'));
+}
 if (location.search === '?message') document.body.append(Object.assign(document.createElement('div'), {role: 'dialog', textContent: 'A message', style: 'position:fixed;inset:80px;background:#ccc'}));
 </script>`;
 const server = https.createServer({key: await readFile(join(work, 'k.pem')), cert: await readFile(join(work, 'c.pem'))}, async (request, response) => {
@@ -64,18 +80,18 @@ const server = https.createServer({key: await readFile(join(work, 'k.pem')), cer
     got.push(message);
     return json(message.op === 'pair' ? {key: KEY} : message.op === 'chat' ? {outcome: 'stored'} : message.op === 'older' ? {on: true, cleared: false} : {removed: 1});
   }
-  if (/\/(conversation|chat_conversations)\//.test(request.url)) {
+  if (/\/(conversations?|chat_conversations|talks)\//.test(request.url)) {
     asked.push([request.method, host, request.url]);
     if (request.method !== 'GET') return json({});
     if (missing && request.url.includes(missing)) return json({}, 404);
-    return json(broken ? {new_format: true} : host === 'claude.ai' ? claude() : chatgpt());
+    return json(broken ? {new_format: true} : host === 'claude.ai' ? claude() : request.url.includes('/conversations/') ? chatgptPart(questions, new URL(request.url, 'https://chatgpt.com').searchParams.get('before') || '') : chatgpt());
   }
   if (sent && /^\/(c|chat)\//.test(request.url)) {
     response.writeHead(sent === 'refused' ? 403 : 302, sent === 'refused' ? {'content-type': 'text/html'} : {location: sent});
     return response.end(sent === 'refused' ? '<!doctype html>No' : '');
   }
   response.writeHead(200, {'content-type': 'text/html'});
-  response.end(page.replace('OLDER', older));
+  response.end(page.replace('OLDER', older).replaceAll('WAY', way));
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 
@@ -237,6 +253,48 @@ try {
   missing = '';
   await settings.bringToFront();
 
+  // ChatGPT's newer pages: a long chat gets its small window, where the page loads what stands above, and comes in whole
+  const again = async (total, list) => {
+    older = list;
+    if (await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).isChecked()) await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
+    await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
+    await until('the list opens', () => pages() === before + 1);
+    await context.pages().at(-1).bringToFront();
+    await says(0, new RegExp(`of ${total} read`));
+    await until('the list closes', () => pages() === before);
+    await settings.bringToFront();
+  };
+  const waiting = id => worker.evaluate(async key => (await load()).waiting[key]?.chat, 'chatgpt:' + id);
+  way = 'parts';
+  await again(5, 4);
+  asked.length = got.length = 0;
+  await step('chatgpt');
+  await until('the long chat', () => got.some(m => m.op === 'chat' && m.chat.id === idOf(3)));
+  assert.deepEqual(got.filter(m => m.op === 'chat').map(m => [m.chat.partial, m.chat.messages.length, m.chat.messages[0][2]]), [[undefined, 24, 'Question 1']]);
+  assert.deepEqual(asked.map(a => a[2].split(idOf(3))[1]).filter(a => a.startsWith('/')), ['/messages?before=u8&num_turns=10', '/messages?before=u3&num_turns=10'], 'only the page asked, each part once');
+  await until('its window closes', () => pages() === before);
+  // One that goes on and on comes in without its beginning, and says so
+  questions = 80;
+  await again(6, 5);
+  await step('chatgpt');
+  await until('a very long chat', async () => (await waiting(idOf(4)))?.messages.length === 100);
+  assert.equal((await waiting(idOf(4))).partial, true);
+  await until('its window closes', () => pages() === before);
+  await says(0, /^Done: 6 chats of the past year read, 1 without the oldest messages|^6 of 6 read, 1 without the oldest messages/);
+  // The newer Delete
+  got.length = 0;
+  await site.goto('https://chatgpt.com/');
+  await site.evaluate(id => window.remove(id), idOf(4));
+  await until('its deletion', () => got.some(m => m.op === 'gone' && m.id === idOf(4)));
+  // Next time it changes, it says that
+  way = 'unknown';
+  await again(7, 6);
+  await step('chatgpt');
+  await until('it asked', () => context.pages().some(p => p.url().endsWith(idOf(5))));
+  await says(0, /ChatGPT changed how it loads chats/);
+  await until('its tab closes', () => pages() === before);
+  way = 'old';
+
   // Off is off at once in a page that was open already, and on again is on again
   const copies = async () => { await site.evaluate(id => window.show(id), ID); await new Promise(r => setTimeout(r, 500)); return site.evaluate(() => window.copies); };
   await site.goto('https://claude.ai/');
@@ -275,7 +333,7 @@ try {
   broken = true;
   await site.goto('https://chatgpt.com/');
   await site.evaluate(id => window.show(id), ID);
-  await until('it stops', async () => { await settings.reload(); return /changed its pages/.test(await settings.locator('.site').first().innerText()); });
+  await until('it stops', async () => { await settings.reload(); return /changed how it loads chats/.test(await settings.locator('.site').first().innerText()); });
   broken = false;
   await site.evaluate(id => window.show(id), ID);
   await new Promise(r => setTimeout(r, 1000));

@@ -47,7 +47,31 @@
     return out.reverse();
   }
 
+  // ChatGPT's newer answer holds a part of the shown branch, oldest first: the newest messages, or with `before` the ones that
+  // come before a part. The parts of one conversation that a page got, as one: null when this one doesn't fit
+  const isPart = data => plain(data) && Array.isArray(data.messages) && !data.mapping;
+  function join(held, part, before) {
+    if (!isPart(part)) return before ? null : part;
+    const info = part.page_info;
+    need(plain(info) && typeof info.has_previous_page === 'boolean' && part.messages.every(m => plain(m) && typeof m.id === 'string'), 'part');
+    if (before) {
+      if (!isPart(held) || held.page_info.start_cursor !== before) return null;
+      const have = new Set(held.messages.map(m => m.id));
+      return {...held, page_info: info, messages: [...part.messages.filter(m => !have.has(m.id)), ...held.messages]};
+    }
+    const at = isPart(held) && part.messages.length ? held.messages.findIndex(m => m.id === part.messages[0].id) : -1;
+    return at > 0 ? {...part, page_info: held.page_info, messages: [...held.messages.slice(0, at), ...part.messages]} : part;
+  }
+
   function chatgpt(data) {
+    if (isPart(data)) {
+      need(plain(data.page_info) && (!data.messages.length || data.messages.some(m => m?.id === data.current_node)), 'shape');
+      const mapping = {};
+      data.messages.forEach((message, n) => { mapping[message.id] = {message, parent: n ? data.messages[n - 1].id : null}; });
+      if (!data.messages.length) return {skip: 'empty'};
+      const got = chatgpt({...data, messages: undefined, mapping});
+      return data.page_info.has_previous_page ? {...got, partial: true} : got;
+    }
     need(plain(data.mapping) && typeof data.current_node === 'string' && Object.hasOwn(data.mapping, data.current_node), 'shape');
     if (data.is_temporary_chat === true) return {skip: 'temporary'};
     const at = id => (Object.hasOwn(data.mapping, id) && plain(data.mapping[id]) ? data.mapping[id] : null);
@@ -96,21 +120,22 @@
     return {title: data.name, messages};
   }
 
-  // A conversation as the site's page got it: {chat}, {skip: why} or {changed: true}
+  // A conversation as the site's page got it, its text or what join made of it: {chat}, {skip: why} or {changed: true}.
+  // `partial`: the page has only its newest messages
   function read(service, id, text) {
     try {
-      const data = JSON.parse(text);
+      const data = typeof text === 'string' ? JSON.parse(text) : text;
       need(plain(data), 'shape');
       const got = {chatgpt, claude}[service](data);
       if (got.skip) return got;
       if (!got.messages.length) return {skip: 'empty'};
-      return {chat: {id, title: typeof got.title === 'string' ? got.title.slice(0, 300) : '', messages: got.messages}};
+      return {chat: {id, title: typeof got.title === 'string' ? got.title.slice(0, 300) : '', messages: got.messages, ...(got.partial && {partial: true})}};
     } catch (e) {
       return {changed: true};
     }
   }
 
-  const api = {SITES, serviceOf, chatOf, read};
+  const api = {SITES, serviceOf, chatOf, join, read};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.AiChatSites = api;
 })(typeof self !== 'undefined' ? self : this);
