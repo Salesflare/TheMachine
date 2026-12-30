@@ -151,7 +151,7 @@ BEFORE = {
     'machine.fleet.core.SIGNIN_OF': {
         'intercom': 'intercom', 'gmail': 'google', 'calendar': 'google', 'outlook': 'microsoft', 'outlook_calendar': 'microsoft',
         'zoom': 'zoom', 'docs': 'microsoft_docs', 'teams': 'microsoft_teams', 'stripe': 'stripe', 'slack': 'slack', 'trello': 'trello',
-        'google_meet': 'google_meet', 'salesforce': 'salesforce', 'shortcut': 'shortcut', 'notion': 'notion', 'linear': 'linear', 'todoist': 'todoist', 'ticktick': 'ticktick', 'ms_todo': 'microsoft_todo', 'google_tasks': 'google_tasks'},
+        'google_meet': 'google_meet', 'salesforce': 'salesforce', 'shortcut': 'shortcut', 'notion': 'notion', 'linear': 'linear', 'todoist': 'todoist', 'ticktick': 'ticktick', 'ms_todo': 'microsoft_todo', 'google_tasks': 'google_tasks', 'search_console': 'search_console'},
     'onboarding.LABELS': {
         'gmail': 'Gmail', 'calendar': 'Google Calendar', 'outlook': 'Outlook', 'outlook_calendar': 'Outlook Calendar', 'imap': 'Other email',
         'slack': 'Slack', 'salesflare': 'Salesflare CRM', 'android': 'Android notifications', 'whatsapp': 'WhatsApp',
@@ -173,7 +173,7 @@ BEFORE = {
     'names.SIGNIN_KINDS': {'google': 'mail', 'microsoft': 'mail', 'zoom': 'meetings', 'stripe': 'customers', 'slack': 'chat',
                            'salesforce': 'customers'},
     'onboarding.GRANT_SERVICES': {'google': ('gmail', 'calendar'), 'microsoft': ('outlook', 'outlook_calendar'), 'zoom': ('zoom',),
-                                  'stripe': ('stripe',), 'slack': ('slack',), 'google_meet': ('google_meet',), 'google_tasks': ('google_tasks',), 'salesforce': ('salesforce',)},
+                                  'stripe': ('stripe',), 'slack': ('slack',), 'google_meet': ('google_meet',), 'google_tasks': ('google_tasks',), 'search_console': ('search_console',), 'salesforce': ('salesforce',)},
     'machine.meetings.video_links.VIDEO': {'zoom': 'Zoom', 'meet': 'Google Meet', 'teams': 'Teams'},
     'machine.meetings.video_links.VIDEO_LINKS': {'zoom': ('zoom.us/',), 'meet': ('meet.google.com/',), 'teams': ('teams.microsoft.com/', 'teams.live.com/')},
 }

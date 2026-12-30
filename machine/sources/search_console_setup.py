@@ -39,6 +39,10 @@ def step(config, account, ui):
     import onboarding as ob
     from connectors import search_console as sc
     from machine.sources.connectors import CONNECTOR_HELPERS as helpers
+    if account.get('transport') == 'broker':  # signed in through the control plane: only its sites are chosen here
+        if not getattr(ui, 'changing', False):
+            raise ob.SetupError('Search Console signs in with Google', 'press Reconnect on its card in Connections')
+        return change_sites(ob, sc, config, account, None, ui, helpers)
     if config.get('manage_url'):
         raise ob.SetupError('Search Console isn’t available on this Machine yet')
     gog = ob.settle(config, 'gog')
@@ -169,7 +173,7 @@ def problem(ob, config, account, gog, ui, error):
     """The SetupError for a failed read. With the API off it opens the page in Google Cloud that has the Enable button, of the
     project the Google app is in when its ID says which (Google's IDs start with the project's number)."""
     found = ob.setup_problem('search_console', str(error))
-    if API_OFF in str(error):
+    if API_OFF in str(error) and gog:
         try:
             number = re.search(r'"client_id"\s*:\s*"(\d+)-', Path(app_of(ob, config, gog, account['client'])['path']).read_text())
         except (OSError, ValueError, KeyError, TypeError, StopIteration):

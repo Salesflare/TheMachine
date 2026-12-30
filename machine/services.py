@@ -153,7 +153,8 @@ SERVICES = {
     'shop': {**_NO, 'name': 'Shop', 'short': 'Shop', 'unit': 'orders', 'group': OTHER, 'no_scope': True},
     # AI search visibility: daily numbers
     'rankshift': {**_NO, 'name': 'Rankshift', 'short': 'Rankshift', 'unit': 'updates', 'group': ANALYTICS},
-    'search_console': {**_NO, 'name': 'Google Search Console', 'short': 'Search Console', 'unit': 'updates', 'group': ANALYTICS},
+    'search_console': {**_NO, 'name': 'Google Search Console', 'short': 'Search Console', 'unit': 'updates', 'group': ANALYTICS,
+                       'signin': 'search_console'},
     'trakkr': {**_NO, 'name': 'Trakkr', 'short': 'Trakkr', 'unit': 'updates', 'group': ANALYTICS},
     'browser': {**_NO, 'connect': APP, 'name': 'Browser history', 'label': 'Browser history', 'short': 'Browser history', 'unit': 'visits',
                 'transports': ('extension',)},

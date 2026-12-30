@@ -532,7 +532,7 @@ def code_fault(error):
 # (sources/slack.py SLACK_LIMITS), new messages and DMs first, older ones gradually.
 HOSTED_SIGNINS = {'google', 'microsoft', 'zoom', 'stripe', 'intercom', 'trello', 'shortcut', 'notion', 'linear', 'todoist', 'github', 'whatsapp', 'android', 'microsoft_docs',
                   'microsoft_docs_write', 'codex', 'google_meet', 'google_docs', 'google_docs_files', 'google_docs_files_write', 'microsoft_teams',
-                  'microsoft_todo', 'google_tasks', 'slack', 'salesforce', 'ticktick'}
+                  'microsoft_todo', 'google_tasks', 'search_console', 'slack', 'salesforce', 'ticktick'}
 
 
 ON_DASHBOARD = ('github', 'whatsapp', 'android', 'codex')
@@ -567,7 +567,7 @@ def reconnect_help(account, manage, docs_consent=False):
     if manage and service == 'ms_todo':
         return {'account_page': urllib.parse.urljoin(manage, '#ms-todo'), 'hosted_signin': 'microsoft_todo', 'remove_there': True}
     if manage and account.get('transport') == 'broker':
-        provider = 'microsoft' if service in MICROSOFT_SERVICES else service if service in ('zoom', 'stripe', 'slack', 'google_meet', 'google_tasks', 'salesforce') else 'google'
+        provider = 'microsoft' if service in MICROSOFT_SERVICES else service if service in ('zoom', 'stripe', 'slack', 'google_meet', 'google_tasks', 'search_console', 'salesforce') else 'google'
         # disconnect_here: one connection per sign-in, so Disconnect ends it from the card (POST /_machine/disconnect);
         # a Google or Microsoft sign-in, which several connections share, stays on the account page
         return {'account_page': urllib.parse.urljoin(manage, '#' + provider if provider in ('google', 'microsoft') else '#source-' + service),

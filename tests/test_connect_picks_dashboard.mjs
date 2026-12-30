@@ -7,7 +7,8 @@ const {chromium}=await import('./browser.mjs');
 
 // A setup's question with any number of answers (dashboard/connections-picks.js, onboarding.WebUI.choose_many), as Search
 // Console asks it: ticks that Continue counts, Select all and none, a search field on a long list only, clicks that fill in
-// while it shows without undoing a tick, the keyboard, and Change on the card. SHOTS=<folder> saves screenshots.
+// while it shows without undoing a tick, the keyboard, and Change on the card. On a hosted Machine the list opens by itself
+// after the sign-in; closed, Needs you and the card still ask. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
 const domain='Domain property, all its addresses',url='URL prefix';
 const rows=(n,ready=true)=>Array.from({length:n},(_,i)=>({id:i,name:`site${i}.example`,about:i%3?domain:url,at:i%3?'':`https://site${i}.example/`,part_of:'',n:ready?(n-i)*37:null,on:true}));
@@ -16,18 +17,22 @@ const mixed=[...three.slice(0,2),{id:3,name:'shop.acme.example',about:domain,at:
 const question=(options,more={})=>({session:'s1',state:'running',label:'Google Search Console',source:'search_console',lines:[],question:{id:7,kind:'many',prompt:'Which sites do you want to follow?',default:'',options,
  button:['Follow {} site','Follow {} sites'],count:'Clicks, last 28 days',note:'',...more},...(more.note?{reconnect:'acme-search',change:true}:{})});
 const at=new Date().toISOString(),card=more=>({id:'acme-search',service:'search_console',transport:'gog-search',group:'analytics',display_name:'Google Search Console',card_title:'acme.example +2',email:'sam@acme.example',boundary:'work:Acme',last_success:at,last_sync_signals:3,sync_activity:[],failures_24h:0,read_window:{},total:84,signals_24h:3,pending:0,what:'How your sites do in Google Search: clicks, searches and pages.',connect_name:'search_console',poll_seconds:43200,scope_current:'work:Acme',scope_options:[['work:Acme','Work · Acme'],['personal:me','Personal']],picks:{label:'Sites',n:3},...more});
-let now,calls,connectors;
+const MANAGE='https://app.example.org/setup';
+// signed in through the control plane, no sites chosen yet
+const fresh=more=>card({transport:'broker',connect_name:undefined,account_page:MANAGE+'#source-search_console',hosted_signin:'search_console',card_title:'',last_success:null,total:0,signals_24h:0,last_sync_signals:0,picks:{label:'Sites',n:0},error:'search_console_site_required',failures:1,...more});
+let now,calls,connectors,hosted=false;
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(u.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(u.pathname.startsWith('/brand/')){const {readFile}=await import('node:fs/promises');try{const body=await readFile(u.pathname.startsWith('/brand/logos/')?new URL('../dashboard/logos/'+u.pathname.slice(13),import.meta.url):brandFile(u.pathname));res.setHeader('Content-Type',u.pathname.endsWith('.svg')?'image/svg+xml':u.pathname.endsWith('.woff2')?'font/woff2':'image/png');res.end(body)}catch{res.statusCode=404;res.end()}return}
- if(u.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
+ if(u.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],...(hosted?{manage_url:MANAGE}:{})}));return}
+ if(u.pathname==='/_machine/connect-state'){res.end(JSON.stringify({state:'done',account:'acme-search'}));return}
  if(u.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);calls.push([action,args]);
-  if(action==='connect_start')now=question(three,{note:'Untick one and nothing new comes in. What’s here stays.'});
+  if(action==='connect_start')now=question(three,{note:hosted?'':'Untick one and nothing new comes in. What’s here stays.'});
   if(action==='connect_answer')now={...now,question:null,state:'done',account:'acme-search',live:true};
   if(action==='connect_cancel')now={};
   if(/^connect_(running|poll|answer|start)$/.test(action)){res.end(JSON.stringify(now));return}
-  if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired:false,sources:[{name:'search_console',service:'search_console',label:'Google Search Console',group:'analytics',connected:1,form:{ask:[]}}]}));return}
+  if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:hosted?MANAGE:null,paired:false,sources:[{name:'search_console',service:'search_console',label:'Google Search Console',group:'analytics',connected:connectors.length,...(hosted?{broker:true,hosted_signin:'search_console'}:{form:{ask:[]}})}]}));return}
  }
  res.end('{}');
 });
@@ -38,11 +43,11 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const scheme of ['light','dark'])for(const [width,height] of [[1440,900],[390,844]]){
   const phone=width<500,tag=`${width}-${scheme}`;
-  const open=async(first,cards=[])=>{
+  const open=async(first,cards=[],hash='#connections=analytics')=>{
    const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,isMobile:phone,hasTouch:phone,locale:'en-US',deviceScaleFactor:shots?3:1}),page=await context.newPage();
    await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
    page.on('pageerror',e=>errors.push(e.message));now=first;calls=[];connectors=cards;
-   await page.goto(HERE+'/#connections=analytics');
+   await page.goto(HERE+'/'+hash);
    const pane=page.locator('#connect-add'),go=pane.locator('[data-pk-go]');
    const shot=async name=>{if(!shots)return;await page.mouse.move(3,height-3);await quiet(page);await screenshot(page,`${shots}/${name}-${tag}.png`)};
    return {context,page,pane,go,shot,box:name=>pane.getByRole('checkbox',{name})};
@@ -121,6 +126,33 @@ try{
    const paused=await open({},[failed('search_console_http:HTTP_429')]);await paused.page.locator('article[data-conn="acme-search"]').waitFor({state:'attached'});await paused.page.evaluate(()=>cardShow('acme-search'));
    assert.equal(await paused.page.getByRole('button',{name:'Try now'}).count(),0);await paused.context.close();
   }
+  hosted=true;
+  { // hosted, the way in: what it is, and one button
+   const {context,page,pane,shot}=await open({});
+   await pane.locator('[data-connect-signin="search_console"]').click();await pane.getByRole('button',{name:'Sign in with Google'}).waitFor();
+   assert.match(await pane.innerText(),/Clicks, searches and pages of your sites in Google Search\. Reads only\./);assert.ok(await fits(page),tag);
+   await shot('7-hosted-intro');await context.close();
+  }
+  { // back from Google: the list opens by itself, once, for that account
+   const {context,page,pane,go,shot}=await open({},[fresh()],'#connect=search_console/c_0123456789abcdef');
+   await go.waitFor({timeout:15000});assert.ok(await fits(page),tag);await shot('8-hosted-back');
+   assert.deepEqual(calls.filter(c=>c[0]==='connect_start').map(c=>[c[1].name,c[1].account,c[1].change]),[['search_console','acme-search',true]]);
+   connectors=[fresh({error:null,failures:0,picks:{label:'Sites',n:1}})];
+   await go.click();await settled(()=>calls.some(c=>c[0]==='connect_answer'),true,'answered');
+   await page.waitForTimeout(1500);assert.equal(calls.filter(c=>c[0]==='connect_start').length,1);await context.close();
+  }
+  { // closed before choosing: Needs you says so, the card has the button, nothing opens by itself
+   const {context,page,go,shot}=await open({},[fresh()],'');
+   const line=page.locator('#needs-you li',{hasText:'Choose which sites Search Console follows.'});await line.waitFor();assert.equal(await page.locator('#needs-you li').count(),1);
+   await shot('9-needs-you');assert.ok(await fits(page),tag);
+   await line.getByRole('button',{name:'Show'}).click();
+   const article=page.locator('article[data-conn="acme-search"]'),choose=article.getByRole('button',{name:'Choose sites'});await choose.waitFor();
+   assert.match(await article.innerText(),/Choose your sites/);assert.equal(await article.locator('.alert').getByRole('button').count(),1);
+   await shot('10-card-choose');assert.ok(!calls.some(c=>c[0]==='connect_start'));
+   await choose.click();await go.waitFor();assert.equal(calls.find(c=>c[0]==='connect_start')[1].change,true);
+   await context.close();
+  }
+  hosted=false;
  }
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
