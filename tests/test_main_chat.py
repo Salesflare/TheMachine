@@ -101,6 +101,17 @@ class MainChat(unittest.TestCase):
         self.assertTrue(self.view()['lines'][1]['undone'])
         self.act('main_chat_undo', id=event['id'])  # pressed twice
 
+    def test_undo_by_words_is_the_undo_of_that_line(self):
+        shown = self.say('Snooze the offsite one', {'is': 'question', 'calls': [{'tool': 'snooze_todo', 'args': {'id': self.sid, 'option': 'tomorrow'}}]}, {'answer': 'Done.'})
+        number = shown['lines'][1]['id']
+        again = self.say('Undo that', {'is': 'question', 'calls': [{'tool': 'undo_in_chat', 'args': {'change': number}}]}, {'answer': 'It is back.'})
+        self.assertIn(f'[change {number}]', self.prompts[-1])
+        self.assertTrue(again['lines'][1]['undone'])
+        self.assertEqual(self.rows('SELECT status FROM suggestions WHERE id=?', self.sid), [('pending',)])
+        self.assertEqual([r['who'] for r in again['lines']], ['owner', 'event', 'machine', 'owner', 'machine'])
+        self.say('Undo it', {'is': 'question', 'calls': [{'tool': 'undo_in_chat', 'args': {'change': 1}}]}, {'answer': 'There is nothing to undo.'})
+        self.assertIn('This change is gone', self.prompts[-1])
+
     def test_an_answer_about_a_to_do_shows_its_card_and_it_means_that_one(self):
         self.ready()
         shown = self.say('Is the offsite mail ready?', {'is': 'question', 'answer': 'Yes, here it is.', 'about': [self.sid, 'not-a-to-do', 'f' * 16]})

@@ -79,7 +79,7 @@ body.m-browser :is(#page-head,#needs-you,#notice,#limit-banner,#fixed-notice){di
   :root[data-bp-full] .bp-head{padding-top:calc(10px + env(safe-area-inset-top));padding-right:calc(16px + env(safe-area-inset-right))}
 }
 /* New to-do: a row under Search on a computer, a "+" in the top bar on a phone, a composer like the chat's. */
-.side-new{display:none;text-decoration:none}
+.side-new{display:none}
 .side-new svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 @media(min-width:1024px){
   .side-new{order:1;flex:none;display:flex;align-items:center;gap:10px;width:100%;min-height:34px;margin:0 0 6px;padding:0 10px;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--side-ink);font:var(--fw-medium) var(--fs-sm)/1.2 var(--sans);text-align:left;cursor:pointer;white-space:nowrap}

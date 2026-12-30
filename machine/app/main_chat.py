@@ -31,6 +31,8 @@ LOOK_BACK = {'name': 'look_in_chat', 'description': 'What was said in this chat 
              'that is not in the turns you have.',
              'inputSchema': {'type': 'object', 'properties': {'words': {'type': 'array', 'items': {'type': 'string'}, 'description': 'A few words that were likely said, '
                              'in the language they were said in'}}, 'required': ['words']}}
+UNDO = {'name': 'undo_in_chat', 'description': 'Undoes one change you made in this chat, when they ask for it: the number after "change" in what they asked before. '
+        'The same as Undo on its line.', 'inputSchema': {'type': 'object', 'properties': {'change': {'type': 'integer'}}, 'required': ['change']}}
 NOTE_KEY = ', "note": string or null'
 NOTE_LINE = ('note: only when the message has a draft or other prepared work changed: what will have changed, in 2 to 5 words of their app language, in the past tense '
              '("Made shorter", "Added Friday as an option"). Never who asked, and null for anything else, also for a send.')
@@ -209,9 +211,15 @@ def turn(app, rows):
         with app.store.connect() as db:
             found = lines.said_before(db, rows[0]['id'], [w for x in words for w in str(x).split()])
         return {'lines': [{'at': at[:16], 'who': 'you' if who == 'machine' else 'the owner', 'text': ai_access.untrusted(said, 'chat')} for at, who, said in found]}
+
+    def undo(args):
+        try:
+            return app.main_chat_undo({'id': args['change'] if isinstance(args.get('change'), int) else None})
+        except OwnerError as error:
+            return {'error': str(error)}
     try:
         found = owner_turn.answer(app, 'chat', text, card=card, waits=waits, before=[told(t) for t in before], given=read, files=earlier + read, keys=NOTE_KEY, lines=[NOTE_LINE],
-                                  about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look)}, did=did)
+                                  about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo)}, did=did)
     finally:
         changed = events(app, last, did)
     note = short(found.get('note'))
@@ -262,7 +270,8 @@ def where(app, card, old):
     return [f"The chat was last about this to-do, id {card['id']}: {ai_access.untrusted(clamp(card['title'], 200), 'messages')}. {READY[not ready]}",
             '"It", "that" or a change without a name means this one' + (', though that was a while ago: ask when in doubt.' if old else '.')
             + ' When their words fit another to-do too, ask which one they mean, never guess.',
-            *(['A change to the words of its email draft: ask_for_changes on it, at once. A yes to sending it, or other work on it, is "more": you can\'t send, and never say that it went.'] if ready else [])]
+            *(['Only its email draft\'s words changed ("make it shorter"): that is a "question", never "more", with the ask_for_changes call on it in this first reply. A yes to sending it, '
+               'or other work on it, is "more": you can\'t send, and never say that it went.'] if ready else [])]
 
 
 def told(t):
@@ -270,7 +279,7 @@ def told(t):
     asked, said = t['asked'], []
     for r in t['answers']:
         ids = [i for i in r['data'].get('cards') or () if i] or ([r['suggestion_id']] if r['suggestion_id'] else [])
-        said.append(('changed: ' if r['who'] == 'event' else '') + r['text'][:lines.ANSWER_CHARS] + (' (undone since)' if r['data'].get('undone') else '')
+        said.append(('changed: ' if r['who'] == 'event' else '') + r['text'][:lines.ANSWER_CHARS] + (' (undone since)' if r['data'].get('undone') else f" [change {r['id']}]" if r['data'].get('write') else '')
                     + (f" [to-do {', '.join(ids)}]" if ids else ''))
     along = ''.join(' [sent along: ' + ai_access.untrusted(str(w)[:lines.ANSWER_CHARS], 'chat') + ']' for w in asked['data'].get('read') or ())
     rests = [x for r in t['answers'] for x in r['data'].get('rests') or ()]
