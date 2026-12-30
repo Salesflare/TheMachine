@@ -77,6 +77,9 @@ try{
   assert.match(await page.locator('#task-w2 .card-badges').textContent(),/Due /);
   const over=id=>page.evaluate(id=>{const s=state.suggestions.find(x=>x.id===id),p=chatParts(s);return [String(chatStatus(s,p)).replace(/<[^>]+>/g,''),String(p.links)]},id);
   assert.deepEqual(await over('w2'),['Waiting on: Sam to answer the scope question.','']);
+  // the row under it: every choice the same pill, Not needed too
+  assert.deepEqual(await page.evaluate(()=>{const d=document.createElement('div');d.className='chat-options';d.innerHTML=String(chatParts(state.suggestions.find(x=>x.id==='w2')).options);document.body.append(d);
+   const row=[...d.children].map(b=>{const c=getComputedStyle(b);return [b.textContent,c.borderRadius,c.borderTopWidth]});d.remove();return row.filter(r=>r[1]!=='999px'||r[2]!=='1px').concat(row.some(r=>r[0]==='Not needed')?[]:[['no Not needed',row.map(r=>r[0]).join()]])}),[]);
   assert.equal((await over('w1'))[0],'');  // a run's result in the chat says it there
   assert.equal((await over('w3'))[0],'Still waiting on: Sam to send the quote.');  // brought back with nothing new
   await page.locator('#waiting-head').click();

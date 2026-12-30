@@ -12,6 +12,9 @@ sealed), like a project's success condition (machine/projects/success.py):
 - after the owner's part went out (settle_sent, a delegated reply in settle_awaiting, a teammate's Machine accepting a
   handoff), a to-do with a done when isn't done: it waits under Waiting on others (outcome 'waiting', as the review's
   waiting_on, machine.cards.waits_on_others) with the time to chase them (until).
+- a step can be the result itself (a booking canceled, an event put in the calendar): the run says so, on the save of the
+  confirmed step it did or on the change it wrote for the owner's OK (done_when_met, result_reached). The to-do is then
+  Done when the step went through. Without that word it waits, as a complaint filed waits for its refund.
 - what closes it: a signal that shows the result. The review reads the to-do's done when with the reply
   (answers_your_card) and calls looks_handled; a project's proof does the same for its blocker to-do. A to-do waiting on
   its result then closes by itself, with Undo for a day (result_seen); one the owner hasn't done their part on only
@@ -38,6 +41,8 @@ from machine.store import decision_rows, todo_moves
 MAX = 140  # one short line, like a project's condition
 HANDLED = 'handled:'    # a close because a message showed the result (result_seen)
 VERIFIED = 'verified:'  # a close because its page showed it (done_checks.py)
+MET = 'done_when_met'  # on a step: the done when it reaches itself, in the words it was judged on (result_reached)
+REACH = ('calendar', 'doc_write', 'linear', 'drive')  # the changes the app makes on the owner's OK and sees go through
 BY = ('review', 'run', 'promise', 'project')  # who set it; the run's (and the owner's through it) word stands
 
 
@@ -100,6 +105,45 @@ def left_open(db, row, outcome, job_id=None):
             or (outcome or {}).get('state') not in (None, 'done', 'already_done'))
 
 
+def reaches(steps, line):
+    """A save's steps, each change the app makes and checks itself (REACH) that says it is the to-do's result bound to
+    that result's words; the word goes from any other step: a message is only the owner's part."""
+    def bound(step):
+        if not isinstance(step, dict) or MET not in step:
+            return step
+        kept = {k: v for k, v in step.items() if k != MET}
+        return {**kept, MET: line} if line and step[MET] in (True, line) and step.get('kind') in REACH else kept
+    return [bound(s) for s in steps] if isinstance(steps, list) else bound(steps)
+
+
+def finished(db, suggestion_id, state, line, met):
+    """What a confirmed step that went through keeps: MET when its run says it was itself this to-do's result, only with
+    finish_state:completed. A result named in the same save (line) counts already here, so the to-do waits for it."""
+    if state != 'completed':
+        return {}
+    if line is not None:
+        set_done_when(db, suggestion_id, line, 'run')
+    line = db.execute('SELECT done_when FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0]
+    return {MET: line} if met and line else {}
+
+
+def result_reached(db, row):
+    """Whether a step of this to-do that went through was itself the result it is for (the call is canceled, the event is in):
+    the run that did or wrote it said so (MET), on the done when it still has. Not once the owner took the to-do back since."""
+    line = row['done_when'] if 'done_when' in row.keys() else None
+    if not line:
+        return False
+    back = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice IN ('not_done','undo','reopen')", (row['id'],)).fetchone()[0] or ''
+    for job in db.execute("SELECT payload FROM action_jobs WHERE suggestion_id=? AND status IN ('sent','done') AND updated_at>?", (row['id'], back)):
+        try:
+            step = json.loads(job['payload'] or '{}')
+        except (TypeError, ValueError):
+            continue
+        if isinstance(step, dict) and step.get(MET) == line:
+            return True
+    return False
+
+
 def waits_for_result(row):
     """An open to-do whose owner did their part and that now waits for its result (or came back still waiting)."""
     return bool(row['done_when']) and (
@@ -154,11 +198,11 @@ def moment_moved(db, row, stamp):
 
 def chat_line(row):
     """The to-do's chat line when it started waiting for its result; '' when it is closed or waits for none. Where it
-    waits on the result itself, that sentence stands over the message box too for as long as it does (chatStatus), so the
-    line leaves it out: on a phone the two stood right under each other. Where it waits on a person, only this line has it."""
+    waits on the result itself, "Waiting on: …" stands over the message box for as long as it does (chatStatus): no line
+    here, as the two stood right under each other and said one thing. Where it waits on a person, only this line has it."""
     result = str(row['done_when'] or '') if row and row['status'] not in todo_states.CLOSED else ''
     if result and _outcome(row).get('waiting_on') == result[:200]:
-        return i18n.t('Waiting for the result')
+        return ''
     return i18n.t('Waiting for the result: {}', result) if result else ''
 
 

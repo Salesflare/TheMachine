@@ -118,7 +118,7 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
         from machine.store.promises import keep_owed
         keep_owed(db, {**dict(row), 'body': body}, sents, job_id, now())
         return True
-    if 'done_when' in row.keys() and row['done_when']:
+    if 'done_when' in row.keys() and row['done_when'] and not outcomes.result_reached(db, row):
         # The owner's part went out, the result it is for hasn't come yet (outcomes.py): it waits for that, not done
         outcomes.wait_for_result(db, row, str(sent.get('to_name') or ''), now())
         return True
@@ -1901,7 +1901,7 @@ class DecisionsStore:
         if len(body) > 1000:
             raise OwnerError('Keep the preparation short: at most 1000 characters. Put longer drafts in a local document, not a wall of Telegram text.')
 
-    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, was_asked=None, title=None, send_now=False, rename=False, held_seq=None, explanation=None, guard=None):
+    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, was_asked=None, title=None, send_now=False, rename=False, held_seq=None, explanation=None, guard=None, done_when=None, done_when_met=False):
         """rename: the owner's own message in this turn asked for `title` (card_actions checks that): it becomes their
         own title, as the dashboard's Rename would, and stays over later generated ones. The result always says which
         title the to-do shows now (title_note when the given one didn't apply), so the reply never claims a rename that
@@ -1968,7 +1968,7 @@ class DecisionsStore:
                 payload=json.loads(chosen['payload']);payload['finish_result']={'state':state,'body':body,'at':now(),**({'outcome':outcome} if outcome else {}),  # closing clears the to-do's own: kept here,
                                          **({'asked':was_asked} if was_asked else {})}  # with what its messages asked, as the run read them
                 db.execute('UPDATE action_jobs SET status=?,payload=?,updated_at=? WHERE id=?',
-                           ({'completed':'done','not_performed':'needs_input','uncertain':'finish_uncertain'}[state],encoded(payload),now(),chosen['id']))
+                           ({'completed':'done','not_performed':'needs_input','uncertain':'finish_uncertain'}[state],encoded({**payload,**outcomes.finished(db,suggestion_id,finish_state,done_when,done_when_met)}),now(),chosen['id']))
                 if state=='completed':action_effects.executed(db,chosen['id'])  # its effect key (its ref), for a later note
             db.execute("UPDATE action_jobs SET status='done',updated_at=? WHERE suggestion_id=? AND status IN ('local_preparation','paused') AND json_extract(payload,'$.kind')='prepare'",(now(),suggestion_id))
             proposals.keep(db, suggestion_id)  # as it read before this run's result replaces it
