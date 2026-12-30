@@ -148,6 +148,10 @@ def from_decision(db, decision_id, action_id=None, suggestion_id=None):
     if not row:
         return {'kind': 'none', 'source': 'run'}
     choice, feedback, source = row[0], row[1], row[2]
+    if source == 'connected':  # it stopped for a source and carries on now that it's there (Store.resume_connected): what allowed it before
+        earlier = db.execute("SELECT id FROM decisions WHERE suggestion_id=(SELECT suggestion_id FROM decisions WHERE id=?) AND source!='connected' "
+                             "AND choice IN ('accept','other','retry','prepare_ahead') ORDER BY created_at DESC LIMIT 1", (decision_id,)).fetchone()
+        return {**from_decision(db, earlier[0]), 'resumed': 'connected'} if earlier else {'kind': 'none', 'source': 'run'}
     if choice == 'prepare_ahead' or (choice == 'other' and source.startswith('ai:')):
         return {'kind': 'ahead'}
     if choice == 'other' and source in OWNER_SOURCES:
