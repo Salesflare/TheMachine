@@ -163,6 +163,9 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     they step aside while a review or a preparation runs.
   - `machine/app/learn_older.py` (`LearnOlderApp`): `assistant learn older`: more of the owner's own older messages, read once and
     only when asked (`machine/learning/learn_older.py`: which ones, its counts and its undo; `machine/learning/learn_ai_chats.py`: what they typed to ChatGPT and Claude).
+  - `machine/app/private_matters.py` (`PrivateMattersApp`): which of the owner's private matters a Personal to-do is about, asked before it
+    is prepared (`machine/learning/private_matters.py`: what a pass, or a run from what they tell it, keeps of their health, money, faith and love life, and who may get one;
+    `machine/learning/private_apart.py`: the to-dos and talks whose words stay out of other runs).
   - `machine/app/memory_import.py` (`MemoryImportApp`): Import from another AI: the prompt, the review of a pasted answer and
     the owner's picks (`memory_import_prompt`, `memory_import_review`, `memory_import_save`).
   - `machine/app/meet.py` (`MeetApp`): scheduling between Machines: the review's meeting request, the other side's to-do, Book it

@@ -48,7 +48,7 @@ Answer with JSON only: {{"<note id>": "private" or "keep", ...}}, one entry per 
 
 
 def notes(db):
-    return db.execute("SELECT id,text,quote FROM facts WHERE removed_at IS NULL AND kept_at IS NULL AND source LIKE 'history:%' ORDER BY id DESC LIMIT ?", (MAX_NOTES,)).fetchall()
+    return db.execute("SELECT id,text,quote FROM facts WHERE removed_at IS NULL AND kept_at IS NULL AND kind IN ('fact','draft') AND source LIKE 'history:%' ORDER BY id DESC LIMIT ?", (MAX_NOTES,)).fetchall()
 
 
 def _tries(db):

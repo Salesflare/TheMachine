@@ -39,6 +39,7 @@ from machine import message_seal
 import model_check
 from machine import notify
 from machine.sources import gog_docs
+from machine.learning import private_apart
 from models import claude_plan_route, main_model, model_ready
 from machine.sources.reading import gog_signin_command, NOT_INSTALLED, NOT_SET_UP
 from timeutil import clock, now
@@ -96,18 +97,19 @@ def checkpoint_state(connector):
     return state if isinstance(state, dict) else {}
 
 
-def compact_status(result):
+def compact_status(result, apart=()):
     """The agent's view of status, well under OpenClaw's tool-result cut: the open to-dos first, then the done ones in
     short. The CLI and dashboard read the full version."""
     keep = ('id', 'service', 'boundary', 'display_name', 'error', 'last_success', 'retry_at', 'failures_24h',
             'signals_24h', 'pending', 'total', 'deferred_threads', 'last_failure')
-    cards = [s for s in result['suggestions'] if s.get('status') not in CLOSED] + [s for s in result['suggestions'] if s.get('status') in CLOSED]
+    quiet = lambda s: {**s, 'latest_feedback': None} if s['id'] in apart else s  # its notes tell something private
+    cards = [quiet(s) for s in result['suggestions'] if s.get('status') not in CLOSED] + [s for s in result['suggestions'] if s.get('status') in CLOSED]
     return {
         'review_health': result['review_health'],
         'suggestion_counts': result['suggestion_counts'],
         'connectors': [{k: clamp(c[k], 200) for k in keep if c.get(k) not in (None, '', 0, [], {})} for c in result['connectors']],
         'suggestions': [compact_card(s) for s in cards],
-        'decisions': [{k: clamp(d[k], 300) for k in ('id', 'suggestion_id', 'choice', 'source', 'feedback', 'created_at') if d.get(k)} for d in result['decisions'][:30]],
+        'decisions': [{k: clamp(d[k], 300) for k in ('id', 'suggestion_id', 'choice', 'source', 'feedback', 'created_at') if d.get(k) and not (k == 'feedback' and d['suggestion_id'] in apart)} for d in result['decisions'][:30]],
         'recent_reviews': [{'started_at': a['started_at'], 'status': a['status'], 'checked': a.get('checked_count'),
                             'claimed': len(json.loads(a['items'] or '[]')), 'summary': clamp(a.get('summary') or a.get('last_error') or '', 300)}
                            for a in result['analyses'][:8]],
@@ -988,7 +990,8 @@ class StatusApp:
             except (sqlite3.Error, ValueError) as error:
                 LOG.error('agent jobs status error=%s', type(error).__name__)
         if not suggestion_id:
-            return compact_status(result)
+            with self.store.connect() as db:
+                return compact_status(result, private_apart.apart(db))
         sends = []
         try:
             with self.store.connect() as db:

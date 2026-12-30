@@ -18,7 +18,7 @@ from machine.sources import enrichment
 from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
 from machine import locale_prefs
-from machine.learning import memory_use
+from machine.learning import memory_use, private_matters
 from machine.actions import TALK_ACTIONS
 from machine.app import ask_owner
 from machine.app.recall import recall
@@ -238,7 +238,7 @@ class TalkApp(TalkSteps):
                     'noise': talk_live.NOISE, 'transcription': talk_live.transcription(spoken), 'transcription_next': talk_live.transcription_next(spoken), 'languages': spoken,
                     'limit': talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS,
                     'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
-                    'tools': talk_live.MAIN_TOOLS if main else talk_live.TOOLS, 'ask_note': talk_live.ASK_NOTE,
+                    'tools': self.talk_main_tools() if main else talk_live.TOOLS, 'ask_note': talk_live.ASK_NOTE,
                     'notes': {'queued': talk_live.QUEUED_NOTE, 'done': talk_live.DONE_NOTE, 'stopped': talk_live.STOPPED_NOTE, 'new': talk_live.NEW_NOTE,
                               'ready': talk_live.READY_NOTE, 'again': talk_live.AGAIN_NOTE,
                               'unheard': talk_live.UNHEARD_NOTE, 'sent': talk_live.SENT_NOTE, 'did': talk_live.SENT_NOTE.replace('sent', 'done'), 'not_sent': talk_live.NOT_SENT_NOTE},
@@ -327,7 +327,7 @@ class TalkApp(TalkSteps):
             if gpt_live.offered(self.config):   # one language: what the owner set for voice input, else the app's
                 language = (talk_live.spoken(voice_input.prefs(db)['language'], language))[0]
         limit = talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS
-        session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, talk_live.MAIN_TOOLS if main else talk_live.TOOLS)
+        session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, self.talk_main_tools() if main else talk_live.TOOLS)
         started = self.talk.start(sid, env, voice, spoken, surface=surface, replace=replace, client=client,
                                   held=self.talk_held(session, limit, {'agreed': agreed}))
         if after:
@@ -817,7 +817,7 @@ class TalkApp(TalkSteps):
             except ValueError as error:
                 return {'error': str(error)}
         if name in talk_live.MACHINE_TOOLS and ids:  # the main conversation's own: the rest of the Machine, read only
-            return self.talk_machine_tool(name, args)
+            return self.talk_machine_tool(name, args, talk_id)
         raise ValueError('Unknown tool')
 
     def talk_when(self, value):
@@ -828,7 +828,7 @@ class TalkApp(TalkSteps):
             return ''
         return locale_prefs.day_text(moment, lang='en') + moment.strftime(' %H:%M')
 
-    def talk_machine_tool(self, name, args):
+    def talk_machine_tool(self, name, args, talk_id=None):
         """Talk's read tools for the rest of the Machine (talk_live.MACHINE_TOOLS), through the stores and views the
         dashboard reads: the Graph's search and pages, Events, the Calendar, Promises. Short, speakable rows with ids for
         open_record; nothing here changes anything."""
@@ -891,7 +891,7 @@ class TalkApp(TalkSteps):
         if name == 'open_record':
             return self.talk_record(str(args.get('id') or ''), accounts)
         if name == 'recall':
-            return self.talk_recall(' '.join(str(args.get('words') or '').split())[:200], args.get('about_owner') is True)
+            return self.talk_recall(' '.join(str(args.get('words') or '').split())[:200], args.get('about_owner') is True, private_matters.matters(args.get('private')), talk_id)
         if name in ('read_around', 'filter_messages'):
             return self.talk_message_reads(name, args, accounts)
         raise ValueError('Unknown tool')
@@ -918,7 +918,21 @@ class TalkApp(TalkSteps):
         return {'found': rows} if rows else {'found': [], 'searched': 'messages ' + ', '.join(f'{k} {v}' for k, v in call.items() if k != 'limit'),
                                              'note': talk_live.NOTHING_NOTE}
 
-    def talk_recall(self, words, own=False):
+    def talk_main_tools(self):
+        with self.store.connect() as db:
+            return talk_live.main_tools(private_matters.has(db))
+
+    def talk_private(self, wanted, words, talk_id):
+        """What they said of a private matter they ask about in this talk, which then is kept out of every other run's memory search."""
+        if not wanted or not talk_id:
+            return []
+        with self.store.connect() as db:
+            found = private_matters.asked(db, wanted, words)
+            if found:
+                private_matters.given(db, f'talk:{talk_id}')
+        return found
+
+    def talk_recall(self, words, own=False, wanted=(), talk_id=None):
         """recall: what the owner said or decided in earlier conversations and the notes (knowledge.recall, OpenClaw's
         memory search), and first what the Machine learned that the words are about (the `talk` recall: a fact the owner
         stated in a chat is saved here, not in OpenClaw's memory files). Each excerpt marked <untrusted>, since it can
@@ -927,7 +941,7 @@ class TalkApp(TalkSteps):
             return {'error': 'Say what to look for.'}
         memory = recall(self, 'talk', {'question': words})
         try:
-            learned = memory.read('facts', words, own)
+            learned = self.talk_private(wanted, words, talk_id) + memory.read('facts', words, own)
             with self.store.connect() as db:
                 sources = ask_owner.came_from(db, learned)
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:  # the rest still answers
@@ -950,7 +964,7 @@ class TalkApp(TalkSteps):
         if openclaw_off.on(self.config) or ours_first.runs(self.config, openclaw_model(self.config), 'preparation'):
             from machine.engine.tools import memory  # only here: an app with OpenClaw loads none of it
             run = SimpleNamespace(config=self.config, connect=self.store.connect)
-            found = memory.found(run, memory.workspace_of(self.config), {'query': request['query'], 'maxResults': request['max_results']})
+            found = memory.found(run, memory.workspace_of(self.config), {'query': request['query'], 'maxResults': request['max_results']}, own=True)
             ours = {'results': [{'source': r['source'], 'text': r['snippet'], 'at': dt.datetime.fromisoformat(r['at']).timestamp() * 1000 if r.get('at') else None,
                                  'origin': {'the owner': 'owner', 'The Machine': 'agent'}.get(r.get('said_by'))} for r in found['results']]}
             if ours['results'] or openclaw_off.on(self.config):

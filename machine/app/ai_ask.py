@@ -11,11 +11,12 @@ READ = {'message': 'read_thread', 'meeting': 'read_thread', 'document': 'get_not
 NOTE = "Answered by The Machine from the owner's own messages and records. Open a source with its `read` tool and id for the rest."
 
 
-def answer(app, question, *, refers='', over=lambda: None, before=None, via=False):
+def answer(app, question, *, refers='', over=lambda: None, before=None, via=False, own=False):
     """{'answer', 'sources'}, with 'missing' when nothing here answers it, or {'error': why}. {'which': True} with it: it asks
     back which person is meant. before: what was asked and answered just before, oldest first.
-    via: a message also says which kind it is, for The Machine's own conversations ("how do you know"), and an earlier answer that was wrong gets a sorry (character.SORRY)."""
-    found = app.search_ask(question, None, before=before, refers=refers, over=over, **({'tone': character.SORRY} if via and before else {}))
+    via: a message also says which kind it is, for The Machine's own conversations ("how do you know"), and an earlier answer that was wrong gets a sorry (character.SORRY).
+    own: only the owner reads the answer (search_ask)."""
+    found = app.search_ask(question, None, before=before, refers=refers, over=over, **({'tone': character.SORRY} if via and before else {}), **({'own': True} if own else {}))
     if found.get('none') or not found.get('answer'):
         return {'error': found.get('message') or ('That is no question to look up' if found.get('none') else 'It couldn’t be looked up just now')}
     rests = [{'type': 'message', 'id': s['id'], 'who': s['from'], 'at': s['at'], 'title': s['title'], **({'via': ask_owner.message(s['kind'], '')} if via else {})} for s in found.get('sources') or ()]

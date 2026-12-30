@@ -33,7 +33,7 @@ import timeutil
 from machine.app import ai_ask, ask_connections, ask_further, ask_joined, ask_memory, ask_people, ask_time
 from machine.app.recall import recall
 from machine.text import shown_body
-from machine.learning import memory_use
+from machine.learning import memory_use, private_matters
 from machine.people import crm_fixes, person_birthday
 from timeutil import now
 from models import background_model, has_model
@@ -195,7 +195,7 @@ class SearchAskApp:
             if args.get('more'):
                 return self.search_ask_more(args['more'])
             area, staged = self.search_ask_area(args), args.get('staged') is True
-            work = lambda over: self.search_ask(args.get('query'), area, args.get('plan'), args.get('before'), staged=staged, over=over)
+            work = lambda over: self.search_ask(args.get('query'), area, args.get('plan'), args.get('before'), staged=staged, over=over, own=True)
             found, joined = ASKED.run(ASKED.key(args.get('query'), id(self), area, args.get('plan'), args.get('before')), args.get('turn'), work, self.search_ask_waited)
             if joined:
                 LOG.info('search ask joined the same question under way')
@@ -1086,14 +1086,15 @@ class SearchAskApp:
         """The `ask` tool's answer (machine/app/ai_ask.py)."""
         return ai_ask.answer(self, question, **more)
 
-    def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False, over=lambda: None, tone=''):
+    def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False, over=lambda: None, tone='', own=False):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
         one time's; 'memory': the promises, facts, summaries and meeting notes it cited, ask_memory.py); {'none': True} when the words aren't a question; when nothing was found the answer says so; {'off': True} without a
         model; {'error': True} when the turn failed. plan: the person and days of a suggested question it offered
         (search_ask.given_plan), which skips the first turn. before: the questions asked just before it, oldest first, which
         it may go on from (search_ask.earlier). staged: the page takes it in two parts: when what is kept here doesn't answer it all, what
         there is comes at once ('looking' when that is nothing) with 'more', to ask on with (search_ask_more). refers: what "this" in it stands for (search_ask.prompt). over: raises when nobody waits for it any more (ask_joined.py). tone: how the answer talks, in a chat (character.SORRY). Never sends, drafts
-        or makes a to-do."""
+        or makes a to-do. own: asked on a surface only the owner reads, so what they said of their private matters may answer
+        a question about them (machine/learning/private_matters.py)."""
         from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
@@ -1138,8 +1139,10 @@ class SearchAskApp:
                 with timing.phase('ask_labels'):
                     groups, spoken = self.search_ask_labels(question), self.search_ask_spoken(area)
                 with timing.phase('ask_plan_turn'):
+                    with self.store.connect() as db:
+                        private = own and area != 'work' and private_matters.has(db)
                     read = search_ask.plan(question, first_turn, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken, self.admin_on(),
-                                           counted=self.search_ask_counted, owner=asker)
+                                           counted=self.search_ask_counted, owner=asker, private=private)
                 counted = True
                 if ask_further.on(self) and read:
                     read = ask_further.all_of_them(read, listed)
@@ -1197,6 +1200,7 @@ class SearchAskApp:
                     about = ask_memory.context(self, question, area, scope, hits.get('ids') or [r['id'] for r in rows or ()], hits.get('starts'), days,
                                                [r['id'] for r in rows or ()], vector,
                                                ' '.join(dict.fromkeys([read['about'], *read['words']])).strip() if (read or {}).get('self') else None)
+                    about['private'] = (read or {}).get('private') if own else ()
                     if (read or {}).get('bought'):  # only with `admin` on (machine/app/admin.py)
                         about.update(bought=read['bought'], bought_days=(read.get('start'), read.get('end')) if read.get('start') else None)
                 with timing.phase('ask_recall'):

@@ -24,6 +24,8 @@ LIST = {'gpt-6-luna': (0.1, 0.5), 'gpt-6.1-terra': (1, 5), 'gpt-6-sol': (2, 10),
 OTHER = (10, 50)  # a model not in LIST: as dear as the dearest one people usually pick, so it stops early, never late
 TURN = (170, 130)  # tokens in and out of one turn, with its share of the instructions and checks (measured on made-up chats)
 
+PRIVATE_TURN = (125, 100)  # more of them with private matters read along
+
 
 def price(model, tokens):
     """What these (in, out) tokens cost at list price, in dollars."""
@@ -89,12 +91,16 @@ def move(state, walked, read=()):
             seen[chat] = place
 
 
-def estimate(store, model):
+def _turn(private):
+    return [a + b for a, b in zip(TURN, PRIVATE_TURN)] if private else TURN
+
+
+def estimate(store, model, private=False):
     """What reading everything that is new would take, in counts; nothing is sent."""
     with store.connect() as db:
         rows, _ = unread(db, learn_older.state(db, KEY).get('seen') or {})
-    tokens = [len(rows) * n for n in TURN]
-    tokens[0] += sum(len(r['text']) for r in rows) // 3
+    tokens = [len(rows) * n for n in _turn(private)]
+    tokens[0] += sum(len(r['text']) for r in rows) // 3 * (2 if private else 1)
     return {'chats': len({r['ai_chat'] for r in rows}), 'turns': len(rows), 'tokens_in': tokens[0], 'tokens_out': tokens[1],
             'dollars': round(price(model, tokens), 3), 'model': model}
 
@@ -109,8 +115,9 @@ def start(store, most):
     return learn_older._write(store, change, KEY)
 
 
-def room(state, model):
+def room(state, model, private=False):
     """How many turns still fit in the price this ask may take, twice what one is reckoned at."""
     used = [a - b for a, b in zip(state.get('tokens') or (0, 0), state.get('before') or (0, 0))]
-    one = price(model, [TURN[0] + history_notes.CHARS // 3, TURN[1]])
+    turn = _turn(private)
+    one = price(model, [turn[0] + history_notes.CHARS // 3 * (2 if private else 1), turn[1]])
     return int((state['most'] - price(model, used)) / (2 * one))

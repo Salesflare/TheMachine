@@ -49,6 +49,7 @@ EXCLUDED = {
                                       'which these surfaces have none of yet.'),
 }
 SURFACES = {'slack': 'Slack', 'telegram': 'Telegram', 'siri': 'Siri', 'android': 'the Android assistant'}
+ONLY_THEIRS = ('telegram', 'siri', 'android')  # nobody else reads an answer there; Slack's come in channels too
 ROUNDS = 4          # model turns per question, at most
 CALLS = 4           # tool calls one round may ask for, run at once
 CALL_CHARS = 14000  # of one call's result, as the next round reads it
@@ -135,19 +136,24 @@ class NotWanted(Exception):
 
 class Ahead:
     """Ask on the message itself, started before the first turn says whether it is wanted. Not wanted: it stops at its next step."""
-    def __init__(self, app, text, refers, before=()):
+    def __init__(self, app, text, refers, before=(), own=False):
+        self.own = own
         self.text, self.before, self.used, self.stop, self.done = text, [ai_access.unmarked(b) for b in before], False, threading.Event(), concurrent.futures.Future()
         threading.Thread(target=self.run, args=(app, refers), daemon=True, name='owner-ask').start()
 
     def run(self, app, refers):
         try:
-            self.done.set_result(app.ask_tool(self.text, refers=refers, over=self.over, before=self.before, via=True))
+            self.done.set_result(app.ask_tool(self.text, refers=refers, over=self.over, before=self.before, via=True, **own_only(self.own)))
         except BaseException as error:  # noqa: BLE001 - told where the answer is awaited
             self.done.set_exception(error)
 
     def over(self):
         if self.stop.is_set():
             raise NotWanted
+
+
+def own_only(own):
+    return {'own': True} if own else {}
 
 
 def answered(found):
@@ -175,7 +181,7 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=()):
         if ready:
             ahead.used = True  # asked once more, it looks anew
         try:
-            beside = Ahead(app, question, refers) if ready and ahead.before and adds(question, ahead.text) else None
+            beside = Ahead(app, question, refers, own=surface in ONLY_THEIRS) if ready and ahead.before and adds(question, ahead.text) else None
             found = ahead.done.result() if ready else None
             if found and (not ahead.before or answered(found)):
                 if beside:
@@ -183,7 +189,7 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=()):
                 return found
             if beside:
                 return beside.done.result()
-            return app.ask_tool(question, refers=refers, via=True) if question else {'error': 'question is missing'}  # what goes on from before, as the turn completed it
+            return app.ask_tool(question, refers=refers, via=True, **own_only(surface in ONLY_THEIRS)) if question else {'error': 'question is missing'}  # what goes on from before, as the turn completed it
         except Exception as error:  # noqa: BLE001 - the other tools may still answer
             LOG.warning('owner ask failed error=%s', type(error).__name__)
             return {'error': 'This tool failed just now'}
@@ -328,7 +334,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
     turn(prompt) is one model turn: its text, or {'message'} when it couldn't run."""
     started, model_ms, tool_ms, called, rounds = time.monotonic(), 0, 0, [], []
     tone = character.text(readers)
-    ahead = Ahead(app, text, refers, before) if not given else None  # what they sent along is not for Ask
+    ahead = Ahead(app, text, refers, before, surface in ONLY_THEIRS) if not given else None  # what they sent along is not for Ask
     tools = [*([LOOK] if files else []), *listed(app.config)]
     names = {t['name'] for t in tools}
     stands = []  # what the answer stands on, for when they ask that next

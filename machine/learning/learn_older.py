@@ -29,6 +29,7 @@ STATE = 'learn_older'  # learning_state
 MOST = 1000  # messages one ask may take
 PASS = history_notes.BATCH_MESSAGES * (history_notes.MAX_TURNS - 2)  # what the turns of one pass read
 TOKENS = 350  # in and out together, for one message with its share of the checks (measured: about 290)
+PRIVATE_TOKENS = 200  # more a message with private matters read along (measured: 100 to 230)
 LEAST_TOKENS = 20000  # a small ask: one pass takes its instructions and checks however few it reads
 PASS_TOKENS = 300  # what a message still has to have left before a pass takes it
 SECONDS = 72  # after a pass, this long for each message it read: 1,000 in some 20 hours
@@ -71,14 +72,14 @@ def idle(found):
         raise OwnerError('It is running already. See: assistant learn older --status')
 
 
-def start(store, messages):
+def start(store, messages, private=False):
     if type(messages) is not int or not 1 <= messages <= MOST:
         raise OwnerError(f'Choose from 1 to {MOST} messages')
 
     def change(s):
         idle(s)
         s.update(state='running', why='', asked=messages, plan=None, started=timeutil.now(), ended=None, next='', tries=0,
-                 limit=sum(s.get('tokens') or (0, 0)) + max(messages * TOKENS, LEAST_TOKENS))
+                 limit=sum(s.get('tokens') or (0, 0)) + max(messages * (TOKENS + (PRIVATE_TOKENS if private else 0)), LEAST_TOKENS))
     return _write(store, change)
 
 
@@ -289,7 +290,7 @@ def report(store, key=STATE):
         s = state(db, key)
         facts = s.get('facts') or {}
         still = len(_ids(db, 'SELECT id FROM facts WHERE removed_at IS NULL AND id IN (SELECT value FROM json_each(?))', (json.dumps([int(i) for i in facts]),)))
-    kinds = {topic: sum(t == topic for t in facts.values()) for topic in history_notes.TOPICS}
+    kinds = {topic: sum(t == topic for t in facts.values()) for topic in (*history_notes.TOPICS, *sorted({'money', 'faith', 'love'} & set(facts.values())))}
     dropped = s.get('dropped') or {}
     tokens = s.get('tokens') or (0, 0)
     return {'state': s.get('state') or 'never', 'why': s.get('why') or '', 'asked': s.get('asked', 0), 'read': s.get('messages', 0),

@@ -368,6 +368,16 @@ NOTHING_NOTE = ('Nothing came back. Tell the owner plainly what you searched (se
                 'Don’t guess why (syncing, indexing, a display mismatch, a connection): offer to look another way instead.')
 # Talk's tools the Machine answers itself (talk_tool, main conversation only), read-only but for routines; machine_status and ask_machine are
 # the dashboard's own. recall is only here: earlier conversations can't be cut to one to-do's area (knowledge.recall)
+def main_tools(private=False):
+    """MAIN_TOOLS; private: with the owner's private matters in `recall`, only for what they ask about themselves (machine/learning/private_matters.py)."""
+    if not private:
+        return MAIN_TOOLS
+    asks = {'type': 'array', 'items': {'type': 'string', 'enum': ['health', 'money', 'faith', 'love']}, 'description': (
+        'Only when they ask in so many words about their own or their closest family’s health, money, faith or love life: which. Never for work, for a message or a draft '
+        'to someone, or because it might play a part.')}
+    return [t if t['name'] != 'recall' else {**t, 'parameters': {**t['parameters'], 'properties': {**t['parameters']['properties'], 'private': asks}}} for t in MAIN_TOOLS]
+
+
 MACHINE_TOOLS = ('search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages', 'routines')
 # What the tools answer the voice (in English, for the model; the owner never sees these)
 ASK_NOTE = ('The chat is on it. Say one short line, like "Looking that up", and go on with the conversation; don’t check '

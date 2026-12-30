@@ -190,6 +190,7 @@ def sources(db, suggestion_id, words='', node_ids=None):
     columns = {r[1] for r in db.execute('PRAGMA table_info(facts)')}
     source = ('f.source' if 'source' in columns else 'NULL source') + (',f.kept_at' if 'kept_at' in columns else ',NULL kept_at')
     for f in _rows(db, f'SELECT f.id,f.kind,f.text,s.title,{source} FROM facts f LEFT JOIN suggestions s ON s.id=f.suggestion_id WHERE f.removed_at IS NULL '
+                       "AND f.kind IN ('fact','draft') "
                        'ORDER BY f.created_at DESC LIMIT 300'):
         if any(w in f['text'].casefold() for w in words) or f['id'] in _about(db, about):
             facts.append({'id': f['id'], 'what': 'rule' if f['kind'] == 'draft' else f['kind'], 'text': f['text'],

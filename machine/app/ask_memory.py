@@ -33,7 +33,7 @@ from machine.graph import doc_links, name_starts
 from machine.search import embeddings
 from machine.people import fact_links
 from machine.graph import core as graph
-from machine.learning import memory_use
+from machine.learning import memory_use, private_matters
 from machine.search import passages
 from machine.people import person_summary
 from machine import kinds
@@ -303,7 +303,9 @@ def facts(app, about, room):
     taken as true back then because of the day it was learned."""
     area, nodes, at = about['area'], [s['id'] for s in about['subjects']], now()
     known = [f for f in app.store.facts() if f['kind'] == 'fact' and (area is None or f.get('side') in (None, area)) and fact_weight(f, at) > 0]
-    if not about['accounts'] or not (known or about.get('past')):
+    with app.store.connect() as db:  # only what the question itself asks about, on the owner's own surface (search_ask)
+        private = private_matters.asked(db, about.get('private') or (), about['question'], area) if about.get('private') else []
+    if not private and (not about['accounts'] or not (known or about.get('past'))):
         return _block([], [])
     if area:  # a fact of the other area stays out, as from a preparation (facts.in_area)
         with app.store.connect() as db:
@@ -326,7 +328,7 @@ def facts(app, about, room):
     asked = {s['id'] for s in about['subjects']}
     found = sorted((f for f in known if f['id'] in tied), key=lambda f: (bool(asked & set(tied[f['id']])), f['created_at']), reverse=True) \
         + (own or sorted((f for f in known if f['id'] in scores), key=lambda f: -scores[f['id']]))
-    found = found[:FACTS + len(own)]
+    found = private + found[:FACTS + len(own)]
     past = _past(app, about, nodes) if about.get('past') else []
     with app.store.connect() as db:
         learned_from = ask_owner.came_from(db, [*past, *found])
@@ -342,6 +344,10 @@ def facts(app, about, room):
             note = lambda: memory_use.note('fact', f['id'], line, f['how'], about=f.get('about', ()), source='note' if f.get('suggestion_id') else 'review',
                                            at=f.get('created_at'), score=f['score'] if f['how'] == 'closeness' else None, used=False)
         else:
+            if f['kind'] == private_matters.KIND:
+                line = f"[{tag}] The owner said in {f['said'][:7]}: <<<{_data(f['text'])[:FACT_CHARS]}>>>"
+                return lambda: memory_use.note(f['kind'], f['id'], line, 'asked', source='review', at=f['said']), tag, line, {
+                    'type': 'fact', 'id': f['id'], 'title': _data(f['text'])[:160], 'from': '', 'at': f['said'], **({'learned': _data(learned_from[f['id']])} if f['id'] in learned_from else {})}
             line = f"[{tag}] {'Current, learned' if past else 'Learned'} {str(f.get('confirmed_at') or f['created_at'])[:10]}: <<<{_data(fact_line(f)[2:])[:FACT_CHARS]}>>>"
             if f['id'] in short:
                 line = f"[{tag}] <<<{_data(f['text'])[:FACT_CHARS]}{' (until ' + f['valid_until'] + ')' if f.get('valid_until') else ''}>>>"
