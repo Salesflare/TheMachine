@@ -58,15 +58,14 @@ struct HomeScreen: View {
         }
         .navigationDestination(isPresented: $voice.asked) { AddScreen() }
         #if DEBUG
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-add-by-voice") { voice.asked = true } }  // the walk: as the shortcut does
+        .onAppear { if ProcessInfo.processInfo.arguments.contains("-add-by-voice"), !voice.walked { voice.walked = true; voice.asked = true } }  // the walk: as the shortcut does
         #endif
         .navigationTitle(todos.count > 0 ? "For you · \(todos.count)" : "For you")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { Image("Robot").resizable().scaledToFit().frame(width: 32, height: 32).accessibilityHidden(true) }
             // The same as the Action button's shortcut: straight to voice (AddByVoice.swift)
             ToolbarItem(placement: .topBarTrailing) {
-                Button { voice.asked = true } label: { Image(systemName: "plus").foregroundStyle(Look.onAccent) }
-                    .buttonStyle(.borderedProminent)
+                Button { voice.asked = true } label: { Image(systemName: "plus").foregroundStyle(Look.accent) }
                     .accessibilityLabel("Add a to-do")
             }
         }

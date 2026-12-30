@@ -27,9 +27,11 @@ final class WatchWalkTest: XCTestCase {
     @discardableResult
     private func see(_ start: String, _ wait: TimeInterval = 15) -> XCUIElement {
         let what = thing(start)
-        if !what.waitForExistence(timeout: min(wait, 10)) || !what.isHittable {
+        // Under the title bar a thing counts as hittable, but the tap goes to the bar
+        func there() -> Bool { what.exists && what.isHittable && what.frame.midY > 75 }
+        if !what.waitForExistence(timeout: min(wait, 10)) || !there() {
             top()
-            for _ in 0..<14 where !(what.exists && what.isHittable) { down() }
+            for _ in 0..<14 where !there() { down() }
         }
         if what.waitForExistence(timeout: wait) { print("WALK saw \(start)") } else {
             print("WALK missing \(start)\n\(app.debugDescription)")
@@ -73,9 +75,9 @@ final class WatchWalkTest: XCTestCase {
     func testShortcut() {
         app.launchArguments = ["-add-by-voice"]
         app.launch()
-        sleep(6)
-        shot("19-action-button")
-        print("WALK shortcut \(app.textFields.count) fields, \(app.buttons.allElementsBoundByIndex.map(\.label))")
+        type("19")
+        see("Added")
+        shot("19-added")
     }
 
     /// The watch's own question for the microphone, with our words (walk.sh takes the permission away first).
@@ -109,16 +111,22 @@ final class WatchWalkTest: XCTestCase {
     private func add(_ n: String) {
         top()
         app.buttons.matching(NSPredicate(format: "label == 'Add a to-do'")).firstMatch.tap()
-        sleep(4)
-        shot(n + "-add")
-        let field = app.textFields.firstMatch
-        if field.waitForExistence(timeout: 5) { field.tap(); field.typeText("Buy oat milk") } else { app.typeText("Buy oat milk") }
-        sleep(1)
-        shot(n + "-typed")
-        let done = app.buttons.matching(NSPredicate(format: "label IN {'Done', 'done', 'Send'}")).firstMatch
-        if done.waitForExistence(timeout: 5) { done.tap() } else { print("WALK no Done\n\(app.debugDescription)") }
+        type(n)
         see("Added")
         shot(n + "-added")
+    }
+
+    /// The watch's own keyboard (a simulator has no dictation), key by key.
+    private func type(_ n: String) {
+        func key(_ name: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", name)).firstMatch }
+        if !key("Done").waitForExistence(timeout: 40) { print("WALK no input\n\(app.debugDescription)") }
+        shot(n + "-add")
+        for letter in ["M", "I", "L", "K"] {
+            if key(letter).waitForExistence(timeout: 5) { key(letter).tap() } else { print("WALK no key \(letter)\n\(app.debugDescription)"); break }
+        }
+        sleep(1)
+        shot(n + "-typed")
+        key("Done").tap()
     }
 
     /// With an iPhone beside it that is signed in to a made-up Machine: its to-dos, one added and taken back.
@@ -131,7 +139,7 @@ final class WatchWalkTest: XCTestCase {
         }
         shot("p1-list")
         see("Results").tap(); sleep(1)
-        print("WALK phone | \(thing("arm64").label)")
+        print("WALK phone | \(thing("arm64").label.replacingOccurrences(of: "\n", with: ", "))")
         back(); top()
         for text in app.staticTexts.allElementsBoundByIndex.map(\.label) { print("WALK phone | \(text)") }
         XCTAssertFalse(thing("No iPhone").exists || thing("Not signed in").exists, "the made-up list")

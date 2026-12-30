@@ -14,7 +14,11 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         WCSession.default.activate()
     }
 
-    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
+        #if DEBUG
+        NSLog("WALK bridge: state \(state.rawValue), paired \(session.isPaired), watch app \(session.isWatchAppInstalled), reachable \(session.isReachable), error \(String(describing: error))")
+        #endif
+    }
     func sessionDidBecomeInactive(_ session: WCSession) {}
     func sessionDidDeactivate(_ session: WCSession) { session.activate() }  // another watch was paired
 

@@ -26,6 +26,9 @@ struct MachineShortcuts: AppShortcutsProvider {
 final class AddByVoice: ObservableObject {
     static let shared = AddByVoice()
     @Published var asked = false
+    #if DEBUG
+    var walked = false
+    #endif
 
     /// The watch's own input, straight to voice. False when there is no screen to show it on yet.
     @MainActor

@@ -85,10 +85,11 @@ final class Todos: NSObject, ObservableObject, WCSessionDelegate {
     /// The connection takes a moment after the app opens: up to `wait` seconds for it.
     static func ask(_ message: [String: Any], wait: Double = 0, _ done: @escaping ([String: Any]?) -> Void) {
         let session = WCSession.default
-        guard WCSession.isSupported(), session.activationState == .activated, session.isReachable else {
-            link = !WCSession.isSupported() || session.activationState != .activated ? "no iPhone paired"
-                : session.isCompanionAppInstalled ? "app there, out of reach" : "no app on the iPhone"
-            guard wait > 0 else { return done(nil) }
+        guard WCSession.isSupported(), session.activationState == .activated else {
+            link = "no iPhone paired"
+            return done(nil)
+        }
+        if !session.isReachable, wait > 0 {  // after that it is asked anyway: the error says more than "not reachable"
             return DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { ask(message, wait: wait - 0.5, done) }
         }
         let sent = Date()
@@ -99,7 +100,7 @@ final class Todos: NSObject, ObservableObject, WCSessionDelegate {
             }
         }, errorHandler: { error in
             DispatchQueue.main.async {
-                link = "no answer: \(error.localizedDescription)"
+                link = "no answer: \(error.localizedDescription)" + (session.isCompanionAppInstalled ? "" : " No app on the iPhone.")
                 done(nil)
             }
         })
