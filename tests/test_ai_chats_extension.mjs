@@ -257,6 +257,7 @@ try {
   await until('a sign-in page', async () => /asked you to sign in/.test(await settings.locator('.site').first().innerText()));
   await settings.getByRole('switch', {name: 'Keep my ChatGPT chats'}).click();
   await until('ChatGPT is on', () => worker.evaluate(async () => (await load()).sites.chatgpt.on));
+  await until('its scripts are placed', () => worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).filter(c => c.id.startsWith('chatgpt')).length === 2));
 
   got.length = 0;
   broken = true;
