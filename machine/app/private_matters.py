@@ -9,12 +9,15 @@ from machine import feature_flags
 from machine.learning import loop as learning_loop, meal_needs, memory_use, private_matters
 from machine.private_life import reads_private
 from machine.store import facts
+from machine.own_addresses import mail_primaries
+from machine.store.review import own_message
 
 LOG = logging.getLogger('personal-assistant')
 SECONDS = 20
 PRIVATE_KEPT = 'Kept as private, for the owner only: it comes up only where the matter is about it. Save it as nothing else, and put it in nothing for anyone else.'
 PRIVATE_LEFT = 'Not kept: it is too private, or not plainly said. Save it as nothing else.'
 ASKED = 200  # to-dos whose answer is remembered
+EARLIER = 20  # messages before the one it is about: what a restaurant was told at the start of a thread counts
 
 
 class PrivateMattersApp:
@@ -119,15 +122,9 @@ class PrivateMattersApp:
                 return ''
             with self.store.connect() as db:
                 rows = meal_needs.known(db, on)
-                own = [dict(r) for r in db.execute('SELECT id,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT 3',
-                                                   (json.dumps(event_ids),))][::-1] if rows else []
             if not rows:
                 return ''
-            around = (self.store.message_context(None, event=own[-1]['id']) if own else None) or {}
-            mine = {r['id'] for r in own}
-            who = lambda m: 'The owner' if m.get('mine') or m.get('from_me') else str(m.get('from') or 'Them')
-            beside = lambda key: [(who(m), m.get('body') or '') for m in around.get(key) or () if m.get('id') not in mine]
-            conversation = [*beside('before')[-4:], *((said_by(r['metadata']), r['body'] or '') for r in own), *beside('after')[:4]]
+            conversation = self.meal_conversation(event_ids)
             asked = ('meal', area, title, body, tuple(conversation), tuple((f['id'], f['text']) for f in rows))
             found = self.private_once(asked, lambda: meal_needs.needs(rows, title, body, conversation, self.private_turn, work=area != 'personal' and not reply))
         except Exception as error:  # noqa: BLE001 - not sure is no
@@ -137,8 +134,21 @@ class PrivateMattersApp:
             memory_use.note(private_matters.KIND, f['id'], words, 'asked', source='review', at=f['said'])
         return meal_needs.text(found)
 
-
-def said_by(metadata):
-    """Who wrote a message, from its metadata."""
-    m = json.loads(metadata or '{}')
-    return 'The owner' if m.get('from_me') is True or 'SENT' in (m.get('labels') or ()) else str(m.get('from') or m.get('sender_name') or m.get('sender') or 'Them')
+    def meal_conversation(self, event_ids):
+        """[(who, text)], oldest first: the newest of these messages, up to EARLIER before it and four after."""
+        with self.store.connect() as db:
+            own = [r['id'] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT 3', (json.dumps(event_ids),))]
+        if not own:
+            return []
+        around = self.store.message_context(None, event=own[0]) or {}
+        ids = lambda views: [m['event_id'] for m in views or ()]
+        before = ids(around.get('before'))
+        if before and around.get('earlier'):  # the view shows a chat's last day: one page further back too
+            before = [*ids((self.store.message_context(None, event=own[0], before=before[0]) or {}).get('before')), *before]
+        wanted = {*own, *before[-EARLIER:], *ids(around.get('after'))[:4]}
+        primary = mail_primaries(self.config.get('accounts', []))
+        with self.store.connect() as db:
+            rows = [(dict(r), json.loads(r['metadata'] or '{}')) for r in db.execute(
+                'SELECT kind,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at,id', (json.dumps(sorted(wanted)),))]
+        return [('The owner' if own_message({'kind': r['kind'], 'metadata': m}, self.store.owner_user_ids, primary) else str(m.get('from') or m.get('sender_name') or 'Them'), r['body'] or '')
+                for r, m in rows]

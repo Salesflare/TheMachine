@@ -693,6 +693,16 @@ class Meals(Case):
         source = (ROOT / 'machine/shared_graph/core.py').read_text(encoding='utf-8')
         self.assertIn("ok(ids) and c['id'] not in private_apart.apart(db)", source)  # its title is on no shared timeline
 
+    def test_what_was_said_early_in_a_longer_talk_is_read(self):
+        chat = {'chat_name': 'Osteria', 'chat_id': older.WALTER}
+        self.event('wa', 'whatsapp.message', 20, 'Early on: glutencanary for me please', {**chat, 'from_me': True})
+        for n in range(19, 9, -1):
+            self.event('wa', 'whatsapp.message', n, f'Message {n}', {**chat, 'from_me': False})
+        last = self.event('wa', 'whatsapp.message', 1, 'Is 20:00 fine too?', {**chat, 'from_me': False})
+        self.meal()
+        self.app.meal_lines('work', 'Reply to Osteria', '', [last])
+        self.assertIn('The owner: <<<Early on: glutencanary', self.asked[0].split('The conversation, oldest first:')[1])
+
     def test_the_reply_window_too_and_only_with_the_flag(self):
         event = self.event('wa', 'whatsapp.message', 1, 'I am ordering lunch, what do you want?', {'chat_name': 'Pat', 'chat_id': older.WALTER, 'from_me': False})
         self.meal()
