@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24.22.1'
+      - name: Install and sync  # the project's packages: Xcode wants them for any target
+        run: cd mobile && npm ci --ignore-scripts && npm run cap -- sync ios
       - name: Walk the watch app
         run: bash mobile/ios/watch-walk/walk.sh "$RUNNER_TEMP/walk"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -37,7 +39,7 @@ jobs:
         if: always()
         run: |
           set -o pipefail
-          cd mobile && npm ci --ignore-scripts && npm run cap -- sync ios && cd ios/App
+          cd mobile/ios/App
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/app" CODE_SIGNING_ALLOWED=NO build | grep -E 'error:|BUILD' 
           ls "$RUNNER_TEMP/app/Build/Products/Debug-iphonesimulator/App.app/Watch"
