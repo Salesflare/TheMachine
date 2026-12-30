@@ -164,7 +164,7 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
 - A Telegram bot of The Machine's own (Settings, Notifications) has its token in `telegram-bot.key` beside the database,
   readable only by the Machine's user. That folder is refused to the assistant's file and shell tools, and an export
   without keys leaves it out. Only the person Telegram was already set up for can turn it on and answer in it; Disconnect removes it.
-- With The Machine's bot for everybody (`telegram_shared`) that file has no token, only who is connected. The bot's token stays on our server. What
+- With The Machine's bot for everybody (`telegram_shared`) that file has who is connected, not that bot's token (a bot of the owner's own from before stays in it, for Undo). The bot's token stays on our server. What
   the owner writes or taps there comes sealed for this Machine, and the Machine checks again that it is from the connected person, in their private
   chat. Someone else's Start with the owner's link shows by name in Settings, with Undo. What the Machine sends passes through our server and is
   not kept there; it can only go to the connected person.

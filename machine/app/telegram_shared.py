@@ -21,6 +21,7 @@ from machine.credentials.vault import write_private
 from machine.delivery import telegram_bot as bot
 from machine.fleet import core, network
 from machine.owner_error import OwnerError
+from machine.store import telegram_said
 
 FLAG, INFO = 'telegram_shared', b'themachine-telegram-v1'
 UNDO_MINUTES = 10
@@ -90,6 +91,10 @@ class TelegramSharedApp:
             owner = before.get('owner_before') if before.get('shared') else str(self.config.get('telegram_owner') or '')
             kept = {'shared': True, 'id': str(who['bot']), 'name': str(who['bot_name']), 'title': 'The Machine', 'owner_before': owner or '', 'at': timeutil.stamp(),
                     'person': {'id': str(who['person']), 'name': str(who.get('name') or '')[:80], 'username': str(who.get('username') or '')[:40]}}
+            if before.get('shared'):
+                kept['own_before'] = before.get('own_before')
+            elif before.get('token') and before['id'] != kept['id']:
+                kept['own_before'] = before  # for Undo; the same bot's token goes
             change = lambda: write_private(bot.own_file(self.config), json.dumps(kept).encode() + b'\n')  # noqa: E731
             if before.get('id') == kept['id']:  # the same bot, read by the cloud from now on: its messages stay as they are
                 change()
@@ -107,16 +112,21 @@ class TelegramSharedApp:
             kept = bot.own(self.config)
             if not kept.get('shared'):
                 return
-            self.telegram_own_switch({}, lambda: bot.own_file(self.config).unlink(missing_ok=True), links=False)
+            undo = why is None and kept.get('own_before') and kept['at'] > (timeutil.clock() - dt.timedelta(minutes=UNDO_MINUTES)).isoformat(timespec='seconds')
+            file = bot.own_file(self.config)  # their own bot again after Undo; later on, Disconnect is what it says
+            self.telegram_own_switch({}, lambda: write_private(file, json.dumps(kept['own_before']).encode() + b'\n') if undo else file.unlink(missing_ok=True), links=False)
             self.telegram_owner_is(kept.get('owner_before') or '')
             self._telegram_shared_problem = i18n.t('Telegram was connected to another Machine.') if why == 'moved' else i18n.t('Telegram was disconnected there.') if why else None
-            if bot.reads(self.config):  # OpenClaw's bot, without OpenClaw: ours to read again
+            if bot.reads(self.config):  # their own bot, or OpenClaw's without OpenClaw: ours to read again
                 threading.Thread(target=telegram_taps.listen, args=(self,), name='telegram', daemon=True).start()
         LOG.info('telegram shared bot off why=%s', why or 'here')
         self.telegram_shared_event().set()  # its reader looks, and ends
 
     def telegram_owner_is(self, owner):
-        """Whose Telegram this Machine talks to, in the running app and in config.json."""
+        """Whose Telegram this Machine talks to, in the running app and in config.json. Somebody else begins with an empty chat."""
+        if owner != str(self.config.get('telegram_owner') or ''):
+            with self.store.connect() as db:
+                telegram_said.forget(db)
         path = getattr(self, 'config_path', None)
         if path:
             import onboarding

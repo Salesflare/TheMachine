@@ -11,6 +11,7 @@ import test_telegram_own as own
 from machine.app import telegram_shared
 from machine.delivery import telegram, telegram_bot as bot
 from machine.fleet import core, network, network_crypto as nc
+from machine.store import telegram_said
 
 OWNER, SAM, KIM, SLOT = own.OWNER, '1000001', '1000002', 'fd_0123456789abcdef'
 BOT = {'bot': '7000000001', 'bot_name': 'larkspur_test_bot'}
@@ -205,6 +206,29 @@ class SharedTest(Shared):
         self.connect()
         self.assertEqual(self.message(), 'web-40')  # another bot numbers its messages itself
         self.until(lambda: [p for name, p in self.calls if name == 'editMessageText'])  # links in place of the buttons there
+        self.shared(do='disconnect')  # Undo: that bot again, as it was
+        self.assertEqual((bot.token(self.app.config), self.app.config['telegram_owner'], self.view()['linked']), (own.OURS, SAM, False))
+        self.connect()
+        kept = bot.own(self.app.config)
+        own.telegram_own.write_private(bot.own_file(self.app.config), json.dumps({**kept, 'at': '2020-01-01T00:00:00+00:00'}).encode())
+        self.shared(do='disconnect')  # much later it is only off
+        self.assertEqual(bot.own(self.app.config), {})
+
+    def test_somebody_else_begins_with_an_empty_chat(self):
+        self.connect()
+        with self.store.connect() as db:
+            telegram_said.ensure(db)
+            telegram_said.add(db, 'made-up', 'What is open?')
+
+        def said():
+            with self.store.connect() as db:
+                return db.execute('SELECT COUNT(*) FROM telegram_said').fetchone()[0]
+        self.cloud.links(SAM)
+        self.until(lambda: not self.cloud.waits)
+        self.assertEqual(said(), 1)
+        self.cloud.links(KIM, name='Kim Vos')
+        self.until(lambda: self.app.config['telegram_owner'] == KIM)
+        self.assertEqual(said(), 0)
 
     def test_what_waits_is_looked_at_again(self):
         """The Machine says what it has with its next question; what it couldn't open isn't asked for for ever."""
