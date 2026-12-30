@@ -1328,7 +1328,7 @@ def private_side(own, record):
     return 'work' if own == theirs == 'work' else None
 
 
-def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done=None, older=None):
+def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done=None, older=None, private=None):
     """One pass over these connections: the notes kept, saved. ask(prompt, thinking=None) -> the model's reply,
     outside any connection; thinking a level for that turn (REVIEW_THINKING), else the model's own. after: None for a
     connection's first pass (all it has, the richest when there is more), else a later pass from that cursor
@@ -1337,7 +1337,9 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     'cursor': (ingested_at, id), 'more': bool, 'later': bool}; a later pass with too few new messages that haven't waited
     WAIT_DAYS: 'waiting': n, no turn and no cursor. older: the rows to read, chosen by the caller, instead of any of these
     (machine/learning/learn_older.py): no cursor is used, each note says its topic, and 'read_ids' says which were read.
-    Rows with 'ai_chat' were typed to an AI (machine/learning/learn_ai_chats.py): 'read_ids' are their keys."""
+    Rows with 'ai_chat' were typed to an AI (machine/learning/learn_ai_chats.py): 'read_ids' are their keys.
+    private: what reads the owner's private matters from the same messages (private_matters.Reader, flag learn_private), with turns, a check and a
+    place in the store of its own; what it keeps is in 'items' too."""
     started = time.monotonic()
     area = {a['id']: _area(a) for a in accounts or ()}
     dropped, items, turns, most = {}, [], 0, MAX_TURNS
@@ -1398,7 +1400,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         # what this pass sends: a first pass the richest of all it has (a sample, as many as its turns take), a later
         # one what came in, in order of arrival, as many batches as its turns take; the rest waits for the next pass.
         # Past REMOVED_SHOWN removed notes, turns are kept for REMOVED_CHECK, which may have to read them all (removed_near)
-        removed = [dict(r) for r in db.execute('SELECT id,text,quote,side,scope,decision_id FROM facts WHERE removed_at IS NOT NULL AND merged_into IS NULL ORDER BY removed_at DESC')]
+        removed = [dict(r) for r in db.execute('SELECT id,text,quote,side,scope,decision_id FROM facts WHERE removed_at IS NOT NULL AND merged_into IS NULL AND kind IN (\'fact\',\'draft\') ORDER BY removed_at DESC')]
         removed += corrected(db)
         checks = min(MAX_TURNS - 3, -(-len(removed) // REMOVED_SHOWN) - 1) if len(removed) > REMOVED_SHOWN else 0
         if older is not None:
@@ -1406,6 +1408,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         everything = own_newest(db, account_ids, owner_emails, accounts)
         fresh_text, copies = unsaid(rows, [] if after is None else [r for r in everything if (r['ingested_at'], r['id']) <= tuple(after) and r['key'] not in pending])
         sent = batches(fresh_text)[:most - 2 - checks]
+        most += private.turns(len(sent)) if private else 0
         sample = rows  # a first pass's sample: what its turns don't reach stays pending (held), never skipped
         if after is None:
             taken = {r['key'] for b in sent for r in b}
@@ -1414,7 +1417,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         # the owner's newest messages, not read in this pass: only to check a note against
         live = [dict(r, live=True) for r in (everything if older is not None else everything[:LIVE_MESSAGES]) if r['id'] not in ids]
         removed_from = removed_events(db, removed)
-        current = source_times(db, [dict(r) for r in db.execute("SELECT id,text,kind,side,scope,decision_id,created_at,confirmed_at,quote FROM facts WHERE removed_at IS NULL")])
+        current = source_times(db, [dict(r) for r in db.execute("SELECT id,text,kind,side,scope,decision_id,created_at,confirmed_at,quote FROM facts WHERE removed_at IS NULL AND kind IN ('fact','draft')")])
         set_aside = ended_facts(db)
     existing = [f['text'] for f in current]
     facts_by = {f['id']: f for f in current}
@@ -1425,15 +1428,23 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     for n, batch in enumerate(sent):
         if capped:
             break  # a turn gave all the notes it may: what is after it waits, so only a whole prefix is ever read
-        text = '\n'.join(f"H{r['key']} | {r['occurred_at'][:10]} | {'personal' if chats else area.get(r['account_id'])} | {r['channel']} | to {r['to'][:160]}{' | ' + r['title'][:160] if r['title'] else ''}\n<<<{r['text']}>>>" for r in batch)
+        named_as = {str(place): r['key'] for place, r in enumerate(batch, 1)} if chats else {}  # a chat's key is long: a small model shortens it
+        text = '\n'.join(f"H{place if chats else r['key']} | {r['occurred_at'][:10]} | {'personal' if chats else area.get(r['account_id'])} | {r['channel']} | to {r['to'][:160]}{' | ' + r['title'][:160] if r['title'] else ''}\n<<<{r['text']}>>>" for place, r in enumerate(batch, 1))
         answer = turn(extract_prompt(today, text, topics=older is not None, chats=chats))
         found = _json(answer).get('items')
+        for item in found if chats and isinstance(found, list) else ():
+            if isinstance(item, dict):
+                item['message'] = named_as.get(message_key(item), item.get('message'))
         for item in found if older is not None and isinstance(found, list) else ():
             if isinstance(item, dict) and item.get('kind') not in KINDS:  # a small model gives the topic as the kind too ("habit")
                 item['kind'] = 'preference' if item.get('topic') == 'tastes' else 'fact'
         if not isinstance(found, list) or not all(extracted_valid(item, {r['key'] for r in batch}) for item in found):
             failed = n  # no list of whole notes: this batch and those after it are read again by a later pass, never skipped
             drop('no_answer', sum(len(b) for b in sent[n:]))
+            break
+        if private and not private.read(batch, turn):
+            failed = n
+            drop('private_no_answer', sum(len(b) for b in sent[n:]))
             break
         if len(found) >= PER_BATCH and older is None:  # as many notes as a turn may give: its messages no note came from wait for the next pass
             capped[n] = {message_key(item) for item in found[:PER_BATCH]}
@@ -1665,6 +1676,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     for r in (sample if after is None else rows) if held else ():
         if r['key'] not in read and (after is None or r['key'] in pending):
             held.setdefault(r['account_id'], []).append(r['id'])
+    if private:
+        private.check(turn)
     saved, run_id = [], 'history_notes:' + timeutil.now()[:19]
     with store.connect() as db:
         learning_loop.ensure(db)
@@ -1705,6 +1718,9 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                     learning_loop.mark_outdated(db, run_id, {'target': old, 'by': fact_id, 'why': 'A newer message of yours says otherwise.'}, {})
             else:
                 drop('not_saved', 1, it)
+        if private:
+            saved += private.save(db, read)
+            dropped.update(private.dropped)
         found = {'items': saved, 'dropped': dropped, 'turns': turns, 'read': len(read), 'seconds': round(time.monotonic() - started), 'set_aside': aside,
                  'cursor': cursor, 'more': more, 'later': after is not None, 'incomplete': incomplete, 'pending': held,
                  **({'read_ids': sorted(read) if chats else sorted(int(k) for k in read)} if older is not None else {})}

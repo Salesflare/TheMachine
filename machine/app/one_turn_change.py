@@ -15,7 +15,7 @@ import time
 
 from machine.help import chat as help_chat
 import i18n
-from machine.learning import memory_use
+from machine.learning import memory_use, private_matters
 import model_service
 import next_actions
 from machine import model_reply, owner_name
@@ -267,6 +267,9 @@ class OneTurnChangeApp:
             row = db.execute("SELECT d.feedback,d.suggestion_id,s.title,s.next_action FROM decisions d JOIN suggestions s ON s.id=d.suggestion_id JOIN note_kinds k ON k.decision_id=d.id "
                              "WHERE d.id=? AND k.source=?", (decision_id, PENDING)).fetchone()
             if not row:
+                return True
+            if row['suggestion_id'] in private_matters.apart(db):  # its draft may say something private: nothing is learned from it
+                voices.lesson_dropped(db, decision_id)
                 return True
             earlier = [r[0] for r in db.execute(f"SELECT feedback FROM decisions WHERE choice='other' AND feedback!='' AND id!=? AND source IN ({','.join('?' * len(OWNER_SOURCES))}) "
                                                 'AND suggestion_id IN (SELECT suggestion_id FROM note_kinds WHERE kind=\'style\') ORDER BY created_at DESC LIMIT 10', (decision_id, *OWNER_SOURCES))]

@@ -31,11 +31,11 @@ class LearnOlderApp:
             raise ValueError('Unknown source')
         chats = key == learn_ai_chats.KEY
         if chats and todo == 'estimate':
-            return {'estimate': learn_ai_chats.estimate(self.store, self.learn_older_model(background_model))}
+            return {'estimate': learn_ai_chats.estimate(self.store, self.learn_older_model(background_model), self.reads_private())}
         if todo == 'start' and chats:
             learn_ai_chats.start(self.store, args.get('most') or learn_ai_chats.MOST)
         elif todo == 'start':
-            learn_older.start(self.store, args.get('messages'))
+            learn_older.start(self.store, args.get('messages'), self.reads_private())
         elif todo == 'stop':
             learn_older.end(self.store, 'you', key=key)
         elif todo == 'undo':
@@ -108,8 +108,8 @@ class LearnOlderApp:
             rows = self.learn_ai_chat_rows(walked, (helpers or {}).get('model')) if chats else self.learn_older_rows(accounts, (helpers or {}).get('model'))
             if not rows:
                 return None
-            found = history_notes.run(self.store, accounts, sorted({r['account_id'] for r in rows}), self.owner_emails(), f'{clock(local_tz()):%B %d, %Y}', ask,
-                                      done=done, older=rows)
+            found = history_notes.run(self.store, accounts, sorted({r['account_id'] for r in rows}), self.owner_emails(), today := f'{clock(local_tz()):%B %d, %Y}', ask,
+                                      done=done, older=rows, private=self.private_reader(today, chats))
         except Held:
             LOG.info('learn older: held mid-pass, goes on at a later step')
             return None
@@ -158,7 +158,7 @@ class LearnOlderApp:
         with self.store.connect() as db:
             state = learn_older.state(db, learn_ai_chats.KEY)
             rows, found = learn_ai_chats.unread(db, state.get('seen') or {}, learn_older.PASS)
-        room = learn_ai_chats.room(state, model)
+        room = learn_ai_chats.room(state, model, self.reads_private())
         if rows and room < min(len(rows), history_notes.BATCH_MESSAGES):
             learn_older.end(self.store, 'price', key=learn_ai_chats.KEY)
             return None

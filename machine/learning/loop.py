@@ -167,14 +167,16 @@ def batch(db, since):
     """The next pass's signals, oldest first, at most MAX_SIGNALS. A batch that failed comes first: whole once more,
     then its older half each time, so one signal that keeps a pass failing ends up alone and the rest go through.
     Each keeps its kind and ref (the source row)."""
+    from machine.learning import missed_work, private_matters  # they import this module
+    missed_work.ensure(db)
     ensure(db)
     edits = _rows(db, "SELECT 'edit' kind,e.id ref,e.created_at at,coalesce(l.tries,0) tries,e.kind channel,e.source,e.before_body before,"
                       "e.after_body after,s.title,s.id todo,s.account_ids,s.area " + EDITS + "ORDER BY tries DESC,e.created_at,e.id LIMIT ?", (since, MAX_SIGNALS))
+    apart = private_matters.apart(db)
+    edits = [e for e in edits if e['todo'] not in apart]
     decided = _rows(db, "SELECT 'decision' kind,d.id ref,d.created_at at,coalesce(l.tries,0) tries,d.choice,d.feedback note,s.title,"
                         "s.id todo,s.account_ids,s.area,(SELECT kind FROM note_kinds k WHERE k.decision_id=d.id) note_kind " + DECIDED +
                     "ORDER BY tries DESC,d.created_at,d.id LIMIT ?", (since, MAX_SIGNALS))
-    from machine.learning import missed_work
-    missed_work.ensure(db)
     misses = _rows(db, "SELECT 'miss' kind,CAST(m.event_id AS TEXT) ref,m.at,coalesce(l.tries,0) tries,m.origin,m.what,m.why,e.kind channel,e.title,"
                    "e.account_id " + MISSES +
                    'ORDER BY tries DESC,m.at,m.event_id LIMIT ?', (since, MAX_SIGNALS))
@@ -402,7 +404,7 @@ def evidence(db, voices, current=None, accounts=None, scoped=False, outdated=Fal
     source = ('source' if 'source' in columns else 'NULL source') + (',kept_at' if 'kept_at' in columns else ',NULL kept_at')
     source += ',confirmed_at' if 'confirmed_at' in columns else ',NULL confirmed_at'
     source += ',decision_id' if 'decision_id' in columns else ',NULL decision_id'
-    facts = _rows(db, f'SELECT id,kind,text,{source},created_at FROM facts WHERE removed_at IS NULL ORDER BY created_at DESC LIMIT 60')
+    facts = _rows(db, f'SELECT id,kind,text,{source},created_at FROM facts WHERE removed_at IS NULL AND kind IN (\'fact\',\'draft\') ORDER BY created_at DESC LIMIT 60')
     unread = private_ask(db, current, PRIVATE_HOURS)
     held = (lambda f: {'since': said_at(f)[:10]}) if outdated else (lambda f: {})
     # a connected AI's fact, and one imported from another assistant the owner didn't edit (machine/learning/memory_import.py): that

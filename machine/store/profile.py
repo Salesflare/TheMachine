@@ -17,7 +17,7 @@ from machine.graph import core as graph
 from machine.learning import loop as learning_loop
 from machine import locale_prefs
 from machine import mail_senders
-from machine.learning import memory_use
+from machine.learning import memory_use, private_matters
 from machine import stamps
 from machine.store import action_outcomes
 from machine.store.graph_history import live
@@ -634,7 +634,7 @@ class ProfileStore:
             scope = ' AND EXISTS(SELECT 1 FROM json_each(s.account_ids) WHERE value IN (' + ','.join('?' for _ in accounts) + '))' if accounts is not None else ''
             # An agent rewrite or a prepared alternative is not the owner's own writing.
             for r in db.execute("SELECT e.*,s.title FROM draft_edits e JOIN suggestions s ON s.id=e.suggestion_id WHERE e.created_at>=? AND e.source NOT IN ('agent','alternative') AND e.kind!='calendar'" + scope + ' ORDER BY e.created_at', (since, *(sorted(accounts) if accounts is not None else []))):
-                first = edits.setdefault(r['suggestion_id'], {'title': r['title'], 'before': r['before_body'], 'before_subject': r['before_subject'], 'at': r['created_at']})
+                first = edits.setdefault(r['suggestion_id'], {'todo': r['suggestion_id'], 'title': r['title'], 'before': r['before_body'], 'before_subject': r['before_subject'], 'at': r['created_at']})
                 first.update(after=r['after_body'], after_subject=r['after_subject'], at=r['created_at'], kind=r['kind'], source=r['source'])
             # The last edit not by an agent on the way to the draft that went out: a connected AI's or agent's rewrite is no
             # owner edit, and one the owner made before or after it still is.
@@ -771,7 +771,9 @@ class ProfileStore:
         only those on the given channels (draft kinds) when given, since email edits say little about a chat."""
         clip = lambda v: v if len(v) <= chars else v[:chars] + '…'
         out = []
-        for e in [e for e in self.behaviour(accounts=accounts)['edits'] if kinds is None or e['kind'] in kinds][:limit]:
+        with self.connect() as db:
+            apart = private_matters.apart(db)
+        for e in [e for e in self.behaviour(accounts=accounts)['edits'] if (kinds is None or e['kind'] in kinds) and e['todo'] not in apart][:limit]:
             subject = f"\n  Subject: {e['before_subject']} → {e['after_subject']}" if e['before_subject'] != e['after_subject'] and e['after_subject'] else ''
             changed = 'They wrote this themselves instead' if e['source'] == 'elsewhere' else 'The owner changed it to'
             out.append(f"- {e['title']}{subject}\n  Your draft: {clip(e['before'])}\n  {changed}: {clip(e['after'])}")

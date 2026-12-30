@@ -87,6 +87,7 @@ def recall(app, purpose, about=None, budget=0):
         # a fact about a record on the to-do is in the facts block (picked by record): the record's line doesn't say it again
         memory.add('records', lambda: app.graph_lines(todo, {int(i.row_id) for i in memory.blocks.get('facts', ()) if i.kind == 'fact'}))
         memory.add('skills', lambda rules, room: app.prep_skill_lines(todo, rules, room))
+        memory.add('private', lambda: app.private_lines(todo))  # only a preparation's start asks for it (App.full_start)
         memory.add('team', lambda: app.fleet.lines(todo))
         memory.add('related', lambda: app.related_lines(todo))
         memory.add('notes', lambda: app.note_lines(todo))

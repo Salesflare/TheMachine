@@ -166,6 +166,7 @@ from machine.app.bring_in import BringInApp
 from machine.app.goals import GoalsApp
 from machine.app.history_notes import HistoryNotesApp
 from machine.app.learn_older import LearnOlderApp
+from machine.app.private_matters import PrivateMattersApp
 from machine.app.memory_import import MemoryImportApp
 from machine.app.missed_work import MissedWorkApp
 import next_actions
@@ -199,7 +200,7 @@ APP_MIXINS = (SupportApp, CalendarApp, SkillsApp, AgentsApp, GBrainApp, SharedGr
               MemoryImportApp, WhatsAppImagesApp, CheckNowApp, SetupCardApp, HistoryApp, RoutinesApp, RoutineChatApp, GoalsApp, AiAsksApp)
 # App's mixins in machine/app/: methods moved out of App as is (docs/code-map.md)
 APP_MIXINS += (AiTestApp, FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesApp, ModelPacingApp, PromiseChecksApp, SignaturesApp, SummariesApp,
-               VoiceApp, LearnOlderApp)
+               VoiceApp, LearnOlderApp, PrivateMattersApp)
 APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, PreparationApp, RecapApp, ReviewApp, TalkApp)
 APP_MIXINS += (RunTimingApp,)
 APP_MIXINS += (StartStatusApp,)

@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from machine.engine.route import theirs as settings
+from machine.learning import private_matters
 from machine.routines.core import run_events
 from machine.search import embeddings, recall_index
 
@@ -86,7 +87,8 @@ def one_side(run, db):
     return row is None or bool(run_events({'events': row[0]}))
 
 
-def found(run, workspace, params):
+def found(run, workspace, params, own=False):
+    """own: the owner's own question in Talk; any other run never finds a conversation that got one of their private matters."""
     query, corpus = params.get('query'), params.get('corpus') or 'all'
     if not isinstance(query, str) or not query.strip():
         raise ValueError('memory_search needs a query.')
@@ -104,6 +106,7 @@ def found(run, workspace, params):
             return recall_index.search(db, workspace, query, sources, limit, vector, settings)
         notes = of('file') if corpus in ('memory', 'all') else []
         said = of('turn', 'talk') if conversations and corpus in ('sessions', 'all') else []
+        said = said if own else private_matters.held_back(db, said)
         behind = recall_index.behind(db, workspace, conversations)
     # Half from the conversations when both have enough: in one list a large notes folder crowds them out
     first = said[:max((limit + 1) // 2, limit - len(notes))]

@@ -1253,6 +1253,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         start.mark('style')
         rules=memory.text('rules')
         start.mark('rules')
+        private=pool.submit(memory.pick,'private')  # a small question of its own, beside the rest (machine/app/private_matters.py)
+        memory.ahead('private',private.result)
         try:gaps=self.gap_lines(job['suggestion_id'])  # what isn't known about the people on it (machine/todos/gap_note.py)
         except Exception as error:LOG.error('gap note error=%s',type(error).__name__);gaps=''
         start.mark('gaps')
@@ -1274,6 +1276,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         # the same parts for a plain reply done in one turn (one_turn.py), and the rule on a draft's options
         start.parts={**parts,**{name:'' for name in gone},'facts':'\n\n'.join(filter(None,(parts[k] for k in ('facts','retained') if k not in gone)))}
         start.options=DRAFT_OPTIONS_RULE
+        if lines:=memory.text('private'):start.add('private','\n\n'+lines,start_message.RECORDS,lambda:memory.drop('private'))
         try:  # how to read the card's own sources (its accounts' notes, and those its messages came in on)
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()

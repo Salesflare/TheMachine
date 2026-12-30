@@ -440,6 +440,34 @@ def history_fact(db, text, rule, preference, event_id, day, quote, side, node=No
     return fact_id
 
 
+def private_fact(db, text, matter, event_id, day, quote, source, instead=None):
+    """One of the owner's private matters from their own message (machine/learning/private_matters.py): kind 'private', which no reader takes that
+    doesn't name it, always Personal and only theirs. instead: the one it brings up to date, which leaves the list as merged into it.
+    The new id; None for one that is there, or that the owner removed."""
+    if not 5 <= len(text) <= 240 or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(day)):
+        raise ValueError('A private matter is one short sentence with its day')
+    if db.execute("SELECT 1 FROM facts WHERE lower(text)=lower(?) AND (removed_at IS NULL OR kind='private' AND merged_into IS NULL)", (text,)).fetchone():
+        return None
+    fact_id = db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind,source,side,quote,scope,run_id,run_attempt) '
+                         "VALUES(?,?,NULL,?,'private',?,?,'personal',?,'area',?,?)",
+                         (text, f'history:{day}:{event_id}', now(), matter, source, clamp_quote(quote), *run_stamp.stamp(db))).lastrowid
+    row_sides.fact(db, fact_id)
+    db.execute('UPDATE facts SET only_you=1 WHERE id=?', (fact_id,))
+    if instead:
+        db.execute("UPDATE facts SET removed_at=?,merged_into=? WHERE id=? AND kind='private' AND removed_at IS NULL", (now(), f'fact:{fact_id}', int(instead)))
+    return fact_id
+
+
+def said_by_more(db, fact_id, events):
+    """These messages say this fact too (EVIDENCE): it stays when one of them is deleted. It keeps the one it was made from."""
+    row = db.execute('SELECT decision_id FROM facts WHERE id=?', (int(fact_id),)).fetchone()
+    had = db.execute('SELECT value FROM learning_state WHERE key=?', (f'{EVIDENCE}:{int(fact_id)}',)).fetchone()
+    first = [int(e) for e in str(row[0]).split(':')[2:3] if e.isdigit()] if row else []
+    all_of = sorted({*(json.loads(had[0]) if had else first), *(int(e) for e in events)})
+    if len(all_of) > 1:
+        learning_loop.state_set(db, f'{EVIDENCE}:{int(fact_id)}', json.dumps(all_of))
+
+
 def clamp_quote(quote):
     quote = ' '.join(str(quote or '').split())
     return quote if len(quote) <= 600 else quote[:599] + '…'
@@ -1439,12 +1467,12 @@ class FactsStore:
     def facts(self, full=False, paying=False):
         """What is learned now: past their end day they are left out (the condense pass retires them). For a prompt, so
         an account number is masked (machine/people/accounts.py) and a fact one of the owner's contradicts is left out
-        (machine/people/fact_pairs.py), and each says who it is about when its own words don't (who: "Allergic to nuts",
+        (machine/people/fact_pairs.py), never one of their private matters (kind 'private', machine/learning/private_matters.py), and each says who it is about when its own words don't (who: "Allergic to nuts",
         told on a page, else read as anybody's); full: none of these. paying: the to-do is a bill to pay, so it gets the number whole."""
         with self.connect() as db:
             rows = [dict(r) for r in db.execute('SELECT id,text,decision_id,suggestion_id,created_at,kind,fact_kind,valid_until,confirmed_at,source,side,not_private,kept_at,scope,'
                                                 + LAST_USE + ' last_use,(SELECT max(o.at) FROM learning_outdated o WHERE o.fact_id=facts.id AND o.undone_at IS NULL) outdated_at '
-                                                'FROM facts WHERE removed_at IS NULL ORDER BY created_at')]
+                                                "FROM facts WHERE removed_at IS NULL AND kind IN ('fact','draft') ORDER BY created_at")]
             told = {r[0] for r in db.execute('SELECT fact_id FROM fact_about WHERE part=? AND removed_at IS NULL', (accounts.PART,))}
             elses = {} if full else fact_pairs.pairs(db)
             if not full:
@@ -1704,7 +1732,7 @@ class FactsStore:
         self.retire_expired()
         with self.connect() as db:
             last = db.execute("SELECT max(offered_at) FROM edits_offered WHERE edit_id LIKE 'condense:%'").fetchone()[0]
-            facts = [dict(r) for r in db.execute('SELECT id,kind,fact_kind,valid_until,text,created_at,source,kept_at FROM facts WHERE removed_at IS NULL ORDER BY kind,id')]
+            facts = [dict(r) for r in db.execute("SELECT id,kind,fact_kind,valid_until,text,created_at,source,kept_at FROM facts WHERE removed_at IS NULL AND kind IN ('fact','draft') ORDER BY kind,id")]
             about = {}
             tied = db.execute('SELECT fact_id,node_id FROM fact_about WHERE removed_at IS NULL').fetchall()
             who = fact_links.records(db, {r['node_id'] for r in tied})
