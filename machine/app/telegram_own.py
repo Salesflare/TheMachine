@@ -39,17 +39,19 @@ class TelegramOwnApp:
 
     def telegram_own_view(self):
         """What Settings shows; None without a person to bind it to. Never the token."""
-        if not re.fullmatch(r'\d+', str(self.config.get('telegram_owner') or '')):
+        shared, known = self.telegram_shared_view(), bool(re.fullmatch(r'\d+', str(self.config.get('telegram_owner') or '')))
+        if not known and not shared:
             return None
         kept, waiting = bot.own(self.config), self.__dict__.get('_telegram_waiting')
-        return {'name': kept.get('name'), 'waiting': waiting.name if waiting and not kept else None, 'problem': self.__dict__.get('_telegram_problem'),
+        kept = {} if kept.get('shared') else kept
+        return {'shared': shared, 'own': known, 'name': kept.get('name'), 'waiting': waiting.name if waiting and not kept else None, 'problem': self.__dict__.get('_telegram_problem'),
                 'links': not kept and openclaw_off.unused(self.config)}
 
     def telegram_own_action(self, name, args, owner_dashboard=False):
         """{'do': 'add', 'token'}, 'cancel' or 'disconnect'. Only the owner, on the dashboard."""
         if not owner_dashboard:
             raise ValueError('Only the owner can do this, on the dashboard')
-        if self.telegram_own_view() is None:
+        if not (self.telegram_own_view() or {}).get('own'):
             raise OwnerError(i18n.t('This isn’t available on this Machine.'))
         do = args.get('do')
         with self.__dict__.setdefault('_telegram_lock', threading.Lock()):
@@ -135,15 +137,19 @@ class TelegramOwnApp:
 
     def telegram_own_disconnect(self):
         kept = bot.own(self.config)
+        if kept.get('shared'):  # its own Disconnect tells our cloud (telegram_shared.py)
+            raise ValueError('Unknown action')
         self.telegram_own_switch({'token': kept['token']} if kept else {}, lambda: bot.own_file(self.config).unlink(missing_ok=True))
         LOG.info('telegram own bot off')
 
-    def telegram_own_switch(self, before, change):
+    def telegram_own_switch(self, before, change, links=True):
         """From one bot to the other: `change` does it. Each numbers its messages itself, so those of the bot of before are let go first, and
-        once more for what went out meanwhile. They get a link in place of their buttons, beside this."""
+        once more for what went out meanwhile. They get a link in place of their buttons, beside this, unless nothing can reach that bot any more (links)."""
         found = self.telegram_own_let_go()
         change()
         found = [ours + theirs for ours, theirs in zip(found, self.telegram_own_let_go())]
+        if not links:
+            return
         with self.store.connect() as db:
             going = [row[0] for row in db.execute("SELECT suggestion_id FROM deliveries WHERE status='sending'")]
         threading.Thread(target=self.telegram_own_links, args=({**self.config, bot.BEFORE: before}, found, going), name='telegram-links', daemon=True).start()

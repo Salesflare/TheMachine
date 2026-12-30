@@ -1,7 +1,7 @@
 ---
 title: Ask The Machine in Slack and Telegram
 area: connections
-summary: Ask about your messages, meetings and people, or hand over work, from a chat in Slack or your own Telegram bot.
+summary: Ask about your messages, meetings and people, or hand over work, from a chat in Slack or in Telegram.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
 ---
 ## What you can ask
@@ -19,7 +19,7 @@ It remembers the last few messages, so you can just go on: "and when is that?"
 
 In Slack, write to The Machine directly, or mention it in a channel. While only the two of you write in a thread, you don't have to mention it again. It is open to some teams while it's tried: [Slack](slack.md#the-machine-in-slack) says how to add it.
 
-In Telegram, write to [your own bot](telegram.md#ask-it-anything). Only you can use it.
+In Telegram, write to [The Machine's bot, or your own](telegram.md#ask-it-anything). It answers from your Machine only, and only to you.
 
 ## Who reads the answer
 

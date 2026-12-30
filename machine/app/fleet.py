@@ -118,6 +118,7 @@ class FleetApp:
         if self.fleet:
             self.fleet.notify = self.fleet_notify
             self.bot_attach()  # messages to the bot (machine/app/bot.py)
+            self.telegram_shared_attach()
             self.fleet.can_ping = self.fleet_can_ping
             self.fleet.served = fleet_served  # the phone app's address: the tailnet one that answers (fleet.app_address)
             self.fleet.soon = lambda fn: threading.Thread(target=fn, name='graph-after-ok', daemon=True).start()  # Share: the heavy round after the tap
