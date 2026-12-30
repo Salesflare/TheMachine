@@ -43,6 +43,10 @@ def add(db, ident, who, text, *, via='app', suggestion_id=None, state=None, data
     return done.lastrowid if done.rowcount else None
 
 
+SET = {'text': 'UPDATE main_chat SET text=? WHERE id=?', 'suggestion_id': 'UPDATE main_chat SET suggestion_id=? WHERE id=?',
+       'state': 'UPDATE main_chat SET state=? WHERE id=?', 'data': 'UPDATE main_chat SET data=? WHERE id=?'}
+
+
 def line(db, number):
     row = db.execute("SELECT * FROM main_chat WHERE id=? AND state IS NOT 'gone'", (number,)).fetchone()
     return _line(row) if row else None
@@ -55,8 +59,8 @@ def change(db, number, *, data=None, **columns):
         if not row:
             return
         columns['data'] = json.dumps({**json.loads(row['data'] or '{}'), **data})
-    names = [name for name in columns if name in ('text', 'suggestion_id', 'state', 'data')]
-    db.execute(f"UPDATE main_chat SET {','.join(name + '=?' for name in names)} WHERE id=?", (*(columns[name] for name in names), number))
+    for name, value in columns.items():
+        db.execute(SET[name], (value, number))
 
 
 def waiting(db):

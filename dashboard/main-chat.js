@@ -95,7 +95,7 @@ async function mcSend(){const f=mcEl('#mc-input'),text=f.value.trim(),files=mc.f
  new MutationObserver(()=>{if(sec.hidden){clearTimeout(mc.timer);$('#side-mchat').setAttribute('aria-current','false');mcMark(false);if(location.hash==='#chat')history.replaceState(null,'',location.pathname+location.search)}}).observe(sec,{attributes:true,attributeFilter:['hidden']});
  const linked=()=>{if(location.hash==='#chat'&&state?.main_chat)mcShow()};
  addEventListener('hashchange',e=>{linked();if(/#chat$/.test(e.oldURL)&&!location.hash&&mcOn()){if(mc.back==='settings')showSettings();else document.querySelector(`nav [data-tab="${mc.back}"]`)?.click()}});
- const kb=()=>{if(document.activeElement?.id!=='mc-input')return;const v=visualViewport;document.body.classList.toggle('kb-open',innerHeight-v.height-v.offsetTop>1||innerHeight<screen.height*.6);const l=mcEl('#mc-log');l.scrollTop=l.scrollHeight};
+ const kb=()=>{if(!mcOn())return;const v=visualViewport;document.body.classList.toggle('kb-open',document.activeElement?.id==='mc-input'&&(innerHeight-v.height-v.offsetTop>1||innerHeight<screen.height*.6));const l=mcEl('#mc-log');l.scrollTop=l.scrollHeight};
  window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(kb));
  // The list came in anew: the cards with it
  const seen=()=>{if(state?.main_chat&&$('#side-mchat').hidden){$('#side-mchat').hidden=false;linked()}if(mcOn()&&mc.d){const k=state.version||shownAt;if(k!==mc.key){mc.key=k;mcPaint()}}};seen();setInterval(seen,1000)}
