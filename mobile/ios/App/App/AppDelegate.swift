@@ -11,6 +11,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         MachineActions.shared.install()  // a notification's button can start the app in the background
         MachineNotice.register()
         WatchBridge.shared.start()  // a message from the watch can start the app in the background
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-walk-bridge") { WatchBridge.shared.walk() }
+        #endif
         return true
     }
 

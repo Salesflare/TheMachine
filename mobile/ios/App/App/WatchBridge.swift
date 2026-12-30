@@ -14,15 +14,38 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         WCSession.default.activate()
     }
 
-    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
-        #if DEBUG
-        NSLog("WALK bridge: state \(state.rawValue), paired \(session.isPaired), watch app \(session.isWatchAppInstalled), reachable \(session.isReachable), error \(String(describing: error))")
-        #endif
-    }
+    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
     func sessionDidBecomeInactive(_ session: WCSession) {}
     func sessionDidDeactivate(_ session: WCSession) { session.activate() }  // another watch was paired
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler reply: @escaping ([String: Any]) -> Void) {
+        answer(message, reply)
+    }
+
+    #if DEBUG
+    /// The simulator's walk: the watch's questions asked here, as its iPhone and watch simulators don't reach each other.
+    func walk() {
+        let id = "wear-" + UUID().uuidString.lowercased()
+        let list: (@escaping ([String: Any]) -> Void) -> Void = { self.answer(["ask": "todos"], $0) }
+        list { before in
+            NSLog("WALK bridge todos: signed in \(before["signed_in"] ?? "-"), count \(before["count"] ?? "-"), first \((before["todos"] as? [[String: Any]])?.first ?? [:]), sendable \(PropertyListSerialization.propertyList(before, isValidFor: .binary))")
+            self.answer(["ask": "add", "id": id, "text": "Buy oat milk"]) { added in
+                self.answer(["ask": "add", "id": id, "text": "Buy oat milk"]) { again in
+                    list { with in
+                        self.answer(["ask": "undo", "id": id]) { undone in
+                            list { after in
+                                NSLog("WALK bridge add \(added), again \(again), count \(with["count"] ?? "-"), undo \(undone), count \(after["count"] ?? "-")")
+                                self.answer(["ask": "send", "id": id]) { NSLog("WALK bridge anything else \($0)") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    #endif
+
+    private func answer(_ message: [String: Any], _ reply: @escaping ([String: Any]) -> Void) {
         let id = message["id"] as? String ?? ""
         let known = id.range(of: "^wear-[A-Za-z0-9-]{4,59}$", options: .regularExpression) != nil
         switch message["ask"] as? String {

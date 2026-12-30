@@ -42,7 +42,7 @@ jobs:
           name: watch-walk-${{ matrix.size }}
           path: ${{ runner.temp }}/walk/out
           retention-days: 7
-  phone:  # the iPhone app with the watch app in it, signed in to a made-up Machine, and a watch paired with it
+  phone:  # the iPhone app with the watch app in it, signed in to a made-up Machine: what the watch asks it
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -57,7 +57,7 @@ jobs:
           python-version: '3.12'
       - name: Install and sync
         run: cd mobile && npm ci --ignore-scripts && npm run cap -- sync ios
-      - name: Walk the iPhone app, then the watch beside it
+      - name: Walk the iPhone app, then the questions the watch asks it
         env:
           WATCH: 1
         run: |

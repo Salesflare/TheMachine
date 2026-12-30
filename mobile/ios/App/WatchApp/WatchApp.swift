@@ -65,7 +65,7 @@ struct HomeScreen: View {
             ToolbarItem(placement: .topBarLeading) { Image("Robot").resizable().scaledToFit().frame(width: 32, height: 32).accessibilityHidden(true) }
             // The same as the Action button's shortcut: straight to voice (AddByVoice.swift)
             ToolbarItem(placement: .topBarTrailing) {
-                Button { voice.asked = true } label: { Image(systemName: "plus").foregroundStyle(Look.accent) }
+                Button { voice.asked = true } label: { Image(systemName: "plus").foregroundStyle(Look.onAccent) }  // watchOS fills this one with the accent
                     .accessibilityLabel("Add a to-do")
             }
         }

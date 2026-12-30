@@ -128,27 +128,4 @@ final class WatchWalkTest: XCTestCase {
         shot(n + "-typed")
         key("Done").tap()
     }
-
-    /// With an iPhone beside it that is signed in to a made-up Machine: its to-dos, one added and taken back.
-    func testPhone() {
-        app.launch()
-        for n in 1...12 {  // the two simulators need a while to find each other
-            sleep(10)
-            if !thing("No iPhone").exists && app.cells.count > 0 { print("WALK phone there after \(n * 10) s"); break }
-            if n % 4 == 0 { app.terminate(); app.launch() }
-        }
-        shot("p1-list")
-        see("Results").tap(); sleep(1)
-        print("WALK phone | \(thing("arm64").label.replacingOccurrences(of: "\n", with: ", "))")
-        back(); top()
-        for text in app.staticTexts.allElementsBoundByIndex.map(\.label) { print("WALK phone | \(text)") }
-        XCTAssertFalse(thing("No iPhone").exists || thing("Not signed in").exists, "the made-up list")
-        add("p2")
-        sleep(3)
-        see("Undo").tap()
-        see("Undone")
-        shot("p3-undone")
-        sleep(8)
-        for text in app.staticTexts.allElementsBoundByIndex.map(\.label) { print("WALK after | \(text)") }
-    }
 }

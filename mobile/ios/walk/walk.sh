@@ -33,17 +33,8 @@ for i in $(seq 120); do curl -fsS -o /dev/null http://127.0.0.1:8870/api/status 
 curl -fsS -o /dev/null http://127.0.0.1:8870/api/status
 curl -fsS -o /dev/null http://127.0.0.1:8899/log
 curl -fsS --cacert "$work/cert.pem" -o /dev/null https://app.themachine.computer/open
-if [ -n "${WATCH:-}" ]; then  # a watch beside it (../watch-walk): paired before either starts
-  watch=$(xcrun simctl create "walk watch" com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Ultra-49mm \
-    "$(xcrun simctl list runtimes available | grep -o 'com.apple.CoreSimulator.SimRuntime.watchOS[^ ]*' | sort -V | tail -n 1)")
-  xcrun simctl pair "$watch" "$device"
-fi
 xcrun simctl boot "$device"; xcrun simctl bootstatus "$device" -b | tail -n 2
 xcrun simctl keychain "$device" add-root-cert "$work/cert.pem"
-if [ -n "${WATCH:-}" ]; then
-  xcrun simctl boot "$watch"; xcrun simctl bootstatus "$watch" -b | tail -n 1
-  xcrun simctl install "$watch" "$app/Watch/WatchApp.app"
-fi
 xcrun simctl install "$device" "$app"
 echo "::endgroup::"
 
@@ -52,14 +43,10 @@ xcodebuild -project "$here/Walk.xcodeproj" -scheme Walk -sdk iphonesimulator -de
   -derivedDataPath "$work/walk" -resultBundlePath "$work/walk.xcresult" test > "$out/test.log" 2>&1 || status=$?
 grep -E '^WALK (tapped|saw|missing|token|the |no |notif|the ext)|error:|Test Case|Executed' "$out/test.log" | head -n 60 || true
 cat "$out/front.log"
-if [ -n "${WATCH:-}" ]; then
-  mkdir -p "$out/watch"
-  WALK_DEVICE="$watch" WALK_OUT="$out/watch" python3 "$here/../watch-walk/echo.py" 8898 > "$out/watch/echo.log" 2>&1 & shots=$!
-  xcrun simctl list pairs | tail -n 5; xcrun simctl launch "$device" computer.themachine.app; sleep 20; xcrun simctl list pairs | grep -A3 "walk watch" || true
-  TEST_RUNNER_WALK_PORT=8898 xcodebuild -project "$here/../watch-walk/Walk.xcodeproj" -scheme Walk -destination "id=$watch" \
-    -derivedDataPath "$work/watch-walk" -only-testing:Walk/WatchWalkTest/testPhone test > "$out/watch/testPhone.log" 2>&1 || status=$?
-  kill $shots || true
-  xcrun simctl spawn "$device" log show --last 30m --predicate 'eventMessage CONTAINS "WALK bridge"' --style compact | grep "WALK bridge" | cut -c1-300 | tail -n 5 || true
-  grep -E '^WALK|error:|Executed' "$out/watch/testPhone.log" | cut -c1-300 | head -n 80 || true
+if [ -n "${WATCH:-}" ]; then  # what the watch asks the iPhone app, against the made-up Machine
+  xcrun simctl terminate "$device" computer.themachine.app || true
+  xcrun simctl launch "$device" computer.themachine.app -walk-bridge; sleep 30
+  xcrun simctl spawn "$device" log show --last 2m --predicate 'process == "App" AND eventMessage CONTAINS "WALK bridge"' --style compact | grep -o "WALK bridge.*" | cut -c1-400 | tee "$out/bridge.log"
+  grep -q 'undo \["ok": true\]' "$out/bridge.log" || status=1
 fi
 exit $status
