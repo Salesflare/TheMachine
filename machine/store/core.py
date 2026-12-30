@@ -103,6 +103,15 @@ def check_sealed(db):
             pass
 
 
+def forget_learned(db, facts, todos=(), decisions=(), accounts=(), before='9999'):
+    """Of these facts, the ones nothing that stays says go for good (facts.leave): what they rest on goes, or is gone already."""
+    from machine.store.facts import leave
+    gone = set(facts) - leave(db, facts, todos, decisions, accounts, before)
+    if gone:
+        experience.forget_facts(db, gone)
+        deletion_reach.gone(db, 'fact', gone)
+
+
 def exclude_sources(db, account, source_ids, reason='account_content_filter', later=None):
     """later: a list that gets what ties tool calls and run evidence to them (experience.forget_quoting's found and tied), for
     a caller that clears those once this transaction commits: matching them takes seconds, and every other writer waited."""
@@ -125,6 +134,9 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter', la
         result_search.events_gone(db, removed)  # what a result rested on: no longer found, before the to-do's link goes
     for event_id in removed:
         db.execute('DELETE FROM events WHERE id=?', (event_id,))
+    if removed and taken_out and account in ACCOUNT_IDS:  # a chat with an AI that goes takes what was learned from it (machine/learning/learn_ai_chats.py)
+        from machine.store.facts import from_messages
+        forget_learned(db, {fact for fact, event in from_messages(db) if event in removed})
     if removed:
         # Keep historical review receipts, but clearly mark evidence that
         # the owner excluded. No source text is retained in these receipts.

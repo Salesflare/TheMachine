@@ -341,7 +341,9 @@ def forget_facts(db, fact_ids):
     """Facts deleted for good (a person deleted, Work Fleet removal): their overturning links and outdated marks go,
     and a mark that names one as the newer learning loses that link. Returns how many."""
     ensure(db)
+    from machine.learning import learn_older  # it imports this module
     ids = sorted({int(i) for i in fact_ids or () if str(i).lstrip('-').isdigit()})
+    learn_older.forget(db, ids)
     gone = 0
     for i in range(0, len(ids), 500):
         part, marks = ids[i:i + 500], ','.join('?' * len(ids[i:i + 500]))

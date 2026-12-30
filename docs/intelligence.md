@@ -2492,7 +2492,8 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   without sending anything; it stops at the list price given with `--most`, $1 at most. Each chat keeps how far it was read, so
   asking again reads only what is new. These notes are the owner's only (`facts.only_you`): not in a team's learnings, on a page or line
   for teammates, in GBrain or for a connected AI, and neither is one they are later joined into. One that says what is known
-  already is dropped, so the known one keeps its own ground. Its own state, counts and `--undo`.
+  already is dropped, so the known one keeps its own ground. Its own state, counts and `--undo`. A chat that is deleted (**Delete what was
+  read**, or on ChatGPT or Claude itself) takes what was learned from it along, unless something else says it too (`forget_learned`).
 
 Measured on eight held-out Machines built by a separate builder that never saw this code, hashed before the first run
 (English, Dutch, Spanish, German, Japanese, French, one in three languages, two with 500 and more of the owner's

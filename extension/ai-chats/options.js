@@ -108,9 +108,9 @@ function card(service, site) {
   state.setAttribute('role', 'status');
   const forget = make('button', 'Delete what was read');
   forget.addEventListener('click', async () => {
-    if (!confirm(`Delete every ${name} chat that came in from your Machine? They won’t come in again.`)) return;
+    if (!confirm(`Delete every ${name} chat that came in from your Machine, and what it learned from them? They won’t come in again.`)) return;
     const got = await send({op: 'forget', service});
-    said[service] = got.forgotten ? 'Deleted. Those chats won’t come in again.' : 'Your Machine couldn’t be reached. Try again.';
+    said[service] = got.forgotten ? 'Deleted, with what was learned from them. Those chats won’t come in again.' : 'Your Machine couldn’t be reached. Try again.';
     show();
   });
   foot.append(state, ...(site.on || site.last ? [forget] : []));  // off and nothing came in: nothing to delete

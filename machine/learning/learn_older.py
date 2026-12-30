@@ -134,6 +134,9 @@ def passed(db, found, key=STATE, move=None, seconds=SECONDS):
         s['read'] = sorted({*(s.get('read') or ()), *read})
     s['messages'] = s.get('messages', 0) + len(read)
     s.setdefault('facts', {}).update({str(it['fact_id']): 'work' if it['area'] == 'work' else it.get('topic') or 'other' for it in found['items']})
+    for it in found['items']:  # one that several messages say stays when one of them is deleted (facts.said_elsewhere)
+        if len(events := {e for e, _ in history_notes.sources_of(it)}) > 1:
+            learning_loop.state_set(db, f"{EVIDENCE}:{it['fact_id']}", json.dumps(sorted(events)))
     dropped = s.setdefault('dropped', {})
     for why, n in found['dropped'].items():
         dropped[why] = dropped.get(why, 0) + n
@@ -294,6 +297,16 @@ def report(store, key=STATE):
             'known': sum(dropped.get(why, 0) for why in KNOWN), 'not_kept': dropped, 'tokens_in': tokens[0], 'tokens_out': tokens[1],
             'tokens_guessed': bool(s.get('guessed')), 'model': s.get('model') or '', 'passes': s.get('passes', 0), 'turns': s.get('turns', 0),
             'started': s.get('started'), 'next': s.get('next') if s.get('state') == 'running' else None, 'ended': s.get('ended')}
+
+
+def forget(db, fact_ids):
+    """Facts deleted for good: a new fact may get such an id, and Undo must never take that one."""
+    gone = {str(i) for i in fact_ids}
+    for key in _ids(db, "SELECT key FROM learning_state WHERE key=? OR key>=? AND key<?", (STATE, STATE + ':', STATE + ';')):
+        s = state(db, key)
+        if gone & set(s.get('facts') or ()):
+            s['facts'] = {i: topic for i, topic in s['facts'].items() if i not in gone}
+            save(db, s, key)
 
 
 def undo(store, key=STATE):
