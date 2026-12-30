@@ -92,9 +92,10 @@ def _facts(db, node):
         return []
     has_end = graph._has_column(db, 'facts', 'valid_until')
     current = "AND (f.valid_until IS NULL OR f.valid_until >= ?)" if has_end else ''
+    only_you = {r[0] for r in db.execute('SELECT id FROM facts WHERE only_you=1')} if graph._has_column(db, 'facts', 'only_you') else ()  # the page may be the team's
     return [{**dict(r), 'text': accounts.masked(r['text'])} for r in db.execute(f"SELECT f.id,f.text,f.suggestion_id FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' {current} "
                       "AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND a.node_id=?) "
-                      'ORDER BY f.created_at DESC LIMIT 8', (*([timeutil.today().isoformat()] if has_end else []), node)).fetchall()]
+                      'ORDER BY f.created_at DESC LIMIT 8', (*([timeutil.today().isoformat()] if has_end else []), node)).fetchall() if r['id'] not in only_you]
 
 
 def _promises(db, event_ids):
@@ -410,7 +411,7 @@ def _work_fact(db, fact_id):
     person, a work contact too, may be about their private life, and only newer ones say so."""
     from machine.store import facts as store_facts, row_sides  # they import graph
     row = db.execute('SELECT * FROM facts WHERE id=?', (fact_id,)).fetchone()
-    if not row:
+    if not row or row['only_you']:
         return False
     fact = store_facts.with_about(db, [dict(row)])[0]
     accounts = row_sides.known(db)

@@ -54,21 +54,32 @@ class HistoryNotesApp:
         self.history_notes_thread.start()
         return True
 
+    def history_notes_busy(self, db):
+        return history_notes_busy(db)
+
+    def history_notes_turns(self, helpers=None, usage=None):
+        """(prompt, thinking=None) -> the reply of one turn of a pass, on the background model. usage: a list that gets what
+        each turn used, when its way says it (model_service.counted)."""
+        given = getattr(self, 'history_notes_model', None)  # tests and the sandbox: (prompt) -> reply
+        if given is not None:
+            return given
+        model = (helpers or {})['model'](self.config)
+        ref = '/'.join(model) if model else None
+        levels = self.turn_levels(ref or openclaw_model(self.config))  # the model the turn runs on
+
+        def turn(prompt, thinking=None):  # thinking: the Gateway's level, Claude Code's effort on a Claude sign-in
+            # the nearest level the model has, none while its levels are unknown: the Gateway refuses any other
+            # (Included AI's models take only off), and without one the model's own default goes, as for extract turns
+            work = 'learning_check' if thinking == history_notes.CHECK_THINKING else 'learning'  # Included AI's own count goes by it
+            thinking = chat_model.nearest(thinking, levels) if thinking else None
+            return model_service.run(self.config, prompt, ref, thinking=thinking, timeout=history_notes.TIMEOUT, purpose='history_notes', work=work,
+                                     **({} if usage is None else {'usage': usage}))
+        return turn
+
     def history_notes_run(self, account_ids, helpers=None, ask=None):
         """One pass over these connections: each model turn outside any connection, the notes saved together, and the
         connections marked read. A pass that fails is tried again on a later step."""
-        given = ask or getattr(self, 'history_notes_model', None)  # tests and the sandbox: (prompt) -> reply
-        if given is None:
-            model = (helpers or {})['model'](self.config)
-            ref = '/'.join(model) if model else None
-            levels = self.turn_levels(ref or openclaw_model(self.config))  # the model the turn runs on
-
-            def given(prompt, thinking=None):  # thinking: the Gateway's level, Claude Code's effort on a Claude sign-in
-                # the nearest level the model has, none while its levels are unknown: the Gateway refuses any other
-                # (Included AI's models take only off), and without one the model's own default goes, as for extract turns
-                work = 'learning_check' if thinking == history_notes.CHECK_THINKING else 'learning'  # Included AI's own count goes by it
-                thinking = chat_model.nearest(thinking, levels) if thinking else None
-                return model_service.run(self.config, prompt, ref, thinking=thinking, timeout=history_notes.TIMEOUT, purpose='history_notes', work=work)
+        given = ask or self.history_notes_turns(helpers)
         answered = []
         # what a pass that had to step aside was told already, in memory: the next try asks the same (the cursor stayed) and pays only for the rest
         said = self.__dict__.setdefault('history_notes_said', {}).setdefault(tuple(account_ids), {})

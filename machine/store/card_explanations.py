@@ -44,7 +44,7 @@ def _source(db, config, area, kind, row_id, check, quote=''):
         return None
     f = db.execute('SELECT * FROM facts WHERE id=? AND kind=? AND removed_at IS NULL AND merged_into IS NULL',
                    (row_id, 'draft' if kind == 'rule' else 'fact')).fetchone()
-    if not f or quote not in plain(f['text']) or facts.fact_expired(dict(f)) or f['written_side'] not in (None, area):
+    if not f or f['only_you'] or quote not in plain(f['text']) or facts.fact_expired(dict(f)) or f['written_side'] not in (None, area):
         return None
     about = [r[0] for r in db.execute('SELECT node_id FROM fact_about WHERE fact_id=? AND removed_at IS NULL', (row_id,))]
     told = row_sides.fact_side(db, f, accounts)

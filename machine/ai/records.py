@@ -192,7 +192,7 @@ def _facts(db, rules, node_id, accounts):
         return []
     marks = ','.join('?' * len(ids))
     rows = [dict(r) for r in db.execute(
-        f"SELECT f.* FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' "
+        f"SELECT f.* FROM facts f WHERE f.removed_at IS NULL AND f.only_you IS NULL AND f.kind='fact' "
         f'AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND a.node_id IN ({marks})) '
         f'AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN ({marks})) '
         'ORDER BY f.created_at DESC,f.id DESC', (*ids, *ids))]

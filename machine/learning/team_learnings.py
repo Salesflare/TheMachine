@@ -352,8 +352,8 @@ def _rows(db, sql, args=()):
 
 # Only what the owner taught: a fact a connected AI saved (source 'ai:…') is that AI's claim, not how they work. And nothing
 # about a person, a work contact too: a learning is never about someone, and it may be about their private life. A note
-# from the owner's older email in their Personal area (machine/learning/history_notes.py) stays theirs too.
-_TAUGHT = "AND coalesce(source,'') NOT LIKE 'ai:%' AND NOT (coalesce(source,'') LIKE 'history:%' AND coalesce(side,'')='personal') "
+# from the owner's older email in their Personal area (machine/learning/history_notes.py) stays theirs too, and so does all that rests on what they told an AI (facts.only_you).
+_TAUGHT = "AND only_you IS NULL AND coalesce(source,'') NOT LIKE 'ai:%' AND NOT (coalesce(source,'') LIKE 'history:%' AND coalesce(side,'')='personal') "
 # By what isn't an organization or a project: someone merged since is under an id the Graph has no person for.
 _ABOUT_NO_PERSON = ("AND id NOT IN (SELECT fact_id FROM fact_about WHERE removed_at IS NULL "
                     "AND node_id NOT LIKE 'org:%' AND node_id NOT LIKE 'project:%')")

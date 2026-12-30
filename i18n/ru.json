@@ -11267,6 +11267,7 @@
  "You signed in with an account on {}.": "Вы вошли с аккаунтом на {}.",
  "You signed in with an account on {}. Its owner is {}.": "Вы вошли с аккаунтом на {0}. Владелец: {1}.",
  "You signed in with another Google account": "Вы вошли с другим аккаунтом Google",
+ "You told {}, {}": "Вы рассказали {0}, {1}",
  "You track several brands: {}. Name one of them in the goal.": "Вы отслеживаете несколько брендов: {}. Укажите один из них в цели.",
  "You were away, and nothing is waiting for you.": "Вы были в отъезде, и вас ничего не ждёт.",
  "You were away: {} to-dos can wait until {}, 1 can’t.": {

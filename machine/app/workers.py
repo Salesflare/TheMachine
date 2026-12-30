@@ -995,6 +995,7 @@ class WorkersApp:
             self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)
             self.notes_people_step({'model': background_model})  # facts kept from those notes: on who they are about, in the owner's words (machine/people/notes_people.py)
             self.history_notes_step({'model': background_model})  # once per connection, after its history is in: how the owner works, from their older email (machine/learning/history_notes.py)
+            self.learn_older_step({'model': background_model})  # only after `assistant learn older`: more of their older messages, once (machine/learning/learn_older.py)
             self.missed_work_step({'owned': calendar_owned, 'bulk': bulk_kind, 'model': background_model})  # once a week: how many reviewed signals without a to-do needed one (machine/learning/missed_work.py)
             if self.fleet:  # learnings go to the team over the Network: without it there is nobody to offer them to
                 self.store.learnings_due()
