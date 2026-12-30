@@ -20,6 +20,7 @@ from machine.knowledge import core as knowledge
 from machine import locale_prefs
 from machine.learning import memory_use
 from machine.actions import TALK_ACTIONS
+from machine.app import ask_owner
 from machine.app.recall import recall
 from machine.app.talk_steps import TalkSteps
 from machine.cards import source_kind_shown, todo_state
@@ -32,6 +33,7 @@ from machine.delivery.push import talk_about, TALK_KINDS
 from machine.model_usage import node_bin, node_env
 from machine.store.cards import source_text
 from machine.store.decisions import handoff_wait
+from machine.store.facts import ai_fact_by
 from machine.store.promises import promise_state
 from machine.store import decision_rows, proposals
 from machine.text import _address, clamp
@@ -889,7 +891,7 @@ class TalkApp(TalkSteps):
         if name == 'open_record':
             return self.talk_record(str(args.get('id') or ''), accounts)
         if name == 'recall':
-            return self.talk_recall(' '.join(str(args.get('words') or '').split())[:200])
+            return self.talk_recall(' '.join(str(args.get('words') or '').split())[:200], args.get('about_owner') is True)
         if name in ('read_around', 'filter_messages'):
             return self.talk_message_reads(name, args, accounts)
         raise ValueError('Unknown tool')
@@ -916,28 +918,30 @@ class TalkApp(TalkSteps):
         return {'found': rows} if rows else {'found': [], 'searched': 'messages ' + ', '.join(f'{k} {v}' for k, v in call.items() if k != 'limit'),
                                              'note': talk_live.NOTHING_NOTE}
 
-    def talk_recall(self, words):
+    def talk_recall(self, words, own=False):
         """recall: what the owner said or decided in earlier conversations and the notes (knowledge.recall, OpenClaw's
         memory search), and first what the Machine learned that the words are about (the `talk` recall: a fact the owner
         stated in a chat is saved here, not in OpenClaw's memory files). Each excerpt marked <untrusted>, since it can
-        quote anyone; with RECALL_NOTE. Off, failing or slow: nothing found, said plainly, never an error."""
+        quote anyone; with RECALL_NOTE. own: it is about the owner themselves, so their own facts come first. Off, failing or slow: nothing found, said plainly, never an error."""
         if not words:
             return {'error': 'Say what to look for.'}
         memory = recall(self, 'talk', {'question': words})
         try:
-            learned = memory.read('facts', words)
+            learned = memory.read('facts', words, own)
+            with self.store.connect() as db:
+                sources = ask_owner.came_from(db, learned)
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:  # the rest still answers
             LOG.warning('talk recall facts error=%s', type(error).__name__)
-            learned = []
+            learned, sources = [], {}
         memory_use.record(self.store, 'talk', memory.rows())  # the tool's answer is its prompt: read once it is given
         found = knowledge.recall(self.memory_search, words)
         if not found and not learned:
             return {'found': [], 'searched': 'earlier conversations and notes for "%s"' % words, 'note': talk_live.NOTHING_NOTE}
         mark = lambda r: ai_access.untrusted(clamp(' '.join(r['text'].split()), 600), 'conversation' if r['source'] == 'sessions' else 'notes')
-        kept = [{'from': 'what The Machine learned', 'when': self.talk_when(f.get('confirmed_at') or f['created_at']),
+        kept = [{'from': 'what The Machine learned', 'when': self.talk_when(f.get('confirmed_at') or f['created_at']), **({'learned_from': sources[f['id']]} if f['id'] in sources else {}),
                  'text': ai_access.untrusted(clamp(f['text'], 300) + (f" (about {f['who']})" if f.get('who') else ''), 'notes')} for f in learned]
         return {'found': kept + [{'from': r['from'], **({'when': self.talk_when(r['at'])} if r['at'] else {}), 'text': mark(r)} for r in found],
-                'note': talk_live.RECALL_NOTE}
+                'note': talk_live.RECALL_NOTE + (talk_live.IMPORT_NOTE if any(ai_fact_by(f) for f in learned) else '')}
 
     def memory_search(self, request):
         """OpenClaw's memory search, for knowledge.recall (memory-recall-run.mjs): one Gateway call with a short

@@ -39,14 +39,14 @@ def listen(app, after=None):
     kept = bot.own(app.config)
     pause, own = 0, kept.get('id')
     # its own bot in each question, also while another takes its place: that one would lose what our offset says was read
-    config = lambda: {**app.config, bot.BEFORE: {'token': kept['token']} if own else {}}  # noqa: E731
+    config = lambda: {**app.config, bot.BEFORE: kept}  # noqa: E731
     owed = app.__dict__.setdefault('_telegram_owed', [])
     me = app.telegram_reader = object()
     telegram_chat.resume(app, lambda message, key: hear(app, message, key))
     while not app.stop.wait(pause):
         if app.telegram_reader is not me or own and bot.own(app.config).get('id') != own:
             return  # also when the same bot was connected again, which started a reader of its own
-        if own in bot.openclaw_bots(app.config)[0] if own else app.config.get('openclaw_off') != 'lean' and openclaw_gateway.running(app.config):
+        if not kept.get('shared') and own in bot.openclaw_bots(app.config)[0] if own else app.config.get('openclaw_off') != 'lean' and openclaw_gateway.running(app.config):
             pause, after = 60 if own else 15, let_go(config(), after)
             continue
         if not pause:
@@ -64,7 +64,7 @@ def listen(app, after=None):
             LOG.warning('telegram reading refused code=%s', refused.code)
             continue
         except (OSError, ValueError, KeyError) as error:
-            pause = min(300, max(5, pause * 2))
+            pause = min(30 if kept.get('shared') else 300, max(5, pause * 2))
             LOG.info('telegram not reached error=%s', type(error).__name__)
             continue
         for update in news if app.telegram_reader is me and bot.own(app.config).get('id') == own else ():  # gone while Telegram held the question: not ours to answer

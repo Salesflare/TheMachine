@@ -1131,13 +1131,15 @@ class SearchAskApp:
         vector = ask_people.QuestionVector(self.store, settings, question) if settings else None  # it comes while the first turn runs
         browsing = read is None and bool(browsers(self.config, self.search_ask_accounts(area)))
         early = self.search_ask_beside(self.search_ask_early, question, area, vector) if read is None else None
+        asker = owner_name.full_name(self.config) or ''  # a connected AI writes of them by name (search/ask.py)
+        asker = asker if len(name_words(asker)) > 1 and name_words(asker) <= name_words(question) else ''  # a first name alone may be another's
         try:
             if read is None:
                 with timing.phase('ask_labels'):
                     groups, spoken = self.search_ask_labels(question), self.search_ask_spoken(area)
                 with timing.phase('ask_plan_turn'):
                     read = search_ask.plan(question, first_turn, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken, self.admin_on(),
-                                           counted=self.search_ask_counted)
+                                           counted=self.search_ask_counted, owner=asker)
                 counted = True
                 if ask_further.on(self) and read:
                     read = ask_further.all_of_them(read, listed)
@@ -1161,6 +1163,8 @@ class SearchAskApp:
             hits = {}
             with timing.phase('ask_messages'), compare_orders.question(embeddings.settings(self.config)) as orders:
                 rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector) if read else (None, None)
+                if scope and asker:
+                    scope['asker'] = asker
                 more = None
                 if scope is None:
                     rows, more = self.search_ask_found(question, read or {}, area, hits, orders, early)
@@ -1191,7 +1195,8 @@ class SearchAskApp:
             if not (scope and (scope.get('connections') or scope.get('web'))):  # one about their own mailbox or browsing is answered from it alone
                 with timing.phase('ask_memory'):
                     about = ask_memory.context(self, question, area, scope, hits.get('ids') or [r['id'] for r in rows or ()], hits.get('starts'), days,
-                                               [r['id'] for r in rows or ()], vector)
+                                               [r['id'] for r in rows or ()], vector,
+                                               ' '.join(dict.fromkeys([read['about'], *read['words']])).strip() if (read or {}).get('self') else None)
                     if (read or {}).get('bought'):  # only with `admin` on (machine/app/admin.py)
                         about.update(bought=read['bought'], bought_days=(read.get('start'), read.get('end')) if read.get('start') else None)
                 with timing.phase('ask_recall'):

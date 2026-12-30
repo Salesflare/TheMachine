@@ -722,7 +722,7 @@ class CardActionsApp:
     def revise_draft_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:raise OwnerError('Drafts are edited in the dashboard')
         return self.store.revise_draft(args['suggestion_id'],args['revision'],'dashboard',args.get('subject'),args.get('body'),
-                                       alternative=args.get('alternative'))
+                                       alternative=args.get('alternative'),event=args.get('event'))
 
     def asked_basis(self, turn):
         """What allowed a send_now or do_now (machine/action_basis.py): the owner's message in the to-do's chat, with their

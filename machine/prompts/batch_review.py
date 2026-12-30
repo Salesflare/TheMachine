@@ -123,7 +123,7 @@ CLAIM_PARTS = ('projects', 'boards', 'done_when', 'team', 'share_groups', 'open_
 
 
 def batch_prompt(accounts, views, status, claim, preferences='', facts='', promises='', batch_facts='', sources='', notes='',
-                 handoffs='', teammates='', first_look=False, list_rule=True, owner='', handled_next=True, unread=(), made=None, plans=(), look_back=()):
+                 handoffs='', teammates='', first_look=False, list_rule=True, owner='', handled_next=True, unread=(), made=None, plans=(), look_back=(), plan_offers=''):
     """One call's prompt: the fixed rules, what changes slowly (the owner's USER.md, accounts, language, sources, facts,
     what the owner did with to-dos, open promises), what is the same for the whole claim (its rules, notes, handoffs,
     teammates, its context and status), then what is this call's own (the meeting notes rule, the to-dos
@@ -155,6 +155,7 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
         + '\n\nStatus (the owner\'s to-dos): ' + encoded(status) + ('\n\n' + MEETING_RULE if meeting else '') + ('\n\n' + look_back_rule(older) if older else '') \
         + (f'\n\nApart from the messages, facts nobody read for this yet. Add "private": {{"<id>": true or false}} for each: {PRIVATE_RULE}: {encoded(list(unread))}' if unread else '') \
         + ('\n\n' + MADE_RULE + encoded([{'id': i, 'title': t} for i, t in made.items()]) if made else '') \
+        + (plan_offers and '\n\n' + plan_offers) \
         + '\n\nThe batch (' + str(len(views)) + ' messages): ' + encoded(views)
     return instructions(handled_next, plans) + slow + batch
 

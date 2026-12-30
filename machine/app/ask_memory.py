@@ -37,7 +37,7 @@ from machine.learning import memory_use
 from machine.search import passages
 from machine.people import person_summary
 from machine import kinds
-from machine.app import admin as app_admin, retained_facts
+from machine.app import admin as app_admin, ask_owner, retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
 from machine.store import row_sides
 from machine.store.promise_aside import NOT_ASIDE
@@ -68,6 +68,7 @@ RESULTS = 2           # parts of earlier Do it results (machine/search/result_se
 RESULT_CHARS = 300
 FACT_FLOOR = 0.6           # cosine of a fact to the question: under it the fact is not about the question (unrelated ones reach 0.5)
 LEARNED = 3           # facts and rules Talk's recall gets for its words (learned)
+OWN_LEARNED = 8       # and of the owner's own for what is about themselves
 LEARNED_TIMEOUT = 2   # seconds for the words' vector in Talk's recall; slower, and words only (a voice waits on it)
 FACT_TIMEOUT = 4      # seconds for the question's vector; slower, and no fact is ranked
 # seconds for the chat's lookup words' vector (assistant_memory): a tool call inside a model turn, not a voice waiting, so
@@ -148,11 +149,12 @@ def named(db, question, accounts):
     return [{'id': r['id'], 'kind': r['kind'], 'name': r['name']} for r in found if _in_area(db, r['id'], accounts)][:NAMED]
 
 
-def context(app, question, area, scope=None, hits=(), starts=None, days=None, best=(), vector=None):
+def context(app, question, area, scope=None, hits=(), starts=None, days=None, best=(), vector=None, own=None):
     """What the pickers go on, read once per question: the area's connections, the records it is about, the search's
     own hits (event ids, best first, messages or not) and the days asked about. past: it asks about days that are
     over (or, set later, nothing kept answered it: earlier). unknown: the name of someone it asks about who isn't in the
-    Graph. vector: the question's own, asked for already (ask_people.QuestionVector)."""
+    Graph. vector: the question's own, asked for already (ask_people.QuestionVector). own: it is about the owner themselves
+    (ask_owner.py): its subject with other words for it, '' for who they are as a whole; None when it isn't."""
     accounts = app.search_ask_accounts(area)
     subjects = []
     try:
@@ -166,7 +168,8 @@ def context(app, question, area, scope=None, hits=(), starts=None, days=None, be
     days = days if days and any(days) else None
     return {'question': question, 'area': area, 'accounts': accounts, 'subjects': subjects, 'unknown': (scope or {}).get('unknown') or '', 'hits': [int(i) for i in hits or ()], 'best': [int(i) for i in best or ()][:PROMISE_HITS],
             'vector': vector, 'starts': dict(starts or {}), 'days': days, 'past': bool(days and days[1] and days[1] <= now()),
-            'keep': lambda rows: app.search_ask_keep(rows, area), 'blocks': list(app.ask_blocks), 'chars': app.ask_chars or MEMORY_CHARS}
+            'keep': lambda rows: app.search_ask_keep(rows, area), 'blocks': list(app.ask_blocks),
+            'own': own if 'owner' in app.ask_blocks else None, 'chars': app.ask_chars or (MEMORY_CHARS if own is None else ask_owner.CHARS)}
 
 
 def _within(value, days):
@@ -249,8 +252,8 @@ def promises(app, about, room):
     return _block(*_lines(found[:PROMISES], room, line_of))
 
 
-def _closest(app, about, facts):
-    """{fact id: cosine} of the facts close in meaning to the question, from their stored vectors and the question's
+def _closest(app, about, facts, other=''):
+    """{fact id: cosine} of the facts close in meaning to the question (or to other words for it), from their stored vectors and the question's
     own (one local embedding request, with the facts that have no vector yet); None when embeddings don't run here
     or the embedding server is down or slow, so the facts are matched by words instead."""
     settings = embeddings.settings(app.config)
@@ -261,11 +264,36 @@ def _closest(app, about, facts):
     if about.get('vector') and about['vector'].failed:  # not asked for a second time: by words
         return None
     try:
-        wait = min(FACT_TIMEOUT, about['vector'].left()) if about.get('vector') else FACT_TIMEOUT  # that long after it was asked, never as long again
-        return {f['id']: score for score, f in app.store.facts_ranked(embeddings.QUERY_PREFIX + about['question'], facts, settings, wait, keep=True)}
+        wait = min(FACT_TIMEOUT, about['vector'].left()) if about.get('vector') and not other else FACT_TIMEOUT  # that long after it was asked, never as long again
+        return {f['id']: score for score, f in app.store.facts_ranked(embeddings.QUERY_PREFIX + (other or about['question']), facts, settings, wait, keep=True)}
     except Exception as error:  # the embedding server is down or slow: the words instead, the rest of the answer as it was
         LOG.info('ask memory facts error=%s', error if isinstance(error, embeddings.EmbeddingError) else type(error).__name__)
         return None
+
+
+def owner(app, about, room):
+    """Who the owner is, for a question about themselves."""
+    if about.get('own') is None or not about['accounts'] or not (says := _data(ask_owner.who(app, about['area']))[:room - 20]):
+        return _block([], [])
+    line = f'[S0] <<<{says}>>>'
+    memory_use.note('summary', graph.ME, line, 'about', source='graph')
+    return _block([line], [{'tag': 'S0', 'type': 'person', 'id': graph.ME, 'title': _data(app.config.get('owner_name'))[:160], 'from': '', 'at': ''}])
+
+
+def _own(app, about, known):
+    """The owner's own facts for a question about themselves, best first, and how well each fits it: no floor, as what is typical of
+    them may share nothing with how they ask."""
+    with app.store.connect() as db:
+        with_about(db, known)
+    facts = [f for f in known if not f['about'] and not f.get('who')]
+    fits = _closest(app, about, facts)
+    if fits is None:
+        asked = _stems(fact_words(f"{about['question']} {about['own']}"))
+        fits = {f['id']: min(1, len(asked & _stems(fact_words(f['text']))) / 2) for f in facts}
+    elif about['own']:
+        for i, score in (_closest(app, about, facts, about['own']) or {}).items():
+            fits[i] = max(score, fits.get(i, 0))
+    return ask_owner.best(facts, fits, now()), fits
 
 
 def facts(app, about, room):
@@ -288,7 +316,8 @@ def facts(app, about, room):
             for r in db.execute('SELECT fact_id,node_id FROM fact_about WHERE removed_at IS NULL AND node_id IN (SELECT value FROM json_each(?))', (json.dumps(nodes),)):
                 tied.setdefault(r['fact_id'], []).append(r['node_id'])
     rest = [f for f in known if f['id'] not in tied]
-    closest = _closest(app, about, rest)
+    own, fits = _own(app, about, rest) if about.get('own') is not None else ([], {})
+    closest = fits if own else _closest(app, about, rest)
     how = 'closeness' if closest is not None else 'match'
     if closest is None:  # no meaning here: by words, and only what the owner said, never a connected AI's
         scores = {f['id']: s for s, f in matching([f for f in rest if not ai_fact_by(f)], about['question'])}
@@ -296,9 +325,13 @@ def facts(app, about, room):
         scores = {i: s for i, s in closest.items() if s >= FACT_FLOOR}
     asked = {s['id'] for s in about['subjects']}
     found = sorted((f for f in known if f['id'] in tied), key=lambda f: (bool(asked & set(tied[f['id']])), f['created_at']), reverse=True) \
-        + sorted((f for f in known if f['id'] in scores), key=lambda f: -scores[f['id']])
-    found = found[:FACTS]
+        + (own or sorted((f for f in known if f['id'] in scores), key=lambda f: -scores[f['id']]))
+    found = found[:FACTS + len(own)]
     past = _past(app, about, nodes) if about.get('past') else []
+    with app.store.connect() as db:
+        learned_from = ask_owner.came_from(db, [*past, *found])
+
+    short = {f['id'] for f in own} if not past else ()
 
     def line_of(n, f):
         tag = f'F{n}'
@@ -310,10 +343,13 @@ def facts(app, about, room):
                                            at=f.get('created_at'), score=f['score'] if f['how'] == 'closeness' else None, used=False)
         else:
             line = f"[{tag}] {'Current, learned' if past else 'Learned'} {str(f.get('confirmed_at') or f['created_at'])[:10]}: <<<{_data(fact_line(f)[2:])[:FACT_CHARS]}>>>"
+            if f['id'] in short:
+                line = f"[{tag}] <<<{_data(f['text'])[:FACT_CHARS]}{' (until ' + f['valid_until'] + ')' if f.get('valid_until') else ''}>>>"
             note = lambda: memory_use.note('fact', f['id'], line, 'about' if f['id'] in tied else how, about=tied.get(f['id'], ()),
                                            source='ai' if ai_fact_by(f) else 'note' if f.get('suggestion_id') else 'review', at=f.get('created_at'),
                                            score=scores.get(f['id']), used=True)
-        return note, tag, line, {'type': 'fact', 'id': f['id'], 'title': _data(f['text'])[:160], 'from': '', 'at': str(f.get('created_at') or '')[:32]}
+        return note, tag, line, {'type': 'fact', 'id': f['id'], 'title': _data(f['text'])[:160], 'from': '', 'at': str(f.get('created_at') or '')[:32],
+                                 **({'learned': _data(learned_from[f['id']])} if f['id'] in learned_from else {})}
     lines, entries = _lines(past + found, room - (len(PAST_HEAD) + 1 if past else 0), line_of)
     if any(e['id'] in {f['id'] for f in past} for e in entries):
         lines.insert(0, PAST_HEAD)
@@ -539,7 +575,7 @@ def admin(app, about, room):
 
 
 BLOCKS = {  # in the prompt's order
-    'admin': admin, 'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents, 'results': results}
+    'owner': owner, 'admin': admin, 'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents, 'results': results}
 
 
 def add(memory, app):
@@ -551,7 +587,7 @@ def add(memory, app):
 def read(memory, about, budget):
     """The six blocks for the prompt, each fitted (Recalled.fit) to what is left of about['chars'] inside the prompt's
     budget: (text, entries by tag). ('', {}) when nothing matched: the prompt is then the one without them."""
-    parts, entries, used, most = [], {}, len(INTRO) + 1, about['chars']
+    parts, entries, used, most = [], {}, len(INTRO) + 1 + (len(ask_owner.HEAD) + 1 if about.get('own') is not None else 0), about['chars']
     for name in about['blocks']:
         try:
             text = memory.fit(name, used, budget - most, about, most - used)
@@ -563,7 +599,7 @@ def read(memory, about, budget):
             parts.append(text)
             used += len(text) + 1
             entries.update({e['tag']: e for e in text.entries})
-    return ('\n'.join([INTRO, *parts]), entries) if parts else ('', {})
+    return ('\n'.join([INTRO, *([ask_owner.HEAD] if about.get('own') is not None else []), *parts]), entries) if parts else ('', {})
 
 
 def _stem(word):
@@ -654,13 +690,29 @@ def _meaning(store, words, facts, settings):
     return {i: c for i, c in close.items() if c >= FACT_FLOOR}
 
 
-def learned(store, words, settings=None):
+def _learned_own(store, words, settings):
+    """Also what they brought in from another assistant and kept (import:...), which Talk then says it comes from (talk_live.IMPORT_NOTE):
+    unedited, it is that assistant's claim. Never what a connected AI saved."""
+    at, asked = now(), _stems(fact_words(words))
+    known = [f for f in store.facts() if f['kind'] == 'fact' and (not ai_fact_by(f) or ask_owner.imported(f)) and fact_weight(f, at) > 0]
+    with store.connect() as db:
+        with_about(db, known)
+    close = _meaning(store, words, known, settings)
+    picked = ask_owner.best(known, {f['id']: max(close.get(f['id'], 0), min(1, len(asked & _stems(fact_words(f['text']))) / 2)) for f in known}, at)[:OWN_LEARNED]
+    note_facts(picked, 'closeness', scores=close)
+    return picked
+
+
+def learned(store, words, settings=None, own=False):
     """What was learned that a few words are about, for Talk's recall (the `talk` recall's facts block): the owner's own
     facts and rules, never a connected AI's, that share at least half of the words' content words (in their plain
     form, _stem), most shared first, then those close in meaning to the words (their stored vectors, when the Machine
     has embeddings: settings), at most LEARNED. No model call: words alone work on every Machine. Without it, what the
     owner said in a chat ("remember ...") never came back by voice: it is a fact here, not in OpenClaw's memory files.
-    Only current facts: a forgotten, ended or replaced one is not in store.facts()."""
+    Only current facts: a forgotten, ended or replaced one is not in store.facts().
+    own: it is about the owner themselves: OWN_LEARNED of the facts about no one else, those that fit the words first (ask_owner.best)."""
+    if own:
+        return _learned_own(store, words, settings)
     asked = _stems(fact_words(words))
     if not asked:
         return []

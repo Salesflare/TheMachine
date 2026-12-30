@@ -82,7 +82,9 @@ def take(store, config, service, chat, current):
     for n, turns in enumerate(groups):
         record = {'version': reader.VERSION, 'tool': tool, 'session_id': sid, 'position': turns[-1][0], 'base_position': held,
                   'start': start, 'last': max(t[1] for t in turns), 'title': chat['title'][:reader.TURN_MAX], 'project': '',
-                  'turns': turns, 'shortened': False, 'complete': True}
+                  'turns': turns, 'complete': True,
+                  # the site gave only its newest messages, and none of what is here already
+                  'shortened': chat.get('partial') is True and n == 0 and rows[0][0] > held}
         outcome = coding_chats.intake(store, config, json.dumps(record, ensure_ascii=False).encode('utf-8'), current,
                                       scan={}, previous=store.checkpoint(account), more=n + 1 < len(groups))
         if outcome in LATER:

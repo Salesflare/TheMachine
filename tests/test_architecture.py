@@ -437,6 +437,7 @@ OTHER_WRITERS = {
               'evals/dismissals/run.py',  # the eval's made-up Machine: reasons from twelve days ago, beside notes from old messages
               'evals/review-contradictions/run.py',  # the eval's made-up Machine: a year of saved facts, each from its own day
               'evals/people-facts/run.py',  # the eval's made-up Machine: facts on people's pages, as kept before the pass
+              'evals/ask-questions/run.py',  # the eval's made-up Machine: what was learned about its owner, each on its own day
               'evals/marketplace-skills/run.py'},  # and rules other AIs saved, dated in the past
     'fault_versions': {'machine/store/faults.py'},
     'faults': {'machine/store/faults.py'},

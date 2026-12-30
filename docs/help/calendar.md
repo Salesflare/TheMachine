@@ -3,7 +3,7 @@ title: Calendar
 area: calendar
 summary: The week ahead in one place: meetings, to-dos that are due, snoozed to-dos and promises.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
 ---
 ## What it shows
@@ -124,6 +124,8 @@ With a self-hosted Machine you can also pick your own Photon address lookup, or 
 
 A to-do can offer a change too, like a pick-up to add. It shows exactly what changes, and only your **Add**, **Save** or **Delete** makes it. On your own Google calendar it can also [invite people](google-calendar.md#invite-people-from-a-to-do).
 
+**Edit** on it changes the title, day, time, place or notes first, and for a new event which calendar it goes on. What's on your screen when you tap is what goes in. A start without an end takes an hour. Close it without adding and the to-do says **Edited, not added**: open it again and your changes are there.
+
 No meetings yet? Without a calendar, **Connect your calendar** opens Connections: connect [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) or [another calendar](other-calendars.md).
 
 ## School days
@@ -145,6 +147,10 @@ This is still being tested and is off. On a Machine you run yourself, `chat_plan
 When you agree with someone in a chat to do something on a day, like "Saturday at 2 at ours" and "yes!", your Machine can make a to-do that offers it for your Google Calendar. It shows the day in words, like "Tuesday, January 12", beside the message it came from. **Add to calendar** adds it. Nothing is added until you tap it, nobody is invited, and it sends no notification.
 
 It needs a yes from one side and a question from the other, one of them you, in the same chat. A maybe, a joke, or a plan between others in a group gives nothing. Two plans in one chat are two to-dos. Each plan comes up once, and not at all when a calendar already has it. When the plan is called off or moves, or you add it yourself, its to-do closes. An event you already added stays in your calendar: change it there.
+
+When a later message gives or changes the time or place, the open to-do follows, with a line that says from what, like "Sam: 1 pm would be good". If it was only suggested and you haven't answered, the line says it was suggested. A no takes it back out.
+
+If you edited the event yourself, yours stays and one button offers theirs, like **Change it to 13:00**. If you already added it, a new to-do offers to change that same event.
 
 Some words can mean two days: "in 8 days" is a week from today in German, French and Dutch. Then the to-do asks which day you agreed on. Pick one, and it has its **Add to calendar**.
 

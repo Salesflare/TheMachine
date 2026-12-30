@@ -464,7 +464,7 @@ already read (`App.talk_machine_tool`, `talk_live.MACHINE_TOOLS`), short and wit
   the Calendar shows, not the invite's notes), a message or a promise. The transcript shows it as a small card linking
   to its page. The to-do in focus stays.
 - `calendar` (`day`, `days` up to 14): meetings in the owner's time zone, at most 25.
-- `recall` (`words`): what the owner said or decided in earlier conversations with The Machine, and its notes
+- `recall` (`words`, and `about_owner` when they ask who or how they are): what the owner said or decided in earlier conversations with The Machine, and its notes
   (`knowledge.recall`). It asks OpenClaw's memory search, the one reviews use (`memory_search`: past conversation
   transcripts where `memory.search.sources` has `sessions`, and the memory files), by meaning on Machines with
   embeddings and by keywords on small hosted ones. `helpers/memory-recall-run.mjs` calls that tool only (`tools.invoke`, in

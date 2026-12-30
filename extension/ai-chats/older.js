@@ -1,15 +1,17 @@
 // Older chats, one by one (docs/agents.md, ChatGPT and Claude chats): a part of background.js, and the only one that opens
 // a tab. Off until the person turns it on for a site.
 //  - the press opens the site's own list of chats once, in a small window of its own; after that one chat every PACE, in a tab in the
-//    background that is closed once it was read. The site's page asks its server itself, as always; page.js only copies
+//    background that is closed once it was read. The site's page asks its server itself, as always; page.js only copies.
+//    Of a long chat the page has only the newest messages there
 //  - nothing opens while it is paused, the Machine can't be reached or doesn't allow it, or chats wait for the Machine
-//  - the first refusal, check, sign-in page or message ends it: only the person turns it on again. A refusal or sign-in
+//  - the first refusal, check or sign-in page ends it, and a message of the site over three chats in a row: only the person turns it on again. A refusal or sign-in
 //    page ends the ordinary reading too (background.js end)
 //  - off or ended: what it read and the Machine didn't take yet is thrown away. Paused: that waits
 //  - a chat that was opened, by this or by the person, is never opened again
 /* global AiChatSites, load, save, send, drop, end, place, tell, signedOut */
 /* exported turnOlder, pauseOlder, olderMessage, olderStep, olderStatus, offer, halt, wasRead, resetOlder, isOlderTab */
 const PACE = 3 * 60000, YEAR = 365 * 86400000, OLD_ROW = 5;
+const NOTICES = 3;  // chats in a row with a message over the page
 const HELD = 3;  // this many chats waiting for the Machine: no other is opened
 const FOUND_MAX = 10000;
 const CHAT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -92,7 +94,7 @@ async function turnOlder(service, on) {
   if (!await offer(state)) return {error: 'offline'};
   if (!older.offered || older.cleared) return {error: 'off'};
   state.sites[service] = {on: true, last: site.last, account: site.account};
-  Object.assign(older, {on: true, paused: false, listed: false, full: false, done: false, why: '', at: 0, queue: [], old: 0});
+  Object.assign(older, {on: true, paused: false, listed: false, full: false, done: false, why: '', at: 0, queue: [], old: 0, notices: 0});
   await save(state);
   await place(state);
   await closeTab(service);
@@ -151,9 +153,10 @@ function tooOld(older, last) {
   return true;
 }
 
-function wasRead(state, service, id) {
+// partly: only its newest messages came in
+function wasRead(state, service, id, partly) {
   const older = olderOf(state, service);
-  older.read[id] = 1;
+  older.read[id] = partly === undefined ? older.read[id] || 1 : partly ? 2 : 1;
   older.queue = older.queue.filter(other => other !== id);
 }
 
@@ -169,6 +172,7 @@ async function olderMessage(service, message, tabId) {
   const mine = (await tabs())[service];
   if (!mine || mine.tab !== tabId) return {};
   if (message.op === 'halt') {
+    if (message.why === 'notice' && mine.chat) return noticed(service, mine.chat);
     await (['refused', 'elsewhere', 'signin'].includes(message.why) ? end : halt)(service, message.why);
     return {};
   }
@@ -176,14 +180,29 @@ async function olderMessage(service, message, tabId) {
   if (message.op === 'here') return mine.list ? {list: true} : {chat: mine.chat};
   const state = await load();
   const older = olderOf(state, service);
-  if (message.op === 'read' && mine.chat) wasRead(state, service, mine.chat);
+  if (message.op === 'read' && mine.chat) {
+    wasRead(state, service, mine.chat);
+    older.notices = message.notice === true ? (older.notices || 0) + 1 : 0;
+  }
   if (message.op === 'found' && mine.list && Array.isArray(message.ids)) {
     const known = new Set(older.queue);
     for (const id of message.ids) if (CHAT_ID.test(id) && !Object.hasOwn(older.read, id) && older.queue.length < FOUND_MAX && !known.has(id)) older.queue.push(id);
     if (message.end) Object.assign(older, {listed: true, full: message.full === true});
   }
   await save(state);
-  if (message.op === 'read' || message.end) await closeTab(service);
+  if (older.notices >= NOTICES) await halt(service, 'notice');
+  else if (message.op === 'read' || message.end) await closeTab(service);
+  return {};
+}
+
+// A message over the page and no chat: that one goes to the end of the list, and the next comes after the usual pace
+async function noticed(service, id) {
+  const state = await load();
+  const older = olderOf(state, service);
+  older.notices = (older.notices || 0) + 1;
+  older.queue = [...older.queue.filter(other => other !== id), id];
+  await save(state);
+  await (older.notices >= NOTICES ? halt(service, 'notice') : closeTab(service));
   return {};
 }
 
@@ -191,5 +210,5 @@ function olderStatus(state, service) {
   const older = olderOf(state, service);
   const read = Object.keys(older.read).length;
   return {offered: !!older.offered, cleared: !!older.cleared, on: older.on, paused: !!older.paused, listed: !!older.listed, full: !!older.full,
-    done: !!older.done, why: older.why || '', at: older.at || 0, read, total: read + older.queue.length, left: older.queue.length * PACE, out: older.out || 0};
+    done: !!older.done, why: older.why || '', at: older.at || 0, read, total: read + older.queue.length, partly: Object.values(older.read).filter(n => n === 2).length, left: older.queue.length * PACE, out: older.out || 0};
 }

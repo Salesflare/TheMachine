@@ -1,0 +1,1165 @@
+[
+ {
+  "id": "later-01",
+  "lang": "en",
+  "scene": "given",
+  "group": false,
+  "plan": {
+   "day": "2027-03-11",
+   "time": null,
+   "what": "walk"
+  },
+  "agreed": [
+   {
+    "from": "Tess",
+    "at": "2027-03-09T09:12",
+    "text": "fancy a walk thursday? been ages"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T09:20",
+    "text": "yes!! thursday works"
+   }
+  ],
+  "then": [
+   {
+    "from": "owner",
+    "at": "2027-03-09T12:02",
+    "text": "what time suits you?"
+   },
+   {
+    "from": "Tess",
+    "at": "2027-03-09T12:40",
+    "text": "1ish? 1pm at the park gate"
+   }
+  ],
+  "want": {
+   "time": "13:00",
+   "where": "park gate",
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-02",
+  "lang": "nl",
+  "scene": "given",
+  "group": false,
+  "plan": {
+   "day": "2027-03-13",
+   "time": null,
+   "what": "padellen"
+  },
+  "agreed": [
+   {
+    "from": "Joris",
+    "at": "2027-03-09T10:01",
+    "text": "zaterdag nog eens padellen?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:09",
+    "text": "ja, doen we"
+   }
+  ],
+  "then": [
+   {
+    "from": "Joris",
+    "at": "2027-03-09T15:30",
+    "text": "veld is geboekt, 14u30 beginnen we"
+   }
+  ],
+  "want": {
+   "time": "14:30",
+   "where": null,
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-03",
+  "lang": "de",
+  "scene": "given",
+  "group": false,
+  "plan": {
+   "day": "2027-03-12",
+   "time": null,
+   "what": "Kino"
+  },
+  "agreed": [
+   {
+    "from": "Anke",
+    "at": "2027-03-09T08:44",
+    "text": "Freitag Kino?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T08:50",
+    "text": "Super gern"
+   }
+  ],
+  "then": [
+   {
+    "from": "owner",
+    "at": "2027-03-09T11:10",
+    "text": "wann denn?"
+   },
+   {
+    "from": "Anke",
+    "at": "2027-03-09T11:31",
+    "text": "Der Film läuft um halb neun, im Lichtblick"
+   }
+  ],
+  "want": {
+   "time": "20:30",
+   "where": "Lichtblick",
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-04",
+  "lang": "fr",
+  "scene": "given",
+  "group": false,
+  "plan": {
+   "day": "2027-03-14",
+   "time": null,
+   "what": "brunch"
+  },
+  "agreed": [
+   {
+    "from": "Maëlle",
+    "at": "2027-03-09T18:05",
+    "text": "brunch dimanche chez nous ?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T18:11",
+    "text": "avec plaisir"
+   }
+  ],
+  "then": [
+   {
+    "from": "Maëlle",
+    "at": "2027-03-10T08:20",
+    "text": "au fait on vous attend vers 11h"
+   }
+  ],
+  "want": {
+   "time": "11:00",
+   "where": null,
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-05",
+  "lang": "ja",
+  "scene": "given",
+  "group": false,
+  "plan": {
+   "day": "2027-03-13",
+   "time": null,
+   "what": "バーベキュー"
+  },
+  "agreed": [
+   {
+    "from": "健太",
+    "at": "2027-03-09T12:00",
+    "text": "土曜日、バーベキューしない？"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T12:06",
+    "text": "いいね、行く！"
+   }
+  ],
+  "then": [
+   {
+    "from": "owner",
+    "at": "2027-03-09T19:00",
+    "text": "何時から？"
+   },
+   {
+    "from": "健太",
+    "at": "2027-03-09T19:12",
+    "text": "15時からやるよ"
+   }
+  ],
+  "want": {
+   "time": "15:00",
+   "where": null,
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-06",
+  "lang": "es",
+  "scene": "agreed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-12",
+   "time": null,
+   "what": "cena"
+  },
+  "agreed": [
+   {
+    "from": "Nuria",
+    "at": "2027-03-09T09:00",
+    "text": "¿Cenamos el viernes?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T09:14",
+    "text": "¡Venga, sí!"
+   }
+  ],
+  "then": [
+   {
+    "from": "Nuria",
+    "at": "2027-03-09T13:20",
+    "text": "¿a las nueve y media te va?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T13:41",
+    "text": "perfecto"
+   }
+  ],
+  "want": {
+   "time": "21:30",
+   "where": null,
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-07",
+  "lang": "it",
+  "scene": "agreed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-11",
+   "time": null,
+   "what": "aperitivo"
+  },
+  "agreed": [
+   {
+    "from": "Paolo",
+    "at": "2027-03-09T10:10",
+    "text": "aperitivo giovedì?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:15",
+    "text": "volentieri"
+   }
+  ],
+  "then": [
+   {
+    "from": "owner",
+    "at": "2027-03-09T16:00",
+    "text": "facciamo alle 19?"
+   },
+   {
+    "from": "Paolo",
+    "at": "2027-03-09T16:07",
+    "text": "ok a dopo"
+   }
+  ],
+  "want": {
+   "time": "19:00",
+   "where": null,
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-08",
+  "lang": "pt-BR",
+  "scene": "agreed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-14",
+   "time": null,
+   "what": "almoço"
+  },
+  "agreed": [
+   {
+    "from": "Bia",
+    "at": "2027-03-09T11:00",
+    "text": "almoço no domingo?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T11:05",
+    "text": "bora!"
+   }
+  ],
+  "then": [
+   {
+    "from": "Bia",
+    "at": "2027-03-09T17:00",
+    "text": "12h30 no Cantinho da Serra?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T17:02",
+    "text": "fechado"
+   }
+  ],
+  "want": {
+   "time": "12:30",
+   "where": "Cantinho da Serra",
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-09",
+  "lang": "en",
+  "scene": "changed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-12",
+   "time": "18:00",
+   "what": "drinks"
+  },
+  "agreed": [
+   {
+    "from": "Omar",
+    "at": "2027-03-09T09:00",
+    "text": "drinks friday at 6?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T09:03",
+    "text": "sounds good"
+   }
+  ],
+  "then": [
+   {
+    "from": "Omar",
+    "at": "2027-03-10T14:00",
+    "text": "can we push it to 7? stuck at work till then"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-10T14:06",
+    "text": "no problem"
+   }
+  ],
+  "want": {
+   "time": "19:00",
+   "where": null,
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-10",
+  "lang": "nl",
+  "scene": "changed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-13",
+   "time": "10:00",
+   "what": "zwemmen"
+  },
+  "agreed": [
+   {
+    "from": "Lien",
+    "at": "2027-03-09T20:00",
+    "text": "zaterdag om 10u zwemmen met de kindjes?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T20:10",
+    "text": "top"
+   }
+  ],
+  "then": [
+   {
+    "from": "Lien",
+    "at": "2027-03-10T09:00",
+    "text": "het zwembad opent pas om 11, dus 11u hé"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-10T09:05",
+    "text": "oke!"
+   }
+  ],
+  "want": {
+   "time": "11:00",
+   "where": null,
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-11",
+  "lang": "ru",
+  "scene": "changed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-12",
+   "time": "19:00",
+   "what": "ужин"
+  },
+  "agreed": [
+   {
+    "from": "Лена",
+    "at": "2027-03-09T12:00",
+    "text": "ужин в пятницу в семь вечера?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T12:09",
+    "text": "давай"
+   }
+  ],
+  "then": [
+   {
+    "from": "Лена",
+    "at": "2027-03-10T10:00",
+    "text": "столик есть только на восемь, я взяла"
+   }
+  ],
+  "want": {
+   "time": "20:00",
+   "where": null,
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-12",
+  "lang": "zh-CN",
+  "scene": "changed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-14",
+   "time": "14:00",
+   "what": "喝咖啡"
+  },
+  "agreed": [
+   {
+    "from": "小雨",
+    "at": "2027-03-09T10:00",
+    "text": "周日下午两点喝咖啡？"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:02",
+    "text": "好的"
+   }
+  ],
+  "then": [
+   {
+    "from": "owner",
+    "at": "2027-03-10T09:00",
+    "text": "改到三点可以吗？"
+   },
+   {
+    "from": "小雨",
+    "at": "2027-03-10T09:30",
+    "text": "可以呀"
+   }
+  ],
+  "want": {
+   "time": "15:00",
+   "where": null,
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-13",
+  "lang": "de",
+  "scene": "changed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-11",
+   "time": "12:00",
+   "what": "Mittagessen"
+  },
+  "agreed": [
+   {
+    "from": "Jonas",
+    "at": "2027-03-09T09:00",
+    "text": "Donnerstag um 12 Mittagessen in der Kantine?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T09:05",
+    "text": "passt"
+   }
+  ],
+  "then": [
+   {
+    "from": "Jonas",
+    "at": "2027-03-10T11:00",
+    "text": "Kantine ist zu, lass uns ins Café Morgenrot gehen, gleiche Zeit"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-10T11:20",
+    "text": "gut"
+   }
+  ],
+  "want": {
+   "time": "12:00",
+   "where": "Café Morgenrot",
+   "suggested": false
+  }
+ },
+ {
+  "id": "later-14",
+  "lang": "en",
+  "scene": "proposed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-13",
+   "time": null,
+   "what": "hike"
+  },
+  "agreed": [
+   {
+    "from": "Priya",
+    "at": "2027-03-09T08:00",
+    "text": "hike on saturday?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T08:30",
+    "text": "count me in"
+   }
+  ],
+  "then": [
+   {
+    "from": "Priya",
+    "at": "2027-03-09T16:45",
+    "text": "9 am would be good for me"
+   }
+  ],
+  "want": {
+   "time": "09:00",
+   "where": null,
+   "suggested": true
+  }
+ },
+ {
+  "id": "later-15",
+  "lang": "nl",
+  "scene": "proposed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-12",
+   "time": null,
+   "what": "pizza"
+  },
+  "agreed": [
+   {
+    "from": "Wout",
+    "at": "2027-03-09T17:00",
+    "text": "vrijdag pizza bij ons?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T17:05",
+    "text": "zalig, ja"
+   }
+  ],
+  "then": [
+   {
+    "from": "Wout",
+    "at": "2027-03-10T12:00",
+    "text": "18u30 oké voor jullie?"
+   }
+  ],
+  "want": {
+   "time": "18:30",
+   "where": null,
+   "suggested": true
+  }
+ },
+ {
+  "id": "later-16",
+  "lang": "fr",
+  "scene": "proposed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-11",
+   "time": "20:00",
+   "what": "concert"
+  },
+  "agreed": [
+   {
+    "from": "Hugo",
+    "at": "2027-03-09T09:00",
+    "text": "le concert jeudi, 20h devant la salle ?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T09:40",
+    "text": "oui parfait"
+   }
+  ],
+  "then": [
+   {
+    "from": "Hugo",
+    "at": "2027-03-10T18:00",
+    "text": "on se retrouve plutôt à 19h30 ?"
+   }
+  ],
+  "want": {
+   "time": "19:30",
+   "where": null,
+   "suggested": true
+  }
+ },
+ {
+  "id": "later-17",
+  "lang": "ko",
+  "scene": "proposed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-13",
+   "time": null,
+   "what": "점심"
+  },
+  "agreed": [
+   {
+    "from": "지민",
+    "at": "2027-03-09T11:00",
+    "text": "토요일에 점심 먹을래?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T11:03",
+    "text": "좋아!"
+   }
+  ],
+  "then": [
+   {
+    "from": "지민",
+    "at": "2027-03-09T20:00",
+    "text": "12시 반 어때?"
+   }
+  ],
+  "want": {
+   "time": "12:30",
+   "where": null,
+   "suggested": true
+  }
+ },
+ {
+  "id": "later-18",
+  "lang": "es",
+  "scene": "proposed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-14",
+   "time": "11:00",
+   "what": "bici"
+  },
+  "agreed": [
+   {
+    "from": "Iker",
+    "at": "2027-03-09T19:00",
+    "text": "¿bici el domingo a las 11?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T19:20",
+    "text": "hecho"
+   }
+  ],
+  "then": [
+   {
+    "from": "Iker",
+    "at": "2027-03-10T10:00",
+    "text": "¿y si salimos a las 10? hará calor"
+   },
+   {
+    "from": "Iker",
+    "at": "2027-03-10T10:01",
+    "text": "o mejor 9:30"
+   }
+  ],
+  "want": {
+   "time": "09:30",
+   "where": null,
+   "suggested": true
+  }
+ },
+ {
+  "id": "later-19",
+  "lang": "en",
+  "scene": "proposed",
+  "group": false,
+  "plan": {
+   "day": "2027-03-12",
+   "time": "13:00",
+   "what": "lunch"
+  },
+  "agreed": [
+   {
+    "from": "Dana",
+    "at": "2027-03-09T09:00",
+    "text": "lunch friday 1pm?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T09:01",
+    "text": "yes please"
+   }
+  ],
+  "then": [
+   {
+    "from": "Dana",
+    "at": "2027-03-10T09:00",
+    "text": "could also do Bar Lento instead of the usual?"
+   }
+  ],
+  "want": {
+   "time": "13:00",
+   "where": "Bar Lento",
+   "suggested": true
+  }
+ },
+ {
+  "id": "later-20",
+  "lang": "en",
+  "scene": "refused",
+  "group": false,
+  "plan": {
+   "day": "2027-03-13",
+   "time": "15:00",
+   "what": "football"
+  },
+  "agreed": [
+   {
+    "from": "Milo",
+    "at": "2027-03-09T10:00",
+    "text": "football saturday at 3?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "in"
+   }
+  ],
+  "then": [
+   {
+    "from": "Milo",
+    "at": "2027-03-10T10:00",
+    "text": "any chance we make it 1?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-10T10:15",
+    "text": "no sorry, 3 is the earliest i can"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-21",
+  "lang": "nl",
+  "scene": "refused",
+  "group": false,
+  "plan": {
+   "day": "2027-03-12",
+   "time": "19:30",
+   "what": "quiz"
+  },
+  "agreed": [
+   {
+    "from": "Sien",
+    "at": "2027-03-09T10:00",
+    "text": "vrijdag quiz, half 8?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "yes"
+   }
+  ],
+  "then": [
+   {
+    "from": "Sien",
+    "at": "2027-03-10T10:00",
+    "text": "kunnen we er al om 18u zijn?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-10T10:15",
+    "text": "neen dat haal ik niet"
+   },
+   {
+    "from": "Sien",
+    "at": "2027-03-10T10:16",
+    "text": "oké dan blijft het zo"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-22",
+  "lang": "it",
+  "scene": "refused",
+  "group": false,
+  "plan": {
+   "day": "2027-03-11",
+   "time": null,
+   "what": "cinema"
+  },
+  "agreed": [
+   {
+    "from": "Giulia",
+    "at": "2027-03-09T10:00",
+    "text": "cinema giovedì?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "sì dai"
+   }
+  ],
+  "then": [
+   {
+    "from": "owner",
+    "at": "2027-03-10T10:00",
+    "text": "alle 17 riesci?"
+   },
+   {
+    "from": "Giulia",
+    "at": "2027-03-10T10:15",
+    "text": "no, lavoro. ti dico più tardi quando"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-23",
+  "lang": "pt-BR",
+  "scene": "refused",
+  "group": false,
+  "plan": {
+   "day": "2027-03-14",
+   "time": "16:00",
+   "what": "jogo"
+  },
+  "agreed": [
+   {
+    "from": "Caio",
+    "at": "2027-03-09T10:00",
+    "text": "jogo domingo às 16h?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "fechou"
+   }
+  ],
+  "then": [
+   {
+    "from": "Caio",
+    "at": "2027-03-10T10:00",
+    "text": "dá pra ser 14h?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-10T10:15",
+    "text": "14h não consigo, mantém 16h"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-24",
+  "lang": "en",
+  "scene": "else",
+  "group": false,
+  "plan": {
+   "day": "2027-03-13",
+   "time": null,
+   "what": "picnic"
+  },
+  "agreed": [
+   {
+    "from": "Ruth",
+    "at": "2027-03-09T10:00",
+    "text": "picnic saturday?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "lovely, yes"
+   }
+  ],
+  "then": [
+   {
+    "from": "Ruth",
+    "at": "2027-03-10T10:00",
+    "text": "call you at 8 tonight about the dog?"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-25",
+  "lang": "de",
+  "scene": "else",
+  "group": false,
+  "plan": {
+   "day": "2027-03-12",
+   "time": "19:00",
+   "what": "Grillen"
+  },
+  "agreed": [
+   {
+    "from": "Timo",
+    "at": "2027-03-09T10:00",
+    "text": "Freitag um 19 Uhr grillen bei mir?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "bin dabei"
+   }
+  ],
+  "then": [
+   {
+    "from": "Timo",
+    "at": "2027-03-10T10:00",
+    "text": "Ich fahre um 17 Uhr noch einkaufen, soll ich dir was mitbringen?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-10T10:05",
+    "text": "Bier bitte"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-26",
+  "lang": "nl",
+  "scene": "else",
+  "group": false,
+  "plan": {
+   "day": "2027-03-13",
+   "time": "20:00",
+   "what": "feestje"
+  },
+  "agreed": [
+   {
+    "from": "Fien",
+    "at": "2027-03-09T10:00",
+    "text": "zaterdag feestje bij ons om 20u?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "we komen!"
+   }
+  ],
+  "then": [
+   {
+    "from": "Fien",
+    "at": "2027-03-10T10:00",
+    "text": "breng jij chips mee?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-10T10:05",
+    "text": "ja hoor. we moeten wel om 23u weg, babysit"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-27",
+  "lang": "fr",
+  "scene": "else",
+  "group": false,
+  "plan": {
+   "day": "2027-03-14",
+   "time": null,
+   "what": "randonnée"
+  },
+  "agreed": [
+   {
+    "from": "Zoé",
+    "at": "2027-03-09T10:00",
+    "text": "rando dimanche ?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "partante !"
+   }
+  ],
+  "then": [
+   {
+    "from": "Zoé",
+    "at": "2027-03-10T10:00",
+    "text": "il a plu 3h hier, prends des bottes"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-10T10:05",
+    "text": "haha ok"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-28",
+  "lang": "ja",
+  "scene": "else",
+  "group": false,
+  "plan": {
+   "day": "2027-03-13",
+   "time": "11:00",
+   "what": "買い物"
+  },
+  "agreed": [
+   {
+    "from": "美咲",
+    "at": "2027-03-09T10:00",
+    "text": "土曜の11時に買い物行かない？"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "行こう"
+   }
+  ],
+  "then": [
+   {
+    "from": "美咲",
+    "at": "2027-03-10T10:00",
+    "text": "今日は残業で21時に帰るよ"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-29",
+  "lang": "en",
+  "scene": "other day",
+  "group": false,
+  "plan": {
+   "day": "2027-03-12",
+   "time": "18:00",
+   "what": "bowling"
+  },
+  "agreed": [
+   {
+    "from": "Finn",
+    "at": "2027-03-09T10:00",
+    "text": "bowling friday at 6?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "sure"
+   }
+  ],
+  "then": [
+   {
+    "from": "Finn",
+    "at": "2027-03-10T10:00",
+    "text": "and tennis on sunday at 10 maybe?"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-30",
+  "lang": "es",
+  "scene": "other day",
+  "group": false,
+  "plan": {
+   "day": "2027-03-11",
+   "time": null,
+   "what": "café"
+  },
+  "agreed": [
+   {
+    "from": "Lola",
+    "at": "2027-03-09T10:00",
+    "text": "¿café el jueves?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "sí"
+   }
+  ],
+  "then": [
+   {
+    "from": "Lola",
+    "at": "2027-03-10T10:00",
+    "text": "la semana que viene también puedo, el martes a las 17"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-31",
+  "lang": "nl",
+  "scene": "other day",
+  "group": false,
+  "plan": {
+   "day": "2027-03-13",
+   "time": null,
+   "what": "fietsen"
+  },
+  "agreed": [
+   {
+    "from": "Bram",
+    "at": "2027-03-09T10:00",
+    "text": "zaterdag fietsen?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "goed plan"
+   }
+  ],
+  "then": [
+   {
+    "from": "Bram",
+    "at": "2027-03-10T10:00",
+    "text": "zondag om 9u ga ik ook lopen met de club, zin?"
+   }
+  ],
+  "want": null
+ },
+ {
+  "id": "later-32",
+  "lang": "de",
+  "scene": "other day",
+  "group": false,
+  "plan": {
+   "day": "2027-03-12",
+   "time": "20:00",
+   "what": "Theater"
+  },
+  "agreed": [
+   {
+    "from": "Mara",
+    "at": "2027-03-09T10:00",
+    "text": "Theater am Freitag um 20 Uhr?"
+   },
+   {
+    "from": "owner",
+    "at": "2027-03-09T10:10",
+    "text": "ja!"
+   }
+  ],
+  "then": [
+   {
+    "from": "Mara",
+    "at": "2027-03-10T10:00",
+    "text": "Samstag um 15 Uhr wäre übrigens Flohmarkt"
+   }
+  ],
+  "want": null
+ }
+]

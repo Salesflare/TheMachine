@@ -77,9 +77,10 @@ def load_school(store, config, base):
 
 
 def load_plan(store, config, base):
-    """Dinner with Elise, agreed on WhatsApp for the day after tomorrow, as a review's answer has it (machine/app/plan_todos.py)."""
+    """Dinner with Elise, agreed on WhatsApp for the day after tomorrow, as a review's answer has it (machine/app/plan_todos.py), and the other time
+    she suggested after that (plan_later.py)."""
     from load import insert_events
-    from machine.app import plan_todos
+    from machine.app import plan_later, plan_todos
     from machine.sending import calendar_writes
     day = (base + dt.timedelta(days=2)).date()
     name = day.strftime('%A')
@@ -91,15 +92,18 @@ def load_plan(store, config, base):
              'metadata': {**chat, 'from_me': False, 'sender_display': 'Elise Marchetti', 'message_id': 'wa-plan-0'}},
             {'key': 'plan:1', 'account_id': 'home-whatsapp', 'kind': 'whatsapp.message', 'minutes_ago': 88, 'title': 'Elise Marchetti', 'body': yes,
              'metadata': {**chat, 'from_me': True, 'sender_display': 'Alex Morgan', 'message_id': 'wa-plan-1'}}], base)
+        later = insert_events(db, [{'key': 'plan:2', 'account_id': 'home-whatsapp', 'kind': 'whatsapp.message', 'minutes_ago': 41, 'title': 'Elise Marchetti',
+                                    'body': '8 would be even better for me', 'metadata': {**chat, 'from_me': False, 'sender_display': 'Elise Marchetti', 'message_id': 'wa-plan-2'}}], base)
     kept = calendar_writes.may_write
     calendar_writes.may_write = lambda *a, **k: True  # the made-up calendars take a change; no sign-in to ask
     try:
         made = plan_todos.keep(app_of(store, config), [{'event_id': ids['plan:1'], 'what': 'Dinner with Elise', 'where': 'Trattoria Sole', 'day': day.isoformat(),
                                                         'weekday': name[:3], 'time': '19:30', 'asked': f'Dinner on {name} at 19:30', 'yes': 'Sounds good'}],
                                set(ids.values()), base)
+        moved = plan_later.keep(app_of(store, config), [{'offer': made[0], 'time': '20:00', 'said': '8 would be even better', 'only_suggested': True}], set(later.values()), base) if made else []
     finally:
         calendar_writes.may_write = kept
-    if len(made) != 1:
+    if len(made) != 1 or moved != made:
         raise SystemExit('sandbox: the plan from a chat made no to-do')
 
 

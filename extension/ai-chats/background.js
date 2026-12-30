@@ -13,7 +13,7 @@ if (typeof importScripts === 'function') importScripts('address.js', 'sites.js',
 
 const {SITES} = AiChatSites;
 const KEY = /^tmac1_[0-9a-f]{64}$/;
-const DAY = 86400000, HOUR = 3600000, QUIET = 31 * 60000;
+const DAY = 86400000, HOUR = 3600000, QUIET = 31 * 60000, PART = 5 * 60000;
 const WAITING_MAX = 8 * 1024 * 1024;  // of the 10 MB an extension may keep: the oldest waiting ones make room
 const BODY_MAX = 7 * 1024 * 1024;
 
@@ -235,7 +235,13 @@ function sized(chat) {
   let room = BODY_MAX;
   let from = chat.messages.length;
   while (from > 0 && (room -= JSON.stringify(chat.messages[from - 1]).length * 3) > 0) from--;
-  return from ? {...chat, messages: chat.messages.slice(from)} : chat;
+  return from ? {...chat, partial: true, messages: chat.messages.slice(from)} : chat;
+}
+
+// The newest messages of a chat of which more was waiting already: what stood above them stays
+function joined(chat, held) {
+  const at = chat.partial && held ? held.messages.findIndex(m => m[0] === chat.messages[0][0] && m[2] === chat.messages[0][2]) : -1;
+  return at > 0 ? {...chat, partial: held.partial, messages: [...held.messages.slice(0, at), ...chat.messages]} : chat;
 }
 
 async function keep(service, chat, who, older) {
@@ -245,16 +251,17 @@ async function keep(service, chat, who, older) {
   const account = who ? await hashOf(state, service, who) : '';
   if (account && site.account && account !== site.account) return end(service, 'account');
   state.sites[service] = {on: true, last: site.last, account: site.account || account};  // it reads again: a stop is over
-  wasRead(state, service, chat.id);
-  const small = sized(chat);
+  const before = state.waiting[service + ':' + chat.id];
+  const small = sized(joined(chat, before?.chat));
+  wasRead(state, service, chat.id, small.partial === true);
   if (!small.messages.length) return;
   const last = Date.parse(small.messages[small.messages.length - 1][0]);
   if (older && tooOld(olderOf(state, service), last)) {
     await save(state);
     return place(state);
   }
-  const quiet = last + QUIET;
-  const before = state.waiting[service + ':' + chat.id];
+  // Only its newest messages: the ones above them come after it when the person scrolls up, and the Machine takes nothing older later
+  const quiet = Math.max(last + QUIET, small.partial ? Date.now() + PART : 0);
   state.waiting[service + ':' + chat.id] = {chat: small, since: Date.now(), next: quiet, older: older && !(before?.chat && !before.older)};
   const size = () => JSON.stringify(state.waiting).length;
   for (const key of Object.keys(state.waiting).sort((a, b) => state.waiting[a].since - state.waiting[b].since)) {

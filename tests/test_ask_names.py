@@ -25,7 +25,7 @@ class Names(unittest.TestCase):
     def test_a_name_no_one_writes_as_is_looked_for_as_a_word(self):
         prompt = self.about('what day does Mila swim?', person='Mila', about='swimming')
         self.assertIn('swims on Thursday', prompt)
-        self.assertIn('messages below name Mila', prompt)
+        self.assertIn('given below names Mila', prompt)
         self.assertNotIn('found nothing from or with', prompt)
 
     def test_a_question_in_another_language_finds_it_by_the_words_of_the_first_turn(self):

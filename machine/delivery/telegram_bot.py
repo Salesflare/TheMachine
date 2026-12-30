@@ -4,6 +4,7 @@ OpenClaw has (`telegram_direct`, off by default). That one only while OpenClaw i
 (`"unused"`) it stays that reader: we only send, with links in place of buttons (links_only). The bot's token stays where
 OpenClaw keeps it (openclaw.json), and the messages and buttons are the same, so going back needs nothing. No library: Telegram's
 own HTTP API (https://core.telegram.org/bots/api). The taps: machine/app/telegram_taps.py."""
+import base64
 import html
 import http.client
 import json
@@ -16,6 +17,7 @@ from pathlib import Path
 
 import i18n
 from machine import notify, openclaw_off, telegram_cache
+from machine.credentials.vault import write_private
 from machine.dashboard_link import dashboard_link
 from machine.model_usage import telegram_account, telegram_on
 
@@ -28,6 +30,7 @@ MOST = 20_000_000  # bytes of a file a bot may fetch
 own, own_file, TOKEN = telegram_cache.own_bot, telegram_cache.own_file, telegram_cache.TOKEN  # The Machine's own bot
 # In a copy of the config, in memory only: the bot its messages were sent with before ({'token'}, or {} for OpenClaw's), to put links in them
 BEFORE = '_telegram_before'
+carry = None  # the app's way to the one bot for everybody, through our cloud: (method, params, timeout) -> Telegram's answer (machine/app/telegram_shared.py)
 _MARKS = re.compile(r'''
     ^(?P<fence>`{3,})[^\n`]*\n(?P<block>.*?)\n(?P=fence)[ ]*$
   | \\(?P<plain>[!-/:-@\[-`{-~])
@@ -88,12 +91,17 @@ def openclaw_bots(config):
     return ids, sure
 
 
+def ours(config):
+    """The Machine's own bot, or the shared one, in a copy with BEFORE too; {} for OpenClaw's."""
+    before = (config or {}).get(BEFORE)
+    return own(config) if before is None else before
+
+
 def token(config):
     """The Machine's own bot's token (own), else the bot's token as OpenClaw has it (channels.telegram, or the account of it that talks to the owner); '' when it has none, or
     keeps it where only OpenClaw can read it."""
-    before = (config or {}).get(BEFORE)
-    if found := (own(config) if before is None else before).get('token'):
-        return found
+    if (found := ours(config)).get('token') or found.get('shared'):
+        return found.get('token') or ''  # the shared one's is on no Machine
     import onboarding  # late: it imports this app's own modules
     try:
         own_ = (config or {}).get('openclaw_config')
@@ -112,8 +120,7 @@ def token(config):
 def direct(config):
     """Whether The Machine sends to the bot itself."""
     config = config or {}
-    before = config.get(BEFORE)
-    if (own(config) if before is None else before).get('token'):
+    if (found := ours(config)).get('token') or found.get('shared'):
         return telegram_on(config)
     allowed = openclaw_off.unused(config) or config.get('telegram_direct') is True and openclaw_off.on(config)
     return allowed and telegram_on(config) and bool(token(config))
@@ -133,6 +140,28 @@ def doctor(config):
     return '✗', 'Telegram has no bot that The Machine can use', 'dashboard: Settings, Notifications, Telegram'
 
 
+def hand_over(config):
+    """The bot this Machine talks to, for our cloud to read for everybody from now on: {'token', 'owner'}. Only for a pipe
+    (`assistant telegram hand-over`). Nothing changes here: once Telegram answers the cloud alone, it says so, and this copy goes (telegram_shared.py)."""
+    found, owner = token(config), str((config or {}).get('telegram_owner') or '')
+    if not found or not re.fullmatch(r'\d+', owner):
+        raise ValueError('this Machine has no Telegram bot of its own to hand over')
+    return {'token': found, 'owner': owner}
+
+
+def take_back(config, given):
+    """The way back: the bot is this Machine's own again. Its name. The app reads it after a restart."""
+    try:
+        found = str(json.loads(given)['token'])
+        if not TOKEN.fullmatch(found):
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        raise ValueError('nothing usable came in, so nothing changed') from None
+    me = call({**(config or {}), BEFORE: {'token': found}}, 'getMe', {})
+    write_private(own_file(config), json.dumps({'token': found, 'id': str(me['id']), 'name': str(me['username']), 'title': str(me.get('first_name') or '')}).encode() + b'\n')
+    return str(me['username'])
+
+
 def resting():
     return _rest['until'] > time.monotonic()
 
@@ -142,6 +171,15 @@ def call(config, method, params, timeout=None):
     asked for a rest, or right after it didn't answer, nothing is asked: Refused at once, so nothing else waits for it."""
     if (left := _rest['until'] - time.monotonic()) > 0:
         raise Refused(429, 'resting', left)
+    if ours(config).get('shared'):
+        if carry is None:
+            raise NotReached('no way there')
+        try:
+            return carry(method, params)
+        except (Refused, NotReached, Unclear) as error:
+            if not_sent(error) or isinstance(error, Unclear):
+                _rest['until'] = time.monotonic() + (getattr(error, 'wait', 0) or SILENT)
+            raise
     timeout = timeout or (30 if method == 'sendMessage' else QUICK)
     request = urllib.request.Request(f'{API}/bot{token(config)}/{method}', data=json.dumps(params).encode(), headers={'Content-Type': 'application/json'})
     return json.loads(_answer(request, timeout))['result']
@@ -174,7 +212,10 @@ def _answer(request, timeout):
 
 def fetched(config, file_id):
     """The bytes of a file somebody sent to the bot."""
-    path = str(call(config, 'getFile', {'file_id': file_id})['file_path'])
+    found = call(config, 'getFile', {'file_id': file_id})
+    if 'data' in found:  # the shared bot's: its files need the token too, so our cloud passes them on
+        return base64.b64decode(found['data'])
+    path = str(found['file_path'])
     return _answer(urllib.request.Request(f'{API}/file/bot{token(config)}/{urllib.parse.quote(path)}'), 60)
 
 

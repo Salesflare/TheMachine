@@ -31,6 +31,10 @@ on:
         description: What's New for that version
         type: string
         default: ''
+      prepare:
+        description: Make that version ready (What's New, build, pictures) and submit nothing
+        type: boolean
+        default: false
       submit:
         description: Send that version to App Review
         type: boolean
@@ -57,6 +61,8 @@ jobs:
           BUILD: ${{ inputs.review_build }}
           WHATS_NEW: ${{ inputs.whats_new }}
           SUBMIT: ${{ inputs.submit }}
+          PREPARE: ${{ inputs.prepare }}
+          IMAGES: mobile/ios/store-images
         run: |
           key="$RUNNER_TEMP/asc-key-review.p8"
           umask 077

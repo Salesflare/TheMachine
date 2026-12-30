@@ -474,8 +474,13 @@ class MobileShellTest(unittest.TestCase):
         self.assertNotIn('inputs.', review[review.index('        run: |'):])
         self.assertRegex(flow, r'submit:\n        description: .*\n        type: boolean\n        default: false')
         script = (ROOT / '.github/scripts/asc-submit-review.mjs').read_text()
-        read_only = script[script.index('const app = '):script.index("if (SUBMIT !== 'true') process.exit(0);")]
+        read_only = script[script.index('const app = '):script.index("if (SUBMIT !== 'true' && PREPARE !== 'true') process.exit(0);")]
         self.assertNotRegex(read_only, r"asc\('(?!GET)")
+        # Making a version ready stops before anything is sent to App Review, and can't be ticked together with submit
+        self.assertIn("if (SUBMIT === 'true' && PREPARE === 'true') stop(", read_only)
+        ready = script[:script.index("nothing submitted');\n  process.exit(0);")]
+        self.assertNotRegex(ready, r"asc\('(POST|PATCH)', [`']reviewSubmission")
+        self.assertRegex(flow, r'prepare:\n        description: .*\n        type: boolean\n        default: false')
         # Nothing uploads unless the archive holds the app and both extensions, each with the app group
         check = upload[upload.index(' archive |'):upload.index('-exportArchive')]
         for bundle in ('App.app', 'ShareExtension.appex', 'NotificationService.appex', 'group.computer.themachine.app',

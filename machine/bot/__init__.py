@@ -16,6 +16,12 @@ def capability(config, sent):
     return {'bot': 1} if on(config) else {'bot': 0} if 'bot' in (sent or {}) else {}
 
 
+
+def telegram_capability(config, sent):
+    """The same for the one bot in Telegram (machine/app/telegram_shared.py)."""
+    return {'telegram': 1} if (config or {}).get('telegram_shared') is True else {'telegram': 0} if 'telegram' in (sent or {}) else {}
+
+
 ADD_PAGE = '/slack/bot'  # the cloud's page with Add to Slack, on the Account page's host
 FLEET = re.compile(r'fl_[0-9a-f]{16}')
 NAME_MAX, WORKSPACES_MAX = 100, 10

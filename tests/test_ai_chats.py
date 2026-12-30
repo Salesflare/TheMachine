@@ -111,6 +111,18 @@ class AiChats(unittest.TestCase):
         self.assertEqual(self.take(chat(*first, 'And the walls?', 'Wood.', step=3600), 'claude', later), 'stored')
         self.assertEqual([t[3] for t in self.turns('claude_ai')], [*first, 'And the walls?', 'Wood.'])
 
+    def test_a_chat_without_its_beginning_says_so(self):
+        said = ['Question 8', 'Answer 8', 'Question 9', 'Answer 9']
+        start = NOW - dt.timedelta(days=9)
+        self.assertEqual(self.take({**chat(*said, start=start), 'partial': True}), 'stored')
+        row, = self.rows()
+        self.assertTrue(row['body'].startswith('Earlier parts were shortened.'), row['body'])
+        # Its newest messages again and more: nothing is missing in between, so the note of the rest is whole
+        other = SID.replace('7777', '8888', 1)
+        self.assertEqual(self.take(chat(*said, start=start, sid=other)), 'stored')
+        self.assertEqual(self.take({**chat(*said, 'Question 10', 'Answer 10', start=start, sid=other), 'partial': True}), 'stored')
+        self.assertFalse([r for r in self.rows() if r['source_id'].startswith(other) and 'shortened' in r['body']])
+
     def test_a_chat_that_goes_on_waits(self):
         self.assertEqual(self.take(chat('Which roof?', 'A flat one.', start=NOW - dt.timedelta(minutes=10))), 'later')
         self.assertEqual(self.rows(), [])
@@ -234,6 +246,7 @@ class Extension(unittest.TestCase):
                                       r'innerHTML|eval\(|new Function|location\s*=|\.open\(|history\.')
         self.assertEqual(page.count('Reflect.apply(own'), 1)
         self.assertEqual(re.findall(r'headers\.get\(([^)]*)\)', page), ["'content-length'"])
+        self.assertEqual(re.findall(r"\.get\('([\w-]+)'\)", page), ['x-organization-uuid', 'before', 'content-length'])  # which account, which part, how large
         background = (HERE / 'background.js').read_text()
         self.assertEqual(background.count('fetch('), 2)
         self.assertIn("fetch(machine + '_machine/upload-host'", background)

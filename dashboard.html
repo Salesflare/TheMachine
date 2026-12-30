@@ -4,10 +4,8 @@
 <script>
 // NO_BUY: dash.rs
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
-// todos-compact.js
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
 if(/=chatgpt_setup$/.test(location.hash))document.documentElement.className+=' setting-up'
-// --vv-*
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
@@ -39,10 +37,10 @@ let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted
  for(const k in v)s.setProperty(k,v[k]);painted=Object.keys(v);root.dataset.omarchy=o.name||'omarchy'};
 const pick=()=>{const m=saved(),o=omarchy(),t=o?o.mode:m==='auto'?(sys.matches?'light':'dark'):m;root.dataset.theme=t;root.dataset.themeMode=o?'omarchy':m;window.paintOmarchy(o);document.querySelector('meta[name=theme-color]')?.setAttribute('content',o?o.colors.background:t==='light'?'#f8f7f3':'#1b1c1f');
 let sb=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(!sb){sb=document.createElement('meta');sb.name='apple-mobile-web-app-status-bar-style';document.head.appendChild(sb)}sb.content=t==='light'?'default':'black-translucent'};
-window.chooseTheme=t=>{try{localStorage.setItem('theme',t)}catch{}const h=location.hostname,labels=h.split('.'),parent=labels.slice(1).join('.'),ip=/^[\d.]+$/.test(h)||h.includes(':'),
-sec=location.protocol==='https:'?'; Secure':'',base=`theme=${t}; Path=/; Max-Age=31536000; SameSite=Lax${sec}`,gone='theme=; Path=/; Max-Age=0; SameSite=Lax'+sec;
-document.cookie=gone;if(!ip)for(let i=0;i<labels.length-1;i++)document.cookie=gone+'; Domain='+labels.slice(i).join('.');
-if(parent.includes('.')&&!ip)document.cookie=base+'; Domain='+parent;if(!document.cookie.includes('theme='+t))document.cookie=base;pick()};
+window.chooseTheme=t=>{try{localStorage.setItem('theme',t)}catch{}const h=location.hostname,l=h.split('.'),p=l.slice(1).join('.'),ip=/^[\d.]+$/.test(h)||h.includes(':'),
+sec=location.protocol==='https:'?'; Secure':'',b=`theme=${t}; Path=/; Max-Age=31536000; SameSite=Lax${sec}`,gone='theme=; Path=/; Max-Age=0; SameSite=Lax'+sec;
+document.cookie=gone;if(!ip)for(let i=0;i<l.length-1;i++)document.cookie=gone+'; Domain='+l.slice(i).join('.');
+if(p.includes('.')&&!ip)document.cookie=b+'; Domain='+p;if(!document.cookie.includes('theme='+t))document.cookie=b;pick()};
 try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}catch{}window.applyTheme=pick;pick();sys.addEventListener('change',pick);document.addEventListener('visibilitychange',()=>{if(!document.hidden){pick();window.showTheme?.()}})})();</script>
 <!--@include dashboard/shell-head.html-->
 <style>
@@ -65,6 +63,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/todos-send.css*/
 /*@include dashboard/fleet-brief-todo.css*/
 /*@include dashboard/todos-cal-steps.css*/
+/*@include dashboard/todos-cal-edit.css*/
 /*@include dashboard/todos-filewrite.css*/
 /*@include dashboard/todos-at-work.css*/
 /*@include dashboard/todos-moods.css*/
@@ -346,6 +345,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-send-keys.js*/
 /*@include dashboard/todos-send-doc.js*/
 /*@include dashboard/todos-cal-steps.js*/
+/*@include dashboard/todos-cal-edit.js*/
 /*@include dashboard/todos-filewrite.js*/
 /*@include dashboard/todos-compose.js*/
 /*@include dashboard/todos-kept.js*/

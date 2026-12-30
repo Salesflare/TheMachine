@@ -75,3 +75,5 @@ colleague") and, as often, for one told apart by something else ("my friend who 
 turn should say. On gpt-6.2-sol at low effort it said so for all 15, and never for the 192 older questions. Answers, two runs: 28 of 30 right and none wrong,
 before 14 of 15 in one run, where "my best friend" often named every friend. The question missed both times ("what are my friends up to") gets no answer, as before.
 The set was written after the change, before its first run, and nothing was changed after it.
+
+`cases-9.json` (36 questions, a world of its own with 60 learned facts, half of them about the owner) asks about the owner themselves: who they are, what they like, home, family, work and health, in four languages and per area, and six times "how do you know" after an answer in the bot (`then`). It has no embeddings, so facts are found by words alone.

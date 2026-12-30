@@ -189,7 +189,18 @@ and load by hand in Chrome or Edge.
 keeps a copy of that answer (`page.js`). It makes no request to either site and reads no cookie or sign-in. It opens no tab,
 doesn't click and doesn't scroll. What the page fetched ahead, without the owner opening it, is left out: the conversation has to be
 the one in the address bar (`relay.js`). So older conversations come in as they are opened, or with the switch below, and what is written in an
-open chat comes in the next time the page loads that chat whole.
+open chat comes in the next time the page loads that chat.
+
+**ChatGPT gives its page a long chat in parts** (seen December 30, 2026; an account without it still gets it whole): first the newest
+10 messages (`/backend-api/conversations/<id>`), and the ones above only as the person scrolls up (`…/messages?before=`). `relay.js`
+puts the parts together (`sites.js` `join`). A chat of which only the newest messages came waits 5 minutes for more, then goes to the Machine
+with `partial`, and its note begins with "Earlier parts were shortened." What stands above is not added later.
+
+**Claude gives its page a chat as a stream** (`ConversationService/StreamTimeline`, protobuf, seen December 30, 2026) that stays open. `page.js`
+passes on only its first full part, the whole chat as it is then, and reads one header of the page's own request: which account it is about.
+`sites.js` `stream` takes the words, who wrote them, when, and file names out of it by field number and drops the rest. `relay.js` holds that
+against the messages the page shows (`fits`): which ones, in which place, by whom. If it doesn't fit, or a field isn't as expected, it stops with
+"Claude changed how it loads chats". A page that shows none within 10 seconds isn't held against anything.
 
 **The terms of both services restrict this**, also when it only keeps what the owner opens. OpenAI's bar extracting data by
 a program, Anthropic's bar scraping and automated access, and both companies may suspend an account. The switch of each
@@ -217,7 +228,7 @@ site says so next to it. A suspended Claude account also stops Claude Code on th
 - **Stopping.** A refusal (401, 403 or 429) or a sign-in page turns that site's switch off, throws away the chats that
   waited, and only the owner turns it on again. Neither site documents its answers: one it can't read stops the site for a
   day, then for a week at a time. The settings page says which.
-- **Another account.** Claude's page has the organization in the address it asks its server, so the extension keeps a salted
+- **Another account.** Claude's page says which organization it asks for, so the extension keeps a salted
   hash of the first one it sees after the switch went on. Another one turns the switch off. That is also another
   workspace of the same person, and two people in one shared workspace look the same. ChatGPT's conversation addresses and
   answers don't say whose they are, so there it can't tell, and its switch says so.
@@ -234,12 +245,16 @@ words that the terms forbid it and that the account may be suspended. Nothing on
 - **A year back, no further.** A chat whose last message is older than a year stays out. The list is newest first, except
   for pinned ones, so five of those in a row end it.
 - **Then one chat every 3 minutes per site**, in a tab in the background, closed about 5 seconds after its text was there. 1,000 chats
-  take about 50 hours of an open browser. The site's page asks its own server as always, and `page.js` copies the answer.
+  take about 50 hours of an open browser. In a tab behind another one ChatGPT's page loads nothing above the newest
+  messages, so a long chat comes in without its beginning, and the extension's page counts those. Only when that tab happens to be in
+  front does it scroll up, at most 9 parts of 10 messages. The site's page asks its own server as always, and `page.js` copies the answer.
   The extension presses nothing, types nothing and sends the sites nothing.
-- **It stops for good** at the first refusal (400 or higher), check for a person, dialog over the page, other page such as a
+- **It stops for good** at the first refusal (400 or higher), check for a person, other page such as a
   sign-in, chat that doesn't load, or answer it can't read. A refusal or a sign-in page ends the ordinary reading too. A chat
-  that was deleted (404) is skipped. It switches itself off, throws away what the Machine didn't take yet, says why on the extension's page and puts
-  "!" on its icon. There is no retry: only the owner turns it on again. A computer that slept or a tab the owner closed isn't a stop:
+  that was deleted (404) is skipped. A message of the site's own over the page, such as an advert, is never pressed away: the chat comes
+  in if the page has it anyway, or is tried again at the end, and the third in a row stops it. It switches itself off, throws away what the Machine didn't take yet, says why on the extension's page and puts
+  "!" on its icon. A page that got answers about the chat, but from addresses `page.js` doesn't know, ends as "changed how it loads
+  chats", not as a chat that didn't load. There is no retry: only the owner turns it on again. A computer that slept or a tab the owner closed isn't a stop:
   the same chat comes again later.
 - **It waits** while it is paused (chats it already read stay in the browser until it goes on), while the computer is offline, while the Machine can't be reached or its flag is off, and while three chats of that site
   wait to be taken in.
@@ -249,8 +264,11 @@ words that the terms forbid it and that the account may be suspended. Nothing on
 - **Delete what was read** erases all of that site's notes here, also of chats the owner opened, and the extension's own list.
   Older chats then stay out, so the switch can't be turned on again.
 
-The formats were taken from what other public exporters describe and are tested on made-up pages only
-(`extension/ai-chats/tests/`, `tests/test_ai_chats.py`, `tests/test_ai_chats_extension.mjs`), not yet on either real site.
+ChatGPT's format in parts was seen on the real site: on December 30, 2026 these scripts read a made-up chat of 24 messages whole in a test
+account, with a stand-in for the extension's background. The older formats come from what other public exporters describe. Claude's stream was read
+the same way that day: made-up chats of 24 messages, with a file, with thinking and with The Machine's own app (left out). Not seen yet: a Claude chat
+long enough to come in parts, and an edited message there. All of them are
+tested on made-up pages (`extension/ai-chats/tests/`, `tests/test_ai_chats.py`, `tests/test_ai_chats_extension.mjs`).
 
 ## Getting there from other computers
 

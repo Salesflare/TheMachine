@@ -189,3 +189,23 @@ that both stand. `two-plans-2`: 20 chats read once at their end, 14 with a plan 
 - **Second wording on the older sets:** `blind-2` 33 of 34, nothing shown where no plan stands; the one on a wrong day is "heute in 8 Tagen", which the to-do
   now asks about. `blind`: the 21 chats without a plan, none shown. Its 41 with a plan were read only with the first wording (41 right).
 - A name is a word of the chat, so it can read oddly ("Provar with Larissa"). $0.30 in all, about $0.0008 a chat.
+
+## The time comes later (2026-12-30)
+
+`later/cases.json`: 32 made-up chats in the app's 11 languages. A plan is offered (the product makes the to-do), then the chat goes on: a time or place is
+given (5), agreed (3), changed (5), only suggested (6) or refused (4), or it is about something else (5) or another day (4). `later.py` reads the later messages
+the way the product does and looks at the step on the to-do at the end. Written by the one who wrote the prompt and frozen before the first run, so not
+blind. After it the look's prompt stayed as it was; the review's got one sentence, for the fault below.
+
+| | Box right at the end | A wrong time | Says rightly whether it was only suggested |
+|---|---|---|---|
+| Included AI's one look (GPT-6.1 Terra), each message read on its own | 32 of 32 | 0 | 32 |
+| The same, all later messages at once | 32 of 32 | 0 | 32 |
+| The batched review (GPT-6.2 Sol) | 32 of 32 | 0 | 32 |
+| Which chats Included AI's small model (GPT-6 Luna, no effort) names for that look | 22 of the 23 with news | | |
+
+- **The first run with Sol showed a fault that was there before:** asked "6:30 ok?", it hung its "Reply to ..." on the calendar to-do, whose step went with it. Now such a
+  reply is a to-do of its own (`plan_later.apart`).
+- **Nothing is asked when there is no open offer:** the prompts are then the same, letter for letter, so the sets above keep their results. The two sets that read a chat
+  again after an offer were run again: `two-plans` 27 of 27 open, 0 of 11 gone ones still open; 13 of 13 and 0 of 17.
+- With an offer the review's prompt is about 2,000 characters longer. All of it: $0.63.

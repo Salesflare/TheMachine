@@ -219,8 +219,8 @@ test('a chat the person opened meanwhile is not opened again', async () => {
   assert.deepEqual([opened.at(-1)[0].slice(-36), (await state()).read], [ids[1], 1]);
 });
 
-test('the first refusal, check, message or other page ends it until the person turns it on again', async () => {
-  for (const why of ['refused', 'check', 'notice', 'elsewhere', 'silent']) {
+test('the first refusal, check or other page ends it until the person turns it on again', async () => {
+  for (const why of ['refused', 'check', 'elsewhere', 'silent']) {
     const {send, next, tab, tabs, opened, state, stored, status} = await reading();
     await next();
     await send({op: 'here'}, tab());
@@ -232,6 +232,42 @@ test('the first refusal, check, message or other page ends it until the person t
     await send({op: 'older', service: 'chatgpt', on: true}, settings);
     assert.deepEqual([(await state()).on, (await state()).why, opened.length, stored.badge], [true, '', 3, '']);
   }
+});
+
+test('a message over the page: another chat first, and the third in a row ends it', async () => {
+  const {send, next, tab, tabs, opened, stored} = await reading();
+  const state = async () => stored.older.chatgpt;
+  const first = (await state()).queue[0];
+  await next();
+  await send({op: 'halt', why: 'notice'}, tab());
+  assert.deepEqual([(await state()).on, (await state()).notices, (await state()).queue.at(-1), tabs.size], [true, 1, first, 0]);
+  assert.deepEqual((await state()).read, {}, 'it is tried again');
+  await next();
+  await send({op: 'read', notice: true}, tab());  // the page had the chat all the same
+  assert.deepEqual([(await state()).on, (await state()).notices, Object.keys((await state()).read).length], [true, 2, 1]);
+  await next();
+  await send({op: 'halt', why: 'notice'}, tab());
+  assert.deepEqual([(await state()).on, (await state()).why, tabs.size, opened.length], [false, 'notice', 0, 4]);
+  const other = await reading();
+  await other.next();
+  await other.send({op: 'halt', why: 'notice'}, other.tab());
+  await other.next();
+  await other.send({op: 'read', notice: false}, other.tab());
+  assert.equal(other.stored.older.chatgpt.notices, 0, 'not in a row');
+});
+
+test('a chat of which the page had only the newest messages says so, and keeps what already waited', async () => {
+  const {send, stored, status, clock} = await reading();
+  const row = n => [new Date(clock.now - 86400000 + n * 1000).toISOString(), n % 2 ? 'ai' : 'owner', 'Message ' + n];
+  const part = (from, to, partial) => ({op: 'chat', chat: {id: ID, title: 'Shed', messages: Array.from({length: to - from}, (_, n) => row(from + n)), ...(partial && {partial})}});
+  const waits = () => stored.waiting['chatgpt:' + ID];
+  await send(part(4, 8, true), page);
+  assert.ok(waits().next > clock.now + 60000, 'more of it may come');
+  await send(part(2, 8, true), page);
+  assert.deepEqual([waits().chat.partial, waits().chat.messages.length], [true, 6]);
+  await send(part(6, 10, true), page);  // the page asked again
+  assert.deepEqual([waits().chat.partial, waits().chat.messages.map(m => m[2])], [true, [2, 3, 4, 5, 6, 7, 8, 9].map(n => 'Message ' + n)]);
+  assert.equal((await status()).chatgpt.older.partly, 1);
 });
 
 test('a page the extension can not read, or a sign-in on another address, ends it too', async () => {

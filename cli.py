@@ -771,9 +771,18 @@ def cmd_doctor(config, args):
 
 def cmd_telegram(config, args):
     from machine.delivery import openclaw_telegram, telegram_bot
+    if args.state in ('hand-over', 'take-back'):
+        over = args.state == 'hand-over'
+        if (sys.stdout if over else sys.stdin).isatty():  # a token is never shown
+            raise CliError('this one goes through a pipe: ' + ('assistant telegram hand-over | …' if over else '… | assistant telegram take-back'))
+        try:
+            return print(json.dumps(telegram_bot.hand_over(config))) if over else print(
+                f'@{telegram_bot.take_back(config, sys.stdin.read(4000))} is this Machine’s own again, after: assistant service restart')
+        except (ValueError, OSError, KeyError, telegram_bot.Refused) as error:
+            raise CliError(str(error)) from None
     if args.state == 'status':
         owner = str(config.get('telegram_owner') or '')
-        own = telegram_bot.own(config).get('name')
+        own = telegram_bot.own(config).get('name')  # or The Machine's, for everybody
         on = {'telegram': bool(owner), 'owner': owner or None, 'account': config.get('telegram_account') or ('default' if owner else None), 'own_bot': own}
         return out_json(on) if args.json else print(f"Telegram on: to-dos go to {owner} through {'@' + own if own else 'the ' + on['account'] + ' bot'}." if owner else
                                                     'Telegram off: to-dos reach you through the dashboard app (add it to your home screen, turn on notifications).')
@@ -1763,7 +1772,7 @@ def parser():
     c.add_argument('--account', help='account id, to redo one of several or add another')
     add('doctor', 'Check the whole setup; every problem comes with its fix', cmd_doctor)
     c = add('telegram', 'Telegram is optional: turn to-do delivery there off or back on (the dashboard app works either way)', cmd_telegram)
-    c.add_argument('state', choices=('status', 'on', 'off'))
+    c.add_argument('state', choices=('status', 'on', 'off', 'hand-over', 'take-back'), help='hand-over and take-back: only for whoever runs The Machine’s own bot')
     c.add_argument('owner', nargs='?', help='with on: your Telegram user ID')
     c.add_argument('--remove-bot', action='store_true', help='with off: also delete the Telegram bot and its token from OpenClaw')
     c = add('ai', 'The AI your Machine works with: your ChatGPT or Claude plan, or an API key (asked for, or on stdin)', cmd_ai)

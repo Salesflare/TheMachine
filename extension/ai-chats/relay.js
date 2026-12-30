@@ -7,7 +7,7 @@
   if (!service) return;
   const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
   const WAIT = 20;  // half seconds: the address may change just after the page asked
-  const send = message => { try { chrome.runtime.sendMessage(message).catch(() => {}); } catch (e) { /* the extension was reloaded */ } };
+  const send = message => { try { return chrome.runtime.sendMessage(message).catch(() => {}); } catch (e) { /* the extension was reloaded */ } };
   const opened = id => location.pathname.toLowerCase().includes(id) && !/[?&]temporary-chat=true/.test(location.search);
 
   // page.js reads nothing without a yes from here. No yes once the switch is off (background.js says so to every open tab),
@@ -31,6 +31,29 @@
   if ([401, 403, 429].includes(performance.getEntriesByType('navigation')[0]?.responseStatus)) send({op: 'stop', why: 'refused'});
   else if (/^\/(?:login|auth)(?:\/|$)/.test(location.pathname)) send({op: 'stop', why: 'signin'});
 
+  // Claude's stream, held against what the page shows: how many messages, in which place and by whom. It can take a moment to show them
+  const shown = () => [...document.querySelectorAll('[role="feed"] [role="article"][data-of]')].map(row => [row.dataset.of,
+    ['human', 'assistant'].includes(row.dataset.perfRow) ? row.dataset.perfRow : '', Number(row.getAttribute('aria-posinset')), Number(row.getAttribute('aria-setsize'))]);
+  async function streamed(found) {
+    const got = await AiChatSites.stream(found.id, Uint8Array.from(atob(found.frame), c => c.charCodeAt(0)));
+    if (got.refused === 'refused' || got.refused === 'signin') return send({op: 'stop', why: got.refused});
+    if (got.changed) return send({op: 'stop', why: 'changed'});
+    if (got.skip || got.refused === 'missing') done[found.id] = true;
+    if (!got.chat) return;
+    let fit = null;
+    for (let n = 0; n < WAIT && !fit; n++) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      if (!opened(found.id)) break;  // the person went on
+      fit = AiChatSites.fits(got, shown());
+    }
+    if (fit === false && opened(found.id)) return send({op: 'stop', why: 'changed'});
+    await send({op: 'chat', chat: got.chat, who: found.who});
+    done[found.id] = true;
+  }
+
+  // The parts of each conversation this page got so far
+  // older-page.js, in the same world, sees there whether more of it stands above, and which ones were read and passed on
+  const parts = self.aiChatParts = {}, done = self.aiChatDone = {};
   document.addEventListener('the-machine-chat', async event => {
     let found;
     try { found = JSON.parse(event.detail); } catch (e) { return; }
@@ -42,8 +65,21 @@
       await new Promise(resolve => setTimeout(resolve, 500));
     }
     if (found.what !== 'chat') return;
-    const got = AiChatSites.read(service, found.id, String(found.text || ''));
+    if (found.frame) return streamed(found);
+    let whole;
+    try {
+      whole = AiChatSites.join(parts[found.id], JSON.parse(found.text), found.before);
+    } catch (e) {
+      whole = {};  // not as expected: read says so
+    }
+    if (!whole) return;
+    parts[found.id] = whole;
+    const got = AiChatSites.read(service, found.id, whole);
+    if (got.skip) delete parts[found.id];  // nothing more of it is needed
     if (got.changed) send({op: 'stop', why: 'changed'});
-    else if (got.chat) send({op: 'chat', chat: got.chat, who: found.who});
+    else {
+      if (got.chat) await send({op: 'chat', chat: got.chat, who: found.who});
+      done[found.id] = true;
+    }
   });
 })();
