@@ -1906,8 +1906,7 @@ class DecisionsStore:
         own title, as the dashboard's Rename would, and stays over later generated ones. The result always says which
         title the to-do shows now (title_note when the given one didn't apply), so the reply never claims a rename that
         didn't happen. held_seq: a held save being released (handled_check.held_release): saved only while it is still
-        the run's newest hold, checked in the save's own transaction, else HoldSuperseded. done_when, done_when_met: the
-        result a confirmed step's run saves with it, and whether that step was itself this result (outcomes.result_reached)."""
+        the run's newest hold, checked in the save's own transaction, else HoldSuperseded."""
         if not body.strip():
             raise OwnerError('A concrete local preparation is required')
         if rename and title is None:
@@ -1968,11 +1967,8 @@ class DecisionsStore:
                 if state not in ('completed','not_performed','uncertain'):raise ValueError('finish_state is completed, not_performed or uncertain')
                 payload=json.loads(chosen['payload']);payload['finish_result']={'state':state,'body':body,'at':now(),**({'outcome':outcome} if outcome else {}),  # closing clears the to-do's own: kept here,
                                          **({'asked':was_asked} if was_asked else {})}  # with what its messages asked, as the run read them
-                if state=='completed' and done_when is not None:outcomes.set_done_when(db,suggestion_id,done_when,'run')  # before it settles: a result it names here is waited for
-                line=db.execute('SELECT done_when FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()[0]
-                if finish_state=='completed' and done_when_met and line:payload[outcomes.MET]=line
                 db.execute('UPDATE action_jobs SET status=?,payload=?,updated_at=? WHERE id=?',
-                           ({'completed':'done','not_performed':'needs_input','uncertain':'finish_uncertain'}[state],encoded(payload),now(),chosen['id']))
+                           ({'completed':'done','not_performed':'needs_input','uncertain':'finish_uncertain'}[state],encoded({**payload,**outcomes.finished(db,suggestion_id,finish_state,done_when,done_when_met)}),now(),chosen['id']))
                 if state=='completed':action_effects.executed(db,chosen['id'])  # its effect key (its ref), for a later note
             db.execute("UPDATE action_jobs SET status='done',updated_at=? WHERE suggestion_id=? AND status IN ('local_preparation','paused') AND json_extract(payload,'$.kind')='prepare'",(now(),suggestion_id))
             proposals.keep(db, suggestion_id)  # as it read before this run's result replaces it

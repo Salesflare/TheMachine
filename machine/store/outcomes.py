@@ -116,6 +116,17 @@ def reaches(steps, line):
     return [bound(s) for s in steps] if isinstance(steps, list) else bound(steps)
 
 
+def finished(db, suggestion_id, state, line, met):
+    """What a confirmed step that went through keeps: MET when its run says it was itself this to-do's result, only with
+    finish_state:completed. A result named in the same save (line) counts already here, so the to-do waits for it."""
+    if state != 'completed':
+        return {}
+    if line is not None:
+        set_done_when(db, suggestion_id, line, 'run')
+    line = db.execute('SELECT done_when FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0]
+    return {MET: line} if met and line else {}
+
+
 def result_reached(db, row):
     """Whether a step of this to-do that went through was itself the result it is for (the call is canceled, the event is in):
     the run that did or wrote it said so (MET), on the done when it still has. Not once the owner took the to-do back since."""
