@@ -118,7 +118,7 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
         from machine.store.promises import keep_owed
         keep_owed(db, {**dict(row), 'body': body}, sents, job_id, now())
         return True
-    if 'done_when' in row.keys() and row['done_when']:
+    if 'done_when' in row.keys() and row['done_when'] and not outcomes.result_reached(db, row):
         # The owner's part went out, the result it is for hasn't come yet (outcomes.py): it waits for that, not done
         outcomes.wait_for_result(db, row, str(sent.get('to_name') or ''), now())
         return True
@@ -1901,12 +1901,13 @@ class DecisionsStore:
         if len(body) > 1000:
             raise OwnerError('Keep the preparation short: at most 1000 characters. Put longer drafts in a local document, not a wall of Telegram text.')
 
-    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, was_asked=None, title=None, send_now=False, rename=False, held_seq=None, explanation=None, guard=None):
+    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, was_asked=None, title=None, send_now=False, rename=False, held_seq=None, explanation=None, guard=None, done_when=None, done_when_met=False):
         """rename: the owner's own message in this turn asked for `title` (card_actions checks that): it becomes their
         own title, as the dashboard's Rename would, and stays over later generated ones. The result always says which
         title the to-do shows now (title_note when the given one didn't apply), so the reply never claims a rename that
         didn't happen. held_seq: a held save being released (handled_check.held_release): saved only while it is still
-        the run's newest hold, checked in the save's own transaction, else HoldSuperseded."""
+        the run's newest hold, checked in the save's own transaction, else HoldSuperseded. done_when, done_when_met: the
+        result a confirmed step's run saves with it, and whether that step was itself this result (outcomes.result_reached)."""
         if not body.strip():
             raise OwnerError('A concrete local preparation is required')
         if rename and title is None:
@@ -1967,6 +1968,9 @@ class DecisionsStore:
                 if state not in ('completed','not_performed','uncertain'):raise ValueError('finish_state is completed, not_performed or uncertain')
                 payload=json.loads(chosen['payload']);payload['finish_result']={'state':state,'body':body,'at':now(),**({'outcome':outcome} if outcome else {}),  # closing clears the to-do's own: kept here,
                                          **({'asked':was_asked} if was_asked else {})}  # with what its messages asked, as the run read them
+                if state=='completed' and done_when is not None:outcomes.set_done_when(db,suggestion_id,done_when,'run')  # before it settles: a result it names here is waited for
+                line=db.execute('SELECT done_when FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()[0]
+                if finish_state=='completed' and done_when_met and line:payload[outcomes.MET]=line
                 db.execute('UPDATE action_jobs SET status=?,payload=?,updated_at=? WHERE id=?',
                            ({'completed':'done','not_performed':'needs_input','uncertain':'finish_uncertain'}[state],encoded(payload),now(),chosen['id']))
                 if state=='completed':action_effects.executed(db,chosen['id'])  # its effect key (its ref), for a later note

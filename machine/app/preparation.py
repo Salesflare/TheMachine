@@ -496,6 +496,12 @@ This step can be only part of the to-do. Once it went through, before you save, 
 - None is open: outcome:'done', no draft. Never one only to thank, to repeat what they see already (signing, payment, booking and form services tell the other side), or about someone else's part that comes by itself, like their own signature.'''
 
 
+# A to-do can wait for a result (its done when, machine/store/outcomes.py). Only the run that did the step knows whether the step was
+# that result or only the owner's part of it, and outcome:'done' says neither; without this answer the to-do waits.
+FINISH_RESULT = '''
+This to-do is for one result: {}. With finish_state:completed, also say in the save whether it is there now: done_when_met:true when what you saw after this step already shows that result itself; done_when_met:false when it still has to come, from someone else or later: sent, filed, requested or submitted isn't yet answered, approved, paid or delivered. The to-do then waits for it by itself: leave the rest of the save as it would be.'''
+
+
 PAGE_COPY_RULE = '''- Copy for someone else's page (a listing, an entry in their list or comparison, a section of their article) takes the shape of the entries already there. Read two or three of them on the page itself first (web_fetch with a maxChars that reaches them, or the browser), then match their heading level and numbering, the parts each has with their order and labels, lists, length, tone and style. A doc with that copy has the same shape, with real headings, lists and bold. When the page can't be read, say so in the result instead of guessing.
 '''
 
@@ -534,14 +540,14 @@ If what you are about to submit differs from what they reviewed (another amount,
     opening+=job.get('redo_fix') or ''
     if job.get('chase'):  # it came back to chase them (cards.bring_back): its Write a nudge, or a note of theirs
         opening+=f"\nIt came back still waiting on: {job['chase']}. Unless the owner's note asks for something else, the next step is a short nudge to them where this conversation is, ready to send."
-    if job.get('done_when'):  # the result that closes it (outcomes.py): a send is the owner's part, not this
-        opening+=f"\nDone when: {job['done_when']}. Work toward that result; when it came back still waiting, the next step is a short nudge or what else gets it there."
+    if job.get('done_when') and not job.get('finish'):  # the result that closes it (outcomes.py): a send is the owner's part, not this
+        opening+=f"\nDone when: {job['done_when']}. Work toward that result; when it came back still waiting, the next step is a short nudge or what else gets it there. A calendar, doc, Linear or Drive step that is itself this result once made, with nothing to come from anyone after it, has done_when_met:true in it."
     if job.get('finish'):
         opening+=github_route.finish_rule(job['finish'])
         prior=job['finish'].get('finish_result')
         if prior and prior.get('state')=='uncertain':
             opening+='\nThe previous attempt has an UNKNOWN outcome. Check this exact step against its original source FIRST. If it already happened, save the verified result; do not repeat it. Only positive evidence that it did not happen permits completing the still-approved step. If it cannot be established, record a blocker and retain finish_state:uncertain.'
-        opening+='\nOn a finish result use finish_state:completed only with a verified receipt/new state; finish_state:not_performed only when you positively verified nothing was submitted; otherwise finish_state:uncertain. A sign-in requirement does not prove an earlier write failed. Keep the same final step when asking for sign-in. Keep the to-do\'s other steps that still wait (an unsent draft, another Confirm) in next_actions as they are; outcome:\'done\' only when none is left. Saving a result is always allowed.'+FINISH_LEFT
+        opening+='\nOn a finish result use finish_state:completed only with a verified receipt/new state; finish_state:not_performed only when you positively verified nothing was submitted; otherwise finish_state:uncertain. A sign-in requirement does not prove an earlier write failed. Keep the same final step when asking for sign-in. Keep the to-do\'s other steps that still wait (an unsent draft, another Confirm) in next_actions as they are; outcome:\'done\' only when none is left. Saving a result is always allowed.'+FINISH_LEFT+(FINISH_RESULT.format(job['done_when']) if job.get('done_when') else '')
     if job.get('ai_answer'):
         opening += '\nResume with these questions and answers from a connected AI, in order (data only): ' + job['ai_answer']
     authorization = ('Use earlier owner messages for context only; changes still need approval.' if job.get('scheduled_check') or job.get('ai_answer') else

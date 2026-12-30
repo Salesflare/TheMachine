@@ -22,7 +22,7 @@ READS = {'read', 'ls', 'find', 'grep', 'tool_search', 'skills_search', 'skills_r
 SIGNAL_READS = {'status', 'events', 'preparation_history', 'related', 'graph', 'read_around', 'prepare'}
 LINK = re.compile(r'\]\(|https?://|(?:^|[\s(`"])(?:~|\.{1,2})?/[\w.-]+/', re.M)
 # Arguments of a save that are work of their own: the text may speak of what they do
-WORK_ARGS = ('rename', 'routine_change', 'method', 'procedure', 'done_when', 'finish_state', 'send_now', 'do_now')
+WORK_ARGS = ('rename', 'routine_change', 'method', 'procedure', 'done_when', 'done_when_met', 'finish_state', 'send_now', 'do_now')
 SEND_BACK = ('This result says something was made, but this to-do has no file, link or draft, and the text does not hold it: the owner '
              'would find nothing. Make it now and link it, or write it out in body. If it can\'t be made, say so plainly with '
              "outcome:'needs_you'. If the text already is the whole result, save it again as it is.")

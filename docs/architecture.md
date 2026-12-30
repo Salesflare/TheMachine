@@ -574,7 +574,9 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
   its start (`prep_reads.inline_block`) and says in its save what they asked and what is still open (`asked`,
   `preparation.FINISH_LEFT`), with no further model call. Something open is saved as the next step, such as the reply that it
   is done. `outcomes.left_open` keeps the to-do then: a step that waits, or an outcome that leaves something. Else it closes
-  (`settle_sent`). The step's `finish_result` keeps the outcome and `asked`, which closing would clear. Measured in
+  (`settle_sent`). On a to-do with a done when the run also says whether the step was that result itself (`done_when_met`,
+  `preparation.FINISH_RESULT`): yes closes it, no or no answer waits for it (`outcomes.result_reached`). A calendar, doc,
+  Linear or Drive change says the same in the step the owner confirms. The step's `finish_result` keeps the outcome and `asked`, which closing would clear. Measured in
   `evals/finish-left`.
 - **Where you see them:** the To-dos page has a **Promises** list (You promised, Promised to you) with Done and Drop
   for open ones. Every promise link (that list, the Calendar, Open between you on a person, organization or project

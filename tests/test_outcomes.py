@@ -123,6 +123,8 @@ class Outcomes(unittest.TestCase):
         def chat():
             with self.store.connect() as db:
                 return json.dumps(self.app().card_chat_service(db, self.sid), ensure_ascii=False)
+        with self.store.connect() as db:  # it waits on a person: its line says for what
+            db.execute('UPDATE suggestions SET outcome=?', (json.dumps({**json.loads(self.suggestion()['outcome']), 'waiting_on': 'Sam'}),))
         self.assertIn('Waiting for the result', chat())
         with self.store.connect() as db:
             db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (self.sid,))
@@ -135,11 +137,11 @@ class Outcomes(unittest.TestCase):
         self.assertEqual((row['status'], outcome['state'], outcome['waiting_on']), ('prepared', 'waiting', RESULT))  # no name on a plain send: it waits on the result itself
         self.assertTrue(outcome['until'])
         self.assertTrue(outcomes.waits_for_result(row))
-        # Its chat says so. The sentence itself is over the message box, from the same outcome: not in the chat a second
-        # time, unless what is said there is only who it waits on.
+        # "Waiting on: …" over the message box says so, from the same outcome: no line in the chat right above it, unless
+        # what is said there is only who it waits on.
         with self.store.connect() as db:
             lines = lambda: [i['text'] for i in self.app().card_chat_service(db, self.sid)[0] if 'Waiting for' in str(i.get('text'))]
-            self.assertEqual(lines(), ['Waiting for the result'])
+            self.assertEqual(lines(), [])
             db.execute('UPDATE suggestions SET outcome=? WHERE id=?', (json.dumps({**outcome, 'waiting_on': 'Sam'}), self.sid))
             self.assertEqual(lines(), ['Waiting for the result: ' + RESULT])
             db.execute('UPDATE suggestions SET outcome=? WHERE id=?', (row['outcome'], self.sid))

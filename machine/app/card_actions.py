@@ -351,7 +351,7 @@ class CardActionsApp:
 
     def save_prepared(self, name, args, unsaved, held=False):
         with self.store.connect() as db:
-            row=db.execute('SELECT account_ids,event_ids,body FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()
+            row=db.execute('SELECT account_ids,event_ids,body,done_when FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()
         if not row:raise ValueError('Unknown suggestion')
         shop_action = None
         # A run that searched Shop saves only what its search picked (shop_todos.shortlist): never a finish, a
@@ -377,6 +377,10 @@ class CardActionsApp:
             except (sqlite3.Error,ValueError) as error:  # never a reason to fail the save
                 said='';LOG.warning('new bank account line error=%s',type(error).__name__)
             if said:args={**args,'body':new_account.on_top(args['body'],said,5000),**{k:new_account.on_steps(args[k],said) for k in ('next_action','next_actions') if args.get(k)}}
+        done_when=outcomes.clean(args['done_when']) if args.get('done_when') is not None else None  # checked before anything is saved
+        if args.get(outcomes.MET) not in (None,True,False):raise ValueError(outcomes.MET+' is true or false')
+        for key in ('next_action','next_actions'):  # a change that is itself the result this to-do is for (outcomes.result_reached)
+            if args.get(key):args={**args,key:outcomes.reaches(args[key],row['done_when'] if done_when is None else done_when)}
         args,action,spots=self.draft_checked(row,args)
         action = shop_action or action
         for item in next_actions.actions(action):
@@ -554,7 +558,6 @@ class CardActionsApp:
             with self.store.connect() as db:routine_change=routine_changes.check(db,args['suggestion_id'],args.get('job_id'),args['routine_change'])
         claim=(turn['feedback'] if turn else None,(outcome or {}).get('state')=='snoozed')  # "I'll check this every week" only when that is saved
         claimed=self.routine_claim_now(args) and self.routine_claim_fix(args,*claim)  # (machine/app/routine_chat.py)
-        done_when=outcomes.clean(args['done_when']) if args.get('done_when') is not None else None  # checked before anything is saved
         done_check=done_checks.clean(args.get('done_check')) if done_when else None  # the page that will show it (done_checks.py)
         checking=False
         if not turn and args.get('send_now') is not True and args.get('do_now') is not True and (outcome or {}).get('state')!='already_done':
@@ -572,7 +575,7 @@ class CardActionsApp:
         if (outcome or {}).get('state') == 'needs_you' and not (outcome.get('needs_first') or outcome.get('owner_step')
                 or args.get('send_now') or args.get('do_now') or args.get('finish_state')):
             action = next_actions.with_response_options(action, args.get('response_options'))
-        saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),was_asked=asked,title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None,explanation=args.get('explanation'),
+        saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),was_asked=asked,title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None,done_when=done_when,done_when_met=args.get(outcomes.MET) is True,explanation=args.get('explanation'),
                                  guard=(lambda db:self.lookup_guard(db,args['suggestion_id'],args['_side'])) if args.get('_side') else None)
         if (turn or not early) and not claimed and not saved.get('replayed'):self.routine_claim_later(args,*claim)  # shown now, checked on the side
         if checking and saved.get('status')=='prepared':
