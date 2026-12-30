@@ -14,6 +14,8 @@ const {chromium}=await import('./browser.mjs');
 const ROOT=new URL('..',import.meta.url),dashboard=await dashboardPage(),SHOTS=process.env.SHOTS;
 const ASSET={'/brand/serif.woff2':['font/woff2','brand/fonts/source-serif-4-latin.woff2'],'/brand/sans.woff2':['font/woff2','brand/fonts/inter-latin.woff2'],'/brand/wave.webp':['image/webp','brand/wave.webp'],'/brand/avatar.png':['image/png','brand/app-icon-192.png']};
 let on=true,data=household(),fails=false;const posts=[],uploads=[],errors=[];
+// The nth request of this kind, once it is here: the page shows a change before it asks
+const sent=async(op,n=1)=>{for(const end=Date.now()+15000;;await new Promise(r=>setTimeout(r,20))){const all=posts.filter(p=>p.op===op);if(all.length>=n)return all[n-1];assert.ok(Date.now()<end,`no ${op} was sent`)}};
 const status=()=>({...base(),admin_page:on||undefined,inbox:true,locale:{locale:'en',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{},saveable:true}});
 let off=null;  // what was taken off stays off through a refresh, until Undo or other data
 const left=()=>{if(off?.of!==data)return data;const d=structuredClone(data);for(const k of off.kind==='all'?['way','back','all']:[off.kind]){const n=d[k].rows.length;d[k].rows=d[k].rows.filter(r=>r.id!==off.id);if(d[k].n)d[k].n-=n-d[k].rows.length}return d};
@@ -122,9 +124,9 @@ try{
   // off one section only, with Undo; it goes at once
   await tab('back');posts.length=0;if(phone){await press(coat.locator('.pu-t'));await press(coat.locator('.pu-in [data-pu-off]'))}else{await coat.hover();await x.click()}
   await tab('back');assert.equal(await line('back','Wool coat').count(),0);await tab('all');assert.equal(await line('all','Wool coat').count(),1);await page.locator('#toast',{hasText:'Wool coat taken off'}).waitFor();assert.match(await page.locator('#toast').innerText(),/^Wool coat taken off\s+Undo$/);await shot('taken-off');
-  const off=posts.find(p=>p.op==='off');assert.equal(off.kind,'back');await press(page.locator('#toast button'));await tab('back');await line('back','Wool coat').waitFor();assert.deepEqual(posts.find(p=>p.op==='undo'),{op:'undo',undo:7});
+  assert.equal((await sent('off')).kind,'back');await press(page.locator('#toast button'));await tab('back');await line('back','Wool coat').waitFor();assert.deepEqual(await sent('undo'),{op:'undo',undo:7});
   // under All purchases: the purchase, everywhere
-  await tab('all');await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').locator('.pu-in [data-pu-off]'));assert.equal(await page.locator('[data-pu]',{hasText:'Wool coat'}).count(),0);assert.equal(posts.filter(p=>p.op==='off').at(-1).kind,'all');
+  await tab('all');await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').locator('.pu-in [data-pu-off]'));assert.equal(await page.locator('[data-pu]',{hasText:'Wool coat'}).count(),0);assert.equal((await sent('off',2)).kind,'all');
   await press(page.locator('#toast button'));await tab('all');await line('all','Wool coat').waitFor();
   // the manual: looked up only on a press, then a link to the maker's own site, or that there is none
   await tab('all');await press(line('all','Phone').locator('.pu-t'));const tel=line('all','Phone').locator('.pu-in');await tel.getByText('Find the manual').waitFor();assert.ok(!posts.some(p=>p.op==='manual'));
@@ -140,11 +142,11 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await press(form.locator('.primary'));await page.locator('#toast',{hasText:'Saved'}).waitFor();
   assert.equal(uploads.at(-1)[0],'chat-file');assert.deepEqual(posts.find(p=>p.op==='details'),{op:'details',id:last.id,warranty:'2029-06-09',serial:'SN 1',n:1,draft:uploads.at(-1)[1].draft,file:'cf_0123456789abcdef0123'});assert.match(uploads.at(-1)[1].draft,/^[0-9a-f]{16}$/);
   await press(mine.getByRole('button',{name:'Remove: Warranty card.pdf'}));await page.locator('#toast',{hasText:'Removed'}).waitFor();
-  await press(mine.getByText('Separate an email'));await press(mine.getByText('Separate',{exact:true}).first());assert.equal((await page.waitForFunction(()=>true),posts.filter(p=>p.op==='apart').length),1);await quiet(page);
+  await press(mine.getByText('Separate an email'));await press(mine.getByText('Separate',{exact:true}).first());await sent('apart',1);await quiet(page);
   // a parcel no purchase is known of goes with one; one that arrived says so
   data=household();data.way.rows.unshift({id:'b:stray',bought_on:'2026-12-26',items:[],parcels:[{carrier:'DPD',number:'05225678901299',state:'shipped',at:'2026-12-27T08:00:00+00:00',event:4001,expected:'2026-12-29'}],papers:[{event:4001,role:'parcel',at:'2026-12-27'}],only_parcel:true,loose:true});data.way.n=5;await open();await tab('way');
   const stray=page.locator('[data-pu="way:b:stray"]');await press(stray.locator('.pu-t'));assert.equal(await stray.getByText('Add warranty').count(),0);await press(stray.getByText('Add to a purchase'));await stray.locator('.pu-pick').first().waitFor();await toView(stray);await shot('put-with');
-  await press(stray.locator('.pu-pick').first());await page.locator('#toast',{hasText:'Added to the purchase'}).waitFor();assert.deepEqual(posts.find(p=>p.op==='join'),{op:'join',id:'b:stray',with:data.all.rows[0].id});
+  await press(stray.locator('.pu-pick').first());await page.locator('#toast',{hasText:'Added to the purchase'}).waitFor();assert.deepEqual(await sent('join'),{op:'join',id:'b:stray',with:data.all.rows[0].id});
   // one tap on the line says it came, gone at once, with Undo; and one press for all that should have come
   await tab('way');const came=line('way','Coffee grinder').getByRole('button',{name:'It arrived: Coffee grinder'});assert.ok(await came.isVisible());assert.ok(await came.evaluate(b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y-6);return e===b}),'a finger’s size');
   await press(came);await page.locator('#toast',{hasText:'Coffee grinder arrived'}).waitFor();assert.deepEqual(posts.findLast(p=>p.op==='arrived').ids,[data.all.rows.find(r=>r.items[0].name==='Coffee grinder').id]);await press(page.locator('#toast button'));await quiet(page);assert.equal(posts.findLast(p=>p.op==='undo').undo,7);
@@ -203,7 +205,7 @@ try{
   fails=true;await tab('back');await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await quiet(page);fails=false;await open();
   // what isn't sure is settled in the opened line
   await tab('all');await press(line('all','Bluetooth').locator('.pu-t'));await line('all','Bluetooth').locator('input[type=date]').fill('2027-01-05');await page.evaluate(()=>puDraw());assert.equal(await line('all','Bluetooth').locator('input[type=date]').inputValue(),'2027-01-05','what is typed stays through a redraw');await toView(line('all','Bluetooth'));await shot('not-sure');await Promise.all([page.waitForResponse(r=>r.request().postData()?.includes('"until"')),press(line('all','Bluetooth').getByText('Save'))]);await quiet(page);
-  assert.equal(posts.find(p=>p.op==='until').day,'2027-01-05');
+  assert.equal((await sent('until')).day,'2027-01-05');
   await tab('all');await press(line('all','Garden').locator('.pu-t'));await press(line('all','Garden').getByText('This is mine'));await quiet(page);assert.ok(posts.some(p=>p.op==='mine'));
   // the rest of a section, the next purchases, a search that goes on typing through a redraw
   data=household();data.back.rows=data.back.rows.slice(0,2);await open();await tab('back');assert.equal(await page.locator('[data-pu^="back:"]').count(),2);await press(page.getByText('Show all 3'));await page.waitForFunction(()=>document.querySelectorAll('[data-pu^="back:"]').length===3);await tab('all');await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();
