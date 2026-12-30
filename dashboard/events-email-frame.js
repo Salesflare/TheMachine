@@ -52,7 +52,7 @@ function ready(){if(!frame.isConnected)return;const doc=frame.contentDocument;
 // this frame, else its text (mailText), and a text body that is HTML in the frame too (mailMarkup, the lazy part
 // 'mailhtml'). A folded one's is read as it opens, and its line under the sender ([data-gist]) is its words, never tags.
 async function mailBodies(list,mails){await lazyPart('mailhtml');for(const b of list.querySelectorAll('.email-body[data-ev]')){const o=mails.find(x=>x.event_id==b.dataset.ev),d=b.closest('details');if(!o)continue;
- const say=String(o.body||'').trim(),m=mailMarkup(say),g=d?.querySelector('[data-gist]');if(g)g.textContent=(m?new DOMParser().parseFromString(m,'text/html').body.textContent:say).replace(/\s+/g,' ').trim().slice(0,140);
+ const say=(o.body||'').trim(),m=mailMarkup(say),g=d?.querySelector('[data-gist]');if(g)g.textContent=(m?new DOMParser().parseFromString(m,'text/html').body.textContent:say).replace(/\s+/g,' ').trim().slice(0,140);
  const fill=()=>emailViewFor('',o).then(v=>{o.got?.(v);v.html||m?emailFrame(b,v.html?v:{html:m},o,''):setHTML(b,mailText(say))});
  d&&!d.open?d.addEventListener('toggle',fill,{once:true}):fill()}}
 // The message viewer: one message opened by itself (ev: {ids, title, raw, local, run, todo}, openOriginal in
