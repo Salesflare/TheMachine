@@ -181,8 +181,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .card .actions:not(.result-actions)>:is(button,a.open){border-radius:var(--r-sm);font-weight:var(--fw-medium);box-shadow:none}
 .card .actions:not(.result-actions)>:is(button,a.open):not(.primary):not(.quiet){background:var(--surface-2);border:1px solid var(--border-strong)}
 .card .actions:not(.result-actions)>:is(button,a.open):not(.primary):hover{background:color-mix(in srgb,var(--surface-2),var(--text) 5%)}
-.card .more-actions>summary{border-radius:var(--r-sm);box-shadow:none;border:1px solid transparent;color:var(--muted)}
-.card .more-actions>summary:hover{color:var(--text)}
+:is(.card,.card-dots) .more-actions>summary{border-radius:var(--r-sm);box-shadow:none;border:1px solid transparent;color:var(--muted)}
+:is(.card,.card-dots) .more-actions>summary:hover{color:var(--text)}
 summary:hover{color:var(--text)}
 .push-toggle,.theme-toggle{background:var(--sunken);border-color:var(--border)}
 .push-toggle:hover,.theme-toggle:hover{border-color:var(--border-strong)}
@@ -232,7 +232,7 @@ dialog h2,.snooze-heading h2{font:var(--fw-heading) var(--fs-xl)/var(--lh-tight)
   .card .body{font-size:var(--fs-md)}
   .card .actions:not(.result-actions){display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-4)}
   .card .actions:not(.result-actions)>:is(button,a.open){flex:0 0 auto;min-height:36px;padding:7px 14px;font-size:var(--fs-sm)}
-  .card .more-actions>summary{min-height:36px;font-size:var(--fs-sm)}
+  :is(.card,.card-dots) .more-actions>summary{min-height:36px;font-size:var(--fs-sm)}
 }
 #needs-you .head-link,.notice-card .head-link,.fleet-pane button:not(.primary),.fleet-box button:not(.primary){background:var(--surface-2)}
 /* Lists inside a box: rows divided by a line, not boxes in a box. */

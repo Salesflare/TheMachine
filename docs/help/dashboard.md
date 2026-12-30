@@ -47,9 +47,13 @@ Rows show only where they make sense. On a computer without the desktop app, lik
 
 After your first day, it folds into one quiet line above **For you**, like "2 steps left · Continue". Tap it to open the to-do, and tap the arrow to fold it again.
 
-In your first two weeks, on a day with at most one new to-do, one suggestion with its reason can lead the to-do, like "Connect WhatsApp? 5 emails mention it." or "Try WhatsApp again? The code ran out." Folded, the to-do shows just that suggestion, with its button and ×. It takes the place of that step's usual row. While the first look's ending offers its own next steps, it waits.
+In your first two weeks, on a day with at most one new to-do, one suggestion with its reason can lead the to-do, like "Connect WhatsApp? 5 emails mention it." or "Try WhatsApp again? The code ran out." Folded, the to-do shows just that suggestion, with its button and ×. It takes the place of that step's usual row. While the first look's ending offers its own next steps, it waits, except the one for a quiet mailbox.
 
-It comes only from what The Machine already has: links to WhatsApp or mentions of it in mail from people, an address of yours that no connected mailbox brings in, mail from Slack or Teams meetings, and a connect that didn't finish. It says a count at most, never what a message says or who sent it. There is one at a time, at most one new one a day, and never by email or notification. Its × closes it for good.
+It comes only from what The Machine already has: links to WhatsApp or mentions of it in mail from people, an address of yours that no connected mailbox brings in, mail from Slack or Teams meetings, a connect that didn't finish, and a mailbox that gets little.
+
+It says a count at most, never what a message says or who sent it. There is one at a time, at most one new one a day, and never by email or notification. Its × closes it for good.
+
+When your only mailbox had fewer than 20 emails from people in two weeks and no to-do ever came from it, it asks whether that is your main mailbox. **Add** opens Connections, where you add another one.
 
 **Undo** or **Show 1 hidden** brings a row back. To bring back the whole to-do, use **Settings**, **General**, **Setup to-do**. **Settings**, **General**, **This device** has the same controls, and **Settings**, **Apps** always has the phone app, and on a computer the desktop app.
 

@@ -470,6 +470,44 @@ class Embeddings(unittest.TestCase):
         self.assertEqual(slowly, emb.embed(SETTINGS, texts))  # the same vectors, in the same order
         self.assertEqual(sizes[5:], [5])  # a search's own goes whole
 
+    def test_searches_with_a_server_of_their_own_never_wait_for_the_background(self):
+        both, asked, held, go = {**SETTINGS, 'search_url': 'http://127.0.0.1:10'}, [], threading.Event(), threading.Event()
+
+        def served(settings, texts, timeout):
+            asked.append((settings['url'], len(texts)))
+            if settings['url'] == SETTINGS['url']:
+                held.set()
+                go.wait(20)
+            return fake_request(settings, texts, timeout)
+
+        def work():
+            with emb.background():
+                emb.embed(both, ['one', 'two', 'three'])
+        with patch.object(emb, 'request', REAL_REQUEST), patch.object(emb, '_served', served), patch.object(emb, '_APART_FAILED', {}):
+            background = threading.Thread(target=work)
+            background.start()
+            self.assertTrue(held.wait(20))
+            found = emb.embed(both, ['a question'], timeout=5)  # while the other is busy
+            with emb.preparing():
+                self.assertEqual(emb.embed(both, ['a question'], timeout=5), found)
+            self.assertTrue(background.is_alive())
+            go.set()
+            background.join(20)
+            self.assertEqual(found, emb.embed(SETTINGS, ['a question']))  # the same vector
+        self.assertEqual(asked[:3], [(SETTINGS['url'], 3), ('http://127.0.0.1:10', 1), ('http://127.0.0.1:10', 1)])
+
+    def test_without_that_server_the_first_one_answers(self):
+        both, asked = {**SETTINGS, 'search_url': 'http://127.0.0.1:10'}, []
+
+        def served(settings, texts, timeout):
+            asked.append(settings['url'])
+            if settings['url'] != SETTINGS['url']:
+                raise emb.EmbeddingError('unreachable')
+            return fake_request(settings, texts, timeout)
+        with patch.object(emb, 'request', REAL_REQUEST), patch.object(emb, '_served', served), patch.object(emb, '_APART_FAILED', {}), self.assertLogs(level='WARNING'):
+            self.assertEqual(emb.embed(both, ['x']), emb.embed(both, ['x']))
+        self.assertEqual(asked, ['http://127.0.0.1:10', SETTINGS['url'], SETTINGS['url']])  # and it is left be for a while
+
     def test_only_an_http_server_address_is_ever_opened(self):
         opened = []
         with patch.object(emb.urllib.request, 'urlopen', side_effect=lambda *a, **k: opened.append(a)), patch.object(emb, 'request', REAL_REQUEST):

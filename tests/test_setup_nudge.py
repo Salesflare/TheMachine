@@ -27,8 +27,8 @@ class SetupNudge(unittest.TestCase):
                        'manage_url': 'https://app.example.test/setup', 'needs_you_file': str(self.notes)}
         self.n = 0
 
-    def pick(self, current=NOW, started=STARTED, dismissed=(), failed=(), config=None):
-        return setup_nudge.pick(self.store, config or self.config, started, dismissed, failed, current)
+    def pick(self, current=NOW, started=STARTED, dismissed=(), failed=(), config=None, ending=False):
+        return setup_nudge.pick(self.store, config or self.config, started, dismissed, failed, current, ending)
 
     def mail(self, sender, body='', title='Hello', n=1, days_ago=1, **metadata):
         when = (NOW - dt.timedelta(days=days_ago)).isoformat()
@@ -120,6 +120,54 @@ class SetupNudge(unittest.TestCase):
         self.assertEqual((nudge['id'], nudge['title'], nudge['href'], nudge['replaces']),
                          ('nudge-slack', 'Connect Slack? 4 emails from Slack this month.', '#connect=slack', 'connect'))
 
+    def looked(self, why='covered', back='{"ids":[]}', at=NOW):
+        """The first look and its look back ended."""
+        with self.store.connect() as db:
+            db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) VALUES('first_dig_done',?,?)", (at.isoformat(), why))
+            db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) VALUES('look_back',?,?)", (at.isoformat(), back))
+
+    def test_a_quiet_mailbox_is_its_own_signal(self):
+        self.mail('Robin <robin@example.org>', n=19)
+        self.mail('Robin <robin@example.org>', n=9, days_ago=15)
+        self.mail('News <news@shop.example>', n=40, list_unsubscribe=True)
+        self.mail('Sam <sam@example.org>', n=9, from_me=True)
+        self.assertIsNone(self.pick())  # the first look isn't done
+        self.looked(back='{"ids":[],"again":true}')
+        self.assertIsNone(self.pick())  # its look back was cut short and comes once more
+        self.looked(why='usage')
+        self.assertIsNone(self.pick())  # it stopped before it had read everything
+        self.looked()
+        hosted = self.pick()
+        self.assertEqual((hosted['id'], hosted['title'], hosted['button'], hosted['href'], hosted['replaces']),
+                         ('nudge-mailbox', 'Not your main mailbox? Add that one too.', 'Add', '#connections=add', 'account'))
+        self.assertEqual(self.pick(config={k: v for k, v in self.config.items() if k != 'manage_url'}), hosted)
+        self.assertEqual(self.pick(ending=True), hosted)  # beside the first look's ending too
+        self.assertIsNone(self.pick(dismissed=['hint-nudge-mailbox']))
+        two = [*self.config['accounts'], {'id': 'b', 'service': 'outlook', 'email': 'sam@work.example'}]
+        self.assertIsNone(self.pick(config=dict(self.config, accounts=two)))
+        self.mail('Kim <kim@example.net>')  # the twentieth from a person
+        self.assertIsNone(self.pick())
+
+    def test_a_mailbox_with_no_mail_all_week_never_ends_its_dig_and_counts_too(self):
+        def back(detail):
+            with self.store.connect() as db:
+                db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) VALUES('look_back',?,?)", (NOW.isoformat(), detail))
+        back('{"ids":[7]}')
+        self.assertIsNone(self.pick())  # the mails it chose are still being read
+        back('{"ids":[]}')
+        self.assertEqual(self.pick()['id'], 'nudge-mailbox')
+
+    def test_a_mailbox_that_ever_gave_a_to_do_is_no_quiet_one(self):
+        self.looked()
+        self.todos(1, at=NOW - dt.timedelta(days=2))
+        self.assertIsNone(self.pick())
+
+    def test_the_quiet_mailbox_comes_last_and_alone_beside_the_ending(self):
+        self.looked()
+        self.mail('Slack <feedback@slack.com>', n=4)
+        self.assertEqual(self.pick()['id'], 'nudge-slack')
+        self.assertEqual(self.pick(current=NOW + dt.timedelta(days=1), ending=True)['id'], 'nudge-mailbox')
+
     def test_its_link_opens_the_sources_own_form(self):
         import onboarding
         for hosted in (True, False):
@@ -184,6 +232,30 @@ class SetupNudge(unittest.TestCase):
             with mock.patch.object(machine_main.App, 'first_look_done', return_value=found):
                 out = app.action('status', {'full': True})
             self.assertEqual(bool(out['setup_card']['nudge']), offered, found)
+
+
+    def test_the_quiet_mailbox_shows_right_as_the_first_look_ends_without_a_to_do(self):
+        import machine.main as machine_main
+        import timeutil
+        current = timeutil.clock()
+        calendar = {'id': 'cal', 'service': 'calendar', 'email': 'sam@example.org', 'boundary': 'personal'}
+        app = object.__new__(machine_main.App)
+        app.store, app.config_path = self.store, None
+        app.config = dict(self.config, started_at=current.date().isoformat(), accounts=[dict(self.config['accounts'][0], boundary='personal'), calendar])
+        app.first_look_done = lambda: None
+        self.assertIsNone(app.action('status', {'full': True})['setup_card']['nudge'])  # and this answer is kept for 10 minutes
+        self.looked(at=current)
+        app.first_look_done = lambda: {'todos': 0, 'next': ['inbox']}
+        out = app.action('status', {'full': True})
+        self.assertEqual((out['setup_card']['nudge']['id'], out['first_look_done']), ('nudge-mailbox', {'todos': 0, 'next': []}))
+        closed = app.setup_card_action('setup_dismiss', {'step': 'hint-nudge-mailbox'}, True)['setup_card']
+        self.assertIsNone(closed['nudge'])
+        self.assertEqual(app.action('status', {'full': True})['first_look_done']['next'], [])  # not asked again there
+        # without a calendar the card is that one step: the ending keeps its own Add another inbox
+        app.setup_card_action('setup_restore', {'step': 'all'}, True)
+        app.config = dict(app.config, accounts=app.config['accounts'][:1])
+        out = app.action('status', {'full': True})
+        self.assertEqual((out['setup_card']['nudge'], out['first_look_done']['next']), (None, ['inbox']))
 
 
 if __name__ == '__main__':

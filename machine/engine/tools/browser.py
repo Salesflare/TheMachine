@@ -81,6 +81,7 @@ TOOL = {'name': NAME, 'description': (
         'colorScheme': STRING, 'timezoneId': STRING, 'locale': STRING, 'accept': {'type': 'boolean'}, 'promptText': STRING}}}
 
 FLAG = 'browser_whole_answers'
+HALVES = 'browser_half_loaded'
 MANY = 20  # changed lines from here on may be a page that was only drawn again (reworded)
 REDRAWN = ([], ['drawn again'])
 NEW_REFS = '\n(The page was drawn again. The refs you have still work for every control whose name is on the page once.)'  # browser_page.js, again()
@@ -358,6 +359,7 @@ class Browser:
             self.place = self.place or browser_start.place(self.config)
             self.started = browser_start.ready(self.place, config=self.config) or self.started
             self.chrome, self.tab = browser_chrome.Chrome(self.place.base, self.stopped, refused=lambda url: browser_start.refused(self.place, url, self.commands), free=self.free), None
+            self.chrome.halves = feature_flags.on(self.config, HALVES)
             self.saves()
             if old:  # the connection was lost: on in the same tabs, under the same names
                 old.close()

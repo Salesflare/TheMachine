@@ -15,18 +15,23 @@ import hashlib
 import json
 from decimal import Decimal
 
-from machine.admin import alike, by_hand, late_files, papers, payers, rates, rows
-from machine.admin.checks import SHARED, plain
+import i18n
+import timeutil
+from machine.admin import alike, by_hand, late_files, papers, payers, payments, rates, rows
+from machine.admin.checks import SHARED, bare, plain
 from machine.routines import subscriptions
-from machine.store import first_pass
+from machine.store import first_pass, outcomes
 
 READ = 600       # contracts read for the list at most
 SEEN_DAYS = 400  # one without a period or a next day is shown this long after its last message
+OFTEN = 6        # months of those with a message: one that writes that often runs
 LATE_DAYS = 10   # a routine's row whose next charge never came is shown this long after it
 LOOK_DAYS = 30   # what ends, renews or has to be canceled within these days needs a look
 ROSE = Decimal('1.05')  # a price that went up this much is news
 ROSE_DAYS = 45   # a price that went up counts as news this long
 CHARGES = 6      # payments an opened line shows
+EARLY = 3        # a renewal can be charged so many days before its day
+SPARE = 31       # after a cancel, one payment within so many days is the last bill, where none was expected on a known day
 SEEDED = 36      # to-dos of the routine read once, for what it found before
 
 
@@ -131,6 +136,88 @@ def live(row, today):
     return not rows.stopped(last, row['period'], today) if row.get('period') else last >= _on(today, -SEEN_DAYS)
 
 
+def idle(r, today, late=()):
+    """Whether a line has nothing to pay any more, as far as the messages say: no payment in SEEN_DAYS and no day ahead (a trial's end, a renewal, the
+    last day to cancel). A contract stays while it runs, and so does one that writes at a regular pace without its amount ("your invoice is ready"),
+    one whose file is still to be read (late), and one the owner said something of. It is under All, and back with its next payment."""
+    row = r['row']
+    if r['kind'] == 'utility' or row.get('by') == 'routine' or row.get('set') or row.get('choice') or row.get('renews') or row.get('notice') or (row.get('numbers') or {}).get('contract') \
+            or row.get('price') and row.get('period'):
+        return False
+    days = [row.get('ends'), row.get('notice_by'), (row.get('next') or {}).get('day'), (row.get('change') or {}).get('from')]
+    if any(d and d >= today for d in days) or any(payments.paid_on(c) >= _on(today, -SEEN_DAYS) for c in row.get('charges', ())):
+        return False
+    wrote = sorted({p['at'][:10] for p in row['papers'] if p['at'][:10] >= _on(today, -SEEN_DAYS)})
+    pace = len(wrote) >= rows.STEADY and rows._pace([{'on': d} for d in wrote])
+    return not (len({d[:7] for d in wrote}) >= OFTEN or pace and not rows.stopped(wrote[-1], pace, today) or any(p['event'] in late for p in row['papers']))
+
+
+def _quiet(db, r, today, late):
+    return idle(r, today, late) and not chosen(db, r)
+
+
+def idles(db, today, accounts=(), owner=''):
+    """Those lines, for the list of all purchases: as section() has them, by the day of their last message."""
+    subscriptions.ensure(db)
+    who, late = payers.Payers(db, accounts, owner), late_files.waiting(db)
+    lines = [_after_cancel(db, r) for r in _one_each(db, [r for r in known(db) if not who.own(r)])]
+    return [{**_view(r, chosen(db, r)), 'charges': [], 'payer': who.group(r), 'bought_on': r['row'].get('canceled_on') or r['row']['papers'][-1]['at'][:10]}
+            for r in lines if not _listed(db, r, today, late) and (r['row'].get('canceled_on') or live(r['row'], today))]
+
+
+# ------------------------------------------------------------------------------------------------- canceled by the owner
+
+def ended(row, day):
+    """What Already canceled on this day comes to: {'ends', 'from', 'clear', 'spare'}. ends: the day a contract or trial says, else the day the last
+    payment runs until, '' when neither is known. from: the first day a payment is one too many: the renewal's own day (a little before it, EARLY),
+    or past the last bill of a contract that ends on a day of its own (rows.FINAL_DAYS). spare: one payment within SPARE days of that is the bill for
+    the time that ran: no payment day was known, or each bill has another amount, which comes afterwards. clear: until when none is one too many."""
+    ends, due = (d if d and d >= day else '' for d in (row.get('ends'), (row.get('next') or {}).get('day')))
+    if ends and row.get('trial'):
+        first = ends
+    elif due and (not ends or due in (ends, _on(ends, 1))):
+        first = _on(due, -EARLY)
+    else:
+        first = _on(ends, rows.FINAL_DAYS + 1) if ends else ''
+    first = max(first, _on(day, 1))
+    spare = not (ends or due) or payers.varies(row)
+    return {'ends': ends or due, 'from': first, 'clear': _on(first, SPARE if spare else -1), 'spare': spare}
+
+
+def _charged_after(row, said):
+    """The last payment after it was canceled that is one too many, or None."""
+    paid = sorted(({**c, 'on': payments.paid_on(c)} for c in row.get('charges', ()) if Decimal(c['total']) > 0), key=lambda c: c['on'])
+    if row.get('charged'):  # a routine's row
+        paid.append({'on': row['charged'], 'total': row['price'], 'currency': row['currency'], 'event': row['papers'][-1]['event']})
+    paid = [c for c in paid if c['on'] >= said['from']]
+    if said['spare'] and paid and paid[0]['on'] <= said['clear']:
+        paid = paid[1:]
+    return {k: paid[-1][k] for k in ('on', 'total', 'currency', 'event')} if paid else None
+
+
+def _after_cancel(db, r):
+    """A line the owner said is canceled already: nothing to pay any more, or `after`: charged all the same."""
+    said, row = chosen(db, r), r['row']
+    if said and said['choice'] == 'canceled':
+        row['canceled_on'] = said['at'][:10]
+        if after := _charged_after(row, said):
+            row.update(after=after, charges=row.get('charges') or [after])
+        else:
+            ends = row['ends'] if row.get('canceled') and row.get('ends') else said['ends']
+            for k in ('next', 'notice_by', 'change', 'renews', 'trial', 'yearly', 'before', 'quiet', 'ends', 'worked'):
+                row.pop(k, None)
+            row.update(canceled=True, **({'ends': ends} if ends else {}))
+    return r
+
+
+def _listed(db, r, today, late):
+    """Whether a line is under Subscriptions: a canceled one until its last day, and again when it is charged after that."""
+    row = r['row']
+    if row.get('canceled_on'):
+        return bool(row.get('after') or row.get('ends', '') >= today)
+    return live(row, today) and not _quiet(db, r, today, late)
+
+
 # ------------------------------------------------------------------------------------------------- the list
 
 def _title(row):
@@ -185,17 +272,27 @@ def _when(r, today):
 def _view(r, choice):
     row = r['row']
     keep = ('plan', 'through', 'utility', 'price', 'currency', 'period', 'next', 'ends', 'trial', 'notice_by', 'canceled', 'change', 'yearly', 'numbers', 'address', 'usage',
-            'papers', 'side', 'side_by', 'worked', 'renews', 'power')
+            'papers', 'side', 'side_by', 'worked', 'renews', 'power', 'canceled_on', 'after')
+    numbers = row.get('numbers') or {}
+    if len({bare(n) for n in numbers.values()}) == 1:
+        row = {**row, 'numbers': dict([*numbers.items()][:1])}
     return {'id': r['id'], 'kind': r['kind'], 'name': _title(row), 'supplier': papers.shown_name(row.get('supplier')), **{k: row[k] for k in keep if row.get(k)}, 'charges': [{**c, 'on': c['paid_on']} if c.get('moved') else c for c in row.get('charges', [])[-CHARGES:]],
             **({'before': before} if (before := _before(row)) else {}), **({'choice': choice['choice']} if choice else {})}
 
 
 def chosen(db, r):
-    """What the owner decided about it: {'choice', 'amount', 'currency', 'at'} or None."""
+    """What the owner decided about it: {'choice', 'amount', 'currency', 'at'} or None; canceled already, also what ended() says."""
     if said := r['row'].get('choice'):
         return said
     kept = r['key'] and db.execute('SELECT choice,amount,currency,at FROM subs_kept WHERE key=?', (r['key'],)).fetchone()
+    if kept and kept['choice'] == 'canceled':
+        day, ends, first, clear, spare = papers.state(db, _end_name(db, r['key'])).split(' ')
+        return {**dict(kept), 'at': day, 'ends': ends.strip('-'), 'from': first, 'clear': clear, 'spare': spare == '1'}
     return dict(kept) if kept else None
+
+
+def _end_name(db, key):
+    return 'subs-end:' + papers.hashed(db, 'k', key)
 
 
 def _one_each(db, lines):
@@ -286,6 +383,8 @@ def _rose(view, today):
 
 def _look(r, today):
     """Whether a line needs a look now: a trial or contract that ends or renews soon, the last day to cancel, a higher price."""
+    if r.get('after'):
+        return True
     if r.get('canceled') or (r.get('choice') == 'cancel'):
         return False
     days = [r.get('ends'), r.get('notice_by'), (r.get('next') or {}).get('day') if r.get('period') in ('halfyear', 'year') else None]
@@ -302,18 +401,18 @@ def section(db, today, limit, accounts=(), owner=''):
     who = payers.Payers(db, accounts, owner)
     every = [r for r in known(db) if not who.own(r)]
     held, paid, own, have = {}, {}, payers.home(db), rates.held(db)
+    late = late_files.waiting(db)
     for r in _one_each(db, every):
         group = who.group(r)
-        paid.setdefault(group, []).append(r)
-        if live(r['row'], today):
+        paid.setdefault(group, []).append(_after_cancel(db, r))
+        if _listed(db, r, today, late):
             held.setdefault(group, []).append(r)
     out = []
     for group, lines in held.items():
         for r in lines:
             view = _view(r, chosen(db, r))
-            view.update(_rose(view, today))
+            view.update({} if view.get('canceled') else _rose(view, today))
             out.append({**view, 'payer': group, 'every': r['row'].get('charges', ()), **({'varies': True} if payers.varies(r['row']) else {}), **({'look': True} if _look(view, today) else {})})
-    late = late_files.waiting(db)
     names, domain = {}, {r['id']: r['row'].get('domain') for lines in held.values() for r in lines}
     for r in out:
         if not r.get('price') and any(p['event'] in late for p in r['papers']):
@@ -322,7 +421,11 @@ def section(db, today, limit, accounts=(), owner=''):
     for same in names.values():
         for r in same if len(same) > 1 else ():  # two plans of one product: their names tell them apart
             r['name'] = r['name'] if not domain[r['id']] and alike.domains(r) else domain[r['id']] or (r['plan'] if plain(r['name']).casefold() in plain(r.get('plan') or '').casefold() else f"{r['name']} {r.get('plan') or ''}".strip())
-    out.sort(key=lambda r: (not r.get('look'), _when(r, today), r['name'].casefold()))
+    out.sort(key=lambda r: (not r.get('after'), not r.get('look'), _when(r, today), r['name'].casefold()))
+    for r in out:  # one day, said once
+        if r.get('ends') and r['ends'] == (r.get('next') or {}).get('day'):
+            for k in ('next',) if r.get('trial') or not r.get('renews') else ('ends', 'renews'):
+                r.pop(k, None)
     groups = []
     for area, name in [*who.all, *((g, '') for g in held if g not in who.ids)]:
         lines, firm = held.get(area, ()), next((f for f in who.firms if f['id'] == area), None)
@@ -414,7 +517,7 @@ def update(db, scanned):
         event = db.execute('SELECT occurred_at FROM events WHERE id=? AND deleted=0', (c['event'],)).fetchone()
         if event and all(p['event'] != c['event'] for p in row['papers']):
             row['papers'] = [*row['papers'], {'event': c['event'], 'role': 'receipt', 'at': event['occurred_at'][:10]}][-6:]
-        row.update(price=str(c['amount']), period=c['period'], next={'day': c['next'], 'how': 'worked out'})
+        row.update(price=str(c['amount']), period=c['period'], next={'day': c['next'], 'how': 'worked out'}, charged=c['charged'])
         _put(db, row)
 
 
@@ -493,9 +596,9 @@ def _one(db, row_id):
 
 
 def choose(db, row_id, choice, stamp):
-    """Keep, Cancel or None (undo) for a row, in a write transaction: remembered as the routine remembers it, on its open
-    to-do too, and on the contract. Returns (the refs to work out again, the way out: name, link and reply)."""
-    if choice not in (*subscriptions.CHOICES, None):
+    """Keep, Cancel, Already canceled or None (undo) for a row, in a write transaction: remembered as the routine remembers it, on
+    its open to-do too, and on the contract. Canceled already closes a to-do with nothing else to decide. Returns (the refs to work out again, the way out: name, link and reply)."""
+    if choice not in (*subscriptions.CHOICES, 'canceled', None):
         raise ValueError(choice)
     subscriptions.ensure(db)
     r = _one(db, row_id)
@@ -503,19 +606,25 @@ def choose(db, row_id, choice, stamp):
         raise ValueError(row_id)
     row, refs = r['row'], []
     amount = (row.get('change') or {}).get('price') or row.get('price')
-    for one in halves(db, row_id):
+    lines, day = halves(db, row_id), timeutil.local_day_text(stamp)
+    end = ended(max((x['row'] for x in lines), key=lambda x: len(x.get('charges', ()))), day) if choice == 'canceled' else {}
+    for one in lines:
         if one['key']:
-            subscriptions.remember(db, one['key'], choice, amount, row.get('currency'), stamp)
-            subscriptions.mark_open(db, one['key'], choice, stamp)
+            subscriptions.remember(db, one['key'], choice, amount, row.get('currency'), end.get('clear') or stamp)
+            if end:
+                papers.state(db, _end_name(db, one['key']), f"{day} {end['ends'] or '-'} {end['from']} {end['clear']} {int(end['spare'])}")
+            decided = subscriptions.mark_open(db, one['key'], choice, stamp)
+            for todo in decided if end else ():
+                outcomes.close_handled(db, todo, f"canceled:{todo['id']}:{stamp}", i18n.t('Already canceled'), stamp)
         if one['id'][:2] != 'r:':
-            refs += note(db, one['id'], choice, amount, row.get('currency'), stamp)
+            refs += note(db, one['id'], choice, amount, row.get('currency'), day if end else stamp, end)
     link, reply = _exits(db, row) if choice == 'cancel' else ('', '')
     return refs, {'name': _title(row)[:subscriptions.NAME], 'link': link, 'reply': reply}
 
 
-def note(db, row_id, choice, amount, currency, stamp):
+def note(db, row_id, choice, amount, currency, stamp, end=()):
     """The decision on the contract itself, so it stays however many contracts the merchant gets. Returns its refs."""
-    said = choice and {'choice': choice, 'amount': amount, 'currency': currency or '', 'at': stamp}
+    said = choice and {'choice': choice, 'amount': amount, 'currency': currency or '', 'at': stamp, **dict(end)}
     kept = rows.correct(db, row_id, 'set', {'choice': said}, stamp)
     return rows.refs(db, kept) if kept else []
 

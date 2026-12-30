@@ -18,7 +18,6 @@ from machine.graph import core as graph
 import i18n
 from machine import bot, busy_threads, feature_flags
 from machine.app import ai_signin, inbox, silent_stops, source_stopped, try_next
-from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
 from machine.browser import browser_link
 from machine.cards import snooze_choices, snooze_due
@@ -833,10 +832,10 @@ class StatusApp:
             LOG.warning('first look done error=%s', type(error).__name__); result['first_look_done'] = None
         try:  # the setup to-do at the top of To-dos (setup_card)
             result['setup_card'] = setup_card(self.store, self.config)
-            # its one suggestion with a reason (setup_nudge.py), which takes the place of that source's setup hint; none
-            # while the first look's ending with its own next steps is on (one suggestion at a time)
-            ending = (result['first_look_done'] or {}).get('todos', FIRST_LOOK_FEW + 1) <= FIRST_LOOK_FEW
-            nudge = result['setup_card']['nudge'] = None if ending else self.setup_nudge_view(result['setup_card'])
+            # its one suggestion with a reason (setup_nudge.py), which takes the place of that source's setup hint;
+            # while the first look's ending with its own next steps is on, only a quiet mailbox's
+            nudge = result['setup_card']['nudge'] = self.setup_nudge_view(result['setup_card'], result['first_look_done'])
+            result['first_look_done'] = self.setup_nudge_beside(result['setup_card'], result['first_look_done'])
             if nudge:
                 result['setup_hints'] = [h for h in result['setup_hints'] if h.get('id') != 'source-' + nudge['id'].rpartition('-')[2]]
         except sqlite3.Error as error:

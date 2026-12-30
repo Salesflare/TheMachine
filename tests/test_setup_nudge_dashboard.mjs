@@ -80,6 +80,25 @@ try{
    await shot(page,`first-look-one-todo-${width}-${scheme}`);await context.close()}
  }
 
+ // A nearly silent mailbox, right after the first look ended without a to-do and days later: the robot's line and, above it,
+ // the one suggestion, at most two lines on a phone; Add opens + Add
+ for(const [width,height] of [[1440,900],[390,844]])for(const scheme of ['light','dark'])for(const [when,hours] of [['first-day',1],['folded',72]]){
+  const title='Not your main mailbox? Add that one too.';
+  setup={...FRESH,since:hoursAgo(hours),nudge:{id:'nudge-mailbox',title,button:'Add',href:'#connections=add',icon:'account',replaces:'account',nudge:true}};todos=false;
+  ending={at:hoursAgo(.01),days:7,kinds:{email:9},read:{people:2,newsletters:7},todos:0,acted:false,next:[],connect:[],month:true};
+  const {context,page}=await open({width,height,scheme},'.first-look-end');
+  await page.locator('#setup-card .setup-row').first().waitFor();
+  const c=await look(page);assert.equal(c.rows[0],'hint-nudge-mailbox');assert.equal(c.first,title);assert.ok(!c.rows.includes('account'),c.rows.join());
+  assert.match(await page.locator('.first-look-end .fl-read').innerText(),/^Read 9\semails/);
+  const m=await page.evaluate(()=>{const l=document.querySelector('#setup-card .setup-label'),r=document.createRange();r.selectNodeContents(l);
+   return {lines:new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size,fits:document.documentElement.scrollWidth<=innerWidth}});
+  assert.ok(m.fits,'no sideways scroll');assert.ok(m.lines<=2,`${width}: ${m.lines} lines`);
+  await shot(page,`quiet-mailbox-${when}-${width}-${scheme}`);
+  if(width===1440&&when==='folded'&&scheme==='light'){await page.evaluate(()=>addEventListener('hashchange',e=>{window.sawIt??=new URL(e.newURL).hash}));
+   await page.locator('[data-setup-go="hint-nudge-mailbox"]').click();
+   assert.equal(await (await page.waitForFunction(()=>window.sawIt)).jsonValue(),'#connections=add')}
+  await context.close()}
+
  // Two to-dos from the first look: no ending, the list's own empty state
  {setup={...FRESH,since:hoursAgo(30)};todos=false;ending={at:hoursAgo(2),days:7,kinds:{email:42},read:{},todos:2,acted:true,next:[],connect:[]};
   const {context,page}=await open({},'#suggestions .all-clear');assert.equal(await page.locator('.first-look-end').count(),0);await context.close()}

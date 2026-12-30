@@ -5,9 +5,10 @@ import datetime as dt
 import json
 import time
 import unittest
+import unittest.mock
 
 from machine.admin import alike, checks, late_files, papers, payers, rows, subs
-from tests import test_admin_names, test_admin_payers
+from tests import test_admin_names, test_admin_payers, test_admin_subs
 
 on = test_admin_payers.on
 PORTAL = 'Boekhoudpoort <melding@boekhoudpoort.example>'
@@ -180,7 +181,7 @@ class Lines(unittest.TestCase):
 
     def test_a_file_that_comes_after_the_day_gets_its_mail_one_more_look(self):
         event = self.late()
-        self.assertNotIn('price', self.subs()['rows'][0])
+        self.assertEqual((self.subs()['rows'], self.all_()), ([], ['Wolkenhuis factuur']))
         asked = len(self.asked)
         self.read(3)
         self.assertEqual(len(self.asked), asked, 'nothing is asked while the file is not there')
@@ -206,14 +207,152 @@ class Lines(unittest.TestCase):
             late_files.better(db, {**m, 'at': '2025-06-01'}, [])
             self.assertEqual(late_files.ready(db), [], 'not the mail from before')
 
+    def all_(self):
+        return [r.get('name') or r['supplier'] for r in self.ask()['all']['rows']]
+
+    def test_a_line_with_nothing_to_pay_is_under_all_until_a_payment_comes(self):
+        self.mail('Abonnement', 'Nimbus Pro abonnement K-44101 EUR 5,00, proef gestart', {'role': 'contract', 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Pro', 'trial': True, 'customer': 'K-44101'}, sender='Nimbus <hi@nimbus.example>', on=on(-90))
+        self.mail('Abonnement', f'Kalendra abonnement EUR 5,00, essai fin {on(9)}', {'role': 'contract', 'about': 'subscription', 'supplier': 'Kalendra', 'trial': True, 'ends': on(9)}, sender='Kalendra <hi@kalendra.example>', on=on(-5))
+        self.mail('Vertrag', 'Assura Nord Vertrag P-55102', {'role': 'contract', 'about': 'subscription', 'supplier': 'Assura Nord', 'contract': 'P-55102'}, sender='Assura <hi@assuranord.example>', on=on(-200))
+        for days in range(215, 5, -30):
+            self.mail('Invoice 請求書', 'Tegami invoice 請求書の準備ができました 月 EUR 5,00', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Tegami', 'period': 'month', 'plan': 'Tegami'}, sender='Tegami <hi@tegami.example>', on=on(-days))
+        self.mail('Factuur', 'Papero factuur maand EUR 5,00', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Papero', 'plan': 'Papero', 'period': 'month'}, sender='Papero <hi@papero.example>', on=on(-20))
+        self.read()
+        self.assertEqual(self.names(), ['Assura Nord', 'Kalendra', 'Tegami'])
+        self.assertEqual(self.all_(), ['Papero', 'Nimbus Pro'], self.contracts())
+        self.assertEqual([r['name'] for r in self.ask('search', text='pape')['rows']], ['Papero'])
+        self.assertEqual(self.ask('list', after=[on(-21), 'x'])['rows'][0]['name'], 'Nimbus Pro')
+        self.assertEqual(self.ask('list', after=[on(-91), 'x'])['rows'], [])
+        self.paid(2, 'Papero', '6.00', plan='Papero', period='month')
+        self.read()
+        self.assertIn('Papero', self.names())
+        self.assertEqual(self.all_(), ['Nimbus Pro'])
+
+    def test_one_the_owner_kept_or_changed_stays_and_remove_under_all_takes_it_off(self):
+        for name in ('Papero', 'Tegami', 'Deskly'):
+            self.mail('Factuur', f'{name} factuur maand EUR 5,00', {'role': 'invoice', 'about': 'subscription', 'supplier': name, 'plan': name, 'period': 'month'}, sender=f'{name} <hi@{name.lower()}.example>', on=on(-20))
+        self.read()
+        ids = {r['name']: r['id'] for r in self.ask()['all']['rows']}
+        self.assertEqual((self.subs()['rows'], sorted(ids)), ([], ['Deskly', 'Papero', 'Tegami']))
+        self.ask('choose', id=ids['Papero'], choice='keep')
+        self.ask('correct', id=ids['Tegami'], supplier='Tegami', plan='Letters')
+        undo = self.ask('off', id=ids['Deskly'], kind='all')['undo']
+        self.assertEqual((self.names(), self.all_()), (['Letters', 'Papero'], []))
+        self.ask('undo', undo=undo)
+        self.assertEqual(self.all_(), ['Deskly'])
+
+    # --- canceled already
+
+    def monthly(self, *days, name='Tegami', total='6.00', **said):
+        for d in days:
+            self.paid(d, name, total, plan=name, **{'period': 'month', **said})
+        self.read()
+
+    def cancel(self, name='Tegami'):
+        self.ask('choose', id=next(r['id'] for r in self.subs()['rows'] if r['name'] == name), choice='canceled')
+        return next((r for r in self.subs()['rows'] if r['name'] == name), None)
+
+    def yearly(self):
+        return [g['yearly'] for g in self.subs()['groups'] if g['n'] and g['yearly']]
+
+    def test_canceled_already_runs_until_the_paid_day_and_costs_nothing_more(self):
+        self.monthly(70, 40, 10)
+        due = self.subs()['rows'][0]['next']['day']
+        months = [g['months'] for g in self.subs()['groups'] if g['n']]
+        row = self.cancel()
+        self.assertEqual((row['choice'], row['canceled_on'], row['ends'], row.get('next'), row.get('notice_by'), row.get('look')), ('canceled', on(0), due, None, None, None))
+        self.assertEqual((self.yearly(), [g['months'] for g in self.subs()['groups'] if g['n']]), ([], months), 'what was paid stays')
+        self.ask('choose', id=row['id'], choice='')
+        self.assertEqual((self.subs()['rows'][0]['next']['day'], self.yearly()), (due, ['72.00']))
+
+    def test_canceled_already_without_a_known_day_is_under_all_and_back_with_undo(self):
+        self.mail('Factuur', 'Papero factuur maand EUR 5,00', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Papero', 'plan': 'Papero', 'period': 'month'}, sender='Papero <hi@papero.example>', on=on(-20))
+        self.read()
+        row, = self.ask()['all']['rows']
+        self.ask('choose', id=row['id'], choice='canceled')
+        row, = self.ask()['all']['rows']
+        self.assertEqual((self.names(), row['name'], row['canceled'], row['canceled_on'], row['bought_on']), ([], 'Papero', True, on(0), on(0)))
+        self.assertEqual(len(self.ask('search', text='papero')['rows']), 1)
+        self.ask('choose', id=row['id'], choice='')
+        self.assertNotIn('canceled', self.ask()['all']['rows'][0])
+
+    def test_what_is_a_charge_after_canceling(self):
+        """The renewal's own day is one too many; before it, or the bill of the time that ran, isn't."""
+        line = lambda **row: {'price': '6.00', 'currency': 'EUR', 'papers': [{'event': 1, 'at': '2026-03-04'}], 'charges': [], **row}  # noqa: E731
+        paid = lambda *days, totals=(): [{'on': d, 'total': totals[n] if totals else '6.00', 'currency': 'EUR', 'event': n} for n, d in enumerate(days)]  # noqa: E731
+        due = {'next': {'day': '2026-04-04'}, 'period': 'month'}
+        uses = paid('2026-01-04', '2026-02-04', '2026-03-04', totals=('6.00', '19.00', '41.00'))
+        for why, row, day, later, found in (
+                ('renewed on its day', line(**due), '2026-03-20', paid('2026-04-04'), '2026-04-04'),
+                ('renewed a day early', line(**due), '2026-03-20', paid('2026-04-03'), '2026-04-03'),
+                ('something in the period that was paid', line(**due), '2026-03-20', paid('2026-03-25'), None),
+                ('the day it was canceled itself', line(**due), '2026-04-04', paid('2026-04-04'), None),
+                ('the payment that was late', line(), '2026-03-20', paid('2026-03-23'), None),
+                ('the one after that', line(), '2026-03-20', paid('2026-03-23', '2026-04-23'), '2026-04-23'),
+                ('a first one long after', line(), '2026-03-20', paid('2026-06-01'), '2026-06-01'),
+                ('the bill of what was used', line(**due, charges=uses), '2026-03-20', paid('2026-04-04'), None),
+                ('and the next', line(**due, charges=uses), '2026-03-20', paid('2026-04-04', '2026-05-04'), '2026-05-04'),
+                ('a trial that charges', line(trial=True, ends='2026-04-04'), '2026-03-20', paid('2026-04-04'), '2026-04-04'),
+                ('a term whose last day is the day before', line(renews=True, ends='2026-04-03', **due), '2026-03-20', paid('2026-04-04'), '2026-04-04'),
+                ('a contract pays to its end', line(ends='2026-09-30', **due), '2026-03-20', paid('2026-04-04', '2026-09-04', '2026-10-20'), None),
+                ('and not after its last bill', line(ends='2026-09-30', **due), '2026-03-20', paid('2026-12-01'), '2026-12-01'),
+                ('nothing charged', line(**due), '2026-03-20', paid('2026-04-04', totals=('0.00',)), None)):
+            with self.subTest(why):
+                got = subs._charged_after({**row, 'charges': [*row['charges'], *later]}, subs.ended(row, day))
+                self.assertEqual(got and got['on'], found)
+
+    def test_charged_after_canceling_is_back_on_top(self):
+        self.monthly(70, 40, 10)
+        self.monthly(12, name='Papero', total='99.00', ends=on(5))
+        row = self.cancel()
+        with self.store.connect() as db:  # as if it was canceled before the last payment
+            was = subs.ended
+        subs.ended = lambda row_, day: was({**row_, 'next': {'day': on(-10)}}, on(-25))
+        self.addCleanup(setattr, subs, 'ended', was)
+        self.ask('choose', id=row['id'], choice='canceled')
+        row = self.subs()['rows'][0]
+        self.assertEqual((row['name'], row['after']['on'], row['after']['total'], row['look'], row.get('canceled'), bool(row['next'])), ('Tegami', on(-10), '6.00', True, None, True))
+        self.assertEqual(self.yearly(), ['1260.00'], 'it is paid again: 12 times 6 and 99')
+        subs.ended = was
+        self.assertTrue(self.cancel()['canceled'], 'and canceled once more')
+
+    def test_an_open_to_do_closes_and_it_is_not_asked_about_again(self):
+        self.monthly(40, 10)
+        self.add()
+        todo, = self.todos()
+        row = self.cancel()
+        self.assertEqual([t['status'] for t in self.todos()], ['completed'])
+        self.assertEqual([r['choice'] for r in self.view(todo['id'])[1]['subs']['rows']], ['canceled'])
+        self.assertEqual(self.app.template('subscriptions').subs_found(), [])
+        self.ask('choose', id=row['id'], choice='')
+        self.assertEqual(len(self.app.template('subscriptions').subs_found()), 1)
+
+    def test_a_routines_row_is_canceled_the_same_way(self):
+        test_admin_subs.Subs.receipts(self)
+        self.add()
+        row, = self.subs()['rows']
+        self.assertEqual(row['id'][:2], 'r:')
+        due = row['next']['day']
+        self.ask('choose', id=row['id'], choice='canceled')
+        row, = self.subs()['rows']
+        self.assertEqual((row['canceled_on'], row['ends'], self.yearly(), self.app.template('subscriptions').subs_found()), (on(0), due, [], []))
+
+    def test_one_number_and_one_day_are_said_once(self):
+        self.monthly(40, 10, contract='NL-88 12', customer='NL8812')
+        due = self.subs()['rows'][0]['next']['day']
+        self.assertEqual(len(self.subs()['rows'][0]['numbers']), 1)
+        was = subs.known
+        for more, keep in (({'renews': True}, 'next'), ({'trial': True}, 'ends'), ({}, 'ends')):
+            with unittest.mock.patch.object(subs, 'known', lambda db: [{**r, 'row': {**r['row'], 'ends': due, **more}} for r in was(db)]):
+                self.assertEqual([k for k in ('next', 'ends') if self.subs()['rows'][0].get(k)], [keep], more)
+
     def test_a_second_look_without_an_amount_takes_nothing_away(self):
         event = self.late()
         self.file(event, ['scan'])
         self.says[event] = []
         self.read(4)
-        (row,) = self.subs()['rows']
-        self.assertEqual(row['supplier'], 'Wolkenhuis')
-        self.assertFalse(row.get('waits'))
+        self.assertEqual(self.subs()['rows'], [])
+        self.assertEqual(self.all_(), ['Wolkenhuis factuur'], 'one mail without its amount, and nothing ahead')
         with self.store.connect() as db:
             self.assertFalse(late_files.ready(db))
 
@@ -563,6 +702,25 @@ class Lines(unittest.TestCase):
         self.assertEqual([r['supplier'] for r in self.subs()['rows']], ['Deskly'])
         self.assertEqual(sorted(b['name'] for b in self.ask()['bills']['rows']), ['Krankenkasse Vael', 'Sociaal Fonds Oost'])
 
+    def test_a_part_of_the_companys_own_name_is_no_product(self):
+        for days, total in ((370, '88.20'), (5, '91.00')):
+            self.paid(days, 'Onderlinge Krankenkasse Vael Noord', total, role='invoice', period='year', invoice=f'KV-{days}77')
+            self.paid(days, 'Kladblok Studio BV', '3' + total, role='invoice', period='year', invoice=f'KS-{days}77', plan='Schetsboek jaar')
+        self.sorts = {'Onderlinge': {'name': 'Krankenkasse Vael'}, 'Kladblok': {'name': 'Schetsboek'}}
+        self.read()
+        self.assertEqual(self.names(), ['Schetsboek'])
+        self.assertEqual([b['name'] for b in self.ask()['bills']['rows']], ['Onderlinge Krankenkasse Vael Noord'])
+
+    def test_a_payment_at_the_end_of_a_month_whose_invoice_comes_in_the_next(self):
+        for m in (5, 4, 3, 2, 1, 0):
+            if m == 3:
+                self.receipt((3, 31), '12.00')
+                self.invoice((2, 2), '12.00', 'WH-7003')
+            else:
+                self.invoice((m, 28), '12.00', f'WH-700{m}')
+        self.read()
+        self.assertEqual([v for v in self.months() if v != '0.00'], ['12.00'] * 6)
+
     def test_a_yearly_invoice_that_names_nothing_is_a_bill_and_a_domain_a_policy_and_software_are_not(self):
         for days, total in ((370, '88.20'), (5, '91.00')):
             for n, (supplier, said) in enumerate((('Krankenkasse Vael', {'customer': 'KV-5512345'}), ('Naamhuis', {'plan': 'Domein maple-hill.example'}), ('Deskly', {'plan': 'Team'}), ('Papero', {'renews': True}),
@@ -608,7 +766,7 @@ class Lines(unittest.TestCase):
         self.assertEqual([b['name'] for b in self.ask()['bills']['rows']], ['Sociaal Fonds Oost'])
 
     def test_a_currency_without_an_amount_is_not_said(self):
-        self.mail('Bericht', 'Wolkenhuis: uw rekening staat klaar maand klant KL-7781234', {'customer': 'KL-7781234', 'role': 'invoice', 'about': 'subscription', 'supplier': 'Wolkenhuis', 'period': 'month', 'currency': 'IDR'}, sender='Wolkenhuis <info@wolkenhuis.example>', on=on(-3))
+        self.mail('Bericht', 'Wolkenhuis: uw rekening staat klaar maand klant KL-7781234, ' + on(9), {'next': on(9), 'customer': 'KL-7781234', 'role': 'invoice', 'about': 'subscription', 'supplier': 'Wolkenhuis', 'period': 'month', 'currency': 'IDR'}, sender='Wolkenhuis <info@wolkenhuis.example>', on=on(-3))
         self.read()
         (row,) = self.subs()['rows']
         self.assertNotIn('currency', row)

@@ -986,6 +986,24 @@ class Waiting(Here):
             for said in ({**said, 'window': 'limit'}, {**said, 'checked_at': '2026-12-24T09:00:00+00:00'}, None):
                 self.assertIsNone(self.oldest(), said)
 
+    def test_with_protected_messages_a_review_is_late_only_after_the_longer_wait(self):
+        # Read here without the key, a newsletter looked like a person's message, and its review late after 15 minutes
+        self.sql('CREATE TABLE events(id INTEGER,kind TEXT,title TEXT,metadata TEXT,deleted INTEGER,ingested_at TEXT,analyzed_version INTEGER,version INTEGER,'
+                 'deferrals INTEGER,account_id TEXT)')
+        self.sql('CREATE TABLE milestones(name TEXT,at TEXT,detail TEXT)')
+        self.config.update(review_worker={'enabled': True}, accounts=[{'id': 'mail', 'service': 'gmail'}])
+        said = {'window': None, 'until': None, 'since': None, 'checked_at': '2026-12-24T11:55:00+00:00'}
+        news, person = json.dumps({'from': 'News <news@example.com>', 'list_id': 'news'}), json.dumps({'from': 'Ann <ann@example.com>'})
+
+        def since(metadata):
+            self.sql('DELETE FROM events')
+            self.sql("INSERT INTO events VALUES(1,'gmail.message','Hello',?,0,'2026-12-24T11:00:00+00:00',0,1,0,'mail')", metadata)
+            with mock.patch('machine.store.review_pause.report', return_value=said):
+                return (self.oldest() or {}).get('since')
+        self.assertEqual((since(person), since(news)), ('2026-12-24T11:15:00+00:00', '2026-12-24T11:45:00+00:00'))
+        self.sql('CREATE TRIGGER mc_test AFTER DELETE ON milestones BEGIN SELECT 1; END')  # what a protected database has
+        self.assertEqual(since(json.dumps({'from': 'sealed'})), '2026-12-24T11:45:00+00:00')
+
     def test_a_routine_that_waits_by_design_does_not_count(self):
         self.sql('CREATE TABLE IF NOT EXISTS milestones(name TEXT PRIMARY KEY,at TEXT,detail TEXT)')
         self.sql('CREATE TABLE IF NOT EXISTS routine_runs(id TEXT,state TEXT,started_at TEXT,finished_at TEXT,admitted_at TEXT,retry_at TEXT,error TEXT)')

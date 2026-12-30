@@ -83,4 +83,9 @@ def settled(charges, notices):
             paid.update(paid_on=paid['on'], on=before, moved=True)
         elif own:
             paid['loose'] = True
+    out.sort(key=lambda c: c['on'])
+    for c, later in zip(out, out[1:]):  # one price twice in a month, the first at its start, and none in the month before: that one's
+        end = next(_months_before(c['on']))
+        if _day(c['on']).day <= CLOSE and month(later) == month(c) and _same(c, later) and end[:7] > month(out[0]) and not any(month(o) == end[:7] for o in out):
+            c.update(paid_on=paid_on(c), on=min(end, paid_on(c)), moved=True)
     return sorted(out, key=lambda c: c['on'])

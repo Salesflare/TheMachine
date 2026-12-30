@@ -8,6 +8,7 @@ import sqlite3
 import time
 
 from machine.app import offers, setup_nudge
+from machine.app.first_look import FIRST_LOOK_FEW
 from machine.delivery import desk
 from machine.delivery.push import (
     phone_qr,
@@ -28,21 +29,32 @@ class SetupCardApp:
             raise OwnerError('Only the owner closes a setup step, on the dashboard' if name == 'setup_dismiss'
                              else 'Only the owner brings back a setup step, on the dashboard')
         out = (setup_dismiss if name == 'setup_dismiss' else setup_restore)(self.store, self.config, args.get('step'))
-        out['setup_card']['nudge'] = self.setup_nudge_view(out['setup_card'])
+        out['setup_card']['nudge'] = self.setup_nudge_view(out['setup_card'], self.first_look_done())
         return out
 
-    def setup_nudge_view(self, card):
+    def setup_nudge_view(self, card, done=None):
         """The setup to-do's one suggestion with its reason (setup_nudge.py), or None: worked out at most every 10
-        minutes (the dashboard asks every few seconds), at once when a source connects, a row closes or a connect fails."""
+        minutes (the dashboard asks every few seconds), at once when a source connects, a row closes, a connect fails or the first
+        look ends. done: App.first_look_done. While that ending shows its own next steps only the quiet mailbox's goes
+        beside it, in the place of its Add another inbox (once closed too); not while the card is the calendar's step."""
+        ending = (done or {}).get('todos', FIRST_LOOK_FEW + 1) <= FIRST_LOOK_FEW
+        if ending and not card.get('calendar') and 'calendar' not in (card.get('dismissed') or ()):
+            return None
         failed = tuple(sorted(str(v.get('source')) for v in self.__dict__.get('connect_sessions', {}).values() if v.get('state') == 'failed'))
         key = (tuple(sorted(str(a.get('service')) for a in self.config.get('accounts') or [] if isinstance(a, dict))),
-               tuple(card.get('dismissed') or ()), bool(card.get('closed')), failed)
+               tuple(card.get('dismissed') or ()), bool(card.get('closed')), failed, ending)
         cached = getattr(self, '_setup_nudge', None)
         if cached and cached[1] == key and time.monotonic() - cached[0] < 600:
             return cached[2]
-        found = None if card.get('closed') else setup_nudge.pick(self.store, self.config, self.started_at(), card.get('dismissed'), failed)
+        found = None if card.get('closed') else setup_nudge.pick(self.store, self.config, self.started_at(), card.get('dismissed'), failed, ending=ending)
         self._setup_nudge = (time.monotonic(), key, found)
         return found
+
+    def setup_nudge_beside(self, card, done):
+        """The first look's ending without its own Add another inbox where the quiet mailbox's suggestion says it, or was closed."""
+        if done and ((card.get('nudge') or {}).get('id') == 'nudge-' + setup_nudge.MAILBOX or 'hint-nudge-' + setup_nudge.MAILBOX in card.get('dismissed', ())):
+            return {**done, 'next': [step for step in done.get('next') or [] if step != 'inbox']}
+        return done
 
 
 # The mobile app (iOS and Android), live in both stores: their links, and a page with both (its help article, for the

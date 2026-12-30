@@ -25,6 +25,12 @@ def same_name(a, b):
 
 
 @functools.lru_cache(maxsize=4096)
+def part_of(name, supplier):
+    """Whether a name is the supplier's own or a part of it ("Vael" of "Ziekenfonds Vael Noord"): it names no thing they sell."""
+    return same_name(name, supplier) or bool(_words(name)) and set(_words(name)) <= set(_words(supplier))
+
+
+@functools.lru_cache(maxsize=4096)
 def own_site(site, supplier):
     """Whether a site can be this supplier's own, going by its name."""
     label, name = papers.supplier_key((site or '').partition('.')[0]), papers.supplier_key(supplier or '')

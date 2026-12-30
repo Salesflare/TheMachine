@@ -60,6 +60,7 @@ def _routines(now):
 
 def _reviews(config, now):
     def look(db):
+        from machine import message_seal
         from machine.app.first_look import review_max_wait
         from machine.store import review_pause, review_wait
         if not has(db, 'review_runs'):
@@ -71,9 +72,12 @@ def _reviews(config, now):
         said = review_pause.report(db)
         if not said or said['window'] or now - dt.datetime.fromisoformat(said['checked_at']) > dt.timedelta(hours=1):
             return []  # they wait by design, or the worker hasn't looked: the watch on reviews tells that one
+        wait = review_max_wait(settings)
+        if message_seal.is_protected(db):  # no key here, so a newsletter can't be told from a person's message: all get the longer wait
+            wait = max(wait, review_wait.batch_wait(settings))
         db.row_factory = sqlite3.Row
         try:
-            due = review_wait.hold(db, settings, review_max_wait(settings), review_wait.connected(config.get('accounts')))
+            due = review_wait.hold(db, settings, wait, review_wait.connected(config.get('accounts')))
         finally:
             db.row_factory = None
         return [due] if due else []

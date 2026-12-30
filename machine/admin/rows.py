@@ -815,14 +815,14 @@ def _due(g, r, bills):
     if r['kind'] == 'utility' or not row.get('named'):  # looked at first (names.py): it may be a fake
         return False
     if row.get('price'):
-        thing = row.get('product') and not alike.same_name(row['product'], row.get('supplier')) or g.domains or any(p.get('items') for p in g.papers)
+        thing = row.get('product') and not any(alike.part_of(row['product'], p.get('supplier')) for p in g.papers) or g.domains or any(p.get('items') for p in g.papers)
         if row.get('period') != 'year' or g.roles != {'invoice'} or len(row.get('charges', ())) < 2 or thing:
             return False
     elif any(alike.same_name(row.get('supplier'), n) for n in bills):
         return True
     newest = _day(g.papers[-1]['at'])
     often = not row.get('price') and (row.get('period') in ('week', 'month') or sum((newest - _day(p['at'])).days < 365 for p in g.papers) >= OFTEN)
-    return not often and not row.get('plan') and not any(p.get(k) for p in g.papers for k in TELLS if k != 'period' and (k != 'contract' or row.get('price')))
+    return not often and g.roles != {'contract'} and not row.get('plan') and not any(p.get(k) for p in g.papers for k in TELLS if k != 'period' and (k != 'contract' or row.get('price')))
 
 
 def _pace(charges):

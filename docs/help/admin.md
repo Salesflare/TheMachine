@@ -64,11 +64,19 @@ After an update that sorts everything again, the page says **Sorting your subscr
 
 A payment counts only for the company the email names, not for the portal or accountant that sent it. One that is far more than a line usually costs isn't added to it: it is under **All** as **Not sure**. When the amount stands only in an attached PDF, it follows once the PDF is read. **Amount not in the emails** means neither says it.
 
+A line without a payment in the past 13 months stays only while it has a day ahead, like the end of a trial or a renewal, while a contract runs, or while the company goes on sending invoices. Without any of those it is under **All**, and comes back by itself with its next payment. One you pressed **Keep** on, or changed, stays.
+
 Email in Spam or Trash, and email whose sender can't be the company it names, is left out. Energy, water, internet and phone contracts are on it too, with what you used when the yearly bill says so.
 
 When an email gives only the terms, like "12 months, two months' notice", the end and the last day to cancel are worked out, and the line says so. For insurance and other contracts that renew by themselves, the days move on to the next term.
 
-Open a subscription and press **Keep** or **Cancel it**. It is one decision with the to-do of the routine: what you keep here isn't asked about there, until its price changes. **Cancel it** gives their cancel page or a draft asking them to cancel, which goes only when you send it.
+Open a subscription and press **Keep**, **Cancel it** or **Already canceled**. It is one decision with the to-do of the routine: what you keep here isn't asked about there, until its price changes.
+
+**Cancel it** gives their cancel page or a draft asking them to cancel, which goes only when you send it. Press **Already canceled** once it is done.
+
+**Already canceled** takes away the next charge and leaves the line out of the totals from then on. It stays under Subscriptions until the day you paid for, as "Ends Jan 4", then it is under **All**. **Undo** in the line brings it back. An open to-do about it closes.
+
+If they charge you after that, the line is back on top: **Charged after you canceled**, with the payment. The last bill for the time you still used isn't one.
 
 With a company of your own, or several, the list is split by who pays: each company and **Personal**, by the name on the invoice, else by the mailbox it came to. Open a line and pick another one under **Paid by** to move it. That supplier stays there from then on.
 
@@ -88,14 +96,14 @@ A bill or receipt that names no thing, with no order and no parcel, isn't someth
 
 ## When something isn't right
 
-When a name, amount, day or Work or Personal is wrong, open the line and press **Edit**. What you fill in stays, also when more email comes in.
+When a name, amount, day or Work or Personal is wrong, open the line and press **…**, then **Edit**. What you fill in stays, also when more email comes in.
 
-Press ✕ on a line, or open the line and press **Remove**. In the other tabs that takes it off that list only. Under **All** it takes off the whole purchase. It stays away, also when more email comes in. **Undo** brings it back.
+Press ✕ on a line, or open the line and press **…**, then **Remove**. In the other tabs that takes it off that list only. Under **All** it takes off the whole purchase. It stays away, also when more email comes in. **Undo** brings it back.
 
 **Not sure** shows where you can settle it yourself. Open the line:
 
 - No email says it arrived: fill in the last day to return it.
-- Only an invoice, from a sender who never sent you anything else: press **This is mine**, or **Remove**.
+- Only an invoice, from a sender who never sent you anything else: press **This is mine**, or **…**, then **Remove**.
 - A payment that is much more than usual for that company: the same.
 
 An amount without a clear currency keeps the sign from the email, like $24.00, unless the shop's other orders or its country say which dollar it is.

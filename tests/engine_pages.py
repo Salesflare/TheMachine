@@ -44,6 +44,8 @@ PAGES = {
     '/dates': page('Dates', f'<h1>Dates</h1><input id="d" readonly placeholder="Choose a day" onclick="cal.hidden=false"><div id="cal" hidden></div>{SAID}', '''
       const draw = m => { cal.innerHTML = `<button aria-label="Next month">&gt;</button><b>${['November','December','January'][m]}</b><div role="grid">` + Array.from({length: 28}, (_, i) => `<span role="gridcell" style="cursor:pointer;display:inline-block;width:30px">${i + 1}</span>`).join('') + '</div>';
         cal.querySelector('button').onclick = () => draw(m + 1); cal.querySelectorAll('span').forEach(s => s.onclick = () => { d.value = s.textContent + ' ' + ['Nov','Dec','Jan'][m]; cal.hidden = true; say(d.value); }); }; draw(0);'''),
+    '/half': page('Half', f'''<h1>Half</h1><img src="/hang" alt="An ad"><button id="go">Go on</button><button id="ask">Ask the server</button>{SAID}''',
+                  '''go.onclick = () => say('ok'); ask.onclick = () => fetch('/later').then(() => say('from the server'));'''),
     '/restless': page('Restless', f'<h1>Never quiet</h1><div id="t">0</div><button onclick="say(\'ok\')">Go on</button>{SAID}',
                       'setInterval(() => { t.textContent = Date.now(); }, 40); fetch("/hang").catch(() => {}); setInterval(() => fetch("/plain"), 100);'),
     '/inbox': page('Inbox', f'<h1>Inbox</h1><button id="go">Go on</button><button id="ask">Ask the server</button>{SAID}',
