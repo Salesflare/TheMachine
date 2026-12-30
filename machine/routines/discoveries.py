@@ -42,6 +42,7 @@ import timeutil
 
 from machine import ai_access
 from machine.graph import core as graph
+from machine.learning import private_apart
 from machine import todo_areas
 from machine import model_reply, todo_states
 from machine.store import row_sides
@@ -173,7 +174,7 @@ def memory(db, now):
             t['dropped'] += 1
             why = db.execute("SELECT feedback FROM decisions WHERE suggestion_id=? AND choice='reject' ORDER BY created_at DESC LIMIT 1",
                              (r['suggestion_id'],)).fetchone()
-            if why and _flat(why[0]):
+            if why and _flat(why[0]) and r['suggestion_id'] not in private_apart.apart(db):
                 t['reasons'].append(_flat(why[0], 120))
         elif r['status'] in todo_states.OPEN:
             t['open'] += 1

@@ -46,6 +46,7 @@ from pathlib import Path
 
 from machine import grant_history
 from machine.name_cleaning import EMAIL, GENERIC, known_names, PATTERNS, PRODUCTS, scrub_log, strip  # noqa: F401 (handed out as team_learnings.<name> too)
+from machine.learning import private_apart
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
 from machine.shared_graph import only_owner
@@ -563,6 +564,8 @@ def evidence(db, quality=None, current=None, accounts=None):
     for n in notes:
         n['note'] = str(n['note'])[:400]
     from machine.learning import private_out  # it imports this module
+    told_private = private_apart.apart(db)
+    notes = [n for n in notes if n['card'] not in told_private]
     apart = private_out.ever(db)  # one the owner brought back is theirs alone
     fact_rows = [r for r in _rows(db, _TAUGHT_SINCE[_fact_form(db)], (start,)) if r['id'] not in apart]
     voice_rows, voice_refs = _work_voices(db, accounts)
@@ -1169,7 +1172,7 @@ def vote_evidence(db):
     def told(sql, args):
         """These decisions, without those on a to-do that stays with the owner: a vote's case retells one."""
         found = _rows(db, sql, args)
-        held = only_owner.cards(db, [r['card'] for r in found], kept)
+        held = only_owner.cards(db, [r['card'] for r in found], kept) | private_apart.apart(db)
         return [r for r in found if r['card'] not in held]
     # a connected AI's Mark done counts as the owner's (they asked for it in their AI), its note never as their words
     recent = [{'todo': str(r['title'] or '')[:120], 'choice': r['choice'], 'note': str(r['note'] or '')[:200]}

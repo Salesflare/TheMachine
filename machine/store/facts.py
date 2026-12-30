@@ -21,6 +21,7 @@ from machine.store import row_sides
 from machine.store.voices import EVENT_CHANNELS, card_channels, voice_channel
 from machine.kinds import KINDS, MAIL
 from machine.learning import memory_use
+from machine.learning import private_apart
 from machine.runs import run_record
 from machine.runs import run_stamp
 from timeutil import local_day_text, now
@@ -440,22 +441,32 @@ def history_fact(db, text, rule, preference, event_id, day, quote, side, node=No
     return fact_id
 
 
-def private_fact(db, text, matter, event_id, day, quote, source, instead=None):
+def private_fact(db, text, matter, event_id, day, quote, source, instead=None, note=None):
     """One of the owner's private matters from their own message (machine/learning/private_matters.py): kind 'private', which no reader takes that
     doesn't name it, always Personal and only theirs. instead: the one it brings up to date, which leaves the list as merged into it.
+    note: what they told The Machine itself, (its decision id, its to-do or None), instead of a message.
     The new id; None for one that is there, or that the owner removed."""
     if not 5 <= len(text) <= 240 or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(day)):
         raise ValueError('A private matter is one short sentence with its day')
     if db.execute("SELECT 1 FROM facts WHERE lower(text)=lower(?) AND (removed_at IS NULL OR kind='private' AND merged_into IS NULL)", (text,)).fetchone():
         return None
     fact_id = db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind,source,side,quote,scope,run_id,run_attempt) '
-                         "VALUES(?,?,NULL,?,'private',?,?,'personal',?,'area',?,?)",
-                         (text, f'history:{day}:{event_id}', now(), matter, source, clamp_quote(quote), *run_stamp.stamp(db))).lastrowid
+                         "VALUES(?,?,?,?,'private',?,?,'personal',?,'area',?,?)",
+                         (text, *(note or (f'history:{day}:{event_id}', None)), now(), matter, source, clamp_quote(quote), *run_stamp.stamp(db))).lastrowid
     row_sides.fact(db, fact_id)
     db.execute('UPDATE facts SET only_you=1 WHERE id=?', (fact_id,))
     if instead:
         db.execute("UPDATE facts SET removed_at=?,merged_into=? WHERE id=? AND kind='private' AND removed_at IS NULL", (now(), f'fact:{fact_id}', int(instead)))
     return fact_id
+
+
+def current_private(db, fact_id):
+    return db.execute("SELECT id,kept_at FROM facts WHERE id=? AND kind='private' AND removed_at IS NULL", (int(fact_id),)).fetchone()
+
+
+def merged_away(db, ids, into):
+    """These facts leave the list for the one that took their place, with nothing about it in the rules' log."""
+    db.executemany('UPDATE facts SET removed_at=?,merged_into=? WHERE id=? AND removed_at IS NULL', [(now(), f'fact:{int(into)}', int(i)) for i in ids])
 
 
 def said_by_more(db, fact_id, events):
@@ -1376,10 +1387,11 @@ class FactsStore:
         no preparation reads those, so the next review judges whether each holds beyond its card."""
         since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=days)).isoformat()
         with self.connect() as db:
-            rows = db.execute("SELECT d.id,d.choice,d.feedback,s.title FROM decisions d JOIN suggestions s ON s.id=d.suggestion_id "
+            rows = db.execute("SELECT d.id,d.choice,d.feedback,d.suggestion_id,s.title FROM decisions d JOIN suggestions s ON s.id=d.suggestion_id "
                               "WHERE d.feedback!='' AND d.source IN ('telegram','dashboard') AND d.choice IN ('reject','complete','snooze','not_done') AND d.created_at>=? "
                               "AND d.id NOT IN (SELECT decision_id FROM decision_annotations) AND d.id NOT IN (SELECT decision_id FROM facts) "
                               "ORDER BY d.created_at DESC LIMIT ?", (since, limit)).fetchall()
+            rows = [r for r in rows if r['suggestion_id'] not in private_apart.apart(db)]
             alerts = {r['id']: alert_rules.of_decision(db, r['id']) for r in rows}
             older = alert_rules.sort_once(db)
         alert = lambda found: f", alert {json.dumps({'kind': found['kind'], 'unit': alert_rules.named(found)})}" if found else ''  # noqa: E731

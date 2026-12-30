@@ -30,6 +30,7 @@ import json
 import re
 from collections import Counter, namedtuple
 
+from machine.learning import private_apart
 from machine.text import unquoted
 from machine.todos import recurring
 
@@ -142,9 +143,10 @@ def asks(db, today, tz):
             'ORDER BY created_at', (since,))]
     except Exception:
         pass  # an older database without owner to-dos' words
+    private = private_apart.apart(db)
     found += [(r['created_at'], r['feedback']) for r in db.execute(
-        "SELECT created_at,feedback FROM decisions WHERE choice='other' AND source IN ('dashboard','telegram') AND feedback!='' "
-        'AND created_at>=? ORDER BY created_at', (since,))]
+        "SELECT created_at,feedback,suggestion_id FROM decisions WHERE choice='other' AND source IN ('dashboard','telegram') AND feedback!='' "
+        'AND created_at>=? ORDER BY created_at', (since,)) if r['suggestion_id'] not in private]
     groups = []  # [(words of the latest ask, [(moment, text)])]
     for stamp, text in sorted(found, key=lambda x: str(x[0])):
         moment, said = _local(stamp, tz), words(text)

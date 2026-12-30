@@ -15,16 +15,17 @@ from machine import owner_tools, talk_live
 from machine.ai import records
 from machine.app import ask_memory
 from machine.app.recall import recall
+from machine.app.status import compact_status
 from machine.engine.tools import memory as memory_tools
 from machine.knowledge import gbrain
 from machine.graph import core as graph
-from machine.learning import ai_learnings, corrections, history_notes, learn_older, loop as learning_loop, private_matters, private_out, team_learnings
+from machine.learning import ai_learnings, corrections, history_notes, learn_older, loop as learning_loop, private_apart, private_matters, private_out, team_learnings
 from machine.people import person_summary
 from machine.projects import about
 from machine.search import ask as search_ask
 from machine.store import core
 from machine.store.facts import private_fact
-from machine.routines import goals
+from machine.routines import goals, patterns
 
 ROOT = Path(__file__).resolve().parent.parent
 NUT, LOAN = 'You are allergic to walnutcanary.', 'In May 2026 you had a mortgagecanary of 1,450 a month; unknown whether that is still so.'
@@ -304,6 +305,136 @@ class FromChats(Case):
         self.assertEqual(self.sql("SELECT id FROM facts WHERE kind='private'"), [])
 
 
+class Told(Case):
+    """What the owner tells The Machine itself, on a to-do or in their own chat, goes by the rule for messages."""
+
+    def setUp(self):
+        super().setUp()
+        self.app.config['learn_private'] = True
+        self.asked = []
+
+    def note(self, words, area='work', choice='other', sid=None):
+        sid = sid or self.card(area, 'Plan the week ' + words[:20])
+        with self.store.connect() as db:
+            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)', (f'd{len(words)}{words[:3]}', sid, choice, words, 'dashboard', base.NOW.isoformat()))
+        return f'd{len(words)}{words[:3]}', sid
+
+    def says(self, matter='health', text='You are allergic to walnutcanary.', **more):
+        """The check's answer."""
+        reply = {'matter': matter, 'whose': 'owner', 'says': True, 'confided': False, 'passing': False, 'lasts': 'lasting', 'text': text, 'rest': None, 'rest_quote': None, 'same': None, **more}
+        self.app.private_model = lambda prompt: self.asked.append(prompt) or json.dumps(reply)
+
+    def save(self, note, text='The owner is allergic to walnutcanary.', quote='allergic to walnutcanary', **more):
+        return self.app.remember_fact_action('remember_fact', {'text': text, 'decision_id': note, 'quote': quote, 'kind': 'fact', 'private': True, **more})
+
+    def rows(self, kind):
+        return self.sql('SELECT text FROM facts WHERE kind=? AND removed_at IS NULL ORDER BY id', kind)
+
+    def test_kept_apart_with_its_note_whatever_the_run_said_of_it(self):
+        for n, private in enumerate((True, False, None)):
+            note, sid = self.note(f'Not there number {n}, I am allergic to walnutcanary{"x" * n}')
+            self.says(text=f'You are allergic to walnutcanary number {n}.')
+            done = self.save(note, private=private)
+            self.assertTrue(done['private'], private)
+            self.assertEqual(self.sql('SELECT kind,fact_kind,side,only_you,decision_id,suggestion_id,quote FROM facts WHERE id=?', done['id']),
+                             [('private', 'health', 'personal', 1, note, sid, 'allergic to walnutcanary')])
+        self.assertEqual(self.rows('fact'), [])
+
+    def test_their_own_chat_too(self):
+        self.says()
+        self.app.owner_said, self.app.owner_said_words = lambda: 'telegram-said:9', lambda note: 'By the way, I am allergic to walnutcanary'
+        done = self.app.remember_fact_action('remember_fact', {'text': 'The owner is allergic to walnutcanary.', 'quote': 'allergic to walnutcanary', '_owner_chat': True})
+        self.assertTrue(done['private'])
+        self.assertEqual((self.rows('fact'), len(self.rows('private'))), ([], 1))
+
+    def test_with_the_flag_off_it_is_as_before(self):
+        self.app.config['learn_private'] = False
+        self.says()
+        self.save(self.note('Not there, I am allergic to walnutcanary')[0])
+        self.assertEqual((self.asked, len(self.rows('fact')), self.rows('private')), ([], 1, []))
+
+    def test_anything_else_is_kept_the_ordinary_way(self):
+        self.says('other')
+        self.save(self.note('I like window seats on a long flight')[0], 'The owner likes window seats.', 'I like window seats', private=False)
+        self.assertEqual((self.rows('fact'), self.rows('private')), ([('The owner likes window seats.',)], []))
+
+    def test_a_rule_loses_its_private_reason(self):
+        self.says(text='You had walnutcanary dialysis on Thursdays.', lasts='can change', rest='Plan no meetings on Thursday mornings.', rest_quote='No meetings on Thursday mornings')
+        done = self.save(self.note('No meetings on Thursday mornings, I have walnutcanary dialysis then')[0], 'No meetings on Thursday mornings (walnutcanary dialysis).',
+                         'No meetings on Thursday mornings, I have walnutcanary dialysis', kind='draft')
+        self.assertTrue(done['also']['private'])
+        self.assertEqual(self.sql("SELECT text,quote FROM facts WHERE kind='draft'"), [('Plan no meetings on Thursday mornings.', 'No meetings on Thursday mornings')])
+        self.assertIn('unknown whether that is still so', self.rows('private')[0][0])
+        self.assertNotIn('canary', repr(self.sql('SELECT text FROM rule_changes')))
+
+    def test_told_in_confidence_or_not_plainly_said_is_not_kept_at_all(self):
+        for n, wrong in enumerate(({'confided': True}, {'says': False}, {'passing': True})):
+            self.says(**wrong)
+            self.assertFalse(self.save(self.note(f'Take {n}: maybe allergic to walnutcanary' + 'y' * n)[0])['saved'])
+        self.assertEqual((self.rows('fact'), self.rows('private')), ([], []))
+
+    def test_without_a_clear_answer_only_what_nothing_speaks_for_is_kept(self):
+        self.app.private_model = lambda prompt: 'no idea'
+        note = self.note('I like window seats and I am allergic to walnutcanary')[0]
+        self.assertTrue(self.save(note)['later'])
+        self.assertTrue(self.save(note, private=None)['later'])
+        self.assertEqual(self.rows('fact'), [])
+        self.save(note, 'The owner likes window seats.', 'I like window seats', private=False)
+        self.assertEqual(self.rows('fact'), [('The owner likes window seats.',)])
+
+    def test_said_again_and_brought_up_to_date(self):
+        old = self.keep(LOAN)[0]
+        self.says('money', 'You had a mortgagecanary of 1,150 a month.', lasts='can change', same=f'K{old}')
+        new = self.save(self.note('Our mortgagecanary is 1,150 a month now')[0], 'The mortgagecanary is 1,150.', 'Our mortgagecanary is 1,150 a month now')['id']
+        self.assertEqual(self.sql('SELECT merged_into FROM facts WHERE id=?', old), [(f'fact:{new}',)])
+        self.store.forget_fact(new)
+        self.says('money', 'You had a mortgagecanary of 1,100 a month.', lasts='can change', same=f'R{new}')
+        self.assertFalse(self.save(self.note('Our mortgagecanary is 1,100 a month, better')[0], 'The mortgagecanary is 1,100.', 'Our mortgagecanary is 1,100 a month')['saved'])
+
+    def test_an_ordinary_fact_from_before_stays_until_they_correct_it(self):
+        with self.store.connect() as db:
+            old = db.execute("INSERT INTO facts(text,decision_id,created_at,kind,fact_kind,side) VALUES('You earn 4000 a month.','d0',?,'fact','fact','personal')", (base.NOW.isoformat(),)).lastrowid
+        self.says()
+        self.save(self.note('Not there, I am allergic to walnutcanary')[0])
+        self.assertEqual(self.rows('fact'), [('You earn 4000 a month.',)])
+        self.says('money', 'You earned 4800 a month.', lasts='can change')
+        self.save(self.note('I earn 4800 a month now, not 4000')[0], 'The owner earns 4800 a month.', 'I earn 4800 a month now', replaces=[old])
+        self.assertEqual((self.rows('fact'), len(self.rows('private'))), ([], 2))
+
+    def test_the_note_itself_goes_in_no_other_run(self):
+        note, sid = self.note('Not there, I am allergic to walnutcanary', choice='reject')
+        other = self.note('Not this one, too farcanary', choice='reject')[1]
+        with self.store.connect() as db:
+            db.execute("INSERT INTO note_kinds SELECT id,suggestion_id,'style','test',created_at FROM decisions")
+
+        def read():
+            with self.store.connect() as db:
+                since = '2000-01-01'
+                return {'learning loop': learning_loop.batch(db, since), 'reviews': self.store.preference_summary(9999), 'notes to learn': self.store.notes_to_learn(9999),
+                        'team': (team_learnings.ensure(db), team_learnings.evidence(db, current=base.NOW))[-1],
+                        'style': [self.store.style_notes_to_learn(days=9999), self.store.voice_sample()],
+                        'patterns': patterns.asks(db, base.NOW.date(), base.dt.timezone.utc),
+                        'status': compact_status({'review_health': {}, 'suggestion_counts': {}, 'connectors': [], 'analyses': [],
+                                                  'suggestions': [{'id': i, 'status': 'pending', 'latest_feedback': f} for i, f in db.execute('SELECT suggestion_id,feedback FROM decisions')],
+                                                  'decisions': [dict(r) for r in db.execute('SELECT * FROM decisions')]}, private_apart.apart(db))}
+        self.assertIn('walnutcanary', repr(read()))
+        self.says()
+        self.save(note)
+        for where, found in read().items():
+            self.assertNotIn('walnutcanary', repr(found), where)
+        for where in ('learning loop', 'reviews', 'notes to learn', 'status'):
+            self.assertIn('farcanary', repr(read()[where]), where)  # another to-do's still are
+        self.assertNotEqual(sid, other)
+
+    def test_removing_the_to_do_takes_it_along(self):
+        self.says()
+        note, sid = self.note('Not there, I am allergic to walnutcanary')
+        self.save(note)
+        with self.store.connect() as db:
+            core.forget_learned(db, [r[0] for r in db.execute("SELECT id FROM facts WHERE kind='private'")], [sid], [note])
+        self.assertEqual(self.sql("SELECT id FROM facts WHERE kind='private'"), [])
+
+
 class Given(Case):
     def setUp(self):
         super().setUp()
@@ -365,6 +496,18 @@ class Given(Case):
         self.asked.clear()
         self.assertEqual(recall(self.app, 'preparation', {'todo': work}).text('private'), '')
         self.assertEqual(self.asked, [])  # a Work to-do isn't even asked about
+
+    def test_a_meal_gets_every_diet_fact_though_the_to_do_says_nothing_of_health(self):
+        self.keep('You have celiac disease.')
+        self.answer({'for': 'service', 'food': True, 'diet': ['P1', 'P2'], 'needs': []})
+        text = self.app.private_lines(self.card('personal', 'Order lunch'))
+        self.assertIn(NUT, text)
+        self.assertIn('celiac', text)
+        self.assertNotIn('mortgage', text)
+        self.answer({'for': 'service', 'food': False, 'diet': ['P1', 'P2'], 'needs': []})
+        self.assertEqual(self.app.private_lines(self.card('personal', 'Book a tennis court')), '')
+        self.answer({'for': 'person', 'food': True, 'diet': ['P1', 'P2'], 'needs': []})
+        self.assertEqual(self.app.private_lines(self.card('personal', 'Tell Koen when dinner is')), '')
 
     def test_never_for_what_goes_to_someone_they_know_nor_when_unsure(self):
         for n, reply in enumerate(({'for': 'person', 'needs': ['P1']}, {'needs': ['P1']}, {'for': 'service'}, 'no idea', '')):

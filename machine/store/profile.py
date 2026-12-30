@@ -17,7 +17,7 @@ from machine.graph import core as graph
 from machine.learning import loop as learning_loop
 from machine import locale_prefs
 from machine import mail_senders
-from machine.learning import memory_use, private_matters
+from machine.learning import memory_use, private_apart
 from machine import stamps
 from machine.store import action_outcomes
 from machine.store.graph_history import live
@@ -600,10 +600,11 @@ class ProfileStore:
             for r in rows:
                 if r['early'] and r['status'] in (todo_states.ACCEPTED, todo_states.PREPARED):
                     r['status'] = 'ahead'
-            notes = {}
+            notes, apart = {}, private_apart.apart(db)
             for d in db.execute("SELECT suggestion_id,feedback FROM decisions WHERE feedback!='' AND source IN ('telegram','dashboard') "
                                 "AND id NOT IN (SELECT decision_id FROM decision_annotations) AND created_at>=? ORDER BY created_at", (since,)):
-                notes.setdefault(d['suggestion_id'], []).append(d['feedback'][:200])
+                if d['suggestion_id'] not in apart:
+                    notes.setdefault(d['suggestion_id'], []).append(d['feedback'][:200])
         groups = {'Dismissed': ['rejected'], 'Done': ['completed'], 'Accepted or prepared': todo_states.TAKEN_ON,
                   'Snoozed (already in the owner\'s list)': ['snoozed'], 'Waiting for the owner\'s decision': ['pending'],
                   'Prepared ahead, waiting for the owner\'s approval': ['ahead']}
@@ -772,7 +773,7 @@ class ProfileStore:
         clip = lambda v: v if len(v) <= chars else v[:chars] + '…'
         out = []
         with self.connect() as db:
-            apart = private_matters.apart(db)
+            apart = private_apart.apart(db)
         for e in [e for e in self.behaviour(accounts=accounts)['edits'] if (kinds is None or e['kind'] in kinds) and e['todo'] not in apart][:limit]:
             subject = f"\n  Subject: {e['before_subject']} → {e['after_subject']}" if e['before_subject'] != e['after_subject'] and e['after_subject'] else ''
             changed = 'They wrote this themselves instead' if e['source'] == 'elsewhere' else 'The owner changed it to'

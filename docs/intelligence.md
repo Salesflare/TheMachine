@@ -2506,12 +2506,18 @@ say about four matters, about themselves or their partner, children, parents, br
   wrote; never about a colleague, a client or an acquaintance; never a password, a code, or a card or account number. Politics, addiction and trouble with the law
   are only counted. What can change is kept as it was said then, with its month; said again, the newest stays. One the owner removed isn't learned again,
   and one they reworded isn't replaced.
+- **What the owner tells The Machine itself** (a note on a to-do, its chat, their own chat) goes by the same rule, before `remember_fact` keeps it:
+  one small turn per fact or rule (`told`), whatever the run said of `private`. One of the four matters is kept as such a fact; told in confidence or not
+  plainly said, it isn't kept. A rule with a private reason ("no meetings on Thursday mornings, I have dialysis then") is kept without the reason.
+  Without a clear answer only what neither the run nor its words call private is kept, the rest is tried again later. The notes of that to-do then go in no other
+  run's prompt and teach nothing (`machine/learning/private_apart.py`). Ordinary facts from before stay ordinary until the owner corrects one.
 - **Its own kind.** Such a fact is `facts.kind` `private`, with the matter in `fact_kind`, always Personal and `only_you`, on no person's or project's page.
   A reader takes the kinds it names, so none has one unless it asks: no draft rule, review, routine, page, team learning, GBrain, export for another
   tool, connected AI or Team Graph. A new read of `facts` that names no kind fails `tests/test_private_matters.py`.
 - **Who may get one.** The owner's own question, when the first turn names the matter it is about: Ask in the dashboard and by Telegram, Siri and
   Android, and Talk. Never Slack, a connected AI or a question asked in Work. And the preparation of a Personal to-do about that very matter: one
-  small turn sees the to-do and up to 40 of these facts, and picks at most four. It picks none for what goes to someone they know (family, a
+  small turn sees the to-do and up to 40 of these facts, and picks at most four. When food is chosen,
+  booked or ordered (a table, a lunch, groceries) it gets every allergy and diet among them, also when the to-do says nothing of it. It picks none for what goes to someone they know (family, a
   friend, a colleague), only for a service (a restaurant, a doctor, a bank) or for the owner alone. No answer is no.
 - **After that.** The conversation of a to-do or Talk that got one is left out of the memory search of every other run, and changes to that to-do's
   draft teach nothing.

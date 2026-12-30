@@ -167,16 +167,17 @@ def batch(db, since):
     """The next pass's signals, oldest first, at most MAX_SIGNALS. A batch that failed comes first: whole once more,
     then its older half each time, so one signal that keeps a pass failing ends up alone and the rest go through.
     Each keeps its kind and ref (the source row)."""
-    from machine.learning import missed_work, private_matters  # they import this module
+    from machine.learning import missed_work, private_apart  # they import this module
     missed_work.ensure(db)
     ensure(db)
     edits = _rows(db, "SELECT 'edit' kind,e.id ref,e.created_at at,coalesce(l.tries,0) tries,e.kind channel,e.source,e.before_body before,"
                       "e.after_body after,s.title,s.id todo,s.account_ids,s.area " + EDITS + "ORDER BY tries DESC,e.created_at,e.id LIMIT ?", (since, MAX_SIGNALS))
-    apart = private_matters.apart(db)
+    apart = private_apart.apart(db)
     edits = [e for e in edits if e['todo'] not in apart]
     decided = _rows(db, "SELECT 'decision' kind,d.id ref,d.created_at at,coalesce(l.tries,0) tries,d.choice,d.feedback note,s.title,"
                         "s.id todo,s.account_ids,s.area,(SELECT kind FROM note_kinds k WHERE k.decision_id=d.id) note_kind " + DECIDED +
                     "ORDER BY tries DESC,d.created_at,d.id LIMIT ?", (since, MAX_SIGNALS))
+    decided = [d for d in decided if d['todo'] not in apart]
     misses = _rows(db, "SELECT 'miss' kind,CAST(m.event_id AS TEXT) ref,m.at,coalesce(l.tries,0) tries,m.origin,m.what,m.why,e.kind channel,e.title,"
                    "e.account_id " + MISSES +
                    'ORDER BY tries DESC,m.at,m.event_id LIMIT ?', (since, MAX_SIGNALS))
