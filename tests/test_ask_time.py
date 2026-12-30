@@ -2,11 +2,14 @@
 the day asked about, and the best from another time. The questions are those of evals/ask-questions/cases-6.json, all made up."""
 import datetime as dt
 import json
+import threading
+import time
 import unittest
 from unittest import mock
 
 import test_ask_people as tp
 from machine.app import ask_time
+from machine.app import search_ask as app_search_ask
 from machine.owner_error import OwnerError
 from machine.search import ask as search_ask
 from machine.shared_graph import core as shared_graph
@@ -77,10 +80,23 @@ class Cases(unittest.TestCase):
         rows = [{'kind': 'whatsapp.message', 'body': body, 'title': '', 'metadata': {}} for body in said.values() for _ in range(6)]
         self.app.__dict__.pop('_ask_spoken', None)
         self.addCleanup(self.app.__dict__.pop, '_ask_spoken', None)
+        began = time.monotonic()
         with mock.patch.object(self.app, 'search_ask_recent', return_value=rows) as read:
             self.assertEqual(sorted(self.app.search_ask_spoken('all')), ['Dutch', 'English'])
             self.app.search_ask_spoken('all')
-            self.assertEqual(read.call_count, 1, 'kept until tomorrow')
+            self.assertEqual(read.call_count, 1, 'kept for a minute')
+            read.return_value = [r for r in rows if r['body'] == said['English']]
+            with mock.patch.object(app_search_ask.time, 'monotonic', return_value=began + 61):  # few yet: their mail is still coming in
+                self.assertEqual(self.app.search_ask_spoken('all'), ['English'])
+            read.return_value = rows * 40
+            with mock.patch.object(app_search_ask.time, 'monotonic', return_value=began + 200):
+                self.assertEqual(sorted(self.app.search_ask_spoken('all')), ['Dutch', 'English'])
+            read.return_value = rows[:6] * 80
+            with mock.patch.object(app_search_ask.time, 'monotonic', return_value=began + 1000):  # many: the question that finds it old doesn't wait
+                self.assertEqual(sorted(self.app.search_ask_spoken('all')), ['Dutch', 'English'])
+                for thread in [t for t in threading.enumerate() if t.name == 'ask-languages']:
+                    thread.join(5)
+                self.assertEqual(self.app.search_ask_spoken('all'), ['Dutch'])
         self.assertIn("in the question's language, English, Dutch.", search_ask.plan_prompt('q', TODAY, spoken=['Dutch', 'English']))
 
     def test_nothing_of_the_other_side_is_read(self):
