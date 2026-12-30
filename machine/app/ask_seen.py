@@ -24,7 +24,7 @@ from machine import ai_access
 from machine.ai import experience as ai_experience
 from machine.app import ai_ask, ai_message_search, ask_memory
 from machine.app.obsidian import NOTE_KINDS
-from machine.app.search_ask import SearchAskApp
+from machine.app.search_ask import SearchAskApp, name_words
 from machine.graph import core as graph, labels as graph_labels
 from machine.search import embeddings
 from machine.store import events as event_store
@@ -202,9 +202,11 @@ class Seen(SearchAskApp):
 
 
 def _score(about, item, text, who=''):
-    """How well an item of a list answers the question: of a person, organization or project it names first, then by its words."""
+    """How well an item of a list answers the question: of a person, organization or project it names first, then by its words. Someone
+    who isn't in the Graph counts too: "who is Ana, and what is her connection to Ben" has too many other words for a to-do about Ana."""
     said = f'{who} {text}'.casefold()
-    named = any(len(s['name']) > 2 and s['name'].casefold() in said for s in about['subjects'])
+    asked = name_words(about.get('unknown'))
+    named = any(len(s['name']) > 2 and s['name'].casefold() in said for s in about['subjects']) or bool(asked) and asked <= name_words(said.replace('@', ' '))
     return NAMED * named + ask_memory._shared(ask_memory._stems(ask_memory.fact_words(ask_memory._asked(about['question']))), said)
 
 

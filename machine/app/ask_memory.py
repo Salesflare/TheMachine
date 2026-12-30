@@ -151,7 +151,8 @@ def named(db, question, accounts):
 def context(app, question, area, scope=None, hits=(), starts=None, days=None, best=(), vector=None):
     """What the pickers go on, read once per question: the area's connections, the records it is about, the search's
     own hits (event ids, best first, messages or not) and the days asked about. past: it asks about days that are
-    over (or, set later, nothing kept answered it: earlier). vector: the question's own, asked for already (ask_people.QuestionVector)."""
+    over (or, set later, nothing kept answered it: earlier). unknown: the name of someone it asks about who isn't in the
+    Graph. vector: the question's own, asked for already (ask_people.QuestionVector)."""
     accounts = app.search_ask_accounts(area)
     subjects = []
     try:
@@ -163,7 +164,7 @@ def context(app, question, area, scope=None, hits=(), starts=None, days=None, be
     except sqlite3.Error as error:  # no Graph yet: the question is then about no record
         LOG.info('ask memory subjects error=%s', type(error).__name__)
     days = days if days and any(days) else None
-    return {'question': question, 'area': area, 'accounts': accounts, 'subjects': subjects, 'hits': [int(i) for i in hits or ()], 'best': [int(i) for i in best or ()][:PROMISE_HITS],
+    return {'question': question, 'area': area, 'accounts': accounts, 'subjects': subjects, 'unknown': (scope or {}).get('unknown') or '', 'hits': [int(i) for i in hits or ()], 'best': [int(i) for i in best or ()][:PROMISE_HITS],
             'vector': vector, 'starts': dict(starts or {}), 'days': days, 'past': bool(days and days[1] and days[1] <= now()),
             'keep': lambda rows: app.search_ask_keep(rows, area), 'blocks': list(app.ask_blocks), 'chars': app.ask_chars or MEMORY_CHARS}
 
