@@ -41,6 +41,15 @@ def when(day, today):
     return day.replace(year=day.year - 1) if (day.month, day.day) != (2, 29) else dt.date(day.year - 1, 3, 1)
 
 
+def meant(day, today):
+    """Whether it is surely that day: not while the next one is so near that they may ask about either ("what do I bring for Christmas", in November)."""
+    try:
+        following = day.replace(year=day.year + 1)
+    except ValueError:  # 29 February
+        following = dt.date(day.year + 1, 3, 1)
+    return when(day, today) == day and not day < today <= following <= today + dt.timedelta(days=AHEAD)
+
+
 def around(plan, tz, today, birthday=None):
     """[(from, until)] as UTC text: the weeks before the feast or birthday the question asks for; [] for none. birthday: that person's."""
     day, days = plan.get('day'), []
