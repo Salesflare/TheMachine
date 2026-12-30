@@ -25,7 +25,7 @@ async function talkLoad(){if(talkInfo.busy||Date.now()-talkInfo.at<600000)return
 function talkFromStatus(){if(typeof state.talk_ready==='boolean'&&talkInfo.ready!==state.talk_ready&&!talkInfo.busy){talkInfo.ready=state.talk_ready;talkSide()}}
 // Talk in the sidebar, or T: starts the main conversation, or ends it while it's live (the same as End)
 function talkMain(){const was=talk?.main,first=chatOpen()?.id||null;if(talk)talkEnd();if(was||!talkOk())return;talkLog=[];
- talkAfterDrawer(()=>{talkGoView();lazyRun('talk',()=>talkStart(true,first))})}
+ talkAfterDrawer(()=>lazyRun('talk',()=>{talkGoView();talkStart(true,first)}))}  // its view closes again before the part is in
 // The phone drawer closes with a step back in history: Talk's view goes on after that, or that step would undo it
 function talkAfterDrawer(go){if(typeof drawerPopping!=='undefined'&&drawerPopping)addEventListener('popstate',()=>setTimeout(go),{once:true});else go()}
 // Until the Machine has said whether it can talk, the row stays as it was last time (shell-main.html, skeleton-talk)
