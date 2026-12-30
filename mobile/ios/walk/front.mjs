@@ -110,6 +110,7 @@ const secure = createSecure({cert: readFileSync(WALK_CERT), key: readFileSync(WA
     res.writeHead(302, {Location: '/', 'Set-Cookie': `${COOKIE}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=86400`}).end();
     return;
   }
+  if (!/Mozilla/.test(req.headers['user-agent'] || '')) note('the app itself asked', {path: url.pathname, signedIn: (req.headers.cookie || '').includes(COOKIE)});
   if (!(req.headers.cookie || '').includes(COOKIE)) { note('no sign-in', {path: url.pathname}); json(res, {error: 'Sign in'}, 401); return; }
   const body = await read(req);
   if (starting) {  // the page of a Machine that is still starting, at the Machine's own address; it asks again by itself
@@ -145,6 +146,10 @@ createServer(async (req, res) => {
     }
     if (url.pathname === '/chatgpt') {
       next = `https://${OPENAI}/oauth/authorize?client_id=walk&redirect_uri=${encodeURIComponent(`http://127.0.0.1:${PORT}/auth/callback`)}&state=${STATE}`; json(res, {}); return;
+    }
+    if (url.pathname === '/device-log') {  // the app's own lines and those about its notifications, made-up data only
+      const {stdout} = await run('xcrun', ['simctl', 'spawn', WALK_DEVICE, 'log', 'show', '--last', '1m', '--style', 'compact', '--predicate', 'process == "App" OR eventMessage CONTAINS "computer.themachine.app"'], {maxBuffer: 1 << 28});
+      writeFileSync(`${WALK_OUT}/device.log`, stdout); json(res, {}); return;
     }
     if (url.pathname === '/starting') { starting = q.get('on') === '1'; note('starting', {on: starting}); json(res, {}); return; }
     if (url.pathname === '/push') {  // the control plane's push for a to-do (mobile/README.md): a kind, an opaque id, fixed words

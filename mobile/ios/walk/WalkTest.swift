@@ -165,8 +165,8 @@ final class WalkTest: XCTestCase {
         print("WALK the to-do's chat is open: \(app.textViews["Message"].firstMatch.exists)")
         XCTAssertTrue(app.textViews["Message"].firstMatch.exists || todos.exists)
 
-        ownNotice(todo)
         shareWhileStarting()
+        ownNotice(todo)
     }
 
     private func with(_ words: String, in root: XCUIApplication, _ types: [XCUIElement.ElementType] = []) -> XCUIElement {
@@ -190,7 +190,10 @@ final class WalkTest: XCTestCase {
         shot("13-notification-buttons")
         done.tap()
         print("WALK tapped Mark done")
-        XCTAssertNotNil(said("action decide") { $0["by"] as? String == "notification" }, "the button asked the Machine")
+        let asked = said("action decide") { $0["by"] as? String == "notification" } != nil
+        print("WALK the button asked the Machine: \(asked)")
+        if !asked { ask("/device-log"); pullDown(); shot("13-not-asked"); print("WALK springboard\n\(phone.debugDescription)") }
+        XCTAssertTrue(asked, "the button asked the Machine")
         Thread.sleep(forTimeInterval: 2)
         let own = with("reach your Machine", in: phone)
         if !own.waitForExistence(timeout: 3) { pullDown() }
