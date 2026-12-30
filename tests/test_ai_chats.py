@@ -246,6 +246,7 @@ class Extension(unittest.TestCase):
                                       r'innerHTML|eval\(|new Function|location\s*=|\.open\(|history\.')
         self.assertEqual(page.count('Reflect.apply(own'), 1)
         self.assertEqual(re.findall(r'headers\.get\(([^)]*)\)', page), ["'content-length'"])
+        self.assertEqual(re.findall(r"\.get\('([\w-]+)'\)", page), ['x-organization-uuid', 'before', 'content-length'])  # which account, which part, how large
         background = (HERE / 'background.js').read_text()
         self.assertEqual(background.count('fetch('), 2)
         self.assertIn("fetch(machine + '_machine/upload-host'", background)

@@ -31,6 +31,26 @@
   if ([401, 403, 429].includes(performance.getEntriesByType('navigation')[0]?.responseStatus)) send({op: 'stop', why: 'refused'});
   else if (/^\/(?:login|auth)(?:\/|$)/.test(location.pathname)) send({op: 'stop', why: 'signin'});
 
+  // Claude's stream, held against what the page shows: how many messages, in which place and by whom. It can take a moment to show them
+  const shown = () => [...document.querySelectorAll('[role="feed"] [role="article"][data-of]')].map(row => [row.dataset.of,
+    ['human', 'assistant'].includes(row.dataset.perfRow) ? row.dataset.perfRow : '', Number(row.getAttribute('aria-posinset')), Number(row.getAttribute('aria-setsize'))]);
+  async function streamed(found) {
+    const got = await AiChatSites.stream(found.id, Uint8Array.from(atob(found.frame), c => c.charCodeAt(0)));
+    if (got.refused === 'refused' || got.refused === 'signin') return send({op: 'stop', why: got.refused});
+    if (got.changed) return send({op: 'stop', why: 'changed'});
+    if (got.skip || got.refused === 'missing') done[found.id] = true;
+    if (!got.chat) return;
+    let fit = null;
+    for (let n = 0; n < WAIT && !fit; n++) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      if (!opened(found.id)) break;  // the person went on
+      fit = AiChatSites.fits(got, shown());
+    }
+    if (fit === false && opened(found.id)) return send({op: 'stop', why: 'changed'});
+    await send({op: 'chat', chat: got.chat, who: found.who});
+    done[found.id] = true;
+  }
+
   // The parts of each conversation this page got so far
   // older-page.js, in the same world, sees there whether more of it stands above, and which ones were read and passed on
   const parts = self.aiChatParts = {}, done = self.aiChatDone = {};
@@ -45,6 +65,7 @@
       await new Promise(resolve => setTimeout(resolve, 500));
     }
     if (found.what !== 'chat') return;
+    if (found.frame) return streamed(found);
     let whole;
     try {
       whole = AiChatSites.join(parts[found.id], JSON.parse(found.text), found.before);

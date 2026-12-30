@@ -196,6 +196,12 @@ open chat comes in the next time the page loads that chat.
 puts the parts together (`sites.js` `join`). A chat of which only the newest messages came waits 5 minutes for more, then goes to the Machine
 with `partial`, and its note begins with "Earlier parts were shortened." What stands above is not added later.
 
+**Claude gives its page a chat as a stream** (`ConversationService/StreamTimeline`, protobuf, seen December 30, 2026) that stays open. `page.js`
+passes on only its first full part, the whole chat as it is then, and reads one header of the page's own request: which account it is about.
+`sites.js` `stream` takes the words, who wrote them, when, and file names out of it by field number and drops the rest. `relay.js` holds that
+against the messages the page shows (`fits`): which ones, in which place, by whom. If it doesn't fit, or a field isn't as expected, it stops with
+"Claude changed how it loads chats". A page that shows none within 10 seconds isn't held against anything.
+
 **The terms of both services restrict this**, also when it only keeps what the owner opens. OpenAI's bar extracting data by
 a program, Anthropic's bar scraping and automated access, and both companies may suspend an account. The switch of each
 site says so next to it. A suspended Claude account also stops Claude Code on that account.
@@ -222,7 +228,7 @@ site says so next to it. A suspended Claude account also stops Claude Code on th
 - **Stopping.** A refusal (401, 403 or 429) or a sign-in page turns that site's switch off, throws away the chats that
   waited, and only the owner turns it on again. Neither site documents its answers: one it can't read stops the site for a
   day, then for a week at a time. The settings page says which.
-- **Another account.** Claude's page has the organization in the address it asks its server, so the extension keeps a salted
+- **Another account.** Claude's page says which organization it asks for, so the extension keeps a salted
   hash of the first one it sees after the switch went on. Another one turns the switch off. That is also another
   workspace of the same person, and two people in one shared workspace look the same. ChatGPT's conversation addresses and
   answers don't say whose they are, so there it can't tell, and its switch says so.
@@ -259,9 +265,10 @@ words that the terms forbid it and that the account may be suspended. Nothing on
   Older chats then stay out, so the switch can't be turned on again.
 
 ChatGPT's format in parts was seen on the real site: on December 30, 2026 these scripts read a made-up chat of 24 messages whole in a test
-account, with a stand-in for the extension's background. The older formats come from what other public exporters describe. All of them are
-tested on made-up pages (`extension/ai-chats/tests/`, `tests/test_ai_chats.py`, `tests/test_ai_chats_extension.mjs`). **Claude's
-page now gets its chats as a binary stream, which this doesn't read yet**, so nothing comes in from there.
+account, with a stand-in for the extension's background. The older formats come from what other public exporters describe. Claude's stream was read
+the same way that day: made-up chats of 24 messages, with a file, with thinking and with The Machine's own app (left out). Not seen yet: a Claude chat
+long enough to come in parts, and an edited message there. All of them are
+tested on made-up pages (`extension/ai-chats/tests/`, `tests/test_ai_chats.py`, `tests/test_ai_chats_extension.mjs`).
 
 ## Getting there from other computers
 

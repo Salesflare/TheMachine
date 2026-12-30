@@ -11,7 +11,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from './browser.mjs';
 
-const {ID, chatgpt, chatgptPart, claude} = createRequire(import.meta.url)('../extension/ai-chats/tests/samples.js');
+const {ID, chatgpt, chatgptPart, claude, claudeAsked, claudeFrame, frame, pack, TALK} = createRequire(import.meta.url)('../extension/ai-chats/tests/samples.js');
 const root = fileURLToPath(new URL('../extension/', import.meta.url));
 const work = await mkdtemp(join(tmpdir(), 'ai-chats-'));
 const ext = join(work, 'ext');
@@ -32,7 +32,7 @@ await writeFile(join(ext, 'older-page.js'), reader.replace('document.hidden || n
 
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-keyout', join(work, 'k.pem'), '-out', join(work, 'c.pem')], {stdio: 'ignore'});
 const asked = [], got = [];
-let broken = false, sent = '', older = 60, missing = '', way = 'old', questions = 12, over = 'no', behind = 'no';
+let broken = false, sent = '', older = 60, missing = '', way = 'old', questions = 12, over = 'no', behind = 'no', stream = 'no', open = 0;
 const idOf = n => ID.slice(0, -4) + String(n).padStart(4, '0');
 const page = `<!doctype html><title>Made-up site</title><h1>Made-up site</h1><script>
 // How often anything but the page itself read an answer
@@ -55,6 +55,25 @@ if (location.pathname === '/' || location.pathname === '/recents') {
   box.addEventListener('scroll', () => { if (box.scrollTop + box.clientHeight > box.scrollHeight - 60) more(); });
 }
 const one = /^\\/(?:c|chat)\\/(.{36})$/.exec(location.pathname);
+// Claude's newer page: the chat as a stream that stays open, and the messages it shows
+if ('STREAM' !== 'no' && location.host === 'claude.ai') {
+  window.show = async id => {
+    const body = Uint8Array.from([0, 0, 0, 0, 40, 10, 36, ...new TextEncoder().encode(id), 24, 1]);
+    const r = await fetch('/claudeai-rpc/anthropic.bard.api.v1alpha.ConversationService/StreamTimeline', {method: 'POST', headers: {'content-type': 'application/connect+proto', 'x-organization-uuid': window.org}, body});
+    const reader = r.body.getReader();
+    window.took = 0;
+    (async () => { for (;;) { const {done, value} = await reader.read(); if (done) return; window.took += value.length; } })();
+    const feed = document.body.appendChild(Object.assign(document.createElement('div'), {role: 'feed'}));
+    for (let n = 1; n <= 4; n++) {
+      const row = feed.appendChild(Object.assign(document.createElement('div'), {role: 'article', textContent: 'A message'}));
+      row.dataset.of = '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+      row.dataset.perfRow = (n % 2 === 1) === ('STREAM' === 'fits') ? 'human' : 'assistant';
+      row.ariaPosInSet = n;
+      row.ariaSetSize = 4;
+    }
+    return 0;
+  };
+}
 if (one && 'OVER' === 'no') setTimeout(() => window.show(one[1], false), 300);
 // ChatGPT's newer page: more of a chat only once its top is in view, so never in a tab behind another one
 if (one && 'WAY' === 'parts') {
@@ -76,14 +95,27 @@ if (one && 'OVER' === 'yes') document.body.append(Object.assign(document.createE
 </script>`;
 const server = https.createServer({key: await readFile(join(work, 'k.pem')), cert: await readFile(join(work, 'c.pem'))}, async (request, response) => {
   const host = request.headers.host;
-  let body = '';
-  for await (const part of request) body += part;
+  let body;
+  const parts = [];
+  for await (const part of request) parts.push(part);
+  body = Buffer.concat(parts);
   const json = (value, status = 200) => { response.writeHead(status, {'content-type': 'application/json'}); response.end(typeof value === 'string' ? value : JSON.stringify(value)); };
   if (host === 'example.app.themachine.computer') {
     if (request.url === '/_machine/upload-host') return json({host: 'm-1234.app.themachine.computer'});
     const message = JSON.parse(body);
     got.push(message);
     return json(message.op === 'pair' ? {key: KEY} : message.op === 'chat' ? {outcome: 'stored'} : message.op === 'older' ? {on: true, cleared: false} : {removed: 1});
+  }
+  if (request.url.endsWith('ConversationService/StreamTimeline')) {
+    asked.push([request.method, host, request.url]);
+    assert.deepEqual(body, claudeAsked(ID));
+    response.writeHead(200, {'content-type': 'application/connect+proto'});
+    open++;
+    response.on('close', () => open--);
+    const all = Buffer.concat([frame(pack([[1, [[6, [[1, 1]]]]]])), claudeFrame()]);
+    response.write(all.subarray(0, 60));  // cut in the middle of a frame, and it stays open
+    setTimeout(() => response.write(all.subarray(60)), 300);
+    return;
   }
   if (/\/(conversations?|chat_conversations|talks)\//.test(request.url)) {
     asked.push([request.method, host, request.url]);
@@ -96,7 +128,7 @@ const server = https.createServer({key: await readFile(join(work, 'k.pem')), cer
     return response.end(sent === 'refused' ? '<!doctype html>No' : '');
   }
   response.writeHead(200, {'content-type': 'text/html'});
-  response.end(page.replace('OLDER', older).replaceAll('WAY', way).replaceAll('OVER', over).replaceAll('BEHIND', behind));
+  response.end(page.replace('OLDER', older).replaceAll('WAY', way).replaceAll('OVER', over).replaceAll('BEHIND', behind).replaceAll('STREAM', stream));
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 
@@ -440,6 +472,26 @@ try {
   }
   assert.ok(got.some(m => m.op === 'chat' && m.service === 'claude' && m.chat.id === idOf(0)));
   await until('ChatGPT’s first chat, whole', () => got.some(m => m.op === 'chat' && m.service === 'chatgpt' && m.chat.id === idOf(0) && m.chat.messages.length === 24));
+
+  // Claude's newer page: read from its stream once it fits what the page shows, and the page keeps its own stream
+  stream = 'fits';
+  way = 'old';
+  got.length = asked.length = 0;
+  const talk = await context.newPage();
+  await talk.goto('https://claude.ai/chat/' + ID);
+  await until('Claude from its stream', () => got.some(m => m.op === 'chat' && m.service === 'claude' && m.chat.id === ID));
+  const read = got.find(m => m.op === 'chat' && m.chat.id === ID).chat;
+  assert.deepEqual([Object.keys(read).sort(), read.title, read.messages.map(m => m[2])], [['id', 'messages', 'title'], 'Bread that rises', ['My dough stays flat.\n[File: recipe.txt]', ...TALK.slice(1).map(t => t[1])]]);
+  assert.equal(asked.length, 1, 'only the page itself asked');
+  assert.deepEqual([open, await talk.evaluate(() => window.took)], [1, frame(pack([[1, [[6, [[1, 1]]]]]])).length + claudeFrame().length]);
+  // The page shows something else than what was read: nothing comes in, and it says why
+  stream = 'wrong';
+  got.length = 0;
+  await talk.goto('https://claude.ai/chat/' + ID);
+  await until('Claude changed', () => fresh.evaluate(async () => (await load()).sites.claude.until > Date.now()));
+  await page2.reload();
+  await until('it says so', async () => /Claude changed how it loads chats/.test(await page2.locator('.site').nth(1).innerText()));
+  assert.deepEqual(got.filter(m => m.op === 'chat'), []);
   console.log('ai chats extension: ok');
 } finally {
   await context.close();

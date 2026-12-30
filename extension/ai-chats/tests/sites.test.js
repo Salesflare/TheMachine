@@ -2,8 +2,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {join, read, serviceOf} = require('../sites.js');
-const {chatgpt, chatgptPart, claude, ID} = require('./samples.js');
+const {fits, join, read, serviceOf, stream} = require('../sites.js');
+const {chatgpt, chatgptPart, claude, claudeFrame, frame, ID, mid, pack, TALK} = require('./samples.js');
 
 const say = (service, data) => read(service, ID, typeof data === 'string' ? data : JSON.stringify(data));
 
@@ -48,6 +48,58 @@ test('Claude: the shown branch, text only, files by name', () => {
   assert.equal(chat.title, 'Bread that rises');
   assert.deepEqual(chat.messages.map(m => [m[1], m[2]]), [
     ['owner', 'My dough stays flat.\n[File: recipe.txt]'], ['ai', 'Let it rest longer in a warm place.'], ['owner', 'How long?'], ['ai', 'Two hours.']]);
+});
+
+test('Claude as a stream: the same words, and no thinking or tools', async () => {
+  for (const zip of [true, false]) {
+    const {chat, rows} = await stream(ID, claudeFrame({zip}));
+    assert.deepEqual([chat.id, chat.title, chat.partial], [ID, 'Bread that rises', undefined]);
+    assert.deepEqual(chat.messages.map(m => [m[1], m[2]]), [['owner', 'My dough stays flat.\n[File: recipe.txt]'], ['ai', 'Let it rest **longer**.'], ['owner', 'How long?'], ['ai', 'Two hours.']]);
+    assert.equal(chat.messages[0][0], '2026-12-01T09:00:00.316Z');
+    assert.deepEqual(rows, [[mid(1), 'owner'], [mid(2), 'ai'], [mid(3), 'owner'], [mid(4), 'ai']]);
+  }
+  const words = async options => (await stream(ID, claudeFrame(options))).chat.messages.map(m => m[2]);
+  // An edited question: only the branch the page shows. An answer still being written isn't there yet
+  assert.deepEqual(await words({turns: [[1, 'One'], [2, 'Two'], [1, 'Old'], [1, 'New', {parent: 2}]]}), ['One', 'Two', 'New']);
+  assert.deepEqual(await words({turns: [[1, 'One'], [2, 'Tw', {more: [[6, 0]]}]]}), ['One']);
+  assert.equal((await stream(ID, claudeFrame({state: [[29, 'cursor']]}))).chat.partial, true);
+  assert.deepEqual(await words({turns: [[1, 'Weather?'], [2, 'Rain.', {tool: 'Weather: Forecast'}]]}), ['Weather?', 'Rain.']);
+});
+
+test('Claude as a stream: what stays out, and what is changed', async () => {
+  const of = options => stream(ID, claudeFrame(options));
+  assert.deepEqual(await of({turns: [[1, 'To-dos?'], [2, 'None.', {tool: 'The Machine: List todos'}]]}), {skip: 'ours'});
+  assert.deepEqual(await of({about: [[12, 1]]}), {skip: 'temporary'});
+  assert.deepEqual(await of({turns: []}), {skip: 'empty'});
+  assert.deepEqual(await of({whole: 0}), {wait: true});
+  assert.deepEqual(await stream(ID, frame(pack([[1, [[6, [[1, 1]]]]]]))), {wait: true});
+  for (const [code, why] of [['not_found', 'missing'], ['unauthenticated', 'signin'], ['permission_denied', 'refused'], ['resource_exhausted', 'refused'], ['internal', '']]) {
+    assert.deepEqual(await stream(ID, frame(Buffer.from(JSON.stringify({error: {code}})), 2)), {refused: why});
+  }
+  const changed = {changed: true};
+  assert.deepEqual(await stream(ID.replace('6b1f', '7c2a'), claudeFrame()), changed, 'another chat');
+  assert.deepEqual(await of({leaf: 9}), changed, 'the last message is not there');
+  assert.deepEqual(await of({turns: [[3, 'Hello']]}), changed, 'an unknown side');
+  assert.deepEqual(await of({turns: [[2, 'Hello']]}), changed, 'nothing of the person');
+  assert.deepEqual(await of({state: [[5, [[1, 'b'], [2, 'nowhere'], [9, 'x']]]]}), changed, 'words of nobody');
+  for (const bytes of [frame(Buffer.from('<html>')), frame(Buffer.alloc(80, 255)), frame(claudeFrame({zip: false}).subarray(5, 200)), frame(Buffer.from('no gzip'), 1), frame(pack([[1, 'text']]))]) {
+    assert.deepEqual(await stream(ID, bytes), changed);
+  }
+});
+
+test('Claude as a stream, held against what the page shows', async () => {
+  const got = await stream(ID, claudeFrame());
+  const page = TALK.map(([role], n) => [mid(n + 1), role === 1 ? 'human' : 'assistant', n + 1, 4]);
+  assert.equal(fits(got, page), true);
+  assert.equal(fits(got, page.slice(2)), true);  // the page keeps only what is near
+  assert.equal(fits(got, []), null);
+  assert.equal(fits(got, page.map(([id, , n, of]) => [id, '', n, of])), true);
+  assert.equal(fits(got, [...page.map(([id, who, n]) => [id, who, n, 5]), [mid(5), 'human', 5, 5]]), true);  // the person went on
+  assert.equal(fits(got, page.map(([id, , n, of]) => [id, 'human', n, of])), false);
+  assert.equal(fits(got, page.map(([id, who, n]) => [id, who, n + 2, 6])), false);
+  assert.equal(fits(got, page.map(([id, who, n]) => [id, who, n, 3])), false);
+  assert.equal(fits(got, [[mid(9), 'human', 1, 1]]), false);
+  assert.equal(fits({...got, chat: {...got.chat, partial: true}}, page.map(([id, who, n]) => [id, who, n + 20, 24])), true);
 });
 
 test('temporary chats, empty ones and those that used The Machine stay out', () => {
