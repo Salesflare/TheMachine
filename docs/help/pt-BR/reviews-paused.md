@@ -5,7 +5,7 @@ summary: As verificações estão desativadas, aguardando ou pausadas por causa 
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 87489cb67197e181
+translated: 738650342d89de5b
 ---
 As tarefas vêm das verificações: sua Machine analisa o que chegou a cada 15 minutos, aproximadamente.
 
@@ -17,7 +17,7 @@ Durante a leitura, Tarefas mostra o progresso ("20 de 132 mensagens lidas. Lendo
 
 Quando a primeira análise não encontra nada para você, ela informa o que leu e sugere próximos passos, como conectar um serviço que envia e-mails com frequência ou perguntar o que mudou nesta semana. Até sua primeira tarefa aparecer, você vê quantas mensagens já foram lidas. A tarefa fica disponível por até uma semana.
 
-Se não houver nada para você na última semana, sua Machine lê, uma única vez, até 40 mensagens mais antigas do último mês: perguntas que você nunca respondeu e contas e reservas com uma data futura. Uma tarefa criada a partir de uma dessas mensagens informa há quanto tempo ela foi escrita.
+Se houver menos de três tarefas na semana passada, a primeira análise continua direto com os e-mails do último mês, uma única vez. Ela lê até 40 desses e-mails: perguntas que você nunca respondeu e contas e reservas com uma data que ainda não chegou. Tarefas informa isso enquanto analisa. Uma tarefa criada a partir de um desses e-mails informa há quanto tempo ele foi escrito. Se o [Histórico](history.md) estiver desativado para uma caixa de e-mail, ela fica de fora.
 
 ## As verificações estão desativadas
 

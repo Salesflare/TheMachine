@@ -5,7 +5,7 @@ summary: Checks staan uit, wachten of zijn gestopt vanwege de gebruikslimiet van
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 87489cb67197e181
+translated: 738650342d89de5b
 ---
 To-do's komen van checks: je Machine bekijkt wat er in ongeveer 15 minuten is binnengekomen.
 
@@ -17,7 +17,7 @@ Terwijl je Machine leest, zie je in To-do's hoever hij is („20 van de 132 beri
 
 Als de eerste controle niets voor je oplevert, zie je wat er is gelezen en krijg je vervolgstappen, zoals een dienst koppelen die je vaak mailt of vragen wat er deze week is veranderd. Dit blijft staan tot je eerste to-do verschijnt, maximaal een week, met het aantal berichten dat tot dan toe is gelezen.
 
-Als er in de afgelopen week niets voor je tussen zit, leest je Machine eenmalig maximaal 40 oudere berichten uit de afgelopen maand: vragen die je nooit hebt beantwoord en rekeningen en afspraken met een datum die nog in de toekomst ligt. Een to-do die daaruit voortkomt, vermeldt hoe lang geleden het bericht is geschreven.
+Als er in de afgelopen week minder dan drie to-do's zijn bijgekomen, gaat de eerste controle meteen verder met je mail van de afgelopen maand. Dat gebeurt één keer. Er worden maximaal 40 van die e-mails gelezen: vragen die je nooit hebt beantwoord en rekeningen en reserveringen met een datum die nog moet komen. To-do's laat tijdens de controle weten dat dit gebeurt. Een to-do daaruit vermeldt hoe lang geleden de e-mail is geschreven. Als je [Geschiedenis](history.md) voor een mailbox hebt uitgeschakeld, wordt die mailbox overgeslagen.
 
 ## Checks staan uit
 

@@ -5,7 +5,7 @@ summary: Faça login, inicie seu período grátis, conecte seu e-mail e escolha 
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: ce3168b4706dc056
+translated: edc33e08571b5d12
 ---
 Uma Machine hospedada funciona na nuvem, na UE, só para você. Nós a mantemos funcionando e atualizada.
 
@@ -28,7 +28,7 @@ A configuração tem uma etapa por tela, e no topo você vê em qual está. As �
    A opção de usar uma chave do seu provedor de IA fica em **Outras opções**, e o provedor cobra pelo uso. **Salvar chave** verifica a chave antes. Se o provedor não a aceitar, a etapa explica o motivo logo abaixo da chave, e ela não é salva.
 **Voltar** e o botão Voltar do navegador levam à etapa anterior. Quando o e-mail e a IA estiverem funcionando, você chegará ao painel.
 
-Sua Machine começa a análise inicial assim que sua IA passa por um teste rápido e o primeiro e-mail chega. Primeiro, ela verifica as mensagens mais recentes e, depois, os últimos 7 dias. Em Tarefas, você verá a análise inicial até que o resumo fique pronto. Se uma verificação falhar e precisar ser refeita, Tarefas avisará.
+Sua Machine começa a fazer uma primeira análise assim que sua IA passa por um teste rápido e chega o primeiro e-mail. Ela verifica primeiro o e-mail mais recente, depois os últimos 7 dias e, se essa semana tiver gerado poucas tarefas, o mês anterior. Tarefas mostra a primeira análise até o resumo ficar pronto. Se uma verificação falhar e precisar ser refeita, Tarefas avisa.
 
 A configuração não pede nada opcional. Depois, **Adicione mais quando quiser** na página de configuração dá acesso a **Mais fontes**, como Slack, WhatsApp, GitHub, [Telegram](telegram.md) e [Codex](hand-to-agent.md). Seu painel também sugere uma fonte quando isso é útil, como o GitHub, quando você começar a receber e-mails sobre ele com frequência.
 

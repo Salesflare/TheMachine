@@ -5,7 +5,7 @@ summary: Connectez-vous, démarrez votre période d’essai gratuite, connectez 
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: ce3168b4706dc056
+translated: edc33e08571b5d12
 ---
 Une Machine hébergée fonctionne dans le cloud, dans l’UE, rien que pour vous. Nous la maintenons en service et à jour.
 
@@ -28,7 +28,7 @@ La configuration se déroule en une étape par écran. En haut, vous voyez où v
    Pour utiliser une clé de votre fournisseur d’IA, ouvrez **Autres options**. Le fournisseur vous facture alors chaque utilisation. **Enregistrer la clé** la vérifie d’abord. Si le fournisseur la refuse, l’étape vous en indique la raison juste sous la clé, qui n’est alors pas enregistrée.
 **Retour** et le bouton Retour de votre navigateur vous ramènent à l’étape précédente. Une fois la messagerie et l’IA opérationnelles, vous accédez à votre tableau de bord.
 
-Votre Machine commence son premier passage dès que votre IA réussit un court test et que le premier e-mail est arrivé. Elle vérifie d’abord les e-mails les plus récents, puis ceux des 7 derniers jours. Tâches affiche ce premier passage jusqu’à ce que le résumé soit prêt. Si une vérification échoue et doit être relancée, Tâches vous l’indique.
+Votre Machine prépare un premier aperçu dès que votre IA a réussi un court test et que le premier e-mail est arrivé. Elle vérifie d’abord l’e-mail le plus récent, puis ceux des 7 derniers jours et, si cette période contient peu de tâches, ceux du mois dernier. **Tâches** affiche ce premier aperçu jusqu’à ce que le récapitulatif soit prêt. Si une vérification échoue et doit être relancée, **Tâches** vous l’indique.
 
 La configuration ne vous demande rien d’autre. Ensuite, **Ajouter à tout moment** sur la page de configuration donne accès à **Plus de sources**, comme Slack, WhatsApp, GitHub, [Telegram](telegram.md) et [Codex](hand-to-agent.md). Votre tableau de bord vous suggère aussi des sources utiles, comme GitHub si vous recevez régulièrement des e-mails à son sujet.
 

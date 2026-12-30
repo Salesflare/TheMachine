@@ -5,7 +5,7 @@ summary: 로그인하고 무료 이용 기간을 시작한 다음, 메일을 연
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: ce3168b4706dc056
+translated: edc33e08571b5d12
 ---
 호스팅된 Machine은 EU의 클라우드에서 내 전용으로 실행돼요. 저희가 계속 실행하고 업데이트해요.
 
@@ -28,7 +28,7 @@ ChatGPT 또는 Claude에서 The Machine을 사용하다 오셨나요? 패스키�
    AI 제공업체의 키를 사용하려면 **다른 방법**에서 입력하세요. 사용량에 따라 제공업체에서 요금을 청구해요. **키 저장**을 누르면 먼저 키를 확인해요. 제공업체에서 키를 거부하면 키 바로 아래에 이유가 표시되고, 키는 저장되지 않아요.
 **뒤로** 또는 브라우저의 뒤로 버튼을 누르면 이전 단계로 돌아가요. 메일과 AI가 연결되면 대시보드로 이동해요.
 
-AI가 간단한 테스트를 통과하고 첫 메일이 도착하면 내 Machine이 첫 분석을 시작해요. 최신 메일부터 확인한 다음 최근 7일간의 메일을 살펴봐요. 요약이 준비될 때까지 할 일에 첫 분석 상태가 표시돼요. 확인에 실패해 다시 시도해야 하는 경우에도 할 일에 표시돼요.
+내 AI가 간단한 테스트를 통과하고 첫 메일이 도착하면 내 Machine이 첫 확인을 시작해요. 먼저 가장 최근 메일을 확인하고, 그다음 최근 7일을 확인해요. 그 기간에 할 일이 거의 없으면 지난 한 달도 확인해요. 요약이 준비될 때까지 할 일에 첫 확인 결과가 표시돼요. 확인에 실패해 다시 시도해야 하면 할 일에 안내가 표시돼요.
 
 설정 중에는 선택 사항을 요청하지 않아요. 설정이 끝난 뒤 설정 페이지에서 **언제든 더 추가하기**를 누르면 Slack, WhatsApp, GitHub, [Telegram](telegram.md), [Codex](hand-to-agent.md) 같은 **추가 소스**를 연결할 수 있어요. 대시보드에서도 도움이 될 때 소스를 추천해요. 예를 들어 GitHub 관련 메일이 계속 들어오면 GitHub를 추천할 수 있어요.
 
