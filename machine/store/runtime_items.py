@@ -100,14 +100,18 @@ class Record:
     def items(self):
         """The session so far. A call whose result never came (the app stopped in the middle) gets one that says so:
         the API refuses a call without."""
+        return [item for _, item in self.by_run()]
+
+    def by_run(self):
+        """The same, each with the id of its run."""
         with self.connect() as db:
-            items = [json.loads(row[0]) for row in db.execute('SELECT item FROM runtime_items WHERE session=? AND folded<>1 ORDER BY id', (self.session,))]
-        answered = {i['call'] for i in items if i.get('type') == 'result'}
+            rows = [(row[0], json.loads(row[1])) for row in db.execute('SELECT run_id,item FROM runtime_items WHERE session=? AND folded<>1 ORDER BY id', (self.session,))]
+        answered = {i['call'] for _, i in rows if i.get('type') == 'result'}
         out = []
-        for item in items:
-            out.append(item)
+        for run, item in rows:
+            out.append((run, item))
             if item.get('type') == 'call' and item['id'] not in answered:
-                out.append({'type': 'result', 'call': item['id'], 'output': json.dumps({'error': LOST})})
+                out.append((run, {'type': 'result', 'call': item['id'], 'output': json.dumps({'error': LOST})}))
         return out
 
     def left(self):

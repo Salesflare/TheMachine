@@ -20,7 +20,7 @@ import model_check
 import timeutil
 from machine import claude_plan, claude_signin, feature_flags, mail_senders, openclaw_off
 from machine.credentials import own_chatgpt
-from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, steps_back, tools, turn_log, writing
+from machine.engine import checks, claude_program, codes, finish, host, kinds, later, sessions, steps_back, tools, turn_log, writing
 from machine.engine.kinds import rules
 from machine.engine.route import WINDOW, after, more_there, next_way, on_claude, reads_pictures, route, signs_in_there
 from machine.sources.connectors import google_changes_prompt
@@ -310,8 +310,10 @@ class Runner:
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': seconds or kind.seconds, 'rounds': rounds or kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True, **({'writes': [tools.signals.NAME]} if kind.name == 'preparation' else {}),
                 'max_output': min(MOST_OUT, way.window // 4)}  # a session is folded at 70% of a context: its answer has to fit too
-        run.read = checks.given(told)
+        run.read = checks.given(told)  # with all that is kept of the session, also what `later` leaves out below
         engine = self.engine_of(run)
+        if kind.name == 'preparation' and engine is not self.claude:  # that program holds the session itself
+            told['items'] = later.items(self.app.config, self.app.store.connect, run.kept.by_run(), run.job, message)
         if engine is self.claude:
             told['goes_on'] = kind.name == 'preparation'  # its chat can go on in the same session; no other kind's does
         run.hears = run.hears or kind.name in TOLD and (steering.on(self.app.config) or self.left_waiting(run))  # also asked once more after it was switched off

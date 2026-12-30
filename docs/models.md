@@ -309,6 +309,11 @@ On an address of your own, two more things count, as many such servers drop the 
 
 **Long conversations:** past 70% of what the model takes at once, a to-do's session is folded into the model's own notes. What it takes is its `contextWindow`, or the lower `contextTokens` of the model or of `agents.defaults`; 200,000 tokens when nothing says it. How full a session is goes by the model's own count of its last answer. The log has a line for each fold, with its seconds and the tokens before and after.
 
+**A later run on the same to-do** (`machine/engine/later.py`, `"later_run_short": true`, off by default): each run except a chat's begins with a whole start: the rules, the to-do and its messages as they are now. The newest one replaces
+those of the runs before it, which become a short marker with what the owner said there. A long result of an earlier call that only looked something up becomes one line, so the run looks again when it needs it. What the runs answered, what the
+owner said, and every call that may have changed or sent something, with its result, stay as they were; opening a page counts as one of those, as a link can act. A chat's run changes nothing after the newest whole start, so it begins as the run
+before it did. Only what is sent changes: the session is kept whole, and with the setting off it goes whole. Not on a Claude plan, where the `claude` program holds the session itself.
+
 A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback. While the main model's usage limit is reached and such a fallback works, new runs start in OpenClaw at once, and a to-do that was waiting for the limit's reset goes on there. When the AI service doesn't answer, the to-do waits and tries again without using up its own retries, or goes on with that fallback.
 To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For
 your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes three

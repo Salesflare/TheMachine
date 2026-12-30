@@ -69,6 +69,12 @@ def together(run, name, arguments):
         return True
 
 
+def only_looks(name, params):
+    """Whether a call of this name only looks, whether or not the run has the tool. False for one that isn't ours."""
+    module = next((module for module in MODULES if module.has(name)), None)
+    return module is not None and bool(module.looks(name, params))
+
+
 def call(run, call_id, name, arguments):
     """One tool call of the model's: decided on, written down and done. Returns the text the model gets."""
     name, arguments = _unwrapped(name, arguments)

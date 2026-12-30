@@ -855,18 +855,25 @@ def summary(call):
             'params': short(params, 300), 'outcome': outcome, 'detail_complete': complete_details(call)}
 
 
+def _given(params):
+    given = {**params, **params['args']} if isinstance(params.get('args'), dict) else params  # some models put a part beside args
+    return {k: v for k, v in given.items() if k not in ('action', 'args', 'suggestion_id', 'job_id', 'account_ids')}
+
+
+def only_looks(tool, params):
+    """Whether a call with these parameters is one of LOOKUPS or LOOKUP_TOOLS, with nothing in it that writes (READS_WITH)."""
+    action = params.get('action') if tool in LOOKUPS else None
+    on = _given(params)
+    return (action in LOOKUPS.get(tool, ()) or tool in LOOKUP_TOOLS) and not set(on) - READS_WITH.get(action, set(on))
+
+
 def looked(call):
     """A call that only looked something up, and did: one line of what it was. None for any other, also one that failed or whose end isn't known."""
     params = decoded(call['params'])
-    if call['error'] or call['finished_at'] is None or not isinstance(params, dict) or clipped(params):
+    if call['error'] or call['finished_at'] is None or not isinstance(params, dict) or clipped(params) or not only_looks(call['tool'], params):
         return None
     action = params.get('action') if call['tool'] in LOOKUPS else None
-    if action not in LOOKUPS.get(call['tool'], ()) and call['tool'] not in LOOKUP_TOOLS:
-        return None
-    given = {**params, **params['args']} if isinstance(params.get('args'), dict) else params  # some models put a part beside args
-    on = {k: v for k, v in given.items() if k not in ('action', 'args', 'suggestion_id', 'job_id', 'account_ids')}
-    if set(on) - READS_WITH.get(action, set(on)):
-        return None
+    on = _given(params)
     return ' '.join(filter(None, (call['started_at'][:16], call['tool'], action, short(on, 160))))
 
 
