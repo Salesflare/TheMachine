@@ -1395,7 +1395,9 @@ class OwnConnections(unittest.TestCase):
         stops = dict(re.findall(r"(\w+):'([^']+)'", re.search(r'TELEGRAM_STOP=\{(.*?)\}', stops)[1]))
         self.assertEqual({k: word(lambda text: text) for k, word in connection_state.STOPS.items()}, stops)
         from machine.sources import reading as sources
-        self.assertEqual(set(connection_state.STOPS), set(sources.OWNER_STOPS))  # the stops the error reports count once
+        # the stops the error reports count once; still choosing which sites to follow is never in them
+        self.assertEqual(set(connection_state.STOPS) - {'search_console_site_required'}, set(sources.OWNER_STOPS))
+        self.assertIn('search_console_site_required', sources.SIGNIN_ENDED)
 
     def test_an_unknown_person_is_said_simply(self):
         prompt = self.about('what did Zephyr Quill say about the pilot?', person='Zephyr Quill', about='pilot')
