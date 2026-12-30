@@ -17,6 +17,8 @@ def by_id(text):
     """A SELECT over events that names ids, made whole: each slot a plausible value. None for any other string."""
     if not re.match(r'\s*SELECT\b.*\bFROM events\b', text, re.S) or not re.search(r'\bid IN\s*\(', text):
         return None
+    if re.search(r'\boccurred_at>=1 OR id IN\s*\(', re.sub(r'\?\d*', '1', text)):  # ids beside a span of time add to it: that is read by its own index, not by the ids
+        return None
     text = text.replace(f'({sealed_sql_scan.SLOT})', '(1,2,3)').replace(sealed_sql_scan.SLOT, '')
     return re.sub(r'\?\d*', '1', text)
 
