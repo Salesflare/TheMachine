@@ -5,7 +5,7 @@ summary: Respostas curtas às dúvidas mais comuns, inclusive quando a resposta 
 covers:
 code: machine/app/mail.py, dashboard/shell-keys.js
 order: 20
-translated: e412bf254a5bd917
+translated: f3d8056d6402dec2
 ---
 ## Enviar um e-mail mais tarde, em um horário definido
 
@@ -29,7 +29,7 @@ Toque em **Não precisa** nas tarefas que você não quer ver e escolha o motivo
 
 ## Tarefas de um boletim informativo ou remetente
 
-Diga isso no chat de uma das tarefas, por exemplo: "Não precisa criar tarefas com nada desta lista de e-mails". A mensagem **Salvo no que aprendi** aparece, e as próximas verificações levam isso em conta. Você encontra essa preferência em **Aprendizado**, com as opções **Editar** e **Remover**.
+Para não receber tarefas de uma newsletter, diga isso no chat de uma das tarefas dela, por exemplo: “Não preciso de tarefas desta newsletter”. A confirmação **Salvo no que aprendi** aparece, e as próximas verificações levam isso em conta. Em **Aprendizado**, essa informação aparece com as opções **Editar** e **Remover**.
 
 Os e-mails continuam chegando. Para parar de recebê-los também, cancele a inscrição por conta própria ou use [Limpeza de boletins informativos](routines.md#templates).
 

@@ -5,7 +5,7 @@ summary: Wat je hebt besteld, wat je nog kunt retourneren, je abonnementen en co
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9be398a904c904e9
+translated: 21e4bfe6d124eb7f
 ---
 **Administratie** is een experiment. Als die is ingeschakeld voor je Machine, staat het in de zijbalk. Alles blijft privé: er wordt niets gedeeld met een team of een Fleet.
 
@@ -59,7 +59,7 @@ De lijst bevat alles wat je Machine in je e-mail heeft gelezen en wat de routine
 
 Wat je niet kunt opzeggen, staat ook onder **Facturen**: belastingen, sociale premies en de wettelijke bijdrage aan een zorgfonds. Ook wat een betaaldienst inhoudt op betalingen van je klanten staat erbij. Een uitbetaling aan jou is geen kostenpost en staat niet op de pagina.
 
-Eén product dat onder twee namen wordt vermeld, de merknaam en die van het bedrijf erachter, staat op één regel. Iets waarvoor je via een appwinkel betaalt, krijgt een eigen naam, zonder de naam van de appwinkel.
+Een product dat onder twee namen voorkomt, die van het merk en die van het bedrijf erachter, staat op één regel. Dat geldt ook voor een product waarvan de betaaldienst naast eigen ontvangstbewijzen ook ontvangstbewijzen van het product verstuurt. **Houden** of **Opzeggen** geldt voor allebei. Iets waarvoor je via een appwinkel betaalt, krijgt een eigen naam, zonder de naam van de winkel.
 
 Na een update die alles opnieuw sorteert, staat er **Je abonnementen worden opnieuw gesorteerd** op de pagina. De totalen kunnen veranderen totdat die melding verdwijnt.
 
@@ -75,7 +75,9 @@ Heb je een eigen bedrijf of meerdere bedrijven, dan is de lijst uitgesplitst naa
 
 Elke groep toont ongeveer wat die per maand en per jaar kost, in de valuta waarin je het meest koopt. Bij een grafiek gaat het om wat er is betaald: het gemiddelde van de volledige maanden sinds de eerste betaling en het totaal van het afgelopen jaar.
 
-Wisselende facturen tellen mee op basis van hun gemiddelde. Andere valuta worden omgerekend met de dagkoersen van de Europese Centrale Bank. Een regel waarvan de periode, prijs of valuta onbekend is, telt niet mee in het totaal. Facturen die je naar klanten stuurt, staan niet in de lijst. Een factuur van het ene eigen bedrijf aan het andere telt als kosten voor dat andere bedrijf.
+Rekeningen waarvan het bedrag wisselt, tellen mee op basis van het gemiddelde. Stuurt een bedrijf meerdere rekeningen per maand, dan zie je het totaal van de laatste volledige maand. Met twee klantnummers staan er twee regels. **Was** toont wat een regel kostte voordat de prijs steeg. Is de prijs met 5% of meer gestegen, dan wordt dat in kleur aangegeven.
+
+Bedragen in andere valuta worden omgerekend met de dagkoersen van de Europese Centrale Bank. Een regel waarvan de looptijd, prijs of valuta onbekend is, telt niet mee in het totaal. Facturen die je naar klanten stuurt, staan niet in de lijst. Een factuur van het ene bedrijf van jou aan een ander bedrijf van jou geldt als kostenpost voor dat andere bedrijf.
 
 **Per maand betaald** toont wat er in elk van de afgelopen twaalf maanden is betaald. Een factuur en het bijbehorende ontvangstbewijs tellen één keer mee. Tik op een balk voor het bedrag. De huidige, nog niet afgelopen maand heeft een gestreepte balk. Een groep met betalingen in minder dan zes maanden heeft geen grafiek.
 

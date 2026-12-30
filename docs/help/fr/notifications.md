@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2b85241c53681e1c
+translated: 2a3942c05450ab05
 ---
 Vous voulez moins de notifications, ou en recevoir d’autres ? Dans **Paramètres**, puis **Notifications**, choisissez où recevoir chaque type de notification :
 
@@ -95,6 +95,18 @@ Par défaut, le récap est envoyé par notification push et par e-mail. Il est a
 Ouvrir affiche la tâche dans votre liste, mise en évidence, même si elle est terminée ou mise en attente. Une promesse ouvre la tâche associée, ou sa propre page si elle n’en a pas encore.
 
 La notification push reprend le même contenu, sans liens. Appuyez dessus, ou sur le lien à la fin de l’e-mail, pour relire le récap dans **Tâches**.
+
+### Sous forme de récit
+
+Cette fonctionnalité est en test et n’est pas encore disponible pour tout le monde. Lorsque **Le rédiger sous forme d’histoire** est activé sous **Récap du matin**, dans **Paramètres** > **Notifications**, le récap que vous ouvrez dans **Tâches** commence par un court récit de votre journée : les une ou deux choses les plus importantes et pourquoi, ce qui a évolué depuis votre dernier jour travaillé et ce qui vous attend. Chaque élément mentionné est un lien.
+
+La liste habituelle apparaît juste en dessous. Les notifications et les e-mails restent inchangés.
+
+**Travail** et **Perso** ont chacun leur propre partie, composée uniquement de leurs éléments. Ainsi, **Copier Travail** ne contient jamais d’élément Perso. Lorsque le filtre **Travail** ou **Perso** est activé, vous ne voyez et ne copiez que la partie correspondante.
+
+**Écouter** lit le récap à voix haute avec la voix de votre appareil, sans rien envoyer. **Arrêter** met fin à la lecture. Si votre appareil ne dispose pas d’une voix dans votre langue, le bouton ne s’affiche pas.
+
+Votre Machine vérifie chaque phrase à partir des tâches et des réunions concernées, et supprime celles qui ne tiennent pas la route. S’il ne reste pas assez de contenu ou si le récit n’est pas prêt à temps, vous recevez le récap sans récit. C’est aussi le cas lorsqu’il n’y a qu’une seule chose à signaler, ou lorsque [Prudent](security-levels.md) ou **Texte dans les notifications** masque le texte des tâches.
 
 ## Le récap du soir
 

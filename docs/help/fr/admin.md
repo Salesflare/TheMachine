@@ -5,7 +5,7 @@ summary: Vos commandes, ce que vous pouvez encore retourner, vos abonnements et 
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9be398a904c904e9
+translated: 21e4bfe6d124eb7f
 ---
 **Administratif** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou une Fleet.
 
@@ -59,7 +59,7 @@ La liste regroupe ce que votre Machine a trouvé dans vos e-mails et ce que la r
 
 Ce que personne ne peut résilier figure aussi sous **Factures** : un impôt, des cotisations de sécurité sociale ou une cotisation à une caisse d’assurance maladie exigée par la loi. Il en va de même des sommes qu’un service de paiement retient sur les paiements de vos clients. Un versement qui vous est destiné n’est pas une dépense et n’apparaît pas sur la page.
 
-Un même produit facturé sous deux noms, celui de la marque et celui de l’entreprise qui la commercialise, apparaît sur une seule ligne. Un achat payé via une boutique d’applications apparaît sous son propre nom, sans celui de la boutique.
+Un produit qui apparaît sous deux noms, celui de la marque et celui de l’entreprise qui la détient, figure sur une seule ligne. C’est aussi le cas si son prestataire de paiement envoie des reçus en plus des siens : **Garder** ou **Résilier** s’applique aux deux. Un achat effectué dans une boutique d’applications apparaît sous son propre nom, sans celui de la boutique.
 
 Après une mise à jour qui reclasse tout, la page affiche **Tri de vos abonnements en cours**. Les totaux peuvent changer jusqu’à ce que ce message disparaisse.
 
@@ -75,7 +75,9 @@ Si vous avez une ou plusieurs entreprises, la liste est répartie selon la perso
 
 Chaque groupe indique le coût mensuel et annuel approximatif, dans la devise de vos achats les plus fréquents. Le graphique montre les sommes payées : la moyenne des mois complets depuis le premier paiement et le total de l’année écoulée.
 
-Les factures dont le montant varie sont comptabilisées selon leur moyenne. Les autres devises sont converties au taux quotidien de la Banque centrale européenne. Les lignes dont la période, le prix ou la devise sont inconnus ne sont pas incluses dans le total. Les factures que vous envoyez à vos clients n’apparaissent pas dans la liste. Une facture envoyée par l’une de vos entreprises à une autre est comptabilisée comme une dépense de cette dernière.
+Les factures dont le montant varie sont comptabilisées selon leur moyenne. Si une entreprise envoie plusieurs factures par mois, leur total pour le dernier mois complet apparaît sur une seule ligne. Deux numéros de client donnent deux lignes. **Avant** indique le coût d’une ligne avant une hausse de prix. Il apparaît en couleur si la hausse atteint au moins 5 %.
+
+Les autres devises sont converties selon les taux quotidiens de la Banque centrale européenne. Une ligne dont la période, le prix ou la devise est inconnu n’est pas incluse dans le total. Les factures que vous envoyez à vos clients n’apparaissent pas dans la liste. Une facture envoyée par l’une de vos entreprises à une autre est une dépense de celle qui la reçoit.
 
 **Payé chaque mois** indique les sommes payées au cours des douze derniers mois. Une facture et son reçu ne sont comptés qu’une fois. Sélectionnez une barre pour voir son montant. Le mois en cours est représenté par une barre en pointillés. Les groupes avec moins de six mois de paiements n’ont pas de graphique.
 

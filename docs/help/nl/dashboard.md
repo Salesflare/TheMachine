@@ -5,7 +5,7 @@ summary: Waar elk onderdeel van het dashboard voor is, van To-do's tot Koppeling
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 3949bda2585d1a23
+translated: 38ab94460401c2f9
 ---
 ## De tabbladen
 
@@ -61,6 +61,8 @@ Zodra de installatieto-do is afgerond of gesloten, of na een week, kan The Machi
 Voorbeelden: de telefoonapp als je veel to-do's krijgt, de horlogeapp als je Android-telefoon een Wear OS-horloge heeft, of ChatGPT, Claude of Le Chat als de makers ervan je e-mailen. Nooit een bron om te koppelen: die vind je onder Koppelingen. Ook grotere functies uit **Wat is er nieuw** die je nog niet hebt gezien, kunnen hier verschijnen.
 
 Met **Probeer het** open je de plek waar de functie beschikbaar is, bijvoorbeeld de bijbehorende regel onder **Instellingen**, **Apps**. Die wordt dan even uitgelicht. Met **Niet voor mij** of **Probeer het** sluit je de suggestie voorgoed af. Met **×** stel je hem uit: je ziet hem 30 dagen niet opnieuw. Een suggestie verschijnt alleen op de dag zelf, nooit op een drukke dag en nooit via e-mail of een melding.
+
+Als deze optie is ingeschakeld, kan **Pak dit op** die taak op zich nemen bij een to-do met meerdere betrokkenen of een to-do die je drie keer hebt gesnoozed. Dit gebeurt hooguit één keer per week en nooit meer nadat je twee keer **Niet nu** hebt gekozen.
 
 De suggestie is alleen gebaseerd op informatie die je Machine al heeft, zoals het aantal e-mails van een dienst deze maand of het aantal videogesprekken in je agenda. Er wordt niets van je Machine verstuurd. Zet de functie uit onder **Instellingen**, **Algemeen**, **Suggesties om te proberen**.
 

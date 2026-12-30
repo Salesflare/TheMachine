@@ -5,7 +5,7 @@ summary: Para qué sirve cada parte del panel, desde Tareas hasta Conexiones.
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 3949bda2585d1a23
+translated: 38ab94460401c2f9
 ---
 ## Las pestañas
 
@@ -61,6 +61,8 @@ Cuando termines o cierres la tarea de configuración, o al cabo de una semana, T
 Por ejemplo, la app del móvil si recibes muchas tareas, la app del reloj si tu móvil Android tiene un reloj con Wear OS o ChatGPT, Claude o Le Chat si sus creadores te escriben por correo. Nunca te sugerirá conectar una fuente: esas sugerencias están en Conexiones. También pueden aparecer funciones más importantes de **Novedades** que aún no hayas visto.
 
 **Pruébalo** abre el lugar donde se encuentra la función, como su fila en **Ajustes**, **Apps**, y la resalta por un momento. **No es para mí** o **Pruébalo** descarta definitivamente esa sugerencia. La **×** significa «más tarde»: no volverá a aparecer durante 30 días. Las sugerencias solo aparecen el día que les corresponde, nunca en un día ajetreado ni por correo o mediante una notificación.
+
+Cuando está activada, **Encárgate de esto** puede tomar la iniciativa con una tarea en la que participen varias personas o que hayas pospuesto tres veces: como máximo una vez por semana y nunca más si has pulsado **Ahora no** dos veces.
 
 Solo se basa en lo que tu Machine ya tiene, como cuántos correos has recibido de un servicio este mes o cuántas videollamadas tienes en el calendario. Nada de esto sale de tu Machine. Puedes desactivarlo en **Ajustes**, **General**, **Sugerencias para probar**.
 

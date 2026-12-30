@@ -3,10 +3,10 @@ title: Posta in arrivo
 area: getting-started
 summary: Leggi e rispondi a email e chat, e scopri chi aspetta una risposta da chi.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 12aada9c25ebebde
+translated: c8d0f6429fdfa7ae
 ---
 ## Cosa trovi in Posta in arrivo
 
@@ -54,6 +54,18 @@ Quando apri una conversazione, tra i messaggi trovi le azioni che hai fatto e l�
 Un’attività completata resta tale, a meno che un nuovo messaggio non richieda di occupartene di nuovo.
 
 Se la connessione a Gmail ha già il permesso di spostare i messaggi, **Segna come fatto** archivia la conversazione in Gmail e **Posticipa** la rimuove dalla posta in arrivo di Gmail finché non torna. Senza quel permesso, e per Outlook e gli altri account email, la modifica si applica solo in The Machine.
+
+## Archivia l’email di un’attività completata
+
+La funzione viene prima testata su alcune Machine. In questi casi, quando segni come completata l’ultima [attività](cards.md) di una conversazione email, ti viene chiesto: **Completato. Vuoi archiviare anche l’email?** Seleziona **Archivia** per togliere la conversazione dalla posta in arrivo di Gmail o Outlook. Se ignori il messaggio o lo chiudi con uno scorrimento, l’email resta lì.
+
+Dopo aver archiviato due email, ti propone una volta di farlo sempre. Se chiudi la richiesta con uno scorrimento due volte di seguito o la ignori cinque volte, non te la mostrerà per 30 giorni. Puoi modificare l’impostazione in **Impostazioni**, **Generale**, **Archivia l’email quando la segno come completata**: **Chiedi**, **Sempre** o **Mai**. Con **Sempre**, quando segni come completata un’attività da Telegram, viene archiviata anche la conversazione.
+
+Una conversazione resta nella posta in arrivo finché contiene qualcosa di aperto: un’altra attività, anche se posticipata, una promessa, una risposta in bozza, programmata o in invio, oppure un messaggio più recente che non hai letto. La tua Machine verifica di nuovo la situazione subito prima di spostare qualcosa. Se nel frattempo è arrivato qualcosa dopo **Completata e archiviata.**, ti avvisa una volta che l’email resterà nella posta in arrivo.
+
+**Annulla** e **Riapri** ripristinano sia l’attività sia la conversazione. Le email che nel frattempo hai spostato o eliminato restano dove le hai messe.
+
+La funzione è disponibile per Outlook se The Machine ha il permesso di inviare email da quell’account e per Gmail solo se la connessione ha già il permesso di spostare i messaggi. Per gli altri servizi non viene mostrata la richiesta. **Segna come fatto** su una conversazione direttamente in Posta in arrivo è un’azione separata: archivia l’email anche in Gmail, persino con **Mai**.
 
 ## Apri e rispondi
 

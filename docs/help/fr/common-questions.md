@@ -5,7 +5,7 @@ summary: Des réponses courtes aux questions les plus fréquentes, y compris qua
 covers:
 code: machine/app/mail.py, dashboard/shell-keys.js
 order: 20
-translated: e412bf254a5bd917
+translated: f3d8056d6402dec2
 ---
 ## Envoyer un e-mail plus tard, à une heure précise
 
@@ -29,7 +29,7 @@ Appuyez sur **Pas nécessaire** pour les éléments que vous ne voulez pas voir,
 
 ## Tâches liées à une newsletter ou à un expéditeur
 
-Dites-le dans le chat d’une de ses tâches, par exemple : « Cette liste de diffusion ne doit jamais créer de tâche ». Le message **Ajouté à ce que j’ai appris** s’affiche, et les prochaines vérifications en tiendront compte. La liste **Apprentissage** vous permet de retrouver cette règle, de la **Modifier** ou de la **Retirer**.
+Pour éviter qu’une newsletter génère des tâches, dites-le dans le chat de l’une de ses tâches, par exemple : « Cette newsletter ne doit jamais créer de tâches ». La mention **Ajouté à ce que j’ai appris** s’affiche, et les prochaines vérifications en tiendront compte. **Apprentissage** répertorie cette règle, avec **Modifier** et **Retirer**.
 
 Les e-mails continueront d’arriver. Pour arrêter aussi leur réception, désabonnez-vous vous-même ou utilisez [Nettoyer les newsletters](routines.md#templates).
 

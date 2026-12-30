@@ -5,7 +5,7 @@ summary: Respuestas breves a las preguntas más habituales, incluso cuando la re
 covers:
 code: machine/app/mail.py, dashboard/shell-keys.js
 order: 20
-translated: e412bf254a5bd917
+translated: f3d8056d6402dec2
 ---
 ## Enviar un correo más tarde, a una hora concreta
 
@@ -29,7 +29,7 @@ Pulsa **No hace falta** en lo que no quieras ver y elige el motivo: tu Machine a
 
 ## Tareas de un boletín o remitente
 
-Díselo en el chat de una de sus tareas, por ejemplo: «De esta lista de correo no hace falta crear tareas». Aparecerá **Guardado en lo aprendido** y, a partir de entonces, se tendrá en cuenta. Puedes consultarlo en **Aprendizaje**, donde también puedes **Editar** o **Quitar**.
+Para que una newsletter deje de crear tareas, díselo en el chat de una de ellas, por ejemplo: «No hace falta crear tareas con esta newsletter». Aparece **Guardado en lo aprendido** y, en adelante, las revisiones lo tendrán en cuenta. En **Aprendizaje** puedes verlo, **Editar** o **Quitar**.
 
 Los correos seguirán llegando. Para dejar de recibirlos, cancela la suscripción, tú mismo o con [Limpiar boletines](routines.md#templates).
 

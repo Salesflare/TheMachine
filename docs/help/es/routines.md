@@ -3,10 +3,10 @@ title: Rutinas
 area: cards
 summary: Tareas que tu Machine hace por su cuenta y con cierta frecuencia, como un resumen de tus oportunidades abiertas cada lunes. Solo lee.
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: dc59f092f3dd9506
+translated: fa6e650f133e1c9e
 ---
 ## Crear una rutina
 
@@ -100,6 +100,28 @@ No volverá a preguntarte por los remitentes que hayas marcado como **No es spam
 Nada cambia en una tarea de limpieza hasta que lo confirmes ahí o digas que sí en [Hablar](talk-live.md). Toca un remitente para leer primero el correo: seguirá sin leer y no cambiará nada. Al abrir un newsletter, se cargan sus imágenes. Desde Limpieza de spam, las imágenes web no se cargan, así que el remitente no puede saber que lo has abierto.
 
 No volverá a preguntarte por los remitentes sobre los que ya hayas decidido. Si un día no llegan newsletters ni spam, no se crea ninguna tarea. Estas tareas nunca envían notificaciones.
+
+### Limpieza de la bandeja de entrada
+
+Está en fase de prueba, así que puede que aún no la tengas. Sustituye Limpieza de newsletters y Limpieza de spam: una rutina y una tarea para todos tus buzones. La tarea aparece en Personal y cada fila indica **Trabajo** o **Personal**.
+
+La tarjeta tiene cuatro opciones: **Marcar como spam**, **Darse de baja de newsletters**, **Archivar lo que no requiere atención** y **Leer, resumir y después archivar**. Al añadirla, todas están activadas menos la última. Si un buzón es de solo lectura, la opción lo indica: tendrás que marcar el spam tú mismo y no se archivará nada.
+
+Todas las filas se incluyen en la limpieza, a menos que pulses **Mantener**. Cada fila indica por qué aparece, por ejemplo: «No lo has abierto nunca, 12 este mes». Si sueles abrir un newsletter, aparecerá con **Mantener** seleccionado. Toca una fila para leer el correo. En los mensajes de spam, las imágenes web no se cargan.
+
+Si **Marcar como spam** está activado, el spam evidente puede moverse automáticamente a la carpeta de spam, como ocurre con Limpieza de spam. La tarjeta muestra cada mensaje durante 30 días, con la opción **No es spam** para devolverlo. En la tarea solo aparecen los mensajes que podrían ser spam, pero no está claro.
+
+El resto espera hasta que pulses **Limpiar**. **Deshacer** lo devuelve todo durante un día, excepto una baja: esa es definitiva. Los nuevos mensajes se añaden a la misma tarea mientras siga abierta. Muestra hasta 25 filas; después aparecen las demás.
+
+**Archivar lo que no requiere atención** sugiere newsletters y correos automáticos que no has leído en 3 días y que proceden de remitentes cuyos correos casi nunca abres. Nunca incluye correos de alguien que conozcas ni mensajes destacados. También excluye los que parecen facturas, avisos de seguridad, reservas o preguntas.
+
+**Leer, resumir y después archivar** sirve para los newsletters que sueles leer, pero aún no has podido leer: como máximo 8 al día, cada uno resumido en dos líneas en la tarea.
+
+Una conversación con algo pendiente se queda en la bandeja de entrada: otra tarea, una promesa, una respuesta que aún tienes que enviar o un mensaje más reciente que no has visto. Justo antes de archivarla, vuelve a comprobarlo. Si la deja en la bandeja de entrada, la fila lo indica.
+
+Si pulsas **Mantener** en un mensaje de spam o un newsletter, ese remitente no volverá a aparecer como sugerencia. Para archivar, ocurre después de la tercera vez.
+
+Si tenías Limpieza de newsletters o Limpieza de spam, se trasladan automáticamente, con solo sus propias opciones activadas. Se mantienen las decisiones que tomaste sobre los remitentes y las rutinas pausadas siguen pausadas. Si cambiaste las indicaciones de una rutina, se mantiene tal cual y su tarjeta muestra **Mover a Limpieza de la bandeja de entrada**.
 
 Cuando hayas decidido sobre todos los remitentes, la tarea indica que ha terminado e incluye **Marcar como hecha**.
 

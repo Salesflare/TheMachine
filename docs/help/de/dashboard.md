@@ -5,7 +5,7 @@ summary: Wofür die einzelnen Bereiche des Dashboards da sind, von Aufgaben bis 
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 3949bda2585d1a23
+translated: 38ab94460401c2f9
 ---
 ## Die Tabs
 
@@ -61,6 +61,8 @@ Sobald die Einrichtungsaufgabe erledigt oder geschlossen ist (oder nach einer Wo
 Zum Beispiel die Handy-App, wenn viele Aufgaben ankommen, die Uhren-App, wenn du eine Wear OS-Uhr mit deinem Android-Handy verwendest, oder ChatGPT, Claude oder Le Chat, wenn du E-Mails von den jeweiligen Anbietern bekommst. Eine Quelle, die du verbinden kannst, wird nie vorgeschlagen: Solche Quellen findest du unter „Verbindungen“. Auch größere Funktionen aus **Was ist neu**, die du noch nicht gesehen hast, können hier erscheinen.
 
 Mit **Ausprobieren** öffnest du die Stelle, an der die Funktion angeboten wird, zum Beispiel ihre Zeile unter **Einstellungen**, **Apps**. Sie wird kurz hervorgehoben. **Nicht für mich** oder **Ausprobieren** beendet diesen Vorschlag dauerhaft. Das **×** bedeutet „später“: Der Vorschlag erscheint 30 Tage lang nicht erneut. Ein Vorschlag wird nur an dem dafür vorgesehenen Tag angezeigt, nie an einem arbeitsreichen Tag und nie per E-Mail oder Benachrichtigung.
+
+Wenn die Funktion aktiviert ist, kann **Kümmere dich darum** bei einer Aufgabe mit mehreren Beteiligten oder nach dreimaligem Zurückstellen diesen Schritt übernehmen: höchstens einmal pro Woche und nie wieder, nachdem du zweimal **Nicht jetzt** gewählt hast.
 
 Der Vorschlag beruht nur auf dem, was deine Machine bereits weiß, zum Beispiel darauf, wie viele E-Mails diesen Monat von einem Dienst kamen oder wie viele Videoanrufe in deinem Kalender stehen. Nichts davon verlässt deine Machine. Du kannst die Vorschläge unter **Einstellungen**, **Allgemein**, **Vorschläge zum Ausprobieren** ausschalten.
 
