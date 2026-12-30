@@ -5,8 +5,8 @@
 //  - walk.app.themachine.computer: a hosted Machine's front door, which checks the app's verifier, sets a cookie and
 //    passes everything on to the sandbox (sandbox/run.py: the real app and dashboard on made-up data).
 // Talk's session is a stand-in too: the Machine's talk_* answers and the page's WebRTC connection.
-// The test talks to it on 127.0.0.1:8899: /log (what the app did), /shot?n= (a picture), /push?tag= (a notification)
-// and /chatgpt (the dashboard opens ChatGPT's sign-in, as its Connect button does).
+// The test talks to it on 127.0.0.1:8899: /log (what the app did), /shot?n= (a picture), /push?tag= (a notification;
+// with own=1 its button gets no answer from the Machine), /starting?on= (the Machine is starting, or up again) and /chatgpt (the dashboard opens ChatGPT's sign-in, as its Connect button does).
 import {execFile} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -21,7 +21,7 @@ const OPENAI = 'auth.openai.com', STATE = 'walk-state-0123456789-0123456789-0123
 const TOKEN = 'walk-handoff-token-0123456789', COOKIE = '__Host-walk=signed-in';
 const log = [], note = (what, more = {}) => { log.push({at: new Date().toISOString(), what, ...more}); console.log(what, JSON.stringify(more)); };
 mkdirSync(WALK_OUT, {recursive: true});
-let challenge = null, next = '', redirected = 0;
+let challenge = null, next = '', redirected = 0, starting = false, deaf = false;
 
 // The voice: connected at once, "Live", a sentence each way, and it notes how it was closed
 const VOICE = `(()=>{
@@ -31,6 +31,7 @@ const VOICE = `(()=>{
   catch(e){say('microphone',{state:e.name});if(e.name==='NotAllowedError')throw e;  // a runner without a sound input: silence
    return new AudioContext().createMediaStreamDestination().stream}};
  addEventListener('machinesignin',e=>say('sign-in answer',{detail:e.detail}));
+ addEventListener('hashchange',e=>say('place',{part:new URL(e.newURL).hash.slice(1)}));
  setInterval(async()=>{try{const r=await (await fetch('/walk/next')).json();if(r.go)location.href=r.go}catch{}},2000);
  window.RTCPeerConnection=class{constructor(){this.connectionState='new'}
   addTrack(t){this.track=t}
@@ -81,6 +82,9 @@ function pass(req, res, body) {
 
 const secure = createSecure({cert: readFileSync(WALK_CERT), key: readFileSync(WALK_KEY)}, async (req, res) => {
   const host = (req.headers.host || '').split(':')[0], url = new URL(req.url, `https://${host}`);
+  if (host === ACCOUNT && url.pathname === '/article') {  // a web page to share from Safari
+    res.writeHead(200, {'Content-Type': 'text/html'}).end('<!doctype html><meta name="viewport" content="width=device-width"><title>Ten seaside walks</title><body style="font:20px sans-serif;padding:2em 1em"><h1>Ten seaside walks</h1><p>A made-up article.</p>'); return;
+  }
   if (host === ACCOUNT) {
     if (url.pathname !== '/open') { res.writeHead(404).end(); return; }
     challenge = url.searchParams.get('c');
@@ -108,6 +112,11 @@ const secure = createSecure({cert: readFileSync(WALK_CERT), key: readFileSync(WA
   }
   if (!(req.headers.cookie || '').includes(COOKIE)) { note('no sign-in', {path: url.pathname}); json(res, {error: 'Sign in'}, 401); return; }
   const body = await read(req);
+  if (starting) {  // the page of a Machine that is still starting, at the Machine's own address; it asks again by itself
+    if (url.pathname !== '/') { json(res, {error: 'Starting'}, 503); return; }
+    note('starting page'); res.writeHead(200, {'Content-Type': 'text/html', 'Cache-Control': 'no-store'});
+    res.end('<!doctype html><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="3"><title>Starting</title><body style="font:20px sans-serif;padding:6em 1em;text-align:center"><p>Your Machine is starting</p>'); return;
+  }
   if (url.pathname === '/walk/note') { try { const {what, ...more} = JSON.parse(body); if (what === 'sign-in answer') more.ms = Date.now() - redirected; note(String(what), more); } catch { /* not ours */ } json(res, {}); return; }
   if (url.pathname === '/walk/next') { json(res, {go: next}); next = ''; return; }
   if (url.pathname === '/api/notice') note('notice asked', {tag: url.searchParams.get('tag'), app: !/Mozilla/.test(req.headers['user-agent'] || '')});
@@ -115,6 +124,7 @@ const secure = createSecure({cert: readFileSync(WALK_CERT), key: readFileSync(WA
     let o = {}; try { o = JSON.parse(body); } catch { /* the sandbox says so */ }
     const a = o.args || {};
     if (!['talk_alive', 'card_chat', 'client_error'].includes(o.action)) note(`action ${o.action}`, {...(a.choice ? {choice: a.choice} : {}), ...(a.suggestion_id ? {todo: a.suggestion_id} : {}), ...(/^notify-/.test(a.decision_id || '') ? {by: 'notification'} : {})});
+    if (deaf && /^notify-/.test(a.decision_id || '')) { deaf = false; json(res, {error: 'No answer'}, 503); return; }
     if (o.action === 'talk_start' && a.old) { json(res, {error: 'The stand-in has one voice only'}, 400); return; }
     if (o.action === 'client_error') note('page error', {errors: JSON.stringify(a).slice(0, 600)});  // made-up data only
     if (TALK[o.action]) { json(res, TALK[o.action]()); return; }
@@ -136,9 +146,13 @@ createServer(async (req, res) => {
     if (url.pathname === '/chatgpt') {
       next = `https://${OPENAI}/oauth/authorize?client_id=walk&redirect_uri=${encodeURIComponent(`http://127.0.0.1:${PORT}/auth/callback`)}&state=${STATE}`; json(res, {}); return;
     }
+    if (url.pathname === '/starting') { starting = q.get('on') === '1'; note('starting', {on: starting}); json(res, {}); return; }
     if (url.pathname === '/push') {  // the control plane's push for a to-do (mobile/README.md): a kind, an opaque id, fixed words
       const tag = q.get('tag'), file = `${WALK_OUT}/push.json`;
-      writeFileSync(file, JSON.stringify({aps: {alert: {title: 'The Machine', body: 'New to-do'}, sound: 'default', 'mutable-content': 1, category: 'machine.todo'}, tag, kind: 'todo'}));
+      deaf = q.get('own') === '1';
+      // The lines the Notification Service extension adds from the Machine; simctl's push doesn't run it
+      const lines = deaf ? {events: {failed: 'Couldn’t reach your Machine. Open the app to try again.'}} : {};
+      writeFileSync(file, JSON.stringify({aps: {alert: {title: 'The Machine', body: 'New to-do'}, sound: 'default', 'mutable-content': 1, category: 'machine.todo'}, tag, kind: 'todo', ...lines}));
       await run('xcrun', ['simctl', 'push', WALK_DEVICE, APP, file]); note('push', {tag}); json(res, {}); return;
     }
     json(res, {}, 404);

@@ -1,10 +1,11 @@
 import XCTest
 
 /// A walk through the installed app, the way its owner goes: sign in, to-dos, a chat, ChatGPT's sign-in, Talk, a
-/// notification. Run by walk.sh; the account, the Machine and the voice are stand-ins (front.mjs), whose log says what
+/// notification, one of the app's own, something shared while the Machine starts. Run by walk.sh; the account, the Machine and the voice are stand-ins (front.mjs), whose log says what
 /// the app really did.
 final class WalkTest: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "computer.themachine.app")
+    private let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
     private let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     override func setUp() { continueAfterFailure = false }
@@ -36,10 +37,10 @@ final class WalkTest: XCTestCase {
     private func shot(_ name: String) { ask("/shot?n=" + name) }
 
     /// Waited for; when it isn't there, a picture and what the screen has are kept (test.log).
-    private func see(_ what: XCUIElement, _ name: String, _ wait: TimeInterval = 60) {
+    private func see(_ what: XCUIElement, _ name: String, _ wait: TimeInterval = 60, in root: XCUIApplication? = nil) {
         if what.waitForExistence(timeout: wait) { return print("WALK saw \(name)") }
         shot("missing")
-        print("WALK missing \(name)\n\(app.debugDescription)")
+        print("WALK missing \(name)\n\((root ?? app).debugDescription)")
         XCTFail("not there: \(name)")
     }
 
@@ -154,5 +155,83 @@ final class WalkTest: XCTestCase {
         print("WALK the extension asked the Machine: \(said("notice asked", 5) { $0["app"] as? Bool == true } != nil)")
         print("WALK the to-do's chat is open: \(app.textViews["Message"].firstMatch.exists)")
         XCTAssertTrue(app.textViews["Message"].firstMatch.exists || todos.exists)
+
+        ownNotice(todo)
+        shareWhileStarting()
+    }
+
+    private func with(_ words: String, in root: XCUIApplication, _ types: [XCUIElement.ElementType] = []) -> XCUIElement {
+        let says = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
+        let kinds = types.isEmpty ? says : NSCompoundPredicate(andPredicateWithSubpredicates: [says, NSPredicate(format: "elementType IN %@", types.map { $0.rawValue } as NSArray)])
+        return root.descendants(matching: .any).matching(kinds).firstMatch
+    }
+
+    /// Mark done from a notification while the Machine doesn't answer: the app puts up a notification of its own, and a
+    /// tap on that one opens its to-do too.
+    private func ownNotice(_ todo: String) {
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        ask("/push?own=1&tag=" + todo)
+        let notice = phone.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
+        if !notice.waitForExistence(timeout: 8) { pullDown() }
+        see(notice, "the second notification", 10, in: phone)
+        notice.press(forDuration: 1.5)
+        let done = phone.buttons["Mark done"].firstMatch
+        see(done, "its buttons", 10, in: phone)
+        shot("13-notification-buttons")
+        done.tap()
+        print("WALK tapped Mark done")
+        XCTAssertNotNil(said("action decide") { $0["by"] as? String == "notification" }, "the button asked the Machine")
+        Thread.sleep(forTimeInterval: 2)
+        let own = with("reach your Machine", in: phone)
+        if !own.waitForExistence(timeout: 3) { pullDown() }
+        see(own, "the app's own notification", 10, in: phone)
+        shot("14-own-notification")
+        let before = count("place")
+        own.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        let until = Date().addingTimeInterval(20)
+        while count("place") == before, Date() < until { Thread.sleep(forTimeInterval: 0.5) }
+        let part = count("place") > before ? log().last(where: { $0["what"] as? String == "place" })?["part"] as? String ?? "" : ""
+        print("WALK the own notification's tap opened its to-do: \(part.contains(todo))")
+        Thread.sleep(forTimeInterval: 3)
+        shot("15-own-opened")
+        XCTAssertTrue(!todo.isEmpty && part.contains(todo), "its to-do opened")
+    }
+
+    private func pullDown() {
+        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0)).press(forDuration: 0.1, thenDragTo: phone.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.8)))
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// A page shared from Safari with the app's own share extension, while the Machine is starting: kept through the
+    /// starting page, and in New to-do once the dashboard is there.
+    private func shareWhileStarting() {
+        app.terminate()
+        ask("/starting?on=1")
+        safari.launch()
+        safari.open(URL(string: "https://app.themachine.computer/article")!)
+        see(with("made-up article", in: safari), "the page to share", 40, in: safari)
+        let any: (String) -> XCUIElement = { self.safari.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", $0, $0)).firstMatch }
+        if !any("ShareButton").exists, !any("Share").exists {  // iOS 26 keeps it behind the three dots
+            for name in ["MoreMenuButton", "More", "Page Menu", "PageFormatMenuButton"] where any(name).exists { any(name).tap(); break }
+        }
+        let share = any("ShareButton").waitForExistence(timeout: 5) ? any("ShareButton") : any("Share")
+        see(share, "Safari's Share", 10, in: safari)
+        share.tap()
+        let ours = with("The Machine", in: safari, [.cell, .button])
+        see(ours, "The Machine in the share sheet", 20, in: safari)
+        shot("16-share-sheet")
+        ours.tap()
+        print("WALK saw the extension's answer: \(with("Open The Machine to check it", in: safari).waitForExistence(timeout: 10))")
+        shot("17-shared")
+        app.launch()
+        see(with("Your Machine is starting", in: app), "the starting page", 30)
+        Thread.sleep(forTimeInterval: 10)  // a few loads of that page: the share stays on the phone
+        shot("18-starting")
+        XCTAssertGreaterThan(count("starting page"), 1, "it loaded more than once")
+        ask("/starting?on=0")
+        see(with("app.themachine.computer/article", in: app, [.textView, .textField]), "the share in New to-do", 60)
+        shot("19-share-arrived")
     }
 }
