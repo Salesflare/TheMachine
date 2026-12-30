@@ -349,6 +349,7 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
             guard self.onStartPage else { return call.reject("not allowed") }
             self.store.removeObject(forKey: "machine")
             MachineNotice.forget()
+            PressBox.shared()?.clear()
             call.resolve()
         }
     }
@@ -647,7 +648,7 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     @objc private func becameActive() {
         activeAt = Date()
         checkPage()
-        MachineNotice.sweep()
+        MachineActions.shared.flush { MachineNotice.sweep() }  // a press that still waits first
         guard ShareBox.shared()?.isEmpty == false else { return }
         if let url = bridge?.webView?.url, let saved = machine, url.absoluteString.hasPrefix(saved) { handShare(MachineShellPlugin.shareTries) }
     }
@@ -956,7 +957,10 @@ extension MachineShellPlugin {
                 return matches && url.path.hasPrefix(c.path) && (c.expiresDate.map { $0 > Date() } ?? true)
             }
             let header = HTTPCookie.requestHeaderFields(with: mine)["Cookie"] ?? ""
-            DispatchQueue.global(qos: .utility).async { MachineNotice.save(machine: saved, cookies: header) }
+            DispatchQueue.global(qos: .utility).async {
+                MachineNotice.save(machine: saved, cookies: header)
+                MachineActions.shared.flush()  // the Machine answers, and the sign-in is there
+            }
         }
     }
 }

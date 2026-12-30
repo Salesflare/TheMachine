@@ -143,6 +143,11 @@ which ends the listener. The answer only goes to the Machine the sign-in was sta
    bundle `computer.themachine.app.notifications`) asks for the notice with the sign-in the app keeps in the app
    group's keychain (`Shared/MachineNotice.swift`, this device only). Buttons are a notification category per set of buttons (up to 16 kept), the
    running ones with `authenticationRequired`, the opening ones `foreground`, handled in `MachineActions` (`AppDelegate.swift`) in front of Capacitor's delegate.
+   A press is kept on the phone first (`Shared/PressBox.swift`, tests: `tests/PressBoxTest.swift`) and sent with one
+   decision id, which the Machine counts once: for about 20 seconds at once, then whenever the app wakes (opened, its page
+   in, a `clear` push, a background refresh iOS grants). Meanwhile its notification says the Machine didn't answer yet. "Couldn't
+   reach your Machine" comes only when it is given up: after 12 hours, a 2 hour snooze after those 2 hours, "until tomorrow" at
+   midnight. No background URLSession: that one follows redirects, and would take the sign-in along.
    `clear` is a background push, which iOS may hold back: opening the app also takes away notifications for
    to-dos that no longer wait.
 

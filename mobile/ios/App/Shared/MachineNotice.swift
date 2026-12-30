@@ -151,18 +151,33 @@ enum MachineNotice {
         }
     }
 
-    /// A button: the dashboard's own decision for this to-do, with its CSRF token. True when the Machine took it.
+    enum Answer: Equatable {
+        case took          // the Machine has it (also when it had it already: one key counts once)
+        case no(String)    // it won't do this one, in its own words
+        case none          // no answer, or none that says anything: it can be sent again with the same key
+    }
+
+    /// A button: the dashboard's own decision for this to-do, with its CSRF token. key: the decision's id, the same each
+    /// time one press is sent (PressBox.swift). until: when a snooze sent late ends.
+    static func decide(_ tag: String, _ action: String, key: String, until: Date? = nil, answered: @escaping (Answer, [String: Any]?) -> Void) {
+        guard validTag(tag), let choice = buttons[action] else { return answered(.no(""), nil) }
+        var args: [String: Any] = ["suggestion_id": tag, "choice": choice, "feedback": "", "decision_id": key]  // a button's, not a page's
+        if let until = until {
+            args["snoozed_until"] = ISO8601DateFormatter().string(from: until)
+        } else if choice == "snooze" { args["snooze_option"] = action == "snooze2h" ? "2h" : "tomorrow" }
+        act("decide", args) { status, answer in
+            if status == 200, let answer = answer { return answered(.took, answer) }
+            if status == 400, let answer = answer { return answered(.no(clip(answer["error"] as? String, 120)), answer) }
+            answered(.none, nil)
+        }
+    }
+
+    /// The same once, for Siri, who says at once whether it worked. True when the Machine took it.
     /// by: whose decision id it carries, a notification button's (push.NOTICE_DECISION) or Siri's ("siri-").
     static func decide(_ tag: String, _ action: String, by: String = "notify-", done: @escaping (Bool) -> Void, said: ((String) -> Void)? = nil) {
-        guard validTag(tag), let choice = buttons[action] else { return done(false) }
-        request("api/session") { s in
-            guard let csrf = s?["csrf"] as? String, !csrf.isEmpty else { return done(false) }
-            var args: [String: Any] = ["suggestion_id": tag, "choice": choice, "feedback": "", "decision_id": by + UUID().uuidString.lowercased()]  // a button's, not a page's
-            if choice == "snooze" { args["snooze_option"] = action == "snooze2h" ? "2h" : "tomorrow" }
-            request("api/action", body: ["action": "decide", "args": args], csrf: csrf) { answer in
-                if let say = answer?["say"] as? String { said?(say) }  // a snooze's day, for Siri
-                done(answer != nil)
-            }
+        decide(tag, action, key: by + UUID().uuidString.lowercased()) { answer, o in
+            if answer == .took, let say = o?["say"] as? String { said?(say) }  // a snooze's day, for Siri
+            done(answer == .took)
         }
     }
 

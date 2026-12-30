@@ -27,6 +27,7 @@
 		7D1100000000000000000002 /* ShareBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1100000000000000000001 /* ShareBox.swift */; };
 		7E1100000000000000000002 /* SignInAnswer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1100000000000000000001 /* SignInAnswer.swift */; };
 		7D1100000000000000000003 /* ShareBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1100000000000000000001 /* ShareBox.swift */; };
+		7F1100000000000000000002 /* PressBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000001 /* PressBox.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -86,6 +87,7 @@
 		7B1100000000000000000005 /* NotificationService.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NotificationService.entitlements; sourceTree = "<group>"; };
 		7B1100000000000000000007 /* MachineNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachineNotice.swift; sourceTree = "<group>"; };
 		7D1100000000000000000001 /* ShareBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareBox.swift; sourceTree = "<group>"; };
+		7F1100000000000000000001 /* PressBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PressBox.swift; sourceTree = "<group>"; };
 		7E1100000000000000000001 /* SignInAnswer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInAnswer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -182,6 +184,7 @@
 				7B1100000000000000000007 /* MachineNotice.swift */,
 				7D1100000000000000000001 /* ShareBox.swift */,
 				7E1100000000000000000001 /* SignInAnswer.swift */,
+				7F1100000000000000000001 /* PressBox.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -341,6 +344,7 @@
 				7B1100000000000000000008 /* MachineNotice.swift in Sources */,
 				7D1100000000000000000002 /* ShareBox.swift in Sources */,
 				7E1100000000000000000002 /* SignInAnswer.swift in Sources */,
+				7F1100000000000000000002 /* PressBox.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

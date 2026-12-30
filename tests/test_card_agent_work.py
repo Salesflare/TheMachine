@@ -140,6 +140,23 @@ class CardAgentWork(unittest.TestCase):
             tap('send', 'c' * 36)
         self.assertEqual(tap('snooze', 'd' * 36)['status'], 'snoozed')
 
+    def test_a_press_sent_again_counts_once_and_is_no_refusal(self):
+        # The phone sends a press again with the same key when the Machine's answer got lost. The first one counted, so the
+        # second is the same answer: not "Open the to-do to do this.", though the to-do is started by now.
+        tap = lambda choice, key: self.app.action('decide', {'suggestion_id': self.sid, 'choice': choice, 'feedback': '',
+                                                            'decision_id': key}, owner_dashboard=True)
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='pending' WHERE id=?", (self.sid,))
+        key = 'notify-' + 'a' * 36
+        tap('accept', key)
+        self.assertTrue(tap('accept', key)['duplicate'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM decisions WHERE id=?', (key,)).fetchone()[0], 1)
+            self.assertNotEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (self.sid,)).fetchone()[0], 'pending')
+        for choice, other in (('accept', 'notify-' + 'b' * 36), ('send', key)):  # another press, or that key for something else
+            with self.assertRaisesRegex(ValueError, 'Open the to-do to do this.'):
+                tap(choice, other)
+
     def test_do_it_from_a_notification_only_starts_a_to_do_not_started_yet(self):
         tap = lambda suffix: self.app.action('decide', {'suggestion_id': self.sid, 'choice': 'accept', 'feedback': '',
                                                        'decision_id': 'notify-' + suffix}, owner_dashboard=True)

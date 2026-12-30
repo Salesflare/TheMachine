@@ -175,8 +175,8 @@ final class WalkTest: XCTestCase {
         return root.descendants(matching: .any).matching(kinds).firstMatch
     }
 
-    /// Mark done from a notification while the Machine doesn't answer: the app puts up a notification of its own, and a
-    /// tap on that one opens its to-do too.
+    /// Mark done from a notification while the Machine's answer gets lost: the press stays on the phone, the app says so
+    /// with a notification of its own, and opening that one opens its to-do and sends the press again, with the same key.
     private func ownNotice(_ todo: String) {
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 2)
@@ -191,15 +191,18 @@ final class WalkTest: XCTestCase {
         done.tap()
         print("WALK tapped Mark done")
         // On an overloaded Mac the answer can take longer than the app waits (8 s), which is the same to the app
-        XCTAssertNotNil(said("the app itself asked", 30), "the button asked the Machine")
+        XCTAssertNotNil(said("press", 40), "the button asked the Machine")
         Thread.sleep(forTimeInterval: 2)
-        let own = with("reach your Machine", in: phone)
-        if !own.waitForExistence(timeout: 12) { pullDown() }
+        Thread.sleep(forTimeInterval: 30)  // it tries for about 20 s first
+        XCTAssertFalse(with("reach your Machine", in: phone).exists, "it hasn't given up")
+        let own = with("I’ll keep trying", in: phone)
+        if !own.waitForExistence(timeout: 5) { pullDown() }
         see(own, "the app's own notification", 10, in: phone)
         shot("14-own-notification")
         let before = count("place")
+        ask("/awake")
         // In Notification Center iOS 26 answers a tap with a hint to swipe, for any app's: swiped to the right it opens
-        let line = phone.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView' AND label CONTAINS 'reach your Machine'")).firstMatch
+        let line = phone.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView' AND label CONTAINS 'keep trying'")).firstMatch
         for n in 1...4 where app.state != .runningForeground {
             if line.exists { line.swipeRight(velocity: .fast); print("WALK opened the own notification, try \(n)") }
             if app.wait(for: .runningForeground, timeout: 4) { break }
@@ -216,6 +219,13 @@ final class WalkTest: XCTestCase {
         Thread.sleep(forTimeInterval: 3)
         shot("15-own-opened")
         XCTAssertTrue(!todo.isEmpty && part.contains(todo), "its to-do opened")
+        XCTAssertNotNil(said("press", 40) { $0["answered"] as? Bool == true }, "the press was sent again")
+        Thread.sleep(forTimeInterval: 3)
+        let presses = log().filter { $0["what"] as? String == "press" }
+        let keys = Set(presses.compactMap { $0["key"] as? String })
+        print("WALK the press was sent \(presses.count) times with \(keys.count) key, answered \(presses.filter { $0["answered"] as? Bool == true }.count) times")
+        XCTAssertEqual(keys.count, 1, "one press, one key")
+        XCTAssertEqual(presses.last?["answered"] as? Bool, true, "none after the Machine's answer")
     }
 
     private func pullDown() {

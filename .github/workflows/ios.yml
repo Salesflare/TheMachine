@@ -94,6 +94,11 @@ jobs:
         run: |
           swiftc -o "$RUNNER_TEMP/share-box-test" Shared/ShareBox.swift tests/ShareBoxTest.swift
           "$RUNNER_TEMP/share-box-test"
+      - name: A notification's button is kept until the Machine has it (PressBox)
+        working-directory: mobile/ios/App
+        run: |
+          swiftc -o "$RUNNER_TEMP/press-box-test" Shared/PressBox.swift tests/PressBoxTest.swift
+          "$RUNNER_TEMP/press-box-test"
       - name: ChatGPT's sign-in comes back to the phone (SignInAnswer)
         working-directory: mobile/ios/App
         run: |

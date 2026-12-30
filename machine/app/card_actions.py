@@ -798,7 +798,10 @@ class CardActionsApp:
         args = {**args, 'source': source}
         if str(args.get('decision_id', '')).startswith(NOTICE_DECISION):
             with self.store.connect() as db:
-                refused = notice_decision_refused(db, args.get('suggestion_id'), args.get('choice'))
+                # The same press sent again because its answer got lost: counted once already (Store._decide), so never refused now
+                again = db.execute('SELECT 1 FROM decisions WHERE id=? AND suggestion_id=? AND choice=?',
+                                   (str(args['decision_id']), str(args.get('suggestion_id')), str(args.get('choice')))).fetchone()
+                refused = None if again else notice_decision_refused(db, args.get('suggestion_id'), args.get('choice'))
             if refused:
                 raise OwnerError(i18n.t(refused))
         if args.get('choice') in ('accept','other','retry'):
