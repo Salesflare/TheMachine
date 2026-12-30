@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: a612db8196aee4b7
+translated: d8a8fb5a7a481b22
 ---
 ## Habla en vez de escribir
 
@@ -30,14 +30,14 @@ La grabación se elimina en cuanto vuelve el texto.
 
 ## Preparación
 
-Para convertir la voz en texto por sí misma, tu Machine descarga primero un modelo de voz (de 150 a 500 MB) en segundo plano, cuando tiene poca actividad. Mientras tanto, en Ajustes aparece **Preparándose (en segundo plano)**. Si se usa OpenAI, se omite este paso.
+Para convertir la voz en texto en tu Machine, primero descarga un modelo de voz (de 40 a 500 MB) en segundo plano, cuando está inactiva. Mientras tanto, en **Ajustes** aparece **Preparándose (en segundo plano)**. Se omite este paso si se usa OpenAI.
 
 Hasta entonces, **Automático** usa el reconocimiento de voz integrado en el navegador, si lo tiene, y lo indica debajo del cuadro. Algunos navegadores envían la grabación a quien los ha creado. Si eliges **En esta Machine**, la grabación espera y el cuadro muestra «Preparando la voz…» con el tiempo restante.
 
 ## Ajustes
 
 - **Pasado a texto**: **Automático**, **En esta Machine** o **Con OpenAI**.
-- **Precisión** (solo en tu Machine): **Más preciso** funciona mejor con la mayoría de los idiomas. **Más rápido** tarda menos, pero comete más errores. Es la opción predeterminada en una Machine estándar.
+- **Precisión** (en tu Machine, si tiene más de un modelo): **Más preciso** funciona mejor para la mayoría de los idiomas. **Más rápido** tarda menos, pero comete más errores, y es la opción predeterminada en una Machine Estándar.
 - **Idioma**: **Detectar** funciona con todos los idiomas de la app. Elegir el tuyo es un poco más rápido.
 - **Tu voz** (solo con el experimento de etiquetas de voz activado para [Escuchar todo el día](wear-os.md#listen-all-day)): lo que tu Machine ha aprendido de tus clips, para que sus notas distingan qué has dicho tú. **Eliminar** hace que lo olvide.
 

@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: a612db8196aee4b7
+translated: d8a8fb5a7a481b22
 ---
 ## Fale em vez de digitar
 
@@ -30,14 +30,14 @@ A gravação é excluída assim que o texto fica pronto.
 
 ## Preparação
 
-Para transcrever por conta própria, sua Machine primeiro baixa um modelo de fala (de 150 a 500 MB) em segundo plano, quando está ociosa. Enquanto isso, em Configurações aparece **Preparando em segundo plano**. Essa etapa é ignorada quando a OpenAI está em uso.
+Para transcrever a fala, sua Machine primeiro baixa um modelo de fala (de 40 a 500 MB) em segundo plano, quando há pouca atividade. Enquanto isso, **Configurações** mostra **Preparando (em segundo plano)**. Isso não acontece quando a OpenAI está em uso.
 
 Até lá, **Automático** usa o reconhecimento de fala integrado ao navegador, se houver, e informa isso abaixo da caixa. Alguns navegadores enviam a gravação para a empresa que os criou. Com **Nesta Machine** selecionado, sua gravação fica aguardando, e a caixa mostra "Preparando a voz…" com o tempo restante.
 
 ## Configurações
 
 - **Transcrito**: **Automático**, **Nesta Machine** ou **Com OpenAI**.
-- **Precisão** (somente na sua Machine): **Mais preciso** funciona melhor para a maioria dos idiomas. **Mais rápido** é mais veloz, mas comete mais erros, e é a opção padrão em uma Machine Padrão.
+- **Precisão** (na sua Machine, quando há mais de um modelo): **Mais preciso** funciona melhor para a maioria dos idiomas. **Mais rápido** é mais ágil, mas comete mais erros, e é a opção padrão em uma Machine Padrão.
 - **Idioma**: **Detectar** funciona em todos os idiomas do app. Selecionar o seu idioma é um pouco mais rápido.
 - **Sua voz** (somente com o experimento de identificação por voz ativado para [Ouvir o dia todo](wear-os.md#listen-all-day)): o que sua Machine aprendeu com seus clipes, para que as notas identifiquem o que você disse. **Excluir** apaga essas informações.
 

@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: a612db8196aee4b7
+translated: d8a8fb5a7a481b22
 ---
 ## Praat in plaats van te typen
 
@@ -30,14 +30,14 @@ Een opname wordt verwijderd zodra de tekst klaar is.
 
 ## Klaarmaken
 
-Om spraak zelf naar tekst om te zetten, downloadt je Machine eerst op de achtergrond een spraakmodel (150 tot 500 MB), wanneer hij niet druk is. Ondertussen staat er bij Instellingen **Bezig met voorbereiden (op de achtergrond)**. Dit wordt overgeslagen als OpenAI wordt gebruikt.
+Om spraak zelf naar tekst om te zetten, downloadt je Machine eerst op de achtergrond een spraakmodel (40 tot 500 MB), wanneer hij even niets te doen heeft. Instellingen toont intussen **Bezig met klaarmaken (op de achtergrond)**. Dit gebeurt niet als OpenAI wordt gebruikt.
 
 Tot die tijd gebruikt **Automatisch** de spraakherkenning van je browser, als die beschikbaar is. Dat staat dan onder het veld. Sommige browsers sturen je opname naar de maker van de browser. Als **Op deze Machine** is geselecteerd, wacht je opname en toont het veld "Spraak wordt klaargemaakt…" met de resterende tijd.
 
 ## Instellingen
 
 - **Omgezet naar tekst**: **Automatisch**, **Op deze Machine** of **Met OpenAI**.
-- **Nauwkeurigheid** (alleen op je Machine): **Nauwkeuriger** werkt het best voor de meeste talen. **Sneller** werkt sneller, maar maakt meer fouten. Dit is de standaardinstelling op een Standard Machine.
+- **Nauwkeurigheid** (op je Machine, als er meer dan één model beschikbaar is): **Nauwkeuriger** werkt het best voor de meeste talen. **Sneller** gaat sneller, maar maakt meer fouten. Dit is de standaardinstelling op een Machine met beveiligingsniveau Standaard.
 - **Taal**: **Herkennen** werkt voor elke apptaal. Je eigen taal kiezen is iets sneller.
 - **Je stem** (alleen als het experiment met spraaklabels voor [De hele dag luisteren](wear-os.md#listen-all-day) aanstaat): wat je Machine uit je fragmenten heeft geleerd, zodat zijn notities kunnen aangeven wat jij hebt gezegd. Met **Verwijderen** wist je dit.
 

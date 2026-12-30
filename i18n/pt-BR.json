@@ -9366,6 +9366,7 @@
  "The update needs a look": "A atualização precisa ser verificada",
  "The update stopped on an error.": "A atualização foi interrompida por um erro.",
  "The upload didn’t finish. Try again.": "O envio não terminou. Tente de novo.",
+ "The voice model couldn’t be downloaded. Check the internet connection, then try again.": "Não foi possível baixar o modelo de voz. Confira sua conexão com a internet e tente novamente.",
  "The voice model didn’t download correctly. Try again.": "O modelo de voz não foi baixado direito. Tente de novo.",
  "The voice packages couldn’t be installed. Check the internet connection, then try again.": "Não foi possível instalar os pacotes de voz. Verifique a conexão com a internet e tente de novo.",
  "The web search didn’t work this time": "A busca na web não funcionou desta vez",

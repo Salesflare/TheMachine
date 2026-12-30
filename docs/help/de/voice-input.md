@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: a612db8196aee4b7
+translated: d8a8fb5a7a481b22
 ---
 ## Sprich statt zu tippen
 
@@ -30,14 +30,14 @@ Die Aufnahme wird gelöscht, sobald der Text zurück ist.
 
 ## Vorbereitung
 
-Damit deine Machine Sprache selbst in Text umwandeln kann, lädt sie zuerst im Hintergrund ein Sprachmodell (150 bis 500 MB) herunter, wenn gerade wenig los ist. Währenddessen steht in den Einstellungen **Wird im Hintergrund vorbereitet**. Wenn OpenAI verwendet wird, wird das Modell nicht heruntergeladen.
+Damit deine Machine Sprache selbst in Text umwandelt, lädt sie zuerst im Hintergrund ein Sprachmodell herunter (40 bis 500 MB), wenn sie gerade wenig zu tun hat. Unter **Einstellungen** steht währenddessen **Wird vorbereitet (im Hintergrund)**. Wenn OpenAI verwendet wird, entfällt dieser Schritt.
 
 Bis dahin verwendet **Automatisch** die Spracherkennung deines Browsers, sofern vorhanden. Darauf wird unter dem Feld hingewiesen. Manche Browser senden die Aufnahme an ihren Hersteller. Wenn **Auf dieser Machine** ausgewählt ist, wartet deine Aufnahme, und im Feld steht „Sprache wird vorbereitet …“ mit der verbleibenden Zeit.
 
 ## Einstellungen
 
 - **In Text umgewandelt**: **Automatisch**, **Auf dieser Machine** oder **Mit OpenAI**.
-- **Genauigkeit** (nur auf deiner Machine): **Genauer** eignet sich für die meisten Sprachen am besten. **Schneller** geht zügiger, macht aber mehr Fehler und ist bei einer Standard-Machine die Standardeinstellung.
+- **Genauigkeit** (auf deiner Machine, wenn mehrere Modelle verfügbar sind): **Genauer** funktioniert für die meisten Sprachen am besten. **Schneller** ist schneller, macht aber mehr Fehler und ist auf einer Machine mit der Sicherheitsstufe Standard die Standardeinstellung.
 - **Sprache**: **Erkennen** funktioniert mit allen App-Sprachen. Wenn du deine Sprache auswählst, geht es etwas schneller.
 - **Deine Stimme** (nur wenn das Experiment mit Stimmkennzeichnungen für [Den ganzen Tag zuhören](wear-os.md#listen-all-day) aktiviert ist): Hier siehst du, was deine Machine aus deinen Aufnahmen gelernt hat, damit ihre Notizen erkennen, was du gesagt hast. Mit **Löschen** vergisst sie es.
 
