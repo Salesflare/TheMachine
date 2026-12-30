@@ -33,7 +33,7 @@ from machine.search import languages
 from machine.runs import run_record
 from machine.runs import run_stamp
 from machine import chatgpt_plan, model_reply, owner_name, reply_target
-from machine.app import booking_link, days_ahead, one_turn_lookup, start_message
+from machine.app import booking_link, days_ahead, one_turn_lookup, quick_try, start_message
 from machine.app.start_status import OWNER_SOURCES
 from machine.chat import owner_time_line
 from machine.config import LOG
@@ -214,7 +214,7 @@ class OneTurnApp:
         """True when a message in a to-do's chat was one draft, done in one turn. `start` is the chat's own short one, for the
         session that goes on; that session isn't here, so the turn gets a full start of its own, mostly read ahead as the
         to-do was opened. Handed over, the chat's run goes as always, with what was looked up."""
-        timed = self._timed(job['job_id'])
+        timed, quick = self._timed(job['job_id']), quick_try.Try(quick_try.waits(self.config, job))
         if self.config.get(CONFIG) is not True or self.config.get(one_turn_lookup.CONFIG) is not True:
             timed['why'] = 'off'
             return False
@@ -229,8 +229,13 @@ class OneTurnApp:
                 timed['why'] = why
                 return False
             timed.pop('why', None)  # from here on this turn's own
-            own, asked = start_message.StartMessage(start.limit), dict(request)
-            asked['_memory'] = (memory := self.full_start(job, asked, own, '')).rows()
+            own, asked, its = start_message.StartMessage(start.limit), dict(request), dict(job)
+            asked['_memory'] = (memory := quick.run(self.full_start, its, asked, own, '')).rows()
+            job.update(its)
+        except quick_try.TooSlow:
+            timed.update(path='handed_over', tried='reply', why='too_slow', tried_for=quick_try.WAIT)
+            start.mark('one_turn')
+            return not self.still_starting(job)  # stopped meanwhile: no run either
         except Exception as error:  # noqa: BLE001 - the chat's own run is ready: it goes
             LOG.warning('chat turn not begun error=%s', type(error).__name__)
             timed['why'] = 'error'
@@ -240,7 +245,7 @@ class OneTurnApp:
                 own.blocks.append(block)
         asked['message'] = own.text()
         asked['_parts'] = run_record.parts(own, asked['message'])
-        if self.one_turn(job, asked, own, card, time.monotonic() - begun):
+        if self.one_turn(job, asked, own, card, time.monotonic() - begun, quick):
             memory_use.record(self.store, memory.purpose, asked['_memory'], job['job_id'], job['suggestion_id'])
             return True
         for name, text, *more in own.blocks:
@@ -276,9 +281,10 @@ class OneTurnApp:
         return ('\n\nThe draft on the to-do now, written earlier (its saved next_actions; save them again with what you change):\n'
                 + ai_access.untrusted(json.dumps(left, ensure_ascii=False), 'messages')) if left else ''
 
-    def one_turn(self, job, request, start, card, build=None):
-        """True when this to-do's Do it was done in one turn, its result saved (or it was stopped); False: the full run goes, as always."""
-        begun = time.monotonic()
+    def one_turn(self, job, request, start, card, build=None, quick=None):
+        """True when this to-do's Do it was done in one turn, its result saved (or it was stopped); False: the full run goes, as always.
+        quick: the time it has (quick_try.py), when that began before."""
+        begun, quick = time.monotonic(), quick or quick_try.Try(quick_try.waits(self.config, job))
         try:
             ask = self.one_turn_ask(job, request, start, card)
             if not isinstance(ask, str) and not self.one_turn_worth(job):
@@ -307,11 +313,13 @@ class OneTurnApp:
         timed.update(path='handed_over', tried='reply', **({'build': build} if build is not None else {}))
         try:
             self.one_turn_same_side(job, start)  # what the start holds is from the side the to-do was on when it was put together
-            turns, answer = 1, prompts.parse(self.one_turn_call(job, text, model, request.get('thinking'), usage))
+            turns, answer = 1, prompts.parse(self.one_turn_call(job, text, model, request.get('thinking'), usage, quick))
             if answer[0] == 'look' and self.still_starting(job):
-                found = self.one_turn_found(job, answer[1], side)
+                found = self.one_turn_found(job, answer[1], side, quick.left())
+                if found is None and quick.left() == 0:
+                    raise quick_try.TooSlow
                 if found is not None and self.still_starting(job):  # stopped or changed meanwhile: nobody waits for a second turn
-                    turns, answer = 2, prompts.parse(self.one_turn_call(job, prompts.second(text, one_turn_lookup.text(found)), model, request.get('thinking'), usage))
+                    turns, answer = 2, prompts.parse(self.one_turn_call(job, prompts.second(text, one_turn_lookup.text(found)), model, request.get('thinking'), usage, quick))
             took = timed['one_turn'] = time.monotonic() - begun
             if answer[0] == 'more':
                 why = 'needs_more'
@@ -331,6 +339,8 @@ class OneTurnApp:
                     threading.Thread(target=self.change_lesson, args=(job['decision_id'], ''), name='change-turn', daemon=True).start()
                 LOG.info('one turn reply job=%s result=%s turns=%s turn=%.1fs all=%.1fs', job['job_id'], saved.get('status'), turns, took, time.monotonic() - begun)
                 return True
+        except quick_try.TooSlow:
+            why = 'too_slow' if self.still_starting(job) else 'stopped'
         except one_turn_lookup.SideMoved:
             why = 'moved'
         except help_chat.Unavailable as error:
@@ -377,10 +387,10 @@ class OneTurnApp:
         with self.store.connect() as db:
             self.lookup_guard(db, job['suggestion_id'], start.side)
 
-    def one_turn_found(self, job, given, side):
-        """What the turn asked to look up, read now; None when it can't be had here: the full run then reads for itself."""
+    def one_turn_found(self, job, given, side, seconds=None):
+        """What the turn asked to look up, read now, in `seconds` when it has a limit; None when it can't be had here: the full run then reads for itself."""
         wanted = one_turn_lookup.asked(given) if self.config.get(one_turn_lookup.CONFIG) is True else []
-        found = self.one_turn_lookups(job, wanted, side) if wanted and side else None
+        found = self.one_turn_lookups(job, wanted, side, seconds) if wanted and side else None
         if found is not None and one_turn_lookup.text(found) is None:
             self.lookups_unread(job, found.marked)
             return None
@@ -409,15 +419,18 @@ class OneTurnApp:
         request['_parts'] = run_record.parts(start, request['message'])
         return False
 
-    def one_turn_call(self, job, text, model, thinking, usage):
-        """The turn, on whatever route the owner's model has (model_service). A stand-in in tests: self.one_turn_model."""
+    def one_turn_call(self, job, text, model, thinking, usage, quick):
+        """The turn, on whatever route the owner's model has (model_service), in the time it has. A stand-in in tests: self.one_turn_model."""
         self.model_asked(job['job_id'])
         self.one_turn_shown[job['job_id']] = ''  # its page says it is thinking, until there is a draft to show
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:
-            return stand_in(text)
-        return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='one_turn', asked=self.owner_pressed(job), work=self.run_purpose(job),
-                                 on_text=lambda so_far: self.one_turn_shown.__setitem__(job['job_id'], so_far))
+            return quick.run(stand_in, text)
+        pressed, work, used = self.owner_pressed(job), self.run_purpose(job), []
+        answer = quick.run(lambda: model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=used, purpose='one_turn', asked=pressed, work=work,
+                                                     on_text=lambda so_far: quick.tell(self.one_turn_shown.__setitem__, job['job_id'], so_far)))
+        usage += used
+        return answer
 
     def owner_pressed(self, job):
         """Whether the owner pressed for this run and waits, not a draft the Machine makes ahead or as a to-do opens."""

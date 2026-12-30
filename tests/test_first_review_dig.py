@@ -40,7 +40,8 @@ class FirstReviewDig(unittest.TestCase):
         self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         # Reviews on, as on a hosted Machine right after it turned them on by itself
         self.app.config = {'accounts': [{'id': 'gateway', 'service': 'gateway'}, {'id': 'work', 'service': 'gmail', 'email': 'me@example.com'}],
-                           'review_worker': {'enabled': True}, 'delivery_enabled': True}
+                           'review_worker': {'enabled': True}, 'delivery_enabled': True,
+                           'history_days': 0}  # the week alone: the month after it is test_look_back_now.py's
         a.Store.accounts = [{'id': 'work', 'service': 'gmail', 'email': 'me@example.com'}]
         self.addCleanup(setattr, a.Store, 'accounts', [])
         for name, value in (('has_model', True), ('openclaw_model', 'claude-cli/claude-opus-5-5')):

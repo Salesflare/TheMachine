@@ -42,7 +42,7 @@ MONTHS = {'month': 1, 'quarter': 3, 'halfyear': 6, 'year': 12}
 A_YEAR = {'week': 52, 'month': 12, 'quarter': 4, 'halfyear': 2, 'year': 1}
 GAPS = (('week', 6, 8), ('month', 26, 35), ('quarter', 85, 97), ('halfyear', 175, 190), ('year', 350, 380))  # days between payments
 FIELDS = ('supplier', 'total', 'currency', 'bought_on', 'side', 'items', 'return_by', 'warranty_until', 'serial', 'paid', 'plan', 'period', 'price',
-          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept', 'hide_subs', 'hide_docs', 'manual', 'arrived', 'waiting', 'files', 'unfile', 'name')  # what the owner can set
+          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept', 'hide_subs', 'hide_docs', 'manual', 'arrived', 'waiting', 'files', 'unfile', 'name', 'one')  # what the owner can set
 CORRECTIONS = ('set', 'apart', 'with', 'not')
 
 
@@ -977,7 +977,7 @@ def _put_right(rows, said):
                 row['paid'] = {'on': flat(value, 10), 'how': 'owner'} if value else None
             else:
                 row[field] = value
-        if known := {f for f in c['said'] if f not in ('mine', 'choice', 'manual', 'arrived', 'waiting', 'files', 'unfile') and not f.startswith('hide_')}:
+        if known := {f for f in c['said'] if f not in ('mine', 'choice', 'manual', 'arrived', 'waiting', 'files', 'unfile', 'one') and not f.startswith('hide_')}:
             row['set'] = sorted({*row.get('set', ()), *known})
     return moved
 

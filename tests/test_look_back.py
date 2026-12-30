@@ -1,5 +1,5 @@
-"""The look back (machine/store/look_back.py): a new person whose week held nothing gets up to 40 older mails read once,
-chosen without a model. Made-up mailboxes, no model."""
+"""The look back (machine/store/look_back.py): a new person whose week held little gets up to 40 older mails read once,
+chosen without a model (test_look_back_now.py: as part of the first look). Made-up mailboxes, no model."""
 import datetime as dt, json, tempfile, unittest
 from pathlib import Path
 
@@ -39,13 +39,18 @@ class LookBack(unittest.TestCase):
             db.execute("INSERT INTO milestones(name,at,detail) VALUES('first_dig_done',?,'covered')", ((NOW - dt.timedelta(hours=hours)).isoformat(),))
             history.save(db, 'work', {}, NOW.isoformat(), done=reached)
 
-    def to_do(self):
+    def to_do(self, key='s1'):
         with self.store.connect() as db:
-            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at) VALUES('s1','k1','Call Lee','','[1]','[\"work\"]',?)", (NOW.isoformat(),))
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at) VALUES(?,?,'Call Lee','','[1]','[\"work\"]',?)", (key, 'k-' + key, NOW.isoformat()))
 
     def titles(self):
         with self.store.connect() as db:
             return {r[0] for r in db.execute('SELECT title FROM events WHERE analyzed_version<version AND history=0')}
+
+    def cut_short(self):
+        """It looked back during the first look, but its read stopped early and chose nothing."""
+        with self.store.connect() as db:
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('look_back',?,'{\"ids\":[],\"again\":true}')", (NOW.isoformat(),))
 
     def step(self, hours=0):
         return self.app.look_back_step(NOW + dt.timedelta(hours=hours))
@@ -69,6 +74,7 @@ class LookBack(unittest.TestCase):
         self.assertIsNone(self.step())  # the first look goes on
         self.history(mail('ask', 16, LEE, 'The form', 'Can you send me the signed form?'))
         self.ended(reached=False)
+        self.cut_short()
         self.assertIsNone(self.step())  # the mailbox is still being read back
         self.assertEqual(self.step(hours=24), 1)  # a day later with what is there
         self.assertIsNone(self.step(hours=25))
@@ -79,6 +85,13 @@ class LookBack(unittest.TestCase):
         self.assertIsNone(self.step())
         with self.store.connect() as db:
             db.execute("UPDATE milestones SET at=? WHERE name='first_dig_done'", (NOW.isoformat(),))
+        self.to_do(); self.to_do('s2'); self.to_do('s3')
+        self.assertIsNone(self.step())
+
+    def test_once_cut_short_any_to_do_is_enough(self):
+        self.history(mail('ask', 16, LEE, 'The form', 'Can you send me the signed form?'))
+        self.ended()
+        self.cut_short()
         self.to_do()
         self.assertIsNone(self.step())
 

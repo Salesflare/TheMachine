@@ -784,7 +784,7 @@ when it was made in `history_backfill.depth_choice`), which wins over `history_d
   Calendar show it; search results mark it `history`. A model reads it only where a search finds it, for
   booking details (`machine/knowledge/trip_notes.py`), and in a meeting briefing (`machine/briefings/prep.py`, `machine/briefings/earlier_notes.py`): notes of earlier
   meetings and a few messages with the guests, within the briefing's own area, never as the to-do's sources.
-- **When it runs:** after the first look ended (or a day after the first read on a Machine from before the first
+- **When it runs:** after the first look ended (only the past month's mail can come in earlier, for a first look that found fewer than 3 to-dos; or a day after the first read on a Machine from before the first
   look), never while a review or a first import runs, with room on the disk (at least 2 GB free, and 10% of the
   disk up to 5 GB, and twice the size of the database) and 500 MB of memory available, at the lowest CPU and disk priority. A connection's own sync read holds back only that connection,
   so steps slot in between syncs on a Machine with many sources. One small step every 20 seconds: a week of the

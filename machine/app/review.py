@@ -585,6 +585,7 @@ class ReviewApp:
         heartbeat and the main chat session. One run at a time, with a gap between runs."""
         settings = self.config.get('review_worker') or {}
         enabled = settings.get('enabled')
+        look = None
         if enabled:  # reviews just turned on: the first look's cards that want a draft get one
             self.store.prepare_first_look(ahead_budget.cap(self.ahead_per_day()[0]))  # as for a kind with no history yet
             # Keep the first look's waiting state up to date for the setup page until its first run starts or it ends;
@@ -615,7 +616,7 @@ class ReviewApp:
         runner = runner or self.preparation_gateway
         stamp = dt.datetime.fromisoformat(now())
         if enabled:
-            self.look_back_step(stamp)
+            self.look_back_step(stamp, look)
         with self.store.connect() as db:
             # What decides whether a run goes is read outside a write transaction, each read and note on its own: under the
             # write lock its reads held a press on a to-do past its busy timeout on a large, busy database. The lock is

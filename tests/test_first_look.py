@@ -59,6 +59,9 @@ class FirstLook(unittest.TestCase):
         self.store.commit_page('work', {'mode': 'bootstrap'}, [])
         self.assertEqual(self.state(10)['why'], 'mail')
         self.store.commit_page('work', {'mode': 'incremental', 'backfilled_at': a.now()}, [])
+        self.assertEqual(self.state(10)['why'], 'mail')  # the month before it comes first (test_look_back_now.py)
+        with self.store.connect() as db:
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('look_back',?,'{\"ids\":[]}')", (a.now(),))
         self.assertEqual(self.state(10)['why'], 'quiet')
         self.store.commit_page('work', {'mode': 'incremental', 'backfilled_at': a.now()}, [signal('m1')])
         self.assertEqual(self.state(10)['state'], 'due')  # the first new one gets its first look

@@ -29,7 +29,7 @@ from machine.sources.calendar import all_day_span, calendar_owned, calendar_owne
 from machine.sources.gateway import add_review_evidence
 from machine.sources.gmail import MAIL_KINDS
 from machine.sources.slack import slack_named, slack_named_out
-from machine.store import event_versions, evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_delivery, review_last_look, review_saves, review_second_look, review_split, review_wait, review_whys, runtime_items, todo_likely
+from machine.store import event_versions, evidence_moments, first_pass, graph_identifiers, look_back, message_view, review_catch_up, review_delivery, review_last_look, review_saves, review_second_look, review_split, review_wait, review_whys, runtime_items, todo_likely
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.text import UNREADABLE, _address, clamp, encoded, mail_people
 from machine import own_addresses
@@ -1240,9 +1240,10 @@ class ReviewStore:
         # The whole window, what already happened first (newest first), then what is coming (soonest first): upcoming
         # appointments or a burst of newsletters must not crowd out the mail that waits on the owner. The cap only
         # guards a runaway import.
+        # The first look's last part: the older mails its look back chose (machine/store/look_back.py)
         found = [dict(r) for r in db.execute(f'SELECT * FROM events WHERE account_id IN ({marks}) AND analyzed_version<version AND deferrals<? '
-                                             'AND occurred_at>=? ORDER BY occurred_at>?,CASE WHEN occurred_at>? THEN occurred_at END,occurred_at DESC,id DESC LIMIT 5000',
-                                             (*accounts, SET_ASIDE_AFTER, since, *(now(),) * 2))]
+                                             'AND (occurred_at>=? OR id IN (SELECT value FROM json_each(?))) ORDER BY occurred_at>?,CASE WHEN occurred_at>? THEN occurred_at END,occurred_at DESC,id DESC LIMIT 5000',
+                                             (*accounts, SET_ASIDE_AFTER, since, json.dumps(sorted(look_back.chosen(db) or ())), *(now(),) * 2))]
         ranks = [self.need_rank(row, own) for row in found]
         answers, live_threads, checked = set(), set(), 0
         for i, row in enumerate(found):  # the thread checks only where they decide, and only so many (a query each)

@@ -58,7 +58,7 @@ The list has what your Machine read in your email and what the **Subscriptions a
 
 What nobody can cancel is under **Bills** too: a tax, social security, the contribution to a health fund that the law asks. So is what a payment service keeps of your customers' payments. A payout to you is no cost and isn't on the page.
 
-One product that writes under two names, the brand and the company behind it, is one line. So is one whose payment service sends receipts next to its own; **Keep** or **Cancel it** counts for both. Something you pay through an app store has its own name, without the store's.
+One product that writes under two names, the brand and the company behind it, is one line. So is one whose payment service sends receipts next to its own; what you press or change on it counts for both. Something you pay through an app store has its own name, without the store's.
 
 After an update that sorts everything again, the page says **Sorting your subscriptions again**. The totals may change until that is gone.
 
