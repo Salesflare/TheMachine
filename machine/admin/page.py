@@ -62,9 +62,11 @@ def _urgent(r):
     return min(({'pickup': 0, 'out': 1}.get(i.get('state'), 2), i.get('expected') or '9999') for i in parcels) if parcels else (3, '')
 
 
-def listed(db, after=None):
-    """{rows, next}: purchases, the newest first, SHOWN at a time. A parcel no purchase is known of isn't one, nor is a bill (bills.py)."""
+def listed(db, after=None, idle=()):
+    """{rows, next}: purchases, the newest first, SHOWN at a time, and among them the subscriptions without anything to pay (subs.idles). A parcel no
+    purchase is known of isn't one, nor is a bill (bills.py)."""
     out, (day, row_id) = [], after or ('9999', '')
+    begin = (day, row_id)
     while len(out) <= SHOWN:
         ids = [(r[0], r[1]) for r in db.execute("SELECT id,bought_on FROM admin_buys WHERE bought_on<=? AND (bought_on<? OR id<?) AND NOT EXISTS (SELECT 1 FROM admin_lines l WHERE l.row_id=admin_buys.id AND l.section='bill') "
                                                 'ORDER BY bought_on DESC,id DESC LIMIT ?',
@@ -73,6 +75,8 @@ def listed(db, after=None):
         if len(ids) <= SHOWN:
             break
         row_id, day = ids[-1]
+    at = lambda r: (r['bought_on'], r['id'])  # noqa: E731
+    out = sorted([*out, *(r for r in idle if at(r) < begin)], key=at, reverse=True)
     more = len(out) > SHOWN
     out = out[:SHOWN]
     return {'rows': out, 'next': [out[-1]['bought_on'], out[-1]['id']] if more else None}
@@ -83,7 +87,7 @@ def _said(row):
                            *(i.get('number') or '' for i in row.get('parcels', ()))))).casefold()
 
 
-def search(db, text):
+def search(db, text, idle=()):
     """{rows, more}: the purchases with every word of the search: a whole word in any of them, a part of one or a number in the
     newest RECENT."""
     words = [plain(w).casefold() for w in str(text).split()][:8]
@@ -98,8 +102,9 @@ def search(db, text):
     held, _ = find.by_words(db, words)
     want = len({s for s in find.passages.stems(' '.join(words)) if len(s) > 1})
     found.update((r['id'], r['row']) for r in held if r['kind'] == 'purchase' and r['hits'] >= max(want, 1))
-    best = sorted(found.items(), key=lambda x: (x[1]['bought_on'], x[0]), reverse=True)
-    return {'rows': [_view(*x) for x in best[:FOUND]], 'more': len(best) > FOUND}
+    lines_ = [r for r in idle if all(w in plain(f"{r['name']} {r.get('supplier')} {r.get('plan')}").casefold() for w in words)]
+    best = sorted([*(_view(*x) for x in found.items()), *lines_], key=lambda r: (r['bought_on'], r['id']), reverse=True)
+    return {'rows': best[:FOUND], 'more': len(best) > FOUND}
 
 
 def reading(db, stamp):
@@ -120,7 +125,7 @@ def shown(db, stamp, accounts=(), owner=''):
     """The page as it opens. Today is the owner's own day, not UTC's: the last day to return something lasts until their midnight."""
     today = timeutil.local_day_text(stamp)
     listed_subs = subs.section(db, today, SECTION, accounts, owner)
-    return {'today': today, 'bills': bills.section(db, listed_subs, accounts, owner), **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': listed_subs, 'docs': documents.section(db, today, FIRST), 'all': listed(db), 'reading': {'sorts': True} if papers.state(db, papers.SORTING) and rows.left(db) else reading(db, stamp)}
+    return {'today': today, 'bills': bills.section(db, listed_subs, accounts, owner), **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': listed_subs, 'docs': documents.section(db, today, FIRST), 'all': listed(db, idle=subs.idles(db, today, accounts, owner)), 'reading': {'sorts': True} if papers.state(db, papers.SORTING) and rows.left(db) else reading(db, stamp)}
 
 
 def files(db, row_id):
@@ -230,7 +235,7 @@ def act(app, args, stamp):
                 return shown(db, stamp, *whose)
             if op == 'list':
                 after = args.get('after')
-                return listed(db, (_day(after[0]), str(after[1])[:80]) if isinstance(after, list) and len(after) == 2 else None)
+                return listed(db, (_day(after[0]), str(after[1])[:80]) if isinstance(after, list) and len(after) == 2 else None, subs.idles(db, today, *whose))
             if op == 'section' and args.get('kind') in lines.KINDS:
                 return section(db, args['kind'], today)
             if op == 'section' and args.get('kind') == 'subs':
@@ -240,7 +245,7 @@ def act(app, args, stamp):
             if op == 'section' and args.get('kind') == 'docs':
                 return documents.section(db, today, SECTION)
             if op == 'search':
-                return search(db, str(args.get('text') or '')[:200])
+                return search(db, str(args.get('text') or '')[:200], subs.idles(db, today, *whose))
             if op == 'files':
                 return {'files': files(db, row_id), 'manuals': manuals.askable(db, row_id, stamp)}
     if op == 'manual':
@@ -251,7 +256,7 @@ def act(app, args, stamp):
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             return {'done': subs.off(db, row_id, False)}
-    if op == 'off' and args.get('kind') == 'subs':
+    if op == 'off' and (args.get('kind') == 'subs' or args.get('kind') == 'all' and row_id.startswith('c:')):
         found = _both(app, lambda db: subs.take_off(db, row_id, stamp), stamp)
         return {'done': bool(found), **found} if row_id.startswith('r:') else found
     if op == 'off' and args.get('kind') in (*lines.KINDS, 'docs', 'all'):

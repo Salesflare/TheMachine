@@ -408,7 +408,7 @@ def asked_before(db, row):
     price = (row.get('change') or {}).get('to') if (row.get('change') or {}).get('kind') == 'up' else row.get('amount')
     if kept['choice'] == 'keep':
         return price is not None and _same(price, kept['amount']) and (row.get('currency') or '') == (kept['currency'] or '')
-    return not row.get('charged') or row['charged'] <= kept['at'][:10]
+    return not row.get('charged') or row['charged'] <= (dict(kept).get('clear') or kept['at'])[:10]  # clear: canceled on the Admin page (subs.ended)
 
 
 def fresh(db, found, soon=False, today=None):
@@ -428,9 +428,12 @@ def fresh(db, found, soon=False, today=None):
 
 
 def mark_open(db, key, choice, stamp):
-    """A decision made on the Admin page (machine/admin/subs.py), on the to-dos still open about the same merchant."""
+    """A decision made on the Admin page (machine/admin/subs.py), on the to-dos still open about the same merchant. Returns those
+    where each one is kept or canceled already."""
     db.execute(f"UPDATE subs_items SET choice=?,updated_at=? WHERE key=? AND suggestion_id IN (SELECT id FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)})",
                (choice, stamp, key))
+    return db.execute(f"SELECT * FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)} AND id IN (SELECT suggestion_id FROM subs_items WHERE key=?) "
+                      "AND NOT EXISTS(SELECT 1 FROM subs_items i WHERE i.suggestion_id=suggestions.id AND coalesce(i.choice,'') NOT IN ('keep','canceled'))", (key,)).fetchall()
 
 
 def remember(db, key, choice, amount, currency, stamp):
