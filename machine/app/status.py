@@ -647,6 +647,8 @@ class StatusApp:
         result['connectors'] = phone_app.settle_open(result.get('connectors') or [], agent)
         checked = (result.get('review_health') or {}).get('model_check')
         result['needs_you'] = needs_you(self.config, checked) + phone_app.access_off_items(result.get('connectors') or [])
+        if result.get('notify'):  # who is connecting their Telegram is kept in memory: Settings' row waits for it
+            result['notify'] = {**result['notify'], 'telegram_own': self.telegram_own_view()}
         result['model_usage'] = getattr(self, 'model_usage', None)
         result['model_status'] = self.shown_model_status()
         result['sign_in_service'] = sign_in_service(self.config, self.store)  # Settings, AI: one line (never a value)

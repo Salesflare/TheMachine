@@ -116,6 +116,20 @@ class SharedTest(Shared):
         self.assertFalse(bot.direct(self.app.config))
         self.until(lambda: not [t for t in threading.enumerate() if t.name == 'telegram'])
 
+    def test_the_kept_status_says_it_too(self):
+        """Settings polls the status, kept until the database or the config changes: neither does when the owner presses Connect."""
+        built = {'review_health': {}, 'notify': {'telegram': True, 'telegram_own': self.app.telegram_own_view()}}
+        with mock.patch.object(self.app, 'status_kept', return_value=built), mock.patch.object(self.app, 'status_recent', return_value=None):
+            row = lambda: self.app.action('status', {'full': True}, owner_dashboard=True)['notify']['telegram_own']['shared']  # noqa: E731
+            self.assertIsNone(row()['waiting'])
+            url = self.shared(do='connect')['url']
+            self.assertEqual(row()['waiting'], url)
+            self.cloud.links(KIM, name='Kim Vos', username='')
+            self.until(lambda: self.view()['linked'])
+            self.assertEqual((row()['name'], row()['waiting']), ('Kim Vos', None))
+            self.shared(do='disconnect')
+            self.assertFalse(row()['linked'])
+
     def test_who_was_there_before_is_there_again(self):
         self.app.config['telegram_owner'] = '1000009'
         self.connect()
