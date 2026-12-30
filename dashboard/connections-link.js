@@ -3,7 +3,7 @@
 // Back from the provider (cloud: open_dashboard to=connect): that sign-in's form, following how it goes
 // c_: the command its callback queued; f_: why the provider's answer was refused, which the account keeps for this form
 function openSignedInLink(){const m=/^#signed-in=([a-z_]{1,32})(\/again)?$/.exec(location.hash);if(!m)return openReconnectLink();
- history.replaceState(null,'',location.pathname+location.search);showTab('health');connectionsSettle();
+ history.replaceState(null,'',location.pathname+location.search);showTab('health');connectionsSettle(()=>picksDue(m[1]));
  const s=SIGNIN_COPY[m[1]];if(s&&!ON_DASHBOARD.includes(m[1]))
   toast(t(m[2]?'Reconnected to {}.':'Connected to {}.',s.title||s.label))}
 // A notice about a source that stopped (machine/app/source_stopped.py): its Reconnect, the one its Needs you line has. That

@@ -294,6 +294,7 @@ const SIGNIN_COPY={intercom:{many:1,label:'Intercom',about:'Reads your conversat
  microsoft_teams:{label:'Microsoft',title:'Microsoft Teams',about:'Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.',
   selfAbout:'Your chats and meeting chats. Replies only after you press Send.'},
  google_tasks:{many:1,label:'Google',title:'Google Tasks',about:'Tasks and to-dos sync both ways, Done included.'},
+ search_console:{many:1,label:'Google',title:'Google Search Console',about:'Clicks, searches and pages of your sites in Google Search. Reads only.'},
  microsoft_todo:{many:1,label:'Microsoft',title:'Microsoft To Do',about:'Bring in your open tasks, and sync to-dos both ways, Done included.'},
  google_docs:{label:'Google',title:'Google Docs',about:'Reads and edits the docs you point it to, and makes new ones. Edits wait for your OK.'},
  google_docs_files:{label:'Google',title:'Google Docs',about:'Reads the Sheets and Slides your to-dos link to. Never changes them.'},
@@ -383,7 +384,7 @@ function hostedPoll(){clearTimeout(signinTimer);const s=connectSignin;if(!s?.hos
     answered:now,mark,moved:mark===s.mark?s.moved||s.began:now}}
   if(HOSTED_GOING.includes(connectSignin.state)&&hostedStalled(connectSignin,now)){const at=connectSignin;connectSignin={...at,state:'stalled'};
    try{throw Object.assign(new Error(`${at.provider}: ${at.phase||at.state}`),{name:'ConnectStalled'})}catch(e){errReport(e,'ConnectStalled')}}
-  $('#connect-add').dataset.sig='';renderConnectSignin();if(connectSignin.state==='done'&&s.state!=='done')connectionsSettle(()=>{$('#connect-add').dataset.sig='';if(connectSignin?.state==='done')renderConnectSignin()});hostedPoll()},s.state==='checking'?0:2500)}
+  $('#connect-add').dataset.sig='';renderConnectSignin();if(connectSignin.state==='done'&&s.state!=='done')connectionsSettle(()=>{$('#connect-add').dataset.sig='';if(connectSignin?.state==='done'){renderConnectSignin();picksDue(connectSignin.source)}});hostedPoll()},s.state==='checking'?0:2500)}
 const ON_DASHBOARD=['github','whatsapp','android','codex'];
 function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paired=connectList?.paired;
  const back=html`<button type="button" data-connect-back>Back</button>`;let body;
@@ -412,7 +413,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  const sig=JSON.stringify(['signin',s.state,s.source,s.name,s.error,s.replies,paired,s.hosted,s.code,s.until,s.pending,s.phone,s.off,s.phase,!!connectCard({account:s.made})]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'signin',panel)}
 function signinPoll(){clearTimeout(signinTimer);if(!connectSignin||!['started','connecting'].includes(connectSignin.state))return;
  signinTimer=setTimeout(async()=>{try{const r=await connectPost('connect_signin_state',{name:connectSignin.start||connectSignin.source});if(!connectSignin)return;
-  if(r.state!=='none')connectSignin={...connectSignin,...r};renderConnectSignin();if(r.state==='done')connectionsSettle()}catch{}signinPoll()},2500)}
+  if(r.state!=='none')connectSignin={...connectSignin,...r};renderConnectSignin();if(r.state==='done')connectionsSettle(()=>connectSignin?.state==='done'&&picksDue(connectSignin.source))}catch{}signinPoll()},2500)}
 async function signinGo(way,b){const s=connectSignin;if(!s)return;
  // Try again: Work or Personal first
  if(s.hosted){if(s.state==='intro')return hostedSigninGo(s,way,b);connectSignin={...s,state:'intro',error:''};$('#connect-add').dataset.sig='';return renderConnectSignin()}
@@ -631,12 +632,14 @@ function syncPlain(c){let st={};try{st=JSON.parse(c.state||'{}')||{}}catch{}cons
 // Why a chat stopped, the way back: said once on its card, in place of the general error. An organization's rules: no
 // Reconnect, which can't help; the help says what its admin does
 const BRANDS_AT={rankshift_no_brand:'https://dashboard.rankshift.ai/',trakkr_no_brand:'https://trakkr.ai/'};  // where the owner picks the brand to follow
+const picksDue=p=>{const c=(state.connectors||[]).find(c=>c.service===p&&c.picks&&!c.picks.n);if(c)lazyRun('picks',()=>picksFirst(c))};  // signed in, its sites still to choose (connections-picks.js)
 const chatStop=c=>BRANDS_AT[c.error]?t('{} no longer follows a brand of yours. Choose one there, or connect again.',service(c.service)):({telegram_app_blocked:t('Telegram stopped accepting this Machine’s app ID. Nothing is read or sent. Reconnect with your own app ID from my.telegram.org.'),
  telegram_logged_out:t('Telegram logged this Machine out. Reconnect to keep reading.'),signal_unlinked:t('Signal unlinked this Machine. Link it again to keep reading.'),
  whatsapp_unlinked:t('WhatsApp unlinked this Machine. Link it again to keep reading.'),
  signal_outdated:t('Signal no longer accepts this Machine’s Signal client. Update The Machine.'),
- microsoft_signin_blocked:t('Your organization’s Microsoft rules don’t let The Machine in. Ask your admin to allow The Machine. It starts again by itself.')}[c.error]||c.code_note);
-function chatNote(c){const stop=chatStop(c);return stop?html`<p class="alert">${stop} ${c.error==='microsoft_signin_blocked'?html`<a class="learn" href="${HELP}microsoft#if-your-organization-blocks-it" target="_blank" rel="noopener">${t('Learn more')}</a>`:html`${BRANDS_AT[c.error]?html`<a class="browser-link" href="${BRANDS_AT[c.error]}" target="_blank" rel="noopener">${t('Open {} ↗',service(c.service))}</a> `:''}${reconnectButton(c)}`}</p>`:c.service==='signal'?html`<p class="note">${t('Signal gives a new linked device no older messages, so this reads from when you linked it.')}</p>`:''}
+ microsoft_signin_blocked:t('Your organization’s Microsoft rules don’t let The Machine in. Ask your admin to allow The Machine. It starts again by itself.'),
+ search_console_site_required:t('Choose which sites to follow. Nothing comes in until then.')}[c.error]||c.code_note);
+function chatNote(c){const stop=chatStop(c);return c.error==='search_console_site_required'?lazyIn('picks')?picksNote(c):phoneWait('picks'):stop?html`<p class="alert">${stop} ${c.error==='microsoft_signin_blocked'?html`<a class="learn" href="${HELP}microsoft#if-your-organization-blocks-it" target="_blank" rel="noopener">${t('Learn more')}</a>`:html`${BRANDS_AT[c.error]?html`<a class="browser-link" href="${BRANDS_AT[c.error]}" target="_blank" rel="noopener">${t('Open {} ↗',service(c.service))}</a> `:''}${reconnectButton(c)}`}</p>`:c.service==='signal'?html`<p class="note">${t('Signal gives a new linked device no older messages, so this reads from when you linked it.')}</p>`:''}
 // Under Connected, on every card: what it brings in (c.what, the line + Add shows for it) and what it can do, each only
 // after the owner's OK (c.acts, assistant.py connector_says). Docs says its own, with Allow edits; who Intercom replies
 // as is under Details. One or two short lines, so the cards line up.

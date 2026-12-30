@@ -1,9 +1,9 @@
 """Google Search Console: how the owner's sites do in Google Search (clicks, impressions, position, the searches and pages
 that bring people in). Read only: sites.list and searchanalytics.query of the Search Console API
-(https://developers.google.com/webmaster-tools/v1/api_reference_index), through gog, which refuses a changing request
-itself (--readonly).
+(https://developers.google.com/webmaster-tools/v1/api_reference_index).
 
-The sign-in (machine/sources/search_console_setup.py) is one of two:
+On a Machine with a Google app of its own it reads through gog, which refuses a changing request itself (--readonly). The
+sign-in (machine/sources/search_console_setup.py) is one of two:
 - the Google sign-in this address has in gog already, when that one holds Search Console;
 - else one of its own ("own_signin"), which asks Google for Search Console alone, read only. It lives in a gog folder of its
   own (home_of), so the sign-in for mail and calendar is never opened, changed or replaced.
@@ -11,6 +11,10 @@ The sign-in (machine/sources/search_console_setup.py) is one of two:
     {"id": "search_console", "service": "search_console", "transport": "gog-search", "boundary": "work:Acme",
      "email": "sam@acme.example", "client": "default", "own_signin": true, "sites": ["sc-domain:acme.example"],
      "poll_seconds": 43200}
+
+Elsewhere (a hosted Machine, or a paired one without a Google app of its own) it is Sign in with Google through the control
+plane, for Search Console alone: transport "broker", the provider search_console (machine/sources/google_api.py). It comes in
+without `sites`: with one site there is nothing to choose, else the dashboard asks right after (search_console_site_required).
 
 What comes in, per site the owner follows:
 - search_console.day: one per finished day: its clicks, impressions, click rate and average position. Google settles a day
@@ -35,10 +39,13 @@ import urllib.parse
 from pathlib import Path
 
 from machine import kinds as kind_rows
+from machine.sources import google_api
 
 KINDS = {kind: row['name'] for kind, row in kind_rows.KINDS.items() if row['service'] == 'search_console'}  # machine/kinds.py says
 VIEWS = {kind: 'card' for kind in KINDS}
 APP = 'Search Console'
+PROVIDER = 'search_console'  # the control plane's sign-in for it, and its broker
+SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly'
 SETUP = {
     'label': 'Google Search Console',
     'what': 'How your sites do in Google Search: clicks, searches and pages.',
@@ -52,11 +59,12 @@ SETUP = {
         'search_console_api_disabled': ('Google’s Search Console API is off in your Google Cloud project',
                                         'open Google Cloud, press Enable, wait a minute, then try again'),
         'search_console_no_site': ('This Google account has no sites in Search Console', 'pick the account you open Search Console with'),
+        'search_console_site_required': ('No sites chosen yet', 'choose them on its card in Connections'),
         'search_console_network': ('Google didn’t answer', 'try again in a minute'),
         'search_console': ('Google didn’t answer as expected', 'try again in a minute')},
 }
 LOG = logging.getLogger('personal-assistant')
-SCOPES = ('https://www.googleapis.com/auth/webmasters.readonly', 'https://www.googleapis.com/auth/webmasters')
+SCOPES = (SCOPE, 'https://www.googleapis.com/auth/webmasters')
 SITE = 'https://search.google.com/search-console/performance/search-analytics?resource_id='
 WINDOW = 28          # days in the overview and in the ones before it: whole weeks, as Search Console compares
 WEEKS = 12           # of clicks by week in the overview
@@ -130,12 +138,34 @@ def failure(SourceError, text, asked=''):
     return SourceError('search_console_http', route=route)
 
 
+def refused(SourceError, error, asked):
+    """What the broker or Google said (google_api.BrokerError), as the same labels."""
+    status, why = error.status, error.reason or ''
+    route = ' '.join(filter(None, (asked, why))) or None
+    if error.category in ('google_broker_not_connected', 'google_signin_unreadable') or status == 401:
+        return SourceError('search_console_signin_expired', retry_after=error.retry_after or 3600)
+    if error.category in ('google_broker_not_configured', 'google_broker_not_https'):
+        return SourceError('search_console:not_set_up')
+    if error.category == 'google_scope_not_granted' or 'SCOPE' in why or why == 'insufficientPermissions':
+        return SourceError('search_console_permission', 403, retry_after=3600, route=route)
+    if status == 429 or re.search('quota|ratelimit', why.lower().replace('_', '')):
+        return SourceError('search_console_http', 429, retry_after=error.retry_after or QUOTA_WAIT, route=route)
+    if error.category != 'webmasters':
+        return SourceError('search_console_network', route=route)
+    if status == 403 and why in ('', 'forbidden', 'PERMISSION_DENIED'):
+        return SourceError('search_console_no_site', 403, route=route)
+    return SourceError('search_console_http', status, route=route)
+
+
 class Source:
     timeout = 90  # seconds one request may take
 
     def __init__(self, config, account, helpers, home=None):
         self.config, self.account, self.helpers = config, account, helpers
-        if not account.get('email') or not account.get('client'):
+        self.broker = account.get('transport') == 'broker'
+        if self.broker and account.get('email') and not account.get('shared'):
+            return
+        if self.broker or not account.get('email') or not account.get('client'):
             raise helpers.SourceError('search_console:not_set_up')
         try:
             self.env = gog_env(config, account, helpers.credential, home)
@@ -162,16 +192,32 @@ class Source:
             raise SourceError('search_console_invalid_json')
         return found
 
+    def ask(self, method, params=None, body=None):
+        """One read with the control plane's sign-in, for Search Console alone."""
+        signin = {'id': self.account['id'], 'email': self.account['email'].strip().lower(), 'transport': 'broker'}
+        try:
+            found = google_api.call(self.config, self.helpers.credential, signin, method, params, SCOPE, body=body, timeout=self.timeout, provider=PROVIDER)
+        except google_api.BrokerError as error:
+            asked = ' '.join([method.rpartition('.')[2], *(body or {}).get('dimensions', ())])
+            raise refused(self.helpers.SourceError, error, asked) from None
+        if not isinstance(found, dict):
+            raise self.helpers.SourceError('search_console_invalid_json')
+        return found
+
     def sites(self):
         """The addresses of the sites this account may read, as Google writes them."""
-        found = self.call('sites', 'list').get('sites') or []
+        found = (self.ask('webmasters.sites.list').get('siteEntry') if self.broker else self.call('sites', 'list').get('sites')) or []
         return [s['siteUrl'] for s in found if isinstance(s, dict) and s.get('siteUrl') and s.get('permissionLevel') != 'siteUnverifiedUser']
 
     def query(self, site, first, last, dimension, limit=ROWS):
         """[(day, search or page, clicks, impressions, position)] of settled days."""
-        # as flags, not --request: with that gog sends the search type under two names, which Google refuses (400)
-        rows = self.call('query', site, '--from', first, '--to', last, '--dimensions', dimension, '--type', 'WEB', '--data-state', 'FINAL',
-                         '--max', str(limit)).get('rows') or []
+        if self.broker:
+            found = self.ask('webmasters.searchanalytics.query', {'siteUrl': site}, {
+                'startDate': first, 'endDate': last, 'dimensions': [dimension.lower()], 'type': 'web', 'dataState': 'final', 'rowLimit': limit})
+        else:  # as flags, not --request: with that gog sends the search type under two names, which Google refuses (400)
+            found = self.call('query', site, '--from', first, '--to', last, '--dimensions', dimension, '--type', 'WEB', '--data-state', 'FINAL',
+                              '--max', str(limit))
+        rows = found.get('rows') or []
         out = []
         for row in rows:
             try:
@@ -328,7 +374,7 @@ def sync(store, config, account, helpers):
     seconds later (`page_token`: read_has_more). Other sites followed since: a new round."""
     source, sites = Source(config, account, helpers), list(account.get('sites') or [])
     if not sites:
-        raise helpers.SourceError('search_console:not_set_up')
+        raise helpers.SourceError('search_console_site_required' if source.broker else 'search_console:not_set_up')
     state, following = dict(store.checkpoint(account['id']) or {}), key(*sorted(sites))
     left = list(state.get('round') or []) if state.get('following') == following else []
     refused = state.get('refused', 0) if left else 0  # in this round, over its reads
@@ -364,7 +410,15 @@ def sync(store, config, account, helpers):
 
 
 def check(config, account, helpers):
-    """A real read without storing anything: the sign-in opens Search Console and has a site to read."""
-    if not Source(config, account, helpers).sites():
+    """A real read without storing anything: the sign-in opens Search Console and has a site to read. One that came through
+    the control plane follows its only site right away, and drops a sign-in of its own from before."""
+    source = Source(config, account, helpers)
+    sites = source.sites()
+    if not sites:
         raise helpers.SourceError('search_console_no_site', 403)
+    if source.broker:
+        if len(sites) == 1 and not account.get('sites'):
+            account['sites'] = sites
+        if account.pop('own_signin', None) is not None:
+            shutil.rmtree(home_of(config, account['id']), ignore_errors=True)
     return None

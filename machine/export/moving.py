@@ -118,9 +118,9 @@ COPIES = 'older copies (.bak, made before a change)'
 REBUILDABLE = {'.git', 'node_modules', '.venv', '.venvs', 'venv', '__pycache__', '.cache', '.pytest_cache', '.mypy_cache',
                '.ruff_cache', '.tox', 'signal-cli'}
 # Tokens that only work for a hosted server; they are never exported
-HOSTED_ONLY = {'google-broker', 'microsoft-broker', 'zoom-broker', 'google_meet-broker', 'google_docs-broker', 'google_tasks-broker'}
+HOSTED_ONLY = {'google-broker', 'microsoft-broker', 'zoom-broker', 'google_meet-broker', 'google_docs-broker', 'google_tasks-broker', 'search_console-broker'}
 # Settings a hosted server added that mean nothing elsewhere
-HOSTED_KEYS = ('google_broker', 'microsoft_broker', 'zoom_broker', 'google_meet_broker', 'google_docs_broker', 'google_tasks_broker',
+HOSTED_KEYS = ('google_broker', 'microsoft_broker', 'zoom_broker', 'google_meet_broker', 'google_docs_broker', 'google_tasks_broker', 'search_console_broker',
                'salesforce_broker', 'manage_url', 'needs_you_file')
 
 
