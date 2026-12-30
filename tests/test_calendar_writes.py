@@ -309,6 +309,66 @@ class Validate(unittest.TestCase):
             cw.validate({'kind': 'calendar', 'op': 'delete', 'event': 99}, CONFIG, events)
 
 
+class Revise(unittest.TestCase):
+    """The owner's edit of a prepared change (calendar_writes.revise)."""
+    EVENT = {7: {'account_id': 'cal', 'source_id': 'walk', 'title': 'Walk', 'start': '2026-10-28T10:00:00+01:00', 'end': '2026-10-28T11:00:00+01:00', 'all_day': False, 'guests': 0, 'organized': True}}
+
+    def setUp(self):
+        self.enterContext(patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('Europe/Brussels')))
+
+    def test_only_what_they_changed_changes(self):
+        action = cw.validate({**NEW, 'notes': 'Bring boots'}, CONFIG)
+        self.assertEqual(cw.revise(action, {}, CONFIG), action)
+        self.assertEqual(cw.revise(action, {'location': ''}, CONFIG), {**action, 'location': ''})
+        other = cw.revise(action, {'calendar': 'cal'}, CONFIG)
+        self.assertEqual((other['account_id'], other['notes'], other['start']), ('cal', 'Bring boots', action['start']))
+        day = cw.revise(action, {'all_day': True, 'start': '2026-10-29', 'end': ''}, CONFIG)
+        self.assertEqual((day['start'], day['end'], day['all_day']), ('2026-10-29', '2026-10-29', True))
+
+    def test_the_clock_is_the_owners_also_when_summer_time_ends(self):
+        action = cw.validate(NEW, CONFIG)
+        at = lambda start: cw.revise(action, {'start': start, 'end': ''}, CONFIG)  # noqa: E731
+        self.assertEqual((at('2026-10-24T09:00')['start'], at('2026-10-25T09:00')['end']), ('2026-10-24T09:00:00+02:00', '2026-10-25T10:00:00+01:00'))
+
+    def test_refused(self):
+        action = cw.validate(NEW, CONFIG)
+        for edit in ({'calendar': 'partner-cal'}, {'title': ''}, {'start': 'soon'}, {'start': '2026-10-27T18:00', 'end': '2026-10-27T17:00'}, {'account_id': 'cal'}, {'guests': ['x@example.org']}):
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                cw.revise(action, edit, CONFIG)
+        with self.assertRaises(ValueError):
+            cw.revise(cw.validate({'kind': 'calendar', 'op': 'delete', 'event': 7}, CONFIG, self.EVENT), {'title': 'Other'}, CONFIG)
+
+    def test_guests_can_only_leave(self):
+        names = {('guests',): {'sam@example.org': 'Sam', 'kim@example.org': ''}}
+        action = cw.validate({**NEW, 'calendar': 'cal', 'guests': ['sam@example.org', 'kim@example.org']}, CONFIG, names)
+        one = cw.revise(action, {'guests': ['sam@example.org']}, CONFIG)
+        self.assertEqual((one['guests'], cw.label(one)), (['sam@example.org'], 'Add and invite 1'))
+        self.assertNotIn('guests', cw.revise(action, {'guests': []}, CONFIG))
+        self.assertEqual(cw.revise(action, {'title': 'Tea'}, CONFIG)['guests'], action['guests'])
+        with self.assertRaises(ValueError):
+            cw.revise(action, {'guests': ['sam@example.org', 'new@example.org']}, CONFIG)
+        with self.assertRaises(ValueError):  # invites go from their own calendar only
+            cw.revise(action, {'calendar': 'kid-cal'}, CONFIG)
+
+    def test_a_change_of_an_event_stays_one_of_that_event(self):
+        action = cw.validate({'kind': 'calendar', 'op': 'update', 'event': 7, 'start': '2026-10-28T12:00:00+01:00', 'end': '2026-10-28T13:00:00+01:00'}, CONFIG, self.EVENT)
+        later = cw.revise(action, {'start': '2026-10-28T14:00', 'end': '2026-10-28T15:00'}, CONFIG)
+        self.assertEqual((later['event_id'], later['was'], later['changed'], later['start']), ('walk', action['was'], ['all_day', 'end', 'start'], '2026-10-28T14:00:00+01:00'))
+        named = cw.revise(action, {'title': 'Long walk'}, CONFIG)
+        self.assertEqual((named['title'], named['start'], named['changed']), ('Long walk', action['start'], ['all_day', 'end', 'start', 'title']))
+        with self.assertRaises(ValueError):
+            cw.revise(action, {'calendar': 'kid-cal'}, CONFIG)
+
+    def test_one_on_a_calendar_that_is_not_connected(self):
+        there = {'account_id': 'cal', 'google_calendar': 'club@example.net', 'calendar_name': 'Club'}
+        action = cw.validate({**NEW, 'calendar': 'club@example.net'}, CONFIG, {('calendar', 'club@example.net'): there})
+        self.assertEqual(cw.revise(action, {'title': 'Match'}, CONFIG), {**action, 'title': 'Match'})
+        event = {**there, **self.EVENT[7], 'seen': 's1'}
+        change = cw.validate({'kind': 'calendar', 'op': 'update', 'calendar': 'club@example.net', 'event': 'walk', 'title': 'Match'}, CONFIG,
+                             {('calendar', 'club@example.net'): there, ('event', 'club@example.net', 'walk'): event})
+        self.assertEqual(cw.revise(change, {'title': 'Final'}, CONFIG), {**change, 'title': 'Final'})
+
+
 class Transport(unittest.TestCase):
     def test_reconciliation_checks_every_changed_field_without_repeating_the_write(self):
         events = {7: {'account_id': 'kid-cal', 'source_id': 'g7', 'title': 'Swimming',
@@ -545,6 +605,57 @@ class CardChange(unittest.TestCase):
         with self.store.connect() as db:
             status, note = db.execute("SELECT s.status,d.feedback FROM suggestions s JOIN decisions d ON d.suggestion_id=s.id AND d.choice='complete'").fetchone()
         self.assertEqual((status, note), ('completed', 'Added to Kid’s calendar: Daycare pick-up'))
+
+    def edited(self, step, event, seen=None, between=None):
+        """The step saved and edited on its to-do: (its first revision, what the edit saved)."""
+        self.app.config = self.store.config = CONFIG
+        self.accept();self.app.preparation_step(lambda r: {'status': 'admitted'})
+        self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': 'Ready to add it.',
+                                    'next_actions': [step], 'outcome': 'needs_you', 'needs': 'Add it'})
+        with self.store.connect() as db:
+            db.execute("UPDATE preparation_runs SET status='ok',finished_at=?", (timeutil.now(),))
+            old = next_actions.actions(db.execute('SELECT next_action FROM suggestions').fetchone()[0])[0]['revision']
+        if between:
+            between(old)
+        return old, self.app.action('revise_draft', {'suggestion_id': self.sid, 'revision': old, 'event': event}, owner_dashboard=True)
+
+    def test_what_is_added_is_the_edited_one_and_only_once(self):
+        with patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('Europe/Brussels')):
+            old, saved = self.edited({**NEW, 'all_day': True, 'start': '2026-12-31', 'end': '2026-12-31'}, {'start': '2026-12-31T13:00', 'end': '', 'all_day': False, 'title': ' Walk  by the river '})
+        self.assertEqual((saved['action']['start'], saved['action']['end'], saved['action']['title']), ('2026-12-31T13:00:00+01:00', '2026-12-31T14:00:00+01:00', 'Walk by the river'))
+        google = FakeGoogle()
+        transport = next_actions.ActionTransport(None, None, calendar=google.transport())
+        confirm = lambda revision, key: self.app.action('confirm_action', {'suggestion_id': self.sid, 'revision': revision, 'approval_id': key}, owner_dashboard=True)  # noqa: E731
+        with granted(google):
+            with self.assertRaisesRegex(ValueError, 'changed or is no longer ready'):  # a tab that still shows the old one
+                confirm(old, 'stale')
+            with self.assertRaisesRegex(ValueError, 'changed or is no longer ready'):
+                self.app.action('revise_draft', {'suggestion_id': self.sid, 'revision': old, 'event': {'title': 'Other'}}, owner_dashboard=True)
+            confirm(saved['revision'], 'tap');confirm(saved['revision'], 'again')
+            self.assertEqual(self.app.action_step(transport), 'sent')
+            self.assertIsNone(self.app.action_step(transport))
+        self.assertEqual([(w[2]['summary'], w[2]['start']['dateTime']) for w in google.writes], [('Walk by the river', '2026-12-31T13:00:00+01:00')])
+        with self.store.connect() as db:
+            edit = db.execute('SELECT kind,source,before_body,after_body FROM draft_edits').fetchone()
+        self.assertEqual(edit[:2], ('calendar', 'dashboard'))
+        self.assertNotEqual(edit[2], edit[3])
+        self.assertEqual(self.store.draft_edits_text(), '')  # an event teaches nothing about how they write
+
+    def test_one_that_may_be_there_already_is_never_edited_into_a_second(self):
+        def unsure(revision):
+            google = FakeGoogle()
+            google.answer = types.SimpleNamespace(returncode=1, stdout='', stderr='timeout')
+            with granted(google):
+                self.app.action('confirm_action', {'suggestion_id': self.sid, 'revision': revision, 'approval_id': 'tap'}, owner_dashboard=True)
+                self.assertEqual(self.app.action_step(next_actions.ActionTransport(None, None, calendar=google.transport())), 'uncertain')
+            with self.store.connect() as db:
+                db.execute("UPDATE action_jobs SET updated_at='2026-01-01T00:00:00+00:00'")
+        with self.assertRaisesRegex(ValueError, 'may be in your calendar already'):
+            self.edited(NEW, {'title': 'Other'}, between=unsure)
+
+    def test_only_the_dashboard_edits_it(self):
+        with self.assertRaisesRegex(ValueError, 'edited in the dashboard'):
+            self.app.action('revise_draft', {'suggestion_id': self.sid, 'revision': 'x', 'event': {'title': 'Other'}})
 
     def test_the_prompt_names_the_calendars_and_still_fits(self):
         cw.GRANTS.clear();self.addCleanup(cw.GRANTS.clear)

@@ -2069,11 +2069,10 @@ class DecisionsStore:
         return {'status': 'revised'}
 
     def revise_draft(self,suggestion_id,revision,source,subject=None,body=None,agent_job=None,*,alternative=None,by=None,check=None,then=None,
-                     description=None,exact_body=False):
-        # The owner edits a ready draft themselves: the edit replaces that draft under a new
-        # revision, so Send always sends exactly what they last saw; the before/after teaches later drafts.
-        # by: who made it when not the owner (a connected AI's Ask for changes, source 'agent': nothing learns from it).
-        # check(db), then(db, before, after, edit id): run inside the edit's transaction, before and after it
+                     description=None,exact_body=False,event=None):  # event: what they changed in a calendar change (calendar_writes.revise)
+        # The owner edits a ready draft themselves: the edit replaces that draft under a new revision, so Send always sends exactly what
+        # they last saw; the before/after teaches later drafts. by: who made it when not the owner (a connected AI's Ask for changes, source
+        # 'agent': nothing learns from it). check(db), then(db, before, after, edit id): run inside the edit's transaction, before and after it
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if check:check(db)
@@ -2086,10 +2085,12 @@ class DecisionsStore:
                     raise OwnerError('This agent job stopped or the draft changed. Its result stays on the card without replacing the draft.')
             row=db.execute('SELECT * FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
             action=next_actions.selected(row['next_action'],revision) if row else None
-            if not row or row['status']!='prepared' or not action or action['kind'] not in (*SEND,'finish'):
+            if not row or row['status']!='prepared' or not action or action['kind'] not in (('calendar',) if event is not None else (*SEND,'finish')):
                 raise OwnerError('This draft changed or is no longer ready. Use its current buttons.')
             lock=send_lock(db,suggestion_id,revision,action['kind'])
             if lock:raise ValueError(lock)
+            if event is not None and db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND revision=? AND status='uncertain'",(suggestion_id,revision)).fetchone():  # an edited one would be a second event
+                raise OwnerError(i18n.t('It may be in your calendar already, so it can’t be changed here. Look there first.'))
             # A final step that ran, or whose outcome is still unknown, may already have gone out:
             # its text stays as confirmed, so a retry checks the source instead of posting other text.
             if action['kind']=='finish' and db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND revision=? AND status IN ('local_preparation','paused','finish_uncertain','done')",(suggestion_id,revision)).fetchone():
@@ -2102,7 +2103,7 @@ class DecisionsStore:
                 subject, body, source = other.get('subject'), other['body'], 'alternative'
             if description and row['body'] != description[0]:
                 raise OwnerError(i18n.t('This to-do changed. Use its current buttons.'), field='todo_changed')
-            revised=next_actions.revise(action,subject,body,exact_body=exact_body)
+            revised=next_actions.revise(action,subject,body,exact_body=exact_body,event=event,config=self.config)
             if revised['revision']==revision:
                 return {'status':'unchanged','revision':revision}
             current=json.loads(row['next_action'])
@@ -2124,13 +2125,12 @@ class DecisionsStore:
                 db.execute('UPDATE agent_jobs SET draft_revision=? WHERE id=? AND turns=?', (revised['revision'], agent_job['id'], agent_job['turns']))
             draft_saved(db,suggestion_id,revised,stamp)
             db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE suggestion_id=? AND revision=? AND status IN ('queued','blocked')",(stamp,suggestion_id,revision))
-            edit=uuid.uuid4().hex
+            edit,text=uuid.uuid4().hex,next_actions.preview if event is not None else next_actions.draft_text
             db.execute('INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_subject,before_body,after_subject,after_body,source,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-                (edit,suggestion_id,revision,revised['revision'],action['kind'],action.get('subject'),next_actions.draft_text(action),revised.get('subject'),next_actions.draft_text(revised),source,stamp))
+                (edit,suggestion_id,revision,revised['revision'],action['kind'],action.get('subject'),text(action),revised.get('subject'),text(revised),source,stamp))
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL',(suggestion_id,))
             if then:then(db,action,revised,edit)
-        # The text as saved (an email gets a blank line before the name): the dashboard shows it before it sends
-        return {'status':'revised','revision':revised['revision'],'body':next_actions.draft_text(revised),'subject':revised.get('subject')}
+        return {'status':'revised','revision':revised['revision'],**({'action':revised} if event is not None else {'body':next_actions.draft_text(revised),'subject':revised.get('subject')})}  # as saved (an email gets a blank line before the name): shown before it sends
 
     def unrevise_draft(self,db,suggestion_id,before,revision,edit,description=None):
         """A connected AI's rewrite (revise_draft) undone, in the caller's transaction: the draft as it was (before) takes

@@ -28,6 +28,7 @@ With a sign-in that may write, you can also invite people from the [Calendar](ca
 This needs a sign-in that may write. Ask for it in a to-do, like "put this on Thursday at 3 and invite Sam". The to-do shows every guest with their name and address, and the button says how many: **Add and invite 2**. Google emails them the invitation once you approve, not before. If the event's guests, time or title changed since, nothing goes out: the to-do says so, and you ask for it again.
 
 - It can also add guests to an event you organize, or take them off. On an event that has guests already, nothing else changes from a to-do.
+- **Edit** can take a guest off before anything goes out. To invite someone else, use **Ask for changes**.
 - Guests are people from the to-do's messages, or someone you name or type the address of. When someone has two addresses, or two people have the same name, it asks you which one.
 - Several events at once, up to 12, are one list with one button, like **Add 9 events and invite 2**. The list names every date. If one doesn’t work, its line says why, and the button offers only that one again.
 - When the event is on your calendar already with some of those guests, it offers to add the others to it, so nobody is invited twice.

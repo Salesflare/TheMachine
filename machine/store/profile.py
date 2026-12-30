@@ -633,7 +633,7 @@ class ProfileStore:
             edits = {}
             scope = ' AND EXISTS(SELECT 1 FROM json_each(s.account_ids) WHERE value IN (' + ','.join('?' for _ in accounts) + '))' if accounts is not None else ''
             # An agent rewrite or a prepared alternative is not the owner's own writing.
-            for r in db.execute("SELECT e.*,s.title FROM draft_edits e JOIN suggestions s ON s.id=e.suggestion_id WHERE e.created_at>=? AND e.source NOT IN ('agent','alternative')" + scope + ' ORDER BY e.created_at', (since, *(sorted(accounts) if accounts is not None else []))):
+            for r in db.execute("SELECT e.*,s.title FROM draft_edits e JOIN suggestions s ON s.id=e.suggestion_id WHERE e.created_at>=? AND e.source NOT IN ('agent','alternative') AND e.kind!='calendar'" + scope + ' ORDER BY e.created_at', (since, *(sorted(accounts) if accounts is not None else []))):
                 first = edits.setdefault(r['suggestion_id'], {'title': r['title'], 'before': r['before_body'], 'before_subject': r['before_subject'], 'at': r['created_at']})
                 first.update(after=r['after_body'], after_subject=r['after_subject'], at=r['created_at'], kind=r['kind'], source=r['source'])
             # The last edit not by an agent on the way to the draft that went out: a connected AI's or agent's rewrite is no

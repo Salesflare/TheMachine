@@ -23,7 +23,7 @@ if(!task||task.status!=='prepared'||!SEND_KINDS.includes(draft?.kind)){toast('Th
 const st=draft.state||task.action_status;
 if(snoozeConfirming(st))return toast(actionNote(st,draft.kind,draft));
 sendPending?.();
-sendTask=id;sendRevision=draft.revision;sendDraft=draft;for(const x of ['send-editor','send-recipients','send-files'])$('#'+x).hidden=true;$('#send-confirm').hidden=$('#send-confirm').disabled=false;$('#send-cancel').textContent='Cancel';$('#send-error').textContent='';
+sendTask=id;sendRevision=draft.revision;sendDraft=draft;$('#send-event')?.remove();for(const x of ['send-editor','send-recipients','send-files'])$('#'+x).hidden=true;$('#send-confirm').hidden=$('#send-confirm').disabled=false;$('#send-cancel').textContent='Cancel';$('#send-error').textContent='';
 // Done already from another to-do, or tried there unconfirmed (action_effects.reply_note): the card's line, here too. An email's comes with its recipients (sendBounced).
 if(draft.kind!=='email'&&draft.earlier_reply){$('#send-bounce').hidden=false;setHTML($('#send-bounce'),earlierReply(draft))}
 // A new doc or a doc edit: all of it, before and after (todos-docwrite.js)
@@ -33,7 +33,7 @@ if(draft.kind==='drive'){lazyRun('docwrite',()=>openDrive(id,draft));return}
 if(draft.kind==='linear'){$('#send-edit').hidden=true;$('#send-title').textContent={comment:'Post this comment?',state:'Change the status?',assign:'Reassign this issue?',create:'Create this issue?'}[draft.op];$('#send-confirm').textContent={comment:'Post',state:'Change',assign:'Reassign',create:'Create'}[draft.op];$('#send-preview').classList.remove('code');
 sendHeader=()=>sendRows([['Linear',draft.workspace],...(draft.op==='create'?[['Team',draft.team],['Title',draft.title]]:[['Issue',[draft.identifier,draft.issue_title].filter(Boolean).join(' ')]]),...(draft.op==='state'?[['Status',draft.state],...(draft.was?[['Was',draft.was]]:[])]:[]),...(draft.assignee?[['Assignee',draft.assignee]]:[])]);sendHeader();
 const words=draft.op==='comment'?draft.body:draft.op==='create'?draft.description||'':'';$('#send-preview').hidden=!words;sendBody(words);sendFine(draft.op==='comment'?'Posted as you. People on the issue see it.':'Changed as you in Linear.');$('#send-dialog').showModal();return}
-if(draft.kind==='calendar')return lazyRun('calsteps',()=>calAsk(task,draft,step));
+if(draft.kind==='calendar')return lazyRun('calsteps',()=>lazyRun('caledit',()=>calAsk(task,draft,step)));
 $('#send-confirm').textContent=draft.kind==='merge'?'Merge now':draft.kind==='finish'?'Confirm':draft.kind==='doc_reply'?'Post now':'Send now';$('#send-preview').classList.toggle('code',draft.kind==='merge');
 // A fix to The Machine itself: what it changes, the files, and the full diff to read before merging.
 if(draft.kind==='merge'){$('#send-preview').hidden=false;$('#send-edit').hidden=true;$('#send-title').textContent='Merge this fix into The Machine?';
@@ -210,7 +210,8 @@ if(busy){b.textContent=busy;b.ariaBusy='true';if(go){go.ariaDisabled='true';go.a
 try{
 // A new email (todos-compose.js) or a reply (events-reply-window.js), there while it's open
 if(s.compose){await (s.go||composeSend)(b,later,active);return}
-if(!$('#send-editor').hidden){const mail=s.kind==='email',typed=$('#send-body').value,original=draftText(s),body=mail?mailOut(original):typed===plainDraft(original)?original:unplainDraft(typed,original),subject=[...TEXT_SENDS,'finish'].includes(s.kind)?undefined:$('#send-subject').value;
+if(!$('#send-editor').hidden&&s.kind==='calendar'){if(!await cseSave(active))return;s=sendDraft}
+else if(!$('#send-editor').hidden){const mail=s.kind==='email',typed=$('#send-body').value,original=draftText(s),body=mail?mailOut(original):typed===plainDraft(original)?original:unplainDraft(typed,original),subject=[...TEXT_SENDS,'finish'].includes(s.kind)?undefined:$('#send-subject').value;
 if(body==null)return;
 if(body!==original||subject!==undefined&&subject!==(s.subject||'')){const r=await fleetPost('revise_draft',{suggestion_id:sendTask,revision:sendRevision,body,subject});if(!active())return;sendRevision=r.revision;
  // The saved text is what goes out. When saving changed it (a blank line before the name), it shows first and Send waits.

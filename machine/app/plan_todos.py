@@ -25,6 +25,7 @@ from machine.app import plan_days
 from machine.config import LOG
 from machine.graph import core as graph
 from machine.meetings import calendar_busy, chat_plans
+from machine.sending import calendar_writes
 from machine.sources.calendar import calendar_edit_times
 from machine.sources.connectors import writable_calendars
 from machine.store.conversation import CONTEXT_KEYS, conversation_ids
@@ -36,7 +37,6 @@ KEY = 'chat-plan:'
 PASSED = ('gpt-6.2-sol',)  # the models that met the bar in evals/chat-plans/README.md; None: any, for the evals themselves
 CHATS = tuple(k for k in CONTEXT_KEYS if k != 'gmail.message')
 BACK, SPAN = 30, dt.timedelta(days=7)  # what is read of a chat before the message that settles it
-LONG = dt.timedelta(hours=1)  # nobody says when it ends
 NEAR = dt.timedelta(hours=1)  # an event this close that shares a word is the plan
 CHECK_SECONDS = 900
 QUOTE_MAX = 160
@@ -184,7 +184,7 @@ def step_of(app, plan, account_id, tz):
     change = {'kind': 'calendar', 'op': 'create', 'calendar': calendar['id'], 'title': plan['what'], **({'location': plan['where']} if plan['where'] else {})}
     if plan['time']:
         start = dt.datetime.combine(dt.date.fromisoformat(plan['day']), dt.time.fromisoformat(plan['time']), tz)
-        change.update(start=start.isoformat(), end=(start + LONG).isoformat())
+        change.update(start=start.isoformat(), end=(start + calendar_writes.USUAL).isoformat())
     else:
         change.update(all_day=True, start=plan['day'], end=plan['day'])
     return next_actions.validate(change, app.config, [calendar['id']])

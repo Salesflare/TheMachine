@@ -872,7 +872,7 @@ class VoicesStore:
         clip = lambda v: (v or '') if len(v or '') <= chars else v[:chars] + '…'
         with self.connect() as db:
             rows = db.execute('SELECT e.id,e.kind,e.source,e.before_body,e.after_body,s.title FROM draft_edits e JOIN suggestions s ON s.id=e.suggestion_id '
-                              "WHERE e.id NOT IN (SELECT edit_id FROM edits_offered) AND e.created_at>=? AND e.source!='agent' "  # an agent's rewrite is not the owner's
+                              "WHERE e.id NOT IN (SELECT edit_id FROM edits_offered) AND e.created_at>=? AND e.source!='agent' AND e.kind!='calendar' "  # an agent's rewrite is not the owner's; an event is no writing
                               'ORDER BY e.created_at DESC LIMIT ?', (since, limit)).fetchall()
             if run_id:  # offered to this review: it's in the prompt
                 db.executemany('INSERT OR IGNORE INTO edits_offered(edit_id,run_id,offered_at) VALUES(?,?,?)', [(r['id'], run_id, now()) for r in rows])
