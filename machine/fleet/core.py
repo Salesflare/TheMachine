@@ -625,7 +625,7 @@ class NetworkClient:
                 extra = [item for item in more.get(key) or [] if item.get('id') not in have]
                 if extra:
                     found[key] = list(found.get(key) or []) + extra
-            found.update({k: more[k] for k in ('ack', 'bot') if more.get(k)})
+            found.update({k: more[k] for k in ('ack', 'bot', 'telegram') if more.get(k)})
             if isinstance(more.get('wakes'), list) and more['wakes']:  # a source's news through that node (App.fleet_woken)
                 found['wakes'] = list(found.get('wakes') or []) + more['wakes']
         return found
@@ -1661,6 +1661,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         # (support.report, support.snapshot), only while its owner allows it here (support_round)
         self.support_read = None
         self.support_due = False
+        self.telegram_waiting = lambda count: None  # the same for the bot in Telegram (machine/app/telegram_shared.py)
         self.woken, self.bot_waiting = None, lambda count: None  # woken(items): a source's content-free news for this Machine, read now (App.fleet_woken). bot_waiting: App.bot_waiting
         with self.connect() as db:
             ensure(db)
@@ -1720,7 +1721,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             # remove_work: it removes a Work Fleet's company data when asked, after its owner leaves (removals_round)
             # app_address: its Tailscale address, for the phone app's sign-in (None deletes it on the Network)
             me = {'emails': account_emails(self.config), 'dashboard': dashboard_address(self.config), 'remove_work': True,
-                  'app_address': app_address(self.config, self.served(self.config) if self.served else None), **bot.capability(self.config, self.meta('me_sent')),
+                  'app_address': app_address(self.config, self.served(self.config) if self.served else None), **bot.capability(self.config, self.meta('me_sent')), **bot.telegram_capability(self.config, self.meta('me_sent')),
                   **team_connections.told(self)}
             if self.meta('me_sent') != me:
                 try:
@@ -3113,6 +3114,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             self.support_due = True  # The Machine team asks for a support read: answered right after (support_round)
         if isinstance(found.get('wakes'), list) and self.woken:
             self.woken(found['wakes'])  # a source with news (App.fleet_woken, which never raises)
+        self.telegram_waiting(found.get('telegram'))
         self.bot_waiting(found.get('bot'))  # its person wrote to the bot: only noted here (machine/app/bot.py)
         for ask in found.get('asks', []):
             if sealing and ask.get('id') and sealing.taken(ask['id']):

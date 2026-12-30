@@ -48,7 +48,9 @@ def owner_dm(db, config):
             and key[24:] == ':' + prefix + str(mid) and SCOPE.fullmatch(key[:24])]
 
 
-KEY_FILE = 'telegram-bot.key'  # beside the database, 0600: {'token', 'id', 'name', 'title'} of The Machine's own bot (machine/app/telegram_own.py)
+# beside the database, 0600: {'token', 'id', 'name', 'title'} of The Machine's own bot (machine/app/telegram_own.py), or without a token {'shared': True,
+# 'id', 'name', 'title', 'person', ...} while it is the one bot for everybody, reached through our cloud (telegram_shared.py)
+KEY_FILE = 'telegram-bot.key'
 TOKEN = re.compile(r'\d{1,20}:[\w-]{1,200}')
 
 
@@ -60,8 +62,8 @@ def own_bot(config):
     """The Machine's own bot, or {}."""
     try:
         found = json.loads(own_file(config).read_text(encoding='utf-8'))
-        return found if TOKEN.fullmatch(found['token']) else {}
-    except (OSError, ValueError, KeyError, TypeError):
+        return found if found.get('shared') is True and found['person']['id'] or TOKEN.fullmatch(found['token']) else {}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {}
 
 

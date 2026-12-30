@@ -84,6 +84,12 @@ def drop(db, ident):
     db.execute('DELETE FROM telegram_said WHERE id=?', (ident,))
 
 
+def forget(db):
+    """Somebody else is in the chat from now on: nothing said there, or still to be said, is theirs."""
+    ensure(db)
+    db.execute('DELETE FROM telegram_said')
+
+
 def clear(db):
     """A new chat: nothing said before is gone on from. An answer that is still on its way goes."""
     db.execute("DELETE FROM telegram_said WHERE machine_wrote IS NOT NULL AND state IS NOT 'owed'")
