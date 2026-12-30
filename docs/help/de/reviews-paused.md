@@ -5,7 +5,7 @@ summary: Prüfungen sind ausgeschaltet, warten oder wurden wegen des Nutzungslim
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 87489cb67197e181
+translated: 738650342d89de5b
 ---
 Aufgaben entstehen durch Prüfungen: Deine Machine prüft ungefähr alle 15 Minuten, was eingegangen ist.
 
@@ -17,7 +17,7 @@ Während die Machine liest, zeigt Aufgaben, wie weit sie gekommen ist („20 von
 
 Wenn der erste Durchlauf nichts für dich findet, zeigt er, was gelesen wurde, und schlägt nächste Schritte vor. Du kannst zum Beispiel einen Dienst verbinden, von dem du oft Mails bekommst, oder fragen, was sich diese Woche geändert hat. Dieser Hinweis bleibt stehen, bis deine erste Aufgabe erscheint, höchstens eine Woche lang. Er zeigt auch, wie viele Nachrichten bisher gelesen wurden.
 
-Wenn die vergangene Woche nichts für dich enthält, liest deine Machine einmalig bis zu 40 ältere Nachrichten aus dem vergangenen Monat: Fragen, die du nie beantwortet hast, sowie Rechnungen und Buchungen mit einem noch bevorstehenden Datum. Bei einer Aufgabe aus diesen Nachrichten steht, wie lange die Nachricht schon zurückliegt.
+Wenn sich aus den Mails der letzten Woche weniger als drei Aufgaben ergeben, wird die erste Prüfung einmalig mit deinen Mails aus dem letzten Monat fortgesetzt. Dabei liest deine Machine bis zu 40 dieser Mails: unbeantwortete Fragen sowie Rechnungen und Buchungen, deren Termin noch bevorsteht. Unter Aufgaben steht währenddessen, wonach sie sucht. Bei einer Aufgabe daraus steht, wie lange die Mail schon zurückliegt. Wenn [Verlauf](history.md) für ein Postfach ausgeschaltet ist, werden die Mails daraus ausgelassen.
 
 ## Prüfungen sind ausgeschaltet
 

@@ -5,7 +5,7 @@ summary: Inicia sesión, empieza tus días gratis, conecta tu correo y elige tu 
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: ce3168b4706dc056
+translated: edc33e08571b5d12
 ---
 Una Machine alojada funciona en la nube, en la UE y solo para ti. Nos encargamos de que siga funcionando y esté actualizada.
 
@@ -28,7 +28,7 @@ La configuración muestra un paso por pantalla y, en la parte superior, indica e
    La opción de usar una clave de tu proveedor de IA está en **Otras opciones**, y el proveedor te cobra por el uso. **Guardar clave** la comprueba antes de guardarla. Si el proveedor la rechaza, verás el motivo justo debajo de la clave y no se guardará nada.
 Pulsa **Atrás** o el botón de retroceso del navegador para volver al paso anterior. Cuando el correo y la IA funcionen, llegarás al panel.
 
-Tu Machine empieza su primera revisión en cuanto la IA supera una breve prueba y llega el primer correo. Primero revisa los correos más recientes y, después, los de los últimos 7 días. En Tareas verás la primera revisión hasta que esté listo el resumen. Si una comprobación falla y tiene que volver a intentarlo, Tareas te lo indicará.
+Tu Machine empieza la revisión inicial en cuanto la IA supera una breve prueba y llega el primer correo. Revisa primero el correo más reciente, luego los últimos 7 días y, si en esa semana encuentra pocas tareas, el último mes. La sección Tareas muestra la revisión inicial hasta que el resumen esté listo. Si una comprobación falla y hay que repetirla, la sección Tareas te lo indicará.
 
 Durante la configuración no se te pide nada opcional. Después, en la página de configuración, **Añade más cuando quieras** te permite acceder a **Más fuentes**, como Slack, WhatsApp, GitHub, [Telegram](telegram.md) y [Codex](hand-to-agent.md). El panel también te sugerirá fuentes cuando sea útil, como GitHub si sigues recibiendo correos suyos.
 

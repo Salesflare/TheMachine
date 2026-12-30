@@ -5,7 +5,7 @@ summary: 查看你在邮件中订购的商品、仍可退货的商品、订阅�
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 21e4bfe6d124eb7f
+translated: 194ac5a08ab492d6
 ---
 **购买管理**是一项实验功能。为你的Machine启用后，它会显示在侧边栏中。内容仅你可见，不会与团队或Fleet共享。
 
@@ -59,7 +59,7 @@ translated: 21e4bfe6d124eb7f
 
 无法取消的项目也会显示在**账单**中，例如税费、社保，以及法律规定缴纳的健康基金费用。支付服务商从客户付款中扣留的金额也会显示在这里。支付给你的款项不算费用，不会显示在此页面。
 
-同一款产品如果同时使用品牌名和背后公司的名称，会合并显示为一条记录。付款服务商除了发送自己的收据，也发送该产品的收据时，同样会合并显示为一条记录；点击**保留**或**终止订阅**会同时应用于两者。通过应用商店付款的项目会使用自己的名称，不会使用商店名称。
+如果一个产品会以两个名称出现，一个是品牌名，另一个是其背后公司的名称，系统会将它们合并为一条记录。支付服务商发送的收据也会与产品的收据合并显示；对其中一项所做的选择或更改会同时应用于两者。通过应用商店付款的项目则会单独显示，不会使用商店的名称。
 
 更新后，系统会重新整理所有内容。整理期间，页面会显示**正在重新整理你的订阅**。提示消失前，合计金额可能会变化。
 

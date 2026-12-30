@@ -5,7 +5,7 @@ summary: Melde dich an, starte deine kostenlose Testphase, verbinde deine Mail u
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: ce3168b4706dc056
+translated: edc33e08571b5d12
 ---
 Eine gehostete Machine läuft nur für dich in der Cloud in der EU. Wir sorgen dafür, dass sie läuft und auf dem neuesten Stand bleibt.
 
@@ -28,7 +28,7 @@ Die Einrichtung ist in einzelne Schritte aufgeteilt, jeder auf einem eigenen Bil
    Einen Schlüssel von deinem KI-Anbieter findest du unter **Weitere Möglichkeiten**. Der Anbieter berechnet dir die Nutzung. Mit **Schlüssel speichern** wird der Schlüssel zuerst überprüft. Lehnt der Anbieter ihn ab, erfährst du direkt darunter den Grund. Der Schlüssel wird nicht gespeichert.
 Mit **Zurück** und der Zurück-Schaltfläche deines Browsers kommst du zum vorherigen Schritt. Sobald Mail und KI funktionieren, landest du auf deinem Dashboard.
 
-Deine Machine beginnt mit der ersten Durchsicht, sobald deine KI einen kurzen Test besteht und die erste Mail eingegangen ist. Zuerst prüft sie die neuesten Mails, danach die letzten 7 Tage. Unter Aufgaben wird die erste Durchsicht angezeigt, bis die Zusammenfassung bereit ist. Falls eine Prüfung fehlschlägt und wiederholt werden muss, steht das unter Aufgaben.
+Deine Machine beginnt mit der ersten Durchsicht, sobald deine KI einen kurzen Test bestanden hat und die erste Mail eingegangen ist. Sie prüft zuerst die neueste Mail, dann die letzten 7 Tage und, wenn es in dieser Woche nur wenige Aufgaben gab, den vergangenen Monat. Unter **Aufgaben** wird die erste Durchsicht angezeigt, bis die Zusammenfassung bereit ist. Wenn eine Prüfung fehlschlägt und wiederholt werden muss, wird das unter **Aufgaben** angezeigt.
 
 Bei der Einrichtung musst du keine optionalen Angaben machen. Danach findest du auf der Einrichtungsseite unter **Jederzeit mehr hinzufügen** die **Weiteren Quellen**, zum Beispiel Slack, WhatsApp, GitHub, [Telegram](telegram.md) und [Codex](hand-to-agent.md). Dein Dashboard schlägt dir auch passende Quellen vor, zum Beispiel GitHub, sobald regelmäßig Mails dazu eingehen.
 

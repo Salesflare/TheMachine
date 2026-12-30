@@ -5,7 +5,7 @@ summary: Vos commandes, ce que vous pouvez encore retourner, vos abonnements et 
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 21e4bfe6d124eb7f
+translated: 194ac5a08ab492d6
 ---
 **Administratif** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou une Fleet.
 
@@ -59,7 +59,7 @@ La liste regroupe ce que votre Machine a trouvé dans vos e-mails et ce que la r
 
 Ce que personne ne peut résilier figure aussi sous **Factures** : un impôt, des cotisations de sécurité sociale ou une cotisation à une caisse d’assurance maladie exigée par la loi. Il en va de même des sommes qu’un service de paiement retient sur les paiements de vos clients. Un versement qui vous est destiné n’est pas une dépense et n’apparaît pas sur la page.
 
-Un produit qui apparaît sous deux noms, celui de la marque et celui de l’entreprise qui la détient, figure sur une seule ligne. C’est aussi le cas si son prestataire de paiement envoie des reçus en plus des siens : **Garder** ou **Résilier** s’applique aux deux. Un achat effectué dans une boutique d’applications apparaît sous son propre nom, sans celui de la boutique.
+Un produit dont les documents mentionnent deux noms, celui de la marque et celui de l’entreprise qui la détient, apparaît sur une seule ligne. C’est aussi le cas si son service de paiement envoie des reçus sous son propre nom : toute action effectuée sur la ligne s’applique aux deux. Un achat payé via une boutique d’applications apparaît sous son propre nom, sans celui de la boutique.
 
 Après une mise à jour qui reclasse tout, la page affiche **Tri de vos abonnements en cours**. Les totaux peuvent changer jusqu’à ce que ce message disparaisse.
 

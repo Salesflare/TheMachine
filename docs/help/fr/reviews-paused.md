@@ -5,7 +5,7 @@ summary: Les vérifications sont désactivées, en attente ou arrêtées parce q
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 87489cb67197e181
+translated: 738650342d89de5b
 ---
 Les tâches viennent des vérifications : votre Machine examine ce qui arrive dans un délai d’environ 15 minutes.
 
@@ -17,7 +17,7 @@ Pendant la lecture, la page Tâches indique la progression (« 20 messages lus s
 
 Si la première vérification ne trouve rien pour vous, elle indique ce qu’elle a lu et propose des pistes, comme connecter un service qui vous envoie souvent des e-mails ou demander ce qui a changé cette semaine. En attendant votre première tâche, ce message reste affiché pendant une semaine au maximum et indique le nombre de messages déjà lus.
 
-Si la semaine écoulée ne contient rien pour vous, votre Machine lit une seule fois jusqu’à 40 messages plus anciens du mois écoulé : des questions auxquelles vous n’avez jamais répondu, ainsi que des factures et des réservations dont la date est encore à venir. Une tâche créée à partir de l’un de ces messages indique depuis combien de temps il a été envoyé.
+Si moins de trois tâches ressortent de la semaine écoulée, la première vérification se poursuit directement avec vos e-mails du mois précédent, une seule fois. Elle en lit jusqu’à 40 : des questions auxquelles vous n’avez jamais répondu, ainsi que des factures et des réservations dont la date est encore à venir. La page Tâches l’indique pendant la vérification. Une tâche issue de ces e-mails indique depuis combien de temps elle a été rédigée. Si [Historique](history.md) est désactivé pour une boîte mail, celle-ci n’est pas prise en compte.
 
 ## Les vérifications sont désactivées
 

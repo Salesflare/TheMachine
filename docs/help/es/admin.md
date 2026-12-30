@@ -5,7 +5,7 @@ summary: Lo que has pedido, lo que aún puedes devolver, tus suscripciones y con
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 21e4bfe6d124eb7f
+translated: 194ac5a08ab492d6
 ---
 **Papeleo** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
 
@@ -59,7 +59,7 @@ La lista incluye lo que tu Machine ha encontrado en el correo y lo que ha encont
 
 Lo que nadie puede cancelar también aparece en **Facturas**: un impuesto, la Seguridad Social o la aportación obligatoria por ley a un fondo de salud. También aparece lo que un servicio de pago se queda de los pagos de tus clientes. Un ingreso para ti no es un gasto y no aparece en la página.
 
-Un producto que aparece con dos nombres, el de la marca y el de la empresa que está detrás, se muestra en una sola línea. Lo mismo ocurre cuando el servicio de pago envía recibos junto con los suyos: **Mantener** o **Dar de baja** se aplica a ambos. Lo que pagas a través de una tienda de aplicaciones aparece con su propio nombre, sin el de la tienda.
+Un producto que aparece con dos nombres, el de la marca y el de la empresa que está detrás, aparece en una sola línea. Lo mismo ocurre con un producto cuyo servicio de pago envía recibos junto a los suyos: lo que pulses o cambies en uno se aplica a ambos. Algo que pagas a través de una tienda de aplicaciones aparece con su propio nombre, no con el de la tienda.
 
 Después de una actualización que vuelve a ordenar todo, aparece **Ordenando tus suscripciones de nuevo** en la página. Los totales pueden cambiar hasta que desaparezca.
 

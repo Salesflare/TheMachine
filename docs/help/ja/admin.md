@@ -5,7 +5,7 @@ summary: メールから、注文したもの、返品できるもの、サブ�
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 21e4bfe6d124eb7f
+translated: 194ac5a08ab492d6
 ---
 **購入管理**は実験的な機能です。Machineで有効にすると、サイドバーに表示されます。情報は非公開で、チームやFleetと共有されることはありません。
 
@@ -59,7 +59,7 @@ Machineがメールから注文、請求書、領収書、荷物、保証情報�
 
 解約できないものも**請求書**に表示されます。税金、社会保険料、法律で義務付けられた健康保険基金への拠出金などです。決済サービスが顧客の支払いから差し引く金額も表示されます。自分への入金は費用ではないため、このページには表示されません。
 
-ブランド名と運営会社名の2つの名前で表示される商品は、1行にまとめられます。決済サービスが自社名義の領収書も送る場合も同様です。**保持**または**解約する**の選択は、両方に適用されます。アプリストア経由で支払うものは、ストア名ではなく商品名で表示されます。
+ブランド名とその運営会社名の2つの名前でメールを送る商品は、1行にまとめられます。決済サービスからも領収書が届く商品も同様です。そこで押したボタンや変更した内容は、両方に反映されます。アプリストア経由で支払うものは、ストア名を付けずに独立した名前で表示されます。
 
 すべてを再度並べ替えるアップデートの後、ページに**サブスクリプションを再度並べ替えています**と表示されます。この表示が消えるまで、合計額が変わることがあります。
 
