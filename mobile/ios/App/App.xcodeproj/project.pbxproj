@@ -27,6 +27,15 @@
 		7D1100000000000000000002 /* ShareBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1100000000000000000001 /* ShareBox.swift */; };
 		7E1100000000000000000002 /* SignInAnswer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1100000000000000000001 /* SignInAnswer.swift */; };
 		7D1100000000000000000003 /* ShareBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1100000000000000000001 /* ShareBox.swift */; };
+		7F1100000000000000000040 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000020 /* WatchApp.swift */; };
+		7F1100000000000000000041 /* Todos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000021 /* Todos.swift */; };
+		7F1100000000000000000042 /* Results.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000022 /* Results.swift */; };
+		7F1100000000000000000043 /* Mic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000023 /* Mic.swift */; };
+		7F1100000000000000000044 /* RecordingTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000024 /* RecordingTest.swift */; };
+		7F1100000000000000000045 /* SoundTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000025 /* SoundTest.swift */; };
+		7F1100000000000000000001 /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000002 /* WatchBridge.swift */; };
+		7F1100000000000000000003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000004 /* Assets.xcassets */; };
+		7F1100000000000000000005 /* WatchApp.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000006 /* WatchApp.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -44,6 +53,13 @@
 			remoteGlobalIDString = 7B110000000000000000000B;
 			remoteInfo = NotificationService;
 		};
+		7F1100000000000000000010 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7F110000000000000000000B;
+			remoteInfo = WatchApp;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -57,6 +73,17 @@
 				7B1100000000000000000006 /* NotificationService.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7F110000000000000000000F /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				7F1100000000000000000005 /* WatchApp.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -87,6 +114,16 @@
 		7B1100000000000000000007 /* MachineNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachineNotice.swift; sourceTree = "<group>"; };
 		7D1100000000000000000001 /* ShareBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareBox.swift; sourceTree = "<group>"; };
 		7E1100000000000000000001 /* SignInAnswer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInAnswer.swift; sourceTree = "<group>"; };
+		7F1100000000000000000020 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
+		7F1100000000000000000021 /* Todos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Todos.swift; sourceTree = "<group>"; };
+		7F1100000000000000000022 /* Results.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Results.swift; sourceTree = "<group>"; };
+		7F1100000000000000000023 /* Mic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mic.swift; sourceTree = "<group>"; };
+		7F1100000000000000000024 /* RecordingTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingTest.swift; sourceTree = "<group>"; };
+		7F1100000000000000000025 /* SoundTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundTest.swift; sourceTree = "<group>"; };
+		7F1100000000000000000002 /* WatchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
+		7F1100000000000000000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7F1100000000000000000006 /* WatchApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WatchApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7F1100000000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -112,6 +149,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7F110000000000000000000D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -122,6 +166,7 @@
 				504EC3061FED79650016851F /* App */,
 				7A110000000000000000000A /* ShareExtension */,
 				7B110000000000000000000A /* NotificationService */,
+				7F110000000000000000000A /* WatchApp */,
 				7B110000000000000000000F /* Shared */,
 				504EC3051FED79650016851F /* Products */,
 			);
@@ -133,6 +178,7 @@
 				504EC3041FED79650016851F /* App.app */,
 				7A1100000000000000000004 /* ShareExtension.appex */,
 				7B1100000000000000000003 /* NotificationService.appex */,
+				7F1100000000000000000006 /* WatchApp.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -143,6 +189,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				7A1100000000000000000002 /* MachineShellPlugin.swift */,
 				7C1100000000000000000002 /* MachineSiri.swift */,
+				7F1100000000000000000002 /* WatchBridge.swift */,
 				7A1100000000000000000003 /* App.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -186,6 +233,21 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		7F110000000000000000000A /* WatchApp */ = {
+			isa = PBXGroup;
+			children = (
+				7F1100000000000000000020 /* WatchApp.swift */,
+				7F1100000000000000000021 /* Todos.swift */,
+				7F1100000000000000000022 /* Results.swift */,
+				7F1100000000000000000023 /* Mic.swift */,
+				7F1100000000000000000024 /* RecordingTest.swift */,
+				7F1100000000000000000025 /* SoundTest.swift */,
+				7F1100000000000000000004 /* Assets.xcassets */,
+				7F1100000000000000000007 /* Info.plist */,
+			);
+			path = WatchApp;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -197,12 +259,14 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				7A110000000000000000000F /* Embed App Extensions */,
+				7F110000000000000000000F /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				7A1100000000000000000011 /* PBXTargetDependency */,
 				7B1100000000000000000011 /* PBXTargetDependency */,
+				7F1100000000000000000011 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -246,6 +310,23 @@
 			productReference = 7B1100000000000000000003 /* NotificationService.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		7F110000000000000000000B /* WatchApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7F1100000000000000000012 /* Build configuration list for PBXNativeTarget "WatchApp" */;
+			buildPhases = (
+				7F110000000000000000000C /* Sources */,
+				7F110000000000000000000D /* Frameworks */,
+				7F110000000000000000000E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WatchApp;
+			productName = WatchApp;
+			productReference = 7F1100000000000000000006 /* WatchApp.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -266,6 +347,10 @@
 					};
 					7B110000000000000000000B = {
 						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+					};
+					7F110000000000000000000B = {
+						CreatedOnToolsVersion = 26.0;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -295,6 +380,7 @@
 				504EC3031FED79650016851F /* App */,
 				7A110000000000000000000B /* ShareExtension */,
 				7B110000000000000000000B /* NotificationService */,
+				7F110000000000000000000B /* WatchApp */,
 			);
 		};
 /* End PBXProject section */
@@ -327,6 +413,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7F110000000000000000000E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7F1100000000000000000003 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -338,6 +432,7 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				7A1100000000000000000001 /* MachineShellPlugin.swift in Sources */,
 				7C1100000000000000000001 /* MachineSiri.swift in Sources */,
+				7F1100000000000000000001 /* WatchBridge.swift in Sources */,
 				7B1100000000000000000008 /* MachineNotice.swift in Sources */,
 				7D1100000000000000000002 /* ShareBox.swift in Sources */,
 				7E1100000000000000000002 /* SignInAnswer.swift in Sources */,
@@ -362,6 +457,19 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7F110000000000000000000C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7F1100000000000000000040 /* WatchApp.swift in Sources */,
+				7F1100000000000000000041 /* Todos.swift in Sources */,
+				7F1100000000000000000042 /* Results.swift in Sources */,
+				7F1100000000000000000043 /* Mic.swift in Sources */,
+				7F1100000000000000000044 /* RecordingTest.swift in Sources */,
+				7F1100000000000000000045 /* SoundTest.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -374,6 +482,11 @@
 			isa = PBXTargetDependency;
 			target = 7B110000000000000000000B /* NotificationService */;
 			targetProxy = 7B1100000000000000000010 /* PBXContainerItemProxy */;
+		};
+		7F1100000000000000000011 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7F110000000000000000000B /* WatchApp */;
+			targetProxy = 7F1100000000000000000010 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -644,6 +757,56 @@
 			};
 			name = Release;
 		};
+		7F1100000000000000000013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = WatchApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.10;
+				PRODUCT_BUNDLE_IDENTIFIER = computer.themachine.app.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+				WATCH_ECHO_URL = "";
+			};
+			name = Debug;
+		};
+		7F1100000000000000000014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = WatchApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.10;
+				PRODUCT_BUNDLE_IDENTIFIER = computer.themachine.app.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+				WATCH_ECHO_URL = "";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -679,6 +842,15 @@
 			buildConfigurations = (
 				7B1100000000000000000013 /* Debug */,
 				7B1100000000000000000014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7F1100000000000000000012 /* Build configuration list for PBXNativeTarget "WatchApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7F1100000000000000000013 /* Debug */,
+				7F1100000000000000000014 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

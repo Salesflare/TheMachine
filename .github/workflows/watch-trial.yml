@@ -1,0 +1,43 @@
+name: Apple Watch trial
+
+# Only on the trial's branch (apple-watch-trial): builds the watch app, walks it in the simulator at 41 and 49 mm and
+# keeps the pictures, then checks the iPhone app still builds with it inside. The upload stays in ios.yml.
+on:
+  push:
+    branches: [apple-watch-trial]
+    paths: ['mobile/ios/**', '.github/workflows/watch-trial.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch-trial
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.22.1'
+      - name: Walk the watch app
+        run: bash mobile/ios/watch-walk/walk.sh "$RUNNER_TEMP/walk"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: watch-walk
+          path: ${{ runner.temp }}/walk/out
+          retention-days: 7
+      - name: The iPhone app with the watch app in it
+        if: always()
+        run: |
+          set -o pipefail
+          cd mobile && npm ci --ignore-scripts && npm run cap -- sync ios && cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/app" CODE_SIGNING_ALLOWED=NO build | grep -E 'error:|BUILD' 
+          ls "$RUNNER_TEMP/app/Build/Products/Debug-iphonesimulator/App.app/Watch"

@@ -10,6 +10,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         MachineActions.shared.install()  // a notification's button can start the app in the background
         MachineNotice.register()
+        WatchBridge.shared.start()  // a message from the watch can start the app in the background
         return true
     }
 

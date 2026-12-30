@@ -9,7 +9,7 @@ mkdir -p "$out" "$work/home"
 
 echo "::group::Build the app"
 # Signed for this Mac only ("-"), so the app group and its keychain are there, as on a phone
-xcodebuild -project "$root/mobile/ios/App/App.xcodeproj" -scheme App -configuration Debug -sdk iphonesimulator \
+xcodebuild -project "$root/mobile/ios/App/App.xcodeproj" -scheme App -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$work/app" \
   CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" build | tail -n 40
 app="$work/app/Build/Products/Debug-iphonesimulator/App.app"
