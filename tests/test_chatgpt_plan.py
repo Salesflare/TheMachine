@@ -290,7 +290,7 @@ class Plan(unittest.TestCase):
                 self.free_plan('gpt-6-luna', status=status, said={'error': {'code': code}})
                 self.openai.calls.clear()
                 self.down(f'http_{status}', model='openai/gpt-6.2-sol')
-                self.assertEqual(set(self.asked_of()), {'gpt-6.2-sol'})
+                self.assertEqual(set(self.asked_of()), {'gpt-6.2-sol', 'gpt-6.1-sol'} if status >= 500 else {'gpt-6.2-sol'})  # too busy: machine/chatgpt_plan.py WHEN_BUSY
         chatgpt_plan.forget()
         self.free_plan('gpt-6-luna', status=429, said={'error': {'code': chatgpt_plan.LIMIT}})
         with self.assertRaises(help_chat.Unavailable):
@@ -471,6 +471,51 @@ class Plan(unittest.TestCase):
             self.assertEqual(len(streams), 1)
             self.config['openclaw_off'] = 'never'
             self.assertEqual(self.run_turn(), 'Ready')  # they wait for it, and nothing else can answer
+
+    def busy(self, *names):
+        """OpenAI has no room for these models, and answers on the others."""
+        self.free_plan('gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-luna')
+        self.openai.fail[CALL] = lambda raw: (503, {}) if json.loads(raw)['model'] in names else None
+
+    def test_a_turn_that_found_no_room_twice_goes_to_the_other_model_that_one_time(self):
+        sol, other = 'gpt-6.2-sol', 'gpt-6.1-sol'
+        for off, more in ((True, {}), (False, {}), (True, {'search': True})):
+            with self.subTest(off=off, **more):
+                self.config.update(openclaw_off='never') if off else self.config.pop('openclaw_off', None)
+                chatgpt_plan.forget()
+                self.busy(sol)
+                for _ in range(2):  # the next one starts with the chosen model again
+                    self.openai.calls.clear()
+                    used = []
+                    with self.assertLogs('personal-assistant', 'INFO') as logs:
+                        self.assertEqual(self.run_turn(model='openai/' + sol, usage=used, **more), 'Ready')
+                    self.assertEqual(self.asked_of(), [sol, sol, other])
+                    self.assertEqual([u['model'] for u in used], [other])
+                    self.assertIn(f'busy={sol} model={other}', logs.output[-1])
+        self.config['openclaw_off'] = 'never'
+        for busy, model, purpose, asked in (((sol, other), sol, 'one_turn', [sol, sol, other, other]),  # never further down
+                                            ((other,), other, 'one_turn', [other] * 3), (('gpt-6-luna',), 'gpt-6-luna', 'one_turn', ['gpt-6-luna'] * 3),
+                                            ((sol,), sol, 'model_check', [sol] * 3)):  # the check says whether the chosen one answers
+            with self.subTest(busy=busy, purpose=purpose):
+                chatgpt_plan.forget()
+                self.busy(*busy)
+                self.openai.calls.clear()
+                self.down('http_503', model='openai/' + model, purpose=purpose)
+                self.assertEqual(self.asked_of(), asked)
+
+    def test_no_other_model_for_a_busy_one_where_the_plan_lacks_either(self):
+        sol, other, luna = 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-luna'
+        self.config['openclaw_off'] = 'never'
+        gone = (404, {'error': {'code': 'model_not_found', 'message': 'The model `x` does not exist'}})
+        for answers, asked in (({sol: gone, other: (503, {})}, [sol, other, other, other]), ({sol: (503, {}), other: gone}, [sol, sol, other])):
+            with self.subTest(asked=asked):
+                chatgpt_plan.forget()
+                self.free_plan(sol, other, luna)
+                self.openai.fail[CALL] = lambda raw, answers=answers: answers.get(json.loads(raw)['model'])
+                self.openai.calls.clear()
+                with self.assertRaises(Down):
+                    self.run_turn(model='openai/' + sol)
+                self.assertEqual(self.asked_of(), asked)
 
     def test_no_secret_is_ever_said(self):
         with self.assertLogs(level='DEBUG') as logs:

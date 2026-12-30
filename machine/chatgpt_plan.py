@@ -44,6 +44,9 @@ REST = (30, 900)      # after a passing failure: the first wait, doubled up to t
 # worked (our own calls on 2026-12-30), so it is asked again after these seconds, before anything rests.
 BUSY = frozenset({'server_is_overloaded', 'server_error', 'slow_down'})
 AGAIN = (1, 3)
+# Too busy again: that turn goes to this model of the same plan, which had room while GPT-6.2 Sol had none (2026-12-30). The next turn starts with the
+# chosen one again. No other model has one: the plan gave the chosen model, so nobody goes further down than this.
+WHEN_BUSY = {'gpt-6.2-sol': 'gpt-6.1-sol'}
 LIMIT = 'subscription_sharing_usage_limit_exceeded'
 NOT_ELIGIBLE = 'subscription_sharing_user_not_eligible'
 UNSUPPORTED = 'subscription_sharing_unsupported_capability'
@@ -154,6 +157,12 @@ def there(config, client_id, name):
         return None if lacking(client_id, name) else name
     after = STAND_INS[STAND_INS.index(name) + 1:] if name in STAND_INS else STAND_INS
     return next((n for n in (name, *after) if not lacking(client_id, n)), None)
+
+
+def when_busy(client_id, name):
+    """The model that takes a turn `name` had no room for, twice. None: there is none, or this plan lacks it."""
+    other = WHEN_BUSY.get(name)
+    return other if other and not lacking(client_id, other) else None
 
 
 def instead(config, model):
@@ -282,14 +291,25 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
     name = model_direct.chatgpt_ref(config, model)[1]
     # The check asks about the chosen model alone, so that Settings and the hosting service hear that the plan doesn't have it
     found = name if purpose == 'model_check' else there(config, client_id, name)
-    waits = list(AGAIN)
+    # The check never: it says whether the chosen model answers
+    other = when_busy(client_id, found) if found == name and purpose != 'model_check' else None
+    waits, busy_on = list(AGAIN[:1] if other else AGAIN), None
     while found:
         try:
-            return _asked(config, text, f'{model_direct.PROVIDER}/{found}', thinking, deadline, usage, purpose, on_text, asked, opener, images, search)
+            answer = _asked(config, text, f'{model_direct.PROVIDER}/{found}', thinking, deadline, usage, purpose, on_text, asked, opener, images, search)
+            if busy_on:
+                LOG.info('chatgpt plan was busy, another model answered purpose=%s busy=%s model=%s', purpose, busy_on, found)
+            return answer
         except Lacks:
             lacks(client_id, found)
+            if busy_on:  # the plan has the chosen model, so this turn waits for that one instead of going further down
+                raise _passing(_state.setdefault(client_id, {}), 'busy') from None
+            other, waits = None, list(AGAIN)
             found = None if purpose == 'model_check' else there(config, client_id, name)
         except Busy as busy:
+            if not waits and other:
+                busy_on, found, other, waits = found, other, None, list(AGAIN[:1])
+                continue
             wait = waits.pop(0) if waits else None
             if wait is None or time.monotonic() + wait >= deadline:
                 with _lock:

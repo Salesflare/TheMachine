@@ -975,6 +975,7 @@ class ReviewApp:
             fails.pop(claim)
         if done or not open_:
             self.__dict__.pop('_batch_agent_next', None)
+            self.__dict__.pop('_batch_no_answer', None)
 
     def review_stamp(self, run_id, error):
         with self.store.connect() as db:

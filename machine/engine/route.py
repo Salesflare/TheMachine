@@ -411,8 +411,16 @@ def after(config, tried, error, background=True, asked=None):
             fresh = signed_in(config, failed.model, background, refused=failed.key, asked=asked)
             if fresh:
                 return fresh
+        if error == 'provider_error':  # tried again already (engine/src/run.rs), and still no room: this run goes on with the plan's other model, the next one starts as chosen
+            name = chatgpt_plan.when_busy(failed.client, failed.model)
+            other = signed_in(config, name, background, asked=asked) if name else None
+            if other and other.model == name:
+                LOG.info('engine goes on with another model of the plan after=%s busy=%s model=%s', error, failed.model, name)
+                return other
         if error == 'no_model':  # the free plan has no Sol, though it can be listed: the same sign-in goes on with one it has
             chatgpt_plan.lacks(failed.client, failed.model)
+            if any(way.api == 'chatgpt' and chatgpt_plan.WHEN_BUSY.get(way.model) == failed.model and not chatgpt_plan.lacking(way.client, way.model) for way in tried[:-1]):
+                return None  # it only stood in for one that was busy: never further down
             other = signed_in(config, failed.model, background, asked=asked)
             if other and other.model not in {way.model for way in tried if way.api == 'chatgpt'}:
                 LOG.info('engine goes on with another model of the plan')
