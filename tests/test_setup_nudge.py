@@ -139,7 +139,7 @@ class SetupNudge(unittest.TestCase):
         self.looked()
         hosted = self.pick()
         self.assertEqual((hosted['id'], hosted['title'], hosted['button'], hosted['href'], hosted['replaces']),
-                         ('nudge-mailbox', 'Is this your main mailbox? Add another one.', 'Add', '#connections=add', 'account'))
+                         ('nudge-mailbox', 'Not your main mailbox? Add that one too.', 'Add', '#connections=add', 'account'))
         self.assertEqual(self.pick(config={k: v for k, v in self.config.items() if k != 'manage_url'}), hosted)
         self.assertEqual(self.pick(ending=True), hosted)  # beside the first look's ending too
         self.assertIsNone(self.pick(dismissed=['hint-nudge-mailbox']))

@@ -83,7 +83,7 @@ try{
  // A nearly silent mailbox, right after the first look ended without a to-do and days later: the robot's line and, above it,
  // the one suggestion, at most two lines on a phone; Add opens + Add
  for(const [width,height] of [[1440,900],[390,844]])for(const scheme of ['light','dark'])for(const [when,hours] of [['first-day',1],['folded',72]]){
-  const title='Is this your main mailbox? Add another one.';
+  const title='Not your main mailbox? Add that one too.';
   setup={...FRESH,since:hoursAgo(hours),nudge:{id:'nudge-mailbox',title,button:'Add',href:'#connections=add',icon:'account',replaces:'account',nudge:true}};todos=false;
   ending={at:hoursAgo(.01),days:7,kinds:{email:9},read:{people:2,newsletters:7},todos:0,acted:false,next:[],connect:[],month:true};
   const {context,page}=await open({width,height,scheme},'.first-look-end');
