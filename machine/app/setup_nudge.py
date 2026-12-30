@@ -175,7 +175,7 @@ def candidates(db, config, current, failed):
                  i18n.t('Connect {0}? {1} messages link to it this month.', label, s['count']))
         out.append((s['name'], title, i18n.t('Connect'), link(s['name'], hosted), 'connect', 'connect'))
     if quiet_mailbox(db, config, current):
-        out.append((MAILBOX, i18n.t('Is this your main mailbox? Add another one for its to-dos.'), i18n.t('Add'), '#connections=add', 'account', 'account'))
+        out.append((MAILBOX, i18n.t('Is this your main mailbox? Add another one.'), i18n.t('Add'), '#connections=add', 'account', 'account'))
     return out
 
 
