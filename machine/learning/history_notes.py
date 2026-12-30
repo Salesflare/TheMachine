@@ -192,7 +192,12 @@ At most {per} items.
 
 TOPICS = ('tastes', 'habits', 'health', 'family', 'work', 'other')  # what a note of an older pass is about, for its counts (machine/learning/learn_older.py)
 TOPIC = ('Give each item one key more, "topic", what it is about by its meaning: exactly one of "' + '", "'.join(TOPICS)
-         + '". "kind" stays one of the five above, whatever the topic.')
+         + '". "kind" stays one of the five above, whatever the topic. And "lasts", whether it still holds years later: "lasting" for what stays '
+         'true by itself (an allergy, a name, who is family, where they grew up, a lasting taste); "can change" for what may be different by now '
+         '(where they live, their work, a relationship, a diet, a habit, plans, projects, prices, who does what); "passing" for a state that was '
+         'only for then (expecting a baby, looking for a house, a trip, training for a race). In doubt "can change"; then also "then": the text '
+         'as how it was when they wrote it, wholly in the past tense and nothing added ("You lived in Ghent with Ann.", "Your boss was Tom.").')
+OLD_DAYS = 180  # an older pass: what can change and was said longer ago is kept as said then (as_said_then)
 
 
 def extract_prompt(today, messages, topics=False):
@@ -208,6 +213,19 @@ def topic_area(item, home):
     item['topic'] = item.get('topic') if item.get('topic') in TOPICS else None
     if item['topic'] in ('health', 'family') or home == 'personal' and item['topic'] != 'work':
         item['area'] = 'personal'
+
+
+def as_said_then(item, today):
+    """The words of a note on something that can change, from an older message: how it was then, in the past tense (EXTRACT's
+    "then"), with when, so nothing that reads it takes it for how it is now (measured: with only a date before the present
+    tense a small model still says "You live in Ghent"). None when there is no such wording that says the same: it is not kept."""
+    said, then = dt.date.fromisoformat(item['at'][:10]), ' '.join(str(item.get('then') or '').split()).rstrip('. ')
+    if (today - said).days < OLD_DAYS:
+        return item['text']
+    text, mine, theirs = item['own'], _stems(then), _stems(item['own'])
+    if not then or then.casefold() == text.rstrip('. ').casefold() or _numbers(then) != _numbers(text) or _names(then) != _names(text) or len(mine - theirs) > 3:
+        return None
+    return f'In {said:%B %Y} ' + re.sub(r'^You(?=r?\b)', 'you', then) + '; unknown whether that is still so.'
 
 
 REVIEW = '''Below are notes an assistant keeps about how its owner ("you") works, from the owner's own messages, numbered N1,
@@ -1380,7 +1398,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             rows = [r for r in rows if r['key'] in taken or copies.get(r['key']) in taken]
         ids = {r['id'] for r in rows}
         # the owner's newest messages, not read in this pass: only to check a note against
-        live = [dict(r, live=True) for r in everything[:LIVE_MESSAGES] if r['id'] not in ids]
+        live = [dict(r, live=True) for r in (everything if older is not None else everything[:LIVE_MESSAGES]) if r['id'] not in ids]
         removed_from = removed_events(db, removed)
         current = source_times(db, [dict(r) for r in db.execute("SELECT id,text,kind,side,scope,decision_id,created_at,confirmed_at,quote FROM facts WHERE removed_at IS NULL")])
         set_aside = ended_facts(db)
@@ -1409,6 +1427,9 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             source = by_key.get(message_key(item))
             if older is not None and source:
                 topic_area(item, area.get(source['account_id']))
+                if item.get('lasts') == 'passing':
+                    drop('passing', 1, item, source['id'])
+                    continue
             item['text'] = _as_you(item.get('text'))
             quote = quoted_in(item.get('quote'), source['title'] + '\n' + source['said']) if source else None
             why, unsure = None, False
@@ -1486,7 +1507,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                           'at': source['occurred_at'], 'sent_at': source.get('sent_at'), 'area': side_of(item, source),
                           'unsure': unsure, 'about': about, 'to': source['to'], 'who': source.get('who', ''), 'said': source['title'] + '\n' + source['said'], 'channel': source['channel'],
                           'duty': bool(duty and about and _names(about) & _names(item['text']) and item['kind'] == 'responsibility' and widely),
-                          'mine': mine, 'topic': item.get('topic')})
+                          'mine': mine, 'topic': item.get('topic'), 'lasts': item.get('lasts') == 'lasting',
+                          'own': ' '.join(str(item['text']).split()), 'then': _as_you(item.get('then'))})
             # a duty, kept in its area without a Graph page for who does it, only when told to the owner's own people:
             # a client's terms ("Walter gets 10% off") whose audience can't be resolved are never everyone's
     incomplete = failed is not None
@@ -1590,7 +1612,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         listed = numbered('ended')
 
         def newer_evidence(n):  # a strictly newer message or note told to the same people: only that ends a new note
-            return bool(newer.get(n)) or any(scope_of(m) == scope_of(items[n - 1]) and m['at'] > items[n - 1]['at'] for m in items)
+            return bool(newer.get(n)) or any(scope_of(m) == scope_of(items[n - 1]) and m['at'] > items[n - 1]['at'] for m in items) \
+                or older is not None and any(scope_of(f) == scope_of(items[n - 1]) and not newer_than(items[n - 1]['at'], f) for f in current)
         ended = {n for n in listed if n <= len(items) and newer_evidence(n)} - said_before
         ended_by(notes, len(items), {n for n in listed if n > len(items)}, answer.get('by'))  # a note on Learning a newer one changes
         for n in sorted(ended):
@@ -1636,6 +1659,11 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             if any(quoted_in(q, said) is None for q, said in it.get('parts') or [(it['quote'], it['said'])]):
                 drop('quote_not_in_message', 1, it)  # the last word: a note's words are its own message's
                 continue
+            if older is not None and not it.get('lasts'):
+                it = dict(it, text=as_said_then(it, dt.date.fromisoformat(timeutil.now()[:10])))
+                if not it['text'] or len(it['text']) > 240:
+                    drop('may_have_changed', 1, it)
+                    continue
             ends = [facts_by[f] for f in sorted(it.get('replaces') or ()) if f in facts_by]
             if ends and (ends[0].get('kind') == 'draft') != (it['kind'] == 'rule'):  # what it ends, whichever kind a turn
                 it = dict(it, kind='rule' if ends[0].get('kind') == 'draft' else 'fact')  # called either: one kind, so it ends it
@@ -1721,10 +1749,10 @@ def newer_of(items, rows, live, same_people):
     """{n: the owner's strictly later messages, history and live, told to the same people as note n (same_people: its
     one person, or only the owner's colleagues for a note for everyone), that share most words with it (two at most)}:
     what may have changed or ended it. A client's exception never ends a rule for everyone, nor the other way round."""
-    out = {}
+    out, said = {}, [(r, _stems(r['title'] + ' ' + r['text'])) for r in rows + live] if items else []
     for n, it in enumerate(items, 1):
         mine = _stems(it['text']) | _stems(it['quote'])
-        scored = sorted(((len(mine & _stems(r['title'] + ' ' + r['text'])), r) for r in rows + live
+        scored = sorted(((len(mine & words), r) for r, words in said
                          if r['occurred_at'] > it['at'] and r['id'] != it['event_id'] and same_people(it, r)),
                         key=lambda x: (-x[0], x[1]['occurred_at']))
         out[n] = [r for k, r in scored if k >= 3][:2]

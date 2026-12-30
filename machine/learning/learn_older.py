@@ -2,8 +2,8 @@
 
 A connection's first learning pass reads a sample of a long history (history_notes.own_history), so most of what the
 owner wrote before it was never read. This picks messages out of that rest: only ones they sent, no learning pass read,
-six words or more and nothing said before; one-to-one personal chats first, then personal mail, personal groups, and
-work, each newest first. They go through the ordinary pass (history_notes.run with `older`): the same model, checks and
+six words or more and nothing said before; most from one-to-one personal chats, then personal mail, personal groups, and
+work (SHARES), spread over many chats and over the years, of each the ones that say most (choose). They go through the ordinary pass (history_notes.run with `older`): the same model, checks and
 rules, plus a topic per note, for the counts.
 
 Everything is in one value of learning_state (STATE): ids and counts, never a word of a message. The messages to read
@@ -12,6 +12,7 @@ read twice, also after Stop, Undo or a second time. It stops by itself when all 
 messages take (TOKENS each), or when the model refuses. `facts` is the mark: every note it kept, so Undo removes them in
 one go and brings back what they ended. A note's own source stays its message, as for any other (facts.history_fact)."""
 import datetime as dt
+import itertools
 import json
 import re
 import sqlite3
@@ -37,6 +38,8 @@ WORDS = 6
 PAGE = 500
 MARGIN = dt.timedelta(minutes=30)  # a first pass takes at most this long: what came in live meanwhile a later pass read
 ORDER = ('one_to_one', 'mail', 'groups', 'work')
+SHARES = {'one_to_one': 60, 'mail': 15, 'groups': 10, 'work': 15}  # of each hundred; what a kind doesn't have goes to one-to-one
+PER_CHAT = 40
 KNOWN = ('said_again', 'duplicate', 'covered')  # history_notes' reasons that mean Learning has it already
 
 
@@ -189,8 +192,38 @@ def _says(text):
     return len(re.findall(r"[^\W_]+", text)) >= WORDS or len(history_notes.NO_SPACES.findall(text)) >= 2 * WORDS
 
 
+def _chat(row, place):
+    """Which conversation it is from: the other person, or the group, channel or people it went to."""
+    return row['who'] if row['who'] and place != 'groups' else f"{row['account_id']}:{row['to']}"
+
+
+def _queue(rows, uncommon, shared):
+    """One chat's messages in the order they are taken: from its newest third, its middle and its oldest in turn (by time),
+    of each the one that says most first (history_notes.richness), the newer among equals."""
+    times = [dt.datetime.fromisoformat(r['occurred_at']).timestamp() for r in rows]
+    oldest, span = min(times), (max(times) - min(times)) or 1
+    thirds = [[], [], []]
+    for r, at in sorted(zip(rows, times), key=lambda x: -x[1]):
+        thirds[2 - min(2, int(3 * (at - oldest) / span))].append(r)
+    for third in thirds:
+        third.sort(key=lambda r: -history_notes.richness(r['title'] + ' ' + r['text'], uncommon, shared))
+    return [r for turn in itertools.zip_longest(*thirds) for r in turn if r]
+
+
+def _taken(queues, most):
+    """At most `most` messages, one of each chat in turn, PER_CHAT of one; more of one only when the others have run out."""
+    out = []
+    for cap in (PER_CHAT, max(map(len, queues), default=0)):
+        for n in range(0 if cap == PER_CHAT else PER_CHAT, cap):
+            for queue in queues:
+                if n < len(queue) and len(out) < most:
+                    out.append(queue[n])
+    return out
+
+
 def choose(store, accounts, owner_emails, most, read=(), pause=time.sleep):
-    """The ids of at most `most` messages to read, in the order to read them, and how many of each kind (ORDER)."""
+    """At most `most` messages to read, in the order to read them (ORDER), spread over kinds (SHARES), chats (_taken) and time
+    (_queue): (their ids, {'order': how many of each kind, 'chats': how many conversations, 'years': how many of each year})."""
     kinds, before, known, skip = json.dumps(history_notes.READS), {}, [], set(read)
     with store.connect() as db:
         learning_loop.ensure(db)
@@ -198,53 +231,44 @@ def choose(store, accounts, owner_emails, most, read=(), pause=time.sleep):
         for a in accounts:
             if a.get('id') and not a.get('shared') and a.get('signals') is not False and (cut := _first_pass(db, a['id'])):
                 before[a['id']] = cut
-    mine = [a for a in accounts if a.get('id') in before]
     there = 'account_id=? AND deleted=0 AND kind IN (SELECT value FROM json_each(?)) AND ingested_at<=CASE WHEN history=1 THEN ? ELSE ? END'
+    ids = []
     for account in before:  # what the first pass took: the same sample of the same messages, all of it (what its turns left, the next pass read)
         with store.connect() as db:
             rows, _ = history_notes._rows_of(db, [account], owner_emails, accounts, f'SELECT {FIELDS} FROM events WHERE {there} ORDER BY occurred_at DESC, id DESC LIMIT ?',
                                              (account, kinds, *before[account], history_notes.SCAN))
+            ids += [tuple(r) for r in db.execute(f'SELECT occurred_at,id FROM events WHERE {there}', (account, kinds, *before[account]))]
         taken = history_notes.richest(rows)
         skip |= {r['id'] for r in taken}
         known += taken
         pause(0.02)
-
-    def pages(which):
-        found = []
+    personal = {a['id'] for a in accounts if a.get('id') in before and history_notes._area(a) == 'personal'}
+    ids, found = [i for _, i in sorted(ids, reverse=True) if i not in skip], []
+    for n in range(0, len(ids), PAGE):
         with store.connect() as db:
-            for a in which:
-                found += [tuple(r) for r in db.execute(f'SELECT occurred_at,id FROM events WHERE {there}', (a['id'], kinds, *before[a['id']]))]
-        ids = [i for _, i in sorted(found, reverse=True) if i not in skip]
-        for n in range(0, len(ids), PAGE):
-            with store.connect() as db:
-                yield rows_of(db, accounts, owner_emails, ids[n:n + PAGE])
-            pause(0.02)  # its own thread, but the same Python: an answer to the owner goes in between
-    chosen, order = [], dict.fromkeys(ORDER, 0)
-
-    def take(rows, place):
-        fresh, _ = history_notes.unsaid(rows, known + chosen)
-        for r in fresh:
-            if len(chosen) < most and r['id'] not in skip:  # one that holds several of theirs counts once
+            rows = rows_of(db, accounts, owner_emails, ids[n:n + PAGE])
+        for r in rows:
+            if _says(r['text']) and r['id'] not in skip:  # one that holds several of theirs counts once
                 skip.add(r['id'])
-                chosen.append(r)
-                order[place] += 1
-    personal = [a for a in mine if history_notes._area(a) == 'personal']
-    for which, home in ((personal, True), ([a for a in mine if a not in personal], False)):
-        kept = {place: [] for place in ORDER}
-        for rows in pages(which):
-            for r in rows:
-                place = _place(r, home)
-                if _says(r['text']) and len(kept[place]) < PAGE + 2 * most:
-                    kept[place].append(r)
-            first = 'one_to_one' if home else 'work'
-            if len(kept[first]) >= PAGE or len(kept[first]) >= most - len(chosen):
-                take(kept.pop(first), first)
-                kept[first] = []
-            if len(chosen) >= most:
-                break
-        for place in ORDER:
-            take(kept[place], place)
-    return [r['id'] for r in chosen], order
+                place = _place(r, r['account_id'] in personal)
+                found.append({**{k: r[k] for k in ('key', 'id', 'occurred_at', 'title', 'text', 'to', 'heard')}, 'place': place, 'chat': _chat(r, place)})
+        pause(0.02)  # its own thread, but the same Python: an answer to the owner goes in between
+    fresh, _ = history_notes.unsaid(found, known)
+    queues = {place: {} for place in ORDER}
+    for r in fresh:
+        queues[r['place']].setdefault(r['chat'], []).append(r)
+    words = history_notes.telling_words(fresh)
+    queues = {place: [_queue(rows, *words) for rows in chats.values()] for place, chats in queues.items()}
+    want = {place: most * SHARES[place] // 100 for place in ORDER[1:]}
+    got = {place: min(n, sum(map(len, queues[place]))) for place, n in want.items()}
+    got = {'one_to_one': min(most - sum(got.values()), sum(map(len, queues['one_to_one']))), **got}
+    for place in ORDER:  # what one-to-one can't fill either goes to the others, in their order
+        got[place] += min(most - sum(got.values()), sum(map(len, queues[place])) - got[place])
+    chosen = [r for place in ORDER for r in _taken(queues[place], got[place])]
+    years = {}
+    for r in sorted(chosen, key=lambda r: r['occurred_at']):
+        years[r['occurred_at'][:4]] = years.get(r['occurred_at'][:4], 0) + 1
+    return [r['id'] for r in chosen], {'order': got, 'chats': len({(r['place'], r['chat']) for r in chosen}), 'years': years}
 
 
 # What it did, and undoing it
@@ -259,7 +283,7 @@ def report(store):
     dropped = s.get('dropped') or {}
     tokens = s.get('tokens') or (0, 0)
     return {'state': s.get('state') or 'never', 'why': s.get('why') or '', 'asked': s.get('asked', 0), 'read': s.get('messages', 0),
-            'left': len(s['plan']) if s.get('plan') is not None else None, 'chosen': s.get('order') or {}, 'kept': len(facts), 'still_kept': still, 'kinds': kinds,
+            'left': len(s['plan']) if s.get('plan') is not None else None, 'chosen': s.get('order') or {}, 'chats': s.get('chats', 0), 'years': s.get('years') or {}, 'kept': len(facts), 'still_kept': still, 'kinds': kinds,
             'known': sum(dropped.get(why, 0) for why in KNOWN), 'not_kept': dropped, 'tokens_in': tokens[0], 'tokens_out': tokens[1],
             'tokens_guessed': bool(s.get('guessed')), 'model': s.get('model') or '', 'passes': s.get('passes', 0), 'turns': s.get('turns', 0),
             'started': s.get('started'), 'next': s.get('next') if s.get('state') == 'running' else None, 'ended': s.get('ended')}

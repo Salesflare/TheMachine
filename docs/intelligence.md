@@ -2466,13 +2466,20 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
 - **More older messages, once.** A first pass reads only a sample of a long history, so most older messages are never read.
   `assistant learn older --messages 1000` (1,000 at most a time; nothing else starts it) reads more of them
   (`machine/learning/learn_older.py`, `machine/app/learn_older.py`): only messages the owner sent, of six words or more,
-  that came in before the connection's first pass and that it did not take. One-to-one personal chats go first, then
-  personal mail, personal groups, and work, each newest first. What the first pass took was not kept by id, so its sample
+  that came in before the connection's first pass and that it did not take. Of each hundred some 60 are from
+  one-to-one personal chats, read first, 15 from personal mail, 10 from personal groups and 15 from work; what a kind
+  doesn't have goes to one-to-one. Chats give one message in turn, 40 at most while others have more, each from its newest,
+  middle and oldest third in turn, the one that says most first (`richness`, as in a first pass). What the first pass took was not kept by id, so its sample
   is worked out again the same way, all of it left out, with every message a note is known to come from. The messages are
   chosen once and what was read is kept by id: nothing is read twice, also after a restart, `--stop` or `--undo`. They go
   through the same pass, model and checks, up to 140 messages at a time, 72 seconds for each message read before the next
   pass, never while a review, a preparation or a Do it runs. Each note also says its topic, for the counts; health and
-  family are always Personal, and so is what was said on a Personal connection unless it is about work. It stops when all is
+  family are always Personal, and so is what was said on a Personal connection unless it is about work. Each note says too whether it lasts. What can
+  change (where they live, work, a relationship, a diet, a habit, plans) and was said over 180 days ago is kept as how it was
+  ("In June 2019 you lived in ...; unknown whether that is still so."), also when the model didn't say how long it lasts, and not
+  at all without such a wording; a passing state is not kept. A fact on Learning or
+  a message of theirs that is newer ends the older note, never the other way round, and for the learning loop a note read in an
+  old message was said on that message's day (`learning_loop.said_at`). It stops when all is
   read, at 350 tokens a message (20,000 at least), when the model refuses, or after three failed passes. State and counts are one value,
   `learning_state` `learn_older`, with the ids of the notes it kept: `--undo` removes those as the owner's Remove does and
   brings back what they ended. What it only confirmed (a fact known already) stays.

@@ -471,7 +471,8 @@ def cmd_learn(config, args):
           + (f". Next pass from {local(o['next'])}" if o['next'] else '') + '.')
     print(f"Messages read: {o['read']}" + (f", {o['left']} to go" if o['left'] is not None else ', the rest is chosen at the first pass'))
     if o['chosen']:
-        print('Chosen: ' + ', '.join(f"{n} {name.replace('_', '-')}" for name, n in o['chosen'].items()))
+        print('Chosen: ' + ', '.join(f"{n} {name.replace('_', '-')}" for name, n in o['chosen'].items())
+              + f". From {o['chats']} chats: " + ', '.join(f'{year} {n}' for year, n in o['years'].items()))
     print(f"Facts kept: {o['kept']}" + (f" ({o['still_kept']} still there)" if o['still_kept'] != o['kept'] else '') + ', '
           + ', '.join(f'{name} {n}' for name, n in o['kinds'].items()))
     print(f"Known already: {o['known']}")

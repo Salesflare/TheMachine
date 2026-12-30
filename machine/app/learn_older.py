@@ -106,10 +106,10 @@ class LearnOlderApp:
         with self.store.connect() as db:
             state = learn_older.state(db)
         if state.get('plan') is None:
-            plan, order = learn_older.choose(self.store, accounts, self.owner_emails(), state['asked'], state.get('read') or ())
+            plan, spread = learn_older.choose(self.store, accounts, self.owner_emails(), state['asked'], state.get('read') or ())
             model = background_model and background_model(self.config)  # as history_notes_turns: none is the main one
             model = '/'.join(model) if model else str(openclaw_model(self.config) or '')
-            state = learn_older._write(self.store, lambda s: s.update(plan=plan, order=order, planned_at=timeutil.now(), model=model))
+            state = learn_older._write(self.store, lambda s: s.update(spread, plan=plan, planned_at=timeutil.now(), model=model))
         while state['plan']:
             room = (state['limit'] - sum(state.get('tokens') or (0, 0))) // learn_older.PASS_TOKENS
             ids = state['plan'][:learn_older.PASS]

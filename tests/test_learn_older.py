@@ -16,6 +16,7 @@ from machine.app.ask_owner import came_from
 from machine.learning import history_notes, learn_older
 from machine.learning import loop as learning_loop
 from machine.store import history as history_store
+from machine.store.facts import fact_line
 
 NOW, ME = base.NOW, base.ME
 ACCOUNTS = [*base.ACCOUNTS, {'id': 'home', 'service': 'gmail', 'boundary': 'personal', 'email': ME}, {'id': 'team', 'service': 'gmail', 'boundary': 'work:acme', 'email': ME}]
@@ -104,9 +105,38 @@ class LearnOlder(unittest.TestCase):
         after = self.wa(1, self.line(10))  # came in since: a later pass reads it
         chosen, order = learn_older.choose(self.store, ACCOUNTS, {ME}, 100, pause=lambda s: None)
         self.assertEqual(chosen, [new, tg, old] + mail + group + work)
-        self.assertEqual(order, {'one_to_one': 3, 'mail': 1, 'groups': 1, 'work': 1})
+        self.assertEqual((order['order'], order['chats']), ({'one_to_one': 3, 'mail': 1, 'groups': 1, 'work': 1}, 5))
         self.assertFalse({read, unread, after} & set(chosen))
-        self.assertEqual(learn_older.choose(self.store, ACCOUNTS, {ME}, 2, pause=lambda s: None)[0], [new, tg])
+        self.assertEqual(learn_older.choose(self.store, ACCOUNTS, {ME}, 2, pause=lambda s: None)[0], [new, tg])  # one of each chat before a second
+
+    def test_one_chatty_contact_never_takes_the_place_of_the_quiet_ones(self):
+        def said(n):
+            return f'Number {n} is what I told you about {FILLER[n % 10]} {FILLER[n // 10 % 10]} and {FILLER[n // 100 % 10]} things'
+        chatty = [self.wa(1 + n, said(n)) for n in range(400)]  # one a day, for over a year
+        rich = self.wa(150, 'We drink gin tonic with cucumber at Lake Como in 2024 because the lemon gives me a rash on both of my arms every summer')
+        quiet = {}
+        for person in range(30):
+            for n in range(3):
+                quiet[self.wa(500 + 40 * person + 200 * n, said(1000 + 10 * person + n), f'3248000{person:04}@s.whatsapp.net')] = person
+        group = {self.wa(20 + n, said(2000 + n), GROUP) for n in range(60)}
+        mail = {self.mail('home', 20 + n, said(3000 + n)) for n in range(5)}
+        work = {self.mail('team', 20 + n, said(4000 + n)) for n in range(60)}
+        self.ran('wa', 'home', 'team')
+        chosen, spread = learn_older.choose(self.store, ACCOUNTS, {ME}, 200, pause=lambda s: None)
+        self.assertEqual((len(chosen), len(set(chosen))), (200, 200))
+        self.assertTrue(set(quiet) <= set(chosen))  # all of the 30, all they have
+        self.assertEqual({'groups': len(group & set(chosen)), 'mail': len(mail & set(chosen)), 'work': len(work & set(chosen))}, {'groups': 20, 'mail': 5, 'work': 30})
+        self.assertEqual(spread['order'], {'one_to_one': 145, 'mail': 5, 'groups': 20, 'work': 30})  # what mail lacks went to one-to-one
+        self.assertEqual((spread['chats'], sum(spread['years'].values())), (34, 200))
+        self.assertGreater(len(spread['years']), 3)
+        mine = [chatty.index(i) for i in chosen if i in set(chatty)]
+        self.assertEqual(len(mine) + (rich in chosen), 55)  # over 40 only since the quiet ones ran out
+        thirds = [sum(low <= n < low + 133 for n in mine) for low in (0, 133, 266)]
+        self.assertTrue(all(n >= 15 for n in thirds), thirds)
+        self.assertIn(rich, chosen)
+        few, _ = learn_older.choose(self.store, ACCOUNTS, {ME}, 50, pause=lambda s: None)
+        self.assertEqual(len({quiet[i] for i in few if i in quiet}), 30)
+        self.assertLessEqual(len(set(few) & set(chatty)), 2)
 
     def test_nothing_starts_by_itself_and_only_the_command_may(self):
         self.wa(9, self.line(1))
@@ -190,6 +220,65 @@ class LearnOlder(unittest.TestCase):
         self.assertEqual((said['kept'], said['kinds']), (4, {'tastes': 1, 'habits': 1, 'health': 0, 'family': 1, 'work': 1, 'other': 0}))
         for secret in ('Lena', 'Ghent', 'coffee', 'Walter', WALTER):
             self.assertNotIn(secret, json.dumps(said))
+
+    def said(self, days, body, text, lasts, topic='other', **more):
+        """One message of theirs, and the note a model gives of it."""
+        self.wa(days, body + '.')
+        return {'kind': 'fact', 'text': text, 'quote': body, 'topic': topic, 'area': 'personal', 'is_about': 'owner', 'lasts': lasts, **more}
+
+    def learned(self, items, review=None):
+        self.ran('wa')
+        self.app = self.new_app(self.model([{k: v for k, v in i.items() if v is not None} for i in items], review=review))
+        self.do('start', messages=50)
+        self.passes()
+        return [f['text'] for f in self.facts()]
+
+    def test_what_can_change_is_kept_as_said_then_and_a_passing_state_not_at_all(self):
+        old = 10 * 365
+        found = self.learned([
+            self.said(old, 'I live in Ghent near the big old harbor', 'You live in Ghent near the big old harbor.', 'can change', then='You lived in Ghent near the big old harbor.'),
+            self.said(old + 1, 'I never drink any coffee at all these days', 'You never drink any coffee.', None, then='You never drank any coffee.'),  # it didn't say: as what can change
+            self.said(old + 2, 'My boss Tom approves every single holiday request', 'Your boss Tom approves every single holiday request.', 'can change', then='Your boss Tom approved every single holiday request.'),
+            self.said(old + 5, 'I run a small bakery together with my cousin', 'You run a small bakery together with your cousin.', 'can change'),  # no past tense given
+            self.said(old + 6, 'I park the car behind the old station building', 'You park the car behind the old station building.', 'can change', then='You parked the car in Bruges.'),
+            self.said(old + 3, 'We are expecting our second baby around Easter', 'You are expecting your second baby around Easter.', 'passing'),
+            self.said(old + 4, 'I have always hated olives since I was a kid', 'You have always hated olives since you were a kid.', 'lasting'),
+            self.said(30, 'I go swimming in the outdoor pool on Mondays', 'You go swimming in the outdoor pool on Mondays.', 'can change')])
+        self.assertEqual(set(found), {'In December 2016 you lived in Ghent near the big old harbor; unknown whether that is still so.', 'In December 2016 you never drank any coffee; unknown whether that is still so.',
+                                      'In December 2016 your boss Tom approved every single holiday request; unknown whether that is still so.', 'You have always hated olives since you were a kid.',
+                                      'You go swimming in the outdoor pool on Mondays.'})
+        self.assertEqual(self.do('status')['older']['not_kept'], {'passing': 1, 'may_have_changed': 2})
+        with self.store.connect() as db:  # what drafts, reviews and Ask get of it: its own text, so the day is always with it
+            lines = [fact_line(dict(r)) for r in db.execute('SELECT * FROM facts')]
+        self.assertTrue(all('unknown whether that is still so' in line for line in lines if re.search('Ghent|coffee|boss', line)), lines)
+
+    def now_says(self, text, day='2026-11-20'):
+        """A fact Learning has already, said lately."""
+        with self.store.connect() as db:
+            return db.execute("INSERT INTO facts(text,decision_id,created_at,kind,fact_kind,source,side,scope) VALUES(?,'d9',?,'fact','fact','owner','personal','area')",
+                              (text, day + 'T10:00:00+00:00')).lastrowid
+
+    def test_a_newer_fact_wins_and_an_older_message_never_ends_it(self):
+        self.now_says('You live in Antwerp.')
+        item = self.said(3650, 'I live in Ghent near the big old harbor', 'You live in Ghent near the big old harbor.', 'can change', then='You lived in Ghent near the big old harbor.')
+        for review in ({'ended': ['N1']}, {'ended': ['N2'], 'by': {'N2': 'N1'}}):
+            with self.subTest(review=review):
+                found = self.learned([item], review=lambda prompt, review=review: review)
+                self.assertIn('You live in Antwerp.', found)
+                if review['ended'] == ['N1']:
+                    self.assertEqual(found, ['You live in Antwerp.'])
+                    self.wa(3649, 'I live in Ghent near the big old harbor, you know.')  # once more, for the second answer
+                    with self.store.connect() as db:
+                        db.execute("DELETE FROM learning_state WHERE key=?", (learn_older.STATE,))
+
+    def test_an_old_message_read_today_is_not_newer_for_the_learning_loop_either(self):
+        now_true = self.now_says('You live in Antwerp.')
+        found = self.learned([self.said(3650, 'I live in Ghent near the big old harbor', 'You live in Ghent near the big old harbor.', 'can change', then='You lived in Ghent near the big old harbor.')])
+        self.assertEqual(len(found), 2)
+        with self.store.connect() as db:
+            old = db.execute("SELECT id FROM facts WHERE text LIKE '%Ghent%'").fetchone()[0]
+            self.assertIsNone(learning_loop.outdated_of(db, {'target': now_true, 'by': old}, ()))
+            self.assertEqual(learning_loop.outdated_of(db, {'target': old, 'by': now_true}, ())[1:], ('contradicted', now_true))
 
     def test_a_topic_given_as_the_kind_costs_no_pass(self):
         ids, items = self.life()
@@ -336,6 +425,7 @@ class LearnOlder(unittest.TestCase):
         said = run('--status')
         self.assertIn('Done: all of them are read.', said)
         self.assertIn('Messages read: 1, 0 to go', said)
+        self.assertIn('From 1 chats: 2026 1', said)
         self.assertNotIn('walk', said)
         self.assertIn('Removed 0', run('--undo'))
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
