@@ -1,7 +1,8 @@
 """Chat: the one ongoing conversation between the owner and The Machine (table main_chat, sealed: message_seal.DERIVED), kept until they
 delete a line or clear it. machine/app/main_chat.py answers in it.
 
-One row per line. `who`: owner, machine, or event (something that changed on a to-do, with its Undo). `via`: where it was said (app).
+One row per line. `who`: owner, machine, event (something that changed on a to-do, with its Undo), or fresh (a new start,
+never shown). `via`: where it was said (app, telegram).
 `suggestion_id`: the to-do the line is about. `state` of an owner's line: 'waits' until it is answered, 'working' while the to-do it
 started runs, else empty; of a changed to-do's event: 'gone' once the chat was cleared, as the to-do's own chat still says what changed there.
 `data` (JSON): the files that came with it and what they say (read), what an answer rests on (rests), the to-dos whose card it shows
@@ -48,6 +49,21 @@ def line(db, number):
     return _line(row) if row else None
 
 
+def by_ident(db, ident):
+    row = db.execute("SELECT * FROM main_chat WHERE ident=? AND state IS NOT 'gone'", (ident,)).fetchone()
+    return _line(row) if row else None
+
+
+def fresh(db, ident):
+    """/new in Telegram: nothing said before this is gone on from, in any place. The lines stay to read, and look_in_chat finds them."""
+    db.execute("DELETE FROM main_chat WHERE state='gone' AND who='fresh'")
+    add(db, ident, 'fresh', '', state='gone')
+
+
+def _fresh(db):
+    return db.execute("SELECT coalesce(max(id),0) FROM main_chat WHERE state='gone' AND who='fresh'").fetchone()[0]
+
+
 def change(db, number, *, data=None, **columns):
     """Sets these columns; data goes over what is there."""
     if not db.in_transaction:
@@ -80,7 +96,7 @@ def page(db, before=None):
 def recent(db, number):
     """The turns before this line, oldest first: [{'asked': the owner's line or None, 'answers': [...]}], at most TURNS and CHARS together,
     and after a day of silence the last TURNS_AFTER. Something The Machine said by itself (a result) is part of the turn before it."""
-    rows = _lines(db.execute("SELECT * FROM main_chat WHERE id<? AND state IS NOT 'gone' AND state IS NOT 'waits' ORDER BY id DESC LIMIT ?", (number, TURNS * 6)))
+    rows = _lines(db.execute("SELECT * FROM main_chat WHERE id<? AND id>? AND state IS NOT 'gone' AND state IS NOT 'waits' ORDER BY id DESC LIMIT ?", (number, _fresh(db), TURNS * 6)))
     turns, size, answers = [], 0, []
     limit = TURNS
     if rows and _hours(rows[0]['at']) >= SILENCE_HOURS:
@@ -105,7 +121,7 @@ def _hours(at):
 
 def focus(db, number):
     """(the to-do the chat was last about, whether that is long ago), or (None, False)."""
-    row = db.execute("SELECT suggestion_id,at FROM main_chat WHERE id<? AND suggestion_id IS NOT NULL AND state IS NOT 'gone' ORDER BY id DESC LIMIT 1", (number,)).fetchone()
+    row = db.execute("SELECT suggestion_id,at FROM main_chat WHERE id<? AND id>? AND suggestion_id IS NOT NULL AND state IS NOT 'gone' ORDER BY id DESC LIMIT 1", (number, _fresh(db))).fetchone()
     return (row['suggestion_id'], _hours(row['at']) >= SILENCE_HOURS) if row else (None, False)
 
 

@@ -15,7 +15,7 @@ from machine.bot import run
 from machine.cards import said_day
 from machine.config import LOG
 from machine.owner_error import OwnerError
-from machine.store import main_chat as lines
+from machine.store import main_chat as lines, telegram_said
 from machine.text import clamp
 import timeutil
 
@@ -125,6 +125,7 @@ class MainChatApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             lines.clear(db)
+            telegram_said.clear(db)  # what was said there before it was one conversation
         return {'ok': True}
 
     def main_chat_stop(self, args):
@@ -181,7 +182,6 @@ def finish(app, rows, words, *, sid=None, state=None, data=None):
 
 def turn(app, rows):
     """Answers these messages, or does what they ask. Returns why it couldn't, in words, or None."""
-    last = rows[-1]
     text = '\n'.join(r['text'] for r in rows if r['text'])
     if not any(r['data'].get('ids') for r in rows) and (quick := run.quick(text, help_text())):
         return finish(app, rows, quick)
@@ -194,11 +194,21 @@ def turn(app, rows):
         if said:
             with app.store.connect() as db:
                 lines.change(db, r['id'], data={'read': said})
+    found = respond(app, rows, text, files, read)
+    if found.get('problem'):
+        return found['problem']
+    finish(app, rows, **found)
+
+
+def respond(app, rows, text, files, read, *, surface='chat', about=None):
+    """What these messages come to: finish's words and more, or {'problem': why not, in words}. read: what others wrote that came along.
+    about: the to-do whose message they reply to, where a place knows that (Telegram)."""
+    last = rows[-1]
     with LOCK:
         settle(app)  # what a to-do came back with goes before this
     with app.store.connect() as db:
         before = lines.recent(db, rows[0]['id'])
-        sid, old = lines.focus(db, rows[0]['id'])
+        sid, old = (about, False) if about else lines.focus(db, rows[0]['id'])
         card = db.execute('SELECT id,title,status FROM suggestions WHERE id=?', (sid,)).fetchone() if sid else None
         card = dict(card) if card and card['status'] not in todo_states.CLOSED else None
         waits = run.asked(db, card['id']) if card else []
@@ -218,7 +228,7 @@ def turn(app, rows):
         except OwnerError as error:
             return {'error': str(error)}
     try:
-        found = owner_turn.answer(app, 'chat', text, card=card, waits=waits, before=[told(t) for t in before], given=read, files=earlier + read, keys=NOTE_KEY, lines=[NOTE_LINE],
+        found = owner_turn.answer(app, surface, text, card=card, waits=waits, before=[told(t) for t in before], given=read, files=earlier + read, keys=NOTE_KEY, lines=[NOTE_LINE],
                                   about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo)}, did=did)
     finally:
         changed = events(app, last, did)
@@ -229,19 +239,33 @@ def turn(app, rows):
                 if tool == 'ask_for_changes':
                     lines.change(db, number, data={'note': note})
     if found.get('problem'):
-        return found['problem']
+        return {'problem': found['problem']}
     if 'work' in found or found.get('go'):
         go = {'id': found['go']} if found.get('go') else None
-        sid, held = owner_turn.start(app, 'chat', last['ident'], text, files, go or found['work'], bool(go))
+        sid, held = owner_turn.start(app, surface, last['ident'], text, files, go or found['work'], bool(go))
         if not sid:
-            return i18n.t('This to-do is gone.')
+            return {'problem': i18n.t('This to-do is gone.')}
         if note:
             with app.store.connect() as db:
                 lines.change(db, last['id'], data={'change': note})
-        return finish(app, rows, owner_turn.under_way(held) if held else '', sid=sid, state='working')
+        return {'words': owner_turn.under_way(held) if held else '', 'sid': sid, 'state': 'working'}
     cards = shown(app, [*(sid for _, tool, sid in changed if tool in ('ask_for_changes', 'create_todo', 'create_draft')), *(found.get('about') or ())])
     data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards else {})}
-    return finish(app, rows, found.get('answer') or help_text(), sid=cards[0] if len(cards) == 1 else None, data=data or None)
+    return {'words': found.get('answer') or help_text(), 'sid': cards[0] if len(cards) == 1 else None, 'data': data or None}
+
+
+def elsewhere(app, via, ident, text, *, files=(), read=()):
+    """What the owner wrote in another place that has this chat (their Telegram bot), as its line here. After a restart the one that is there."""
+    with app.store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        lines.add(db, ident, 'owner', text, via=via, data={k: v for k, v in (('files', list(files)), ('read', list(read))) if v} or None)
+        return lines.by_ident(db, ident)
+
+
+def came_to(app, line, words):
+    """An exchange in another place that needed no model, or didn't work out."""
+    if line:
+        finish(app, [line], words)
 
 
 def help_text():
@@ -361,7 +385,7 @@ def outcome(app, line):
     with app.store.connect() as db:
         card = db.execute('SELECT title,body,status FROM suggestions WHERE id=?', (sid,)).fetchone()
         ran = db.execute('SELECT job_id,decision_id,status,reason,questions,error FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()
-        own = ran and run.its_run(app, db, ran, {'id': line['ident'], 'decision': owner_turn.decision_of('chat', line['ident']), 'suggestion_id': sid})
+        own = ran and run.its_run(app, db, ran, {'id': line['ident'], 'decision': owner_turn.decision_of(owner_turn.surface_of(line['via']), line['ident']), 'suggestion_id': sid})
         ended = ran and db.execute('SELECT finished_at FROM preparation_runs WHERE job_id=?', (ran['job_id'],)).fetchone()
     at = (ended and ended['finished_at']) or timeutil.now()
     if not card:

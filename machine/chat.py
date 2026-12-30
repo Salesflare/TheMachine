@@ -598,8 +598,10 @@ def unseen_draft(db, suggestion_id, revision, job_id=None):
     if not turn:
         return 'no message from the owner approves it'
     wrote = turn['created_at']
-    if turn['surface'] == 'main_chat':  # its message waits for its turn there: what counts is what was on screen when they wrote it
-        said = db.execute("SELECT m.at FROM main_chat m JOIN decisions d ON d.id='main-chat-'||m.ident WHERE d.suggestion_id=? AND d.id=?", (suggestion_id, turn['id'])).fetchone()
+    joined = turn['id'].startswith('telegram-chat-telegram-')  # said in the Telegram bot, as a line of Chat (owner_turn.said_in_chat)
+    if joined or turn['surface'] == 'main_chat':  # its message waits for its turn there: what counts is what was on screen when they wrote it
+        said = db.execute("SELECT m.at FROM main_chat m JOIN decisions d ON d.id IN ('main-chat-'||m.ident,'telegram-chat-'||m.ident) WHERE d.suggestion_id=? AND d.id=?",
+                          (suggestion_id, turn['id'])).fetchone()
         if not said:
             return 'the message that approves it is gone'
         wrote = min(wrote, said['at'])
@@ -607,6 +609,9 @@ def unseen_draft(db, suggestion_id, revision, job_id=None):
         return 'the owner has not seen this draft before their latest message'
     if turn['surface'] in SHOWS and not shown_there(db, suggestion_id, revision, row['next_action'], wrote, SHOWS[turn['surface']][0]):
         return SHOWS[turn['surface']][1]
+    if joined and not db.execute('SELECT 1 FROM deliveries WHERE suggestion_id=? AND message_id NOT LIKE ?', (suggestion_id, 'web-%')).fetchone() \
+            and not shown_there(db, suggestion_id, revision, row['next_action'], wrote, SHOWS['main_chat'][0]):
+        return 'neither Telegram nor the chat has shown the owner this draft'  # the conversation got to it in the app
     return None
 
 

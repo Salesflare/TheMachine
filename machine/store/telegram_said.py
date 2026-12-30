@@ -63,6 +63,11 @@ def mark(db, ident, state):
     db.execute('UPDATE telegram_said SET state=? WHERE id=?', (state, ident))
 
 
+def told(db, ident):
+    """With Chat on, its words are kept there (machine/store/main_chat.py): here only which message it was, and its to-do."""
+    db.execute("UPDATE telegram_said SET owner_wrote='',machine_wrote='' WHERE id=?", (ident,))
+
+
 def owed(db):
     """Answers that still go, and those the owner is still to hear about."""
     return [r[0] for r in db.execute("SELECT id FROM telegram_said WHERE state IN ('owed','cut') AND at>=? ORDER BY rowid", (_ago(hours=AGAIN_HOURS),))]
@@ -77,6 +82,12 @@ def before(db, ident):
     """The turns before this one, oldest first: (asked, answered, the to-do it became)."""
     rows = db.execute('SELECT owner_wrote,machine_wrote,suggestion_id FROM telegram_said WHERE id<>? AND machine_wrote IS NOT NULL ORDER BY rowid DESC LIMIT ?', (ident, TURNS * 5)).fetchall()
     return [tuple(r) for r in rows if r[0]][:TURNS][::-1]
+
+
+def last_todo(db, ident):
+    """The to-do of the message before this one, when its words are kept in Chat (told)."""
+    row = db.execute("SELECT suggestion_id FROM telegram_said WHERE id<>? AND machine_wrote IS NOT NULL AND (suggestion_id IS NOT NULL OR owner_wrote<>'') ORDER BY rowid DESC LIMIT 1", (ident,)).fetchone()
+    return row[0] if row else None
 
 
 def asked_for(db):

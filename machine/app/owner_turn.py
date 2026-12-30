@@ -12,6 +12,16 @@ NO_WORDS = '(They sent this without a word of their own.)'
 DECISIONS = {'chat': 'main-chat-', 'telegram': 'telegram-chat-'}  # decision_rows.PREFIXES says whose they are
 
 
+def said_in_chat(decision_id):
+    """Words that are a line of Chat, wherever they were said: the to-do's own chat only says what came of them."""
+    return decision_id.startswith((DECISIONS['chat'], DECISIONS['telegram'] + 'telegram-'))
+
+
+def surface_of(via):
+    """The place of a line in Chat (main_chat.via) as the ones here are called."""
+    return via if via in DECISIONS else 'chat'
+
+
 def decision_of(surface, key):
     return DECISIONS[surface] + key
 
