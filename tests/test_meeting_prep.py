@@ -804,6 +804,7 @@ class MeetingPrep(unittest.TestCase):
 
     def test_our_own_search_goes_before_the_set_up_one(self):
         ask = {'about': 'person', 'name': 'Sam', 'organization': 'Globex Labs', 'domain': 'globex.example', 'query': '"Sam" "Globex Labs"'}
+        del self.app.meeting_prep_web_search
         with patch.object(signin_search, 'provider_set_up', return_value=True), patch.object(signin_search, 'first', return_value=True), \
                 patch.object(signin_search, 'search', side_effect=[[], None]) as ours, patch.object(openclaw_cli, '_run') as cli:
             cli.return_value.returncode, cli.return_value.stdout = 0, json.dumps({'ok': True, 'outputs': [{'result': {'results': [{'title': 'x'}]}}]})
