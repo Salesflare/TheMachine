@@ -499,12 +499,21 @@ class SearchAskApp:
 
     def search_ask_spoken(self, area):
         """The languages the newest messages here are in ('Dutch'), so the first turn gives words for the subject in each. Told on
-        the Machine from small words, kept until tomorrow in memory only."""
-        accounts, today = sorted(self.search_ask_accounts(area)), now()[:10]
-        kept = self.__dict__.setdefault('_ask_spoken', {})
-        if kept.get(area, ('',))[0] != [today, accounts]:
+        the Machine from small words and kept in memory only: for a minute while there are few messages, else for ten minutes, and then
+        told anew beside the question that finds it old. Somebody's mail comes in on the day they first ask, a mailbox at a time."""
+        accounts, kept = sorted(self.search_ask_accounts(area)), self.__dict__.setdefault('_ask_spoken', {})
+
+        def tell():
             rows = self.search_ask_recent(area, None, limit=languages.SAMPLE)
-            kept[area] = [today, accounts], languages.spoken(r['body'] for r in rows if not review.bulk_kind(r['kind'], _meta(r), r['title']))
+            found = languages.spoken(r['body'] for r in rows if not review.bulk_kind(r['kind'], _meta(r), r['title']))
+            kept[area] = accounts, found, time.monotonic(), len(rows) >= languages.SAMPLE
+        for_, found, at, many = kept.get(area, (None, [], 0, False))
+        old = time.monotonic() - at
+        if for_ != accounts or not many and old > 60:
+            tell()
+        elif old > 600:
+            kept[area] = accounts, found, time.monotonic(), many  # one look at a time
+            threading.Thread(target=tell, name='ask-languages', daemon=True).start()
         return kept[area][1]
 
     def search_ask_newest(self, area, only, mine, said_by, days=None):

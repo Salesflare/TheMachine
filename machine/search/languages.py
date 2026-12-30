@@ -118,8 +118,8 @@ def spoken(texts):
 
 
 def of_area(app, side):
-    """The languages of the newest messages in an area's accounts (side: App.lookup_side), kept until tomorrow; [] when
-    the setting is off or there is one only."""
+    """The languages of the newest messages in an area's accounts (side: App.lookup_side), kept until tomorrow, once
+    there are enough of them (a new mailbox still comes in); [] when the setting is off or there is one only."""
     if app.config.get(CONFIG) is not True or not side:
         return []
     accounts = [i for i in side[1] if i in set(browser_history.readable(app.config.get('accounts') or []))]
@@ -131,11 +131,13 @@ def of_area(app, side):
         kept = event_store.message_check(db, app.config, side[2])  # a private or sensitive one tells nobody its language
         rows = db.execute('SELECT * FROM events WHERE history=0 AND deleted=0 AND account_id IN (SELECT value FROM json_each(?)) '
                           'ORDER BY occurred_at DESC LIMIT ?', (json.dumps(accounts), SAMPLE)).fetchall()
+        enough = len(rows) >= SAMPLE
         rows = [r for r in rows if not kept(r)]
     found = spoken(r['body'] for r in rows if not review.bulk_kind(r['kind'], json.loads(r['metadata'] or '{}'), r['title']))
     found = found if len(found) > 1 else []
-    with LOCK:
-        KEPT[key] = (now()[:10], found)
+    if enough:
+        with LOCK:
+            KEPT[key] = (now()[:10], found)
     return found
 
 
