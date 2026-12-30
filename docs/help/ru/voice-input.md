@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: d8a8fb5a7a481b22
+translated: 35bfef04b098df92
 ---
 ## Говорите вместо того, чтобы печатать
 
@@ -21,6 +21,7 @@ translated: d8a8fb5a7a481b22
 Выберите способ в разделе **Настройки** → **Общие** → **Голосовой ввод**. Под ним указано, какой способ используется.
 
 - **Автоматически** (по умолчанию): OpenAI преобразует запись в текст, если ваша Machine использует OpenAI (ключ OpenAI или тариф ChatGPT с поддержкой аудио). В противном случае ваша Machine сделает это сама, и запись не покинет её.
+- **С Microsoft Azure**: на Machine в облаке без OpenAI **Автоматически** может один раз спросить, можно ли отправлять ваши слова в Microsoft Azure для преобразования в текст. Мы не храним аудиозапись. Голосовые сообщения вашему Telegram-боту и голосовые заметки WhatsApp в этом случае тоже обрабатываются так, до 300 минут в месяц. После этого ваша Machine распознаёт речь сама до 1-го числа. Выберите **Оставить на этой Machine**, и аудиозаписи не будут отправляться в Microsoft Azure. Функция [Слушать весь день](wear-os.md#listen-all-day) никогда этого не делает.
 - **На этой Machine**: всегда на вашей Machine, даже если настроен OpenAI. Это относится и к голосовым сообщениям в [ваш Telegram-бот](telegram.md).
 - С OpenAI: всегда через OpenAI.
 

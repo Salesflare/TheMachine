@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: d8a8fb5a7a481b22
+translated: 35bfef04b098df92
 ---
 ## 说出来，不用打字
 
@@ -21,6 +21,7 @@ translated: d8a8fb5a7a481b22
 前往**设置**>**常规**，在**语音输入**下选择处理方式。下方会简短说明当前使用的方式。
 
 - **自动**（默认）：如果你的Machine使用OpenAI（配置了OpenAI密钥，或使用支持音频的ChatGPT套餐），OpenAI会将录音转成文字。否则由你的Machine自行处理，录音不会离开你的Machine。
+- **使用Microsoft Azure**：对于未使用OpenAI的托管Machine，**自动**可能会询问一次，是否可以将你说的话发送到Microsoft Azure转成文字。我们不会保留录音。发给你自己的Telegram机器人的语音消息和WhatsApp语音消息也会通过这种方式处理，每月最多300分钟。超过后，你的Machine会自行处理，直到下个月1日。选择**仅保留在这台Machine上**，录音就不会发送到那里。[全天聆听](wear-os.md#listen-all-day)始终不会使用这种方式。
 - **在这台Machine上**：始终在你的Machine上处理，即使已设置OpenAI也是如此。发给[你自己的Telegram机器人](telegram.md)的语音消息也会在你的Machine上处理。
 - **使用OpenAI**：始终使用OpenAI。
 
