@@ -1,0 +1,93 @@
+// A lazy part (dashboard_parts.LAZY 'mainchat'): Chat (#chat, machine/app/main_chat.py), the one ongoing conversation. It looks like a
+// to-do's chat; a to-do shows in it as a small card with its draft and its own button, the full one only where it came up last.
+const mc={d:null,older:[],more:null,mine:[],files:[],timer:0,fails:0,back:'inbox',draft:'',key:'',held:''};
+const mcEl=q=>document.querySelector('#main-chat '+q),mcOn=()=>!$('#main-chat').hidden;
+const MC_MENU=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`;
+const mcAsks=()=>[t('What’s next?'),t('What did I promise this week?'),t('Who’s still waiting for me?')];
+function mcShow(){const sec=$('#main-chat');if(!sec.hidden)return;
+ mc.back=!$('#settings').hidden?'settings':document.querySelector('nav button.active')?.dataset.tab||'inbox';
+ if(!sec.firstElementChild){mcDraw(sec);lazyPart('atwork').catch(()=>{});for(const n of ['think','read','type'])new Image().src='brand/work-'+n+'-s.webp';localCache.read('main-chat').then(k=>{if(k&&!mc.d){mc.d=k.value;mcPaint(true)}})}
+ for(const x of document.querySelectorAll('main>section'))x.hidden=x!==sec;
+ for(const b of document.querySelectorAll('nav button')){b.classList.remove('active');b.setAttribute('aria-current','false')}
+ $('#open-settings')?.setAttribute('aria-current','false');$('#side-mchat').setAttribute('aria-current','page');pageMarks();mcPaint(true);mcPoll();
+ if(matchMedia('(pointer:fine)').matches)mcEl('#mc-input').focus({preventScroll:true})}
+function mcDraw(sec){setHTML(sec,html`<div class="chat-layout"><div class="chat-main"><header class="chat-head"><button type="button" class="chat-back" data-mc-menu aria-label="${t('Menu')}">${MC_MENU}</button><h2 class="chat-title">${t('Chat')}</h2>
+ <details class="chat-menu" id="mc-menu"><summary aria-label="${t('More actions')}" title="${t('More actions')}"></summary><div class="chat-menu-list" role="group" aria-label="${t('More actions')}"><button type="button" class="ghost" data-mc-clear>${t('Delete this chat')}</button></div></details></header>
+ <div class="chat-log" id="mc-log" aria-live="polite"></div>
+ <div class="chat-compose"><div class="chat-picks" id="mc-picks" hidden></div><p class="chat-drop-hint">${t('Drop to add to your message')}</p><div class="chat-tray" id="mc-tray" hidden></div><div class="chat-box"><button type="button" class="chat-attach" data-mc-attach aria-label="${t('Add files')}" title="${t('Add files')}">${CLIP}</button><input type="file" id="mc-file" multiple hidden accept="${CHAT_ACCEPT}"><textarea id="mc-input" spellcheck="true" autocapitalize="sentences" rows="1" aria-label="${t('Message')}" placeholder="${t('Type or talk')}" enterkeyhint="send"></textarea><div class="chat-tools"><span class="grow"></span>${micBtn()}<button type="button" class="chat-send chat-stop" data-mc-stop aria-label="${t('Stop')}" title="${t('Stop')}" hidden>${STOP}</button><button type="button" class="chat-send" data-mc-send aria-label="${t('Send')}" title="${t('Send')}" disabled>${SEND}</button></div></div></div></div></div>`)}
+// ---- the thread
+const mcTodo=id=>state.suggestions?.find(s=>s.id===id);
+const mcSteps=(look,words)=>html`<div class="prep chat-prep"><div class="prep-main"><img src="brand/avatar.png" alt=""><ul class="steps" role="status"><li data-look="${look||'think'}">${words}</li></ul></div></div>`;
+function mcCard(id,last){const s=mcTodo(id),was=mc.d.todos?.[id];if(!s&&!was)return '';
+ const head=html`<div class="chat-result-head"><a class="chat-result-title mc-open" href="#chat=${id}" translate="no">${s?.title||was.title}</a>${!s||closed(s)?html`<span class="mc-done">${t('Done')}</span>`:''}</div>`;
+ if(!last||!s||closed(s))return html`<div class="chat-result earlier">${head}</div>`;
+ const p=chatParts(s),sends=chatSends(s),on=sends.length&&chatSendOn(),a=!sends.length&&s.status==='prepared'&&(s.next_actions||[]).find(x=>x.revision&&SENDS.includes(x.kind)&&(x.body||x.message));
+ return html`<div class="chat-result current" data-about="${id}">${head}${a?mcDraft(a):''}${on?sends.map(x=>chatSendLine({kind:x.a.kind,to:[].concat(x.a.to_name||x.a.to||[])},x)):''}${!sends.length&&p.lead?html`<div class="chat-card-send mc-btns">${p.lead}${a?html`<button type="button" class="ghost" data-mc-edit="${a.revision}" data-id="${id}">${t('Edit')}</button>`:''}</div>`:''}</div>`}
+// Everything that goes out is on it: a yes is only for a draft that showed whole (draftSeenBoxes)
+function mcDraft(a){const to=a.to_name||[].concat(a.to||[]).join(', '),rest=[...['cc','bcc'].filter(k=>a[k]?.length).map(k=>t(k==='cc'?'Cc':'Bcc')+': '+a[k].join(', ')),...(a.attachments||[]).map(f=>f.name)],mail=a.kind==='email';
+ return html`<div class="chat-draft current"><span hidden data-smart="${a.revision}"></span><div class="chat-draft-head"><span translate="no">${[chatVia(a.kind),to].filter(Boolean).join(' · ')}</span></div>${a.subject&&!a.reply&&!/^re:/i.test(a.subject)?html`<div class="chat-draft-subject" translate="no">${a.subject}</div>`:''}${rest.map(x=>html`<div class="mc-files" translate="no">${x}</div>`)}<div class="${mail?'mail-text':'say'}" translate="no">${mail?mailHtml(a.body):chatMarkdown(a.body||a.message)}</div></div>`}
+function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loading…')}</p>`;
+ const known=new Set(d.lines.map(l=>l.ident)),rows=[...mc.older,...d.lines,...mc.mine.filter(m=>!known.has(m.ident))],out=[],at={};
+ if(!rows.length)return html`<div class="mc-hello"><img class="sticker" src="brand/wave.webp" alt=""><h3>${state.first_name?t('Hi {}, what are we tackling?',state.first_name):t('Hi, what are we tackling?')}</h3><p>${t('Ask me anything, or tell me what to do. Type it or say it.')}</p></div>`;
+ rows.forEach((l,i)=>{for(const id of l.cards||[])at[id]=i});
+ if(mc.more??d.older)out.push(html`<button type="button" class="link mc-older" data-mc-older>${t('Earlier messages')}</button>`);
+ let day='';
+ rows.forEach((l,i)=>{const dd=chatDayOf(Date.parse(l.at));if(dd!==day){day=dd;out.push(html`<div class="chat-day">${t(dd)}</div>`)}
+  const line=l.id?html`<div class="mc-line"><time datetime="${l.at}">${fmtHM(l.at)}</time><button type="button" data-mc-remove="${l.id}">${t('Delete')}</button></div>`:'';
+  if(l.who==='event')out.push(html`<div class="chat-event">${l.todo&&!l.undone?html`<a class="learn-link" href="#chat=${l.todo}">${l.text}</a>`:l.text}${l.undone?html` <span class="learned-sep" aria-hidden="true">·</span> ${t('Undone')}`:l.undo?html` <span class="learned-sep" aria-hidden="true">·</span> <button type="button" class="link" data-mc-undo="${l.id}">${t('Undo')}</button>`:''}</div>`);
+  else if(l.who==='owner')out.push(html`<div class="chat-msg you" data-line><div class="bubble">${l.text?html`<div class="say" translate="no">${chatMarkdown(l.text)}</div>`:''}${(l.files||[]).map(f=>html`<div class="mc-files" translate="no">${f}</div>`)}</div>${line}</div>`);
+  else{if(l.text)out.push(html`<div class="chat-msg machine" data-line><div class="bubble" translate="no">${chatMarkdown(l.text)}</div>${line}</div>`);for(const id of l.cards||[])out.push(mcCard(id,at[id]===i))}});
+ const waits=d.thinking||mc.mine.some(m=>!known.has(m.ident));
+ out.push(html`<div class="mc-robot">${waits?mcSteps('think',t('Thinking…')):d.working?mcSteps(d.working.look,d.working.title||t('Preparing…')):html`<img src="brand/avatar.png" alt="">`}</div>`);
+ return html`${out}`}
+function mcPaint(end){const log=mcEl('#mc-log');if(!log)return;const at=end||log.scrollTop+log.clientHeight>=log.scrollHeight-40,top=log.scrollTop,h=log.scrollHeight,grew=mc.grew;mc.grew=0;
+ chatPatch(log,mcLog());if(lazyIn('atwork'))atWorkLook();if(at)log.scrollTop=log.scrollHeight;else log.scrollTop=grew?top+log.scrollHeight-h:top;
+ const none=!!mc.d&&!mc.d.lines.length&&!mc.mine.length,picks=mcEl('#mc-picks');if(picks.hidden===none){setHTML(picks,none?html`${mcAsks().map(x=>html`<button type="button" class="chat-say" data-mc-say="${x}">${x}</button>`)}`:'');picks.hidden=!none}
+ mcEl('#mc-menu').toggleAttribute('data-empty',none);mcSendState()}
+// ---- reading it: every second while something is on its way, else now and then
+async function mcPoll(){clearTimeout(mc.timer);if(!mcOn())return;
+ if(!document.hidden)try{const was=mc.d,r=await sharePost('main_chat_view',mc.d?.mark?{mark:mc.d.mark}:{});mc.fails=0;
+  if(!r.same){mc.d=r;const known=new Set(r.lines.map(l=>l.ident));mc.mine=mc.mine.filter(m=>!known.has(m.ident));localCache.put('main-chat',r);
+   if(was&&(was.thinking||was.working)&&JSON.stringify([was.thinking,was.working?.todo])!==JSON.stringify([r.thinking,r.working?.todo]))await refresh().catch(()=>{})}
+  mcPaint(!was)}catch(e){mc.fails++;if(e.status===400){errCaught(e);toast(e.message,true)}}
+ clearTimeout(mc.timer);mc.timer=setTimeout(mcPoll,mc.fails?Math.min(6e4,4e3*2**(mc.fails-1)):mc.d?.thinking||mc.d?.working||mc.mine.length?1000:1e4)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)mcPoll()});
+// ---- the message box
+function mcSendState(){const f=mcEl('#mc-input'),has=!!f.value.trim()||mc.files.length>0,stop=!!mc.d?.working&&!has;mcEl('[data-mc-send]').hidden=stop;mcEl('[data-mc-stop]').hidden=!stop;mcEl('[data-mc-send]').disabled=!has||mc.files.some(x=>x.state!=='ok')}
+function mcGrow(){const f=mcEl('#mc-input');f.style.height='34px';f.style.height=Math.min(160,Math.max(34,f.scrollHeight))+'px';mcSendState()}
+function mcTray(){const b=mcEl('#mc-tray');setHTML(b,chatTrayHTML(mc.files,'mc-drop'));b.hidden=!mc.files.length;mcSendState()}
+function mcAddFiles(list){for(const f of list){const name=chatFileName(f),why=mc.files.length>=CHAT_LIMIT.count?t('A message can carry up to {} files.',CHAT_LIMIT.count):chatFileProblem(f,name);if(why){toast(why,true);break}
+ mc.draft||=crypto.randomUUID().replace(/-/g,'').slice(0,16);const img=CHAT_IMAGE.test(name),x={key:crypto.randomUUID(),name,size:f.size,type:img?f.type||'image/png':f.type||'file',url:'',state:'up'};mc.files.push(x);
+ (async()=>{try{const url=await chatDataUrl(f);if(img)x.url=url;Object.assign(x,await chatUpload({suggestion_id:'new:'+mc.draft},name,url),{state:'ok'})}catch(e){errCaught(e);mc.files=mc.files.filter(y=>y!==x);toast(name+': '+e.message,true)}mcTray()})()}
+ mcTray();mcEl('#mc-input').focus()}
+async function mcSend(){const f=mcEl('#mc-input'),text=f.value.trim(),files=mc.files,draft=mc.draft;if(!text&&!files.length||files.some(x=>x.state!=='ok'))return;
+ const m={ident:crypto.randomUUID(),at:new Date().toISOString(),who:'owner',text,files:files.map(x=>x.name)};mc.mine.push(m);mc.files=[];mc.draft='';f.value='';mcTray();mcGrow();mcPaint(true);
+ try{await sharePost('main_chat_say',{id:m.ident,text,...(files.length?{draft,files:files.map(x=>x.id)}:{})});mcPoll()}
+ catch(e){errCaught(e);mc.mine=mc.mine.filter(x=>x!==m);f.value=[text,f.value].filter(Boolean).join('\n');mc.files=[...files,...mc.files];mc.draft=mc.draft||draft;mcTray();mcGrow();mcPaint();toast(e.message,true)}}
+{const sec=$('#main-chat'),doing=async(b,fn)=>{b.disabled=true;try{await fn()}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}};
+ sec.addEventListener('input',e=>{if(e.target.id==='mc-input')mcGrow()});
+ sec.addEventListener('keydown',e=>{if(e.target.id!=='mc-input'||e.key!=='Enter'||e.isComposing)return;const mod=e.ctrlKey||e.metaKey;if(!mod&&(e.shiftKey||matchMedia('(pointer: coarse)').matches))return;e.preventDefault();mcSend()});
+ sec.addEventListener('change',e=>{if(e.target.id==='mc-file'){mcAddFiles([...e.target.files]);e.target.value=''}});
+ sec.addEventListener('paste',e=>{const l=[...e.clipboardData?.files||[]];if(l.length){e.preventDefault();mcAddFiles(l)}});
+ sec.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()});
+ sec.addEventListener('drop',e=>{const l=[...e.dataTransfer?.files||[]];if(l.length){e.preventDefault();mcAddFiles(l)}});
+ sec.addEventListener('click',e=>{const b=e.target.closest('button,a'),x=b?.dataset;
+  if(!b){const m=e.target.closest('[data-line]');for(const o of sec.querySelectorAll('.picked'))if(o!==m)o.classList.remove('picked');if(m&&!String(getSelection()))m.classList.toggle('picked');return}
+  if(b.matches('a[href^="#chat="]')){if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();location.hash=b.getAttribute('href');return}
+  if('mcMenu' in x)drawerOpen();else if('mcAttach' in x)mcEl('#mc-file').click();else if('mcSend' in x)mcSend();
+  else if('mcStop' in x)doing(b,async()=>{await sharePost('main_chat_stop',{});await mcPoll()});
+  else if(x.mcSay){mcEl('#mc-input').value=x.mcSay;mcSend()}
+  else if(x.mcDrop){const f=mc.files.find(y=>y.key===x.mcDrop);mc.files=mc.files.filter(y=>y!==f);mcTray();if(f?.id)sharePost('chat_file_remove',{suggestion_id:'new:'+mc.draft,id:f.id}).catch(()=>{})}
+  else if(x.mcUndo)doing(b,async()=>{await sharePost('main_chat_undo',{id:+x.mcUndo});await refresh();await mcPoll()});
+  else if(x.mcRemove)doing(b,async()=>{await sharePost('main_chat_remove',{id:+x.mcRemove});mc.older=mc.older.filter(l=>l.id!==+x.mcRemove);await mcPoll();mcPaint()});
+  else if('mcClear' in x){b.closest('details').open=false;if(confirm(t('Delete the whole chat? What changed on your to-dos stays.')))doing(b,async()=>{await sharePost('main_chat_clear',{});mc.older=[];mc.more=null;await mcPoll()})}
+  else if('mcOlder' in x)doing(b,async()=>{const r=await sharePost('main_chat_view',{before:(mc.older[0]||mc.d.lines[0]).id});mc.older=[...r.lines,...mc.older];mc.more=r.older;Object.assign(mc.d.todos,r.todos);mc.grew=1;mcPaint()});
+  else if(x.mcEdit){openSend(x.id,x.mcEdit,2);lazyRun('compose',()=>{if($('#send-dialog').open)editSend()})}
+  else if(b.closest('.chat-result')&&b.tagName==='BUTTON')$('#suggestions').onclick(e)});
+ // Another view opened: it stops asking, and Back brings it here again
+ new MutationObserver(()=>{if(sec.hidden){clearTimeout(mc.timer);$('#side-mchat').setAttribute('aria-current','false');if(location.hash==='#chat')history.replaceState(null,'',location.pathname+location.search)}}).observe(sec,{attributes:true,attributeFilter:['hidden']});
+ addEventListener('hashchange',e=>{if(/#chat$/.test(e.oldURL)&&!location.hash&&mcOn()){if(mc.back==='settings')showSettings();else document.querySelector(`nav [data-tab="${mc.back}"]`)?.click()}});
+ const kb=()=>{if(document.activeElement?.id!=='mc-input')return;const v=visualViewport;document.body.classList.toggle('kb-open',innerHeight-v.height-v.offsetTop>1||innerHeight<screen.height*.6);const l=mcEl('#mc-log');l.scrollTop=l.scrollHeight};
+ window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(kb));
+ // The list came in anew: the cards with it
+ const seen=()=>{if(mcOn()&&mc.d){const k=state.version||shownAt;if(k!==mc.key){mc.key=k;mcPaint()}}};setInterval(seen,1000)}

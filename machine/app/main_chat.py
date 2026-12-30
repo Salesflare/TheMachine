@@ -15,7 +15,6 @@ from machine.bot import run
 from machine.cards import said_day
 from machine.config import LOG
 from machine.owner_error import OwnerError
-from machine.runs import run_record
 from machine.store import main_chat as lines
 from machine.text import clamp
 import timeutil
