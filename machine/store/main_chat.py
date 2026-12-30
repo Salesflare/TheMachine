@@ -43,10 +43,6 @@ def add(db, ident, who, text, *, via='app', suggestion_id=None, state=None, data
     return done.lastrowid if done.rowcount else None
 
 
-SET = {'text': 'UPDATE main_chat SET text=? WHERE id=?', 'suggestion_id': 'UPDATE main_chat SET suggestion_id=? WHERE id=?',
-       'state': 'UPDATE main_chat SET state=? WHERE id=?', 'data': 'UPDATE main_chat SET data=? WHERE id=?'}
-
-
 def line(db, number):
     row = db.execute("SELECT * FROM main_chat WHERE id=? AND state IS NOT 'gone'", (number,)).fetchone()
     return _line(row) if row else None
@@ -54,13 +50,15 @@ def line(db, number):
 
 def change(db, number, *, data=None, **columns):
     """Sets these columns; data goes over what is there."""
+    if not db.in_transaction:
+        db.execute('BEGIN IMMEDIATE')  # read and written as one: the page and a run may both change a line
+    row = db.execute('SELECT text,suggestion_id,state,data FROM main_chat WHERE id=?', (number,)).fetchone()
+    if not row:
+        return
+    new = {**dict(row), **columns}
     if data is not None:
-        row = db.execute('SELECT data FROM main_chat WHERE id=?', (number,)).fetchone()
-        if not row:
-            return
-        columns['data'] = json.dumps({**json.loads(row['data'] or '{}'), **data})
-    for name, value in columns.items():
-        db.execute(SET[name], (value, number))
+        new['data'] = json.dumps({**json.loads(row['data'] or '{}'), **data})
+    db.execute('UPDATE main_chat SET text=?,suggestion_id=?,state=?,data=? WHERE id=?', (new['text'], new['suggestion_id'], new['state'], new['data'], number))
 
 
 def waiting(db):
