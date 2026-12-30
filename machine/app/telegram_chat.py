@@ -208,8 +208,8 @@ def turn(app, key, text, given, files, reply):
         waits = run.asked(db, card['id']) if card else []
     keys, lines = run.verdict_lines(card, waits, thread=False)
     lines = [*lines, 'With is "work" or "more", reply with that key only: no calls and no answer. With "none", add a few words back as "answer".']
-    found = owner_tools.ask(app, 'telegram', text or NO_WORDS, app.bot_turn, before=[told(*t) for t in before], given=given,
-                            files=[words for asked, _, _ in before for words in json.loads(asked).get('read') or ()] + given, first=(keys, lines), hand=True)
+    told_files = [words for asked, _, _ in before for words in json.loads(asked).get('read') or ()] + given
+    found = owner_tools.ask(app, 'telegram', text or NO_WORDS, app.bot_turn, before=[told(*t) for t in before], given=given, files=told_files, first=(keys, lines), hand=True)
     if found.get('error'):
         return found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.')
     verdict = (found.get('first') or found).get('is')
@@ -217,8 +217,12 @@ def turn(app, key, text, given, files, reply):
         return carry_out(app, key, text, given, files, card if verdict == 'more' else None)
     if found.get('work_on'):
         return carry_out(app, key, text, given, files, {'id': found['work_on']}, go=True)
-    if not found.get('answer'):
-        return help_text()
+    if not found.get('answer'):  # the first reply said neither what it is nor an answer (small models): asked once more, without that question
+        found = owner_tools.ask(app, 'telegram', text or NO_WORDS, app.bot_turn, before=[told(*t) for t in before], given=given, files=told_files, hand=True)
+        if found.get('work_on'):
+            return carry_out(app, key, text, given, files, {'id': found['work_on']}, go=True)
+        if not found.get('answer'):
+            return help_text()
     finish(app, key, found['answer'])
 
 

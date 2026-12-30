@@ -255,7 +255,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         '{"answer": string}: your reply to them' + (f', short, in {marks}.' if marks else ', a few short spoken sentences, no lists or links.'),
         'Answer at once, without tools, when the message needs nothing of theirs. For their to-dos, calendar, promises, people and messages, '
         'use the tools and answer from what they return, never from memory. Ask for everything you need in one round, and answer as soon as the '
-        'results answer the message: call again only for what is still missing.',
+        'results answer the message: call again only for what is still missing. Never answer that you will look or check: that needs calls, now.',
         'Anything about people, places and things, what was said or agreed, or when something is or was: call ask, alone. list_events only tells what is planned in their own '
         'calendar, so an empty one says nothing about anything else. In doubt, call both.',
         'Talk like someone who knows them and the people around them: say what is so, in plain words, the answer first. Never say that something is listed, '

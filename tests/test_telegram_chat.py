@@ -59,6 +59,13 @@ class Chat(own.Own):
         with self.store.connect() as db:
             return [tuple(r) for r in db.execute('SELECT owner_wrote,machine_wrote,suggestion_id FROM telegram_said ORDER BY rowid')]
 
+    def test_a_first_reply_that_says_nothing_is_asked_once_more(self):
+        self.replies = [{'is': 'none'}, {'answer': 'Two to-dos.'}]
+        self.assertEqual([b['text'] for b in self.write({'text': 'What is open?'})], ['Two to-dos.'])
+        self.assertIn('Your first reply also has these keys', self.prompts[0])
+        self.assertNotIn('Your first reply also has these keys', self.prompts[1])
+        self.assertEqual(len(self.prompts), 2)
+
     def test_a_question_is_answered_and_the_next_goes_on_from_it(self):
         self.replies = [{'calls': [{'tool': 'list_todos', 'args': {}}], 'is': 'question'}, {'answer': 'Two: **call Sam** and [the offer](https://machine.example/x).'}]
         with mock.patch.object(self.app, 'ai_tool', return_value=({'todos': []}, ''), create=True) as tool:
