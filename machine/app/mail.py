@@ -224,12 +224,13 @@ class MailApp:
         return items
 
     def email_view(self, suggestion_id, event_id):
-        """The HTML of one source email, read live (read-only), with its embedded images."""
+        """The HTML of one source email, read live (read-only), with its embedded images and its files: a conversation's other
+        emails are listed without theirs (originals looks up only the one it was opened on)."""
         source = self.gmail_source(suggestion_id, event_id)
         if not source:
             raise OwnerError('Email not available')
         payload = self.gmail_message(source['account_id'], source['message_id'])[1].get('payload')
-        return {'html': message_html(payload), 'images': message_images(payload)}
+        return {'html': message_html(payload), 'images': message_images(payload), 'attachments': message_attachments(payload)}
 
     def gmail_source(self, suggestion_id, event_id):
         items = self.store.originals(suggestion_id) if suggestion_id else self.store.event_views([event_id])

@@ -39,7 +39,9 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
   meta=o=>html`<dl class="mg-meta" hidden>${[['From',o.from],['To',o.to],['Cc',o.cc]].filter(x=>x[1]).map(([k,v])=>{const p=mailPeople(v);return html`<div><dt>${t(k)}</dt><dd translate="no">${p.length?convMailList(o,p,mailFull,s.nodes):v}</dd></div>`})}<div><dt>${t('Date')}</dt><dd>${fmtDHM(o.occurred_at,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</dd></div></dl>`,
   url=(o,a)=>`api/attachment?id=&event=${encodeURIComponent(o.event_id)}&part=${encodeURIComponent(a.part)}`,
   files=o=>o.attachments?.length?html`<div class="mg-files">${o.attachments.map(a=>html`<div class="mg-file"><a href="${url(o,a)}" target="_blank" rel="noreferrer">${/^image\//.test(a.mime||'')?html`<img src="${url(o,a)}" alt="" loading="lazy">`:html`<span class="mg-doc">${CLIP}</span>`}<span class="mg-fname"><span translate="no">${a.name}</span><small>${fileSize(a.size)}</small></span></a><a class="mg-ico" href="${url(o,a)}" download="${a.name}" aria-label="${t('Download')}" title="${t('Download')}">${mgIco('d')}</a></div>`)}</div>`:'',
-  said=o=>html`${meta(o)}<div class="email-body" data-ev="${o.event_id}"></div>${self.rxRender?.(o)||''}${files(o)}`,
+  // the files of an email the thread wasn't opened on come with its HTML (App.email_view)
+  got=(o,v)=>{if(!o.attachments?.length&&v.attachments?.length){o.attachments=v.attachments;const x=make('div');setHTML(x,files(o));list.querySelector(`[data-ev="${o.event_id}"]`).parentElement.append(x.firstChild)}},
+  said=o=>(o.got=v=>got(o,v),html`${meta(o)}<div class="email-body" data-ev="${o.event_id}"></div>${self.rxRender?.(o)||''}${files(o)}`),
   near=o=>html`<details class="reply-near mg-msg" data-rx-wrap${o.event_id===s.event||o.unread?html` open`:''}><summary class="mg-top">${head(o)}</summary>${said(o)}</details>`;
  let all=0,fit,kept;
  // keep: 1 when it opens the folded ones or comes back from the compose, where they are (not scrolled to the newest)
