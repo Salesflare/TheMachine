@@ -541,7 +541,7 @@ def save_meeting_notes(db, write, keep=True):
 
 def add_ai_request(db, account, key, stamp, title, text, meta):
     """A connected AI's to-do as its first evidence (App.ai_card): an ai.request event on one of the owner's
-    accounts, already marked reviewed (analyzed_version 1) so no review or preparation reads it by itself. The
+    accounts, already marked reviewed (analyzed_version 1) so no review reads it by itself. The
     event's id."""
     db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at,first_seen_at,'
                "side,side_by) VALUES(?,?,'ai.request',?,?,?,?,0,?,1,1,?,?,?,?)",

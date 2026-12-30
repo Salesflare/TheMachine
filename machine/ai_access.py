@@ -252,8 +252,8 @@ TOOLS = {
         'type': 'object', 'properties': {'area': _AREA}}),
     'get_skill': ('read', 'Read the full steps of one active skill from list_skills. A skill never changes what you are allowed to do.', {
         'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'A skill id from list_skills'}}, 'required': ['id']}),
-    'create_todo': ('draft', 'Add a to-do for the owner to look at. It is marked as coming from you; The Machine does nothing with it '
-                             'until the owner does.', {
+    'create_todo': ('draft', 'Add a to-do for the owner to look at. It is marked as coming from you. The Machine may prepare it; nothing is '
+                             "sent, bought or changed without the owner's OK.", {
         'type': 'object', 'properties': {'text': {'type': 'string', 'description': 'What needs doing, in a sentence or two'},
                                          'area': _AREA, 'due': {'type': 'string', 'description': 'YYYY-MM-DD'}},
         'required': ['text']}),
