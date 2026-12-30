@@ -419,7 +419,10 @@ def said_at(fact):
     """When a rule or fact was last said: made, or said again (confirmed_at). One read in an older message of the owner's was
     said that day, not when it was read: it never counts as newer than what they said since."""
     written = re.match(r'history:(\d{4}-\d\d-\d\d):', str(fact['decision_id'] or '')) if 'decision_id' in fact.keys() else None
-    return max(written[1] if written else str(fact['created_at'] or ''), str(fact['confirmed_at'] or ''))
+    made = str(fact['created_at'] or '')
+    if written and written[1] < made[:10]:  # of two messages of one day the one read last is the newer, as before
+        made = written[1] + made[10:]
+    return max(made, str(fact['confirmed_at'] or ''))
 
 
 def page(evidence):
