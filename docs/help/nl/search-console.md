@@ -5,7 +5,7 @@ summary: Bekijk hoe je sites presteren in Google Search met Google Search Consol
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b710bafa4e20806c
+translated: b17fb9462b2dd389
 ---
 ## Wat de koppeling leest
 
@@ -23,18 +23,20 @@ Niets in Search Console. De koppeling leest alleen gegevens en wijzigt nooit je 
 
 Toestemming om Search Console-gegevens te bekijken in het Google-account dat je kiest. Dit is een aparte login. Wat dat account hier al doet, zoals mail en agenda gebruiken, blijft hetzelfde.
 
-De koppeling werkt op een Machine op je eigen computer zodra Gmail of Google Calendar daar is gekoppeld met je eigen Google-app. Machines die we hosten bieden deze koppeling nog niet aan.
+Op je eigen computer gebruikt de koppeling je eigen Google-app als Gmail of Google Agenda eraan is gekoppeld. Anders gebruik je **Inloggen met Google**, ook op Machines die we hosten.
 
 ## De koppeling maken
 
 1. Ga in het dashboard naar **Koppelingen**, **Statistieken**, Google Search Console. Op je eigen computer doet `assistant connect search_console` hetzelfde.
 2. Laat **Werk** staan (of kies **Privé**) en klik op **Koppelen**.
-3. Kies het Google-account waarmee je Search Console opent, klik op **Google openen** en geef daar toegang.
-4. Vink zoveel sites aan als je wilt en klik op **Volgen**. Sites met klikken in de afgelopen 28 dagen zijn al aangevinkt.
+3. Kies het Google-account waarmee je Search Console opent, klik op **Google openen** en geef daar toegang. Met **Inloggen met Google** kies je het account op de pagina van Google.
+4. Vink de sites aan die je wilt volgen, zoveel als je wilt, en klik op **Volgen**. Sites met klikken in de afgelopen 28 dagen zijn al aangevinkt. Is er maar één site, dan wordt die meteen gevolgd.
 
 Een **Domeineigenschap** omvat een heel domein met alle bijbehorende adressen. Een **URL-prefix** omvat alleen URL's die met dat exacte adres beginnen. Een adres binnen een domein in je lijst staat eronder en is niet aangevinkt: de cijfers van het domein tellen de bezoeken eraan al mee. Vink het ook aan om de cijfers ervan apart te bekijken. Elk heeft eigen cijfers, dus tel ze niet bij elkaar op.
 
-Doe dit in de app van The Machine, op je telefoon of computer. Zodra je toegang hebt gegeven, gaat de installatie vanzelf verder. Dat geldt ook voor een browser op de computer waarop je Machine draait.
+Met **Inloggen met Google** keer je vanzelf terug en wordt de lijst met sites geopend. Heb je die gesloten? In Search Console vind je onder **Koppelingen** de optie **Sites kiezen**. Er worden pas gegevens opgehaald nadat je een keuze hebt gemaakt.
+
+Met je eigen Google-app doe je dit in de app van The Machine, op je telefoon of computer. Zodra je toegang hebt gegeven, gaat alles vanzelf verder. Dat geldt ook voor een browser op de eigen computer van The Machine.
 
 Kies in een andere browser **Openen in de app van The Machine**. De installatie gaat daar verder en de pagina die je hebt verlaten wordt vanzelf geopend. Staat de app niet op dit apparaat? Kies dan **Download de app** of **In plaats daarvan een adres plakken**. Geef toegang, kopieer daarna het adres van de pagina die niet opengaat en plak het in het dashboard.
 

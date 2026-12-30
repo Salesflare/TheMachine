@@ -5,7 +5,7 @@ summary: Scopri come vanno i tuoi siti nella Ricerca Google con Google Search Co
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b710bafa4e20806c
+translated: b17fb9462b2dd389
 ---
 ## Cosa legge
 
@@ -23,18 +23,20 @@ Nulla in Search Console. Legge soltanto e non modifica mai i tuoi siti, le sitem
 
 L’autorizzazione a visualizzare i dati di Search Console nell’account Google che scegli. È un accesso separato: ciò che quell’account già gestisce qui, come la posta e il calendario, resta invariato.
 
-Funziona su una Machine sul tuo computer, una volta collegati Gmail o Google Calendar con la tua app Google. Per ora non è disponibile sulle Machine che ospitiamo.
+Sul tuo computer usa la tua app Google se Gmail o Google Calendar sono collegati. Altrimenti compare **Accedi con Google**, anche sulle Machine ospitate da noi.
 
 ## Collegala
 
 1. Nella dashboard: **Connessioni**, **Statistiche**, Google Search Console. Sul tuo computer, `assistant connect search_console` fa lo stesso.
 2. Lascia selezionato **Lavoro** (o scegli **Personale**) e premi **Collega**.
-3. Scegli l’account Google che usi per aprire Search Console, premi **Apri Google** e autorizza l’accesso.
-4. Seleziona i siti che vuoi seguire, tutti quelli che vuoi, e premi **Segui**. Sono già selezionati quelli con clic negli ultimi 28 giorni.
+3. Scegli l’account Google che usi per accedere a Search Console, premi **Apri Google** e autorizza l’accesso. Con **Accedi con Google**, scegli l’account nella pagina di Google.
+4. Seleziona i siti da seguire, quanti ne vuoi, e premi **Segui**. I siti con clic negli ultimi 28 giorni sono già selezionati. Se c’è un solo sito, viene seguito subito.
 
 Una **Proprietà di dominio** include un intero dominio e tutti i suoi indirizzi. Un **Prefisso URL** include solo gli indirizzi che iniziano esattamente con quello. Un indirizzo contenuto in un dominio del tuo elenco compare sotto di esso, non selezionato: i suoi accessi sono già conteggiati nei dati del dominio. Selezionalo anche per visualizzarlo separatamente. Ognuno ha i propri dati, quindi non sommarli.
 
-Fallo nell’app di The Machine, sul telefono o sul computer: si avvia da sola appena autorizzi l’accesso. Lo stesso vale per un browser sul computer della tua Machine.
+Con **Accedi con Google** torni alla dashboard automaticamente e si apre l’elenco dei siti. Hai chiuso la pagina? In Search Console, in **Connessioni**, trovi **Scegli i siti**. Non arrivano dati finché non hai scelto i siti.
+
+Se usi la tua app Google, completa questi passaggi nell’app di The Machine, sul telefono o sul computer: dopo aver autorizzato l’accesso, la procedura prosegue automaticamente. Lo stesso vale se usi un browser sul computer della Machine.
 
 In un altro browser, premi **Apri nell’app di The Machine**: la configurazione continua lì e la pagina che avevi lasciato si apre da sola. Non hai l’app su questo dispositivo? Premi **Scarica l’app** oppure **Incolla un indirizzo invece**: autorizza l’accesso, poi copia l’indirizzo della pagina che non si apre e incollalo nella dashboard.
 

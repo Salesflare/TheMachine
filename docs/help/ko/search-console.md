@@ -5,7 +5,7 @@ summary: Google Search Console에서 Google 검색 실적을 확인해요. 데�
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b710bafa4e20806c
+translated: b17fb9462b2dd389
 ---
 ## 읽어 오는 데이터
 
@@ -23,18 +23,20 @@ Search Console에서는 아무 작업도 할 수 없어요. 데이터를 읽기�
 
 선택한 Google 계정의 Search Console 데이터를 볼 수 있는 권한을 요청해요. 별도로 로그인하므로 해당 계정에서 이미 사용 중인 메일이나 캘린더 등의 연결은 그대로 유지돼요.
 
-내 컴퓨터에서 실행하는 Machine에서는 Gmail이나 Google Calendar를 내 Google 앱으로 연결하면 사용할 수 있어요. 저희가 호스팅하는 Machine에서는 아직 사용할 수 없어요.
+내 컴퓨터에서는 Gmail이나 Google Calendar에 연결된 내 Google 앱을 사용해요. 그렇지 않으면 호스팅하는 Machine에서도 **Google로 로그인**을 사용해요.
 
 ## 연결하기
 
 1. 대시보드에서 **연결**, **분석**, Google Search Console을 차례로 선택해요. 내 컴퓨터에서는 `assistant connect search_console`로도 같은 작업을 할 수 있어요.
 2. **업무**를 그대로 사용하거나 **개인**을 선택한 다음 **연결**을 눌러요.
-3. Search Console에 로그인할 때 사용하는 Google 계정을 선택하고 **Google 열기**를 누른 다음, Google에서 액세스를 허용해요.
-4. 팔로우할 사이트를 원하는 만큼 선택하고 **팔로우**를 눌러요. 최근 28일 동안 클릭수가 있었던 사이트는 이미 선택되어 있어요.
+3. Search Console을 열 때 사용하는 Google 계정을 선택하고 **Google 열기**를 눌러 액세스를 허용해요. **Google로 로그인**을 사용하면 Google 페이지에서 계정을 선택해요.
+4. 원하는 만큼 사이트를 선택해 **팔로우**를 눌러요. 최근 28일 동안 클릭이 있었던 사이트는 이미 선택되어 있어요. 사이트가 하나뿐이면 자동으로 팔로우해요.
 
 **도메인 속성**은 모든 주소를 포함하는 도메인 전체예요. **URL 접두사**는 입력한 주소로 시작하는 주소만 포함해요. 목록에 있는 도메인에 속한 주소는 그 아래에 표시되고 선택되어 있지 않아요. 도메인 수치에 해당 주소의 방문이 이미 포함되어 있기 때문이에요. 해당 주소도 따로 보려면 선택하세요. 각 항목의 수치는 별도로 집계되므로 합산하지 마세요.
 
-The Machine 앱에서 휴대폰이나 컴퓨터로 진행해요. 액세스를 허용하면 설정이 자동으로 이어져요. 내 Machine이 실행되는 컴퓨터의 브라우저에서도 자동으로 이어져요.
+**Google로 로그인**을 사용하면 자동으로 돌아와 사이트 목록이 열려요. 닫았나요? **연결**에서 Search Console을 열고 **사이트 선택**을 누르면 돼요. 사이트를 선택할 때까지 데이터가 들어오지 않아요.
+
+내 Google 앱을 사용하는 경우, 휴대폰이나 컴퓨터에서 The Machine 앱으로 진행해요. 액세스를 허용하면 설정이 자동으로 이어져요. Machine 자체 컴퓨터에서 브라우저를 사용하는 경우에도 마찬가지예요.
 
 다른 브라우저에서 **The Machine 앱에서 열기**를 눌러요. 설정이 그곳에서 이어지고, 남겨 둔 페이지도 자동으로 열려요. 이 기기에 앱이 없다면 **앱 다운로드**를 누르거나 **대신 주소 붙여 넣기**를 누르세요. 액세스를 허용한 다음, 열리지 않는 페이지의 주소를 복사해 대시보드에 붙여 넣어요.
 
