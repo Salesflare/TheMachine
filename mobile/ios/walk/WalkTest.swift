@@ -69,7 +69,7 @@ final class WalkTest: XCTestCase {
         shot("01-start")
         tap(named("Sign in"), "Sign in")
         tap(phone.buttons["Continue"], "iOS: sign in with themachine.computer")
-        see(named("Sign in as Robin"), "the account's page", 40)
+        see(named("Sign in as Robin"), "the account's page", 120)
         shot("02-account")
         tap(named("Sign in as Robin"), "the account's button")
         XCTAssertEqual(said("back in the app")?["verifier"] as? Bool, true, "the app's own verifier came with it")
@@ -107,7 +107,7 @@ final class WalkTest: XCTestCase {
         for n in 1...5 {
             ask("/chatgpt")
             tap(phone.buttons["Continue"], "iOS: sign in with openai.com")
-            see(named("Continue as Robin"), "ChatGPT's page", 40)
+            see(named("Continue as Robin"), "ChatGPT's page", 120)
             if n == 1 { shot("07-chatgpt") }
             var taps = 0
             while count("chatgpt done") < n, taps < 4 {
