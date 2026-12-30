@@ -11,31 +11,13 @@ import concurrent.futures
 import json
 import os
 import re
+import runpy
 import sys
-import time
-import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'evals')]
-
-
-def ask(model, effort, prompt):
-    """(text, input tokens, output tokens) of one turn."""
-    body = {'model': model, 'input': prompt, 'reasoning': {'effort': effort}, 'max_output_tokens': 4000}
-    for attempt in range(5):
-        try:
-            request = urllib.request.Request(os.environ['OPENAI_BASE_URL'] + '/responses', json.dumps(body).encode(),
-                                             {'Authorization': os.environ['OPENAI_API_KEY'], 'Content-Type': 'application/json'})
-            with urllib.request.urlopen(request, timeout=120) as r:
-                reply = json.load(r)
-            used = reply.get('usage') or {}
-            return ''.join(c.get('text', '') for o in reply.get('output', []) for c in o.get('content') or []), used.get('input_tokens', 0), used.get('output_tokens', 0)
-        except (OSError, ValueError):  # a busy model is asked again
-            if attempt == 4:
-                raise
-            time.sleep(2 ** attempt)
 
 
 def prompt(case):
@@ -76,11 +58,12 @@ def main():
     a = p.parse_args()
     import fence
     fence.close()
+    ask = runpy.run_path(str(ROOT / 'evals/done-checks/run.py'))['ask']  # one turn: (text, input tokens, output tokens)
     cases = json.loads((HERE / 'result_cases.json').read_text(encoding='utf-8'))
 
     def one(job):
         case, n = job
-        text, read, wrote = ask(a.model, a.effort, prompt(case))
+        text, read, wrote = ask(os.environ['OPENAI_BASE_URL'], os.environ['OPENAI_API_KEY'], a.model, a.effort, prompt(case))
         said, args = answer(case, text)
         return {'key': case['key'], 'run': n, 'met': case['met'], 'said': said, 'in': read, 'out': wrote, 'save': args or text}
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
