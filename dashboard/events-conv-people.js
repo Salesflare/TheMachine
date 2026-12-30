@@ -22,7 +22,7 @@ function convRemember(d,tab){
 function convRestore(d,id,pause){
  d.convId=id;
  const v=conversationBack;if(!v||v.id!==id)return;
- conversationBack=null;if(history.state?.conv)history.replaceState({...history.state,conv:null},'');
+ conversationBack=null;
  pause?.();
  if(v.mail)d.convMailState?.(v.mail);
  d.scrollTop=v.top;if(v.chat!=null&&d.ctx)d.ctx.scrollTop=v.chat;return true;
@@ -34,8 +34,9 @@ function convMailState(d,list,message,toggle){
   if(e.tagName==='DETAILS')e.open=!!was[i]?.[0];if(was[i]?.[1])b?.click()
  });return ()=>delete d.convMailState;
 }
-// A phone window pushes its own layer as it opens. The return position is on the popstate that opened it.
-addEventListener('popstate',e=>{const v=conversationBack=e.state?.conv;if(!v||v.dock||e.state.ibJump)return;
+// A phone window pushes its own layer as it opens. The return position is on the popstate that opened it, and is used
+// once: left on that step, a later Back over it (out of a to-do's chat) brought the Inbox and its message back.
+addEventListener('popstate',e=>{const v=conversationBack=e.state?.conv;if(v)history.replaceState({...history.state,conv:null},'');if(!v||v.dock||e.state.ibJump)return;
  if($('#'+v.tab).hidden)showTab(v.tab);
  if(v.todo)lazyRun('msgtodo',()=>todoOpen(v.todo));
  else if(v.id)openEvent(String(v.id));

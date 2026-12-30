@@ -100,9 +100,9 @@ async function chatPoll(){clearTimeout(chatTimer);const id=chatId;if(!id)return;
 let chatPushed=false;
 let chatGone=null;
 // Where the to-do stood on screen as its chat opened: Back puts it there again, and does once more after the browser
-// put back a scroll place of its own, unless a link to another to-do came in. One opened from a link, or that was out of sight, goes to the middle
+// put back a scroll place of its own, unless a link to another to-do came in. Where Back steps over a closed window's step (backPop), after that step too. One opened from a link, or that was out of sight, goes to the middle
 let chatSpot=null;
-function chatSpotBack(c){const at=chatSpot,put=()=>{if(chatId||!c.isConnected||c.id!=='task-'+linkedCardId)return;const top=c.getBoundingClientRect().top;if(at?.id===linkedCardId&&at.top>-c.offsetHeight&&at.top<innerHeight)scrollBy(0,top-at.top);else c.scrollIntoView({block:'center'})};put();requestAnimationFrame(put)}
+function chatSpotBack(c){const at=chatSpot,put=()=>{if(chatId||!c.isConnected||c.id!=='task-'+linkedCardId)return;const top=c.getBoundingClientRect().top;if(at?.id===linkedCardId&&at.top>-c.offsetHeight&&at.top<innerHeight)scrollBy(0,top-at.top);else c.scrollIntoView({block:'center'})},again=()=>{put();requestAnimationFrame(put)};again();if(backSkip)addEventListener('popstate',again,{once:true})}
 // The owner opened this to-do and stays on it: one that waits for a reply gets its draft written now (the Machine decides,
 // machine/app/draft_on_open.py). Not for a page that comes back by itself (a reload, the browser's Back), and once it says
 // it doesn't do this, never asked again.
