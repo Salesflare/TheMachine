@@ -98,10 +98,10 @@ class Case:
 
     def busy(self):
         """On a busy computer a silence says little: the app may not have read anything since its start, or still have a message to answer."""
-        return self.polled() == self.polls or bool(self.rows("SELECT 1 FROM telegram_said WHERE machine_wrote IS NULL OR state='owed'"))
+        return self.polled() == self.polls or bool(self.rows("SELECT 1 FROM telegram_said WHERE machine_wrote IS NULL OR state IN ('owed','cut')"))
 
     def going(self):
-        return bool(self.rows("SELECT 1 FROM telegram_said WHERE state='sending'"))
+        return bool(self.rows("SELECT 1 FROM telegram_said WHERE state IN ('sending','unsure')"))
 
     def settled(self):
         """Until nothing happens any more: 9 when it was killed first."""
@@ -128,7 +128,7 @@ class Case:
     def unsure(self):
         """Whether something ended as "may have gone": the app was cut off while the one request was on its way, and nothing can tell
         whether Telegram or the mail service has it. It is never sent again, and only then may it be missing."""
-        return bool(self.rows("SELECT 1 FROM telegram_said WHERE state='sending' UNION ALL SELECT 1 FROM deliveries WHERE status='uncertain' "
+        return bool(self.rows("SELECT 1 FROM telegram_said WHERE state IN ('sending','cut','unsure') UNION ALL SELECT 1 FROM deliveries WHERE status='uncertain' "
                               "UNION ALL SELECT 1 FROM feedback_prompts WHERE status='uncertain' UNION ALL SELECT 1 FROM action_jobs WHERE status IN ('sending','uncertain')"))
 
     # what came of it
@@ -398,13 +398,37 @@ class Troubled(unittest.TestCase):
         wrong = question(case)
         (case.root / 'offline-at').write_text('before sendMessage')
         case.start()
-        time.sleep(1.5)
+        until = time.time() + MOST
+        while not case.rows("SELECT 1 FROM telegram_said WHERE state='owed'") or not (case.root / 'offline').exists():  # it tried, and knows that it didn't go
+            self.assertLess(time.time(), until)
+            time.sleep(.02)
         case.kill()
+        waits = bool(case.rows("SELECT 1 FROM telegram_said WHERE state='owed'"))  # else it was trying again just then
         (case.root / 'offline-at').unlink()
         (case.root / 'offline').unlink(missing_ok=True)
         case.start()
         self.goes(case)
-        self.assertEqual(wrong(), [])
+        self.assertEqual(wrong() if waits else times('may not have reached you', case.said()), [])
+
+    def test_an_answer_cut_off_on_its_way_is_not_sent_again_but_said(self):
+        for how in ('lost', 'slow'):  # Telegram's word on it never came, or the app ended while it waited for that
+            with self.subTest(how):
+                case = self.case()
+                case.gives(case.message(text='What about ALPHA?'), faults=[['sendMessage', 1, how, 3]])
+                case.start()
+                until = time.time() + MOST
+                while how == 'slow' and not case.rows("SELECT 1 FROM telegram_said WHERE state='sending'"):
+                    self.assertLess(time.time(), until)
+                    time.sleep(.02)
+                if how == 'slow':
+                    case.kill()
+                    case.start()
+                while not any('may not have reached you' in s for s in case.said()):
+                    self.assertLess(time.time(), until)
+                    time.sleep(.05)
+                self.goes(case)
+                self.assertEqual(times('My answer to “What about ALPHA?” may not have reached you', case.said()), [])
+                self.assertLessEqual(sum('Answer to ALPHA' in s for s in case.said()), 1)
 
     def test_a_button_pressed_twice_counts_once(self):
         for does in ('accept', 'complete', 'snooze_2h', 'dismiss_none'):

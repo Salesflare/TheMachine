@@ -27,6 +27,7 @@ TYPING = 4        # Telegram shows "typing" for five
 BEFORE_CHARS = 600  # of each earlier answer, as a new message goes on from it
 TRIES = (2, 10, 30)  # seconds before an answer Telegram never got is sent again
 LOCK = threading.Lock()
+QUOTED = 60       # characters of their question, in a word about its answer
 NO_WORDS = '(They sent this without a word of their own.)'
 
 
@@ -62,6 +63,7 @@ def put(app, item):
 def resume(app, hear=None):
     """What a restart cut off is taken up again. hear: starts on a voice message that isn't in words yet."""
     with app.store.connect() as db:
+        telegram_said.sends_cut_off(db)  # tell_owed says so
         rows = telegram_said.cut_off(db)
     for key, asked in rows:
         asked = json.loads(asked)
@@ -272,25 +274,40 @@ def finish(app, key, words, suggestion_id=None):
 
 
 def tell(app, key):
-    """The answer to one message, once. One that couldn't go stays owed (tell_owed)."""
+    """The answer to one message, once. One that couldn't go stays owed (tell_owed). Of one that Telegram may have, the owner hears that instead."""
     with app.store.connect() as db:
         owed = telegram_said.to_tell(db, key)
     if not owed:
         return
-    words, sid, asked = owed
+    words, sid, asked, state = owed
+    if cut := state == 'cut':
+        words = may_be_lost(asked, sid)
 
     def mark(state):
         with app.store.connect() as db:
-            telegram_said.mark(db, key, state)
+            telegram_said.mark(db, key, {'sending': 'unsure', 'owed': 'cut'}.get(state, state) if cut else state)
     link = dashboard_link(app.config, '#card=' + sid) if sid else ''
-    if not say(app, words, [[{'text': i18n.t('Open the to-do'), 'url': link}]] if link else None, mark):
+    went = say(app, words, [[{'text': i18n.t('Open the to-do'), 'url': link}]] if link else None, mark)
+    if went is None and not cut:
+        mark('cut')
+    if not went or cut:
         return
     with app.store.connect() as db:
         telegram_said.mark(db, key, None) if asked else telegram_said.drop(db, key)
 
 
+def may_be_lost(asked, sid):
+    """In place of an answer that was cut off on its way."""
+    words = ' '.join(json.loads(asked)['text'].split()) if asked else ''
+    words = words if len(words) <= QUOTED else words[:QUOTED].rstrip() + '…'
+    if words and sid:
+        return i18n.t('I took on “{}”, but my answer may not have reached you.', bot.escaped(words))
+    return i18n.t('My answer to “{}” may not have reached you. If you don’t see it, ask me again.', bot.escaped(words)) if words else i18n.t(
+        'My last answer may not have reached you. If you don’t see it, ask me again.')
+
+
 def say(app, words, rows=None, mark=lambda state: None):
-    """To the owner's chat, over several messages when it is long. What Telegram may have got is never sent again. False: it didn't go."""
+    """To the owner's chat, over several messages when it is long. What Telegram may have got is never sent again: None. False: it didn't go."""
     for wait in (*TRIES, None):
         mark('sending')
         try:
@@ -299,7 +316,7 @@ def say(app, words, rows=None, mark=lambda state: None):
         except (bot.Refused, OSError) as error:
             LOG.info('telegram answer not sent error=%s code=%s', type(error).__name__, getattr(error, 'code', '-'))
             if not bot.not_sent(error):
-                return True
+                return None
             mark('owed')
             if wait is None or app.stop.wait(max(wait, getattr(error, 'wait', 0) or 0)):
                 return False
