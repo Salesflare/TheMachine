@@ -238,11 +238,31 @@ def fill_levels(models, config, session):
 def read_catalog(config, run=openclaw_cli.try_run):
     """The Gateway's model list, parsed; None when it can't be read, or not now (another `openclaw` command runs: the
     last reading stays and the next round reads it). When the main model is missing or comes without its thinking
-    levels, the latest session says them (fill_levels). With OpenClaw off, or every model in its settings running in our own engine, the providers are asked themselves."""
-    if openclaw_off.on(config) or run in (openclaw_cli.run, openclaw_cli.try_run) and ours_first.chats(config):
-        from machine.engine import account  # only here: an app with OpenClaw loads none of it
-        from machine.engine.route import route  # what the picker offers is what a run can use
-        return [m for m in parse_catalog(account.listing(config), config) if route(config, *m['ref'].split('/', 1), background=False)]
+    levels, the latest session says them (fill_levels). With OpenClaw off, or chats running in our own engine, the providers are asked themselves,
+    and OpenClaw only about the models in its settings that ours can't run (gateway_models)."""
+    theirs = [] if openclaw_off.on(config) else ours_first.theirs(config) if run in (openclaw_cli.run, openclaw_cli.try_run) else None
+    if theirs is None:
+        return gateway_models(config, run)
+    from machine.engine import account  # only here: an app with OpenClaw loads none of it
+    from machine.engine.route import route  # what the picker offers is what a run can use
+    ours = [m for m in parse_catalog(account.listing(config), config) if route(config, *m['ref'].split('/', 1), background=False)]
+    if not theirs:
+        return ours
+    from machine.credentials import openclaw_side
+    stamp = openclaw_side.stamp(config)
+    if _theirs.get('stamp') != stamp or time.monotonic() - _theirs['at'] >= THEIRS_KEPT:
+        if (found := gateway_models(config, run)) is None:
+            return None
+        _theirs.update(stamp=stamp, at=time.monotonic(), found=found)
+    return ours + [m for m in _theirs['found'] if m['ref'] in theirs]
+
+
+THEIRS_KEPT = 6 * 3600  # seconds, unless its settings or sign-ins change
+_theirs = {}  # {'stamp', 'at', 'found'} of the last answer about the models only OpenClaw runs
+
+
+def gateway_models(config, run):
+    """The Gateway's own list, as read_catalog gives it."""
     try:
         reply = gateway_call(config, 'models.list', {'view': 'configured'}, run)
         if not reply or not isinstance(reply.get('models'), list):

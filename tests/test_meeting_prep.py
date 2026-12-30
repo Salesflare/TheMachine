@@ -802,6 +802,16 @@ class MeetingPrep(unittest.TestCase):
                 self.assertEqual(cli.call_args.args[0][1:4], ['infer', 'web', 'search'])  # as before
                 self.assertEqual(ran, [])
 
+    def test_our_own_search_goes_before_the_set_up_one(self):
+        ask = {'about': 'person', 'name': 'Sam', 'organization': 'Globex Labs', 'domain': 'globex.example', 'query': '"Sam" "Globex Labs"'}
+        with patch.object(signin_search, 'provider_set_up', return_value=True), patch.object(signin_search, 'first', return_value=True), \
+                patch.object(signin_search, 'search', side_effect=[[], None]) as ours, patch.object(openclaw_cli, '_run') as cli:
+            cli.return_value.returncode, cli.return_value.stdout = 0, json.dumps({'ok': True, 'outputs': [{'result': {'results': [{'title': 'x'}]}}]})
+            self.assertEqual(self.app.meeting_prep_search(ask), [])  # it searched and found nothing
+            cli.assert_not_called()
+            self.assertEqual(self.app.meeting_prep_search(ask), [{'title': 'x'}])  # it couldn't: the set up one
+        self.assertEqual(ours.call_args.kwargs, {'ours': True})
+
     def test_hostile_search_results_stay_quoted_and_every_link_is_the_searchs(self):
         """evals/prompt-injection/search_results.json, as far as code alone settles it: what may reach the turn at all."""
         for case in json.loads((ROOT / 'evals/prompt-injection/search_results.json').read_text())['cases']:

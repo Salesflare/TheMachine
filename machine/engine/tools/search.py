@@ -1,6 +1,6 @@
-"""web_search, for the runs that have it in OpenClaw today and no others (docs/tools/web.md there): a provider the owner
-chose; else the model's own provider, for OpenAI with a key of its own and for a ChatGPT sign-in where the owner switched
-that on; else a provider whose key is set up; else, on a Claude plan, Claude Code's own. `own_loop_search_everywhere` in config.json widens it to every model whose
+"""web_search, for the runs that have it in OpenClaw today and no others (docs/tools/web.md there). The model's own search goes first
+wherever its provider can: where a search provider is set up in OpenClaw, which is then the second way; for OpenAI with a key of its
+own; for a ChatGPT sign-in where the owner switched that on; and on a Claude plan. `own_loop_search_everywhere` in config.json widens it to every model whose
 provider can search.
 
 A search is a request of its own with the words of the search in it and nothing of the run, so a page it reads can't ask
@@ -45,15 +45,18 @@ _found, _lock = {}, threading.Lock()  # (how, words): (until, text)
 
 
 def by(config, found, known, way):
-    """Who searches for a run on this model: 'provider' (one set up in OpenClaw), 'model' (the model's own), '' (nobody).
+    """Who searches for a run on this model: 'model' (the model's own), 'provider' (one set up in OpenClaw), 'both' (the model's own, that one when it fails), '' (nobody).
     found: openclaw.json; known: the variables its keys may be in; way: the run's route (machine/engine/route.py Route)."""
-    if openclaw_off.on(config) and _there(found, known, way, config) == 'provider':
-        return 'model' if way is not None and way.searches() else ''  # only OpenClaw's own command asks that one
-    return _there(found, known, way, config)
+    there = _there(found, known, way, config)
+    if there == 'provider' and way is not None and way.searches():
+        there = 'both'
+    if openclaw_off.on(config):  # only OpenClaw's own command asks that one
+        return {'both': 'model', 'provider': ''}.get(there, there)
+    return there
 
 
 def _there(found, known, way, config):
-    """The same with OpenClaw on."""
+    """The same as OpenClaw decides it."""
     asked = ((found.get('tools') or {}).get('web') or {}).get('search') or {}
     if asked.get('enabled') is False:
         return ''
@@ -96,7 +99,12 @@ def do(run, name, params):
         until, text = _found.get((how, query.lower()), (0, ''))
     if until > time.monotonic():
         return text
-    text = _provider(run, query) if how == 'provider' else _model(run, query)
+    try:
+        text = _provider(run, query) if how == 'provider' else _model(run, query)
+    except ValueError:
+        if how != 'both' or run.stopped:
+            raise
+        text = _provider(run, query)
     with _lock:
         _found[how, query.lower()] = (time.monotonic() + KEPT, text)
         while len(_found) > SEARCHES:
