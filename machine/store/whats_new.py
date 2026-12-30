@@ -112,7 +112,7 @@ ENTRIES = [
     {'id': 'slack-threads', 'date': '2026-12-28', 'weight': 2, 'service': 'slack', 'title': 'Slack threads look like threads',
      'text': 'Replies stand under the message they answer, and the box shows where you write. Delete a recent message in Slack and it goes here too.', 'art': 'chats'},
     {'id': 'school-days', 'date': '2026-12-28', 'weight': 2, 'flag': 'school_days', 'service': 'messages', 'title': 'School closed? You’ll know in time',
-     'text': 'When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.', 'art': 'meeting'},
+     'text': 'When mail from school or a club mentions a day off or a trip, it’s in your Calendar. On a work day, you get a to-do too.', 'art': 'meeting'},
     {'id': 'trip-line', 'date': '2026-12-28', 'weight': 2, 'flag': 'trip_line', 'service': 'messages', 'title': 'Your next trip, above your to-dos',
      'text': 'From a week before you leave, one line shows your trip: nights without a stay, tomorrow’s flight and seat, or a time that changed. Tap it for the whole trip.',
      'action': {'label': 'Try it', 'run': 'go-calendar'}, 'art': 'meeting', 'shot': 'A line above the to-dos: Lisbon trip, Sunday to Wednesday'},

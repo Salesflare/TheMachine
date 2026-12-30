@@ -828,7 +828,8 @@ def make_handler(app):
                                                                  args.get('from', [''])[0], args.get('to', [''])[0], owner,
                                                                  {c['id'] for c in writable},
                                                                  {a['id']: n for a in app.config['accounts'] if (n := calendar_account_owner(a))}),
-                                  'notes': app.calendar_notes(args.get('from', [''])[0], args.get('to', [''])[0]),  # trips as bands
+                                  'notes': [*app.calendar_notes(args.get('from', [''])[0], args.get('to', [''])[0]),  # trips as bands, and school days
+                                            *app.school_calendar(args.get('from', [''])[0], args.get('to', [''])[0])],
                                   'calendars': writable, 'starts': app.calendar_starts(),  # where its meetings begin: the line at the edge
                                   'ends': app.calendar_ends(),  # and up to where it is read: no "Nothing planned" past it
                                   **({'checking': True} if calendar_writes.checking() else {})})  # ask again for the Edit buttons

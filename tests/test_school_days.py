@@ -1,5 +1,5 @@
 """Days from mail of a school, daycare, club or camp (machine/app/school_days.py, machine/knowledge/school_days.py, flag school_days): which mails
-are asked about and read and by which model, what plain code lets through, what stands after a repeat, a change and a call-off, the line, the
+are asked about and read and by which model, what plain code lets through, what stands after a repeat, a change and a call-off, the Calendar, the
 to-dos, and that it is Personal everywhere. Made-up mails, none from evals/school-days; no model runs."""
 import datetime as dt
 import json
@@ -113,7 +113,7 @@ class SchoolDays(unittest.TestCase):
             rows = [dict(r) for r in db.execute('SELECT * FROM events')]
         self.first(rows, {'aside': [], 'school': [rows[0]['id']]})
         self.assertNotIn('"school"', self.prompts[-1])
-        self.assertEqual((self.app.school_line_view(), self.app.school_todo_step(), self.app.school_read_step()), ([], [], False))
+        self.assertEqual((self.week('2027-01-11', '2027-01-18'), self.app.school_soon(NOW + dt.timedelta(days=3)), self.app.school_todo_step(), self.app.school_read_step()), ([], [], [], False))
         self.assertIn('school_days', workers.LIVE_ENGINE)
 
     def test_five_mails_a_day_in_one_call(self):
@@ -212,15 +212,28 @@ class SchoolDays(unittest.TestCase):
             self.assertEqual(app_days.family(db, self.app.config['accounts']), ['Mila is in class 3B'])
 
     # what shows
-    def test_the_line_a_week_ahead_always_personal_and_closed_with_x(self):
+    def week(self, start, end):
+        return self.app.school_calendar(start + 'T00:00:00+00:00', end + 'T00:00:00+00:00')
+
+    def test_the_days_are_in_the_calendar_and_nowhere_above_the_to_dos(self):
         event = self.mail('No school', 'No school on January 15.', account='work')
+        trip = self.mail('Farm', 'class 3B goes on January 14.')
         self.read(event, CLOSED, {**CLOSED, 'start': '2027-02-15', 'end': '2027-02-19', 'weekday': 'Mon'})
-        line, = self.app.school_line_view()
-        self.assertEqual((line['says'], line['when'], line['area'], line['event_id'], line['title']), ('School closed', 'Fri, Jan 15', 'personal', event, 'No school'))
-        left = self.app.trip_line_hide_action('trip_line_hide', {'id': line['id']}, owner_dashboard=True)
-        self.assertEqual(left['school'], [])
+        self.read(trip, TRIP)
+        farm, closed = self.week('2027-01-11', '2027-01-18')
+        self.assertEqual({k: closed[k] for k in ('kind', 'name', 'who', 'starts', 'ends', 'event_id', 'title')},
+                         {'kind': 'school', 'name': 'School closed', 'who': None, 'starts': '2027-01-15', 'ends': '2027-01-15', 'event_id': event, 'title': 'No school'})
+        self.assertEqual((farm['name'], farm['who'], farm['time'], farm['event_id'], 'time' in closed), ('Trip to the farm', 'class 3B', '08:45', trip, False))
+        self.assertEqual([x['starts'] for x in self.week('2027-02-17', '2027-02-18')], ['2027-02-15'])  # a holiday the window is inside of
+        self.assertEqual(self.week('2027-01-25', '2027-02-01'), [])
+        self.assertEqual(self.app.school_calendar('', ''), [])
         timeutil.pin(NOW + dt.timedelta(days=30))
-        self.assertEqual([x['when'] for x in self.app.school_line_view()], ['Feb 15–19'])
+        self.assertEqual(len(self.week('2027-01-11', '2027-01-18')), 2)  # an earlier week keeps its days
+        self.assertFalse(hasattr(self.app, 'school_line_view'))
+
+    def test_a_holiday_of_weeks_is_not_in_every_morning(self):
+        self.read(self.mail('Holiday', 'No school from January 18 to February 5.'), {**CLOSED, 'start': '2027-01-18', 'end': '2027-02-05', 'weekday': 'Mon'})
+        self.assertEqual([len(self.app.school_soon(NOW + dt.timedelta(days=n))) for n in (5, 6, 14, 15)], [0, 1, 1, 0])
 
     def test_the_brief_has_tomorrows_and_never_for_a_work_connection(self):
         self.read(self.mail('No school', 'No school on January 15.'), CLOSED)
@@ -237,22 +250,16 @@ class SchoolDays(unittest.TestCase):
         self.assertEqual(app_days.label({**day, 'place': 'daycare', 'time': None}), 'Daycare closed')
 
     # the to-do
-    def test_a_closing_on_a_work_day_is_one_personal_to_do_with_its_step(self):
+    def test_a_closing_on_a_work_day_is_one_personal_to_do_and_writes_to_no_calendar(self):
         self.read(self.mail('No school', 'No school on January 15.', account='work'), CLOSED)
-        calendar = {'id': 'cal', 'own': True}
         self.app.config['accounts'] = [HOME, WORK, {'id': 'cal', 'service': 'google_calendar', 'boundary': 'personal'}]
-        with patch.object(app_days, 'writable_calendars', return_value=[calendar]), patch.object(app_days.next_actions, 'validate', side_effect=lambda change, *_: change):
-            made = self.app.school_todos()
-            self.assertEqual(self.app.school_todos(), [])  # once
+        made = self.app.school_todos()
+        self.assertEqual(self.app.school_todos(), [])  # once
         todo, = self.todos()
         self.assertEqual([todo['id']], made)
         self.assertEqual((todo['title'], todo['area'], todo['due']), ('School closed Fri, Jan 15', 'personal', '2027-01-15'))
         self.assertIn('That is a work day for you.', todo['body'])
-        self.assertEqual({k: json.loads(todo['next_action'])[k] for k in ('calendar', 'title', 'start', 'end')}, {'calendar': 'cal', 'title': 'School closed', 'start': '2027-01-15', 'end': '2027-01-15'})
-
-    def test_never_on_a_work_calendar(self):
-        with patch.object(app_days, 'writable_calendars', return_value=[{'id': 'work', 'own': True}]):
-            self.assertIsNone(app_days.step_of(self.app, CLOSED))
+        self.assertIsNone(todo['next_action'])
 
     def test_no_to_do_on_a_day_off_a_weekend_or_without_work(self):
         with self.store.connect() as db:

@@ -10432,7 +10432,6 @@
  "When an energy, internet or phone contract of mine ends soon, gets a new price or hasn’t been looked at for a year, make a to-do to compare it: find out how it works where I live, use official sites, my own usage and what I pay now, and show me at most three offers. Never sign up, switch or cancel.": "エネルギー、インターネット、またはスマートフォンの契約がまもなく終了する場合、料金が改定される場合、または1年間見直していない場合は、比較するToDoを作成してください。住んでいる地域での手続き方法を調べ、公式サイト、自分の利用状況、現在の料金を使って、最大3件のプランを提示してください。申し込み、乗り換え、解約は絶対にしないでください。",
  "When are we all free?": "みんなの都合が合うのはいつですか？",
  "When is it due?": "期限はいつですか？",
- "When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.": "学校やクラブからのメールに休校日や旅行について書かれていたら、1週間前にToDoの上にお知らせを表示します。仕事の日にはToDoを作成します。",
  "When nothing kept answers a question, Search looks in your mailboxes too, so older emails count.": "保存された情報で質問に答えられない場合は、検索でメールボックスも調べるため、古いメールも対象になります。",
  "When someone is tagged in a WhatsApp or Signal group, the message now shows their name instead of a number.": "WhatsAppやSignalのグループで誰かがメンションされると、メッセージに番号ではなく名前が表示されるようになりました。",
  "When someone with a Machine asks to meet, your Machines find a time. Only free or busy is shared, and nothing is booked until you both tap Book it.": "Machineを持つ人から会いたいと誘われると、お互いのMachineが空いている時間を探します。共有されるのは空きか予定ありかだけです。両方が「予約する」をタップするまで、予約は確定しません。",
@@ -12305,7 +12304,6 @@
  "{} more can wait.": {
   "other": "あと{}件は後回しにできます。"
  },
- "{} more coming up": "このあと{}件あります",
  "{} more due today.": {
   "other": "今日が期限のものがあと{}件あります。"
  },
