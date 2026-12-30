@@ -90,6 +90,16 @@ class Small(unittest.TestCase):
         self.assertEqual(heard['text'], 'dag ko dag nl')
         self.assertGreater(heard['words'][2][1], 3)  # when it was said in the whole clip
 
+    def test_the_language_they_set_is_the_one_for_every_piece(self):
+        clip = b'k\0' + b'\x00\x20\x00\xe0' * 24000 + b'\0\0' * 16000 + b'\1\x20\x00\xe0' * 24000 + b'\0\0' * 16000 + b'k\0' + b'\x00\x20\x00\xe0' * 24000
+        self.voice.tiny.get(['nl', 'ko', 'fr'])
+        asked = []
+        with mock.patch.object(self.voice.tiny, 'hear', side_effect=lambda piece, language, timeout: asked.append(language) or {'text': 'x', 'language': language, 'words': []}):
+            self.assertEqual(self.voice.heard(clip, 'fr')['language'], 'fr')
+        self.assertEqual(asked, ['fr'] * 3)
+        self.assertEqual(self.voice.transcribe(clip, 'small', 'nl', 20), {'text': 'dag nl dag nl dag nl', 'language': 'nl'})
+        self.assertEqual(self.voice.transcribe(b'k\0' + SOUND, 'small', 'nl', 20)['language'], 'nl')  # a short one that sounds like another
+
     def test_a_download_that_isnt_what_it_should_be_is_never_used(self):
         self.packed['nl-sv-no-da-is-af.tzf'] = gzip.compress(b'something else')
         self.voice.language = 'nl'

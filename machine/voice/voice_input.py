@@ -297,15 +297,19 @@ class Voice:
             return True   # can't tell: the download says it if it runs out
 
     def _prepare_small(self, small):
-        languages = self.wanted or {self.language or locale_prefs.language()}
+        languages = set(self.wanted) or {self.language or locale_prefs.language()}
         try:
-            small.get(languages, lambda done, total: self.preparing.update(done=done, total=total))
-            self.wanted = self.wanted - languages
+            while languages:  # and what somebody spoke meanwhile
+                small.get(languages, lambda done, total: self.preparing.update(done=done, total=total))
+                with self.lock:
+                    self.wanted -= languages
+                    languages = set(self.wanted)
+                    if not languages:
+                        self.preparing = None
         except (RuntimeError, OSError, EOFError) as error:
             LOG.warning('voice model not downloaded error=%s', type(error).__name__)
-            self.failed = str(error) if isinstance(error, RuntimeError) else 'Getting voice ready failed. Try again later.'
-        finally:
             with self.lock:
+                self.failed = str(error) if isinstance(error, RuntimeError) else 'Getting voice ready failed. Try again later.'
                 self.preparing = None
 
     def _prepare(self, model):
@@ -428,13 +432,14 @@ class Voice:
         """Text for the PCM, through the worker (started when needed)."""
         self.language = language or self.language
         if small := self.tiny:
-            heard = self.heard(frames, language, timeout)
+            heard, coming = self._heard(small, frames, language, timeout)
             if heard:
                 return {'text': str(heard['text']).strip(), 'language': heard.get('language')}
             if not small.ready():
+                coming = True
                 self.prepare(model)  # its part comes down now, and faster-whisper, where it is ready, does this one
             if not self.whisper_ready(model):
-                if self.wanted or not small.ready():
+                if coming:
                     raise NotReady()
                 raise OwnerError('Voice didn’t answer. Try again.')
         elif not self.ready(model):
@@ -461,13 +466,18 @@ class Voice:
         """What the small model hears, with when each word was ({'text', 'language', 'words'}), or None: it isn't here, it failed, or
         nobody spoke that language here before, and then its pack comes down now."""
         small = self.tiny
-        if not small or not small.ready():
-            return None
+        return self._heard(small, frames, language, timeout)[0] if small else None
+
+    def _heard(self, small, frames, language, timeout):
+        """(what it hears or None, whether a pack is on its way for this)."""
+        if not small.ready():
+            return None, False
         said = small.heard(frames, language, timeout)
         if missing := said and said.pop('missing', None):
-            self.wanted |= missing
+            with self.lock:
+                self.wanted |= missing
             self.prepare('small')
-        return said if said and 'text' in said else None
+        return (said if said and 'text' in said else None), bool(missing)
 
     def _worker(self, model):
         if self.worker and self.worker[1] == model and self.worker[0].poll() is None:

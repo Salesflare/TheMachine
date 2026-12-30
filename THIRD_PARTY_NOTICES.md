@@ -112,8 +112,8 @@ The engine (`the-machine-engine`) reads voice messages with [opuscule](https://g
 
 ## TinyASR
 
-The engine turns speech into text with [tinyasr](https://github.com/dkaraush/tinyasr) (commit c2e03f2, unchanged), Telegram's TinyASR, under the
-[Apache License 2.0](engine/LICENSE-tinyasr.txt). A Machine downloads its models from [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR)
+The engine turns speech into text with [tinyasr](https://github.com/dkaraush/tinyasr) (commit c2e03f2, copied unchanged into [engine/vendor/tinyasr](engine/vendor/tinyasr)), Telegram's TinyASR, under the
+[Apache License 2.0](engine/vendor/tinyasr/LICENSE). A Machine downloads its models from [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR)
 under the same license. They were trained primarily on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (ESPnet, CC BY 3.0), and come with
 [Silero VAD](https://github.com/snakers4/silero-vad) (MIT, Copyright (c) 2020-present Silero Team).
 
