@@ -5,7 +5,7 @@ summary: Open alles op het dashboard met je toetsenbord: het opdrachtenmenu, sne
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: e2aa7924b72ccd72
+translated: 436b632c41b2d82f
 ---
 ## Het opdrachtenmenu
 
@@ -48,6 +48,8 @@ Het leest ook wat Machine al over de vraag heeft bewaard: beloftes (open, of ges
 Elk item dat voor het antwoord is gebruikt, staat eronder, met een aanduiding van het soort item, zoals Belofte, Inzicht, Samenvatting of AI-resultaat. Je kunt het openen op de plek waar het staat. Het leest alleen wat overeenkomt met je vraag, uit het gedeelte dat je bekijkt.
 
 Vraag hoe iets eerder was, zoals ‘hoeveel hebben we Initech in juni betaald?’ of ‘vóór de verlenging’. Dan leest het ook inzichten die niet meer kloppen, met de datum waarop het die informatie heeft geleerd en de datum waarop die veranderde. Is de informatie meerdere keren veranderd? Dan staan de versies die het in die periode kende bovenaan. Dit zijn de dagen waarop Machine het opmerkte, niet per se de dagen waarop het waar werd of niet meer waar was. Wat je hebt verwijderd, komt niet terug.
+
+Vraag naar jezelf, bijvoorbeeld: ‘wie ben ik?’, ‘wat doe ik graag in mijn vrije tijd?’ of ‘waar woon ik?’. Dan antwoordt hij op basis van wat hij over je heeft geleerd. In Werk laat hij je privéleven buiten beschouwing.
 
 Terwijl het de informatie hier leest, doorzoekt het ook één keer je eigen mailboxen in het gedeelte dat je bekijkt, ook oudere e-mail. Dat doet het niet voor vragen over hoe de app werkt, een aantal, of je open to-do's en agenda. Als de informatie hier de vraag volledig beantwoordt, wacht het niet op de mailboxen en bewaart het daar niets van.
 

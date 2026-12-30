@@ -3,9 +3,9 @@ title: カレンダー
 area: calendar
 summary: これからの1週間をひと目で確認できます。ミーティング、期限が来たToDo、スヌーズしたToDo、約束が表示されます。
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: c974fd20a3119669
+translated: 869c3eddd0b3fe4f
 ---
 ## 表示内容
 
@@ -125,6 +125,8 @@ The Machineは、ミーティングのフォローアップを確認するため
 
 ToDoから、迎えの予定を追加するなどの変更が提案される場合もあります。変更内容がすべて表示され、**追加**、**保存**、**削除**を選んだ場合にのみ変更されます。自分のGoogleカレンダーでは、[ToDoから人を招待する](google-calendar.md#invite-people-from-a-to-do)こともできます。
 
+**編集**をタップすると、タイトル、日付、時刻、場所、メモを先に変更できます。新しい予定の場合は、登録先のカレンダーも選べます。タップしたときに画面に表示されている内容が登録されます。終了時刻を指定せずに開始時刻だけを設定すると、所要時間は1時間になります。追加せずに閉じると、ToDoに**編集済み、未追加**と表示されます。もう一度開くと、変更内容が残っています。
+
 ミーティングがまだありませんか？カレンダーを接続していない場合は、**カレンダーを接続**を選ぶと「接続」が開きます。[Google カレンダー](google-calendar.md)、[Outlook Calendar](microsoft.md)、または[別のカレンダー](other-calendars.md)を接続してください。
 
 ## 学校の休み
@@ -146,6 +148,10 @@ ToDoから、迎えの予定を追加するなどの変更が提案される場�
 チャットで「土曜の2時にうちで」のような提案に相手が「いいね！」と同意すると、MachineがGoogle カレンダーへの追加を提案するToDoを作成することがあります。元になったメッセージの横に、「1月12日火曜日」のように日付が表示されます。「**カレンダーに追加**」をタップすると追加されます。タップするまでは予定は追加されず、誰も招待されず、通知も送信されません。
 
 同じチャットで、片方が質問し、もう片方が同意している必要があります。そのどちらかは自分です。グループチャットで他の人同士が交わした「たぶん」や冗談、予定からは何も作成されません。同じチャットに予定が2つあれば、ToDoも2つ作成されます。それぞれの予定からToDoが作られるのは1回だけで、すでにカレンダーに登録されている予定からは作成されません。予定がキャンセルまたは変更されたときや、自分で追加したときは、そのToDoは完了します。すでに追加した予定はカレンダーに残るため、そこで変更してください。
+
+後から届いたメッセージで時刻や場所が指定または変更されると、未完了のToDoにも反映され、何をもとにした変更かが「Sam：午後1時なら大丈夫」のように表示されます。まだ返事をしておらず、提案だけの場合は、提案されたことが表示されます。断ると、その内容は取り消されます。
+
+予定を自分で編集した場合は、編集内容がそのまま残り、「13:00に変更」のように相手の提案を反映するボタンが表示されます。すでに予定を追加している場合は、同じ予定の変更を提案する新しいToDoが作成されます。
 
 言葉によっては、日付が2通りに解釈されることがあります。ドイツ語、フランス語、オランダ語では「in 8 days」が今日から1週間後を指します。その場合、ToDoで、合意した日付を確認します。日付を選ぶと、「**カレンダーに追加**」が表示されます。
 

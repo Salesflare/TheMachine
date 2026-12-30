@@ -5,7 +5,7 @@ summary: Acesse tudo no painel pelo teclado: a paleta, os atalhos de navegação
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: e2aa7924b72ccd72
+translated: 436b632c41b2d82f
 ---
 ## A paleta
 
@@ -48,6 +48,8 @@ A assistente também lê o que a The Machine já guarda sobre o assunto: promess
 Cada item usado na resposta aparece abaixo dela, com o nome do tipo de conteúdo, como Promessa, Aprendizado, Resumo ou Resultado da IA, e abre no local onde está salvo. A assistente lê apenas o que corresponde à sua pergunta, na área que você está vendo.
 
 Pergunte como algo era antes, como “quanto pagamos à Initech em junho?” ou “antes da renovação”, e a assistente também lê o que aprendeu e que já não é válido, com o dia em que aprendeu a informação e o dia em que ela mudou. Se mudou várias vezes, as versões conhecidas naquele período aparecem primeiro. Essas são as datas em que a The Machine percebeu as mudanças, não necessariamente as datas em que algo passou ou deixou de ser verdade. O que você removeu não volta.
+
+Pergunte sobre você, como “quem sou eu?”, “o que gosto de fazer no meu tempo livre?” ou “onde moro?”, e a assistente responde com base no que aprendeu sobre você. Em Trabalho, ela não inclui sua vida pessoal.
 
 Enquanto lê o que está disponível, a assistente também faz uma busca única nas suas caixas de e-mail da área que você está vendo, incluindo e-mails antigos. Ela não faz isso para responder sobre o funcionamento do app, uma contagem ou suas tarefas e seu calendário em aberto. Quando o conteúdo disponível já responde a tudo, ela não espera pelas caixas de e-mail nem guarda informações delas.
 

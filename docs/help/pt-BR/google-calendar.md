@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 937ecfbdb1dc9934
+translated: 34b4569db1345623
 ---
 ## O que ele lê
 
@@ -29,6 +29,7 @@ Com uma conexão que permita alterações, você também pode convidar pessoas p
 Isso requer uma conexão que permita alterações. Peça isso em uma tarefa, por exemplo: “coloque isso na quinta-feira às 3 e convide Sam”. A tarefa mostra cada convidado com nome e endereço, e o botão informa quantos serão convidados: **Adicionar e convidar 2**. O Google envia o convite por e-mail depois que você aprova, nunca antes. Se os convidados, o horário ou o título do evento tiverem mudado desde então, nenhum convite será enviado. A tarefa avisa, e você pode pedir novamente.
 
 - Ela também pode adicionar convidados a um evento que você organiza ou removê-los. Se um evento já tiver convidados, uma tarefa não fará mais nenhuma alteração nele.
+- Com **Editar**, você pode remover um convidado antes de qualquer convite ser enviado. Para convidar outra pessoa, use **Pedir mudanças**.
 - Os convidados podem ser pessoas das mensagens da tarefa ou alguém cujo nome ou endereço você informar. Se alguém tiver dois endereços ou duas pessoas tiverem o mesmo nome, ela perguntará qual você quer.
 - Vários eventos de uma vez, até 12, aparecem em uma única lista com um botão, por exemplo, **Adicionar 9 eventos e convidar 2**. A lista informa a data de cada evento. Se não for possível fazer algo, a linha correspondente explica o motivo, e o botão oferece tentar novamente só para esse evento.
 - Se o evento já estiver no seu calendário com alguns desses convidados, ela oferece adicionar os demais para que ninguém receba o convite duas vezes.

@@ -3,9 +3,9 @@ title: Calendário
 area: calendar
 summary: A semana à frente em um só lugar: reuniões, tarefas com prazo, tarefas adiadas e promessas.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: c974fd20a3119669
+translated: 869c3eddd0b3fe4f
 ---
 ## O que aparece
 
@@ -125,6 +125,8 @@ Em uma Machine hospedada por você, também é possível escolher seu próprio s
 
 Uma tarefa também pode sugerir uma alteração, como adicionar um horário para buscar alguém. Ela mostra exatamente o que vai mudar. A mudança só acontece quando você toca em **Adicionar**, **Salvar** ou **Excluir**. No seu próprio calendário do Google, também é possível [convidar pessoas](google-calendar.md#invite-people-from-a-to-do) por uma tarefa.
 
+Tocar em **Editar** permite mudar primeiro o título, o dia, o horário, o local ou as notas. Para um evento novo, também permite escolher o calendário. O que aparece na tela quando você toca é o que será adicionado. Se você definir um horário de início sem horário de término, o evento dura uma hora. Se fechar sem adicionar, a tarefa mostra **Editada, não adicionada**. Abra-a novamente para encontrar suas alterações.
+
 Ainda não tem reuniões? Se não houver um calendário conectado, **Conecte seu calendário** abre Conexões. Conecte o [Google Agenda](google-calendar.md), o [Outlook Calendar](microsoft.md) ou [outro calendário](other-calendars.md).
 
 ## Dias sem aula
@@ -146,6 +148,10 @@ Esse recurso ainda está em teste e está desativado. Em uma Machine hospedada p
 Quando você combina com alguém em um chat de fazer algo em determinado dia, como “sábado às 14h lá em casa” e “sim!”, sua Machine pode criar uma tarefa para adicionar esse compromisso ao Google Calendar. Ela mostra o dia por extenso, como “terça-feira, 12 de janeiro”, ao lado da mensagem de origem. **Adicionar ao calendário** adiciona o compromisso. Nada é adicionado até você tocar no botão, ninguém é convidado e nenhuma notificação é enviada.
 
 É preciso que uma pessoa aceite e a outra faça uma pergunta, e uma delas precisa ser você. Isso deve acontecer no mesmo chat. Um talvez, uma brincadeira ou um compromisso combinado entre outras pessoas de um grupo não gera uma tarefa. Dois compromissos no mesmo chat geram duas tarefas. Cada compromisso aparece uma única vez, e não aparece se já estiver em um calendário. Se o compromisso for cancelado, mudar de dia ou você mesmo adicioná-lo, a tarefa será encerrada. Um evento que você já adicionou continua no calendário: altere-o por lá.
+
+Se uma mensagem posterior informar ou alterar o horário ou o local, a tarefa em aberto acompanha a mudança e mostra uma linha com a mensagem de origem, como “Sam: 13h seria bom”. Se a pessoa apenas sugeriu algo e você ainda não respondeu, a linha informa que foi uma sugestão. Uma resposta negativa remove a sugestão.
+
+Se você mesmo editou o evento, o seu continua como está e um botão oferece a opção da outra pessoa, como **Alterar para 13h**. Se você já adicionou o evento, uma nova tarefa oferece a opção de alterar esse mesmo evento.
 
 Algumas expressões podem indicar dois dias: em alemão, francês e holandês, “daqui a 8 dias” pode significar uma semana a partir de hoje. Nesse caso, a tarefa pergunta em qual dia vocês combinaram. Escolha um dia para adicionar o compromisso ao calendário com **Adicionar ao calendário**.
 
