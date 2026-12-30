@@ -23,8 +23,6 @@ KINDS, PLACES = ('closed', 'activity'), ('school', 'daycare', 'club', 'camp')
 TRIES = 3
 DAYS_MAX, NEEDS_MAX = 20, 4  # of one mail, of one day
 AHEAD_DAYS = 400
-SHOW_DAYS = 7  # the line above the to-dos: this long before a day
-STAYS = 7  # and this long into a holiday of weeks
 
 
 def ensure(db):
@@ -123,12 +121,6 @@ def standing(db, today):
     return sorted((x for x in out.values() if x['end'] >= today), key=lambda x: (x['start'], x['time'] or '', x['id']))
 
 
-def ahead(days, today, hidden=()):
-    """Those the line above the to-dos is about."""
-    first, last = today - dt.timedelta(days=STAYS), today + dt.timedelta(days=SHOW_DAYS)
-    return [x for x in days if first.isoformat() <= x['start'] <= last.isoformat() and node(x) not in hidden]
-
-
 def node(day):
-    """A day as × closes it: one that moved shows again."""
+    """A day's id: one that moved is another."""
     return f"school:{day['id']}:{day['start']}"

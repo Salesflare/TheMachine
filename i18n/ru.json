@@ -10921,7 +10921,6 @@
  "When an energy, internet or phone contract of mine ends soon, gets a new price or hasn’t been looked at for a year, make a to-do to compare it: find out how it works where I live, use official sites, my own usage and what I pay now, and show me at most three offers. Never sign up, switch or cancel.": "Когда скоро заканчивается мой договор на электричество, интернет или телефон, меняется цена или я не проверял(а) условия уже год, создайте задачу сравнить предложения: выясните, как это устроено там, где я живу, используйте официальные сайты, данные о моём потреблении и моих текущих расходах и покажите не больше трёх предложений. Не оформляйте подписку, не переключайте услуги и не расторгайте договор.",
  "When are we all free?": "Когда мы все свободны?",
  "When is it due?": "Когда срок?",
- "When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.": "Если в письме из школы или клуба говорится о выходном или поездке, за неделю до этого над списком задач появится строка. Если это рабочий день, появится задача.",
  "When nothing kept answers a question, Search looks in your mailboxes too, so older emails count.": "Если в сохранённых данных нет ответа на вопрос, «Поиск» смотрит и в ваших почтовых ящиках, поэтому старые письма тоже учитываются.",
  "When someone is tagged in a WhatsApp or Signal group, the message now shows their name instead of a number.": "Если кого-то упоминают в группе WhatsApp или Signal, в сообщении теперь отображается его имя вместо номера.",
  "When someone with a Machine asks to meet, your Machines find a time. Only free or busy is shared, and nothing is booked until you both tap Book it.": "Когда кто-то, у кого тоже есть Machine, предлагает встретиться, ваши Machine подбирают время. Передаётся только «свободно» или «занято», и встреча не назначается, пока вы оба не нажмёте «Забронировать».",
@@ -13073,7 +13072,6 @@
   "one": "Ещё {} можно пока отложить.",
   "other": "Ещё {} можно пока отложить."
  },
- "{} more coming up": "И ещё {} впереди",
  "{} more due today.": {
   "few": "Ещё {} нужно выполнить сегодня.",
   "many": "Ещё {} нужно выполнить сегодня.",

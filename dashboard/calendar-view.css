@@ -70,7 +70,7 @@ a.cal-item:hover{background:var(--c-hover)}a.cal-item:hover+.cal-item::before,a.
 @media(max-width:560px){.cal-head{row-gap:6px}.cal-nav{gap:0}.cal-nav .cal-step{order:1;width:32px}.cal-nav .cal-range{order:2;margin:0 auto 0 4px}.cal-nav .cal-today{order:3;min-height:30px;margin:0;padding:0 10px}
  .cal-mode button{padding:0 10px}}
 /*@lazy*/
-[data-cal-edit],[data-cal-view]{cursor:pointer}
+[data-cal-edit],[data-cal-view],[data-cal-mail]{cursor:pointer}
 /*@eager*/
 #cal-dialog{width:min(480px,calc(100vw - 24px))}
 #cal-view{width:min(560px,calc(100vw - 24px))}#cal-view .snooze-heading{margin-bottom:10px;align-items:flex-start;gap:12px}#cal-view h2{margin:0;overflow-wrap:anywhere}
