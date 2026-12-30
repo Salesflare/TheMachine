@@ -546,15 +546,28 @@ class ClaudeTest(test_own_loop.Base):
         self.assertIn('what is done there is done', json.dumps(fake.asked[-1]['messages']))
 
     def test_a_model_an_organization_keeps_from_its_people(self):
-        """The program would go on with a Sonnet by itself: Opus 5.5 does the run, and when that is off too, the program's choice."""
+        """The program would go on with a Sonnet by itself: Opus 5.5 does the run, and when that is off too, the program's choice. It only
+        says so after the first words, right before it asks that Sonnet: on a busy computer that question is out before it is
+        stopped. Then nothing of its answer is used, a call neither."""
         self.addCleanup(claude_plan.reset)
-        self.chosen = 'claude-opus-5-6'
-        for self.allowed in (['claude-opus-5-5', 'claude-sonnet-5-6'], ['claude-sonnet-5-6']):
+        self.chosen, opus, sonnet, kept_from = 'claude-opus-5-6', 'claude-opus-5-5', 'claude-sonnet-5-6', claude_plan.kept_from
+
+        def late(line):
+            if found := kept_from(line):
+                time.sleep(0.5)
+            return found
+        for self.allowed, busy in (([opus, sonnet], False), ([opus, sonnet], True), ([sonnet], False)):
             claude_plan.reset()
-            fake = FakeClaude(['Done.'])
-            with self.subTest(allowed=self.allowed):
-                done = self.go(fake, job=f'{self.job}-{len(self.allowed)}')
-                self.assertEqual((done.status, list(dict.fromkeys(body['model'] for body in fake.asked))), ('ok', self.allowed[:1]))  # the program may ask twice
+            fake = FakeClaude()
+            fake.refuses = lambda model: [asks()] if model == sonnet and opus in self.allowed else [f'By {model}.']  # noqa: B023
+            with self.subTest(allowed=self.allowed, busy=busy), mock.patch.object(claude_plan, 'kept_from', late if busy else kept_from):
+                done = self.go(fake, job=f'{self.job}-{len(self.allowed)}{busy}')
+                self.assertEqual((done.status, done.text), ('ok', f'By {self.allowed[0]}.'))
+                asked = [body['model'] for body in fake.asked]
+                self.assertEqual(asked[-1], self.allowed[0])
+                self.assertLessEqual(set(asked[:-1]), {sonnet, self.allowed[0]})  # the program may ask twice
+                self.assertNotIn('events', dict(self.done))
+                self.assertEqual([claude_plan.lacking(model) for model in (self.chosen, opus, sonnet)], [True, opus not in self.allowed, False])
 
     def test_failures_by_their_name(self):
         limit = {'anthropic-ratelimit-unified-status': 'rejected', 'anthropic-ratelimit-unified-reset': str(int(time.time()) + 3600), 'anthropic-ratelimit-unified-representative-claim': 'five_hour'}
