@@ -777,9 +777,9 @@ def _():
     if picker_alert():
         time.sleep(1)
     drag((300, 300), (520, 420))
-    need(until(app.box, 30), 'the box opens: there is no window here')
-    need(until(lambda: 'Screenshot.png' in says('#files')), says('#files') + ' | ' + says('#said'))
-    press(app, '#files button')
+    need(until(app.window, 30) and not app.box(), 'the dashboard opens, not the box')
+    need(until(lambda: says('#told', 'app').startswith('New to-do Screenshot.png'), 30), says('#told', 'app'))
+    shut(app)
     return told
 
 
