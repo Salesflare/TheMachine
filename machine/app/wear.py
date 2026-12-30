@@ -427,7 +427,7 @@ class WearApp(WearTodo):
             prefs = voice_input.prefs(db)
         if not prefs['language'] and language in voice_input.LANGUAGES:
             prefs = {**prefs, 'language': language}
-        heard, _ = self.voice_transcribe(frames, seconds, prefs)
+        heard, _ = self.voice_transcribe(frames, seconds, prefs, away=False)
         if heard is None:
             return {'pending': True}
         return {'text': voice_input.clean(heard.get('text') or ''), 'language': heard.get('language') or prefs['language'] or None}

@@ -18,7 +18,7 @@ from machine.ai.reach import NO_REDIRECTS
 from machine.sources import reading as sources
 import models
 from machine.owner_error import OwnerError
-from machine.voice import voice_input
+from machine.voice import cloud_voice, left_out, voice_input
 
 TEXT_LIMIT = 8000
 TIMEOUT = 180
@@ -41,13 +41,15 @@ def way(config, run=openclaw_cli.try_run, voice=None):
     """What writes voice notes down here: 'included' on Included AI, else 'openclaw' when it has an audio provider, or
     None. Raises openclaw_cli.SlotBusy as ready does. OpenClaw isn't asked on Included AI: it lists OpenAI as configured
     there with no key or sign-in at all, then writes nothing down (OpenClaw 2026.11.33, on a real Machine). Without OpenClaw a speech model the owner
-    listed comes first, and last 'local': the one on this computer (voice, voice_input.Voice), once it is ready."""
+    listed comes first, then 'azure' (cloud_voice.py), and last 'local': the one on this computer (voice, voice_input.Voice), once it is ready."""
     if openclaw_off.on(config) and (own := voice_input.direct(config, picked=False)) and own.kind() != 'openai':
         return 'openclaw'  # what `transcribe` does: here it goes straight there
     if feature_flags.on(config, FLAG) and models.included(config) and _included_url(config):
         return 'included'
     if ready(config, run):
         return 'openclaw'
+    if cloud_voice.ready(config):  # with any AI, once the owner agreed
+        return 'azure'
     return 'local' if openclaw_off.on(config) and voice and _model(voice) and opens(config) else None
 
 
@@ -66,6 +68,11 @@ def opens(config):
 def _opens(program):
     from machine.engine import hearing
     return bool(_pcm(program, hearing.CLIP))
+
+
+def pcm(config, path):
+    from machine.engine import host
+    return _pcm(str(host.program(config)), path)
 
 
 def _pcm(program, path):
@@ -90,8 +97,7 @@ def _pieces(frames):
 
 def here(config, voice, path, seen=None):
     """What was said in one clip, by the speech model on this computer: nothing leaves it. The text, or None when it didn't work."""
-    from machine.engine import host
-    model, frames, said, language = _model(voice), _pcm(str(host.program(config)), path), [], None
+    model, frames, said, language = _model(voice), pcm(config, path), [], None
     if not model or not frames:
         return None
     try:
@@ -119,15 +125,20 @@ def _included_url(config):
     return f'https://{parts.netloc}/ai/v1/audio/transcriptions' if parts.scheme == 'https' and parts.netloc else None
 
 
-def included(config, path, seen=None, call=NO_REDIRECTS.open):
+def included(config, path, seen=None, call=NO_REDIRECTS.open, voice=None):
     """What was said in one clip, through this Machine's control plane with its own credential, as the rest of Included
     AI: the text ('' for silence), or None when it didn't answer or can't take this clip. Raises NotNow."""
-    try:
-        request = urllib.request.Request(_included_url(config), data=Path(path).read_bytes(), headers={
-            'Authorization': 'Bearer ' + sources.credential(config, 'google-broker'), 'Content-Type': 'audio/ogg'})
+    answer = {}
+
+    def ask(clip, kind='wav'):
+        request = urllib.request.Request(_included_url(config), data=voice_input.wav_bytes(clip) if kind == 'wav' else clip, headers={
+            'Authorization': 'Bearer ' + sources.credential(config, 'google-broker'), 'Content-Type': 'audio/' + kind})
         with call(request, timeout=TIMEOUT) as response:
-            answer = json.loads(response.read(1_000_000))
-        text = answer['text']
+            answer.update(json.loads(response.read(1_000_000)))
+            return answer['text']
+    try:
+        frames = pcm(config, path)
+        text = left_out.written(frames, ask, voice and voice.check()) if frames else ask(Path(path).read_bytes(), 'ogg')
     except urllib.error.HTTPError as error:
         if error.code not in (401, 403, 404, 429):
             return None
@@ -138,6 +149,22 @@ def included(config, path, seen=None, call=NO_REDIRECTS.open):
     if isinstance(seen, dict):
         seen.update(provider=models.INCLUDED, **({'model': answer['model']} if isinstance(answer.get('model'), str) else {}))
     return file_text.tidy(voice_input.clean(str(text or '')), TEXT_LIMIT)
+
+
+def azure(config, path, seen=None, voice=None):
+    """The same through the control plane with any AI (cloud_voice.py): None when it didn't answer. Raises NotNow once it takes no more."""
+    frames = pcm(config, path)
+    if not frames:
+        return None
+    try:
+        text = cloud_voice.written(config, frames, hear=voice and voice.check())
+    except cloud_voice.Failed as error:
+        if str(error) in ('voice_used_up', 'voice_consent', 'off', 'rate_limited'):
+            raise NotNow(60) from None  # the next step asks `way` again
+        return None
+    if isinstance(seen, dict):
+        seen.update(provider='azure', model='gpt-4o-transcribe')
+    return file_text.tidy(voice_input.clean(text), TEXT_LIMIT)
 
 
 def ready(config, run=openclaw_cli.try_run):

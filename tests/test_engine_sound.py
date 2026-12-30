@@ -102,6 +102,12 @@ class Sound(Settings):
             self.assertEqual(self.heard(), ('by OpenClaw', 'by OpenClaw'))
         self.assertEqual(self.sent, [])
 
+    def test_the_older_model_is_asked_under_its_deployment(self):
+        self.openclaw('azure-openai/gpt-6-luna', providers={'azure-openai': {'api': 'azure-openai-responses', 'baseUrl': 'https://x.openai.azure.com/openai/v1',
+                                                                             'apiKey': self.ref, 'models': [{'id': 'gpt-6-luna'}, {'id': 'gpt-4o-transcribe-global'}]}})
+        self.assertEqual(hearing._address(hearing.by(self.config)),
+                         'https://x.openai.azure.com/openai/deployments/gpt-4o-transcribe-global/audio/transcriptions?api-version=2025-03-01-preview')
+
     def test_a_clip_for_openai_never_moves_to_azure(self):
         azure = {'azure-openai': {'api': 'azure-openai-responses', 'baseUrl': 'https://x.openai.azure.com/openai/v1', 'apiKey': self.ref, 'models': [{'id': 'gpt-transcribe'}]}}
         hearing.routes.CHECKED.pop('openai sound')

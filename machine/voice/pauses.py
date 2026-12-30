@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import array
 import math
+from concurrent.futures import ThreadPoolExecutor
 
 RATE = 16000
 FRAME = RATE // 50        # 20 ms
 PAUSE = 0.4               # seconds of quiet that count as a pause
 SHORTEST = 2.5            # seconds: no piece shorter, a model gets more words wrong with little around them
 LONGEST = 25              # seconds without a pause: cut where it is quietest
+AT_ONCE = 3
 
 
 def _loudness(sound):
@@ -45,3 +47,12 @@ def cut(frames, pause=PAUSE):
             start = (best + 5) * FRAME
         pieces.append((start, end))
     return [sound[start:end].tobytes() for start, end in pieces]
+
+
+def joined(frames, ask):
+    """ask(piece) for each piece, a few at once: their texts as one. One that fails fails the whole clip (its error goes on)."""
+    pieces = cut(frames)
+    if len(pieces) == 1:
+        return ask(frames)
+    with ThreadPoolExecutor(AT_ONCE, thread_name_prefix='voice') as pool:
+        return ' '.join(text for text in (str(said or '').strip() for said in pool.map(ask, pieces)) if text)

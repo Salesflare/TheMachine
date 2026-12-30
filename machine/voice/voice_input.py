@@ -53,6 +53,7 @@ from machine import locale_prefs
 from machine.owner_error import OwnerError
 from machine import feature_flags, openclaw_cli, openclaw_off, openclaw_use
 from machine.credentials import openclaw_side
+from machine.voice import left_out
 from machine.voice_prefs import calls_on, initialize, keep, LIVE_ALL, LIVE_MORE, LIVE_VOICES, TALK_VOICES, tally  # noqa: F401 (handed out as voice_input.<name> too)
 
 LOG = logging.getLogger('personal-assistant')
@@ -177,13 +178,27 @@ def idle(load=None, cpus=None):
 
 
 def in_use(config, prefs, openai_ok):
-    """engine_for, and this Machine for whoever picked OpenAI while OpenClaw had a sign-in for it, once OpenClaw isn't used."""
-    return 'local' if openai_ok is False and openclaw_off.on(config) else engine_for(prefs, openai_ok)
+    """engine_for, and for whoever picked OpenAI while OpenClaw had a sign-in for it, once OpenClaw isn't used, what Automatic does. Instead of
+    this Machine Azure, through the control plane, where that is offered and the owner agreed (cloud_voice.py)."""
+    engine = 'local' if openai_ok is False and openclaw_off.on(config) else engine_for(prefs, openai_ok)
+    if engine == 'local' and prefs['engine'] != 'local' and openai_ok is False:  # known: OpenAI isn't there, or refused a clip
+        from machine.voice import cloud_voice
+        return 'azure' if cloud_voice.ready(config) else engine
+    return engine
+
+
+def asks(config, prefs, openai_ok):
+    """Whether to ask the owner about Azure (cloud_voice.CONSENT): this Machine would do it, they didn't choose that, and Azure can."""
+    if prefs['engine'] == 'local' or openai_ok is not False or in_use(config, prefs, openai_ok) != 'local':
+        return False
+    from machine.voice import cloud_voice
+    found = cloud_voice.state(config)
+    return bool(found and not found['agreed'] and found['left'] > 0)
 
 
 def warm_due(engine, status, room):
     """Whether to get the local engine ready in the background: only when this Machine will use it and there's room."""
-    return engine == 'local' and status['state'] in ('missing', 'failed') and room
+    return engine in ('local', 'azure') and status['state'] in ('missing', 'failed') and room  # Azure's minutes end, and it can be down
 
 
 def pcm(data):
@@ -462,6 +477,10 @@ class Voice:
             raise OwnerError('That recording couldn’t be turned into text. Try again.')
         return {'text': str(answer.get('text') or '').strip(), 'language': answer.get('language')}
 
+    def check(self):
+        """`heard` for left_out.written where the small model is ready, else None."""
+        return self.heard if self.tiny and self.tiny.ready() else None
+
     def heard(self, frames, language='', timeout=60):
         """What the small model hears, with when each word was ({'text', 'language', 'words'}), or None: it isn't here, it failed, or
         nobody spoke that language here before, and then its pack comes down now."""
@@ -613,7 +632,7 @@ def wav_bytes(frames):
     return out.getvalue()
 
 
-def openai_transcribe(config, root, frames, language, run=openclaw_cli.run):
+def openai_transcribe(config, root, frames, language, run=openclaw_cli.run, hear=None):
     """Text for the PCM through the owner's OpenAI access in OpenClaw. The clip is in a private file only for the call,
     and in none when it goes straight there (direct): then it is sent once, never through OpenClaw as well."""
     way = direct(config)
@@ -622,7 +641,7 @@ def openai_transcribe(config, root, frames, language, run=openclaw_cli.run):
         if way.kind() == 'openai':
             way = dataclasses.replace(way, model=OPENAI_MODEL.split('/', 1)[1])
         try:
-            return {'text': hearing.written(way, wav_bytes(frames), 'wav', language or None),
+            return {'text': left_out.written(frames, lambda piece: hearing.written(way, wav_bytes(piece), 'wav', language or None), hear),
                     'language': language or None}
         except hearing.Failed as error:
             if way.kind() == 'azure':
