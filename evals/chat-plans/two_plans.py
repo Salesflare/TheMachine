@@ -7,7 +7,6 @@ import datetime as dt
 import json
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -35,24 +34,15 @@ def shaped(case):
     return {**case, 'cuts': [len(case['messages'])], 'stand': [case['plan']] if case['plan'] else [], 'gone': []}
 
 
-def prompts(case):
-    """What is asked at each cut; the product keeps at most a week and 30 messages of a chat."""
-    return [chats_prompt(case['messages'][:n]) for n in case['cuts']]
-
-
-def chats_prompt(messages):
-    return plan_look.plan_look_prompt([(chats.moment(m['at']), m['from'], m['text']) for m in messages])
-
-
-def end(case, answers):
-    """[(day, time, title, days asked)] of the to-dos open at the end, and of those that were open at some point."""
+def end(case, ask):
+    """ask(n, prompt): the answer at a cut, to what the product asks there. [(day, time, title, days asked)] of the to-dos open at the end, and of those that were open at some point."""
     with tempfile.TemporaryDirectory() as folder:
         store = machine_main.Store(Path(folder) / 'e.sqlite')
         app = object.__new__(machine_main.App)
         app.store, app.config = store, {'accounts': ACCOUNTS, 'chat_plans': True}
-        store.accounts, done, ever = ACCOUNTS, 0, set()
+        store.accounts, store.config, done, ever = ACCOUNTS, app.config, 0, set()
         name = 'Friends' if case['group'] else next(m['from'] for m in case['messages'] if m['from'] != 'owner')
-        for cut, answer in zip(case['cuts'], answers):
+        for at, cut in enumerate(case['cuts']):
             for n, m in enumerate(case['messages'][done:cut], done):
                 store.commit_page('chat', {}, [{
                     'account_id': 'chat', 'source_id': f'm{n}', 'kind': 'whatsapp.message', 'occurred_at': chats.moment(m['at']).astimezone(dt.timezone.utc).isoformat(), 'title': name,
@@ -60,7 +50,7 @@ def end(case, answers):
             with store.connect() as db:
                 ids = [r[0] for r in db.execute('SELECT id FROM events ORDER BY occurred_at,id')][done:]
             done = cut
-            app.plan_look_turn = lambda prompt, answer=answer: answer
+            app.plan_look_turn = lambda prompt, at=at: ask(at, prompt)
             plan_look.keep(app, [{'event_id': ids[-1]}], set(ids), chats.moment(case['messages'][cut - 1]['at']) + dt.timedelta(minutes=2))
             with store.connect() as db:
                 now_open = []
@@ -84,16 +74,17 @@ def main():
     cases = [c for c in map(shaped, chats.cases_of(a.set)) if not (a.without_plan and c['stand'])]
     out = json.loads(Path(a.out).read_text()) if Path(a.out).exists() else {}
     spend = chats.Spend(a.spend, a.cap)
-    jobs = [(c['id'], n, prompt) for c in cases for n, prompt in enumerate(prompts(c)) if f"{c['id']}/{n}" not in out]
-    with ThreadPoolExecutor(4) as pool:
-        for (i, n, _), text in zip(jobs, pool.map(lambda j: spend.call(j[2], MODEL, 'two plans'), jobs)):
-            out[f'{i}/{n}'] = text
+
+    def ask(i, n, prompt):
+        if f'{i}/{n}' not in out:
+            out[f'{i}/{n}'] = spend.call(prompt, MODEL, 'two plans')
             Path(a.out).write_text(json.dumps(out, indent=1, ensure_ascii=False))
+        return out[f'{i}/{n}']
     total = dict.fromkeys(('stand', 'open right', 'closed wrongly', 'never found', 'gone', 'still open', 'open wrong', 'asks', 'named', 'could be named'), 0)
     locale_prefs._current.update(locale='en-US', language='en')
     with patch.object(timeutil, 'LOCAL_TZ', chats.ZONE), patch.object(next_actions, 'granted_scopes', lambda *_: {calendar_writes.SCOPE}):
         for c in cases:
-            now_open, ever = end(c, [out[f"{c['id']}/{n}"] for n in range(len(c['cuts']))])
+            now_open, ever = end(c, lambda n, prompt, i=c['id']: ask(i, n, prompt))
             fits = lambda p, x: x[0] in p['days'] and x[1] == p['time']  # noqa: E731
             right = [next((x for x in now_open if fits(p, x)), None) for p in c['stand']]
             lost = [any(fits(p, x) for x in ever) for p, x in zip(c['stand'], right) if not x]

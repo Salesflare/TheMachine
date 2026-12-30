@@ -849,6 +849,23 @@ class CardsStore:
             body = body or row['body']
         return self.prepare(suggestion_id, body, next_action=next_action)
 
+    def step_news(self, db, suggestion_id, next_action, event_ids):
+        """What a to-do's step says about itself changed, not what a press on it does (machine/app/plan_later.py)."""
+        db.execute('UPDATE suggestions SET next_action=?,event_ids=? WHERE id=?', (next_actions.canonical(next_action), json.dumps(event_ids), suggestion_id))
+        db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
+        proposals.note(db, suggestion_id, 'feature')
+
+    def step_moved(self, db, suggestion_id, event_ids, expires_at, dedupe_key, stamp):
+        """The same to-do at another time: what it rests on, when it ends, and its key; the one it had stays its own."""
+        old = db.execute('SELECT dedupe_key FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0]
+        db.execute('UPDATE suggestions SET event_ids=?,expires_at=? WHERE id=?', (json.dumps(event_ids), expires_at, suggestion_id))
+        if dedupe_key != old:
+            db.execute('UPDATE OR IGNORE suggestions SET dedupe_key=? WHERE id=?', (dedupe_key, suggestion_id))
+            self.also_key(db, suggestion_id, old, stamp)
+
+    def also_key(self, db, suggestion_id, dedupe_key, stamp):
+        db.execute('INSERT OR IGNORE INTO suggestion_keys(dedupe_key,suggestion_id,created_at) VALUES(?,?,?)', (dedupe_key, suggestion_id, stamp))
+
     def code_ask(self, suggestion_id, reason, questions):
         """What plain code can't decide about a to-do it just made (an agreed day that can be two, plan_todos.py), asked on it as a
         run's own question: nothing runs, and whoever made it takes the answer. Only while the to-do is still new."""

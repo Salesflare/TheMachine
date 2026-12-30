@@ -148,7 +148,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-change-p
  if(save.disabled)return;const box=save.parentElement.parentElement.querySelector('textarea');const p=b.textContent,had=box.value.trim();box.value=!had||had.split('\n').at(-1)===p?had||p:had+'\n'+p;box.dispatchEvent(new Event('input',{bubbles:true}));save.click()});
 const careAnswer=answer=>{const h=state.care_hint;state.care_hint=null;localEdits++;focusKept(render);connectPost('try_answer',{id:'care:'+h.id,answer}).catch(errCaught)};
 $('#suggestions').onclick=async e=>{const b=e.target.closest('button');if(!b||b.dataset.browserFocus)return;const id=b.dataset.id;
-if(b.dataset.useDraft){b.disabled=true;try{await fleetPost('revise_draft',{suggestion_id:id,revision:b.dataset.useDraft,alternative:b.dataset.alternative});await refresh();toast('Saved.')}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}return}
+if(b.dataset.useDraft){b.disabled=true;try{await fleetPost('revise_draft',{suggestion_id:id,revision:b.dataset.useDraft,...(b.dataset.event?{event:JSON.parse(b.dataset.event)}:{alternative:b.dataset.alternative})});await refresh();toast('Saved.')}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}return}
 if(b.dataset.tipDone){tipDone(b.dataset.tipDone);render();return}
 if(b.dataset.ldExpand){const k=b.dataset.ldExpand;lookExpanded.has(k)?lookExpanded.delete(k):lookExpanded.add(k);render();return}
 if(b.dataset.ldNot){lookNotDone(b);return}

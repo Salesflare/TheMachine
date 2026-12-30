@@ -11,14 +11,15 @@ process.env.TZ='Europe/Brussels';
 const NOW=new Date('2026-12-30T10:00:00Z'),dashboard=await dashboardPage(),sid='abcdef0123456789',rev=c=>c.repeat(12);
 const walk=(more={})=>({kind:'calendar',op:'create',revision:rev('a'),account_id:'home',calendar_name:'robin@example.com',title:'Walk with Sam',when:'Thu 31 Dec 2026, all day',start:'2026-12-31',end:'2026-12-31',all_day:true,location:'',notes:'',...more});
 let actions=[],status='prepared',calls=[],refuse='';
-const card=()=>({id:sid,title:'Add to your calendar: Walk with Sam',body:'**Thursday, December 31:** “Shall we go for a walk on Thursday?”',status,scope:'personal',created_at:NOW.toISOString(),event_ids:[],next_action:{kind:'menu',actions},next_actions:actions});
-const saved=e=>{const a={...actions.find(x=>x.revision===e.revision)},v=e.event;Object.assign(a,v,{revision:rev('b')});if(v.calendar){a.account_id=v.calendar;a.calendar_name='Family';delete a.calendar}
+const PLAN='**Thursday, December 31:** “Shall we go for a walk on Thursday?”';let body=PLAN,title='Add to your calendar: Walk with Sam';
+const card=()=>({id:sid,title,body,status,scope:'personal',created_at:NOW.toISOString(),event_ids:[],next_action:{kind:'menu',actions},next_actions:actions});
+const saved=e=>{const a={...actions.find(x=>x.revision===e.revision)},v=e.event;Object.assign(a,v,{revision:rev('b')});if(v.calendar){a.account_id=v.calendar;a.calendar_name='Family';delete a.calendar}delete a.later;
  if(v.start&&!a.all_day){a.start=v.start+':00+01:00';a.end=v.end+':00+01:00';a.when='Thu 31 Dec 2026, '+v.start.slice(11)+' to '+v.end.slice(11)}return a};
-const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+const server=createServer(async(req,res)=>{let sent='';for await(const c of req)sent+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({hours:{timezone:'Europe/Brussels'},suggestions:[card()],promises:[],connectors:[],suggestion_counts:{[status]:1},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]}}));return}
  if(url.pathname==='/api/calendar'){res.end(JSON.stringify({meetings:[],calendars:[{id:'home',name:'robin@example.com',own:true,invite:true},{id:'family',name:'Family',own:false,invite:false}]}));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');if(['revise_draft','confirm_action'].includes(r.action))calls.push([r.action,r.args]);
+ if(url.pathname==='/api/action'){const r=JSON.parse(sent||'{}');if(['revise_draft','confirm_action'].includes(r.action))calls.push([r.action,r.args]);
   if(r.action==='revise_draft'&&refuse){res.statusCode=400;res.end(JSON.stringify({error:refuse}));return}
   if(r.action==='revise_draft'){const a=saved(r.args);actions=actions.map(x=>x.revision===r.args.revision?a:x);res.end(JSON.stringify({status:'revised',revision:a.revision,action:a}));return}
   res.end(JSON.stringify(r.action==='card_chat'?{session:true,status:'ok',active:false,items:[]}:{status:'queued'}));return}
@@ -53,6 +54,7 @@ try{
   assert.deepEqual([await f('until').inputValue(),await f('end').inputValue()],['2026-12-31','14:30']);
   await set('until','2026-12-30');await add.click();assert.equal(await page.locator('#send-error').textContent(),'It ends before it starts.');await set('until','2026-12-31');
   await f('location').fill('River park');await fits();await shot(page,'editing');
+  {const [box,word]=await f('all_day').evaluate(x=>{const r=document.createRange();r.selectNodeContents(x.parentElement);const a=x.getBoundingClientRect(),b=r.getBoundingClientRect();return [a.height,b.height]});assert.ok(word<box*2,'All day beside its box')}
   if(mobile){const small=await dialog.locator('[data-ev]:not([type=checkbox])').evaluateAll(l=>l.filter(x=>x.offsetParent&&(x.getBoundingClientRect().height<44||parseFloat(getComputedStyle(x).fontSize)<16)).length);assert.equal(small,0,'fields big enough for a thumb, and no zoom on focus')}
   await f('calendar').selectOption('family');assert.equal(await page.locator('#send-title').textContent(),'Add to Family?');
   await add.click();await shut();
@@ -83,6 +85,16 @@ try{
   await dialog.locator('[data-cal-step]').first().click();await f('title').fill('Long walk');assert.equal(await add.textContent(),'Save');await add.click();
   await dialog.locator('.cal-list').waitFor();assert.deepEqual(calls.map(c=>c[0]),['revise_draft']);assert.match(await dialog.locator('.cal-list').textContent(),/Long walk/);
   await page.waitForFunction(()=>!document.querySelector('#send-confirm').disabled);await add.click();await shut();assert.deepEqual(calls[1][1].revisions,[rev('b'),rev('c')]);
+  // What the chat said after that (machine/app/plan_later.py): filled in, with who suggested it; or, on one the owner edited, one press away
+  const at13={all_day:false,start:'2026-12-31T13:00:00+01:00',end:'2026-12-31T14:00:00+01:00',when:'Thu 31 Dec 2026, 13:00 to 14:00'},line='Suggested by Sam: “1 pm would be good”';
+  await show([walk({...at13,later:{event_id:3,suggested:true,line}})]);assert.ok(await task.locator('.cal-change').getByText(line).isVisible());assert.equal(await task.locator('.cal-later').count(),0);await shot(task,'later');
+  const edit={all_day:false,start:'2026-12-31T13:00',end:'2026-12-31T14:00'};
+  await show([walk({...at13,start:'2026-12-31T16:00:00+01:00',end:'2026-12-31T17:00:00+01:00',when:'Thu 31 Dec 2026, 16:00 to 17:00',later:{event_id:3,suggested:true,line,edit,label:'Change it to 13:00'}})]);
+  const take=task.locator('.cal-later');assert.equal(await take.textContent(),'Change it to 13:00');await shot(task,'later-offered');await take.click();await take.waitFor({state:'detached'});
+  assert.deepEqual(calls,[['revise_draft',{suggestion_id:sid,revision:rev('a'),event:edit}]]);assert.match(await task.locator('.cal-rows').textContent(),/13:00 to 14:00/);
+  title='Walk with Sam: change it to 13:00';body='**Thursday, December 31:** Walk with Sam';
+  await show([walk({...at13,op:'update',event:7,event_id:'g7',changed:['all_day','end','start'],was:{title:'Walk with Sam',when:'Thu 31 Dec 2026, all day',start:'2026-12-31',end:'2026-12-31',all_day:true},later:{event_id:3,suggested:true,line}})]);await shot(task,'later-added');
+  body=PLAN;title='Add to your calendar: Walk with Sam';
   await context.close()}
  assert.deepEqual(errors,[]);console.log('A calendar change is edited on its to-do, and what is shown is what is added.');
 }finally{await browser?.close();server.close()}

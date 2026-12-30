@@ -26,7 +26,7 @@ from machine.config import LOG
 from machine.graph import core as graph
 from machine.meetings import calendar_busy, chat_plans
 from machine.sending import calendar_writes
-from machine.sources.calendar import calendar_edit_times
+from machine.sources.calendar import calendar_edit_times, calendar_write_events
 from machine.sources.connectors import writable_calendars
 from machine.store.conversation import CONTEXT_KEYS, conversation_ids
 from machine.store.review import own_message
@@ -86,7 +86,7 @@ def kept(db):
     for r in db.execute("SELECT id,dedupe_key,status FROM suggestions WHERE dedupe_key>='chat-plan:' AND dedupe_key<'chat-plan;'"):
         _, chat_id, when = r['dedupe_key'].split(':', 2)
         day, _, clock = when.partition('T')
-        out.append((r['id'], chat_id, day, clock or None, r['status']))
+        out.append((r['id'], chat_id, day, clock.partition('#')[0] or None, r['status']))  # '#': a change of an event it made (plan_later.py)
     return out
 
 
@@ -118,6 +118,16 @@ def in_calendar(db, config, plan, names, tz):
         elif day == plan['day'] and said & (words if start else people):
             return True
     return False
+
+
+def changed_already(db, action):
+    """Whether the event is what this change makes of it by now: the owner did it in their calendar."""
+    now = calendar_write_events(db, [action['event']]).get(action['event'])
+    if not now:
+        return False
+    same = lambda a, b: a == b or 'T' in str(a) and 'T' in str(b) and calendar_busy.moment(a) == calendar_busy.moment(b)  # noqa: E731
+    place = json.loads(db.execute('SELECT metadata FROM events WHERE id=?', (action['event'],)).fetchone()[0]).get('location') or ''
+    return same(now['start'], action.get('start', now['start'])) and place == action.get('location', place)
 
 
 def moment_now(current=None):
@@ -174,6 +184,10 @@ def dated(day, words):
     return f'**{long_day_text(day)}:** {words}'
 
 
+def at_work(app, row):
+    return graph.account_side(next((a for a in app.config.get('accounts', []) if a['id'] == row['account_id']), {})) == 'work'
+
+
 def step_of(app, plan, account_id, tz):
     """The calendar change, on a calendar of the chat's own side when there is one; None without a calendar that can be changed."""
     sides = {a['id']: graph.account_side(a) for a in app.config.get('accounts', [])}
@@ -220,7 +234,7 @@ def offer(app, plan, row, messages, tz, beside=False):
     words = told(plan, messages)
     evidence = list(dict.fromkeys([plan['event_id'], said_in(plan, messages)['id'] if plan['asked_id'] == plan['event_id'] else plan['asked_id']]))
     saved = app.store.suggest(key(chat_id, plan), chat_plans.short(i18n.t('Add to your calendar: {}', plan['what'])), words if len(days) > 1 else dated(dt.date.fromisoformat(plan['day']), words), evidence,
-                              work=graph.account_side(next((a for a in app.config.get('accounts', []) if a['id'] == row['account_id']), {})) == 'work',
+                              work=at_work(app, row),
                               quiet=True, expires_at=start, expires_what=plan['what'][:80])
     if saved.get('duplicate'):
         return None
@@ -273,8 +287,9 @@ def days(db):
     return out
 
 
-def keep(app, entries, batch, current=None):
-    """The `plans` of a review's answer: the ids of the to-dos made. Only for messages of its batch, in a chat of the owner's own."""
+def keep(app, entries, batch, current=None, settled=lambda *a: False):
+    """The `plans` of a review's answer: the ids of the to-dos made. Only for messages of its batch, in a chat of the owner's own.
+    settled: whether a plan is one offered before, at the time it has now (plan_later.settled)."""
     (tz, current), counts, made = moment_now(current), {}, []
     chats = {}
     with app.store.connect() as db:
@@ -299,10 +314,14 @@ def keep(app, entries, batch, current=None):
         open_ones = [k for k in kept(db) if k[4] in todo_states.OPEN_NOT_SNOOZED]
     for chat_id, found in chats.items():
         for plan in found['plans']:
+            if plan['was'] == plan.get('day') and settled(app, chat_id, plan, None, found['messages'], found['row'], current):
+                continue  # another hour that day
             if plan['was']:
                 gone(app, [sid for sid, c, day, clock, _ in open_ones if c == chat_id and day == plan['was'] and (plan.get('off') or clock != plan['time'] or day != plan['day'])],
                      'off' if plan.get('off') else 'moved')
         for plan in chat_plans.current(found['plans']):
+            if settled(app, chat_id, plan, (), found['messages'], found['row'], current):
+                continue
             if sid := offer(app, plan, found['row'], found['messages'], tz):
                 made.append(sid)
     if counts or made:
@@ -334,6 +353,10 @@ class PlanTodosApp:
                 action = next(iter(next_actions.actions(json.loads(row['next_action'] or 'null'))), {})
                 names = [m['name'] for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (row['event_ids'],)).fetchall()
                          for m in chat(db, r, self.store.owner_user_ids, tz)]
+                if action.get('op') == 'update':
+                    if changed_already(db, action):
+                        has.append(sid)
+                    continue
                 if in_calendar(db, self.config, {'day': day, 'time': clock, 'what': action.get('title'), 'where': action.get('location')}, names, tz):
                     has.append(sid)
         if has:

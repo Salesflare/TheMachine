@@ -64,7 +64,7 @@ from machine.runs import run_record
 from machine.runs import run_stamp
 from machine.shared_graph import core as shared_graph
 from machine import feature_flags, model_reply
-from machine.app import plan_look, plan_todos, review_loop, review_status
+from machine.app import plan_later, plan_look, plan_todos, review_loop, review_status
 from machine.app.settled import without_settled
 from machine.faults import fault_frames
 from machine.store import review_saves
@@ -616,7 +616,7 @@ class BatchReviewApp:
         is released, as any call past it). shown: (status, claim, context) for batch_prompt."""
         status, claim, context = shown
         batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
-        prompt = batch_prompt(accounts, part, status, claim, made=answers.made, **context)
+        prompt = batch_prompt(accounts, part, status, claim, made=answers.made, plan_offers=self.batch_plan_offers(batch), **context)
         if len(prompt) > PROMPT_CHARS:  # the messages were measured without them
             prompt = batch_prompt(accounts, part, status, claim, **context)
         try:
@@ -676,6 +676,9 @@ class BatchReviewApp:
         to-dos saved, by id, for the run's next calls."""
         told, newer, refused, saved_ids, updated = [], [], set(), set(), set()  # updated: the open to-dos its to-do entries changed
         stamp = {'_session': session, '_run': run_id}
+        if self.__dict__.get('_batch_plans'):
+            with self.store.connect() as db:
+                answer = plan_later.apart(db, answer)
         for key in ('todos', 'handled', 'promises', 'facts', 'handoffs_taken', 'roles'):
             for item in shaped(answer, key)[1]:
                 told.append(f'{key}: not applied, {key} is a list of objects as in the shape above, and this was not one: {encoded(item)[:300]}')
@@ -788,12 +791,25 @@ class BatchReviewApp:
             if node and str(entry.get('role') or '').strip():
                 call('graph', {'node_id': node, 'role': str(entry['role']).strip(), 'event_id': int(entry['event_id']),
                                'quote': str(entry.get('quote') or ''), '_review_session': session}, f"role for {entry.get('who') or entry['event_id']}")
-        if self.__dict__.get('_batch_plans') and (plans := shaped(answer, 'plans')[0]):
+        if self.__dict__.get('_batch_plans') and ((plans := entries(answer, 'plans')) or entries(answer, 'plan_news')):
             try:  # beside the review, never a reason to fail it or to hold a message back
-                (plan_look.later if self._batch_plans == chat_plans.LOOSE else plan_todos.keep)(self, plans, batch)
+                if self._batch_plans == chat_plans.LOOSE:
+                    plan_look.later(self, plans, batch)
+                else:
+                    plan_later.keep(self, entries(answer, 'plan_news'), batch)
+                    plan_todos.keep(self, plans, batch, settled=plan_later.settled)
             except (ValueError, TypeError, KeyError, sqlite3.Error) as error:
                 LOG.warning('chat plans error=%s', type(error).__name__)
         return told, sorted(set(newer) - batch), refused - saved_ids, saved_ids
+
+    def batch_plan_offers(self, batch):
+        """What a call says of the plans its chats have on offer already (plan_later.block); '' without any."""
+        plans = self.__dict__.get('_batch_plans')
+        try:
+            return plan_later.block(self, batch, names=plans == chat_plans.LOOSE) if plans else ''
+        except (ValueError, TypeError, KeyError, sqlite3.Error) as error:
+            LOG.warning('chat plans offers error=%s', type(error).__name__)
+            return ''
 
     def batch_plans(self, model=None):
         """The field and rule for what the owner agreed to do on a day, behind the flag chat_plans, on a model that passed (plan_todos.on);

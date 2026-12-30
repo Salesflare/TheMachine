@@ -492,6 +492,8 @@ def preview(action):
         lines.append('Each of them gets a cancellation by email.')
     if stay := [g for g in (action.get('was') or {}).get('guests') or () if g not in (action.get('removed') or ())]:
         lines.append('Invited already: ' + ', '.join(guest(action, g) for g in stay))
+    if action.get('later'):  # what the chat said since (machine/app/plan_later.py)
+        lines.append(action['later']['line'])
     return '\n'.join(lines)
 
 
