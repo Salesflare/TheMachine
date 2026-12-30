@@ -218,7 +218,7 @@ class Turns:
                 self.ready.notify_all()
 
 
-TURNS, OWN_TURNS = Turns(), Turns()  # OWN_TURNS: the background's own program (Helper)
+TURNS, OWN_TURNS = Turns(), Turns()  # OWN_TURNS: the background's, where searches have their own way (apart)
 
 
 def document(title, body):
@@ -508,6 +508,13 @@ class Helper:
 
 SEARCHES, BACKGROUND = Helper(), Helper(('nice', '-n', '19'))
 SERVED = {}  # url -> (checked at, model ids the server reports)
+APART_REST = 60  # seconds the server for searches alone (`search_url`) is left be after it didn't take one
+_APART_FAILED = {}  # its url -> until when
+
+
+def apart(settings):
+    """Whether searches have their own way to a vector, so the background's work never holds one up: the program (Helper) or a second server."""
+    return bool(settings.get('program') or settings.get('search_url'))
 
 
 def request(settings, texts, timeout=120):
@@ -516,6 +523,21 @@ def request(settings, texts, timeout=120):
     mixes vectors. With `program` instead of `url`, the program on this computer makes them (Helper)."""
     if settings.get('program'):
         return (BACKGROUND if getattr(LANE, 'background', False) else SEARCHES).ask(settings, texts, timeout)
+    deadline, own = time.monotonic() + timeout, settings.get('search_url')
+    if own and not getattr(LANE, 'background', False) and time.monotonic() >= _APART_FAILED.get(own, 0):
+        try:
+            return _served({**settings, 'url': own}, texts, timeout)
+        except EmbeddingError as error:  # it is down, or serves something else: the one that has always done it
+            _APART_FAILED[own] = time.monotonic() + APART_REST
+            LOG.warning('embeddings search server not used error=%s rest=%ds', error, APART_REST)
+            timeout = deadline - time.monotonic()
+            if timeout <= 0:
+                raise
+    return _served(settings, texts, timeout)
+
+
+def _served(settings, texts, timeout):
+    """request, of the server at `url`."""
     deadline = time.monotonic() + timeout
 
     def left():
@@ -662,9 +684,9 @@ def _embed(settings, texts, timeout):
     if foreground and getattr(LANE, 'preparation', None) is not None:
         raw = preparation_vectors(settings, texts, timeout, foreground)
     else:
-        turns = OWN_TURNS if settings.get('program') and not foreground else TURNS
+        turns = OWN_TURNS if apart(settings) and not foreground else TURNS
         # on a server that searches use too, background work gives way after every few texts: a search waits for the request that runs
-        few = len(texts) or 1 if foreground or settings.get('program') else SHORT_TURN
+        few = len(texts) or 1 if foreground or apart(settings) else SHORT_TURN
         for group in batches(texts, settings):
             for at in range(0, len(group), few):
                 part = group[at:at + few]
