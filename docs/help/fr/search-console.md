@@ -5,7 +5,7 @@ summary: Suivez les performances de vos sites dans la recherche Google avec Goog
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b710bafa4e20806c
+translated: b17fb9462b2dd389
 ---
 ## Données consultées
 
@@ -23,18 +23,20 @@ Aucune action dans Search Console. L’intégration est en lecture seule et ne m
 
 L’autorisation de consulter les données Search Console du compte Google que vous choisissez. Il s’agit d’une connexion distincte : ce que ce compte utilise déjà ici, comme les e-mails et l’agenda, reste inchangé.
 
-L’intégration fonctionne sur une Machine installée sur votre ordinateur, une fois Gmail ou Google Agenda connecté avec votre propre application Google. Elle n’est pas encore disponible sur les Machines que nous hébergeons.
+Sur votre propre ordinateur, votre Machine utilise votre application Google si Gmail ou Google Agenda y est connecté. Sinon, choisissez **Se connecter avec Google**, y compris sur les Machines que nous hébergeons.
 
 ## Connexion
 
 1. Dans le tableau de bord : **Connexions**, **Statistiques**, Google Search Console. Sur votre ordinateur, `assistant connect search_console` permet aussi d’y accéder.
 2. Gardez **Travail** ou choisissez **Perso**, puis appuyez sur **Connecter**.
-3. Choisissez le compte Google avec lequel vous ouvrez Search Console, appuyez sur **Ouvrir Google**, puis autorisez l’accès.
-4. Cochez les sites à suivre, autant que vous voulez, puis appuyez sur **Suivre**. Ceux qui ont enregistré des clics au cours des 28 derniers jours sont déjà cochés.
+3. Sélectionnez le compte Google que vous utilisez pour accéder à Search Console, appuyez sur **Ouvrir Google**, puis autorisez l’accès. Avec **Se connecter avec Google**, sélectionnez le compte sur la page de Google.
+4. Cochez les sites à suivre, autant que vous voulez, puis appuyez sur **Suivre**. Les sites qui ont enregistré des clics au cours des 28 derniers jours sont déjà cochés. S’il n’y a qu’un seul site, il est suivi automatiquement.
 
 Une **propriété de domaine** couvre tout un domaine et toutes ses adresses. Un **Préfixe d’URL** ne couvre que les adresses qui commencent exactement par celle-ci. Une adresse incluse dans un domaine de votre liste apparaît en dessous, sans être cochée : les chiffres du domaine incluent déjà ses visites. Cochez-la aussi pour la consulter séparément. Chaque élément conserve ses propres chiffres, ne les additionnez pas.
 
-Faites-le dans l’app The Machine, sur votre téléphone ou votre ordinateur : la configuration se poursuit automatiquement une fois l’accès autorisé. C’est aussi le cas dans un navigateur ouvert sur l’ordinateur de la Machine.
+Avec **Se connecter avec Google**, vous revenez automatiquement et la liste des sites s’ouvre. Vous l’avez fermée ? Dans Search Console, sous **Connexions**, appuyez sur **Choisir les sites**. Aucune donnée n’est importée tant que vous n’avez pas choisi de sites.
+
+Avec votre propre application Google, effectuez cette étape dans l’application The Machine, sur votre téléphone ou votre ordinateur : la configuration se poursuit automatiquement dès que vous avez autorisé l’accès. C’est aussi le cas dans un navigateur sur l’ordinateur de votre Machine.
 
 Dans un autre navigateur, appuyez sur **Ouvrir dans l’app The Machine** : la configuration s’y poursuit et la page que vous avez quittée s’ouvre automatiquement. Pas d’app sur cet appareil ? Appuyez sur **Télécharger l’app** ou sur **Coller une adresse à la place** : autorisez l’accès, puis copiez l’adresse de la page qui ne s’ouvre pas et collez-la dans le tableau de bord.
 

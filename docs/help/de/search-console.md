@@ -5,7 +5,7 @@ summary: So schneiden deine Websites in der Google-Suche ab, mit Google Search C
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b710bafa4e20806c
+translated: b17fb9462b2dd389
 ---
 ## Was sie liest
 
@@ -23,18 +23,20 @@ In Search Console kann sie nichts tun. Sie liest nur und ändert niemals deine W
 
 Die Berechtigung, Search-Console-Daten über das Google-Konto anzusehen, das du auswählst. Dafür meldest du dich separat an. Was dieses Konto hier bereits nutzt, etwa E-Mail und Kalender, bleibt unverändert.
 
-Sie funktioniert auf einer Machine auf deinem eigenen Computer, sobald Gmail oder Google Calendar dort mit deiner eigenen Google-App verbunden ist. Auf von uns gehosteten Machines ist sie noch nicht verfügbar.
+Auf deinem eigenen Computer verwendet sie deine eigene Google-App, wenn Gmail oder Google Calendar damit verbunden ist. Andernfalls läuft die Anmeldung auch auf von uns gehosteten Machines über **Mit Google anmelden**.
 
 ## Verbinden
 
 1. Im Dashboard: **Verbindungen**, **Statistiken**, Google Search Console. Auf deinem eigenen Computer erledigt `assistant connect search_console` dasselbe.
 2. Lass **Arbeit** ausgewählt oder wähle **Privat**, und klicke auf **Verbinden**.
-3. Wähle das Google-Konto aus, mit dem du Search Console öffnest. Klicke auf **Google öffnen** und erlaube den Zugriff.
-4. Wähle die Websites aus, denen du folgen möchtest. Du kannst beliebig viele auswählen. Klicke auf **Folgen**. Websites mit Klicks in den letzten 28 Tagen sind bereits ausgewählt.
+3. Wähle das Google-Konto aus, mit dem du Search Console öffnest, klicke auf **Google öffnen** und erlaube dort den Zugriff. Bei **Mit Google anmelden** wählst du das Konto auf der Google-Seite aus.
+4. Wähle die Websites aus, denen du folgen möchtest, beliebig viele, und klicke auf **Folgen**. Websites mit Klicks in den letzten 28 Tagen sind bereits ausgewählt. Gibt es nur eine Website, wird ihr sofort gefolgt.
 
 Eine **Domain-Property** umfasst eine ganze Domain mit allen zugehörigen Adressen. Ein **URL-Präfix** umfasst nur Adressen, die mit genau dieser Adresse beginnen. Eine Adresse innerhalb einer Domain in deiner Liste steht darunter und ist nicht ausgewählt: Die Zahlen der Domain enthalten ihre Besuche bereits. Wähle sie ebenfalls aus, wenn du sie auch einzeln sehen möchtest. Für jede Adresse werden eigene Zahlen erfasst. Addiere sie also nicht.
 
-Mach das in der App von The Machine auf deinem Handy oder Computer. Sobald du den Zugriff erlaubst, läuft die Einrichtung automatisch weiter. Das gilt auch für einen Browser auf dem Computer, auf dem deine Machine läuft.
+Bei **Mit Google anmelden** kehrst du automatisch zurück und die Liste der Websites wird geöffnet. Hast du sie geschlossen? Unter **Verbindungen** findest du bei Search Console **Websites wählen**. Daten werden erst abgerufen, wenn du Websites ausgewählt hast.
+
+Mit deiner eigenen Google-App erledigst du das in der App von The Machine, auf deinem Handy oder Computer: Sobald du den Zugriff erlaubt hast, geht es automatisch weiter. Das gilt auch für einen Browser auf dem Computer der Machine.
 
 Öffne in einem anderen Browser **In der App von The Machine öffnen**: Die Einrichtung läuft dort weiter und die Seite, die du verlassen hast, wird automatisch geöffnet. Keine App auf diesem Gerät? Klicke auf **App herunterladen** oder **Stattdessen eine Adresse einfügen**: Erlaube den Zugriff, kopiere dann die Adresse der Seite, die sich nicht öffnet, und füge sie im Dashboard ein.
 
