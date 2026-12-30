@@ -28,7 +28,7 @@ from machine import talk_live  # noqa: E402
 from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, signin_search, telegram_cache, waiting_work  # noqa: E402
 from machine.app import card_chat, preparation, start_message, talk  # noqa: E402
 from machine.credentials import own_chatgpt  # noqa: E402
-from machine.engine import account, host, kinds, release, runner, tools  # noqa: E402
+from machine.engine import account, host, kinds, own_move, release, runner, tools  # noqa: E402
 from machine.engine.tools import browser_owner, browser_start, owner_settings, search  # noqa: E402
 from machine.main import Store  # noqa: E402
 from machine.search import recall_index  # noqa: E402
@@ -872,6 +872,20 @@ class Switch(Here):
             self.assertEqual((found['is'], found['unfinished']), ('off', 'back'))
         self.assertEqual(stops.call_count, 1)  # The Machine itself isn't stopped again and again for it
         self.assertEqual(self.follow('off')['is'], 'on')
+
+    def test_someone_new_who_picks_chatgpt_signs_in_after_openclaw_went_off(self):
+        """No AI yet: OpenClaw goes off only where the hosting service says that their ChatGPT sign-in comes next, and it stays off."""
+        del self.settings['agents'], self.settings['models']
+        self.write_settings()
+        self.assertEqual([self.follow('off')[k] for k in ('is', 'why')], ['on', ['No AI is chosen yet.']])
+        self.path.write_text(json.dumps({**json.loads(self.path.read_text()), 'chatgpt_own_moves': True, 'manage_url': 'https://cloud.example.com'}))
+        self.assertEqual([self.follow('off')[k] for k in ('is', 'why')], ['off', []])
+        self.path.write_text(json.dumps({k: v for k, v in json.loads(self.path.read_text()).items() if k != 'chatgpt_own_moves'}))
+        self.assertEqual(self.follow('off')['is'], 'off')
+        config = json.loads(self.path.read_text())
+        self.assertTrue(openclaw_off.can_choose(config))
+        own_move.along(str(self.path), config)  # what the agent does before the sign-in: nothing to take along
+        self.assertEqual((openclaw_off.ours(config), models.openclaw_model(config), self.follow('off')['is']), (True, None, 'off'))
 
     def test_a_new_model_is_tried_before_openclaw_would_come_back_for_it(self):
         self.follow('off')

@@ -74,6 +74,8 @@ FREE_DISK_SHARE = 0.10
 FREE_DISK_ENOUGH = 5 * 1024 ** 3
 DATABASE_HEADROOM = 2
 FREE_MEMORY_BYTES = 500 * 1024 ** 2  # pauses with less memory available (a hosted Machine has 3.8 GB)
+# The program for search by meaning leaves this much, or a quarter of the computer's memory where that is less (never under FREE_MEMORY_BYTES)
+PROGRAM_MEMORY_BYTES = 800 * 1024 ** 2
 IMAP_CUT = 2500  # an IMAP history that kept fewer rows was never cut at 5,000 messages a folder
 MESSAGE_TRIES = 5  # how often one older message the service fails on is tried, an hour or more apart, before the walk goes on
 ERROR_WAIT_DAYS = 1 / 24  # a connection whose step failed waits an hour, the others go on
@@ -176,15 +178,17 @@ def free_disk(database):
     return usage.free >= max(FREE_DISK_BYTES, min(usage.total * FREE_DISK_SHARE, FREE_DISK_ENOUGH), DATABASE_HEADROOM * size)
 
 
-def free_memory(path='/proc/meminfo'):
+def free_memory(path='/proc/meminfo', program=False):
+    """Whether enough memory is available for history, or with `program` for search by meaning's own program."""
     try:
         with open(path) as f:
-            for line in f:
-                if line.startswith('MemAvailable:'):
-                    return int(line.split()[1]) * 1024 >= FREE_MEMORY_BYTES
+            found = {name: int(size.split()[0]) * 1024 for name, _, size in (line.partition(':') for line in f) if name in ('MemTotal', 'MemAvailable')}
     except (OSError, ValueError, IndexError):
-        pass
-    return True  # not Linux, or no figure: no reason to wait
+        found = {}
+    if 'MemAvailable' not in found:
+        return True  # not Linux, or no figure: no reason to wait
+    least = max(FREE_MEMORY_BYTES, min(PROGRAM_MEMORY_BYTES, found.get('MemTotal', 0) // 4)) if program else FREE_MEMORY_BYTES
+    return found['MemAvailable'] >= least
 
 
 class HistoryApp:
@@ -816,9 +820,9 @@ class HistoryApp:
             return OWN_GAP_SECONDS if own else 5
         return min(60, self.passage_step(settings), self.history_embed_step(settings))
 
-    def computer_needed(self):
+    def computer_needed(self, program=True):
         """What the program that makes vectors here waits for, or None: a review, a Do it (or a draft ahead), a Graph build,
-        or too little memory. Its search for someone who asks does not wait."""
+        or too little memory. Its search for someone who asks does not wait. program: False for a server of the owner's own."""
         with self.store.connect() as db:
             if check_now.reviewing(db):
                 return 'review'
@@ -826,7 +830,7 @@ class HistoryApp:
                 return 'run'
         if self.__dict__.get('graph_builds'):
             return 'graph'
-        return None if free_memory() else 'memory'
+        return None if free_memory(program=program) else 'memory'
 
     def search_files_step(self):
         """With `meaning_search` on and no embedding server set up: a step towards its program and model
@@ -892,7 +896,7 @@ class HistoryApp:
         pace = self.__dict__.setdefault('embed_pace', embed_pace.Pace())
         until = time.monotonic() + embed_pace.ROUND_SECONDS
         while True:
-            if rest := pace.rest(self.computer_needed(), fast=own):
+            if rest := pace.rest(self.computer_needed(own), fast=own):
                 break
             began = time.monotonic()
             try:

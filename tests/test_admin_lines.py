@@ -711,6 +711,51 @@ class Lines(unittest.TestCase):
         self.assertEqual(self.names(), ['Schetsboek'])
         self.assertEqual([b['name'] for b in self.ask()['bills']['rows']], ['Onderlinge Krankenkasse Vael Noord'])
 
+    def fund_and_plan(self):
+        """A health fund's contribution and a yearly subscription, whose invoices say just the same."""
+        for days, total in ((370, '88.20'), (5, '91.00')):
+            for supplier, plan in (('Onderlinge Krankenkasse Vael', 'Lidmaatschap gezin'), ('Deskly', 'Team')):
+                self.paid(days, supplier, total if plan != 'Team' else '1' + total, role='invoice', period='year', plan=plan, next=on(360), invoice=f'{supplier[:2].upper()}-{days}77')
+
+    def test_what_the_law_asks_is_a_bill_with_a_plan_and_a_next_day_and_a_yearly_subscription_stays(self):
+        self.fund_and_plan()
+        self.sorts = {'Krankenkasse': {'name': 'Krankenkasse Vael', 'kind': 'law'}, 'Deskly': {'name': 'Deskly'}}
+        self.read()
+        self.assertEqual(self.names(), ['Deskly'])
+        self.assertEqual([(b['name'], [x['total'] for x in b['bills']]) for b in self.ask()['bills']['rows']], [('Onderlinge Krankenkasse Vael', ['91.00', '88.20'])])
+
+    def test_a_yearly_line_is_asked_once_more_whether_the_law_says_so_and_keeps_its_name(self):
+        self.fund_and_plan()
+        for days in (65, 35, 5):
+            self.paid(days, 'Papero', '5.00', role='invoice', period='month')
+        self.paid(8, 'Tegami', '9.00', period='year')  # a receipt
+        self.sorts = {'Krankenkasse': {'name': 'Krankenkasse Vael'}, 'Deskly': {'name': 'Deskly'}}
+        self.read()
+        self.assertEqual(self.names(), ['Deskly', 'Krankenkasse Vael', 'Papero', 'Tegami'])
+        with self.store.connect() as db:  # as before the update
+            papers.forget(db, 'law-began')
+            read = db.execute('SELECT count(*) FROM admin_queue WHERE done_at IS NULL').fetchone()[0]
+        self.lines.clear()
+        self.sorts = {'Krankenkasse': {'name': 'Other', 'kind': 'law'}, 'Deskly': {'name': 'Vael'}}
+        self.read()
+        self.assertEqual(sorted(x.split(' | ')[0] for x in self.lines), ['(subscription) company: Deskly', '(subscription) company: Onderlinge Krankenkasse Vael'])
+        self.assertEqual((self.names(), read), (['Deskly', 'Papero', 'Tegami'], 0))
+        self.assertEqual([b['name'] for b in self.ask()['bills']['rows']], ['Onderlinge Krankenkasse Vael'])
+        self.lines.clear()
+        self.read()
+        self.assertEqual(self.lines, [], 'once')
+
+    def test_no_answer_twice_leaves_the_line_as_it_is(self):
+        self.fund_and_plan()
+        self.sorts = {'Krankenkasse': {'name': 'Krankenkasse Vael'}, 'Deskly': {'name': 'Deskly'}}
+        self.read()
+        with self.store.connect() as db:
+            papers.forget(db, 'law-began')
+        asked = []
+        with unittest.mock.patch.object(self.app, 'admin_ask', lambda text, *_, **k: asked.append(text) or '{}'):
+            self.read()
+        self.assertEqual((len(asked), self.names()), (2, ['Deskly', 'Krankenkasse Vael']))
+
     def test_what_keeps_a_line_is_said_without_names_or_amounts(self):
         for days, total in ((370, '88.20'), (5, '91.00')):
             for supplier, said in (('Krankenkasse Vael', {'items': [{'name': 'Krankenkasse Vael Beitrag'}]}), ('Deskly', {'plan': 'Team', 'renews': True})):

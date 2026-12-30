@@ -203,6 +203,16 @@ class ActionBasis(unittest.TestCase):
             self.assertEqual(action_basis.from_decision(db, decision, None, sid), {'kind': 'ahead', 'resumed': 'snooze'})
             self.assertFalse(preparation_state.prepared_ahead(db, {**dict(run), 'basis': None}), 'never stricter than before')
 
+    def test_work_that_carries_on_after_a_connect_keeps_what_allowed_it(self):
+        for choice, source, kind in (('prepare_ahead', 'assistant', 'ahead'), ('accept', 'dashboard', 'doit')):
+            sid = self.store.suggest('task-' + choice, 'Renew the plan ' + choice, 'Body', [1])['id']
+            with self.subTest(choice), self.store.connect() as db:
+                for at, (one, what, whose) in enumerate((('first', choice, source), ('connected:job', 'retry', 'connected'))):
+                    db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,'',?,?)", (one + choice, sid, what, whose, f'2026-12-30T10:0{at}:00+00:00'))
+                found = action_basis.from_decision(db, 'connected:job' + choice)
+                self.assertEqual((found['kind'], found['resumed']), (kind, 'connected'))
+
+
 
 if __name__ == '__main__':
     unittest.main()

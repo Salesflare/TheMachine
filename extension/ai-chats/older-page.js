@@ -63,7 +63,15 @@
     fresh.forEach(id => seen.add(id));
     await send({op: 'found', ids: fresh});
     still = fresh.length ? 0 : still + 1;
-    links[links.length - 1]?.scrollIntoView({block: 'end'});
+    const last = links[links.length - 1];
+    last?.scrollIntoView({block: 'end'});
+    // to the very end of the list, past the last chat: ChatGPT only loads more once what stands below it is in view
+    for (let box = last?.parentElement; box; box = box.parentElement) {
+      if (box.scrollHeight > box.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(box).overflowY)) {
+        box.scrollTop = box.scrollHeight;
+        break;
+      }
+    }
   }
   return seen.size ? send({op: 'found', ids: [], end: true, full: true}) : halt('nolist');
 })();

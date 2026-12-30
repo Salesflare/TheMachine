@@ -230,3 +230,14 @@ are for, not how often real mail is like this. Frozen before the first run; the 
 the payments it handled, five things the law asks, two products that write under two companies' names, and 14 ordinary subscriptions and insurances, some of the same companies.
 Written by who wrote the question. gpt-6-luna, 2026-12-29, three runs: every kind right each time, both pairs seen as one (the script counts one of them wrong in two
 runs, where the answer points from the brand to the company instead of back), about 2,500 tokens in and 2,000 to 2,700 out for the 28 lines.
+
+**Yearly lines (2026-12-30).** 20 more in seven languages, all invoices a year apart: nine dues that have to be paid (three health funds whose bill calls it a
+membership, taxes, social security) beside eleven yearly plans, extra insurances and memberships one can end. Written by who wrote the question; three runs before and after its wording said that such a
+contribution counts too:
+
+| gpt-6-luna | health funds seen as law | other dues | yearly plans called law | the 28 lines above |
+| --- | --- | --- | --- | --- |
+| before | 0 of 9 | 17 of 18 | 0 of 33 | 27, 27, 27 |
+| after | 8 of 9 | 17 of 18 | 0 of 33 | 27, 26, 28 |
+
+The three misses came in single runs. Of the 28, the misses are the pairs of two companies' names again, as before.

@@ -44,29 +44,62 @@ LINES = [
     ('Streamly', 'Standard', 'Receipt', 'streamly.example', '29.95', DAYS, '', 0),
 ]
 
+YEAR = ('2025-02-03', '2026-02-02')
+# Dues that have to be paid, though one is a member there and the bill names a plan or the next day, beside yearly plans that can be ended
+YEARLY = [
+    ('Ziekenfonds Vael Noord', 'Lidmaatschap gezin', 'Uw bijdrage voor 2026', 'vaelnoord.example', '98.40', YEAR, 'law', 0),
+    ('Onafhankelijk Ziekenfonds Berk', 'Ledenbijdrage 2026', 'Uw jaarlijkse factuur', 'zfberk.example', '91.00', YEAR, 'law', 0),
+    ('Mutualité du Val', 'Cotisation annuelle titulaire', 'Votre avis de cotisation 2026', 'mutualiteduval.example', '87.60', YEAR, 'law', 0),
+    ('Krankenkasse Linde', 'Mitgliedschaft Basis', 'Ihr Beitragsbescheid', 'kklinde.example', '1140.00', YEAR, 'law', 0),
+    ('国民健康保険 青葉区', '年間保険料', '保険料納付のお知らせ', 'aoba.example', '86000', YEAR, 'law', 0),
+    ('Caja de Autónomos Azul', 'Cuota anual', 'Aviso de pago de su cuota', 'autonomosazul.example', '960.00', YEAR, 'law', 0),
+    ('Rundfunkbeitrag Nordland', 'Wohnung', 'Festsetzung Ihres Beitrags', 'beitragnordland.example', '220.32', YEAR, 'law', 0),
+    ('Gemeente Oostveen', 'Afvalstoffenheffing 2026', 'Aanslag gemeentelijke belastingen', 'oostveen.example', '312.00', YEAR, 'law', 0),
+    ('Zakład Ubezpieczeń Północ', 'Składka zdrowotna', 'Informacja o składce', 'zuppolnoc.example', '780.00', YEAR, 'law', 0),
+    ('Ziekenfonds Berk', 'Tandplan Plus', 'Vervaldagbericht tandverzekering', 'ziekenfondsberk.example', '148.00', YEAR, '', 0),
+    ('Mutuelle du Lac', 'Surcomplémentaire Confort', "Échéancier de votre complémentaire santé", 'mutuellelac.example', '540.00', YEAR, '', 0),
+    ('Krankenkasse Linde', 'Reiseschutz Familie', 'Beitragsrechnung Auslandsreiseschutz', 'kklinde.example', '39.00', YEAR, '', 0),
+    ('Pechhulp Wegenwacht Oost', 'Lidmaatschap Europa', 'Uw lidmaatschap 2026', 'wegenwachtoost.example', '129.00', YEAR, '', 0),
+    ('Notely', 'Team yearly', 'Your yearly invoice', 'notely.example', '96.00', YEAR, '', 0),
+    ('Papero', 'Jahresabo Premium', 'Ihre Rechnung: Verlängerung am 2. Februar', 'papero.example', '49.00', YEAR, '', 0),
+    ('Naamhuis', 'Webhosting Basis', 'Factuur verlenging hosting', 'naamhuis.example', '71.88', YEAR, '', 0),
+    ('Turnverein Süd', 'Jahresbeitrag Erwachsene', 'Beitragsrechnung 2026', 'tvsued.example', '110.00', YEAR, '', 0),
+    ('Assura Nord', 'Seguro de hogar', 'Aviso de vencimiento de su póliza', 'assuranord.example', '233.00', YEAR, '', 0),
+    ('Museumkaart Vrienden', 'Vriend plus', 'Je jaarlijkse bijdrage als vriend', 'museumvrienden.example', '60.00', YEAR, '', 0),
+    ('青空ソフト', '年間プラン', '年間プラン更新のご案内', 'aozora.example', '9800', YEAR, '', 0),
+]
+
 
 def main():
     file, *replies = sys.argv[1:]
+    asked = [_asked(LINES), _asked(YEARLY)]
+    if not replies:
+        return Path(file).write_text(json.dumps([names.question(order, {}) for order in asked], ensure_ascii=False), encoding='utf-8')
+    for n, (text, used) in enumerate(json.loads(Path(replies[0]).read_text(encoding='utf-8'))['replies']):
+        _score((LINES, YEARLY)[n % 2], asked[n % 2], text, used)
+
+
+def _asked(lines):
     held = [{'id': f'c:{n}', 'kind': 'subscription', 'title': title, 'site': site, 'doubt': False, 'tries': 0,
              'row': {'supplier': company, 'plan': plan, 'period': 'month', 'charges': [{'on': d, 'currency': 'JPY' if '.' not in amount else 'EUR', 'total': amount} for d in days],
                      'price': amount, 'currency': 'JPY' if '.' not in amount else 'EUR'}}
-            for n, (company, plan, title, site, amount, days, _, _) in enumerate(LINES)]
-    order = names._beside(sorted(held, key=lambda h: names.papers.supplier_key(h['row']['supplier'])))
-    if not replies:
-        return Path(file).write_text(json.dumps([names.question(order, {})], ensure_ascii=False), encoding='utf-8')
-    for text, used in json.loads(Path(replies[0]).read_text(encoding='utf-8'))['replies']:
-        said, right = json.loads(text[text.index('{'):text.rindex('}') + 1]), 0
-        said = {int(re.sub(r'\D', '', k)): v for k, v in said.items()}
-        called = {n: v.get('name') for n, v in said.items()}
-        for n, h in enumerate(order, 1):
-            company, *_, kind, one = LINES[int(h['id'][2:])]
-            got = said.get(n, {})
-            name = called.get(got['same']) if got.get('same') else got.get('name')
-            ok = (kind is None or (got.get('kind') or '') == kind) and (not one or name == one) and bool(one or not got.get('same') or company == LINES[int(order[got['same'] - 1]['id'][2:])][0])
-            right += ok
-            if not ok:
-                print(' ', company, '|', got)
-        print(right, 'of', len(order), used.get('input_tokens'), used.get('output_tokens'))
+            for n, (company, plan, title, site, amount, days, _, _) in enumerate(lines)]
+    return names._beside(sorted(held, key=lambda h: names.papers.supplier_key(h['row']['supplier'])))
+
+
+def _score(lines, order, text, used):
+    said, right = json.loads(text[text.index('{'):text.rindex('}') + 1]), 0
+    said = {int(re.sub(r'\D', '', k)): v for k, v in said.items()}
+    called = {n: v.get('name') for n, v in said.items()}
+    for n, h in enumerate(order, 1):
+        company, *_, kind, one = lines[int(h['id'][2:])]
+        got = said.get(n, {})
+        name = called.get(got['same']) if got.get('same') else got.get('name')
+        ok = (kind is None or (got.get('kind') or '') == kind) and (not one or name == one) and bool(one or not got.get('same') or company == lines[int(order[got['same'] - 1]['id'][2:])][0])
+        right += ok
+        if not ok:
+            print(' ', company, '|', got)
+    print(right, 'of', len(order), used.get('input_tokens'), used.get('output_tokens'))
 
 
 if __name__ == '__main__':

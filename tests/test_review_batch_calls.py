@@ -780,7 +780,7 @@ class BatchedReview(unittest.TestCase):
         self.commit(message('one', 'A', 'a'), message('two', 'B', 'b'))
         with self.spending((help_chat.Unavailable('down'), None)):  # said at once: not a matter of time
             self.assertEqual(self.app.review_step(Runner()), 'error')
-        self.assertFalse(self.app.batch_review_on())
+        self.assertTrue(self.app.batch_review_on())  # no answer at all: the next run is short once more
 
     def test_one_message_out_of_time_still_fails_the_run(self):
         self.commit(message('one', 'A', 'a'), message('two', 'B', 'b'))
@@ -1450,6 +1450,17 @@ class BatchedReview(unittest.TestCase):
             result, runner = self.review(model)
         self.assertEqual((runner.requests, model.prompts), ([], []))
         self.failed_hands_over(result)
+
+    def test_an_ai_that_gave_no_answer_is_asked_the_short_way_once_more(self):
+        no_answer = help_chat.Unavailable('x')
+        self.app.batch_failed(no_answer)
+        self.assertTrue(self.app.batch_review_on())  # nothing says the batch is at fault, and an agent turn costs many times as much
+        self.app.batch_failed(no_answer)
+        self.assertFalse(self.app.batch_review_on())  # twice in a row: perhaps it only refuses this way of asking
+        for name in ('_batch_agent_next', '_batch_no_answer'):
+            self.app.__dict__.pop(name, None)
+        self.app.batch_failed(help_chat.Unavailable('x', reason='refused'))
+        self.assertFalse(self.app.batch_review_on())
 
     def test_a_batched_run_lost_mid_run_hands_the_next_run_to_an_agent_turn(self):
         self.commit(message('one', 'Order form', 'Can you sign the order form?'))

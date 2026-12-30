@@ -330,8 +330,8 @@ class NewCardsApp:
 
     def ai_card(self, who, text, area, due=None, draft=None, connection_id=None):
         """A to-do a connected AI added (machine/app/ai_access.py, docs/ai-connections.md), made like a Fleet request's (fleet_card): its
-        first evidence is an event on one of the owner's accounts in that area, marked reviewed so no review or
-        preparation reads it by itself, and it says which AI it is from. With a draft, an email draft from one of the
+        first evidence is an event on one of the owner's accounts in that area, marked reviewed so no review
+        reads it by itself, and it says which AI it is from. Near the top of the list it is prepared ahead like any other. With a draft, an email draft from one of the
         owner's mail accounts in that area, which goes out only with the owner's own Send. The draft is checked as a
         preparation's is (next_actions.check) before anything is made, and its problems are said to the AI.
         connection_id: the connection's id, kept on the event (ai_connection_id) next to its name, which can change."""

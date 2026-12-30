@@ -824,16 +824,23 @@ class ScratchHome(unittest.TestCase):
 class Limit(unittest.TestCase):
     """A test file that waits stops at its limit; one that is still computing, on a full runner, gets the limit once more."""
 
-    def run_for(self, code):
-        with tempfile.TemporaryDirectory() as folder:
+    def run_for(self, code, computing):  # said here: how much CPU a loop gets on a full runner is anyone's guess
+        with tempfile.TemporaryDirectory() as folder, patch.object(runner, 'computing', return_value=computing):
             return runner.execute([sys.executable, '-c', code], dict(os.environ), 2, Path(folder))[:2]
 
     def test_waiting_stops_and_computing_goes_on(self):
-        self.assertEqual(self.run_for('import time; time.sleep(60)'), (False, '\nTimed out after 2 s'))
-        self.assertEqual(self.run_for('import time\nend = time.monotonic() + 2.5\nwhile time.monotonic() < end: pass'), (True, ''))
+        self.assertEqual(self.run_for('import time; time.sleep(60)', False), (False, '\nTimed out after 2 s'))
+        self.assertEqual(self.run_for('import time; time.sleep(2.5)', True), (True, ''))
 
     def test_computing_without_end_stops_too(self):
-        self.assertEqual(self.run_for('while True: pass'), (False, '\nTimed out after 4 s'))
+        self.assertEqual(self.run_for('import time; time.sleep(60)', True), (False, '\nTimed out after 4 s'))
+
+    @unittest.skipUnless(sys.platform == 'linux', 'read from /proc')
+    def test_computing_is_a_quarter_of_the_limit_in_cpu(self):
+        used = sum(os.times()[:4])
+        self.assertTrue(runner.computing(os.getpid(), used))
+        self.assertFalse(runner.computing(os.getpid(), used * 4 + 400))
+        self.assertFalse(runner.computing(0, 1))  # no such process
 
 
 if __name__ == '__main__':

@@ -124,7 +124,7 @@ def engine(config, lean=False, unused=False, untried=True):
     if missing:
         ended = missing.keys() <= SHORT and any(way is None or way.kind() == 'openclaw' for way in ways.values())  # a plan did these until it stopped working
         out.append((Stopped if ended else str)('OpenClaw still does this work: ' + ', '.join(missing.values()) + '.'))
-    if not refs:
+    if not refs and not signs_in_after(config):
         out.append(Stopped('No AI is chosen yet.'))
     if untried:
         out += [Stopped(f'The Machine’s own engine hasn’t tried {ref} yet. `assistant openclaw off` tries it first, with a few short questions.') for ref in new]
@@ -153,6 +153,12 @@ def engine(config, lean=False, unused=False, untried=True):
     if kept:  # as the runner decides for each run (Runner.takes)
         out.append('Your OpenClaw settings have something the own engine doesn’t follow yet: ' + ', '.join(sorted(kept)) + '.')
     return out
+
+
+def signs_in_after(config):
+    """Whether someone new, with no AI yet, picked their ChatGPT plan: the hosting service says so. OpenClaw goes off first here, so their
+    sign-in is The Machine's own from the start."""
+    return config.get(own_chatgpt.MOVES) is True and config.get(openclaw_off.WANT) == 'off'
 
 
 def proves(config, engine=None):

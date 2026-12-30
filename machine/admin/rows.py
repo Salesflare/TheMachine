@@ -1084,6 +1084,8 @@ def _worked_out(db, refs, areas, today, looked=None):
             owned = any(c['what_kind'] == 'set' and c['event_id'] in events and OF_CONTRACT & c['said'].keys() for c in said)
             if owned or _repeats(g.papers, row):
                 lines_.append((g, owned, {'id': row_id, 'kind': kind, 'row': row, 'events': events}))
+            elif any(p.get('bill') for p in g.papers):  # a bill, whatever plan or next day it names
+                once += [{**p, 'due': 1} for p in g.papers]
             else:
                 once += [p for p in g.papers if p['role'] in ('order', 'invoice', 'receipt', 'refund', 'canceled')]
         law |= {p['supplier'] for p in once if p.get('supplier') and p['role'] in ('invoice', 'receipt')} - {r['row'].get('supplier') for _, _, r in lines_ if r['row'].get('price')}

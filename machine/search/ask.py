@@ -440,9 +440,9 @@ def _web_lines(scope, days):
     return lines
 
 
-def _scope_lines(scope, bare=False):
+def _scope_lines(scope, bare=False, kept=''):
     """What the messages below are, for a question about one person or one time (scope from the app). bare: there are none, only what
-    the Machine keeps (a connected AI without Messages, someone with a promise and no mail)."""
+    the Machine keeps (a connected AI without Messages, someone with a promise and no mail): kept, its lines."""
     tz, today = scope['tz'], scope['today']
     days = ''
     if scope.get('start'):
@@ -510,6 +510,10 @@ def _scope_lines(scope, bare=False):
         asked = _data(scope['unknown'])
         lines.append(f'No one they write with has the name {asked}, but messages below name {asked}: it may be a child, a company, a project or a place. Answer from what those say '
                      f'about it, whoever wrote them, the latest where they differ. Never say that {asked} is not known or that nothing is from or with {asked}. When none answers it, say only that you found nothing about that.')
+    elif scope.get('unknown') and bare and all(w in kept.casefold() for w in _data(scope['unknown']).casefold().split()):
+        asked = _data(scope['unknown'])  # no one in the Graph, but a to-do or promise names them; without Messages nobody looked in the mail
+        lines.append(f'No messages are given here, but what is kept below names {asked}. Say what it tells about {asked}, like what is open or agreed with them. '
+                     f'When they ask who {asked} is, that is the answer. Leave out what it doesn\'t tell, and never say that you found nothing or that {asked} is not known, unless nothing below is about {asked}.')
     elif scope.get('unknown'):
         lines.append(f'Nothing in their mail and chats is from or with {_data(scope["unknown"])}. Unless what is below answers it all '
                      f'the same, say only that you found nothing from or with {_data(scope["unknown"])}.')
@@ -572,7 +576,7 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
             "are messages from their own mail and chats" + (", found for it." if scope else " that the search found for it, best match first.")
             if found or memory else "is what you know.")]
     if scope:
-        head += _scope_lines(scope, bool(memory) and not found) + _maybe_lines(scope, found) + passed_on.lines(scope, found, _data)
+        head += _scope_lines(scope, bool(memory) and not found, memory) + _maybe_lines(scope, found) + passed_on.lines(scope, found, _data)
     else:
         head.append(
             "First judge from what the words mean, not from how they are written, whether it asks something to be found "

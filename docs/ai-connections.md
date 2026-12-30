@@ -295,8 +295,9 @@ and pause or resume a routine. Those changes have Undo. In the Graph never a mer
 name, an organization or role, a Work or Personal side, sharing or an owner: those tools don't exist and
 `update_record` refuses those keys.
 
-**To-dos from an AI** are marked reviewed, like a Fleet request (`App.fleet_card`): no review or preparation reads them
-by themselves, and the owner sees "From Claude" on them. A draft goes out only when the owner taps Send or gives explicit approval in an opted-in AI chat.
+**To-dos from an AI** are marked reviewed, like a Fleet request (`App.fleet_card`): no review reads them by itself, and the
+owner sees "From Claude" on them. Near the top of the list they are prepared ahead like any other to-do (`App.ahead_rank_step`): nothing is sent, bought
+or changed without the owner's OK. A draft goes out only when the owner taps Send or gives explicit approval in an opted-in AI chat.
 
 **Limits.** At most 20 new to-dos, 20 to-dos marked done, 20 each snoozed, marked not needed, renamed and moved, and 20 each of promise closes, promise
 dates, routine pauses and resumes (`OWNER_CHANGES`, each its own count), 500 people added to LinkedIn sequences and the welcome (`PEOPLE_PER_DAY`), and 50 Graph changes and learnings a day per connection, and 10
@@ -424,6 +425,9 @@ A to-do is told with its message (`ask_seen.standing`): drafted and not sent, pl
 from the send itself only (`ai_drafts.outcomes`), never from a to-do or promise marked done. `list_promises` with `settled` says so too:
 its `note` points to the to-do's `draft`. A place that stands right at a person's name ("Mila at Northwind Analytics") is where they work,
 never one of the owner's connections, also when a mailbox has that name (`ask_connections._company`).
+
+Someone who is in no Graph record but is named in a to-do or promise is told from that line (`search/ask.py`, `_scope_lines`): with Messages off
+nobody looked in the mail, so it never says that nothing is from them.
 
 Of the to-dos and promises about who or what is asked, the open ones come first, and two places stay for finished ones
 (`ask_seen._open_first`). To-dos never take the room the promises need (`ask_seen.CHARS`, `TODO_CHARS`).

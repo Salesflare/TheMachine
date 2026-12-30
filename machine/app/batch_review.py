@@ -27,7 +27,7 @@ the claim is reviewed here, that message in the same short way (review_loop.py).
 Anything that fails here (no model, an answer that can't be read twice, a
 finish still refused, any other error, the setup's included) ends the run with an error, its type in the error
 reports (a finish still refused, NotFinished, works as meant: logged only): its claim goes back, unreviewed, and the
-next run is an agent turn, which resumes it. So does a batched run
+next run is an agent turn, which resumes it. Only when the AI gave no answer at all is the next run batched once more. So does a batched run
 lost when the service stopped mid-run (batched_run). Once an agent turn ended (App.review_step), runs are batched again. Bounded: one claim per run (at
 most 120 messages), at most MAX_CHUNKS calls of messages, each with at most FOLLOW_UPS more, each asked once more when
 unreadable (model_reply.ask); no call, re-asks and follow-ups included, starts after the run's deadline
@@ -446,6 +446,7 @@ class BatchReviewApp:
         if receipt.get('status') == 'ok':  # its claim finished batched: no failures in a row left on it
             self.__dict__.get('_batch_fails', {}).pop(self.__dict__.pop('_batch_claim', None), None)
             self.__dict__.pop('_batch_shrink', None)
+            self.__dict__.pop('_batch_no_answer', None)
         return receipt
 
     def batch_failed(self, error):
@@ -453,14 +454,18 @@ class BatchReviewApp:
         reports, the next run an agent turn (which resumes the claim), and the error receipt review_step ends the run
         with. Never the error's message or arguments: they can carry a message's text or the model's answer. A first
         look's run stays batched: its next run asks half as many messages per call (batch_size)."""
-        first_look = self.__dict__.pop('_batch_first_look', False)
+        first_look, unanswered = self.__dict__.pop('_batch_first_look', False), False
         if first_look:
             self._batch_shrink = self.__dict__.get('_batch_shrink', 0) + 1
+        elif isinstance(error, help_chat.Unavailable) and error.reason is None and not self.__dict__.get('_batch_no_answer'):
+            # The AI gave no answer at all (too busy, down): nothing says that the batch is at fault, and an agent turn costs many times as much.
+            # The next run is batched once more; a second one in a row is an agent turn, for an AI that only refuses this way of asking
+            self._batch_no_answer = unanswered = True
         else:
             self._batch_agent_next = True  # first: nothing below may keep the next run from being an agent turn
         ended = getattr(error, 'reason', None) == 'signed_out' or self.plan_waits()  # the owner's sign-in, not the batch and not a bug: the check says it next
         claim = self.__dict__.pop('_batch_claim', None)
-        if claim and not first_look and not ended:  # its claim's batched failures in a row (batch_review_on)
+        if claim and not first_look and not ended and not unanswered:  # its claim's batched failures in a row (batch_review_on)
             fails = self.__dict__.setdefault('_batch_fails', {})
             fails[claim] = fails.get(claim, 0) + 1
         try:
@@ -478,7 +483,7 @@ class BatchReviewApp:
             kind = 'BatchReview.' + kind + ('.' + step['function'] if step else '')
             with self.store.connect() as db:
                 error_feed.record(db, 'review', kind if error_feed.KIND.fullmatch(kind) else 'BatchReview.Error',
-                                  'batched run failed, next run is an agent turn', inner['file'], inner['function'],
+                                  'batched run failed, next run is ' + ('batched again' if unanswered else 'an agent turn'), inner['file'], inner['function'],
                                   inner['line'], self.store.code_version)
         except Exception as feed_error:  # noqa: BLE001 (the report is best effort; the receipt still ends the run)
             try:
