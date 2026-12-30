@@ -22,7 +22,7 @@ Nothing in Search Console. It only reads, and never changes your sites, sitemaps
 
 Permission to view Search Console data, on the Google account you pick. This is a sign-in of its own: what that account already does here, like mail and calendar, stays as it is.
 
-On your own computer it uses your own Google app when Gmail or Google Calendar is connected with it. Otherwise it is **Sign in with Google**, on Machines we host too. We're opening that way step by step, so **Connections** may not show it yet.
+On your own computer it uses your own Google app when Gmail or Google Calendar is connected with it. Otherwise it is **Sign in with Google**, on Machines we host too.
 
 ## Connect it
 
