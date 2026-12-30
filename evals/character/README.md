@@ -15,6 +15,6 @@ replies without knowing which is which.
 | Characters | 82, 92 | 90, 92 | 92, 91 |
 | Nicer | 18, 28 | 17, 25 | 9, 13 |
 
-Known: asked in French what Lena said of the offer, Terra now leaves out the start date that stands next to it (8 of 8, before 0 of 5). Asking in Ask's
+Known: asked in French what Lena said of the offer, Terra now leaves out the start date that stands next to it (6 of 6, before 0 of 6). Asking in Ask's
 part to keep each date brought it back, but then also gave the date of every message, and answers got a third longer on Luna. The judge knows only what a right answer must have,
 so its "wrong" also counts true details; read the replies.
