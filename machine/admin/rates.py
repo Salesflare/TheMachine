@@ -41,6 +41,8 @@ def held(db):
 
 def turn(amount, code, to, rates):
     """An amount in another currency, or None when one of the two has no rate."""
+    if not code:
+        return None  # no currency said: in no total
     if code == to:
         return Decimal(amount)
     return Decimal(amount) / Decimal(rates[code]) * Decimal(rates[to]) if code in rates and to in rates else None

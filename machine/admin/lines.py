@@ -1,11 +1,12 @@
 """Which purchases stand in the Admin page's three sections (admin_lines), so the page reads only those, however many there
-are: 'way' on its way, 'maybe' probably arrived, 'back' can go back. 'bill' a bill, not a thing bought (bills.py), with its own day. One line per section a purchase is in, with the last day it
+are: 'way' on its way, 'maybe' probably arrived, 'back' can go back. 'bill' a bill, not a thing bought (bills.py), with its own day. 'none' stands in no list, only in search. One line per section a purchase is in, with the last day it
 is shown there. Worked out with the row (rows.py) and gone with it (the trigger); no words, only the row's id and a day."""
 import datetime as dt
 import json
 from decimal import Decimal
 
 from machine.admin import papers as admin_papers
+from machine.admin.checks import ZERO
 
 KINDS = ('way', 'maybe', 'back')
 SCHEMA = (
@@ -19,7 +20,7 @@ MAYBE_DAYS = 30     # so long it stands under Probably arrived, one press from O
 PROBLEM_DAYS = 120  # one that went wrong stays until something is said about it, at most this long
 OVER = ('delivered', 'returned')
 FILL = 500
-FILLED = 'lines:4'  # another name after a change to of(): all lines are made again
+FILLED = 'lines:5'  # another name after a change to of(): all lines are made again
 
 
 def on(day, days=0):
@@ -73,21 +74,40 @@ def of(row):
     gone = row.get('canceled') or _paid_back(row) or any(i.get('state') == 'returned' for i in row.get('parcels', ()))
     if 'back' not in hidden and (back := row.get('return')) and back.get('day') and not gone and _here(row):
         out.append(('back', back['day']))
-    if bill(row):
+    if nothing(row):
+        out.append(('none', row['bought_on']))
+    elif bill(row):
         out.append(('bill', row['bought_on']))
     return out
 
 
-def bill(row):
-    """Whether only invoices or receipts came, with no thing named, no order and no parcel. One from someone new stays among the purchases, to be settled there."""
+def _only_bills(row):
     return not any(row.get(k) for k in ('items', 'parcels', 'unconfirmed')) and (row.get('due') or all(p['role'] in ('invoice', 'receipt') for p in row['papers']))
+
+
+def bill(row):
+    """Whether only invoices or receipts came, with no thing named, no order and no parcel. One from someone new stays among the purchases, to be settled there,
+    and so does what was bought on one occasion, a stay or a ride (names.py)."""
+    return not row.get('bought') and _only_bills(row)
+
+
+def nothing(row):
+    """Whether there is nothing to list: a bill that comes to zero, messages about a company with neither a bill nor an amount, or word of a return or refund that says
+    neither how much nor of which order. Never one the owner put right."""
+    if row.get('set'):
+        return False
+    if row.get('total'):
+        return row['total'] == ZERO and not row.get('refunds') and _only_bills(row)
+    roles = {p.get('role') for p in row['papers']}
+    return not row.get('refunds') and (bool(row.get('due')) and not roles & {'order', 'invoice', 'receipt'} or
+                                       roles <= {'refund', 'return', 'canceled'} and not row.get('number') and not row.get('numbers'))
 
 
 def _here(row):
     """Whether it can go back now: it came, it has a name, and nothing says that it is going back or was paid back already."""
     parcels = row.get('parcels', ())
     came = row['return'].get('how') == 'owner' or parcels and all(i.get('state') == 'delivered' for i in parcels)
-    return bool(came and row.get('items') and not row.get('refunds') and not row.get('unconfirmed')
+    return bool(came and row.get('items') and not row.get('refunds') and not row.get('refunded') and not row.get('unconfirmed')
                 and not any(p['role'] == 'return' for p in row['papers']))
 
 

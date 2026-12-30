@@ -669,7 +669,6 @@
  "Always share client threads with {}?": "고객 스레드를 항상 {}와(과) 공유할까요?",
  "Always: ordinary answers go by themselves, after a notification with Stop. Private ones ask you first, but it can miss one.": "항상: 일반 답변은 중지 버튼이 있는 알림을 표시한 뒤 자동으로 전송돼요. 비공개 답변은 먼저 확인을 요청하지만, 하나를 놓칠 수도 있어요.",
  "Amount": "금액",
- "Amount not in the emails": "이메일에 금액이 없어요",
  "An AI that calls itself “{}” wants to connect to your Machine": "“{}”(이)라고 자칭하는 AI가 내 Machine에 연결하려고 해요",
  "An AI you gave Messages now also reads and searches your meeting notes. Ask it what was decided, or who does what. It never gets transcripts.": "메시지 권한을 준 AI가 이제 회의 메모도 읽고 검색해요. 무엇을 결정했는지, 누가 무엇을 맡았는지 물어보세요. 녹취록은 절대 가져오지 않아요.",
  "An API key needs Trakkr’s Scale plan. On other plans, sign in from Connections on your Machine.": "API 키를 사용하려면 Trakkr의 Scale 요금제가 필요해요. 다른 요금제에서는 내 Machine의 연결에서 로그인해 주세요.",

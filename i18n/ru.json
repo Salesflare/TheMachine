@@ -729,7 +729,6 @@
  "Always share client threads with {}?": "Всегда делиться с {} переписками с клиентами?",
  "Always: ordinary answers go by themselves, after a notification with Stop. Private ones ask you first, but it can miss one.": "Всегда: обычные ответы отправляются автоматически после уведомления с кнопкой «Остановить». Для личных ответов сначала запрашивается ваше подтверждение, но иногда запрос может быть пропущен.",
  "Amount": "Сумма",
- "Amount not in the emails": "Сумма не указана в письмах",
  "An AI that calls itself “{}” wants to connect to your Machine": "ИИ под именем «{}» хочет подключиться к вашей Machine",
  "An AI you gave Messages now also reads and searches your meeting notes. Ask it what was decided, or who does what. It never gets transcripts.": "ИИ, которому вы дали доступ к сообщениям, теперь также читает и ищет в заметках о встречах. Спросите его, о чём договорились или кто за что отвечает. Расшифровки ему недоступны.",
  "An API key needs Trakkr’s Scale plan. On other plans, sign in from Connections on your Machine.": "Для API-ключа нужен тариф Scale в Trakkr. На других тарифах войдите через раздел «Подключения» на своей Machine.",

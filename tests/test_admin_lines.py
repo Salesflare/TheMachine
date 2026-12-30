@@ -693,14 +693,15 @@ class Lines(unittest.TestCase):
     def dues(self, days, supplier, text, **said):
         self.mail('Bericht', f'{supplier}: {text}', {'role': 'notice', 'about': 'subscription', 'supplier': supplier, **said}, sender=f"{supplier} <info@{supplier.lower().replace(' ', '')}.example>", on=on(-days), account='north')
 
-    def test_what_says_no_amount_and_nothing_to_end_is_a_bill(self):
+    def test_what_says_no_amount_and_nothing_to_end_is_no_line(self):
         self.dues(95, 'Sociaal Fonds Oost', 'uw kwartaalbijdrage klant SF-7781234', period='quarter', customer='SF-7781234')
         self.dues(5, 'Sociaal Fonds Oost', 'uw kwartaalbijdrage klant SF-7781234', period='quarter', customer='SF-7781234')
         self.dues(20, 'Krankenkasse Vael', 'Ihr Jahresbeitrag KV-5512345', period='year', customer='KV-5512345')
         self.dues(20, 'Deskly', 'Team renews each year KL-7781999', period='year', plan='Team', renews=True, customer='KL-7781999')
         self.read()
         self.assertEqual([r['supplier'] for r in self.subs()['rows']], ['Deskly'])
-        self.assertEqual(sorted(b['name'] for b in self.ask()['bills']['rows']), ['Krankenkasse Vael', 'Sociaal Fonds Oost'])
+        self.assertEqual((self.ask()['bills']['rows'], self.all_()), ([], []), 'word of a bill is no bill')
+        self.assertEqual([r['supplier'] for r in self.ask('search', text='Krankenkasse')['rows']], ['Krankenkasse Vael'])
 
     def test_a_part_of_the_companys_own_name_is_no_product(self):
         for days, total in ((370, '88.20'), (5, '91.00')):

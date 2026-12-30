@@ -91,7 +91,7 @@ The Wear OS watch face shows the time and the to-do count in Nunito by The Nunit
 
 ## Unicode CLDR
 
-The currency names in `machine/admin/currency_names.json` come from the Unicode Common Locale Data Repository
+The currency names in `machine/admin/currency_names.json` and the currency of each country in `machine/admin/country_currencies.json` come from the Unicode Common Locale Data Repository
 ([cldr-json](https://github.com/unicode-org/cldr-json) 49.1.0), made by `scripts/currency_names.py`, under the
 [Unicode License v3](https://www.unicode.org/license.txt). Copyright © 1991-2026 Unicode, Inc.
 

@@ -4,12 +4,15 @@ A mail waits papers.FILE_WAIT hours for its file's text, then it is read without
 time (machine/search/attachment_passages.py), so theirs often comes later. Once it is there, the reader gets that mail once more, and
 what it says counts only when it brings the amount. Mail read before this was here: the newest MOST, once."""
 import json
+import re
 
 from machine.admin import alike, names as names_, papers
 from machine.admin.checks import mended, plain, unlisted
 from machine.store import first_pass
 
-VERSION = '5'
+VERSION = '6'
+ASKED = 'asked'  # the value of a mark whose mail doesn't say which files it has
+_CENTS = re.compile(r'\d[.,]\d{2}(?!\d)')
 WAITS, READ = 'file-late', 'file-again'
 MOST = 300      # of the mail read before this was here
 ROUND = 60      # put back in one go
@@ -29,7 +32,7 @@ def begin(db):
     if before == VERSION:
         return
     papers.state(db, 'lines-began', VERSION)
-    if before in ('2', '3', '4'):  # only the working out changed: nothing is asked again
+    if before in ('2', '3', '4', '5'):  # only the working out changed: nothing is asked again
         papers.sort_again(db)
         return
     names = {r['id']: {k: p[k] for k in ('supplier', 'plan', 'product') if (p := json.loads(r['said'])).get(k)} for r in db.execute('SELECT id,said FROM admin_papers')}
@@ -63,18 +66,43 @@ def begin(db):
             n += 1
 
 
+def once(db, stamp):
+    """Once, with the version that reads an amount without a currency or of nothing, and a file another mail holds: the invoices and receipts without an
+    amount, the newest MOST. One kept before a mail's files were noted has its mailbox asked for them, in the gaps of the history
+    (attachment_passages.step); one that does have a number like an amount goes back to the reader. In a write transaction."""
+    if papers.state(db, 'amounts-began'):
+        return
+    papers.state(db, 'amounts-began', '1')
+    by_mail = {}
+    for r in db.execute('SELECT event_id,said FROM admin_papers WHERE event_id>0'):
+        by_mail.setdefault(r['event_id'], []).append(json.loads(r['said']))
+    short, back = sorted((e for e, found in by_mail.items() if _short(found) and not all(p.get('off') for p in found)), reverse=True)[:MOST], []
+    for r in db.execute('SELECT id,account_id,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY id DESC', (json.dumps(short),)).fetchall():
+        if 'attachments' not in first_pass.meta(r) and papers.attachment_passages.ask_for(db, r['id'], r['account_id']):
+            papers.state(db, f"{WAITS}:{r['id']}", ASKED)
+        elif _CENTS.search(str(r['body'] or '')) or _CENTS.search(papers._files(db, r['id'])):
+            back.append(r['id'])
+    put_back(db, back, stamp)
+
+
 def ready(db):
-    """The messages whose file can be read now, or that are gone."""
+    """The messages whose file can be read now, in the mail itself or in another that holds it (papers.HOLDERS), or that are gone or turned out to have none."""
     return [r[0] for r in db.execute(
         "SELECT CAST(substr(s.name,11) AS INTEGER) AS id FROM admin_state s WHERE s.name>='file-late:' AND s.name<'file-late;' AND ("
         "EXISTS(SELECT 1 FROM doc_passages d WHERE d.event_id=CAST(substr(s.name,11) AS INTEGER)) OR "
+        "EXISTS(SELECT 1 FROM attachment_files f JOIN attachment_files h ON h.account_id=f.account_id AND h.digest=f.digest AND h.held=1 JOIN doc_passages d ON d.event_id=h.event_id "
+        "WHERE f.event_id=CAST(substr(s.name,11) AS INTEGER) AND f.held=0) OR "
+        "s.value='asked' AND NOT EXISTS(SELECT 1 FROM attachment_files f WHERE f.event_id=CAST(substr(s.name,11) AS INTEGER) AND f.held IS NULL) OR "
         "NOT EXISTS(SELECT 1 FROM events e WHERE e.id=CAST(substr(s.name,11) AS INTEGER) AND e.deleted=0)) ORDER BY id DESC LIMIT ?", (ROUND,))]
 
 
 def put_back(db, events, stamp):
     """In a write transaction."""
     for event in events:
+        asked = papers.state(db, f'{WAITS}:{event}') == ASKED
         papers.forget(db, f'{WAITS}:{event}')
+        if asked and not papers._files(db, event):
+            continue  # it has none that can be read: nothing new to ask the reader
         if db.execute('SELECT 1 FROM events WHERE id=? AND deleted=0', (event,)).fetchone():
             papers.state(db, f'{READ}:{event}', '1')
             papers.again(db, event, stamp)

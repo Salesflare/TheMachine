@@ -689,7 +689,6 @@
  "Always share client threads with {}?": "Kundenthreads immer mit {} teilen?",
  "Always: ordinary answers go by themselves, after a notification with Stop. Private ones ask you first, but it can miss one.": "Immer: Normale Antworten werden nach einer Benachrichtigung mit „Stopp“ automatisch gesendet. Bei privaten Antworten fragt sie dich vorher, aber eine kann ihr entgehen.",
  "Amount": "Betrag",
- "Amount not in the emails": "Betrag nicht in den E-Mails",
  "An AI that calls itself “{}” wants to connect to your Machine": "Eine KI, die sich „{}“ nennt, möchte sich mit deiner Machine verbinden",
  "An AI you gave Messages now also reads and searches your meeting notes. Ask it what was decided, or who does what. It never gets transcripts.": "Eine KI, der du Zugriff auf Nachrichten gegeben hast, liest und durchsucht jetzt auch deine Meeting-Notizen. Frag sie, was beschlossen wurde oder wer was übernimmt. Sie erhält nie Transkripte.",
  "An API key needs Trakkr’s Scale plan. On other plans, sign in from Connections on your Machine.": "Für einen API-Schlüssel brauchst du den Scale-Tarif von Trakkr. Bei anderen Tarifen meldest du dich über „Verbindungen“ auf deiner Machine an.",
