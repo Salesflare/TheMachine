@@ -6,7 +6,7 @@
 import { createSign, createPrivateKey } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-const NAME = 'Apple Watch trial', BUNDLE = 'computer.themachine.app';
+const NAME = 'Apple Watch trial', BUNDLE = 'computer.themachine.app', FEEDBACK = 'support@themachine.computer';
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 const now = Math.floor(Date.now() / 1000);
 const head = b64({ alg: 'ES256', kid: process.env.ASC_KEY_ID, typ: 'JWT' });
@@ -54,8 +54,8 @@ if (!review.attributes.contactEmail && own.contactEmail) Object.assign(set, own)
 await asc(`betaAppReviewDetails/${review.id}`, { data: { type: 'betaAppReviewDetails', id: review.id, attributes: set } }, 'PATCH');
 
 let info = (await asc(`apps/${app.id}/betaAppLocalizations`)).data;
-if (!info.length) await asc('betaAppLocalizations', { data: { type: 'betaAppLocalizations', attributes: { locale: 'en-US', description: text('description') }, relationships: { app: { data: { type: 'apps', id: app.id } } } } });
-for (const l of info.filter(l => l.attributes.locale === 'en-US')) await asc(`betaAppLocalizations/${l.id}`, { data: { type: 'betaAppLocalizations', id: l.id, attributes: { description: text('description') } } }, 'PATCH');
+if (!info.length) await asc('betaAppLocalizations', { data: { type: 'betaAppLocalizations', attributes: { locale: 'en-US', description: text('description'), feedbackEmail: FEEDBACK }, relationships: { app: { data: { type: 'apps', id: app.id } } } } });
+for (const l of info.filter(l => l.attributes.locale === 'en-US')) await asc(`betaAppLocalizations/${l.id}`, { data: { type: 'betaAppLocalizations', id: l.id, attributes: { description: text('description'), feedbackEmail: FEEDBACK } } }, 'PATCH');
 info = (await asc(`apps/${app.id}/betaAppLocalizations`)).data;
 for (const l of info) console.log(`beta information ${l.attributes.locale}: description ${there(l.attributes.description)}, feedback email ${there(l.attributes.feedbackEmail)}`);
 const d = (await asc(`apps/${app.id}/betaAppReviewDetail`)).data.attributes;
