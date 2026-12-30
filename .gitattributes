@@ -1,2 +1,5 @@
 # A recorded stream ends with the empty line that closes its last event: part of what the test reads, not a slip
 tests/fixtures/engine/*.sse whitespace=-blank-at-eof
+
+# Somebody else's code, copied as it is
+engine/vendor/** -whitespace
