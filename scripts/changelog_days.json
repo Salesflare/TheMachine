@@ -1,4 +1,191 @@
 {
+ "2026-12-29": {
+  "improved": [
+   {
+    "text": "A to-do shows one job from your press to its result, also when your Machine makes a document in between: one clock and one notification at the end",
+    "refs": [
+     "o3978"
+    ]
+   },
+   {
+    "text": "While your Machine works, a to-do says more precisely what it is doing, such as going through the search results or writing the draft",
+    "refs": [
+     "o3978"
+    ]
+   },
+   {
+    "text": "Admin finds more amounts, also when they are only in a PDF, and its buttons say Edit and Remove",
+    "refs": [
+     "o3976"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "Going through your to-dos in Talk is quicker: finishing or snoozing one goes straight on to the next",
+    "refs": [
+     "o3976"
+    ]
+   },
+   {
+    "text": "On your first day, your Machine reads through a full mailbox sooner",
+    "refs": [
+     "o3974"
+    ]
+   },
+   {
+    "text": "26 translations read better",
+    "refs": [
+     "o3974"
+    ]
+   },
+   {
+    "text": "On the watch, a to-do that stops says why, with one button for what it needs",
+    "refs": [
+     "o3972"
+    ],
+    "help": "wear-os"
+   },
+   {
+    "text": "Talk on the watch answers sooner on a weak Bluetooth connection",
+    "refs": [
+     "o3972"
+    ]
+   },
+   {
+    "text": "An API key that can't use a model says so, and another model is tried by itself",
+    "refs": [
+     "o3972"
+    ],
+    "help": "model"
+   },
+   {
+    "text": "Subscriptions with a graph per month, and bills apart, on the Admin page",
+    "refs": [
+     "o3972"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "Do it starts sooner",
+    "refs": [
+     "o3970"
+    ]
+   },
+   {
+    "text": "After you send a reply, the to-do says \"Sent\"",
+    "refs": [
+     "o3970"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "When the voice service ends a Talk by itself, Talk goes on at the same to-do and shows the draft that waits for your OK",
+    "refs": [
+     "o3978"
+    ]
+   },
+   {
+    "text": "Admin gives a line only a name its own emails mention, and one product under two company names is one line",
+    "refs": [
+     "o3978"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "Subscriptions in Admin add up per company: a payment only joins a line when the supplier and the company it is made out to match, and the same subscription no longer shows twice",
+    "refs": [
+     "o3976"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "On the watch, the Talk screen stays still while you and your Machine speak",
+    "refs": [
+     "o3976"
+    ]
+   },
+   {
+    "text": "On the watch, the words stay on the screen while you talk",
+    "refs": [
+     "o3974"
+    ]
+   },
+   {
+    "text": "ChatGPT and Claude find what is still open with someone, also when a lot is already done",
+    "refs": [
+     "o3974"
+    ]
+   },
+   {
+    "text": "A to-do no longer repeats its title on the yellow line below it",
+    "refs": [
+     "o3974"
+    ]
+   },
+   {
+    "text": "A to-do no longer keeps waiting for Slack messages your Machine has already",
+    "refs": [
+     "o3972"
+    ]
+   },
+   {
+    "text": "Sign in on a to-do opens the right page, and the to-do goes on by itself after it",
+    "refs": [
+     "o3972"
+    ]
+   },
+   {
+    "text": "ChatGPT and Claude no longer hear that a drafted reply was sent",
+    "refs": [
+     "o3972"
+    ]
+   },
+   {
+    "text": "Headings show as headings in files The Machine writes",
+    "refs": [
+     "o3970"
+    ]
+   },
+   {
+    "text": "A to-do no longer stops when the database is busy for a while",
+    "refs": [
+     "o3967"
+    ]
+   },
+   {
+    "text": "On a slow Mac, a to-do waits longer for its browser to start",
+    "refs": [
+     "o3967"
+    ]
+   }
+  ],
+  "added": [
+   {
+    "text": "Delete what a disconnected account brought in, under Connections",
+    "refs": [
+     "o3970"
+    ],
+    "app": "connections"
+   },
+   {
+    "text": "Connect ChatGPT, Claude or your own key without OpenClaw",
+    "refs": [
+     "o3970"
+    ]
+   },
+   {
+    "text": "The robot shows whose turn it is in Talk, and when a to-do needs you",
+    "refs": [
+     "o3970"
+    ],
+    "off": "robot_moods"
+   }
+  ],
+  "cloud": true,
+  "last": "227fa1798434e98a47c6db85bb49b2b7ab139fc3",
+  "release": "release-20261229-2140"
+ },
  "2026-12-28": {
   "fixed": [
    {

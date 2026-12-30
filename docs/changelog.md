@@ -4,60 +4,91 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 ## Week of December 28, 2026
 
-I keep your place in Telegram when a bot is replaced.
+I show one to-do from your press through its result, with one clock and one notification. In Talk, finish or snooze a to-do and I move straight to the next.
 
 **Highlights**
 
-- **Your Place Stays in Telegram.** I keep your place when a Telegram bot is replaced, so you can pick up where you left off. ([#3952](https://github.com/Salesflare/TheMachine/pull/3952))
+- **Follow one to-do to the result.** I show one to-do from your press through its result, even when I make a document along the way. You see one clock and get one notification at the end. ([#3978](https://github.com/Salesflare/TheMachine/pull/3978), [Help](help/cards.md))
+- **Move through to-dos in Talk.** Finish or snooze a to-do in Talk, and I go straight to the next one. ([#3976](https://github.com/Salesflare/TheMachine/pull/3976), [Help](help/talk-live.md))
+- **Get through your mailbox sooner.** On your first day, I read through a full mailbox sooner, so your mail is ready sooner. ([#3974](https://github.com/Salesflare/TheMachine/pull/3974), [Help](help/inbox.md))
+
+**Also new.** Translations read better in 26 languages. On the watch, stopped to-dos explain why and offer the button they need, and Talk answers sooner on weak Bluetooth.
 
 **Added**
 
+- Delete what a disconnected account brought in, under Connections ([#3970](https://github.com/Salesflare/TheMachine/pull/3970))
+- Connect ChatGPT, Claude or your own key without OpenClaw ([#3970](https://github.com/Salesflare/TheMachine/pull/3970))
+- Slack threads show as threads, with the message they answer ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- The watch shows a to-do's whole text, its main button and its chat ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
 - Ask your connected AI an open question and it can pass it to The Machine, which answers with its sources ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/ai-connections.md))
 - When Gmail or another source needs you to sign in again, one message says so, and since when nothing new came in ([#3954](https://github.com/Salesflare/TheMachine/pull/3954), [Help](help/connections.md))
-- Slack threads show as threads, with the message they answer ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
 - On your own computer, up to 12 calendar changes from one to-do with one press ([#3949](https://github.com/Salesflare/TheMachine/pull/3949), [Help](help/google-calendar.md))
 - Connect your own OpenClaw to The Machine with one command ([#3949](https://github.com/Salesflare/TheMachine/pull/3949), [Help](help/ai-connections.md))
-- The watch shows a to-do's whole text, its main button and its chat ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
 
 **Improved**
 
-- Search stays quick while you type on a busy Machine ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
-- Search by meaning is faster when you have years of messages ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- Older messages come in faster for search by meaning ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
 - In your first week I look back at older email when the new mail held nothing for you ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- Search finds words inside Japanese, Chinese and Thai messages ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- Send again looks for the earlier try first, so nothing goes out twice ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- A scheduled message that couldn't be sent says so on its to-do ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Clicking through people and the Graph waits less while The Machine is saving ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Search by meaning is faster when you have years of messages ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Signing in to a tool brings you back by itself, with no address to paste ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Clearer texts in ten languages, in the app and its help pages ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
 - The weekly recap is one short message: how the week went, what needs you and what is next ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/weekly-recap.md))
+- Search finds words inside Japanese, Chinese and Thai messages ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- Older messages come in faster for search by meaning ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- Search stays quick while you type on a busy Machine ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
 - Telegram answers questions from your messages, and counts your to-dos as the app does ([#3954](https://github.com/Salesflare/TheMachine/pull/3954), [Help](help/ask-in-chat.md))
 - The Telegram bot reads scans and whole tables in the files you send ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/ask-in-chat.md))
-- When your ChatGPT or Claude plan is at its limit, your work waits and goes on by itself ([#3949](https://github.com/Salesflare/TheMachine/pull/3949), [Help](help/model.md))
-- A scheduled message that couldn't be sent says so on its to-do ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- Send again looks for the earlier try first, so nothing goes out twice ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- Clicking through people and the Graph waits less while The Machine is saving ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- Clearer texts in ten languages, in the app and its help pages ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- Private matters are never kept in what it learns from your own mail ([#3954](https://github.com/Salesflare/TheMachine/pull/3954), [Help](help/history.md))
 - A LinkedIn sequence tries again after a failure, and a to-do says when it stops and why ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/linkedin.md))
 - Follow any number of Search Console sites, with domain properties marked ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/search-console.md))
-- Claude Opus 5.5 becomes Opus 5.6 by itself, when your plan or key has it ([#3954](https://github.com/Salesflare/TheMachine/pull/3954), [Help](help/model.md))
 - Trakkr connects by signing in, on any paid plan, without an API key ([#3959](https://github.com/Salesflare/TheMachine/pull/3959), [Help](help/trakkr.md))
-- Signing in to a tool brings you back by itself, with no address to paste ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Claude Opus 5.5 becomes Opus 5.6 by itself, when your plan or key has it ([#3954](https://github.com/Salesflare/TheMachine/pull/3954), [Help](help/model.md))
+- Private matters are never kept in what it learns from your own mail ([#3954](https://github.com/Salesflare/TheMachine/pull/3954), [Help](help/history.md))
+- When your ChatGPT or Claude plan is at its limit, your work waits and goes on by itself ([#3949](https://github.com/Salesflare/TheMachine/pull/3949), [Help](help/model.md))
+- A to-do shows one job from your press to its result, also when your Machine makes a document in between: one clock and one notification at the end ([#3978](https://github.com/Salesflare/TheMachine/pull/3978), [Help](help/cards.md))
+- While your Machine works, a to-do says more precisely what it is doing, such as going through the search results or writing the draft ([#3978](https://github.com/Salesflare/TheMachine/pull/3978), [Help](help/cards.md))
+- Going through your to-dos in Talk is quicker: finishing or snoozing one goes straight on to the next ([#3976](https://github.com/Salesflare/TheMachine/pull/3976), [Help](help/talk-live.md))
+- On your first day, your Machine reads through a full mailbox sooner ([#3974](https://github.com/Salesflare/TheMachine/pull/3974), [Help](help/inbox.md))
+- 26 translations read better ([#3974](https://github.com/Salesflare/TheMachine/pull/3974))
+- On the watch, a to-do that stops says why, with one button for what it needs ([#3972](https://github.com/Salesflare/TheMachine/pull/3972), [Help](help/wear-os.md))
+- Talk on the watch answers sooner on a weak Bluetooth connection ([#3972](https://github.com/Salesflare/TheMachine/pull/3972))
+- An API key that can't use a model says so, and another model is tried by itself ([#3972](https://github.com/Salesflare/TheMachine/pull/3972), [Help](help/model.md))
+- Do it starts sooner ([#3970](https://github.com/Salesflare/TheMachine/pull/3970))
+- After you send a reply, the to-do says "Sent" ([#3970](https://github.com/Salesflare/TheMachine/pull/3970))
 
 **Fixed**
 
-- Reply all keeps everyone, also past 20 people ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- A to-do is no longer lost when the AI gets its date or teammate wrong ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- Two different requests from the same person stay two to-dos ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
-- Several Slack direct messages in a row from the reply window stay in the conversation, no longer in a thread under an older message ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
-- A Slack message from the last week that is deleted there is deleted here too, with everything it said ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- Connections no longer says a source is caught up when it needs you ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
-- Today is your own day everywhere, also when your Machine's server is in another time zone ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- Days your calendar isn't read for yet are no longer called free ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- Talk understands a spoken no in Korean, Chinese and Japanese ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- The Telegram bot loses no message when your Machine restarts ([#3949](https://github.com/Salesflare/TheMachine/pull/3949))
+- When the voice service ends a Talk by itself, Talk goes on at the same to-do and shows the draft that waits for your OK ([#3978](https://github.com/Salesflare/TheMachine/pull/3978))
+- On the watch, the Talk screen stays still while you and your Machine speak ([#3976](https://github.com/Salesflare/TheMachine/pull/3976))
+- On the watch, the words stay on the screen while you talk ([#3974](https://github.com/Salesflare/TheMachine/pull/3974))
+- ChatGPT and Claude find what is still open with someone, also when a lot is already done ([#3974](https://github.com/Salesflare/TheMachine/pull/3974))
+- A to-do no longer repeats its title on the yellow line below it ([#3974](https://github.com/Salesflare/TheMachine/pull/3974))
+- A to-do no longer keeps waiting for Slack messages your Machine has already ([#3972](https://github.com/Salesflare/TheMachine/pull/3972))
+- Sign in on a to-do opens the right page, and the to-do goes on by itself after it ([#3972](https://github.com/Salesflare/TheMachine/pull/3972))
+- ChatGPT and Claude no longer hear that a drafted reply was sent ([#3972](https://github.com/Salesflare/TheMachine/pull/3972))
+- Headings show as headings in files The Machine writes ([#3970](https://github.com/Salesflare/TheMachine/pull/3970))
+- A to-do no longer stops when the database is busy for a while ([#3967](https://github.com/Salesflare/TheMachine/pull/3967))
+- On a slow Mac, a to-do waits longer for its browser to start ([#3967](https://github.com/Salesflare/TheMachine/pull/3967))
 - Telegram readers keep their place when a bot is replaced ([#3952](https://github.com/Salesflare/TheMachine/pull/3952))
-- A LinkedIn message is never sent twice after a crash, and your own pause stays ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- A Slack message from the last week that is deleted there is deleted here too, with everything it said ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- A to-do is no longer lost when the AI gets its date or teammate wrong ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
 - A briefing closes when you decline its meeting ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
-- A linked chat you put under Work is saved as Work ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
 - Keep private and Only you hold for everything a Work Fleet shares ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Reply all keeps everyone, also past 20 people ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Days your calendar isn't read for yet are no longer called free ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Today is your own day everywhere, also when your Machine's server is in another time zone ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- Talk understands a spoken no in Korean, Chinese and Japanese ([#3964](https://github.com/Salesflare/TheMachine/pull/3964))
+- A linked chat you put under Work is saved as Work ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- Connections no longer says a source is caught up when it needs you ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- Two different requests from the same person stay two to-dos ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- A LinkedIn message is never sent twice after a crash, and your own pause stays ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- Several Slack direct messages in a row from the reply window stay in the conversation, no longer in a thread under an older message ([#3959](https://github.com/Salesflare/TheMachine/pull/3959))
+- The Telegram bot loses no message when your Machine restarts ([#3949](https://github.com/Salesflare/TheMachine/pull/3949))
+
+### December 29, 2026
+
+Released in [release-20261229-2140](https://github.com/Salesflare/TheMachine/releases/tag/release-20261229-2140).
 
 ### December 28, 2026
 
