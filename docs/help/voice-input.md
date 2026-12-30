@@ -20,6 +20,7 @@ The text lands in the box, where your cursor was. Nothing is sent: read it, chan
 Pick it in **Settings**, **General**, under **Voice input**. A short line there says which one is in use.
 
 - **Automatic** (the default): OpenAI turns it into text when your Machine uses OpenAI (an OpenAI key, or a ChatGPT plan that allows audio). Otherwise your Machine does it itself and the recording never leaves it.
+- **With Microsoft Azure**: on a hosted Machine without OpenAI, **Automatic** may ask once if what you say can go to Microsoft Azure to be turned into text. We don't keep the sound. Voice messages to your own Telegram bot and WhatsApp voice notes go the same way then, up to 300 minutes a month. After that your Machine does it until the 1st. Choose **Keep it on this Machine** and nothing goes there. [Listen all day](wear-os.md#listen-all-day) never does.
 - **On this Machine**: always on your Machine, even when OpenAI is set up. Voice messages to [your own Telegram bot](telegram.md) too.
 - **With OpenAI**: always OpenAI.
 

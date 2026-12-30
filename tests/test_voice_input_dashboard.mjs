@@ -14,9 +14,10 @@ const now=new Date().toISOString(),id='c1c1c1c1c1c1c1c1';
 const cards=[{id,title:'Reply to Lotte about the paint order',body:'Lotte asked when the order can be picked up.',status:'prepared',scope:'personal',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}});
 const PARTS=['Tell her Thursday after two works,','and that the paint is in.','Ask if she wants it delivered.'];let partFails=0;
-const actions=[],fetched=[];let talkNo=null,local={state:'ready'},hold=null,down=false,demo=false,engine='local',said='Tell her Thursday after two works.';
+const actions=[],fetched=[];let azure='',talkNo=null,local={state:'ready'},hold=null,down=false,demo=false,engine='local',said='Tell her Thursday after two works.';
 // As voice_view: on Automatic without OpenAI, a tap uses the browser's own speech recognition until this Machine is ready
-const voiceView=()=>({engine,model:'small',language:'',local,openai:false,in_use:'local',use:local.state==='ready'?'local':engine==='auto'?'browser':'wait',
+const voiceView=()=>({engine,model:'small',language:'',local,openai:false,...(azure==='asks'?{ask:'What you say goes to Microsoft Azure to be turned into text. We don’t keep the sound.'}:{}),...(azure?{azure:{agreed:azure==='yes'||azure==='none',left:azure==='none'?0:17940,minutes:300}}:{}),
+ in_use:azure==='yes'?'azure':'local',use:azure==='yes'?'azure':local.state==='ready'?'local':engine==='auto'?'browser':'wait',
  talk_voice:'cedar',max_seconds:120,languages:['de','en','es','fr','it','nl','pt'],models:['small','base'],talk:talkNo||{ready:true,limit:600,warn:540}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -25,6 +26,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push({...r,upload:req.headers['x-upload']||''});
   if(demo&&r.action.startsWith('voice_')){res.end(JSON.stringify({ok:true,demo:true}));return}  // the site's demo answers what it doesn't know so
   if(r.action==='voice_status'){res.end(JSON.stringify(voiceView()));return}
+  if(r.action==='voice_agree'){azure=r.args.yes?'yes':'no';if(!r.args.yes)engine='local';res.end(JSON.stringify(voiceView()));return}
   if(r.action==='voice_prepare'){if(local.state!=='ready')local={state:'preparing',step:'packages',done:0,total:0};res.end(JSON.stringify(voiceView()));return}
   // As before the fix on the Machine: a saved change answered without Talk live's part (the page keeps what it had)
   if(r.action==='voice_prefs'){const {talk,...v}=voiceView();res.end(JSON.stringify({...v,...r.args}));return}
@@ -44,7 +46,7 @@ const SHOTS=process.env.SHOT_DIR;
 
 // A microphone and recorder that need no device: the recorder hands over a 1.5 s 48 kHz stereo WAV (what a phone's
 // recorder would give, in a format Chromium decodes), and Date.now can be moved on (__skew) to reach the 2-minute limit.
-const FAKE_MIC=()=>{window.__mic={mode:'ok',started:0,stopped:0};const real=Date.now;window.__skew=0;Date.now=()=>real()+window.__skew;
+const FAKE_MIC=()=>{if(!navigator.mediaDevices)return;window.__mic={mode:'ok',started:0,stopped:0};const real=Date.now;window.__skew=0;Date.now=()=>real()+window.__skew;
  const wav=()=>{const rate=48000,n=rate*1.5,ch=2,v=new DataView(new ArrayBuffer(44+n*ch*2)),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
   w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,rate,true);v.setUint32(28,rate*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
   for(let i=0;i<n;i++)for(let c=0;c<ch;c++)v.setInt16(44+(i*ch+c)*2,Math.round(Math.sin(i/rate*2*Math.PI*220)*8000),true);return new Blob([v.buffer],{type:'audio/wav'})};
@@ -323,6 +325,23 @@ try{
   await page.evaluate(()=>showSettings('general'));await page.waitForSelector('#settings-dictation:not([hidden])');
   await page.waitForFunction(()=>/This demo can’t listen/.test(document.querySelector('#dictation-list').textContent));
   assert.equal(actions.filter(a=>a.action==='voice_transcribe').length,0);
+  await context.close()}
+ // Azure, asked once: No keeps it here and records, OK sends it there; Settings says which, and when the minutes are used up
+ demo=false;for(const w of [390,1440]){const context=await browser.newContext({viewport:{width:w,height:w<500?844:900},isMobile:w<500,hasTouch:w<500,deviceScaleFactor:2,locale:'en-US'});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());await context.addInitScript(FAKE_MIC);
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));const box='.chat-compose .chat-box',tap=sel=>w<500?page.locator(sel).tap():page.locator(sel).click();
+  for(const yes of [false,true]){azure='asks';engine='auto';local={state:'ready'};actions.length=0;
+   await page.goto('about:blank');await page.goto('http://127.0.0.1:'+server.address().port+'/#chat='+id);await page.locator(box+' [data-mic]').waitFor();
+   await tap(box+' [data-mic]');await page.waitForSelector(box+' .mic-ask');assert.match(await page.locator(box+' .mic-ask').textContent(),/Microsoft Azure/);
+   assert.equal(actions.filter(a=>a.action==='voice_transcribe').length,0,'nothing goes out before the answer');
+   const fits=await page.evaluate(s=>{const b=document.querySelector(s+' .mic-bar').getBoundingClientRect();return [...document.querySelectorAll(s+' .mic-bar>*')].every(n=>{const r=n.getBoundingClientRect();return r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom+.5})},box);assert.ok(fits,'the question fits its bar');
+   if(SHOTS)await page.screenshot({path:`${SHOTS}/13-ask-${w}.png`});
+   await tap(box+` [data-mic-answer="${yes?'yes':'no'}"]`);await page.waitForFunction(s=>/0:0[1-9]/.test(document.querySelector(s)?.textContent||''),box+' .mic-time');await tap(box+' [data-mic-stop]');
+   await page.waitForFunction(()=>!document.querySelector('.chat-compose .mic-bar'));assert.equal(await page.locator('#chat-input').inputValue(),said);
+   assert.deepEqual(actions.filter(a=>a.action==='voice_agree').map(a=>a.args.yes),[yes]);
+   await page.evaluate(()=>showSettings('general'));await page.waitForFunction(q=>document.querySelector('#dictation-note')?.textContent.includes(q),yes?'299 min left':'stay on this Machine');
+   if(SHOTS){await page.locator('#settings-dictation').scrollIntoViewIfNeeded();await page.screenshot({path:`${SHOTS}/14-settings-${yes?'azure':'here'}-${w}.png`})}}
+  azure='none';await page.reload();await page.locator('.settings-shell,#dictation-list,#chat-input').first().waitFor({state:'attached'});await page.evaluate(()=>showSettings('general'));await page.waitForFunction(()=>/used up/.test(document.querySelector('#dictation-note')?.textContent||''));
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}

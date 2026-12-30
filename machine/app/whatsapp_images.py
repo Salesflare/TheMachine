@@ -490,7 +490,8 @@ class WhatsAppImagesApp:
                         run_id = run_stamp.opened(db, self.config, 'voice', now(), self.store.code_version)
                         attempt = run_stamp.tried(db, run_id, now())
                     try:
-                        text = (voice_notes.included(self.config, target, seen) if through == 'included'
+                        text = (voice_notes.included(self.config, target, seen, voice=self.dictation) if through == 'included'
+                                else voice_notes.azure(self.config, target, seen, self.dictation) if through == 'azure'
                                 else voice_notes.here(self.config, self.dictation, target, seen) if through == 'local'
                                 else voice_notes.transcribe(self.config, target, run, seen))
                     except openclaw_cli.SlotBusy:  # never asked, or not now: uncounted, no miss, written down on a later step

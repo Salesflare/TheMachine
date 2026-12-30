@@ -4,8 +4,8 @@
 // What a tap does is asked once: OpenAI or this Machine; on Automatic while this Machine's own isn't ready yet, the
 // browser's own speech recognition (it never waits on a download); with On this Machine picked, the recording waits.
 // Each tap also has the Machine load the engine in use (warm) while the owner talks, so Done doesn't wait for it.
-async function micPrep(){if(micPrepped){micPost('voice_status',{warm:true}).then(s=>{if(s.use)micUse=s.use}).catch(()=>{});return}
- micPrepped=true;try{const s=await micPost('voice_status',{warm:true});if(s.demo)micDemo=true;micUse=s.use||''}catch{micPrepped=false}}
+async function micPrep(){if(micPrepped){micPost('voice_status',{warm:true}).then(s=>{if(s.use)micUse=s.use;if(s.ask)micPrepped=false}).catch(()=>{});return}
+ micPrepped=true;try{const s=await micPost('voice_status',{warm:true});if(s.demo)micDemo=true;micUse=s.use||'';micAsk=s.ask||''}catch{micPrepped=false}}
 const micSR=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
 const MIC_BCP=Object.fromEntries((SOURCE_KINDS.mic||[]).map(([code,,tag])=>[code,tag]));  // locale_prefs.mic_languages()
 // The browser's own speech recognition, while this Machine's own engine isn't ready: what it hears is kept as it goes
@@ -21,19 +21,24 @@ function micBrowser(v){const SR=micSR(),sr=new SR(),code=((typeof dictation==='o
 // A chat left while the mic was on: the recording stops there, and its words go into that chat's draft, never the open one's
 const micAway=v=>v.chat&&v.chat!==chatId;
 function micPaint(v){if(micAway(v)){if(v.state==='rec')micStop();else if(v.state==='error')micClose(v);return}if(!v.box.isConnected){const box=document.getElementById(v.input)?.closest('.chat-box,.mic-wrap');if(!box){micCancel();return}v.box=box}
- let bar=v.box.querySelector(':scope>.mic-bar');if(!bar){bar=document.createElement('div');bar.className='mic-bar';bar.setAttribute('role','status');v.box.append(bar)}v.box.classList.add('mic-on');
+ let bar=v.box.querySelector(':scope>.mic-bar');if(!bar){bar=document.createElement('div');bar.className='mic-bar';bar.setAttribute('role','status');v.box.append(bar)}v.box.classList.add('mic-on');v.box.classList.toggle('mic-asks',v.state==='ask');
  const x=html`<button type="button" class="mic-x" data-mic-cancel aria-label="Cancel" title="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`,rec=v.state==='rec'||v.state==='start';
  // Drawn once per state, so a button never changes under a finger; the clock, the level and the progress update in place
  const key=v.state+'|'+(v.error||'')+'|'+!!v.wav+'|'+!!v.capped;
  if(bar.dataset.k!==key){bar.dataset.k=key;setHTML(bar,rec?html`${x}<span class="mic-live"><i class="mic-dot" aria-hidden="true"></i><span class="mic-time">0:00</span><span class="mic-wave" aria-hidden="true">${v.levels.map(()=>html`<i></i>`)}</span><span class="mic-hint">${t(v.state==='start'?'Starting the microphone…':v.browser?'Your browser writes this one down.':'Listening…')}</span></span><button type="button" class="chat-send mic-done" data-mic-stop aria-label="Done" title="Done"${v.state==='start'?html` disabled`:''}>${CHECK}</button>`
+  :v.state==='ask'?html`${x}<span class="mic-live mic-ask">${micAsk}</span><button type="button" class="mic-retry" data-mic-answer="no">${t('Keep it on this Machine')}</button><button type="button" class="primary mic-yes" data-mic-answer="yes">OK</button>`
   :v.state==='error'?html`${x}<span class="mic-live mic-err">${v.error}</span>${v.wav?html`<button type="button" class="mic-retry" data-mic-retry>${t('Try again')}</button>`:v.settings?SETTINGS_BTN('mic-retry'):''}`
   :html`${x}<span class="mic-live"><i class="mic-spin" aria-hidden="true"></i><span class="mic-hint"></span></span><span class="mic-prog" aria-hidden="true"${v.state==='prep'?'':html` hidden`}><i></i></span>`)}
  if(rec){const left=MIC_MAX-v.secs,near=v.state==='rec'&&left<=15,live=bar.querySelector('.mic-live');live.classList.toggle('near',near);
   bar.querySelector('.mic-time').textContent=near?t('{} left',micClock(Math.ceil(left))):micClock(v.secs);
   bar.querySelectorAll('.mic-wave i').forEach((el,i)=>{el.style.height=Math.round(3+v.levels[i]*19)+'px'});
   const heard=micHeard(v);if(heard&&v.state==='rec'){const h=bar.querySelector('.mic-hint');h.classList.add('mic-heard');h.textContent=micTail(heard,matchMedia('(max-width:420px)').matches?26:48)}}
- else if(v.state!=='error'){bar.querySelector('.mic-hint').textContent=v.state==='wait'?t('Kept until you’re back online.'):v.state==='prep'?(v.left!=null?(v.left<=1?t('Getting voice ready… about a minute left'):t('Getting voice ready… about {} minutes left',v.left)):v.pct!=null?t('Getting voice ready… {}%',v.pct):t('Getting voice ready… This takes a few minutes.')):v.capped?t('Stopped at 2 minutes. Writing it down…'):t('Writing it down…');
+ else if(v.state!=='error'&&v.state!=='ask'){bar.querySelector('.mic-hint').textContent=v.state==='wait'?t('Kept until you’re back online.'):v.state==='prep'?(v.left!=null?(v.left<=1?t('Getting voice ready… about a minute left'):t('Getting voice ready… about {} minutes left',v.left)):v.pct!=null?t('Getting voice ready… {}%',v.pct):t('Getting voice ready… This takes a few minutes.')):v.capped?t('Stopped at 2 minutes. Writing it down…'):t('Writing it down…');
   const p=bar.querySelector('.mic-prog');p.hidden=v.state!=='prep';p.firstChild.style.width=(v.pct||0)+'%';p.classList.toggle('busy',v.pct==null)}}
+// Whether what they say may go to Azure (cloud_voice.CONSENT): asked once, at the first tap, then it records. A no is On this Machine
+async function micAnswer(yes){const v=mic;if(!v||v.state!=='ask')return;const btn=v.box.querySelector('[data-mic]');
+ try{const s=await micPost('voice_agree',{yes});if(mic!==v)return;micAsk=s.ask||'';micUse=s.use||'';if(typeof dictation==='object'&&dictation)dictation.view=null}catch(e){errCaught(e);if(mic===v)micFail(v,e.message);return}
+ micClose(v);if(btn)micStart(btn,0)}
 function micFail(v,msg){v.state='error';v.error=msg;micRelease(v);micPaint(v)}
 // The microphone, for dictation and Talk. A failure other than a No or no device is asked once more: in the Mac app the
 // first ask, right after macOS' own question was allowed, can fail. A second one goes to the error reports with only the
@@ -58,13 +63,14 @@ async function micStart(btn,down){if(mic)return;const box=btn.closest('.chat-box
   v.settings=!!d.settings;micFail(v,d.msg);return}
  if(mic!==v){stream.getTracks().forEach(x=>x.stop());return}  // canceled while the browser asked
  await prep;if(mic!==v){stream.getTracks().forEach(x=>x.stop());return}
+ if(micAsk){stream.getTracks().forEach(x=>x.stop());v.stream=null;v.state='ask';micPaint(v);return}
  if(micUse==='browser'&&micSR()){try{micBrowser(v)}catch{v.browser=false}
   if(v.browser){Object.assign(v,{stream,state:'rec',t0:Date.now()});micMeter(v,stream);v.tick=setInterval(()=>micTick(v),100);micPaint(v);return}}
  const type=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported?.(x))||'';
  let rec;try{rec=new MediaRecorder(stream,type?{mimeType:type,audioBitsPerSecond:32000}:{})}catch{micFail(v,t('The microphone couldn’t start. Try again.'));stream.getTracks().forEach(x=>x.stop());return}
  Object.assign(v,{stream,rec,state:'rec',t0:Date.now()});
  rec.ondataavailable=e=>{if(e.data?.size)v.chunks.push(e.data)};rec.onstop=()=>micStopped(v);rec.start(1000);
- micMeter(v,stream);if(micUse==='openai'||micUse==='local')micTap(v);v.tick=setInterval(()=>micTick(v),100);micPaint(v)}
+ micMeter(v,stream);if(['openai','azure','local'].includes(micUse))micTap(v);v.tick=setInterval(()=>micTick(v),100);micPaint(v)}
 // While the owner talks, what they said so far goes to the Machine at each pause (a part, at least MIC_PART.min seconds;
 // at most MIC_PART.max without a pause), so after Done only the last few seconds are left to write down. What comes
 // back shows in the bar as they talk. If a part fails, the whole clip goes as one, as it does without parts.

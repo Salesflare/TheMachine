@@ -355,8 +355,10 @@ class SlowRequests(unittest.TestCase):
         busy_threads._pictures.clear()
 
         def waits(*_args, **_kwargs):
-            threading.Thread(target=collector, args=('sam@client.example',), daemon=True).start()
+            done = threading.Thread(target=collector, args=('sam@client.example',), daemon=True)
+            done.start()
             time.sleep(1.5)
+            done.join(20)  # over before the request is, also on a busy computer
             return {'ok': True}
         with patch_everywhere(a, 'SLOW_REQUEST_SECONDS', 0.1), patch.object(a.App, 'action', side_effect=waits), self.assertLogs(a.LOG, 'WARNING') as logged:
             self.post(port, 'notify_active', {})

@@ -8,6 +8,7 @@ import logging
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -22,6 +23,7 @@ LOG = logging.getLogger('personal-assistant')
 MOST = 25_000_000  # bytes of a clip, the least any of them takes
 TYPES = {'wav': 'audio/wav', 'ogg': 'audio/ogg', 'mp3': 'audio/mpeg', 'm4a': 'audio/mp4', 'webm': 'audio/webm'}
 HEARS = {'openai': 'gpt-transcribe', 'mistral': 'voxtral-mini-latest'}  # both take the same form at /audio/transcriptions
+ON_AZURE = ('gpt-transcribe', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe')  # how the name of a deployment for sound begins there
 MODEL = re.compile(r'transcribe|whisper|voxtral-mini')  # in the name of a model the owner listed for an address of their own
 CLIP, WORD = Path(__file__).with_name('clip.ogg'), 'thursday'  # made up: "The meeting has moved to Thursday afternoon."
 AGAIN = 6 * 3600  # seconds until one that didn't write it down is asked again
@@ -54,7 +56,7 @@ def _azure(config):
         return None
     entries = ((found.get('models') or {}).get('providers') or {}).items()
     ways = (routes.way_to(config, provider, m['id'], False) for provider, entry in entries if isinstance(entry, dict)
-            for m in entry.get('models') or [] if isinstance(m, dict) and str(m.get('id')).startswith(HEARS['openai']))
+            for m in entry.get('models') or [] if isinstance(m, dict) and str(m.get('id')).startswith(ON_AZURE))
     return next((way for way in ways if way and way.kind() == 'azure'), None)
 
 
@@ -82,6 +84,14 @@ def learn(config):
             pass  # it is in the log, by its code
 
 
+def _address(way):
+    """Azure has these models only under their deployment: 404 at the address for the rest (tried 2026-12-30, on a resource of its own)."""
+    if way.kind() == 'azure' and way.model.startswith('gpt-4o'):
+        host = urllib.parse.urlsplit(way.base_url).hostname
+        return f'https://{host}/openai/deployments/{urllib.parse.quote(way.model, safe="")}/audio/transcriptions?api-version=2025-03-01-preview'
+    return way.base_url + '/audio/transcriptions'
+
+
 def written(way, data, kind='wav', language=None, timeout=120, opener=None):
     """The words in a clip. kind: one of TYPES. language: two letters, when the owner chose one. Raises Failed."""
     if kind not in TYPES or not 0 < len(data) <= MOST:
@@ -90,7 +100,7 @@ def written(way, data, kind='wav', language=None, timeout=120, opener=None):
     fields = {'model': way.model, **({'language': language} if language else {})}
     form = ''.join(f'--{edge}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n' for name, value in fields.items())
     form += f'--{edge}\r\nContent-Disposition: form-data; name="file"; filename="clip.{kind}"\r\nContent-Type: {TYPES[kind]}\r\n\r\n'
-    call = urllib.request.Request(way.base_url + '/audio/transcriptions', data=form.encode() + data + f'\r\n--{edge}--\r\n'.encode(), headers={
+    call = urllib.request.Request(_address(way), data=form.encode() + data + f'\r\n--{edge}--\r\n'.encode(), headers={
         **({'Authorization': 'Bearer ' + way.key} if way.key else {}), **way.headers, 'Content-Type': 'multipart/form-data; boundary=' + edge, 'User-Agent': 'the-machine'})
     try:
         with (opener or model_key._open)(call, timeout=timeout) as response:

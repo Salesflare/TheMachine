@@ -56,8 +56,8 @@ else makes it read again.
 
 On Included AI, WhatsApp voice notes go through the control plane instead, whatever OpenClaw lists as configured
 (`voice_notes.included`, flag `whatsapp_voice_included`, on by default). When it says not now (the month's voice share
-or the minute's limit), nothing is downloaded or asked until its Retry-After, at most an hour. Dictation never goes there:
-it stays on the Machine.
+or the minute's limit), nothing is downloaded or asked until its Retry-After, at most an hour. Dictation goes
+to Azure only [after the owner agreed](#on-azure-through-the-control-plane).
 
 WhatsApp voice notes (`machine/voice/voice_notes.py`) otherwise take the same `openclaw infer audio transcribe` CLI without `--model`, at
 the same lower priority. OpenClaw names no cause when one
@@ -102,6 +102,26 @@ model files, no connection and no port, and stops after 5 minutes without a clip
 - **Accuracy** isn't in Settings then: there is one model.
 
 How it compares is in [evals/voice](../evals/voice/README.md).
+
+### On Azure, through the control plane
+
+On a hosted Machine whose control plane offers it (`cloud_voice.state`), Automatic and With OpenAI use Azure instead of this Machine when
+there is no OpenAI access, whichever AI does the rest: `gpt-4o-transcribe`, through the control plane's `/ai/v1/voice`. The owner is asked once,
+at the first tap on the mic (`cloud_voice.CONSENT`); **Keep it on this Machine** sets **On this Machine**, and picking that later in Settings
+takes the agreement back. The control plane keeps the agreement and refuses without it. It takes 300 minutes a month; after that, and whenever Azure doesn't
+answer, this Machine does it. Voice messages to the owner's Telegram bot and WhatsApp voice notes go the same way (`voice_notes.azure`).
+Listen all day never does: other people are in it (`voice_transcribe`'s `away`).
+
+An Azure resource of the owner's own is used straight from here once they listed a sound model for it (`machine/engine/hearing.py`).
+`gpt-4o-transcribe` is asked under its deployment there: the address for the other models doesn't know it.
+
+### Nothing left out
+
+`gpt-4o-transcribe` now and then skips a whole sentence after a pause and gives no sign of it: in 1 of 60 made-up messages of three sentences
+in one voice, and in 20 of the 52 hardest clips (several people after each other, longer messages). So with the small model ready
+(`left_out.py`), it hears the same clip meanwhile, and where it heard a stretch that isn't in the text (18 letters or more), that stretch is asked
+again, and only then are its own words used. That left 2 of those 52 with a gap of four words, for 0.1 to 1.3 s more on the middle clip. Without the
+small model the clip goes cut at its pauses: nothing was left out of 135 clips then, but Dutch messages had 10.2% of the words wrong instead of 5.5%.
 
 ## Getting ready ahead of time
 
