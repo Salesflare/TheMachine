@@ -720,6 +720,26 @@ class IOSNotifications(unittest.TestCase):
         self.assertIn('<string>fetch</string>', info)
         self.assertIn('tests/PressBoxTest.swift', (MOBILE.parent / '.github/workflows/ios.yml').read_text())
 
+    def test_android_a_press_is_kept_until_the_machine_has_it(self):
+        # As on the iPhone (above): kept before the first try, one key, and gone only once the Machine has it, won't do it, or
+        # it means nothing any more. When that is: PushTextTest, run above. The real thing: PressTest on an emulator.
+        java = MOBILE / 'android/app/src/main/java/computer/themachine/app'
+        came, kept = (java / 'NotificationActions.java').read_text(), (java / 'NoticePress.java').read_text()
+        self.assertLess(came.index('NoticePress.keep(c, press)'), came.index('NoticePress.send(c, press.tag'))
+        self.assertLessEqual(int(re.search(r'AT_ONCE = ([\d_]+);', came)[1]), 8000)  # Android kills the app at 10 s
+        self.assertIn('send.join(AT_ONCE)', came)
+        self.assertEqual((came + kept).count('randomUUID()'), 1)
+        self.assertIn('PushText.decide(tag, press.action, press.key', kept)
+        self.assertIn('.commit()', kept[kept.index('static boolean keep('):kept.index('static Press waiting(')])  # on the disk, not soon
+        self.assertLess(kept.index('!machine.equals(press.machine)'), kept.index('= decide(c, machine'))
+        self.assertIn('NoticePress.flush(this)', (java / 'MainActivity.java').read_text())
+        push = (java / 'MachinePushService.java').read_text()
+        self.assertIn('NoticePress.flush(c)', push)
+        self.assertIn('setInstanceFollowRedirects(false)', push)
+        self.assertIn('NoticePress.forget(getContext())', (java / 'MachineShellPlugin.java').read_text())
+        manifest = (MOBILE / 'android/app/src/main/AndroidManifest.xml').read_text()
+        self.assertRegex(manifest, r'android:name="\.NoticePress"\s+android:permission="android.permission.BIND_JOB_SERVICE"\s+android:exported="false"')
+
     def test_a_refused_saved_address_gets_no_request(self):
         # An older build may have kept a tenant's address (under themachine.computer) and its cookies in the app group's
         # keychain. The extension, Siri and the buttons read it through saved(), which takes only an address the app's

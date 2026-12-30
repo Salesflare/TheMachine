@@ -73,10 +73,15 @@ final class PushText {
 
     /** The POST api/action body for a button, as the dashboard sends it; null for anything that isn't one. */
     static String decide(String tag, String action, String decisionId) {
+        return decide(tag, action, decisionId, null);
+    }
+
+    /** The same, sent late: until says when the snooze ends (pressUntil), or null. */
+    static String decide(String tag, String action, String decisionId, String until) {
         String choice = choice(action);
         if (choice == null || tag == null || !TAG.matcher(tag).matches() || decisionId == null || !decisionId.matches("[A-Za-z0-9-]{8,64}")) return null;
         return "{\"action\":\"decide\",\"args\":{\"suggestion_id\":\"" + tag + "\",\"choice\":\"" + choice + "\",\"feedback\":\"\","
-            + ("snooze".equals(choice) ? "\"snooze_option\":\"" + snoozeFor(action) + "\"," : "") + "\"decision_id\":\"" + decisionId + "\"}}";
+            + (!"snooze".equals(choice) ? "" : until != null ? "\"snoozed_until\":\"" + until + "\"," : "\"snooze_option\":\"" + snoozeFor(action) + "\",") + "\"decision_id\":\"" + decisionId + "\"}}";
     }
 
     /** The Origin a button's request carries: the saved Machine's own, as its page sends (the Machine checks it). */
@@ -99,6 +104,30 @@ final class PushText {
     /** Whether the time to ask again about a wakeup first shown at `since` is over. */
     static boolean retryOver(long since, long now) {
         return since <= 0 || now < since || now - since > RETRY_HOURS * 3_600_000L;
+    }
+
+    private static final long TWO_HOURS = 2 * 3_600_000L;
+
+    /**
+     * Whether a press on a button, made at `at`, means nothing any more (NoticePress): 12 hours old, a 2 hour snooze whose 2
+     * hours are over, or "until tomorrow" once it is tomorrow. The same as the iPhone's Press.over.
+     */
+    static boolean pressOver(String action, long at, long now, java.util.TimeZone zone) {
+        if (now - at > RETRY_HOURS * 3_600_000L || now < at - 60_000) return true;
+        if ("snooze2h".equals(action)) return now >= at + TWO_HOURS;
+        if (!"snooze".equals(action)) return false;
+        java.util.Calendar then = java.util.Calendar.getInstance(zone), today = java.util.Calendar.getInstance(zone);
+        then.setTimeInMillis(at);
+        today.setTimeInMillis(now);
+        return then.get(java.util.Calendar.DAY_OF_YEAR) != today.get(java.util.Calendar.DAY_OF_YEAR);
+    }
+
+    /** Sent late, a 2 hour snooze still ends 2 hours after the press: that time in UTC, or null. */
+    static String pressUntil(String action, long at, long now) {
+        if (!"snooze2h".equals(action) || now - at <= 60_000) return null;
+        java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'+00:00'", java.util.Locale.ROOT);
+        iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        return iso.format(new java.util.Date(at + TWO_HOURS));
     }
 
     /**

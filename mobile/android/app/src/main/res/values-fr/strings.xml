@@ -5,6 +5,7 @@
     <string name="saved_download">Enregistré dans Téléchargements : %1$s</string>
     <string name="not_saved">Le fichier n’a pas pu être enregistré.</string>
     <string name="push_open">Touchez pour ouvrir.</string>
+    <string name="press_waiting">Votre Machine n’a pas encore répondu. Je continue d’essayer.</string>
     <string name="notes_title">Lire les notifications de ce téléphone</string>
     <string name="notes_body">L’app, la ligne du compte, le titre et le texte de chaque notification vont à votre Machine, qui trouve ce qui a besoin de vous. Avec une Machine hébergée, ils sont conservés sur les serveurs de The Machine. Ensuite, autorisez l’accès aux notifications pour The Machine.</string>
     <string name="notes_continue">Continuer</string>

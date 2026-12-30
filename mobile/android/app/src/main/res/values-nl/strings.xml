@@ -5,6 +5,7 @@
     <string name="saved_download">Opgeslagen in Downloads: %1$s</string>
     <string name="not_saved">Het bestand kon niet worden opgeslagen.</string>
     <string name="push_open">Tik om te openen.</string>
+    <string name="press_waiting">Je Machine antwoordde nog niet. Ik blijf het proberen.</string>
     <string name="notes_title">De meldingen van deze telefoon lezen</string>
     <string name="notes_body">De app, accountregel, titel en tekst van elke melding gaan naar je Machine, die vindt wat jou nodig heeft. Bij een gehoste Machine staan ze op de servers van The Machine. Sta daarna meldingstoegang toe voor The Machine.</string>
     <string name="notes_continue">Doorgaan</string>

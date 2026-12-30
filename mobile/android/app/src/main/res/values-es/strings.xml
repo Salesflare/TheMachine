@@ -5,6 +5,7 @@
     <string name="saved_download">Guardado en Descargas: %1$s</string>
     <string name="not_saved">No se pudo guardar el archivo.</string>
     <string name="push_open">Toca para abrir.</string>
+    <string name="press_waiting">Tu Machine aún no ha respondido. Seguiré intentándolo.</string>
     <string name="notes_title">Leer las notificaciones de este teléfono</string>
     <string name="notes_body">La app, la línea de la cuenta, el título y el texto de cada notificación van a tu Machine, que encuentra lo que te necesita. En una Machine alojada, se guardan en los servidores de The Machine. Después, permite el acceso a las notificaciones para The Machine.</string>
     <string name="notes_continue">Continuar</string>
