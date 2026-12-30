@@ -1086,13 +1086,13 @@ class SearchAskApp:
         """The `ask` tool's answer (machine/app/ai_ask.py)."""
         return ai_ask.answer(self, question, **more)
 
-    def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False, over=lambda: None):
+    def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False, over=lambda: None, tone=''):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
         one time's; 'memory': the promises, facts, summaries and meeting notes it cited, ask_memory.py); {'none': True} when the words aren't a question; when nothing was found the answer says so; {'off': True} without a
         model; {'error': True} when the turn failed. plan: the person and days of a suggested question it offered
         (search_ask.given_plan), which skips the first turn. before: the questions asked just before it, oldest first, which
         it may go on from (search_ask.earlier). staged: the page takes it in two parts: when what is kept here doesn't answer it all, what
-        there is comes at once ('looking' when that is nothing) with 'more', to ask on with (search_ask_more). refers: what "this" in it stands for (search_ask.prompt). over: raises when nobody waits for it any more (ask_joined.py). Never sends, drafts
+        there is comes at once ('looking' when that is nothing) with 'more', to ask on with (search_ask_more). refers: what "this" in it stands for (search_ask.prompt). over: raises when nobody waits for it any more (ask_joined.py). tone: how the answer talks, in a chat (character.SORRY). Never sends, drafts
         or makes a to-do."""
         from machine.help import chat as help_chat
         import model_service
@@ -1120,7 +1120,7 @@ class SearchAskApp:
         def run(text):
             self.search_ask_may()
             with timing.phase('ask_answer_turn'):
-                said.append(answer(text))
+                said.append(answer(text + ('\n\n' + tone if tone else '')))
                 return said[-1]
         lang = locale_prefs.language_of(self.config)
         today = self.search_ask_today()

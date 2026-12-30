@@ -3,6 +3,7 @@ entrance), for The Machine in Slack, its Telegram bot, Siri and the Android assi
 (machine/app/ask_seen.py, which gives it only what the connection may see). It never changes or sends anything. What others wrote comes back marked."""
 from machine import ai_access
 from machine.app import ask_owner
+from machine.prompts import character
 
 SOURCES = 8
 READ = {'message': 'read_thread', 'meeting': 'read_thread', 'document': 'get_note', 'todo': 'get_todo',
@@ -13,8 +14,8 @@ NOTE = "Answered by The Machine from the owner's own messages and records. Open 
 def answer(app, question, *, refers='', over=lambda: None, before=None, via=False):
     """{'answer', 'sources'}, with 'missing' when nothing here answers it, or {'error': why}. {'which': True} with it: it asks
     back which person is meant. before: what was asked and answered just before, oldest first.
-    via: a message also says which kind it is, for The Machine's own conversations ("how do you know")."""
-    found = app.search_ask(question, None, before=before, refers=refers, over=over)
+    via: a message also says which kind it is, for The Machine's own conversations ("how do you know"), and an earlier answer that was wrong gets a sorry (character.SORRY)."""
+    found = app.search_ask(question, None, before=before, refers=refers, over=over, **({'tone': character.SORRY} if via and before else {}))
     if found.get('none') or not found.get('answer'):
         return {'error': found.get('message') or ('That is no question to look up' if found.get('none') else 'It couldn’t be looked up just now')}
     rests = [{'type': 'message', 'id': s['id'], 'who': s['from'], 'at': s['at'], 'title': s['title'], **({'via': ask_owner.message(s['kind'], '')} if via else {})} for s in found.get('sources') or ()]

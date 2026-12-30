@@ -1005,6 +1005,11 @@ the owner sees under For you there, with the Fleet's asks named apart, and what 
 Do it on a to-do that is there already is started by the surface itself in Slack and Telegram, so it can follow the run; it starts
 only what `do_todo` may start (`App.ai_may_decide`).
 
+How it sounds there is one text, `machine/prompts/character.py`: a small robot who knows the owner, quick, warm and a bit cheeky, with the answer first
+and no jokes when it is serious. The tool loop gets it, and the reply in a to-do's chat (`chat_prompt`). Ask's answers there are facts, so they stay as they are, with a sorry for an earlier one that was wrong (`SORRY`);
+Talk's own line has the same traits. In a Slack channel others read along, so it is lighter, and plain in a thread where others wrote: the model never sees their
+words, so it can't tell how serious it is. Drafts, a to-do's title and steps, notifications, the search box and connected AIs don't get it (`tests/test_character.py`).
+
 What they don't run is in `owner_tools.EXCLUDED`, each with why: `send_draft` (a send needs the owner's look and
 confirmation: the to-do in Slack and Telegram, Siri's own Send on the phone), `undo_change` (the AI app card's), the LinkedIn adds
 (sends that go by themselves) and the Graph writes (they wait for an OK in a connection's Activity, which these surfaces

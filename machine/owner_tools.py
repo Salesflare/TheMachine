@@ -30,6 +30,7 @@ from machine import ai_access, file_look
 from machine.dashboard_link import dashboard_link
 from machine.learning import ai_learnings
 from machine import locale_prefs, model_reply, notify
+from machine.prompts import character
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -101,9 +102,11 @@ def guidance(names):
 
 
 RESTED = 'it rested on: '
+LABEL = re.compile(r'\A\s*(?:is\s*:\s*\w+\s+)?answer\s*:\s*', re.I)  # of a small model that writes the JSON's keys as plain lines
 RESTS, REST_CHARS = 6, 180  # of one answer
-KNOWN_FROM = ('Asked how you know something you answered, or where it comes from: say for each thing where it came from (another AI, an email, a chat) and when, never just "my notes", the way a person '
-              'would ("You told ChatGPT, and it was imported in November", "From an email in December"), without calls. Never take back an answer that rested on something, '
+KNOWN_FROM = ('Asked how you know something you answered, or where it comes from: say where it came from (another AI, an email, a chat) and about when, never just "my notes", the way a person '
+              'would, in a sentence or two ("You told ChatGPT once, and I took that along in November", "Kim wrote you that in December"), without calls. '
+              'Don\'t repeat the things themselves, and no full dates or list. Never take back an answer that rested on something, '
               'also when a new search finds nothing.')
 
 
@@ -262,7 +265,7 @@ def read(reply):
         return None
 
 
-def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False):
+def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False, tone=''):
     """One round's prompt. given: what they sent along that others wrote (a photo's words, a forwarded message). first: (keys, lines) the first reply also says, for the surface's own reading of the message."""
     tz = timeutil.local_tz()
     now, zone = timeutil.clock(tz), getattr(tz, 'key', None) or str(tz)
@@ -284,6 +287,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         'calendar, so an empty one says nothing about anything else. In doubt, call both.',
         'Talk like someone who knows them and the people around them: say what is so, in plain words, the answer first. Never say that something is listed, '
         'labeled, recorded, in a profile or in the Graph, and no row of fields. Never mention tools, results, limits or how you looked.',
+        *([tone] if tone else []),
         'Asked what is on their list: list_todos alone, once, and nothing about promises or the calendar. Say how many are For you (for_you, the number they see in the app; of_those_from_the_fleet are asks from their Fleet, named apart). ' + (
             'Then the five that matter most by urgency, date and what they are about, one short line each, and last a link to all_of_them. ' if marks else
             'Then the two or three that matter most. ') + 'Asked for some of their to-dos, go through all of them and give only those that fit, with how many those are, not for_you. '
@@ -316,12 +320,14 @@ def beginning(text, room):
     return head + f'\n(Only its first {head.count(chr(10)) + 1} of {text.count(chr(10)) + 1} lines. {LOOK["name"]} looks in all of it.)'
 
 
-def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False):
+def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, readers=''):
     """{'answer': text} (with the first reply's own keys), {'first': the first reply} when it says only what the message
     is (first's keys: work for a to-do, a "this" to read first), or {'message': why there is none, 'error': True}.
     files: the texts of files they sent, now or before, to look in. hand: Do it on a to-do comes back as {'work_on': its id}, for a surface that starts it itself and tells what comes of it.
+    readers: who reads the answer besides them (character.text).
     turn(prompt) is one model turn: its text, or {'message'} when it couldn't run."""
     started, model_ms, tool_ms, called, rounds = time.monotonic(), 0, 0, [], []
+    tone = character.text(readers)
     ahead = Ahead(app, text, refers, before) if not given else None  # what they sent along is not for Ask
     tools = [*([LOOK] if files else []), *listed(app.config)]
     names = {t['name'] for t in tools}
@@ -331,7 +337,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
     try:
         for n in range(ROUNDS):
             at = time.monotonic()
-            asks = prompt(app.config, surface, text, names, tools, before=before, refers=refers, given=given, first=first, rounds=rounds, last=n == ROUNDS - 1)
+            asks = prompt(app.config, surface, text, names, tools, before=before, refers=refers, given=given, first=first, rounds=rounds, last=n == ROUNDS - 1, tone=tone)
             reply = within(lambda: turn(asks), max(1, NOTHING_SECONDS - (at - started))) if nothing else turn(asks)
             model_ms += int((time.monotonic() - at) * 1000)
             if reply is None:
@@ -341,7 +347,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                 return {'error': True, 'message': (reply or {}).get('message')}
             data = read(reply)
             if data is None and reply.strip() and '{' not in reply:
-                data = {'answer': reply.strip()}  # a plain answer, the JSON left out
+                data = {'answer': LABEL.sub('', reply).strip()}  # a plain answer, the JSON left out
             if n == 0:
                 said = dict(data or {})
                 if first and not set(said) & {'answer', 'calls'} and (said.get('is') != 'question' or said.get('points')):  # what it is, and nothing more: the surface goes on from there
