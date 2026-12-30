@@ -7,7 +7,7 @@
   if (!service) return;
   const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
   const WAIT = 20;  // half seconds: the address may change just after the page asked
-  const send = message => { try { chrome.runtime.sendMessage(message).catch(() => {}); } catch (e) { /* the extension was reloaded */ } };
+  const send = message => { try { return chrome.runtime.sendMessage(message).catch(() => {}); } catch (e) { /* the extension was reloaded */ } };
   const opened = id => location.pathname.toLowerCase().includes(id) && !/[?&]temporary-chat=true/.test(location.search);
 
   // page.js reads nothing without a yes from here. No yes once the switch is off (background.js says so to every open tab),
@@ -32,7 +32,8 @@
   else if (/^\/(?:login|auth)(?:\/|$)/.test(location.pathname)) send({op: 'stop', why: 'signin'});
 
   // The parts of each conversation this page got so far
-  const parts = self.aiChatParts = {};  // older-page.js, in the same world, sees there whether more of it stands above
+  // older-page.js, in the same world, sees there whether more of it stands above, and which ones were read and passed on
+  const parts = self.aiChatParts = {}, done = self.aiChatDone = {};
   document.addEventListener('the-machine-chat', async event => {
     let found;
     try { found = JSON.parse(event.detail); } catch (e) { return; }
@@ -55,6 +56,9 @@
     const got = AiChatSites.read(service, found.id, whole);
     if (got.skip) delete parts[found.id];  // nothing more of it is needed
     if (got.changed) send({op: 'stop', why: 'changed'});
-    else if (got.chat) send({op: 'chat', chat: got.chat, who: found.who});
+    else {
+      if (got.chat) await send({op: 'chat', chat: got.chat, who: found.who});
+      done[found.id] = true;
+    }
   });
 })();

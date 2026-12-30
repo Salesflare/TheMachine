@@ -323,7 +323,7 @@ async function handle(message, sender) {
   if (message.op === 'chat' && message.chat) await keep(service, message.chat, String(message.who || ''), await isOlderTab(service, sender.tab.id));
   if (message.op === 'gone') await gone(service, message.id);
   if (message.op === 'stop') await (['refused', 'signin'].includes(message.why) ? end(service, message.why) : stop(service, 'changed'));
-  if (['here', 'read', 'found', 'halt', 'window'].includes(message.op)) return olderMessage(service, message, sender.tab.id);
+  if (['here', 'read', 'found', 'halt'].includes(message.op)) return olderMessage(service, message, sender.tab.id);
   return {};
 }
 

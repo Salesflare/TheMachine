@@ -239,13 +239,14 @@ words that the terms forbid it and that the account may be suspended. Nothing on
 - **A year back, no further.** A chat whose last message is older than a year stays out. The list is newest first, except
   for pinned ones, so five of those in a row end it.
 - **Then one chat every 3 minutes per site**, in a tab in the background, closed about 5 seconds after its text was there. 1,000 chats
-  take about 50 hours of an open browser. A long chat moves to a small window of its own that isn't in front, because the page loads
-  nothing above the newest messages in a tab behind another one. It scrolls up there, at most 9 parts of 10 messages. A longer
-  chat comes in without its beginning, and the extension's page counts those. The site's page asks its own server as always, and `page.js` copies the answer.
+  take about 50 hours of an open browser. In a tab behind another one ChatGPT's page loads nothing above the newest
+  messages, so a long chat comes in without its beginning, and the extension's page counts those. Only when that tab happens to be in
+  front does it scroll up, at most 9 parts of 10 messages. The site's page asks its own server as always, and `page.js` copies the answer.
   The extension presses nothing, types nothing and sends the sites nothing.
-- **It stops for good** at the first refusal (400 or higher), check for a person, dialog over the page, other page such as a
+- **It stops for good** at the first refusal (400 or higher), check for a person, other page such as a
   sign-in, chat that doesn't load, or answer it can't read. A refusal or a sign-in page ends the ordinary reading too. A chat
-  that was deleted (404) is skipped. It switches itself off, throws away what the Machine didn't take yet, says why on the extension's page and puts
+  that was deleted (404) is skipped. A message of the site's own over the page, such as an advert, is never pressed away: the chat comes
+  in if the page has it anyway, or is tried again at the end, and the third in a row stops it. It switches itself off, throws away what the Machine didn't take yet, says why on the extension's page and puts
   "!" on its icon. A page that got answers about the chat, but from addresses `page.js` doesn't know, ends as "changed how it loads
   chats", not as a chat that didn't load. There is no retry: only the owner turns it on again. A computer that slept or a tab the owner closed isn't a stop:
   the same chat comes again later.
