@@ -173,8 +173,8 @@ class MeetingPrepApp:
         return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=MEETING_PREP_TURN_SECONDS, purpose='meeting_prep')
 
     def meeting_prep_search(self, ask):
-        """One web search through OpenClaw (`openclaw infer web search`, the provider the owner set up), else, where none is
-        and the owner has it on, on their own ChatGPT or Claude sign-in (machine/signin_search.py): its results
+        """One web search on the owner's own ChatGPT or Claude sign-in (machine/signin_search.py), where they have it on. Where a
+        provider is set up in OpenClaw, that one (`openclaw infer web search`) when theirs can't search here or it failed: its results
         [{'title', 'url', 'description', 'published'}], or None when there is no search or it failed. The query is
         only a public name, organization and domain (meeting_prep.research_queries), or a Discoveries topic's query that
         discoveries.search_query put together (about 'topic', machine.app.discoveries.discover_search), or the name of a thing whose manual the owner asked for (machine/admin/manuals.py). Background work: raises
@@ -184,6 +184,8 @@ class MeetingPrepApp:
             return stand_in(query)
         if signin_search.on(self.config) and signin_search.provider_set_up(self.config) is False:
             return signin_search.search(self.config, ask)
+        if signin_search.first(self.config) and (found := signin_search.search(self.config, ask, ours=True)) is not None:
+            return found
         args = [str(self.config.get('openclaw') or 'openclaw'), 'infer', 'web', 'search', '--json', '--limit', '5', '--query', query]
         try:
             result = openclaw_cli.try_run(args, capture_output=True, text=True, timeout=MEETING_PREP_SEARCH_SECONDS)

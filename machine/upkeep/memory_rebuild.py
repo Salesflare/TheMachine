@@ -11,11 +11,11 @@ OpenClaw's jobs and heartbeat, The Machine's own reviews) it never ends, burns C
 bridge swap waits for it on every update.
 
 stuck() says when that is so. The installer then stops waiting for the rebuild (installer.gateway_idle), and the
-service opens one quiet window a night (step): from `start` local time until `end`, The Machine's background turns wait
-(App.background_pause) and the OpenClaw jobs that run agent turns are turned off. OpenClaw's
-own rebuild then runs to the end. OpenClaw's own heartbeat monitor ("heartbeat:<agent>") is the exception: OpenClaw
+service opens one quiet window a night (step), from `start` local time until `end`. Only once a rebuild is seen running
+in it (hold) do The Machine's background turns wait (App.background_pause) and are the OpenClaw jobs that run agent turns
+turned off: a night without a rebuild touches none of them. OpenClaw's own rebuild then runs to the end. OpenClaw's own heartbeat monitor ("heartbeat:<agent>") is the exception: OpenClaw
 refuses any edit to it from a cron client, so it keeps running. The window closes once the saved index has the format its model wants, at `end`, or
-after NO_REBUILD_AFTER when no rebuild has run in it (OpenClaw starts one only on a sync, which a quiet night may never
+after NO_REBUILD_AFTER without a rebuild running in it (OpenClaw starts one only on a sync, which a quiet night may never
 bring), and every job it turned off is turned on again. The owner's own turns (chat, Do it, Review now) still go; one only
 makes that night's try start again.
 
@@ -50,10 +50,12 @@ WINDOW = (23, 7)  # local hours: the quiet window opens in the hour from `start`
 TURN_KINDS = ('agentTurn', 'heartbeat')  # OpenClaw jobs that run an agent turn; scripts and commands keep running
 STATE = 'memory-rebuild.json'  # in the data folder: the window that is open or was last open, and the jobs it turned off
 SYSTEM_MONITOR = 'heartbeat:'  # declarationKey of OpenClaw's own heartbeat jobs, which no cron client may edit
-NO_REBUILD_AFTER = 1800  # seconds after opening: a window that has seen no rebuild running by then closes
+NO_REBUILD_AFTER = 1800  # seconds: a window that has seen no rebuild running for that long closes
+SEEN_SECONDS = 20  # after the search that starts one: how long to look for the rebuild before the next step does
 AGENT_DB = re.compile(r'(?P<folder>/[^"\'\s]*)/openclaw-agent\.sqlite(?P<copy>\.memory-reindex-)?')  # in a log line
 START_WAIT = 30  # seconds the search that starts the rebuild is waited for; the Gateway goes on with it after that
-CLOSE_TRIES = 6  # looks (ten minutes apart) that try to turn a closed window's jobs on again before it gives up
+CLOSE_TRIES = 6  # looks (ten minutes apart) that try to turn a closed window's jobs on again; after that once an hour
+CLOSE_MOST = 30  # tries in all, over a day: then it gives up on what is left
 
 
 def local_search(settings):
@@ -219,10 +221,10 @@ def write_state(folder, state):
 
 
 def holding(folder, now=None):
-    """The open quiet window ({'until', ...}), or None. The Machine's background turns wait while one is open."""
+    """The open quiet window ({'until', ...}) once a rebuild runs in it (hold), or None: The Machine's background turns wait for that."""
     state = read_state(folder)
     now = time.time() if now is None else now
-    if state and not state.get('closed') and float(state.get('until') or 0) > now:
+    if state and not state.get('closed') and (state.get('held') or state.get('jobs')) and float(state.get('until') or 0) > now:
         return state
     return None
 
@@ -327,12 +329,14 @@ def finished(state, folders, now, settings):
 
 
 def close(folder, openclaw, state, why, now, run=openclaw_cli.run):
-    """Turn the window's jobs on again; the window stays closing (and holds nothing) until all of them are, or until
-    CLOSE_TRIES looks have tried: then it logs once and gives up, and the ones left stay in `not_on`."""
+    """Turn the window's jobs on again; the window stays closing (and holds nothing) until all of them are. After
+    CLOSE_TRIES looks it tries once an hour, and after CLOSE_MOST it logs once and gives up: the ones left stay in `not_on`."""
     tries = int(state.get('tries') or 0) + 1
+    if tries > CLOSE_TRIES and now - float(state.get('tried') or 0) < 3600:
+        return
     left = switch_jobs(openclaw, state.get('jobs') or [], True, run)
-    closing = {**state, 'jobs': left, 'closed': state.get('closed') or now, 'outcome': why, 'tries': tries}
-    if left and tries >= CLOSE_TRIES:
+    closing = {**state, 'jobs': left, 'closed': state.get('closed') or now, 'outcome': why, 'tries': tries, 'tried': now}
+    if left and tries >= CLOSE_MOST:
         write_state(folder, {**closing, 'jobs': [], 'not_on': left})
         LOG.warning('memory rebuild window gave up turning jobs on again jobs_left=%s tries=%s', len(left), tries)
         return
@@ -343,10 +347,32 @@ def close(folder, openclaw, state, why, now, run=openclaw_cli.run):
         LOG.info('memory rebuild window closed outcome=%s minutes=%s', why, int((now - float(state.get('opened') or now)) / 60))
 
 
+def hold(folder, openclaw, state, now, run=openclaw_cli.try_run):
+    """A rebuild runs: turn off the jobs whose turns would cut it off, and have The Machine's own wait. Their ids are saved first, so
+    whatever ends this halfway, the window's close still turns every one of them on again. While the Gateway can't say its
+    jobs, none is touched and the next step looks again."""
+    jobs = turn_jobs(openclaw, run)
+    if jobs is None:
+        return state
+    state = {**state, 'held': now, 'jobs': list(dict.fromkeys([*(state.get('jobs') or []), *jobs]))}
+    write_state(folder, state)
+    left = switch_jobs(openclaw, jobs, False, run)  # one left on while another command ran is only not held
+    LOG.info('memory rebuild window holds jobs=%s not_off=%s', len(jobs), len(left))
+    return state
+
+
+def seen(folders, seconds):
+    """Whether a rebuild runs, or starts within `seconds`."""
+    until = time.monotonic() + seconds
+    while not (found := rebuild_running(folders, time.time())) and time.monotonic() < until:
+        time.sleep(1)
+    return found
+
+
 def step(folder, openclaw, settings, state_dir, now, local_now, hours=WINDOW, run=openclaw_cli.run):
     """One look (the service's retention worker, every ten minutes). An open window closes when its rebuild is done or
     its time is up; a closing one turns its jobs on again; in the first hour of tonight's window, a stuck rebuild opens
-    one (once a night). `hours` None: never opens one, and closes any that is open. Returns what it did, for the log.
+    one (once a night), and the first look that sees a rebuild running holds the turns for it (hold). `hours` None: never opens one, and closes any that is open. Returns what it did, for the log.
     Turning the owner's jobs on again waits its turn for an `openclaw` command (`run`); opening a window is background
     work that skips while another one runs (openclaw_cli.try_run) and looks again on the next step."""
     background = openclaw_cli.try_run if run is openclaw_cli.run else run
@@ -364,8 +390,10 @@ def step(folder, openclaw, settings, state_dir, now, local_now, hours=WINDOW, ru
             close(folder, openclaw, state, 'done', now, run)
             return 'done'
         if rebuild_running(folders, now):
-            if not state.get('rebuild_seen'):
-                write_state(folder, {**state, 'rebuild_seen': now})
+            state = {**state, 'rebuild_seen': now}
+            write_state(folder, state)
+            if not state.get('held'):
+                hold(folder, openclaw, state, now, background)
             return 'open'
         started = state.get('started') or {}
         if BUSY in started.values():  # a start that found another `openclaw` command running: asked again, in the window
@@ -375,8 +403,8 @@ def step(folder, openclaw, settings, state_dir, now, local_now, hours=WINDOW, ru
             write_state(folder, state)
             LOG.info('memory rebuild window started again asked=%s', asked)
             return 'open'
-        if not state.get('rebuild_seen') and now - float(state.get('asked') or state.get('opened') or now) >= NO_REBUILD_AFTER:
-            close(folder, openclaw, state, 'no rebuild', now, run)  # OpenClaw didn't start one: nothing to hold for
+        if now - max(float(state.get(key) or 0) for key in ('rebuild_seen', 'asked', 'opened')) >= NO_REBUILD_AFTER:
+            close(folder, openclaw, state, 'no rebuild', now, run)  # none started, or the one that ran stopped: nothing to hold for
             return 'no rebuild'
         return 'open'
     if hours is None:
@@ -387,17 +415,18 @@ def step(folder, openclaw, settings, state_dir, now, local_now, hours=WINDOW, ru
     why = stuck(settings, folders, now, local_now.date())
     if not why:
         return None
-    jobs = turn_jobs(openclaw, background)
-    if jobs is None:
+    if list_jobs(openclaw, background) is None:
         return None  # the Gateway doesn't answer (or another command ran): no rebuild runs either, the next step looks again
     metas = [index_meta(folder) for folder in folders]
-    opened = {'opened': now, 'until': bounds[1].timestamp(), 'night': bounds[0].date().isoformat(), 'jobs': jobs,
+    opened = {'opened': now, 'until': bounds[1].timestamp(), 'night': bounds[0].date().isoformat(), 'jobs': [],
               'meta': json.dumps(metas, sort_keys=True), 'why': why}
-    write_state(folder, opened)  # first: a crash in between still turns every one of them on again
-    left = switch_jobs(openclaw, jobs, False, background)  # one left on while another command ran is only not held
+    write_state(folder, opened)
     started = {agent: start_rebuild(openclaw, agent, background) for agent in behind_agents(settings, state_dir)}
     if started:
-        write_state(folder, {**opened, 'started': started})
-    LOG.info('memory rebuild window opened jobs=%s not_off=%s format_behind=%s interrupted=%s started=%s',
-             len(jobs), len(left), why['format_behind'], why['interrupted'], ','.join(sorted(set(started.values()))) or '-')
+        opened = {**opened, 'started': started}
+        write_state(folder, opened)
+    LOG.info('memory rebuild window opened format_behind=%s interrupted=%s started=%s',
+             why['format_behind'], why['interrupted'], ','.join(sorted(set(started.values()))) or '-')
+    if rebuild_running(folders, now) or started and seen(folders, SEEN_SECONDS):
+        hold(folder, openclaw, {**opened, 'rebuild_seen': now}, now, background)
     return 'opened'

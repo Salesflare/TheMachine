@@ -137,7 +137,7 @@ class InviteCommand(unittest.TestCase):
         self.calls = []
 
     def fake(self, outcome):
-        def evaluate(label, js, *_):
+        def evaluate(label, js, *_, **__):
             sent = json.loads(js.split('const P = ', 1)[1].split(';\n', 1)[0])['send']
             self.calls.append(sent)
             return outcome if sent else {'preview': self.preview}
@@ -331,7 +331,7 @@ class Receipt(unittest.TestCase):
         a = type('A', (), {'text': 'Hi', 'token': 'b', 'yes': True, 'to': None, 'profile': 'ada-example', 'conversation': None, 'json': True})
         with tempfile.TemporaryDirectory() as tmp, patch.object(reader, 'SENDS_LOG', Path(tmp, 'sends.jsonl')), patch.object(reader, 'load_ids', return_value={}), \
                 patch.object(reader, 'dry_run', return_value=False), patch.object(reader, 'with_tab', side_effect=lambda url, go: go('tab')), \
-                patch.object(reader, 'evaluate_when_ready', side_effect=lambda *_: next(answers)), patch.object(reader, 'evaluate', side_effect=lambda *_: next(answers)), \
+                patch.object(reader, 'evaluate_when_ready', side_effect=lambda *_: next(answers)), patch.object(reader, 'evaluate', side_effect=lambda *_, **__: next(answers)), \
                 redirect_stdout(io.StringIO()) as out:
             with self.assertRaises(SystemExit) as stopped:
                 reader.send_locked(a)

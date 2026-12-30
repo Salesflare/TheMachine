@@ -66,14 +66,14 @@ class Search(Case):
         (self.folder / 'openclaw.json').write_text(json.dumps(found))
         (self.folder / '.env').write_text(env)
 
-    def test_who_searches_as_today(self):
+    def test_who_searches(self):
         brave = {'tools': {'web': {'search': {'provider': 'brave'}}}}
         key = {'plugins': {'entries': {'brave': {'config': {'webSearch': {'apiKey': 'x'}}}}}}
         for found, env, way, by in (
                 ({}, '', None, ''), ({}, '', OPENAI, 'model'), ({}, '', AZURE, ''), ({}, '', CHATGPT, ''), ({}, '', ANTHROPIC, ''), ({}, '', MISTRAL, ''),
                 (ON, '', CHATGPT, 'model'), (ON, '', AZURE, ''),
-                (brave, '', OPENAI, 'provider'), (brave, '', MISTRAL, 'provider'), (key, '', AZURE, 'provider'), (key, '', OPENAI, 'model'),
-                ({}, 'TAVILY_API_KEY=x', MISTRAL, 'provider'), ({'env': {'EXA_API_KEY': 'x'}}, '', CHATGPT, 'provider'),
+                (brave, '', OPENAI, 'provider'), (brave, '', CHATGPT, 'both'), (brave, '', MISTRAL, 'provider'), (key, '', AZURE, 'provider'), (key, '', OPENAI, 'model'),
+                ({}, 'TAVILY_API_KEY=x', MISTRAL, 'provider'), ({'env': {'EXA_API_KEY': 'x'}}, '', CHATGPT, 'both'),
                 ({'tools': {'web': {'search': {'enabled': False, 'provider': 'brave'}}}}, 'BRAVE_API_KEY=x', OPENAI, '')):
             self.settings(found, env)
             said = owner_settings.of({}, way)
@@ -168,6 +168,16 @@ class Search(Case):
         self.assertEqual(self.ask(None, self.provider({'ok': True, 'outputs': [{'result': answer}]})), 'They cost 900.\n- https://a.example/x')
         self.assertIn('did not work', self.ask(None, self.provider({'ok': False})))
         self.assertIn('did not work', self.ask(None, self.provider([])))
+
+    def test_the_models_own_goes_first_and_the_provider_when_it_fails(self):
+        run = self.provider({'ok': True, 'outputs': [{'result': {'content': 'From the provider.'}}]})
+        run = run_of(tools=('web_search',), way=CHATGPT, asked=[], connect=self.connect, config=run.config)
+        with mock.patch.object(search, '_model', return_value='From the model.'):
+            self.assertEqual(self.ask(None, run), 'From the model.')
+        self.assertFalse(Path(self.home, 'asked').exists())
+        search._found.clear()
+        with mock.patch.object(search, '_model', side_effect=ValueError('no')):
+            self.assertEqual(self.ask(None, run), 'From the provider.')
 
     def test_a_provider_that_hangs_is_ended_with_what_it_started(self):
         seconds = f'37.{os.getpid()}'  # its own number: CI's slots see each other's processes

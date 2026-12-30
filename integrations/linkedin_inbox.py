@@ -634,7 +634,8 @@ def oc(*args, timeout=120):
     return r.stdout
 
 
-def evaluate(label, js, timeout_ms=90000, *, cdp=None):
+def evaluate(label, js, timeout_ms=90000, *, cdp=None, write=False):
+    """write: the script sends something. A page that changed under it may have sent it, so that is never 'not-ready', which reads as not sent."""
     browser = CDP if cdp is None else cdp
     if browser:
         try:
@@ -642,7 +643,7 @@ def evaluate(label, js, timeout_ms=90000, *, cdp=None):
         except browser_cdp.TargetCrashed:
             raise
         except browser_cdp.CdpError as e:
-            if cdp is None and 'context' in str(e):  # only read/preview paths can safely try again
+            if cdp is None and not write and 'context' in str(e):  # only read/preview paths can safely try again
                 return {'error': 'not-ready'}
             raise Fail('browser command failed: ' + str(e)) from None
         if not isinstance(res, dict):
@@ -1400,7 +1401,7 @@ def send_locked(a):
         # Same tab, second call: preview resolved fine, now write once with the logged intent.
         log_send({'token': token, 'result': 'intent', 'to': res['preview'], 'text': text})
         try:
-            out = evaluate(label, SEND_JS.replace('__PARAMS__', json.dumps({**params, 'send': True})))
+            out = evaluate(label, SEND_JS.replace('__PARAMS__', json.dumps({**params, 'send': True})), write=True)
         except Exception as e:
             out = {'sent': 'uncertain', 'detail': str(e)[:200]}
         log_send({'token': token, 'result': out.get('sent') or out.get('error') or 'uncertain',
@@ -1509,7 +1510,7 @@ def invite_locked(a):
             return {'sent': 'dry-run', 'target': res['preview']}
         log_send({'token': token, 'kind': 'invite', 'result': 'intent', 'to': res['preview'], 'text': note})
         try:
-            out = evaluate(label, INVITE_JS.replace('__PARAMS__', json.dumps({**params, 'send': True})))
+            out = evaluate(label, INVITE_JS.replace('__PARAMS__', json.dumps({**params, 'send': True})), write=True)
         except Exception as e:
             out = {'sent': 'uncertain', 'detail': str(e)[:200]}
         log_send({'token': token, 'kind': 'invite', 'result': out.get('sent') or out.get('error') or 'uncertain',

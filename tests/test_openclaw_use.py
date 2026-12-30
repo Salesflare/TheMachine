@@ -189,6 +189,22 @@ class OursFirst(unittest.TestCase):
         rows = {'models': [{'provider': 'azure', 'id': 'gpt-6-luna', 'name': 'Sol', 'available': True, 'thinkingLevels': [{'id': 'low'}, {'id': 'high'}]}]}
         with mock.patch('machine.engine.account.listing', return_value=rows):
             self.assertEqual([m['ref'] for m in chat_model.read_catalog(self.config)], ['azure/gpt-6-luna'])
+            # one model of theirs: OpenClaw is asked about that one alone, once until something changes there
+            self.settings['agents']['defaults']['models']['elsewhere/model'] = {}
+            self.save()
+            chat_model._theirs.clear()
+            self.addCleanup(chat_model._theirs.clear)
+            theirs = {'models': [{'provider': p, 'id': m, 'name': m, 'available': True, 'thinkingLevels': [{'id': 'low'}, {'id': 'high'}]} for p, m in (('azure', 'gpt-6-luna'), ('elsewhere', 'model'), ('other', 'unasked'))]}
+            with mock.patch.object(openclaw_cli, '_run', return_value=mock.Mock(returncode=0, stdout=json.dumps(theirs))) as asked:
+                for _ in range(3):
+                    self.assertEqual([m['ref'] for m in chat_model.read_catalog(self.config)], ['azure/gpt-6-luna', 'elsewhere/model'])
+                first = asked.call_count
+                self.settings['wizard'] = {}
+                self.save()
+                chat_model.read_catalog(self.config)
+                self.assertEqual(asked.call_count, 2 * first)
+            self.settings['agents']['defaults']['models'].pop('elsewhere/model')
+            self.save()
         app = mock.Mock(config=self.config)
         self.assertIsNone(ModelPacingApp.plan_usage(app))  # a key has no plan
 
