@@ -19,7 +19,7 @@ from machine.learning import memory_use
 import model_service
 import next_actions
 from machine import model_reply, owner_name
-from machine.app import booking_link, one_turn_lookup
+from machine.app import booking_link, one_turn_lookup, quick_try
 from machine.app.one_turn import PROFILE_CHARS, TURN_SECONDS
 from machine.app.prep_reads import inline_block
 from machine.app.recall import recall
@@ -63,10 +63,16 @@ class ChangeTurn:
         """Whether it saved the new draft. Waits for it, but a save that has begun is always waited for."""
         if not self.ended.wait(max(0.0, wait)):
             with self.lock:
-                self.given_up = not self.saving
+                self.given_up = not self.saving and not self.ended.is_set()
             if self.saving:
                 self.ended.wait()
         return self.saved
+
+    def tell(self, say, *args):
+        """Say this of the turn, unless it was given up: then the full run goes, and nothing of this one is shown or counts."""
+        with self.lock:
+            if not self.given_up:
+                say(*args)
 
 
 class OneTurnChangeApp:
@@ -93,8 +99,12 @@ class OneTurnChangeApp:
 
     def change_done(self, job, turn):
         """Whether no full run is needed: the turn saved, the owner pressed Stop, or their ChatGPT plan is at its limit (the full run would use the same one)."""
-        if turn.result():
+        seconds = quick_try.waits(self.config, job)
+        if turn.result(WAIT if seconds is None else seconds):
             return True
+        if turn.given_up:
+            self._change_over(turn, job, 'too_slow')
+            LOG.info('change turn handed over job=%s why=too_slow after=%.1fs', job['job_id'], time.monotonic() - turn.begun)
         if turn.why == 'plan_limit':
             return self.one_turn_waits(job)
         return not self.still_starting(job)
@@ -130,14 +140,26 @@ class OneTurnChangeApp:
             return 'draft_with_more'
         return note['feedback'].strip(), actions[0]
 
+    def _change_over(self, turn, job, why):
+        """The turn ended, or was given up: nothing of it shows any more, and without a save the full run says what the note was."""
+        if why:
+            turn.why = why
+            self._timed(job['job_id']).update(why=why, tried_for=time.monotonic() - turn.begun)
+        if not turn.saved:
+            self.change_untagged(job)
+        self.one_turn_shown.pop(job['job_id'], None)
+        self.change_turns.discard(job['job_id'])
+
     def _change_turn(self, turn, job, request, card, note, draft):
         why, usage, timed = '', [], self._timed(job['job_id'])
         timed['tried'] = 'change'
         try:
             with self.store.connect() as db:
                 side = self.lookup_area(db, job['suggestion_id'])
-            text, model, channel, who, memory = self.change_prompt(job, request, card, note, draft)
-            answer = prompts.parse(self.change_call(job, text, model, request.get('thinking'), usage))
+            text, model, channel, who, memory = self.change_prompt(job, request, card, note, draft, turn)
+            if turn.given_up:
+                raise ChangeNotWhole('too_slow')
+            answer = prompts.parse(self.change_call(job, text, model, request.get('thinking'), usage, turn))
             took = time.monotonic() - turn.begun
             if answer[0] == 'more':
                 why = 'needs_more'
@@ -165,20 +187,17 @@ class OneTurnChangeApp:
         except Exception as error:  # noqa: BLE001 - whatever stops it, the full run does this
             why = 'save_refused' if isinstance(error, ValueError) else type(error).__name__
         finally:
-            if why:
-                turn.why = timed['why'] = why
-                timed['tried_for'] = time.monotonic() - turn.begun
-            if not turn.saved:
-                self.change_untagged(job)
-            self.one_turn_shown.pop(job['job_id'], None)
-            self.change_turns.discard(job['job_id'])
-            turn.ended.set()
+            try:
+                turn.tell(self._change_over, turn, job, why)  # given up: change_done did it, and the full run is under way
+            finally:
+                turn.ended.set()
         if turn.saved:
             self.change_lesson(job['decision_id'], str(draft['body']), answer[1])
             return
-        LOG.info('change turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - turn.begun)
+        if not turn.given_up:
+            LOG.info('change turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - turn.begun)
 
-    def change_prompt(self, job, request, card, note, draft):
+    def change_prompt(self, job, request, card, note, draft, turn):
         """(the text, the model, the channel, who it goes to, the memory it read)."""
         sid = job['suggestion_id']
         with self.store.connect() as db:
@@ -207,17 +226,17 @@ class OneTurnChangeApp:
                               profile='\n'.join(filter(None, (profile[:PROFILE_CHARS], booking_link.line(self)))))
         if len(text) > PROMPT_CHARS:
             raise ChangeNotWhole('too_long')
-        self.run_reads.mark(job['job_id'], [{'id': v['id'], 'version': v.get('version')} for v in views])
+        turn.tell(self.run_reads.mark, job['job_id'], [{'id': v['id'], 'version': v.get('version')} for v in views])
         return text, model, channel, who, memory
 
-    def change_call(self, job, text, model, thinking, usage):
+    def change_call(self, job, text, model, thinking, usage, turn):
         """The turn, on whatever route the owner's model has. A stand-in in tests: self.one_turn_model."""
         self.model_asked(job['job_id'])
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:
             return stand_in(text)
         return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='one_turn_change', asked=True,
-                                 on_text=lambda so_far: self.one_turn_shown.__setitem__(job['job_id'], so_far))
+                                 on_text=lambda so_far: turn.tell(self.one_turn_shown.__setitem__, job['job_id'], so_far))
 
     def change_save(self, job, card, draft, answer, side):
         """Saved as the run's own prepare call is, with only the text of the draft new."""
