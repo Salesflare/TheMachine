@@ -110,6 +110,13 @@ under CC0 1.0, the Android robot under CC BY 3.0, and others under their owners'
 
 The engine (`the-machine-engine`) reads voice messages with [opuscule](https://github.com/bryal/opuscule) 0.2.2, unchanged, under the [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/). Its source code is at that address and on [crates.io](https://crates.io/crates/opuscule/0.2.2).
 
+## TinyASR
+
+The engine turns speech into text with [tinyasr](https://github.com/dkaraush/tinyasr) (commit c2e03f2, unchanged), Telegram's TinyASR, under the
+[Apache License 2.0](engine/LICENSE-tinyasr.txt). A Machine downloads its models from [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR)
+under the same license. They were trained primarily on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (ESPnet, CC BY 3.0), and come with
+[Silero VAD](https://github.com/snakers4/silero-vad) (MIT, Copyright (c) 2020-present Silero Team).
+
 ## Unicode CLDR number words
 
 `machine/learning/number_words.json` holds the words for numbers in some 20 languages, taken from the Unicode CLDR data in ICU by `scripts/number_words.py`.

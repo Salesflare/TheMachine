@@ -35,6 +35,7 @@ import dataclasses
 import hashlib
 import io
 import json
+import logging
 import os
 import re
 import secrets
@@ -54,6 +55,7 @@ from machine import feature_flags, openclaw_cli, openclaw_off, openclaw_use
 from machine.credentials import openclaw_side
 from machine.voice_prefs import calls_on, initialize, keep, LIVE_ALL, LIVE_MORE, LIVE_VOICES, TALK_VOICES, tally  # noqa: F401 (handed out as voice_input.<name> too)
 
+LOG = logging.getLogger('personal-assistant')
 ROOT = Path(__file__).resolve().parents[2]
 REQUIREMENTS = ROOT / 'pins' / 'voice-requirements.txt'
 MAX_SECONDS = 120          # the dashboard stops recording here; a little more is allowed for the browser's rounding
@@ -219,8 +221,19 @@ class Voice:
         self.preparing = None   # {'model', 'step', 'done', 'total'} while a preparation runs
         self.failed = None      # what went wrong in the last preparation, for the dashboard
         self.worker = None      # (process, model) while it runs
+        self.language = ''      # what the owner set or spoke last
+        self._tiny, self.wanted = None, set()  # the small model (tiny.py), and languages somebody spoke whose pack isn't here
         self.used = 0.0
         self.timer = None
+
+    @property
+    def tiny(self):
+        """The small model of tiny.py where it does the work here, else None: then it is faster-whisper."""
+        from machine.voice import tiny
+        if not tiny.on(self.config):
+            return None
+        self._tiny = self._tiny or tiny.Tiny(self.root, self.config, self.open, self.popen)
+        return None if self._tiny.broken else self._tiny
 
     @property
     def env(self):
@@ -233,6 +246,9 @@ class Voice:
         return self.root / 'ready.json'
 
     def ready(self, model):
+        return bool(self.tiny and self.tiny.ready() and not self.wanted) or self.whisper_ready(model)
+
+    def whisper_ready(self, model):
         """Prepared for this model with today's packages (a release that changes pins/voice-requirements.txt prepares again)."""
         try:
             done = json.loads(self.ready_file().read_text())
@@ -243,19 +259,25 @@ class Voice:
 
     def status(self, model):
         with self.lock:
+            if self.ready(model):  # also while the small model comes down where faster-whisper still does the work
+                return {'state': 'ready'}
             if self.preparing:
                 return {'state': 'preparing', **self.preparing}
-            if self.ready(model):
-                return {'state': 'ready'}
             if self.failed:
                 return {'state': 'failed', 'error': self.failed}
             return {'state': 'missing'}
 
-    def prepare(self, model):
-        """Start preparing in the background (once at a time); returns the status."""
+    def prepare(self, model, whisper=False):
+        """Start preparing in the background (once at a time); returns the status. whisper: faster-whisper's packages, also where the
+        small model does the work (voice labels need two of them)."""
+        small = None if whisper else self.tiny
         with self.lock:
-            if self.preparing or self.ready(model):
+            if self.preparing or (small.ready() and not self.wanted if small else self.whisper_ready(model)):
                 pass
+            elif small:
+                self.failed = None
+                self.preparing = {'model': model, 'step': 'model', 'done': 0, 'total': 0}
+                threading.Thread(target=self._prepare_small, args=(small,), name='voice-prepare', daemon=True).start()
             elif not self.room():   # said before anything downloads
                 self.failed = 'There isn’t enough free disk space for voice (it needs about 2 GB).'
             else:
@@ -273,6 +295,18 @@ class Voice:
             return shutil.disk_usage(place).free >= FREE_BYTES
         except OSError:
             return True   # can't tell: the download says it if it runs out
+
+    def _prepare_small(self, small):
+        languages = self.wanted or {self.language or locale_prefs.language()}
+        try:
+            small.get(languages, lambda done, total: self.preparing.update(done=done, total=total))
+            self.wanted = self.wanted - languages
+        except (RuntimeError, OSError, EOFError) as error:
+            LOG.warning('voice model not downloaded error=%s', type(error).__name__)
+            self.failed = str(error) if isinstance(error, RuntimeError) else 'Getting voice ready failed. Try again later.'
+        finally:
+            with self.lock:
+                self.preparing = None
 
     def _prepare(self, model):
         try:
@@ -378,6 +412,8 @@ class Voice:
 
     def warm(self, model):
         """Starts the worker in the background (the mic was tapped), so the model is loaded by the time a clip comes."""
+        if self.tiny:
+            return self.tiny.warm()
         if not self.ready(model) or self.worker and self.worker[1] == model and self.worker[0].poll() is None:
             return
 
@@ -390,7 +426,18 @@ class Voice:
 
     def transcribe(self, frames, model, language, timeout):
         """Text for the PCM, through the worker (started when needed)."""
-        if not self.ready(model):
+        self.language = language or self.language
+        if small := self.tiny:
+            heard = self.heard(frames, language, timeout)
+            if heard:
+                return {'text': str(heard['text']).strip(), 'language': heard.get('language')}
+            if not small.ready():
+                self.prepare(model)  # its part comes down now, and faster-whisper, where it is ready, does this one
+            if not self.whisper_ready(model):
+                if self.wanted or not small.ready():
+                    raise NotReady()
+                raise OwnerError('Voice didn’t answer. Try again.')
+        elif not self.ready(model):
             raise NotReady()
         with self.work:
             process = self._worker(model)
@@ -409,6 +456,18 @@ class Voice:
         if answer.get('error'):
             raise OwnerError('That recording couldn’t be turned into text. Try again.')
         return {'text': str(answer.get('text') or '').strip(), 'language': answer.get('language')}
+
+    def heard(self, frames, language='', timeout=60):
+        """What the small model hears, with when each word was ({'text', 'language', 'words'}), or None: it isn't here, it failed, or
+        nobody spoke that language here before, and then its pack comes down now."""
+        small = self.tiny
+        if not small or not small.ready():
+            return None
+        said = small.heard(frames, language, timeout)
+        if missing := said and said.pop('missing', None):
+            self.wanted |= missing
+            self.prepare('small')
+        return said if said and 'text' in said else None
 
     def _worker(self, model):
         if self.worker and self.worker[1] == model and self.worker[0].poll() is None:
@@ -464,6 +523,16 @@ class Voice:
                 process.wait(5)
             except subprocess.TimeoutExpired:
                 process.kill()
+
+
+def forget_whisper(root, config):
+    """The small model works on this Machine: faster-whisper's models go, and its packages unless voice labels use two of them."""
+    from machine.voice import voice_labels
+    gone = [Path(root) / 'models'] + ([] if voice_labels.on(config) else [Path(root) / 'env', Path(root) / 'ready.json'])
+    for place in gone:
+        with contextlib.suppress(OSError):
+            place.unlink() if place.is_file() else shutil.rmtree(place, ignore_errors=True)
+    LOG.info('voice: the earlier speech model is gone from this Machine')
 
 
 def direct(config, picked=True):

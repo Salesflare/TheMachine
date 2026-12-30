@@ -7,6 +7,7 @@ import array
 import functools
 import json
 import subprocess
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -24,6 +25,7 @@ TIMEOUT = 180
 LONGEST = 600                  # seconds of a note, as whatsapp_voice.MAX_SECONDS
 FLAG = 'whatsapp_voice_included'  # config.json: voice notes on Included AI (included); on by default
 PIECE = 25                     # seconds, about, of a note for the speech model here at once: whoever dictates meanwhile waits for one of them
+PACK = 60                      # seconds, at most, a note waits for the download of the language it is in
 HOLD = 3600                    # seconds, at most, before a control plane that said not now is asked again
 
 
@@ -94,13 +96,21 @@ def here(config, voice, path, seen=None):
         return None
     try:
         for piece in _pieces(frames):
-            heard = voice.transcribe(piece, model, language, voice_input.timeout_for(len(piece) / 2 / voice_input.RATE))
+            try:
+                heard = voice.transcribe(piece, model, language, voice_input.timeout_for(len(piece) / 2 / voice_input.RATE))
+            except voice_input.NotReady:  # the first time somebody speaks this language: its pack is a matter of seconds
+                until = time.monotonic() + PACK
+                while voice.status(model)['state'] == 'preparing' and time.monotonic() < until:
+                    time.sleep(1)
+                heard = voice.transcribe(piece, model, language, voice_input.timeout_for(len(piece) / 2 / voice_input.RATE))
             said.append(heard['text'])
             language = language or heard.get('language')  # the first piece says it for the rest
-    except (OwnerError, voice_input.NotReady):
+    except voice_input.NotReady:
+        raise NotNow(60) from None  # that language's part comes down first
+    except OwnerError:
         return None
     if isinstance(seen, dict):
-        seen.update(provider='local', model=model)
+        seen.update(provider='local', model='tinyasr' if voice.tiny else model)
     return file_text.tidy(voice_input.clean(' '.join(said)), TEXT_LIMIT)
 
 

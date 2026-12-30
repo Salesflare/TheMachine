@@ -19,6 +19,7 @@
 //!
 //! Two threads only read and write lines, so neither a slow app nor a run ever holds up another run. All runs are tasks on
 //! one more: they wait for the network, they don't compute.
+mod hear;
 mod model;
 mod picture;
 mod providers;
@@ -68,8 +69,13 @@ async fn main() {
         let done = match name.as_str() {
             "smaller" => most.parse().is_ok_and(picture::command),
             "pcm" => most.parse().is_ok_and(sound::command),
+            "hear" => most == "--can" && writeln!(std::io::stdout(), "yes").is_ok(), // the app asks before it relies on it
             _ => false,
         };
+        std::process::exit(if done { 0 } else { 1 });
+    }
+    if let [name, folder, threads] = words.as_slice() {
+        let done = name == "hear" && threads.parse().is_ok_and(|threads| hear::command(folder, threads));
         std::process::exit(if done { 0 } else { 1 });
     }
     let (say, lines) = mpsc::channel();

@@ -189,6 +189,7 @@
 | `linkedin_reactions` | `true` | React to LinkedIn messages from the dashboard, through the bundled reader's `react` command: the same send log, browser tab and signed-in mailbox check as a reply, one request, never retried |
 | `linkedin_welcome_dry_run` | off | The LinkedIn welcome runs every step but sends nothing, and logs what it would send |
 | `skill_reads` | off | [One-call reads](skills.md#one-call-reads): a skill's message searches that its runs made the same way on three to-dos that went to Done, tested on those to-dos, are made by the Machine in one call for the next run of that skill; read-only, and the run reads as usual when they don't fit |
+| `voice_tiny` | `false` | [Voice input](voice.md#the-small-model) on this Machine with TinyASR, inside The Machine's own engine, in place of faster-whisper. It downloads about 35 MB per language, and removes faster-whisper's files once it has worked 10 times |
 | `voice_python` | the service's Python | The Python that makes [voice input](voice.md)'s virtualenv (3.12 or newer, with `venv`) |
 | `language` | from `locale`, else English | The dashboard's language (Settings, General) |
 | `todo_scope` | `all` | The To-dos filter the dashboard opens on: `all`, `work` or `personal` |

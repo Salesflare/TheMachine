@@ -100,7 +100,7 @@ class VoiceLabels:
         """Download the speaker model in the background (once at a time). Voice input's packages come first: where they
         aren't there yet (a Machine that transcribes with OpenAI), Voice input prepares them, with its smaller model."""
         if not self.packages():
-            self.voice.prepare('base')
+            self.voice.prepare('base', whisper=True)
             return
         with self.lock:
             if self.preparing or self.ready():

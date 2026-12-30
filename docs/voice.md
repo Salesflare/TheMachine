@@ -45,6 +45,7 @@ else makes it read again.
   time. The language is the one picked in Settings, or detected among the app's languages. The worker
   decodes no media: it gets PCM, and an empty module stands in for faster-whisper's decoder (`av`, PyAV with
   FFmpeg in it), which isn't installed.
+  With `voice_tiny` in config.json it is [the small model](#the-small-model) instead.
 - **With OpenAI**: `gpt-4o-transcribe` through OpenClaw's own transcription, in `helpers/voice-openai-run.mjs`: a Node worker
   that loads OpenClaw once and stays up for 5 minutes, so a clip takes 1 to 3 s instead of the 8 s the
   `openclaw infer audio transcribe` CLI needs to start (still the fallback). A tap on the mic warms it up. Offered when
@@ -80,6 +81,27 @@ With `openclaw_off` set, no `openclaw` command writes anything down. The first o
    and the speech model gets PCM as for dictation, in pieces of about 25 seconds cut at a quiet spot.
 
 A ChatGPT plan has no speech-to-text outside ChatGPT, so there the Machine's own engine does it.
+
+### The small model
+
+`voice_tiny` (config.json, off by default) puts Telegram's [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) (Apache 2.0) in place of
+faster-whisper, for dictation, voice messages and Listen all day alike (`machine/voice/tiny.py`). It is part of our own engine's program
+(`the-machine-engine hear`, engine/src/hear.rs), so there are no Python packages, and it runs in a process of its own that opens only its
+model files, no connection and no port, and stops after 5 minutes without a clip.
+
+- **What comes down**: 6 MB once, to tell the language and find the speech, and a pack of 32 to 39 MB the first time somebody speaks a
+  language of it (`PACKS`: nine languages share four packs; Chinese, Japanese and Korean have one each). From Hugging Face at a pinned
+  revision. Each file's size and SHA-256 are checked before anything opens it, and it is unpacked to 80 MB at most.
+- **Cut at the pauses** (`pauses.py`, 0.4 s): it writes one language at a time, so each stretch goes on its own, in the language it is in. In
+  one go, a sentence in another language is lost or garbled.
+- **A language nobody spoke here before**: its pack comes down, and the clip waits for it as it does for faster-whisper. A few such words in
+  a clip in another language are written in that other one this time.
+- **faster-whisper goes on** until the small model is ready, where the engine's program is from before it could do this, and after three
+  misses in a row until the service starts again. Its files are removed once the small model has written down 10 clips on this Machine; the
+  virtualenv stays where voice labels need it.
+- **Accuracy** isn't in Settings then: there is one model.
+
+How it compares is in [evals/voice](../evals/voice/README.md).
 
 ## Getting ready ahead of time
 
