@@ -200,8 +200,11 @@ final class WalkTest: XCTestCase {
         see(own, "the app's own notification", 10, in: phone)
         shot("14-own-notification")
         let before = count("place")
-        own.tap()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        for n in 1...3 where app.state != .runningForeground {  // in a stack with others the first tap only opens the stack
+            if own.exists { own.tap(); print("WALK tapped the own notification, tap \(n)") }
+            _ = app.wait(for: .runningForeground, timeout: 8)
+        }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "the tap opened the app")
         let until = Date().addingTimeInterval(20)
         while count("place") == before, Date() < until { Thread.sleep(forTimeInterval: 0.5) }
         let part = count("place") > before ? log().last(where: { $0["what"] as? String == "place" })?["part"] as? String ?? "" : ""
@@ -225,8 +228,10 @@ final class WalkTest: XCTestCase {
         safari.open(URL(string: "https://app.themachine.computer/article")!)
         see(with("made-up article", in: safari), "the page to share", 40, in: safari)
         let any: (String) -> XCUIElement = { self.safari.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", $0, $0)).firstMatch }
-        if !any("ShareButton").exists, !any("Share").exists {  // iOS 26 keeps it behind the three dots
-            for name in ["MoreMenuButton", "More", "Page Menu", "PageFormatMenuButton"] where any(name).exists { any(name).tap(); break }
+        for n in 1...3 where !any("ShareButton").exists && !any("Share").exists {  // iOS 26 keeps it behind the three dots
+            Thread.sleep(forTimeInterval: 2)
+            for name in ["MoreMenuButton", "More"] where any(name).exists { any(name).tap(); print("WALK tapped Safari's menu, tap \(n)"); break }
+            _ = any("Share").waitForExistence(timeout: 5)
         }
         let share = any("ShareButton").waitForExistence(timeout: 5) ? any("ShareButton") : any("Share")
         see(share, "Safari's Share", 10, in: safari)
