@@ -24,8 +24,10 @@ NAMED_DAYS = 3          # most days a question may ask for, for messages that na
 NAMED = 6               # of those, at most
 OUTSIDE = 3             # and of the best from another time
 LOOKED, TOLD = 1000, 10  # of those weeks' chat messages, the newest whose length is compared, and the longest that go in
-TELLING = ('SELECT id FROM (SELECT id,length(body) size FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 '
-           'AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=:since AND occurred_at<:until ORDER BY occurred_at DESC LIMIT :looked) ORDER BY size DESC LIMIT :limit')
+# The newest by the index alone, and only those are read: the rows of those weeks are many, and slow from a disk
+TELLING = ('SELECT e.id FROM (SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND occurred_at>=:since AND occurred_at<:until '
+           'ORDER BY occurred_at DESC LIMIT :looked) n CROSS JOIN events e ON e.id=n.id WHERE e.deleted=0 AND e.kind IN (SELECT value FROM json_each(:kinds)) '
+           'ORDER BY length(e.body) DESC LIMIT :limit')
 MONTHS = [[name for name, n in said_dates.MONTHS.items() if n == month] for month in range(1, 13)]
 
 
@@ -39,15 +41,6 @@ def when(day, today):
     if day - dt.timedelta(days=BEFORE) <= today:
         return day
     return day.replace(year=day.year - 1) if (day.month, day.day) != (2, 29) else dt.date(day.year - 1, 3, 1)
-
-
-def meant(day, today):
-    """Whether it is surely that day: not while the next one is so near that they may ask about either ("what do I bring for Christmas", in November)."""
-    try:
-        following = day.replace(year=day.year + 1)
-    except ValueError:  # 29 February
-        following = dt.date(day.year + 1, 3, 1)
-    return when(day, today) == day and not day < today <= following <= today + dt.timedelta(days=AHEAD)
 
 
 def around(plan, tz, today, birthday=None):
@@ -73,7 +66,8 @@ def inside(at, windows):
 
 
 def telling(db, accounts, since, until):
-    """Ids of what was said at most length in the chats of those weeks: whoever plans a feast seldom names it, and a plan is no "ok"."""
+    """Ids of what was said at most length in the chats of those weeks: whoever plans a feast seldom names it, and a plan is no "ok". accounts: those of chats, as mail would take
+    the places of what is looked at."""
     asked = {'accounts': json.dumps(list(accounts)), 'kinds': json.dumps(list(ask_people.CHATS)), 'since': since, 'until': until}
     return embeddings.seen_first(db, lambda most: [r[0] for r in db.execute(TELLING, {**asked, 'looked': LOOKED * most // TOLD, 'limit': most})], TOLD)
 

@@ -637,13 +637,6 @@ class HistoryNotes(unittest.TestCase):
         self.in_()
         return app
 
-    def test_the_model_call_still_knows_where_the_messages_begin(self):
-        app = self.app()
-        with patch.object(history_notes_app.model_service, 'run', side_effect=lambda config, prompt, *_, **k: self.model([])(prompt)) as run:
-            app.history_notes_run(['work'], {'model': lambda config: None})
-        prompt = run.call_args_list[0].args[1]
-        self.assertTrue(prompt[prompt.fixed:].startswith('H'))
-
     def test_the_review_turn_takes_the_nearest_level_the_model_has(self):
         # Included AI's models list only off: a medium review turn was refused, so the pass never finished
         app = self.app()

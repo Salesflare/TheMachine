@@ -479,13 +479,16 @@ class PersonAndDays(unittest.TestCase):
         self.assertIsNone(search_ask.parse_plan('no idea'))
         self.assertFalse(search_ask.parse_plan('{"question": false}')['question'])
 
-    def test_a_time_without_a_person_keeps_only_those_days(self):
+    def test_a_time_without_a_person_marks_what_is_not_of_those_days(self):
         self.add(work_mail(1, 'Lee Park <lee@initech.example>', 'Pilot again', 'The pilot is on track.'))
         self.plan = {'question': True, 'person': None, 'said_by': 'both', 'from': '2026-10-12', 'to': '2026-10-16', 'about': 'pilot'}
         self.ask('what changed about the pilot this week?')
         self.assertIn('The pilot is on track.', self.prompts[-1])
-        self.assertNotIn('Andreas here about the pilot', self.prompts[-1])  # 6 days ago: last week
+        self.assertRegex(self.prompts[-1], r'another time from [^\n]*\n<<<Andreas here about the pilot')  # 6 days ago: last week, and said so
         self.assertIn('moves to March', self.prompts[-1])  # Kim's, 2 days ago: this week too
+        self.app.config = {**self.app.config, 'search_time': False}
+        self.ask('what changed about the pilot this week?')
+        self.assertNotIn('Andreas here about the pilot', self.prompts[-1])
 
     def test_nothing_in_those_days_says_so_and_gives_their_latest(self):
         self.plan = {'question': True, 'person': 'Andrea', 'said_by': 'person', 'from': '2026-10-12', 'to': '2026-10-16', 'about': ''}

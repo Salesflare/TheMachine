@@ -40,8 +40,10 @@ def hears(db, config, job_id):
     model = row and row[0] or models.openclaw_model(config) or ''
     if 'luna' in model or config.get(FLAG) is True:
         return 'luna' not in model
-    begins = feature_flags.on(config, 'own_loop') and not db.execute("SELECT 1 FROM preparation_runs WHERE job_id=? AND status='running'", (job_id,)).fetchone()
-    return bool(ours or begins) and any(name in model for name in TRIED)
+    if not any(name in model for name in TRIED):
+        return False
+    # with ours on, one that has not begun yet goes there too
+    return bool(ours) or feature_flags.on(config, 'own_loop') and not db.execute("SELECT 1 FROM preparation_runs WHERE job_id=? AND status='running'", (job_id,)).fetchone()
 
 
 def takes(db, config, suggestion_id, decision_id, source, early):

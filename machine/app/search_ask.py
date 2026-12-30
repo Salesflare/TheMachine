@@ -23,7 +23,7 @@ import sqlite3
 import threading
 import time
 
-from machine import feature_flags, kinds as event_kinds, timing
+from machine import feature_flags, kinds as event_kinds, services, timing
 from machine.search import changed_accounts, compare_orders, embeddings, languages, newest
 from machine.graph import core as graph, labels as graph_labels, name_starts
 from machine.help import search as help_search
@@ -685,7 +685,7 @@ class SearchAskApp:
                 rows = self.search_ask_fused(self.search_ask_rows(about, area, hits=hits), weeks.result(), telling.result())
                 if ahead := early and early.result():  # and what they typed, as it stood: the subject may be taken too narrowly
                     rows = self.search_ask_typed(question, plan, area, rows[:search_ask.SCOPED_SOURCES - TYPED], more=(ahead[0], ()))
-                return rows[:search_ask.SCOPED_SOURCES], {**scope, **({'around': plan['day']} if ask_time.meant(plan['day'], today) else {}), 'none': not rows}
+                return rows[:search_ask.SCOPED_SOURCES], {**scope, **({'around': plan['day']} if ask_time.when(plan['day'], today) == plan['day'] else {}), 'none': not rows}
             if not days and not got:
                 return None, None
             if ago:  # all that came in since, whatever words it has
@@ -798,8 +798,9 @@ class SearchAskApp:
 
     def search_ask_telling(self, area, weeks):
         """What was said at most length in the chats of those weeks (ask_time.telling)."""
+        chats = {a['id'] for a in self.config.get('accounts') or () if a.get('service') in services.of(group=services.CHAT)}
         with self.store.connect() as db:
-            ids = ask_time.telling(db, self.search_ask_within(area), *weeks)
+            ids = ask_time.telling(db, [i for i in self.search_ask_within(area) if i in chats], *weeks)
         return self.search_ask_event_rows(ids, area)
 
     @staticmethod
