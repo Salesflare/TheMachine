@@ -711,6 +711,26 @@ class Lines(unittest.TestCase):
         self.assertEqual(self.names(), ['Schetsboek'])
         self.assertEqual([b['name'] for b in self.ask()['bills']['rows']], ['Onderlinge Krankenkasse Vael Noord'])
 
+    def test_what_keeps_a_line_is_said_without_names_or_amounts(self):
+        for days, total in ((370, '88.20'), (5, '91.00')):
+            for supplier, said in (('Krankenkasse Vael', {'items': [{'name': 'Krankenkasse Vael Beitrag'}]}), ('Deskly', {'plan': 'Team', 'renews': True})):
+                self.paid(days, supplier, total, role='invoice', period='year', invoice=f'{supplier[:2].upper()}-{days}77', **said)
+        self.dues(20, 'Sociaal Fonds Oost', 'uw bijdrage klant SF-7781234', period='year', customer='SF-7781234')
+        self.read()
+        ask = lambda line: self.app.action('admin_why', {'line': line})  # noqa: E731
+        with self.store.connect() as db:
+            before = list(db.iterdump())
+        fund, desk = ask('Krankenkasse Vael'), ask('Deskly')
+        with self.store.connect() as db:
+            self.assertEqual(list(db.iterdump()), before, 'it only reads')
+        paper = {'role': 'invoice', 'tells': ['period'], 'items': True, 'plan': False, 'product': False, 'domains': False}
+        self.assertEqual(fund, {'lines': [{'kept_by': ['items'], 'waiting': False, 'papers': [paper] * 2}]})
+        self.assertEqual(desk['lines'][0]['kept_by'], ['plan', 'says renews'])
+        self.assertFalse([w for w in ('Vael', 'Deskly', 'Team', '88', '91', 'KR-') if w in json.dumps([fund, desk])])
+        self.assertEqual(ask('Sociaal Fonds Oost'), {'lines': []}, 'a bill already')
+        with self.assertRaises(ValueError):
+            ask(' ')
+
     def test_a_payment_at_the_end_of_a_month_whose_invoice_comes_in_the_next(self):
         for m in (5, 4, 3, 2, 1, 0):
             if m == 3:

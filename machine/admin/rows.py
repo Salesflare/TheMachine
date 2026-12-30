@@ -807,22 +807,24 @@ def _repeats(papers, row):
 OFTEN = 6  # messages a year of one that is paid each month
 
 
-def _due(g, r, bills):
-    """Whether a line is a bill that comes now and then, not something to keep or cancel: nothing says that it is a plan, ends or goes on. Without an amount
-    also when the company's others are bills, and one a month that never says what it costs stays. With an amount only a yearly one of which there are just invoices, two at least,
-    that name nothing but the company."""
+def _keeps(g, r, bills):
+    """What keeps a line under Subscriptions, none when it is a bill that comes now and then, not something to keep or cancel: nothing says that it is a plan, ends
+    or goes on. Without an amount also when the company's others are bills, and one a month that never says what it costs stays. With an amount only a yearly one of
+    which there are just invoices, two at least, that name nothing but the company. In plain words, for why.py."""
     row = r['row']
     if r['kind'] == 'utility' or not row.get('named'):  # looked at first (names.py): it may be a fake
-        return False
-    if row.get('price'):
-        thing = row.get('product') and not any(alike.part_of(row['product'], p.get('supplier')) for p in g.papers) or g.domains or any(p.get('items') for p in g.papers)
-        if row.get('period') != 'year' or g.roles != {'invoice'} or len(row.get('charges', ())) < 2 or thing:
-            return False
-    elif any(alike.same_name(row.get('supplier'), n) for n in bills):
-        return True
+        return ['utility' if r['kind'] == 'utility' else 'not named yet']
+    if not row.get('price') and any(alike.same_name(row.get('supplier'), n) for n in bills):
+        return []
     newest = _day(g.papers[-1]['at'])
-    often = not row.get('price') and (row.get('period') in ('week', 'month') or sum((newest - _day(p['at'])).days < 365 for p in g.papers) >= OFTEN)
-    return not often and g.roles != {'contract'} and not row.get('plan') and not any(p.get(k) for p in g.papers for k in TELLS if k != 'period' and (k != 'contract' or row.get('price')))
+    holds = {'contract papers only': g.roles == {'contract'}, 'plan': row.get('plan')}
+    if row.get('price'):
+        holds |= {'not yearly': row.get('period') != 'year', 'more than invoices': g.roles != {'invoice'}, 'under two charges': len(row.get('charges', ())) < 2, 'domains': g.domains,
+                  'product': row.get('product') and not any(alike.part_of(row['product'], p.get('supplier')) for p in g.papers), 'items': any(p.get('items') for p in g.papers)}
+    else:
+        holds['comes often'] = row.get('period') in ('week', 'month') or sum((newest - _day(p['at'])).days < 365 for p in g.papers) >= OFTEN
+    said = [k for k in TELLS if k != 'period' and (k != 'contract' or row.get('price')) and any(p.get(k) for p in g.papers)]
+    return [*(k for k, held in holds.items() if held), *('says ' + k for k in said)]
 
 
 def _pace(charges):
@@ -1058,9 +1060,9 @@ def left(db):
     return bool(db.execute("SELECT 1 FROM admin_state WHERE name>='again:' AND name<'again;' LIMIT 1").fetchone())
 
 
-def _worked_out(db, refs, areas, today):
+def _worked_out(db, refs, areas, today, looked=None):
     """(the rows of the papers these touch, the corrections that found their row under another id, the messages read, the refs that are whole, the
-    papers whose name was given to another company's line)."""
+    papers whose name was given to another company's line). looked: a list that gets each line with its papers and what keeps it (why.py)."""
     found, whole = _papers(db, refs)
     every = [p for p in found if not p.get('off')]  # what turned out to be spam, or no voucher
     said, rows = _said(db, found), []
@@ -1086,7 +1088,10 @@ def _worked_out(db, refs, areas, today):
                 once += [p for p in g.papers if p['role'] in ('order', 'invoice', 'receipt', 'refund', 'canceled')]
         law |= {p['supplier'] for p in once if p.get('supplier') and p['role'] in ('invoice', 'receipt')} - {r['row'].get('supplier') for _, _, r in lines_ if r['row'].get('price')}
         for g, owned, r in lines_:
-            if not owned and _due(g, r, law):
+            kept = ['set by the owner'] if owned else _keeps(g, r, law)
+            if looked is not None:
+                looked.append((r, g, kept))
+            if not kept:
                 once += [{**p, 'due': 1} for p in g.papers]
             else:
                 rows.append(r)
