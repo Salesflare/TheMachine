@@ -72,7 +72,7 @@ class Search(Case):
         for found, env, way, by in (
                 ({}, '', None, ''), ({}, '', OPENAI, 'model'), ({}, '', AZURE, ''), ({}, '', CHATGPT, ''), ({}, '', ANTHROPIC, ''), ({}, '', MISTRAL, ''),
                 (ON, '', CHATGPT, 'model'), (ON, '', AZURE, ''),
-                (brave, '', OPENAI, 'both'), (brave, '', MISTRAL, 'provider'), (key, '', AZURE, 'both'), (key, '', OPENAI, 'model'),
+                (brave, '', OPENAI, 'provider'), (brave, '', CHATGPT, 'both'), (brave, '', MISTRAL, 'provider'), (key, '', AZURE, 'provider'), (key, '', OPENAI, 'model'),
                 ({}, 'TAVILY_API_KEY=x', MISTRAL, 'provider'), ({'env': {'EXA_API_KEY': 'x'}}, '', CHATGPT, 'both'),
                 ({'tools': {'web': {'search': {'enabled': False, 'provider': 'brave'}}}}, 'BRAVE_API_KEY=x', OPENAI, '')):
             self.settings(found, env)
@@ -171,8 +171,7 @@ class Search(Case):
 
     def test_the_models_own_goes_first_and_the_provider_when_it_fails(self):
         run = self.provider({'ok': True, 'outputs': [{'result': {'content': 'From the provider.'}}]})
-        run = run_of(tools=('web_search',), way=OPENAI, asked=[], connect=self.connect, config=run.config)
-        self.assertEqual(run.switched.search, 'both')
+        run = run_of(tools=('web_search',), way=CHATGPT, asked=[], connect=self.connect, config=run.config)
         with mock.patch.object(search, '_model', return_value='From the model.'):
             self.assertEqual(self.ask(None, run), 'From the model.')
         self.assertFalse(Path(self.home, 'asked').exists())

@@ -486,12 +486,13 @@ def oc(*args, timeout=120):
     return r.stdout
 
 
-def evaluate(target, js, timeout_ms=90000):
+def evaluate(target, js, timeout_ms=90000, write=False):
+    """write: the script sends something. A page that changed under it may have sent it, so that is never 'not-ready', which reads as not sent."""
     if CDP:
         try:
             res = browser_cdp.evaluate(CDP, target, js, timeout_ms)
         except browser_cdp.CdpError as e:
-            if 'context' in str(e):  # the tab was still navigating: same as a page that is not ready yet
+            if not write and 'context' in str(e):  # the tab was still navigating: same as a page that is not ready yet
                 return {'error': 'not-ready'}
             raise Fail('browser command failed: ' + str(e)) from None
         if not isinstance(res, dict):
@@ -836,7 +837,7 @@ def cmd_send(a):
             if a.conversation:
                 intent({'account': res['account'], 'conversation': a.conversation, 'to': res['conversation'], 'request_id': request_id})
                 try:
-                    out = evaluate(target, x_js('dm', switch=False, **base))  # once: never retried
+                    out = evaluate(target, x_js('dm', switch=False, **base), write=True)  # once: never retried
                 except Exception as e:
                     out = {'sent': 'uncertain', 'detail': str(e)[:200]}
             else:
@@ -847,7 +848,7 @@ def cmd_send(a):
                     return {**res, **checked}
                 intent({'account': res['account'], 'reply_to': a.reply_to, 'to': res['reply_to']})
                 try:
-                    out = evaluate(target, COMPOSE_JS.replace('__PARAMS__', json.dumps({**compose, 'send': True})), 120000)  # one click
+                    out = evaluate(target, COMPOSE_JS.replace('__PARAMS__', json.dumps({**compose, 'send': True})), 120000, write=True)  # one click
                 except Exception as e:
                     out = {'sent': 'uncertain', 'detail': str(e)[:200]}
             if out.get('error'):  # stopped before writing: the account changed under us
