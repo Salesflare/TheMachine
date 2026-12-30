@@ -300,7 +300,7 @@ async function handle(message, sender) {
     if (!Object.hasOwn(SITES, message.service)) return {};
     if (message.op === 'turn') return turnSite(message.service, message.on === true);
     if (message.op === 'forget') return forget(message.service);
-    if (message.op === 'older') return turnOlder(message.service, message.on === true, sender.tab?.id);
+    if (message.op === 'older') return turnOlder(message.service, message.on === true);
     if (message.op === 'pause') return pauseOlder(message.service, message.on === true);
     return {};
   }

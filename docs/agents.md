@@ -228,8 +228,8 @@ site says so next to it. A suspended Claude account also stops Claude Code on th
 default, and then a second switch per site, off too. Only the owner's press on the extension's page turns it on, next to the
 words that the terms forbid it and that the account may be suspended. Nothing on the Machine can turn it on.
 
-- **The list, once, in front.** The press opens the site's own list of chats and scrolls it until nothing more appears. It
-  has to be in front because a page in the background loads no more of its list. It takes the addresses of the chats, not
+- **The list, once, in its own window.** The press opens the site's own list of chats in a small window and scrolls it until
+  nothing more appears, then the window closes. A tab behind another one loads no more of its list; hidden, it waits. It takes the addresses of the chats, not
   their titles, up to 10,000, in the list's order: newest first, except that pinned ones come where the site puts them.
 - **Then one chat every 3 minutes per site**, in a tab in the background, closed about 5 seconds after its text was there. 1,000 chats
   take about 50 hours of an open browser. The site's page asks its own server as always, and `page.js` copies the answer.

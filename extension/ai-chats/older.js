@@ -1,6 +1,6 @@
 // Older chats, one by one (docs/agents.md, ChatGPT and Claude chats): a part of background.js, and the only one that opens
 // a tab. Off until the person turns it on for a site.
-//  - the press opens the site's own list of chats once, in front; after that one chat every PACE, in a tab in the
+//  - the press opens the site's own list of chats once, in a small window of its own; after that one chat every PACE, in a tab in the
 //    background that is closed once it was read. The site's page asks its server itself, as always; page.js only copies
 //  - nothing opens while it is paused, the Machine can't be reached or doesn't allow it, or chats wait for the Machine
 //  - the first refusal, check, sign-in page or message ends it: only the person turns it on again. A refusal or sign-in
@@ -20,8 +20,8 @@ const olderOf = (state, service) => (state.older[service] ||= {on: false, queue:
 const tabs = async () => (await chrome.storage.session.get('tabs')).tabs || {};
 const setTab = async (service, tab) => chrome.storage.session.set({tabs: {...await tabs(), [service]: tab}});
 
-// Closes its own tab, unless the person is looking at it. The list of chats is in front, so that one closes while it still
-// shows the list
+// Closes its own tab, unless the person is looking at it. The list is all there is in its window, so that one closes while it
+// still shows the list
 async function closeTab(service) {
   const mine = (await tabs())[service];
   if (!mine) return;
@@ -32,10 +32,18 @@ async function closeTab(service) {
   }
 }
 
-async function openTab(service, more, options) {
-  const url = more.list ? AiChatSites.SITES[service].list : AiChatSites.SITES[service].chat + more.chat;
+// The list gets a window of its own, not in the way of what the person does: a tab behind another one loads no more of its list.
+// Wide enough that the site still shows the list
+async function openList(service) {
+  const made = await chrome.windows.create({url: AiChatSites.SITES[service].list, focused: false, width: 1100, height: 760}).catch(() => null);
+  const tab = made?.tabs?.[0];
+  if (tab) await setTab(service, {tab: tab.id, since: Date.now(), list: true});
+}
+
+async function openTab(service, more) {
+  const url = AiChatSites.SITES[service].chat + more.chat;
   // Without a browser window there is nowhere to open it: next time
-  const tab = await chrome.tabs.create({url, active: false, ...options}).catch(() => null);
+  const tab = await chrome.tabs.create({url, active: false}).catch(() => null);
   if (tab) await setTab(service, {tab: tab.id, since: Date.now(), ...more});
 }
 
@@ -68,7 +76,7 @@ async function halt(service, why) {
   await closeTab(service);
 }
 
-async function turnOlder(service, on, from) {
+async function turnOlder(service, on) {
   const state = await load();
   const older = olderOf(state, service);
   if (!on) {
@@ -88,7 +96,7 @@ async function turnOlder(service, on, from) {
   await save(state);
   await place(state);
   await closeTab(service);
-  await openTab(service, {list: true}, {active: true, ...(from ? {openerTabId: from} : {})});
+  await openList(service);
   return {};
 }
 
