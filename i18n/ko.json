@@ -4263,7 +4263,6 @@
  "Looks like the same as {}.": "{}와(과) 같은 것 같아요.",
  "Looks like the same as “{}”. Merge?": "“{}”와(과) 같은 것 같아요. 합칠까요?",
  "Looks like {}.": "다음처럼 보여요: {}.",
- "Looks like {}. Next: {}.": "다음처럼 보여요: {0}. 다음 단계: {1}.",
  "Looks on this computer and in your": "이 컴퓨터와 계정에서 찾는 중",
  "Looks on this computer and in your Claude account.": "이 컴퓨터와 Claude 계정에서 찾아요.",
  "Looks on this computer and in your {} account.": "이 컴퓨터와 {} 계정에서 찾아요.",

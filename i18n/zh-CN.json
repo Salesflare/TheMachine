@@ -4263,7 +4263,6 @@
  "Looks like the same as {}.": "看起来和{}相同。",
  "Looks like the same as “{}”. Merge?": "看起来和“{}”相同。要合并吗？",
  "Looks like {}.": "看起来是{}。",
- "Looks like {}. Next: {}.": "看起来是{0}。接下来：{1}。",
  "Looks on this computer and in your": "正在查找，范围：这台电脑和你的",
  "Looks on this computer and in your Claude account.": "正在这台电脑和你的Claude账号中查找。",
  "Looks on this computer and in your {} account.": "正在这台电脑和你的{}账号中查找。",

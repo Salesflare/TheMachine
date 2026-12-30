@@ -220,7 +220,7 @@ class Workers(unittest.TestCase):
         self.assertEqual(list(Path(self.config['open_attachment_dir']).glob('wa-photo-*')), [])  # the readable copy went
 
     def test_a_timeout_counts_as_a_try_waits_and_stops_after_tries(self):
-        """Every model in order (the small one, OpenClaw's routing, the main one), one try counted per read, the next
+        """Every model in order (the small one, the main one; never OpenClaw), one try counted per read, the next
         read after its backoff, and none after TRIES: each read a failed `photo` run from when it started."""
         from pinned import pinned
         self.app.background_pause = lambda **kw: None
@@ -228,7 +228,7 @@ class Workers(unittest.TestCase):
             for n in range(whatsapp_images.TRIES):
                 run = Runner(claude=subprocess.TimeoutExpired('claude', 180))
                 self.app.whatsapp_photo_step(run)
-                self.assertEqual(run.who(), ['/opt/claude', 'infer image describe', '/opt/claude'])
+                self.assertEqual(run.who(), ['/opt/claude', '/opt/claude'])
                 again = Runner(claude=subprocess.TimeoutExpired('claude', 180))
                 self.app.whatsapp_photo_step(again)
                 self.assertEqual(again.calls, [])  # waiting out its backoff
@@ -243,9 +243,8 @@ class Workers(unittest.TestCase):
             tries = db.execute("SELECT a.asked_provider,a.asked_model,a.status,a.fail_reason FROM run_attempts a JOIN runs r ON a.run_id=r.id "
                                "WHERE r.kind='photo' ORDER BY r.started_at,a.attempt").fetchall()
         self.assertEqual([tuple(r) for r in runs], [('failed', 'no_answer')] * whatsapp_images.TRIES)
-        self.assertEqual([tuple(r) for r in tries][:3], [('claude-cli', 'haiku', 'failed', 'no_answer'), ('default', 'default', 'failed', 'no_answer'),
-                                                         (*CLAUDE.split('/'), 'failed', 'no_answer')])  # each model a try of its own
-        self.assertEqual(len(tries), 3 * whatsapp_images.TRIES)
+        self.assertEqual([tuple(r) for r in tries][:2], [('claude-cli', 'haiku', 'failed', 'no_answer'), (*CLAUDE.split('/'), 'failed', 'no_answer')])  # each model a try of its own
+        self.assertEqual(len(tries), 2 * whatsapp_images.TRIES)
 
     def test_an_anthropic_main_pinned_to_claude_code_keeps_its_small_model_on_that_route(self):
         """`anthropic/*` pinned to Claude Code with an exact main: Haiku goes by the form that is pinned, never an
@@ -260,7 +259,7 @@ class Workers(unittest.TestCase):
         self.assertTrue(chat_model.claude_code(self.config, exact))
         self.assertFalse(chat_model.claude_code(self.config, 'anthropic/haiku'))
         self.assertEqual(models.small_model(self.config), ('claude-cli/haiku', 'off'))
-        self.assertEqual(self.app.whatsapp_photo_models(), ['claude-cli/haiku', None, exact])
+        self.assertEqual(self.app.whatsapp_photo_models(), ['claude-cli/haiku', exact])  # both ours: OpenClaw is never asked
 
     # Claude Code signs out between two of the AI's checks: the last one passed, so #2253's hold (background_pause's
     # `signin` window) isn't on yet. Everything below is the real gate: no stand-in for background_pause, the hold or
@@ -346,11 +345,11 @@ class Secondhand(unittest.TestCase):
         with mock.patch('subprocess.run', run), mock.patch.object(openclaw_cli, '_run', run):
             return SecondhandTemplate.secondhand_photo_ask(self.app, 'Judge this listing.', b'\xff\xd8\xff' + b'made-up' * 20, 'jpg')
 
-    def test_a_listing_photo_goes_to_claude_code_after_openclaws_own_routing(self):
+    def test_a_listing_photo_goes_to_claude_code_alone(self):
         run = Runner(claude=streamed('KEEP: yes\nVERDICT: fine'))
         self.assertEqual(self.ask(CLAUDE, run), 'KEEP: yes\nVERDICT: fine')
-        self.assertEqual(run.who(), ['infer image describe', '/opt/claude'])
-        content = json.loads(run.calls[1][1]['input'])['message']['content']
+        self.assertEqual(run.who(), ['/opt/claude'])
+        content = json.loads(run.calls[0][1]['input'])['message']['content']
         self.assertEqual((content[0]['source']['media_type'], content[1]['text']), ('image/jpeg', 'Judge this listing.'))
 
     def test_a_listing_photo_on_chatgpt_keeps_its_exact_calls(self):

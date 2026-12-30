@@ -1,9 +1,11 @@
 """A picture added to New to-do is read once by the Machine's model (flag `screenshot_todos`; machine/ai/picture_todo.py): the form
-shows what it looks like and a next step, with Do it and Add to-do. Adding never waits for it: an answer that comes after fills
+puts the to-do it asks for in its empty field, with a next step and Do it under it. Adding never waits for it: an answer that comes after fills
 the to-do in (picture_late). A mixin of assistant.App (APP_MIXINS).
 
 A reading lives in memory for an hour, never in the database: what is kept of it is the to-do's own text. After a restart a to-do
 is as it is without the flag."""
+import base64
+import binascii
 import logging
 import threading
 import time
@@ -14,7 +16,7 @@ from machine import chat_files, feature_flags, message_seal, openclaw_cli
 from machine.ai import photo_reading, picture_todo
 from machine.owner_error import OwnerError
 from machine.runs import run_stamp
-from machine.sources import whatsapp_images
+from machine.sources import enrichment, whatsapp_images
 from machine.store.facts import suggestion_scope
 from timeutil import now
 
@@ -23,6 +25,17 @@ FLAG = 'screenshot_todos'
 WAIT_SECONDS = 20   # one question of the form's; it asks again while the picture is being read
 KEPT_SECONDS = 3600
 AT_ONCE = 2         # pictures read side by side
+MODEL_SECONDS = 30   # one model, before the next is asked: somebody looks at the form
+SMALL_BYTES = 2_000_000
+
+
+def smaller(sent):
+    """The form's smaller copy of a picture (base64), or None: then the file itself is read."""
+    try:
+        data = base64.b64decode(sent, validate=True) if isinstance(sent, str) else b''
+    except (binascii.Error, ValueError):
+        return None
+    return data if len(data) <= SMALL_BYTES and enrichment.image_type(data) else None
 
 
 class PictureReadsApp:
@@ -44,15 +57,16 @@ class PictureReadsApp:
             row = next(iter(chat_files.check(db, 'new:' + str(args.get('draft')), [args.get('id')])), None)
         if not row or not row['mime'].startswith('image/'):
             return {'state': 'none'}
-        read = self.picture_start(row['id'])
+        read = self.picture_start(row['id'], smaller(args.get('small')))
         read['done'].wait(WAIT_SECONDS)
         if not read['done'].is_set():
             return {'state': 'reading'}
         said = read['said']
         return {'state': 'ready', **{k: said[k] for k in ('what', 'title', 'next', 'date', 'area')}} if said else {'state': 'none'}
 
-    def picture_start(self, file_id):
-        """The one reading of this picture: begun now, or the one there is."""
+    def picture_start(self, file_id, small=None):
+        """The one reading of this picture: begun now, or the one there is. small: a smaller copy the form made of it, which a model
+        reads in a third of the time; the file itself stays as it was added."""
         state = self.picture_state()
         with state['lock']:
             for old in [k for k, r in state['reads'].items() if time.monotonic() - r['at'] > KEPT_SECONDS]:
@@ -60,14 +74,14 @@ class PictureReadsApp:
             if file_id in state['reads']:
                 return state['reads'][file_id]
             read = state['reads'][file_id] = {'at': time.monotonic(), 'done': threading.Event(), 'said': None, 'todo': None}
-        threading.Thread(target=self.picture_work, args=(file_id, read), name='picture-read', daemon=True).start()
+        threading.Thread(target=self.picture_work, args=(file_id, read, small), name='picture-read', daemon=True).start()
         return read
 
-    def picture_work(self, file_id, read):
+    def picture_work(self, file_id, read, small=None):
         said = None
         try:
             with self.picture_state()['room']:
-                said = self.picture_ask(file_id)
+                said = self.picture_ask(file_id, small)
         except Exception as error:  # noqa: BLE001 - the to-do stays as it is without a reading
             LOG.warning('picture not read error=%s', type(error).__name__)
         with self.picture_state()['lock']:
@@ -77,13 +91,15 @@ class PictureReadsApp:
         if said and todo:
             self.picture_late(file_id, todo, said)
 
-    def picture_ask(self, file_id):
+    def picture_ask(self, file_id, small=None):
         """Ask the models that read photos (whatsapp_photo_models), the first that answers: what it said, or None. A
         press of the owner's, so it only waits for a used up plan."""
         if self.background_pause(owner=True):
             return None
         with self.store.connect() as db:
             data, mime, _ = chat_files.read(db, self.config, file_id)
+        if small:
+            data, mime = small, enrichment.image_type(small)
         today = timeutil.clock().date()
         text = picture_todo.prompt(today, i18n.language_name())
         with self.store.connect() as db:
@@ -93,12 +109,12 @@ class PictureReadsApp:
             path = folder / ('picture.' + mime.split('/')[1].replace('jpeg', 'jpg'))
             path.write_bytes(data)
             path.chmod(0o600)
-            for model in self.whatsapp_photo_models():
+            for model in self.whatsapp_photo_models(asked=True):
                 with self.store.connect() as db:
                     attempt = run_stamp.tried(db, run_id, now(), dict(zip(('provider', 'model'), model.split('/', 1))) if model else None)
                 seen = {}
                 try:
-                    answer = photo_reading.said(self.config, path, model, openclaw_cli.run, seen, text)
+                    answer = photo_reading.said(self.config, path, model, openclaw_cli.run, seen, text, thinking='off', asked=True, timeout=MODEL_SECONDS)
                 except (photo_reading.SignedOut, openclaw_cli.SlotBusy):
                     answer = None
                 seen.pop('failed', None)

@@ -192,9 +192,10 @@ body.m-browser .banner-stack{display:none}
 .device-done{color:var(--c-accent);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
 .settings-list small.device-blocked{color:var(--c-text-2)}
 .settings-list small .ios-share{width:15px;height:15px}
-/* What a picture on New to-do looks like, with its two buttons */
-.nc-look{margin:12px 2px 0;font-size:.88rem;line-height:1.45;color:var(--muted)}.nc-look p{margin:0}.nc-look .nc-look-title{color:var(--text);font-weight:600;font-size:.95rem}
-.nc-look-act{display:flex;gap:8px;margin:10px -2px 0}.nc-look-act button{margin:0}
+/* The next step of a picture on New to-do, with its button: two lines' room from the start, so its answer moves nothing */
+.nc-look{display:flex;align-items:center;gap:12px;min-height:40px;margin:8px 2px 0;font-size:.88rem;line-height:1.4;color:var(--muted)}.nc-look[hidden]{display:none}.nc-look p{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.nc-look button{position:relative;flex:none;min-height:32px;margin:0;padding:4px 14px;border:0;border-radius:999px;background:var(--c-accent-tint);box-shadow:none;color:var(--c-accent);font:600 .85rem/1.2 var(--sans)}.nc-look button::after{content:'';position:absolute;inset:-6px 0}
+.nc-look .nc-looking::before{content:'';display:inline-block;width:7px;height:7px;margin:0 8px 1px 0;border-radius:50%;background:var(--mint);animation:backfill-pulse 1.6s steps(8) var(--endless)}@media(prefers-reduced-motion:reduce){.nc-look .nc-looking::before{animation:none}}
 .nc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
 .nc-chips button{display:inline-flex;align-items:center;gap:6px;min-height:30px;margin:0;padding:4px 12px;border:1px solid var(--c-line-strong,var(--border));border-radius:999px;background:none;box-shadow:none;color:var(--muted);font:500 .85rem/1.2 var(--sans);cursor:pointer}
 .nc-chips button:hover{color:var(--text)}

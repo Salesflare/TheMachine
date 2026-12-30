@@ -192,7 +192,7 @@ class Plan(unittest.TestCase):
         with self.assertRaises(help_chat.Unavailable):
             self.run_turn(images=[(b'a photo', 'image/png')])
 
-    def test_a_photo_is_read_on_the_plan_and_by_openclaw_when_it_is_refused(self):
+    def test_a_photo_is_read_on_the_plan_and_never_by_openclaw_when_it_is_refused(self):
         own.set_background(self.config, True, 'Also by itself.')
         path = self.openclaw.with_name('photo.png')
         path.write_bytes(b'\x89PNG\r\n\x1a\nmade up')
@@ -201,13 +201,18 @@ class Plan(unittest.TestCase):
         seen = {}
         self.assertEqual(photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw, seen), ('A receipt.', 'Total 7.40'))
         self.assertEqual((seen['model'], seen['tokens_in'], openclaw.call_count), ('gpt-fake', 9, 0))
+        self.assertEqual(photo_reading.own_models(self.config)[-1], 'openai/gpt-fake')  # known to see, though OpenClaw's settings don't list it
         self.openai.fail[CALL] = (400, {})
-        self.assertEqual(photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw)[0], 'By OpenClaw')
+        self.assertIsNone(photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw))
+        self.assertEqual(openclaw.call_count, 0)
         own.set_background(self.config, False)
         chatgpt_plan.forget()
         calls = len(self.sent())
+        self.assertEqual(photo_reading.own_models(self.config), [])
         photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw)  # no second yes: its own work stays off the plan
         self.assertEqual(len(self.sent()), calls)
+        self.openai.fail.clear()  # but the owner waits for this one
+        self.assertEqual(photo_reading.said(self.config, path, 'openai/gpt-fake', None, {}, 'What is it?', asked=True), 'Description: A receipt.\nText: Total 7.40')
 
     def test_a_first_meeting_is_searched_on_the_plan_and_through_the_gateway_when_it_is_refused(self):
         own.set_background(self.config, True, 'Also by itself.')

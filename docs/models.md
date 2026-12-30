@@ -136,16 +136,17 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   key or ChatGPT sign-in, a Google or Deepgram key. A Machine on Included AI with `whatsapp_voice_included`
   on always sends the clip to its control plane (`POST /ai/v1/audio/transcriptions`), which passes it to Azure OpenAI and keeps
   nothing of it. With neither route they wait, and stay "Sent audio".
-- Photos (Read photos on WhatsApp, a second-hand listing's photo) go to OpenClaw's own image routing first
-  (`openclaw infer image describe`), then, when the model they fall back to is Claude on Claude Code, through the same
-  print mode with the photo inside the message (`claude_print.image`): still no tools, so Claude Code opens no file.
-  A WhatsApp photo asks only the image model set in OpenClaw when there is one (`agents.defaults.imageModel`), in one
-  call without `--model`: OpenClaw tries its primary, then its fallbacks (`--model` would add those fallbacks after
-  any model named, and OpenClaw 2026.11.10 has no way to turn them off). The background model is never asked then.
-  With none set: the main sign-in's small model (`models.small_model`, the one the first pass sorts with: GPT-6 Luna
-  on a ChatGPT sign-in, Haiku on Claude Code), OpenClaw's image routing, then the background model, or the main one
-  on Claude Code. Only a model known to read images is asked (`models.takes_images`: Claude on Claude Code, or `input`
-  listing `image` in `models.providers`), and each at most once. A photo whose download or read fails, or whose kept
+- Pictures (Read photos on WhatsApp, a photo sent in a chat, one on New to-do, a second-hand listing's) are read by The Machine's own
+  ways, without starting `openclaw` (`machine/ai/photo_reading.py`): this app's ChatGPT sign-in, our own engine on a key, Included AI or
+  the sign-in OpenClaw keeps, and Claude Code's print mode with the photo inside the message (no tools, so it opens no file). Our engine
+  does this whatever `own_loop_kinds` says; `"own_loop": false` in config.json keeps it out. The models, in order, each at most once and
+  only when it reads pictures: the image models set in OpenClaw (`agents.defaults.imageModel`), the main sign-in's small model
+  (`models.small_model`: GPT-6 Luna, Haiku on Claude Code), the background or else the main model, the fallbacks for background work, and
+  Included AI where it is set up beside another. When one doesn't answer, the next is asked.
+  Only a Machine without any of these asks OpenClaw (`openclaw infer image describe`): the image models set there in one call without
+  `--model` (`--model` would add its fallbacks after any model named, and OpenClaw 2026.11.10 has no way to turn them off), else its own
+  image routing. Each picture is one line in the log: `picture read purpose=photo way=plan status=ok seconds=2.1`.
+  A photo whose download or read fails, or whose kept
   file is gone, waits 10 minutes, then an hour, and after 3 tries it is left as it was. Each read is a `photo` run,
   opened before the first call, with one try per model reached (the ones OpenClaw's routing tried are written down
   after its call), so a fallback or a crash mid-call shows.

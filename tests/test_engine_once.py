@@ -137,10 +137,23 @@ class OnceTest(test_own_loop.Base):
 
     def test_a_photo_our_engine_does_not_take_goes_as_before(self):
         openclaw = lambda: mock.Mock(return_value=subprocess.CompletedProcess([], 0, json.dumps({'ok': True, 'outputs': [{'text': 'Description: By OpenClaw'}]}), ''))  # noqa: E731
-        for script, more in (([], {'own_loop': False}), ([], {'model': None}), ([], {'model': 'openai/gpt-6'}), ([], {'sees': False}), ([503], {})):
+        for script, more in (([], {'own_loop': False}), ([], {'model': None}), ([], {'model': 'openai/gpt-6'}), ([], {'sees': False})):
             run, fake = openclaw(), FakeModel(*script)
             self.assertEqual(self.photo(fake, run=run, **more)[0][0], 'By OpenClaw')
             self.assertEqual((run.call_count, len(fake.asked)), (1, len(script)))
+
+    def test_a_photo_our_engine_got_no_answer_for_never_starts_openclaw(self):
+        fake = FakeModel(503)
+        self.assertIsNone(self.photo(fake)[0])  # its stand-in for `openclaw` fails when asked
+        self.assertEqual(len(fake.asked), 1)
+
+    def test_a_photo_goes_our_way_whatever_kinds_are_on(self):
+        for more in ({'own_loop_kinds': ['preparation', 'review']}, {'own_loop': None}):
+            fake = FakeModel([says('Description: A receipt.')])
+            with self.assertLogs('personal-assistant', 'INFO') as said:
+                self.assertEqual(self.photo(fake, **more)[0], ('A receipt.', ''))
+            self.assertRegex('\n'.join(said.output), r'picture read purpose=photo way=engine status=ok seconds=\d')
+            self.assertNotIn('receipt', '\n'.join(said.output))
 
     def test_a_photo_whose_answer_broke_off_is_not_asked_again(self):
         def half(handler, body):

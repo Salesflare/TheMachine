@@ -1601,7 +1601,7 @@ def make_handler(app):
                     raise UnreadableRequest() from None
                 if not isinstance(request, dict):
                     raise UnreadableRequest()
-                if ((upload and request.get('action') not in UPLOAD_ACTIONS) or (chat_file and request.get('action') != 'chat_upload')
+                if ((upload and request.get('action') not in UPLOAD_ACTIONS) or (chat_file and request.get('action') not in ('chat_upload', 'picture_read'))
                         or (voice and request.get('action') not in ('voice_transcribe', 'wear_meeting_chunk'))):
                     raise ValueError('Invalid request size')
                 if isinstance(request, dict) and re.fullmatch(r'[a-z0-9_]{1,60}', str(request.get('action'))):
