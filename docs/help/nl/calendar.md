@@ -3,9 +3,9 @@ title: Agenda
 area: calendar
 summary: De komende week op één plek: meetings, to-do’s met een deadline, gesnoozede to-do’s en beloftes.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: c974fd20a3119669
+translated: 869c3eddd0b3fe4f
 ---
 ## Wat je ziet
 
@@ -125,6 +125,8 @@ Met **Uitnodigen** voeg je mensen uit je Graph of een e-mailadres toe. Deze opti
 
 Een to-do kan ook een wijziging voorstellen, zoals een ophaalmoment dat je kunt toevoegen. Je ziet precies wat er verandert. Pas als je op **Toevoegen**, **Opslaan** of **Verwijderen** tikt, wordt de wijziging doorgevoerd. In je eigen Google Calendar kun je vanuit een to-do ook [mensen uitnodigen](google-calendar.md#invite-people-from-a-to-do).
 
+Met **Bewerken** pas je eerst de titel, dag, tijd, locatie of notities aan. Bij een nieuwe afspraak kies je ook op welke agenda die komt. Wat je ziet wanneer je erop tikt, wordt overgenomen. Een afspraak zonder eindtijd duurt een uur. Sluit je het venster zonder de afspraak toe te voegen, dan staat er bij de to-do **Bewerkt, niet toegevoegd**. Open de to-do opnieuw om je wijzigingen terug te zien.
+
 Nog geen meetings? Als je geen agenda hebt, opent **Koppel je agenda** de Koppelingen. Koppel [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) of [een andere agenda](other-calendars.md).
 
 ## Schooldagen
@@ -146,6 +148,10 @@ Dit wordt nog getest en staat uit. Op een Machine die je zelf beheert, schakel j
 Wanneer je in een chat met iemand afspreekt om op een bepaalde dag iets te doen, bijvoorbeeld ‘Zaterdag om 14.00 uur bij ons’ en ‘ja!’, kan je Machine een to-do maken waarmee je de afspraak aan je Google Calendar kunt toevoegen. Naast het bericht waar de afspraak uit komt, staat de dag voluit, bijvoorbeeld ‘dinsdag 12 januari’. Met **Toevoegen aan agenda** voeg je de afspraak toe. Er wordt niets toegevoegd voordat je erop tikt, niemand wordt uitgenodigd en er wordt geen melding verstuurd.
 
 Hiervoor moet de één ja zeggen en de ander iets voorstellen, en een van hen moet jij zijn. Een misschien, een grapje of een afspraak tussen anderen in een groep levert niets op. Twee afspraken in één chat leveren twee to-do’s op. Elke afspraak komt één keer tevoorschijn, en helemaal niet als die al in een agenda staat. Als de afspraak wordt afgezegd of verplaatst, of als je die zelf toevoegt, wordt de to-do gesloten. Een afspraak die je al hebt toegevoegd, blijft in je agenda staan. Wijzig die daar.
+
+Als een later bericht de tijd of locatie doorgeeft of wijzigt, wordt de open to-do bijgewerkt. Er staat bij wat de bron is, bijvoorbeeld: ‘Sam: 13.00 uur zou goed zijn’. Als het alleen een voorstel was en je nog niet hebt geantwoord, staat erbij dat het is voorgesteld. Bij een afwijzing wordt het voorstel weer verwijderd.
+
+Als je de afspraak zelf hebt bewerkt, blijft jouw versie staan en biedt één knop de andere versie aan, bijvoorbeeld **Wijzigen naar 13.00 uur**. Als je de afspraak al hebt toegevoegd, biedt een nieuwe to-do aan om diezelfde afspraak te wijzigen.
 
 Sommige woorden kunnen naar twee verschillende dagen verwijzen: ‘over 8 dagen’ betekent in het Duits, Frans en Nederlands een week vanaf vandaag. De to-do vraagt dan op welke dag jullie hebben afgesproken. Kies een dag, dan verschijnt **Toevoegen aan agenda** bij de to-do.
 

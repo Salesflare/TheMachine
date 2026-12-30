@@ -3,9 +3,9 @@ title: Kalender
 area: calendar
 summary: Die kommende Woche an einem Ort: Termine, fällige Aufgaben, zurückgestellte Aufgaben und Versprechen.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: c974fd20a3119669
+translated: 869c3eddd0b3fe4f
 ---
 ## Was angezeigt wird
 
@@ -125,6 +125,8 @@ Mit einer selbst betriebenen Machine kannst du auch deine eigene Photon-Adresssu
 
 Eine Aufgabe kann ebenfalls eine Änderung vorschlagen, zum Beispiel das Hinzufügen einer Abholung. Es wird genau angezeigt, was sich ändert. Erst mit **Hinzufügen**, **Speichern** oder **Löschen** wird die Änderung übernommen. In deinem eigenen Google-Kalender kannst du außerdem über eine Aufgabe [Personen einladen](google-calendar.md#invite-people-from-a-to-do).
 
+**Bearbeiten** ändert zuerst den Titel, den Tag, die Uhrzeit, den Ort oder die Notizen. Bei einem neuen Termin wählst du außerdem den Kalender aus. Übernommen wird, was beim Tippen auf dem Bildschirm steht. Ohne Endzeit dauert ein Termin eine Stunde. Schließt du ihn, ohne ihn hinzuzufügen, steht in der Aufgabe **Bearbeitet, nicht hinzugefügt**. Öffne sie erneut, dann sind deine Änderungen noch da.
+
 Noch keine Termine? Wenn du keinen Kalender verbunden hast, öffnet **Kalender verbinden** die Verbindungen. Verbinde [Google Kalender](google-calendar.md), [Outlook Calendar](microsoft.md) oder [einen anderen Kalender](other-calendars.md).
 
 ## Schultage
@@ -146,6 +148,10 @@ Das wird noch getestet und ist ausgeschaltet. Auf einer Machine, die du selbst b
 Wenn du dich mit jemandem in einem Chat auf etwas an einem bestimmten Tag verabredest, zum Beispiel „Samstag um 14 Uhr bei uns“ und „Ja!“, kann deine Machine eine Aufgabe erstellen und sie für deinen Google-Kalender vorschlagen. Neben der Nachricht, aus der sie stammt, steht der Tag ausgeschrieben, zum Beispiel „Dienstag, 12. Januar“. Über **Zum Kalender hinzufügen** fügst du sie hinzu. Bis du darauf tippst, wird nichts hinzugefügt. Niemand wird eingeladen und es wird keine Benachrichtigung gesendet.
 
 Dafür muss eine Person im Chat fragen und die andere zusagen. Eine der beiden Personen musst du sein. Ein Vielleicht, ein Scherz oder eine Verabredung zwischen anderen in einer Gruppe führt zu nichts. Zwei Verabredungen in einem Chat ergeben zwei Aufgaben. Jede Verabredung wird nur einmal angezeigt und gar nicht, wenn sie bereits in einem Kalender steht. Wird die Verabredung abgesagt, verschoben oder von dir selbst hinzugefügt, wird ihre Aufgabe geschlossen. Einen Termin, den du bereits hinzugefügt hast, lässt du im Kalender stehen und änderst ihn dort.
+
+Wenn eine spätere Nachricht die Uhrzeit oder den Ort nennt oder ändert, wird die offene Aufgabe entsprechend aktualisiert. Dazu kommt eine Zeile, aus der hervorgeht, worauf die Änderung beruht, zum Beispiel „Sam: 13 Uhr würde passen“. Wurde es nur vorgeschlagen und hast du noch nicht geantwortet, steht in der Zeile, dass es vorgeschlagen wurde. Bei einer Absage wird die Änderung rückgängig gemacht.
+
+Wenn du den Termin selbst bearbeitet hast, bleibt deine Version bestehen. Über einen Button kannst du die vorgeschlagene Version übernehmen, zum Beispiel **Auf 13:00 ändern**. Wenn du den Termin bereits hinzugefügt hast, bietet eine neue Aufgabe an, denselben Termin zu ändern.
 
 Manche Formulierungen können zwei Tage bedeuten: „in 8 Tagen“ meint auf Deutsch, Französisch und Niederländisch eine Woche ab heute. Dann fragt die Aufgabe, auf welchen Tag ihr euch geeinigt habt. Wähle einen Tag aus, um **Zum Kalender hinzufügen** zu sehen.
 

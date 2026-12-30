@@ -3,9 +3,9 @@ title: 日历
 area: calendar
 summary: 一处查看未来一周的会议、截止待办、稍后处理的待办和承诺。
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: c974fd20a3119669
+translated: 869c3eddd0b3fe4f
 ---
 ## 显示内容
 
@@ -125,6 +125,8 @@ The Machine会读取这两部分内容，处理会议的后续事项。事项会
 
 待办也可能会建议更改日历，例如添加接送安排。建议会明确说明更改内容，只有点击**添加**、**保存**或**删除**才会生效。在自己的Google日历上，也可以从待办中[邀请他人](google-calendar.md#invite-people-from-a-to-do)。
 
+点击待办中的**编辑**，可以先更改标题、日期、时间、地点或备注；如果是新活动，还可以选择要添加到哪个日历。点击时屏幕上显示的内容，就是实际添加的内容。只设置开始时间时，活动默认持续一小时。如果关闭而未添加，待办会显示**已编辑，未添加**。重新打开待办，就能看到所做的更改。
+
 还没有会议？如果尚未连接日历，点击**连接日历**会打开“连接”，你可以连接[Google Calendar](google-calendar.md)、[Outlook日历](microsoft.md)或[其他日历](other-calendars.md)。
 
 ## 上学日
@@ -146,6 +148,10 @@ The Machine会读取这两部分内容，处理会议的后续事项。事项会
 在聊天中和某人约好某天做某件事，例如“周六两点来我们家”和“好！”，你的Machine可以创建一条待办，供你添加到Google日历。待办会在相关消息旁显示日期的文字形式，例如“1月12日，星期二”。点击**添加到日历**即可添加。在你点击之前，日历中不会添加任何内容，也不会邀请任何人或发送通知。
 
 同一段聊天中，一方提出问题，另一方表示同意，而且其中一方是你，才会创建待办。表示不确定、开玩笑，或群聊中其他人之间的安排都不会生成待办。同一段聊天中的两项安排会生成两条待办。每项安排只会出现一次；如果日历中已经有了，就不会出现。安排取消、改期或由你自行添加后，对应待办就会关闭。你已经添加到日历中的活动会保留；如需更改，请在日历中修改。
+
+后续消息给出或更改时间或地点时，未完成的待办也会随之更新，并注明更改依据，例如“Sam：下午1点可以”。如果对方只是提出建议，而你还没有回复，待办会注明这是建议。你拒绝后，这项建议会撤回。
+
+如果你自己编辑了活动，你的更改会保留，同时会出现一个按钮供你选择对方提出的更改，例如**改为13:00**。如果你已经添加了活动，新待办会提供更改同一活动的选项。
 
 有些说法可能指两天：“8天后”在德语、法语和荷兰语中可能指从今天起一周后。这时，待办会询问你们约的是哪一天。选定日期后，就会显示对应的**添加到日历**按钮。
 

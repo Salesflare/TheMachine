@@ -1,9 +1,9 @@
 ---
 title: Slack과 Telegram에서 The Machine에 질문하기
 area: connections
-summary: Slack 채팅이나 내 Telegram 봇에서 메시지, 회의, 사람에 대해 물어보거나 일을 맡겨 보세요.
+summary: Slack이나 Telegram 채팅에서 메시지, 회의, 사람에 대해 물어보거나 할 일을 맡길 수 있어요.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: 4a9e870c20fe99b0
+translated: ffa607aee4fb55a5
 ---
 ## 무엇을 물어볼 수 있나요?
 
@@ -14,13 +14,13 @@ translated: 4a9e870c20fe99b0
 - "이걸 할 일로 만들어 줘", "금요일까지 미뤄 줘" 또는 "두 번째 항목을 완료로 표시해 줘"라고 하면 바로 처리해요.
 - "샘에게 금요일에 괜찮다고 써 줘"라고 하면 할 일로 만들고 The Machine이 시작해요. 초안은 채팅으로 돌아와요.
 
-최근 메시지 몇 개를 기억하므로, "그럼 그건 언제야?"처럼 이어서 물어보면 돼요.
+최근 메시지 몇 개를 기억하므로, 이어서 "그럼 그건 언제야?"라고 물어봐도 돼요. "어떻게 알았어?"라고 물으면 12월의 이메일이나 예전에 ChatGPT에 알려 준 내용처럼 답변의 근거를 알려줘요.
 
 ## 어디에 입력하나요?
 
 Slack에서 The Machine에 직접 메시지를 보내거나 채널에서 멘션해요. 스레드에서 둘만 대화하는 동안에는 다시 멘션하지 않아도 돼요. 일부 팀에서 시험 운영 중이에요. 추가하는 방법은 [Slack](slack.md#the-machine-in-slack)에서 확인할 수 있어요.
 
-Telegram에서는 [내 봇](telegram.md#ask-it-anything)에 메시지를 보내요. 나만 사용할 수 있어요.
+Telegram에서 [The Machine 봇이나 내 봇](telegram.md#ask-it-anything)에게 메시지를 보내세요. 내 Machine의 정보만 바탕으로 답하고, 나에게만 답해요.
 
 ## 누가 답변을 읽을 수 있나요?
 

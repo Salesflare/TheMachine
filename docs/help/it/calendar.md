@@ -3,9 +3,9 @@ title: Calendario
 area: calendar
 summary: La settimana che ti aspetta, tutto in un unico posto: riunioni, attività in scadenza, attività posticipate e promesse.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: c974fd20a3119669
+translated: 869c3eddd0b3fe4f
 ---
 ## Cosa mostra
 
@@ -125,6 +125,8 @@ Con una Machine self-hosted puoi anche scegliere il servizio Photon per cercare 
 
 Anche un’attività può suggerire una modifica, per esempio l’aggiunta di un ritiro. Mostra esattamente cosa cambierà e la modifica viene applicata solo se tocchi **Aggiungi**, **Salva** o **Elimina**. Nel tuo calendario Google puoi anche [invitare persone](google-calendar.md#invite-people-from-a-to-do) da un’attività.
 
+Con **Modifica** puoi cambiare prima il titolo, il giorno, l’ora, il luogo o le note e, per un nuovo evento, anche il calendario. Quando tocchi il pulsante, viene aggiunto ciò che vedi sullo schermo. Se inserisci un’ora di inizio senza un’ora di fine, l’evento dura un’ora. Se chiudi senza aggiungerlo, l’attività mostra **Modificato, non aggiunto**: riaprila per ritrovare le modifiche.
+
 Non hai ancora riunioni? Se non hai collegato un calendario, **Collega il tuo calendario** apre Connessioni. Puoi collegare [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) o [un altro calendario](other-calendars.md).
 
 ## Giorni di scuola
@@ -146,6 +148,10 @@ La funzione è ancora in fase di test ed è disattivata. Su una Machine che gest
 Quando in una chat vi accordate per fare qualcosa in un certo giorno, per esempio «Sabato alle 14 a casa nostra» e «Sì!», la tua Machine può creare un’attività che ti propone di aggiungere l’impegno a Google Calendar. Accanto al messaggio da cui proviene, mostra il giorno scritto per esteso, per esempio «Martedì 12 gennaio». **Aggiungi al calendario** lo aggiunge. Non viene aggiunto nulla finché non lo tocchi, nessuno riceve un invito e non viene inviata alcuna notifica.
 
 Nella stessa chat, serve una domanda da una persona e un sì dall’altra, e una delle due devi essere tu. Un forse, una battuta o un impegno tra altre persone in un gruppo non crea nulla. Due impegni nella stessa chat creano due attività. Ogni impegno viene proposto una sola volta, e non viene proposto se è già presente in un calendario. Se l’impegno viene annullato o spostato, oppure lo aggiungi tu, la relativa attività si chiude. Un evento che hai già aggiunto resta nel calendario: modificalo lì.
+
+Se un messaggio successivo indica o modifica l’ora o il luogo, l’attività aperta si aggiorna e mostra una riga con la fonte, per esempio «Sam: le 13 vanno bene». Se era solo una proposta e non hai ancora risposto, la riga indica che è stata proposta. Un rifiuto la rimuove.
+
+Se hai modificato l’evento, la tua versione resta e un pulsante ti propone quella dell’altra persona, per esempio **Sposta alle 13:00**. Se hai già aggiunto l’evento, una nuova attività ti propone di modificare lo stesso evento.
 
 Alcune espressioni possono indicare due giorni diversi: «in 8 days» in tedesco, francese e olandese indica una settimana da oggi. In quel caso, l’attività ti chiede quale giorno avete concordato. Scegline uno e comparirà **Aggiungi al calendario**.
 

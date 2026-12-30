@@ -1,9 +1,9 @@
 ---
 title: 在Slack和Telegram中向The Machine提问
 area: connections
-summary: 在Slack聊天或自己的Telegram机器人中，询问消息、会议和联系人相关的问题，也可以交办工作。
+summary: 在Slack或Telegram聊天中，询问你的消息、会议和人员相关信息，也可以把工作交给它处理。
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: 4a9e870c20fe99b0
+translated: ffa607aee4fb55a5
 ---
 ## 可以问什么
 
@@ -14,13 +14,13 @@ translated: 4a9e870c20fe99b0
 - “把这个设为待办”“推迟到周五处理”或“把第二条标记为已完成”，都会立即执行。
 - “告诉Sam，周五没问题”会变成一条待办，The Machine会开始处理。草稿会发回聊天中。
 
-它会记住最近几条消息，所以你可以接着问：“那是什么时候？”
+它会记住最近几条消息，所以你可以接着问：“那是什么时候？”问“你怎么知道的？”，它会说明回答依据，比如12月的一封邮件，或你以前告诉过ChatGPT的内容。
 
 ## 在哪里发送消息
 
 在Slack中，直接给The Machine发消息，或在频道中提及它。只要对话里只有你和它在发消息，就不用再次提及它。目前仍在试用阶段，部分团队可以使用：[Slack](slack.md#the-machine-in-slack)介绍了如何添加它。
 
-在Telegram中，给[自己的机器人](telegram.md#ask-it-anything)发消息。只有你能使用它。
+在Telegram中，给[The Machine的机器人或你自己的机器人](telegram.md#ask-it-anything)发消息。它只会根据你的Machine回答，而且只回复你。
 
 ## 谁能看到回答
 

@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 937ecfbdb1dc9934
+translated: 34b4569db1345623
 ---
 ## Cosa legge
 
@@ -29,6 +29,7 @@ Con un accesso che consente di modificare il calendario, puoi invitare persone a
 Serve un accesso che consenta di modificare il calendario. Richiedilo in un’attività, per esempio: “Mettilo giovedì alle 3 e invita Sam”. L’attività mostra tutti gli invitati con nome e indirizzo, e il pulsante indica quanti sono: **Aggiungi e invita 2**. Google invia loro l’invito via email solo dopo la tua approvazione, non prima. Se nel frattempo sono cambiati gli invitati, l’orario o il titolo dell’evento, non viene inviato nulla: l’attività te lo segnala e devi richiederlo di nuovo.
 
 - Può anche aggiungere invitati a un evento che organizzi o rimuoverli. Se un evento ha già degli invitati, da un’attività non cambia nient’altro.
+- Prima che parta un invito, puoi usare **Modifica** per rimuovere una persona. Per invitare qualcun altro, usa **Chiedi modifiche**.
 - Gli invitati possono essere persone menzionate nei messaggi dell’attività o persone di cui indichi il nome o l’indirizzo. Se una persona ha due indirizzi o due persone hanno lo stesso nome, ti chiede quale scegliere.
 - Più eventi, fino a 12, vengono raccolti in un unico elenco con un solo pulsante, per esempio **Aggiungi 9 eventi e invita 2**. L’elenco mostra tutte le date. Se non è possibile aggiungere un evento, la relativa riga spiega il motivo e il pulsante ti permette di riprovare solo con quello.
 - Se l’evento è già nel tuo calendario con alcuni degli invitati, ti propone di aggiungere gli altri, così nessuno riceve due inviti.

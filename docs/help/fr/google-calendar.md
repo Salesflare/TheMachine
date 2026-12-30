@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 937ecfbdb1dc9934
+translated: 34b4569db1345623
 ---
 ## Ce qu’elle lit
 
@@ -29,6 +29,7 @@ Avec une connexion qui autorise les modifications, vous pouvez aussi inviter des
 Cette fonction nécessite une connexion qui autorise les modifications. Demandez-la dans une tâche, par exemple : « ajoute ça jeudi à 15 h et invite Sam ». La tâche affiche chaque invité avec son nom et son adresse, et le bouton indique combien seront invités : **Ajouter et inviter 2 personnes**. Google leur envoie l’invitation par e-mail uniquement après votre approbation. Si les invités, l’heure ou le titre de l’événement ont changé entre-temps, aucune invitation n’est envoyée : la tâche vous l’indique et vous devez la demander à nouveau.
 
 - Elle peut aussi ajouter des invités à un événement que vous organisez, ou en retirer. Si un événement a déjà des invités, une tâche ne fait aucun autre changement.
+- **Modifier** permet de retirer un invité avant l’envoi des invitations. Pour en inviter un autre, utilisez **Demander des modifications**.
 - Les invités sont des personnes mentionnées dans les messages de la tâche, ou des personnes dont vous indiquez le nom ou l’adresse. Si une personne a deux adresses, ou si deux personnes ont le même nom, elle vous demande laquelle choisir.
 - Plusieurs événements à la fois, jusqu’à 12, sont regroupés dans une liste avec un seul bouton, par exemple **Ajouter 9 événements et inviter 2**. La liste indique chaque date. Si une modification échoue, la ligne correspondante en indique la raison et le bouton ne propose de réessayer que pour cet événement.
 - Si certains de ces invités figurent déjà sur l’événement dans votre agenda, elle propose d’ajouter les autres, pour éviter d’inviter quelqu’un deux fois.

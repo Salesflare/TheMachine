@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 937ecfbdb1dc9934
+translated: 34b4569db1345623
 ---
 ## Qué lee
 
@@ -29,6 +29,7 @@ Con un inicio de sesión que permita hacer cambios, también puedes invitar a pe
 Necesitas un inicio de sesión que permita hacer cambios. Pídelo en una tarea, por ejemplo: «Ponlo el jueves a las 3 e invita a Sam». La tarea muestra a cada invitado con su nombre y dirección, y el botón indica cuántas personas se invitará: **Añadir e invitar a 2**. Google les envía la invitación por correo cuando la apruebas, no antes. Si desde entonces han cambiado los invitados, la hora o el título del evento, no se envía nada: la tarea te lo indica y tienes que volver a pedirlo.
 
 - También puede añadir invitados a un evento que organices o quitarlos. Si el evento ya tiene invitados, no cambia nada más desde una tarea.
+- **Editar** puede quitar a un invitado antes de que se envíe nada. Para invitar a otra persona, usa **Pedir cambios**.
 - Los invitados pueden ser personas de los mensajes de la tarea o alguien cuyo nombre indiques o cuya dirección escribas. Si alguien tiene dos direcciones o dos personas tienen el mismo nombre, te pregunta cuál elegir.
 - Si hay varios eventos, hasta 12, aparecen en una sola lista con un único botón, por ejemplo, **Añadir 9 eventos e invitar a 2**. La lista muestra todas las fechas. Si no se puede hacer algo con un evento, la línea correspondiente indica el motivo y el botón permite volver a intentarlo solo con ese evento.
 - Si el evento ya está en tu calendario con algunos de esos invitados, te ofrece añadir a los demás para no invitar a nadie dos veces.

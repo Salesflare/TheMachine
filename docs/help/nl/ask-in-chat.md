@@ -1,9 +1,9 @@
 ---
 title: Stel The Machine vragen in Slack en Telegram
 area: connections
-summary: Stel vragen over je berichten, meetings en mensen, of draag werk over vanuit een chat in Slack of je eigen Telegram-bot.
+summary: Stel vanuit Slack of Telegram vragen over je berichten, meetings en mensen, of draag werk over aan The Machine.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: 4a9e870c20fe99b0
+translated: ffa607aee4fb55a5
 ---
 ## Wat je kunt vragen
 
@@ -14,13 +14,13 @@ Schrijf zoals je zou schrijven tegen een assistent die je berichten, meetings, n
 - “Maak hier een to-do van”, “snooze dit tot vrijdag” of “markeer de tweede als gedaan” wordt meteen uitgevoerd.
 - “Schrijf Sam dat vrijdag goed uitkomt” wordt een to-do en The Machine gaat ermee aan de slag. Het concept verschijnt in de chat.
 
-Hij onthoudt de laatste berichten, zodat je gewoon kunt doorgaan met “en wanneer is dat?”
+The Machine onthoudt de laatste paar berichten, zodat je gewoon verder kunt gaan: “en wanneer is dat?” Vraag “hoe weet je dat?” en hij vertelt waarop zijn antwoord is gebaseerd, bijvoorbeeld een e-mail uit december of iets wat je ooit aan ChatGPT hebt verteld.
 
 ## Waar je kunt schrijven
 
 In Slack kun je The Machine rechtstreeks schrijven of hem in een kanaal noemen. Zolang alleen jij en The Machine in een thread schrijven, hoef je hem niet opnieuw te noemen. De functie wordt getest en is beschikbaar voor een aantal teams: [Slack](slack.md#the-machine-in-slack) legt uit hoe je hem toevoegt.
 
-In Telegram schrijf je naar [je eigen bot](telegram.md#ask-it-anything). Alleen jij kunt hem gebruiken.
+Stuur in Telegram een bericht naar [de bot van The Machine of je eigen bot](telegram.md#ask-it-anything). Hij antwoordt alleen op basis van je Machine, en alleen aan jou.
 
 ## Wie het antwoord kan lezen
 
