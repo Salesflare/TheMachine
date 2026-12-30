@@ -142,6 +142,26 @@ class CookieBack(unittest.TestCase):
             self.assertEqual(send()['sent'], 'uncertain')
             self.assertEqual((len(self.posts()), self.visits.count('/feed/')), (1, 1))
 
+    def test_a_page_that_changes_during_a_send_is_unclear_and_never_tried_again(self):
+        """Straight in the browser as through OpenClaw's command: the write may have landed."""
+        for name, send in (('reply', self.reply), ('react', self.react), ('send', lambda: self.send()[1]), ('invite', lambda: self.invite()[1])):
+            with self.subTest(name):
+                self.site('back', cookie=True)
+                reader.SENDS_LOG.unlink(missing_ok=True)
+                reader.reply_ledger().unlink(missing_ok=True)
+                plain = self.evaluate
+
+                def gone(base, target, js, timeout_ms):
+                    got = plain(base, target, js, timeout_ms)
+                    if self.posts():
+                        raise reader.browser_cdp.CdpError('Runtime.evaluate failed: Execution context was destroyed.')
+                    return got
+                with patch.object(reader.browser_cdp, 'evaluate', side_effect=gone):
+                    self.assertEqual((send() or {}).get('sent'), 'uncertain')
+                    self.assertEqual((len(self.posts()), self.results()), (1, ['intent'] if name in ('reply', 'react') else ['intent', 'uncertain']))  # an intent alone counts as unclear too
+                    send()  # the same send id again: nothing goes
+                    self.assertEqual(len(self.posts()), 1)
+
     def every(self, feed):
         """Each of the five in a browser that just restarted, with that feed: what each says, in order."""
         said = []

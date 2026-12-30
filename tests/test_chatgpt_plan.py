@@ -192,7 +192,7 @@ class Plan(unittest.TestCase):
         with self.assertRaises(help_chat.Unavailable):
             self.run_turn(images=[(b'a photo', 'image/png')])
 
-    def test_a_photo_is_read_on_the_plan_and_by_openclaw_when_it_is_refused(self):
+    def test_a_photo_is_read_on_the_plan_and_never_by_openclaw_when_it_is_refused(self):
         own.set_background(self.config, True, 'Also by itself.')
         path = self.openclaw.with_name('photo.png')
         path.write_bytes(b'\x89PNG\r\n\x1a\nmade up')
@@ -201,13 +201,18 @@ class Plan(unittest.TestCase):
         seen = {}
         self.assertEqual(photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw, seen), ('A receipt.', 'Total 7.40'))
         self.assertEqual((seen['model'], seen['tokens_in'], openclaw.call_count), ('gpt-fake', 9, 0))
+        self.assertEqual(photo_reading.own_models(self.config)[-1], 'openai/gpt-fake')  # known to see, though OpenClaw's settings don't list it
         self.openai.fail[CALL] = (400, {})
-        self.assertEqual(photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw)[0], 'By OpenClaw')
+        self.assertIsNone(photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw))
+        self.assertEqual(openclaw.call_count, 0)
         own.set_background(self.config, False)
         chatgpt_plan.forget()
         calls = len(self.sent())
+        self.assertEqual(photo_reading.own_models(self.config), [])
         photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw)  # no second yes: its own work stays off the plan
         self.assertEqual(len(self.sent()), calls)
+        self.openai.fail.clear()  # but the owner waits for this one
+        self.assertEqual(photo_reading.said(self.config, path, 'openai/gpt-fake', None, {}, 'What is it?', asked=True), 'Description: A receipt.\nText: Total 7.40')
 
     def test_a_first_meeting_is_searched_on_the_plan_and_through_the_gateway_when_it_is_refused(self):
         own.set_background(self.config, True, 'Also by itself.')
@@ -484,14 +489,13 @@ class Plan(unittest.TestCase):
                 self.config.update(openclaw_off='never') if off else self.config.pop('openclaw_off', None)
                 chatgpt_plan.forget()
                 self.busy(sol)
-                for _ in range(2):  # the next one starts with the chosen model again
-                    self.openai.calls.clear()
-                    used = []
-                    with self.assertLogs('personal-assistant', 'INFO') as logs:
-                        self.assertEqual(self.run_turn(model='openai/' + sol, usage=used, **more), 'Ready')
-                    self.assertEqual(self.asked_of(), [sol, sol, other])
-                    self.assertEqual([u['model'] for u in used], [other])
-                    self.assertIn(f'busy={sol} model={other}', logs.output[-1])
+                self.openai.calls.clear()
+                used = []
+                with self.assertLogs('personal-assistant', 'INFO') as logs:
+                    self.assertEqual(self.run_turn(model='openai/' + sol, usage=used, **more), 'Ready')
+                self.assertEqual(self.asked_of(), [sol, sol, other])
+                self.assertEqual([u['model'] for u in used], [other])
+                self.assertIn(f'busy={sol} model={other}', logs.output[-1])
         self.config['openclaw_off'] = 'never'
         for busy, model, purpose, asked in (((sol, other), sol, 'one_turn', [sol, sol, other, other]),  # never further down
                                             ((other,), other, 'one_turn', [other] * 3), (('gpt-6-luna',), 'gpt-6-luna', 'one_turn', ['gpt-6-luna'] * 3),
@@ -502,6 +506,56 @@ class Plan(unittest.TestCase):
                 self.openai.calls.clear()
                 self.down('http_503', model='openai/' + model, purpose=purpose)
                 self.assertEqual(self.asked_of(), asked)
+
+    def later(self, seconds):
+        """So many seconds pass for the calls after this."""
+        self.passed = getattr(self, 'passed', 0) + seconds
+        if self.passed == seconds:
+            real = time.monotonic
+            patch = mock.patch.object(chatgpt_plan.time, 'monotonic', lambda: real() + self.passed)
+            patch.start(); self.addCleanup(patch.stop)
+
+    def test_after_two_busy_answers_turns_start_with_the_other_model_until_there_is_room(self):
+        sol, other = 'gpt-6.2-sol', 'gpt-6.1-sol'
+        self.config['openclaw_off'] = 'never'
+
+        def turn(asked, *busy, **more):
+            self.busy(*busy)
+            self.openai.calls.clear()
+            self.assertEqual(self.run_turn(model='openai/' + sol, **more), 'Ready')
+            self.assertEqual(self.asked_of(), asked)
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            turn([sol, sol, other], sol)
+            start = len(logs.output)
+            for _ in range(3):
+                turn([other], sol)  # and no wait
+            turn([other, other, sol], other)  # that one has no room either: the chosen one after all
+            turn([sol], purpose='model_check')
+            self.later(chatgpt_plan.FULL[2] + 1)
+            turn([sol, other], sol)  # one turn tries it, once
+            turn([other], sol)
+            self.assertEqual([x for x in logs.output[start:] if 'room' in x or 'another model' in x], [])
+            self.later(chatgpt_plan.FULL[2] + 1)
+            turn([sol])
+            turn([sol])
+        self.assertEqual([x.split(':', 2)[2] for x in logs.output if ' room' in x],
+                         [f'chatgpt plan has no room, turns start with another model busy={sol} model={other}', f'chatgpt plan has room again model={sol}'])
+
+    def test_a_busy_answer_now_and_then_keeps_the_chosen_model(self):
+        sol, once = 'gpt-6.2-sol', []
+        self.config['openclaw_off'] = 'never'
+        self.busy()
+        self.openai.fail[CALL] = lambda raw: once.pop() if once else None
+        for gap in (0, 0, chatgpt_plan.FULL[1] + 1):
+            once.append((503, {}))
+            self.openai.calls.clear()
+            self.later(gap)
+            self.assertEqual(self.run_turn(model='openai/' + sol), 'Ready')
+            self.assertEqual(self.asked_of(), [sol, sol])  # it answered in between
+
+    def test_while_one_turn_tries_the_chosen_model_the_others_go_on(self):
+        chatgpt_plan._state['me'] = {'full': {'gpt-6.2-sol': 0}}
+        self.assertEqual([chatgpt_plan.full('me', 'gpt-6.2-sol') for _ in range(3)], ['try', True, True])
 
     def test_no_other_model_for_a_busy_one_where_the_plan_lacks_either(self):
         sol, other, luna = 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-luna'

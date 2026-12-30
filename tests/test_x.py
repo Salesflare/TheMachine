@@ -485,6 +485,9 @@ class XTransportTest(unittest.TestCase):
                 self.assertEqual(['--again' in c.args[0] for c in call.call_args_list[-3:]], [again] * 3)
 
 
+EVALUATE = x_inbox.evaluate
+
+
 class XInboxSend(unittest.TestCase):
     """x-inbox send itself, with the browser mocked: what it runs, what it logs, and that it never sends twice."""
 
@@ -502,7 +505,7 @@ class XInboxSend(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
-    def evaluate(self, target, js, timeout_ms=90000):
+    def evaluate(self, target, js, timeout_ms=90000, write=False):
         params = json.loads(js.split('const P = ', 1)[1].split(';\n', 1)[0])
         step = params.get('mode') or ('compose-send' if params['send'] else 'compose-check')
         self.calls.append((step, params, [e['result'] for e in self.entries()]))
@@ -647,6 +650,25 @@ class XInboxSend(unittest.TestCase):
         self.answers['compose-send'] = {'sent': 'failed', 'status': 187, 'detail': 'duplicate'}
         code, out, _ = self.send('--reply-to', MENTION_ID, '--text', 'Yes', '--send-id', 'assistant-J6', '--yes', '--json')
         self.assertEqual((code, json.loads(out)['status']), (4, 187))
+
+    def test_a_page_that_changes_during_a_send_is_unclear_and_never_tried_again(self):
+        """Straight in the browser as through OpenClaw's command: the write may have landed."""
+        gone = x_inbox.browser_cdp.CdpError('Runtime.evaluate failed: Execution context was destroyed.')
+        for n, args in enumerate((('--conversation', CONV, '--text', 'Hi'), ('--reply-to', MENTION_ID, '--text', 'Yes'))):
+            wrote = []
+
+            def evaluate(base, target, js, timeout_ms):
+                params = json.loads(js.split('const P = ', 1)[1].split(';\n', 1)[0])
+                if params.get('mode') == 'dm' or params.get('send'):
+                    wrote.append(1)
+                    raise gone
+                return self.evaluate(target, js)
+            with patch.object(x_inbox, 'CDP', 'http://127.0.0.1:1'), patch.object(x_inbox, 'evaluate', EVALUATE), \
+                    patch.object(x_inbox.browser_cdp, 'evaluate', evaluate), patch.object(x_inbox.browser_cdp, 'navigate'):
+                for _ in range(2):  # the second time nothing goes
+                    code, out, _ = self.send(*args, '--send-id', f'assistant-G{n}', '--yes', '--json')
+                    self.assertEqual(len(wrote), 1)
+            self.assertEqual([e['result'] for e in self.entries()][-2:], ['intent', 'uncertain'])
 
     def test_encrypted_signed_out_and_busy_stop_before_anything_is_written(self):
         self.answers['resolve'] = {'error': 'encrypted'}

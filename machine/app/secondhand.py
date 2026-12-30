@@ -353,7 +353,7 @@ class SecondhandTemplate(routine_templates.Template):
         return secondhand.check_reply(text) if text else None
 
     def secondhand_photo_ask(self, prompt, data, ext):
-        """The prompt with one photo (`openclaw infer image describe`, or our own engine while `own_loop` is on): the reply's text, or None. The photo's copy lives
+        """The prompt with one photo (on our own ways: photo_reading.own_models; `openclaw infer image describe` only without any): the reply's text, or None. The photo's copy lives
         in a private folder only while the model reads it. A Claude model on Claude Code's route reads it through Claude
         Code instead (claude_print.image: the photo inside the message, no tools). Background work: raises
         openclaw_cli.SlotBusy while another `openclaw` command runs."""
@@ -364,7 +364,9 @@ class SecondhandTemplate(routine_templates.Template):
             path.chmod(0o600)
             swap = models.background_model(self.config)
             fallback = '/'.join(swap) if swap else models.openclaw_model(self.config)
-            for model in (None, fallback) if fallback else (None,):
+            own = photo_reading.own_models(self.config)
+            own = [ref for ref in dict.fromkeys([*models.image_route(self.config), fallback, *own]) if ref in own]  # judging: the background model before the small one
+            for model in own or ((None, fallback) if fallback else (None,)):
                 claude = claude_print.ref(self.config, model) if model else None
                 if claude:
                     try:
@@ -379,6 +381,8 @@ class SecondhandTemplate(routine_templates.Template):
                 said = photo_reading.by_our_engine(self.config, prompt, path, model, CHECK_TIMEOUT, 'secondhand')
                 if said is not None:
                     return said or None
+                if own:
+                    continue  # the next of ours, never OpenClaw
                 command =[str(self.config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path),
                            '--prompt', prompt, '--timeout-ms', str(CHECK_TIMEOUT * 1000), '--json', *(['--model', model] if model else [])]
                 try:

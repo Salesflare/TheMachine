@@ -3,14 +3,18 @@ of which model, and what it said. What is kept of it, and where, is machine/sour
 from __future__ import annotations
 
 import json
+import logging
 import re
 import subprocess
+import time
 from pathlib import Path
 
 from machine.models import claude_print
-from machine import chatgpt_plan, feature_flags, openclaw_cli
+from machine import chatgpt_plan, openclaw_cli
 from machine.sources import enrichment
 from machine.sources import whatsapp_images
+
+LOG = logging.getLogger('personal-assistant')
 
 
 class SignedOut(Exception):
@@ -32,38 +36,82 @@ def reached(answer):
     return [single[1]] if single else []
 
 
-def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None):
-    """What a model says about one picture, on this app's own ChatGPT sign-in or by The Machine's own engine (`own_loop`). None: not
-    taken, or not reached, so the caller's other way may ask. '' when an answer had begun and broke off, or the plan is at its
-    limit: it may have been paid for, so nobody asks again now. model None: the first image model the owner chose in OpenClaw, if any."""
+def way_of(config, model, asked=False):
+    """Which way of The Machine's own reads a picture on this model (`provider/model`), now: 'claude' (Claude Code), 'plan' (this app's
+    ChatGPT sign-in), 'engine' (a key, Included AI, or the ChatGPT sign-in OpenClaw keeps), or '' for none. asked: the owner waits for it,
+    so a ChatGPT plan needs no second yes. The engine does pictures whatever `own_loop_kinds` says; `own_loop: false` in config.json
+    keeps it out."""
+    from machine.credentials import own_chatgpt
+    from machine.models import direct as model_direct
+    config = config or {}
+    if not model or 'spark' in model:  # Spark reads words only
+        return ''
+    if claude_print.ref(config, model):
+        return 'claude'
+    if chatgpt_plan.takes(config, model):
+        try:
+            own_chatgpt.access(config, not asked)
+            return 'plan'
+        except own_chatgpt.Refused:
+            pass
+    if config.get('own_loop') is False:
+        return ''
+    from machine.engine.kinds import once
+    try:
+        once.way(config, model, None, images=True)
+        return 'engine'
+    except model_direct.Down:
+        return ''
+
+
+def own_models(config, asked=False):
+    """The models that read a picture here without OpenClaw, in the order they are asked: the image models the owner chose in OpenClaw,
+    the main sign-in's small model, the background or main model, the owner's fallbacks for background work, and Included AI where it is
+    set up beside another."""
+    import model_fallback
+    import models
+    small, swap = models.small_model(config), models.background_model(config)
+    main, fallbacks = model_fallback.configured(config)
+    refs = [*models.image_route(config), small and small[0], '/'.join(swap) if swap else main, *model_fallback.separate(main, fallbacks, config),
+            f'{models.INCLUDED}/{models.SMALL_MODELS[models.INCLUDED]}' if models.included_beside(config) else None]
+    return [ref for ref in dict.fromkeys(refs) if ref and way_of(config, ref, asked)]
+
+
+def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None, thinking=None, asked=False):
+    """What a model says about one picture on this app's own ChatGPT sign-in or by The Machine's own engine (way_of). None: not
+    taken, or not reached, so another model may be asked. '' when an answer had begun and broke off, or the plan is at its
+    limit: it may have been paid for."""
     from machine.help import chat as help_chat
     from machine.models import direct as model_direct
-    import models
-    ref = model or next(iter(models.image_route(config)), None)
-    if not ref:
+    way, used = way_of(config, model, asked), []
+    if way not in ('plan', 'engine'):
         return None
-    used = []
+    began, status = time.monotonic(), 'failed'
     try:
         data = Path(path).read_bytes()
         picture = [(data, enrichment.image_type(data) or 'image/jpeg')]
-        if chatgpt_plan.takes(config, ref):
-            said = chatgpt_plan.run(config, prompt, ref, timeout=timeout, usage=used, purpose=purpose, images=picture)
-        elif feature_flags.on(config, 'own_loop'):
-            from machine.engine.kinds import once  # here: only with the flag
-            if not once.takes(config, ref):
-                return None
-            said = once.run(config, prompt, ref, timeout=timeout, usage=used, purpose=purpose, work='other', images=picture)
+        if way == 'plan':
+            said = chatgpt_plan.run(config, prompt, model, thinking, timeout=timeout, usage=used, purpose=purpose, images=picture, asked=asked)
         else:
-            return None
+            from machine.engine.kinds import once
+            said = once.run(config, prompt, model, thinking, timeout=timeout, usage=used, purpose=purpose, work='other', images=picture)
+        status = 'ok'
     except (model_direct.Down, OSError):
         return None
     except help_chat.Unavailable:
         return ''
+    finally:
+        noted(purpose, way, status, began)
     if isinstance(seen, dict):
-        seen.update(zip(('provider', 'model'), ref.split('/', 1)))
+        seen.update(zip(('provider', 'model'), model.split('/', 1)))
         if used:
             seen.update(tokens_in=used[0].get('input', 0) + used[0].get('cached', 0), tokens_out=used[0].get('output', 0))
     return said
+
+
+def noted(purpose, way, status, began):
+    """One line of the log for each picture a model was asked about: fixed words and seconds, nothing of the picture."""
+    LOG.info('picture read purpose=%s way=%s status=%s seconds=%.1f', purpose, way, status, time.monotonic() - began)
 
 
 def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None, prompt=whatsapp_images.PROMPT):
@@ -72,35 +120,49 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None, prom
     return whatsapp_images.parse(answer) if answer else None
 
 
-def said(config, path, model, run, seen, prompt):
-    """What a model answers to `prompt` about one picture, or None when it didn't. seen: a dict
-    that gets the provider and model OpenClaw says answered (its --json answer names them) and, under 'failed', the
-    models its routing tried before (reached). model: that model alone, or None for OpenClaw's own image routing.
-    OpenClaw 2026.11.10's `infer image describe --model` tries agents.defaults.imageModel's fallbacks after the model
-    asked, and has no way to turn them off: so a model is only named while no image route is set (no fallbacks to
-    add), and with one set the route goes in one call (whatsapp_photo_models). A Claude model on Claude
-    Code's route (claude_print.ref) reads it through Claude Code instead (claude_print.image: the photo inside the
-    message, no tools), since OpenClaw's image routing never takes that route. Any other goes through our own engine first
-    while `own_loop` is on (by_our_engine). Raises SignedOut when Claude Code says its
-    sign-in can't be used (noted: claude_print.refused): the photo waits, no try counted. Raises openclaw_cli.SlotBusy
-    when another `openclaw` command runs (background work: never started, no try counted either)."""
-    claude = claude_print.ref(config, model) if model else None
-    if claude:
-        try:
-            data = Path(path).read_bytes()
-            answer = claude_print.image(config, prompt, data, whatsapp_images.check(data) or 'image/jpeg', claude, 180, openclaw_cli.ungated(run))
-        except claude_print.Failed as error:
-            if claude_print.refused(error):
-                raise SignedOut() from None
-            return None
-        except (OSError, subprocess.TimeoutExpired):
-            return None
-        if isinstance(seen, dict):
-            seen.update(zip(('provider', 'model'), claude.split('/', 1)))
-        return answer
-    answer = by_our_engine(config, prompt, path, model, 120, purpose='photo', seen=seen)
-    if answer is not None:
-        return answer or None
+def said(config, path, model, run, seen, prompt, thinking=None, asked=False, timeout=120):
+    """What a model answers to `prompt` about one picture, or None when it didn't. seen: a dict that gets the provider and model that
+    answered. model: that model alone. One our own ways reach (way_of) is asked there and nowhere else: the caller goes on with the next of
+    own_models. A Claude model on Claude Code's route goes through Claude Code (claude_print.image: the photo inside the message, no tools).
+    OpenClaw is asked only for a model no way of ours reaches, or for None, its own image routing: whatsapp_photo_models names
+    those only on a Machine without any AI we reach. Then `seen` also gets, under 'failed', the models its routing tried before
+    (reached). OpenClaw 2026.11.10's `infer image describe --model` tries agents.defaults.imageModel's fallbacks after the model
+    asked, and has no way to turn them off: so with an image route set, the route goes in one call.
+    Raises SignedOut when Claude Code says its sign-in can't be used (noted: claude_print.refused): the photo waits, no try counted.
+    Raises openclaw_cli.SlotBusy when another `openclaw` command runs (background work: never started, no try counted either)."""
+    way = way_of(config, model, asked)
+    if way == 'claude':
+        return by_claude(config, path, model, run, seen, prompt)
+    if way:
+        return by_our_engine(config, prompt, path, model, timeout, purpose='photo', seen=seen, thinking=thinking, asked=asked) or None
+    began, answer = time.monotonic(), None
+    try:
+        answer = by_openclaw(config, path, model, run, seen, prompt)
+    finally:
+        noted('photo', 'openclaw', 'ok' if answer else 'failed', began)
+    return answer
+
+
+def by_claude(config, path, model, run, seen, prompt):
+    claude, began, status = claude_print.ref(config, model), time.monotonic(), 'failed'
+    try:
+        data = Path(path).read_bytes()
+        answer = claude_print.image(config, prompt, data, whatsapp_images.check(data) or 'image/jpeg', claude, 180, openclaw_cli.ungated(run))
+        status = 'ok'
+    except claude_print.Failed as error:
+        if claude_print.refused(error):
+            raise SignedOut() from None
+        return None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    finally:
+        noted('photo', 'claude', status, began)
+    if isinstance(seen, dict):
+        seen.update(zip(('provider', 'model'), claude.split('/', 1)))
+    return answer
+
+
+def by_openclaw(config, path, model, run, seen, prompt):
     command =[str(config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path), '--prompt', prompt,
                '--timeout-ms', '120000', '--json', *(['--model', model] if model else [])]
     try:

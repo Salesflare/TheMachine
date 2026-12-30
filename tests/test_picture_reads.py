@@ -4,10 +4,12 @@ import datetime as dt
 import json
 import threading
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import test_chat_stop_files as files
 from machine.ai import photo_reading, picture_todo
+from machine.app import picture_reads
 
 DAY = dt.date(2026, 12, 29)
 DRAFT = 'cd' * 8
@@ -55,6 +57,23 @@ class Parsed(unittest.TestCase):
         self.assertIn('in Dutch.', text)
 
 
+class Models(unittest.TestCase):
+    def order(self, reaches, **found):
+        asked = {'image_route': [], 'small_model': ('openai/gpt-6-luna', 'low'), 'background_model': None, 'included_beside': False, **found}
+        with (patch.multiple('models', **{name: (lambda config, value=value: value) for name, value in asked.items()}),
+              patch('model_fallback.configured', lambda config: ('openai/main', ['mistral/eyes'])),
+              patch.object(photo_reading, 'way_of', lambda config, ref, asked=False: 'engine' if ref in reaches else '')):
+            return photo_reading.own_models({})
+
+    def test_our_own_ways_in_order_and_none_twice(self):
+        everything = {'openai/gpt-6-luna', 'openai/main', 'mistral/eyes', 'made-up/eyes', 'included/gpt-6-luna'}
+        self.assertEqual(self.order(everything), ['openai/gpt-6-luna', 'openai/main', 'mistral/eyes'])
+        self.assertEqual(self.order(everything, image_route=['made-up/eyes', 'openai/main'], included_beside=True),
+                         ['made-up/eyes', 'openai/main', 'openai/gpt-6-luna', 'mistral/eyes', 'included/gpt-6-luna'])
+        self.assertEqual(self.order({'included/gpt-6-luna'}, image_route=['made-up/eyes'], included_beside=True), ['included/gpt-6-luna'])
+        self.assertEqual(self.order(set(), image_route=['made-up/eyes']), [])  # only then OpenClaw's (whatsapp_photo_models)
+
+
 class PictureReads(unittest.TestCase):
     protect = True  # sealed, as on a real Machine
 
@@ -64,15 +83,16 @@ class PictureReads(unittest.TestCase):
         self.store.accounts = self.app.config['accounts']
         self.asked, self.go, self.reply = [], threading.Event(), answer()
         for target, name, value in ((photo_reading, 'said', self.model), (self.app, 'background_pause', lambda **_: None),
-                                    (self.app, 'whatsapp_photo_models', lambda: ['test/small'])):
+                                    (self.app, 'whatsapp_photo_models', lambda asked=False: ['test/small'])):
             stand_in = patch.object(target, name, value, create=True)
             stand_in.start()
             self.addCleanup(stand_in.stop)
         self.go.set()
         self.addCleanup(self.go.set)
 
-    def model(self, config, path, model, run, seen, prompt):
+    def model(self, config, path, model, run, seen, prompt, **how):
         self.asked.append(model)
+        self.sent, self.how = Path(path).read_bytes(), how
         self.go.wait(20)
         return self.reply
 
@@ -105,6 +125,17 @@ class PictureReads(unittest.TestCase):
         self.assertIn('Parcel Express', row['body'])
         self.assertIn('A picture of: a delivery notice', meta['files'][0]['text'])
         self.assertEqual(len(self.asked), 1)
+
+    def test_the_smaller_copy_is_read_and_the_file_kept_whole(self):
+        jpeg = b'\xff\xd8\xff' + b'small' * 20
+        for small, read in ((files.b64(jpeg), jpeg), ('not base64!', files.PNG), (files.b64(b'no picture'), files.PNG), (5, files.PNG)):
+            picture = self.picture()
+            self.app.action('picture_read', {'draft': DRAFT, 'id': picture, 'small': small}, owner_dashboard=True)
+            self.assertEqual(self.sent, read)
+            with self.store.connect() as db:
+                self.assertEqual(picture_reads.chat_files.read(db, self.app.config, picture)[0], files.PNG)
+            self.app.action('chat_file_remove', {'draft': DRAFT, 'id': picture}, owner_dashboard=True)
+        self.assertEqual(self.how, {'thinking': 'off', 'asked': True, 'timeout': picture_reads.MODEL_SECONDS})  # somebody waits for it
 
     def test_adding_never_waits_and_a_late_answer_fills_it_in(self):
         self.go.clear()

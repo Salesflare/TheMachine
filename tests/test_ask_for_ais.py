@@ -104,6 +104,12 @@ class AskForAIs(Base):
             self.assertEqual(f'what is kept below names {asked}' in self.shown(), named)
             self.assertEqual(f'found nothing from or with {asked}' in self.shown(), not named)
             self.assertNotIn('I will apply', self.shown())
+        # as Copilot asks it: the rest of the question is no reason to pass over a to-do that names her in full
+        for asked, named in (('Nele Quist', True), ('Oona Quist', False)):
+            self.plan = {**PLAN, 'person': asked, 'about': 'connection to Ben Ashdown', 'words': ['connection', 'relationship', 'Ben Ashdown']}
+            wrong, out = self.ask(self.bearer(messages=0), f'Who is {asked}, and what is her connection to Ben Ashdown?')
+            self.assertFalse(wrong, out)
+            self.assertEqual([s['type'] for s in out['sources']], ['todo'] * named)
 
     def test_someone_at_a_company_without_messages(self):
         """Messages is off as a rule: the prompt then says there are none, not that all of theirs follow. The company is no mailbox."""

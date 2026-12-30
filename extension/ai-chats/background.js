@@ -248,7 +248,12 @@ async function keep(service, chat, who, older) {
   wasRead(state, service, chat.id);
   const small = sized(chat);
   if (!small.messages.length) return;
-  const quiet = Date.parse(small.messages[small.messages.length - 1][0]) + QUIET;
+  const last = Date.parse(small.messages[small.messages.length - 1][0]);
+  if (older && tooOld(olderOf(state, service), last)) {
+    await save(state);
+    return place(state);
+  }
+  const quiet = last + QUIET;
   const before = state.waiting[service + ':' + chat.id];
   state.waiting[service + ':' + chat.id] = {chat: small, since: Date.now(), next: quiet, older: older && !(before?.chat && !before.older)};
   const size = () => JSON.stringify(state.waiting).length;
@@ -300,7 +305,7 @@ async function handle(message, sender) {
     if (!Object.hasOwn(SITES, message.service)) return {};
     if (message.op === 'turn') return turnSite(message.service, message.on === true);
     if (message.op === 'forget') return forget(message.service);
-    if (message.op === 'older') return turnOlder(message.service, message.on === true, sender.tab?.id);
+    if (message.op === 'older') return turnOlder(message.service, message.on === true);
     if (message.op === 'pause') return pauseOlder(message.service, message.on === true);
     return {};
   }

@@ -43,6 +43,8 @@ Closed Google's page, or came back late? The setup is still open: press **Open G
 
 If it says the Search Console API is off in your Google Cloud project, press **Open Google Cloud** there. Sign in with the account that made your Google app, press **Enable**, wait a minute, then press **Try again**. If Google ends the sign-in later, Search Console in **Connections** asks you to sign in again.
 
+Is your site new in Search Console? Google can take a few days before it has numbers. Its card says so, and they come in by themselves.
+
 ## Change your sites
 
 Open Search Console in **Connections**, **Details**, and press **Change** next to **Sites**. You don't sign in again. A site you untick gets nothing new, and what's here stays. **Reconnect** is only for signing in again.

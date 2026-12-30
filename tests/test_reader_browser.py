@@ -1,5 +1,5 @@
 """The browser LinkedIn and X are read and written in while OpenClaw is off: started when it isn't there, closed after, never
-closed under somebody else. No browser and no site: stand-ins."""
+closed under somebody else; and used as it runs while OpenClaw is on. No browser and no site: stand-ins."""
 import subprocess
 import sys
 import unittest
@@ -55,6 +55,25 @@ class Readers(unittest.TestCase):
             with self.subTest(account=account), reader_browser.env(config, account, 'X_INBOX') as env:
                 self.assertIsNone(env)
         self.ready.assert_not_called()
+
+    def test_with_openclaw_on_the_running_browser_is_used_directly(self):
+        self.config = {'own_loop': True, 'accounts': self.config['accounts']}
+        with mock.patch.object(browser_start, 'answers', return_value=True) as answers:
+            self.assertEqual(self.given({'A': '1'}), {'A': '1', 'X_INBOX_BROWSER_CDP': BASE})
+            for account in ({'browser_profile': 'second'}, {'browser_cdp': 'http://127.0.0.1:9300'}):
+                with reader_browser.env(self.config, account, 'X_INBOX') as env:
+                    self.assertIsNone(env)
+            for given in ({'policy': {'blockedHostnames': ['a.example']}}, {'scripts': False}):  # OpenClaw keeps those rules, so it opens the page
+                with mock.patch.object(browser_start, 'place', return_value=browser_start.Place(BASE, Path('/nowhere'), **given)):
+                    self.assertIsNone(self.given())
+            with reader_browser.sending(self.config, {'account_id': 'l'}, 'LINKEDIN_INBOX', next_actions.LinkedInBusy) as env:
+                self.assertIsNone(env)  # a reply finds it by itself
+            with reader_browser.sending(self.config, {'account_id': 'x'}, 'X_INBOX', next_actions.XBusy) as env:
+                self.assertEqual(env['X_INBOX_BROWSER_CDP'], BASE)
+            answers.return_value = False  # it doesn't run: OpenClaw starts it
+            self.assertIsNone(self.given())
+        self.ready.assert_not_called()  # never started or closed by us
+        self.stop.assert_not_called()
 
     def test_a_browser_that_only_openclaw_can_open_is_away(self):
         with self.assertRaises(reader_browser.Away), reader_browser.env(self.config, {'browser_profile': 'second'}, 'X_INBOX'):

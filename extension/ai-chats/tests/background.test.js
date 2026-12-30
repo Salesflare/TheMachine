@@ -34,6 +34,7 @@ async function load({allowed = ['https://chatgpt.com/*'], on = true} = {}) {
       session: {get: async () => structuredClone(session), set: async v => Object.assign(session, structuredClone(v))}},
     tabs: {query: async () => [{id: 2}], sendMessage: async (id, m) => { told.push([m.service, m.on]); }, create: async v => { if (machine.windowless) throw Error('no window'); const tab = {id: 50 + opened.length, ...v}; opened.push([v.url, v.active]); tabs.set(tab.id, tab); return structuredClone(tab); },
       get: async id => { if (!tabs.has(id)) throw Error('gone'); return tabs.get(id); }, remove: async id => { tabs.delete(id); }},
+    windows: {create: async ({url, focused}) => ({tabs: [await chrome.tabs.create({url, active: focused ? 'in the way' : 'window'})]})},
     action: {setBadgeText: async v => { stored.badge = v.text; }, onClicked: on_},
     alarms: {get: async n => alarms.get(n), create: async (n, v) => alarms.set(n, v), clear: async n => alarms.delete(n), onAlarm: {addListener: f => { alarm = f; }}},
     permissions: {contains: async v => v.origins.every(o => granted.has(o)), remove: async v => v.origins.forEach(o => granted.delete(o)), onRemoved: on_},
@@ -152,7 +153,7 @@ test('no other page, frame or extension gets anything', async () => {
 async function reading() {
   const all = await load();
   await all.send({op: 'older', service: 'chatgpt', on: true}, settings);
-  assert.deepEqual(all.opened, [['https://chatgpt.com/', true]]);  // the list, in front, from the person's own press
+  assert.deepEqual(all.opened, [['https://chatgpt.com/', 'window']]);  // the list, in a window of its own, from the person's own press
   assert.deepEqual(await all.send({op: 'here'}, older), {list: true});
   await all.send({op: 'found', ids: [...ids, 'nonsense']}, older);
   await all.send({op: 'found', ids: [], end: true, full: true}, older);
@@ -193,6 +194,21 @@ test('older chats open newest first, one at a time in the background, and never 
   await next();
   assert.equal(opened.length, before);
   assert.ok(clock.now);
+});
+
+test('older chats go back a year: an old pinned one stays out, and five old ones in a row end it', async () => {
+  const {send, next, tab, state, asked} = await reading();
+  const more = [4, 5, 6, 7, 8, 9].map(n => ID.replace('6b1f', '6b1' + n));
+  await send({op: 'older', service: 'chatgpt', on: true}, settings);
+  const list = {...older, tab: tab().tab};
+  await send({op: 'found', ids: [...ids, ...more], end: true, full: true}, list);
+  const read = async time => { await next(); const id = (await send({op: 'here'}, tab())).chat; await send({op: 'chat', chat: chat(time, id)}, tab()); await send({op: 'read'}, tab()); };
+  const kept = () => asked.filter(a => a[1] === 'chat').length;
+  await read('2024-05-01T09:00:00.000Z');  // pinned
+  await read();
+  assert.deepEqual([kept(), (await state()).out, (await state()).on], [1, 1, true]);
+  for (let n = 0; n < 5; n++) await read('2025-11-01T09:00:00.000Z');
+  assert.deepEqual([kept(), (await state()).on, (await state()).done, (await state()).read - (await state()).out], [1, false, true, 1]);
 });
 
 test('a chat the person opened meanwhile is not opened again', async () => {

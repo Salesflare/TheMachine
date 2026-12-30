@@ -4263,7 +4263,6 @@
  "Looks like the same as {}.": "{}と同じようです。",
  "Looks like the same as “{}”. Merge?": "「{}」と同じようです。統合しますか？",
  "Looks like {}.": "{}のようです。",
- "Looks like {}. Next: {}.": "{0}のようです。次は{1}です。",
  "Looks on this computer and in your": "このコンピューターと次の場所を検索中：",
  "Looks on this computer and in your Claude account.": "このコンピューターとClaudeアカウント内を検索します。",
  "Looks on this computer and in your {} account.": "このコンピューターと{}アカウント内を検索します。",

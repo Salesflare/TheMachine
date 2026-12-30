@@ -386,9 +386,9 @@ class Unused(Here):
     def test_a_search_provider_there_gives_way_to_the_models_own(self):
         self.settings['tools'] = {'web': {'search': {'provider': 'brave'}}}
         for searches in (True, False):
-            way = SimpleNamespace(api='chatgpt', provider='openai', base_url='', searches=lambda: searches)
+            way = SimpleNamespace(api='chatgpt', provider='openai', base_url='', searches=lambda: searches, kind=lambda: 'chatgpt')
             found = [search.by({**self.config, 'openclaw_off': off}, self.settings, {}, way) for off in (False, True, 'unused')]
-            self.assertEqual(found, ['provider', *(['model'] * 2 if searches else ['', ''])])
+            self.assertEqual(found, ['both', 'model', 'model'] if searches else ['provider', '', ''])  # both: theirs when the model's own fails
 
     def test_the_browser_starts_beside_a_gateway_that_runs(self):
         where = browser_start.Place('http://127.0.0.1:9', self.folder / 'profile', chrome='/bin/false')

@@ -38,7 +38,7 @@ from machine.models import direct as model_direct
 from machine import chatgpt_plan, feature_flags, model_reply
 from machine.config import LOG
 from models import background_model, openclaw_model
-from machine import openclaw_cli, openclaw_off
+from machine import openclaw_cli, openclaw_off, ours_first
 
 LAYER = 1
 METHOD = 'assistant.web_search'  # openclaw-plugin/web-search.ts
@@ -180,7 +180,7 @@ def signed(config, params, at=None):
     return {**params, 'at': at, 'mac': hmac.new(_key(config).encode(), said, hashlib.sha256).hexdigest()}
 
 
-def _chatgpt(config, text, model, run, ask):
+def _chatgpt(config, text, model, run, ask, ours=False):
     """The reply's text of one hosted search, or None: on this app's own sign-in, else through the Gateway on OpenClaw's
     (openclaw-plugin/web-search.ts)."""
     if ask.get('lookups') is False:  # Look up work contacts is off; the plugin says no for the same reason
@@ -193,6 +193,8 @@ def _chatgpt(config, text, model, run, ask):
             pass
         except help_chat.Unavailable:  # at its limit, or it broke off: not asked twice
             return None
+    if ours:
+        return None
     params = json.dumps(signed(config, {'prompt': text, **({'model': model} if model else {})}))
     result = run([str((config or {}).get('openclaw') or 'openclaw'), 'gateway', 'call', METHOD, '--json', '--timeout', str(SECONDS * 1000),
                   '--params', params], capture_output=True, text=True, timeout=SECONDS + 15)
@@ -225,12 +227,20 @@ def missing(config, lookups=True, run=openclaw_cli.try_run):
     return 'ai' if openclaw_off.on(config) else None  # else OpenClaw's own sign-in may
 
 
-def search(config, ask, run=openclaw_cli.try_run, call=None):
+def first(config):
+    """Whether the sign-in background work runs on searches without OpenClaw: then it does before a provider set up there."""
+    swap = background_model(config)
+    model = '/'.join(swap) if swap else openclaw_model(config)
+    return on(config) and ours_first.works(config, model) and bool(claude_print.ref(config, model) or chatgpt_plan.takes(config, model))
+
+
+def search(config, ask, run=openclaw_cli.try_run, call=None, ours=False):
     """One search for a first meeting (meeting_prep.research_queries), on the sign-in background work runs on: its results,
     or None when it is off, a provider is set up, the sign-in is another one, or it failed. One try a day for a query.
+    ours: also with a provider set up, and never through OpenClaw (first).
     Raises openclaw_cli.SlotBusy while another `openclaw` command runs: not a try, the query is asked again later."""
     words = query(ask) if on(config) else None
-    if not words or provider_set_up(config, run) is not False:
+    if not words or not ours and provider_set_up(config, run) is not False:
         return None
     swap = background_model(config)
     model = '/'.join(swap) if swap else openclaw_model(config)
@@ -249,7 +259,7 @@ def search(config, ask, run=openclaw_cli.try_run, call=None):
         if claude:
             reply, links = claude_print.search(config, text, claude, SECONDS, call)
         else:
-            reply, links = _chatgpt(config, text, model, run, ask), None
+            reply, links = _chatgpt(config, text, model, run, ask, ours), None
         return rows(reply, links) if reply else None
     except openclaw_cli.SlotBusy:
         with _lock:

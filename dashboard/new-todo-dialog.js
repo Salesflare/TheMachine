@@ -73,10 +73,10 @@ const ncRead=d=>localeDate(d,DL,{weekday:'short',day:'numeric',month:'short'})+(
 function ncDialog(){let d=$('#new-card');if(d)return d;d=document.createElement('dialog');d.id='new-card';d.setAttribute('aria-labelledby','new-card-title');
  setHTML(d,html`<form method="dialog"><div class="snooze-heading"><h2 id="new-card-title">New to-do</h2><button aria-label="Close">×</button></div></form><p class="nc-drop-hint">Drop to add to the to-do</p><div class="chat-tray nc-tray" id="nc-tray" hidden></div><div class="chat-box"><span class="nc-attach"><button type="button" class="chat-attach" id="nc-attach" aria-label="Add files" title="Add files">${CLIP}</button><button type="button" class="chat-attach" id="nc-camera" aria-label="Take a photo" title="Take a photo">${CAMERA}</button></span><input type="file" id="nc-file" multiple hidden accept="${CHAT_ACCEPT}"><input type="file" id="nc-camera-file" hidden accept="image/*" capture="environment"><textarea id="nc-text" spellcheck="true" autocapitalize="sentences" data-keep="new" rows="2" aria-label="${t('What needs doing?')}" placeholder="${t('What needs doing?')}" maxlength="2000" enterkeyhint="done"></textarea><div class="chat-tools">${micBtn()}<button type="button" class="chat-send" id="nc-add" aria-label="Add the to-do" title="Add the to-do" disabled>${SEND}</button></div></div><div class="nc-look" id="nc-look" aria-live="polite" hidden></div><div class="nc-chips" id="nc-chips" role="group" aria-label="Optional"></div><div class="nc-pick" id="nc-pick" hidden></div><p class="nc-error" id="nc-error" role="alert"></p><p class="nc-foot"><span>Nothing is sent. I’ll fill in the rest.</span><span class="nc-keys">Enter adds it</span></p>`);
  document.body.append(d);
- const text=$('#nc-text');text.addEventListener('input',()=>{ncReady();ncLookPaint();text.style.height='auto';text.style.height=Math.min(200,Math.max(44,text.scrollHeight))+'px'});
+ const text=$('#nc-text');text.addEventListener('input',()=>{ncReady();ncSize()});
  text.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ncCreate()}});
  $('#nc-add').onclick=()=>ncCreate();
- $('#nc-look').addEventListener('click',e=>{const b=e.target.closest('[data-nc-look]');if(b)ncCreate(b.dataset.ncLook==='do')});
+ $('#nc-look').addEventListener('click',e=>{const b=e.target.closest('[data-nc-look]');if(b)ncCreate(true)});
  // Files: the paperclip, a pasted screenshot, or a drop on the form; on a touch screen the camera beside it takes a
  // photo straight away (the back camera), which joins the tray like any image
  $('#nc-attach').onclick=()=>$('#nc-file').click();
@@ -132,7 +132,7 @@ function ncOpen(o={}){const d=ncDialog();if(d.open)return;Object.assign(nc,{scop
  if(o.text){t.value=o.text;t.dispatchEvent(new Event('input'))}}
 // draft: this form's own key, so Add pressed again after a lost answer gives the to-do already made, never a second one
 // doIt: Do it on what a picture looks like (ncLook): the to-do is added, then pressed like any other
-async function ncCreate(doIt=false){const text=$('#nc-text').value.trim();if((!text&&!nc.files.length)||nc.busy||nc.files.some(f=>f.state==='up'))return;if(nc.pick==='due'){const d=ncDue(document.getElementById('nc-find')?.value);if(d)nc.due=d}nc.busy=true;ncReady();$('#nc-error').textContent='';
+async function ncCreate(doIt=false){const text=ncFilled()?'':ncTyped();if((!text&&!nc.files.length)||nc.busy||nc.files.some(f=>f.state==='up'))return;if(nc.pick==='due'){const d=ncDue(document.getElementById('nc-find')?.value);if(d)nc.due=d}nc.busy=true;ncReady();$('#nc-error').textContent='';
  try{const made=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'card_new',args:{text,scope:nc.scope,due:nc.due?ncISO(nc.due):null,due_at:nc.due?.timed?ncAt(nc.due):null,about:nc.about.map(a=>a.id),attach:nc.attach.map(a=>a.id),...(nc.repeat?{repeat:nc.repeat}:{}),draft:nc.draft,...(nc.files.length?{files:nc.files.map(f=>f.id)}:{})}})});
   nc.files=[];self.keptBoxGone?.('new');$('#new-card').close();toast(made.repeats?t('Added. {}.',repeatText(made.repeats.rule,made.repeats.anchor)):'Added');if(chatId)chatGo(made.id);else{showTab('inbox');history.replaceState(null,'',location.pathname+location.search+'#card='+made.id)}await refresh();if(doIt===true)saveDecision(made.id,'accept').catch(e=>{errCaught(e);toast(e.message,true)})}
  catch(e){errCaught(e);$('#nc-error').textContent=e.message||'Couldn’t add the to-do'}finally{nc.busy=false;ncReady()}}
@@ -140,29 +140,48 @@ async function ncCreate(doIt=false){const text=$('#nc-text').value.trim();if((!t
 // takes them when it is added. Closed without adding, they are taken back (and would go after a day anyway). Files
 // alone are enough (a PDF shared from the phone): the Machine reads them and fills the to-do in.
 const ncTyped=()=>document.getElementById('nc-text')?.value.trim();
+const ncSize=()=>{const x=$('#nc-text');x.style.height='auto';x.style.height=Math.min(200,Math.max(44,x.scrollHeight))+'px'};
+// The field holds a picture's title as it came: not the owner's own words, so it is sent as none (the Machine has it too)
+const ncFilled=()=>!!nc.look?.filled&&ncTyped()===nc.look.filled;
+// What came with a shared picture, without the name the phone gave it ("Screenshot (Dec 30, 2026 15:59:51)", IMG_20261230_155951.jpg), in
+// any language: a file's name, or a few words around a date and a time with its seconds. Nobody writes those; any other line stays.
+const NC_NAMED=/^(?:img|pxl|dsc[nf]?|mvimg|screen[ _-]?shot|signal|photo|image)[ _-]?\d[\w.-]*$|^[^\s/]*(?:19|20)\d{6}[-_]?\d{4,}[^\s/]*$|^[^\s/]+\.(?:png|jpe?g|webp|gif|hei[cf]|avif)$/i,
+ NC_CLOCK=/\p{Nd}{1,2}\s?[:.٫h時时시]\s?\p{Nd}{2}\s?[:.٫m分분]\s?\p{Nd}{2}(?!\p{Nd})/u,
+ NC_SHOT=/^(?:screen ?shot|schermafbeelding|schermopname|bildschirmfoto|capture d.écran|captura de (?:pantalla|tela|ecrã)|schermata|снимок экрана|скриншот|スクリーンショット|스크린샷|屏幕截图|截图|截屏)(?!\p{L})/iu;
+function ncPhoneName(line){const s=line.trim();if(!s||s.length>100)return false;if(NC_NAMED.test(s))return true;
+ const clock=NC_CLOCK.exec(s),rest=clock?s.replace(clock[0],' '):s,numbers=rest.match(/\p{Nd}+/gu)||[];
+ if(!(numbers.length>1||numbers.some(n=>n.length===8)))return false;
+ return clock?(rest.match(/\p{L}+/gu)||[]).length<=6:NC_SHOT.test(s)}
+const ncShared=(text,files)=>files.some(f=>/^image\//.test(f.type)||CHAT_IMAGE.test(f.name))?text.split('\n').filter(x=>!ncPhoneName(x)).join('\n').trim():text;
+// The copy of a picture that is read: a phone's whole screenshot takes a model three times as long and says nothing more. Long ones keep
+// their width readable. Null: small already, or this browser can't, and the file itself is read.
+async function ncSmall(f){try{const b=await createImageBitmap(f),k=Math.min(1,Math.max(1600/Math.max(b.width,b.height),720/Math.min(b.width,b.height)));if(k===1&&f.size<4e5)return null;
+ const c=make('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(b,0,0,c.width,c.height);
+ const d=c.toDataURL('image/jpeg',.85).split(',')[1];return d&&d.length<26e5?d:null}catch{return null}}
 function ncReady(){const b=$('#nc-add');if(b)b.disabled=nc.busy||(!ncTyped()&&!nc.files.length)||nc.files.some(f=>f.state==='up');
  for(const x of document.querySelectorAll('[data-nc-look]'))x.disabled=!!b?.disabled}
-// What the first picture looks like (flag screenshot_todos; machine/app/picture_reads.py): its to-do and next step, with Do it
-// and Add to-do. Adding never waits for it: an answer that comes later fills the to-do in on the Machine. The day and side
-// it names become the chips, unless the owner already picked theirs; they go again with the picture.
+// What the first picture asks for (flag screenshot_todos; machine/app/picture_reads.py): its to-do goes into the field, to change like
+// any text, and one line under it says the next step, with Do it. Adding never waits for it: an answer that comes later fills the
+// to-do in on the Machine. The day and side it names become the chips. Nothing the owner typed or picked changes, and what came goes again with the picture.
 async function ncLook(){if(state?.screenshot_todos!==true)return;const f=nc.files.find(x=>CHAT_IMAGE.test(x.name)&&x.id);if(nc.look?.id===f?.id){ncLookPaint();return}
- const was=nc.look;if(was?.due&&nc.due===was.due)nc.due=null;if(was?.scope&&nc.scope===was.scope)nc.scope=null;
+ const was=nc.look;if(ncFilled()){$('#nc-text').value='';ncSize()}if(was?.due&&nc.due===was.due)nc.due=null;if(was?.scope&&nc.scope===was.scope)nc.scope=null;
  const look=nc.look=f?{id:f.id,state:'reading'}:null;ncLookPaint();if(was&&$('#new-card')?.open)ncChips();if(!f)return;
- try{for(let n=0;n<9&&nc.look===look&&look.state==='reading';n++){const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'picture_read',args:{draft:f.draft,id:f.id}})});Object.assign(look,r)}
+ try{const small=await f.small;for(let n=0;n<9&&nc.look===look&&look.state==='reading';n++){const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,...(small&&!n?{'X-Upload':'chat-file'}:{})},body:JSON.stringify({action:'picture_read',args:{draft:f.draft,id:f.id,...(small&&!n?{small}:{})}})});Object.assign(look,r)}
   if(look.state==='reading')look.state='none'}catch{look.state='none'}
  if(nc.look!==look||!$('#new-card')?.open)return;
- if(look.state==='ready'){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(look.date||'');look.due=look.scope=null;if(m&&!nc.due&&nc.pick!=='due')nc.due=look.due=new Date(+m[1],+m[2]-1,+m[3]);if(look.area&&!nc.scope)nc.scope=look.scope=look.area;if(look.due||look.scope)ncChips()}
+ if(look.state==='ready'){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(look.date||'');look.due=look.scope=null;if(m&&!nc.due&&nc.pick!=='due')nc.due=look.due=new Date(+m[1],+m[2]-1,+m[3]);if(look.area&&!nc.scope)nc.scope=look.scope=look.area;if(look.due||look.scope)ncChips();
+  if(!ncTyped()&&look.title){$('#nc-text').value=look.filled=look.title.trim();ncSize()}}
  ncLookPaint()}
 function ncLookPaint(){const box=$('#nc-look'),l=nc.look;if(!box)return;box.hidden=!l||l.state==='none';if(box.hidden){box.replaceChildren();return}
  if(l.state==='reading'){setHTML(box,html`<p class="nc-looking">Reading the picture…</p>`);return}
- setHTML(box,html`${ncTyped()?'':html`<p class="nc-look-title" translate="no">${l.title}</p>`}<p>${l.next?t('Looks like {}. Next: {}.',l.what,l.next):t('Looks like {}.',l.what)}</p><div class="nc-look-act"><button type="button" class="primary" data-nc-look="do">Do it</button><button type="button" data-nc-look="add">Add to-do</button></div>`);ncReady()}
+ setHTML(box,html`<p>${l.next?t('Next: {}',l.next):t('Looks like {}.',l.what)}</p><button type="button" data-nc-look="do">Do it</button>`);ncReady()}
 function ncTray(){const t=$('#nc-tray');if(t){setHTML(t,chatTrayHTML(nc.files,'nc-remove'));t.hidden=!nc.files.length}ncReady()}
 function ncForget(list){for(const f of list)if(f?.id)request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'chat_file_remove',args:{draft:f.draft,id:f.id}})}).catch(()=>{})}
 function ncAddFiles(list){const problems=[],draft=nc.draft;$('#nc-error').textContent='';
  for(const f of list){const name=chatFileName(f),img=CHAT_IMAGE.test(name);
   if(nc.files.length>=CHAT_LIMIT.count){problems.push(t('A to-do can carry up to {} files.',CHAT_LIMIT.count));break}
   const why=chatFileProblem(f,name);if(why){problems.push(why);continue}
-  const item={key:crypto.randomUUID(),name,size:f.size,type:img?(f.type||'image/png'):(f.type||'file'),url:'',state:'up',draft};nc.files.push(item);
+  const item={key:crypto.randomUUID(),name,size:f.size,type:img?(f.type||'image/png'):(f.type||'file'),url:'',state:'up',draft,small:img&&state?.screenshot_todos===true?ncSmall(f):null};nc.files.push(item);
   (async()=>{try{const url=await chatDataUrl(f);if(img){item.url=url;ncTray()}
     const r=await chatUpload({draft},name,url);
     item.id=r.id;if(!nc.files.includes(item)){ncForget([item]);return}Object.assign(item,{name:r.name,type:r.type,state:'ok'})}

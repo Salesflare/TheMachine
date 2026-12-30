@@ -25,7 +25,7 @@ TODAY = dt.date(2026, 12, 29)
 
 
 def ask(model, text, picture):
-    body = {'model': model, 'max_output_tokens': 2000, 'reasoning': {'effort': 'low'}, 'input': [{'role': 'user', 'content': [
+    body = {'model': model, 'max_output_tokens': 2000, 'reasoning': {'effort': 'none'}, 'input': [{'role': 'user', 'content': [
         {'type': 'input_text', 'text': text},
         {'type': 'input_image', 'image_url': 'data:image/png;base64,' + base64.b64encode(picture).decode()}]}]}
     request = urllib.request.Request(os.environ['OPENAI_BASE_URL'] + '/responses', json.dumps(body).encode(),

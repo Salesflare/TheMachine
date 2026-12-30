@@ -1,6 +1,6 @@
 // The AI chats extension in a real browser, on made-up pages under the two sites' names: every name resolves to a server
 // in this test, nothing leaves the computer. What the person opens comes in; what the page fetches ahead does not; the
-// extension asks the sites for nothing. Older chats, once turned on: the list in front, then one at a time behind it. SHOTS=<folder> writes pictures of its settings page.
+// extension asks the sites for nothing. Older chats, once turned on: the list in its own window, then one at a time behind the others. SHOTS=<folder> writes pictures of its settings page.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
@@ -153,7 +153,18 @@ try {
   await until('the list opens', () => pages() === before + 1);
   await says(0, /Finding your chats: [1-9]/);
   await shoot('older-finding');
-  await context.pages().at(-1).bringToFront();
+  // It has a window of its own, that isn't in front of what the person does. Hidden there for long, it still waits
+  const [own, there] = await worker.evaluate(async () => {
+    const {tabs} = await chrome.storage.session.get('tabs');
+    const {windowId} = await chrome.tabs.get(tabs.chatgpt.tab);
+    const blank = await chrome.tabs.create({windowId, active: true, url: 'about:blank'});
+    return [blank.id, (await chrome.tabs.query({windowId})).length];
+  });
+  assert.equal(there, 2, 'nothing else in that window');
+  const since = () => worker.evaluate(async () => (await chrome.storage.session.get('tabs')).tabs.chatgpt?.since);
+  await worker.evaluate(async () => { const {tabs} = await chrome.storage.session.get('tabs'); tabs.chatgpt.since -= 170000; await chrome.storage.session.set({tabs}); });
+  await until('it says that it is still here', async () => await since() > Date.now() - 60000);
+  await worker.evaluate(id => chrome.tabs.remove(id), own);
   // the one the person opened above counts as read
   await says(0, /^1 of 61 read\./);
   assert.equal(pages(), before, 'the list closes');

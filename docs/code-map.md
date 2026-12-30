@@ -443,8 +443,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     conversation started and its latest messages (a day of one chat as one: `_folded`), open promises, and the notes of earlier meetings with the same people:
     `machine/briefings/earlier_notes.py`, which meetings, which record of each, how much, and what happened since; no table; its eval is
     `evals/meeting-briefings/`; messages and notes may come from history, `graph_history.BOTH`) and, for a first meeting, the organization's
-    own home page (`enrichment.site_text`) and, where OpenClaw has a search provider, a short web search on their name and organization (`openclaw infer web
-    search`; else, unless `meeting_prep_signin_search` is false, one search on the owner's ChatGPT or Claude sign-in
+    own home page (`enrichment.site_text`) and a short web search on their name and organization (unless `meeting_prep_signin_search` is false, on the owner's ChatGPT or Claude sign-in; where that can't, `openclaw infer web
+    search` with a provider set up there
     (the app's own ChatGPT sign-in first, OpenClaw's when OpenAI refuses it):
     `machine/signin_search`, `claude_print.search`, `openclaw-plugin/web-search.ts`, which puts the hosted search in that one
     request and no other; on ChatGPT the addresses are those the answer names), both cached (`meeting_prep_web`), written in one background turn, or

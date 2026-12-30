@@ -115,6 +115,17 @@ try{
    await go.click();await pane.getByText('Saved.').waitFor();assert.equal(await pane.getByText('Signed in again').count(),0);
    await context.close();
   }
+  { // read well, but Google has no numbers yet: the card says so where it opens, and not once there is a day, or when it failed
+   const empty={last_sync_signals:0,total:0,signals_24h:0,picks:{label:'Sites',n:1},card_title:'acme.example'},said='Google has no numbers yet. For a new site they can take a few days.';
+   for(const [more,shown] of [[{state:'{"mode":"incremental","through":{}}'},1],[{state:'{"mode":"incremental","through":{"sc-domain:acme.example":"2026-01-05"}}'},0],[{state:'{"through":{}}',error:'search_console_http:HTTP_400',last_success:null},0],[{state:''},0]]){
+    const {context,page,shot}=await open({},[card({...empty,...more})]);
+    const article=page.locator('article[data-conn="acme-search"]');await article.waitFor({state:'attached'});await page.evaluate(()=>cardShow('acme-search'));
+    await article.locator('.conn-picks').waitFor({state:'attached'});
+    const line=article.getByText(said);assert.equal(await line.count(),shown,JSON.stringify(more));
+    if(shown){await line.waitFor();assert.ok(await fits(page),tag);await line.scrollIntoViewIfNeeded();await shot('4b-no-numbers')}
+    await context.close();
+   }
+  }
   { // a failed first read: when it tries again, and Try now; one that asked for a pause has no button
    const soon=new Date(Date.now()+29.5*60000).toISOString(),failed=error=>card({error,retry_at:soon,last_success:null,failures:2});
    const {context,page,shot}=await open({},[failed('search_console_http:HTTP_400')]);

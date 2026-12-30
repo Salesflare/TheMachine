@@ -302,9 +302,9 @@ class WhatsAppImagesApp:
         except (ValueError, OSError, message_seal.SealError):
             # its kept file is missing or can't be opened: a try, as a call that didn't answer (whatsapp_images.failed)
             return self.whatsapp_photo_failed(account, row)
-        if run is openclaw_cli.try_run and not openclaw_cli.free():  # no run opened only to find the slot taken
-            raise openclaw_cli.SlotBusy('openclaw', 0)
         asks = self.whatsapp_photo_models()
+        if run is openclaw_cli.try_run and not photo_reading.way_of(self.config, asks[0]) and not openclaw_cli.free():
+            raise openclaw_cli.SlotBusy('openclaw', 0)  # no run opened only to find the slot taken
         route = models.image_route(self.config)
         folder, said, stamp, tried, code = whatsapp_images.private_dir(self.config), None, (None, None), set(), ''
         with self.store.connect() as db:
@@ -390,9 +390,10 @@ class WhatsAppImagesApp:
                                     seen if good else _ref(ref))
         return attempt, set(chain)
 
-    def whatsapp_photo_models(self):
-        """What a photo's read asks, in order, each at most once. A `provider/model` ref is that model alone; None is
-        OpenClaw's own image routing. With an image route the owner set (OpenClaw's `agents.defaults.imageModel`:
+    def whatsapp_photo_models(self, asked=False):
+        """What a photo's read asks, in order, each at most once: the models The Machine's own ways reach (photo_reading.own_models;
+        asked: the owner waits for it). Only on a Machine without any, OpenClaw's: a `provider/model` ref is that model alone, None is
+        its own image routing. With an image route the owner set (OpenClaw's `agents.defaults.imageModel`:
         models.image_route), only that route, never the background model after it: its Claude models on Claude Code's
         route one by one (OpenClaw's image routing never takes that route), then the rest in one call (None: OpenClaw
         tries its primary, then its fallbacks; `--model` would add those fallbacks after any model named, with no way to
@@ -401,6 +402,8 @@ class WhatsAppImagesApp:
         then the background model, or the main model on Claude Code's route; each only when known to read images
         (models.takes_images)."""
         import chat_model
+        if own := photo_reading.own_models(self.config, asked):
+            return own
         route = models.image_route(self.config)
         if route:
             claude = [ref for ref in route if chat_model.claude_code(self.config, ref)]

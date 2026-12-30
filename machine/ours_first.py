@@ -38,12 +38,15 @@ def works(config, ref):
 
 def chats(config):
     """Whether a to-do's chat runs here on every model the owner's settings name: the main one, its fallbacks and those a chat can pick."""
-    if openclaw_off.on(config):
-        return True
+    return openclaw_off.on(config) or theirs(config) == []
+
+
+def theirs(config):
+    """The models those settings name that only OpenClaw can run a chat on; None: all of them, as chats aren't ours here."""
     if not _on(config, 'preparation'):
-        return False
+        return None
     import chat_model
     import model_fallback
     main, fallbacks = model_fallback.configured(config)
     named = {ref for ref in (main, *fallbacks, *(chat_model.openclaw_settings(config).get('models') or {})) if ref and not ref.endswith('*')}
-    return bool(main) and all(runs(config, ref, 'preparation') for ref in named)
+    return sorted(ref for ref in named if not runs(config, ref, 'preparation')) if main else None

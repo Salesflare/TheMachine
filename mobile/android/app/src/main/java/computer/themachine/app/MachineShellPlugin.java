@@ -1462,7 +1462,7 @@ public class MachineShellPlugin extends Plugin {
         JSONObject share = new JSONObject();
         try {
             StringBuilder text = new StringBuilder();
-            String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+            String subject = String.valueOf(intent.getType()).startsWith("image/") ? null : intent.getStringExtra(Intent.EXTRA_SUBJECT);  // a picture's is the phone's name for it
             CharSequence body = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
             if (subject != null && !subject.isEmpty()) text.append(subject);
             if (body != null && body.length() > 0 && (subject == null || !body.toString().contains(subject))) {
