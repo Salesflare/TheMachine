@@ -30,7 +30,9 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/',shotDir=process.env.HEADERS_SHOT,errors=[];let browser;
 const shot=async(page,name)=>{if(shotDir)await page.screenshot({path:`${shotDir}/${name}.png`})};
 // The name's box: one line tall, and whether it shows whole. The actions' visible buttons, and that none covers the name.
-const measure=(page,sel)=>page.locator(sel).evaluate(h=>{const cs=getComputedStyle(h),line=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.3,r=h.getBoundingClientRect();
+// Again when the page drew itself anew just then: what was found is no longer on it.
+const measure=async(page,sel)=>{for(let n=0;;n++){const m=await measured(page,sel);if(m||n>50)return m;await page.waitForTimeout(50)}};
+const measured=(page,sel)=>page.locator(sel).evaluate(h=>{if(!h.isConnected)return null;const cs=getComputedStyle(h),line=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.3,r=h.getBoundingClientRect();
  const row=h.closest('.name-row,.board-head'),acts=[...(row?.querySelectorAll('.org-actions>button,.org-actions>details>summary,.board-menu>summary')||[])].filter(b=>b.checkVisibility());
  const hit=acts.find(b=>{const q=b.getBoundingClientRect();return q.left<r.right-1&&q.right>r.left+1&&q.top<r.bottom-1&&q.bottom>r.top+1});
  return {lines:Math.round(r.height/line),whole:h.scrollWidth<=h.clientWidth+1,ellipsis:cs.textOverflow==='ellipsis',title:h.title,text:h.textContent,acts:acts.map(b=>b.textContent.trim()||b.getAttribute('aria-label')),covered:hit?.textContent.trim()||'',wide:document.documentElement.scrollWidth>innerWidth}});
