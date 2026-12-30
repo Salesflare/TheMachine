@@ -340,6 +340,16 @@ TALK_ACTIONS = {
     'talk_undo',
 }
 OWNER_ACTIONS |= TALK_ACTIONS
+# Chat (machine/app/main_chat.py): the one conversation with the owner, from their dashboard only
+MAIN_CHAT_ACTIONS = {
+    'main_chat_clear',
+    'main_chat_remove',
+    'main_chat_say',
+    'main_chat_stop',
+    'main_chat_undo',
+    'main_chat_view',
+}
+OWNER_ACTIONS |= MAIN_CHAT_ACTIONS
 # Siri on the iPhone app (machine/app/siri.py): the owner's own sign-in from their phone, after it unlocks. Reads go
 # through the connected AIs' tools; a send only after Siri's own confirmation, as Talk sends.
 SIRI_ACTIONS = {
@@ -653,6 +663,7 @@ DASHBOARD_ACTIONS = frozenset({
     *LEARNING_ACTIONS,
     *LINKEDIN_SEQUENCE_ACTIONS,
     *LINKEDIN_WELCOME_ACTIONS,
+    *MAIN_CHAT_ACTIONS,
     *MEET_ACTIONS,
     *REPLY_ACTIONS,
     *ROUTINE_ACTIONS,

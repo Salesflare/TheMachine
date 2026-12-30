@@ -1,0 +1,260 @@
+"""Chat, the one conversation with the owner (machine/app/main_chat.py): made-up words and a stand-in for the model."""
+import base64
+import datetime as dt
+import json
+import threading
+import time
+import unittest
+from unittest import mock
+
+import test_ux as ux
+import timeutil
+from machine import chat, main as machine_main, message_seal
+from machine.owner_error import OwnerError
+from machine.store import main_chat as lines
+
+DRAFT = {'kind': 'email', 'label': 'Send email', 'to': ['dana@example.com'], 'cc': [], 'from': 'pat@acme.example', 'account_id': 'work', 'subject': 'Offsite',
+         'body': 'Hi Dana, Thursday works for the whole group.', 'revision': 'r1'}
+
+
+class MainChat(unittest.TestCase):
+    def setUp(self):
+        ux.UX.setUp(self)
+        self.app = object.__new__(machine_main.App)
+        self.app.store, self.app.stop = self.store, threading.Event()
+        self.addCleanup(self.app.stop.set)
+        self.app.config = {'main_chat': True, 'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'pat@acme.example', 'boundary': 'work:acme'}],
+                           'database': str(self.root / 'events.sqlite'), 'dashboard_host': 'machine.example'}
+        self.prompts, self.replies, self.number = [], [], 0
+        self.app.ask_model = self.model
+        self.app.whatsapp_photo_models = lambda: [None]
+
+    def model(self, _config, prompt):
+        if 'asking you on Chat' not in prompt:
+            return json.dumps(self.rewrite) if 'rewrite' in self.__dict__ and 'change' in prompt.lower() else '{}'
+        self.prompts.append(prompt)
+        reply = self.replies.pop(0) if self.replies else {'is': 'question', 'answer': 'Nothing today.'}
+        if isinstance(reply, Exception):
+            raise reply
+        return reply if isinstance(reply, str) or 'message' in reply else json.dumps(reply)
+
+    def act(self, name, **args):
+        return self.app.action(name, args, True)
+
+    def say(self, text, *replies, **more):
+        self.replies, self.number = list(replies), self.number + 1
+        self.act('main_chat_say', id=f'message-{self.number}', text=text, **more)
+        end = time.monotonic() + 10
+        while self.app.__dict__.get('_main_chat_on') and time.monotonic() < end:
+            time.sleep(.01)
+        return self.view()
+
+    def view(self):
+        return self.act('main_chat_view')
+
+    def texts(self):
+        return [(r['who'], r['text']) for r in self.view()['lines']]
+
+    def rows(self, sql, *args):
+        with self.store.connect() as db:
+            return [tuple(r) for r in db.execute(sql, args)]
+
+    def ready(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(DRAFT), self.sid))
+            db.execute('INSERT OR REPLACE INTO draft_saves(suggestion_id,revision,saved_at) VALUES(?,?,?)', (self.sid, 'r1', self.ago(minutes=9)))
+
+    @staticmethod
+    def ago(**ago):
+        return (timeutil.clock() - dt.timedelta(**ago)).isoformat()
+
+    def test_a_question_is_answered_and_the_next_goes_on_from_it(self):
+        self.say('What is open with Sam?', {'is': 'question', 'answer': 'Two things: the offer and a call.'})
+        self.assertEqual(self.texts(), [('owner', 'What is open with Sam?'), ('machine', 'Two things: the offer and a call.')])
+        self.say('And the second?')
+        self.assertIn('What is open with Sam? (you answered: ', self.prompts[-1])
+        self.assertIn('the offer and a call', self.prompts[-1])
+
+    def test_only_the_owner_and_only_while_it_is_on(self):
+        with self.assertRaises(OwnerError):
+            self.app.action('main_chat_view', {}, False)
+        self.app.config['main_chat'] = False
+        with self.assertRaises(OwnerError):
+            self.act('main_chat_say', id='message-1', text='hi')
+
+    def test_the_same_message_again_is_one_and_a_page_that_is_up_to_date_hears_so(self):
+        found = self.say('What is new?')
+        self.act('main_chat_say', id='message-1', text='What is new?')
+        self.assertEqual(len(self.view()['lines']), 2)
+        self.assertEqual(self.act('main_chat_view', mark=found['mark']), {'same': True, 'mark': found['mark']})
+
+    def test_a_change_is_a_line_with_undo_and_no_card(self):
+        shown = self.say('Snooze the draft one until tomorrow', {'is': 'question', 'calls': [{'tool': 'snooze_todo', 'args': {'id': self.sid, 'option': 'tomorrow'}}]},
+                         {'answer': 'It is back tomorrow.', 'about': [self.sid]})
+        owner, event, answer = shown['lines']
+        self.assertEqual((event['who'], event['undo'], event['todo']), ('event', True, self.sid))
+        self.assertIn('snoozed until', event['text'])
+        self.assertNotIn('cards', answer)
+        self.assertEqual(self.rows('SELECT status FROM suggestions WHERE id=?', self.sid), [('snoozed',)])
+        self.act('main_chat_undo', id=event['id'])
+        self.assertEqual(self.rows('SELECT status FROM suggestions WHERE id=?', self.sid), [('pending',)])
+        self.assertTrue(self.view()['lines'][1]['undone'])
+        self.act('main_chat_undo', id=event['id'])  # pressed twice
+
+    def test_an_answer_about_a_to_do_shows_its_card_and_it_means_that_one(self):
+        self.ready()
+        shown = self.say('Is the offsite mail ready?', {'is': 'question', 'answer': 'Yes, here it is.', 'about': [self.sid, 'not-a-to-do', 'f' * 16]})
+        self.assertEqual(shown['lines'][-1]['cards'], [self.sid])
+        self.say('And when is that?')
+        self.assertIn(f'The chat was last about this to-do, id {self.sid}: ', self.prompts[-1])
+        self.assertIn('Its draft is ready', self.prompts[-1])
+        self.assertIn('never guess', self.prompts[-1])
+
+    def test_a_draft_reworded_is_said_in_a_few_words_in_the_to_dos_own_chat(self):
+        self.ready()
+        self.rewrite = {'subject': 'Offsite', 'body': 'Hi Dana, Thursday works.'}
+        shown = self.say('Make the mail to Dana shorter', {'is': 'question', 'note': 'Made shorter', 'calls': [{'tool': 'ask_for_changes', 'args': {'id': self.sid, 'change': 'Shorter'}}]},
+                         {'answer': 'Done.'})
+        self.assertEqual([r['who'] for r in shown['lines']], ['owner', 'event', 'machine'], shown)
+        self.assertEqual(shown['lines'][-1]['cards'], [self.sid])
+        with self.store.connect() as db:
+            own, _ = self.app.card_chat_service(db, self.sid)
+        self.assertIn('Made shorter, as you asked in Chat', [i.get('text') for i in own])
+        self.assertNotIn('Make the mail', json.dumps(own))
+        self.act('main_chat_undo', id=shown['lines'][1]['id'])
+        self.assertIn('whole group', self.rows('SELECT next_action FROM suggestions WHERE id=?', self.sid)[0][0])
+        with self.store.connect() as db:
+            self.assertEqual(lines.changed(db, self.sid), [])
+
+    def work(self):
+        shown = self.say('Find a room for ten', {'is': 'work'})
+        sid = self.rows("SELECT suggestion_id FROM main_chat WHERE who='owner'")[-1][0]
+        return shown, sid
+
+    def done(self, sid, words):
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',body=? WHERE id=?", (words, sid))
+            db.execute("UPDATE preparations SET status='done' WHERE suggestion_id=?", (sid,))
+
+    def test_work_is_a_to_do_whose_result_comes_here(self):
+        shown, sid = self.work()
+        self.assertEqual([r['who'] for r in shown['lines']], ['owner'])
+        self.assertEqual(shown['working']['todo'], sid)
+        self.assertEqual(self.rows('SELECT choice,actor,surface FROM decisions WHERE suggestion_id=?', sid), [('accept', 'owner', 'main_chat')])
+        self.assertEqual(self.rows('SELECT count(*) FROM action_jobs'), [(0,)])
+        self.done(sid, 'Found: the made-up hall')
+        shown = self.view()
+        self.assertEqual((shown['lines'][-1]['text'], shown['lines'][-1]['cards'], shown['working']), ('Found: the made-up hall', [sid], None))
+        self.assertEqual(len(self.view()['lines']), 2)  # once
+
+    def test_more_on_it_goes_to_the_to_do_whose_chat_says_only_what_changed(self):
+        _, sid = self.work()
+        self.done(sid, 'Found: the made-up hall')
+        self.say('Take one for twelve, Robin joins too', {'is': 'more', 'note': 'Now for twelve'})
+        self.assertIn('The work under way: ', self.prompts[-1])
+        self.assertEqual(self.rows("SELECT feedback,surface FROM decisions WHERE suggestion_id=? AND choice='other'", sid), [('Take one for twelve, Robin joins too', 'main_chat')])
+
+        def own():
+            with self.store.connect() as db:
+                return json.dumps(self.app.card_chat_service(db, sid)[0])
+        self.assertNotIn('as you asked in Chat', own())  # not before it is so
+        self.done(sid, 'A bigger hall')
+        self.view()
+        self.assertIn('Now for twelve, as you asked in Chat', own())
+        self.assertNotIn('Robin joins', own())
+        self.act('main_chat_clear')
+        self.assertEqual(self.view()['lines'], [])
+        self.assertIn('Now for twelve, as you asked in Chat', own())
+        self.assertEqual(self.rows("SELECT count(*) FROM main_chat WHERE text<>''"), [(0,)])
+
+    def test_a_to_do_that_asks_something(self):
+        _, sid = self.work()
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='blocked',reason='Two fit.',questions=? WHERE suggestion_id=?", (json.dumps([{'question': 'Which day?', 'options': []}]), sid))
+        self.assertIn('Which day?', self.view()['lines'][-1]['text'])
+        self.say('Thursday', {'is': 'more'})
+        self.assertIn('It waits for their answer to: ', self.prompts[-1])
+
+    def send_it(self, shown, wrote):
+        """Why the to-do's run may not send, for a yes written at `wrote` that got its turn now, with the draft on screen at `shown`."""
+        self.ready()
+        if shown:
+            action = json.loads(self.rows('SELECT next_action FROM suggestions WHERE id=?', self.sid)[0][0])
+            with self.store.connect() as db:
+                chat.talk_live.saw(db, self.sid, 'r1', chat.talk_live.digest(action), int(dt.datetime.fromisoformat(shown).timestamp() * 1000))
+        self.say('hello')
+        with self.store.connect() as db:
+            db.execute('UPDATE main_chat SET suggestion_id=?', (self.sid,))
+        self.say('Send it', {'is': 'more'})
+        with self.store.connect() as db:
+            db.execute("UPDATE main_chat SET at=? WHERE ident='message-2'", (wrote,))
+            job = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()['job_id']
+            return chat.unseen_draft(db, self.sid, 'r1', job)
+
+    def test_a_yes_sends_only_the_draft_that_was_on_screen_when_it_was_written(self):
+        self.assertIsNone(self.send_it(self.ago(minutes=5), self.ago(minutes=1)))
+
+    def test_a_draft_nobody_saw_is_not_sent(self):
+        self.assertIn('has not shown', self.send_it(None, self.ago(minutes=1)))
+
+    def test_a_draft_that_showed_after_the_yes_is_not_sent(self):
+        """The yes waits for its turn; the draft it was about changed and showed meanwhile."""
+        self.assertIn('has not shown', self.send_it(self.ago(minutes=1), self.ago(minutes=3)))
+
+    def test_what_went_wrong_is_said(self):
+        for reply, words in ((RuntimeError('made up'), 'Something went wrong on your Machine. Try again.'), ({'message': 'Your AI is signed out.'}, 'Your AI is signed out.')):
+            self.assertEqual(self.say('What is new?', reply)['lines'][-1]['text'], words)
+
+    def test_a_greeting_needs_no_model(self):
+        self.say('hi there')
+        self.assertEqual(self.prompts, [])
+
+    def test_a_file_is_read_and_goes_along_with_work(self):
+        kept = self.app.action('chat_upload', {'suggestion_id': 'new:' + 'a' * 16, 'name': 'list.txt', 'data': base64.b64encode(b'Twelve blue chairs').decode()}, True)
+        shown = self.say('Order these', {'is': 'work'}, draft='a' * 16, files=[kept['id']])
+        self.assertEqual(shown['lines'][0]['files'], ['list.txt'])
+        self.assertIn('Twelve blue chairs', self.prompts[0])
+        sid = self.rows("SELECT suggestion_id FROM main_chat WHERE who='owner'")[0][0]
+        self.assertEqual(self.rows('SELECT name FROM chat_files WHERE suggestion_id=?', sid), [('list.txt',)])
+
+    def test_after_a_restart_what_was_cut_off_is_answered(self):
+        with self.store.connect() as db:
+            lines.add(db, 'cut-off-1', 'owner', 'What is new?', state='waits')
+        self.assertTrue(self.view()['thinking'])
+        end = time.monotonic() + 10
+        while self.app.__dict__.get('_main_chat_on') and time.monotonic() < end:
+            time.sleep(.01)
+        self.assertEqual(self.texts()[-1], ('machine', 'Nothing today.'))
+
+    def test_after_a_day_only_the_last_turns_go_along_and_older_ones_are_looked_up(self):
+        with self.store.connect() as db:
+            for n, words in enumerate(('The caterer is Larkspur', 'Two', 'Three', 'Four')):
+                lines.add(db, f'old-{n}', 'owner', words, at=self.ago(days=3))
+                lines.add(db, f'old-answer-{n}', 'machine', f'Noted {n}', at=self.ago(days=3))
+        self.say('Who was the caterer?', {'is': 'question', 'calls': [{'tool': 'look_in_chat', 'args': {'words': ['caterer']}}]}, {'answer': 'Larkspur.'})
+        self.assertNotIn('Larkspur', self.prompts[0])
+        self.assertIn('Three', self.prompts[0])
+        self.assertIn('The caterer is Larkspur', self.prompts[1])
+
+    def test_one_line_deleted(self):
+        self.say('Something private')
+        first = self.view()['lines'][0]['id']
+        self.act('main_chat_remove', id=first)
+        self.assertEqual(self.texts(), [('machine', 'Nothing today.')])
+
+    def test_a_long_chat_comes_in_pages(self):
+        with self.store.connect() as db:
+            for n in range(lines.PAGE + 5):
+                lines.add(db, f'line-{n}', 'machine', str(n))
+        last = self.view()
+        self.assertEqual((len(last['lines']), last['older'], last['lines'][-1]['text']), (lines.PAGE, True, str(lines.PAGE + 4)))
+        first = self.act('main_chat_view', before=last['lines'][0]['id'])
+        self.assertEqual([r['text'] for r in first['lines']], ['0', '1', '2', '3', '4'])
+        self.assertFalse(first['older'])
+
+    def test_the_words_are_sealed(self):
+        self.assertEqual(message_seal.DERIVED['main_chat'], ('text', 'data'))
+
+
+if __name__ == '__main__':
+    unittest.main()

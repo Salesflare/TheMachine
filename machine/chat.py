@@ -591,21 +591,28 @@ def unseen_draft(db, suggestion_id, revision, job_id=None):
         return 'this draft is new or changed in this turn'
     saved = db.execute('SELECT saved_at FROM draft_saves WHERE suggestion_id=? AND revision=?', (suggestion_id, revision)).fetchone()
     job = db.execute('SELECT decision_id FROM preparations WHERE suggestion_id=? AND job_id=?', (suggestion_id, job_id)).fetchone() if job_id else None
-    turn = (db.execute("SELECT surface,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept')",
+    turn = (db.execute("SELECT id,surface,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept')",
                        (job['decision_id'], suggestion_id)).fetchone() if job else None) if job_id else db.execute(
-        "SELECT surface,created_at FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept') "
+        "SELECT id,surface,created_at FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept') "
         'ORDER BY created_at DESC,rowid DESC LIMIT 1', (suggestion_id,)).fetchone()
     if not turn:
         return 'no message from the owner approves it'
-    if not saved or saved['saved_at'] >= turn['created_at']:
+    wrote = turn['created_at']
+    if turn['surface'] == 'main_chat':  # its message waits for its turn there: what counts is what was on screen when they wrote it
+        said = db.execute("SELECT m.at FROM main_chat m JOIN decisions d ON d.id='main-chat-'||m.ident WHERE d.suggestion_id=? AND d.id=?", (suggestion_id, turn['id'])).fetchone()
+        if not said:
+            return 'the message that approves it is gone'
+        wrote = min(wrote, said['at'])
+    if not saved or saved['saved_at'] >= wrote:
         return 'the owner has not seen this draft before their latest message'
-    if turn['surface'] in SHOWS and not shown_there(db, suggestion_id, revision, row['next_action'], turn['created_at'], SHOWS[turn['surface']][0]):
+    if turn['surface'] in SHOWS and not shown_there(db, suggestion_id, revision, row['next_action'], wrote, SHOWS[turn['surface']][0]):
         return SHOWS[turn['surface']][1]
     return None
 
 
 # Where the to-do's draft isn't in front of the owner as they write: the showing that place keeps, and why a send is refused without it
 SHOWS = {'slack': ('draft_on_slack', 'Slack has not shown the owner this draft as it is now'),
+         'main_chat': ('draft_on_screen', 'the chat has not shown the owner this draft as it is now'),
          'wear': ('draft_on_watch', 'the watch has not shown the owner this draft as it is now')}
 
 

@@ -148,7 +148,7 @@ STATUS_QUIET = ('activity_accounts', 'activity_blocks', 'agent_result_receipts',
                 'gateway_starts', 'load_speed', 'speed_days', 'kinds_held', 'event_days', 'event_counts_saved', 'mail_met', 'mail_met_left', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
                 'network_sealed', 'network_taken', 'network_twins', 'person_summary_runs', 'plain_key_pass', 'proposal_evidence', 'record_changes',
                 'action_states', 'outcomes', 'outcome_links', 'outcome_reply_scan', 'done_elsewhere_judged', 'done_elsewhere_turns', 'action_effects',
-                'recall_files', 'recall_passages', 'recall_vectors', 'retention_runs', 'routine_runs', 'store_fixes', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'talk_lines',
+                'recall_files', 'recall_passages', 'recall_vectors', 'retention_runs', 'routine_runs', 'store_fixes', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'talk_lines', 'main_chat',
                 'team_blobs', 'team_files', 'team_mail')
 # What only the connections' cards read (connector_views): a sync round writes these, and only the cards are made again.
 SYNC_TABLES = ('android_feed_health', 'checkpoints', 'history_backfill', 'phone_devices', 'browser_devices', 'sync_activity')

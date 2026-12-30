@@ -63,7 +63,7 @@ _BY_PART = {
     'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill read_gaps android_inbox browser_inbox obsidian_notes imessage_receipts
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox signal_receipts photo_asks group_asks chat_groups email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
         email_bounces email_bounce_backfill own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
-        meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
+        meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines main_chat moved_in'''),
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures review_given review_cut review_missed review_missed_counts first_pass first_look_ahead ahead_holds feedback_prompts
         recaps recap_items thread_snoozes mail_archives slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls quotes_left tool_servers
         recurring_cards recurring_offers recurring_series routines routine_offers time_drain_times time_drain_mark offers offers_shown try_log try_state routine_runs routine_changes routine_asks openclaw_jobs openclaw_import_state inbox_cleanup inbox_cleanup_senders mail_cleanup_items mail_cleanup_senders mail_cleanup_spam mail_spam_moved facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
@@ -396,6 +396,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     sync_activity account:account_id
     sync_daily account:account_id
     talk_lines todo:suggestion_id
+    main_chat todo:suggestion_id
     task_links todo:suggestion_id account:account_id
     task_pages todo:card_id
     todo_private_notes todo:suggestion_id
@@ -595,7 +596,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     passage_search: no rows of its own: the word index (FTS5, external content) of doc_passages, kept in step with its rows by triggers; an event's deletion removes them
     result_passage_search: no rows of its own: the word index (FTS5, external content) of result_passages, kept in step with its rows by triggers; a kept result's deletion removes them
     recall_files: the names of the owner's notes files (sealed) and when they changed; a file that is gone takes its row out
-    recall_passages: the words the index matches on, as passage_search's, of run_turns, talk_lines and the notes files, by their ids; a deleted or emptied line takes its rows out by triggers, a file at the next minute's step
+    recall_passages: the words the index matches on, as passage_search's, of run_turns, talk_lines, main_chat and the notes files, by their ids; a deleted or emptied line takes its rows out by triggers, a file at the next minute's step
     recall_search: no rows of its own: the word index (FTS5, external content) of recall_passages, kept in step with its rows by triggers
     event_vector_changes: ids of messages whose vector changed or went, so the search in memory drops it too; the oldest go by themselves
     recall_vectors: numbers only, one row per recall_passages row, removed with it by a trigger

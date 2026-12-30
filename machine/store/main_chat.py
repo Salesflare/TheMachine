@@ -1,0 +1,140 @@
+"""Chat: the one ongoing conversation between the owner and The Machine (table main_chat, sealed: message_seal.DERIVED), kept until they
+delete a line or clear it. machine/app/main_chat.py answers in it.
+
+One row per line. `who`: owner, machine, or event (something that changed on a to-do, with its Undo). `via`: where it was said (app).
+`suggestion_id`: the to-do the line is about. `state` of an owner's line: 'waits' until it is answered, 'working' while the to-do it
+started runs, else empty; of a changed to-do's event: 'gone' once the chat was cleared, as the to-do's own chat still says what changed there.
+`data` (JSON): the files that came with it and what they say (read), what an answer rests on (rests), the to-dos whose card it shows
+(cards), and of an event the write its Undo takes back (write, undone) and what changed, in a few words (note)."""
+import datetime as dt
+import json
+
+import timeutil
+
+TURNS = 12           # what a new message goes on from, at most
+TURNS_AFTER = 2      # and after a day of silence
+CHARS = 6000         # of those turns together
+ANSWER_CHARS = 600   # of each earlier answer
+SILENCE_HOURS = 24
+PAGE = 60            # lines the page shows at a time
+SEARCHED = 5000      # lines back that a look in what was said before goes
+FOUND = 12           # and what it gives
+
+
+def ensure(db):
+    db.execute('CREATE TABLE IF NOT EXISTS main_chat(id INTEGER PRIMARY KEY AUTOINCREMENT,ident TEXT NOT NULL UNIQUE,at TEXT NOT NULL,who TEXT NOT NULL,'
+               'via TEXT NOT NULL,text TEXT NOT NULL,suggestion_id TEXT,state TEXT,data TEXT)')
+    db.execute('CREATE INDEX IF NOT EXISTS main_chat_card ON main_chat(suggestion_id) WHERE suggestion_id IS NOT NULL')
+    db.execute("CREATE INDEX IF NOT EXISTS main_chat_state ON main_chat(state) WHERE state IS NOT NULL")
+
+
+def _line(row):
+    return {**dict(row), 'data': json.loads(row['data'] or '{}')}
+
+
+def _lines(rows):
+    return [_line(r) for r in rows]
+
+
+def add(db, ident, who, text, *, via='app', suggestion_id=None, state=None, data=None, at=None):
+    """The line's id; None when it is there already (the page sends a message again whose answer got lost)."""
+    done = db.execute('INSERT OR IGNORE INTO main_chat(ident,at,who,via,text,suggestion_id,state,data) VALUES(?,?,?,?,?,?,?,?)',
+                      (ident, at or timeutil.now(), who, via, text, suggestion_id, state, json.dumps(data) if data else None))
+    return done.lastrowid if done.rowcount else None
+
+
+def line(db, number):
+    row = db.execute("SELECT * FROM main_chat WHERE id=? AND state IS NOT 'gone'", (number,)).fetchone()
+    return _line(row) if row else None
+
+
+def change(db, number, *, data=None, **columns):
+    """Sets these columns; data goes over what is there."""
+    if data is not None:
+        row = db.execute('SELECT data FROM main_chat WHERE id=?', (number,)).fetchone()
+        if not row:
+            return
+        columns['data'] = json.dumps({**json.loads(row['data'] or '{}'), **data})
+    names = [name for name in columns if name in ('text', 'suggestion_id', 'state', 'data')]
+    db.execute(f"UPDATE main_chat SET {','.join(name + '=?' for name in names)} WHERE id=?", (*(columns[name] for name in names), number))
+
+
+def waiting(db):
+    """The owner's lines nobody answered yet, oldest first."""
+    return _lines(db.execute("SELECT * FROM main_chat WHERE state='waits' ORDER BY id"))
+
+
+def working(db):
+    """The owner's lines whose to-do runs."""
+    return _lines(db.execute("SELECT * FROM main_chat WHERE state='working' ORDER BY id"))
+
+
+def page(db, before=None):
+    """(the last PAGE lines, oldest first, whether there are older ones)."""
+    rows = db.execute("SELECT * FROM main_chat WHERE state IS NOT 'gone' AND (? IS NULL OR id<?) ORDER BY id DESC LIMIT ?", (before, before, PAGE + 1)).fetchall()
+    return _lines(reversed(rows[:PAGE])), len(rows) > PAGE
+
+
+def recent(db, number):
+    """The turns before this line, oldest first: [{'asked': the owner's line or None, 'answers': [...]}], at most TURNS and CHARS together,
+    and after a day of silence the last TURNS_AFTER. Something The Machine said by itself (a result) is part of the turn before it."""
+    rows = _lines(db.execute("SELECT * FROM main_chat WHERE id<? AND state IS NOT 'gone' AND state IS NOT 'waits' ORDER BY id DESC LIMIT ?", (number, TURNS * 6)))
+    turns, size, answers = [], 0, []
+    limit = TURNS
+    if rows and _hours(rows[0]['at']) >= SILENCE_HOURS:
+        limit = TURNS_AFTER
+    for r in rows:
+        size += min(len(r['text']), ANSWER_CHARS if r['who'] != 'owner' else CHARS)
+        if size > CHARS and turns:
+            break
+        if r['who'] != 'owner':
+            answers.insert(0, r)
+            continue
+        turns.append({'asked': r, 'answers': answers})
+        answers = []
+        if len(turns) == limit:
+            break
+    return turns[::-1]
+
+
+def _hours(at):
+    return (timeutil.clock() - dt.datetime.fromisoformat(at)).total_seconds() / 3600
+
+
+def focus(db, number):
+    """(the to-do the chat was last about, whether that is long ago), or (None, False)."""
+    row = db.execute("SELECT suggestion_id,at FROM main_chat WHERE id<? AND suggestion_id IS NOT NULL AND state IS NOT 'gone' ORDER BY id DESC LIMIT 1", (number,)).fetchone()
+    return (row['suggestion_id'], _hours(row['at']) >= SILENCE_HOURS) if row else (None, False)
+
+
+def said_before(db, number, words):
+    """The lines before this one with most of these words, newest first, each as (when, who, text)."""
+    words = [w.casefold() for w in words if len(w) > 1][:12]
+    found = []
+    for r in db.execute("SELECT at,who,text FROM main_chat WHERE id<? AND who<>'event' ORDER BY id DESC LIMIT ?", (number, SEARCHED)):
+        text = r['text'].casefold()
+        if hits := sum(w in text for w in words):
+            found.append((hits, len(found), (r['at'], r['who'], r['text'][:ANSWER_CHARS])))
+    return [line for _, _, line in sorted(found, key=lambda f: (-f[0], f[1]))[:FOUND]]
+
+
+def changed(db, suggestion_id):
+    """What the chat changed on this to-do, for the to-do's own chat: [(at, the few words)]."""
+    rows = db.execute("SELECT at,data FROM main_chat WHERE suggestion_id=? AND who='event' ORDER BY id", (suggestion_id,))
+    found = [(r['at'], json.loads(r['data'] or '{}')) for r in rows]
+    return [(at, data['note']) for at, data in found if data.get('note') and not data.get('undone')]
+
+
+def remove(db, number):
+    """One line. What it changed on a to-do stays said in the to-do's own chat."""
+    row = db.execute('SELECT who,data FROM main_chat WHERE id=?', (number,)).fetchone()
+    note = json.loads(row['data'] or '{}').get('note') if row and row['who'] == 'event' else None
+    if note:
+        db.execute("UPDATE main_chat SET text='',state='gone',data=? WHERE id=?", (json.dumps({'note': note}), number))
+    else:
+        db.execute('DELETE FROM main_chat WHERE id=?', (number,))
+
+
+def clear(db):
+    for r in db.execute("SELECT id FROM main_chat WHERE state IS NOT 'gone'").fetchall():
+        remove(db, r['id'])

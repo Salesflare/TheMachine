@@ -1,0 +1,61 @@
+"""One message of the owner's to The Machine, where nobody else reads along: Chat (machine/app/main_chat.py) and its Telegram bot
+(machine/app/telegram_chat.py). What it is and its answer come from one tool loop (machine/owner_tools.py); work is New to-do and Do it,
+with the to-do's own rules for everything that goes out. Each place keeps its own lines and says what came of it."""
+import hashlib
+
+import i18n
+from machine import chat_files, owner_tools
+from machine.bot import run
+import timeutil
+
+NO_WORDS = '(They sent this without a word of their own.)'
+DECISIONS = {'chat': 'main-chat-', 'telegram': 'telegram-chat-'}  # decision_rows.PREFIXES says whose they are
+
+
+def decision_of(surface, key):
+    return DECISIONS[surface] + key
+
+
+def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), files=(), keys='', lines=(), **more):
+    """{'answer': words, ...}, {'work': the to-do it goes on with or None}, {'go': a to-do to Do it on} or {'problem': why not, in words}.
+    keys, lines: what else the first reply says, and what it means. more: owner_tools.ask's own (about, here, own, did)."""
+    asked, told = run.verdict_lines(card, waits, thread=False)
+    told = [*told, *lines, 'With is "work" or "more", reply with ' + ('these keys' if keys else 'that key') + ' only: no calls and no answer. '
+            'With "none", add what you say back as "answer", in a sentence.']
+    common = {'before': before, 'given': given, 'files': files, 'hand': True, **more}
+    found = owner_tools.ask(app, surface, text or NO_WORDS, app.bot_turn, first=(asked + keys, told), **common)
+    if found.get('error'):
+        return {'problem': found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.')}
+    first = found.get('first') or found
+    if first.get('is') in ('work', 'more'):
+        return {**first, 'work': card if first['is'] == 'more' else None}
+    if found.get('work_on'):
+        return {**first, 'go': found['work_on']}
+    if not found.get('answer'):  # the first reply said neither what it is nor an answer (small models): asked once more, without that question
+        found = owner_tools.ask(app, surface, text or NO_WORDS, app.bot_turn, **common)
+        if found.get('work_on'):
+            return {**first, 'go': found['work_on']}
+    return {**first, **found}
+
+
+def start(app, surface, key, text, files, card=None, go=False):
+    """New to-do and Do it, or the owner's next words in the chat of the to-do under way. go: Do it on a to-do that is there already.
+    (its id, whether it waits for the AI's usage limit); (None, False) when that to-do is gone. Again after a restart: the same one."""
+    sid = card['id'] if card else hashlib.sha256((surface + '|' + key).encode()).hexdigest()[:16]
+    draft, decision = hashlib.sha256(('draft|' + key).encode()).hexdigest()[:16], decision_of(surface, key)
+    files = files[:chat_files.MAX_FILES]
+    with app.store.connect() as db:
+        there = db.execute('SELECT 1 FROM suggestions WHERE id=?', (sid,)).fetchone()
+        kept = [chat_files.save_bytes(db, app.config, sid if card else 'new:' + draft, name, data, timeutil.now())['id'] for name, data in files] if card or not there else []
+    if not there and card:
+        return None, False
+    if not there:
+        app.new_card({'text': text, 'via': surface, **({'draft': draft, 'files': kept} if kept else {})}, suggestion_id=sid)
+    result = app.bot_start(owner_tools.connection(surface), sid, decision) if go else app.decide_action('decide', {
+        'suggestion_id': sid, 'choice': 'other' if card else 'accept', 'feedback': text if card else '', 'decision_id': decision,
+        **({'files': kept} if card and kept else {})}, owner_dashboard=True)
+    return sid, bool((result or {}).get('held'))
+
+
+def under_way(held):
+    return i18n.t('This starts once your AI’s usage limit resets.') if held else i18n.t('On it')
