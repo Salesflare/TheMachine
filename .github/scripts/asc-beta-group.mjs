@@ -1,7 +1,7 @@
 // The Apple Watch trial's group of outside testers in TestFlight: made when it isn't there, empty, without a public link.
 // Fills the beta description, the review notes and What to Test (BUILD) from mobile/ios/watch-beta, and the review's contact
-// from the App Store version's own App Review information. Adds no build and no tester, and sends nothing to Apple's
-// review. Prints what is there or missing, never a name, number or address.
+// from the App Store version's own App Review information. With SUBMIT=true it adds BUILD to that group and sends it to
+// Apple's beta review. Adds no tester. Prints what is there or missing, never a name, number or address.
 // Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_FILE (the .p8 path), BUILD (optional: an uploaded build's number).
 import { createSign, createPrivateKey } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -70,4 +70,18 @@ if (process.env.BUILD) {
   else await asc('betaBuildLocalizations', { data: { type: 'betaBuildLocalizations', attributes: { locale: 'en-US', whatsNew: text('what-to-test') }, relationships: { build: { data: { type: 'builds', id } } } } });
   const t = of('buildBetaDetails');
   console.log(`build ${of('preReleaseVersions').version} (${process.env.BUILD}): ${b.data[0].attributes.processingState}, internal testing ${t.internalBuildState}, outside testing ${t.externalBuildState}, What to Test filled in`);
+  if (process.env.SUBMIT === 'true') {
+    const group = groups.find(g => g.attributes.name === NAME);
+    if (group.attributes.isInternalGroup || t.externalBuildState !== 'READY_FOR_BETA_SUBMISSION') throw new Error(`not submitted: outside testing is ${t.externalBuildState}`);
+    const detail = b.included.find(i => i.type === 'buildBetaDetails');
+    await asc(`buildBetaDetails/${detail.id}`, { data: { type: 'buildBetaDetails', id: detail.id, attributes: { autoNotifyEnabled: true } } }, 'PATCH');
+    await asc(`betaGroups/${group.id}/relationships/builds`, { data: [{ type: 'builds', id }] });
+    const has = (await asc(`betaGroups/${group.id}/relationships/builds?limit=200`)).data.some(x => x.id === id);
+    console.log(`build in "${NAME}": ${has}`);
+    if ((await asc(`builds/${id}/betaAppReviewSubmission`).catch(() => ({}))).data) console.log('a beta review was there already');
+    else await asc('betaAppReviewSubmissions', { data: { type: 'betaAppReviewSubmissions', relationships: { build: { data: { type: 'builds', id } } } } });
+  }
+  const sent = (await asc(`builds/${id}/betaAppReviewSubmission`).catch(() => ({}))).data;
+  const state = (await asc(`builds/${id}/buildBetaDetail`)).data.attributes.externalBuildState;
+  console.log(`beta review of ${process.env.BUILD}: ${sent ? `${sent.attributes.betaReviewState}, sent ${sent.attributes.submittedDate}` : 'not sent'}, outside testing ${state}`);
 }
