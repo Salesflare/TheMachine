@@ -164,6 +164,7 @@ class MakesWay(unittest.TestCase):
             self.assertEqual((self.app.computer_needed(), self.passes(self.OWN)), ('review', False))
         self.memory.return_value = False
         self.assertEqual((self.app.computer_needed(), self.passes(self.OWN)), ('memory', False))
+        self.memory.assert_called_with(program=True)
 
     def test_a_graph_build_is_known_while_it_runs_and_after_it_failed(self):
         def build(*_):

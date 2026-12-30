@@ -1279,7 +1279,7 @@ older ones the Machine looks for new messages again. How fast it goes depends on
 | Nobody asks anything, less than half of the processors busy, the disk free | One batch after the other, with half a second between them. On a computer with 4 cores or fewer, a rest of half the time the batch took, so it works two thirds of the time at most |
 | A Do it or a Graph build runs, someone clicked or searched in the last 20 seconds, the processors or the disk are busy | 30 seconds between two batches. The program that comes with `meaning_search` stops for a Do it and a Graph build |
 | A request took over 2 seconds in the last minute | Nothing, until a minute has passed |
-| A review, a first import or the first look runs, or memory or disk space is short | Nothing |
+| A review, a first import or the first look runs, or memory or disk space is short (under 500 MB of memory available, under 800 MB for the program that comes with `meaning_search`) | Nothing |
 
 - **What others use** is measured in the rest after a batch, so the Machine never takes its own work for someone else's.
   Outside Linux it can't be measured: a server of your own then gets the pause of 30 seconds, the program that comes with
