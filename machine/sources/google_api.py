@@ -76,8 +76,8 @@ READ = {
     'tasks.tasks.get': ('GET', 'https://tasks.googleapis.com/tasks/v1/lists/{tasklist}/tasks/{task}'),  # a copy's notes, whole, before a move
     # Google Search Console (connectors/search_console.py), with webmasters.readonly from its own sign-in. Asking for numbers is
     # a POST, since the question is its body; the scope can't change anything
-    'webmasters.sites.list': ('GET', 'https://www.googleapis.com/webmasters/v3/sites'),
-    'webmasters.searchanalytics.query': ('POST', 'https://www.googleapis.com/webmasters/v3/sites/{siteUrl}/searchAnalytics/query'),
+    'search_console.sites.list': ('GET', 'https://www.googleapis.com/webmasters/v3/sites'),
+    'search_console.searchanalytics.query': ('POST', 'https://www.googleapis.com/webmasters/v3/sites/{siteUrl}/searchAnalytics/query'),
 }
 WRITE = {
     'gmail.users.messages.send': ('POST', 'https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/send'),

@@ -150,7 +150,7 @@ def refused(SourceError, error, asked):
         return SourceError('search_console_permission', 403, retry_after=3600, route=route)
     if status == 429 or re.search('quota|ratelimit', why.lower().replace('_', '')):
         return SourceError('search_console_http', 429, retry_after=error.retry_after or QUOTA_WAIT, route=route)
-    if error.category != 'webmasters':
+    if error.category != 'search_console':
         return SourceError('search_console_network', route=route)
     if status == 403 and why in ('', 'forbidden', 'PERMISSION_DENIED'):
         return SourceError('search_console_no_site', 403, route=route)
@@ -206,13 +206,13 @@ class Source:
 
     def sites(self):
         """The addresses of the sites this account may read, as Google writes them."""
-        found = (self.ask('webmasters.sites.list').get('siteEntry') if self.broker else self.call('sites', 'list').get('sites')) or []
+        found = (self.ask('search_console.sites.list').get('siteEntry') if self.broker else self.call('sites', 'list').get('sites')) or []
         return [s['siteUrl'] for s in found if isinstance(s, dict) and s.get('siteUrl') and s.get('permissionLevel') != 'siteUnverifiedUser']
 
     def query(self, site, first, last, dimension, limit=ROWS):
         """[(day, search or page, clicks, impressions, position)] of settled days."""
         if self.broker:
-            found = self.ask('webmasters.searchanalytics.query', {'siteUrl': site}, {
+            found = self.ask('search_console.searchanalytics.query', {'siteUrl': site}, {
                 'startDate': first, 'endDate': last, 'dimensions': [dimension.lower()], 'type': 'web', 'dataState': 'final', 'rowLimit': limit})
         else:  # as flags, not --request: with that gog sends the search type under two names, which Google refuses (400)
             found = self.call('query', site, '--from', first, '--to', last, '--dimensions', dimension, '--type', 'WEB', '--data-state', 'FINAL',

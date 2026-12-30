@@ -722,7 +722,7 @@ class Broker(Base):
         if self.fail:
             raise self.fail
         said = json.loads((self.root / 'world.json').read_text())
-        if method == 'webmasters.sites.list':
+        if method == 'search_console.sites.list':
             return {'siteEntry': [{'siteUrl': s, 'permissionLevel': 'siteOwner'} for s in said['sites']]} if said['sites'] else {}
         if body['dimensions'] != ['date']:
             when = 'now' if body['endDate'] == said['last'] else 'before'
@@ -753,11 +753,15 @@ class Broker(Base):
 
     def test_only_two_methods_and_both_read(self):
         self.stored(self.account)
-        self.assertEqual({m for m, _, _ in self.asked}, {'webmasters.searchanalytics.query'})
+        self.assertEqual({m for m, _, _ in self.asked}, {'search_console.searchanalytics.query'})
         sc.check(self.config, dict(self.account), self.helpers)
-        self.assertEqual({m for m, _, _ in self.asked}, {'webmasters.searchanalytics.query', 'webmasters.sites.list'})
-        self.assertEqual({m for m in google_api.READ if m.startswith('webmasters')}, {m for m, _, _ in self.asked})
+        self.assertEqual({m for m, _, _ in self.asked}, {'search_console.searchanalytics.query', 'search_console.sites.list'})
+        self.assertEqual({m for m in google_api.READ if m.startswith('search_console')}, {m for m, _, _ in self.asked})
         self.assertEqual({(b['type'], b['dataState']) for _, _, b in self.asked if b}, {('web', 'final')})
+        base = 'https://www.googleapis.com/webmasters/v3/sites'
+        self.assertEqual(google_api.url_for('search_console.sites.list', None), ('GET', base))
+        self.assertEqual(google_api.url_for('search_console.searchanalytics.query', {'siteUrl': 'https://acme.example/a?b'}),
+                         ('POST', base + '/https%3A%2F%2Facme.example%2Fa%3Fb/searchAnalytics/query'))  # the address stays one part of the path
 
     def test_the_only_site_is_followed_and_more_are_the_owners_choice(self):
         fresh = {k: v for k, v in self.account.items() if k != 'sites'}
@@ -836,12 +840,12 @@ class Broker(Base):
                 (error('google_broker_not_connected', 404), 'search_console_signin_expired', None),
                 (error('google_scope_not_granted', 403), 'search_console_permission', 403),
                 (error('google_broker_not_configured'), 'search_console:not_set_up', None),
-                (error('webmasters', 403, reason='ACCESS_TOKEN_SCOPE_INSUFFICIENT'), 'search_console_permission', 403),
-                (error('webmasters', 403, reason='forbidden'), 'search_console_no_site', 403),
-                (error('webmasters', 403, reason='SERVICE_DISABLED'), 'search_console_http', 403),  # our project, not theirs to fix
-                (error('webmasters', 403, reason='quotaExceeded'), 'search_console_http', 429),
-                (error('webmasters', 429), 'search_console_http', 429),
-                (error('webmasters', 500), 'search_console_http', 500),
+                (error('search_console', 403, reason='ACCESS_TOKEN_SCOPE_INSUFFICIENT'), 'search_console_permission', 403),
+                (error('search_console', 403, reason='forbidden'), 'search_console_no_site', 403),
+                (error('search_console', 403, reason='SERVICE_DISABLED'), 'search_console_http', 403),  # our project, not theirs to fix
+                (error('search_console', 403, reason='quotaExceeded'), 'search_console_http', 429),
+                (error('search_console', 429), 'search_console_http', 429),
+                (error('search_console', 500), 'search_console_http', 500),
                 (error('google_broker_unreachable'), 'search_console_network', None)):
             self.fail = said
             with self.assertRaises(sources.SourceError) as caught:
