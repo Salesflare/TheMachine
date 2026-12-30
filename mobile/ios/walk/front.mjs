@@ -6,7 +6,7 @@
 //    passes everything on to the sandbox (sandbox/run.py: the real app and dashboard on made-up data).
 // Talk's session is a stand-in too: the Machine's talk_* answers and the page's WebRTC connection.
 // The test talks to it on 127.0.0.1:8899: /log (what the app did), /shot?n= (a picture), /push?tag= (a notification;
-// with own=1 its button gets no answer from the Machine), /starting?on= (the Machine is starting, or up again) and /chatgpt (the dashboard opens ChatGPT's sign-in, as its Connect button does).
+// with own=1 the Machine takes its button's press but the answer is lost, and nothing after it is answered until /awake), /starting?on= (the Machine is starting, or up again) and /chatgpt (the dashboard opens ChatGPT's sign-in, as its Connect button does).
 import {execFile} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -21,7 +21,7 @@ const OPENAI = 'auth.openai.com', STATE = 'walk-state-0123456789-0123456789-0123
 const TOKEN = 'walk-handoff-token-0123456789', COOKIE = '__Host-walk=signed-in';
 const log = [], note = (what, more = {}) => { log.push({at: new Date().toISOString(), what, ...more}); console.log(what, JSON.stringify(more)); };
 mkdirSync(WALK_OUT, {recursive: true});
-let challenge = null, next = '', redirected = 0, starting = false, deaf = false;
+let challenge = null, next = '', redirected = 0, starting = false, deaf = false, lost = false;
 
 // The voice: connected at once, "Live", a sentence each way, and it notes how it was closed
 const VOICE = `(()=>{
@@ -125,7 +125,18 @@ const secure = createSecure({cert: readFileSync(WALK_CERT), key: readFileSync(WA
     let o = {}; try { o = JSON.parse(body); } catch { /* the sandbox says so */ }
     const a = o.args || {};
     if (!['talk_alive', 'card_chat', 'client_error'].includes(o.action)) note(`action ${o.action}`, {...(a.choice ? {choice: a.choice} : {}), ...(a.suggestion_id ? {todo: a.suggestion_id} : {}), ...(/^notify-/.test(a.decision_id || '') ? {by: 'notification'} : {})});
-    if (deaf && /^notify-/.test(a.decision_id || '')) { deaf = false; json(res, {error: 'No answer'}, 503); return; }
+    if (/^notify-/.test(a.decision_id || '')) {
+      note('press', {key: a.decision_id, answered: !deaf});
+      if (deaf) {
+        if (!lost) {
+          lost = true;
+          const headers = {...req.headers, host: `127.0.0.1:${SANDBOX_PORT}`, origin: `http://127.0.0.1:${SANDBOX_PORT}`};
+          delete headers.cookie;
+          request({host: '127.0.0.1', port: SANDBOX_PORT, method: 'POST', path: req.url, headers}, async down => note('the Machine took it', {status: down.statusCode, said: (await read(down)).toString().slice(0, 120)})).end(body);
+        }
+        json(res, {error: 'No answer'}, 503); return;
+      }
+    }
     if (o.action === 'talk_start' && a.old) { json(res, {error: 'The stand-in has one voice only'}, 400); return; }
     if (o.action === 'client_error') note('page error', {errors: JSON.stringify(a).slice(0, 600)});  // made-up data only
     if (TALK[o.action]) { json(res, TALK[o.action]()); return; }
@@ -148,11 +159,12 @@ createServer(async (req, res) => {
       next = `https://${OPENAI}/oauth/authorize?client_id=walk&redirect_uri=${encodeURIComponent(`http://127.0.0.1:${PORT}/auth/callback`)}&state=${STATE}`; json(res, {}); return;
     }
     if (url.pathname === '/starting') { starting = q.get('on') === '1'; note('starting', {on: starting}); json(res, {}); return; }
+    if (url.pathname === '/awake') { deaf = false; json(res, {}); return; }
     if (url.pathname === '/push') {  // the control plane's push for a to-do (mobile/README.md): a kind, an opaque id, fixed words
       const tag = q.get('tag'), file = `${WALK_OUT}/push.json`;
-      deaf = q.get('own') === '1';
+      deaf = q.get('own') === '1'; lost = false;
       // The lines the Notification Service extension adds from the Machine; simctl's push doesn't run it
-      const lines = deaf ? {events: {failed: 'Couldn’t reach your Machine. Open the app to try again.'}} : {};
+      const lines = deaf ? {events: {failed: 'Couldn’t reach your Machine. Open the app to try again.', waiting: 'Your Machine didn’t answer yet. I’ll keep trying.', done: 'Marked it done'}} : {};
       writeFileSync(file, JSON.stringify({aps: {alert: {title: 'The Machine', body: 'New to-do'}, sound: 'default', 'mutable-content': 1, category: 'machine.todo'}, tag, kind: 'todo', ...lines}));
       await run('xcrun', ['simctl', 'push', WALK_DEVICE, APP, file]); note('push', {tag}); json(res, {}); return;
     }

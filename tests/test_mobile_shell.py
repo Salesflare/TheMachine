@@ -700,6 +700,26 @@ class IOSNotifications(unittest.TestCase):
         for call in ('MachineActions.shared.install()', 'MachineNotice.sweep()', 'MachineNotice.forget()', 'keepSignIn(saved)', '"fetch": true'):
             self.assertIn(call, plugin)
 
+    def test_ios_a_press_is_kept_until_the_machine_has_it(self):
+        # Kept before the first try, sent again with the same key (the Machine counts one id once), and gone only once the
+        # Machine has it, won't do it, or it means nothing any more. PressBox itself: ios.yml's tests/PressBoxTest.swift.
+        app = (self.IOS / 'App/AppDelegate.swift').read_text()
+        came = app[app.index('didReceive response: UNNotificationResponse'):app.index('// MARK: a press reaches the Machine')]
+        self.assertLess(came.index('PressBox.shared()?.keep(press)'), came.index('self.send(press'))
+        self.assertEqual(app.count('UUID()'), 1)
+        self.assertIn('MachineNotice.decide(press.tag, press.action, key: press.key', app)
+        # Another Machine's press is never sent, and a redirect with the sign-in is never followed (no background URLSession)
+        self.assertLess(app.index('on != press.machine { box?.drop(press)'), app.index('MachineNotice.decide(press.tag'))
+        self.assertNotIn('URLSessionConfiguration.background', app + (self.IOS / 'Shared/MachineNotice.swift').read_text())
+        plugin = (self.IOS / 'App/MachineShellPlugin.swift').read_text()
+        self.assertEqual(plugin.count('MachineActions.shared.flush'), 2)  # in front again, and once the sign-in is kept
+        self.assertIn('PressBox.shared()?.clear()', plugin)
+        info = (self.IOS / 'App/Info.plist').read_text()
+        task = re.search(r'static let refresh = "([^"]+)"', app).group(1)
+        self.assertRegex(info, r'<key>BGTaskSchedulerPermittedIdentifiers</key>\s*<array>\s*<string>' + re.escape(task) + '</string>')
+        self.assertIn('<string>fetch</string>', info)
+        self.assertIn('tests/PressBoxTest.swift', (MOBILE.parent / '.github/workflows/ios.yml').read_text())
+
     def test_a_refused_saved_address_gets_no_request(self):
         # An older build may have kept a tenant's address (under themachine.computer) and its cookies in the app group's
         # keychain. The extension, Siri and the buttons read it through saved(), which takes only an address the app's
