@@ -691,8 +691,10 @@ def _meaning(store, words, facts, settings):
 
 
 def _learned_own(store, words, settings):
+    """Also what they brought in from another assistant and kept (import:...), which Talk then says it comes from (talk_live.IMPORT_NOTE):
+    unedited, it is that assistant's claim. Never what a connected AI saved."""
     at, asked = now(), _stems(fact_words(words))
-    known = [f for f in store.facts() if f['kind'] == 'fact' and not ai_fact_by(f) and fact_weight(f, at) > 0]
+    known = [f for f in store.facts() if f['kind'] == 'fact' and (not ai_fact_by(f) or ask_owner.imported(f)) and fact_weight(f, at) > 0]
     with store.connect() as db:
         with_about(db, known)
     close = _meaning(store, words, known, settings)

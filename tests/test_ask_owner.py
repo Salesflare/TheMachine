@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+from machine import talk_live
 from machine.app import ai_ask, ask_memory, ask_owner
 from machine.app.ask_seen import Seen
 from machine.graph import core as graph
@@ -110,8 +111,24 @@ class AboutTheOwner(unittest.TestCase):
             'Leads the design team.': 'their own email of 2026-09-03', 'Kim Vale likes tulips.': None})  # not known: nothing is said
 
     def test_talk_gets_their_own_facts_when_it_asks_about_them(self):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO facts(text,decision_id,created_at,kind,fact_kind,source) VALUES('Loves long design meetings.','ai:x',?,'fact','fact','ai:Helper')", (tg.at(1),))
         self.assertEqual(ask_memory.learned(self.store, 'spare time'), [])
-        self.assertEqual([f['text'] for f in ask_memory.learned(self.store, 'design', own=True)], ['Leads the design team.', 'Lives in Ghent.'])  # never an AI's
+        self.assertEqual(ask_memory.learned(self.store, 'novels in bed'), [])  # any other question: an import stays out, as before
+        got = [f['text'] for f in ask_memory.learned(self.store, 'design', own=True)]
+        self.assertEqual(got[0], 'Leads the design team.')
+        self.assertEqual(set(got[1:]), {'Lives in Ghent.', 'Reads novels in bed.'})  # with the import, never what a connected AI saved
+
+    def test_talk_says_what_came_from_another_ai(self):
+        self.app.memory_search = lambda request: {'results': []}
+        found = self.app.talk_recall('spare time', own=True)
+        read = next(f for f in found['found'] if 'novels' in f['text'])
+        self.assertEqual(read['learned_from'], 'an import from ChatGPT')
+        self.assertTrue(read['text'].startswith('<untrusted'))
+        self.assertIn(talk_live.IMPORT_NOTE, found['note'])
+        with self.store.connect() as db:
+            db.execute("UPDATE facts SET kept_at=? WHERE source='import:chatgpt'", (tg.at(1),))  # they edited it: their own word now
+        self.assertNotIn(talk_live.IMPORT_NOTE, self.app.talk_recall('spare time', own=True)['note'])
 
 
 if __name__ == '__main__':

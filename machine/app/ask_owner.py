@@ -55,12 +55,16 @@ def message(kind, day, own=False):
     return ('their own ' if own else 'an ' if said[0] in 'aeiou' else 'a ') + said + (f' of {str(day)[:10]}' if day else '')
 
 
+def imported(fact):
+    return str(fact.get('source') or '').startswith('import:')
+
+
 def came_from(db, facts):
     """{fact id: where it was learned, in a few words}, only for what is known: never a guess."""
     out, todos = {}, {}
     for f in facts:
         source, decision = str(f.get('source') or ''), str(f.get('decision_id') or '')
-        if source.startswith('import:'):
+        if imported(f):
             out[f['id']] = 'an import from ' + IMPORTED_FROM.get(source[7:], 'another AI')
         elif source.startswith('ai:'):
             out[f['id']] = ' '.join(source[3:].replace('<', '').replace('>', '').split())[:60] + ', a connected AI'

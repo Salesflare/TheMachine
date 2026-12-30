@@ -33,6 +33,7 @@ from machine.delivery.push import talk_about, TALK_KINDS
 from machine.model_usage import node_bin, node_env
 from machine.store.cards import source_text
 from machine.store.decisions import handoff_wait
+from machine.store.facts import ai_fact_by
 from machine.store.promises import promise_state
 from machine.store import decision_rows, proposals
 from machine.text import _address, clamp
@@ -940,7 +941,7 @@ class TalkApp(TalkSteps):
         kept = [{'from': 'what The Machine learned', 'when': self.talk_when(f.get('confirmed_at') or f['created_at']), **({'learned_from': sources[f['id']]} if f['id'] in sources else {}),
                  'text': ai_access.untrusted(clamp(f['text'], 300) + (f" (about {f['who']})" if f.get('who') else ''), 'notes')} for f in learned]
         return {'found': kept + [{'from': r['from'], **({'when': self.talk_when(r['at'])} if r['at'] else {}), 'text': mark(r)} for r in found],
-                'note': talk_live.RECALL_NOTE}
+                'note': talk_live.RECALL_NOTE + (talk_live.IMPORT_NOTE if any(ai_fact_by(f) for f in learned) else '')}
 
     def memory_search(self, request):
         """OpenClaw's memory search, for knowledge.recall (memory-recall-run.mjs): one Gateway call with a short
