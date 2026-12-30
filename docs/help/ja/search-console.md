@@ -5,7 +5,7 @@ summary: Google Search Consoleで、Google検索におけるサイトの状況�
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b17fb9462b2dd389
+translated: 74fa8cfe6952f7c2
 ---
 ## 読み取るデータ
 
@@ -43,6 +43,8 @@ Search Console内では何も変更できません。データを読み取るだ
 Googleのページを閉じた場合や、戻るのが遅くなった場合も、セットアップはまだ開いています。**Googleをもう一度開く**を押してください。
 
 Google CloudプロジェクトでSearch Console APIが無効だと表示された場合は、**Google Cloudを開く**を押します。Googleアプリを作成したアカウントでログインし、**有効にする**を押して1分ほど待ってから、**再試行**を押してください。後でGoogleによってログインが終了すると、**接続**内のSearch Consoleから再ログインを求められます。
+
+Search Consoleにサイトを追加したばかりですか？ Googleに数値が表示されるまで数日かかることがあります。サイトのカードにその旨が表示され、データは自動的に取り込まれます。
 
 ## サイトを変更する
 

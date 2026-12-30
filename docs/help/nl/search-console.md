@@ -5,7 +5,7 @@ summary: Bekijk hoe je sites presteren in Google Search met Google Search Consol
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b17fb9462b2dd389
+translated: 74fa8cfe6952f7c2
 ---
 ## Wat de koppeling leest
 
@@ -43,6 +43,8 @@ Kies in een andere browser **Openen in de app van The Machine**. De installatie 
 Heb je de pagina van Google gesloten of ben je later teruggekomen? De installatie staat nog open. Kies **Google opnieuw openen**.
 
 Krijg je de melding dat de Search Console API is uitgeschakeld in je Google Cloud-project? Klik daar op **Google Cloud openen**. Log in met het account waarmee je je Google-app hebt gemaakt, klik op **Inschakelen**, wacht een minuut en klik daarna op **Opnieuw proberen**. Als je Google-login later verloopt, vraagt Search Console in **Koppelingen** je om opnieuw in te loggen.
+
+Is je site nieuw in Search Console? Het kan een paar dagen duren voordat Google cijfers heeft. Op de kaart staat dat, en de cijfers verschijnen vanzelf.
 
 ## Je sites wijzigen
 

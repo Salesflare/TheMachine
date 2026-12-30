@@ -5,7 +5,7 @@ summary: Veja o desempenho dos seus sites na Pesquisa Google com o Google Search
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b17fb9462b2dd389
+translated: 74fa8cfe6952f7c2
 ---
 ## O que ela consulta
 
@@ -43,6 +43,8 @@ Em outro navegador, pressione **Abrir no app da The Machine**: a configuração 
 Fechou a página do Google ou voltou depois? A configuração continua aberta: pressione **Abrir o Google de novo**.
 
 Se aparecer uma mensagem dizendo que a API do Search Console está desativada no seu projeto do Google Cloud, pressione **Abrir o Google Cloud**. Faça login com a conta que criou seu app do Google, pressione **Ativar**, espere um minuto e pressione **Tentar de novo**. Se o Google encerrar o login mais tarde, o Search Console em **Conexões** vai pedir que você faça login novamente.
+
+Seu site é novo no Search Console? O Google pode levar alguns dias para começar a exibir números. O cartão do site informa isso, e os dados chegam automaticamente.
 
 ## Alterar seus sites
 

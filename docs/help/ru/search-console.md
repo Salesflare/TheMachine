@@ -5,7 +5,7 @@ summary: Данные о том, как ваши сайты показывают
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b17fb9462b2dd389
+translated: 74fa8cfe6952f7c2
 ---
 ## Какие данные она читает
 
@@ -43,6 +43,8 @@ translated: b17fb9462b2dd389
 Закрыли страницу Google или вернулись слишком поздно? Настройка всё ещё открыта: нажмите **Открыть Google ещё раз**.
 
 Если появится сообщение, что Search Console API отключён в вашем проекте Google Cloud, нажмите **Открыть Google Cloud**. Войдите в аккаунт, с которым вы создали приложение Google, нажмите **Enable**, подождите минуту и затем нажмите **Повторить**. Если позже Google завершит сеанс, Search Console в разделе **Подключения** попросит войти снова.
+
+Сайт только появился в Search Console? Google может несколько дней собирать данные. Об этом сказано в карточке сайта, а данные появятся автоматически.
 
 ## Изменение списка сайтов
 

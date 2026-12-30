@@ -5,7 +5,7 @@ summary: Scopri come vanno i tuoi siti nella Ricerca Google con Google Search Co
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b17fb9462b2dd389
+translated: 74fa8cfe6952f7c2
 ---
 ## Cosa legge
 
@@ -43,6 +43,8 @@ In un altro browser, premi **Apri nell’app di The Machine**: la configurazione
 Hai chiuso la pagina di Google o è passato un po’ di tempo? La configurazione è ancora aperta: premi **Apri di nuovo Google**.
 
 Se compare un messaggio che dice che l’API di Search Console è disattivata nel tuo progetto Google Cloud, premi **Apri Google Cloud**. Accedi con l’account con cui hai creato la tua app Google, premi **Abilita**, attendi un minuto e poi premi **Riprova**. Se in seguito Google termina la sessione, Search Console in **Connessioni** ti chiederà di accedere di nuovo.
+
+Il tuo sito è nuovo in Search Console? Google può impiegare qualche giorno prima di avere dati. La scheda lo segnala e i dati arrivano da soli.
 
 ## Cambia i siti
 
