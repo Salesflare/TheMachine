@@ -3,10 +3,10 @@ title: Boîte de réception
 area: getting-started
 summary: Lisez et envoyez des e-mails et des messages, et voyez qui attend une réponse de qui.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 12aada9c25ebebde
+translated: c8d0f6429fdfa7ae
 ---
 ## Ce que contient la boîte de réception
 
@@ -54,6 +54,18 @@ Une conversation ouverte indique entre ses messages ce que vous en avez fait et 
 Une tâche terminée le reste, sauf si un nouveau message vous demande d’agir à nouveau.
 
 Si votre connexion Gmail dispose déjà de l’autorisation de déplacer des messages, **Marquer comme fait** archive la conversation dans Gmail, et **Mettre en attente** la retire de la boîte de réception Gmail jusqu’à son retour. Sans cette autorisation, et avec Outlook ou un autre compte de messagerie, la modification s’applique uniquement dans The Machine.
+
+## Archiver l’e-mail d’une tâche terminée
+
+Cette fonctionnalité est d’abord testée sur quelques Machines. Pour ces Machines, lorsque vous marquez comme faite la dernière [tâche](cards.md) d’une conversation par e-mail, la question suivante s’affiche : **C’est fait. Archiver aussi l’e-mail ?** Choisissez **Archiver** pour retirer la conversation de votre boîte de réception Gmail ou Outlook. Si vous ignorez la question ou la balayez pour la fermer, le message reste dans votre boîte de réception.
+
+Après deux archivages, The Machine vous propose une fois d’archiver les e-mails automatiquement. Si vous balayez la question deux fois de suite ou l’ignorez cinq fois, elle ne réapparaît pas pendant 30 jours. Vous pouvez modifier ce réglage dans **Paramètres**, **Général**, **Archiver les e-mails quand je les marque comme faits** : **Demander**, **Toujours** ou **Jamais**. Avec **Toujours**, marquer une tâche comme faite dans Telegram archive aussi l’e-mail.
+
+Une conversation reste dans votre boîte de réception tant qu’un élément est en cours : une autre tâche, y compris une tâche en attente, une promesse, une réponse à l’état de brouillon, programmée ou en cours d’envoi, ou un message plus récent que vous n’avez pas lu. Votre Machine vérifie à nouveau la situation juste avant d’archiver quoi que ce soit. Si un nouvel élément apparaît après **Terminé et archivé.**, un message vous indique une fois que l’e-mail reste dans votre boîte de réception.
+
+**Annuler** et **Rouvrir** rétablissent la tâche et la conversation. Les e-mails que vous avez déplacés ou supprimés entre-temps restent à l’endroit où vous les avez mis.
+
+Cette fonctionnalité est disponible pour Outlook lorsque The Machine est autorisée à envoyer des e-mails depuis votre compte, et pour Gmail uniquement si votre connexion autorise déjà le déplacement des messages. Elle n’est pas proposée pour les autres services. **Marquer comme fait** dans une conversation de la boîte de réception est une action distincte : elle archive aussi l’e-mail dans Gmail, même si vous avez choisi **Jamais**.
 
 ## Ouvrir une conversation et répondre
 

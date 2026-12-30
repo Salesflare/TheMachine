@@ -3,10 +3,10 @@ title: 受信トレイ
 area: getting-started
 summary: メールやチャットを読んで返信し、誰が誰の返事を待っているかを確認できます。
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 12aada9c25ebebde
+translated: c8d0f6429fdfa7ae
 ---
 ## 受信トレイに表示される内容
 
@@ -54,6 +54,18 @@ ToDoをスヌーズすると、どこで操作してもスヌーズになるの�
 完了したToDoは、新しいメッセージによって再対応が必要にならない限り、完了のままです。
 
 Gmailの接続にメールを移動する権限がすでにある場合、**完了にする**を選ぶとGmailでスレッドがアーカイブされ、**スヌーズ**を選ぶと再表示されるまでGmailの受信トレイから非表示になります。その権限がない場合や、Outlookなど他のメールアカウントでは、変更はThe Machine内にのみ適用されます。
+
+## 完了したToDoのメールをアーカイブする
+
+一部のMachineで先行して試験しています。対象のMachineでは、メールの会話にある最後の[ToDo](cards.md)を完了にすると、**完了しました。メールもアーカイブしますか？**と確認されます。**アーカイブ**を選ぶと、GmailまたはOutlookの受信トレイから会話が移動します。メッセージをそのままにするか、スワイプして閉じると、受信トレイに残ります。
+
+2回アーカイブすると、以後は毎回アーカイブするか一度だけ確認されます。2回続けてスワイプして閉じるか、5回確認を無視すると、30日間は確認されません。**設定**の**一般**にある**完了にしたメールをアーカイブ**で、**質問する**、**常に**、**しない**に変更できます。**常に**にすると、TelegramでToDoを完了にしたときもアーカイブされます。
+
+会話に未完了のものがある間は、受信トレイに残ります。別のToDo（スヌーズ中のものも含む）、約束、下書き・予約済み・送信中の返信、未読の新しいメッセージがある場合です。Machineは、移動する直前にもう一度確認します。**完了してアーカイブしました。**と表示された後に未完了のものが見つかった場合は、メールが受信トレイに残ることを一度だけ通知します。
+
+**元に戻す**と**再開**を選ぶと、ToDoと会話の両方が戻ります。その間に自分で移動または削除したメールは、移動先または削除済みの場所に残ります。
+
+Outlookでは、Machineからメールを送信できる場合に利用できます。Gmailでは、接続にメッセージを移動する権限がすでにある場合にのみ利用できます。それ以外では確認されません。受信トレイの会話にある**完了にする**ボタンは別の操作です。**しない**に設定していても、Gmailではメールがアーカイブされます。
 
 ## 開いて返信する
 

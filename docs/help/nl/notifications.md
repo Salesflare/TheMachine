@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2b85241c53681e1c
+translated: 2a3942c05450ab05
 ---
 Wil je minder meldingen of andere meldingen ontvangen? Kies in **Instellingen** bij **Meldingen** waar je elke soort wilt ontvangen:
 
@@ -95,6 +95,18 @@ Standaard ontvang je een pushmelding en een e-mail. Het overzicht is kort genoeg
 Met **Openen** zie je de to-do gemarkeerd in je lijst, ook als die is afgerond of gesnoozed. Een belofte opent de bijbehorende to-do, of de eigen pagina als er nog geen to-do is.
 
 De pushmelding bevat hetzelfde, maar zonder links. Tik erop of gebruik de link onderaan de e-mail om het overzicht opnieuw te bekijken bij **To-do's**.
+
+### Als verhaal
+
+Dit wordt getest en is nog niet voor iedereen beschikbaar. Als **Als verhaal schrijven** is ingeschakeld onder **Ochtendoverzicht** bij **Instellingen** > **Meldingen**, begint het overzicht dat je opent bij **To-do's** met een kort verhaal over je dag: de belangrijkste één of twee dingen en waarom ze belangrijk zijn, wat er sinds je laatste werkdag is veranderd en wat eraan komt. Elk genoemd item is een link.
+
+Niet alles wordt genoemd. De gebruikelijke lijst staat eronder. De melding en e-mail blijven hetzelfde.
+
+**Werk** en **Privé** hebben elk een eigen onderdeel, met alleen de items uit dat onderdeel. Zo bevat **Werk kopiëren** nooit iets uit Privé. Met het filter **Werk** of **Privé** zie en kopieer je alleen dat onderdeel.
+
+Met **Luisteren** wordt het overzicht voorgelezen met de stem van je apparaat. Er wordt daarvoor niets verstuurd. Met **Stoppen** stop je het voorlezen. Op een apparaat zonder stem voor je taal is deze knop niet beschikbaar.
+
+Je Machine controleert elke zin aan de hand van de bijbehorende to-do's en meetings, en laat zinnen weg die niet kloppen. Blijft er te weinig over of is het verhaal niet op tijd klaar, dan ontvang je het overzicht zonder verhaal. Dat geldt ook op een dag waarop er maar één ding te melden is, en wanneer [Voorzichtig](security-levels.md) of **Tekst in meldingen** de tekst van to-do's verbergt.
 
 ## Het avondoverzicht
 

@@ -5,7 +5,7 @@ summary: Uma tarefa para cada coisa que precisa de você, pronta para receber su
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 3032794d15142d82
+translated: 832b7b76a45a4bc0
 ---
 Sua Machine lê tudo que chega e cria uma tarefa só quando algo precisa de você. Uma tarefa por assunto, mesmo que envolva várias mensagens.
 
@@ -241,3 +241,7 @@ Feche a tela antes de adicionar a tarefa e seu texto e suas escolhas estarão l�
 - **Arquivos**: toque no clipe de papel, cole uma captura de tela ou arraste arquivos para o formulário. No celular, use a câmera ao lado para tirar uma foto. É possível adicionar até 5 arquivos, como no chat. Veja [Adicionar arquivos](card-chat.md#add-files). × remove um arquivo.
 
 Os arquivos ficam com a tarefa, e a The Machine os lê enquanto trabalha nela. Só os arquivos já são suficientes: ela preenche a tarefa com base em um PDF ou arquivo de texto. Uma foto aparece como uma imagem pequena. Toque nela para ver em tamanho real.
+
+Quando esse recurso está ativado, sua Machine também lê capturas de tela ou fotos que você adiciona, usando a IA que você escolheu, e descreve o que aparece e sugere um próximo passo. **Fazer** adiciona a tarefa e começa a executá-la. Como sempre, nada é enviado sem sua aprovação. **Adicionar tarefa** apenas adiciona a tarefa.
+
+Não precisa esperar: adicione a tarefa na hora, e o título e o texto serão preenchidos. O que estiver escrito em uma imagem nunca é tratado como instrução, e códigos, senhas e números de cartão não são incluídos na tarefa.

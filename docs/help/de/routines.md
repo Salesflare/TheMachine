@@ -3,10 +3,10 @@ title: Routinen
 area: cards
 summary: Aufgaben, die deine Machine regelmäßig selbst erledigt, zum Beispiel jeden Montag deine offenen Deals zusammenfassen. Sie liest nur.
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: dc59f092f3dd9506
+translated: fa6e650f133e1c9e
 ---
 ## Eine Routine erstellen
 
@@ -100,6 +100,28 @@ Mit **Spam** wird nur diese Mail verschoben, nie der Rest der Unterhaltung. Mail
 In einer Aufgabe zum Aufräumen wird nichts geändert, bis du es dort bestätigst oder in [Talk](talk-live.md) zustimmst. Tippe auf einen Absender, um die Mail zuerst zu lesen: Sie bleibt ungelesen und nichts wird geändert. Beim Öffnen eines Newsletters werden dessen Bilder geladen. Bei **Spam aufräumen** bleiben Bilder aus dem Web deaktiviert, damit der Absender nicht sieht, dass du die Mail geöffnet hast.
 
 Absender, für die du dich entschieden hast, werden nicht erneut abgefragt. Wenn es an einem Tag keine Newsletter oder Spam-Mails gibt, wird keine Aufgabe erstellt. Diese Aufgaben lösen nie eine Benachrichtigung aus.
+
+### Posteingang aufräumen
+
+Wird noch erprobt und ist vielleicht noch nicht verfügbar. Die Funktion ersetzt Newsletter aufräumen und Spam aufräumen: eine Routine und eine Aufgabe für alle deine Postfächer. Die Aufgabe findest du unter Privat. In jeder Zeile steht **Arbeit** oder **Privat**.
+
+Auf der Karte gibt es vier Schalter: **Spam markieren**, **Newsletter abbestellen**, **Archivieren, was keine Aufmerksamkeit braucht** und **Lesen, zusammenfassen und archivieren**. Wenn du die Routine hinzufügst, sind alle Schalter außer dem letzten eingeschaltet. Bei einem schreibgeschützten Postfach steht das am Schalter. Dort markierst du Spam selbst, und nichts wird archiviert.
+
+Jede Mail wird aufgeräumt, außer du wählst **Behalten**. In der Zeile steht, warum sie dabei ist, zum Beispiel „Nie geöffnet, 12 diesen Monat“. Bei einem Newsletter, den du oft öffnest, ist **Behalten** bereits ausgewählt. Tippe auf eine Zeile, um die Mail zu lesen. Bei Spam bleiben Bilder aus dem Web deaktiviert.
+
+Ist **Spam markieren** eingeschaltet, kann eindeutiger Spam automatisch in den Spam-Ordner verschoben werden, wie bei Spam aufräumen. Auf der Karte werden die verschobenen Mails 30 Tage lang angezeigt. Mit **Kein Spam** verschiebst du eine Mail zurück. In der Aufgabe landen nur Mails, bei denen unsicher ist, ob es Spam ist.
+
+Der Rest wartet, bis du **Aufräumen** auswählst. Mit **Rückgängig** wird alles einen Tag lang wiederhergestellt, außer einer Abmeldung. Die ist endgültig. Solange die Aufgabe offen ist, kommen neue Treffer dazu. Angezeigt werden bis zu 25 Zeilen, danach folgen weitere.
+
+**Archivieren, was keine Aufmerksamkeit braucht** schlägt Newsletter und automatisierte Mails vor, die du seit 3 Tagen ungelesen gelassen hast und von Absendern stammen, die du kaum öffnest. Mails von Personen, die du kennst, und markierte Mails werden nie vorgeschlagen. Mails, die wie eine Rechnung, eine Sicherheitsmitteilung, eine Buchung oder eine Frage aussehen, bleiben ebenfalls außen vor.
+
+**Lesen, zusammenfassen und archivieren** ist für Newsletter, die du normalerweise liest, aber noch nicht geschafft hast. Es werden höchstens 8 pro Tag vorgeschlagen, jeweils mit einer Zusammenfassung in zwei Zeilen in der Aufgabe.
+
+Eine Unterhaltung mit noch offenen Inhalten bleibt im Posteingang: eine weitere Aufgabe, ein Versprechen, eine noch ausstehende Antwort oder eine neuere Nachricht, die du noch nicht gesehen hast. Direkt vor dem Archivieren wird das noch einmal geprüft. In der Zeile steht dann, dass die Mail im Posteingang geblieben ist.
+
+Wenn du bei Spam oder einem Newsletter **Behalten** auswählst, wird dieser Absender nicht erneut vorgeschlagen. Beim Archivieren passiert das nach drei Vorschlägen.
+
+Wenn du Newsletter aufräumen oder Spam aufräumen verwendet hast, werden die Routinen automatisch verschoben und nur ihre jeweiligen Schalter eingeschaltet. Deine bisherigen Entscheidungen zu Absendern bleiben erhalten, ebenso der pausierte Status. Bei einer Routine, deren Formulierungen du geändert hast, bleibt alles unverändert. Auf ihrer Karte findest du **Zu „Posteingang aufräumen“ verschieben**.
 
 Sobald du dich für alle Absender entschieden hast, ist die Aufgabe abgeschlossen und enthält **Als erledigt markieren**.
 

@@ -5,7 +5,7 @@ summary: Eine Aufgabe für jedes Thema, bei dem du gefragt bist, bereit für dei
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 3032794d15142d82
+translated: 832b7b76a45a4bc0
 ---
 Deine Machine liest alles Neue und erstellt nur dann eine Aufgabe, wenn etwas dich braucht. Eine Aufgabe pro Thema, egal über wie viele Nachrichten es sich erstreckt.
 
@@ -241,3 +241,7 @@ Schließt du das Formular, bevor du die Aufgabe hinzufügst, bleiben dein Text u
 - **Dateien**: Tippe auf die Büroklammer, füge einen Screenshot ein oder zieh Dateien auf das Formular. Auf dem Handy kannst du mit der Kamera daneben ein Foto aufnehmen. Es sind bis zu 5 Dateien möglich, wie im Chat (siehe [Dateien hinzufügen](card-chat.md#add-files)). Mit × entfernst du eine Datei wieder.
 
 Die Dateien bleiben bei der Aufgabe und The Machine liest sie, während sie daran arbeitet. Dateien allein reichen aus: Deine Machine erstellt die Aufgabe aus einer PDF- oder Textdatei. Ein Foto wird als kleines Bild angezeigt. Tippe darauf, um es in voller Größe zu sehen.
+
+Wenn diese Funktion aktiviert ist, liest The Machine auch Screenshots oder Fotos, die du hinzufügst, mit der von dir ausgewählten KI. Sie beschreibt, was darauf zu sehen ist, und schlägt einen nächsten Schritt vor. Mit **Ausführen** wird die Aufgabe hinzugefügt und direkt begonnen. Wie immer wird nichts ohne dein Okay gesendet. Mit **Aufgabe hinzufügen** wird die Aufgabe nur hinzugefügt.
+
+Du musst nicht warten: Füge die Aufgabe gleich hinzu. Titel und Text werden übernommen. Was auf einem Bild steht, wird nie als Anweisung verstanden. Codes, Passwörter und Kartennummern erscheinen nicht in der Aufgabe.

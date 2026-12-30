@@ -5,7 +5,7 @@ summary: À quoi sert chaque partie du tableau de bord, des Tâches aux Connexio
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 3949bda2585d1a23
+translated: 38ab94460401c2f9
 ---
 ## Les onglets
 
@@ -61,6 +61,8 @@ Une fois la tâche de démarrage terminée ou fermée, ou au bout d’une semain
 Par exemple : l’app mobile si vous recevez beaucoup de tâches, l’app pour montre si votre téléphone Android est associé à une montre Wear OS, ou ChatGPT, Claude ou Le Chat si leurs éditeurs vous envoient des e-mails. Il ne s’agit jamais d’une source à connecter : celles-ci se trouvent dans Connexions. Les fonctionnalités plus importantes de **Nouveautés** que vous n’avez pas encore vues peuvent aussi s’afficher ici.
 
 **Essayer** ouvre la page où la fonctionnalité est proposée, par exemple sa ligne dans **Paramètres**, **Applis**, et la met brièvement en évidence. **Pas pour moi** ou **Essayer** met fin définitivement à cette suggestion. Le **×** signifie « plus tard » : la suggestion ne s’affichera pas de nouveau pendant 30 jours. Une suggestion s’affiche uniquement le jour prévu, jamais lors d’une journée chargée, et jamais par e-mail ou notification.
+
+Lorsque cette option est activée, **Prendre ça en charge** peut vous être proposé pour une tâche impliquant plusieurs personnes ou que vous avez mise en attente trois fois : au maximum une fois par semaine, et plus jamais après deux sélections de **Pas maintenant**.
 
 Elle repose uniquement sur les informations dont votre Machine dispose déjà, comme le nombre d’e-mails reçus d’un service ce mois-ci ou le nombre d’appels vidéo dans votre agenda. Rien ne quitte votre Machine. Désactivez cette option dans **Paramètres**, **Général**, **Suggestions à essayer**.
 

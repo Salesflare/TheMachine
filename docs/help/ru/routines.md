@@ -3,10 +3,10 @@ title: Сценарии
 area: cards
 summary: Работа, которую ваша Machine выполняет сама по расписанию, например сводка открытых сделок по понедельникам. Она только читает.
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: dc59f092f3dd9506
+translated: fa6e650f133e1c9e
 ---
 ## Создать сценарий
 
@@ -100,6 +100,28 @@ translated: dc59f092f3dd9506
 Ничего не меняется, пока вы не подтвердите действие в задаче об очистке или не ответите согласием в [разговоре](talk-live.md). Нажмите на отправителя, чтобы сначала прочитать письмо: оно останется непрочитанным, и ничего не изменится. При открытии рассылки загружаются изображения. В режиме **Очистка от спама** изображения из интернета не загружаются, поэтому отправитель не узнает, что вы открыли письмо.
 
 О принятых вами решениях по отправителям сценарий больше не спрашивает. Если за день не было рассылок или спама, задача не создаётся. Уведомления об этих задачах не отправляются.
+
+### Очистка входящих
+
+Функция пока тестируется, поэтому вы можете её не видеть. Она заменяет сценарии «Разбор рассылок» и «Очистка от спама»: один сценарий и одна задача для всех почтовых ящиков. Задача находится в разделе «Личное», а в каждой строке указано **Работа** или **Личное**.
+
+На карточке сценария есть четыре переключателя: **Спам**, **Отписаться от рассылок**, **Архивировать письма, не требующие внимания** и **Прочитать, подвести итог, затем архивировать**. При добавлении включены все, кроме последнего. Если почта доступна только для чтения, это указано на переключателе: письма со спамом нужно помечать вручную, а архивировать их нельзя.
+
+Все письма в списке будут обработаны, если не нажать **Оставить**. В строке указано, почему письмо попало в список, например: «Не открывали, 12 за этот месяц». Для рассылки, которую вы часто открываете, кнопка **Оставить** уже нажата. Нажмите на строку, чтобы прочитать письмо. Изображения из интернета в письмах со спамом не загружаются.
+
+Если включён переключатель **Спам**, очевидный спам может автоматически перемещаться в папку со спамом, как в сценарии «Очистка от спама». На карточке в течение 30 дней отображаются такие письма. Нажмите **Не спам**, чтобы вернуть письмо. В задаче останется только спам, в котором сценарий не уверен.
+
+Остальные письма останутся без изменений, пока вы не нажмёте **Очистить**. Кнопка **Отменить** вернёт всё обратно на один день, кроме отписки: её отменить нельзя. Новые письма добавляются в ту же задачу, пока она открыта. Сначала отображается до 25 строк, остальные появятся после них.
+
+Переключатель **Архивировать письма, не требующие внимания** предлагает архивировать рассылки и автоматические письма, которые вы оставили непрочитанными на 3 дня и почти никогда не открываете. Письма от знакомых и отмеченные звёздочкой не предлагаются. Также не предлагаются письма, похожие на счёт, уведомление о безопасности, бронирование или вопрос.
+
+Переключатель **Прочитать, подвести итог, затем архивировать** предназначен для рассылок, которые вы читаете, но до которых ещё не добрались. В задаче будет не больше 8 писем в день, по два предложения на каждое.
+
+Переписка останется во входящих, если в ней есть что-то незавершённое: другая задача, обещание, на которое ещё нужно ответить, сообщение, которое нужно отправить, или новое непрочитанное сообщение. Перед архивацией сценарий проверит переписку ещё раз. В строке будет указано, что письмо осталось во входящих.
+
+Если нажать **Оставить** для спама или рассылки, отправитель больше не будет предлагаться. Для архивации это произойдёт после трёх нажатий.
+
+Если у вас были сценарии «Разбор рассылок» или «Очистка от спама», они перенесутся автоматически, и у каждого останутся включёнными только собственные переключатели. Решения по отправителям сохранятся, а приостановленный сценарий останется на паузе. Если вы меняли формулировки сценария, он останется без изменений. На его карточке появится кнопка **Перенести сюда**.
 
 Когда вы примете решение по каждому отправителю, задача будет помечена как завершённая, и в ней появится кнопка **Отметить выполненной**.
 

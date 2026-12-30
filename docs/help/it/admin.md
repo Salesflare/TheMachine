@@ -5,7 +5,7 @@ summary: Quello che hai ordinato, cosa puoi ancora restituire, i tuoi abbonament
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9be398a904c904e9
+translated: 21e4bfe6d124eb7f
 ---
 **Scartoffie** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. È privata: non viene condivisa con un team o con una Fleet.
 
@@ -59,7 +59,7 @@ L’elenco include gli abbonamenti trovati dalla tua Machine nelle email e quell
 
 Anche ciò che non si può disdire compare in **Fatture**: imposte, contributi previdenziali e contributi a un fondo sanitario previsti dalla legge. Lo stesso vale per la quota che un servizio di pagamento trattiene dai pagamenti dei tuoi clienti. Un pagamento ricevuto non è un costo e non compare nella pagina.
 
-Un prodotto che compare con due nomi, quello del marchio e quello dell’azienda che lo produce, occupa una sola riga. Un acquisto effettuato tramite uno store di app ha un nome proprio, senza quello dello store.
+Un prodotto che compare con due nomi, quello del marchio e quello dell’azienda che c’è dietro, occupa una sola riga. Lo stesso vale per un prodotto le cui ricevute vengono inviate dal servizio di pagamento con il suo nome: **Tieni** o **Disdici** vale per entrambi. Ciò che paghi tramite un negozio di app compare con il suo nome, senza quello del negozio.
 
 Dopo un aggiornamento che riordina tutto, nella pagina compare **Sto riordinando di nuovo i tuoi abbonamenti**. I totali possono cambiare finché l’avviso non scompare.
 
@@ -75,7 +75,9 @@ Se hai una o più aziende, l’elenco è diviso in base a chi paga: ogni azienda
 
 Ogni gruppo mostra il costo mensile e annuale approssimativo, nella valuta con cui fai più acquisti. Il grafico mostra quanto hai pagato: la media dei mesi completi dal primo pagamento e il totale dell’ultimo anno.
 
-Le bollette con importi variabili vengono conteggiate in base alla media. Gli importi in altre valute vengono convertiti usando i tassi giornalieri della Banca centrale europea. Una riga di cui non si conoscono il periodo, il prezzo o la valuta non viene inclusa nel totale. Le fatture che invii ai clienti non compaiono nell’elenco. Una fattura emessa da una tua azienda a un’altra viene conteggiata come costo per l’azienda che la riceve.
+Le fatture di importo variabile vengono conteggiate in base alla media. Se un’azienda invia più fatture al mese, viene mostrato il totale dell’ultimo mese completo; se hai due numeri cliente, compaiono due righe. **Prima** indica quanto costava una voce prima dell’aumento. L’importo è evidenziato a colori se l’aumento è stato almeno del 5%.
+
+Le altre valute vengono convertite usando i tassi giornalieri della Banca centrale europea. Una voce di cui non si conoscono il periodo, il prezzo o la valuta non viene inclusa nel totale. Le fatture che invii ai clienti non compaiono nell’elenco. Una fattura emessa da una tua azienda a un’altra viene conteggiata come costo di quest’ultima.
 
 **Pagato ogni mese** mostra quanto hai pagato in ciascuno degli ultimi dodici mesi. Ogni fattura e la relativa ricevuta vengono conteggiate una sola volta. Seleziona una barra per vedere l’importo. Il mese in corso è indicato con una barra tratteggiata. I gruppi con pagamenti in meno di sei mesi non hanno un grafico.
 

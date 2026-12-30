@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2b85241c53681e1c
+translated: 2a3942c05450ab05
 ---
 Vuoi ricevere meno notifiche o notifiche diverse? In **Impostazioni**, **Notifiche**, scegli dove ricevere ogni tipo:
 
@@ -95,6 +95,18 @@ Per impostazione predefinita, ricevi una notifica push e un’email, brevi da le
 **Apri** mostra l’attività evidenziata nel tuo elenco, anche se è completata o posticipata. Una promessa apre la relativa attività oppure, se non ce n’è ancora una, la sua pagina.
 
 La notifica push riporta le stesse informazioni senza link. Tocca la notifica o il link in fondo all’email per rileggere il riepilogo in **Attività**.
+
+### Un racconto
+
+La funzione è in prova e non è ancora disponibile per tutti. Se attivi **Scrivilo come un racconto** in **Impostazioni**, **Notifiche**, sotto **Riepilogo del mattino**, il riepilogo che apri in **Attività** inizia con un breve racconto della giornata: una o due cose importanti e il motivo, cosa è cambiato dall’ultimo giorno lavorativo e cosa ti aspetta. Ogni elemento citato è un link.
+
+Non vengono citati tutti gli elementi. Sotto trovi il solito elenco, mentre la notifica e l’email restano invariate.
+
+**Lavoro** e **Personale** hanno ciascuno una sezione dedicata, composta solo dai propri elementi. Perciò **Copia Lavoro** non include mai elementi personali. Con il filtro **Lavoro** o **Personale** attivo, puoi vedere e copiare solo la sezione corrispondente.
+
+**Ascolta** legge il testo ad alta voce usando la voce del dispositivo, senza inviare nulla. **Ferma** interrompe la lettura. Se il dispositivo non ha una voce per la tua lingua, il pulsante non compare.
+
+La tua Machine verifica ogni frase rispetto alle attività e alle riunioni a cui si riferisce ed esclude quelle non attendibili. Se resta troppo poco o il racconto non è pronto in tempo, ricevi il riepilogo senza racconto. Succede lo stesso nei giorni con una sola cosa da segnalare e quando [Prudente](security-levels.md) o **Testo nelle notifiche** nasconde il testo delle attività.
 
 ## Il riepilogo della sera
 

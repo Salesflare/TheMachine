@@ -3,10 +3,10 @@ title: 收件箱
 area: getting-started
 summary: 阅读和回复邮件、聊天消息，并查看谁在等谁回复。
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, machine/app/archive_on_done.py, dashboard/todos-archive.js, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 12aada9c25ebebde
+translated: c8d0f6429fdfa7ae
 ---
 ## 收件箱显示的内容
 
@@ -54,6 +54,18 @@ Salesflare邮件会显示在客户姓名下方，主题的显示方式与Gmail�
 已完成的待办会保持完成状态，除非有新消息需要你再次处理。
 
 如果你的Gmail连接已有移动邮件的权限，选择**标记为已完成**会在Gmail中归档对话，选择**稍后处理**会将邮件从Gmail收件箱中移除，直到推迟时间结束。没有该权限时，以及使用Outlook和其他邮箱时，更改只会应用于The Machine。
+
+## 将已完成待办的邮件归档
+
+这项功能会先在少数几台Machine上试用。试用期间，将邮件对话中的最后一个[待办](cards.md)标记为已完成时，会询问：**已完成。要同时归档邮件吗？**选择**归档**后，对话会从Gmail或Outlook收件箱中移除。如果不作选择或将提示滑走，对话会留在收件箱中。
+
+归档两次后，系统会询问一次是否要以后都自动归档。连续两次滑走提示，或忽略提示五次后，30天内不会再询问。可在“**设置**”>“**常规**”>“**标记为已完成时归档邮件**”中更改此设置：选择**询问**、**始终**或**从不**。选择**始终**后，在Telegram中将待办标记为已完成时，也会归档邮件。
+
+只要对话中还有未完成的事项，它就会留在收件箱中：其他待办，包括已稍后处理的待办、承诺、处于草稿或已安排发送状态或正在发送的回复，或你尚未阅读的新消息。移动任何内容前，你的Machine都会再次检查。如果**已完成并归档。**之后出现了新的事项，系统会提示一次，说明邮件仍留在收件箱中。
+
+点击**撤销**或**重新打开**，即可同时恢复待办和对话。期间你自己移动或删除的邮件仍会留在你放置的位置。
+
+Outlook需要允许The Machine从该账号发送邮件，Gmail则需要连接已有移动邮件的权限。其他情况不会显示询问。直接在收件箱中将对话**标记为已完成**，则是单独的操作：即使选择了**从不**，也会同时在Gmail中归档邮件。
 
 ## 打开并回复
 

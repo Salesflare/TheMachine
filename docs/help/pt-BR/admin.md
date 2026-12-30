@@ -5,7 +5,7 @@ summary: O que você comprou, o que ainda pode devolver, suas assinaturas e cont
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9be398a904c904e9
+translated: 21e4bfe6d124eb7f
 ---
 **Papelada** é um experimento. Quando está ativada na sua Machine, aparece na barra lateral. Ela é privada: nada nela é compartilhado com uma equipe ou com um Fleet.
 
@@ -59,7 +59,7 @@ A lista reúne o que sua Machine encontrou no e-mail e o que a rotina **Assinatu
 
 O que não dá para cancelar também aparece em **Faturas**: impostos, contribuições para a previdência social e para um plano de saúde exigidas por lei. Também aparecem os valores que um serviço de pagamento retém dos pagamentos dos seus clientes. Um repasse para você não é um custo e não aparece na página.
 
-Um produto que aparece com dois nomes, o da marca e o da empresa por trás dela, fica em uma única linha. Algo que você paga por uma loja de apps aparece com o próprio nome, sem o nome da loja.
+Um produto que aparece com dois nomes, o da marca e o da empresa por trás dela, fica em uma única linha. O mesmo vale quando o serviço de pagamento envia recibos junto com os próprios recibos do produto. **Manter** ou **Encerrar** vale para os dois. Algo pago por uma loja de aplicativos aparece com o próprio nome, sem o nome da loja.
 
 Depois de uma atualização que organiza tudo novamente, a página mostra **Organizando suas assinaturas novamente**. Os totais podem mudar até essa mensagem desaparecer.
 
@@ -75,7 +75,9 @@ Se você tem uma ou mais empresas, a lista é separada por quem paga: cada empre
 
 Cada grupo mostra o custo aproximado por mês e por ano, na moeda em que você mais compra. Com um **Graph**, você vê o que foi pago: a média dos meses completos desde o primeiro pagamento e o total do último ano.
 
-Faturas com valores que variam são contabilizadas pela média. Outras moedas são convertidas pelas taxas diárias do Banco Central Europeu. Uma linha sem período, preço ou moeda definidos fica fora do total. As faturas que você envia a clientes não aparecem na lista. Uma fatura de uma das suas empresas para outra é contabilizada como custo da empresa que a recebeu.
+Faturas com valores que mudam são contabilizadas pela média. Quando uma empresa envia várias faturas por mês, a linha mostra o total delas no último mês completo. Se houver dois números de cliente, são duas linhas. **Antes** mostra quanto uma linha custava antes do aumento, em outra cor quando ele foi de 5% ou mais.
+
+Outras moedas são convertidas pelas taxas diárias do Banco Central Europeu. Uma linha sem período, preço ou moeda definidos fica fora do total. Faturas que você envia para clientes não aparecem na lista. Uma fatura de uma empresa sua para outra é um custo da empresa que a recebe.
 
 **Pago por mês** mostra o que foi pago em cada um dos últimos doze meses, contando cada fatura e seu recibo uma única vez. Toque em uma barra para ver o valor. O mês ainda em andamento aparece com uma barra tracejada. Grupos com pagamentos em menos de seis meses não têm gráfico.
 

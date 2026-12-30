@@ -5,7 +5,7 @@ summary: A cosa serve ogni sezione della dashboard, da Attività a Connessioni.
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 3949bda2585d1a23
+translated: 38ab94460401c2f9
 ---
 ## Le schede
 
@@ -61,6 +61,8 @@ Quando l’attività di configurazione è completata o chiusa, oppure dopo una s
 Per esempio, può suggerirti l’app per telefono se ricevi molte attività, l’app per orologio se il tuo telefono Android è collegato a un orologio Wear OS, oppure ChatGPT, Claude o Le Chat se ricevi email dai loro sviluppatori. Non suggerisce mai una fonte da collegare: quelle si trovano in Connessioni. Qui possono comparire anche funzioni importanti di **Novità** che non hai ancora visto.
 
 **Provalo** apre la pagina dove trovi la funzione, per esempio la relativa riga in **Impostazioni**, **App**, e la mette in evidenza per un momento. **Non fa per me** o **Provalo** chiude definitivamente il suggerimento. La **×** significa «più tardi»: non verrà riproposto per 30 giorni. Il suggerimento compare solo nel giorno previsto, mai in una giornata impegnativa e mai via email o notifica.
+
+Quando è attiva, **Occupatene** può intervenire al posto tuo su un’attività con più persone o che hai posticipato tre volte: al massimo una volta a settimana e mai più dopo due **Non ora**.
 
 Si basa solo su ciò che la tua Machine ha già, per esempio il numero di email ricevute da un servizio questo mese o quello di videochiamate nel calendario. Non esce nulla dalla tua Machine. Puoi disattivare i suggerimenti in **Impostazioni**, **Generale**, **Suggerimenti da provare**.
 

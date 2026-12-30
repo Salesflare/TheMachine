@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2b85241c53681e1c
+translated: 2a3942c05450ab05
 ---
 Quer receber menos notificações ou de outro jeito? Em **Configurações**, **Notificações**, escolha por onde cada tipo chega até você:
 
@@ -95,6 +95,18 @@ Por padrão, ele é enviado por notificação push e e-mail, em um formato breve
 **Abrir** mostra a tarefa destacada na sua lista, mesmo que ela esteja concluída ou adiada. Uma promessa abre a tarefa correspondente ou, se ainda não houver uma, a página da promessa.
 
 A notificação push tem o mesmo conteúdo, sem links. Toque nela ou no link no fim do e-mail para ler o resumo de novo em **Tarefas**.
+
+### Em formato de história
+
+Estamos testando esse recurso, que ainda não está disponível para todo mundo. Com **Escrever como uma história** ativado em **Configurações**, **Notificações**, **Resumo da manhã**, o resumo que você abre em **Tarefas** começa com uma história breve sobre o seu dia: uma ou duas coisas mais importantes e por quê, o que mudou desde seu último dia de trabalho e o que vem pela frente. Cada item mencionado é um link.
+
+A história não menciona tudo. A lista de sempre aparece logo abaixo, e a notificação e o e-mail continuam iguais.
+
+**Trabalho** e **Pessoal** têm suas próprias seções, cada uma feita apenas com os itens daquela área. Assim, **Copiar Trabalho** nunca inclui nada de Pessoal. Com o filtro **Trabalho** ou **Pessoal** ativado, você vê e copia apenas os itens daquela área.
+
+**Ouvir** lê o resumo em voz alta com a voz do próprio dispositivo, sem enviar nada para nenhum lugar. **Parar** interrompe a leitura. Se o dispositivo não tiver uma voz no seu idioma, o botão não aparece.
+
+Sua Machine confere cada frase com as tarefas e reuniões a que ela se refere e remove o que não for confirmado. Se sobrar pouco conteúdo ou a história não ficar pronta a tempo, você recebe o resumo sem ela. O mesmo acontece em um dia com apenas uma coisa para contar e quando [Cuidadoso](security-levels.md) ou **Texto nas notificações** oculta o texto das tarefas.
 
 ## O resumo do fim do dia
 

@@ -5,7 +5,7 @@ summary: Eén to-do per ding waarvoor je nodig bent, klaar om door jou goedgekeu
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 3032794d15142d82
+translated: 832b7b76a45a4bc0
 ---
 Je Machine leest alles wat nieuw is en maakt alleen een to-do als er iets van je nodig is. Eén to-do per kwestie, hoeveel berichten er ook bij horen.
 
@@ -241,3 +241,7 @@ Sluit het venster voordat je iets toevoegt. De volgende keer staan je tekst en k
 - **Bestanden**: tik op de paperclip, plak een screenshot of sleep bestanden naar het formulier. Op een telefoon kun je met de camera ernaast een foto maken. Net als in de chat kun je maximaal 5 bestanden toevoegen (bekijk [Bestanden toevoegen](card-chat.md#add-files)). Met × verwijder je een bestand.
 
 De bestanden blijven bij de to-do en The Machine leest ze wanneer hij eraan werkt. Alleen bestanden zijn genoeg: uit een pdf- of tekstbestand maakt hij zelf een to-do. Een foto wordt als kleine afbeelding weergegeven. Tik erop om hem op ware grootte te zien.
+
+Als dit is ingeschakeld, leest The Machine ook een screenshot of foto die je toevoegt, met de AI die je hebt gekozen. Hij beschrijft wat erop te zien is en stelt een volgende stap voor. **Doe het** voegt de to-do toe en gaat ermee aan de slag. Zoals altijd wordt er niets verstuurd zonder jouw goedkeuring. **To-do toevoegen** voegt de to-do alleen toe.
+
+Je hoeft niet te wachten: voeg de to-do meteen toe. De titel en tekst volgen. Wat er op een afbeelding staat, wordt nooit als instructie opgevat. Codes, wachtwoorden en kaartnummers komen niet in de to-do.

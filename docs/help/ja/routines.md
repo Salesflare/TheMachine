@@ -3,10 +3,10 @@ title: ルーティン
 area: cards
 summary: Machineが決まった間隔で自動的に行う作業です。たとえば、月曜日に未成立の商談をまとめます。読み取りのみ行います。
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: dc59f092f3dd9506
+translated: fa6e650f133e1c9e
 ---
 ## 作成する
 
@@ -100,6 +100,28 @@ GitHubまたはStripeを接続している場合、何かが起きたときに�
 整理用のToDoにあるメールは、そこで確認するか、[会話](talk-live.md)で「はい」と伝えるまで変更されません。送信者をタップすると、まずメールを読めます。未読のままで、何も変更されません。ニュースレターを開くと画像が読み込まれます。**迷惑メールの整理**から開いた場合、ウェブ上の画像は読み込まれないため、送信者に開封が知られることはありません。
 
 対応を決めた送信者について再度確認されることはありません。ニュースレターやスパムが届かない日はToDoは作成されず、これらのToDoから通知が届くこともありません。
+
+### 受信トレイの整理
+
+テスト中のため、まだ表示されない場合があります。「ニュースレターの整理」と「迷惑メールの整理」に代わる機能です。1つのルーティンで、すべてのメールボックスを整理する1つのToDoを作成します。ToDoは「個人」の範囲に表示され、各行に**仕事**または**個人**と表示されます。
+
+カードには4つの切り替え項目があります。**迷惑メールに設定**、**ニュースレターの配信を停止**、**対応不要のメールをアーカイブ**、**読んで要約してからアーカイブ**です。追加すると、最後の項目以外はすべてオンになります。読み取り専用のメールボックスでは、その旨が表示されます。迷惑メールの設定は自分で行い、メールはアーカイブされません。
+
+**保持**を押さない限り、すべての行が整理の対象になります。「今月は一度も開いていないメールが12件」など、表示された理由も確認できます。よく開くニュースレターは、最初から**保持**が選択されています。行をタップすると、そのメールを読めます。迷惑メールの画像は読み込まれません。
+
+**迷惑メールに設定**がオンの場合、「迷惑メールの整理」と同じように、明らかな迷惑メールが自動で迷惑メールフォルダーに移動されることがあります。カードには移動したメールが30日間表示され、**迷惑メールではない**を選ぶと元に戻せます。ToDoに表示されるのは、迷惑メールかどうか判断できないメールだけです。
+
+それ以外のメールは、**整理する**を押すまでそのままです。**元に戻す**を押すと、配信停止したメールを除き、1日間はすべて元に戻せます。配信停止は取り消せません。ToDoを開いている間に見つかったメールは、同じToDoに追加されます。最大25件まで表示され、それを超える分は後から表示されます。
+
+**対応不要のメールをアーカイブ**では、3日間未読のままにしていて、ほとんど開かない送信者から届いたニュースレターや自動メールが提案されます。知っている人からのメールやスター付きのメールは対象外です。請求書、セキュリティ通知、予約、質問と思われるメールも対象外です。
+
+**読んで要約してからアーカイブ**は、読みたいけれど読む時間がなかったニュースレターが対象です。1日最大8件まで、ToDoにそれぞれ2行で要約が表示されます。
+
+ToDo、約束、未送信の返信、まだ読んでいない新しいメッセージなど、対応が残っている会話は受信トレイに残ります。アーカイブの直前にもう一度確認し、該当する行には受信トレイに残したことが表示されます。
+
+迷惑メールやニュースレターで**保持**を選ぶと、その送信者は再度提案されません。アーカイブの場合は、3回**保持**すると再度提案されなくなります。
+
+「ニュースレターの整理」や「迷惑メールの整理」を使っていた場合は、それぞれの切り替え項目だけがオンの状態で、自動的に移行されます。対応を決めた送信者の設定は引き継がれ、一時停止中のものは一時停止のままです。内容を変更していたものはそのまま残り、カードに**受信トレイの整理に移動**が表示されます。
 
 送信者すべての対応が決まると、ToDoに完了したことが表示され、**完了にする**が表示されます。
 
