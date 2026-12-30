@@ -5,7 +5,7 @@ summary: Waar elk onderdeel van het dashboard voor is, van To-do's tot Koppeling
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 38ab94460401c2f9
+translated: 55ba35a224ce0044
 ---
 ## De tabbladen
 
@@ -48,9 +48,13 @@ Regels verschijnen alleen waar ze relevant zijn. Op een computer zonder desktopa
 
 Na je eerste dag wordt de to-do ingeklapt tot één rustige regel boven **Voor jou**, bijvoorbeeld "Nog 2 stappen · Doorgaan". Tik erop om de to-do te openen en tik op de pijl om hem weer in te klappen.
 
-In je eerste twee weken kan op een dag met hooguit één nieuwe to-do één suggestie met uitleg bovenaan staan, bijvoorbeeld "WhatsApp koppelen? 5 e-mails noemen het." of "WhatsApp opnieuw proberen? De code is verlopen." Ingeklapt toont de to-do alleen die suggestie, met de knop en ×. De suggestie neemt de plek in van de gebruikelijke regel voor die stap. Terwijl het eerste overzicht zijn eigen vervolgstappen toont, wacht de suggestie.
+In je eerste twee weken kan op een dag met hooguit één nieuwe to-do één suggestie met een reden bovenaan de to-do staan, zoals “WhatsApp koppelen? 5 e-mails noemen het.” of “WhatsApp opnieuw proberen? De code is verlopen.” Ingeklapt toont de to-do alleen die suggestie, met de knop en ×. Die vervangt de gebruikelijke regel voor die stap. Terwijl de afsluiting van het eerste overzicht eigen vervolgstappen biedt, wacht deze suggestie, behalve die over een rustige inbox.
 
-De suggestie is alleen gebaseerd op informatie die The Machine al heeft: links naar WhatsApp of vermeldingen ervan in e-mails van mensen, een e-mailadres van jou dat niet door een gekoppelde mailbox wordt binnengehaald, e-mails van Slack of Teams-meetings en een koppeling die niet is voltooid. Er staat hooguit een aantal bij, nooit de inhoud van een bericht of wie het heeft verstuurd. Er is maar één suggestie tegelijk, hooguit één nieuwe per dag, en nooit via e-mail of een melding. Met × sluit je de suggestie voorgoed.
+De suggestie is alleen gebaseerd op wat The Machine al heeft: links naar WhatsApp of vermeldingen ervan in e-mails van personen, een e-mailadres van je dat niet door een gekoppelde mailbox wordt opgehaald, e-mails over Slack- of Teams-meetings, een koppeling die niet is afgerond en een mailbox waar weinig e-mails binnenkomen.
+
+Er staat hooguit een aantal, nooit wat een bericht zegt of wie het heeft verstuurd. Er staat er maar één tegelijk, hooguit één nieuwe per dag, en nooit via e-mail of een melding. Met × sluit je de suggestie voorgoed af.
+
+Als je enige mailbox in twee weken minder dan 20 e-mails van personen heeft ontvangen en er nooit een to-do uit is voortgekomen, vraagt The Machine of dit je belangrijkste mailbox is. Met **Toevoegen** open je **Koppelingen**, waar je er nog een toevoegt.
 
 Met **Ongedaan maken** of **1 verborgen tonen** verschijnt een regel weer. Gebruik **Instellingen**, **Algemeen**, **To-do om te starten** om de hele to-do terug te halen. Onder **Instellingen**, **Algemeen**, **Dit apparaat** vind je dezelfde opties. Onder **Instellingen**, **Apps** staat altijd de telefoonapp en, op een computer, de desktopapp.
 

@@ -5,7 +5,7 @@ summary: Quello che hai ordinato, cosa puoi ancora restituire, i tuoi abbonament
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: ac1e340a5a197dbb
+translated: dde421d3af456dae
 ---
 **Scartoffie** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. È privata: non viene condivisa con un team o con una Fleet.
 
@@ -65,11 +65,19 @@ Dopo un aggiornamento che riordina tutto, nella pagina compare **Sto riordinando
 
 Un pagamento viene associato solo all’azienda indicata nell’email, non al portale o al commercialista che l’ha inviata. Se l’importo è molto più alto del solito per quell’abbonamento, non viene associato: lo trovi in **Tutti** con l’etichetta **Non so**. Se l’importo compare solo in un PDF allegato, viene conteggiato dopo che il PDF è stato letto. **Importo non presente nelle email** significa che non compare né nell’email né nel PDF.
 
+Una voce senza addebiti negli ultimi 13 mesi resta solo se ha una data futura, per esempio la fine di una prova o un rinnovo, se il contratto è ancora attivo o se l’azienda continua a inviare fatture. Se non vale nessuna di queste condizioni, la trovi in **Tutti** e ricompare automaticamente al prossimo addebito. Una voce su cui hai premuto **Tieni** o che hai modificato resta nell’elenco.
+
 Sono escluse le email in Spam o nel Cestino e quelle il cui mittente non può essere l’azienda indicata. Nell’elenco trovi anche i contratti di luce, acqua, internet e telefonia, con i consumi se indicati nella fattura annuale.
 
 Se un’email riporta solo le condizioni, per esempio «12 mesi, preavviso di due mesi», vengono calcolati la scadenza e l’ultimo giorno per disdire, e la riga lo indica. Per le assicurazioni e gli altri contratti che si rinnovano automaticamente, le date si spostano al periodo successivo.
 
-Apri un abbonamento e premi **Tieni** oppure **Disdici**. È la stessa scelta dell’attività della routine: se lo tieni qui, la routine non te lo chiederà, finché il prezzo non cambia. **Disdici** apre la pagina per disdire oppure una bozza da inviare per chiedere la disdetta. Il messaggio parte solo quando lo invii.
+Apri un abbonamento e premi **Tieni**, **Disdici** o **Già annullato**. È la stessa scelta dell’attività della routine: ciò che tieni qui non ti viene chiesto di nuovo nella routine, finché il prezzo non cambia.
+
+**Disdici** apre la pagina per disdire oppure crea una bozza per chiedere all’azienda di disdire. La richiesta parte solo quando la invii. Premi **Già annullato** quando hai finito.
+
+**Già annullato** rimuove il prossimo addebito e da quel momento esclude la voce dai totali. Resta in Abbonamenti fino alla data per cui hai pagato, per esempio «Termina il 4 gen.», poi passa in **Tutti**. **Annulla** nella riga la ripristina. L’attività aperta relativa all’abbonamento si chiude.
+
+Se l’azienda ti addebita un importo dopo la disdetta, la voce torna in cima con l’etichetta **Addebito dopo l’annullamento** e il relativo pagamento. L’ultima fattura per il periodo in cui hai continuato a usare il servizio non viene considerata un addebito dopo la disdetta.
 
 Se hai una o più aziende, l’elenco è diviso in base a chi paga: ogni azienda e **Personale**. L’attribuzione si basa sul nome riportato in fattura oppure, in mancanza, sulla casella email a cui è arrivata. Apri una riga e scegli un’altra voce in **Pagato da** per spostarla. Da quel momento, quel fornitore resta associato alla voce scelta.
 
@@ -89,14 +97,14 @@ Una fattura o una ricevuta senza il nome di un prodotto, un ordine o un pacco no
 
 ## Se qualcosa non è corretto
 
-Se il nome, l’importo, la data o la voce Lavoro o Personale non sono corretti, apri la riga e premi **Modifica**. Le informazioni che inserisci restano anche quando arrivano altre email.
+Se il nome, l’importo, la data o **Lavoro** o **Personale** non sono corretti, apri la riga e premi **…**, poi **Modifica**. Le informazioni che inserisci restano anche quando arrivano altre email.
 
-Premi ✕ su una riga oppure aprila e premi **Rimuovi**. Nelle altre schede, la rimuove solo da quella lista. In **Tutti**, rimuove l’intero acquisto. Resta rimossa anche quando arrivano altre email. **Annulla** la ripristina.
+Premi ✕ sulla riga oppure aprila e premi **…**, poi **Rimuovi**. Nelle altre schede la voce viene rimossa solo da quell’elenco. In **Tutti** viene rimosso l’intero acquisto. Non ricompare, nemmeno quando arrivano altre email. **Annulla** la ripristina.
 
 **Non so** indica dove puoi chiarire tu. Apri la riga:
 
 - Nessuna email conferma la consegna: inserisci l’ultimo giorno utile per restituirlo.
-- Se è solo una fattura e il mittente non ti ha mai inviato altro, premi **Questo è mio** oppure **Rimuovi**.
+- Solo una fattura, da un mittente da cui non hai mai ricevuto altro: premi **Questo è mio** oppure **…**, poi **Rimuovi**.
 - Se un pagamento è molto più alto del solito per quell’azienda, premi **Questo è mio** oppure **Rimuovi**.
 
 Se l’importo non indica chiaramente la valuta, mantiene il simbolo presente nell’email, per esempio $24.00, a meno che altri ordini dello stesso negozio o il paese in cui si trova non permettano di capire a quale dollaro si riferisce.

@@ -5,7 +5,7 @@ summary: Wofür die einzelnen Bereiche des Dashboards da sind, von Aufgaben bis 
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 38ab94460401c2f9
+translated: 55ba35a224ce0044
 ---
 ## Die Tabs
 
@@ -48,9 +48,13 @@ Die Zeilen erscheinen nur dort, wo sie sinnvoll sind. Am Computer ohne Desktop-A
 
 Nach deinem ersten Tag wird die Aufgabe zu einer einzelnen, unaufdringlichen Zeile über **Für dich**, etwa „2 Schritte übrig · Fortsetzen“. Tippe darauf, um die Aufgabe zu öffnen, und auf den Pfeil, um sie wieder einzuklappen.
 
-In den ersten zwei Wochen kann an einem Tag mit höchstens einer neuen Aufgabe ein Vorschlag samt Begründung oben in der Aufgabenliste stehen, etwa „WhatsApp verbinden? 5 E-Mails erwähnen den Dienst.“ oder „WhatsApp erneut ausprobieren? Der Code ist abgelaufen.“ Im eingeklappten Zustand zeigt die Aufgabe nur diesen Vorschlag mit seiner Schaltfläche und dem ×. Er ersetzt die übliche Zeile für diesen Schritt. Während der Abschluss des ersten Überblicks eigene nächste Schritte anbietet, wartet der Vorschlag.
+In deinen ersten zwei Wochen kann an einem Tag mit höchstens einer neuen Aufgabe ein Vorschlag samt Begründung davorstehen, etwa „WhatsApp verbinden? 5 E-Mails erwähnen es.“ oder „WhatsApp noch einmal ausprobieren? Der Code ist abgelaufen.“ Eingeklappt zeigt die Aufgabe nur diesen Vorschlag mit seiner Schaltfläche und ×. Er ersetzt die übliche Zeile für diesen Schritt. Während der erste Überblick am Ende eigene nächste Schritte anbietet, wartet dieser Vorschlag, außer dem für ein ruhiges Postfach.
 
-Der Vorschlag beruht nur auf dem, was The Machine bereits weiß: Links zu WhatsApp oder Erwähnungen davon in E-Mails anderer Personen, eine deiner Adressen, die kein verbundenes Postfach abruft, E-Mails zu Slack- oder Teams-Besprechungen und eine Verbindung, die nicht abgeschlossen wurde. Angezeigt wird höchstens eine Anzahl, niemals der Inhalt einer Nachricht oder der Name des Absenders. Es gibt immer nur einen Vorschlag, höchstens einen neuen pro Tag und nie per E-Mail oder Benachrichtigung. Mit dem × schließt du ihn dauerhaft.
+Der Vorschlag beruht nur auf Informationen, die The Machine bereits hat: Links zu WhatsApp oder Erwähnungen davon in E-Mails von anderen Personen, eine deiner E-Mail-Adressen, über die kein verbundenes Postfach E-Mails abruft, E-Mails zu Slack- oder Teams-Meetings, eine nicht abgeschlossene Verbindung und ein Postfach mit wenigen E-Mails.
+
+Der Vorschlag nennt höchstens eine Anzahl, niemals den Inhalt einer Nachricht oder den Namen der absendenden Person. Es gibt immer nur einen gleichzeitig und höchstens einen neuen pro Tag, nie per E-Mail oder Benachrichtigung. Mit × schließt du ihn dauerhaft.
+
+Wenn dein einziges Postfach in zwei Wochen weniger als 20 E-Mails von anderen Personen erhalten hat und daraus noch nie eine Aufgabe entstanden ist, fragt The Machine, ob es dein Hauptpostfach ist. Mit **Hinzufügen** öffnest du **Verbindungen**, wo du ein weiteres Postfach hinzufügen kannst.
 
 Über **Rückgängig** oder **1 ausgeblendeten anzeigen** kannst du eine Zeile wieder einblenden. Um die ganze Aufgabe zurückzuholen, öffne **Einstellungen**, **Allgemein**, **Einrichtungsaufgabe**. Unter **Einstellungen**, **Allgemein**, **Dieses Gerät** findest du dieselben Steuerelemente. Unter **Einstellungen**, **Apps** findest du immer die Handy-App und am Computer auch die Desktop-App.
 

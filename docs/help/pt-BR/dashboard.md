@@ -5,7 +5,7 @@ summary: Para que serve cada parte do painel, de Tarefas a Conexões.
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 38ab94460401c2f9
+translated: 55ba35a224ce0044
 ---
 ## Abas
 
@@ -48,9 +48,13 @@ As linhas aparecem apenas onde fazem sentido. Em um computador sem o app para co
 
 Depois do primeiro dia, a tarefa fica recolhida em uma linha discreta acima de **Para você**, como "Faltam 2 etapas · Continuar". Toque nela para abrir a tarefa e na seta para recolhê-la de novo.
 
-Nas primeiras duas semanas, em um dia com no máximo uma tarefa nova, uma sugestão com o motivo pode aparecer no início da tarefa. Por exemplo: "Conectar ao WhatsApp? 5 e-mails mencionam o app." ou "Tentar conectar ao WhatsApp de novo? O código expirou." Quando recolhida, a tarefa mostra só essa sugestão, com o botão e o ×. Ela ocupa o lugar da linha habitual daquela etapa. Enquanto o fim da primeira análise oferece as próprias próximas etapas, a sugestão fica em espera.
+Nas duas primeiras semanas, em um dia com no máximo uma tarefa nova, uma sugestão com o motivo pode aparecer no início da tarefa, como “Conectar ao WhatsApp? 5 e-mails mencionam isso.” ou “Tentar o WhatsApp de novo? O código expirou.” Quando recolhida, a tarefa mostra apenas essa sugestão, com o botão e o ×. Ela substitui a linha habitual dessa etapa. Enquanto a conclusão da primeira análise oferece as próximas etapas, essa sugestão fica em espera, exceto a que se refere a uma caixa de entrada com pouco movimento.
 
-A sugestão se baseia apenas no que a The Machine já tem: links para o WhatsApp ou menções a ele em e-mails de outras pessoas, um endereço seu que não aparece em nenhuma caixa de e-mail conectada, e-mails do Slack ou de reuniões do Teams e uma conexão que não foi concluída. Ela mostra no máximo uma contagem, nunca o conteúdo de uma mensagem nem quem a enviou. Há uma sugestão por vez, no máximo uma nova por dia, e nunca por e-mail ou notificação. Toque no × para fechá-la de vez.
+A sugestão se baseia apenas no que a The Machine já tem: links para o WhatsApp ou menções a ele em e-mails de outras pessoas, um endereço seu que nenhuma caixa de entrada conectada inclui, e-mails sobre reuniões do Slack ou do Teams, uma conexão que não foi concluída e uma caixa de entrada com pouco movimento.
+
+A sugestão mostra no máximo uma contagem, nunca o conteúdo de uma mensagem nem quem a enviou. Aparece uma de cada vez, no máximo uma nova por dia, e nunca por e-mail ou notificação. O × fecha a sugestão de vez.
+
+Quando sua única caixa de entrada tem menos de 20 e-mails de outras pessoas em duas semanas e nunca gerou uma tarefa, a The Machine pergunta se essa é sua caixa de entrada principal. **Adicionar** abre Conexões, onde você pode adicionar outra.
 
 **Desfazer** ou **Mostrar 1 oculta** traz uma linha de volta. Para trazer a tarefa inteira de volta, acesse **Configurações**, **Geral**, **Tarefa de configuração**. **Configurações**, **Geral**, **Este dispositivo** tem os mesmos controles. **Configurações**, **Apps** sempre mostra o app para celular e, no computador, o app para computador.
 

@@ -5,7 +5,7 @@ summary: Wat je hebt besteld, wat je nog kunt retourneren, je abonnementen en co
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: ac1e340a5a197dbb
+translated: dde421d3af456dae
 ---
 **Administratie** is een experiment. Als die is ingeschakeld voor je Machine, staat het in de zijbalk. Alles blijft privé: er wordt niets gedeeld met een team of een Fleet.
 
@@ -65,11 +65,19 @@ Na een update die alles opnieuw sorteert, staat er **Je abonnementen worden opni
 
 Een betaling telt alleen mee voor het bedrijf dat in de e-mail wordt genoemd, niet voor het portaal of de accountant die de e-mail heeft verstuurd. Een betaling die veel hoger is dan wat een regel normaal kost, wordt er niet aan toegevoegd: die staat onder **Alle** als **Niet zeker**. Staat het bedrag alleen in een bijgevoegde pdf, dan telt het mee zodra de pdf is gelezen. **Bedrag staat niet in de e-mails** betekent dat het bedrag in geen van beide staat.
 
+Een regel zonder betaling in de afgelopen 13 maanden blijft alleen staan zolang er nog een datum aankomt, zoals het einde van een proefperiode of een verlenging, zolang een contract loopt of zolang het bedrijf facturen blijft sturen. Zonder zo’n datum staat de regel onder **Alle** en komt die vanzelf terug zodra er weer een betaling is. Een regel waarop je op **Houden** hebt getikt of die je hebt gewijzigd, blijft staan.
+
 E-mails in spam of de prullenbak, en e-mails waarvan de afzender niet het genoemde bedrijf kan zijn, worden overgeslagen. Energie-, water-, internet- en telefooncontracten staan er ook in, met je verbruik als dat op de jaarfactuur staat.
 
 Staat er in een e-mail alleen iets over de voorwaarden, zoals ‘12 maanden, opzegtermijn van twee maanden’, dan worden de einddatum en de laatste dag om op te zeggen berekend. Dat staat erbij. Bij verzekeringen en andere contracten die automatisch worden verlengd, schuiven de datums door naar de volgende looptijd.
 
-Open een abonnement en kies **Houden** of **Opzeggen**. Dat is dezelfde keuze als bij de to-do van de routine: wat je hier houdt, wordt daar niet opnieuw gevraagd, totdat de prijs verandert. **Opzeggen** opent de opzegpagina van de aanbieder of maakt een concept waarin je vraagt om opzegging. Dat wordt pas verstuurd als je het verstuurt.
+Open een abonnement en tik op **Houden**, **Opzeggen** of **Al geannuleerd**. Dat is dezelfde keuze als bij de to-do van de routine: wat je hier houdt, wordt daar niet aan je gevraagd, totdat de prijs verandert.
+
+Met **Opzeggen** open je de opzegpagina van het bedrijf of maak je een concept waarin je vraagt om opzegging. Dat wordt pas verstuurd als je het zelf verstuurt. Tik op **Al geannuleerd** zodra het is opgezegd.
+
+Met **Al geannuleerd** verdwijnt de volgende afschrijving en telt de regel vanaf dat moment niet meer mee in de totalen. De regel blijft onder Abonnementen staan tot en met de dag waarvoor je hebt betaald, bijvoorbeeld ‘Eindigt op 4 jan.’ Daarna staat die onder **Alle**. Met **Ongedaan maken** op de regel zet je dit terug. Een openstaande to-do hierover wordt gesloten.
+
+Wordt er daarna toch geld afgeschreven, dan staat de regel weer bovenaan: **In rekening gebracht nadat je hebt opgezegd**, met de betaling erbij. De laatste factuur voor de periode waarin je het nog gebruikte, telt niet mee.
 
 Heb je een eigen bedrijf of meerdere bedrijven, dan is de lijst uitgesplitst naar wie betaalt: per bedrijf en **Privé**. Dat wordt bepaald aan de hand van de naam op de factuur, of anders van de mailbox waar de factuur binnenkwam. Open een regel en kies onder **Betaald door** een andere betaler om de aankoop te verplaatsen. Die leverancier blijft daarna bij die betaler staan.
 
@@ -89,14 +97,14 @@ Een factuur of ontvangstbewijs waarop geen artikel staat en die niet bij een bes
 
 ## Als er iets niet klopt
 
-Klopt een naam, bedrag, datum of categorie Werk of Privé niet? Open dan de regel en tik op **Bewerken**. Wat je invult blijft staan, ook als er meer e-mails binnenkomen.
+Klopt een naam, bedrag, datum, Werk of Privé niet, open dan de regel en tik op **…** en daarna op **Bewerken**. Wat je invult, blijft staan, ook als er nieuwe e-mail binnenkomt.
 
-Tik op ✕ bij een regel, of open de regel en tik op **Verwijderen**. In de andere tabbladen wordt de regel alleen uit die lijst verwijderd. Onder **Alle** wordt de hele aankoop verwijderd. De regel blijft weg, ook als er meer e-mails binnenkomen. Met **Ongedaan maken** zet je de aankoop terug.
+Tik op ✕ bij een regel, of open de regel en tik op **…** en daarna op **Verwijderen**. In de andere tabbladen verdwijnt de regel alleen uit die lijst. Onder **Alle** wordt de hele aankoop verwijderd. De regel blijft weg, ook als er nieuwe e-mail binnenkomt. Met **Ongedaan maken** zet je die terug.
 
 **Niet zeker** laat zien wat je zelf kunt oplossen. Open de regel:
 
 - Staat er in geen enkele e-mail dat het pakket is aangekomen? Vul dan de laatste dag in waarop je het nog kunt retourneren.
-- Alleen een factuur van een afzender die je nooit eerder een andere e-mail heeft gestuurd: tik op **Dit is van mij** of **Verwijderen**.
+- Alleen een factuur, van een afzender die je nooit iets anders heeft gestuurd: tik op **Dit is van mij** of op **…** en daarna op **Verwijderen**.
 - Een betaling die veel hoger is dan gebruikelijk voor dat bedrijf: hetzelfde.
 
 Als een bedrag geen duidelijke valuta heeft, blijft het valutateken uit de e-mail staan, zoals $24.00, tenzij andere bestellingen bij die winkel of het land van de winkel duidelijk maken om welke dollar het gaat.
