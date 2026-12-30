@@ -40,6 +40,10 @@ INSTRUCTIONS = 'You are a personal assistant.\nCurrent model identity: {ref}. If
 LISTED = 6 * 3600     # seconds the account's model list is kept
 LIMIT_REST = 900      # and how long after a usage limit before OpenAI is asked again
 REST = (30, 900)      # after a passing failure: the first wait, doubled up to the last
+# OpenAI is too busy for this one turn and answered none of it. On a paid plan about one call in seven ended so within a second and the next one
+# worked (our own calls on 2026-12-30), so it is asked again after these seconds, before anything rests.
+BUSY = frozenset({'server_is_overloaded', 'server_error', 'slow_down'})
+AGAIN = (1, 3)
 LIMIT = 'subscription_sharing_usage_limit_exceeded'
 NOT_ELIGIBLE = 'subscription_sharing_user_not_eligible'
 UNSUPPORTED = 'subscription_sharing_unsupported_capability'
@@ -115,6 +119,10 @@ def ask_again():
     with _lock:
         for state in _state.values():
             state.pop('limited', None)
+
+
+class Busy(Down):
+    """OpenAI had no room for the turn and answered none of it: it can be asked again."""
 
 
 def forget():
@@ -274,12 +282,21 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
     name = model_direct.chatgpt_ref(config, model)[1]
     # The check asks about the chosen model alone, so that Settings and the hosting service hear that the plan doesn't have it
     found = name if purpose == 'model_check' else there(config, client_id, name)
+    waits = list(AGAIN)
     while found:
         try:
             return _asked(config, text, f'{model_direct.PROVIDER}/{found}', thinking, deadline, usage, purpose, on_text, asked, opener, images, search)
         except Lacks:
             lacks(client_id, found)
             found = None if purpose == 'model_check' else there(config, client_id, name)
+        except Busy as busy:
+            wait = waits.pop(0) if waits else None
+            if wait is None or time.monotonic() + wait >= deadline:
+                with _lock:
+                    state = _state.setdefault(client_id, {})
+                raise _passing(state, str(busy)) from None
+            LOG.info('chatgpt plan is busy, asked again purpose=%s code=%s', purpose, busy)
+            time.sleep(wait)
     raise Down('model')
 
 
@@ -289,7 +306,7 @@ def _asked(config, text, model, thinking, deadline, usage, purpose, on_text, ask
         state = _state.setdefault(client_id, {})
     if state.get('limited', 0) > time.monotonic():
         raise at_limit()
-    if state.get('rest', 0) > time.monotonic():
+    if state.get('rest', 0) > time.monotonic() and not (asked and openclaw_off.on(config)):  # someone waits, and nothing else can answer them
         raise Down('resting')
     if images and 'spark' in model_direct.chatgpt_ref(config, model)[1]:
         raise Down('images')  # these read words only
@@ -318,6 +335,8 @@ def _asked(config, text, model, thinking, deadline, usage, purpose, on_text, ask
             if any(special) and status in (400, 403, 404, 422) and code not in (LIMIT, NOT_ELIGIBLE):  # this kind of turn only: plain ones go on
                 state[kind] = time.monotonic() + LISTED
                 raise Down(f'http_{status}') from None
+            if sent and status >= 500 and code not in (LIMIT, NOT_ELIGIBLE):
+                raise Busy(f'http_{status}') from None
             _turned_down(config, state, client_id, status, code, param)
         except TimeoutError:
             if sent:
@@ -337,6 +356,8 @@ def _asked(config, text, model, thinking, deadline, usage, purpose, on_text, ask
             raise at_limit() from None
         if NOT_THERE.search(str(getattr(down, 'code', None))):
             raise Lacks('model') from None
+        if getattr(down, 'code', None) in BUSY:
+            raise Busy(str(down)) from None
         if any(special):
             state[kind] = time.monotonic() + REST[1]
             raise
