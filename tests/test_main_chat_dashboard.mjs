@@ -55,6 +55,9 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  await page.waitForFunction(()=>document.querySelectorAll('#mc-log .chat-result').length===2);assert.equal(await page.locator('#mc-log .chat-result.current').count(),1);
  assert.equal(await page.textContent('.chat-event a'),'Reply to Dana about the offsite','only the name is a link');
  await press('[data-mc-undo]');await page.waitForFunction(()=>document.querySelector('.chat-event').textContent.includes('Undone'));assert.deepEqual(did('main_chat_undo'),[{id:3+1}]);
+ // Said in Telegram: a small mark on what the owner wrote there, and on nothing else
+ add({who:'owner',via:'telegram',text:'and Lee?'});add({who:'machine',via:'telegram',text:'Not yet.'});await page.evaluate(()=>mcPoll());await page.waitForSelector('.mc-via');
+ assert.deepEqual(await page.$$eval('.mc-via',x=>x.map(e=>[e.textContent,e.closest('.chat-msg').querySelector('.say').textContent.trim()])),[['Telegram','and Lee?']]);lines.splice(-2);await page.evaluate(()=>mcPoll());await page.waitForFunction(()=>!document.querySelector('.mc-via'));
  // Its button opens the to-do's own send window, and nothing went out by itself
  await press('#mc-log .chat-card-send .primary');await page.waitForSelector('#send-dialog[open]');await page.keyboard.press('Escape');
  // One line, then everything

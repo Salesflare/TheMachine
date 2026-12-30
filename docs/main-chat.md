@@ -17,11 +17,20 @@ second set of tools.
 Each turn gets the last 12 turns, the last of them fewer after 24 quiet hours, and `look_in_chat` finds older ones by their words. "It" means the to-do the
 chat was last about. When another one fits too, it asks.
 
+## The same chat in Telegram
+
+With The Machine's Telegram bot on, what the owner writes there is a line of the same conversation (`via`: `telegram`), so either place goes on from the
+other. The app shows those lines with a small Telegram mark. Telegram shows only what was said there, and an answer goes only where the question was asked.
+The result of a to-do that was started in Telegram goes there as that to-do's own message, and is a line in the app: one notification.
+`telegram_said` then only keeps a message until its answer went; after that, which to-do it was about, for a week. /new starts over in both places
+and deletes nothing.
+
 ## What may go out
 
 The rules are the to-do's own and nothing here is weaker. A draft goes out by its button, or by a clear yes in the chat. That yes only counts for a draft
 that showed whole on the screen before the message was written (`chat.unseen_draft`): a message can wait for the one before it, so the time it was written
-counts, not the time it is read. A line deleted meanwhile is no yes.
+counts, not the time it is read. A line deleted meanwhile is no yes. A yes in Telegram counts for a to-do whose message Telegram has, as before, and else
+only for a draft that showed whole in the app.
 
 ## What the to-do shows
 

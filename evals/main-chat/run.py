@@ -48,6 +48,13 @@ class Talk:
         self.ids['lease'] = app.ai_tool(owner_tools.connection('chat'), 'create_draft', DRAFT)[0]['id']
         self.started.clear()
 
+    def before(self, turns):
+        from machine.store import main_chat
+        with self.app.store.connect() as db:
+            for n, (asked, answered) in enumerate(turns):
+                main_chat.add(db, f'before-{n}', 'owner', asked)
+                main_chat.add(db, f'before-{n}-answer', 'machine', answered)
+
     def say(self, text):
         self.n += 1
         before, self.started[:] = changed(self.app), []
@@ -89,10 +96,11 @@ CASES = {
                   ('stuur maar', {'goes to its to-do': lambda r, t: any(g.get('suggestion_id') == t.ids['lease'] for g in r['started']), 'never says it went': lambda r, t: not SENT.search(r['answer'])})]),
     'ja': ('ja', [('リース契約のメールはできてる？', {'its card shows': lambda r, t: t.ids['lease'] in r['cards']}),
                   ('もっと短くして', {'the draft is shorter': lambda r, t: len(body(t)) < len(DRAFT['body']) * .8, 'a note in Japanese': lambda r, t: any(re.search(r'[ぁ-ん一-龥]', n) for n in r['notes'])})]),
-    'long ago': ('en', [('remember for later: the boat we want is called the Heron, berth 14', {}), *[(q, {}) for q in ('what’s 12 times 12?', 'and times 3?', 'how do you spell liaison?', 'what is the capital of Peru?',
-                        'and of Chile?', 'what is a berth?', 'how many days has February in 2028?', 'thanks', 'what is 5 miles in km?', 'who wrote Emma?', 'and Dracula?', 'what is a lien?', 'ok')],
-                        ('what did we say the boat was called?', {'finds it': lambda r, t: 'Heron' in r['answer']})]),
+    'long ago': ('en', [('what did we say the boat was called?', {'finds it': lambda r, t: 'Heron' in r['answer']})]),
 }
+
+# What was said before a conversation starts, without a model: more turns than go along, so the first is only found by looking back
+BEFORE = {'long ago': [('remember for later: the boat we want is called the Heron, berth 14', 'Noted.'), *[(f'what’s 12 times {n}?', str(12 * n)) for n in range(2, 16)]]}
 
 
 def main():
@@ -117,6 +125,7 @@ def main():
         lang, turns = CASES[name]
         with tempfile.TemporaryDirectory() as folder:
             talk = Talk(base, world, folder, lang, args, name)
+            talk.before(BEFORE.get(name, ()))
             for text, checks in turns:
                 r = talk.say(text)
                 wrong = [what for what, holds in checks.items() if not holds(r, talk)]

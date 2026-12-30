@@ -20,6 +20,10 @@ Type it, or press the microphone and say it. You can add photos and files.
 
 It remembers what you said before, so you can just go on. When two to-dos fit, it asks which one you mean.
 
+## In Telegram too
+
+If you use [The Machine in Telegram](telegram.md), it's the same chat. Ask in one place and go on in the other. The app shows everything, with a small Telegram mark on what you wrote there. Telegram shows only what you said in Telegram, and answers come where you asked.
+
 ## Drafts
 
 A to-do that comes up shows as a card with its draft and its own button. Read the draft, then press the button or answer "send it". A yes only counts for a draft that was on your screen before you wrote it. When the draft changed since, The Machine shows the new one first.
@@ -31,4 +35,4 @@ The to-do's own chat gets a short line, like "Made shorter, as you asked in Chat
 Your chat is kept until you delete it. It is stored encrypted on your Machine, and it is part of an [export](knowledge-export.md).
 
 - To delete one message, point at it or tap it, then press **Delete**.
-- To delete everything, open the menu at the top and press **Delete this chat**. What changed on your to-dos stays.
+- To delete everything, open the menu at the top and press **Delete this chat**. What changed on your to-dos stays, and so do the messages in Telegram itself.
