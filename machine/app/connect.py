@@ -74,6 +74,10 @@ class ConnectApp:
                         source['signin_off'] = True
                     if source['signin'] == 'ticktick' and (available is None or 'ticktick' not in available):
                         source.pop('signin')  # opt in only when the control plane advertises it
+            # Search Console with this Machine's own Google app wherever there is one, else through the control plane
+            for source in sources:
+                if source['service'] == 'search_console' and (own_google(self.config) or available is None or 'search_console' not in available):
+                    source.pop('signin', None), source.pop('signin_off', None)
             # Google Meet and Google Tasks have no other way: shown only once the control plane says it opens their
             # own sign-in for this owner (for everyone, or only the owners it lists)
             sources = [x for x in sources if x['service'] not in ('google_meet', 'google_tasks')
@@ -258,7 +262,8 @@ class ConnectApp:
             account = next((a for a in self.config['accounts'] if a['id'] == args.get('account')), None)
             if not account:
                 raise OwnerError('That account is not connected here')
-            if not account_page and 'account_page' in reconnect_help(account, manage if hosted else None):
+            picks = name == 'connect_start' and args.get('change') is True and account.get('service') == 'search_console'  # other sites, on the sign-in it has
+            if not account_page and not picks and 'account_page' in reconnect_help(account, manage if hosted else None):
                 raise OwnerError('Your account page signs this one in and out')
             help_ = reconnect_help(account, None)
             if help_.get('shared_by'):
@@ -520,6 +525,11 @@ class ConnectApp:
 # Facebook for the Import birthdays from Facebook to-do (machine/app/birthdays_facebook.py), which reads again once it's in.
 CONNECT_SIGNIN = {'linkedin': 'https://www.linkedin.com/login', 'x': 'https://x.com/i/flow/login',
                   'facebook': 'https://www.facebook.com/login/'}
+
+
+def own_google(config):
+    """Whether Google sign-ins here go through the owner's own Google app (gog), as far as the settings say."""
+    return bool((config.get('credentials') or {}).get('gog-password')) and any(a.get('transport') == 'gog' for a in config.get('accounts') or ())
 
 
 def signin_url(site, config=None):

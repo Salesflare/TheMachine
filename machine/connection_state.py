@@ -34,7 +34,8 @@ STOPS = {'telegram_logged_out': lambda t: t('Logged out of Telegram'), 'telegram
          'signal_unlinked': lambda t: t('Signal unlinked this Machine'), 'whatsapp_unlinked': lambda t: t('WhatsApp unlinked this Machine'),
          'signal_outdated': lambda t: t('Update The Machine for Signal'), 'imessage_no_access': lambda t: t('Needs Full Disk Access on the Mac'),
          'microsoft_signin_blocked': lambda t: t('Blocked by your organization'), 'connector_code': lambda t: t('Its code needs an update'),
-         **dict.fromkeys(('rankshift_no_brand', 'trakkr_no_brand'), lambda t: t('No brand to follow'))}
+         **dict.fromkeys(('rankshift_no_brand', 'trakkr_no_brand'), lambda t: t('No brand to follow')),
+         'search_console_site_required': lambda t: t('Choose your sites')}
 LINK_AGAIN = frozenset(('telegram_logged_out', 'signal_unlinked', 'whatsapp_unlinked'))  # of those, the ones signing in again fixes
 FLAKY_FAILURES, FLAKY_HOURS = 6, 3
 UNREAD = 'so anything newer is not known'

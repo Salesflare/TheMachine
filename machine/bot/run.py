@@ -36,7 +36,6 @@ BEFORE_CHARS = 900  # of each earlier answer, as a new message goes on from it
 FILE_CHARS = 6000   # of the files that came with an earlier question
 NO_WORDS = '(They sent this without a word of their own.)'
 VERDICTS = ('question', 'work', 'more', 'none')
-JSON = re.compile(r'\{.*\}', re.S)
 
 
 def help_text():
@@ -272,12 +271,8 @@ def thread_prompt(entry, points):
 
 
 def read(reply):
-    found = JSON.search(str(reply or ''))
-    try:
-        data = json.loads(found[0]) if found else None
-    except ValueError:
-        data = None
-    return data if isinstance(data, dict) and data.get('is') in VERDICTS else None
+    data = owner_tools.read(reply)
+    return data if data and data.get('is') in VERDICTS else None
 
 
 def words(text):

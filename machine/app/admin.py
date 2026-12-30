@@ -11,7 +11,7 @@ import time
 from connectors import shop as shop_connector
 import i18n
 from machine import chat_files, feature_flags, kinds, locale_prefs, openclaw_cli
-from machine.admin import by_hand, find, late, late_files, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs
+from machine.admin import by_hand, find, late, late_files, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs, why
 from machine.app import sent_files
 from machine.config import LOG
 from machine.learning import memory_use
@@ -31,7 +31,7 @@ ROOM = 1100              # characters of an Ask prompt at most
 
 
 class AdminApp:
-    ACTIONS = {'admin_page': 'admin_action'}
+    ACTIONS = {'admin_page': 'admin_action', 'admin_why': 'admin_why'}
 
     def admin_on(self):
         return feature_flags.on(self.config, FLAG)
@@ -41,6 +41,16 @@ class AdminApp:
         if not owner_dashboard or not self.admin_on():
             raise OwnerError('Admin is off on this Machine.')
         return page.act(self, args, now())
+
+    def admin_why(self, name, args, owner_dashboard=False):
+        """What keeps a line under Subscriptions, without a name or an amount in it (machine/admin/why.py)."""
+        line = args.get('line')
+        if not self.admin_on():
+            raise OwnerError('Admin is off on this Machine.')
+        if not isinstance(line, str) or not line.strip():
+            raise ValueError('line')
+        with self.store.connect() as db:
+            return why.why(db, line, papers.areas(self.config.get('accounts') or []), local_day_text(now()))
 
     def admin_manual(self, row_id, n, stamp, wait=False):
         """The page's Find the manual for the nth thing of a purchase: {'looking'} while its search runs in a thread of its own

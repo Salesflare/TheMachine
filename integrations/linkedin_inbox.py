@@ -337,6 +337,8 @@ async () => {
   const body = await r.text(), doc = new DOMParser().parseFromString(body, 'text/html'), main = doc.querySelector('main');
   if (!main) return {odd: 'no-main'};
   const flat = s => String(s || '').replace(/\s+/g, ' ').replace(/’/g, '\'').trim(), slugOf = a => ((a.getAttribute('href') || '').match(/\/in\/([^/?#]+)/) || [])[1] || '';
+  // Its pieces with a space between them: textContent glues "birthday today" to the button after it
+  const pieces = n => { const w = doc.createTreeWalker(n, 4), t = []; while (w.nextNode()) if (!w.currentNode.parentElement.closest('script, style, code')) t.push(w.currentNode.data); return flat(t.join(' ')); };
   const links = [...main.querySelectorAll('a[href*="/in/"]')], cards = new Map();
   for (const a of links) { const card = a.closest('[role="listitem"], li'); if (card && !cards.has(card)) cards.set(card, a); }
   if (links.length && !cards.size) return {odd: 'no-list'};
@@ -356,12 +358,12 @@ async () => {
     const name = plain(strong && strong.textContent) || plain(a.getAttribute('aria-label') || a.textContent);
     const member = (card.outerHTML.match(/ACoAA[\w-]{20,60}/) || [])[0] || '';
     const mine = [...card.querySelectorAll('p, span, strong')].filter(n => !n.children.length).map(n => flat(n.textContent)).filter(Boolean);
-    const text = flat(name ? card.textContent.replaceAll(name, ' ') : card.textContent).toLocaleLowerCase(lang);  // someone's name is never a day
+    const text = flat(name ? pieces(card).replaceAll(name, ' ') : pieces(card)).toLocaleLowerCase(lang);  // someone's name is never a day
     let day = says(text, 0) ? 0 : says(text, -1) ? -1 : null;
     if (day === null) {  // or the list is under a heading that says it
       let list = card.closest('[role="list"], ul'), before = null;
       for (let n = list; n && n !== main && !before; n = n.parentElement) before = n.previousElementSibling;
-      const head = before && !before.querySelector('a[href*="/in/"]') && flat(before.textContent).toLocaleLowerCase(lang);
+      const head = before && !before.querySelector('a[href*="/in/"]') && pieces(before).toLocaleLowerCase(lang);
       if (head && head.length < 80) { day = says(head, 0) ? 0 : says(head, -1) ? -1 : null; if (day !== null) shape.heading_day++; }
     }
     shape.strong += !!strong; shape.member += !!member; shape.compose += !!card.querySelector('a[href*="/messaging/compose"]');

@@ -46,8 +46,7 @@ never pauses for them and never holds them up (no fast mode, no queue slot, no b
 from __future__ import annotations
 
 import datetime as dt
-from machine import kinds, locale_prefs
-import json
+from machine import kinds, locale_prefs, model_reply
 import re
 import threading
 import time
@@ -263,14 +262,9 @@ def parse_plan(text, today=None):
     instead of days. connections: numbers of the list it got, or words, when the question says where to look; ask_connections.resolve checks what they come to.
     relation: person says what someone is to the owner, not their name; labels: the ones picked for it, and the relation's own word in English, which counts when it is one.
     closest: of those with that relation it asks for the one they are closest to."""
-    m = re.search(r'\{.*\}', str(text or ''), re.S)
-    if not m:
-        return None
     try:
-        got = json.loads(m[0])
-    except ValueError:
-        return None
-    if not isinstance(got, dict):
+        got = model_reply.read(text)
+    except model_reply.Unreadable:
         return None
     start, end = _day(got.get('from')), _day(got.get('to'))
     if start and end and end < start:

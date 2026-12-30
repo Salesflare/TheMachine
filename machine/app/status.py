@@ -777,6 +777,8 @@ class StatusApp:
             # (their edits need no consent of their own: drive.file and Give access per file, machine/sending/file_writes.py)
             if connector.get('service') in ('teams', 'ms_todo') and not manage and 'connect_name' in connector:
                 connector['signin'] = fleet.SIGNIN_OF[connector['service']]  # Reconnect starts its own Microsoft consent
+            if connector.get('service') == 'search_console' and not manage and account and account.get('transport') == 'broker' and 'connect_name' in connector:
+                connector['signin'] = 'search_console'  # it came through the control plane: Reconnect does too
             if connector.get('service') in SIGNIN_ONLY and not manage and 'connect_name' in connector:
                 connector['signin'] = connector['service']  # self-hosted: Reconnect is Sign in with it, through the control plane
             if manage or connector.get('switch_signin'):

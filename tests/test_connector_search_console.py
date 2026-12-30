@@ -4,7 +4,8 @@ Made-up sites and numbers; no live calls.
 
 What matters most is held here: connecting it never touches the sign-in for mail and calendar, also when Google's page is
 closed halfway, a box is left unticked or another account signs in. Then: only reading calls, a day stored once, the
-overview's numbers, one refused site not stopping the others, and nothing offered on a hosted Machine."""
+overview's numbers, one refused site not stopping the others, and a hosted Machine offering it only with the control
+plane's own sign-in for it, which reads the same numbers (Broker)."""
 import datetime as dt
 import hashlib
 import json
@@ -16,7 +17,7 @@ import time
 import types
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import assistant
 import machine.main as machine_main
@@ -24,11 +25,13 @@ import machine.sources.connectors as machine_sources_connectors
 import onboarding
 from connectors import search_console as sc
 from machine.knowledge import page_figures
+from machine.sources import google_api
 from machine.sources import search_console_setup as setup
 from machine.sources import reading as sources
 from seams import patch_everywhere
 
 NOW = '2026-11-20T12:00:00+00:00'
+CALL = sc.Source.call
 LAST = '2026-11-17'  # the last settled day
 READONLY = 'https://www.googleapis.com/auth/webmasters.readonly'
 MAIL = ['https://www.googleapis.com/auth/calendar.readonly', 'https://www.googleapis.com/auth/gmail.modify']
@@ -116,6 +119,8 @@ NUMBERS = {'now': {'QUERY': [(['example tools'], 200, 900, 1.2), (['best crm 202
                    'PAGE': [(['https://acme.example/'], 210, 2000, 3), (['https://www.acme.example/pricing?plan=a'], 40, 700, 5), (['https://shop.acme.example/pots'], 9, 90, 8)]},
            'before': {'QUERY': [(['example tools'], 195, 900, 1.2), (['old name'], 30, 300, 4), (['best crm 2026'], 20, 3000, 8)],
                       'PAGE': [(['https://acme.example/'], 200, 2000, 3), (['https://www.acme.example/pricing?plan=a'], 80, 700, 5)]}}
+
+BROKER = {'search_console_broker': {'url': 'https://cloud.example/api/search-console/token'}}
 
 
 class Asked:
@@ -495,14 +500,16 @@ class Connecting(Base):
         onboarding.disconnect(self.path, account['id'])
         self.nothing_left()
 
-    def test_a_hosted_machine_offers_nothing(self):
+    def test_a_hosted_machine_offers_it_only_with_its_own_sign_in(self):
         names = lambda config: [s['name'] for s in onboarding.catalog(config)]
         self.assertIn('search_console', names(self.config))
         self.assertNotIn('search_console', names({**self.config, 'manage_url': 'https://account.example'}))
+        self.assertIn('search_console', names({**self.config, 'manage_url': 'https://account.example', **BROKER}))
         from machine.knowledge import page_figures  # nor does a page ask to connect it
         offered = lambda **config: page_figures.connected(types.SimpleNamespace(config={'accounts': [], **config}), None, None)['not_connected']
         self.assertIn('search_console', offered())
         self.assertNotIn('search_console', offered(manage_url='https://account.example'))
+        self.assertIn('search_console', offered(manage_url='https://account.example', **BROKER))
         self.path.write_text(json.dumps({**self.config, 'manage_url': 'https://account.example'}))
         with self.assertRaisesRegex(onboarding.SetupError, 'isn’t available'):
             self.connect('Work · Acme')
@@ -696,6 +703,174 @@ class Reading(Base):
             self.assertEqual(str(sc.failure(sources.SourceError, text)), label)
         refused = sc.failure(sources.SourceError, "Google API error (400 badRequest): type and searchType fields cannot be used together for 'https://secret.example/'", 'query DATE')
         self.assertEqual((str(refused), refused.route), ('search_console_http:HTTP_400', 'query DATE badRequest type searchType'))
+
+
+class Broker(Base):
+    """Signed in through the control plane, on a hosted or paired Machine: Google's API itself, never gog."""
+    def setUp(self):
+        super().setUp()
+        self.account = {'id': 'acme-web', 'service': 'search_console', 'transport': 'broker', 'boundary': 'work:Acme', 'email': SAM, 'sites': ['sc-domain:acme.example']}
+        self.config = {**self.config, **BROKER, 'accounts': [self.account]}
+        self.asked, self.fail = [], None
+        patch.object(google_api, 'call', self.google).start()
+        patch.object(sc.Source, 'call', side_effect=AssertionError('gog')).start()
+        self.store = machine_main.Store(self.root / 'data' / 'events.sqlite')
+
+    def google(self, config, credential, signin, method, params, scope, body=None, timeout=None, provider=None):
+        self.asked.append((method, params, body))
+        self.assertEqual((signin, scope, provider), ({'id': 'acme-web', 'email': SAM, 'transport': 'broker'}, READONLY, 'search_console'))
+        if self.fail:
+            raise self.fail
+        said = json.loads((self.root / 'world.json').read_text())
+        if method == 'search_console.sites.list':
+            return {'siteEntry': [{'siteUrl': s, 'permissionLevel': 'siteOwner'} for s in said['sites']]} if said['sites'] else {}
+        if body['dimensions'] != ['date']:
+            when = 'now' if body['endDate'] == said['last'] else 'before'
+            return {'rows': [{'keys': k, 'clicks': c, 'impressions': i, 'ctr': 0, 'position': p} for k, c, i, p in said[when][body['dimensions'][0].upper()]]}
+        day, rows = dt.date.fromisoformat(body['startDate']), []
+        while day.isoformat() <= min(body['endDate'], said['last']):
+            rows.append({'keys': [day.isoformat()], 'clicks': said['sites'][params['siteUrl']], 'impressions': 1000, 'ctr': .01, 'position': 14.34})
+            day += dt.timedelta(days=1)
+        return {'rows': rows}
+
+    def stored(self, account):
+        store = machine_main.Store(self.root / 'data' / (account['transport'] + '.sqlite'))
+        sc.sync(store, self.config, account, self.helpers)
+        with store.connect() as db:
+            return [tuple(r) for r in db.execute("SELECT kind,occurred_at,body FROM events WHERE kind LIKE 'search_console.%' ORDER BY kind,occurred_at")]
+
+    def test_it_stores_what_gog_would_with_reading_calls_only(self):
+        ours = self.stored(self.account)
+        patch.stopall()  # and now the same site through gog
+        self.setUp()
+        self.ring(f'token:work:{SAM}').write_text(json.dumps({**self.token(SAM), 'scopes': [READONLY], 'ticked': True}))
+        patch.object(google_api, 'call', side_effect=AssertionError('broker')).start()
+        real = types.FunctionType(CALL.__code__, CALL.__globals__, 'call', CALL.__defaults__)
+        with patch.object(sc.Source, 'call', real):
+            theirs = self.stored({**self.account, 'transport': 'gog-search', 'client': 'work'})
+        self.assertTrue(ours)
+        self.assertEqual(ours, theirs)
+
+    def test_only_two_methods_and_both_read(self):
+        self.stored(self.account)
+        self.assertEqual({m for m, _, _ in self.asked}, {'search_console.searchanalytics.query'})
+        sc.check(self.config, dict(self.account), self.helpers)
+        self.assertEqual({m for m, _, _ in self.asked}, {'search_console.searchanalytics.query', 'search_console.sites.list'})
+        self.assertEqual({m for m in google_api.READ if m.startswith('search_console')}, {m for m, _, _ in self.asked})
+        self.assertEqual({(b['type'], b['dataState']) for _, _, b in self.asked if b}, {('web', 'final')})
+        base = 'https://www.googleapis.com/webmasters/v3/sites'
+        self.assertEqual(google_api.url_for('search_console.sites.list', None), ('GET', base))
+        self.assertEqual(google_api.url_for('search_console.searchanalytics.query', {'siteUrl': 'https://acme.example/a?b'}),
+                         ('POST', base + '/https%3A%2F%2Facme.example%2Fa%3Fb/searchAnalytics/query'))  # the address stays one part of the path
+
+    def test_the_only_site_is_followed_and_more_are_the_owners_choice(self):
+        fresh = {k: v for k, v in self.account.items() if k != 'sites'}
+        self.world(sites={'sc-domain:acme.example': 5})
+        one = dict(fresh)
+        sc.check(self.config, one, self.helpers)
+        self.assertEqual(one['sites'], ['sc-domain:acme.example'])
+        self.world(sites={'sc-domain:acme.example': 5, 'https://garden.example/': 0})
+        more = dict(fresh)
+        sc.check(self.config, more, self.helpers)
+        self.assertNotIn('sites', more)
+        self.asked.clear()
+        with self.assertRaises(sources.SourceError) as caught:
+            sc.sync(self.store, self.config, more, self.helpers)
+        self.assertEqual((caught.exception.category, self.asked), ('search_console_site_required', []))
+        self.assertTrue(sources.signin_ended(caught.exception))  # theirs to do, never an error report
+        self.world(sites={})
+        with self.assertRaises(sources.SourceError) as caught:
+            sc.check(self.config, dict(fresh), self.helpers)
+        self.assertEqual(caught.exception.category, 'search_console_no_site')
+
+    def test_choosing_sites_keeps_the_sign_in_and_never_asks_gog(self):
+        self.world(sites={'sc-domain:acme.example': 5, 'https://garden.example/': 0, 'sc-domain:shop.example': 9})
+        account = {k: v for k, v in self.account.items() if k != 'sites'}
+        for config in (self.config, {**self.config, 'manage_url': 'https://account.example'}):
+            with patch.object(onboarding, 'gog_accounts', side_effect=AssertionError('gog')):
+                chosen = dict(account)
+                setup.step(config, chosen, Asked(['acme.example', 'garden.example'], changing=True))
+                self.assertEqual(chosen, {**account, 'sites': ['sc-domain:acme.example', 'https://garden.example/']})
+                with self.assertRaisesRegex(onboarding.SetupError, 'signs in with Google'):
+                    setup.step(config, dict(account), Asked(reconnect=True))
+
+    def test_the_machines_own_google_app_goes_before_the_control_planes_sign_in(self):
+        app = object.__new__(assistant.App)
+        def signs_in(accounts, offered=('search_console', 'zoom')):
+            app.config, app.fleet = {**self.config, 'accounts': accounts}, Mock(signins=lambda: offered)
+            return next(s for s in app.connect_catalog() if s['service'] == 'search_console').get('signin')
+        gmail = {'id': 'work-gmail', 'service': 'gmail', 'transport': 'gog', 'email': SAM, 'client': 'work', 'boundary': 'work:Acme'}
+        self.assertIsNone(signs_in([gmail]))
+        self.assertEqual(signs_in([]), 'search_console')
+        self.assertEqual(signs_in([{**gmail, 'transport': 'broker'}]), 'search_console')
+        self.assertIsNone(signs_in([], ('zoom',)))  # not open for them there: today's form
+        self.assertIsNone(signs_in([], None))
+
+    def test_a_hosted_card_changes_its_sites_here_and_signs_in_there(self):
+        self.world(sites={'sc-domain:acme.example': 5, 'https://garden.example/': 0})
+        self.path.write_text(json.dumps({**self.config, 'manage_url': 'https://account.example/setup'}))
+        app = object.__new__(assistant.App)
+        app.config, app.config_path = json.loads(self.path.read_text()), self.path
+        act = lambda name, args: app.action(name, args, owner_dashboard=True)
+        with self.assertRaisesRegex(ValueError, 'account page'):
+            act('connect_start', {'name': 'search_console', 'account': 'acme-web'})
+        view, until = act('connect_start', {'name': 'search_console', 'account': 'acme-web', 'change': True}), time.monotonic() + 30
+        while view['state'] == 'running' and not view.get('question') and time.monotonic() < until:
+            time.sleep(.05)
+            view = {**view, **act('connect_poll', {'session': view['session']})}
+        self.assertEqual([r['name'] for r in view['question']['options']], ['acme.example', 'garden.example'], view)
+        act('connect_cancel', {'session': view['session']})
+
+    def test_a_sign_in_of_its_own_goes_once_the_new_one_reads(self):
+        old = sc.home_of(self.config, 'acme-web')
+        (old / 'data').mkdir(parents=True)
+        account = {**self.account, 'own_signin': True}
+        self.fail = google_api.BrokerError('google_signin_expired', 401)
+        with self.assertRaises(sources.SourceError):
+            sc.check(self.config, account, self.helpers)
+        self.assertTrue(old.exists())
+        self.fail = None
+        sc.check(self.config, account, self.helpers)
+        self.assertEqual((old.exists(), 'own_signin' in account, account['sites']), (False, False, ['sc-domain:acme.example']))
+
+    def test_what_google_or_the_broker_says_in_our_words(self):
+        error = google_api.BrokerError
+        for said, label, status in (
+                (error('google_signin_expired', 401, 10800), 'search_console_signin_expired', None),
+                (error('google_broker_not_connected', 404), 'search_console_signin_expired', None),
+                (error('google_scope_not_granted', 403), 'search_console_permission', 403),
+                (error('google_broker_not_configured'), 'search_console:not_set_up', None),
+                (error('search_console', 403, reason='ACCESS_TOKEN_SCOPE_INSUFFICIENT'), 'search_console_permission', 403),
+                (error('search_console', 403, reason='forbidden'), 'search_console_no_site', 403),
+                (error('search_console', 403, reason='SERVICE_DISABLED'), 'search_console_http', 403),  # our project, not theirs to fix
+                (error('search_console', 403, reason='quotaExceeded'), 'search_console_http', 429),
+                (error('search_console', 429), 'search_console_http', 429),
+                (error('search_console', 500), 'search_console_http', 500),
+                (error('google_broker_unreachable'), 'search_console_network', None)):
+            self.fail = said
+            with self.assertRaises(sources.SourceError) as caught:
+                sc.Source(self.config, self.account, self.helpers).sites()
+            self.assertEqual((caught.exception.category, caught.exception.status), (label, status), str(said))
+        for bad in ({'email': ''}, {'shared': {'by': 'x'}}):
+            with self.assertRaisesRegex(sources.SourceError, 'not_set_up'):
+                sc.Source(self.config, {**self.account, **bad}, self.helpers)
+
+    def test_delivered_by_the_control_plane_and_forgotten_alone(self):
+        self.world(sites={'sc-domain:acme.example': 5})
+        config = {'accounts': [], 'credentials': {'fleet': '/not-used'}, 'database': self.config['database']}
+        grant = {'provider': 'search_console', 'email': SAM, 'refresh_token': 'fixture-refresh', 'scopes': [READONLY]}
+        with patch('onboarding.load', return_value=config), patch('machine.fleet.core.settings', return_value={'url': 'https://example.test/network'}), \
+                patch('machine.sources.mail_grants.put'), patch('onboarding.save'), patch('onboarding.check', side_effect=lambda c, a, *r, **k: None):
+            self.assertTrue(onboarding.connect_delivered('fixture.json', {'source': 'search_console', 'grant': grant})['ok'])
+        [added] = config['accounts']
+        self.assertEqual((added['service'], added['transport'], added['email']), ('search_console', 'broker', SAM))
+        self.assertTrue(added['boundary'].startswith('work'))
+        self.assertEqual(config['search_console_broker'], {'url': 'https://example.test/network/search_console-token'})
+        app = object.__new__(assistant.App)
+        app.config, app.fleet = config, Mock()
+        with patch('machine.sources.mail_grants.forget', return_value=True) as forget:
+            app.forget_device_grant(added)
+        forget.assert_called_once_with(config, 'search_console', SAM)
 
 
 if __name__ == '__main__':

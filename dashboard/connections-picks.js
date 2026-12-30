@@ -26,7 +26,15 @@ $('#connect-add').addEventListener('click',e=>{const b=e.target.closest('[data-p
 $('#connect-add').addEventListener('submit',e=>{const q=connectRun?.question;if(!e.target.closest('[data-pk-form]')||!q)return;e.preventDefault();if(pk.sent||!pkCount(q))return;
  pk.sent=true;$('[data-pk-go]').disabled=true;connectAnswer(q.options.filter(pkOn).map(o=>o.id)).finally(()=>{pk.sent=false;if(connectRun?.question?.id===q.id)pkButton(q)})});
 // Its card: how many are followed, and Change, on the sign-in it has
-const picksRow=c=>c.connect_name?html`<p class="conn-scope conn-picks"><span>${t(c.picks.label)}</span><b>${t('{} followed',c.picks.n.toLocaleString(DL))}</b><button type="button" class="head-link" data-pk-change="${c.id}" data-name="${c.connect_name}">${t('Change')}</button></p>`:'';
+const picksRow=c=>state.manage_url||c.connect_name?html`<p class="conn-scope conn-picks"><span>${t(c.picks.label)}</span><b>${t('{} followed',c.picks.n.toLocaleString(DL))}</b><button type="button" class="head-link" data-pk-change="${c.id}" data-name="${c.connect_name||c.service}">${t('Change')}</button></p>`:'';
+// Signed in, and none followed yet (search_console_site_required)
+const picksNote=c=>html`<p class="alert">${chatStop(c)} <button type="button" class="browser-link" data-pk-change="${c.id}" data-name="${c.connect_name||c.service}">${t('Choose sites')}</button></p>`;
+// Right after the sign-in the list opens by itself, once. Where it's open already (another tab, their phone), that one shows
+let pkFirst='';
+async function picksFirst(c){if(document.hidden||pkFirst===c.id||connectRun?.state==='running')return;pkFirst=c.id;
+ const r=await connectPost('connect_running').catch(()=>null);connectSignin=connectForm=null;$('#connect-add').dataset.sig='';
+ if(r?.source===c.service&&r.session){connectRun=r;renderConnectRun();connectPoll()}else if(!await connectStart(c.connect_name||c.service,c.id,{change:true}))return;
+ showHealthPane('add');viewTop($('#connect-add'))}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-pk-change]');if(!b)return;
  if(connectRun?.state!=='running'){b.disabled=true;connectRun=null;const ok=await connectStart(b.dataset.name,b.dataset.pkChange,{change:true});b.disabled=false;if(!ok)return}
  showHealthPane('add');viewTop($('#connect-add'))});

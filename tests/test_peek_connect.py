@@ -520,7 +520,7 @@ class ReconnectDisconnectTest(unittest.TestCase):
         self.assertEqual(assistant.reconnect_help(self.app.config['accounts'][2], manage),
                          {'account_page': 'https://cp.example.org/setup#microsoft', 'hosted_signin': 'microsoft'})
         # a sign-in only this connection uses: Disconnect ends it from the card (a review account has no account page)
-        for service in ('stripe', 'zoom', 'slack', 'salesforce', 'google_meet', 'google_tasks'):
+        for service in ('stripe', 'zoom', 'slack', 'salesforce', 'google_meet', 'google_tasks', 'search_console'):
             found = assistant.reconnect_help({'id': 'x', 'service': service, 'transport': 'broker'}, manage)
             self.assertEqual((found['hosted_signin'], found['disconnect_here']), (service, True), service)
         # a Slack read through Maton: Sign in with Slack switches it in place

@@ -69,6 +69,7 @@ WAITS = {
     'tests/test_compose_email_dashboard.mjs': 3,
     'tests/test_connect_add_scroll_dashboard.mjs': 3,
     'tests/test_connect_hosted_return_dashboard.mjs': 1,
+    'tests/test_connect_picks_dashboard.mjs': 1,  # the list doesn't open a second time
     'tests/test_connect_restart_window_dashboard.mjs': 2,
     'tests/test_connect_whatsapp_linking_dashboard.mjs': 1,
     'tests/test_connection_kinds_dashboard.mjs': 1,

@@ -322,7 +322,7 @@ def catalog(config, *, waiting=()):
         service = SERVICES.get(name, name)
         if service == 'docs' and config.get('manage_url') and not config.get('docs_consent'): continue  # hosted: Docs waits until its account page offers the consent (assistant.docs_offered)  # noqa: E701
         if service in ('google_meet', 'google_tasks', 'search_console') and config.get('manage_url') and not config.get(service + '_broker'):
-            continue  # a hosted Machine: these wait until its control plane has their own sign-in (Search Console has none yet)
+            continue  # a hosted Machine: these wait until its control plane has their own sign-in
         if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service) or service == 'shop' and not shop.enabled(config) \
                 or not openclaw_off.offers(config, service):
             continue
@@ -849,7 +849,7 @@ def missing(config, account):
             return 'microsoft_broker url is not set'
         names.append('microsoft-broker')
     elif account.get('transport') == 'broker' and f"{account.get('service')}_broker" in (
-            'zoom_broker', 'google_meet_broker', 'google_tasks_broker', 'salesforce_broker'):
+            'zoom_broker', 'google_meet_broker', 'google_tasks_broker', 'search_console_broker', 'salesforce_broker'):
         key = account['service'] + '_broker'  # Zoom, Google Meet, Google Tasks and Salesforce: each its own sign-in and broker
         if not (config.get(key) or {}).get('url'):
             return f'{key} url is not set'
@@ -2291,7 +2291,7 @@ def enable_replies(config_path, account_id, token, replies=True):
 
 
 GRANT_LABELS = {'google': 'Google', 'microsoft': 'Microsoft', 'zoom': 'Zoom', 'stripe': 'Stripe', 'slack': 'Slack', 'google_meet': 'Google Meet',
-               'google_tasks': 'Google Tasks', 'salesforce': 'Salesforce'}
+               'google_tasks': 'Google Tasks', 'search_console': 'Search Console', 'salesforce': 'Salesforce'}
 GRANT_SERVICES = {provider: service_registry.of(signin=provider) for provider in GRANT_LABELS}
 SLACK_KEY = r'[te][a-z0-9]{6,20}:[uw][a-z0-9]{6,20}'  # a Slack sign-in's name: '<team id>:<user id>' (slack_api.key)
 # Sources signed in under their own name that bring a token of their own (Intercom, Trello, Shortcut, Notion)
@@ -2404,7 +2404,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
     tid = tid if TENANT_ID.fullmatch(tid) else ''
     same = [a for a in config.get('accounts', []) if str(a.get('signin') or a.get('email', '')).lower() == email and a.get('boundary')]
     if same or provider not in ('google', 'microsoft'):
-        boundary = same[0]['boundary'] if same else boundary_label(company_of(email) or ('work' if provider in ('zoom', 'google_meet', 'salesforce') else 'personal'))
+        boundary = same[0]['boundary'] if same else boundary_label(company_of(email) or ('work' if provider in ('zoom', 'google_meet', 'salesforce') or groups.group_of(provider) == 'analytics' else 'personal'))
         doubt = False
     else:
         boundary = guess_boundary(config, email, None, team_domains, tid)[0]
