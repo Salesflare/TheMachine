@@ -66,8 +66,12 @@ def resume(app, hear=None):
         telegram_said.sends_cut_off(db)  # tell_owed says so
         rows = telegram_said.cut_off(db)
     for key, asked in rows:
-        asked = json.loads(asked)
-        message = asked.get('message')
+        try:
+            asked = json.loads(asked)
+            message = asked.get('message')
+        except (ValueError, AttributeError):
+            LOG.warning('telegram: one that a restart cut off could not be read')
+            continue  # one of them never stops the bot
         if message and hear and not asked['text'] and (message.get('voice') or message.get('audio')):
             hear(message, key)
         else:

@@ -218,7 +218,8 @@ class SharedTest(Shared):
         self.connect()
         with self.store.connect() as db:
             telegram_said.ensure(db)
-            telegram_said.add(db, 'made-up', 'What is open?')
+            telegram_said.add(db, 'made-up', json.dumps({'text': 'What is open?'}))
+            db.execute("UPDATE telegram_said SET machine_wrote='Two to-dos.'")  # answered: the bot, starting beside this, leaves it alone
 
         def said():
             with self.store.connect() as db:
