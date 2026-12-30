@@ -92,6 +92,19 @@ class AskForAIs(Base):
         self.assertEqual([(s['type'], s['read']) for s in out['sources']], [('todo', 'get_todo')])
         self.assertIn('Messages is off', out['missing'])
 
+    def test_someone_only_a_to_do_names(self):
+        """No one in the Graph, and Messages off: the to-do says who they are. It was told to say that nothing was found."""
+        event = self.mail('form', 'I will apply through the partner form.', title='Partners', sender='Nele Quist <nele@fernhill.example>')
+        self.store.suggest('w:form', 'Waiting on Nele Quist: apply through the partner form', 'Check the draft and send it.', [event], when='now', work=True)
+        self.reply = 'You are waiting for her to apply through the partner form [T1].'
+        for asked, named in (('Nele Quist', True), ('Oona Brisk', False)):
+            self.plan = {**PLAN, 'person': asked, 'about': ''}
+            wrong, out = self.ask(self.bearer(messages=0), f'Who is {asked}, of the partner form?')
+            self.assertFalse(wrong, out)
+            self.assertEqual(f'what is kept below names {asked}' in self.shown(), named)
+            self.assertEqual(f'found nothing from or with {asked}' in self.shown(), not named)
+            self.assertNotIn('I will apply', self.shown())
+
     def test_someone_at_a_company_without_messages(self):
         """Messages is off as a rule: the prompt then says there are none, not that all of theirs follow. The company is no mailbox."""
         event = self.mail('price', 'Could you send annual pricing?', sender='Mila Underhay <mila@northwind-analytics.example>')

@@ -425,6 +425,9 @@ from the send itself only (`ai_drafts.outcomes`), never from a to-do or promise 
 its `note` points to the to-do's `draft`. A place that stands right at a person's name ("Mila at Northwind Analytics") is where they work,
 never one of the owner's connections, also when a mailbox has that name (`ask_connections._company`).
 
+Someone who is in no Graph record but is named in a to-do or promise is told from that line (`search/ask.py`, `_scope_lines`): with Messages off
+nobody looked in the mail, so it never says that nothing is from them.
+
 Of the to-dos and promises about who or what is asked, the open ones come first, and two places stay for finished ones
 (`ask_seen._open_first`). To-dos never take the room the promises need (`ask_seen.CHARS`, `TODO_CHARS`).
 
