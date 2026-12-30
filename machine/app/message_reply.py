@@ -540,8 +540,9 @@ class MessageReplyApp:
             import model_service
             model, thinking = self.search_ask_model()
             turn = lambda text: model_service.run(self.config, text, model, thinking, timeout=TIMEOUT, purpose='message_reply', asked=True)  # noqa: E731
+        meal = self.meal_lines(None, '', '', [event_id], reply=True)  # what they can't eat, when this answers whoever arranges it (machine/learning/meal_needs.py)
         text = reply_prompt.prompt(owner_name.told(self.config), channel, found['name'], messages, view['reply'] == 'follow_up',
-                                   voice, bias.plain_writing(model), i18n.prompt_rule())
+                                   '\n\n'.join(filter(None, (meal, voice))), bias.plain_writing(model), i18n.prompt_rule())
         try:
             return model_reply.ask(turn, text, reply_prompt.parse)
         except (help_chat.Unavailable, model_reply.Unreadable) as error:
