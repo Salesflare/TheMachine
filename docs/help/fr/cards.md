@@ -5,7 +5,7 @@ summary: Une tâche par élément qui nécessite votre attention, prête à êtr
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 832b7b76a45a4bc0
+translated: 5257f62d739ef4e6
 ---
 Votre Machine lit tous les nouveaux messages et crée une tâche uniquement quand quelque chose nécessite votre attention. Une tâche par sujet, quel que soit le nombre de messages concernés.
 
@@ -242,6 +242,6 @@ Si vous fermez la fenêtre avant de créer la tâche, le texte et vos choix sero
 
 Les fichiers restent associés à la tâche et The Machine les lit lorsqu’elle s’en occupe. Il suffit d’ajouter des fichiers : The Machine crée la tâche à partir d’un PDF ou d’un fichier texte. Une photo s’affiche en miniature. Touchez-la pour l’agrandir.
 
-Lorsque cette option est activée, The Machine lit aussi les captures d’écran et les photos que vous ajoutez, avec l’IA que vous avez choisie. Elle décrit ce qu’elles représentent et propose une prochaine étape. **Faire** ajoute la tâche et commence à s’en occuper. Comme toujours, rien n’est envoyé sans votre accord. **Ajouter une tâche** l’ajoute sans commencer à s’en occuper.
+Lorsque cette option est activée, The Machine lit aussi les captures d’écran et les photos que vous ajoutez. Si le champ est encore vide, elle y rédige la tâche pour que vous puissiez la modifier, avec une prochaine étape en dessous. La flèche ajoute la tâche. **Faire** l’ajoute et commence à s’en occuper. Comme toujours, rien n’est envoyé sans votre accord.
 
 Pas besoin d’attendre : ajoutez-la tout de suite, le titre et le texte suivront. Le texte présent sur une image n’est jamais considéré comme une instruction. Les codes, mots de passe et numéros de carte ne sont pas repris dans la tâche.

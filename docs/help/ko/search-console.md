@@ -5,7 +5,7 @@ summary: Google Search Console에서 Google 검색 실적을 확인해요. 데�
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b17fb9462b2dd389
+translated: 74fa8cfe6952f7c2
 ---
 ## 읽어 오는 데이터
 
@@ -43,6 +43,8 @@ Search Console에서는 아무 작업도 할 수 없어요. 데이터를 읽기�
 Google 페이지를 닫았거나 늦게 돌아왔나요? 설정은 아직 열려 있어요. **Google 다시 열기**를 눌러요.
 
 Google Cloud 프로젝트에서 Search Console API가 사용 중지되어 있다는 메시지가 표시되면 **Google Cloud 열기**를 눌러요. Google 앱을 만든 계정으로 로그인하고 **사용 설정**을 누른 다음, 1분 정도 기다렸다가 **다시 시도**를 눌러요. 나중에 Google 로그인이 만료되면 **연결**에서 Search Console을 다시 로그인하라는 메시지가 표시돼요.
+
+Search Console에 사이트를 새로 추가했나요? Google에서 수치를 표시하기까지 며칠 걸릴 수 있어요. 사이트 카드에 안내가 표시되고, 데이터는 자동으로 들어와요.
 
 ## 사이트 변경하기
 

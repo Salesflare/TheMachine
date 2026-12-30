@@ -5,7 +5,7 @@ summary: Suivez les performances de vos sites dans la recherche Google avec Goog
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b17fb9462b2dd389
+translated: 74fa8cfe6952f7c2
 ---
 ## Données consultées
 
@@ -43,6 +43,8 @@ Dans un autre navigateur, appuyez sur **Ouvrir dans l’app The Machine** : la c
 Vous avez fermé la page de Google ou vous êtes revenu trop tard ? La configuration est toujours ouverte : appuyez sur **Rouvrir Google**.
 
 Si un message indique que l’API Search Console est désactivée dans votre projet Google Cloud, appuyez sur **Ouvrir Google Cloud**. Connectez-vous avec le compte qui a créé votre application Google, appuyez sur **Activer**, attendez une minute, puis appuyez sur **Réessayer**. Si Google met fin à la connexion par la suite, Search Console vous demandera de vous reconnecter dans **Connexions**.
+
+Votre site vient d’apparaître dans Search Console ? Google peut mettre quelques jours avant d’afficher des chiffres. Sa fiche l’indique, et les données apparaissent automatiquement.
 
 ## Modifier vos sites
 

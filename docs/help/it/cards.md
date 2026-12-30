@@ -5,7 +5,7 @@ summary: Un’attività per ogni cosa che richiede il tuo intervento, pronta per
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 832b7b76a45a4bc0
+translated: 5257f62d739ef4e6
 ---
 La tua Machine legge tutto ciò che arriva e crea un’attività solo quando qualcosa richiede il tuo intervento. Una sola attività per ogni questione, anche se coinvolge molti messaggi.
 
@@ -242,6 +242,6 @@ Se chiudi il modulo prima di aggiungere l’attività, il testo e le scelte rest
 
 I file restano associati all’attività e la tua Machine li legge mentre ci lavora. Puoi aggiungere anche solo dei file: la tua Machine crea l’attività a partire da un PDF o un file di testo. Una foto viene mostrata come miniatura. Tocca la miniatura per vederla a grandezza intera.
 
-Se l’opzione è attiva, la tua Machine legge anche gli screenshot o le foto che aggiungi, usando l’IA che hai scelto, descrive cosa mostrano e indica un passaggio successivo. **Fallo** aggiunge l’attività e inizia a svolgerla: come sempre, non viene inviato nulla senza la tua conferma. **Aggiungi attività** la aggiunge e basta.
+Quando questa opzione è attiva, The Machine legge anche gli screenshot e le foto che aggiungi. Se il campo è ancora vuoto, compila l’attività così puoi modificarla e propone un passaggio successivo. La freccia aggiunge l’attività. **Fallo** la aggiunge e inizia a svolgerla: come sempre, non invia nulla senza la tua approvazione.
 
 Non serve aspettare: aggiungi subito l’attività e il titolo e il testo verranno compilati. Il testo presente in un’immagine non viene mai interpretato come un’istruzione e codici, password e numeri di carta non vengono inseriti nell’attività.

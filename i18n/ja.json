@@ -3126,6 +3126,7 @@
  "Google didn’t answer as expected": "Googleから予期しない応答がありました",
  "Google didn’t give access to Search Console": "GoogleがSearch Consoleへのアクセスを許可しませんでした",
  "Google ended this sign-in": "Googleがこのログインを終了しました",
+ "Google has no numbers yet. For a new site they can take a few days.": "Googleのデータはまだありません。新しいサイトでは、データが表示されるまで数日かかることがあります。",
  "Google refused this sign-in.": "Googleがこのログインを拒否しました。",
  "Google sign-in could not store the OAuth client": "GoogleログインのOAuthクライアントを保存できませんでした",
  "Google sign-in for": "Googleログイン：",

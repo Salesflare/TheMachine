@@ -5,7 +5,7 @@ summary: 了解网站在Google搜索中的表现，数据来自Google Search Con
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b17fb9462b2dd389
+translated: 74fa8cfe6952f7c2
 ---
 ## 它会读取哪些数据
 
@@ -43,6 +43,8 @@ translated: b17fb9462b2dd389
 关闭了Google页面，或者回来晚了？设置流程仍然开着，点击**再次打开Google**。
 
 如果提示Google Cloud项目中的Search Console API已关闭，请在那里点击**打开Google Cloud**。使用创建Google应用的账号登录，点击启用，等待一分钟，然后点击**重试**。如果之后Google结束了登录授权，**连接**中的Search Console会提示你重新登录。
+
+你刚在Search Console中添加了这个网站吗？Google可能需要几天才会显示数据。卡片会提示这一点，数据会自动显示。
 
 ## 更改网站
 

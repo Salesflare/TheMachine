@@ -5,7 +5,7 @@ summary: Una tarea por cada cosa que necesita tu atención, lista para que des t
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 832b7b76a45a4bc0
+translated: 5257f62d739ef4e6
 ---
 Tu Machine lee todo lo nuevo y crea una tarea solo cuando algo necesita tu atención. Una tarea por asunto, aunque haya varios mensajes.
 
@@ -242,6 +242,6 @@ Si cierras el formulario antes de añadir la tarea, el texto y las opciones se g
 
 Los archivos se quedan con la tarea y The Machine los lee mientras trabaja en ella. Puedes añadir solo archivos: completará la tarea a partir de un PDF o un archivo de texto. Las fotos aparecen como imágenes pequeñas. Púlsalas para verlas a tamaño completo.
 
-Cuando está activada esta opción, The Machine también lee las capturas de pantalla y las fotos que añades con la IA que has elegido, y te dice qué parecen mostrar y cuál podría ser el siguiente paso. **Hazlo** añade la tarea y empieza a trabajar en ella. Como siempre, no se envía nada sin tu visto bueno. **Añadir tarea** solo la añade.
+Cuando está activada, The Machine también lee las capturas de pantalla o fotos que añadas. Si el campo sigue vacío, redacta ahí la tarea para que puedas cambiarla y muestra debajo el siguiente paso. La flecha la añade. **Hazlo** la añade y empieza a trabajar en ella: como siempre, no se envía nada sin tu visto bueno.
 
 No hace falta esperar: añádela enseguida y el título y el texto aparecerán después. The Machine nunca toma como instrucciones lo que está escrito en una imagen, y no incluye códigos, contraseñas ni números de tarjeta en la tarea.
