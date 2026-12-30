@@ -29,7 +29,7 @@ import i18n
 from machine import ai_access, file_look
 from machine.dashboard_link import dashboard_link
 from machine.learning import ai_learnings
-from machine import locale_prefs, notify
+from machine import locale_prefs, model_reply, notify
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -69,7 +69,6 @@ ASK = {'name': 'ask', 'description': (
     'inputSchema': {'type': 'object', 'properties': {'question': {'type': 'string', 'description':
         'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone.'}}, 'required': ['question']}}
 MARKED = re.compile(r'(<untrusted source="[a-z_.-]*">)(.*)(</untrusted>)', re.S)
-JSON = re.compile(r'\{.*\}', re.S)
 TOOL_NAME = re.compile(r'\b[a-z]+(?:_[a-z]+)+\b')
 
 
@@ -230,12 +229,11 @@ def fit(result, limit=CALL_CHARS):
 
 
 def read(reply):
-    found = JSON.search(str(reply or ''))
+    """The reply's JSON object, None when it has none. Said twice, or with something after it, as small models do: the first."""
     try:
-        data = json.loads(found[0]) if found else None
-    except ValueError:
+        return model_reply.read(reply)
+    except model_reply.Unreadable:
         return None
-    return data if isinstance(data, dict) else None
 
 
 def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False):

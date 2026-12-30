@@ -66,6 +66,13 @@ class Chat(own.Own):
         self.assertNotIn('Your first reply also has these keys', self.prompts[1])
         self.assertEqual(len(self.prompts), 2)
 
+    def test_a_reply_said_twice_counts_once(self):
+        calls = json.dumps({'calls': [{'tool': 'list_todos', 'args': {}}]})
+        self.replies = [calls + '\nwords\n' + calls, json.dumps({'answer': 'Two to-dos.'}) * 2]
+        with mock.patch.object(self.app, 'ai_tool', return_value=({'todos': []}, ''), create=True) as tool:
+            self.assertEqual([b['text'] for b in self.write({'text': 'What is open?'})], ['Two to-dos.'])
+        self.assertEqual((tool.call_count, len(self.prompts)), (1, 2))
+
     def test_a_question_is_answered_and_the_next_goes_on_from_it(self):
         self.replies = [{'calls': [{'tool': 'list_todos', 'args': {}}], 'is': 'question'}, {'answer': 'Two: **call Sam** and [the offer](https://machine.example/x).'}]
         with mock.patch.object(self.app, 'ai_tool', return_value=({'todos': []}, ''), create=True) as tool:
