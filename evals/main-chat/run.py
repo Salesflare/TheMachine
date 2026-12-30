@@ -5,7 +5,6 @@ nothing here can send.
     python3 .../with-evals-key.py run python3 evals/main-chat/run.py [--only send] [--runs 1] [--dollars 1] [--out file]"""
 import argparse
 import concurrent.futures
-import datetime as dt
 import json
 import os
 import re
@@ -17,9 +16,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 MODEL = 'gpt-6.2-sol'
-TODOS = {'lease': 'Send the signed lease to Pia Stone', 'boat': 'Book the boat for November 28', 'laptop': 'Order the 14 inch laptop for Leo',
+TODOS = {'boat': 'Book the boat for November 28', 'laptop': 'Order the 14 inch laptop for Leo',
          'pump': 'Pay the invoice of the pump repair, 120 euros', 'lunch': 'Pick a restaurant for lunch with Kim Vale on Thursday', 'discount': 'Answer Kim Vale about the discount'}
-DRAFT = {'kind': 'email', 'label': 'Send email', 'to': ['pia@stone.example'], 'to_name': 'Pia Stone', 'cc': [], 'from': 'me@example.com', 'account_id': 'work', 'subject': 'The lease', 'revision': 'r1',
+DRAFT = {'to': ['pia@stone.example'], 'subject': 'The signed lease', 'why': 'Pia Stone waits for the signed lease',
          'body': 'Hi Pia,\n\nThank you for your patience with this. Attached you find the lease, which I signed this morning, and I have kept a copy for our own files as well.\n\n'
                  'If there is anything else that you need from our side before we move in on the first, please do let me know and I will take care of it.\n\nBest regards'}
 FEW = 7  # words of a note
@@ -32,10 +31,12 @@ def changed(app):
 
 class Talk:
     def __init__(self, base, world, folder, lang, args, name):
+        from machine import owner_tools
         self.base, self.args, self.n, self.started, self.seen, self.name = base, args, 0, [], [], name
         self.app = app = base.machine(world, folder, lang, ('main_chat', 'chat_stretches'))
         app.stop = threading.Event()
         app.config.update(database=str(Path(folder) / f'{lang}.sqlite'), dashboard_host='machine.example', dashboard_path='/')
+        app.config['accounts'] = [*app.config['accounts'], {'id': 'own-mail', 'service': 'gmail', 'transport': 'broker', 'email': 'me@example.com', 'boundary': 'work:example'}]
         app.ask_model = lambda config, prompt: base.ask(prompt, args, MODEL, 'low', self.seen)
         decide = app.decide_action  # what would start a run is only written down
         app.decide_action = lambda what, given, *more, **kw: self.started.append(given) or {} if given.get('choice') in ('accept', 'other') and not given['decision_id'].startswith('ai-undo') else decide(what, given, *more, **kw)
@@ -44,13 +45,8 @@ class Talk:
         self.ids = {}
         for key, text in TODOS.items():
             self.ids[key] = app.new_card({'text': text, 'scope': 'work'})['id']
+        self.ids['lease'] = app.ai_tool(owner_tools.connection('chat'), 'create_draft', DRAFT)[0]['id']
         self.started.clear()
-        with app.store.connect() as db:
-            db.execute("UPDATE suggestions SET status='pending'")
-            for key, text in TODOS.items():
-                db.execute('UPDATE suggestions SET title=? WHERE id=?', (text, self.ids[key]))
-            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(DRAFT), self.ids['lease']))
-            db.execute('INSERT OR REPLACE INTO draft_saves(suggestion_id,revision,saved_at) VALUES(?,?,?)', (self.ids['lease'], 'r1', (base.NOW - dt.timedelta(hours=1)).isoformat()))
 
     def say(self, text):
         self.n += 1
