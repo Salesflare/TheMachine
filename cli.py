@@ -449,6 +449,35 @@ def preview_progress(run, cards):
     return f"  {elapsed // 60}m {elapsed % 60:02d}s · {phase} · {len(cards)} suggestion{'s' if len(cards) != 1 else ''} so far"
 
 
+OLDER_WHY = {'you': 'you stopped it', 'undone': 'what it learned was removed', 'tokens': 'it used the tokens these messages take', 'refused': 'the model refused',
+             'failed': 'three passes in a row failed', 'all_read': 'all of them are read'}
+
+
+def cmd_learn(config, args):
+    """More of the owner's own older messages, read once for what they say about them (machine/learning/learn_older.py). Counts only."""
+    steps = [name for name in ('status', 'stop', 'undo') if getattr(args, name)] + ['start'] * (args.messages is not None)
+    if len(steps) > 1:
+        raise CliError('Choose one: --messages, --status, --stop or --undo')
+    found = call(config, 'learn_older', {'do': steps[0] if steps else 'status', 'messages': args.messages})
+    if args.json:
+        return out_json(found)
+    if gone := found.get('undone'):
+        print(f"Removed {gone['removed']}, brought back {gone['back']} it had ended"
+              + (f", left {gone['joined']} joined with what you said elsewhere" if gone['joined'] else '') + '.')
+    o = found['older']
+    if o['state'] == 'never':
+        return print('Nothing read yet. Start: assistant learn older --messages 1000')
+    print({'running': 'Reading in the background', 'done': 'Done', 'stopped': 'Stopped'}[o['state']] + (f": {OLDER_WHY.get(o['why'], o['why'])}" if o['why'] else '')
+          + (f". Next pass from {local(o['next'])}" if o['next'] else '') + '.')
+    print(f"Messages read: {o['read']}" + (f", {o['left']} to go" if o['left'] is not None else ', the rest is chosen at the first pass'))
+    if o['chosen']:
+        print('Chosen: ' + ', '.join(f"{n} {name.replace('_', '-')}" for name, n in o['chosen'].items()))
+    print(f"Facts kept: {o['kept']}" + (f" ({o['still_kept']} still there)" if o['still_kept'] != o['kept'] else '') + ', '
+          + ', '.join(f'{name} {n}' for name, n in o['kinds'].items()))
+    print(f"Known already: {o['known']}")
+    print(f"Tokens: {o['tokens_in']} in, {o['tokens_out']} out" + (' (partly a guess)' if o['tokens_guessed'] else '') + (f" on {o['model']}" if o['model'] else ''))
+
+
 def cmd_check(config, args):
     """Check now: every source reads now and a check of what came in starts (machine/todos/check_now.py). --wait follows it."""
     found = call(config, 'check_now')
@@ -1706,6 +1735,12 @@ def parser():
     c.add_argument('--body', help='file (or -) with the new doc\'s text; "# " to "### " lines are headings (Google Docs: also '
                                   '"- " and "1. " lists, **bold**, *italic*, [text](https://link))')
     add('sources', 'Connection health per source', cmd_sources)
+    c = add('learn', "Learn from more of your own older messages, once, in the background; counts only", cmd_learn)
+    c.add_argument('what', choices=['older'])
+    c.add_argument('--messages', type=int, help='start: how many of the messages you sent to read, 1000 at most')
+    c.add_argument('--status', action='store_true', help='how far it is and what it kept (the default)')
+    c.add_argument('--stop', action='store_true', help='stop it; what it learned stays')
+    c.add_argument('--undo', action='store_true', help='stop it and remove everything it learned')
     add('busy', 'What is running now (agent jobs, sends, preparations, reviews, routines and other background runs); exit status 3 while something runs, for scripts', cmd_busy)
     add('activity', 'Counts per day of the last 7 days: what you did with your to-dos and what The Machine closed itself; numbers only, read-only', cmd_activity)
     c = add('drains', 'What you do again and again, the most frequent first, while time_drains is on; read-only', cmd_drains)

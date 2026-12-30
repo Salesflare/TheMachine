@@ -190,9 +190,24 @@ At most {per} items.
 {messages}'''
 
 
-def extract_prompt(today, messages):
-    """EXTRACT for these messages. It says where the messages begin (cut.Cut): all before them is the same in every call of a day."""
-    return Cut(EXTRACT.removesuffix('{messages}').format(today=today, per=PER_BATCH, private=PRIVATE), messages)
+TOPICS = ('tastes', 'habits', 'health', 'family', 'work', 'other')  # what a note of an older pass is about, for its counts (machine/learning/learn_older.py)
+TOPIC = ('Give each item one key more, "topic", what it is about by its meaning: exactly one of "' + '", "'.join(TOPICS)
+         + '". "kind" stays one of the five above, whatever the topic.')
+
+
+def extract_prompt(today, messages, topics=False):
+    """EXTRACT for these messages. It says where the messages begin (cut.Cut): all before them is the same in every call of a day.
+    topics: each note says what it is about too (TOPIC)."""
+    start = EXTRACT.removesuffix('{messages}').format(today=today, per=PER_BATCH, private=PRIVATE)
+    return Cut(start.rstrip() + '\n' + TOPIC + '\n\n' if topics else start, messages)
+
+
+def topic_area(item, home):
+    """The area of a note of an older pass, by its topic too: private life never lands on Work. Health and family are Personal
+    wherever they were said, and so is all else said on a Personal connection that isn't plainly about work."""
+    item['topic'] = item.get('topic') if item.get('topic') in TOPICS else None
+    if item['topic'] in ('health', 'family') or home == 'personal' and item['topic'] != 'work':
+        item['area'] = 'personal'
 
 
 REVIEW = '''Below are notes an assistant keeps about how its owner ("you") works, from the owner's own messages, numbered N1,
@@ -1283,23 +1298,24 @@ def private_side(own, record):
     return 'work' if own == theirs == 'work' else None
 
 
-def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done=None):
+def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done=None, older=None):
     """One pass over these connections: the notes kept, saved. ask(prompt, thinking=None) -> the model's reply,
     outside any connection; thinking a level for that turn (REVIEW_THINKING), else the model's own. after: None for a
     connection's first pass (all it has, the richest when there is more), else a later pass from that cursor
     ((ingested_at, id): own_since). done(db, found): called in the transaction that saves the notes, so a cursor moves
     only with what it read (mark_read). {'items': [...kept], 'dropped': {why: n}, 'turns': n, 'read': n, 'seconds': n,
     'cursor': (ingested_at, id), 'more': bool, 'later': bool}; a later pass with too few new messages that haven't waited
-    WAIT_DAYS: 'waiting': n, no turn and no cursor."""
+    WAIT_DAYS: 'waiting': n, no turn and no cursor. older: the rows to read, chosen by the caller, instead of any of these
+    (machine/learning/learn_older.py): no cursor is used, each note says its topic, and 'read_ids' says which were read."""
     started = time.monotonic()
     area = {a['id']: _area(a) for a in accounts or ()}
-    dropped, items, turns = {}, [], 0
+    dropped, items, turns, most = {}, [], 0, MAX_TURNS
 
     aside = []
 
     def turn(prompt, thinking=None):  # every model call of a pass: MAX_TURNS at most, also on a fallback path
         nonlocal turns
-        if turns >= MAX_TURNS:
+        if turns >= most:
             return ''
         turns += 1
         return ask(prompt, thinking=thinking) if thinking else ask(prompt)
@@ -1328,7 +1344,9 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     more = False
     pending = set()  # keys of messages an earlier pass took but did not read (set_since pending)
     with store.connect() as db:
-        if after is None:
+        if older is not None:
+            cursor, rows, scanned = None, older, []
+        elif after is None:
             cursor = arrived(db, account_ids)
             rows = own_history(db, account_ids, owner_emails, accounts=accounts)
             scanned = []
@@ -1351,9 +1369,11 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         removed = [dict(r) for r in db.execute('SELECT id,text,quote,side,scope,decision_id FROM facts WHERE removed_at IS NOT NULL AND merged_into IS NULL ORDER BY removed_at DESC')]
         removed += corrected(db)
         checks = min(MAX_TURNS - 3, -(-len(removed) // REMOVED_SHOWN) - 1) if len(removed) > REMOVED_SHOWN else 0
+        if older is not None:
+            most += checks  # an older pass reads as many messages however much the owner removed: fewer passes, fewer tokens
         everything = own_newest(db, account_ids, owner_emails, accounts)
         fresh_text, copies = unsaid(rows, [] if after is None else [r for r in everything if (r['ingested_at'], r['id']) <= tuple(after) and r['key'] not in pending])
-        sent = batches(fresh_text)[:MAX_TURNS - 2 - checks]
+        sent = batches(fresh_text)[:most - 2 - checks]
         sample = rows  # a first pass's sample: what its turns don't reach stays pending (held), never skipped
         if after is None:
             taken = {r['key'] for b in sent for r in b}
@@ -1374,16 +1394,21 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         if capped:
             break  # a turn gave all the notes it may: what is after it waits, so only a whole prefix is ever read
         text = '\n'.join(f"H{r['key']} | {r['occurred_at'][:10]} | {area.get(r['account_id'])} | {r['channel']} | to {r['to'][:160]}{' | ' + r['title'][:160] if r['title'] else ''}\n<<<{r['text']}>>>" for r in batch)
-        answer = turn(extract_prompt(today, text))
+        answer = turn(extract_prompt(today, text, topics=older is not None))
         found = _json(answer).get('items')
+        for item in found if older is not None and isinstance(found, list) else ():
+            if isinstance(item, dict) and item.get('kind') not in KINDS:  # a small model gives the topic as the kind too ("habit")
+                item['kind'] = 'preference' if item.get('topic') == 'tastes' else 'fact'
         if not isinstance(found, list) or not all(extracted_valid(item, {r['key'] for r in batch}) for item in found):
             failed = n  # no list of whole notes: this batch and those after it are read again by a later pass, never skipped
             drop('no_answer', sum(len(b) for b in sent[n:]))
             break
-        if len(found) >= PER_BATCH:  # as many notes as a turn may give: its messages no note came from wait for the next pass
+        if len(found) >= PER_BATCH and older is None:  # as many notes as a turn may give: its messages no note came from wait for the next pass
             capped[n] = {message_key(item) for item in found[:PER_BATCH]}
         for item in found[:PER_BATCH]:
             source = by_key.get(message_key(item))
+            if older is not None and source:
+                topic_area(item, area.get(source['account_id']))
             item['text'] = _as_you(item.get('text'))
             quote = quoted_in(item.get('quote'), source['title'] + '\n' + source['said']) if source else None
             why, unsure = None, False
@@ -1461,7 +1486,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                           'at': source['occurred_at'], 'sent_at': source.get('sent_at'), 'area': side_of(item, source),
                           'unsure': unsure, 'about': about, 'to': source['to'], 'who': source.get('who', ''), 'said': source['title'] + '\n' + source['said'], 'channel': source['channel'],
                           'duty': bool(duty and about and _names(about) & _names(item['text']) and item['kind'] == 'responsibility' and widely),
-                          'mine': mine})
+                          'mine': mine, 'topic': item.get('topic')})
             # a duty, kept in its area without a Graph page for who does it, only when told to the owner's own people:
             # a client's terms ("Walter gets 10% off") whose audience can't be resolved are never everyone's
     incomplete = failed is not None
@@ -1543,7 +1568,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         gone_before = _removed_listed(near)
         reply = turn(REVIEW.format(today=today, notes=_listed(notes, newer), removed=gone_before and '\n\nRemoved:' + gone_before), REVIEW_THINKING)
         answer = _json(reply)
-        left = MAX_TURNS - turns  # the rest of the removed notes, in as few turns as are left, REMOVED_SHOWN each at least
+        left = most - turns  # the rest of the removed notes, in as few turns as are left, REMOVED_SHOWN each at least
         size = max(REMOVED_SHOWN, -(-len(rest) // max(1, left)))
         for chunk in [rest[i:i + size] for i in range(0, len(rest), size)] if review_valid(answer, len(notes)) else ():
             check = _json(turn(REMOVED_CHECK.format(today=today, notes=_listed(items), removed=_removed_listed(chunk))))
@@ -1631,7 +1656,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             else:
                 drop('not_saved', 1, it)
         found = {'items': saved, 'dropped': dropped, 'turns': turns, 'read': len(read), 'seconds': round(time.monotonic() - started), 'set_aside': aside,
-                 'cursor': cursor, 'more': more, 'later': after is not None, 'incomplete': incomplete, 'pending': held}
+                 'cursor': cursor, 'more': more, 'later': after is not None, 'incomplete': incomplete, 'pending': held,
+                 **({'read_ids': sorted(int(k) for k in read)} if older is not None else {})}
         if done:
             done(db, found)
     return found

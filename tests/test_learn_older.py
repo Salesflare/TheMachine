@@ -1,0 +1,346 @@
+"""`assistant learn older` (machine/learning/learn_older.py, machine/app/learn_older.py): more of the owner's own older messages, read once and
+only when asked: which ones and in what order, never one twice (also after a restart, Stop or Undo), private life never on Work, everything it
+kept removable in one go, and a report without a word of anyone's. Made-up people and messages; no model and no network."""
+import contextlib
+import datetime as dt
+import io
+import json
+import re
+import unittest
+from unittest.mock import patch
+
+import test_history_notes_channels as base
+import cli
+from machine import actions as machine_actions
+from machine.app.ask_owner import came_from
+from machine.learning import history_notes, learn_older
+from machine.learning import loop as learning_loop
+from machine.store import history as history_store
+
+NOW, ME = base.NOW, base.ME
+ACCOUNTS = [*base.ACCOUNTS, {'id': 'home', 'service': 'gmail', 'boundary': 'personal', 'email': ME}, {'id': 'team', 'service': 'gmail', 'boundary': 'work:acme', 'email': ME}]
+WALTER, GROUP = '32470000001@s.whatsapp.net', '3247-99@g.us'
+FILLER = ('amber', 'basil', 'cedar', 'delta', 'ember', 'fjord', 'grove', 'heron', 'inlet', 'jetty')
+
+
+class Refused(Exception):
+    reason = 'plan_limit'
+
+
+class LearnOlder(unittest.TestCase):
+    event, model, facts = base.Channels.event, base.Channels.model, base.Channels.facts  # its helpers, not its tests
+
+    def setUp(self):
+        base.Channels.setUp(self)
+        self.store.accounts = ACCOUNTS
+        self.accounts = ACCOUNTS
+        with self.store.connect() as db:  # who they chat with is in the Graph: a note told to nobody it knows is not kept
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person','Walter Client',1,0,'{}')", ('wa:' + WALTER.split('@')[0],))
+            db.execute('DELETE FROM graph_nodes WHERE id=?', (base.WALTER,))
+        self.app = self.new_app(self.model([]))
+
+    def new_app(self, model):
+        app = object.__new__(base.a.App)
+        app.store, app.config = self.store, {**base.CONFIG, 'accounts': self.accounts}
+        app.limit_fallback = lambda: None
+        app.background_pause = lambda job=None, **k: None
+        app.background_spaced = lambda: True
+        app.background_started = lambda: None
+        app.owner_emails = lambda: {ME}
+        app.history_notes_model = model
+        return app
+
+    def wa(self, days, body, chat=WALTER, mine=True, account='wa'):
+        name = 'Family' if chat == GROUP else 'Walter Client'
+        return self.event(account, 'whatsapp.message', days, body, {'chat_name': name, 'chat_id': chat, 'from_me': mine, 'display_text': False}, history=True)
+
+    def mail(self, account, days, body):
+        return self.event(account, 'gmail.message', days, body, {'from': f'Sam <{ME}>', 'to': 'Ann <ann@friend.example>', 'labels': ['SENT']}, history=True, title='Hello')
+
+    def line(self, n):
+        return f'Note {n}: the {FILLER[n % 10]} {FILLER[n // 10 % 10]} walk near the {FILLER[n // 100 % 10]} house again'
+
+    def ran(self, *accounts, sample=()):
+        """These connections had their first pass, now; it took `sample` (all when nothing says otherwise)."""
+        with self.store.connect() as db:
+            for account in accounts:
+                history_store.save(db, account, {}, NOW.isoformat(), 10, NOW.isoformat(), True, 365)
+                history_notes.mark_read(db, [account], {'read': 1, 'cursor': history_notes.arrived(db, [account])})
+                db.execute("UPDATE learning_state SET value=json_set(value,'$.at',?) WHERE key=?", (NOW.isoformat(), history_notes.RUN + ':' + account))
+        taken = set(sample)
+        started = patch.object(history_notes, 'richest', lambda rows: [r for r in rows if r['id'] in taken])
+        started.start()
+        self.addCleanup(started.stop)
+
+    def do(self, step, **args):
+        return self.app.action('learn_older', {'do': step, **args})
+
+    def passes(self, most=20):
+        """The service's steps, some time apart, until nothing starts any more."""
+        for n in range(most):
+            self.clock[0] += dt.timedelta(hours=4)
+            if not self.app.learn_older_step({}):
+                return n
+            self.app.history_notes_thread.join(20)
+        return most
+
+    @staticmethod
+    def shown(seen):
+        return [int(i) for p in seen if p.startswith('Below are older messages') for i in re.findall(r'^H(\d+) \|', p, re.M)]
+
+    def test_only_unread_messages_they_sent_in_the_order_people_close_come_first(self):
+        work = [self.mail('team', 3, self.line(1))]
+        group = [self.wa(4, self.line(2), GROUP)]
+        mail = [self.mail('home', 5, self.line(3))]
+        old, new = self.wa(90, self.line(4)), self.wa(9, self.line(5))
+        tg = self.event('tg', 'telegram.message', 30, self.line(6), {'chat_name': 'Ann', 'chat_id': '77', 'chat_kind': 'private', 'from_me': True, 'forwarded': False}, history=True)
+        read = self.wa(8, self.line(7))
+        self.wa(7, self.line(8), mine=False)  # someone else's
+        self.wa(6, 'Yes that is fine')  # under six words
+        self.wa(95, self.line(5))  # said before
+        unread = self.event('sig', 'signal.message', 2, self.line(9), {'chat_name': 'Ann', 'chat_id': '78', 'from_me': True}, history=True)  # no first pass yet: that one reads it
+        self.ran('wa', 'tg', 'home', 'team', sample=[read])
+        self.clock[0] += dt.timedelta(hours=1)
+        after = self.wa(1, self.line(10))  # came in since: a later pass reads it
+        chosen, order = learn_older.choose(self.store, ACCOUNTS, {ME}, 100, pause=lambda s: None)
+        self.assertEqual(chosen, [new, tg, old] + mail + group + work)
+        self.assertEqual(order, {'one_to_one': 3, 'mail': 1, 'groups': 1, 'work': 1})
+        self.assertFalse({read, unread, after} & set(chosen))
+        self.assertEqual(learn_older.choose(self.store, ACCOUNTS, {ME}, 2, pause=lambda s: None)[0], [new, tg])
+
+    def test_nothing_starts_by_itself_and_only_the_command_may(self):
+        self.wa(9, self.line(1))
+        self.ran('wa')
+        self.assertFalse(self.app.learn_older_step({}))
+        self.assertEqual(self.do('status')['older']['state'], 'never')
+        self.assertNotIn('learn_older', machine_actions.DASHBOARD_ACTIONS)
+        for wrong in (0, 1001, '5', None, True):
+            with self.assertRaises(ValueError):
+                self.do('start', messages=wrong)
+
+    def test_each_is_read_once_also_after_a_restart_a_stop_and_a_second_time(self):
+        ids = {self.wa(10 + n, self.line(n)) for n in range(330)}
+        self.ran('wa')
+        seen = []
+        self.app = self.new_app(self.model([], seen=seen))
+        self.do('start', messages=300)
+        with self.assertRaises(ValueError):
+            self.do('start', messages=300)  # running already
+        self.clock[0] += dt.timedelta(hours=4)
+        self.assertTrue(self.app.learn_older_step({}))
+        self.app.history_notes_thread.join(20)
+        self.assertEqual((len(self.shown(seen)), self.do('status')['older']['read']), (learn_older.PASS, learn_older.PASS))
+        self.assertFalse(self.app.learn_older_step({}))  # its pace: not at once again
+        self.app = self.new_app(self.model([], seen=seen))  # the service started again
+        self.passes()
+        said = self.do('status')['older']
+        self.assertEqual((said['state'], said['why'], said['read'], said['left'], len(self.shown(seen))), ('done', 'all_read', 300, 0, 300))
+        self.do('start', messages=100)
+        self.passes()
+        self.assertEqual((len(self.shown(seen)), set(self.shown(seen))), (330, ids))
+        self.do('undo')
+        self.do('start', messages=100)
+        self.passes()
+        self.assertEqual(len(self.shown(seen)), 330)
+        self.assertEqual(self.do('status')['older']['why'], 'all_read')
+
+    def test_a_message_deleted_or_edited_after_it_was_chosen_is_left_out(self):
+        ids = [self.wa(10 + n, self.line(n)) for n in range(6)]
+        self.ran('wa')
+        self.do('start', messages=6)
+        seen, choose = [], learn_older.choose
+
+        def then_gone(*a, **k):
+            found = choose(*a, **k)
+            with self.store.connect() as db:
+                db.execute('UPDATE events SET deleted=1 WHERE id=?', (ids[0],))
+                db.execute('UPDATE events SET ingested_at=? WHERE id=?', ((self.clock[0] + dt.timedelta(minutes=1)).isoformat(), ids[1]))
+            return found
+        self.app = self.new_app(self.model([], seen=seen))
+        with patch.object(learn_older, 'choose', then_gone):
+            self.passes()
+        self.assertEqual(set(self.shown(seen)), set(ids[2:]))
+        self.assertEqual(self.do('status')['older']['read'], 4)
+
+    LIFE = [('My sister Lena lives in Ghent with her two kids', 'Your sister Lena lives in Ghent with her two kids.', 'family', 'fact', 'personal'),
+            ('I always drink my coffee black without any sugar', 'You always drink your coffee black without any sugar.', 'tastes', 'preference', 'work'),
+            ('I always go running on Tuesday evenings after dinner', 'You always go running on Tuesday evenings after dinner.', 'habits', 'fact', 'work'),
+            ('We always invoice clients on the first working day', 'You always invoice clients on the first working day.', 'work', 'fact', 'work')]
+
+    def life(self):
+        """Four facts said in one-to-one personal chats, as a model gives them: the tastes and habits wrongly called work."""
+        ids = [self.wa(20 + n, said + '.') for n, (said, *_) in enumerate(self.LIFE)]
+        return ids, [{'kind': kind, 'text': text, 'quote': said, 'topic': topic, 'area': area, 'is_about': 'owner'} for said, text, topic, kind, area in self.LIFE]
+
+    def test_private_life_never_lands_on_work_and_how_do_you_know_names_the_message(self):
+        ids, items = self.life()
+        self.ran('wa')
+        self.app = self.new_app(self.model(items))
+        self.do('start', messages=10)
+        self.passes()
+        kept = {f['quote']: f for f in self.facts()}
+        self.assertEqual(len(kept), 4, self.do('status'))
+        self.assertEqual({q: f['side'] for q, f in kept.items()}, {said: 'work' if topic == 'work' else 'personal' for said, _, topic, _, _ in self.LIFE})
+        for event, (said, *_) in zip(ids, self.LIFE):
+            self.assertEqual((kept[said]['source'], kept[said]['decision_id'].rsplit(':', 1)[-1]), ('history:whatsapp', str(event)))
+        with self.store.connect() as db:
+            rows = [dict(r) for r in db.execute('SELECT * FROM facts')]
+            self.assertTrue(all('WhatsApp message' in str(v) for v in came_from(db, rows).values()))
+        said = self.do('status')['older']
+        self.assertEqual((said['kept'], said['kinds']), (4, {'tastes': 1, 'habits': 1, 'health': 0, 'family': 1, 'work': 1, 'other': 0}))
+        for secret in ('Lena', 'Ghent', 'coffee', 'Walter', WALTER):
+            self.assertNotIn(secret, json.dumps(said))
+
+    def test_a_topic_given_as_the_kind_costs_no_pass(self):
+        ids, items = self.life()
+        self.ran('wa')
+        self.app = self.new_app(self.model([dict(items[2], kind='habit'), dict(items[1], kind='taste')]))
+        self.do('start', messages=10)
+        self.passes()
+        said = self.do('status')['older']
+        self.assertEqual((said['read'], said['kinds']['habits'], said['kinds']['tastes']), (4, 1, 1))
+
+    def test_answers_that_cannot_be_read_end_it_after_three(self):
+        self.wa(10, self.line(1))
+        self.ran('wa')
+        asked = []
+        self.app = self.new_app(lambda prompt, thinking=None: asked.append(prompt) or 'no list')
+        self.do('start', messages=10)
+        self.passes()
+        said = self.do('status')['older']
+        self.assertEqual((said['state'], said['why'], said['read'], said['passes'], len(asked)), ('stopped', 'failed', 0, 0, learn_older.TRIES))
+
+    def test_health_and_family_are_personal_wherever_they_were_said(self):
+        for home, topic, area, want in (('work', 'family', 'work', 'personal'), ('work', 'health', 'work', 'personal'), ('work', 'habits', 'work', 'work'),
+                                        ('personal', 'work', 'work', 'work'), ('personal', 'nonsense', 'work', 'personal'), ('personal', None, None, 'personal')):
+            item = {'topic': topic, 'area': area}
+            history_notes.topic_area(item, home)
+            self.assertEqual(item['area'], want, (home, topic))
+
+    def test_the_ordinary_pass_asks_and_answers_as_before(self):
+        self.assertNotIn('"topic"', str(history_notes.extract_prompt('today', 'x')))
+        self.assertIn('"topic"', str(history_notes.extract_prompt('today', 'x', topics=True)))
+        ids, items = self.life()
+        found = history_notes.run(self.store, ACCOUNTS, ['wa'], {ME}, 'December 10, 2026', self.model(items))
+        self.assertNotIn('read_ids', found)
+        self.assertEqual({f['side'] for f in self.facts() if 'coffee' in f['text']}, {'work'})  # the area as the model said, as it was
+
+    def test_undo_removes_all_of_it_in_one_go_and_nothing_else(self):
+        with self.store.connect() as db:
+            old = history_notes.history_fact(db, 'You invoice clients within 30 days.', False, False, 9001, '2026-01-02', 'x', 'work')
+            own = history_notes.history_fact(db, 'You like the window seat on trains.', False, True, 9002, '2026-01-02', 'y', 'personal')
+        _, items = self.life()
+        self.ran('wa')
+        self.app = self.new_app(self.model(items))
+        self.do('start', messages=10)
+        self.passes()
+        with self.store.connect() as db:
+            new = {f['quote'][:8]: f['id'] for f in map(dict, db.execute('SELECT id,quote FROM facts WHERE id>?', (own,)))}
+            db.execute('UPDATE facts SET created_at=? WHERE id=?', ('2026-01-02T10:00:00+00:00', old))
+            learning_loop.mark_outdated(db, 'history_notes:x', {'target': old, 'by': new['We alway'], 'why': 'newer'}, {})
+            joined = db.execute("INSERT INTO facts(text,decision_id,created_at,kind,fact_kind,source,side,scope) VALUES('You run and drink black coffee.','d1',?,'fact','fact','tune','personal','area')", (NOW.isoformat(),)).lastrowid
+            db.execute("UPDATE facts SET removed_at=?,merged_into=? WHERE id>? AND quote LIKE 'I always%'", (NOW.isoformat(), f'fact:{joined}', own))  # two of these were joined since
+        self.assertNotIn(old, [f['id'] for f in self.facts()])
+        self.assertEqual(self.do('undo')['undone'], {'removed': 3, 'back': 1, 'joined': 0})
+        self.assertEqual([f['id'] for f in self.facts()], [old, own])
+        self.assertEqual(self.do('undo')['undone'], {'removed': 0, 'back': 0, 'joined': 0})
+
+    def test_undo_leaves_a_joined_note_that_also_rests_on_something_else(self):
+        with self.store.connect() as db:
+            own = history_notes.history_fact(db, 'You like the window seat on trains.', False, True, 9002, '2026-01-02', 'y', 'personal')
+        _, items = self.life()
+        self.ran('wa')
+        self.app = self.new_app(self.model(items))
+        self.do('start', messages=10)
+        self.passes()
+        with self.store.connect() as db:
+            joined = db.execute("INSERT INTO facts(text,decision_id,created_at,kind,fact_kind,source,side,scope) VALUES('Coffee and window seats.','d1',?,'fact','fact','tune','personal','area')", (NOW.isoformat(),)).lastrowid
+            db.execute("UPDATE facts SET removed_at=?,merged_into=? WHERE id=? OR text LIKE '%coffee%' AND id<>?", (NOW.isoformat(), f'fact:{joined}', own, joined))
+        self.assertEqual(self.do('undo')['undone'], {'removed': 3, 'back': 0, 'joined': 1})
+        self.assertEqual([f['id'] for f in self.facts()], [joined])
+
+    def test_a_stop_during_a_pass_saves_nothing_of_it(self):
+        ids, items = self.life()
+        self.ran('wa')
+        reply = self.model(items)
+
+        def stopped(prompt, thinking=None):
+            self.do('stop')
+            return reply(prompt)
+        self.app = self.new_app(stopped)
+        self.do('start', messages=10)
+        self.passes()
+        said = self.do('status')['older']
+        self.assertEqual((said['state'], said['why'], said['read'], said['kept'], self.facts()), ('stopped', 'you', 0, 0, []))
+        self.assertGreater(said['tokens_in'], 0)  # what it used counts all the same
+
+    def test_it_stops_at_the_tokens_at_a_refusal_and_after_three_failures(self):
+        for n in range(200):
+            self.wa(10 + n, self.line(n))
+        self.ran('wa')
+        reply, asked = self.model([]), []
+
+        def dear(helpers=None, usage=None):
+            def turn(prompt, thinking=None):
+                asked.append(prompt)
+                usage.append({'input': 6000, 'output': 4000, 'cached': 1000})
+                return reply(prompt)
+            return turn
+        with patch.object(self.app, 'history_notes_turns', dear, create=True):
+            self.do('start', messages=200)  # 70,000 tokens: at 11,000 a turn its first pass is over them
+            self.passes()
+        said = self.do('status')['older']
+        self.assertEqual((said['state'], said['why'], said['read'], said['tokens_in'], said['tokens_guessed']), ('stopped', 'tokens', 140, 7 * 7000, False))
+        for error, why, turns in ((Refused(), 'refused', 1), (ValueError('x'), 'failed', learn_older.TRIES)):
+            asked = []
+
+            def broken(prompt, thinking=None, error=error, asked=asked):
+                asked.append(prompt)
+                raise error
+            self.app = self.new_app(broken)
+            self.do('start', messages=200)
+            self.passes()
+            said = self.do('status')['older']
+            self.assertEqual((said['state'], said['why'], said['read'], len(asked)), ('stopped', why, 140, turns))
+
+    def test_it_waits_for_a_review_and_a_do_it_also_mid_pass(self):
+        self.wa(10, self.line(1))
+        self.ran('wa')
+        self.do('start', messages=5)
+        self.clock[0] += dt.timedelta(hours=1)
+        jobs = {'agent_jobs': [{'id': 'j'}], 'action_jobs': []}
+        with patch('machine.app.learn_older.active_work', return_value=jobs):
+            self.assertFalse(self.app.learn_older_step({}))
+        with patch.object(self.app, 'history_notes_busy', lambda db: True, create=True):
+            self.assertFalse(self.app.learn_older_step({}))
+        self.app.background_pause = lambda job=None, **k: {'window': 'week'}
+        self.assertFalse(self.app.learn_older_step({}))
+        self.app.learn_older_run({})  # the budget closed once it ran: nothing read, still to do
+        self.app.background_pause = lambda job=None, **k: None
+        self.assertEqual(self.do('status')['older']['read'], 0)
+        self.passes()
+        self.assertEqual(self.do('status')['older']['read'], 1)
+
+    def test_the_command_says_counts_only(self):
+        self.wa(10, self.line(1))
+        self.ran('wa')
+
+        def run(*argv):
+            out = io.StringIO()
+            with patch.object(cli, 'load_config', return_value={}), patch.object(cli, 'call', side_effect=lambda config, name, args: self.app.action(name, args)), contextlib.redirect_stdout(out):
+                cli.main(['learn', 'older', *argv])
+            return out.getvalue()
+        self.assertIn('Nothing read yet', run())
+        self.assertIn('Reading in the background', run('--messages', '10'))
+        self.passes()
+        said = run('--status')
+        self.assertIn('Done: all of them are read.', said)
+        self.assertIn('Messages read: 1, 0 to go', said)
+        self.assertNotIn('walk', said)
+        self.assertIn('Removed 0', run('--undo'))
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            run('--stop', '--undo')
+
+
+if __name__ == '__main__':
+    unittest.main()

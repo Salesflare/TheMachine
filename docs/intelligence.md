@@ -2463,6 +2463,20 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   reason (at most 120; a note the owner removed, without its words). The messages stay in the store, so what was
   proposed and what code decided can be read again later.
 
+- **More older messages, once.** A first pass reads only a sample of a long history, so most older messages are never read.
+  `assistant learn older --messages 1000` (1,000 at most a time; nothing else starts it) reads more of them
+  (`machine/learning/learn_older.py`, `machine/app/learn_older.py`): only messages the owner sent, of six words or more,
+  that came in before the connection's first pass and that it did not take. One-to-one personal chats go first, then
+  personal mail, personal groups, and work, each newest first. What the first pass took was not kept by id, so its sample
+  is worked out again the same way, all of it left out, with every message a note is known to come from. The messages are
+  chosen once and what was read is kept by id: nothing is read twice, also after a restart, `--stop` or `--undo`. They go
+  through the same pass, model and checks, up to 140 messages at a time, 72 seconds for each message read before the next
+  pass, never while a review, a preparation or a Do it runs. Each note also says its topic, for the counts; health and
+  family are always Personal, and so is what was said on a Personal connection unless it is about work. It stops when all is
+  read, at 350 tokens a message (20,000 at least), when the model refuses, or after three failed passes. State and counts are one value,
+  `learning_state` `learn_older`, with the ids of the notes it kept: `--undo` removes those as the owner's Remove does and
+  brings back what they ended. What it only confirmed (a fact known already) stays.
+
 Measured on eight held-out Machines built by a separate builder that never saw this code, hashed before the first run
 (English, Dutch, Spanish, German, Japanese, French, one in three languages, two with 500 and more of the owner's
 messages, two with two work mailboxes): 130 notes kept, 12 of them flagged by a blind labeler (4 narrower than the
