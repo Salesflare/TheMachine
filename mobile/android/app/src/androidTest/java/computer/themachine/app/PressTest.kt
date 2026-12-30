@@ -76,6 +76,7 @@ class PressTest {
         show()
         tap("Mark done")
         waitFor("the waiting line", 45) { line() == context.getString(R.string.press_waiting) }
+        shade()
         picture("waiting")
         assertTrue("it tried more than once: ${StandIn.keys}", StandIn.keys.size > 1)
         assertEquals("notify-", StandIn.keys.first().take(7))
@@ -103,6 +104,8 @@ class PressTest {
             show()
             tap(button)
             waitFor("$button waits", 45) { line() == context.getString(R.string.press_waiting) }
+            shade()
+            picture("waiting-" + choice)
             assertEquals(0, StandIn.decided.size)
             StandIn.mode = StandIn.Mode.ANSWERS
             NoticePress.flush(context)  // what opening the app and a push do
@@ -176,35 +179,48 @@ class PressTest {
 
     private fun job(): Int? = context.getSystemService(JobScheduler::class.java).allPendingJobs.firstOrNull { it.service.className.endsWith("NoticePress") }?.id
 
-    /** A real tap in the notification shade. */
+    /** A real tap in the notification shade; again when it did nothing (the shade closed, or was still moving). */
     private fun tap(label: String) {
-        var at: Rect? = null
-        var opened = 0L
-        try {
-            waitFor("the $label button in the shade", 40) {
-                if (System.currentTimeMillis() - opened > 8000) {
-                    shell("cmd statusbar expand-notifications")
-                    opened = System.currentTimeMillis()
-                    Thread.sleep(1500)  // it slides in
-                }
-                at = (screen.windows.mapNotNull { it.root } + listOfNotNull(screen.rootInActiveWindow)).firstNotNullOfOrNull { find(it, label) }
-                at != null
-            }
-        } finally {
-            picture("shade-" + label.lowercase().replace(' ', '-'))
-        }
-        // Android may take no tap on a notification that has only just come: again, as a person would
-        val spot = at!!
         for (turn in 1..4) {
+            val spot = button(label)
             shell("input tap ${spot.centerX()} ${spot.centerY()}")
             val end = System.currentTimeMillis() + 3000
             while (System.currentTimeMillis() < end) {
                 if (NoticePress.waiting(context, todo) != null) return
                 Thread.sleep(100)
             }
+            picture("no-tap-$turn-" + label.lowercase().replace(' ', '-'))
         }
         throw AssertionError("the tap on $label did nothing")
     }
+
+    private fun shade() {
+        shell("cmd statusbar expand-notifications")
+        Thread.sleep(1500)  // it slides in
+    }
+
+    private fun button(label: String): Rect {
+        var at: Rect? = null
+        var opened = 0L
+        try {
+            waitFor("the $label button in the shade", 40) {
+                if (System.currentTimeMillis() - opened > 8000) {
+                    shade()
+                    opened = System.currentTimeMillis()
+                }
+                val seen = place(label)
+                Thread.sleep(300)
+                at = seen.takeIf { it != null && it == place(label) }  // it stands still
+                at != null
+            }
+        } finally {
+            picture("shade-" + label.lowercase().replace(' ', '-'))
+        }
+        return at!!
+    }
+
+    private fun place(label: String) =
+        (screen.windows.mapNotNull { it.root } + listOfNotNull(screen.rootInActiveWindow)).firstNotNullOfOrNull { find(it, label) }
 
     private fun find(node: AccessibilityNodeInfo, label: String): Rect? {
         if (node.isVisibleToUser && label.equals(node.text?.toString() ?: node.contentDescription?.toString(), ignoreCase = true)) {
