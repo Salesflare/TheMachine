@@ -425,11 +425,13 @@ never runs on its own, since macOS minutes cost 10x. With **upload** ticked it a
 to TestFlight instead, signed through the App Store Connect API key in the repo secrets (`ASC_KEY_ID`,
 `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`); the build number is the run number.
 With **walk** ticked it builds the app for a simulator and walks it on made-up data (`ios/walk/walk.sh`): signing in, the
-to-dos, a chat, ChatGPT's sign-in sheet, Talk with a stand-in voice and a notification. The Machine is the sandbox, the account and the voice are
+to-dos, a chat, ChatGPT's sign-in sheet, Talk with a stand-in voice, a notification, one the app puts up itself, and a page shared from
+Safari while the Machine is starting. The Machine is the sandbox, the account and the voice are
 stand-ins (`ios/walk/front.mjs`), and the pictures are kept with the run for 7 days.
 With a **review_version** (`1.0.9`) and its **review_build** it builds nothing and shows that version in App Store
 Connect; with **submit** ticked too it makes the version, writes **whats_new**, attaches the build and sends it to App
-Review. Apple releases it once approved.
+Review. Apple releases it once approved. With **prepare** instead of submit it does all but send it, and replaces the version's
+pictures with those in `ios/store-images` (`iphone-6.9`, `iphone-6.3`, `ipad-13`) when the branch has that folder.
 
 ## Store details
 
