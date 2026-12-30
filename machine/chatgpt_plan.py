@@ -44,9 +44,12 @@ REST = (30, 900)      # after a passing failure: the first wait, doubled up to t
 # worked (our own calls on 2026-12-30), so it is asked again after these seconds, before anything rests.
 BUSY = frozenset({'server_is_overloaded', 'server_error', 'slow_down'})
 AGAIN = (1, 3)
-# Too busy again: that turn goes to this model of the same plan, which had room while GPT-6.2 Sol had none (2026-12-30). The next turn starts with the
-# chosen one again. No other model has one: the plan gave the chosen model, so nobody goes further down than this.
+# Too busy again: that turn goes to this model of the same plan, which had room while GPT-6.2 Sol had none (2026-12-30). No other model has one: the
+# plan gave the chosen model, so nobody goes further down than this.
 WHEN_BUSY = {'gpt-6.2-sol': 'gpt-6.1-sol'}
+# So many busy answers of the chosen model within so many seconds, and none of it that worked in between: turns start with that other one for so
+# many seconds, then one turn tries the chosen one again (full). Each turn lost 4 to 5 seconds to it before (2026-12-30).
+FULL = (2, 120, 300)
 LIMIT = 'subscription_sharing_usage_limit_exceeded'
 NOT_ELIGIBLE = 'subscription_sharing_user_not_eligible'
 UNSUPPORTED = 'subscription_sharing_unsupported_capability'
@@ -77,7 +80,7 @@ NOT_ON_PLAN = 'Your ChatGPT plan doesn’t have this model. | model_not_found'  
 OPTIONAL = {'prompt_cache_key', 'text'}  # left out from then on when OpenAI says it doesn't take one of these
 
 _lock = threading.Lock()
-_state = {}  # client id: {'models', 'models_at', 'limited', 'rest', 'fails', 'without', 'lacks': {model: when}}, in memory only
+_state = {}  # client id: {'models', 'models_at', 'limited', 'rest', 'fails', 'without', 'lacks': {model: when}, 'busy': {model: [when]}, 'full': {model: until}}, in memory only
 
 
 class Lacks(Down):
@@ -163,6 +166,40 @@ def when_busy(client_id, name):
     """The model that takes a turn `name` had no room for, twice. None: there is none, or this plan lacks it."""
     other = WHEN_BUSY.get(name)
     return other if other and not lacking(client_id, other) else None
+
+
+def full(client_id, name):
+    """Whether turns start with the other model for now: True, False, or 'try' for the one turn that asks the chosen one again. The others go on
+    with the other model until that one is back."""
+    with _lock:
+        until = _state.setdefault(client_id, {}).setdefault('full', {})
+        if name not in until:
+            return False
+        if until[name] > time.monotonic():
+            return True
+        until[name] = time.monotonic() + FULL[2]
+        return 'try'
+
+
+def _no_room(client_id, name):
+    """The chosen model had no room for a turn once more."""
+    with _lock:
+        state, at = _state.setdefault(client_id, {}), time.monotonic()
+        busy = state.setdefault('busy', {})
+        recent = busy[name] = [t for t in busy.get(name, ()) if at - t < FULL[1]] + [at]
+        if len(recent) < FULL[0] or name in state.setdefault('full', {}):
+            return
+        state['full'][name] = at + FULL[2]
+    LOG.info('chatgpt plan has no room, turns start with another model busy=%s model=%s', name, WHEN_BUSY[name])
+
+
+def _had_room(client_id, name, tried):
+    with _lock:
+        state = _state.setdefault(client_id, {})
+        state.get('busy', {}).pop(name, None)
+        over = tried and state.get('full', {}).pop(name, None)
+    if over:
+        LOG.info('chatgpt plan has room again model=%s', name)
 
 
 def instead(config, model):
@@ -294,10 +331,17 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
     # The check never: it says whether the chosen model answers
     other = when_busy(client_id, found) if found == name and purpose != 'model_check' else None
     waits, busy_on = list(AGAIN[:1] if other else AGAIN), None
+    chosen, now_full = found, bool(other) and full(client_id, found)
+    if now_full == 'try':
+        waits = []  # it was busy all along: no second try before the other one takes this turn
+    elif now_full:
+        found, other = other, found  # and should that one be busy too, the chosen one is asked after all
     while found:
         try:
             answer = _asked(config, text, f'{model_direct.PROVIDER}/{found}', thinking, deadline, usage, purpose, on_text, asked, opener, images, search)
-            if busy_on:
+            if found == chosen:
+                _had_room(client_id, found, now_full == 'try')
+            elif busy_on and not now_full:
                 LOG.info('chatgpt plan was busy, another model answered purpose=%s busy=%s model=%s', purpose, busy_on, found)
             return answer
         except Lacks:
@@ -307,6 +351,8 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
             other, waits = None, list(AGAIN)
             found = None if purpose == 'model_check' else there(config, client_id, name)
         except Busy as busy:
+            if found == chosen and when_busy(client_id, found) and purpose != 'model_check':
+                _no_room(client_id, found)
             if not waits and other:
                 busy_on, found, other, waits = found, other, None, list(AGAIN[:1])
                 continue
