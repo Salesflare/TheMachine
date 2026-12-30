@@ -98,6 +98,8 @@ class LearnOlderApp:
             if learn_older.state(db, key).get('state') != 'running':
                 raise Held()  # stopped meanwhile: nothing of this pass is saved
             if chats:
+                if not learn_ai_chats.there(db, rows):
+                    raise Held()  # a chat was deleted meanwhile: the rest is read by the next pass
                 learn_older.passed(db, found, key, lambda s, read: learn_ai_chats.move(s, walked, read), learn_ai_chats.SECONDS)
             else:
                 learn_older.passed(db, found)

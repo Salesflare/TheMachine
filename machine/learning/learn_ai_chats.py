@@ -72,6 +72,13 @@ def unread(db, seen, most=None):
     return rows, walked
 
 
+def there(db, rows):
+    """Whether every chat of these rows is still here: one deleted while it was read teaches nothing."""
+    ids = {r['id'] for r in rows}
+    return len(ids) == db.execute('SELECT count(*) FROM events WHERE deleted=0 AND account_id IN (SELECT value FROM json_each(?)) AND id IN (SELECT value FROM json_each(?))',
+                                  (json.dumps(sorted(TOOLS)), json.dumps(sorted(ids)))).fetchone()[0]
+
+
 def move(state, walked, read=()):
     """Each chat is read up to its first turn that was not."""
     seen, stuck = state.setdefault('seen', {}), set()

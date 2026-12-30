@@ -527,6 +527,8 @@ def _said_in(db, fact_id, accounts, before):
     if not found:
         return None
     kind = KINDS.get(found['kind']) or {}
+    if found['kind'] == 'claude_ai.chat':  # its source as learn_ai_chats names it, never the service's
+        return f"history:{str(found['occurred_at'])[:10]}:{found['id']}", None, 'history:claude_ai'
     return f"history:{str(found['occurred_at'])[:10]}:{found['id']}", None, 'history:' + ('email' if kind.get('family') == MAIL else str(kind.get('service') or 'email'))
 
 

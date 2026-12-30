@@ -210,7 +210,7 @@ site says so next to it. A suspended Claude account also stops Claude Code on th
   scripts, the permission and the chats that still waited; a deletion that waited still goes. A page that was open already
   stops being read at once: `page.js` asks `relay.js` for a yes each time, and the background right before it reads, and gets
   none once the switch is off or the extension was removed or loaded again. Off counts from the press: a chat already on its
-  way to the Machine arrives, nothing after it is sent (`leaving`, `background.js`). Delete what was read erases that site's notes here, and a chat that
+  way to the Machine arrives, nothing after it is sent (`leaving`, `background.js`). Delete what was read erases that site's notes here with what was learned from them, and a chat that
   began before that moment never comes in again.
 - **Pairing** goes over the owner's sign-in to their Machine, as the Tasks extension's (`POST /api/ai-chats/extension`, header
   `X-Ai-Chats-Key`). The site's pages can't reach the key or what waits. A hosted Machine's own host is remembered at the
@@ -261,7 +261,7 @@ words that the terms forbid it and that the account may be suspended. Nothing on
 - **Never twice.** A chat it opened, or one the owner opened while the extension was on, isn't opened again. Turning the
   switch off and on reads the list again for what is new. A chat that went on elsewhere comes in when the owner opens it.
 - **No review tokens.** A message older than a day is for search only, so old chats take nothing from the 8,000 a day.
-- **Delete what was read** erases all of that site's notes here, also of chats the owner opened, and the extension's own list.
+- **Delete what was read** erases all of that site's notes here, also of chats the owner opened, and the extension's own list, and what was learned from them, unless another message or the owner's own word on Learning says it too.
   Older chats then stay out, so the switch can't be turned on again.
 
 ChatGPT's format in parts was seen on the real site: on December 30, 2026 these scripts read a made-up chat of 24 messages whole in a test

@@ -11,9 +11,11 @@ import test_history_notes_channels as base
 import test_learn_older as older
 from machine.ai import records
 from machine.app.ask_owner import came_from
-from machine.learning import ai_learnings, learn_ai_chats, team_learnings
+from machine.learning import ai_learnings, history_notes, learn_ai_chats, learn_older, team_learnings
+from machine.learning import loop as learning_loop
 from machine.projects import about
 from machine.owner_error import OwnerError
+from machine.sources import ai_chats
 from machine.store.facts import history_fact
 
 SID = '11111111-2222-3333-4444-{:012}'
@@ -186,6 +188,68 @@ class LearnAiChats(unittest.TestCase):
             with patch.object(records, '_fact_ok', lambda *a: True), patch.object(records.person_summary, 'identifiers', lambda db, node: [node]):
                 self.assertEqual([f['id'] for f in records._facts(db, SimpleNamespace(area=None), 'project:7', self.accounts)], [wrote])
             self.assertEqual([f['id'] for f in about._facts(db, 'project:7')], [wrote])
+
+    def ids(self):
+        with self.store.connect() as db:
+            return {r[0] for r in db.execute('SELECT id FROM facts')}
+
+    def test_a_deleted_chat_takes_what_was_learned_from_it(self):
+        self.chat(1, 9, ('owner', 'My sister Ines lives in Porto with her cats'))
+        self.chat(2, 8, ('owner', 'My brother Rui plays the drums in a small band'))
+        self.chat(3, 7, ('owner', 'My aunt Vera makes the best soup of the whole family'), account='coding-claude_ai', kind='claude_ai.chat')
+        letter = self.event('wa', 'whatsapp.message', 5, 'My brother Rui plays the drums', {'chat_name': 'Ann', 'chat_id': '1@s.whatsapp.net', 'from_me': True})
+        with self.store.connect() as db:  # what they wrote someone, and a fact a chat has no part in
+            own = history_fact(db, 'You have a green bicycle.', False, False, letter, '2026-01-01', 'a green bicycle', 'personal', source='history:whatsapp')
+        self.do('start')
+        kept = self.learn(self.said('Your sister is called Ines.', 'My sister Ines lives in Porto'), self.said('Your brother Rui plays the drums.', 'My brother Rui plays the drums'),
+                          self.said('Your aunt Vera makes the best soup.', 'My aunt Vera makes the best soup'))
+        ines, rui, vera = (next(f['id'] for text, f in kept.items() if name in text) for name in ('Ines', 'Rui', 'Vera'))
+        self.assertEqual(self.ids(), {own, ines, rui, vera})
+        with self.store.connect() as db:  # a message said it again since (history_notes.say_again)
+            history_notes.say_again(db, {**dict(db.execute('SELECT * FROM facts WHERE id=?', (rui,)).fetchone())}, letter, base.NOW.isoformat())
+        self.assertEqual(ai_chats.gone(self.store, 'chatgpt', SID.format(1)), 1)  # deleted on ChatGPT
+        self.assertEqual(self.ids(), {own, rui, vera})
+        self.assertNotIn(str(ines), self.state()['facts'])  # its id may go to a new fact: Undo never takes that one
+        self.store.clear_coding_chats('coding-chatgpt')  # Delete what was read
+        self.assertEqual(self.ids(), {own, rui, vera})
+        with self.store.connect() as db:
+            stays = db.execute('SELECT decision_id,source,quote,only_you FROM facts WHERE id=?', (rui,)).fetchone()
+        self.assertEqual((stays[0].split(':')[2], stays[1], stays[2], stays[3]), (str(letter), 'history:whatsapp', None, 1))  # on the message alone now, not the chat's words
+        self.store.clear_coding_chats('coding-claude_ai')
+        self.assertEqual(self.ids(), {own, rui})
+
+    def test_one_that_two_chats_say_goes_with_the_last(self):
+        first, second = (self.chat(n, 9 - n, ('owner', text), account='coding-claude_ai', kind='claude_ai.chat')
+                         for n, text in ((1, 'My sister Ines lives in Porto with her cats'), (2, 'Ines is my only sister and my best friend')))
+        with self.store.connect() as db:
+            learning_loop.ensure(db)
+            fact = history_fact(db, 'Your sister is called Ines.', False, False, first, '2026-01-01', 'My sister Ines', 'personal', source='history:claude_ai')
+            learn_older.passed(db, {'read_ids': [], 'dropped': {}, 'items': [{'fact_id': fact, 'area': 'personal', 'sources': [(first, '2026-01-01'), (second, '2026-01-02')]}]},
+                               learn_ai_chats.KEY, lambda s, read: None)
+        ai_chats.gone(self.store, 'claude', SID.format(1))
+        [left] = self.facts()
+        self.assertEqual((left['id'], left['source']), (fact, 'history:claude_ai'))
+        ai_chats.gone(self.store, 'claude', SID.format(2))
+        self.assertEqual(self.ids(), set())
+
+    def test_a_chat_deleted_while_it_is_read_teaches_nothing(self):
+        self.chat(1, 9, ('owner', 'My sister Ines lives in Porto with her cats'))
+        self.do('start')
+        run = history_notes.run
+
+        def slow(store, *args, done=None, **kwargs):
+            def after(db, found):
+                db.execute("DELETE FROM events WHERE account_id='coding-chatgpt'")
+                done(db, found)
+            return run(store, *args, done=after, **kwargs)
+        with patch.object(history_notes, 'run', slow):
+            self.learn(self.said('Your sister is called Ines.', 'My sister Ines lives in Porto'))
+        self.assertEqual(self.ids(), set())
+        self.assertFalse(self.state().get('messages'))
+
+    def state(self):
+        with self.store.connect() as db:
+            return learn_older.state(db, learn_ai_chats.KEY)
 
 
 if __name__ == '__main__':
