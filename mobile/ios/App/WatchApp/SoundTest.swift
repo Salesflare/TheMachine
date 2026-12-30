@@ -299,8 +299,9 @@ final class Tone: NSObject, URLSessionDataDelegate, URLSessionWebSocketDelegate,
         let at = Int(number % 100) * Self.samples
         for i in 0..<Self.samples {
             let t = Double(at + i) / 24_000
-            let loud = t < 0.15 ? sin(.pi * t / 0.15) * 0.08 : 0
-            withUnsafeBytes(of: Int16(sin(2 * .pi * 440 * t) * loud * 32_767).littleEndian) { out.append(contentsOf: $0) }
+            let loud: Double = t < 0.15 ? sin(Double.pi * t / 0.15) * 2_600 : 0
+            let value = Int16(sin(2 * Double.pi * 440 * t) * loud)
+            withUnsafeBytes(of: value.littleEndian) { out.append(contentsOf: $0) }
         }
         number &+= 1
         return out
@@ -332,11 +333,15 @@ final class Tone: NSObject, URLSessionDataDelegate, URLSessionWebSocketDelegate,
         heardAt = now
         state.back += 1
         let bytes = [UInt8](one)
-        let bits = (0..<8).reduce(UInt64(0)) { $0 | UInt64(bytes[4 + $1]) << (8 * UInt64($1)) }
+        var bits: UInt64 = 0
+        for i in (4..<12).reversed() { bits = bits << 8 | UInt64(bytes[i]) }
         if state.back % 10 == 0 { state.trips.append(now - Double(bitPattern: bits)) }
         guard let sound = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(Self.samples)), let to = sound.floatChannelData?[0] else { return }
         sound.frameLength = AVAudioFrameCount(Self.samples)
-        for i in 0..<Self.samples { to[i] = Float(Int16(bitPattern: UInt16(bytes[12 + 2 * i]) | UInt16(bytes[13 + 2 * i]) << 8)) / 32_768 }
+        for i in 0..<Self.samples {
+            let low = UInt16(bytes[12 + 2 * i]), high = UInt16(bytes[13 + 2 * i])
+            to[i] = Float(Int16(bitPattern: high << 8 | low)) / 32_768
+        }
         player.scheduleBuffer(sound)
     }
 
