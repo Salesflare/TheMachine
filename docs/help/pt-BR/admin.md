@@ -5,7 +5,7 @@ summary: O que você comprou, o que ainda pode devolver, suas assinaturas e cont
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: ac1e340a5a197dbb
+translated: dde421d3af456dae
 ---
 **Papelada** é um experimento. Quando está ativada na sua Machine, aparece na barra lateral. Ela é privada: nada nela é compartilhado com uma equipe ou com um Fleet.
 
@@ -65,11 +65,19 @@ Depois de uma atualização que organiza tudo novamente, a página mostra **Orga
 
 Um pagamento só é associado à empresa mencionada no e-mail, não ao portal ou contador que o enviou. Um valor muito acima do que aquela linha costuma custar não é somado a ela: aparece em **Todos**, como **Não tenho certeza**. Quando o valor aparece apenas em um PDF anexado, ele é associado à linha depois que o PDF é lido. **Valor não consta nos e-mails** significa que o valor não aparece nem no e-mail nem no PDF.
 
+Uma linha sem pagamentos nos últimos 13 meses só continua aparecendo enquanto tiver uma data futura, como o fim de um período de teste ou uma renovação, enquanto houver um contrato em vigor ou enquanto a empresa continuar enviando faturas. Se nada disso se aplicar, ela aparece em **Todos** e volta sozinha quando houver um novo pagamento. Uma linha que você marcou com **Manter** ou editou continua aparecendo.
+
 E-mails na pasta Spam ou Lixeira, e e-mails cujo remetente não pode ser da empresa mencionada, ficam de fora. Contratos de energia, água, internet e celular também aparecem, com os dados de consumo quando a fatura anual os informa.
 
 Quando um e-mail informa apenas as condições, como “12 meses, aviso prévio de dois meses”, a data de término e o último dia para cancelar são calculados, e isso aparece na linha. Para seguros e outros contratos com renovação automática, as datas avançam para o período seguinte.
 
-Abra uma assinatura e toque em **Manter** ou **Encerrar**. Essa é uma única decisão, junto com a tarefa da rotina: o que você mantém aqui não será perguntado lá, até que o preço mude. **Encerrar** leva à página de cancelamento da empresa ou cria um rascunho pedindo o cancelamento, que só é enviado se você enviar.
+Abra uma assinatura e toque em **Manter**, **Encerrar** ou **Já cancelada**. Essa decisão também vale para a tarefa da rotina: o que você mantém aqui não é perguntado lá, a menos que o preço mude.
+
+**Encerrar** abre a página de cancelamento da empresa ou cria um rascunho pedindo o cancelamento. A mensagem só é enviada quando você a envia. Toque em **Já cancelada** quando o cancelamento for concluído.
+
+**Já cancelada** remove a próxima cobrança e, a partir daí, deixa de incluir a linha nos totais. Ela continua em Assinaturas até o fim do período pago, por exemplo, “Termina em 4 de jan.”. Depois, aparece em **Todos**. Toque em **Desfazer** na linha para restaurá-la. Uma tarefa em aberto sobre ela é encerrada.
+
+Se a empresa cobrar depois disso, a linha volta para o topo com **Cobrança após você cancelar** e o pagamento. A última cobrança pelo período em que você ainda usou o serviço não conta.
 
 Se você tem uma ou mais empresas, a lista é separada por quem paga: cada empresa e **Pessoal**. A identificação é feita pelo nome na nota fiscal ou, se não houver, pela caixa de e-mail que recebeu a mensagem. Abra uma linha e escolha outra opção em **Pago por** para movê-la. A partir daí, esse fornecedor permanece nessa opção.
 
@@ -89,14 +97,14 @@ Uma fatura ou recibo sem produto identificado, pedido ou encomenda não correspo
 
 ## Quando algo não está certo
 
-Se o nome, o valor, a data ou a categoria Trabalho ou Pessoal estiverem errados, abra a linha e toque em **Editar**. O que você preencher será mantido, mesmo quando chegarem mais e-mails.
+Se o nome, o valor, a data ou **Trabalho** ou **Pessoal** estiverem incorretos, abra a linha e toque em **…** e depois em **Editar**. As informações que você preencher permanecem, mesmo quando chegam mais e-mails.
 
-Toque em ✕ na linha ou abra a linha e toque em **Remover**. Nas outras abas, isso remove o item apenas daquela lista. Em **Todos**, remove a compra inteira. O item continuará removido, mesmo quando chegarem mais e-mails. **Desfazer** restaura o item.
+Toque em ✕ na linha ou abra a linha e toque em **…** e depois em **Remover**. Nas outras abas, isso remove a linha apenas daquela lista. Em **Todos**, remove a compra inteira. Ela continua removida, mesmo quando chegam mais e-mails. Toque em **Desfazer** para restaurá-la.
 
 **Não tenho certeza** mostra o que você pode resolver por conta própria. Abra a linha:
 
 - Nenhum e-mail diz que chegou: informe até que dia dá para devolver.
-- Apenas uma fatura, de um remetente que nunca enviou mais nada: toque em **Isso é meu** ou em **Remover**.
+- Só há uma fatura, de um remetente que nunca enviou mais nada: toque em **Isso é meu** ou em **…** e depois em **Remover**.
 - Um pagamento muito acima do normal para essa empresa: faça o mesmo.
 
 Um valor sem indicação clara de moeda mantém o símbolo que aparece no e-mail, como $24.00, a menos que outros pedidos da loja ou o país dela indiquem de qual dólar se trata.

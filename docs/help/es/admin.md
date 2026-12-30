@@ -5,7 +5,7 @@ summary: Lo que has pedido, lo que aún puedes devolver, tus suscripciones y con
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: ac1e340a5a197dbb
+translated: dde421d3af456dae
 ---
 **Papeleo** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
 
@@ -65,11 +65,19 @@ Después de una actualización que vuelve a ordenar todo, aparece **Ordenando tu
 
 Un pago solo se cuenta para la empresa que se menciona en el correo, no para el portal o la gestoría que lo haya enviado. Si el importe es muy superior al habitual de una suscripción, no se suma a ella: aparece en **Todo** como **No está claro**. Si el importe solo figura en un PDF adjunto, se cuenta cuando se lee el PDF. **Importe no incluido en los correos** significa que no aparece en ninguno de los dos.
 
+Una línea sin pagos en los últimos 13 meses se queda solo si tiene algo próximo, como el fin de una prueba o una renovación, mientras siga vigente un contrato o mientras la empresa siga enviando facturas. Si no se da ninguno de esos casos, aparece en **Todo** y vuelve por sí sola cuando llega el siguiente pago. Una línea en la que hayas pulsado **Mantener** o que hayas cambiado se queda.
+
 Se excluyen los correos de Spam o de la Papelera, y los correos cuyo remitente no puede ser la empresa que mencionan. También aparecen los contratos de luz, agua, internet y móvil, junto con tu consumo cuando la factura anual lo indica.
 
 Si un correo solo indica las condiciones, como «12 meses, con dos meses de preaviso», se calculan la fecha de finalización y el último día para cancelar, y se indican en la línea. En los seguros y otros contratos que se renuevan automáticamente, las fechas pasan al siguiente periodo.
 
-Abre una suscripción y pulsa **Mantener** o **Dar de baja**. Es una sola decisión, también para la tarea de la rutina: si la mantienes aquí, no te preguntará allí, salvo que cambie el precio. **Dar de baja** te lleva a la página para cancelarla o crea un borrador para pedir la cancelación. No se envía hasta que lo envíes tú.
+Abre una suscripción y pulsa **Mantener**, **Dar de baja** o **Ya cancelada**. Es la misma decisión que la tarea de la rutina **Suscripciones y pruebas**: lo que mantengas aquí no se te preguntará allí hasta que cambie el precio.
+
+Al pulsar **Dar de baja**, se abre la página para cancelar o se prepara un borrador para pedir la cancelación. El borrador solo se envía si lo envías tú. Pulsa **Ya cancelada** cuando se haya hecho.
+
+**Ya cancelada** elimina el próximo cobro y, desde entonces, excluye la línea de los totales. Se queda en **Suscripciones** hasta el último día que has pagado, como «Termina el 4 de enero», y después pasa a **Todo**. **Deshacer** en la línea la restablece. Una tarea pendiente sobre ella se cierra.
+
+Si después te cobran, la línea vuelve arriba: **Se te cobró después de cancelar**, con el pago. La última factura del periodo que todavía usaste no cuenta como tal.
 
 Si tienes una o varias empresas, la lista se divide según quién paga: cada empresa y **Personal**. Se usa el nombre que aparece en la factura o, si no aparece, el buzón al que llegó. Abre una línea y selecciona otra opción en **Pagado por** para cambiarla. A partir de entonces, ese proveedor se queda en esa opción.
 
@@ -89,14 +97,14 @@ Una factura o un recibo que no identifica ningún artículo y no está vinculado
 
 ## Si algo no está bien
 
-Si el nombre, el importe, la fecha o el área Trabajo o Personal son incorrectos, abre la línea y pulsa **Editar**. Los datos que introduzcas se mantienen, aunque lleguen más correos.
+Si el nombre, el importe, la fecha o quién paga, **Trabajo** o **Personal**, no son correctos, abre la línea y pulsa **…** y luego **Editar**. Los datos que introduzcas se conservan, aunque lleguen más correos.
 
-Pulsa ✕ en una línea o ábrela y pulsa **Quitar**. En las otras pestañas, solo la quita de esa lista. En **Todo**, quita la compra entera. No vuelve a aparecer, aunque lleguen más correos. **Deshacer** la recupera.
+Pulsa ✕ en una línea o ábrela y pulsa **…** y luego **Quitar**. En las demás pestañas, solo la quita de esa lista. En **Todo**, quita la compra entera. No vuelve a aparecer, aunque lleguen más correos. **Deshacer** la restablece.
 
 **No está claro** te indica qué puedes resolver por tu cuenta. Abre la línea:
 
 - Si ningún correo indica que ha llegado: introduce la fecha límite para devolverlo.
-- Si solo hay una factura de un remitente que nunca te ha enviado nada más: pulsa **Esto es mío** o **Quitar**.
+- Si solo hay una factura y el remitente nunca te ha enviado nada más, pulsa **Esto es mío** o **…** y luego **Quitar**.
 - Si un pago es muy superior a lo habitual de esa empresa: haz lo mismo.
 
 Si no se sabe con claridad cuál es la moneda, se conserva el símbolo del correo, como en $24.00, salvo que los otros pedidos de la tienda o el país indiquen a qué dólar se refiere.

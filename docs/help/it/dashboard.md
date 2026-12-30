@@ -5,7 +5,7 @@ summary: A cosa serve ogni sezione della dashboard, da Attività a Connessioni.
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 38ab94460401c2f9
+translated: 55ba35a224ce0044
 ---
 ## Le schede
 
@@ -48,9 +48,13 @@ Le righe vengono mostrate solo quando sono pertinenti. Su un computer senza l’
 
 Dopo il primo giorno, l’attività si riduce a una riga discreta sopra **Per te**, per esempio «Restano 2 passaggi · Continua». Tocca la riga per aprire l’attività e la freccia per richiuderla.
 
-Nelle prime due settimane, nei giorni con al massimo una nuova attività, in cima può comparire un suggerimento con il motivo, per esempio «Collegare WhatsApp? 5 email ne parlano.» oppure «Provare di nuovo WhatsApp? Il codice è scaduto.». Quando l’attività è ridotta, mostra solo quel suggerimento, con il pulsante e la ×. Prende il posto della riga abituale per quel passaggio. Se la prima occhiata propone già i passaggi successivi, il suggerimento aspetta.
+Nelle prime due settimane, in un giorno con al massimo una nuova attività, un suggerimento con la relativa motivazione può comparire in cima all’attività, per esempio «Collegare WhatsApp? 5 email ne parlano.» o «Vuoi riprovare WhatsApp? Il codice è scaduto.» Quando è chiusa, l’attività mostra solo il suggerimento, con il relativo pulsante e la ×. Prende il posto della riga abituale per quel passaggio. Mentre aspetta che la prima occhiata finisca, lascia spazio ai passaggi successivi che propone, tranne quello per una casella di posta poco attiva.
 
-Il suggerimento si basa solo su ciò che The Machine ha già: link a WhatsApp o messaggi che lo menzionano nelle email di altre persone, un tuo indirizzo che nessuna casella collegata importa, email di Slack o di riunioni su Teams e una connessione non completata. Al massimo mostra un conteggio, mai il contenuto di un messaggio o il nome di chi l’ha inviato. Compare un suggerimento alla volta, al massimo uno nuovo al giorno, e mai via email o notifica. La × lo chiude definitivamente.
+Si basa solo su ciò che la tua Machine ha già: link a WhatsApp o menzioni nelle email ricevute da altre persone, un tuo indirizzo che nessuna casella collegata importa, email relative a riunioni Slack o Teams, una connessione non completata e una casella che riceve poche email.
+
+Mostra al massimo un conteggio, mai il contenuto di un messaggio né chi l’ha inviato. Ne compare uno alla volta, al massimo uno nuovo al giorno, e mai via email o notifica. La × lo chiude definitivamente.
+
+Se nelle ultime due settimane la tua unica casella ha ricevuto meno di 20 email da altre persone e non ne è mai derivata un’attività, ti chiede se è la tua casella principale. **Aggiungi** apre Connessioni, dove puoi aggiungerne un’altra.
 
 **Annulla** o **Mostra 1 nascosta** fa ricomparire una riga. Per ripristinare tutta l’attività, vai in **Impostazioni**, **Generale**, **Attività di configurazione**. In **Impostazioni**, **Generale**, **Questo dispositivo** trovi gli stessi controlli. In **Impostazioni**, **App** trovi sempre l’app per telefono e, sul computer, l’app desktop.
 

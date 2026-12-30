@@ -5,7 +5,7 @@ summary: Para qué sirve cada parte del panel, desde Tareas hasta Conexiones.
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 38ab94460401c2f9
+translated: 55ba35a224ce0044
 ---
 ## Las pestañas
 
@@ -48,9 +48,13 @@ Las filas solo aparecen cuando tienen sentido. En un ordenador sin la app de esc
 
 Después del primer día, se contrae en una sola línea discreta encima de **Para ti**, como «Quedan 2 pasos · Continuar». Tócala para abrir la tarea y toca la flecha para volver a contraerla.
 
-Durante las dos primeras semanas, los días en que tengas como máximo una tarea nueva, una sugerencia con el motivo puede aparecer al principio de la lista, como «¿Conectar WhatsApp? Se menciona en 5 correos» o «¿Volver a probar WhatsApp? El código ha caducado». Cuando la tarea está contraída, solo muestra esa sugerencia, con su botón y la ×. Sustituye la fila habitual de ese paso. Mientras el primer vistazo ofrece sus propios pasos siguientes, la sugerencia espera.
+Durante tus dos primeras semanas, en un día con como máximo una tarea nueva, una sugerencia con el motivo puede aparecer al principio de la tarea, como «¿Conectar WhatsApp? 5 correos lo mencionan» o «¿Probar WhatsApp de nuevo? El código ha caducado». Al contraerla, la tarea solo muestra esa sugerencia, con su botón y la ×. Sustituye la fila habitual de ese paso. Mientras el primer vistazo ofrece sus propios pasos siguientes al terminar, esta sugerencia espera, salvo la del buzón con poca actividad.
 
-Solo se basa en lo que The Machine ya tiene: enlaces a WhatsApp o menciones de WhatsApp en correos de otras personas, una dirección tuya que no esté incluida en ningún buzón conectado, correos de Slack o de reuniones de Teams y una conexión que no se completó. Como mucho, indica una cantidad, nunca el contenido de un mensaje ni quién lo envió. Solo aparece una sugerencia cada vez, como máximo una nueva al día, y nunca por correo ni mediante una notificación. La × la cierra definitivamente.
+Solo se basa en lo que tu Machine ya tiene: enlaces a WhatsApp o menciones de WhatsApp en correos de otras personas, una dirección tuya que no llega desde ningún buzón conectado, correos de Slack o de reuniones de Teams, una conexión que no llegó a completarse y un buzón con poca actividad.
+
+Como mucho, muestra una cifra. Nunca muestra el contenido de un mensaje ni quién lo envió. Solo aparece una sugerencia a la vez y, como máximo, una nueva al día. Nunca aparece por correo ni mediante una notificación. La × la cierra definitivamente.
+
+Si tu único buzón recibió menos de 20 correos de otras personas durante dos semanas y nunca generó una tarea, te pregunta si es tu buzón principal. **Añadir** abre Conexiones, donde puedes añadir otro.
 
 **Deshacer** o **Mostrar 1 oculta** recupera una fila. Para recuperar toda la tarea, ve a **Ajustes**, **General**, **Tarea de configuración**. **Ajustes**, **General**, **Este dispositivo** tiene los mismos controles. Además, **Ajustes**, **Apps** siempre incluye la app del móvil y, en un ordenador, la app de escritorio.
 

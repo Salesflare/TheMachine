@@ -5,7 +5,7 @@ summary: Was du bestellt hast, was du noch zurückgeben kannst, deine Abos und V
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: ac1e340a5a197dbb
+translated: dde421d3af456dae
 ---
 **Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
 
@@ -65,11 +65,19 @@ Nach einem Update, bei dem alles neu sortiert wird, erscheint auf der Seite **De
 
 Eine Zahlung wird nur dem Unternehmen zugeordnet, das in der E-Mail genannt wird, nicht dem Portal oder Steuerbüro, das sie geschickt hat. Ein Betrag, der deutlich über dem üblichen Betrag einer Position liegt, wird nicht dazugerechnet. Du findest ihn unter **Alle** als **Unsicher**. Wenn der Betrag nur in einem angehängten PDF steht, wird er erst berücksichtigt, wenn das PDF gelesen wurde. **Betrag nicht in den E-Mails** bedeutet, dass weder die E-Mail noch das PDF den Betrag enthält.
 
+Ein Eintrag ohne Zahlung in den letzten 13 Monaten bleibt nur dann bestehen, wenn noch ein Termin ansteht, etwa das Ende einer Testphase oder eine Verlängerung, solange ein Vertrag läuft oder das Unternehmen weiterhin Rechnungen schickt. Trifft nichts davon zu, findest du ihn unter **Alle**. Mit der nächsten Zahlung erscheint er automatisch wieder. Ein Eintrag, bei dem du **Behalten** gewählt oder den du geändert hast, bleibt bestehen.
+
 E-Mails im Spam oder Papierkorb sowie E-Mails, deren Absender nicht zu dem darin genannten Unternehmen gehören kann, werden ausgelassen. Energie-, Wasser-, Internet- und Handyverträge sind ebenfalls dabei. Bei der Jahresrechnung wird auch dein Verbrauch angezeigt.
 
 Wenn in einer E-Mail nur die Vertragsbedingungen stehen, zum Beispiel „12 Monate, Kündigungsfrist zwei Monate“, werden das Vertragsende und die letzte Kündigungsfrist berechnet. Das wird in der Zeile kenntlich gemacht. Bei Versicherungen und anderen Verträgen, die sich automatisch verlängern, werden die Daten für die nächste Vertragslaufzeit angezeigt.
 
-Öffne ein Abo und tippe auf **Behalten** oder **Kündigen**. Damit triffst du zugleich die Entscheidung für die Aufgabe der Routine: Was du hier behältst, wird dort nicht erneut abgefragt, solange sich der Preis nicht ändert. **Kündigen** öffnet die Kündigungsseite des Anbieters oder erstellt einen Entwurf mit der Bitte um Kündigung. Er wird erst gesendet, wenn du ihn abschickst.
+Öffne ein Abo und tippe auf **Behalten**, **Kündigen** oder **Bereits gekündigt**. Das ist dieselbe Entscheidung wie bei der Aufgabe der Routine: Was du hier behältst, wird dort nicht abgefragt, solange sich der Preis nicht ändert.
+
+Mit **Kündigen** öffnet sich die Kündigungsseite des Anbieters oder ein Entwurf mit der Bitte um Kündigung. Der Entwurf wird erst gesendet, wenn du ihn abschickst. Tippe auf **Bereits gekündigt**, sobald die Kündigung durch ist.
+
+Mit **Bereits gekündigt** wird die nächste Zahlung entfernt und der Eintrag ab dann nicht mehr in die Summen eingerechnet. Unter **Abonnements** bleibt er bis zum letzten bezahlten Tag stehen, etwa mit „Endet am 4. Jan.“. Danach findest du ihn unter **Alle**. Mit **Rückgängig** in der Zeile stellst du ihn wieder her. Eine offene Aufgabe dazu wird geschlossen.
+
+Wenn danach trotzdem abgebucht wird, steht der Eintrag wieder ganz oben: **Nach deiner Kündigung abgerechnet**, zusammen mit der Zahlung. Die letzte Rechnung für den Zeitraum, den du noch genutzt hast, zählt nicht dazu.
 
 Wenn du ein oder mehrere eigene Unternehmen hast, ist die Liste danach aufgeteilt, wer bezahlt: nach den einzelnen Unternehmen und **Privat**. Maßgeblich ist der Name auf der Rechnung, andernfalls das Postfach, an das sie gesendet wurde. Öffne eine Zeile und wähle unter **Bezahlt von** eine andere Option aus, um sie zu verschieben. Künftige Einträge dieses Anbieters werden dann derselben Option zugeordnet.
 
@@ -89,14 +97,14 @@ Eine Rechnung oder ein Beleg ohne Angabe dazu, was gekauft wurde, und ohne Beste
 
 ## Wenn etwas nicht stimmt
 
-Stimmt ein Name, Betrag, Datum oder die Zuordnung zu **Arbeit** oder **Privat** nicht, öffne die Zeile und tippe auf **Bearbeiten**. Deine Änderungen bleiben erhalten, auch wenn weitere E-Mails eingehen.
+Stimmt ein Name, Betrag, Datum oder die Zuordnung zu **Arbeit** oder **Privat** nicht, öffne den Eintrag und tippe auf **…** und dann auf **Bearbeiten**. Deine Änderungen bleiben erhalten, auch wenn weitere E-Mails eingehen.
 
-Tippe in einer Zeile auf ✕ oder öffne sie und tippe auf **Entfernen**. In den anderen Tabs wird der Eintrag dadurch nur aus der jeweiligen Liste entfernt. Unter **Alle** wird der gesamte Kauf entfernt. Er bleibt entfernt, auch wenn weitere E-Mails eingehen. Mit **Rückgängig** stellst du ihn wieder her.
+Tippe in einer Zeile auf ✕ oder öffne sie und tippe auf **…** und dann auf **Entfernen**. In den anderen Tabs wird der Eintrag nur aus der jeweiligen Liste entfernt. Unter **Alle** wird der gesamte Kauf entfernt. Er bleibt entfernt, auch wenn weitere E-Mails eingehen. Mit **Rückgängig** stellst du ihn wieder her.
 
 **Unsicher** zeigt dir, was du selbst klären kannst. Öffne die Zeile:
 
 - In keiner E-Mail steht, dass der Kauf angekommen ist: Trage den letzten Tag ein, an dem du ihn zurückgeben kannst.
-- Nur eine Rechnung von einem Absender, der dir noch nie etwas anderes geschickt hat: Tippe auf **Das gehört mir** oder **Entfernen**.
+- Nur eine Rechnung von einem Absender, von dem du sonst nie etwas erhalten hast: Tippe auf **Das gehört mir** oder auf **…** und dann auf **Entfernen**.
 - Eine Zahlung, die für dieses Unternehmen deutlich höher ist als üblich: Geh genauso vor.
 
 Bei einem Betrag ohne eindeutige Währung wird das Währungssymbol aus der E-Mail übernommen, zum Beispiel $24.00, außer andere Bestellungen beim Shop oder das Land des Shops verraten, um welchen Dollar es sich handelt.

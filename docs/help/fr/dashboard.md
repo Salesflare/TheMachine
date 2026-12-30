@@ -5,7 +5,7 @@ summary: À quoi sert chaque partie du tableau de bord, des Tâches aux Connexio
 covers: tab:events, tab:feedback
 code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
-translated: 38ab94460401c2f9
+translated: 55ba35a224ce0044
 ---
 ## Les onglets
 
@@ -48,9 +48,13 @@ Les lignes ne s’affichent que là où elles sont pertinentes. Sur un ordinateu
 
 Après votre première journée, cette tâche se replie en une ligne discrète au-dessus de **Pour vous**, par exemple « 2 étapes restantes · Continuer ». Touchez-la pour ouvrir la tâche, puis touchez la flèche pour la replier.
 
-Pendant vos deux premières semaines, les jours où vous recevez au plus une nouvelle tâche, une suggestion accompagnée de sa raison peut s’afficher en tête de liste, par exemple « Connecter WhatsApp ? 5 e-mails en parlent. » ou « Réessayer WhatsApp ? Le code a expiré. » Une fois repliée, la tâche affiche uniquement cette suggestion, avec son bouton et son ×. Elle remplace la ligne habituelle de l’étape concernée. Pendant que le premier passage propose ses propres prochaines étapes, cette suggestion attend.
+Pendant vos deux premières semaines, les jours où vous recevez au plus une nouvelle tâche, une suggestion accompagnée d’une explication peut apparaître en tête de Tâches. Par exemple : « Connecter WhatsApp ? 5 e-mails le mentionnent. » ou « Réessayer WhatsApp ? Le code a expiré. » Une fois repliée, la tâche n’affiche que cette suggestion, avec son bouton et ×. Elle remplace la ligne habituelle de cette étape. La fin du premier passage propose ses propres étapes suivantes. La suggestion attend alors, sauf celle concernant une boîte de réception peu active.
 
-Les suggestions reposent uniquement sur les informations dont The Machine dispose déjà : des liens vers WhatsApp ou des mentions de WhatsApp dans des e-mails de vos contacts, une de vos adresses qui n’est associée à aucune boîte mail connectée, des e-mails de Slack ou de réunions Teams, et une connexion qui n’a pas abouti. Elles indiquent tout au plus un nombre, jamais le contenu d’un message ni le nom de son expéditeur. Une seule suggestion s’affiche à la fois, au maximum une nouvelle par jour, et jamais par e-mail ou notification. Son × la ferme définitivement.
+Les suggestions reposent uniquement sur ce que The Machine sait déjà : des liens vers WhatsApp ou des mentions de WhatsApp dans des e-mails de personnes, une de vos adresses que vos boîtes connectées ne récupèrent pas, des e-mails de Slack ou des réunions Teams, une connexion qui n’a pas abouti, ou une boîte de réception peu active.
+
+La suggestion indique tout au plus un nombre, jamais le contenu d’un message ni son expéditeur. Une seule suggestion s’affiche à la fois, au maximum une nouvelle par jour, et jamais par e-mail ni par notification. × la ferme définitivement.
+
+Si votre seule boîte de réception contient moins de 20 e-mails de personnes sur deux semaines et qu’aucune tâche n’en est jamais issue, The Machine vous demande si c’est votre boîte principale. **Ajouter** ouvre **Connexions**, où vous pouvez en ajouter une autre.
 
 **Annuler** ou **Afficher 1 élément masqué** permet de réafficher une ligne. Pour réafficher toute la tâche, accédez à **Paramètres**, **Général**, **Tâche de démarrage**. **Paramètres**, **Général**, **Cet appareil** propose les mêmes options. **Paramètres**, **Applis** contient toujours l’app mobile et, sur un ordinateur, l’app pour ordinateur.
 

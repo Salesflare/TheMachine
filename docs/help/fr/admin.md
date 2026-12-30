@@ -5,7 +5,7 @@ summary: Vos commandes, ce que vous pouvez encore retourner, vos abonnements et 
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: ac1e340a5a197dbb
+translated: dde421d3af456dae
 ---
 **Administratif** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou une Fleet.
 
@@ -65,11 +65,19 @@ Après une mise à jour qui reclasse tout, la page affiche **Tri de vos abonneme
 
 Un paiement n’est pris en compte que pour l’entreprise mentionnée dans l’e-mail, pas pour le portail ou le comptable qui l’a envoyé. Un paiement très supérieur au montant habituel d’une ligne n’y est pas ajouté : il apparaît sous **Tout**, avec la mention **Je ne sais pas**. Si le montant figure uniquement dans un PDF joint, il est ajouté une fois le PDF lu. **Montant absent des e-mails** signifie qu’il ne figure ni dans l’un ni dans l’autre.
 
+Une ligne sans paiement depuis 13 mois reste uniquement si une échéance approche, comme la fin d’un essai ou un renouvellement, si le contrat est toujours en cours ou si l’entreprise continue d’envoyer des factures. Sinon, elle apparaît sous **Tout** et revient automatiquement au prochain paiement. Une ligne que vous avez marquée **Garder** ou modifiée reste dans la liste.
+
 Les e-mails dans Spam ou la corbeille sont exclus, tout comme ceux dont l’expéditeur ne peut pas être l’entreprise mentionnée. Les contrats d’énergie, d’eau, d’Internet et de téléphone apparaissent aussi, avec votre consommation lorsqu’elle figure sur la facture annuelle.
 
 Quand un e-mail indique seulement les conditions, par exemple « 12 mois, préavis de deux mois », la date de fin et le dernier jour pour résilier sont calculés, et la ligne le précise. Pour les assurances et les autres contrats à renouvellement automatique, les dates sont reportées à la période suivante.
 
-Ouvrez un abonnement, puis sélectionnez **Garder** ou **Résilier**. Votre choix est aussi enregistré dans la tâche de la routine : ce que vous gardez ici ne vous sera pas redemandé là-bas, sauf si le prix change. **Résilier** ouvre la page de résiliation du fournisseur ou crée un brouillon pour lui demander de résilier. Le message ne sera envoyé que si vous l’envoyez.
+Ouvrez un abonnement et appuyez sur **Garder**, **Résilier** ou **Déjà résilié**. Cette décision s’applique aussi à la tâche de la routine : si vous choisissez de garder l’abonnement ici, la routine ne vous le demandera pas, sauf si son prix change.
+
+**Résilier** ouvre la page de résiliation de l’entreprise ou prépare un brouillon pour lui demander de résilier. Le brouillon ne sera envoyé que si vous l’envoyez. Appuyez sur **Déjà résilié** une fois la résiliation effectuée.
+
+**Déjà résilié** retire le prochain prélèvement et exclut la ligne des totaux à partir de ce moment. Elle reste sous Abonnements jusqu’à la fin de la période payée, par exemple « Se termine le 4 janvier », puis apparaît sous **Tout**. **Annuler** dans la ligne permet de rétablir l’abonnement. La tâche associée en cours est fermée.
+
+Si l’entreprise vous débite après la résiliation, la ligne réapparaît en haut avec la mention **Débité après votre résiliation** et le paiement correspondant. La dernière facture pour la période pendant laquelle vous avez encore utilisé l’abonnement n’en fait pas partie.
 
 Si vous avez une ou plusieurs entreprises, la liste est répartie selon la personne qui paie : chaque entreprise et **Perso**. Le classement se fait d’après le nom figurant sur la facture, ou, à défaut, selon la boîte mail qui l’a reçue. Ouvrez une ligne et choisissez une autre option sous **Payé par** pour la déplacer. Ce fournisseur restera ensuite dans cette catégorie.
 
@@ -89,14 +97,14 @@ Une facture ou un reçu qui ne mentionne aucun article, aucune commande ni aucun
 
 ## Quand quelque chose ne va pas
 
-Si un nom, un montant, une date ou la catégorie Travail ou Perso est incorrect, ouvrez la ligne et appuyez sur **Modifier**. Les informations saisies sont conservées, même si d’autres e-mails arrivent.
+Si un nom, un montant, une date ou la catégorie **Travail** ou **Perso** est incorrect, ouvrez la ligne et appuyez sur **…**, puis sur **Modifier**. Les modifications que vous apportez sont conservées, même si de nouveaux e-mails arrivent.
 
-Appuyez sur ✕ sur une ligne, ou ouvrez-la et appuyez sur **Retirer**. Dans les autres onglets, cela retire la ligne de cette liste uniquement. Sous **Tout**, cela retire l’achat entier. Il reste masqué, même si d’autres e-mails arrivent. **Annuler** permet de le rétablir.
+Appuyez sur ✕ dans une ligne, ou ouvrez-la et appuyez sur **…**, puis sur **Retirer**. Dans les autres onglets, cela retire la ligne de cet onglet uniquement. Sous **Tout**, cela retire l’achat entier. Il reste masqué, même si de nouveaux e-mails arrivent. **Annuler** permet de le rétablir.
 
 **Je ne sais pas** indique ce que vous pouvez vérifier vous-même. Ouvrez la ligne :
 
 - Aucun e-mail ne confirme la livraison : indiquez la date limite de retour.
-- Une facture seule, provenant d’un expéditeur qui ne vous a jamais rien envoyé d’autre : appuyez sur **C’est à moi** ou sur **Retirer**.
+- S’il s’agit uniquement d’une facture, envoyée par un expéditeur qui ne vous a jamais rien envoyé d’autre : appuyez sur **C’est à moi**, ou sur **…**, puis sur **Retirer**.
 - Un paiement dont le montant est très supérieur à la normale pour cette entreprise : procédez de la même façon.
 
 Si la devise d’un montant n’est pas clairement indiquée, le symbole figurant dans l’e-mail est conservé, comme $24.00, sauf si les autres commandes passées dans ce magasin ou le pays permettent de déterminer de quel dollar il s’agit.
