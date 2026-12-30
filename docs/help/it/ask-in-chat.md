@@ -1,9 +1,9 @@
 ---
 title: Fai domande a The Machine su Slack e Telegram
 area: connections
-summary: Fai domande su messaggi, riunioni e persone, oppure delega un’attività da una chat su Slack o dal tuo bot Telegram.
+summary: Fai domande sui tuoi messaggi, sulle riunioni e sulle persone che conosci, oppure affida un compito, da una chat su Slack o Telegram.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: 4a9e870c20fe99b0
+translated: ffa607aee4fb55a5
 ---
 ## Cosa puoi chiedere
 
@@ -14,13 +14,13 @@ Scrivi come faresti con un’assistente che conosce i tuoi messaggi, le tue riun
 - «Crea un’attività con questo», «posticipala a venerdì» o «segna la seconda come fatta» e l’azione viene eseguita subito.
 - «Scrivi a Sam che venerdì va bene» diventa un’attività e The Machine se ne occupa. La bozza arriva nella chat.
 
-Ricorda gli ultimi messaggi, quindi puoi continuare semplicemente con «e quando sarebbe?»
+Ricorda gli ultimi messaggi, così puoi continuare semplicemente con: «e quando sarebbe?». Chiedi «come fai a saperlo?» e ti spiega su cosa si basa la risposta, per esempio un’email di dicembre o qualcosa che avevi raccontato a ChatGPT.
 
 ## Dove scrivere
 
 Su Slack, scrivi direttamente a The Machine oppure menzionala in un canale. Finché nel thread scrivete solo tu e The Machine, non devi menzionarla di nuovo. Durante la fase di prova è disponibile per alcuni team: [Slack](slack.md#the-machine-in-slack) spiega come aggiungerla.
 
-Su Telegram, scrivi al [tuo bot](telegram.md#ask-it-anything). Solo tu puoi usarlo.
+Su Telegram, scrivi al [bot di The Machine o a quello della tua Machine](telegram.md#ask-it-anything). Risponde solo usando la tua Machine e solo a te.
 
 ## Chi legge la risposta
 

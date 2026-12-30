@@ -3,9 +3,9 @@ title: Agenda
 area: calendar
 summary: La semaine à venir en un seul endroit : réunions, tâches à échéance, tâches en attente et promesses.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: c974fd20a3119669
+translated: 869c3eddd0b3fe4f
 ---
 ## Ce qui s’affiche
 
@@ -125,6 +125,8 @@ Avec une Machine hébergée par vos soins, vous pouvez aussi choisir votre propr
 
 Une tâche peut aussi proposer une modification, par exemple l’ajout d’une prise en charge. Elle indique exactement ce qui va changer. Seule votre action **Ajouter**, **Enregistrer** ou **Supprimer** l’effectue. Dans votre propre agenda Google, vous pouvez aussi [inviter des personnes](google-calendar.md#invite-people-from-a-to-do) depuis une tâche.
 
+Touchez **Modifier** pour changer d’abord le titre, le jour, l’heure, le lieu ou les notes. Pour un nouvel événement, vous pouvez aussi choisir l’agenda. Les informations affichées au moment où vous touchez le bouton sont celles qui seront ajoutées. Si vous indiquez une heure de début sans heure de fin, l’événement dure une heure. Si vous fermez sans l’ajouter, la tâche indique **Modifiée, non ajoutée**. Rouvrez-la pour retrouver vos modifications.
+
 Vous n’avez pas encore de réunions ? Sans agenda connecté, **Connecter votre agenda** ouvre Connexions. Connectez [Google Agenda](google-calendar.md), [Outlook Calendar](microsoft.md) ou [un autre agenda](other-calendars.md).
 
 ## Jours d’école
@@ -146,6 +148,10 @@ Cette fonctionnalité est encore en test et désactivée. Sur une Machine que vo
 Quand vous convenez avec quelqu’un, dans un chat, de faire quelque chose un jour donné, par exemple « samedi à 14 h chez nous » et « oui ! », votre Machine peut créer une tâche qui vous propose d’ajouter le rendez-vous à votre Google Agenda. Le jour s’affiche en toutes lettres, comme « mardi 12 janvier », à côté du message correspondant. **Ajouter à l’agenda** l’ajoute. Rien n’est ajouté tant que vous n’avez pas appuyé sur le bouton, personne n’est invité et aucune notification n’est envoyée.
 
 Il faut une question de votre part ou de celle de l’autre personne, suivie d’un oui de l’autre, dans le même chat. Une réponse qui hésite, une plaisanterie ou un rendez-vous convenu entre d’autres personnes dans un groupe ne crée rien. Deux rendez-vous convenus dans un même chat créent deux tâches. Chaque rendez-vous n’est proposé qu’une fois, et ne l’est pas du tout s’il figure déjà dans un agenda. Si le rendez-vous est annulé ou déplacé, ou si vous l’ajoutez vous-même, la tâche est clôturée. Un événement que vous avez déjà ajouté reste dans votre agenda : modifiez-le directement dans celui-ci.
+
+Si un message ultérieur indique ou modifie l’heure ou le lieu, la tâche ouverte est mise à jour. Une ligne précise alors ce qui a été dit, par exemple : « Sam : 13 h conviendrait ». Si l’autre personne l’a seulement proposé et que vous n’avez pas répondu, la ligne précise que c’était une proposition. Un refus annule la proposition.
+
+Si vous avez modifié l’événement vous-même, votre version est conservée et un bouton vous propose celle de l’autre personne, par exemple **Le modifier à 13 h**. Si vous l’avez déjà ajouté, une nouvelle tâche vous propose de modifier ce même événement.
 
 Certaines expressions peuvent désigner deux dates : « dans 8 jours » correspond à une semaine à partir d’aujourd’hui en allemand, en français et en néerlandais. La tâche vous demande alors quel jour vous avez convenu. Choisissez-en un pour faire apparaître **Ajouter à l’agenda**.
 

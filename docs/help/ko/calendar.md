@@ -3,9 +3,9 @@ title: 캘린더
 area: calendar
 summary: 앞으로 일주일의 회의, 마감된 할 일, 미룬 할 일과 약속을 한곳에서 확인해요.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: c974fd20a3119669
+translated: 869c3eddd0b3fe4f
 ---
 ## 표시되는 항목
 
@@ -125,6 +125,8 @@ Google 캘린더에 쓰기 권한이 있는 로그인으로 연결한 경우에�
 
 할 일에서 픽업 추가처럼 일정을 변경하라는 제안이 나올 수도 있어요. 변경 내용이 그대로 표시되고, **추가**, **저장** 또는 **삭제**를 눌러야만 적용돼요. 내 Google 캘린더에서는 [할 일에서 사람 초대](google-calendar.md#invite-people-from-a-to-do)도 할 수 있어요.
 
+일정에서 **수정**을 누르면 제목, 날짜, 시간, 장소 또는 메모를 먼저 변경할 수 있어요. 새 일정을 만들 때는 캘린더도 선택할 수 있어요. 누르는 순간 화면에 표시된 내용이 일정에 적용돼요. 종료 시간을 입력하지 않으면 한 시간으로 설정돼요. 일정을 추가하지 않고 닫으면 할 일에 **수정했지만 추가하지 않음**이라고 표시돼요. 다시 열면 변경한 내용이 남아 있어요.
+
 아직 회의가 없나요? 캘린더를 연결하지 않았다면 **캘린더 연결**을 눌러 연결 화면을 열고 [Google 캘린더](google-calendar.md), [Outlook 캘린더](microsoft.md) 또는 [다른 캘린더](other-calendars.md)를 연결하세요.
 
 ## 휴교일
@@ -146,6 +148,10 @@ Google 캘린더에 쓰기 권한이 있는 로그인으로 연결한 경우에�
 채팅에서 누군가와 "토요일 2시에 우리 집에서 만나자"고 약속하고 "좋아!"라고 답하면, 내 Machine이 Google 캘린더에 추가할 수 있도록 할 일을 만들어요. 할 일에는 "1월 12일 화요일"처럼 날짜가 글자로 표시되고, 약속이 나온 메시지 옆에 나타나요. **캘린더에 추가**를 누르면 일정이 추가돼요. 누르기 전에는 일정이 추가되지 않고, 초대장이나 알림도 보내지 않아요.
 
 같은 채팅에서 한쪽이 질문하고 다른 쪽이 동의해야 해요. 둘 중 한 명은 나여야 해요. 어쩌면이라고 답하거나, 농담하거나, 그룹 채팅에서 다른 사람끼리 약속하면 할 일이 만들어지지 않아요. 한 채팅에서 약속이 두 개 나오면 할 일도 두 개 만들어져요. 각 약속은 한 번만 표시되고, 캘린더에 이미 있으면 표시되지 않아요. 약속이 취소되거나 날짜가 바뀌거나 직접 캘린더에 추가하면 해당 할 일이 닫혀요. 직접 추가한 일정은 캘린더에 남으니, 일정은 캘린더에서 변경하세요.
+
+나중에 온 메시지에서 시간이나 장소를 알려 주거나 변경하면 열린 할 일에도 반영되고, "Sam: 오후 1시가 좋을 것 같아요"처럼 변경 내용의 출처가 표시돼요. 제안만 했고 아직 답하지 않았다면 제안이라고 표시돼요. 거절하면 제안한 내용은 취소돼요.
+
+직접 일정을 수정했다면 수정한 내용은 그대로 유지되고, **13:00으로 변경**처럼 상대방이 제안한 내용으로 바꾸는 버튼이 표시돼요. 이미 일정을 추가했다면 새 할 일에서 같은 일정을 변경할 수 있어요.
 
 일부 표현은 날짜가 두 가지로 해석될 수 있어요. 독일어, 프랑스어, 네덜란드어에서는 "8일 후"가 오늘부터 일주일 뒤를 뜻해요. 이 경우 할 일에서 약속한 날짜를 물어봐요. 날짜를 선택하면 **캘린더에 추가**가 표시돼요.
 

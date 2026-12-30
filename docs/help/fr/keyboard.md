@@ -5,7 +5,7 @@ summary: Accédez à toutes les fonctions du tableau de bord au clavier : palett
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: e2aa7924b72ccd72
+translated: 436b632c41b2d82f
 ---
 ## La palette
 
@@ -48,6 +48,8 @@ The Machine consulte aussi ce qu’elle conserve déjà à propos du sujet : les
 Chaque élément utilisé pour répondre apparaît sous la réponse, avec son type (par exemple Promesse, Information apprise, Résumé ou Résultat de l’IA) et un lien vers son emplacement. The Machine ne consulte que les éléments correspondants dans l’espace affiché.
 
 Demandez comment était une situation, par exemple « Combien avons-nous payé à Initech en juin ? » ou « avant le renouvellement ». The Machine consulte aussi les informations apprises qui ne sont plus d’actualité, avec la date à laquelle elle les a apprises et celle où elles ont changé. Si elles ont changé plusieurs fois, les versions connues pendant la période demandée apparaissent en premier. Ces dates correspondent au moment où The Machine a remarqué le changement, pas nécessairement à celui où l’information est devenue vraie ou a cessé de l’être. Les informations que vous avez supprimées ne réapparaissent jamais.
+
+Posez une question sur vous-même, par exemple « Qui suis-je ? », « Qu’est-ce que j’aime faire pendant mon temps libre ? » ou « Où est-ce que j’habite ? ». The Machine répond à partir de ce qu’elle a appris à votre sujet. Dans Travail, elle laisse de côté votre vie privée.
 
 Pendant qu’elle consulte les informations disponibles ici, The Machine lance aussi une seule recherche dans les boîtes mail de l’espace affiché, y compris dans les anciens e-mails. Elle ne le fait pas pour les questions sur le fonctionnement de l’application, un décompte, vos tâches en cours ou votre agenda. Si les informations disponibles suffisent à répondre, The Machine n’attend pas les résultats de la recherche et ne les conserve pas.
 

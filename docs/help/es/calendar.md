@@ -3,9 +3,9 @@ title: Calendario
 area: calendar
 summary: La semana que tienes por delante, en un solo lugar: reuniones, tareas que vencen, tareas pospuestas y promesas.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: c974fd20a3119669
+translated: 869c3eddd0b3fe4f
 ---
 ## Qué muestra
 
@@ -125,6 +125,8 @@ Si usas una Machine autoalojada, también puedes elegir tu propio buscador de di
 
 Una tarea también puede proponerte un cambio, como añadir una recogida. Muestra exactamente qué cambiará y solo se hace si pulsas **Añadir**, **Guardar** o **Eliminar**. En tu propio calendario de Google también puedes [invitar a personas](google-calendar.md#invite-people-from-a-to-do).
 
+Al pulsar **Editar**, puedes cambiar primero el título, el día, la hora, el lugar o las notas. Si es un evento nuevo, también puedes elegir en qué calendario añadirlo. Se añadirá lo que aparezca en pantalla cuando lo confirmes. Si solo indicas la hora de inicio, el evento dura una hora. Si cierras sin añadirlo, la tarea indica **Editado, no añadido**. Ábrela de nuevo para ver los cambios.
+
 ¿Todavía no tienes reuniones? Si no has conectado ningún calendario, **Conecta tu calendario** abre Conexiones: conecta [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) u [otro calendario](other-calendars.md).
 
 ## Días de escuela
@@ -146,6 +148,10 @@ Esta función sigue en pruebas y está desactivada. En una Machine autoalojada, 
 Cuando acuerdas con alguien en un chat hacer algo un día, como «el sábado a las 2 en nuestra casa» y «¡sí!», tu Machine puede crear una tarea y proponértela para Google Calendar. Muestra el día con palabras, como «martes, 12 de enero», junto al mensaje del que procede. **Añadir al calendario** la añade. No se añade nada hasta que la pulses, no se invita a nadie y no se envía ninguna notificación.
 
 Hace falta que una persona diga que sí y otra haga una pregunta, y una de las dos tienes que ser tú. Todo debe ocurrir en el mismo chat. Un «quizá», una broma o un plan entre otras personas de un grupo no genera nada. Dos planes en un chat generan dos tareas. Cada plan aparece una sola vez y no aparece si ya está en un calendario. Si se cancela o cambia de fecha, o lo añades tú, su tarea se cierra. Si ya habías añadido el evento, se queda en tu calendario: cámbialo allí.
+
+Si un mensaje posterior indica o cambia la hora o el lugar, la tarea pendiente se actualiza e incluye una línea que indica de dónde sale el cambio, por ejemplo, «Sam: la 1 estaría bien». Si solo se ha propuesto y aún no has respondido, la línea lo indica. Si dices que no, se retira el cambio.
+
+Si has editado el evento, se mantiene tu versión y un botón te ofrece aplicar la otra, por ejemplo, **Cambiarlo a las 13:00**. Si ya lo has añadido, una nueva tarea te ofrece cambiar ese mismo evento.
 
 Algunas expresiones pueden referirse a dos días: «dentro de 8 días» significa dentro de una semana en alemán, francés y neerlandés. En ese caso, la tarea pregunta qué día acordasteis. Elige uno y aparecerá **Añadir al calendario**.
 

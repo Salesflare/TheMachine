@@ -5,7 +5,7 @@ summary: Accede a todo lo del panel desde el teclado: la paleta, las teclas de a
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: e2aa7924b72ccd72
+translated: 436b632c41b2d82f
 ---
 ## La paleta
 
@@ -48,6 +48,8 @@ También lee lo que la Machine ya conserva sobre el tema: promesas (abiertas o c
 Debajo de la respuesta aparecerá cada elemento utilizado, con el nombre de lo que es (como Promesa, Aprendizaje, Resumen o Resultado de IA), y podrás abrirlo donde esté guardado. Solo se lee lo que coincide en el área que estés viendo.
 
 Pregunta cómo era algo, como «¿Cuánto pagamos a Initech en junio?» o «antes de la renovación», y también leerá lo que aprendió aunque ya no sea cierto, con la fecha en que lo aprendió y la fecha en que cambió. ¿Cambió varias veces? Primero aparecerán las versiones que conocía en ese periodo. Esas son las fechas en que la Machine se dio cuenta, no necesariamente las fechas en que algo empezó o dejó de ser cierto. Lo que hayas eliminado no volverá a aparecer.
+
+Pregunta sobre ti, como «¿quién soy?», «¿qué me gusta hacer en mi tiempo libre?» o «¿dónde vivo?», y te responderá basándose en lo que haya aprendido sobre ti. En Trabajo, no tiene en cuenta tu vida privada.
 
 Mientras lee lo que ya hay, también busca una vez en tus propios buzones del área que estés viendo, incluso en los correos antiguos. No lo hace para responder sobre cómo funciona la app, sobre un recuento ni sobre tus tareas pendientes o tu calendario. Si lo que ya hay responde a todo, no espera a que termine esa búsqueda ni guarda nada de ella.
 

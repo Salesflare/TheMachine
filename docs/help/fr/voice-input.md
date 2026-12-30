@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: a612db8196aee4b7
+translated: d8a8fb5a7a481b22
 ---
 ## Parlez au lieu de taper
 
@@ -30,14 +30,14 @@ L’enregistrement est supprimé dès que le texte est récupéré.
 
 ## Préparation
 
-Pour transcrire elle-même la parole, votre Machine télécharge d’abord un modèle de reconnaissance vocale (150 à 500 Mo) en arrière-plan, lorsque l’activité est faible. Pendant ce temps, **Paramètres** affiche **Préparation en cours (en arrière-plan)**. Ce téléchargement est inutile si OpenAI est utilisé.
+Pour transcrire la parole directement sur votre Machine, elle télécharge d’abord en arrière-plan un modèle de reconnaissance vocale (40 à 500 Mo), quand elle est au calme. Pendant ce temps, **Paramètres** affiche **Préparation (en arrière-plan)**. Cette étape est ignorée lorsque votre Machine utilise OpenAI.
 
 En attendant, **Automatique** utilise la reconnaissance vocale intégrée à votre navigateur, si celui-ci en propose une, et l’indique sous la zone. Certains navigateurs envoient l’enregistrement à leur éditeur. Si vous choisissez **Sur cette Machine**, votre enregistrement attend et la zone affiche « Préparation de la voix… » avec le temps restant.
 
 ## Paramètres
 
 - **Transcrit** : **Automatique**, **Sur cette Machine** ou **Avec OpenAI**.
-- **Précision** (uniquement sur votre Machine) : **Plus précis** convient mieux à la plupart des langues. **Plus rapide** est plus rapide, mais fait davantage d’erreurs. C’est l’option par défaut sur une Machine Standard.
+- **Précision** (sur votre Machine, lorsqu’elle dispose de plusieurs modèles) : **Plus précis** convient le mieux à la plupart des langues. **Plus rapide** transcrit plus vite, mais fait davantage d’erreurs. C’est l’option par défaut sur une Machine Standard.
 - **Langue** : **Détecter** fonctionne avec toutes les langues de l’application. Choisir la vôtre est un peu plus rapide.
 - **Votre voix** (uniquement si l’expérience d’étiquetage des voix est activée pour [Écouter toute la journée](wear-os.md#listen-all-day)) : ce que votre Machine a appris à partir de vos extraits, pour que ses notes puissent indiquer ce que vous avez dit. **Supprimer** efface ces données.
 

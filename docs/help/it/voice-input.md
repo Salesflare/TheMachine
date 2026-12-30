@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: a612db8196aee4b7
+translated: d8a8fb5a7a481b22
 ---
 ## Parla invece di digitare
 
@@ -30,14 +30,14 @@ La registrazione viene eliminata non appena il testo è pronto.
 
 ## Preparazione
 
-Per trascrivere la voce da sola, la tua Machine scarica prima un modello vocale (da 150 a 500 MB) in background, quando non è occupata. Nel frattempo, in Impostazioni compare **In preparazione (in background)**. Il download non viene avviato se usi OpenAI.
+Per convertire direttamente il parlato in testo, la tua Machine scarica prima in background un modello vocale (da 40 a 500 MB), quando è inattiva. Nel frattempo, in Impostazioni compare **Preparazione (in background)**. Il download viene saltato se usi OpenAI.
 
 Fino ad allora, **Automatico** usa il riconoscimento vocale del browser, se disponibile, e lo segnala sotto la casella. Alcuni browser inviano la registrazione al produttore. Se hai selezionato **Su questa Machine**, la registrazione resta in attesa e nella casella compare «Preparazione dell’input vocale…» con il tempo rimanente.
 
 ## Impostazioni
 
 - **Trascritto**: **Automatico**, **Su questa Machine** o **Con OpenAI**.
-- **Precisione** (solo sulla tua Machine): **Più preciso** funziona meglio per la maggior parte delle lingue. **Più veloce** è più rapido, ma fa più errori, ed è l’impostazione predefinita su una Machine standard.
+- **Precisione** (sulla tua Machine, se ha più di un modello): **Più preciso** funziona meglio per la maggior parte delle lingue. **Più veloce** è più rapido ma commette più errori, ed è l’impostazione predefinita su una Machine Standard.
 - **Lingua**: **Rileva** funziona con tutte le lingue dell’app. Selezionare la tua lingua è un po’ più veloce.
 - **La tua voce** (solo se è attivo l’esperimento con le etichette vocali per [Ascolta tutto il giorno](wear-os.md#listen-all-day)): mostra cosa ha imparato la tua Machine dalle tue registrazioni, così i suoi appunti possono indicare cosa hai detto. **Elimina** la fa dimenticare.
 

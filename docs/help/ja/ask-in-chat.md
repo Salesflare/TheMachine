@@ -1,9 +1,9 @@
 ---
 title: SlackやTelegramでThe Machineに質問する
 area: connections
-summary: Slackのチャットや自分専用のTelegram botから、メッセージや会議、人物について質問したり、作業を依頼したりできます。
+summary: SlackやTelegramのチャットで、メッセージや会議、人物について質問したり、仕事を任せたりできます。
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: 4a9e870c20fe99b0
+translated: ffa607aee4fb55a5
 ---
 ## 質問できること
 
@@ -14,13 +14,13 @@ translated: 4a9e870c20fe99b0
 - 「これをToDoにして」「金曜日までスヌーズして」「2つ目を完了にして」と頼むと、すぐに反映されます。
 - 「金曜日で大丈夫だとSamに伝えて」と頼むと、ToDoが作成され、The Machineが対応を始めます。下書きはチャットに届きます。
 
-直近のメッセージをいくつか覚えているので、「それはいつ？」のように続けて質問できます。
+直近の数件のメッセージを覚えているので、「それはいつ？」のように続けて聞けます。「どうしてわかったの？」と聞くと、12月のメールや、以前ChatGPTに伝えた内容など、回答の根拠を示します。
 
 ## どこから話しかけるか
 
 Slackでは、The Machineに直接メッセージを送るか、チャンネルでメンションしてください。スレッドで自分とThe Machineだけがやり取りしている間は、再度メンションする必要はありません。現在、一部のチームで試験的に利用できます。追加方法は[Slack](slack.md#the-machine-in-slack)をご覧ください。
 
-Telegramでは、[自分専用のbot](telegram.md#ask-it-anything)にメッセージを送ってください。使えるのは自分だけです。
+Telegramでは、[The Machineのbot、または自分のbot](telegram.md#ask-it-anything)にメッセージを送ります。自分のMachineの情報だけをもとに、自分にだけ回答します。
 
 ## 回答を読める人
 

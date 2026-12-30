@@ -1,23 +1,35 @@
 ---
 title: Telegram
 area: connections
-summary: Recibe tus tareas en Telegram con los mismos botones que en el panel y pregúntale lo que quieras a The Machine mediante tu propio bot. Es opcional.
+summary: Recibe tus tareas en Telegram, con los mismos botones que en el panel, y pregúntale lo que quieras a The Machine. Es opcional.
 covers: telegram
-code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
+code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 2d385d0461f784bd
+translated: 7a509e735f50deda
 ---
 ## Qué hace
 
-Recibe tus tareas en Telegram, desde tu propio bot y durante tu [horario laboral](work-hours.md). Cada tarea incluye los botones del panel: **Hazlo**, **Posponer**, **Pedir cambios**, **Marcar como hecha**, **No hace falta** y **Enviar** para un mensaje preparado. Si prefieres que The Machine lea tus chats de Telegram, consulta [Chats de Telegram](telegram-chats.md).
+Recibe tus tareas en Telegram durante tu [horario laboral](work-hours.md). Cada una incluye los botones del panel: **Hazlo**, **Posponer**, **Pedir cambios**, **Marcar como hecho**, **No hace falta** y **Enviar** para los mensajes preparados. Si quieres que The Machine lea tus chats de Telegram, consulta [Chats de Telegram](telegram-chats.md).
 
 Es opcional: la app móvil te envía las mismas tareas como notificaciones.
 
 ## Qué puede enviar
 
-Solo mensajes dirigidos a ti desde tu propio bot. Para enviar un mensaje a otra persona, necesitas aprobarlo en la tarea.
+Solo los mensajes para ti. Si el mensaje es para otra persona, tendrás que dar tu visto bueno en la tarea.
 
 ## Conectarlo
+
+Hay dos opciones: el bot de The Machine o un bot propio. El bot de The Machine se está habilitando poco a poco. Si en Telegram aparece el botón **Conectar** en **Ajustes**, **Notificaciones**, ya puedes usarlo:
+
+1. Pulsa **Conectar**. Telegram se abrirá en el bot de The Machine.
+2. Pulsa **Iniciar** en el bot en un plazo de 10 minutos.
+3. Comprueba el nombre en Ajustes. Si no es el tuyo, pulsa **Deshacer**.
+
+Cada cuenta de Telegram solo puede vincularse a una Machine. Si la conectas a otra Machine, dejará de enviar mensajes a la anterior.
+
+El bot de The Machine envía tus mensajes a través de nuestros servidores. Se cifran para tu Machine y se eliminan cuando llegan a ella, como máximo al cabo de 24 horas. Los mensajes que te envía tu Machine se reenvían, pero no se guardan. Si tu Machine está apagada, el bot te avisa de que tu mensaje está pendiente. Si usas un bot propio, los mensajes van directamente de tu Machine a Telegram. Telegram puede leer los mensajes que envíes a cualquier bot y los que recibas de él.
+
+## En su lugar, usa un bot propio
 
 En una Machine alojada:
 
@@ -39,21 +51,21 @@ Cámbialas cuando quieras: The Machine no volverá a configurarlas. Con un bot q
 
 ## Dale un bot propio a tus tareas
 
-Cuando Telegram esté conectado, The Machine puede tener un bot que solo use ella. Así, sus botones siempre funcionan y también puedes responder a **Pedir cambios** con un mensaje de voz.
+Cuando Telegram ya esté conectado mediante el bot de OpenClaw, The Machine puede tener un bot que solo use ella. Así, sus botones siempre funcionan y también puedes responder a **Pedir cambios** con un mensaje de voz.
 
 1. En Telegram, escribe a @BotFather y envía /newbot. Copia el token que te dé.
-2. En **Ajustes**, ve a **Notificaciones** y, junto a Telegram, pulsa **Configurar**. Pega el token y pulsa **Conectar**.
-3. Pulsa **Abrir Telegram** y luego **Iniciar** en el nuevo bot. Solo tú puedes hacerlo: el bot no responde a nadie más.
+2. En **Ajustes**, **Notificaciones**, junto a Telegram, pulsa **Configurar** o **Usar un bot propio**, pega el token y pulsa **Conectar**.
+3. Pulsa **Abrir Telegram** y, en el bot nuevo, pulsa Iniciar. Solo tú puedes hacerlo: tu bot no responde a nadie más.
 
 A partir de entonces, las tareas nuevas, los recordatorios y las preguntas llegarán a ese bot. Los mensajes más recientes del bot anterior tendrán un enlace al panel en lugar de los botones. No tienes que cambiar nada más en @BotFather.
 
 ## Pregúntale lo que quieras
 
-En ese bot, escribe o di lo que quieras saber, por ejemplo: «¿Qué le prometí a Sam?». Busca en tus mensajes, reuniones, contactos y tareas.
+En el bot de The Machine o en el tuyo, escribe o di lo que quieras saber: «¿Qué le prometí a Sam?». Busca en tus mensajes, reuniones, personas y tareas.
 
 - El trabajo se convierte en una tarea y empieza de inmediato: «Escríbele a Sam que el viernes me va bien». El resultado llega por Telegram. No se envía nada sin tu visto bueno.
 - Fotos y archivos: envía uno junto con tu pregunta, o reenvía un mensaje y di qué quieres hacer con él.
-- Si tu Machine se está reiniciando o Telegram no funciona, recibirás la respuesta cuando vuelvan a estar disponibles.
+- Si tu Machine se está reiniciando o Telegram no funciona, recibirás la respuesta cuando vuelvan a estar disponibles. Si la respuesta se corta mientras se envía, tu Machine te avisará de que quizá no te haya llegado.
 - Para continuar, solo tienes que escribir. Recuerda los últimos mensajes durante una semana. Envía /new para empezar de nuevo.
 
 Qué puedes preguntarle y algunos ejemplos: [Pregúntale a The Machine en Slack y Telegram](ask-in-chat.md).
@@ -62,9 +74,10 @@ Qué puedes preguntarle y algunos ejemplos: [Pregúntale a The Machine en Slack 
 
 ## Eliminarlo
 
+- Bot de The Machine: pulsa **Desconectar** junto a Telegram en **Ajustes**, **Notificaciones**, o envía /disconnect al bot.
 - En una Machine alojada: pulsa **Desconectar Telegram** en tu página de configuración. El bot y su token se eliminan de tu Machine.
 - En tu propio ordenador: `assistant telegram off`. Añade `--remove-bot` para que también olvide el bot.
 
-## Eliminar el bot en Telegram
+## Elimina tu bot en Telegram
 
 Escribe a @BotFather, envía /deletebot y elige tu bot.

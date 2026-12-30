@@ -5,7 +5,7 @@ summary: Accedi a tutto ciò che c’è nella dashboard con la tastiera: la tavo
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: e2aa7924b72ccd72
+translated: 436b632c41b2d82f
 ---
 ## La tavolozza
 
@@ -48,6 +48,8 @@ Vengono letti anche i contenuti che la Machine conserva già sull’argomento: p
 Ogni contenuto usato per la risposta compare sotto, con il relativo nome (per esempio Promessa, Informazione appresa, Riepilogo o Risultato dell’IA) e un link per aprirlo. Vengono letti solo i contenuti pertinenti, nell’area che stai visualizzando.
 
 Chiedi com’era una situazione in passato, per esempio «quanto abbiamo pagato Initech a giugno?» o «prima del rinnovo», e verranno lette anche le informazioni apprese che non sono più valide, con la data in cui sono state apprese e quella in cui sono cambiate. Se sono cambiate più volte, vengono mostrate prima le versioni note nel periodo indicato. Le date indicano quando la Machine se n’è accorta, non necessariamente quando l’informazione è diventata vera o ha smesso di esserlo. I contenuti che hai eliminato non vengono mai ripristinati.
+
+Puoi chiedere informazioni su di te, per esempio «chi sono?», «cosa mi piace fare nel tempo libero?» o «dove vivo?». La Machine risponde in base a ciò che ha imparato su di te. In Lavoro, non considera la tua vita privata.
 
 Mentre legge i contenuti già disponibili, la Machine cerca una sola volta anche nelle tue caselle email dell’area che stai visualizzando, comprese le email meno recenti. Non cerca informazioni sul funzionamento dell’app, conteggi, attività aperte o calendari. Se i contenuti disponibili bastano per rispondere, non aspetta i risultati delle caselle email e non ne salva nulla.
 

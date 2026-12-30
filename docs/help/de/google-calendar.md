@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 937ecfbdb1dc9934
+translated: 34b4569db1345623
 ---
 ## Was gelesen wird
 
@@ -29,6 +29,7 @@ Mit einer Anmeldung, die Änderungen erlaubt, kannst du auch über das Formular 
 Dafür brauchst du eine Anmeldung, die Änderungen erlaubt. Bitte in einer Aufgabe darum, zum Beispiel: „Trag das für Donnerstag, 15 Uhr ein und lade Sam ein.“ Die Aufgabe zeigt alle Gäste mit Namen und Adresse. Der Button nennt die Anzahl, zum Beispiel **Hinzufügen und 2 einladen**. Google schickt ihnen die Einladung per E-Mail, sobald du zustimmst, nicht vorher. Wenn sich seitdem Gäste, Uhrzeit oder Titel des Termins geändert haben, wird nichts verschickt: Die Aufgabe sagt dir Bescheid, und du musst es erneut anfordern.
 
 - Du kannst auch Gäste zu einem Termin hinzufügen, den du organisierst, oder sie daraus entfernen. Hat ein Termin bereits Gäste, ändert eine Aufgabe sonst nichts daran.
+- Mit **Bearbeiten** kannst du einen Gast entfernen, bevor etwas verschickt wird. Um jemand anderen einzuladen, verwende **Änderungen anfragen**.
 - Gäste können Personen aus den Nachrichten der Aufgabe sein oder Personen, die du nennst oder deren Adresse du eingibst. Wenn jemand zwei Adressen hat oder zwei Personen denselben Namen haben, wirst du gefragt, welche gemeint ist.
 - Mehrere Termine auf einmal, bis zu 12, erscheinen in einer Liste mit einem Button, zum Beispiel **9 Termine hinzufügen und 2 einladen**. Die Liste nennt alle Termine. Wenn etwas nicht möglich ist, steht der Grund in der entsprechenden Zeile. Der Button bietet dann nur diesen Termin erneut an.
 - Wenn der Termin bereits mit einigen dieser Gäste in deinem Kalender steht, kannst du die anderen hinzufügen lassen, damit niemand doppelt eingeladen wird.

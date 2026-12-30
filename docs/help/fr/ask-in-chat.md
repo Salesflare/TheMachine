@@ -1,9 +1,9 @@
 ---
 title: Demander à The Machine dans Slack et Telegram
 area: connections
-summary: Posez des questions sur vos messages, vos réunions et vos contacts, ou confiez-lui du travail, depuis un chat dans Slack ou votre propre bot Telegram.
+summary: Posez-lui des questions sur vos messages, vos réunions et les personnes que vous connaissez, ou confiez-lui des tâches dans un chat Slack ou Telegram.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: 4a9e870c20fe99b0
+translated: ffa607aee4fb55a5
 ---
 ## Ce que vous pouvez lui demander
 
@@ -14,13 +14,13 @@ translated: 4a9e870c20fe99b0
 - « Crée une tâche pour ça », « mets-la en attente jusqu’à vendredi » ou « marque la deuxième comme faite » : c’est fait immédiatement.
 - « Écris à Sam pour lui dire que vendredi me va » devient une tâche, et The Machine s’en charge. Le brouillon s’affiche dans le chat.
 
-The Machine se souvient des derniers messages, vous pouvez donc simplement continuer : « et c’est pour quand ? »
+Elle se souvient des derniers messages, vous pouvez donc poursuivre simplement : « et c’est pour quand ? » Demandez-lui « comment tu le sais ? » et elle vous explique sur quoi repose sa réponse, par exemple un e-mail de décembre ou quelque chose que vous lui avez dit un jour à ChatGPT.
 
 ## Où écrire
 
 Dans Slack, écrivez directement à The Machine ou mentionnez-la dans un canal. Tant que vous êtes seulement deux à écrire dans un fil, vous n’avez pas besoin de la mentionner à nouveau. Elle est accessible à certaines équipes pendant la période d’essai : [Slack](slack.md#the-machine-in-slack) explique comment l’ajouter.
 
-Dans Telegram, écrivez à [votre propre bot](telegram.md#ask-it-anything). Vous seul pouvez l’utiliser.
+Dans Telegram, écrivez au [bot de The Machine ou au vôtre](telegram.md#ask-it-anything). Elle s’appuie uniquement sur votre Machine pour répondre, et ne répond qu’à vous.
 
 ## Qui peut lire la réponse
 

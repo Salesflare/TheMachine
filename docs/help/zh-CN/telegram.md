@@ -1,23 +1,35 @@
 ---
 title: Telegram
 area: connections
-summary: 通过自己的机器人在Telegram中接收待办，使用与控制面板相同的按钮，也可以在那里向The Machine提问。此功能为可选。
+summary: 在Telegram中接收待办，使用与控制面板相同的按钮，也可以在那里向The Machine提问。此功能为可选。
 covers: telegram
-code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
+code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 2d385d0461f784bd
+translated: 7a509e735f50deda
 ---
 ## 功能介绍
 
-在Telegram中，通过自己的机器人接收待办，并且只会在你的[工作时间](work-hours.md)内发送。每条待办都附有控制面板上的按钮：**执行**、**稍后处理**、**要求修改**、**标记为已完成**、**不需要**，以及用于发送预先编辑好消息的**发送**。如果想让The Machine读取你的Telegram聊天记录，请参阅[Telegram聊天](telegram-chats.md)。
+在你的[工作时间](work-hours.md)内通过Telegram接收待办。每条待办都带有控制面板中的按钮：**执行**、**稍后处理**、**要求修改**、**标记为已完成**、**不需要**，以及用于发送预先拟好消息的**发送**。如果想让The Machine读取你的Telegram聊天记录，请参阅[Telegram聊天](telegram-chats.md)。
 
 此功能为可选：手机应用也会以通知的形式发送相同的待办。
 
 ## 可以发送什么
 
-机器人只会向你发送消息。向其他人发送消息，仍需要你在待办中批准。
+仅适用于发给你的消息。发给其他人的消息仍需你在待办中批准。
 
 ## 连接Telegram
+
+有两种方式：使用The Machine的机器人，或使用自己的机器人。The Machine的机器人正在逐步开放。如果Telegram在“设置”>“通知”中显示**连接**按钮，说明你可以使用：
+
+1. 点击**连接**。Telegram会打开The Machine的机器人。
+2. 在10分钟内点击**开始使用**。
+3. 检查“设置”中的名称。如果不是你的名称，点击**撤销**。
+
+一个Telegram账号只能连接一个Machine。如果将它连接到另一个Machine，之前连接的Machine就不会再向这里发送消息。
+
+The Machine的机器人会通过我们的服务器转发你的消息。消息会加密后发送到你的Machine，你的Machine收到后就会删除，最长不超过24小时。你的Machine发给你的消息也会经过转发，但不会保留。如果你的Machine已关闭，机器人会告诉你消息正在等待处理。使用自己的机器人时，消息会直接从你的Machine发送到Telegram。Telegram可以读取你与任何机器人的所有消息。
+
+## 改用自己的机器人
 
 使用托管版Machine：
 
@@ -39,21 +51,21 @@ translated: 2d385d0461f784bd
 
 ## 为待办创建专属机器人
 
-启用Telegram后，The Machine可以有一个仅供它使用的机器人。这样，它的按钮就能始终正常使用，你也可以通过语音消息回复**要求修改**。
+通过OpenClaw的机器人启用Telegram后，可以为The Machine设置一个专用机器人。这样，它的按钮就始终有效，你也可以用语音消息回复**要求修改**。
 
 1. 在Telegram中给@BotFather发消息，并发送/newbot。复制它提供的令牌。
-2. 在“设置”>“通知”中，找到Telegram，点击**设置**，粘贴令牌，然后点击**连接**。
-3. 点击**打开Telegram**，然后在新机器人中点击**开始**。只有你能这样做，机器人不会回复其他人。
+2. 在“设置”>“通知”中，点击Telegram旁边的**设置**或**使用自己的机器人**，粘贴令牌，然后点击**连接**。
+3. 点击**打开Telegram**，然后在新机器人中点击“开始”。只有你能这样操作，你的机器人不会回复其他人。
 
 之后，新的待办、提醒和问题都会发送到这里。旧机器人中的最新消息会用控制面板链接替代原来的按钮。你不需要在@BotFather中更改其他设置。
 
 ## 随时提问
 
-在这个机器人中输入或说出你想知道的内容，例如：“我答应Sam什么了？”它会搜索你的消息、会议、联系人和待办。
+在The Machine的机器人或你自己的机器人中，输入或说出想了解的内容，例如：“我答应Sam什么了？”它会查找你的消息、会议、人员和待办。
 
 - 工作会立即变成待办并开始处理，例如：“告诉Sam周五没问题。”结果会发回Telegram。未经你确认，不会发送任何内容。
 - 照片和文件：可以在提问时一并发送，也可以转发消息并说明要如何处理。
-- 如果你的Machine正在重启，或Telegram暂时不可用，恢复后就会收到答复。
+- 如果你的Machine正在重启，或Telegram暂时无法使用，等它们恢复后就会收到答复。如果答复在传送途中被截断，你的Machine会告诉你答复可能没有送达。
 - 想继续聊，直接输入即可。它会记住最近一周的消息。发送/new即可重新开始。
 
 可提问的内容和示例，请参阅：[在Slack和Telegram中向The Machine提问](ask-in-chat.md)。
@@ -62,9 +74,10 @@ translated: 2d385d0461f784bd
 
 ## 移除Telegram
 
+- The Machine的机器人：在“设置”>“通知”中点击Telegram旁边的**断开连接**，或向机器人发送/disconnect。
 - 使用托管版Machine：在设置页面点击**断开连接Telegram**。你的机器人及其令牌会从你的Machine中移除。
 - 在自己的电脑上：运行`assistant telegram off`。添加`--remove-bot`还会清除机器人信息。
 
-## 在Telegram中删除机器人
+## 在Telegram中删除自己的机器人
 
 给@BotFather发消息，发送/deletebot，然后选择你的机器人。
