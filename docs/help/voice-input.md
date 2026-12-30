@@ -29,14 +29,14 @@ A recording is deleted as soon as the text is back.
 
 ## Getting ready
 
-To turn speech into text itself, your Machine first downloads a speech model (150 to 500 MB) in the background, when it's quiet. Settings says **Getting ready (in the background)** meanwhile. It skips this when OpenAI is in use.
+To turn speech into text itself, your Machine first downloads a speech model (40 to 500 MB) in the background, when it's quiet. Settings says **Getting ready (in the background)** meanwhile. It skips this when OpenAI is in use.
 
 Until then, **Automatic** uses your browser's own speech recognition if it has one, and says so under the box. Some browsers send that to their maker. With **On this Machine** picked, your recording waits, and the box shows "Getting voice ready…" with the time left.
 
 ## Settings
 
 - **Turned into text**: **Automatic**, **On this Machine** or **With OpenAI**.
-- **Accuracy** (on your Machine only): **More accurate** works best for most languages. **Faster** is quicker but makes more mistakes, and is the default on a Standard Machine.
+- **Accuracy** (on your Machine, where it has more than one model): **More accurate** works best for most languages. **Faster** is quicker but makes more mistakes, and is the default on a Standard Machine.
 - **Language**: **Detect** works for every app language. Picking yours is a little faster.
 - **Your voice** (only with the voice labels experiment for [Listen all day](wear-os.md#listen-all-day) on): what your Machine learned from your clips, so its notes can tell what you said. **Delete** forgets it.
 

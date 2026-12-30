@@ -9366,6 +9366,7 @@
  "The update needs a look": "The update needs a look",
  "The update stopped on an error.": "The update stopped on an error.",
  "The upload didn’t finish. Try again.": "The upload didn’t finish. Try again.",
+ "The voice model couldn’t be downloaded. Check the internet connection, then try again.": "The voice model couldn’t be downloaded. Check the internet connection, then try again.",
  "The voice model didn’t download correctly. Try again.": "The voice model didn’t download correctly. Try again.",
  "The voice packages couldn’t be installed. Check the internet connection, then try again.": "The voice packages couldn’t be installed. Check the internet connection, then try again.",
  "The web search didn’t work this time": "The web search didn’t work this time",
