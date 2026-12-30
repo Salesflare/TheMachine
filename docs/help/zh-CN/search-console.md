@@ -5,7 +5,7 @@ summary: 了解网站在Google搜索中的表现，数据来自Google Search Con
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b710bafa4e20806c
+translated: b17fb9462b2dd389
 ---
 ## 它会读取哪些数据
 
@@ -23,18 +23,20 @@ translated: b710bafa4e20806c
 
 你选择的Google账号需要授予查看Search Console数据的权限。这是单独的登录授权：该账号已经在这里使用的功能（例如邮件和日历）会保持原样。
 
-如果你在自己的电脑上运行Machine，只要在那里连接了Gmail或Google日历，并使用自己的Google应用，就可以使用此功能。我们托管的Machine暂不支持。
+在你自己的电脑上，如果Gmail或Google日历已连接到你自己的Google应用，就会使用该应用。否则，即使是在我们托管的Machine上，也会显示**使用Google登录**。
 
 ## 连接
 
 1. 在控制面板中依次点击**连接**、**分析**、Google Search Console。在自己的电脑上，`assistant connect search_console`也能完成相同操作。
 2. 保留**工作**（或选择**个人**），然后点击**连接**。
-3. 选择你用来打开Search Console的Google账号，点击**打开Google**，然后在Google页面中允许访问。
-4. 勾选要关注的网站，数量不限，然后点击**关注**。最近28天内有点击的网站已默认勾选。
+3. 选择你用来打开Search Console的Google账号，点击**打开Google**，然后在Google页面上允许访问。如果使用**使用Google登录**，则在Google页面上选择账号。
+4. 勾选要关注的网站，数量不限，然后点击**关注**。最近28天有点击的网站已默认勾选。如果只有一个网站，它会自动开始关注。
 
 **网域资源**包含整个网域及其所有地址。**URL前缀**只包含以该确切地址开头的网址。列表中某个网域下的网址会缩进显示，且默认不勾选：网域的统计数据已经包含了它的访问量。也可以勾选它，单独查看。每项都有自己的统计数据，不要把它们相加。
 
-请在手机或电脑上的The Machine应用中完成此操作：允许访问后，设置流程会自动继续。在你的Machine自己的电脑上的浏览器中也一样。
+如果使用**使用Google登录**，你会自动返回，网站列表也会打开。关掉页面了？在**连接**中的Search Console里点击**选择网站**。选好网站前，不会导入任何数据。
+
+使用你自己的Google应用时，请在手机或电脑上的The Machine应用中完成这些操作：允许访问后，流程会自动继续。在Machine自己的电脑上使用浏览器时，也会自动继续。
 
 在另一个浏览器中，点击**在The Machine应用中打开**：设置流程会在那里继续，你刚才离开的页面也会自动跟上。此设备上没有应用？点击**下载应用**或**改为粘贴地址**：允许访问，然后复制无法打开的页面地址，粘贴到控制面板中。
 

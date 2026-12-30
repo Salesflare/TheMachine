@@ -5,7 +5,7 @@ summary: Consulta el rendimiento de tus sitios en Google Search con Google Searc
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b710bafa4e20806c
+translated: b17fb9462b2dd389
 ---
 ## Qué datos lee
 
@@ -23,18 +23,20 @@ Nada en Search Console. Solo lee datos y nunca cambia tus sitios, sitemaps ni us
 
 Permiso para consultar los datos de Search Console en la cuenta de Google que elijas. Es un inicio de sesión independiente: lo que esa cuenta ya hace aquí, como gestionar el correo y el calendario, no cambia.
 
-Funciona en una Machine que tengas en tu propio ordenador, cuando conectas Gmail o Google Calendar con tu propia aplicación de Google. Las Machines que alojamos todavía no ofrecen esta opción.
+En tu propio ordenador, se usa tu propia app de Google si tienes Gmail o Google Calendar conectado. Si no, se usa **Iniciar sesión con Google**, también en las Machines que alojamos.
 
 ## Conectarla
 
 1. En el panel: **Conexiones**, **Analítica**, Google Search Console. En tu propio ordenador, `assistant connect search_console` hace lo mismo.
 2. Deja **Trabajo** seleccionado (o elige **Personal**) y pulsa **Conectar**.
-3. Elige la cuenta de Google con la que accedes a Search Console, pulsa **Abrir Google** y permite el acceso allí.
-4. Marca tantos sitios como quieras seguir y pulsa **Seguir**. Ya están marcados los que han recibido clics en los últimos 28 días.
+3. Elige la cuenta de Google con la que abres Search Console, pulsa **Abrir Google** y permite el acceso. Con **Iniciar sesión con Google**, eliges la cuenta en la página de Google.
+4. Marca los sitios que quieras seguir, tantos como quieras, y pulsa **Seguir**. Los que han recibido clics en los últimos 28 días ya aparecen marcados. Si solo hay un sitio, se sigue automáticamente.
 
 Una **Propiedad de dominio** incluye todo un dominio y todas sus direcciones. Un **Prefijo de URL** solo incluye las direcciones que empiezan exactamente por esa dirección. Si una dirección pertenece a un dominio de la lista, aparece debajo sin marcar: las cifras del dominio ya cuentan sus visitas. Márcala también para verla por separado. Cada una tiene sus propias cifras, así que no las sumes.
 
-Hazlo en la app de The Machine, desde el móvil o el ordenador: el proceso continúa automáticamente en cuanto permitas el acceso. Lo mismo ocurre si usas un navegador en el ordenador de tu Machine.
+Con **Iniciar sesión con Google**, volverás automáticamente y se abrirá la lista de sitios. ¿La has cerrado? Search Console, en **Conexiones**, tiene **Elegir sitios**. No se importarán datos hasta que elijas alguno.
+
+Si usas tu propia app de Google, hazlo en la app de The Machine, en tu móvil o en tu ordenador: el proceso continúa automáticamente cuando permitas el acceso. Lo mismo ocurre si usas un navegador en el ordenador de la propia Machine.
 
 En otro navegador, pulsa **Abrir en la app de The Machine**: la configuración continúa allí y la página que has dejado se abre automáticamente. ¿No tienes la app en este dispositivo? Pulsa **Descargar la app** o **Pegar una dirección en su lugar**: permite el acceso, copia la dirección de la página que no se abre y pégala en el panel.
 
