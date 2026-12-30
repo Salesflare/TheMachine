@@ -9212,6 +9212,7 @@
  "The update needs a look": "更新需要检查",
  "The update stopped on an error.": "更新因错误而停止。",
  "The upload didn’t finish. Try again.": "上传未完成。请重试。",
+ "The voice model couldn’t be downloaded. Check the internet connection, then try again.": "无法下载语音模型。请检查网络连接，然后重试。",
  "The voice model didn’t download correctly. Try again.": "语音模型未能正确下载。请重试。",
  "The voice packages couldn’t be installed. Check the internet connection, then try again.": "无法安装语音包。请检查网络连接，然后重试。",
  "The web search didn’t work this time": "此次网页搜索未能成功",

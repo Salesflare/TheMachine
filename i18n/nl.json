@@ -9366,6 +9366,7 @@
  "The update needs a look": "De update heeft aandacht nodig",
  "The update stopped on an error.": "De update is gestopt door een fout.",
  "The upload didn’t finish. Try again.": "De upload is niet afgerond. Probeer het opnieuw.",
+ "The voice model couldn’t be downloaded. Check the internet connection, then try again.": "Het spraakmodel kan niet worden gedownload. Controleer je internetverbinding en probeer het opnieuw.",
  "The voice model didn’t download correctly. Try again.": "Het spraakmodel is niet goed gedownload. Probeer het opnieuw.",
  "The voice packages couldn’t be installed. Check the internet connection, then try again.": "De spraakpakketten konden niet geïnstalleerd worden. Controleer de internetverbinding en probeer het opnieuw.",
  "The web search didn’t work this time": "Webzoeken werkte deze keer niet",

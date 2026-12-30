@@ -9212,6 +9212,7 @@
  "The update needs a look": "アップデートの確認が必要です",
  "The update stopped on an error.": "アップデートがエラーで停止しました。",
  "The upload didn’t finish. Try again.": "アップロードが完了しませんでした。もう一度お試しください。",
+ "The voice model couldn’t be downloaded. Check the internet connection, then try again.": "音声モデルをダウンロードできませんでした。インターネット接続を確認して、もう一度お試しください。",
  "The voice model didn’t download correctly. Try again.": "音声モデルを正しくダウンロードできませんでした。もう一度お試しください。",
  "The voice packages couldn’t be installed. Check the internet connection, then try again.": "音声パッケージをインストールできませんでした。インターネット接続を確認してから、もう一度お試しください。",
  "The web search didn’t work this time": "今回はウェブ検索に失敗しました",

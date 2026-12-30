@@ -9674,6 +9674,7 @@
  "The update needs a look": "Обновление нужно проверить",
  "The update stopped on an error.": "Обновление остановилось из-за ошибки.",
  "The upload didn’t finish. Try again.": "Загрузка не завершилась. Попробуйте ещё раз.",
+ "The voice model couldn’t be downloaded. Check the internet connection, then try again.": "Не удалось скачать голосовую модель. Проверьте подключение к интернету и попробуйте снова.",
  "The voice model didn’t download correctly. Try again.": "Модель голоса скачалась с ошибкой. Попробуйте ещё раз.",
  "The voice packages couldn’t be installed. Check the internet connection, then try again.": "Не удалось установить голосовые пакеты. Проверьте подключение к интернету и попробуйте ещё раз.",
  "The web search didn’t work this time": "В этот раз поиск в интернете не сработал",

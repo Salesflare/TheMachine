@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: a612db8196aee4b7
+translated: d8a8fb5a7a481b22
 ---
 ## 说出来，不用打字
 
@@ -30,14 +30,14 @@ translated: a612db8196aee4b7
 
 ## 准备工作
 
-要在本地将语音转成文字，你的Machine会先在后台下载语音模型（150到500MB），并在空闲时进行。下载期间，设置中会显示**正在准备（后台进行）**。使用OpenAI时不会下载模型。
+如果要由你的Machine自行将语音转成文字，你的Machine会先在后台下载语音模型（40到500MB），并在空闲时进行。期间，设置中会显示**正在后台准备**。使用OpenAI时不会下载模型。
 
 模型准备好之前，**自动**会使用浏览器自带的语音识别功能（如果有），并在文本框下方说明。有些浏览器会将录音发送给浏览器开发者。选择**在这台Machine上**后，录音会等待处理，文本框会显示“正在准备语音…”，以及剩余时间。
 
 ## 设置
 
 - **已转成文字**：**自动**、**在这台Machine上**或**使用OpenAI**。
-- **准确度**（仅在你的Machine上处理时）：大多数语言使用**更准确**效果最好。**更快**处理速度更快，但错误也更多；标准版Machine默认使用此选项。
+- **准确度**（你的Machine上有多个模型时）：**更准确**适用于大多数语言。**更快**速度更快，但出错更多，在标准级Machine上为默认选项。
 - **语言**：**自动检测**适用于所有应用语言。指定语言会稍微快一些。
 - **你的声音**（仅在为[全天聆听](wear-os.md#listen-all-day)启用语音标签实验后显示）：你的Machine会根据你录制的片段学习你的声音，这样它就能在笔记中区分你说的话。点击**删除**即可清除已学习的声音。
 
