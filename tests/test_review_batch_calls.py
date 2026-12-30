@@ -780,7 +780,7 @@ class BatchedReview(unittest.TestCase):
         self.commit(message('one', 'A', 'a'), message('two', 'B', 'b'))
         with self.spending((help_chat.Unavailable('down'), None)):  # said at once: not a matter of time
             self.assertEqual(self.app.review_step(Runner()), 'error')
-        self.assertFalse(self.app.batch_review_on())
+        self.assertTrue(self.app.batch_review_on())  # no answer at all: the next run is short once more
 
     def test_one_message_out_of_time_still_fails_the_run(self):
         self.commit(message('one', 'A', 'a'), message('two', 'B', 'b'))
