@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: d8a8fb5a7a481b22
+translated: 35bfef04b098df92
 ---
 ## Praat in plaats van te typen
 
@@ -21,6 +21,7 @@ De tekst verschijnt in het veld, op de plek waar je cursor stond. Er wordt niets
 Kies dit bij **Instellingen**, **Algemeen**, onder **Spraakinvoer**. Daar staat kort welke optie actief is.
 
 - **Automatisch** (de standaard): OpenAI zet je spraak om naar tekst als je Machine OpenAI gebruikt (een OpenAI-sleutel of een ChatGPT-abonnement met audio). Anders doet je Machine dit zelf en verlaat de opname je Machine niet.
+- **Met Microsoft Azure**: op een gehoste Machine zonder OpenAI kan **Automatisch** je één keer vragen of je spraak naar Microsoft Azure mag worden gestuurd om naar tekst te worden omgezet. We bewaren de opname niet. Spraakberichten naar je eigen Telegram-bot en WhatsApp-spraakberichten gaan dan ook via Azure, tot 300 minuten per maand. Daarna zet je Machine je spraak zelf om tot de 1e. Kies **Op deze Machine houden** en er wordt niets naar Azure gestuurd. Bij [De hele dag luisteren](wear-os.md#listen-all-day) gebeurt dit nooit.
 - **Op deze Machine**: altijd op je Machine, ook als OpenAI is ingesteld. Dit geldt ook voor spraakberichten naar [je eigen Telegram-bot](telegram.md).
 - **Met OpenAI**: altijd via OpenAI.
 

@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: d8a8fb5a7a481b22
+translated: 35bfef04b098df92
 ---
 ## Habla en vez de escribir
 
@@ -21,6 +21,7 @@ El texto aparece en el cuadro, donde estuviera el cursor. No se envía nada: lé
 Elige dónde se procesa en **Ajustes**, **General**, en **Entrada de voz**. Una línea breve indica cuál se está usando.
 
 - **Automático** (opción predeterminada): OpenAI lo convierte en texto cuando tu Machine usa OpenAI (una clave de OpenAI o un plan de ChatGPT que permita usar audio). En caso contrario, tu Machine lo hace por sí misma y la grabación no sale de ella.
+- **Con Microsoft Azure**: en una Machine alojada sin OpenAI, **Automático** puede preguntarte una vez si puede enviar a Microsoft Azure lo que dices para convertirlo en texto. No guardamos el audio. Los mensajes de voz que envíes a tu propio bot de Telegram y las notas de voz de WhatsApp también se procesan así, hasta 300 minutos al mes. Después, tu Machine se encarga hasta el día 1. Elige **Dejarlo en esta Machine** y no se envía nada allí. [Escuchar todo el día](wear-os.md#listen-all-day) nunca lo hace.
 - **En esta Machine**: siempre en tu Machine, incluso si tienes OpenAI configurado. También los mensajes de voz que envíes a [tu propio bot de Telegram](telegram.md).
 - **Con OpenAI**: siempre con OpenAI.
 
