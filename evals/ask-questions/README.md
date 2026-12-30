@@ -70,6 +70,10 @@ for the model and the key).
 
 `cases-7.json` (16 questions, a world of its own) was written after the last change to Ask it measures, and run once for each version. `kind` is `someone`, `time`, `stretch`, `ordinary` or `nothing`.
 
+`cases-10.json` (16 questions, a world of its own) was written before both went on for everyone, to find what gets worse with them: a feast that had other plans last year,
+invoices of other months, two talks through each other in one group, a colleague's trip beside a busy chat. Three times each, wrong answers: none on gpt-6.1-terra either way,
+right 31 of 48 without them (`--without search_time chat_stretches`) and 44 with. gpt-6-luna once took last year's Christmas for this one; since then a feast that comes again within 60 days isn't said to be the likely one.
+
 `cases-8.json` (15 questions, a world of its own, in five languages) asks for the closest of several with one label ("my best friend", "my closest
 colleague") and, as often, for one told apart by something else ("my friend who moved", two sisters, "my little sister"). `closest` is what the first
 turn should say. On gpt-6.2-sol at low effort it said so for all 15, and never for the 192 older questions. Answers, two runs: 28 of 30 right and none wrong,

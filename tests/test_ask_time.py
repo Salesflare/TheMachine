@@ -37,6 +37,14 @@ class Around(unittest.TestCase):
         self.assertEqual(len(days(2, 29)), 1)
         self.assertEqual(ask_time.around({'day': 'birthday'}, UTC, TODAY), [], 'nobody knows theirs')
 
+    def test_a_feast_that_comes_again_soon_may_be_either(self):
+        meant = lambda day, today: ask_time.meant(dt.date.fromisoformat(day), dt.date.fromisoformat(today))
+        self.assertFalse(meant('2025-12-25', '2026-11-09'), 'what they bring this year is as likely asked')
+        self.assertFalse(meant('2026-12-25', '2026-11-09'))
+        self.assertTrue(meant('2026-12-25', '2026-12-10'))
+        self.assertTrue(meant('2025-12-25', '2026-03-01'))
+        self.assertTrue(meant('2024-02-29', '2024-04-01'))
+
     def test_the_first_turn_says_the_day_only_when_it_is_asked_for(self):
         self.assertNotIn('feast', search_ask.plan_prompt('q', TODAY))
         self.assertIn('feast', search_ask.plan_prompt('q', TODAY, feasts=True))
@@ -48,7 +56,7 @@ class Cases(unittest.TestCase):
     ask, case = tp.Cases.ask, tp.Cases.case
 
     def setUp(self):
-        self.app.config['search_time'] = True
+        self.app.config['chat_stretches'] = False  # the time alone; both are on by themselves
         self.addCleanup(self.app.config.pop, 'search_time', None)
         self.addCleanup(self.app.config.pop, 'chat_stretches', None)
 
@@ -65,7 +73,7 @@ class Cases(unittest.TestCase):
         case = self.case('guitar-fr')
         _, prompts = self.ask(case)
         self.assertNotIn('Allora chiedo', prompts[0] if prompts else '')
-        self.app.config['chat_stretches'] = True
+        del self.app.config['chat_stretches']
         missed = []
         for case in self.world['cases']:
             if case['kind'] == 'stretch':
@@ -101,7 +109,7 @@ class Cases(unittest.TestCase):
 
     def test_nothing_of_the_other_side_is_read(self):
         """A question with Work in view reads no chat of a Personal account: not theirs, not what names the day, not what stands around a hit."""
-        self.app.config['chat_stretches'] = True
+        del self.app.config['chat_stretches']
         prompts, seen = [], []
         real = self.app.store.events
         self.addCleanup(setattr, self.app.store, 'events', real)

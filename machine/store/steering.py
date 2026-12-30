@@ -1,4 +1,4 @@
-"""What the owner says while a to-do's run works goes into that run (`steering`, off). There is no queue of its own: their message is
+"""What the owner says while a to-do's run works goes into that run (`steering`). There is no queue of its own: their message is
 a decision like every other, and run_turns says which run was given it (run_record.unread). While one waits, the run changes and
 saves nothing; it is read before the run's next question to the model, or, in OpenClaw, which can't hear it, after its turn, in
 the same session. A run that has not begun, that only waits, that nobody asked for or that carries out a confirmed step is stopped
@@ -13,6 +13,7 @@ from machine.chat import chat_draft, chat_ms
 from machine.runs import run_record
 
 FLAG = 'steering'
+TRIED = ('gpt-6.1-terra', 'gpt-6.2-sol')  # corrected halfway through real work in our own engine, 2026-12-26. Not yet: the claude program, OpenClaw, any other model
 READ_FIRST = 'Not done: the owner said something new while you worked. Read it first, it comes right after this, then decide again whether and how to do this.'
 END_TURN = 'The owner said something new. End this turn now, without another step: you go on right after it, with what they said and all you did so far.'
 SAYS = ('The owner says this now, while you work on it. It goes before what they said earlier where the two differ; keep what is still of use of '
@@ -30,12 +31,17 @@ def on(config):
 
 def hears(db, config, job_id):
     """Whether what the owner says goes into this run. Not with GPT-6 Luna: corrected halfway through a long search it left out what it had
-    read before (right in 4 of 20 runs, against 17 of 24 when it began again; 2026-12-26). There a message starts a new run."""
+    read before (right in 4 of 20 runs, against 17 of 24 when it began again; 2026-12-26). There a message starts a new run, and so it does
+    with what was not tried yet for real (TRIED), unless config.json itself says `steering`."""
     if not on(config):
         return False
-    row = db.execute("SELECT model FROM runtime_runs WHERE id=?", (job_id,)).fetchone() or db.execute(
-        "SELECT nullif(asked_model,'default') FROM run_attempts WHERE run_id=? ORDER BY attempt DESC LIMIT 1", (job_id,)).fetchone()
-    return 'luna' not in (row and row[0] or models.openclaw_model(config) or '')
+    ours = db.execute("SELECT model FROM runtime_runs WHERE id=?", (job_id,)).fetchone()  # it works in our own engine
+    row = ours or db.execute("SELECT nullif(asked_model,'default') FROM run_attempts WHERE run_id=? ORDER BY attempt DESC LIMIT 1", (job_id,)).fetchone()
+    model = row and row[0] or models.openclaw_model(config) or ''
+    if 'luna' in model or config.get(FLAG) is True:
+        return 'luna' not in model
+    begins = feature_flags.on(config, 'own_loop') and not db.execute("SELECT 1 FROM preparation_runs WHERE job_id=? AND status='running'", (job_id,)).fetchone()
+    return bool(ours or begins) and any(name in model for name in TRIED)
 
 
 def takes(db, config, suggestion_id, decision_id, source, early):

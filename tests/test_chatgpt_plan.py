@@ -21,7 +21,6 @@ from machine.app.chatgpt_own import ASKED, BACKGROUND, KEPT, MOVED, ChatGPTOwnAp
 from machine.credentials import own_chatgpt as own
 from machine.engine import own_ai
 from machine.owner_error import OwnerError
-from machine.prompts.cut import Cut
 from machine.models.direct import Down
 from test_architecture import MODEL_RUN_SITES, ROOT
 
@@ -241,22 +240,6 @@ class Plan(unittest.TestCase):
 
     def asked_of(self):
         return [json.loads(raw)['model'] for raw, _ in self.sent()]
-
-    def test_a_prompt_that_says_what_stays_the_same_goes_as_two_messages(self):
-        def sent(ask):
-            self.openai.calls.clear()
-            self.assertEqual(chatgpt_plan.run(self.config, ask, timeout=10, purpose='batch_review', asked=True), 'Ready')
-            (raw, _), = self.sent()
-            self.assertNotIn(b'prompt_cache_options', raw)  # the plan refuses a call with either
-            self.assertNotIn(b'prompt_cache_breakpoint', raw)
-            return [(m['role'], [part['text'] for part in m['content']]) for m in json.loads(raw)['input']]
-        cut = Cut('The rules. ', 'A mail. Again.')
-        self.assertEqual(sent(cut), [('user', ['The rules. A mail. Again.'])])  # off by default
-        self.config['prompt_cut'] = True
-        self.assertEqual(sent(cut), [('user', ['The rules. ']), ('user', ['A mail. Again.'])])  # never a developer's: other people's words are in both
-        self.assertEqual(sent('Any other prompt.'), [('user', ['Any other prompt.'])])
-        body = chatgpt_plan.request(self.config, cut, None, 'low', 'batch_review', 'c', images=[(b'x', 'image/png')])
-        self.assertEqual([[part['type'] for part in m['content']] for m in body['input']], [['input_text'], ['input_text', 'input_image']])
 
     def test_a_refusal_says_which_field_it_was_and_quotes_nothing(self):
         said = {'code': 'invalid_parameter', 'param': 'prompt_cache_options', 'message': "prompt_cache_options is not supported on this model: 'Dear Kim' for org-a1b2c3"}

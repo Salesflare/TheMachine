@@ -42,6 +42,10 @@ With Browser history connected, ask about your own browsing, like “what did I 
 
 An address you haven't connected, it says so: add it in Connections. A mailbox that is Personal isn't in view with Work picked, and the other way around.
 
+Ask about a time the way you'd say it. “What did Sam want for Christmas?” also looks in the weeks before Christmas, and “what time do we leave on Saturday?” also finds a message that names that day and came earlier. When an answer comes from another time than you asked about, it says the date.
+
+In a chat, the answer often stands a line below the question. So it reads the few messages right around one it finds too.
+
 It also reads what the Machine already keeps on the question: promises (open, or closed in the last 30 days), what it learned, the summary of the person, project or organization you ask about, meeting notes, docs and earlier AI results.
 
 Each one the answer used shows under it, named as what it is (like Promise, Learned, Summary or AI result), and opens where it lives. Only what matches is read, from the area you're viewing.

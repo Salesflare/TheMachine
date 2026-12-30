@@ -26,7 +26,7 @@ import urllib.request
 import i18n
 from machine.models import direct as model_direct
 from machine.help.chat import Unavailable, too_long
-from machine import feature_flags, openclaw_off
+from machine import openclaw_off
 from machine.config import LOG
 from machine.credentials import own_chatgpt
 from machine.models.direct import Down
@@ -221,20 +221,13 @@ def missing(config, model):
 
 def request(config, text, model, thinking, purpose, client_id, without=(), images=(), search=False):
     """The body for this turn, or Down for a level nobody knows. images: (bytes, type) of each. search: it looks on the web once, in
-    OpenAI's index (as openclaw-plugin/web-search.ts), and always does: an answer from memory has no source.
-    With `prompt_cut`, a text that says how much of its start stays the same (machine/prompts/cut.py) goes as two messages of
-    the same person: OpenAI reuses a prompt's start only up to where a message ends. The plan refuses the marks its API has for this inside one
-    message ("prompt_cache_options is not supported on this model", and the same for prompt_cache_breakpoint: 2026-12-28). Both stay the
-    user's: the first holds what other people wrote too, so it never goes as a developer's message."""
+    OpenAI's index (as openclaw-plugin/web-search.ts), and always does: an answer from memory has no source."""
     name = model_direct.chatgpt_ref(config, model)[1]
     ref = f'{model_direct.PROVIDER}/{name}'
     level = model_direct.level(config, ref, thinking)
-    fixed = getattr(text, 'fixed', 0) if feature_flags.on(config, 'prompt_cut') else 0
-    texts = [text[:fixed], text[fixed:]] if 0 < fixed < len(text) else [text]
-    messages = [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': one}]} for one in texts]
-    messages[-1]['content'] += [{'type': 'input_image', 'image_url': f'data:{mime};base64,{base64.b64encode(data).decode()}'} for data, mime in images]
+    content = [{'type': 'input_text', 'text': text}, *({'type': 'input_image', 'image_url': f'data:{mime};base64,{base64.b64encode(data).decode()}'} for data, mime in images)]
     body = {'model': name, 'store': False, 'stream': True, 'instructions': INSTRUCTIONS.format(ref=ref),
-            'input': messages, 'text': {'verbosity': 'low'}, 'prompt_cache_key': model_direct.cache_key(client_id, purpose, ref)}
+            'input': [{'type': 'message', 'role': 'user', 'content': content}], 'text': {'verbosity': 'low'}, 'prompt_cache_key': model_direct.cache_key(client_id, purpose, ref)}
     if level == 'off':
         if '-codex' not in name:
             body['reasoning'] = {'effort': 'none'}

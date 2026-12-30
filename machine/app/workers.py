@@ -139,11 +139,11 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
-               'own_loop_browser', 'do_it_quicker', 'prompt_cut', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want',
+               'own_loop_browser', 'do_it_quicker', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want',
                'talk_live_hosted', 'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto',
                'linkedin_catch_up', 'browser_whole_answers', 'promise_look', 'school_days', 'morning_story', 'ai_settings', 'robot_moods', 'quick_try_wait', 'browser_half_loaded', 'voice_tiny', 'main_chat')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
-GONE = {'meeting_practice'}
+GONE = {'meeting_practice', 'prompt_cut'}
 
 # Accounts in config.json the running app takes without a restart (follow_config): a connect from the account page,
 # the dashboard or a terminal, a sign-in again, a Disconnect, Work or Personal, and the two abilities. The restart after

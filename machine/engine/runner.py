@@ -314,7 +314,7 @@ class Runner:
         engine = self.engine_of(run)
         if engine is self.claude:
             told['goes_on'] = kind.name == 'preparation'  # its chat can go on in the same session; no other kind's does
-        run.hears = run.hears or kind.name in TOLD and (steering.on(self.app.config) or self.left_waiting(run))  # also asked once more after it was switched off
+        run.hears = run.hears or kind.name in TOLD and self.can_hear(run)  # also asked once more after it was switched off
         if run.hears:
             told['hears'] = True
         with run.telling:
@@ -323,10 +323,10 @@ class Runner:
             engine.start(run.job, told, lambda said: self.hear(run, said), **({'wanted': lambda: self.wanted(run)} if engine is self.claude else {}))
         run.times.setdefault('handed', time.monotonic())
 
-    def left_waiting(self, run):
-        """Whether a message went into it before the app started again: it hears that one also when steering is off by now."""
+    def can_hear(self, run):
+        """Whether what the owner says goes into it, or a message did before the app started again: it hears that one also when steering is off by now."""
         with self.app.store.connect() as db:
-            return bool(TOLD[run.kind.name].waiting(db, run.job))
+            return steering.hears(db, self.app.config, run.job) or bool(TOLD[run.kind.name].waiting(db, run.job))
 
     def tell_runs(self):
         for run in list(self.runs.values()):
