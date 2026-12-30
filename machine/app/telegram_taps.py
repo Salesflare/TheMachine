@@ -144,7 +144,7 @@ def spoken(app, message, sound, key):
                 with app.store.connect() as db:
                     here = voice_input.prefs(db)['engine'] == 'local'
                 way = 'local' if here else voice_notes.way(app.config, openclaw_cli.run, app.dictation)
-                text = (voice_notes.included(app.config, file) if way == 'included' else voice_notes.here(app.config, app.dictation, file) if way == 'local'
+                text = (voice_notes.included(app.config, file, voice=app.dictation) if way == 'included' else voice_notes.azure(app.config, file, voice=app.dictation) if way == 'azure' else voice_notes.here(app.config, app.dictation, file) if way == 'local'
                         else way and voice_notes.transcribe(app.config, file, openclaw_cli.run)) or ''
         except (OSError, ValueError, KeyError, bot.Refused, openclaw_cli.SlotBusy) as error:
             LOG.info('telegram voice not written down error=%s', type(error).__name__)

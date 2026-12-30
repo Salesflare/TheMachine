@@ -9,6 +9,7 @@
     <string name="push_channel">To-dos</string>
     <string name="not_saved">The file couldn’t be saved.</string>
     <string name="push_open">Tap to open.</string>
+    <string name="press_waiting">Your Machine didn’t answer yet. I’ll keep trying.</string>
     <string name="notes_title">Read this phone’s notifications</string>
     <string name="notes_body">Each notification’s app, account line, title and text go to your Machine, which finds what needs you. On a hosted Machine, they are kept on The Machine’s servers. Next, allow notification access for The Machine.</string>
     <string name="notes_continue">Continue</string>

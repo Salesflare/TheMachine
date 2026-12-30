@@ -10946,6 +10946,7 @@
  "You signed in with an account on {}.": "Você fez login com uma conta em {}.",
  "You signed in with an account on {}. Its owner is {}.": "Você fez login com uma conta em {0}. O proprietário é {1}.",
  "You signed in with another Google account": "Você entrou com outra conta Google",
+ "You told {}, {}": "Você contou ao {0}, {1}",
  "You track several brands: {}. Name one of them in the goal.": "Você acompanha várias marcas: {}. Mencione uma delas no objetivo.",
  "You were away, and nothing is waiting for you.": "Você esteve ausente e não há nada esperando por você.",
  "You were away: {} to-dos can wait until {}, 1 can’t.": {

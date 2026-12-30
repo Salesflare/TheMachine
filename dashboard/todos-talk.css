@@ -55,6 +55,9 @@
 .mic-spin{flex:none;width:16px;height:16px;margin-left:4px;border:2px solid color-mix(in srgb,var(--text) 18%,transparent);border-top-color:var(--c-accent);border-radius:50%;animation:spin .8s linear infinite}.mic-bar[data-k^="wait|"] .mic-spin{display:none}
 .mic-err{display:block;color:var(--orange);font-size:.86rem;font-weight:600;line-height:1.25;white-space:normal}
 .mic-retry{flex:none;width:auto;min-height:30px;margin:0;padding:4px 12px;border:1px solid var(--c-line-strong);border-radius:999px;background:none;box-shadow:none;color:var(--text);font:500 .84rem/1.2 var(--sans);white-space:nowrap;cursor:pointer}
+.mic-asks>.mic-bar{flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:10px 12px}.mic-asks>.mic-bar .mic-x{order:1;margin-right:auto}.mic-asks>.mic-bar button:not(.mic-x){order:2}.mic-ask{flex:1 0 100%;font-weight:400;line-height:1.45}
+.mic-asks{min-height:110px}
+.mic-bar .mic-yes{flex:none;width:auto;min-height:30px;margin:0;padding:4px 18px;border-radius:999px;font-size:.84rem;line-height:1.2}
 .mic-prog{position:absolute;left:48px;right:18px;bottom:7px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden}
 .mic-prog i{display:block;width:0;height:100%;border-radius:2px;background:var(--c-accent);transition:width .4s}.mic-prog.busy i{width:35%!important;animation:mic-busy 1.3s ease-in-out infinite}
 @keyframes mic-pulse{50%{opacity:.3}}

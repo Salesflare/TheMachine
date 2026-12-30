@@ -1230,6 +1230,7 @@ public class MachineShellPlugin extends Plugin {
             prefs().edit().remove("machine").apply();
             PhoneUpload.unlink(getContext()); // the owner's yes was for that Machine and sign-in: asked again next time
             WearSync.onSignedOut(getContext());
+            NoticePress.forget(getContext());
             call.resolve();
         });
     }

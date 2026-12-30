@@ -38,7 +38,7 @@ from machine.fleet import left_accounts
 from machine.knowledge import note_pages
 from machine.runs import experience, quotes_left, result_files
 from machine.search import result_search
-from machine.store import cards as card_store, entities, events as event_store, facts as fact_store, kinds_held
+from machine.store import cards as card_store, core as store_core, entities, events as event_store, facts as fact_store, kinds_held
 from machine.store.connections_left import NOTE, OWN, folder as _folder, items
 from machine.todos import task_sync
 
@@ -198,10 +198,7 @@ def _step(store, stop, work):
 
 def _forget(db, facts, todos, decisions, accounts, before):
     """Of these facts, the ones nothing that stays says go."""
-    facts -= fact_store.leave(db, facts, todos, decisions, accounts, before)
-    if facts:
-        experience.forget_facts(db, facts)
-        deletion_reach.gone(db, 'fact', facts)
+    store_core.forget_learned(db, facts, todos, decisions, accounts, before)
 
 
 def _cards(db, cards, accounts, before):

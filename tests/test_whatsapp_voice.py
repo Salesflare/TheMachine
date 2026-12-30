@@ -674,7 +674,7 @@ class IncludedTests(Voice):
         self.openclaw, self.asked = OpenClaw(configured=False), []
         self.reply = {'text': SAID, 'seconds': 12, 'model': 'made-up-transcribe'}
         for patcher in (mock.patch.object(voice_notes.models, 'openclaw_model', lambda config: 'included/gpt-6-luna'),
-                        mock.patch.object(voice_notes.included, '__defaults__', (None, self.call))):
+                        mock.patch.object(voice_notes.included, '__defaults__', (None, self.call, None))):
             patcher.start()
             self.addCleanup(patcher.stop)
 

@@ -5,6 +5,7 @@
     <string name="saved_download">已保存到“下载”：%1$s</string>
     <string name="not_saved">无法保存文件。</string>
     <string name="push_open">点按打开。</string>
+    <string name="press_waiting">你的Machine还没有回应。我会继续尝试。</string>
     <string name="notes_title">读取这部手机的通知</string>
     <string name="notes_body">每条通知的应用、账号行、标题和内容都会发送到你的 Machine，由它找出需要你处理的事。如果使用托管的 Machine，它们会保存在 The Machine 的服务器上。接下来，请为 The Machine 开启通知使用权。</string>
     <string name="notes_continue">继续</string>

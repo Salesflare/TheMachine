@@ -1,9 +1,11 @@
 """A Claude Code or Codex job's result is part of its card's state: the card's chat turn, its preparation and the
 review's status read it as the latest truth of what was done, so the next step never repeats finished work."""
+import datetime as dt
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock
 
 from machine.agents import jobs as agent_jobs
 from machine.chat import AGENT_DO_IT_NOTE
@@ -139,6 +141,63 @@ class CardAgentWork(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Open the to-do to do this.'):
             tap('send', 'c' * 36)
         self.assertEqual(tap('snooze', 'd' * 36)['status'], 'snoozed')
+
+    def test_a_press_sent_again_counts_once_and_is_no_refusal(self):
+        # The phone sends a press again with the same key when the Machine's answer got lost. The first one counted, so the
+        # second is the same answer: not "Open the to-do to do this.", though the to-do is started by now.
+        tap = lambda choice, key: self.app.action('decide', {'suggestion_id': self.sid, 'choice': choice, 'feedback': '',
+                                                            'decision_id': key}, owner_dashboard=True)
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='pending' WHERE id=?", (self.sid,))
+        key = 'notify-' + 'a' * 36
+        tap('accept', key)
+        self.assertTrue(tap('accept', key)['duplicate'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM decisions WHERE id=?', (key,)).fetchone()[0], 1)
+            self.assertNotEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (self.sid,)).fetchone()[0], 'pending')
+        for choice, other in (('accept', 'notify-' + 'b' * 36), ('send', key)):  # another press, or that key for something else
+            with self.assertRaisesRegex(ValueError, 'Open the to-do to do this.'):
+                tap(choice, other)
+
+    def test_every_notification_button_counts_once_however_often_it_comes(self):
+        # Do it, Snooze (2 hours, until tomorrow) and Mark done, as the iPhone and Android apps send them: the same key again,
+        # right away or late (a 2 hour snooze then says when it ends), changes nothing, also once the to-do moved on.
+        late = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=50)).replace(microsecond=0)
+        presses = [('accept', {}, {}), ('complete', {}, {}), ('snooze', {'snooze_option': 'tomorrow'}, {'snooze_option': 'tomorrow'}),
+                   ('snooze', {'snooze_option': '2h'}, {'snoozed_until': late.strftime('%Y-%m-%dT%H:%M:%SZ')}),       # iPhone
+                   ('snooze', {'snooze_option': '2h'}, {'snoozed_until': late.strftime('%Y-%m-%dT%H:%M:%S+00:00')})]  # Android
+        self.app.task_pages = Mock()
+        for n, (choice, first, again) in enumerate(presses):
+            with self.subTest(n=n, choice=choice):
+                sid = self.store.suggest(f'press:{n}', f'Acme asks for number {n}', STALE, [1])['id']
+                key = 'notify-' + f'{n:036d}'
+                tap = lambda more: self.app.action('decide', {'suggestion_id': sid, 'choice': choice, 'feedback': '', 'decision_id': key, **more}, owner_dashboard=True)
+                def row(sid=sid):
+                    with self.store.connect() as db:
+                        return tuple(db.execute('SELECT status,snoozed_until FROM suggestions WHERE id=?', (sid,)).fetchone())
+                self.assertNotIn('duplicate', tap(first))
+                stands = row()
+                self.assertTrue(tap(again)['duplicate'])
+                self.assertEqual(row(), stands)
+                if choice in ('complete', 'snooze'):  # reopened or back since: the late press doesn't close or snooze it again
+                    if choice == 'complete':
+                        self.app.action('decide', {'suggestion_id': sid, 'choice': 'reopen', 'feedback': '', 'decision_id': f'back-{n}'}, owner_dashboard=True)
+                    else:  # its time came
+                        with self.store.connect() as db:
+                            db.execute("UPDATE suggestions SET status='pending',snoozed_until=NULL WHERE id=?", (sid,))
+                    back = row()
+                    self.assertNotEqual(back, stands)
+                    self.app.task_pages.reset_mock()
+                    self.assertTrue(tap(again)['duplicate'])
+                    self.assertEqual(row(), back)
+                    self.app.task_pages.card_closed.assert_not_called()
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute('SELECT count(*) FROM decisions WHERE id=?', (key,)).fetchone()[0], 1)
+        # Not counted yet, only late: the snooze ends when it says
+        sid = self.store.suggest('press:late', 'Acme asks for the last one', STALE, [1])['id']
+        done = self.app.action('decide', {'suggestion_id': sid, 'choice': 'snooze', 'feedback': '', 'decision_id': 'notify-' + 'f' * 36,
+                                          'snoozed_until': late.strftime('%Y-%m-%dT%H:%M:%SZ')}, owner_dashboard=True)
+        self.assertEqual(dt.datetime.fromisoformat(done['snoozed_until']), late)
 
     def test_do_it_from_a_notification_only_starts_a_to_do_not_started_yet(self):
         tap = lambda suffix: self.app.action('decide', {'suggestion_id': self.sid, 'choice': 'accept', 'feedback': '',

@@ -132,6 +132,35 @@ public class PushTextTest {
     }
 
     @Test
+    public void aPressWaitsUntilItMeansNothing() {
+        java.util.TimeZone zone = java.util.TimeZone.getTimeZone("Europe/Brussels");
+        long at = 1799179200000L, minute = 60_000L, hour = 60 * minute; // 21:00 there, 2027-01-05
+        assertFalse(PushText.pressOver("done", at, at + 11 * hour, zone));
+        assertTrue(PushText.pressOver("done", at, at + 13 * hour, zone));
+        assertFalse(PushText.pressOver("prepare", at, at + 11 * hour, zone));
+        assertFalse(PushText.pressOver("snooze2h", at, at + 119 * minute, zone));
+        assertTrue(PushText.pressOver("snooze2h", at, at + 2 * hour, zone));
+        assertFalse(PushText.pressOver("snooze", at, at + 179 * minute, zone)); // until tomorrow, still today
+        assertTrue(PushText.pressOver("snooze", at, at + 181 * minute, zone));
+        assertTrue(PushText.pressOver("done", at, at - hour, zone)); // a clock set back
+    }
+
+    @Test
+    public void aSnoozeSentLateStillEndsTwoHoursAfterThePress() {
+        long at = 1799179200000L, minute = 60_000L;
+        String id = "notify-0b7c8d2e-1f3a-4b5c-9d6e-7f8a9b0c1d2e";
+        assertNull(PushText.pressUntil("snooze2h", at, at + 5_000));
+        assertNull(PushText.pressUntil("done", at, at + 60 * minute));
+        assertNull(PushText.pressUntil("snooze", at, at + 60 * minute));
+        String until = PushText.pressUntil("snooze2h", at, at + 60 * minute);
+        assertEquals("2027-01-05T22:00:00+00:00", until);
+        String late = PushText.decide("card_1", "snooze2h", id, until);
+        assertTrue(late, late.contains("\"snoozed_until\":\"2027-01-05T22:00:00+00:00\",\"decision_id\":\"" + id + "\""));
+        assertFalse(late, late.contains("snooze_option"));
+        assertEquals(PushText.decide("card_1", "done", id), PushText.decide("card_1", "done", id, null));
+    }
+
+    @Test
     public void theRequestGoesToTheSavedMachineWithItsOrigin() {
         assertEquals("https://sam.app.themachine.computer", PushText.origin("https://sam.app.themachine.computer/"));
         assertEquals("https://desk.tail1234.ts.net:8443", PushText.origin("https://desk.tail1234.ts.net:8443/assistant/"));

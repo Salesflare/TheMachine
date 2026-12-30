@@ -136,13 +136,20 @@ which ends the listener. The answer only goes to the Machine the sign-in was sta
    No answer: the fixed text with "Tap to open.", or the count of that kind since the app was last opened, at once;
    the app asks once more 2 seconds later, and an answer then takes its place without a second buzz. Still none:
    `NoticeRetry` (JobScheduler, any network) asks again once the phone is online, backing off, for up to 12 hours,
-   while the fixed one still shows (not tapped, swiped away or cleared, the app not opened since). Several of the
+   while the fixed one still shows (not tapped, swiped away or cleared, the app not opened since). A press on a button
+   is kept first and sent again until the Machine has it (`NoticePress`, JobScheduler too, also when the app opens or a push
+   comes), by the iPhone's rules (8, below). Several of the
    app's notifications are grouped by Android itself (its summary is only the header). Words: `PushText` (tests:
    `PushTextTest`).
 8. iOS: the relay's alert has `mutable-content`, and the Notification Service extension (`NotificationService/`,
    bundle `computer.themachine.app.notifications`) asks for the notice with the sign-in the app keeps in the app
    group's keychain (`Shared/MachineNotice.swift`, this device only). Buttons are a notification category per set of buttons (up to 16 kept), the
    running ones with `authenticationRequired`, the opening ones `foreground`, handled in `MachineActions` (`AppDelegate.swift`) in front of Capacitor's delegate.
+   A press is kept on the phone first (`Shared/PressBox.swift`, tests: `tests/PressBoxTest.swift`) and sent with one
+   decision id, which the Machine counts once: for about 20 seconds at once, then whenever the app wakes (opened, its page
+   in, a `clear` push, a background refresh iOS grants). Meanwhile its notification says the Machine didn't answer yet. "Couldn't
+   reach your Machine" comes only when it is given up: after 12 hours, a 2 hour snooze after those 2 hours, "until tomorrow" at
+   midnight. No background URLSession: that one follows redirects, and would take the sign-in along.
    `clear` is a background push, which iOS may hold back: opening the app also takes away notifications for
    to-dos that no longer wait.
 
@@ -414,7 +421,7 @@ the pure classes' tests (`PairingTest`, `UploadHostTest`, `PhoneNotesTest`, `Pho
 JDK alone, in `tests/test_mobile_shell.py`; run the rest after changing the app's code. FCM needs
 `android/app/google-services.json` from the Firebase project (not in git); without it the app works without push.
 
-Run the Record meeting screen tests on a fresh, signed-out Android emulator. Check Android 14 and 15 or later for
+Run the Record meeting screen tests, and a notification's buttons (`PressTest`, the Machine a stand-in inside it), on a fresh, signed-out Android emulator. Check Android 14 and 15 or later for
 system bar placement, with the system in both light and dark mode:
 `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=computer.themachine.app.RecordActivityTest`.
 

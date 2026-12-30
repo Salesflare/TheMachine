@@ -418,7 +418,7 @@ try {
   settings.on('dialog', d => d.accept());
   await settings.getByRole('button', {name: 'Delete what was read'}).last().click();
   await until('forget', () => got.some(m => m.op === 'forget' && m.service === 'claude'));
-  await settings.getByText('Deleted.').waitFor();
+  await settings.getByText('Deleted, with what was learned from them.').waitFor();
   await settings.getByRole('switch', {name: 'Keep my Claude chats'}).click();
   await until('Claude is off', () => worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).every(s => !s.id.startsWith('claude'))));
   assert.deepEqual(errors, []);

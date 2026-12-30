@@ -158,11 +158,11 @@ class WearBackendTest(unittest.TestCase):
 
     def test_meeting_clips_use_voice_inputs_own_engine_choice(self):
         calls = []
-        self.app.voice_transcribe = lambda frames, secs, prefs: (calls.append(prefs['language']), ({'text': ' Hello there. ', 'language': 'nl'}, 'local'))[1]
+        self.app.voice_transcribe = lambda frames, secs, prefs, away: (calls.append(prefs['language']), ({'text': ' Hello there. ', 'language': 'nl'}, 'local'))[1]
         heard = self.app._wear_transcribe(b'\x00\x01' * voice_input.RATE, 1.0, 'nl')
         self.assertEqual(heard, {'text': 'Hello there.', 'language': 'nl'})
         self.assertEqual(calls, ['nl'])
-        self.app.voice_transcribe = lambda frames, secs, prefs: (None, None)   # this Machine's own engine still getting ready
+        self.app.voice_transcribe = lambda frames, secs, prefs, away: (None, None)   # this Machine's own engine still getting ready
         self.assertEqual(self.app._wear_transcribe(b'\x00\x01' * voice_input.RATE, 1.0), {'pending': True})
 
     def test_a_recording_is_only_matched_to_a_meeting_it_overlaps_alone(self):

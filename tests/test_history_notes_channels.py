@@ -637,25 +637,32 @@ class Channels(unittest.TestCase):
         """A one-to-one chat on every channel: the owner's words about their own product or home are not the other
         person's: they are the owner's own (once), and only what the model reads as about them is kept on their page."""
         cases = [('wa', 'whatsapp.message'), ('tg', 'telegram.message'), ('sig', 'signal.message'), ('li', 'linkedin.message'), ('x', 'x.dm')]
+        trees = ['Alder', 'Birch', 'Cedar', 'Hazel', 'Linden']
+        # five matters, as of one thing said with another number the newer message would end the older
+        terms = [('For you the rate stays at 90 an hour, as agreed when we started.', 'Walter Client has a rate of 90 an hour.', 'the rate stays at 90 an hour'),
+                 ('For you delivery is free above 91 boxes, also in winter.', 'Walter Client gets free delivery above 91 boxes.', 'delivery is free above 91 boxes'),
+                 ('For you we keep the spare keys in locker 92 downstairs.', 'Walter Client has spare keys in locker 92.', 'the spare keys in locker 92'),
+                 ('For you paying within 93 days is fine with us.', 'Walter Client may pay within 93 days.', 'paying within 93 days is fine'),
+                 ('For you the garden visit takes 94 minutes at most.', 'Walter Client has a garden visit of 94 minutes.', 'the garden visit takes 94 minutes')]
         with self.store.connect() as db:  # a Work contact: what moves keeps Work
             db.execute('UPDATE graph_nodes SET info=? WHERE id=?', (json.dumps({'side': 'work'}), WALTER))
         for n, (account, kind) in enumerate(cases):
-            self.chat(account, kind, 30 - n, f'Our product {n} is open source, and I back up my notes to a private repository every night.')
-            self.chat(account, kind, 20 - n, f'For you the rate stays at {90 + n} an hour, as agreed when we started.')
+            self.chat(account, kind, 30 - n, f'Our product {trees[n]} is open source, and I back up my notes to a private repository every night.')
+            self.chat(account, kind, 20 - n, terms[n][0])
         for n, (account, _) in enumerate(cases):
             found = self.learn(account, self.model([
-                {'kind': 'fact', 'text': f'Your product {n} is open source.', 'quote': f'Our product {n} is open source', 'is_about': 'owner'},
+                {'kind': 'fact', 'text': f'Your product {trees[n]} is open source.', 'quote': f'Our product {trees[n]} is open source', 'is_about': 'owner'},
                 {'kind': 'preference', 'text': 'You back up your notes to a private repository every night.',
                  'quote': 'I back up my notes to a private repository every night', 'is_about': 'Owner '},
-                {'kind': 'fact', 'text': f'Walter Client has a rate of {90 + n} an hour.', 'quote': f'the rate stays at {90 + n} an hour'}]))
+                {'kind': 'fact', 'text': terms[n][1], 'quote': terms[n][2]}]))
             self.assertEqual(found['dropped'].get('duplicate'), 1 if n else None, account)  # the owner's own, kept once
         scopes = {f['text']: f['scope'] for f in self.facts()}
-        self.assertEqual({t for t, s in scopes.items() if s == 'with:' + WALTER}, {f'Walter Client has a rate of {90 + n} an hour.' for n in range(len(cases))})
+        self.assertEqual({t for t, s in scopes.items() if s == 'with:' + WALTER}, {t[1] for t in terms})
         self.assertEqual({t for t, s in scopes.items() if s == 'area'},
-                         {f'Your product {n} is open source.' for n in range(len(cases))} | {'You back up your notes to a private repository every night.'})
+                         {f'Your product {trees[n]} is open source.' for n in range(len(cases))} | {'You back up your notes to a private repository every night.'})
         with self.store.connect() as db:  # never on Walter's page
             on_page = {r[0] for r in db.execute('SELECT f.text FROM fact_about a JOIN facts f ON f.id=a.fact_id WHERE a.removed_at IS NULL')}
-        self.assertEqual(on_page, {f'Walter Client has a rate of {90 + n} an hour.' for n in range(len(cases))})
+        self.assertEqual(on_page, {t[1] for t in terms})
 
     def test_the_extract_prompt_asks_whether_a_note_is_about_them_and_to_say_it_about_them(self):
         self.assertIn('"is_about"', history_notes.EXTRACT)

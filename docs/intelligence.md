@@ -2463,6 +2463,38 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   reason (at most 120; a note the owner removed, without its words). The messages stay in the store, so what was
   proposed and what code decided can be read again later.
 
+- **More older messages, once.** A first pass reads only a sample of a long history, so most older messages are never read.
+  `assistant learn older --messages 1000` (1,000 at most a time; nothing else starts it) reads more of them
+  (`machine/learning/learn_older.py`, `machine/app/learn_older.py`): only messages the owner sent, of six words or more,
+  that came in before the connection's first pass and that it did not take. Of each hundred some 60 are from
+  one-to-one personal chats, read first, 15 from personal mail, 10 from personal groups and 15 from work; what a kind
+  doesn't have goes to one-to-one. Chats give one message in turn, 40 at most while others have more, each from its newest,
+  middle and oldest third in turn, the one that says most first (`richness`, as in a first pass). What the first pass took was not kept by id, so its sample
+  is worked out again the same way, all of it left out, with every message a note is known to come from. The messages are
+  chosen once and what was read is kept by id: nothing is read twice, also after a restart, `--stop` or `--undo`. They go
+  through the same pass, model and checks, up to 140 messages at a time, 72 seconds for each message read before the next
+  pass, never while a review, a preparation or a Do it runs. Each note also says its topic, for the counts; health and
+  family are always Personal, and so is what was said on a Personal connection unless it is about work. Each note says too whether it lasts. What can
+  change (where they live, work, a relationship, a diet, a habit, plans) and was said over 180 days ago is kept as how it was
+  ("In June 2019 you lived in ...; unknown whether that is still so."), also when the model didn't say how long it lasts, and not
+  at all without such a wording; a passing state is not kept. A fact on Learning or
+  a message of theirs that is newer ends the older note, never the other way round, and for the learning loop a note read in an
+  old message was said on that message's day (`learning_loop.said_at`). It stops when all is
+  read, at 350 tokens a message (20,000 at least), when the model refuses, or after three failed passes. State and counts are one value,
+  `learning_state` `learn_older`, with the ids of the notes it kept: `--undo` removes those as the owner's Remove does and
+  brings back what they ended. What it only confirmed (a fact known already) stays.
+- **What you told ChatGPT and Claude, once.** `assistant learn older --source ai-chats` (`machine/learning/learn_ai_chats.py`)
+  does the same for the chats the browser extension brought in, never Claude Code or Codex. Only what the owner typed is read,
+  never the answers: of each message the first 600 characters, nothing quoted or pasted, and nothing of what goes on past the first
+  piece of a long one. The prompt and the check have an added part (`AI_CHATS`, `OWN_CHECK`): only what the owner plainly states as
+  true about themselves, their people or their work; never a question, a text to write or translate, an example, a role or someone
+  else's matter. A note the check gave no answer for is not kept, and none becomes a rule. `--estimate` counts what is new and its price
+  without sending anything; it stops at the list price given with `--most`, $1 at most. Each chat keeps how far it was read, so
+  asking again reads only what is new. These notes are the owner's only (`facts.only_you`): not in a team's learnings, on a page or line
+  for teammates, in GBrain or for a connected AI, and neither is one they are later joined into. One that says what is known
+  already is dropped, so the known one keeps its own ground. Its own state, counts and `--undo`. A chat that is deleted (**Delete what was
+  read**, or on ChatGPT or Claude itself) takes what was learned from it along, unless something else says it too (`forget_learned`).
+
 Measured on eight held-out Machines built by a separate builder that never saw this code, hashed before the first run
 (English, Dutch, Spanish, German, Japanese, French, one in three languages, two with 500 and more of the owner's
 messages, two with two work mailboxes): 130 notes kept, 12 of them flagged by a blind labeler (4 narrower than the

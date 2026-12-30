@@ -341,7 +341,9 @@ def forget_facts(db, fact_ids):
     """Facts deleted for good (a person deleted, Work Fleet removal): their overturning links and outdated marks go,
     and a mark that names one as the newer learning loses that link. Returns how many."""
     ensure(db)
+    from machine.learning import learn_older  # it imports this module
     ids = sorted({int(i) for i in fact_ids or () if str(i).lstrip('-').isdigit()})
+    learn_older.forget(db, ids)
     gone = 0
     for i in range(0, len(ids), 500):
         part, marks = ids[i:i + 500], ','.join('?' * len(ids[i:i + 500]))
@@ -399,6 +401,7 @@ def evidence(db, voices, current=None, accounts=None, scoped=False, outdated=Fal
     columns = {r[1] for r in db.execute('PRAGMA table_info(facts)')}
     source = ('source' if 'source' in columns else 'NULL source') + (',kept_at' if 'kept_at' in columns else ',NULL kept_at')
     source += ',confirmed_at' if 'confirmed_at' in columns else ',NULL confirmed_at'
+    source += ',decision_id' if 'decision_id' in columns else ',NULL decision_id'
     facts = _rows(db, f'SELECT id,kind,text,{source},created_at FROM facts WHERE removed_at IS NULL ORDER BY created_at DESC LIMIT 60')
     unread = private_ask(db, current, PRIVATE_HOURS)
     held = (lambda f: {'since': said_at(f)[:10]}) if outdated else (lambda f: {})
@@ -415,8 +418,13 @@ def evidence(db, voices, current=None, accounts=None, scoped=False, outdated=Fal
 
 
 def said_at(fact):
-    """When a rule or fact was last said: made, or said again (confirmed_at)."""
-    return max(str(fact['created_at'] or ''), str(fact['confirmed_at'] or ''))
+    """When a rule or fact was last said: made, or said again (confirmed_at). One read in an older message of the owner's was
+    said that day, not when it was read: it never counts as newer than what they said since."""
+    written = re.match(r'history:(\d{4}-\d\d-\d\d):', str(fact['decision_id'] or '')) if 'decision_id' in fact.keys() else None
+    made = str(fact['created_at'] or '')
+    if written and written[1] < made[:10]:  # of two messages of one day the one read last is the newer, as before
+        made = written[1] + made[10:]
+    return max(made, str(fact['confirmed_at'] or ''))
 
 
 def page(evidence):
@@ -584,10 +592,10 @@ def outdated_of(db, change, keys):
     """Whether a pass's outdated mark is borne out by rows, not only by its words: (target row, reason, newer id) or
     None. contradicted: `by` is another current rule or fact of the same kind, said after the target was last said.
     not_followed: at least OUTDATED_MIN of the signals it cites came after that."""
-    target = db.execute("SELECT id,kind,text,created_at,confirmed_at,kept_at FROM facts WHERE id=? AND removed_at IS NULL AND kind IN ('draft','fact')",
+    target = db.execute("SELECT id,kind,text,created_at,confirmed_at,kept_at,decision_id FROM facts WHERE id=? AND removed_at IS NULL AND kind IN ('draft','fact')",
                         (change.get('target'),)).fetchone()
     by = change.get('by')
-    newer = db.execute('SELECT id,kind,created_at,confirmed_at FROM facts WHERE id=? AND removed_at IS NULL', (by,)).fetchone() \
+    newer = db.execute('SELECT id,kind,created_at,confirmed_at,decision_id FROM facts WHERE id=? AND removed_at IS NULL', (by,)).fetchone() \
         if target and isinstance(by, int) else None
     reason = outdated_reason(target, newer, change, keys)
     return (target, reason, newer['id'] if reason == 'contradicted' else None) if reason else None
@@ -717,6 +725,7 @@ def apply(db, run_id, voice_check, link=None):
                 if node:  # it holds for one person or organization: on their page, and only for their to-dos
                     facts.link_fact(db, fact_id, [node], 'learning')
                 if old:
+                    facts.keep_only_you(db, fact_id, [old['id']])
                     db.execute('UPDATE facts SET removed_at=? WHERE id=?', (now(), old['id']))
                 if kind == 'draft':
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Draft rule: ' + text, str(fact_id)))

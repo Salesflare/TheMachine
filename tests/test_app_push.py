@@ -300,7 +300,8 @@ class AppPush(unittest.TestCase):
                          ('New to-do: Pay the Monizze invoice', 'The Monizze invoice of 120 EUR is due Friday.', ['prepare', 'snooze', 'done']))
         self.assertEqual(new['labels'], {'prepare': 'Do it', 'snooze': 'Snooze', 'done': 'Mark done', 'open': 'Open'})
         self.assertEqual(new['events'], {'prepare': 'Preparing it', 'snooze': 'Snoozed it', 'done': 'Marked it done',
-                                         'failed': 'Couldn’t reach your Machine. Open the app to try again.'})
+                                         'failed': 'Couldn’t reach your Machine. Open the app to try again.',
+                                         'waiting': 'Your Machine didn’t answer yet. I’ll keep trying.'})  # the phone keeps the press
         self.assertEqual(new['line'], new['title'])  # what an older app shows
         reply = json.dumps({'kind': 'email', 'account_id': 'work', 'to': ['Sam Lee <sam@client.example>'], 'subject': 'Re: Meeting',
                             'body': 'Hi Sam,\n\nTuesday 10:00 works for me. See you then.', 'revision': 'r1'})

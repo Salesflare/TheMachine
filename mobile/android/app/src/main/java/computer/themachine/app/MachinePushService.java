@@ -61,6 +61,7 @@ public class MachinePushService extends MessagingService {
     }
 
     static void show(Context c, Map<String, String> data) {
+        NoticePress.flush(c); // awake and online: a press that still waits goes too
         String kind = text(data.get("kind")), state = text(data.get("state")), tag = text(data.get("tag"));
         if (!PushText.TAG.matcher(kind).matches() || !PushText.TAG.matcher(tag).matches()) return;
         if ("clear".equals(kind)) { // the to-do no longer waits (done, snoozed, sent, here or on another device)
@@ -332,7 +333,24 @@ public class MachinePushService extends MessagingService {
      * own): its answer, or null for anything but a 200. Never follows a redirect (a signed-out hosted Machine sends one).
      */
     static String request(Context c, String url, String body, String origin, String csrf) {
-        if (url == null) return null;
+        Answer answer = answer(c, url, body, origin, csrf);
+        return answer.status == 200 ? answer.text : null;
+    }
+
+    /** What came back: its status (0 for none) and, for a 200 or the Machine's own no (400), its text. */
+    static final class Answer {
+        final int status;
+        final String text;
+
+        Answer(int status, String text) {
+            this.status = status;
+            this.text = text;
+        }
+    }
+
+    static Answer answer(Context c, String url, String body, String origin, String csrf) {
+        Answer none = new Answer(0, null);
+        if (url == null) return none;
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(url).openConnection();
@@ -360,17 +378,19 @@ public class MachinePushService extends MessagingService {
                     out.write(bytes);
                 }
             }
-            if (conn.getResponseCode() != 200) return null;
-            try (InputStream in = conn.getInputStream()) {
+            int status = conn.getResponseCode();
+            if (status != 200 && status != 400) return new Answer(status, null);
+            try (InputStream in = status == 200 ? conn.getInputStream() : conn.getErrorStream()) {
+                if (in == null) return new Answer(status, null);
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] buf = new byte[1024];
                 int n;
                 while ((n = in.read(buf)) > 0 && out.size() <= MAX_BYTES) out.write(buf, 0, n);
-                if (out.size() > MAX_BYTES) return null;
-                return out.toString(StandardCharsets.UTF_8.name());
+                if (out.size() > MAX_BYTES) return new Answer(status, null);
+                return new Answer(status, out.toString(StandardCharsets.UTF_8.name()));
             }
         } catch (Exception e) {
-            return null;
+            return none;
         } finally {
             if (conn != null) conn.disconnect();
         }

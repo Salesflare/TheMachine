@@ -5,6 +5,7 @@
     <string name="saved_download">Сохранено в «Загрузки»: %1$s</string>
     <string name="not_saved">Не удалось сохранить файл.</string>
     <string name="push_open">Нажмите, чтобы открыть.</string>
+    <string name="press_waiting">Ваша Machine пока не ответила. Я продолжу попытки.</string>
     <string name="notes_title">Читать уведомления этого телефона</string>
     <string name="notes_body">Приложение, строка аккаунта, заголовок и текст каждого уведомления отправляются на вашу Machine, которая находит то, что требует вашего внимания. На размещённой Machine они хранятся на серверах The Machine. Затем разрешите The Machine доступ к уведомлениям.</string>
     <string name="notes_continue">Продолжить</string>

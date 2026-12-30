@@ -423,6 +423,7 @@ def learnings(db, config=None):
     have = {r[1] for r in db.execute('PRAGMA table_info(facts)')}
     where = ['removed_at IS NULL'] + (['merged_into IS NULL'] if 'merged_into' in have else [])
     where += ["coalesce(source,'') NOT LIKE 'ai:%'"] if 'source' in have else []
+    where += ['only_you IS NULL'] if 'only_you' in have else []
     where += ["coalesce(valid_until,'')='' OR valid_until>=?"] if 'valid_until' in have else []
     where += ["coalesce(side,'')!='work'"] if 'side' in have and not work else []
     rows = db.execute('SELECT id,text FROM facts WHERE ' + ' AND '.join(f'({w})' for w in where) + ' ORDER BY id DESC',

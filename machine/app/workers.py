@@ -141,7 +141,7 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
                'own_loop_browser', 'do_it_quicker', 'prompt_cut', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want',
                'talk_live_hosted', 'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto',
-               'linkedin_catch_up', 'browser_whole_answers', 'promise_look', 'school_days', 'morning_story', 'ai_settings', 'robot_moods', 'quick_try_wait', 'browser_half_loaded')
+               'linkedin_catch_up', 'browser_whole_answers', 'promise_look', 'school_days', 'morning_story', 'ai_settings', 'robot_moods', 'quick_try_wait', 'browser_half_loaded', 'voice_tiny')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
 
@@ -995,6 +995,7 @@ class WorkersApp:
             self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)
             self.notes_people_step({'model': background_model})  # facts kept from those notes: on who they are about, in the owner's words (machine/people/notes_people.py)
             self.history_notes_step({'model': background_model})  # once per connection, after its history is in: how the owner works, from their older email (machine/learning/history_notes.py)
+            self.learn_older_step({'model': background_model})  # only after `assistant learn older`: more of their older messages, once (machine/learning/learn_older.py)
             self.missed_work_step({'owned': calendar_owned, 'bulk': bulk_kind, 'model': background_model})  # once a week: how many reviewed signals without a to-do needed one (machine/learning/missed_work.py)
             if self.fleet:  # learnings go to the team over the Network: without it there is nobody to offer them to
                 self.store.learnings_due()

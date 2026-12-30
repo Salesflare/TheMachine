@@ -13,7 +13,7 @@ import json
 
 from machine import todo_areas
 from machine.graph import core as graph
-from machine.store.facts import IMPORTED_FROM, fact_weight
+from machine.store.facts import IMPORTED_FROM, TOLD_AN_AI, fact_weight
 
 FACTS = 45          # of their own facts at most, each in a short line: where it was learned goes with the answer, not in the prompt
 CHARS = 4200        # of all that The Machine keeps, for such a question: about 1,000 tokens
@@ -68,6 +68,8 @@ def came_from(db, facts):
             out[f['id']] = 'an import from ' + IMPORTED_FROM.get(source[7:], 'another AI')
         elif source.startswith('ai:'):
             out[f['id']] = ' '.join(source[3:].replace('<', '').replace('>', '').split())[:60] + ', a connected AI'
+        elif source in TOLD_AN_AI:
+            out[f['id']] = f"what they told {'ChatGPT' if source.endswith('chatgpt') else 'Claude'} on {decision.split(':')[1]}"
         elif decision.startswith('history:'):
             out[f['id']] = message(source.partition(':')[2] or 'mail', decision.split(':')[1], own=True)
         elif f.get('suggestion_id'):

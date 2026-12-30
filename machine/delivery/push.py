@@ -545,7 +545,8 @@ def app_notice(store, config, tag, kind=None, version=1, shared_labels=False):
         title = notify.clip(row['title'], notify.APP_LINE) if text else t('To-do')
     body = (notify.clip(app_next_step(row, blocked), APP_BODY) if text else '') or t(APP_EMPTY)
     events = {'prepare': t('Preparing it'), 'snooze': t('Snoozed it'), 'done': t('Marked it done'),
-              'failed': t('Couldn’t reach your Machine. Open the app to try again.')}
+              'failed': t('Couldn’t reach your Machine. Open the app to try again.'),
+              'waiting': t('Your Machine didn’t answer yet. I’ll keep trying.')}
     which = quick_kind(row, kind, blocked, browser.get('signin_url'))
     named = None if shared_labels else which
     if version >= 2:

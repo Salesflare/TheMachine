@@ -231,6 +231,7 @@ class Chat(own.Own):
 
     def test_after_a_restart_what_was_cut_off_is_answered_once(self):
         with self.store.connect() as db:
+            telegram_said.add(db, '67890-89', 'not one of ours')  # never stops the rest
             telegram_said.add(db, '67890-90', json.dumps({'text': 'What is new?', 'given': []}))
             telegram_said.add(db, '67890-91', json.dumps({'text': 'Answered', 'given': []}))
             telegram_said.answered(db, '67890-91', 'Yes')

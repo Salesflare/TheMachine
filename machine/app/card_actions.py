@@ -30,6 +30,7 @@ from machine.cards import asked_snooze_time, owner_snooze_until, said_day, snooz
 from machine.chat import CHAT_FILES_ONLY, unseen_draft
 from machine.config import LOG, WORKSPACE
 from machine.delivery.deliver import refuse_unseen
+from machine import todo_states
 from machine.delivery.push import (NOTICE_DECISION, notice_decision_refused, nudge_wait, reminder_channels,
                                    reminder_line, report_done)
 from machine.sources.calendar import calendar_write_events, calendar_write_ids
@@ -798,7 +799,10 @@ class CardActionsApp:
         args = {**args, 'source': source}
         if str(args.get('decision_id', '')).startswith(NOTICE_DECISION):
             with self.store.connect() as db:
-                refused = notice_decision_refused(db, args.get('suggestion_id'), args.get('choice'))
+                # The same press sent again because its answer got lost: counted once already (Store._decide), so never refused now
+                again = db.execute('SELECT 1 FROM decisions WHERE id=? AND suggestion_id=? AND choice=?',
+                                   (str(args['decision_id']), str(args.get('suggestion_id')), str(args.get('choice')))).fetchone()
+                refused = None if again else notice_decision_refused(db, args.get('suggestion_id'), args.get('choice'))
             if refused:
                 raise OwnerError(i18n.t(refused))
         if args.get('choice') in ('accept','other','retry'):
@@ -841,6 +845,8 @@ class CardActionsApp:
         return self.after_decision(args, result)
 
     def after_decision(self, args, result):
+        if result.get('duplicate') and args['choice'] in ('complete', 'reject') and result.get('status') not in todo_states.CLOSED:
+            return result  # the same press again, and the owner reopened the to-do since: nothing of it closes now
         if args['choice'] == 'complete' and getattr(self, 'agents', None):
             self.agents.card_closed(args['suggestion_id'])  # its Claude Code or Codex result did the job
         if args['choice'] == 'complete':
