@@ -11,21 +11,34 @@ const pgDays=n=>PG_DAYS().find(([d])=>d===n)?.[1]||t('Last {} days',n);
 const pgNum=(v,u)=>Number(v).toLocaleString(DL,u==='%'?{minimumFractionDigits:1,maximumFractionDigits:1}:{maximumFractionDigits:1})+u;
 const pgBlock=key=>pagesShown.blocks.find(b=>b.key===key);
 const pgOops=e=>{errCaught(e);toast(e.message,true)};
-async function pagesDraw(again){const v=pgView,id=/^#pages\/(\d+)$/.exec(location.hash)?.[1],ask=++pgAsk;if(!again){pgSay=null;pgSaid='';pgOffer=false}
- try{const [got]=await Promise.all([pgPost(id?{op:'read',id:'note:'+id}:{op:'list'}),pgParts()]);if(ask!==pgAsk)return;
-  if(id)pgTake(got);else{pagesShown=null;pagesList=got;setHTML(v,pagesIndex(got))}
-  if(!again){scrollTo(0,id?0:pgPlace);if(!id)pgPlace=0}}  // a page opens at its top, the list where it was left
- catch(e){if(ask!==pgAsk)return;if(again){clearTimeout(pgTimer);pgTimer=setTimeout(pgAgain,5000);return}  // The Machine restarts, say: it asks again
+// Opened, a page is there at once with its numbers as they were last drawn (`first`), and they are read right after: they change in place. Until then, or when
+// that doesn't work out, it stays as it is, and pgBehind says so in one line
+let pgOld='',pgFails=0;
+async function pagesDraw(again){const v=pgView,id=/^#pages\/(\d+)$/.exec(location.hash)?.[1],ask=++pgAsk,mine=()=>ask===pgAsk;clearTimeout(pgTimer);
+ if(!again){pgSay=null;pgSaid='';pgOffer=false;pgOld='';pgFails=0}
+ const there=()=>id&&pagesShown?.id==='note:'+id&&(again||pagesShown.first),slow=setTimeout(()=>{if(mine()&&there()&&pagesShown.first){pgOld='slow';pgTell()}},6000);
+ try{
+  if(id&&!again){const [now]=await Promise.all([pgPost({op:'read',id:'note:'+id,first:1}),pgParts()]);if(!mine())return;
+   pgTake(now);pgFit();scrollTo(0,0);if(!now.page.first)return}
+  const [got]=await Promise.all([pgPost(id?{op:'read',id:'note:'+id}:{op:'list'}),pgParts()]);if(!mine())return;
+  if(id)await pgFree(mine);if(!mine())return;
+  pgOld='';pgFails=0;if(id)pgTake(got);else{pagesShown=null;pagesList=got;setHTML(v,pagesIndex(got))}
+  if(!again&&!id){scrollTo(0,pgPlace);pgPlace=0}}  // a page opens at its top, the list where it was left
+ catch(e){if(!mine())return;if(there()){if(++pgFails>1||pagesShown.first){pgOld='failed';pgTell()}pgTimer=setTimeout(pgAgain,Math.min(60000,5000*pgFails));return}  // The Machine restarts, say: it asks again
   errCaught(e);pagesShown=null;setHTML(v,html`<div class="empty graph-load-failed" role="alert"><div><strong>${t('Couldn’t load this page.')}</strong></div><button data-pg="again">${t('Try again')}</button></div>`)}
+ finally{clearTimeout(slow)}
  pageHead();pgFit()}
+// What was read waits while they have a menu open or type on the page as it opened: nothing is drawn anew under their hands
+const pgHeld=()=>pgBusy||pgEditing()||document.querySelector('#pages details[open],.pg-top details[open]');
+const pgFree=async mine=>{while(mine()&&pagesShown?.first&&pgHeld())await new Promise(r=>setTimeout(r,500))};
 // A page as the Machine gave it, on screen. One that waits for a service, or is being made, looks again by itself; drawn anew only
 // when something on it changed, so an open menu and what they scrolled stay
-const pgMaking=n=>!!n?.work&&!n.work.quiet&&['waiting','running'].includes(n.work.state),pgSame=n=>JSON.stringify({...n,work:n?.work&&{...n.work,doing:0}});
-function pgTake(got){const was=pagesShown;pagesShown=got.page;pgStarts=got.starts||[];pgRead=Date.now();const w=pagesShown.wants,making=pgMaking(pagesShown);if(w?.why==='data'&&!pgSay)pgSaid=w.say;
+const pgMaking=n=>!!n?.work&&!n.work.quiet&&['waiting','running'].includes(n.work.state),pgSame=n=>JSON.stringify({...n,first:0,work:n?.work&&{...n.work,doing:0}});
+function pgTake(got){const was=pagesShown;pagesShown=got.page;pgStarts=got.starts||[];if(!pagesShown.first){pgRead=Date.now();pgOld=''}const w=pagesShown.wants,making=pgMaking(pagesShown);if(w?.why==='data'&&!pgSay)pgSaid=w.say;
  if(was?.id===pagesShown.id&&pgMaking(was)&&!pagesShown.work&&!pgSay)pgSay=html`${t('The page is ready')}${was.work.fast&&was.blocks.length&&!was.look&&pagesShown.undo?html` <button type="button" class="link" data-pg="undo">${t('Undo')}</button>`:''}`;
  if(was!==pagesShown&&was?.id===pagesShown.id&&pgSame(was)===pgSame(pagesShown)&&pgView.querySelector('.pg-say'))pgTell();else{pgPaint();pageHead()}
- clearTimeout(pgTimer);if(pagesShown.work||['connect','reading','working'].includes(w?.why)||pagesShown.services.some(s=>s.state==='reading'))pgTimer=setTimeout(pgAgain,making?pagesShown.work?.fast?1200:3000:15000)}
-const pgAgain=()=>{if(pgView.hidden||!pagesShown)return;if(pgBusy||pgEditing()||document.hidden||document.querySelector('#pages details[open],.pg-top details[open]')){clearTimeout(pgTimer);pgTimer=setTimeout(pgAgain,3000);return}pagesDraw(true)};
+ clearTimeout(pgTimer);if(pagesShown.first)return;if(pagesShown.work||['connect','reading','working'].includes(w?.why)||pagesShown.services.some(s=>s.state==='reading'))pgTimer=setTimeout(pgAgain,making?pagesShown.work?.fast?1200:3000:15000)}
+const pgAgain=()=>{if(pgView.hidden||!pagesShown)return;if(pgHeld()||document.hidden){clearTimeout(pgTimer);pgTimer=setTimeout(pgAgain,3000);return}pagesDraw(true)};
 addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-pgRead>60000)pgAgain()});
 const pgEditing=()=>document.activeElement?.matches('#pages textarea,.pg-name textarea')&&(document.activeElement.id!=='pg-ask'||document.activeElement.value);
 // The list, and a new page: a blank one, at once

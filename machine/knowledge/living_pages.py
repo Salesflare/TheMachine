@@ -5,6 +5,7 @@ numbers there are is done at once), a page that waits for a service's first read
 (`wants`), a table read in plain code where our engine can't (look_up; what has to be found in their messages is work of its own, machine/knowledge/page_work.py), and the pages made before 2026-12-22, which had copies of numbers in them (converted)."""
 import concurrent.futures
 import datetime as dt
+import functools
 import hashlib
 import json
 import logging
@@ -15,7 +16,7 @@ from machine.search import embeddings
 from machine.knowledge import note_pages
 from machine.knowledge import page_figures as figures
 from machine.knowledge import page_shape as shape
-from machine.knowledge import page_fill, page_gone, page_making, page_work
+from machine.knowledge import page_drawn, page_fill, page_gone, page_making, page_work
 from machine.search import passages
 from machine.routines import triggers as routine_triggers
 import timeutil
@@ -30,6 +31,7 @@ LIMIT = 60  # seconds to understand a sentence; what it asks to find takes its o
 UNDOS = 20
 CAP = 4  # times a day a sentence that waits is tried
 SHOWN = 500  # rows of a list opened whole
+CHECKED = 60  # messages looked up one by one before a page is shown at once
 MESSAGES = 24  # a table is read from, and the meetings ahead
 NEAR = .2  # how close in meaning is worth a look: lower than a search shows, as the model reads what is found
 KEPT = ('title', 'days', 'blocks', 'auto', 'made', 'said')  # what Undo brings back; auto: the name the page got by itself; said: the sentences it was made from
@@ -120,35 +122,51 @@ def sources(app, db, wanted=None):
     """What there is to show: what The Machine keeps itself first (machine/app/page_own.py), then the connected services' numbers. wanted: only
     the sources a page uses (used)."""
     withheld = event_store.message_check(db, app.config)
-    data = figures.connected(app, db, withheld)
+    data = figures.connected(app, db, withheld, wanted)
     return dict(data, services={**app.page_own(db, wanted), **data['services']}, boards=app.page_boards(db)), withheld
 
 
-def used(db, node):
-    """The sources of a page's blocks, or None when it has no blocks yet: then all there is."""
-    row = note_pages.living(db, note_pages.parse_id(node))
-    blocks = json.loads(row['data'] or '{}').get('blocks') if row else None
-    return {'/'.join(i.split('/')[:2]) for b in blocks for i in (b.get('metric'), b.get('table'), *(b.get('metrics') or ())) if i} if blocks else None
+def used(app, db, node):
+    """The sources of a page's blocks. One without blocks: what its first sentences are about (starts), and nothing while it is being made. None for a
+    page made before 2026-12-22, which is made from all there is (converted)."""
+    page = kept(db, node)
+    if not page or 'blocks' not in page:
+        return None
+    if page['blocks']:
+        return {'/'.join(i.split('/')[:2]) for b in page['blocks'] for i in page_drawn.ids(b)}
+    if page.get('making') or page.get('wants') or page_work.active(page):
+        return set()
+    return {*app.page_latest(db), *figures.SERVICES}
 
 
-def shown(app, db, page, data, withheld):
-    """The page as the dashboard gets it (page_shape.view)."""
+def messages(app, ids):
+    """{id: what a page says of it} of the messages that may be shown, looked up by today's rules."""
     accounts, services = [a['id'] for a in app.config['accounts']], {a['id']: names.account_service(a) for a in app.config['accounts']}
+    if not ids or not accounts:
+        return {}
+    with app.store.connect() as db:
+        withheld = event_store.message_check(db, app.config, few=len(ids) <= CHECKED)
+        rows = [r for r in app.store.events(accounts, event_ids=ids, search_db=db) if r['kind'] not in kinds.BROWSING and not withheld(r)]
+    return {r['id']: dict({k: r[k] for k in ('id', 'title', 'kind', 'occurred_at')}, service=services.get(r['account_id'], '')) for r in rows}
 
-    def there(ids):
-        rows = app.store.events(accounts, event_ids=ids, search_db=db) if ids and accounts else []
-        return {r['id']: dict({k: r[k] for k in ('id', 'title', 'kind', 'occurred_at')}, service=services.get(r['account_id'], '')) for r in rows if not withheld(r) and r['kind'] not in kinds.BROWSING}
-    out = shape.view(page, data, there)
+
+def shown(app, page, data):
+    """The page as the dashboard gets it (page_shape.view). What it reads, it reads in parts, each with a connection of its own that is given back at once."""
+    there = functools.partial(messages, app)
+    return around(app, page, shape.view(page, data, there), there, data)
+
+
+def around(app, page, out, there, data=None):
+    """What stands around the numbers: the work on the page, what it waits for, to-dos of a list that are done, and what it was made from."""
     work = page.get('work') if page_work.waits(page) or page_work.active(page) else None  # what still waited can be gone from the page
     out['work'] = {k: work.get(k) for k in ('state', 'why', 'until', 'doing', 'say', 'quiet')} if work else None
-    if work and work['state'] == 'waiting' and not work.get('why'):
-        out['work']['behind'] = any(p['id'] != page['id'] and p['work']['state'] == 'running' for p in page_work.pages(db))  # another page goes first
-    wants = out['wants']
-    if wants and wants['why'] == 'connect' and wants['service'] not in data['not_connected']:
+    wants, items = out['wants'], [i for b in out['blocks'] if b['type'] == 'list' for i in b['items'] if i.get('todo')]
+    if data and wants and wants['why'] == 'connect' and wants['service'] not in data['not_connected']:
         out['wants'] = dict(wants, why='reading')  # connected since
-    items = [i for b in out['blocks'] if b['type'] == 'list' for i in b['items'] if i.get('todo')]
-    status = {r['id']: r['status'] for r in db.execute('SELECT id,status FROM suggestions WHERE id IN (SELECT value FROM json_each(?))',
-                                                       (json.dumps([i['todo'] for i in items]),))}
+    with app.store.connect() as db:
+        if work and work['state'] == 'waiting' and not work.get('why'):
+            out['work']['behind'] = any(p['id'] != page['id'] and p['work']['state'] == 'running' for p in page_work.pages(db))  # another page goes first
+        status = {r['id']: r['status'] for r in db.execute('SELECT id,status FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([i['todo'] for i in items]),))}
     for i in items:  # an item that is a to-do too is done when that is
         if i['todo'] not in status:
             i.pop('todo')
@@ -158,6 +176,39 @@ def shown(app, db, page, data, withheld):
     if page_making.older(page) and page_making.on(app):
         out['again'] = True  # “Make it again” in its menu
     return out
+
+
+NOTHING = dict(services={}, not_connected={}, boards=[])
+
+
+def first(app, node):
+    """The page at once, before anything is read again: what is in the page itself, and its numbers as they were last drawn (page_drawn). A part that can't be shown
+    that way waits for its numbers (`soon`). None for a page from before, which has to be made into one first. Nothing is written."""
+    with app.store.connect() as db:
+        page = kept(db, node)
+        if not page:
+            raise OwnerError('This page is gone.')
+        if 'blocks' not in page:
+            return None
+        at, head, parts = page_drawn.last(app, db, page) or ('', {}, {})
+    many = {b['key'] for b in page['blocks'] if b.get('find') and len(b.get('sources') or ()) > CHECKED}
+    here = shape.view(dict(page, blocks=[b for b in page['blocks'] if not page_drawn.live(b) and b['key'] not in many]), NOTHING, functools.partial(messages, app))
+    ready = {**{b['key']: b for b in here['blocks']}, **parts}
+    soon = {b['key']: dict(key=b['key'], type=b['type'], title=b.get('title') or '', soon=True) for b in page['blocks'] if b['key'] in many or page_drawn.live(b)}
+    rests = here['messages'] or any(b.get('made') and b.get('sources') for b in page['blocks'])
+    out = around(app, page, dict(here, **head, blocks=[ready.get(b['key']) or soon[b['key']] for b in page['blocks'] if b['key'] in ready or b['key'] in soon]), lambda ids: {})
+    return dict(out, first=at or True, messages=[], rested=bool(rests))
+
+
+def drawn(app, node):
+    """The page with its numbers read now, in parts (shown), and what an empty one offers to start with. Kept for the next time it is opened."""
+    with app.store.connect() as db:
+        mark = page_drawn.stamp(app, db)
+        data, _ = sources(app, db, used(app, db, node))
+        page = read(db, node, data)
+    out = shown(app, page, data)
+    timing.aside(lambda: page_drawn.keep(app, node, page, out, mark), 'page ' + node)
+    return page, dict(page=out, **({'starts': starts(data)} if not page['blocks'] else {}))
 
 
 def starts(data):
@@ -368,38 +419,46 @@ def act(app, args):
         page_making.stop(app, node) if op == 'stop' else page_making.begin(app, node)
     elif op in ('stop', 'go'):
         (page_work.stop if op == 'stop' else page_work.go_on)(app, node)
-    with app.store.connect() as db:
-        if op == 'list':
-            return index(db)
-        if op == 'new':
-            return dict(id=new(db))
-        if op in ('drop', 'back'):
+    if op in ('list', 'new', 'drop', 'back'):
+        with app.store.connect() as db:
+            if op in ('list', 'new'):
+                return index(db) if op == 'list' else dict(id=new(db))
             note_pages.remove_living(db, note_pages.parse_id(node), timeutil.now() if op == 'drop' else None)
             return {}
-        data, withheld = sources(app, db, used(db, node) if op == 'read' else None)
-        if op != 'read':
-            db.execute('BEGIN IMMEDIATE')
+    if op == 'read' and args.get('first') and (page := first(app, node)):
+        return dict(page=page)
+    if op == 'shape' and 'ops' in args or op == 'undo':
+        done = by_hand(app, node, args.get('ops'))
+    elif op not in ('read', 'shape', 'todos', 'stop', 'go', 'again'):
+        raise ValueError('op')
+    page, out = drawn(app, node)
+    if op == 'read':
+        app.__dict__.setdefault('_page_seen', {})[node] = timeutil.clock().timestamp()
+        if not (page.get('making') or {}).get('job'):
+            page_work.opened(app, page)
+        page_making.opened(app, page)
+    return dict(out, done=done, cannot=cannot, made=made)
+
+
+def by_hand(app, node, ops):
+    """What the owner changed with a tap or by typing, or without ops their Undo, saved: what was done. What it needs is read before the page is taken, so a page
+    that is made or changed meanwhile never waits for that."""
+    with app.store.connect() as db:
+        data = sources(app, db)[0] if ops is not None or 'blocks' not in (kept(db, node) or {'blocks': ()}) else None
+        read(db, node, data)
+    with app.store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
         page = read(db, node, data)
-        if op == 'shape' and 'ops' in args:
-            try:
-                after, done = shape.apply(page, [{k: v for k, v in o.items() if k != 'found'} for o in args['ops']], data)
-            except (shape.Refused, TypeError, KeyError, AttributeError):
-                raise OwnerError('That change wasn’t saved. Try again.') from None
-            if done:
-                page = changed(page, after)
-                save(db, page)
-        elif op == 'undo':
-            page = undone(page)
-            save(db, page)
-        elif op not in ('read', 'shape', 'todos', 'stop', 'go', 'again'):
-            raise ValueError('op')
-        if op == 'read':
-            app.__dict__.setdefault('_page_seen', {})[node] = timeutil.clock().timestamp()
-            if not (page.get('making') or {}).get('job'):
-                page_work.opened(app, page)
-            page_making.opened(app, page)
-        return dict(page=shown(app, db, page, data, withheld), done=done, cannot=cannot, made=made,
-                    **({'starts': starts(data)} if not page['blocks'] else {}))
+        if ops is None:
+            save(db, undone(page))
+            return []
+        try:
+            after, done = shape.apply(page, [{k: v for k, v in o.items() if k != 'found'} for o in ops], data)
+        except (shape.Refused, TypeError, KeyError, AttributeError):
+            raise OwnerError('That change wasn’t saved. Try again.') from None
+        if done:
+            save(db, changed(page, after))
+        return done
 
 
 def kept_instead(app, node):
@@ -433,7 +492,7 @@ def kept_instead(app, node):
 def who(app, node, key, group=None):
     """Everyone in one group of a counted block, or all rows of a list the page shows the first of: {rows, total}."""
     with app.store.connect() as db:
-        data, _ = sources(app, db, used(db, node))
+        data, _ = sources(app, db, used(app, db, node))
         block = next((b for b in read(db, node, data)['blocks'] if b['key'] == key and b.get('table')), None)
         if not block and (found := next((b for b in read(db, node, data)['blocks'] if b['key'] == key and b.get('find')), None)):
             rows = [r for _, r in shape.rows_of(found)]
@@ -458,7 +517,7 @@ def todos(app, node, key):
     made = {i['text']: app.new_card({'text': i['text']})['id'] for i in block['items'] if not i['done'] and not i.get('todo')}
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        page = read(db, node, sources(app, db)[0])
+        page = read(db, node, None)  # one from before was made into a page above
         for item in next((b['items'] for b in page['blocks'] if b['key'] == key), []):
             if item['text'] in made and not item.get('todo'):
                 item['todo'] = made[item['text']]
@@ -607,6 +666,7 @@ def tick(app):
     now = timeutil.clock()
     with app.store.connect() as db:
         page_gone.sweep(db)
+        page_drawn.sweep(app, db)
         rows = [(r['id'], json.loads(r['data'] or '{}')) for r in note_pages.living_all(db)]
         data = sources(app, db)[0] if any(p.get('wants') or 'blocks' not in p for _, p in rows) else None  # else no number is needed
         pages = [dict(p, id=note_pages.node_id(i)) if 'blocks' in p else read(db, note_pages.node_id(i), data) for i, p in rows]

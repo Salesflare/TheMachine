@@ -194,9 +194,11 @@ def against(metric, series, days, own=None):
     return [[name, shown(now, metric['unit']), moved] for now, name, moved in sorted(rows, key=lambda r: r[0], reverse=metric['good'] == 'up')][:MOST]
 
 
-def connected(app, db, withheld):
+def connected(app, db, withheld, wanted=None):
     """What there is for a page: {'services': the brands with numbers, 'reading': {service: name} whose first read isn't in yet,
-    'records': {service: what it has}, 'not_connected': {service: {'name', 'what'}}}."""
+    'records': {service: what it has}, 'not_connected': {service: {'name', 'what'}}}. wanted: the sources a page uses (living_pages.used): only
+    their numbers are read."""
+    named = None if wanted is None else {i.partition('/')[0] for i in wanted}
     out, reading, there, brands = {}, {}, set(), []
     for account in app.config.get('accounts') or []:
         service = names.account_service(account)
@@ -208,7 +210,7 @@ def connected(app, db, withheld):
         row = db.execute('SELECT last_success,error,state FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
         state, since = state_of(row, account)
         groups = {}
-        for r in stored(app, db, account, withheld):
+        for r in stored(app, db, account, withheld) if named is None or service in named else ():
             groups.setdefault(r['metadata'].get('brand') or '', []).append(r)
         brands += [(service, account, brand, rows, state, since) for brand, rows in groups.items() if brand]
         if state == 'reading' and not groups:
