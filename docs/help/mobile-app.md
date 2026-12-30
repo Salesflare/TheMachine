@@ -65,6 +65,24 @@ Siri only works with the phone unlocked. It needs a Machine on the latest versio
 
 The Android app can also bring your phone's notifications to your Machine, so messages from any app reach your to-dos. It explains this first, then opens Android's settings to allow notification access. See [Android notifications](android.md).
 
+## Talk from any app (Android)
+
+On Android 10 and up, The Machine can be your phone's digital assistant app: your assistant gesture then opens [Talk](talk-live.md), from any app.
+
+1. In the app, open **Settings**, **General**, **This device** and tap **Choose** next to **Talk from any app**. Android's settings open.
+2. Tap "Digital assistant app" or "Default digital assistant app" and pick The Machine.
+
+Then swipe in from a bottom corner of the screen, or hold the power button. Which of them works depends on your phone: the power button may need "Digital assistant" picked in the phone's settings for that button. With three buttons at the bottom, hold the middle one.
+
+- On a locked phone, unlock it first, then Talk starts.
+- Back ends Talk and returns to the app you were in.
+- If Talk isn't ready on your Machine, New to-do opens and listens.
+- Signed out, the app opens at its sign-in.
+
+It takes the place of the assistant you had, like Gemini, for that gesture. Pick that one again in the same list to go back. The Machine doesn't read what's on your screen.
+
+Without the gesture, touch and hold The Machine's icon and tap **Talk**.
+
 ## Record meeting notes (Android)
 
 In the Android app, tap **+** at the top and choose **Record meeting**. The screen reminds you to tell the people in the meeting that you're recording. Recording starts only when you tap **Start recording**.

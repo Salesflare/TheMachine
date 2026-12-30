@@ -23,6 +23,7 @@
     <string name="wear_talk_channel">手表上的 Talk</string>
     <string name="wear_talk_on">手表上的 Talk 正在进行</string>
     <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="talk">对话</string>
     <string name="record_meeting">录制会议</string>
     <string name="record_consent">请告知参会人员你正在录音。</string>
     <string name="record_privacy_note">你的Machine保存笔记后会立即删除音频。最长2小时。</string>

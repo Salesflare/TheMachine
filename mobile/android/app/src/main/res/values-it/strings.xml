@@ -23,6 +23,7 @@
     <string name="wear_talk_channel">Talk sull’orologio</string>
     <string name="wear_talk_on">Talk dall’orologio è attivo</string>
     <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="talk">Parla</string>
     <string name="record_meeting">Registra riunione</string>
     <string name="record_consent">Avvisa chi partecipa alla riunione che stai registrando.</string>
     <string name="record_privacy_note">L\'audio viene eliminato appena la tua Machine salva gli appunti. Max 2 ore.</string>

@@ -23,6 +23,7 @@
     <string name="wear_talk_channel">Talk op je horloge</string>
     <string name="wear_talk_on">Talk vanaf je horloge staat aan</string>
     <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="talk">Praten</string>
     <string name="record_meeting">Meeting opnemen</string>
     <string name="record_consent">Vertel de mensen in de meeting dat je opneemt.</string>
     <string name="record_privacy_note">Audio wordt verwijderd zodra je Machine de notities opslaat. Max 2 uur.</string>

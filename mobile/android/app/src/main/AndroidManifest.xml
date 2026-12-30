@@ -88,7 +88,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Long-press the icon: Record meeting (RecordActivity) -->
+            <!-- Long-press the icon: Talk (AssistActivity), Record meeting (RecordActivity) -->
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
@@ -141,6 +141,20 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
+        </activity>
+
+        <!-- The Machine in Android's list of digital assistant apps: the assistant gesture opens Talk (AssistActivity). Only
+             the owner picks it there. No voice service, so nothing of the screen is asked for. -->
+        <activity
+            android:name=".AssistActivity"
+            android:theme="@style/AppTheme.Assist"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- The phone's assistant, Gemini as a rule (AppFunctions, Android 16 and up): to-dos, promises and sending a

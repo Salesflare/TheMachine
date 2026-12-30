@@ -23,6 +23,7 @@
     <string name="wear_talk_channel">ウォッチの Talk</string>
     <string name="wear_talk_on">ウォッチから Talk 中</string>
     <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="talk">会話</string>
     <string name="record_meeting">会議を録音</string>
     <string name="record_consent">録音することを会議の参加者に伝えてください。</string>
     <string name="record_privacy_note">音声はMachineがメモを保存すると削除されます。最長2時間。</string>

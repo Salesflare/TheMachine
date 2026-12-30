@@ -9,6 +9,8 @@ window.visualViewport?.addEventListener('resize',ncKeyboard);window.visualViewpo
 window.machineShare=function(d,tries=0){if(!(Array.isArray(state?.suggestions)&&csrfLive)){if(tries<1200)setTimeout(()=>machineShare(d,tries+1),500);return true}
  const text=String(d?.text||'').trim().slice(0,2000),files=[...(d?.files||[])].filter(f=>f instanceof File);if(!text&&!files.length)return true;
  lazyRun('newtodo',()=>{ncOpen();const x=$('#nc-text'),said=ncShared(text,files);if(said){x.value=((x.value.trim()?x.value.trim()+'\n':'')+said).slice(0,2000);x.dispatchEvent(new Event('input'))}if(files.length)ncAddFiles(files)});return true};
+// The Android app opened by the phone's assistant gesture (assist.js)
+window.machineAssist=here=>lazyRun('assist',()=>assistOpen(here));
 // Share to The Machine from the installed web app (manifest.webmanifest share_target): sw.js keeps what was shared and
 // opens the dashboard at #share=<id>; the page asks the worker for it, once, and opens New to-do with it, as above.
 {const m=/^#share=(s_[a-f0-9]{16})$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+location.search);

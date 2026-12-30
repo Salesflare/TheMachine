@@ -46,6 +46,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'android-assistant', 'date': '2026-12-31', 'weight': 2, 'flag': 'android_assistant', 'title': 'Talk from any app on Android',
+     'text': 'Pick The Machine as your phone’s digital assistant app in Settings, General. Then swipe in from a corner or hold the power button, and we talk.',
+     'art': 'talk'},
     {'id': 'telegram-one-press', 'date': '2026-12-31', 'weight': 3, 'flag': 'telegram_shared', 'title': 'The Machine in Telegram, in one press',
      'text': 'Press Connect in Settings, Notifications, then Start in Telegram. Your to-dos come there, and you can ask anything. No bot to make.',
      'action': {'label': 'Open Notifications', 'run': 'go-settings-notify'}, 'art': 'slackreply'},
