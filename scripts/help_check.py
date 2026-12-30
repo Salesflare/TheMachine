@@ -69,6 +69,7 @@ FEATURES = {
     'snooze': ('dashboard.html', 'id="snooze-dialog"'),
     'send-later': ('dashboard.html', 'id="send-later"'),
     'card-chat': ('dashboard.html', 'id="chat'),
+    'main-chat': ('dashboard.html', 'id="main-chat"'),
     'hand-to-agent': ('dashboard.html', 'Hand to Codex'),
     'promises': ('dashboard.html', 'You promised'),
     'telegram': ('machine/delivery/telegram.py', 'telegram_owner'),

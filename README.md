@@ -80,6 +80,7 @@ The full walkthrough: [Getting started](docs/getting-started.md).
 | Facts, people, projects, embeddings and enrichment | [Intelligence](docs/intelligence.md) |
 | Model and provider setup | [Models](docs/models.md), [Sign-in service](docs/credential-broker.md) (off by default) |
 | Work Fleets, Friends and The Machine Network | [Fleet](docs/fleet.md), [Network](docs/network.md), [Team Graph](docs/shared-graph.md) |
+| Chat, one conversation over all to-dos | [Chat](docs/main-chat.md) |
 | The Machine in Slack | [Slack bot](docs/slack-bot.md) |
 | Family Fleets: free times, to-dos, plans and questions | [Family](docs/family.md) |
 | Finding a meeting time with another Machine | [Scheduling between Machines](docs/scheduling-between-machines.md) |
