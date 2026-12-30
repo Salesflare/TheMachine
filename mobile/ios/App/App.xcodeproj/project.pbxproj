@@ -33,6 +33,7 @@
 		7F1100000000000000000043 /* Mic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000023 /* Mic.swift */; };
 		7F1100000000000000000044 /* RecordingTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000024 /* RecordingTest.swift */; };
 		7F1100000000000000000045 /* SoundTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000025 /* SoundTest.swift */; };
+		7F1100000000000000000046 /* AddByVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000026 /* AddByVoice.swift */; };
 		7F1100000000000000000001 /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000002 /* WatchBridge.swift */; };
 		7F1100000000000000000003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000004 /* Assets.xcassets */; };
 		7F1100000000000000000005 /* WatchApp.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 7F1100000000000000000006 /* WatchApp.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -120,6 +121,7 @@
 		7F1100000000000000000023 /* Mic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mic.swift; sourceTree = "<group>"; };
 		7F1100000000000000000024 /* RecordingTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingTest.swift; sourceTree = "<group>"; };
 		7F1100000000000000000025 /* SoundTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundTest.swift; sourceTree = "<group>"; };
+		7F1100000000000000000026 /* AddByVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddByVoice.swift; sourceTree = "<group>"; };
 		7F1100000000000000000002 /* WatchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
 		7F1100000000000000000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		7F1100000000000000000006 /* WatchApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WatchApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -242,6 +244,7 @@
 				7F1100000000000000000023 /* Mic.swift */,
 				7F1100000000000000000024 /* RecordingTest.swift */,
 				7F1100000000000000000025 /* SoundTest.swift */,
+				7F1100000000000000000026 /* AddByVoice.swift */,
 				7F1100000000000000000004 /* Assets.xcassets */,
 				7F1100000000000000000007 /* Info.plist */,
 			);
@@ -467,6 +470,7 @@
 				7F1100000000000000000043 /* Mic.swift in Sources */,
 				7F1100000000000000000044 /* RecordingTest.swift in Sources */,
 				7F1100000000000000000045 /* SoundTest.swift in Sources */,
+				7F1100000000000000000046 /* AddByVoice.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

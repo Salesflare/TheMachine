@@ -87,7 +87,7 @@ struct ResultsScreen: View {
     @EnvironmentObject private var results: Results
     var body: some View {
         List {
-            Text(Results.watch).font(.footnote).foregroundStyle(Look.dim).listRowBackground(Color.clear)
+            Text("\(Results.watch)\niPhone: \(Todos.link)").font(.footnote).foregroundStyle(Look.dim).listRowBackground(Color.clear)
             if results.all.isEmpty { Text("No tests done yet").foregroundStyle(Look.dim).listRowBackground(Color.clear) }
             ForEach(results.all) { one in
                 VStack(alignment: .leading, spacing: 4) {

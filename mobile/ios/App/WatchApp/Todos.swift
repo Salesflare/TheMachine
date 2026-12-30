@@ -77,20 +77,43 @@ final class Todos: NSObject, ObservableObject, WCSessionDelegate {
         DispatchQueue.main.async { if session.isReachable && self.madeUp && !self.updating { self.refresh() } }
     }
 
-    /// One question to the iPhone app; nil: no answer. The answer comes on the main queue.
-    static func ask(_ message: [String: Any], _ done: @escaping ([String: Any]?) -> Void) {
-        let session = WCSession.default
-        guard WCSession.isSupported(), session.activationState == .activated, session.isCompanionAppInstalled, session.isReachable else { return done(nil) }
-        session.sendMessage(message, replyHandler: { o in DispatchQueue.main.async { done(o) } },
-                            errorHandler: { _ in DispatchQueue.main.async { done(nil) } })
+    func sessionCompanionAppInstalledDidChange(_ session: WCSession) {
+        DispatchQueue.main.async { if self.madeUp && !self.updating { self.refresh() } }
     }
+
+    /// One question to the iPhone app; nil: no answer. The answer comes on the main queue.
+    /// The connection takes a moment after the app opens: up to `wait` seconds for it.
+    static func ask(_ message: [String: Any], wait: Double = 0, _ done: @escaping ([String: Any]?) -> Void) {
+        let session = WCSession.default
+        guard WCSession.isSupported(), session.activationState == .activated, session.isReachable else {
+            link = !WCSession.isSupported() || session.activationState != .activated ? "no iPhone paired"
+                : session.isCompanionAppInstalled ? "app there, out of reach" : "no app on the iPhone"
+            guard wait > 0 else { return done(nil) }
+            return DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { ask(message, wait: wait - 0.5, done) }
+        }
+        let sent = Date()
+        session.sendMessage(message, replyHandler: { o in
+            DispatchQueue.main.async {
+                link = "answered in \(Int(Date().timeIntervalSince(sent) * 1000)) ms"
+                done(o)
+            }
+        }, errorHandler: { error in
+            DispatchQueue.main.async {
+                link = "no answer: \(error.localizedDescription)"
+                done(nil)
+            }
+        })
+    }
+
+    /// How the last question to the iPhone went, for the Results page.
+    static private(set) var link = "not asked yet"
 
     func refresh() {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         asked += 1
         let this = asked
         updating = true
-        Self.ask(["ask": "todos"]) { o in
+        Self.ask(["ask": "todos"], wait: 4) { o in
             guard this == self.asked else { return }
             self.updating = false
             guard let o else { return self.pretend() }
@@ -133,7 +156,7 @@ final class Todos: NSObject, ObservableObject, WCSessionDelegate {
             count += 1
             return ended(one, "Added", ok: true)
         }
-        Self.ask(["ask": "add", "id": one.id, "text": one.title]) { o in
+        Self.ask(["ask": "add", "id": one.id, "text": one.title], wait: 4) { o in
             let ok = o?["ok"] as? Bool == true
             self.ended(one, ok ? "Added" : o?["error"] as? String ?? "Not added. Is your phone near?", ok: ok)
             if ok { self.refresh() }
@@ -157,7 +180,7 @@ final class Todos: NSObject, ObservableObject, WCSessionDelegate {
             return hide(one.id, after: 2)
         }
         added = Added(id: one.id, title: one.title, says: "Undoing…")
-        Self.ask(["ask": "undo", "id": one.id]) { o in
+        Self.ask(["ask": "undo", "id": one.id], wait: 4) { o in
             let ok = o?["ok"] as? Bool == true
             self.added = Added(id: one.id, title: one.title, says: ok ? "Undone" : o?["error"] as? String ?? "Not undone. Remove it on your phone.")
             self.hide(one.id, after: ok ? 2 : 6)

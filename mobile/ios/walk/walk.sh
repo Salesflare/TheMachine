@@ -53,6 +53,7 @@ if [ -n "${WATCH:-}" ]; then
   xcrun simctl boot "$watch"; xcrun simctl bootstatus "$watch" -b | tail -n 1
   xcrun simctl install "$watch" "$app/Watch/WatchApp.app"
   WALK_DEVICE="$watch" WALK_OUT="$out/watch" python3 "$here/../watch-walk/echo.py" 8898 > "$out/watch/echo.log" 2>&1 & shots=$!
+  xcrun simctl list pairs | tail -n 5; xcrun simctl launch "$device" computer.themachine.app; sleep 20; xcrun simctl list pairs | grep -A3 "walk watch" || true
   TEST_RUNNER_WALK_PORT=8898 xcodebuild -project "$here/../watch-walk/Walk.xcodeproj" -scheme Walk -destination "id=$watch" \
     -derivedDataPath "$work/watch-walk" -only-testing:Walk/WatchWalkTest/testPhone test > "$out/watch/testPhone.log" 2>&1 || status=$?
   kill $shots || true

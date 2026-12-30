@@ -32,6 +32,7 @@ enum Look {
 
 struct HomeScreen: View {
     @EnvironmentObject private var todos: Todos
+    @ObservedObject private var voice = AddByVoice.shared
 
     var body: some View {
         List {
@@ -55,12 +56,17 @@ struct HomeScreen: View {
                 NavigationLink { ResultsScreen() } label: { Label("Results", systemImage: "list.number") }
             }
         }
+        .navigationDestination(isPresented: $voice.asked) { AddScreen() }
+        #if DEBUG
+        .onAppear { if ProcessInfo.processInfo.arguments.contains("-add-by-voice") { voice.asked = true } }  // the walk: as the shortcut does
+        #endif
         .navigationTitle(todos.count > 0 ? "For you · \(todos.count)" : "For you")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { Image("Robot").resizable().scaledToFit().frame(width: 32, height: 32).accessibilityHidden(true) }
-            // The watch's own input: dictation, scribble or the keyboard
+            // The same as the Action button's shortcut: straight to voice (AddByVoice.swift)
             ToolbarItem(placement: .topBarTrailing) {
-                TextFieldLink(prompt: Text("What needs doing?")) { Image(systemName: "plus").foregroundStyle(Look.onAccent) } onSubmit: { todos.add($0) }
+                Button { voice.asked = true } label: { Image(systemName: "plus").foregroundStyle(Look.onAccent) }
+                    .buttonStyle(.borderedProminent)
                     .accessibilityLabel("Add a to-do")
             }
         }

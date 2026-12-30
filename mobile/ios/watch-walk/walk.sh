@@ -24,7 +24,7 @@ runtime=$(xcrun simctl list runtimes available -j | python3 -c '
 import json, sys
 print(max((tuple(map(int, r["version"].split("."))), r["identifier"]) for r in json.load(sys.stdin)["runtimes"] if "watchOS" in r["identifier"])[1])')
 status=0
-for size in 41 49; do
+for size in ${SIZES:-49 41}; do  # 49 first: the tester has an Ultra
   type=$(xcrun simctl list devicetypes -j | SIZE=$size python3 -c '
 import json, os, sys
 print([d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if "Watch" in d["name"] and os.environ["SIZE"] + "mm" in d["name"]][-1])')
@@ -36,6 +36,7 @@ print([d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if "Watch" i
   WALK_DEVICE="$device" WALK_OUT="$out" python3 "$here/echo.py" 8899 > "$out/echo.log" 2>&1 & echo=$!
   walk() { xcodebuild -project "$here/Walk.xcodeproj" -scheme Walk -destination "id=$device" -derivedDataPath "$work/walk" -only-testing:"Walk/WatchWalkTest/$1" test > "$out/$1.log" 2>&1 || status=$?; }
   walk testWalk
+  walk testShortcut
   if [ -n "$live" ]; then
     xcrun simctl install "$device" "$work/live/Build/Products/Debug-watchsimulator/WatchApp.app"
     walk testLive
@@ -43,7 +44,7 @@ print([d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if "Watch" i
   xcrun simctl privacy "$device" reset microphone computer.themachine.app.watchkitapp || true
   walk testQuestion
   kill $echo || true
-  for t in "$out"/test*.log; do echo "$size mm ${t##*/}: $(grep -hE 'Executed' "$t" | tail -n 1)"; grep -hE '^WALK (missing|way|no)|error:' "$t" | sed "s/^/$size mm /" | cut -c1-300 | head -n 45 || true; done
+  for t in "$out"/test*.log; do echo "$size mm ${t##*/}: $(grep -hE 'Executed' "$t" | tail -n 1)"; grep -hE '^WALK (missing|way|no|shortcut)|error:' "$t" | sed "s/^/$size mm /" | cut -c1-300 | head -n 45 || true; done
   grep frames "$out/echo.log" | sed "s/^/$size mm /" || true
   xcrun simctl shutdown "$device"
 done

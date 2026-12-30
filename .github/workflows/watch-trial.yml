@@ -16,6 +16,10 @@ concurrency:
 
 jobs:
   watch:
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [49, 41]
     runs-on: macos-26
     timeout-minutes: 75
     steps:
@@ -30,11 +34,12 @@ jobs:
       - name: Walk the watch app
         env:
           LIVE: ${{ secrets.WATCH_ECHO_URL }}
+          SIZES: ${{ matrix.size }}
         run: bash mobile/ios/watch-walk/walk.sh "$RUNNER_TEMP/walk"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: watch-walk
+          name: watch-walk-${{ matrix.size }}
           path: ${{ runner.temp }}/walk/out
           retention-days: 7
   phone:  # the iPhone app with the watch app in it, signed in to a made-up Machine, and a watch paired with it

@@ -69,6 +69,15 @@ final class WatchWalkTest: XCTestCase {
         sleep(1); shot("16-undone")
     }
 
+    /// What the Action button's shortcut opens: the app with the watch's input there by itself.
+    func testShortcut() {
+        app.launchArguments = ["-add-by-voice"]
+        app.launch()
+        sleep(6)
+        shot("19-action-button")
+        print("WALK shortcut \(app.textFields.count) fields, \(app.buttons.allElementsBoundByIndex.map(\.label))")
+    }
+
     /// The watch's own question for the microphone, with our words (walk.sh takes the permission away first).
     func testQuestion() {
         app.launch()
@@ -115,8 +124,15 @@ final class WatchWalkTest: XCTestCase {
     /// With an iPhone beside it that is signed in to a made-up Machine: its to-dos, one added and taken back.
     func testPhone() {
         app.launch()
-        sleep(20)
+        for n in 1...12 {  // the two simulators need a while to find each other
+            sleep(10)
+            if !thing("No iPhone").exists && app.cells.count > 0 { print("WALK phone there after \(n * 10) s"); break }
+            if n % 4 == 0 { app.terminate(); app.launch() }
+        }
         shot("p1-list")
+        see("Results").tap(); sleep(1)
+        print("WALK phone | \(thing("arm64").label)")
+        back(); top()
         for text in app.staticTexts.allElementsBoundByIndex.map(\.label) { print("WALK phone | \(text)") }
         XCTAssertFalse(thing("No iPhone").exists || thing("Not signed in").exists, "the made-up list")
         add("p2")
