@@ -147,10 +147,6 @@ createServer(async (req, res) => {
     if (url.pathname === '/chatgpt') {
       next = `https://${OPENAI}/oauth/authorize?client_id=walk&redirect_uri=${encodeURIComponent(`http://127.0.0.1:${PORT}/auth/callback`)}&state=${STATE}`; json(res, {}); return;
     }
-    if (url.pathname === '/device-log') {  // the app's own lines and those about its notifications, made-up data only
-      const {stdout} = await run('xcrun', ['simctl', 'spawn', WALK_DEVICE, 'log', 'show', '--last', '1m', '--style', 'compact', '--predicate', 'process == "App" OR eventMessage CONTAINS "computer.themachine.app"'], {maxBuffer: 1 << 28});
-      writeFileSync(`${WALK_OUT}/device.log`, stdout); json(res, {}); return;
-    }
     if (url.pathname === '/starting') { starting = q.get('on') === '1'; note('starting', {on: starting}); json(res, {}); return; }
     if (url.pathname === '/push') {  // the control plane's push for a to-do (mobile/README.md): a kind, an opaque id, fixed words
       const tag = q.get('tag'), file = `${WALK_OUT}/push.json`;
