@@ -43,17 +43,18 @@ const ktFresh=(s,a)=>{const e=ktList.length&&s.status==='prepared'&&!sendBusy(a.
 
 // On a to-do's draft: what is kept on it. keptText: the text itself, when it was typed on the draft as it is now.
 function keptMark(s,a){if(!a){a=taskActions(s).find(x=>ktFresh(s,x));if(!a)return ''}const e=ktFresh(s,a);
- return e?html`<p class="draft-why kept-mark"><span>${e.v&&e.rev===a.revision?t('Edited, not sent.'):t('This draft changed. What was typed is kept.')}</span>${ktBtns(e)}</p>`:''}
+ return e?html`<p class="draft-why kept-mark"><span>${e.v&&e.rev===a.revision?t(ktCal(a)?'Edited, not added.':'Edited, not sent.'):t('This draft changed. What was typed is kept.')}</span>${ktBtns(e)}</p>`:''}
 const ktBtns=e=>html`<button type="button" class="link" data-kept-go="${e.k}">${t('Continue')}</button><button type="button" class="link" data-kept-drop="${e.k}">${t('Discard')}</button>`;
 function keptText(s,a){const e=ktFresh(s,a);return e?.v&&e.rev===a.revision?e.v.b:null}
 // Above the to-dos: the new emails that weren't sent
 function keptRows(){ktPrune();
  const rows=ktList.filter(e=>!e.id&&e.v);return rows.length?html`<div class="kept-rows">${rows.map(e=>html`<p class="kept-row"><span>${t('Unsent email to {}',e.name||e.to)}</span>${ktBtns(e)}</p>`)}</div>`:''}
 
-// The send dialog's fields as they are, and put back
-const ktVals=()=>({s:$('#send-subject').value,b:sendDraft.kind==='email'?mailBody(mailModel(mailRich())):$('#send-body').value,f:sendDraft.kind==='email'&&sendFrom||'',
+// The send dialog's fields as they are, and put back (a calendar change's form: todos-cal-edit.js)
+const ktCal=d=>d?.kind==='calendar';
+const ktVals=()=>({s:$('#send-subject').value,b:sendDraft.kind==='email'?mailBody(mailModel(mailRich())):ktCal(sendDraft)?cseVals(1):$('#send-body').value,f:sendDraft.kind==='email'&&sendFrom||'',
  t:$('#send-recipients').hidden?[]:sendRecipients(),a:$('#send-ask-text').value});
-function ktFill(v){const d=sendDraft,mail=d.kind==='email';$('#send-subject').value=v.s;mail?mailLoad(v.b,false):$('#send-body').value=v.b;
+function ktFill(v){const d=sendDraft,mail=d.kind==='email';$('#send-subject').value=v.s;mail?mailLoad(v.b,false):ktCal(d)?cseFill(v.b):$('#send-body').value=v.b;
  if((d.compose?d.from.map(x=>x.from):d.from_options||[]).includes(v.f))sendFrom=v.f;
  const to=[...document.querySelectorAll('#send-recipients input')];if(to.some(x=>v.t.includes(x.value)))for(const x of to)x.checked=v.t.includes(x.value);
  $('#send-ask-text').value=v.a;$('#send-ask').hidden=!v.a;$('#send-act').hidden=!!v.a;sendHeader(false);subjectFit();sendCaptionFit();
@@ -92,7 +93,7 @@ function ktOther(){const n=ktNow,e=n&&ktGet(n.k);if(e?.v&&e.by!==ktTab&&e.at!==n
 // Sent (its to-do and revision), or saved on the Machine as a new revision (nothing given): no longer kept here
 function keptGone(id,rev){const n=ktNow;if(id){for(const e of ktList)if(e.id===id&&(e.rev===rev||ktAct(e)[1]?.revision===rev))ktWrite(e.k,()=>null);if(n?.d.revision===rev)ktLeave();return}
  if(!n)return;ktWrite(n.k,()=>null);if(sendDraft.compose){ktLeave();return}
- const {body,subject,message,preview}=sendDraft,a=ktAct(n)[1];if(a)Object.assign(a,JSON.parse(JSON.stringify({revision:sendRevision,body,subject,message,preview})));
+ const {body,subject,message,preview}=sendDraft,a=ktAct(n)[1];if(a&&ktCal(a))cseKept(a);else if(a)Object.assign(a,JSON.parse(JSON.stringify({revision:sendRevision,body,subject,message,preview})));
  setTimeout(()=>{if(ktNow!==n)return;n.d=sendDraft;n.base=n.v=ktVals();n.o=[];n.typed=false;ktShow()})}
 
 // Discard, with Undo; then(e) runs on Undo
@@ -100,7 +101,7 @@ function ktTell(text,label,fn){toast(text);const b=make('button',{type:'button'}
  $('#toast').append(' ',b);toastFor(15000)}
 function ktDrop(k,left,then){const e=ktGet(k);ktWrite(k,()=>left||null);e?ktTell(t('Discarded.'),t('Undo'),()=>{ktWrite(k,()=>({...e,open:false}));ktDraw();then?.(e)}):toast(t('Discarded.'))}
 // Back in its composer. A new email without a mailbox that can send now opens in the mail app, as it does from its address.
-function ktGo(e,quiet){if(e.id){const [s,a]=ktAct(e);if(a)openSend(s.id,a.revision);return}
+function ktGo(e,quiet){if(e.id){const [s,a]=ktAct(e);if(a)openSend(s.id,a.revision,ktCal(a)&&calMany(s)?2:0);return}
  const q=[['subject',e.v.s.trim()],['body',e.v.b]].filter(x=>x[1]).map(x=>x[0]+'='+encodeURIComponent(x[1])).join('&');
  lazyOpen('compose',()=>openCompose(e.to,e.sub,quiet?'':'mailto:'+encodeURIComponent(e.to).replace(/%40/g,'@')+(q&&'?'+q),e.bb))}
 // The page went away with a composer open (a reload, the phone app killed): it opens again as it was, once the Machine
@@ -116,7 +117,7 @@ document.addEventListener('input',e=>{const x=e.target;if(x.closest?.('#send-dia
   const b=$('[data-fr-cancel]');if(b)b.textContent=same?t('Cancel'):t('Discard')}});
 // From, To and the formatting tools change without typing
 for(const ev of ['click','keyup']){addEventListener(ev,ktType);document.addEventListener(ev,()=>{if(ktNow)setTimeout(ktType)},true)}
-document.addEventListener('close',e=>{if(e.target.id!=='send-dialog'||e.target.open||!ktNow)return;if(ktLeave())toast(t('Kept, not sent.'));ktDraw()},true);
+document.addEventListener('close',e=>{if(e.target.id!=='send-dialog'||e.target.open||!ktNow)return;const c=ktCal(ktNow.d);if(ktLeave())toast(t(c?'Kept, not added.':'Kept, not sent.'));ktDraw()},true);
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-kept-go],[data-kept-drop],[data-kept-use],[data-kept-lose],[data-fr-cancel],#send-cancel');if(!b)return;const n=ktNow;
  if(b.id==='send-cancel'){if(n&&ktTyped(n)){const o=n.o.filter(x=>!ktSame(x.v,n.base));n.free?.();ktNow=null;
    ktDrop(n.k,o.length?{...ktGet(n.k),open:false,v:o[0].v,o:o.slice(1),...(o[0].by?{}:{rev:''})}:null,ktGo)}return}

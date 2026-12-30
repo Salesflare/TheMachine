@@ -71,16 +71,17 @@ try{
  for(const [width,height] of [[1440,900],[390,844],[360,780]])for(const scheme of ['dark','light']){const {context,page}=await open(width,height,scheme);calls=[];
   // The card: exactly what changes, on which calendar; Add opens the review and only its Add confirms this revision
   const task=page.locator('#task-'+sid);
-  assert.equal(await task.locator('.draft.cal-change .dm').textContent(),'Add to Kid’s calendar');
+  assert.equal(await task.locator('.draft.cal-change .dm>span').last().textContent(),'Add to Kid’s calendar');
   // Label and value rows in the card's own type, like the review; the card shows all of it, so no Read result
   assert.deepEqual(await task.locator('.draft.cal-change .cal-rows > div').evaluateAll(r=>r.map(x=>x.querySelector('dt').textContent+': '+x.querySelector('dd').textContent)),['What: Doctor check-up','When: Thu 30 Oct 2026, 09:30 to 10:00','Where: Health center']);
   assert.equal(await task.locator('.cal-rows').evaluate(e=>getComputedStyle(e).fontFamily),await task.locator('.body,p').first().evaluate(e=>getComputedStyle(e).fontFamily));
   assert.equal(await task.locator('[data-result="read"]').count(),0);
   assert.equal(await task.locator('.draft.cal-change .draft-why a[href="#card=fedcba9876543210"]').textContent(),'Already done Oct 19, 2026, 11:06 AM');
   if(shots)await task.screenshot({path:`${shots}/calwrite-card-${width}-${scheme}.png`});
-  await task.locator(`[data-smart="${revision}"]`).click();await page.locator('#send-dialog').waitFor({state:'visible'});
+  await task.locator(`[data-smart="${revision}"]:not(.cal-edit)`).click();await page.locator('#send-dialog').waitFor({state:'visible'});await page.locator('#send-event').waitFor();
   assert.equal(await page.locator('#send-title').textContent(),'Add to Kid’s calendar?');assert.equal(await page.locator('#send-confirm').textContent(),'Add');
-  const head=await page.locator('#send-head').textContent();assert.ok(head.includes('Doctor check-up')&&head.includes('09:30 to 10:00')&&head.includes('Health center'),head);
+  // Ready to edit (test_calendar_edit_dashboard.mjs)
+  assert.deepEqual(await page.locator('#send-event').locator('[data-ev="title"],[data-ev="location"]').evaluateAll(l=>l.map(x=>x.value)),['Doctor check-up','Health center']);
   assert.equal(await page.locator('#send-fine').textContent(),'Nobody is invited or gets an update.');
   assert.equal(await page.locator('#send-bounce a[href="#card=fedcba9876543210"]').textContent(),'Already done Oct 19, 2026, 11:06 AM');
   assert.ok(await page.locator('#send-edit').isHidden());assert.equal(calls.filter(c=>c.action==='confirm_action').length,0);

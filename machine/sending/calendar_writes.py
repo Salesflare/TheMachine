@@ -38,6 +38,8 @@ KEYS = {'kind', 'op', 'calendar', 'event', 'title', 'start', 'end', 'all_day', '
 CHANGED = 'That event changed since you were shown this. Nothing was changed; ask for it again.'
 MAX_DAYS = 60  # one event, not a season
 MAX_GUESTS = 50
+USUAL = dt.timedelta(hours=1)  # an event nobody gave an end
+EDITS = {'calendar', 'title', 'start', 'end', 'all_day', 'location', 'notes', 'guests'}  # what the owner can change in one on a to-do
 MAX_STEPS = 12  # calendar changes of one to-do, approved together
 SHOWN = re.compile(r'(?P<day>[A-Z][a-z]{2}) (?P<at>\d{4}-\d\d-\d\d \d\d:\d\d)(?: (?P<offset>[+-]\d\d:\d\d))?')
 EMAIL = re.compile(r'[^@\s<>(),;:"\[\]]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+')
@@ -370,6 +372,63 @@ def validate(value, config, events=None, invite=False):
     return result
 
 
+def _typed(value):
+    """A date and time as picked in the form ("2026-12-31T13:00"), on the owner's own clock; one with its offset stays as it is."""
+    try:
+        stamp = dt.datetime.fromisoformat(str(value or ''))
+    except ValueError:
+        raise OwnerError(i18n.t('Pick a date and times.')) from None
+    return stamp if stamp.tzinfo else stamp.replace(tzinfo=local_tz())
+
+
+def revise(action, edit, config):
+    """A prepared change as the owner edited it on its to-do, checked again as a new one: the change they saw (action) with only what they
+    changed (edit) in it. Nothing is read: an event it changes stays the one they were shown (was), which the write checks. Guests only
+    leave: adding one takes the check of who is certain (calendar_guests.py)."""
+    if action['op'] == 'delete' or not isinstance(edit, dict) or set(edit) - EDITS:
+        raise OwnerError(i18n.t('That can’t be changed here.'))
+    new, was, there = action['op'] == 'create', action.get('was') or {}, action.get('google_calendar')
+    if not new and (not was.get('start') or 'calendar' in edit):
+        raise OwnerError(i18n.t('That can’t be changed here.'))
+    kept = {'title', 'location', 'notes', 'start', 'end', 'all_day', 'guests'} if new else set(action['changed'])
+    kept |= {'end', 'all_day'} if 'start' in kept else set()
+    value = {'kind': 'calendar', 'op': action['op'], **{k: action[k] for k in kept if k in action and k not in ('removed', 'busy')}, **edit}
+    if {'start', 'end', 'all_day'} & set(edit):
+        base = action if action.get('start') else was
+        start, end, value['all_day'] = value.get('start', base['start']), value.get('end'), value.get('all_day', base['all_day'])
+        if value['all_day']:
+            value.update(start=str(start or '')[:10], end=str(end or start or '')[:10])
+        else:
+            start = _typed(start)
+            value.update(start=start.isoformat(), end=(_typed(end) if end else start + USUAL).isoformat())
+    all_day = value.get('all_day', was.get('all_day'))
+    if all_day and (action.get('busy') or 'busy' in action and was.get('all_day')):
+        value['busy'] = action['busy']
+    names = action.get('guest_names') or {}
+    if not isinstance(value.get('guests', []), list) or set(value.get('guests') or ()) - set(action.get('guests') or ()):
+        raise OwnerError(i18n.t('Ask for changes to invite someone else.'))
+    events = {('guests',): {g: names.get(g, '') for g in action.get('guests') or ()}}
+    if new:
+        value['calendar'] = edit.get('calendar') or there or action['account_id']
+        if there and value['calendar'] == there:
+            events['calendar', there] = {k: action[k] for k in ('account_id', 'google_calendar', 'calendar_name')}
+    else:
+        value.update(event=action['event'], **({'remove_guests': action['removed']} if action.get('removed') else {}))
+        event = {**was, 'account_id': action['account_id'], 'source_id': action['event_id'], 'organized': True,
+                 'people': [{'email': g, 'name': names.get(g, '')} for g in was.get('guests') or ()]}
+        events[action['event']] = event
+        if there:
+            value['calendar'] = there
+            where = {k: action[k] for k in ('account_id', 'google_calendar', 'calendar_name')}
+            events.update({('calendar', there): where, ('event', there, str(action['event'])): {**event, **where, 'seen': action['seen']}})
+    if not value.get('guests'):
+        value.pop('guests', None)
+    result = validate(value, config, events)
+    if len(result.get('guests') or ()) != len(value.get('guests') or ()):  # one is that calendar's own address
+        raise OwnerError(i18n.t('Invites go out from your own calendar only. Add guests there.'))
+    return result
+
+
 def guest(action, address):
     """A guest as the owner is shown them: "Sam Lee <sam@example.org>"."""
     name = (action.get('guest_names') or {}).get(address)
@@ -433,6 +492,8 @@ def preview(action):
         lines.append('Each of them gets a cancellation by email.')
     if stay := [g for g in (action.get('was') or {}).get('guests') or () if g not in (action.get('removed') or ())]:
         lines.append('Invited already: ' + ', '.join(guest(action, g) for g in stay))
+    if action.get('later'):  # what the chat said since (machine/app/plan_later.py)
+        lines.append(action['later']['line'])
     return '\n'.join(lines)
 
 

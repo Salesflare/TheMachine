@@ -28,6 +28,7 @@ from machine.mail_senders import header_address
 from machine.meetings import calendar_busy
 from machine.meetings.chat_plans import short
 from machine.prompts.school_days import school_days_prompt
+from machine.sending import calendar_writes
 from machine.sources.connectors import writable_calendars
 from machine.store import ahead_budget, trip_line
 from machine.store.facts import suggestion_scope
@@ -186,7 +187,7 @@ def step_of(app, day):
     change = {'kind': 'calendar', 'op': 'create', 'calendar': calendar['id'], 'title': label(day) + (f" ({day['who']})" if day['who'] else '')}
     if day['time']:
         start = dt.datetime.combine(dt.date.fromisoformat(day['start']), dt.time.fromisoformat(day['time']), local_tz())
-        change.update(start=start.isoformat(), end=(start + plan_todos.LONG).isoformat())
+        change.update(start=start.isoformat(), end=(start + calendar_writes.USUAL).isoformat())
     else:
         change.update(all_day=True, start=day['start'], end=day['end'])
     return next_actions.validate(change, app.config, [calendar['id']])

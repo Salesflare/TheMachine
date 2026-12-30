@@ -20,7 +20,7 @@ import chat_model
 import model_service
 import models
 from machine import feature_flags, todo_states
-from machine.app import plan_todos
+from machine.app import plan_later, plan_todos
 from machine.config import LOG
 from machine.meetings import chat_plans
 from machine.prompts.plan_look import plan_look_prompt
@@ -94,8 +94,8 @@ def closed(still, stand, gone):
     return [k[0] for k in still if is_gone(k[2], k[3])]
 
 
-def _ask(app, messages):
-    prompt = plan_look_prompt([(m['at'], 'owner' if m['owner'] else m['name'] or m['who'], m['text'][:TEXT_MAX]) for m in messages])
+def _ask(app, messages, offered=()):
+    prompt = plan_look_prompt([(m['at'], 'owner' if m['owner'] else m['name'] or m['who'], m['text'][:TEXT_MAX]) for m in messages], plan_later.rule(offered) if offered else '')
     given = app.__dict__.get('plan_look_turn')
     return given(prompt) if given else model_service.run(app.config, prompt, DECIDES, timeout=SECONDS, purpose='plan_look')
 
@@ -127,19 +127,27 @@ def keep(app, entries, batch, current=None):
     for chat_id, (row, messages) in chats.items():
         if not _room(app, chat_id, messages[-1]['id'], current.date()):
             continue
-        found = read(_ask(app, messages), messages, current)
+        with app.store.connect() as db:
+            offered = plan_later.offers(db, chat_id, current)
+        answer = _ask(app, messages, offered)
+        found = read(answer, messages, current)
+        for entry in plan_later.entries(answer) if offered else ():
+            if news := plan_later.checked(entry, offered, messages, current):
+                plan_later.apply(app, chat_id, news, row, current, entry.get('said'))
+                break  # one a look: a second would rest on what the first changed
         why = 'unclear' if not found else 'plan' if found[0] else 'none'
         counts[why] = counts.get(why, 0) + 1
         if not found:
             continue
         stand, gone = found
+        alone = {p['day'] for p in stand if not p['time']}  # a plan of its own that day, not this one before its time was known
+        stand = [p for p in stand if not plan_later.settled(app, chat_id, p, gone, messages, row, current, beside=p['day'] in alone)]
         with app.store.connect() as db:
             still = [k for k in plan_todos.kept(db) if k[1] == chat_id and k[4] in todo_states.OPEN_NOT_SNOOZED]
         if other := closed(still, stand, gone):
             plan_todos.gone(app, other, 'changed' if stand else 'off')
         for plan in stand:
-            beside = any(p['day'] == plan['day'] and not p['time'] for p in stand)  # a plan of its own, not this one before its time was known
-            if sid := plan_todos.offer(app, plan, row, messages, tz, beside=beside and bool(plan['time'])):
+            if sid := plan_todos.offer(app, plan, row, messages, tz, beside=plan['day'] in alone and bool(plan['time'])):
                 made.append(sid)
     if counts:
         LOG.info('chat plans looked=%s offered=%d', counts, len(made))

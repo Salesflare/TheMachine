@@ -12,6 +12,7 @@ Answer with ONE JSON object only: {"agreed": true or false, "day": "YYYY-MM-DD" 
 '''
 
 
-def plan_look_prompt(lines):
-    """lines: the chat, oldest first, as (moment in the owner's zone, who wrote it, text)."""
-    return PLAN_LOOK + '\n'.join(f"[{at:%a %Y-%m-%d %H:%M}] {who}: {text}" for at, who, text in lines)
+def plan_look_prompt(lines, offered=''):
+    """lines: the chat, oldest first, as (moment in the owner's zone, who wrote it, text). offered: what is asked besides about plans of
+    this chat that have a to-do already (plan_later.rule)."""
+    return PLAN_LOOK + (offered and offered + '\n\n') + '\n'.join(f"[{at:%a %Y-%m-%d %H:%M}] {who}: {text}" for at, who, text in lines)

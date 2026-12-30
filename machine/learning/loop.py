@@ -152,7 +152,7 @@ def floor(db, current=None):
 # owner's own draft edits (never an agent's rewrite), and to-dos they dismissed, snoozed, said were not done, or
 # corrected in chat (not one already annotated or fixed at the source).
 EDITS = ("FROM draft_edits e JOIN suggestions s ON s.id=e.suggestion_id LEFT JOIN learning_signals l ON l.kind='edit' AND l.ref=e.id "
-         "WHERE e.created_at>? AND coalesce(l.status,'pending')='pending' AND e.source!='agent' ")
+         "WHERE e.created_at>? AND coalesce(l.status,'pending')='pending' AND e.source!='agent' AND e.kind!='calendar' ")  # one event's time teaches nothing
 DECIDED = ("FROM decisions d JOIN suggestions s ON s.id=d.suggestion_id LEFT JOIN learning_signals l ON l.kind='decision' AND l.ref=d.id "
            "WHERE d.created_at>? AND coalesce(l.status,'pending')='pending' AND d.source IN ('telegram','dashboard') "
            "AND (d.choice IN ('reject','snooze','not_done') OR (d.choice='other' AND d.feedback!='')) "
