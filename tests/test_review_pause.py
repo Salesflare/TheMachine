@@ -211,7 +211,10 @@ class ReviewPause(unittest.TestCase):
 
     def test_the_quiet_night_for_the_memory_rebuild(self):
         self.signed_in('openai/gpt-6.1-sol')
-        memory_rebuild.write_state(Path(self.temp.name), {'opened': time.time(), 'until': NOW + HOUR, 'jobs': []})
+        window = {'opened': time.time(), 'until': NOW + HOUR, 'jobs': []}
+        memory_rebuild.write_state(Path(self.temp.name), window)
+        self.step(None)  # open, but no rebuild runs in it: nothing waits
+        memory_rebuild.write_state(Path(self.temp.name), {**window, 'held': time.time()})
         self.step('memory', NOW + HOUR)
 
     def test_the_night_pause(self):

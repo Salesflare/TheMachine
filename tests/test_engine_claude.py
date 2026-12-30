@@ -867,8 +867,8 @@ class ClaudeTest(test_own_loop.Base):
         with mock.patch.dict(routes.CHECKED, {'claude search': 'in this test'}), mock.patch.object(claude_program, 'of', return_value=self.host):
             self.assertEqual(search.by({}, {}, {}, way), 'model')
             self.assertEqual(search.by({}, {'tools': {'web': {'search': {'enabled': False}}}}, {}, way), '')
-            self.assertEqual(search.by({}, {}, {next(iter(search.KEYS)): 'made-up'}, way), 'provider')  # another one the owner set up comes first
-            self.assertEqual(search.by({}, {'tools': {'web': {'search': {'provider': 'brave'}}}}, {}, way), 'provider')
+            self.assertEqual(search.by({}, {}, {next(iter(search.KEYS)): 'made-up'}, way), 'both')  # Claude's own first: it is in the plan. Then the one the owner set up
+            self.assertEqual(search.by({}, {'tools': {'web': {'search': {'provider': 'brave'}}}}, {}, way), 'both')
             said = search._model(run, 'made up')
             fake.script[:] = [[json.dumps({'results': [{'title': 'A', 'url': 'https://a.example/', 'text': 'From memory.', 'published': ''}]})]]
             with self.assertRaisesRegex(ValueError, 'did not search'):
