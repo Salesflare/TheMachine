@@ -81,6 +81,9 @@ class MemoryRebuildTest(unittest.TestCase):
         env = mock.patch.dict(os.environ, {'ASSISTANT_OPENCLAW_LOG_DIR': str(self.logs)})
         env.start()
         self.addCleanup(env.stop)
+        wait = mock.patch.object(memory_rebuild, 'SEEN_SECONDS', 0)
+        wait.start()
+        self.addCleanup(wait.stop)
         self.settings = {'memory': {'search': {'provider': 'local'}}}
         self.save_meta(0)
         self.cron = FakeCron([job('beat', 'heartbeat'), job('brief', 'agentTurn'), job('backup', 'command'),
@@ -181,11 +184,14 @@ class MemoryRebuildTest(unittest.TestCase):
     def test_a_stuck_rebuild_gets_one_quiet_night(self):
         self.assertIsNone(self.step(at(22, minute=50)))  # not yet
         self.assertEqual(self.step(at(23, minute=0)), 'opened')
-        self.assertEqual(self.cron.enabled(), ['backup', 'sync'])  # the heartbeat and the job's turns are off; scripts and commands run
+        self.assertEqual(self.cron.enabled(), ['backup', 'beat', 'brief', 'sync'])  # no rebuild runs yet: nobody's work waits
+        self.assertIsNone(memory_rebuild.holding(self.data, at(23, minute=1).timestamp()))
+        self.rebuilding(at(23, minute=9))
+        self.assertEqual(self.step(at(23, minute=10)), 'open')
+        self.assertEqual(self.cron.enabled(), ['backup', 'sync'])  # now the heartbeat and the job's turns are off; scripts and commands run
         held = memory_rebuild.holding(self.data, at(23, minute=30).timestamp())
         self.assertEqual(held['until'], at(7, day=15, minute=0).timestamp())
-        self.assertEqual(self.step(at(23, minute=10)), 'open')
-        # a rebuild that runs: still open, also once the saved index is past the format
+        # it goes on: still open, also once the saved index is past the format
         shadow = self.agent / 'openclaw-agent.sqlite.memory-reindex-8762fa68-b86f-4bd0-a19b-7e1a4dae71d1'
         shadow.write_text('')
         os.utime(shadow, (at(3, day=15).timestamp(),) * 2)
@@ -202,6 +208,7 @@ class MemoryRebuildTest(unittest.TestCase):
         self.assertEqual(self.step(at(23)), 'opened')
         self.rebuilding(at(23, minute=20))
         self.assertEqual(self.step(at(23, minute=21)), 'open')
+        self.rebuilding(at(6, day=15, minute=54))
         self.assertEqual(self.step(at(6, day=15, minute=55)), 'open')  # still in the old format, nothing published
         self.assertEqual(self.step(at(7, day=15, minute=0)), 'ended')
         self.assertEqual(self.cron.enabled(), ['backup', 'beat', 'brief', 'sync'])
@@ -213,7 +220,7 @@ class MemoryRebuildTest(unittest.TestCase):
         self.assertIsNone(self.step(at(23, day=15, minute=30)))  # once a night
 
     def test_jobs_that_did_not_turn_on_again_are_retried_and_nothing_opens_without_the_gateway(self):
-        self.assertEqual(self.step(at(23)), 'opened')
+        self.held()
         self.cron.down = True
         self.assertEqual(self.step(at(7, day=15)), 'ended')
         self.assertEqual(sorted(memory_rebuild.read_state(self.data)['jobs']), ['beat', 'brief'])
@@ -238,6 +245,7 @@ class MemoryRebuildTest(unittest.TestCase):
             self.assertIsNone(step(at(23, minute=0)))
             self.assertEqual((self.cron.calls, self.cron.enabled()), ([], ['backup', 'beat', 'brief', 'sync']))
             gate.release()
+            self.rebuilding(at(23, minute=9))
             self.assertEqual(step(at(23, minute=10)), 'opened')  # the next step, within the hour
             self.assertEqual(self.cron.enabled(), ['backup', 'sync'])
             gate.acquire()
@@ -264,7 +272,7 @@ class MemoryRebuildTest(unittest.TestCase):
         self.assertEqual(memory_rebuild.read_state(self.data)['started'], {'main': 'no answer'})
         self.rebuilding(at(23, minute=9))
         self.assertEqual(self.step(at(23, minute=10)), 'open')
-        self.assertEqual(self.step(at(23, minute=40)), 'open')  # it started: the window stays
+        self.assertEqual(self.step(at(23, minute=39)), 'open')  # it started: the window stays
 
     def test_a_start_that_found_openclaw_busy_is_asked_again_within_the_window(self):
         """machine/openclaw_cli.py: the search that starts the rebuild is background work. When another `openclaw` command
@@ -304,12 +312,50 @@ class MemoryRebuildTest(unittest.TestCase):
         self.rebuilding(at(23, minute=9))
         self.assertEqual(self.step(at(23, minute=10)), 'open')
         self.assertEqual(memory_rebuild.read_state(self.data)['rebuild_seen'], at(23, minute=10).timestamp())
-        self.assertEqual(self.step(at(23, minute=50)), 'open')  # cut off and not restarted yet: the window stays open
+        self.assertEqual(self.cron.enabled(), ['backup', 'sync'])
+        self.assertEqual(self.step(at(23, minute=35)), 'open')  # cut off and not restarted yet: the window stays open
+        self.assertEqual(self.step(at(23, minute=40)), 'no rebuild')  # it stopped for good: the jobs don't stay off all night for it
+        self.assertEqual(self.cron.enabled(), ['backup', 'beat', 'brief', 'sync'])
+
+    def held(self):
+        """A window with a rebuild running in it, so the turns are off."""
+        self.rebuilding(at(23))
+        self.assertEqual(self.step(at(23)), 'opened')
+        self.assertEqual(self.cron.enabled(), [name for name in ('backup', 'monitor', 'sync') if name in self.cron.jobs])
+
+    def test_no_job_is_touched_on_a_night_without_a_rebuild(self):
+        for minute in (0, 10, 20, 30, 40):
+            self.step(at(23, minute=minute))
+        self.assertEqual(memory_rebuild.read_state(self.data)['outcome'], 'no rebuild')
+        self.assertFalse([call for call in self.cron.calls if call[1] in ('enable', 'disable')])
+
+    def test_a_crash_halfway_never_leaves_a_job_off(self):
+        self.rebuilding(at(23))
+        whole = self.cron.__call__
+
+        def dies(command, **kwargs):
+            if command[1:3] == ['cron', 'disable'] and not self.cron.jobs['beat']['enabled']:
+                raise KeyboardInterrupt  # the app ends after the first job went off
+            return whole(command, **kwargs)
+        with self.assertRaises(KeyboardInterrupt):
+            memory_rebuild.step(self.data, 'openclaw', self.settings, self.state, at(23).timestamp(), at(23), run=dies)
+        self.assertEqual(self.cron.enabled(), ['backup', 'brief', 'sync'])
+        self.assertEqual(self.step(at(9, day=15)), 'ended')  # the app is back, after the night
+        self.assertEqual(self.cron.enabled(), ['backup', 'beat', 'brief', 'sync'])
+
+    def test_a_window_from_the_version_before_is_closed_with_its_jobs(self):
+        self.cron.jobs['beat']['enabled'] = False
+        memory_rebuild.write_state(self.data, {'opened': at(23).timestamp(), 'until': at(7, day=15, minute=0).timestamp(), 'night': '2026-11-14', 'jobs': ['beat']})
+        self.assertTrue(memory_rebuild.holding(self.data, at(23, minute=5).timestamp()))
+        self.rebuilding(at(23, minute=9))
+        self.assertEqual(self.step(at(23, minute=10)), 'open')
+        self.assertEqual(memory_rebuild.read_state(self.data)['jobs'], ['beat', 'brief'])
         self.assertEqual(self.step(at(7, day=15)), 'ended')
+        self.assertEqual(self.cron.enabled(), ['backup', 'beat', 'brief', 'sync'])
 
     def test_openclaws_own_heartbeat_monitor_is_left_alone(self):
         self.cron.jobs['monitor'] = {**job('monitor', 'heartbeat'), 'declarationKey': 'heartbeat:main'}
-        self.assertEqual(self.step(at(23)), 'opened')
+        self.held()
         self.assertNotIn('monitor', memory_rebuild.read_state(self.data)['jobs'])
         self.assertNotIn(['cron', 'disable', 'monitor'], self.cron.calls)
         self.assertEqual(self.step(at(7, day=15)), 'ended')
@@ -332,22 +378,22 @@ class MemoryRebuildTest(unittest.TestCase):
         self.assertEqual(memory_rebuild.switch_jobs('openclaw', ['brief'], True, self.cron), ['brief'])
 
     def test_it_gives_up_after_a_few_tries_and_logs_once(self):
-        self.assertEqual(self.step(at(23)), 'opened')
+        self.held()
         self.cron.jobs['brief']['declarationKey'] = 'heartbeat:other'  # stays off whatever it tries
         with self.assertLogs('personal-assistant', 'INFO') as logs:
             self.assertEqual(self.step(at(7, day=15)), 'ended')
-            for n in range(1, memory_rebuild.CLOSE_TRIES + 3):
-                self.step(at(8, day=15, minute=n))
+            for n in range(1, 6 * 40):  # every ten minutes for more than a day
+                self.step(at(7, day=15) + dt.timedelta(minutes=10 * n), hours=None)
         lines = [record.getMessage() for record in logs.records]
-        self.assertEqual(sum('jobs_left=1' in line and 'closing' in line for line in lines), memory_rebuild.CLOSE_TRIES - 1)
+        self.assertEqual(sum('jobs_left=1' in line and 'closing' in line for line in lines), memory_rebuild.CLOSE_MOST - 1)
         self.assertEqual(sum('gave up' in line for line in lines), 1)
         state = memory_rebuild.read_state(self.data)
-        self.assertEqual((state['jobs'], state['not_on'], state['tries']), ([], ['brief'], memory_rebuild.CLOSE_TRIES))
+        self.assertEqual((state['jobs'], state['not_on'], state['tries']), ([], ['brief'], memory_rebuild.CLOSE_MOST))
         self.assertEqual(state['closed'], at(7, day=15).timestamp())  # when it closed, not the last try
         self.assertEqual(self.cron.enabled(), ['backup', 'beat', 'sync'])
 
     def test_turned_off_it_closes_an_open_window_and_never_opens_one(self):
-        self.assertEqual(self.step(at(23)), 'opened')
+        self.held()
         self.assertEqual(self.step(at(23, minute=30), hours=None), 'ended')
         self.assertEqual(self.cron.enabled(), ['backup', 'beat', 'brief', 'sync'])
         (self.data / memory_rebuild.STATE).unlink()
@@ -364,6 +410,8 @@ class MemoryRebuildTest(unittest.TestCase):
         with mock.patch.object(App, 'fallback_covers', return_value=None):
             self.assertIsNone(app.background_pause(job='review'))
             memory_rebuild.write_state(self.data, {'opened': time.time(), 'until': time.time() + 3600, 'jobs': []})
+            self.assertIsNone(app.background_pause(job='review', signals=True))  # no rebuild runs in it
+            memory_rebuild.write_state(self.data, {'opened': time.time(), 'held': time.time(), 'until': time.time() + 3600, 'jobs': []})
             held = app.background_pause(job='review', signals=True)
             self.assertEqual((held['window'], held['limited']), ('memory', False))
             self.assertIsNone(app.background_pause(owner=True))  # the owner's own turns go
