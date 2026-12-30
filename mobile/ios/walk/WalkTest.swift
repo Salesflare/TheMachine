@@ -49,6 +49,10 @@ final class WalkTest: XCTestCase {
 
     private func tap(_ what: XCUIElement, _ name: String, _ wait: TimeInterval = 30) {
         see(what, name, wait)
+        for _ in 0..<20 {  // the page may draw it again just then
+            if what.exists, what.isHittable { break }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
         what.tap()
         print("WALK tapped \(name)")
     }
@@ -73,7 +77,11 @@ final class WalkTest: XCTestCase {
         // To-dos
         see(todos, "the to-dos")
         // Notifications: our own question or its line above the list first, then iOS's
-        if !named("Not now").waitForExistence(timeout: 15) && named("Notifications").exists { named("Notifications").tap() }
+        for _ in 0..<40 {
+            if named("Turn on").exists { break }
+            if named("Notifications").exists, named("Notifications").isHittable { named("Notifications").tap(); print("WALK tapped the Notifications line"); break }
+            Thread.sleep(forTimeInterval: 1)
+        }
         if named("Turn on").waitForExistence(timeout: 10) {
             shot("03-notifications")
             tap(named("Turn on"), "Turn on")
@@ -124,6 +132,7 @@ final class WalkTest: XCTestCase {
         app.terminate()
         app.launch()  // signed in still: no start page
         see(todos, "the to-dos")
+        Thread.sleep(forTimeInterval: 4)
         tap(named("Open the menu"), "the menu")
         tap(named("Talk"), "Talk")
         if phone.buttons["Allow"].waitForExistence(timeout: 10) { shot("08-microphone"); phone.buttons["Allow"].tap() }
