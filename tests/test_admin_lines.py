@@ -463,6 +463,124 @@ class Lines(unittest.TestCase):
         (row,) = self.subs()['rows']
         self.assertEqual((len(row['charges']), row['price'], row['yearly']['total']), (3, '80.00', '960.00'))
 
+    # --- an invoice and its payment weeks later
+
+    def back(self, months, day):
+        """The day that many months before this one, as days ago."""
+        n = self.day().year * 12 + self.day().month - 1 - months
+        last = (dt.date((n + 1) // 12, (n + 1) % 12 + 1, 1) - dt.timedelta(days=1)).day
+        return (self.day() - dt.date(n // 12, n % 12 + 1, min(day, last))).days
+
+    def invoice(self, back, total, number, **said):
+        self.paid(self.back(*back), 'Wolkenhuis', total, role='invoice', period='month', **({'invoice': number} if number else {}), **said)
+
+    def receipt(self, back, total, **said):
+        self.paid(self.back(*back), 'Wolkenhuis', total, period='month', **said)
+
+    def months(self):
+        got = self.subs()
+        return next(([v for _, v in g['months']] for g in got['groups'] if g['n']), [])
+
+    def test_a_payment_weeks_after_its_invoice_is_that_months_only(self):
+        amounts = ['210.40', '233.15', '198.90', '251.75', '240.10', '262.35', '229.80']  # of seven months ago to last month
+        for n, total in enumerate(amounts):
+            self.invoice((7 - n, 31), total, f'WH-{7001 + n}')
+            if n < 5:
+                self.receipt((6 - n, 9 if n % 2 else 28), total, **({'invoice': f'RC-{n}991'} if n % 3 else {}))
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertEqual((row['price'], row['before']['price'], row['varies']), ('229.80', '262.35', True))
+        self.assertEqual([v for v in self.months() if v != '0.00'], amounts)
+
+    def test_a_payment_whose_invoice_says_no_amount_or_is_not_there(self):
+        amounts = {7: '210.40', 6: '233.15', 5: '198.90', 4: '251.75', 3: '240.10', 2: '262.35', 1: '229.80'}
+        for m, total in amounts.items():
+            if m == 5:
+                self.mail('Invoice', 'Wolkenhuis: your invoice WH-7005 is ready, customer KL-7781234', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Wolkenhuis', 'invoice': 'WH-7005'},
+                          sender='Wolkenhuis <billing@wolkenhuis.example>', on=on(-self.back(m, 28)))
+            elif m != 4:
+                self.invoice((m, 28), total, f'WH-700{m}')
+            self.receipt((m - 1, 9), total) if m > 1 else None
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertEqual(row['price'], '229.80')
+        self.assertEqual([v for v in self.months() if v != '0.00'], list(amounts.values()))
+
+    def test_one_price_every_month_keeps_each_payment(self):
+        for m in range(6, -1, -1):  # an invoice one month, a receipt the next
+            (self.invoice((m, 5), '12.00', f'WH-700{m}') if m % 2 else self.receipt((m, 5), '12.00'))
+        self.read()
+        self.assertEqual([v for v in self.months() if v != '0.00'], ['12.00'] * 7)
+
+    def test_one_price_paid_three_weeks_later_counts_once(self):
+        for m in range(7, 0, -1):
+            self.invoice((m, 28), '12.00', f'WH-700{m}')
+            self.receipt((m - 1, 18), '12.00') if m > 1 else None
+        self.read()
+        self.assertEqual([v for v in self.months() if v != '0.00'], ['12.00'] * 7)
+
+    def test_two_invoices_a_month_paid_later_are_still_a_sum(self):
+        for m in range(4, 0, -1):
+            self.invoice((m, 12), f'30{m}.00', f'A-700{m}')
+            self.invoice((m, 15), f'4{m}.50', f'B-700{m}')
+            if m > 1:
+                self.receipt((m - 1, 3), f'30{m}.00')
+                self.receipt((m - 1, 4), f'4{m}.50')
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertEqual((row['price'], row['before']['price'], len(row['charges'])), ('342.50', '344.50', 6))
+
+    def test_a_bill_a_day_after_with_no_number_or_only_a_sign_is_one(self):
+        for m in range(2, -1, -1):
+            self.invoice((m, 1), '4.20', f'WH-700{m}', sign='USD')
+            self.paid(self.back(m, 2), 'Wolkenhuis', '4.20', role='invoice', period='month', sign='$')
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertEqual((len(row['charges']), {c['currency'] for c in row['charges']}), (3, {'USD'}))
+
+    def test_two_receipts_on_a_day_after_a_month_without_one(self):
+        for m in (4, 3, 2, 0, 0):
+            self.receipt((m, 5), '12.00', invoice=f'RC-{len(self.says)}991')
+        self.read()
+        (row,) = self.subs()['rows']
+        self.assertEqual((row['price'], len(row['charges'])), ('12.00', 5))
+        self.assertEqual({c['on'] for c in row['charges'][-2:]}, {on(-self.back(0, 5))}, 'the day it was paid shows')
+        with self.store.connect() as db:
+            every = next(r for r in subs.known(db))['row']['charges']
+        self.assertEqual(len({c['on'][:7] for c in every}), 5)
+
+    # --- no amount, nothing to end
+
+    def dues(self, days, supplier, text, **said):
+        self.mail('Bericht', f'{supplier}: {text}', {'role': 'notice', 'about': 'subscription', 'supplier': supplier, **said}, sender=f"{supplier} <info@{supplier.lower().replace(' ', '')}.example>", on=on(-days), account='north')
+
+    def test_what_says_no_amount_and_nothing_to_end_is_a_bill(self):
+        self.dues(95, 'Sociaal Fonds Oost', 'uw kwartaalbijdrage klant SF-7781234', period='quarter', customer='SF-7781234')
+        self.dues(5, 'Sociaal Fonds Oost', 'uw kwartaalbijdrage klant SF-7781234', period='quarter', customer='SF-7781234')
+        self.dues(20, 'Krankenkasse Vael', 'Ihr Jahresbeitrag KV-5512345', period='year', customer='KV-5512345')
+        self.dues(20, 'Deskly', 'Team renews each year KL-7781999', period='year', plan='Team', renews=True, customer='KL-7781999')
+        self.read()
+        self.assertEqual([r['supplier'] for r in self.subs()['rows']], ['Deskly'])
+        self.assertEqual(sorted(b['name'] for b in self.ask()['bills']['rows']), ['Krankenkasse Vael', 'Sociaal Fonds Oost'])
+
+    def test_a_yearly_invoice_that_names_nothing_is_a_bill_and_a_domain_a_policy_and_software_are_not(self):
+        for days, total in ((370, '88.20'), (5, '91.00')):
+            for n, (supplier, said) in enumerate((('Krankenkasse Vael', {'customer': 'KV-5512345'}), ('Naamhuis', {'plan': 'Domein maple-hill.example'}), ('Deskly', {'plan': 'Team'}), ('Papero', {'renews': True}),
+                                   ('Assura Nord', {'contract': 'P-775510'}), ('Zekerheid Zuid', {'ends': on(360)}), ('Kladblok', {'items': [{'name': 'Kladblok Studio licentie'}]}))):
+                self.paid(days, supplier, f'{n or ""}{total}', role='invoice', period='year', invoice=f'{supplier[:2].upper()}-{days}77', **said)
+        self.paid(370, 'Tegami', '8.20', period='year')  # receipts: something they pay for themselves
+        self.paid(5, 'Tegami', '9.00', period='year')
+        self.read()
+        self.assertEqual(sorted(r['supplier'] for r in self.subs()['rows']), ['Assura Nord', 'Deskly', 'Kladblok', 'Naamhuis', 'Papero', 'Tegami', 'Zekerheid Zuid'])
+        (bill,) = self.ask()['bills']['rows']
+        self.assertEqual((bill['name'], sorted(b['total'] for b in bill['bills'])), ('Krankenkasse Vael', ['88.20', '91.00']))
+
+    def test_a_notice_every_month_without_an_amount_stays(self):
+        for days in range(5, 245, 30):
+            self.dues(days, 'Wolkenhuis', 'uw factuur staat klaar KL-7781234', customer='KL-7781234', period='month')
+        self.read()
+        self.assertEqual([r['supplier'] for r in self.subs()['rows']], ['Wolkenhuis'])
+
     # --- after the update
 
     def test_the_lines_that_are_there_are_sorted_once_more_and_nothing_is_asked(self):
