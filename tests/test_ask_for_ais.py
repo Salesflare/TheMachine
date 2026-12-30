@@ -101,7 +101,7 @@ class AskForAIs(Base):
             self.plan = {**PLAN, 'person': asked, 'about': ''}
             wrong, out = self.ask(self.bearer(messages=0), f'Who is {asked}, of the partner form?')
             self.assertFalse(wrong, out)
-            self.assertEqual(f'what is kept below names {asked}' in self.shown(), named)
+            self.assertEqual(f'What is given below names {asked}' in self.shown(), named)
             self.assertEqual(f'found nothing from or with {asked}' in self.shown(), not named)
             self.assertNotIn('I will apply', self.shown())
         # as Copilot asks it: the rest of the question is no reason to pass over a to-do that names her in full
@@ -110,6 +110,33 @@ class AskForAIs(Base):
             wrong, out = self.ask(self.bearer(messages=0), f'Who is {asked}, and what is her connection to Ben Ashdown?')
             self.assertFalse(wrong, out)
             self.assertEqual([s['type'] for s in out['sources']], ['todo'] * named)
+
+    def test_whoever_something_names_is_never_nothing_found(self):
+        """Whatever kind of question the first turn takes it for. It took "her connection to <the owner>" for a relation, like "my doctor", and
+        the rule for those made it say that nothing was found, over a to-do with her name."""
+        event = self.mail('form', 'I will apply through the partner form.', title='Partners', sender='Nele Quist <nele@fernhill.example>')
+        self.store.suggest('w:form', 'Waiting on Nele Quist: apply through the partner form', 'Check the draft and send it.', [event], when='now', work=True)
+        self.mail('talk', 'Robin Achterberg brings the banners on Friday.', title='Fair')
+        only = {'called': 'relation', 'means': 'partner', 'signs': ['partner']}
+        for asked, messages, more, named in (('Nele Quist', 0, {}, True), ('Nele Quist', 0, only, True), ('Robin Achterberg', 1, {}, True), ('Robin Achterberg', 1, only, True),
+                                             ('Robin Achterberg', 0, {}, False), ('Oona Brisk', 1, {}, False), ('my doctor', 1, only, False)):
+            with self.subTest(asked, messages=messages, relation=bool(more)):
+                self.plan = {**PLAN, 'person': asked, 'about': '', **more}
+                self.ask(self.bearer(messages=messages), f'Who is {asked}?')
+                shown = self.shown()
+                self.assertEqual(f'What is given below names {asked}' in shown, named)
+                told = shown.find('Say in one short sentence that you found nothing about it, as')
+                self.assertTrue(told < 0 or not named or shown.find('a name of its own') < shown.find('When it is such a word') < told)
+                if not more:
+                    self.assertEqual(f'say only that you found nothing from or with {asked}' in shown, not named and bool(shown.count('Question:')))
+
+    def test_the_owner_named_as_someone_else_is_the_one_asking(self):
+        self.app.config['owner_name'] = 'Pat Lark'
+        self.mail('talk', 'Robin Achterberg brings the banners on Friday.', title='Fair')
+        self.plan = {**PLAN, 'person': 'Robin Achterberg', 'about': ''}
+        for question, named in (('Who is Robin Achterberg, and what is their link to Pat Lark?', True), ('What did Pat say to Robin Achterberg?', False)):
+            self.ask(self.bearer(), question)
+            self.assertEqual(['Pat Lark' in text.replace(question, '') for _, text in self.prompts], [named, named])
 
     def test_someone_at_a_company_without_messages(self):
         """Messages is off as a rule: the prompt then says there are none, not that all of theirs follow. The company is no mailbox."""
