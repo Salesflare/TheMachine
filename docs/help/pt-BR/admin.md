@@ -3,9 +3,9 @@ title: Papelada
 area: graph
 summary: O que você comprou, o que ainda pode devolver, suas assinaturas e contratos e todas as compras do seu e-mail.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 194ac5a08ab492d6
+translated: ac1e340a5a197dbb
 ---
 **Papelada** é um experimento. Quando está ativada na sua Machine, aparece na barra lateral. Ela é privada: nada nela é compartilhado com uma equipe ou com um Fleet.
 
@@ -57,7 +57,7 @@ Abra uma compra e toque em **Encontrar o manual**. Sua Machine faz uma busca na 
 
 A lista reúne o que sua Machine encontrou no e-mail e o que a rotina **Assinaturas e testes** encontrou, sem repetir itens, com o nome mais conhecido de cada um. Uma linha só aparece quando há indícios de que a cobrança se repete: o e-mail diz isso ou os pagamentos seguem uma frequência regular. Uma fatura avulsa fica em **Faturas**. Uma recarga ou pacote de dados para uma viagem fica em **Todos**.
 
-O que não dá para cancelar também aparece em **Faturas**: impostos, contribuições para a previdência social e para um plano de saúde exigidas por lei. Também aparecem os valores que um serviço de pagamento retém dos pagamentos dos seus clientes. Um repasse para você não é um custo e não aparece na página.
+Em **Faturas** também aparecem cobranças que ninguém pode cancelar: impostos, contribuições à previdência social e ao plano de saúde exigidas por lei. Também aparecem valores retidos dos pagamentos dos seus clientes por um serviço de pagamento, mensagens ocasionais de uma empresa que não informam nenhum valor nem mencionam algo que você possa cancelar, e faturas anuais que só identificam a empresa. Um pagamento feito a você não é um custo e não aparece na página.
 
 Um produto que aparece com dois nomes, o da marca e o da empresa por trás dela, fica em uma única linha. O mesmo acontece quando o serviço de pagamento envia os recibos do produto junto com os próprios: o que você escolher ou alterar na linha vale para os dois. Algo pago por uma loja de aplicativos aparece com o próprio nome, sem o nome da loja.
 
@@ -79,7 +79,7 @@ Faturas com valores que mudam são contabilizadas pela média. Quando uma empres
 
 Outras moedas são convertidas pelas taxas diárias do Banco Central Europeu. Uma linha sem período, preço ou moeda definidos fica fora do total. Faturas que você envia para clientes não aparecem na lista. Uma fatura de uma empresa sua para outra é um custo da empresa que a recebe.
 
-**Pago por mês** mostra o que foi pago em cada um dos últimos doze meses, contando cada fatura e seu recibo uma única vez. Toque em uma barra para ver o valor. O mês ainda em andamento aparece com uma barra tracejada. Grupos com pagamentos em menos de seis meses não têm gráfico.
+**Pago por mês** mostra quanto custou cada um dos últimos doze meses, contando cada fatura e seu recibo uma única vez. Uma fatura paga semanas depois entra no mês da fatura, não no mês do pagamento. Toque em uma barra para ver o valor. O mês que ainda não terminou aparece com uma barra tracejada. Um grupo com pagamentos em menos de seis meses não tem gráfico.
 
 Uma assinatura encerrada sai da lista automaticamente. O mesmo acontece com uma que não gera cobrança há um período e meio.
 

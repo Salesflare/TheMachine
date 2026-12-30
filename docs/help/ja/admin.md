@@ -3,9 +3,9 @@ title: 購入管理
 area: graph
 summary: メールから、注文したもの、返品できるもの、サブスクリプションや契約、すべての購入品を確認できます。
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 194ac5a08ab492d6
+translated: ac1e340a5a197dbb
 ---
 **購入管理**は実験的な機能です。Machineで有効にすると、サイドバーに表示されます。情報は非公開で、チームやFleetと共有されることはありません。
 
@@ -57,7 +57,7 @@ Machineがメールから注文、請求書、領収書、荷物、保証情報�
 
 自分のMachineがメールから読み込んだ情報と、**サブスクリプションとトライアル**のルーティンが見つけた情報を、重複なく、一般的な名称で一覧表示します。繰り返し発生することがメールに書かれているか、支払いが一定の間隔で続いている場合に、その情報が表示されます。単発の請求書は**請求書**に、旅行用のチャージやデータパックは**すべて**に表示されます。
 
-解約できないものも**請求書**に表示されます。税金、社会保険料、法律で義務付けられた健康保険基金への拠出金などです。決済サービスが顧客の支払いから差し引く金額も表示されます。自分への入金は費用ではないため、このページには表示されません。
+解約できないものも**請求書**に表示されます。税金、社会保険料、法律で定められた健康保険の保険料などです。決済サービスが顧客の支払いから差し引く金額や、金額も解約できるものも記載されていない会社から時々届くメール、会社名だけが記載された年次請求書も表示されます。自分への入金は費用ではないため、このページには表示されません。
 
 ブランド名とその運営会社名の2つの名前でメールを送る商品は、1行にまとめられます。決済サービスからも領収書が届く商品も同様です。そこで押したボタンや変更した内容は、両方に反映されます。アプリストア経由で支払うものは、ストア名を付けずに独立した名前で表示されます。
 
@@ -79,7 +79,7 @@ Machineがメールから注文、請求書、領収書、荷物、保証情報�
 
 外貨は、欧州中央銀行の日次レートで換算されます。請求期間、金額、通貨がわからない行は、合計に含まれません。顧客に送った請求書は一覧に表示されません。自社から別の自社に送った請求書は、受け取った側の会社の費用として扱われます。
 
-**月ごとの支払額**には、過去12か月に支払った金額が表示されます。同じ請求書と領収書は1回だけ数えます。棒を押すと金額を確認できます。まだ終わっていない月は破線で表示されます。支払いが6か月分に満たないグループには、グラフが表示されません。
+**月ごとの支払額**には、直近12か月それぞれの費用が表示されます。請求書とその領収書は1回分として数えます。数週間後に支払った請求書も、支払月ではなく請求月に計上されます。棒を押すと金額が表示されます。まだ終わっていない月は破線で表示されます。支払いがあった月が6か月未満のグループには、グラフは表示されません。
 
 終了したサブスクリプションは自動的に一覧から消えます。また、請求が1.5期間分なかった場合も一覧から消えます。
 

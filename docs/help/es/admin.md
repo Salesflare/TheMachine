@@ -3,9 +3,9 @@ title: Papeleo
 area: graph
 summary: Lo que has pedido, lo que aún puedes devolver, tus suscripciones y contratos, y todas tus compras, a partir de tu correo.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 194ac5a08ab492d6
+translated: ac1e340a5a197dbb
 ---
 **Papeleo** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
 
@@ -57,7 +57,7 @@ Abre algo que hayas comprado y pulsa **Buscar el manual**. Tu Machine hace una b
 
 La lista incluye lo que tu Machine ha encontrado en el correo y lo que ha encontrado la rutina **Suscripciones y pruebas**, una sola vez cada uno y con el nombre por el que se conoce. Para incluir algo en la lista, debe haber pruebas de que es recurrente: el correo lo indica o los pagos se hacen con regularidad. Una factura suelta aparece en **Facturas**; una recarga o un paquete de datos para un viaje, en **Todo**.
 
-Lo que nadie puede cancelar también aparece en **Facturas**: un impuesto, la Seguridad Social o la aportación obligatoria por ley a un fondo de salud. También aparece lo que un servicio de pago se queda de los pagos de tus clientes. Un ingreso para ti no es un gasto y no aparece en la página.
+Los pagos que no puedes cancelar también aparecen en **Facturas**: impuestos, cotizaciones a la Seguridad Social y la aportación obligatoria por ley a una mutualidad sanitaria. También aparecen las cantidades que una plataforma de pago retiene de los pagos de tus clientes, los mensajes esporádicos de una empresa que no indican ningún importe ni ningún servicio que puedas cancelar, y las facturas anuales que solo indican el nombre de la empresa. Un ingreso que recibes no es un gasto y no aparece en la página.
 
 Un producto que aparece con dos nombres, el de la marca y el de la empresa que está detrás, aparece en una sola línea. Lo mismo ocurre con un producto cuyo servicio de pago envía recibos junto a los suyos: lo que pulses o cambies en uno se aplica a ambos. Algo que pagas a través de una tienda de aplicaciones aparece con su propio nombre, no con el de la tienda.
 
@@ -79,7 +79,7 @@ Las facturas cuyo importe varía se cuentan según su media. Si una empresa env�
 
 Las demás monedas se convierten con los tipos de cambio diarios del Banco Central Europeo. Las líneas cuyo periodo, precio o moneda se desconoce no se incluyen en el total. Las facturas que envías a tus clientes no aparecen en la lista. Una factura que una de tus empresas envía a otra se cuenta como gasto de esta última.
 
-**Pagado cada mes** muestra lo que has pagado en cada uno de los últimos doce meses, con cada factura y su recibo una sola vez. Pulsa una barra para ver el importe. El mes en curso aparece con una barra discontinua. Los grupos con pagos en menos de seis meses no tienen gráfico.
+**Pagado cada mes** muestra cuánto costó cada uno de los últimos doce meses. Cada factura y su recibo se cuentan una sola vez. Una factura que pagas semanas después se cuenta en el mes de la factura, no en el mes del pago. Pulsa una barra para ver el importe. El mes en curso aparece con una barra discontinua. Los grupos con pagos en menos de seis meses no muestran gráfico.
 
 Una suscripción que ha terminado desaparece de la lista automáticamente, igual que una que no haya generado ningún cobro durante un periodo y medio.
 

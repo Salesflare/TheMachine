@@ -3,9 +3,9 @@ title: Administratie
 area: graph
 summary: Wat je hebt besteld, wat je nog kunt retourneren, je abonnementen en contracten en al je aankopen, uit je e-mail.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 194ac5a08ab492d6
+translated: ac1e340a5a197dbb
 ---
 **Administratie** is een experiment. Als die is ingeschakeld voor je Machine, staat het in de zijbalk. Alles blijft privé: er wordt niets gedeeld met een team of een Fleet.
 
@@ -57,7 +57,7 @@ Open een aankoop en tik op **Vind de handleiding**. Je Machine zoekt één keer 
 
 De lijst bevat alles wat je Machine in je e-mail heeft gelezen en wat de routine **Abonnementen en proefperiodes** heeft gevonden. Elk abonnement staat er één keer in, onder de naam die mensen ervoor gebruiken. Er moet bewijs zijn dat iets terugkomt: de e-mail zegt dat, of er zijn regelmatig betalingen. Een losse factuur staat onder **Facturen**, een opwaardering of databundel voor een reis onder **Alle**.
 
-Wat je niet kunt opzeggen, staat ook onder **Facturen**: belastingen, sociale premies en de wettelijke bijdrage aan een zorgfonds. Ook wat een betaaldienst inhoudt op betalingen van je klanten staat erbij. Een uitbetaling aan jou is geen kostenpost en staat niet op de pagina.
+Wat je niet kunt opzeggen, staat ook onder **Facturen**: belastingen, sociale premies en de wettelijk verplichte bijdrage aan een zorgfonds. Ook bedragen die een betaaldienst inhoudt op betalingen van je klanten staan erbij, net als af en toe een bericht van een bedrijf waarin geen bedrag wordt genoemd en waar niets aan op te zeggen valt, of een jaarlijkse factuur waarop alleen de bedrijfsnaam staat. Een uitbetaling aan jou is geen kostenpost en staat niet op de pagina.
 
 Als een product in e-mails onder twee namen voorkomt, de merknaam en het bedrijf erachter, staat het op één regel. Dat geldt ook voor een product waarvan de betaaldienst ontvangstbewijzen verstuurt naast die van het product zelf. Wat je ermee doet of eraan wijzigt, geldt voor beide namen. Iets waarvoor je via een appwinkel betaalt, krijgt een eigen naam, niet die van de appwinkel.
 
@@ -79,7 +79,7 @@ Rekeningen waarvan het bedrag wisselt, tellen mee op basis van het gemiddelde. S
 
 Bedragen in andere valuta worden omgerekend met de dagkoersen van de Europese Centrale Bank. Een regel waarvan de looptijd, prijs of valuta onbekend is, telt niet mee in het totaal. Facturen die je naar klanten stuurt, staan niet in de lijst. Een factuur van het ene bedrijf van jou aan een ander bedrijf van jou geldt als kostenpost voor dat andere bedrijf.
 
-**Per maand betaald** toont wat er in elk van de afgelopen twaalf maanden is betaald. Een factuur en het bijbehorende ontvangstbewijs tellen één keer mee. Tik op een balk voor het bedrag. De huidige, nog niet afgelopen maand heeft een gestreepte balk. Een groep met betalingen in minder dan zes maanden heeft geen grafiek.
+**Per maand betaald** toont wat elk van de afgelopen twaalf maanden heeft gekost. Een factuur en het bijbehorende ontvangstbewijs tellen samen één keer mee. Een factuur die weken later wordt betaald, telt mee in de maand van de factuur, niet in de maand van de betaling. Tik op een balk om het bedrag te zien. De lopende maand heeft een gestreepte balk. Een groep waarvoor in minder dan zes maanden betalingen zijn gedaan, heeft geen grafiek.
 
 Een abonnement dat is afgelopen, verdwijnt vanzelf uit de lijst. Dat geldt ook voor een abonnement waarvoor anderhalve periode lang niets is afgeschreven.
 
