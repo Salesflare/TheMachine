@@ -726,6 +726,8 @@ class IOSNotifications(unittest.TestCase):
         java = MOBILE / 'android/app/src/main/java/computer/themachine/app'
         came, kept = (java / 'NotificationActions.java').read_text(), (java / 'NoticePress.java').read_text()
         self.assertLess(came.index('NoticePress.keep(c, press)'), came.index('NoticePress.send(c, press.tag'))
+        self.assertLessEqual(int(re.search(r'AT_ONCE = ([\d_]+);', came)[1]), 8000)  # Android kills the app at 10 s
+        self.assertIn('send.join(AT_ONCE)', came)
         self.assertEqual((came + kept).count('randomUUID()'), 1)
         self.assertIn('PushText.decide(tag, press.action, press.key', kept)
         self.assertIn('.commit()', kept[kept.index('static boolean keep('):kept.index('static Press waiting(')])  # on the disk, not soon

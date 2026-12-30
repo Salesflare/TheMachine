@@ -107,6 +107,7 @@ class PressTest {
             StandIn.mode = StandIn.Mode.ANSWERS
             NoticePress.flush(context)  // what opening the app and a push do
             waitFor("$button went through", 30) { NoticePress.waiting(context, todo) == null && line() == event }
+            assertTrue("Android didn't have to stop the app", StandIn.keys.size > 1)
             assertEquals(choice, StandIn.decided.values.single().getString("choice"))
             assertEquals(1, StandIn.keys.toSet().size)
         }
@@ -192,7 +193,17 @@ class PressTest {
         } finally {
             picture("shade-" + label.lowercase().replace(' ', '-'))
         }
-        shell("input tap ${at!!.centerX()} ${at!!.centerY()}")
+        // Android may take no tap on a notification that has only just come: again, as a person would
+        val spot = at!!
+        for (turn in 1..4) {
+            shell("input tap ${spot.centerX()} ${spot.centerY()}")
+            val end = System.currentTimeMillis() + 3000
+            while (System.currentTimeMillis() < end) {
+                if (NoticePress.waiting(context, todo) != null) return
+                Thread.sleep(100)
+            }
+        }
+        throw AssertionError("the tap on $label did nothing")
     }
 
     private fun find(node: AccessibilityNodeInfo, label: String): Rect? {
@@ -269,7 +280,10 @@ class PressTest {
                     val args = JSONObject(body).getJSONObject("args")
                     val key = args.getString("decision_id")
                     keys.add(key)
-                    if (mode == Mode.DOES_NOT_ANSWER) throw IOException("no answer")
+                    if (mode == Mode.DOES_NOT_ANSWER) {
+                        Thread.sleep(12_000)  // longer than Android lets a button's work take
+                        throw IOException("no answer")
+                    }
                     if (mode == Mode.SAYS_NO) return 400 to """{"error":"Open the to-do to do this."}"""
                     val again = decided.putIfAbsent(key, args) != null
                     if (mode == Mode.LOSES_THE_ANSWER) throw IOException("the answer got lost")

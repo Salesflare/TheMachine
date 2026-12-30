@@ -13,7 +13,7 @@ import java.util.UUID;
  */
 public class NotificationActions extends BroadcastReceiver {
 
-    private static final long AT_ONCE = 12_000; // Android stops a button's work after a minute, and one try can take 20 s
+    private static final long AT_ONCE = 7_000; // Android kills the app when a button's work takes 10 s, and one try can take 20
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -31,8 +31,16 @@ public class NotificationActions extends BroadcastReceiver {
         PendingResult pending = goAsync();
         new Thread(() -> {
             try {
-                if (NoticePress.keep(c, press)) NoticePress.send(c, press.tag, AT_ONCE);
-                else MachinePushService.after(c, press.tag, press.title, press.failed, true); // it couldn't be kept (a full phone)
+                if (!NoticePress.keep(c, press)) { // a full phone
+                    MachinePushService.after(c, press.tag, press.title, press.failed, true);
+                    return;
+                }
+                Thread send = new Thread(() -> NoticePress.send(c, press.tag, AT_ONCE));
+                send.start();
+                send.join(AT_ONCE);
+                if (send.isAlive()) NoticePress.waits(c, press); // that try goes on while the app lives; the job is behind it
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             } finally {
                 pending.finish();
             }

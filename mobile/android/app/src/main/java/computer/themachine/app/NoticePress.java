@@ -107,14 +107,21 @@ public class NoticePress extends JobService {
 
     /**
      * Sends what waits for a to-do, for `span` milliseconds at most and once at least. True when nothing of it waits any
-     * more: the Machine has it, won't do it (it says why), or it was given up. Not on the main thread.
+     * more: the Machine has it, won't do it (it says why), or it was given up. A try under way ends first: it may be
+     * stuck on a network that is gone. Not on the main thread.
      */
     static boolean send(Context c, String tag, long span) {
         long end = System.currentTimeMillis() + span;
         Press press = waiting(c, tag);
         if (press == null) return true;
         synchronized (SENDING) {
-            if (!SENDING.add(press.key)) return false; // under way already
+            try {
+                while (SENDING.contains(press.key)) SENDING.wait();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+            SENDING.add(press.key);
         }
         try {
             while (true) {
@@ -155,6 +162,7 @@ public class NoticePress extends JobService {
         } finally {
             synchronized (SENDING) {
                 SENDING.remove(press.key);
+                SENDING.notifyAll();
             }
         }
     }
@@ -194,7 +202,7 @@ public class NoticePress extends JobService {
     }
 
     /** Not through yet: the owner hears that once. */
-    private static synchronized void waits(Context c, Press press) {
+    static synchronized void waits(Context c, Press press) {
         Press now = waiting(c, press.tag);
         if (now == null || now.told || !now.key.equals(press.key)) return;
         now.told = true;
