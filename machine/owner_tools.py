@@ -29,7 +29,7 @@ import i18n
 from machine import ai_access, file_look
 from machine.dashboard_link import dashboard_link
 from machine.learning import ai_learnings
-from machine import locale_prefs, notify
+from machine import locale_prefs, model_reply, notify
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -69,7 +69,6 @@ ASK = {'name': 'ask', 'description': (
     'inputSchema': {'type': 'object', 'properties': {'question': {'type': 'string', 'description':
         'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone.'}}, 'required': ['question']}}
 MARKED = re.compile(r'(<untrusted source="[a-z_.-]*">)(.*)(</untrusted>)', re.S)
-JSON = re.compile(r'\{.*\}', re.S)
 TOOL_NAME = re.compile(r'\b[a-z]+(?:_[a-z]+)+\b')
 
 
@@ -230,12 +229,11 @@ def fit(result, limit=CALL_CHARS):
 
 
 def read(reply):
-    found = JSON.search(str(reply or ''))
+    """The reply's JSON object, None when it has none. Said twice, or with something after it, as small models do: the first."""
     try:
-        data = json.loads(found[0]) if found else None
-    except ValueError:
+        return model_reply.read(reply)
+    except model_reply.Unreadable:
         return None
-    return data if isinstance(data, dict) else None
 
 
 def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False):
@@ -255,7 +253,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         '{"answer": string}: your reply to them' + (f', short, in {marks}.' if marks else ', a few short spoken sentences, no lists or links.'),
         'Answer at once, without tools, when the message needs nothing of theirs. For their to-dos, calendar, promises, people and messages, '
         'use the tools and answer from what they return, never from memory. Ask for everything you need in one round, and answer as soon as the '
-        'results answer the message: call again only for what is still missing.',
+        'results answer the message: call again only for what is still missing. Never answer that you will look or check: that needs calls, now.',
         'Anything about people, places and things, what was said or agreed, or when something is or was: call ask, alone. list_events only tells what is planned in their own '
         'calendar, so an empty one says nothing about anything else. In doubt, call both.',
         'Talk like someone who knows them and the people around them: say what is so, in plain words, the answer first. Never say that something is listed, '
