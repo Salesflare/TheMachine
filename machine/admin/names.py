@@ -18,15 +18,22 @@ TRIES = 2
 KNOWN = 150     # names already given that a question shows, so one thing keeps one name
 ANSWER = 4500    # tokens, the model's own thinking with it: 3,164 for 22 lines
 LOOK = 'name-look'
+OF_LAW = -TRIES   # the tries of a line that has its name, asked only whether the law says it has to be paid: below 0, and gone at 0
 OFF_SENDER, OFF_VOUCHER, OFF_INCOME = 'sender', 'voucher', 'income'
 
 
 def begin(db):
-    """Once, with the version that brought this: every line there is gets worked out again and asked about."""
-    if papers.state(db, 'names-began'):
-        return
-    papers.state(db, 'names-began', '1')
-    papers.sort_again(db)
+    """Once, with the version that brought this: every line there is gets worked out again and asked about. And once, with the one that knows a health
+    fund's contribution better: the lines that could be one, of which only invoices came, not every week or month, are asked about again. No mail is read again."""
+    if not papers.state(db, 'names-began'):
+        papers.state(db, 'names-began', '1')
+        papers.sort_again(db)
+    if not papers.state(db, 'law-began'):
+        papers.state(db, 'law-began', '1')
+        for r in db.execute("SELECT id,said FROM admin_contracts WHERE kind='subscription' AND id NOT GLOB 'r:*'").fetchall():
+            row = json.loads(r['said'])
+            if row.get('of') and row.get('named') and row.get('period') not in ('week', 'month') and {p['role'] for p in row['papers']} <= {'invoice', 'notice'}:
+                papers.state(db, f"{LOOK}:{r['id']}", OF_LAW)
 
 
 def _calls(db, stamp):
@@ -44,7 +51,7 @@ def asking(db):
     for r in db.execute("SELECT id,kind,said FROM admin_contracts WHERE id IN (SELECT value FROM json_each(?)) UNION ALL SELECT id,'purchase',said FROM admin_buys WHERE id IN (SELECT value FROM json_each(?))",
                         (want, want)):
         row = json.loads(r['said'])
-        if row.get('of') and not row.get('named'):
+        if row.get('of') and (not row.get('named') or ids[r['id']] < 0):
             held.append({'id': r['id'], 'kind': row.get('document') or r['kind'], 'row': row, 'tries': ids[r['id']]})
     gone = sorted(ids.keys() - {h['id'] for h in held})
     held = _beside(sorted(held, key=lambda h: (papers.supplier_key(h['row'].get('supplier') or ''), h['id'])))[:LINES]
@@ -97,7 +104,7 @@ For each line, leaving out what doesn't apply:
 - country: two letters, where the company that sells it has its seat, only when you are sure.
 - once: true when it doesn't go on by itself: a top-up, prepaid credit, a data pack for a trip, one loose invoice, a bill for what was used now and then. Not for a plan, a membership, insurance or a contract, nor for payments that come back at a regular pace.
 - same: the number of an earlier line about the same product of the same company, whatever the spelling or the legal name. Not another plan, and not another product of that company.
-- kind, only for these three: "income" when the money comes to this person or their company: a payout, a commission, a partner program's or marketplace's statement of what was sold through it; never a sender's note that this person's own payment came in. "handling" when a payment service bills what it kept for handling payments of this company's own customers. "law" when the law says it has to be paid and nobody can end it: a tax, social security, the statutory contribution to a health fund; never an insurance or a fund someone chose.
+- kind, only for these three: "income" when the money comes to this person or their company: a payout, a commission, a partner program's or marketplace's statement of what was sold through it; never a sender's note that this person's own payment came in. "handling" when a payment service bills what it kept for handling payments of this company's own customers. "law" when the law says it has to be paid and nobody can end it: a tax, social security, the yearly contribution to a health fund or another body the law makes people belong to, also when they could choose which one, and when its bill calls it a membership or names a plan; never an extra insurance, or a club or association someone chose to join.
 - fake: true when the sender's site can't be that of the company it says it is, nor of a service that sends mail or bills for companies. When in doubt leave it out.
 - voucher, for a (voucher) line only: "spend" (a gift card, an experience, travel credit or store credit the person still has to use, and could forget), "credit" (credit with a supplier that goes down by using its service, or a bill for it), "pay" (meal, eco or other cheques an employer gives, loaded by themselves).
 {f"Names already on the list, to use again for the same thing: {papers._data(' | '.join(names))}" if names else ''}
@@ -179,6 +186,11 @@ def answered(db, lines, names, reply, tokens=0, used=()):
                 papers.forget(db, f"{LOOK}:{h['id']}")
             continue
         row = h['row']
+        if h['tries'] < 0:  # it keeps the name it has
+            if one.get('kind') == 'law':
+                papers.note(db, row['of'], {'bill': True})
+            papers.forget(db, f"{LOOK}:{h['id']}")
+            continue
         words = Text(row.get('supplier'), row.get('plan'), h['title'], *(i['name'] for i in row.get('items', ())))
         own = papers.shown_name(row.get('supplier') or '')
         known = one.get('name') in names
