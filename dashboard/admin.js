@@ -76,9 +76,9 @@ function puRow(r,kind){const[meta,value,small,cls='',links=[]]=PU[kind](r),twin=
 const puBdi=x=>html`<bdi translate="no">${x}</bdi>`;
 const puFact=(facts,name,...value)=>facts.push(html`<dt>${name}</dt><dd>${value}</dd>`),puBy=event=>event>0?html` · ${puMail(event,t('Email'))}`:'';
 const puEmails=(r,files,apart)=>r.papers.slice(-12).map(p=>html`<span>${puMail(p.event,puRole(p))} <small>${puDay(p.at)}</small>${apart?html` · <button type="button" class="pu-a" data-pu-apart="${p.event}">${t('Separate')}</button>`:''}${(files?.[p.event]||[]).map(f=>html` · ${puMail(p.event,html`<span translate="no">${puShort(f.name,34)}</span>`)}`)}</span>`);
-let puAsks='';const puWays=new Map();  // the way out Cancel gave, while the page is open
+const puWays=new Map();  // the way out Cancel gave, while the page is open
 const puBill=b=>html`<span>${puMail(b.event,puDay(b.on||b.at))} <small>${puMoney(b.total,b.currency)}</small></span>`;
-function puInsideSubs(r){const facts=[],add=(...a)=>puFact(facts,...a),worked=x=>x.how==='worked out'?html` <small>${t('worked out')}</small>`:'',way=puWays.get(r.id),n=Object.values(r.numbers||{}),ask=puAsks===r.id||r.after||r.choice==='cancel'&&!way;
+function puInsideSubs(r){const facts=[],add=(...a)=>puFact(facts,...a),worked=x=>x.how==='worked out'?html` <small>${t('worked out')}</small>`:'',way=puWays.get(r.id),n=Object.values(r.numbers||{});
  if(r.supplier)add(t('Company'),puBdi(r.supplier));
  if(r.through)add(t('Billed through'),puBdi(r.through));
  if(r.supplier&&puData.subs.groups.length>1)add(t('Paid by'),html`<select data-pu-payer aria-label="${t('Paid by')}">${puData.subs.groups.map(g=>html`<option value="${g.id}" ${raw(g.id===r.payer?'selected':'')}>${puPayer(g)}</option>`)}</select>`);
@@ -96,9 +96,9 @@ function puInsideSubs(r){const facts=[],add=(...a)=>puFact(facts,...a),worked=x=
  const last=r.charges.length>1||r.after?r.charges.slice(-4):[];if(last.length)add(t('Payments'),last.map(puBill).reverse());
  if(r.bills)add(t('Bills'),r.bills.map(puBill));
  const paid=new Set(last.map(c=>c.event)),files=puFiles[r.id],mails=r.papers.filter(p=>!paid.has(p.event)||files?.[p.event]?.length);if(mails.length)add(t('Emails'),puEmails({papers:mails},files).reverse());
- const pick=(to,label)=>html`<button type="button" class="${to?'ghost':'quiet'}" data-pu-choose="${to}">${label}</button>`;
- return html`<div class="pu-in"><dl>${facts}</dl>${r.choice==='cancel'&&way?html`<div class="pu-ask">${way.to?html`<label>${t('A draft to {} asks them to cancel it. It goes only when you send it.',way.to)}</label><button type="button" class="primary" data-pu-write>${t('Review and send')}</button>`:''}${way.link?puOut(way.link,t('Open their cancel page')):way.to?'':html`<label>${t('Cancel it in their app or on their site.')}</label>`}</div>`:''}
- <div class="pu-ask">${r.kind!=='subscription'||r.canceled&&!r.canceled_on?'':ask||r.choice?html`${r.choice==='keep'?html`<span>${t('Kept')}</span>`:r.canceled?'':html`${pick('canceled',t('Already canceled'))}${ask?pick('cancel',t('Help me cancel it')):''}`}${pick('',t('Undo'))}`:html`${pick('keep',t('Keep'))}${pick('ask',t('Cancel it'))}`}${ask?'':puEnd(r.id.startsWith('r:'))}</div>${puFix(r,'subs')}</div>`}
+ const pick=(to,label)=>html`<button type="button" class="quiet" data-pu-choose="${to}">${label}</button>`;
+ return html`<div class="pu-in"><dl>${facts}</dl>${r.choice!=='cancel'?'':!way?html`<div class="pu-ask"><button type="button" class="pu-a" data-pu-choose="cancel">${t('Show how to cancel')}</button></div>`:html`<div class="pu-ask">${way.to?html`<label>${t('A draft to {} asks them to cancel it. It goes only when you send it.',way.to)}</label><button type="button" class="primary" data-pu-write>${t('Review and send')}</button>`:''}${way.link?puOut(way.link,t('Open their cancel page')):way.to?'':html`<label>${t('Cancel it in their app or on their site.')}</label>`}</div>`}
+ <div class="actions pu-ask">${r.kind!=='subscription'||r.canceled&&!r.canceled_on?'':html`${r.choice==='keep'?html`<span>${t('Kept')}</span>`:r.canceled?'':html`${r.choice?'':pick('keep',t('Keep'))}${r.choice==='cancel'?'':pick('cancel',t('Cancel it'))}${pick('canceled',t('Already canceled'))}`}${r.choice&&!r.after?pick('',t('Undo')):''}`}${puEnd(r.id.startsWith('r:'))}</div>${puFix(r,'subs')}</div>`}
 const puTill=r=>r.document==='inspection'?t('Next check'):t('Valid until');
 function puInsideDocs(r){const facts=[],add=(...a)=>puFact(facts,...a);
  add(puKind(r),puBdi(r.name));
@@ -107,13 +107,13 @@ function puInsideDocs(r){const facts=[],add=(...a)=>puFact(facts,...a);
  if(r.number)add(t('Number (a reference)'),puBdi(r.number));
  if(r.ends)add(puTill(r),puDay(r.ends,true));
  add(t('Emails'),puEmails(r,puFiles[r.id]));
- return html`<div class="pu-in"><dl>${facts}</dl><div class="pu-ask">${r.document==='voucher'?html`<button type="button" class="ghost" data-pu-off>${t('I used it')}</button>`:''}${puEnd()}</div>${puFix(r,'docs')}</div>`}
+ return html`<div class="pu-in"><dl>${facts}</dl><div class="actions pu-ask">${r.document==='voucher'?html`<button type="button" class="ghost" data-pu-off>${t('I used it')}</button>`:''}${puEnd()}</div>${puFix(r,'docs')}</div>`}
 // What the owner adds or settles themselves (machine/admin/own.py): all of it optional, one form at a time
 let puForm='';const puNear={};
 const puButton=(d,label,cls='quiet')=>html`<button type="button" class="${cls}" data-pu-do="${d}">${label}</button>`;
 const puOther=x=>html`<small>${[x.supplier,puDay(x.bought_on),puMoney(x.total,x.currency)].filter(Boolean).join(' · ')}</small>`;
 const puSaves=(no=puButton('',t('Cancel')))=>html`<div class="pu-ask"><button class="primary">${t('Save')}</button>${no}</div>`;
-const puEnd=only=>html`${only?'':puButton('fix',t('Edit'))}<button type="button" class="quiet" data-pu-off>${t('Remove')}</button>`;
+const puEnd=only=>html`<details class="more-actions"><summary aria-label="${t('More actions')}" title="${t('More actions')}">${DOTS}</summary><div class="more-menu" role="group" aria-label="${t('More actions')}">${only?'':puButton('fix',t('Edit'),'')}<button type="button" data-pu-off>${t('Remove')}</button></div></details>`;
 function puOwn(r,kind){const form=puForm.startsWith(r.id+' ')?puForm.slice(r.id.length+1):'',items=r.items||[],apart=new Set(r.papers.map(p=>p.event)).size>1;
  if(form==='add')return html`<form class="pu-form" data-pu-details><label>${t('Under warranty until')}<input type="date" name="warranty" min="${r.bought_on}" value="${r.warranty?.day||''}"></label>
   ${items.length>1?html`<label>${t('Item')}<select name="n">${items.map((i,n)=>html`<option value="${n}">${puShort(i.name,60)}</option>`)}</select></label>`:''}
@@ -121,7 +121,7 @@ function puOwn(r,kind){const form=puForm.startsWith(r.id+' ')?puForm.slice(r.id.
   <label>${t('Warranty or receipt, a PDF or photo')}<input type="file" name="file" accept="application/pdf,image/*"></label>
   ${puSaves()}</form>`;
  if(form==='near'){const list=puNear[r.id];return html`<div class="pu-near" role="group" aria-label="${t('Which purchase is it from?')}"><p>${!list?t('Loading…'):list.length?t('Which purchase is it from?'):t('No purchase from around that time')}</p>${(list||[]).map(x=>html`<button type="button" class="pu-pick" data-pu-join="${x.id}"><span translate="no">${puName(x,60)}</span>${puOther(x)}</button>`)}<div class="pu-ask">${puButton('',t('Cancel'))}</div></div>`}
- return html`<div class="pu-ask">${r.unconfirmed?html`<button type="button" class="ghost" data-pu-mine>${t('This is mine')}</button>`:''}${puComing(r).length&&kind!=='way'&&kind!=='maybe'?puButton('arrived',t('It arrived'),'ghost'):''}${r.loose?puButton('near',t('Add to a purchase'),'ghost'):puButton('add',t('Add warranty or serial number'))}${apart?puButton(form==='apart'?'':'apart',form==='apart'?t('Done'):t('Separate an email')):''}${puEnd()}</div>`}
+ return html`<div class="actions pu-ask">${r.unconfirmed?html`<button type="button" class="ghost" data-pu-mine>${t('This is mine')}</button>`:''}${puComing(r).length&&kind!=='way'&&kind!=='maybe'?puButton('arrived',t('It arrived'),'ghost'):''}${r.loose?puButton('near',t('Add to a purchase'),'ghost'):puButton('add',t('Add warranty or serial number'))}${apart?puButton(form==='apart'?'':'apart',form==='apart'?t('Done'):t('Separate an email')):''}${puEnd()}</div>`}
 // A fact put right, for any kind of line, and the same form for a purchase no email tells of (machine/admin/by_hand.py)
 const puLastMoney=()=>puData.all.rows.find(r=>/^[A-Z]{3}$/.test(r.currency||''))?.currency||'EUR';
 const puIn=(name,label,value='',more='')=>html`<label>${label}<input name="${name}" value="${value||''}" maxlength="${name==='name'?160:80}" autocomplete="off" ${raw(more)}></label>`;
@@ -245,7 +245,7 @@ const puOf=el=>{const key=el.closest('[data-pu]')?.dataset.pu;if(!key)return nul
 // Taken off at once; a refusal, or Undo, brings it back
 function puOff({kind,id,r}){const name=puName(r,40);puDrop(kind==='all'?[puData.way,puData.back,puData.all,...(puFound?[puFound]:[])]:[puData[kind]],[id]);puSend({op:'off',kind,id},()=>t('{} taken off',name))}
 // Keep or Cancel, one decision with the Subscriptions to-do. Cancel only shows the way out: nothing goes without the owner's Send
-async function puChoose({id,r},choice){puAsks=choice==='ask'?id:'';if(puAsks||!choice&&!r.choice)return puDraw();try{const got=await puPost({op:'choose',id,choice});if(got.draft)puWays.set(id,got.draft);else puWays.delete(id);await puLoad(true);if(choice&&choice!=='cancel')toast(choice==='keep'?t('Kept. It isn’t asked about again unless the price changes.'):t('Canceled'))}catch(e){puOops(e);puDraw()}}
+async function puChoose({id},choice){try{const got=await puPost({op:'choose',id,choice});if(got.draft)puWays.set(id,got.draft);else puWays.delete(id);await puLoad(true);if(choice&&choice!=='cancel')toast(choice==='keep'?t('Kept. It isn’t asked about again unless the price changes.'):t('Canceled'))}catch(e){puOops(e);puDraw()}}
 const puWrite=d=>lazyOpen('compose',()=>openCompose(d.to,d.subject,'mailto:'+d.to+'?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.body),d.body));
 const puChange=(at,args)=>puPost({...args,id:at.id}).then(puLoad,puOops);
 puView.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.closest('form')&&!('puDo' in b.dataset||'puAdd' in b.dataset))return;const d=b.dataset,at=puOf(b);

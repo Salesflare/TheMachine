@@ -21,7 +21,7 @@ document.addEventListener('submit',e=>{const d=e.target.closest(LEAVE);if(d?.typ
 for(const on of ['cancel','click'])document.addEventListener(on,e=>{const x=e.target,d=on==='cancel'||x.matches?.('[data-leave=out]')?x.matches(LEAVE)&&x:x.closest?.(LEAVE_BY)?.closest(LEAVE);
  if(d&&!leaveOK(d)){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('close',e=>{const d=e.target;if(!d.open)backShut(d);toastStay()},true);
-document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.matches('.card .more-actions'))return;
+document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.matches(':is(.card,.pu) .more-actions'))return;
  if(!d.open)backShut(d);else if(matchMedia('(max-width:560px)').matches)backOpen(d,()=>{d.open=false})},true);
 if(history.state?.under)history.replaceState({...history.state,under:0},'');
 // the first popstate handler (shell-core.js)

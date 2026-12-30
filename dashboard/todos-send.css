@@ -55,13 +55,13 @@
 .card .redo-box label{margin:0}.card .redo-box .redo-asked+.prep{margin-top:8px}.card .redo-asked{margin:0;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}.card .redo-box>:not(.redo-asked)+.redo-asked{margin-top:4px}
 /* More: the rarer actions, in a small menu under the last tile. A to-do's and a routine's ⋯ alike: the row's full
    height, so it shares the buttons' center line (no details{margin-top} from todos-cards.css) */
-:is(.card,.rt) .actions>.more-actions{position:relative;display:flex;align-self:stretch;margin:0}.card .more-actions>summary::before{content:none}
-.card .more-actions>summary{list-style:none;flex:1;height:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;font-size:.92rem;font-weight:500;cursor:pointer;user-select:none}
-.card .more-actions>summary::-webkit-details-marker{display:none}.card .more-actions>summary::after{width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
-.card .more-actions>summary:hover,.card .more-actions[open]>summary{color:var(--text)}
-:is(.card,.rt) .more-menu{position:absolute;right:0;bottom:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;gap:1px;width:max-content;min-width:180px;max-width:calc(100vw - 32px);padding:5px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 12px 30px #0005}
-:is(.card,.rt) .actions .more-menu button{margin:0;padding:6px 12px;border:0;border-radius:8px;background:none;color:var(--text);font-size:.92rem;line-height:1.35;font-weight:500;text-align:left;min-height:var(--menu-row,0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:is(.card,.rt) .actions .more-menu button:hover{background:var(--tile)}.card .actions .more-menu button.quiet{color:var(--muted)}
+:is(.card,.rt,.pu) .actions>.more-actions{position:relative;display:flex;align-self:stretch;margin:0}:is(.card,.pu) .more-actions>summary::before{content:none}
+:is(.card,.pu) .more-actions>summary{list-style:none;flex:1;height:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;font-size:.92rem;font-weight:500;cursor:pointer;user-select:none}
+:is(.card,.pu) .more-actions>summary::-webkit-details-marker{display:none}:is(.card,.pu) .more-actions>summary::after{width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+:is(.card,.pu) .more-actions>summary:hover,:is(.card,.pu) .more-actions[open]>summary{color:var(--text)}
+:is(.card,.rt,.pu) .more-menu{position:absolute;right:0;bottom:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;gap:1px;width:max-content;min-width:180px;max-width:calc(100vw - 32px);padding:5px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 12px 30px #0005}
+:is(.card,.rt,.pu) .actions .more-menu button{margin:0;padding:6px 12px;border:0;border-radius:8px;background:none;color:var(--text);font-size:.92rem;line-height:1.35;font-weight:500;text-align:left;min-height:var(--menu-row,0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(.card,.rt,.pu) .actions .more-menu button:hover{background:var(--tile)}:is(.card,.pu) .actions .more-menu button.quiet{color:var(--muted)}
 /* Hand off: labels above full-width fields, even spacing. */
 .agent-sheet.fleet-handoff-form textarea.handoff-task,.agent-sheet.fleet-handoff-form textarea.handoff-task:focus{max-height:min(240px,40vh);font-size:1rem;color:var(--text)}
 .fleet-handoff-form .handoff-email,.fleet-handoff-form .handoff-pick{width:100%;max-width:none;box-sizing:border-box;margin:0;min-height:36px;padding:6px 12px;border:1px solid var(--border);border-radius:12px;background-color:var(--bg);font:inherit;font-size:.95rem;color:var(--text)}.fleet-handoff-form .handoff-pick{width:auto;min-width:0;max-width:100%;padding-right:34px;border-radius:999px;text-overflow:ellipsis}  /* the dashboard's select chevron stays: it reads as a choice */
@@ -89,7 +89,7 @@
   .card .card-foot{margin-top:14px;font-size:.92rem}.card .checkin-line{font-size:.92rem}
   .card .actions:not(.result-actions){display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin-top:16px}
   .card .actions:not(.result-actions)>:is(button,a.open){min-width:0;min-height:48px;font-size:1rem}
-  .card .more-actions>summary{min-height:48px;font-size:1rem}
+  :is(.card,.pu) .more-actions>summary{min-height:48px;font-size:1rem}
 }
 @media(max-width:560px){
   .card,.card.card{padding:16px 16px 14px}
@@ -97,7 +97,7 @@
   /* a label never wraps: whole buttons take the next row */
   .card .actions:not(.result-actions)>:is(button,a.open){flex:1 1 28%;min-width:max-content;min-height:44px;padding:8px 10px;font-size:.9rem;white-space:nowrap}
   .card .actions>button.quiet{margin-left:0}
-  .card .actions:not(.result-actions)>.more-actions{min-width:0}.card .more-actions>summary{min-height:44px;font-size:.9rem}
+  :is(.card,.pu) .actions:not(.result-actions)>.more-actions{min-width:0}:is(.card,.pu) .more-actions>summary{min-height:44px;font-size:.9rem}
 }
 /* A to-do's project picker: the select takes the box's width (a long name is cut off inside it, never past the to-do),
    and Save, No project and Cancel share one even row. After the .card .actions rules so it wins over them. */

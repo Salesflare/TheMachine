@@ -70,9 +70,9 @@ Email in Spam or Trash, and email whose sender can't be the company it names, is
 
 When an email gives only the terms, like "12 months, two months' notice", the end and the last day to cancel are worked out, and the line says so. For insurance and other contracts that renew by themselves, the days move on to the next term.
 
-Open a subscription and press **Keep** or **Cancel it**. It is one decision with the to-do of the routine: what you keep here isn't asked about there, until its price changes. **Cancel it** asks which it is: **Already canceled** or **Help me cancel it**.
+Open a subscription and press **Keep**, **Cancel it** or **Already canceled**. It is one decision with the to-do of the routine: what you keep here isn't asked about there, until its price changes.
 
-**Help me cancel it** gives their cancel page or a draft asking them to cancel, which goes only when you send it. Press **Already canceled** once it is done.
+**Cancel it** gives their cancel page or a draft asking them to cancel, which goes only when you send it. Press **Already canceled** once it is done.
 
 **Already canceled** takes away the next charge and leaves the line out of the totals from then on. It stays under Subscriptions until the day you paid for, as "Ends Jan 4", then it is under **All**. **Undo** in the line brings it back. An open to-do about it closes.
 
@@ -96,14 +96,14 @@ A bill or receipt that names no thing, with no order and no parcel, isn't someth
 
 ## When something isn't right
 
-When a name, amount, day or Work or Personal is wrong, open the line and press **Edit**. What you fill in stays, also when more email comes in.
+When a name, amount, day or Work or Personal is wrong, open the line and press **…**, then **Edit**. What you fill in stays, also when more email comes in.
 
-Press ✕ on a line, or open the line and press **Remove**. In the other tabs that takes it off that list only. Under **All** it takes off the whole purchase. It stays away, also when more email comes in. **Undo** brings it back.
+Press ✕ on a line, or open the line and press **…**, then **Remove**. In the other tabs that takes it off that list only. Under **All** it takes off the whole purchase. It stays away, also when more email comes in. **Undo** brings it back.
 
 **Not sure** shows where you can settle it yourself. Open the line:
 
 - No email says it arrived: fill in the last day to return it.
-- Only an invoice, from a sender who never sent you anything else: press **This is mine**, or **Remove**.
+- Only an invoice, from a sender who never sent you anything else: press **This is mine**, or **…**, then **Remove**.
 - A payment that is much more than usual for that company: the same.
 
 An amount without a clear currency keeps the sign from the email, like $24.00, unless the shop's other orders or its country say which dollar it is.

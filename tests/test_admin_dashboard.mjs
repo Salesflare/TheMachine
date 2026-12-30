@@ -9,7 +9,7 @@ const {chromium}=await import('./browser.mjs');
 
 // The Admin page (dashboard/admin.js, flag `admin`): nothing of it without the flag; its lists at 390 and 1440, light and dark,
 // with every line at most three lines high and its values on one right edge; ✕ only on hover or focus on a computer and never
-// on a phone, where the opened line has Remove; Undo; a search; the empty page and the first reading. SHOTS=<dir> writes
+// on a phone, where the opened line has it behind its …; Undo; a search; the empty page and the first reading. SHOTS=<dir> writes
 // screenshots. Made-up purchases only (admin-household.mjs).
 const ROOT=new URL('..',import.meta.url),dashboard=await dashboardPage(),SHOTS=process.env.SHOTS;
 const ASSET={'/brand/serif.woff2':['font/woff2','brand/fonts/source-serif-4-latin.woff2'],'/brand/sans.woff2':['font/woff2','brand/fonts/inter-latin.woff2'],'/brand/wave.webp':['image/webp','brand/wave.webp'],'/brand/avatar.png':['image/png','brand/app-icon-192.png']};
@@ -40,6 +40,8 @@ try{
   const shot=async(name,full)=>{if(!SHOTS)return;await mkdir(SHOTS,{recursive:true});if(full)await page.setViewportSize({width,height:await page.evaluate(()=>Math.max(innerHeight,document.documentElement.scrollHeight))});await quiet(page);
    await page.screenshot({path:`${SHOTS}/${name}-${width}-${colorScheme}.png`});if(full)await page.setViewportSize({width,height:phone?844:900})};
   const press=l=>phone?l.tap():l.click(),
+    // Edit and Remove are behind the … of the opened line, as on a to-do
+    more=async(box,name)=>{await press(box.locator('.more-actions>summary'));const b=box.locator('.more-menu').getByText(name,{exact:true});await b.waitFor();await press(b)},
     // a row drawn again while the page scrolls to it: once more, on the new one
     toView=async(l,left=5)=>{try{await l.scrollIntoViewIfNeeded()}catch(e){if(!left||!/not attached/.test(e.message))throw e;await toView(l,left-1)}},line=(kind,name)=>page.locator(`[data-pu^="${kind}:"]`,{hasText:name}),open=async()=>{await page.goto('about:blank');await page.goto(url+'#admin');await page.locator('.pu').first().waitFor()},
     tab=async id=>{const b=page.locator(`[data-pu-tab="${id}"]`);if(await b.getAttribute('aria-selected')!=='true'){await press(b);await page.locator(`[data-pu-tab="${id}"][aria-selected="true"]`).waitFor()}},tabs=()=>page.locator('[data-pu-tab]').evaluateAll(l=>l.map(b=>b.innerText.replace(/\s+/g,' ').trim()));
@@ -112,23 +114,23 @@ try{
   for(const[shown,full]of fit.shops)if(!phone||full.length<30)assert.equal(shown,full);else assert.ok(shown===full||shown.length>=16&&shown.endsWith('…'),shown);
   await shot('tab-'+id,true)}
   assert.ok(dots>20&&mores);if(phone)assert.ok(outs);
-  // ✕: a computer on hover and focus, a phone never; the opened line has Remove
+  // ✕: a computer on hover and focus, a phone never; the opened line has Remove behind its …
   await tab('back');const coat=line('back','Wool coat').first(),x=coat.locator('.pu-x');
   if(phone)assert.ok(await x.isHidden());else{await page.mouse.move(5,5);assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'0');await coat.hover();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1');assert.ok(await coat.evaluate(l=>l.querySelector('.pu-r').getBoundingClientRect().right<=l.querySelector('.pu-x').getBoundingClientRect().left),'the value makes room for ✕');await shot('hover');
    await page.mouse.move(5,5);await page.keyboard.press('Tab');await coat.locator('.pu-t').focus();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1')}
   await tab('all');await press(line('all','Phone').first().locator('.pu-t'));const inside=line('all','Phone').locator('.pu-in');await inside.getByText('invoice-2026-88.pdf').waitFor();
-  const text=(await inside.innerText()).replace(/\s+/g,' ');for(const part of['356938035643809','BR-1001','€704.95','Delivered Jun 9','until Jun 9, 2028 · 2 years from delivery','Invoice','Remove'])assert.ok(text.includes(part),part+' in '+text);
+  const text=(await inside.innerText()).replace(/\s+/g,' ');for(const part of['356938035643809','BR-1001','€704.95','Delivered Jun 9','until Jun 9, 2028 · 2 years from delivery','Invoice'])assert.ok(text.includes(part),part+' in '+text);
   assert.equal(await inside.locator('button',{hasText:'invoice-2026-88.pdf'}).getAttribute('data-pu-mail'),'2001');
   await tab('all');await toView(line('all','Phone'));await shot('open');await press(line('all','Phone').first().locator('.pu-t'));assert.equal(await page.locator('.pu-in').count(),0);
   // a parcel to pick up says where, the code and until when, with no dot before the first part; two more are offered, one more is shown
   await tab('way');await press(line('way','Floor lamp').first().locator('.pu-t'));const pick=(await line('way','Floor lamp').locator('.pu-in dd').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim());
   assert.ok(pick.some(x=>/Corner Kiosk · Code 4821 · by Sat, Jan 2/.test(x)),pick.join('|'));assert.ok(pick.every(x=>!x.startsWith('·')),pick.join('|'));await tab('way');await press(line('way','Floor lamp').first().locator('.pu-t'));
   // off one section only, with Undo; it goes at once
-  await tab('back');posts.length=0;if(phone){await press(coat.locator('.pu-t'));await press(coat.locator('.pu-in [data-pu-off]'))}else{await coat.hover();await x.click()}
+  await tab('back');posts.length=0;if(phone){await press(coat.locator('.pu-t'));await more(coat,'Remove')}else{await coat.hover();await x.click()}
   await tab('back');assert.equal(await line('back','Wool coat').count(),0);await tab('all');assert.equal(await line('all','Wool coat').count(),1);await page.locator('#toast',{hasText:'Wool coat taken off'}).waitFor();assert.match(await page.locator('#toast').innerText(),/^Wool coat taken off\s+Undo$/);await shot('taken-off');
   assert.equal((await sent('off')).kind,'back');await press(page.locator('#toast button'));await tab('back');await line('back','Wool coat').waitFor();assert.deepEqual(await sent('undo'),{op:'undo',undo:7});
   // under All purchases: the purchase, everywhere
-  await tab('all');await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').locator('.pu-in [data-pu-off]'));assert.equal(await page.locator('[data-pu]',{hasText:'Wool coat'}).count(),0);assert.equal((await sent('off',2)).kind,'all');
+  await tab('all');await press(line('all','Wool coat').locator('.pu-t'));await more(line('all','Wool coat'),'Remove');assert.equal(await page.locator('[data-pu]',{hasText:'Wool coat'}).count(),0);assert.equal((await sent('off',2)).kind,'all');
   await press(page.locator('#toast button'));await tab('all');await line('all','Wool coat').waitFor();
   // the manual: looked up only on a press, then a link to the maker's own site, or that there is none
   await tab('all');await press(line('all','Phone').locator('.pu-t'));const tel=line('all','Phone').locator('.pu-in');await tel.getByText('Find the manual').waitFor();assert.ok(!posts.some(p=>p.op==='manual'));
@@ -180,28 +182,32 @@ try{
   await pays.selectOption('work:Bluebird');await page.locator('#toast',{hasText:'Moved to Bluebird'}).waitFor();assert.deepEqual([posts.findLast(p=>p.op==='payer').payer],['work:Bluebird']);data=household();await open();
   // a subscription: what it costs and when, Keep or Cancel, and a cancel that only shows the way out
   await tab('subs');await press(line('subs','Streamly').locator('.pu-t'));const film=line('subs','Streamly').locator('.pu-in'),filmText=(await film.innerText()).replace(/\s+/g,' ');
-  for(const part of['Price €9.99 a month','New price Goes up to €12.99 on Feb 1','A year €119.88 worked out','Next charge Tue, Jan 5 worked out','Payments Dec 5 €9.99','Keep','Cancel it','Remove'])assert.ok(filmText.includes(part),part+' in '+filmText);assert.ok(!filmText.includes('Emails'),'a payment’s receipt stands once');
-  await tab('subs');await toView(line('subs','Streamly'));await shot('subscription');const chosen=()=>posts.filter(p=>p.op==='choose').at(-1)?.choice,buttons=async box=>{const b=await box.locator('.pu-ask').last().evaluate(e=>[...e.children].map(x=>{const b=x.getBoundingClientRect();return {y:(b.top+b.bottom)/2,right:b.right,text:x.innerText}}));assert.ok(b.every(x=>Math.abs(x.y-b[0].y)<2&&x.right<=width),'one row: '+JSON.stringify(b));return b.map(x=>x.text)};
-  assert.deepEqual(await buttons(film),['Keep','Cancel it','Edit','Remove']);
-  // Cancel it asks which it is, and saves nothing yet
-  const asked=posts.length;await press(film.getByText('Cancel it'));await film.getByText('Already canceled').waitFor();assert.deepEqual(await buttons(film),['Already canceled','Help me cancel it','Undo']);assert.equal(posts.length,asked);await shot('cancel-ask');
-  await press(film.getByText('Undo'));await film.getByText('Cancel it',{exact:true}).waitFor();assert.equal(posts.length,asked);await press(film.getByText('Cancel it',{exact:true}));
-  await press(film.getByText('Help me cancel it'));await film.getByText('Review and send').waitFor();assert.equal(chosen(),'cancel');assert.deepEqual(await buttons(film),['Already canceled','Undo','Edit','Remove']);
+  for(const part of['Price €9.99 a month','New price Goes up to €12.99 on Feb 1','A year €119.88 worked out','Next charge Tue, Jan 5 worked out','Payments Dec 5 €9.99','Keep','Cancel it','Already canceled'])assert.ok(filmText.includes(part),part+' in '+filmText);assert.ok(!filmText.includes('Emails'),'a payment’s receipt stands once');
+  await tab('subs');await toView(line('subs','Streamly'));await shot('subscription');const chosen=()=>posts.filter(p=>p.op==='choose').at(-1)?.choice,buttons=async box=>{await quiet(page);const b=await box.locator('.pu-ask').last().evaluate(e=>[...e.children].map(x=>{const b=x.getBoundingClientRect();return {y:(b.top+b.bottom)/2,right:b.right,text:x.matches('details')?x.firstChild.getAttribute('aria-label'):x.innerText,left:b.left,size:getComputedStyle(x).fontSize}}));assert.ok(b.every(x=>Math.abs(x.y-b[0].y)<2&&x.right<=width),'one row: '+JSON.stringify(b));const text=b.filter(x=>x.text!=='More actions');assert.ok(text.every(x=>x.size===text[0].size)&&text.every((x,i)=>!i||Math.abs(x.left-text[i-1].right-(phone?4:8))<1),'one size and even gaps: '+JSON.stringify(b));return b.map(x=>x.text)};
+  const M='More actions';assert.deepEqual(await buttons(film),['Keep','Cancel it','Already canceled',M]);
+  // one row in German and Dutch too
+  for(const words of[['Behalten','Kündigen','Bereits gekündigt'],['Houden','Opzeggen','Al opgezegd']]){await film.locator('.pu-ask').last().evaluate((e,l)=>l.forEach((x,i)=>e.children[i].textContent=x),words);assert.deepEqual(await buttons(film),[...words,M]);await shot('row-'+words[0])}
+  await page.evaluate(()=>{setHTML(document.querySelector('#pu-list'),'');puDraw()});
+  // … by keyboard: Enter opens it, Tab goes to Edit, Escape is back on it
+  const menuDots=film.locator('.more-actions>summary');await menuDots.focus();await page.keyboard.press('Enter');await film.locator('.more-menu').waitFor();await shot('more');assert.deepEqual(await film.locator('.more-menu button').allInnerTexts(),['Edit','Remove']);await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.innerText),'Edit');
+  assert.ok(await film.locator('.more-menu').evaluate(m=>{const r=m.getBoundingClientRect();return [...m.children].every(b=>{const q=b.getBoundingClientRect();return m.contains(document.elementFromPoint(q.left+q.width/2,q.top+q.height/2))})&&r.left>=0&&r.right<=innerWidth}),'nothing covers or cuts it');
+  await page.keyboard.press('Escape');assert.equal(await film.locator('.more-menu').isVisible(),false);assert.ok(await menuDots.evaluate(x=>x===document.activeElement));
+  // Cancel it goes straight to the way out
+  await press(film.getByText('Cancel it',{exact:true}));await film.getByText('Review and send').waitFor();assert.equal(chosen(),'cancel');assert.deepEqual(await buttons(film),['Already canceled','Undo',M]);
   assert.equal(await film.getByText('Open their cancel page').getAttribute('href'),'https://streamly.example/cancel');await tab('subs');assert.match(await says('subs','Streamly'),/Canceling/);await shot('cancel');
   // canceled already: until the paid day it says when it ends, and Undo stands in the line
-  await press(film.getByText('Already canceled'));await film.getByText('Mon, Dec 28').waitFor();assert.equal(chosen(),'canceled');assert.match(await says('subs','Streamly'),/^Streamly Standard Ends Jan 5 €9\.99 a month/);assert.deepEqual(await buttons(film),['Undo','Edit','Remove']);await shot('canceled');
-  await press(film.getByText('Undo'));await film.getByText('Cancel it',{exact:true}).waitFor();await press(film.getByText('Cancel it',{exact:true}));await film.getByText('Already canceled').waitFor();
-  await press(film.getByText('Undo'));await film.getByText('Keep',{exact:true}).waitFor();await press(film.getByText('Keep',{exact:true}));await film.getByText('Kept',{exact:true}).waitFor();await tab('subs');await press(line('subs','Streamly').locator('.pu-t'));
+  await press(film.getByText('Already canceled'));await film.getByText('Mon, Dec 28').waitFor();assert.equal(chosen(),'canceled');assert.match(await says('subs','Streamly'),/^Streamly Standard Ends Jan 5 €9\.99 a month/);assert.deepEqual(await buttons(film),['Undo',M]);await shot('canceled');
+  await press(film.getByText('Undo'));await film.getByText('Keep',{exact:true}).waitFor();await press(film.getByText('Keep',{exact:true}));await film.getByText('Kept',{exact:true}).waitFor();assert.deepEqual(await buttons(film),['Kept','Undo',M]);await shot('kept');await tab('subs');await press(line('subs','Streamly').locator('.pu-t'));
   await tab('subs');await press(line('subs','Wattly').locator('.pu-t'));const wattText=(await line('subs','Wattly').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['A year €1,184.20 last yearly bill','Contract ends','Contracted power 9.2 kVA','Used 3,480 kWh','771200'])assert.ok(wattText.includes(part),part+' in '+wattText);
   await tab('subs');assert.equal(await line('subs','Wattly').getByText('Keep',{exact:true}).count(),0);await press(line('subs','Wattly').locator('.pu-t'));
   // what counts until a day: a voucher with its worth, and I used it takes it off
   await tab('docs');assert.equal(await says('docs','Boiler'),'Boiler inspection Inspection Morel Heating Check again by Jan 18');assert.equal(await says('docs','Harbor'),'Harbor Books Voucher Valid until Jun 20 €50.00');
-  await tab('docs');await press(line('docs','Harbor').locator('.pu-t'));const gift=(await line('docs','Harbor').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['Worth €50.00','HB-4471','Valid until','I used it','Remove'])assert.ok(gift.includes(part),part+' in '+gift);
+  await tab('docs');await press(line('docs','Harbor').locator('.pu-t'));const gift=(await line('docs','Harbor').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['Worth €50.00','HB-4471','Valid until','I used it'])assert.ok(gift.includes(part),part+' in '+gift);
   await tab('docs');await toView(line('docs','Harbor'));await shot('voucher');await press(line('docs','Harbor').getByText('I used it'));await quiet(page);assert.equal(posts.findLast(p=>p.op==='off').kind,'docs');assert.equal(await line('docs','Harbor').count(),0);await open();
   // a fact put right, on a purchase and on a contract; the amount as this person writes it
-  await tab('all');await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').getByText('Edit',{exact:true}));const fix=page.locator('[data-pu-fix]');await toView(fix);assert.equal(await fix.locator('[name=name]').inputValue(),'Wool coat');await shot('correct');
+  await tab('all');await press(line('all','Wool coat').locator('.pu-t'));await more(line('all','Wool coat'),'Edit');const fix=page.locator('[data-pu-fix]');await toView(fix);assert.equal(await fix.locator('[name=name]').inputValue(),'Wool coat');await shot('correct');
   await fix.locator('[name=total]').fill('90.00');await fix.locator('[name=side]').selectOption('work');await press(fix.locator('.primary'));await quiet(page);const fixed=posts.findLast(p=>p.op==='correct');assert.deepEqual([fixed.name,fixed.total,fixed.side],['Wool coat','90.00','work']);
-  await tab('subs');await press(line('subs','Streamly').locator('.pu-t'));await press(line('subs','Streamly').getByText('Edit',{exact:true}));assert.equal(await fix.locator('[name=name]').count(),0);assert.equal(await fix.locator('[name=plan]').count(),1);await press(fix.getByText('Cancel',{exact:true}));await press(line('subs','Streamly').locator('.pu-t'));
+  await tab('subs');await press(line('subs','Streamly').locator('.pu-t'));await more(line('subs','Streamly'),'Edit');assert.equal(await fix.locator('[name=name]').count(),0);assert.equal(await fix.locator('[name=plan]').count(),1);await press(fix.getByText('Cancel',{exact:true}));await press(line('subs','Streamly').locator('.pu-t'));
   // two senders, maybe one order: the line asks, the opened line shows the other one and takes yes or no
   data=household();const twin=data.all.rows.find(r=>r.supplier==='Fjordline');twin.supplier='Marktplein · Fjordline';twin.number='7741902386';twin.numbers=['FJ-88121'];twin.same={id:'b:other',supplier:'Fjord Retail',items:[{name:'Coat, wool, dark blue'}],bought_on:'2026-12-10',total:'189.00',currency:'EUR'};await open();
   await tab('all');await toView(line('all','Wool coat'));await shot('same');await press(line('all','Wool coat').getByText('Same order?'));const both=(await line('all','Wool coat').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['7741902386 · FJ-88121','Coat, wool, dark blue Fjord Retail','Yes, one order','No, two orders'])assert.ok(both.includes(part),part+' in '+both);
@@ -212,7 +218,7 @@ try{
   assert.deepEqual(await add.locator('input:not([type=file])').evaluateAll(l=>l.map(x=>x.value)),['Tent','Kampeerhuis','249.00','EUR','2024-05-04']);await toView(add);await shot('add');
   await press(add.locator('.primary'));await quiet(page);const made=posts.findLast(p=>p.op==='new');assert.deepEqual([made.name,made.day,made.file],['Tent','2024-05-04','cf_0123456789abcdef0123']);assert.equal(await add.count(),0);await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.startsWith('Added'));
   // refused: it comes back, with the error
-  fails=true;await tab('back');await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await quiet(page);fails=false;await open();
+  fails=true;await tab('back');await press(line('back','Desk chair').locator('.pu-t'));await more(line('back','Desk chair'),'Remove');await quiet(page);fails=false;await open();
   // what isn't sure is settled in the opened line
   await tab('all');await press(line('all','Bluetooth').locator('.pu-t'));await line('all','Bluetooth').locator('input[type=date]').fill('2027-01-05');await page.evaluate(()=>puDraw());assert.equal(await line('all','Bluetooth').locator('input[type=date]').inputValue(),'2027-01-05','what is typed stays through a redraw');await toView(line('all','Bluetooth'));await shot('not-sure');await Promise.all([page.waitForResponse(r=>r.request().postData()?.includes('"until"')),press(line('all','Bluetooth').getByText('Save'))]);await quiet(page);
   assert.equal((await sent('until')).day,'2027-01-05');
@@ -230,14 +236,14 @@ try{
    data={...household(),reading:reads(hours,more)};await open();const said=await page.locator('#pu-top').innerText();assert.match(said,/Back to Nov\s14 so far\. /);assert.match(said,says)}
   // a subscription with nothing to pay stands under All, and opens as one
   data=household();data.all.rows.unshift({id:'c:idle',kind:'subscription',name:'Papero',supplier:'Papero',charges:[],payer:'personal',side:'personal',bought_on:data.all.rows[0].bought_on,papers:[{event:2001,role:'invoice',at:data.all.rows[0].bought_on}]});await open();await tab('all');
-  await press(line('all','Papero').locator('.pu-t'));const idle=(await line('all','Papero').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['Company Papero','Keep','Cancel it','Edit','Remove'])assert.ok(idle.includes(part),part+' in '+idle);assert.ok(!idle.includes('warranty'));await shot('idle');
+  await press(line('all','Papero').locator('.pu-t'));const idle=(await line('all','Papero').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['Company Papero','Keep','Cancel it','Already canceled'])assert.ok(idle.includes(part),part+' in '+idle);assert.ok(!idle.includes('warranty'));await shot('idle');
   // canceled with no paid day known: at once under All, with Undo in it
   data=household();Object.assign(data.subs.rows.find(r=>r.name==='Cloudvault Family'),{price:undefined,yearly:undefined,next:undefined});await open();await tab('subs');await press(line('subs','Cloudvault').locator('.pu-t'));
-  await press(line('subs','Cloudvault').getByText('Cancel it'));await press(line('subs','Cloudvault').getByText('Already canceled'));await line('subs','Cloudvault').waitFor({state:'detached'});await tab('all');assert.equal(await says('all','Cloudvault'),'Cloudvault Family Cloudvault Dec 28 Canceled');
+  await press(line('subs','Cloudvault').getByText('Already canceled'));await line('subs','Cloudvault').waitFor({state:'detached'});await tab('all');assert.equal(await says('all','Cloudvault'),'Cloudvault Family Cloudvault Dec 28 Canceled');
   await press(line('all','Cloudvault').locator('.pu-t'));await line('all','Cloudvault').getByText('Undo').waitFor();await toView(line('all','Cloudvault'));await shot('canceled-all');
   // charged after it: on top, with the payment, and both ways on
   data=household();const film2=data.subs.rows.find(r=>r.name==='Streamly Standard');Object.assign(film2,{choice:'canceled',canceled_on:'2026-11-20',look:true,after:{on:'2026-12-05',total:'9.99',currency:'EUR',event:1},change:undefined});data.subs.rows=[film2,...data.subs.rows.filter(r=>r!==film2)];await open();await tab('subs');
-  assert.equal(await says('subs','Streamly'),'Streamly Standard Charged after you canceled Dec 5 €9.99 a month');await press(line('subs','Streamly').locator('.pu-t'));assert.deepEqual(await buttons(film),['Already canceled','Help me cancel it','Undo']);assert.match((await film.innerText()).replace(/\s+/g,' '),/Payments Dec 5 €9\.99/);await shot('charged-after');
+  assert.equal(await says('subs','Streamly'),'Streamly Standard Charged after you canceled Dec 5 €9.99 a month');await press(line('subs','Streamly').locator('.pu-t'));assert.deepEqual(await buttons(film),['Cancel it','Already canceled','More actions']);assert.match((await film.innerText()).replace(/\s+/g,' '),/Payments Dec 5 €9\.99/);await shot('charged-after');
   data={...household(),reading:{sorts:true}};await open();assert.match(await page.locator('#pu-top').innerText(),/^Sorting your subscriptions again\s+Totals may change\.$/);await shot('sorting');
   data={...household(),reading:reads(5)};await open();await shot('reading',true);
   // what it finds shows up by itself while it reads, not under someone who fills something in

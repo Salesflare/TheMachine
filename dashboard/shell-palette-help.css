@@ -154,13 +154,13 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:v
 /* A to-do's buttons (todos-cards.js cardActions): one lead and a quiet … for the rest. On a computer the … opens a small
    menu above it; on a phone a bottom sheet over a dimmed page (a tap on the page closes it), so the to-do's text is never
    covered by a floating menu. Hand off… swaps the menu for its own sheet in place; Back returns. Not needed sits last. */
-.card .actions:not(.result-actions)>.more-actions{flex:0 0 auto;margin-left:auto}
-.card .more-actions>summary{min-width:44px;padding:7px 10px;background:var(--tile);border-color:transparent}.card .more-actions>summary:hover,.card .more-actions[open]>summary{background:var(--tile-hover)}  /* the … is filled subtle in both themes */
-.card .more-actions>summary::after{content:none}
+:is(.card,.pu) .actions:not(.result-actions)>.more-actions{flex:0 0 auto;margin-left:auto}
+:is(.card,.pu) .more-actions>summary{min-width:44px;padding:7px 10px;background:var(--tile);border-color:transparent}:is(.card,.pu) .more-actions>summary:hover,:is(.card,.pu) .more-actions[open]>summary{background:var(--tile-hover)}  /* the … is filled subtle in both themes */
+:is(.card,.pu) .more-actions>summary::after{content:none}
 /* Snooze, and before it Mark done (d), moves into the … when the row is full (todos-cards.js actionsSize); important like [hidden] below */
 .card .actions.folded>[data-row-fold],.card .actions:not(.folded) .more-menu>[data-row-fold-menu=""],.card .actions.tight>[data-row-fold=d]{display:none!important}
 @media not (max-width:560px){.card .actions:not(.tight) .more-menu>[data-row-fold-menu=d]{display:none!important}}  /* on a phone Mark done (d) is always in the … */
-:is(.card,.rt) .more-actions>summary svg{width:20px;height:20px}
+:is(.card,.rt,.pu) .more-actions>summary svg{width:20px;height:20px}
 .card .actions .more-menu>a.open{display:block;margin:0;padding:6px 12px;border-radius:8px;color:var(--text);font-size:.92rem;line-height:1.35;font-weight:500;text-decoration:none;white-space:nowrap}.card .actions .more-menu>a.open:hover{background:var(--tile)}
 .mm-sub{display:flex;flex-direction:column;gap:1px}.mm-sub[hidden],.mm-in>:not(.mm-sub){display:none!important}
 :is(.more-menu,.chat-menu-list) .mm-head{display:flex;align-items:center;gap:4px;margin:0 0 2px;padding:0 4px 4px 0;border-bottom:1px solid var(--border);font:600 var(--fs-xs)/1.4 var(--sans);color:var(--muted)}
@@ -168,12 +168,12 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:v
 .card .more-menu>.mm-sep{width:100%;margin:3px 0;border:0;border-top:1px solid var(--border)}.card .more-menu>.mm-sep:first-child{display:none}
 @media(max-width:560px){
   .card .actions>[data-row-fold=d]{display:none!important}
-  .card .actions:not(.result-actions)>.more-actions{flex:0 0 48px;min-width:48px}
+  :is(.card,.pu) .actions:not(.result-actions)>.more-actions{flex:0 0 48px;min-width:48px}
   .card .actions:not(.result-actions)>:is(button,a.open):first-child:nth-last-child(2){flex:1 1 auto}
-  .card .more-actions[open]>summary::before{content:'';position:fixed;inset:0;z-index:90;width:auto;height:auto;margin:0;border:0;border-radius:0;transform:none;background:#0009;cursor:default}
-  .card .more-menu{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:91;width:auto;min-width:0;max-width:none;max-height:75vh;overflow-y:auto;box-sizing:border-box;padding:24px 10px calc(14px + env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px #0006}
-  .card .more-menu::before{content:'';position:absolute;top:9px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--border-strong,var(--border))}
-  .card .actions .more-menu :is(button,a.open){min-height:48px;padding:12px 14px;font-size:1rem;box-sizing:border-box}
+  :is(.card,.pu) .more-actions[open]>summary::before{content:'';position:fixed;inset:0;z-index:90;width:auto;height:auto;margin:0;border:0;border-radius:0;transform:none;background:#0009;cursor:default}
+  :is(.card,.pu) .more-menu{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:91;width:auto;min-width:0;max-width:none;max-height:75vh;overflow-y:auto;box-sizing:border-box;padding:24px 10px calc(14px + env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px #0006}
+  :is(.card,.pu) .more-menu::before{content:'';position:absolute;top:9px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--border-strong,var(--border))}
+  :is(.card,.pu) .actions .more-menu :is(button,a.open){min-height:48px;padding:12px 14px;font-size:1rem;box-sizing:border-box}
   :is(.more-menu,.chat-menu-list) .mm-head{font-size:var(--fs-sm);padding-bottom:8px;margin-bottom:4px}
   .card .actions.two-rows:not(.result-actions)>:first-child{flex:1 1 100%}
   .card .actions.two-rows:not(.result-actions)>:is(button,a.open):not(:first-child){flex:1 1 auto;min-width:max-content;padding:8px 10px}
