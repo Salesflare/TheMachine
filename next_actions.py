@@ -1178,9 +1178,7 @@ def revise(action, subject=None, body=None, *, exact_body=False, event=None, con
     A final step (kind:finish) keeps its instructions and page; its message (or preview) becomes the edited
     text, marked edited so its Confirm run types exactly that."""
     if event is not None:
-        result = calendar_writes.revise(action, event, config)
-        if action.get('done_when_met'):
-            result['done_when_met'] = action['done_when_met']
+        result = {**calendar_writes.revise(action, event, config), **{k: action[k] for k in ('done_when_met',) if action.get(k)}}
         return {**result, 'revision': hashlib.sha256(canonical(result).encode()).hexdigest()[:12]}
     if action['kind'] == 'finish':
         field = finish_text_field(action)
