@@ -21,7 +21,7 @@ const OLDER_RISK = {
   claude: 'Anthropic’s terms forbid reading chats out by a program. Anthropic may suspend your account. Claude Code runs on that same account and would stop too.',
 };
 const WHY = {
-  refused: name => name + ' refused a page.',
+  refused: name => name + ' refused a page. Open ' + name + ' yourself first.',
   check: name => name + ' wanted to check that you’re a person.',
   notice: name => name + ' showed a message over the page.',
   elsewhere: name => name + ' showed another page, such as its sign-in.',
@@ -146,6 +146,7 @@ $('pair-form').addEventListener('submit', async event => {
   if (got.error) return note(NOTES[got.error] || NOTES.machine);
   note('');
   show();
+  send({op: 'offer'});  // does it take older chats? The answer draws that switch
 });
 
 $('disconnect').addEventListener('click', async () => {
