@@ -370,7 +370,7 @@ def known(db):
 
 def currencies(db, today):
     """The currencies a total has to bring together."""
-    return {code for r in running(db, today) for c in r['row'].get('charges', ())[-1:] if (code := c['currency']) not in SHARED} | ({payers.home(db)} - {''})
+    return {code for r in running(db, today) for c in r['row'].get('charges', ())[-1:] if (code := c['currency']) and code not in SHARED} | ({payers.home(db)} - {''})
 
 
 def _rose(view, today):

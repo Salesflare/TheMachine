@@ -54,7 +54,7 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
   // window changes size after (a late font, the head): else the newest drifted a few pixels off the head
   // (+1: its rule under the head's). Opened from a link to one mail (Admin's bill, a search): that mail's, not the newest's
   const top=()=>{const msg=(d.ibJump||!d.todo&&!d.ibHome)&&list.querySelector(`[data-ev="${s.event}"]`)?.parentElement||list.querySelector('.reply-last');
-   d.scrollTop+=msg.getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom+1};
+   for(const _ of'12')d.scrollTop+=msg.getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom+1};  // twice: the head itself moves up with the first
   fit=keep!==1&&d.classList.contains('mail-read')&&top;fit&&fit()};
  d.classList.add('mail-read');$('#send-dialog .send-top').before(list);d.classList.add('gm-on');undo.push(()=>{list.remove();d.classList.remove('gm-on')});draw();
  const ro=new ResizeObserver(()=>fit&&d.classList.contains('mail-read')&&fit());for(const c of d.children)ro.observe(c);undo.push(()=>ro.disconnect());

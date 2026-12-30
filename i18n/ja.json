@@ -669,7 +669,6 @@
  "Always share client threads with {}?": "顧客とのスレッドを常に{}と共有しますか？",
  "Always: ordinary answers go by themselves, after a notification with Stop. Private ones ask you first, but it can miss one.": "常に：通常の返信は「停止」ボタン付きの通知のあとに自動送信されます。個人的な内容の返信は事前に確認しますが、見落とすこともあります。",
  "Amount": "金額",
- "Amount not in the emails": "メールに金額の記載なし",
  "An AI that calls itself “{}” wants to connect to your Machine": "「{}」と名乗るAIがMachineへの接続を求めています",
  "An AI you gave Messages now also reads and searches your meeting notes. Ask it what was decided, or who does what. It never gets transcripts.": "「メッセージ」へのアクセスを許可したAIは、会議メモも読み取り、検索できるようになりました。決まったことや担当者を尋ねられます。文字起こしは取得しません。",
  "An API key needs Trakkr’s Scale plan. On other plans, sign in from Connections on your Machine.": "APIキーを使うにはTrakkrのScaleプランが必要です。それ以外のプランでは、Machineの「接続」からログインしてください。",

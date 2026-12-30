@@ -54,15 +54,15 @@ Open something you bought and press **Find the manual**. Your Machine searches t
 
 ## Subscriptions
 
-The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once, under the name people use for it. A line needs proof that it repeats: the email says so, or the payments come at a regular pace. A loose invoice is under **Bills**, a top-up or a data pack for a trip under **All**.
+The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once, under the name people use for it. A line needs proof that it repeats: the email says so, or the payments come at a regular pace. A loose invoice is under **Other bills**, a top-up or a data pack for a trip under **All**.
 
-What nobody can cancel is under **Bills** too: a tax, social security, the contribution to a health fund that the law asks. So is what a payment service keeps of your customers' payments, and a message now and then from a company that names no amount and nothing you could end, or a yearly invoice that names only the company. A payout to you is no cost and isn't on the page.
+What nobody can cancel is under **Other bills** too: a tax, social security, the contribution to a health fund that the law asks. So is what a payment service keeps of your customers' payments, and a yearly invoice that names only the company. A payout to you is no cost and isn't on the page.
 
 One product that writes under two names, the brand and the company behind it, is one line. So is one whose payment service sends receipts next to its own; what you press or change on it counts for both. Something you pay through an app store has its own name, without the store's.
 
 After an update that sorts everything again, the page says **Sorting your subscriptions again**. The totals may change until that is gone.
 
-A payment counts only for the company the email names, not for the portal or accountant that sent it. One that is far more than a line usually costs isn't added to it: it is under **All** as **Not sure**. When the amount stands only in an attached PDF, it follows once the PDF is read. **Amount not in the emails** means neither says it.
+A payment counts only for the company the email names, not for the portal or accountant that sent it. One that is far more than a line usually costs isn't added to it: it is under **All** as **Not sure**. When the amount stands only in an attached PDF, it follows once the PDF is read. **Amount not found** means that nothing readable says it: open the email to see it. An invoice of 0.00 is known, and stays off the lists until one costs something.
 
 A line without a payment in the past 13 months stays only while it has a day ahead, like the end of a trial or a renewal, while a contract runs, or while the company goes on sending invoices. Without any of those it is under **All**, and comes back by itself with its next payment. One you pressed **Keep** on, or changed, stays.
 
@@ -90,9 +90,11 @@ Other currencies are converted with the European Central Bank's daily rates. A l
 
 One that ended leaves the list by itself, and so does one that hasn't charged for one and a half periods.
 
-## Bills
+## Other bills
 
-A bill or receipt that names no thing, with no order and no parcel, isn't something you bought to keep. A company that is under Subscriptions has them in its opened line. The others are under **Bills**: one line per company, by who pays, with the latest amount. Press a line for all of them. Search finds them too.
+What a company bills you without it being a subscription: an accountant, taxes, social security, a freelancer, a school. There is one line per company, by who pays, with what its bills came to in the past year, how many there were and the day of the last one. Press a line for the bills. The bills of a company that is under Subscriptions are in its opened line there.
+
+The total of a group has only the amounts your Machine knows, in your own currency, and says how many bills aren't counted. What you bought on one occasion, like a hotel stay, a taxi ride or something from a shop, is under **All**. A payout to you, a payment that failed or a statement isn't a bill. There is nothing to keep up here: your Machine doesn't see your bank, so it doesn't say what is still to be paid.
 
 ## When something isn't right
 
@@ -106,7 +108,7 @@ Press ✕ on a line, or open the line and press **…**, then **Remove**. In the
 - Only an invoice, from a sender who never sent you anything else: press **This is mine**, or **…**, then **Remove**.
 - A payment that is much more than usual for that company: the same.
 
-An amount without a clear currency keeps the sign from the email, like $24.00, unless the shop's other orders or its country say which dollar it is.
+An amount without a clear currency keeps the sign from the email, like $24.00, unless the shop's other orders or its country say which dollar it is. An amount with no currency at all is shown as a number and left out of totals, unless the shop's address, the bank account to pay to or its other emails say it.
 
 ## Late parcels
 

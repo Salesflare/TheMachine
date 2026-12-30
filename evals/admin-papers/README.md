@@ -241,3 +241,10 @@ contribution counts too:
 | after | 8 of 9 | 17 of 18 | 0 of 33 | 27, 26, 28 |
 
 The three misses came in single runs. Of the 28, the misses are the pairs of two companies' names again, as before.
+
+## Amounts without a currency, and of nothing
+
+Twelve made-up receipts and invoices, in six languages, whose total has no currency (seven with an address, a VAT number or a bank account that says the country, two with
+nothing), is 0.00, or has "0.00 left to pay" under it. Written by who wrote the change, three runs of gpt-6-luna on 2026-12-30: right for 2 of 12 before it and 11 of 12
+after, each time. The miss is a total without decimals and without a currency, which stays without an amount. The first set (`cases.json`), one run each: 40 of 40 papers
+before and after, amounts and days 86 of 86 and 88 of 88, 535 and 572 tokens a mail.

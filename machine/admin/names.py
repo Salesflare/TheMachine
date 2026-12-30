@@ -8,7 +8,7 @@ has to stand in the line itself, or be that of another line of the same company.
 import json
 import re
 
-from machine.admin import alike, papers, payers
+from machine.admin import alike, lines as lines_, papers, payers
 from machine.admin.checks import Text, flat
 from machine.store import first_pass
 
@@ -19,7 +19,7 @@ KNOWN = 150     # names already given that a question shows, so one thing keeps 
 ANSWER = 4500    # tokens, the model's own thinking with it: 3,164 for 22 lines
 LOOK = 'name-look'
 OF_LAW = -TRIES   # the tries of a line that has its name, asked only whether the law says it has to be paid: below 0, and gone at 0
-OFF_SENDER, OFF_VOUCHER, OFF_INCOME = 'sender', 'voucher', 'income'
+OFF_SENDER, OFF_VOUCHER, OFF_INCOME, OFF_NOTICE = 'sender', 'voucher', 'income', 'notice'
 
 
 def begin(db):
@@ -54,7 +54,7 @@ def asking(db):
         if row.get('of') and (not row.get('named') or ids[r['id']] < 0):
             held.append({'id': r['id'], 'kind': row.get('document') or r['kind'], 'row': row, 'tries': ids[r['id']]})
     gone = sorted(ids.keys() - {h['id'] for h in held})
-    held = _beside(sorted(held, key=lambda h: (papers.supplier_key(h['row'].get('supplier') or ''), h['id'])))[:LINES]
+    held = _beside(sorted(held, key=lambda h: ((h['row'].get('sites') or [papers.supplier_key(h['row'].get('supplier') or '')])[0], h['id'])))[:LINES]
     newest = {h['id']: max(p['event'] for p in h['row']['papers']) for h in held}
     mails = {r['id']: r for r in db.execute('SELECT id,account_id,title,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(newest.values())),))}
     checks = set()
@@ -89,7 +89,7 @@ def _line(h):
     paid = row.get('charges', ())[-4:]
     said = [f"company: {row.get('supplier') or '-'}", row.get('plan') and f"plan: {row['plan']}", row.get('items') and 'items: ' + ', '.join(i['name'] for i in row['items'][:3]),
             h['title'] and f"subject: {h['title']}", h['site'] and f"sender: {h['site']}" + (', not confirmed by the mail service' if h['doubt'] else ''),
-            'paid: ' + ', '.join(f"{c['on']} {c['currency']} {c['total']}" for c in paid) if paid else row.get('price') and f"amount: {row.get('currency') or ''} {row['price']}"]
+            'paid: ' + ', '.join(f"{c['on']} {c['currency']} {c['total']}" for c in paid) if paid else (amount := row.get('price') or row.get('total')) and f"amount: {row.get('currency') or ''} {amount}"]
     return data(f"({h['kind']}) " + ' | '.join(x for x in said if x))
 
 
@@ -104,7 +104,7 @@ For each line, leaving out what doesn't apply:
 - country: two letters, where the company that sells it has its seat, only when you are sure.
 - once: true when it doesn't go on by itself: a top-up, prepaid credit, a data pack for a trip, one loose invoice, a bill for what was used now and then. Not for a plan, a membership, insurance or a contract, nor for payments that come back at a regular pace.
 - same: the number of an earlier line about the same product of the same company, whatever the spelling or the legal name. Not another plan, and not another product of that company.
-- kind, only for these three: "income" when the money comes to this person or their company: a payout, a commission, a partner program's or marketplace's statement of what was sold through it; never a sender's note that this person's own payment came in. "handling" when a payment service bills what it kept for handling payments of this company's own customers. "law" when the law says it has to be paid and nobody can end it: a tax, social security, the yearly contribution to a health fund or another body the law makes people belong to, also when they could choose which one, and when its bill calls it a membership or names a plan; never an extra insurance, or a club or association someone chose to join.
+- kind, only for these five: "income" when the money comes to this person or their company: a payout, a commission, a partner program's or marketplace's statement of what was sold through it; never a sender's note that this person's own payment came in. "handling" when a payment service bills what it kept for handling payments of this company's own customers. "law" when the law says it has to be paid and nobody can end it: a tax, social security, the yearly contribution to a health fund or another body the law makes people belong to, also when they could choose which one, and when its bill calls it a membership or names a plan; never an extra insurance, or a club or association someone chose to join. "bought", for a (purchase) line only, when it was bought on one occasion: a hotel stay, a ride, a meal, something from a shop; never what a bank, an authority, an adviser or a running service charges. "notice", for a (purchase) line without an amount only, when it asks for no money: word of a payment that failed, a statement, a report.
 - fake: true when the sender's site can't be that of the company it says it is, nor of a service that sends mail or bills for companies. When in doubt leave it out.
 - voucher, for a (voucher) line only: "spend" (a gift card, an experience, travel credit or store credit the person still has to use, and could forget), "credit" (credit with a supplier that goes down by using its service, or a bill for it), "pay" (meal, eco or other cheques an employer gives, loaded by themselves).
 {f"Names already on the list, to use again for the same thing: {papers._data(' | '.join(names))}" if names else ''}
@@ -198,21 +198,26 @@ def answered(db, lines, names, reply, tokens=0, used=()):
         known, name = known and name == one['name'], papers.shown_name(name or '')
         fields = {'named': 1, 'asked': row.get('supplier') or None, 'product': name or None, 'through': papers.shown_name(words.name(one.get('through'), 60) or '') or None, 'once': one.get('once') is True or None, 'bill': one.get('kind') in ('handling', 'law') or None,
                   'country': one['country'].lower() if re.fullmatch('[A-Za-z]{2}', str(one.get('country') or '')) else None}
+        bill = h['kind'] == 'purchase' and lines_.bill(row)
         same = one.get('same')
-        if isinstance(same, int) and same in given and same < n and given[same] and _fits(given[same], h, words, [lines[same - 1]['row']]):
+        if isinstance(same, int) and same in given and same < n and given[same] and (_fits(given[same], h, words, [lines[same - 1]['row']]) or bill and set(row.get('sites', ())) & set(lines[same - 1]['row'].get('sites', ()))):
             fields['product'] = given[same]
             tied |= {same, n}
         given[n] = fields['product']
-        if known:
+        if bill:  # only what it is, and the name its company's others have (bills.py): a bill gets no thing's name
+            fields = {'named': 1, 'asked': fields['asked'], 'firm': fields['product'], 'bought': one.get('kind') == 'bought' or None, 'country': fields['country']}
+        elif known:
             tied.add(n)
             papers.note(db, [i for x in names[name] for i in x.get('of', ())], {'tied': 1})
         elif name:  # collected by another company in one of two lines with that name: one thing
-            for m in (m for m, x in given.items() if m != n and x and papers.supplier_key(x) == papers.supplier_key(name) and (fields['through'] or kept.get(m, {}).get('through'))):
+            for m in (m for m, x in given.items() if m != n and x and papers.supplier_key(x) == papers.supplier_key(name) and (fields.get('through') or kept.get(m, {}).get('through'))):
                 tied |= {m, n}
         if one.get('fake') is True and (h['doubt'] or _misfit(h['site'], row.get('supplier'))):
             fields = {'off': OFF_SENDER}
         elif one.get('kind') == 'income':
             fields['off'] = OFF_INCOME
+        elif bill and one.get('kind') == 'notice' and not row.get('total'):
+            fields['off'] = OFF_NOTICE
         elif h['kind'] == 'voucher' and one.get('voucher') == 'pay':
             fields['off'] = OFF_VOUCHER
         elif h['kind'] == 'voucher' and one.get('voucher') == 'credit':

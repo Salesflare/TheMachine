@@ -669,7 +669,6 @@
  "Always share client threads with {}?": "始终与{}分享客户对话？",
  "Always: ordinary answers go by themselves, after a notification with Stop. Private ones ask you first, but it can miss one.": "始终：普通回复会在发送带有“停止”按钮的通知后自动发送。私密回复会先询问你，但可能会漏掉一条。",
  "Amount": "金额",
- "Amount not in the emails": "邮件中未提及的金额",
  "An AI that calls itself “{}” wants to connect to your Machine": "一个自称“{}”的AI想连接到你的Machine",
  "An AI you gave Messages now also reads and searches your meeting notes. Ask it what was decided, or who does what. It never gets transcripts.": "你授予了“消息”权限的AI现在也能读取和搜索会议记录。可以问它会议决定了什么，或谁负责什么。它永远不会获取会议转录文本。",
  "An API key needs Trakkr’s Scale plan. On other plans, sign in from Connections on your Machine.": "API密钥需要Trakkr的Scale套餐。使用其他套餐时，请在你的Machine的“连接”中登录。",

@@ -3,6 +3,7 @@
 locale data, which has them by language). Run by hand when CLDR or the app's languages change; the app itself fetches nothing.
 
     python3 scripts/currency_names.py <folder with cldr-json's currencies.json of each language as <language>.json, and data.json>
+    python3 scripts/currency_names.py <the same folder> --countries > machine/admin/country_currencies.json
 
 data.json is cldr-core/supplemental/currencyData.json. For each currency: its full names in the app's languages and in the languages
 of the countries that pay with it, and for the currencies whose name no other country uses (ALONE) their own word ("baht",
@@ -23,6 +24,13 @@ FIRST = ('fr', 'es', 'pt', 'it', 'ro', 'ar', 'fa', 'he', 'id', 'ms', 'vi', 'pl')
 
 def same(name):
     return ' '.join(unicodedata.normalize('NFKC', name).replace('\u200f', '').casefold().split())
+
+
+def countries(folder):
+    """{country: the currency it pays with today}, for machine/admin/country_currencies.json (--countries)."""
+    region = json.loads((folder / 'data.json').read_text())['supplemental']['currencyData']['region']
+    now = {land: [code for row in rows for code, use in row.items() if '_to' not in use and use.get('_tender') != 'false'] for land, rows in region.items()}
+    return {land: codes[0] for land, codes in sorted(now.items()) if len(codes) == 1}  # with two nothing is sure
 
 
 def main(folder):
@@ -60,4 +68,7 @@ def main(folder):
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]))
+    if '--countries' in sys.argv:
+        print(json.dumps(countries(Path(sys.argv[1])), indent=0))
+    else:
+        main(Path(sys.argv[1]))

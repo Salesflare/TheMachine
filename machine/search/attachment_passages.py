@@ -416,6 +416,14 @@ def _recent(account, occurred_at):
     return after is None or str(occurred_at or '') >= after
 
 
+def ask_for(db, event_id, account_id):
+    """In a write transaction: an email kept before its files were noted is read for them, as those scan() queues. False when it was before."""
+    if db.execute('SELECT 1 FROM attachment_files WHERE event_id=? LIMIT 1', (event_id,)).fetchone():
+        return False
+    db.execute("INSERT INTO attachment_files(event_id,account_id,digest,held) VALUES(?,?,'',NULL)", (event_id, account_id))
+    return True
+
+
 def scan(db, accounts):
     """Queue the emails with a file this reads, among the ids not looked at yet: newer ones first (above 'top'), then a
     window of older ones (below 'bottom'). accounts: {id: account}; an Outlook or IMAP email only within too_old.

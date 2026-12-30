@@ -689,7 +689,6 @@
  "Always share client threads with {}?": "Klantthreads met {} altijd delen?",
  "Always: ordinary answers go by themselves, after a notification with Stop. Private ones ask you first, but it can miss one.": "Altijd: gewone antwoorden worden vanzelf verstuurd, na een melding met Stop. Bij privéberichten vraagt hij het eerst, maar hij kan er een missen.",
  "Amount": "Bedrag",
- "Amount not in the emails": "Bedrag staat niet in de e-mails",
  "An AI that calls itself “{}” wants to connect to your Machine": "Een AI die zich “{}” noemt, wil koppelen met je Machine",
  "An AI you gave Messages now also reads and searches your meeting notes. Ask it what was decided, or who does what. It never gets transcripts.": "Een AI die je toegang hebt gegeven tot Berichten, leest en doorzoekt nu ook je meetingnotities. Vraag wat er is besloten of wie wat doet. De AI krijgt nooit transcripts.",
  "An API key needs Trakkr’s Scale plan. On other plans, sign in from Connections on your Machine.": "Voor een API-sleutel heb je het Scale-abonnement van Trakkr nodig. Bij andere abonnementen log je in via Koppelingen op je Machine.",

@@ -24,7 +24,7 @@ import re
 
 from machine import kinds, todo_areas
 from machine.admin import carriers
-from machine.admin.checks import Text, bare, flat, largest, mended, plain, tells, unlisted
+from machine.admin.checks import Text, bare, flat, largest, mended, paid_in, plain, tells, unlisted
 from machine.meetings import bookings
 from machine.routines import mail_cleanup, subscriptions
 from machine.search import attachment_passages, passages
@@ -98,7 +98,7 @@ REST_HOURS = 6      # after no answer at all; on the owner's own plan
 PLAN_REST_HOURS = 1 / 6
 FILE_WAIT = 24      # hours a mail waits for its file to be read (machine/search/attachment_passages.py)
 HEAD, MORE, FILE = 3000, 700, 2600  # characters of a mail's start, of its later lines with an amount or number, of its files
-NAMED = ('named', 'asked', 'product', 'through', 'once', 'bill', 'country', 'tied')  # what names.py found out about a paper
+NAMED = ('named', 'asked', 'product', 'through', 'once', 'bill', 'country', 'tied', 'firm', 'bought')  # what names.py found out about a paper
 SORTING = 'sorting'  # in admin_state while every row is worked out again
 PAPERS = 4          # papers in one mail at most
 ITEMS = 12
@@ -352,9 +352,30 @@ def _copy_keys(db, r, meta, **sealed):
     return keys + [hashed(db, 'm', f'id\0{named}', **sealed)] if named else keys
 
 
+HOLDERS = ("SELECT DISTINCT h.event_id FROM attachment_files f JOIN attachment_files h ON h.account_id=f.account_id AND h.digest=f.digest AND h.held=1 "
+           "WHERE f.event_id=? AND f.held=0 AND EXISTS(SELECT 1 FROM doc_passages d WHERE d.event_id=h.event_id) ORDER BY h.event_id DESC LIMIT 5")
+
+
+def _named(name):
+    return ' '.join(str(name or '').split())[:120]
+
+
+def _held_elsewhere(db, event_id):
+    """The text of the files this mail shares with a later one of the same mailbox, which holds it for all of them
+    (machine/search/attachment_passages.py): only the files both have, by name; when this mail's own list isn't kept, only of a mail with one file."""
+    out, row = [], None
+    for (holder,) in db.execute(HOLDERS, (event_id,)).fetchall():
+        row = row or db.execute('SELECT metadata FROM events WHERE id=?', (event_id,)).fetchone()
+        mine = {_named(a.get('name')) for a in (first_pass.meta(row).get('attachments') if row else None) or () if isinstance(a, dict)}
+        parts = [(_named(json.loads(r['spot'] or '{}').get('file')), r['text']) for r in db.execute('SELECT spot,text FROM doc_passages WHERE event_id=? ORDER BY seq LIMIT 400', (holder,))]
+        if mine or len({name for name, _ in parts}) == 1:
+            out += [text for name, text in parts if not mine or name in mine]
+    return out[:80]
+
+
 def _files(db, event_id):
     """The text of a mail's PDF and Office files as kept already: the start, then the lines around the total, which a long file has at its end."""
-    text = '\n'.join(r['text'] for r in db.execute('SELECT text FROM doc_passages WHERE event_id=? ORDER BY seq LIMIT 80', (event_id,)))
+    text = '\n'.join([*(r['text'] for r in db.execute('SELECT text FROM doc_passages WHERE event_id=? ORDER BY seq LIMIT 80', (event_id,))), *_held_elsewhere(db, event_id)])
     if len(text) <= FILE:
         return text
     rest = [' '.join(x.split())[:160] for x in text[FILE - MORE:].split('\n')[1:]]
@@ -371,7 +392,7 @@ def _files(db, event_id):
 
 def file_waits(db, event_id, meta):
     """Whether a mail has a file whose text isn't kept yet."""
-    return attachment_passages.listed(meta) and not db.execute('SELECT 1 FROM doc_passages WHERE event_id=? LIMIT 1', (event_id,)).fetchone()
+    return attachment_passages.listed(meta) and not db.execute('SELECT 1 FROM doc_passages WHERE event_id=? LIMIT 1', (event_id,)).fetchone() and not db.execute(HOLDERS, (event_id,)).fetchone()
 
 
 def pending(db, stamp, of, limit=MAILS, taken=()):
@@ -446,7 +467,7 @@ A paper has these fields. Copy names and numbers exactly as the message writes t
 - For a voucher, inspection or certificate: role notice, contract is its number, plan what it is called or for, total what a voucher is worth, ends the last day it counts or the next check is due.
 - supplier: the shop or company it was bought from, not the payment service, marketplace carrier or parcel company. carrier: the parcel company.
 - order, invoice, customer, contract: those numbers. plan: the name of the subscription or tariff.
-- date: the day of the order, invoice or payment. total and currency: the whole amount with tax, digits with a point ("1234.50") and the three-letter code when the message has it, else the sign as written ("$", "kr"): never leave an amount out because the currency is unclear. seller_at: the shop's own address or VAT number as written, never the buyer's or the delivery address. For a refund: what comes back. For a yearly or final bill: what that whole time cost, not what is left to pay after the advances.
+- date: the day of the order, invoice or payment. total and currency: the whole amount with tax, digits with a point ("1234.50") and the three-letter code when the message has it, else the sign as written ("$", "kr"): never leave an amount out because the currency is unclear or not there. "0.00" when a bill comes to nothing, never because nothing is left to pay. seller_at: the shop's own address or VAT number as written, never the buyer's or the delivery address; seller_in: the two letters of the country that is in, when you are sure. For a refund: what comes back. For a yearly or final bill: what that whole time cost, not what is left to pay after the advances.
 - items: up to {ITEMS} of [{{"name", "is", "qty", "price", "serial"}}]: price per piece; is: what it is in one or two plain words, in English and in {language} ("phone, telefoon"); serial: a serial number or IMEI.
 - billed: the name or company it is billed to. company: true when that is a company or shows its VAT number.
 - parcels: [{{"number": tracking number, "state": shipped | out (for delivery today) | pickup (waits at a pickup point) | delayed | problem | delivered | returned, "expected": day it should come, the last one of a span, "code": pickup code, "until": last day to pick it up, "place": pickup point}}]. One for each parcel: what the message says follows later or apart is one of its own. Also in an order, receipt or notice that says when it will come: then "expected" alone.
@@ -494,6 +515,17 @@ def _apart(value):
     return (re.sub(r',(?=\d{3})', '', found[2]), found[1] or found[3]) if found else (value, None)
 
 
+def _land(x, said, role, buyers):
+    """The currency of the country the seller is in, going by the mail itself: the address or VAT number it gives (the model says which country that is), or on an
+    invoice the bank account to pay to. None when nothing says so, or two differ."""
+    at = said.name(x.get('seller_at'), 160)
+    vat = re.match(r'([A-Z]{2}) ?[0-9A-Z][0-9 .-]{6,}', plain(at)) if at else None
+    of = {paid_in(vat[1] if vat and paid_in(vat[1]) else x.get('seller_in'))} if at and said.sellers(at, buyers) else set()
+    of |= {paid_in(c) for c in said.ibans()} if role == 'invoice' else set()
+    of.discard(None)
+    return of.pop() if len(of) == 1 else None
+
+
 def checked(x, m, said, owner=''):
     """One paper with only what holds up, or None when too little does."""
     kind = _code(x.get('about'), DOCUMENTS) or x.get('about') == 'document' and _code(x.get('document'), DOCUMENTS)
@@ -514,14 +546,18 @@ def checked(x, m, said, owner=''):
     p['company'] = bool(p['billed'] and x.get('company') is True)
     p['date'] = said.day(x.get('date'), sent, before=m.get('back', 400), after=3)
     total, code = _apart(x.get('total'))
-    currency = said.currency(x.get('currency') or code or _apart(x.get('new_price'))[1], x.get('seller_at'), (owner, x.get('billed')))
+    buyers = (owner, x.get('billed'))
+    land = _land(x, said, role, buyers)
+    currency = said.currency(x.get('currency') or code or _apart(x.get('new_price'))[1], x.get('seller_at'), buyers, land)
     refs = [*(p[k] for k in ('order', 'invoice', 'customer', 'contract')), *(i.get('number') for i in x.get('parcels') or () if isinstance(i, dict))]
-    p['total'] = said.money(total, refs) if currency else None
+    p['total'] = said.money(total, refs, role in ('invoice', 'receipt')) if currency else None
     if not p['total']:  # its currency may only be there as a name, which the model may have put behind the amount
         behind = re.fullmatch(r'([\d.,\s]*\d)\s*([^\d\s][^\d]{0,40})', str(total or '').strip())
         found = said.named(behind[1] if behind else total, x.get('currency') or code or behind and behind[2], refs)
         if found and currency in (None, found[1]):
             p['total'], currency = found
+    if not p['total'] and not currency and role in ('order', 'invoice', 'receipt', 'refund') and (alone := said.lone(total, refs)):
+        p['total'], currency = alone, land or ''
     if p['total'] and role in ('invoice', 'receipt') and re.match(r'\D{0,4}[-\u2212]', str(x.get('total')).strip()):
         role = p['role'] = 'refund'  # a credit note: an invoice below zero gives money back
     p['currency'] = currency
@@ -534,6 +570,8 @@ def checked(x, m, said, owner=''):
     elif about != 'purchase':
         p.update(_contract(x, said, sent, currency, refs))
     p = {k: v for k, v in p.items() if v not in (None, '', [], False)}
+    if 'total' in p:
+        p.setdefault('currency', '')  # the mail names none: rows.py looks at the seller's others
     telling = {'total', 'order', 'invoice', 'items', 'parcels', 'contract', 'customer', 'warranty_until', 'warranty_months', 'return_by', 'return_days',
                'next', 'ends', 'notice_by', 'new_price', 'usage', 'meter'}
     if role in ('order', 'invoice', 'receipt', 'refund') and 'supplier' in p:

@@ -126,8 +126,10 @@ def facts(db, row_id, args, today, shown=None):
     if 'name' in may and len(items) < 2 and (value := flat(str(args.get('name') or ''), 160)) and value != (items[0]['name'] if items else ''):
         said['name'] = value
     price = 'total' if kind == 'purchase' else 'price'
-    if (total := amount(args.get('total'))) and (total, currency(args.get('currency'))) != (row.get(price), row.get('currency')):
-        said.update({price: total, 'currency': currency(args.get('currency'))})
+    if total := amount(args.get('total')):
+        code = '' if row.get(price) and not row.get('currency') and not args.get('currency') else currency(args.get('currency'))  # one the mail doesn't name may stay out
+        if (total, code) != (row.get(price), row.get('currency') or ''):
+            said.update({price: total, 'currency': code})
     field = 'bought_on' if kind == 'purchase' else 'ends'
     if args.get('day') and args['day'] != row.get(field):
         said[field] = _day(args['day'], today, 0 if kind == 'purchase' else 366 * YEARS)
