@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import test_history_notes_channels as base
+import test_learn_ai_chats as chats
 import test_learn_older as older
 from machine import owner_tools, talk_live
 from machine.ai import records
@@ -122,7 +123,7 @@ class Case(unittest.TestCase):
 
 class Kept(Case):
     def setUp(self):
-        super().setUp()
+        Case.setUp(self)
         self.app.config['learn_private'] = True
         self.sent = []
 
@@ -266,6 +267,41 @@ class Kept(Case):
         self.keep(NUT)
         row = next(f for f in self.store.learned() if f['text'] == NUT)
         self.assertEqual((row['kind'], row['fact_kind'], row['said_on']), ('private', 'health', '2026-05-01'))
+
+
+class FromChats(Case):
+    """The same with what they typed to ChatGPT, by its own pass: Undo, a chat that is deleted, also while it is read."""
+    chat, do, setUp, learn, item, private = chats.LearnAiChats.chat, chats.LearnAiChats.do, Kept.setUp, Kept.learn, Kept.item, Kept.private
+
+    def learn_chats(self):
+        self.app.config['learn_private'] = True
+        self.chat(1, 9, ('owner', 'I am allergic to walnuts, what can I bake with instead?'))
+        with mock.patch.object(self.app, 'history_notes_run', lambda kinds: self.app.learn_older_run({}, chats.learn_ai_chats.KEY)):
+            self.do('start')
+            self.learn([self.item('You are allergic to walnuts.', 'I am allergic to walnuts')])
+
+    def test_undo_removes_it(self):
+        self.learn_chats()
+        self.assertEqual([r[0] for r in self.private()], ['You are allergic to walnuts.'])
+        self.assertEqual(self.do('undo')['undone']['removed'], 1)
+        self.assertEqual(self.private(), [])
+
+    def test_a_deleted_chat_takes_it_along(self):
+        self.learn_chats()
+        self.assertEqual(chats.ai_chats.gone(self.store, 'chatgpt', chats.SID.format(1)), 1)
+        self.assertEqual(self.sql("SELECT id FROM facts WHERE kind='private'"), [])
+
+    def test_a_chat_deleted_while_it_is_read_teaches_nothing(self):
+        run = history_notes.run
+
+        def slow(store, *args, done=None, **more):
+            def after(db, found):
+                db.execute("DELETE FROM events WHERE account_id='coding-chatgpt'")
+                done(db, found)
+            return run(store, *args, done=after, **more)
+        with mock.patch.object(history_notes, 'run', slow):
+            self.learn_chats()
+        self.assertEqual(self.sql("SELECT id FROM facts WHERE kind='private'"), [])
 
 
 class Given(Case):
