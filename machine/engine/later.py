@@ -22,7 +22,9 @@ FLAG = 'later_run_short'
 # What only a whole start says (preparation.preparation_prompt), never a chat's (chat_prompt); tests/test_engine_later.py holds them to it
 WHOLE = ('This is a preparation task, not a signal-review task', 'This timer is not a new approval: do not send, submit or make changes.')
 LONG = 600  # characters of a lookup's result that stay
-START = '(Here began an earlier run on this to-do. Its start is left out: the newest one, further down, has everything as it is now.{})'
+# The last part: with all it had read in view, a run saw that a number typed in a form came from nowhere. Without, it took it for checked, and sent it
+START = ('(Here began an earlier run on this to-do. Its start is left out: the newest one, further down, has everything as it is now.{} What it looked up is left out too, so a detail it typed or wrote '
+         'below may have been a guess, or a stand-in. Before anything goes out with one, find where it comes from, here or by looking again; when you find nothing, it is missing: ask for it.)')
 SAID = ' What the owner said for that run, word for word:\n{}\n'
 LOOKED = '[Left out: what this earlier lookup found ({} characters). It changed nothing. Look again if you need it.]'
 

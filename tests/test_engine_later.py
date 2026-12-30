@@ -87,6 +87,7 @@ class Later(test_own_loop.Base):
         first, second = map(self.sent, fake.asked)
         for text in ('Six people, not five.', 'It is a nice place.', 'Booked CH-5521. A long', 'And a high chair.', 'Booked.Booked.', 'It is booked.', 'https://canal.example/menu', 'NEW CONTEXT', later.LOOKED[:30], later.START[:40]):
             self.assertIn(text, first)
+        self.assertIn('may have been a guess', first)  # what it typed then has nothing beside it any more that says where it came from
         self.assertEqual((first.count('OLD CONTEXT'), first.count('A long made-up page. ' * 60)), (0, 1))  # the click's page stays
         self.assertEqual(fake.asked[1]['input'][:len(fake.asked[0]['input'])], fake.asked[0]['input'])  # the same on each turn
         asked = [i['call_id'] for i in fake.asked[0]['input'] if i.get('type') == 'function_call']
