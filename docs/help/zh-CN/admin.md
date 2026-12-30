@@ -3,9 +3,9 @@ title: 购买管理
 area: graph
 summary: 查看你在邮件中订购的商品、仍可退货的商品、订阅和合约，以及所有购买记录。
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 194ac5a08ab492d6
+translated: ac1e340a5a197dbb
 ---
 **购买管理**是一项实验功能。为你的Machine启用后，它会显示在侧边栏中。内容仅你可见，不会与团队或Fleet共享。
 
@@ -57,7 +57,7 @@ translated: 194ac5a08ab492d6
 
 列表会显示你的Machine从邮件中读取的内容，以及**订阅和试用期**例行程序找到的内容，同一项只显示一次，并使用大家熟悉的名称。只有在有证据表明会重复扣费时，项目才会列入其中：邮件中明确说明了这一点，或付款按固定周期发生。单独的发票会显示在**账单**中，旅行用的充值或流量包会显示在**全部**中。
 
-无法取消的项目也会显示在**账单**中，例如税费、社保，以及法律规定缴纳的健康基金费用。支付服务商从客户付款中扣留的金额也会显示在这里。支付给你的款项不算费用，不会显示在此页面。
+无法取消的项目也会显示在**账单**中，例如税费、社保，以及法律规定缴纳的医保基金费用。支付服务商从客户付款中扣留的款项也会显示。偶尔收到的公司通知，如果没有提到金额，也没有任何可终止的服务，也会显示；只写明公司名称的年度发票也会显示。支付给你的款项不属于费用，因此不会显示在此页面。
 
 如果一个产品会以两个名称出现，一个是品牌名，另一个是其背后公司的名称，系统会将它们合并为一条记录。支付服务商发送的收据也会与产品的收据合并显示；对其中一项所做的选择或更改会同时应用于两者。通过应用商店付款的项目则会单独显示，不会使用商店的名称。
 
@@ -79,7 +79,7 @@ translated: 194ac5a08ab492d6
 
 其他货币会按欧洲中央银行的每日汇率换算。计费周期、价格或货币不明的项目不会计入总额。向客户开具的发票不会显示在列表中。你的一家公司向另一家开具的发票，会计为另一家公司的费用。
 
-**每月已付**会显示过去12个月每月的付款情况，同一张发票及其收据只计一次。点击柱形图可查看金额。未结束月份的柱形图会以虚线显示。付款月份少于6个月的分组不会显示图表。
+**每月已付**会显示过去12个月每个月的费用，每张账单及其收据只计一次。账单在几周后才付款的，仍计入账单所属月份，而不是付款月份。点击柱形可查看金额。尚未结束的月份会以虚线柱形显示。付款月份不足6个月的分组不会显示图表。
 
 已结束的项目会自动从列表中移除；超过一个半周期未扣款的项目也会自动移除。
 

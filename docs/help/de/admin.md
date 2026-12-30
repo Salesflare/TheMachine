@@ -3,9 +3,9 @@ title: Papierkram
 area: graph
 summary: Was du bestellt hast, was du noch zurückgeben kannst, deine Abos und Verträge und alle Käufe aus deinen E-Mails.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 194ac5a08ab492d6
+translated: ac1e340a5a197dbb
 ---
 **Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
 
@@ -57,7 +57,7 @@ Mit **Rückgängig** kannst du jede dieser Änderungen rückgängig machen.
 
 Die Liste enthält, was deine Machine in deinen E-Mails gefunden hat und was die Routine **Abos und Testphasen** gefunden hat. Jeder Eintrag erscheint nur einmal, unter dem Namen, den die meisten dafür verwenden. Ein Eintrag braucht einen Beleg dafür, dass es sich wiederholt: Entweder steht es in der E-Mail oder die Zahlungen erfolgen regelmäßig. Eine einzelne Rechnung findest du unter **Rechnungen**, eine Aufladung oder ein Datenpaket für eine Reise unter **Alle**.
 
-Auch was sich nicht kündigen lässt, steht unter **Rechnungen**: Steuern, Sozialabgaben und gesetzlich vorgeschriebene Beiträge zur Krankenkasse. Dazu zählt auch, was ein Zahlungsdienst von den Zahlungen deiner Kunden einbehält. Eine Auszahlung an dich ist keine Ausgabe und erscheint nicht auf der Seite.
+Auch unter **Rechnungen** findest du Zahlungen, die sich nicht kündigen lassen: Steuern, Sozialabgaben und gesetzliche Beiträge zur Krankenkasse. Dazu gehören auch Gebühren, die ein Zahlungsdienst von den Zahlungen deiner Kunden einbehält, sowie gelegentliche Nachrichten von Unternehmen, in denen weder ein Betrag noch etwas Kündbares genannt wird. Auch eine Jahresrechnung, auf der nur der Name des Unternehmens steht, erscheint dort. Eine Auszahlung an dich ist keine Ausgabe und wird auf der Seite nicht angezeigt.
 
 Ein Produkt, das unter zwei Namen auftritt, der Marke und dem dahinterstehenden Unternehmen, erscheint in einer Zeile. Dasselbe gilt, wenn der Zahlungsdienst zusätzlich zu seinen eigenen Belegen dafür Belege schickt: Was du für einen der beiden auswählst oder änderst, gilt für beide. Was du über einen App Store bezahlst, erscheint unter seinem eigenen Namen, nicht unter dem des Stores.
 
@@ -79,7 +79,7 @@ Bei Rechnungen, deren Betrag sich jedes Mal ändert, wird der Durchschnitt zugru
 
 Andere Währungen werden mit den Tageskursen der Europäischen Zentralbank umgerechnet. Eine Zeile, bei der Zeitraum, Preis oder Währung unbekannt sind, wird nicht in die Summe eingerechnet. Rechnungen, die du an Kunden schickst, erscheinen nicht in der Liste. Eine Rechnung, die ein Unternehmen von dir an ein anderes stellt, zählt als Ausgabe des anderen Unternehmens.
 
-**Monatlich bezahlt** zeigt, was in jedem der letzten zwölf Monate bezahlt wurde. Eine Rechnung und der dazugehörige Beleg werden nur einmal gezählt. Tippe auf einen Balken, um den Betrag zu sehen. Für den noch laufenden Monat ist der Balken gestrichelt. Für eine Gruppe mit Zahlungen in weniger als sechs Monaten wird kein Diagramm angezeigt.
+**Monatlich bezahlt** zeigt die Kosten für jeden der letzten zwölf Monate. Rechnung und zugehöriger Beleg werden jeweils nur einmal gezählt. Wird eine Rechnung erst Wochen später bezahlt, zählt sie zum Monat der Rechnung, nicht zum Zahlungsmonat. Tippe auf einen Balken, um den Betrag zu sehen. Für den noch nicht abgeschlossenen Monat ist der Balken gestrichelt. Für Gruppen mit Zahlungen in weniger als sechs Monaten wird kein Diagramm angezeigt.
 
 Ein Abo, das beendet wurde, verschwindet automatisch aus der Liste. Das gilt auch für ein Abo, für das seit eineinhalb Abrechnungszeiträumen keine Zahlung eingegangen ist.
 

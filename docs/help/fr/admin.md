@@ -3,9 +3,9 @@ title: Administratif
 area: graph
 summary: Vos commandes, ce que vous pouvez encore retourner, vos abonnements et contrats, et tous vos achats trouvés dans vos e-mails.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 194ac5a08ab492d6
+translated: ac1e340a5a197dbb
 ---
 **Administratif** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou une Fleet.
 
@@ -57,7 +57,7 @@ Ouvrez un achat et appuyez sur **Trouver la notice**. Votre Machine effectue une
 
 La liste regroupe ce que votre Machine a trouvé dans vos e-mails et ce que la routine **Abonnements et essais** a trouvé, sans doublons et sous le nom usuel de chaque abonnement. Une ligne n’apparaît que si des éléments prouvent que le paiement est récurrent : l’e-mail le précise ou les paiements sont réguliers. Une facture isolée apparaît sous **Factures**. Une recharge ou un forfait de données pour un voyage apparaît sous **Tout**.
 
-Ce que personne ne peut résilier figure aussi sous **Factures** : un impôt, des cotisations de sécurité sociale ou une cotisation à une caisse d’assurance maladie exigée par la loi. Il en va de même des sommes qu’un service de paiement retient sur les paiements de vos clients. Un versement qui vous est destiné n’est pas une dépense et n’apparaît pas sur la page.
+Les prélèvements impossibles à résilier apparaissent aussi sous **Factures** : impôts, cotisations sociales et cotisation à une mutuelle obligatoire. C’est aussi le cas des frais retenus sur les paiements de vos clients par un service de paiement, des messages occasionnels d’une entreprise qui ne mentionnent ni montant ni service résiliable, et des factures annuelles qui ne mentionnent que le nom de l’entreprise. Un versement qui vous est destiné n’est pas une dépense et n’apparaît pas sur la page.
 
 Un produit dont les documents mentionnent deux noms, celui de la marque et celui de l’entreprise qui la détient, apparaît sur une seule ligne. C’est aussi le cas si son service de paiement envoie des reçus sous son propre nom : toute action effectuée sur la ligne s’applique aux deux. Un achat payé via une boutique d’applications apparaît sous son propre nom, sans celui de la boutique.
 
@@ -79,7 +79,7 @@ Les factures dont le montant varie sont comptabilisées selon leur moyenne. Si u
 
 Les autres devises sont converties selon les taux quotidiens de la Banque centrale européenne. Une ligne dont la période, le prix ou la devise est inconnu n’est pas incluse dans le total. Les factures que vous envoyez à vos clients n’apparaissent pas dans la liste. Une facture envoyée par l’une de vos entreprises à une autre est une dépense de celle qui la reçoit.
 
-**Payé chaque mois** indique les sommes payées au cours des douze derniers mois. Une facture et son reçu ne sont comptés qu’une fois. Sélectionnez une barre pour voir son montant. Le mois en cours est représenté par une barre en pointillés. Les groupes avec moins de six mois de paiements n’ont pas de graphique.
+**Payé chaque mois** indique le coût de chacun des douze derniers mois, en comptant une seule fois chaque facture et son reçu. Une facture payée plusieurs semaines plus tard est comptabilisée le mois de la facture, et non celui du paiement. Appuyez sur une barre pour voir son montant. Le mois en cours est représenté par une barre en pointillés. Aucun graphique n’est affiché pour un groupe qui compte des paiements sur moins de six mois.
 
 Un abonnement terminé disparaît automatiquement de la liste. C’est aussi le cas d’un abonnement sans paiement depuis une période et demie.
 

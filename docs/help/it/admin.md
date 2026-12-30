@@ -3,9 +3,9 @@ title: Scartoffie
 area: graph
 summary: Quello che hai ordinato, cosa puoi ancora restituire, i tuoi abbonamenti e contratti e tutti i tuoi acquisti, dalle email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 194ac5a08ab492d6
+translated: ac1e340a5a197dbb
 ---
 **Scartoffie** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. È privata: non viene condivisa con un team o con una Fleet.
 
@@ -57,7 +57,7 @@ Apri un acquisto e premi **Trova il manuale**. La tua Machine cerca sul web una 
 
 L’elenco include gli abbonamenti trovati dalla tua Machine nelle email e quelli trovati dalla routine **Abbonamenti e prove**, una sola volta ciascuno e con il nome più usato. Per comparire, una spesa deve avere una prova che si ripete: l’email lo dice oppure i pagamenti sono regolari. Una fattura isolata compare in **Fatture**, mentre una ricarica o un pacchetto dati per un viaggio compare in **Tutti**.
 
-Anche ciò che non si può disdire compare in **Fatture**: imposte, contributi previdenziali e contributi a un fondo sanitario previsti dalla legge. Lo stesso vale per la quota che un servizio di pagamento trattiene dai pagamenti dei tuoi clienti. Un pagamento ricevuto non è un costo e non compare nella pagina.
+Anche in **Fatture** trovi ciò che non puoi disdire: una tassa, i contributi previdenziali o il contributo a un fondo sanitario previsto dalla legge. Lo stesso vale per le commissioni che un servizio di pagamento trattiene dai pagamenti dei tuoi clienti e per i messaggi occasionali di un’azienda che non indicano importi né servizi che puoi disdire, oppure per una fattura annuale che riporta solo il nome dell’azienda. Un pagamento ricevuto non è un costo e non compare nella pagina.
 
 Un prodotto che compare con due nomi, quello del marchio e quello dell’azienda che c’è dietro, occupa una sola riga. Lo stesso vale per un prodotto le cui ricevute vengono inviate dal servizio di pagamento insieme alle proprie: le scelte e le modifiche che fai valgono per entrambi. Un prodotto pagato tramite un negozio di app compare con il proprio nome, senza quello del negozio.
 
@@ -79,7 +79,7 @@ Le fatture di importo variabile vengono conteggiate in base alla media. Se un’
 
 Le altre valute vengono convertite usando i tassi giornalieri della Banca centrale europea. Una voce di cui non si conoscono il periodo, il prezzo o la valuta non viene inclusa nel totale. Le fatture che invii ai clienti non compaiono nell’elenco. Una fattura emessa da una tua azienda a un’altra viene conteggiata come costo di quest’ultima.
 
-**Pagato ogni mese** mostra quanto hai pagato in ciascuno degli ultimi dodici mesi. Ogni fattura e la relativa ricevuta vengono conteggiate una sola volta. Seleziona una barra per vedere l’importo. Il mese in corso è indicato con una barra tratteggiata. I gruppi con pagamenti in meno di sei mesi non hanno un grafico.
+**Pagato ogni mese** mostra quanto è costato ciascuno degli ultimi dodici mesi. Ogni fattura e la relativa ricevuta vengono conteggiate una sola volta. Una fattura pagata dopo alcune settimane viene conteggiata nel mese della fattura, non in quello del pagamento. Premi una barra per vedere l’importo. Il mese non ancora concluso è indicato con una barra tratteggiata. Per un gruppo con pagamenti in meno di sei mesi, il grafico non è disponibile.
 
 Un abbonamento terminato scompare automaticamente dall’elenco. Lo stesso vale per uno che non registra addebiti da un ciclo e mezzo.
 

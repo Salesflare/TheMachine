@@ -3,9 +3,9 @@ title: 구매 관리
 area: graph
 summary: 이메일에서 주문한 항목, 아직 반품할 수 있는 항목과 기한, 구독 및 계약, 모든 구매 내역을 확인해요.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 194ac5a08ab492d6
+translated: ac1e340a5a197dbb
 ---
 **구매 관리**는 실험 기능이에요. 내 Machine에서 켜면 사이드바에 표시돼요. 비공개로 유지되며 팀이나 Fleet과 공유되지 않아요.
 
@@ -57,7 +57,7 @@ translated: 194ac5a08ab492d6
 
 내 Machine이 이메일에서 찾은 항목과 **구독 및 체험** 루틴에서 찾은 항목을 한 번씩만, 사람들이 흔히 쓰는 이름으로 목록에 표시해요. 반복 결제라는 증거가 있어야 목록에 표시돼요. 이메일에 반복 결제라고 적혀 있거나 정기적으로 결제한 내역이 있어야 해요. 단발성 청구서는 **청구서**에, 여행용 충전이나 데이터 패키지는 **전체**에 표시돼요.
 
-취소할 수 없는 결제도 **청구서**에 표시돼요. 세금, 사회보장 부담금, 법으로 정해진 건강 기금 분담금 등이 해당돼요. 결제 서비스가 고객의 결제액에서 떼는 수수료도 표시돼요. 내게 지급되는 금액은 비용이 아니므로 이 페이지에 표시되지 않아요.
+해지할 수 없는 항목도 **청구서**에 표시돼요. 세금, 사회보장 보험료, 법으로 납부해야 하는 건강보험료가 여기에 해당해요. 결제 서비스가 고객의 결제액에서 가져가는 수수료도 표시돼요. 금액도 없고 해지할 항목도 없는 회사에서 가끔 보내는 메시지나, 회사 이름만 적힌 연간 청구서도 표시돼요. 나에게 지급되는 금액은 비용이 아니므로 페이지에 표시되지 않아요.
 
 브랜드명과 이를 운영하는 회사명으로 이메일을 보내는 상품은 한 줄로 표시돼요. 결제 서비스가 자체 명의로 영수증을 보내는 상품도 한 줄로 표시돼요. 여기서 선택하거나 변경한 내용은 두 이름 모두에 적용돼요. 앱 스토어를 통해 결제한 항목은 스토어 이름을 빼고 상품 이름만 표시돼요.
 
@@ -79,7 +79,7 @@ translated: 194ac5a08ab492d6
 
 다른 통화는 유럽중앙은행의 일일 환율로 환산해요. 결제 주기, 금액 또는 통화를 알 수 없는 항목은 합계에서 제외해요. 고객에게 보내는 청구서는 목록에 표시되지 않아요. 내 회사에서 다른 내 회사로 보낸 청구서는 받는 회사의 비용으로 계산해요.
 
-**월별 결제액**에는 최근 12개월간 결제한 금액을 표시해요. 청구서와 영수증은 한 번씩만 계산해요. 막대를 누르면 금액을 확인할 수 있어요. 아직 끝나지 않은 달은 점선 막대로 표시해요. 6개월 미만으로 결제한 그룹에는 그래프가 표시되지 않아요.
+**월별 결제액**에는 최근 12개월의 월별 비용이 표시돼요. 청구서와 영수증은 각각 한 번만 계산해요. 몇 주 뒤에 결제한 청구서도 결제한 달이 아니라 청구서가 발행된 달에 반영돼요. 막대를 누르면 금액을 확인할 수 있어요. 아직 끝나지 않은 달은 점선 막대로 표시돼요. 결제가 있었던 달이 6개월 미만인 그룹에는 그래프가 표시되지 않아요.
 
 종료된 항목은 자동으로 목록에서 사라져요. 결제 주기가 한 번 반 지났는데도 결제가 없는 항목도 사라져요.
 
