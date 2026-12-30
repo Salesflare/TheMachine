@@ -407,7 +407,13 @@ class Route(Open):
         chatgpt_plan.forget()
         config = {**self.config, 'openclaw_off': 'never'}
         tried = [route(config)]
-        self.assertNotEqual(getattr(after(config, tried, 'provider_error'), 'api', None), 'chatgpt')  # only when the model isn't there
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            stands_in = after(config, tried, 'provider_error')  # no room for it: this run goes on with the other Sol, the next starts as chosen
+        self.assertEqual((stands_in.api, stands_in.model, route(config).model), ('chatgpt', 'gpt-6.1-sol', 'gpt-6.2-sol'))
+        self.assertIn('busy=gpt-6.2-sol model=gpt-6.1-sol', logs.output[0])
+        for error in ('provider_error', 'no_model'):  # never further down
+            self.assertNotEqual(getattr(after(config, [*tried, stands_in], error), 'api', None), 'chatgpt')
+        chatgpt_plan.forget()
         for name in ('gpt-6.1-sol', 'gpt-6-luna'):
             tried.append(after(config, tried, 'no_model'))
             self.assertEqual((tried[-1].api, tried[-1].model), ('chatgpt', name))
