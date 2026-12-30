@@ -2516,9 +2516,14 @@ say about four matters, about themselves or their partner, children, parents, br
   tool, connected AI or Team Graph. A new read of `facts` that names no kind fails `tests/test_private_matters.py`.
 - **Who may get one.** The owner's own question, when the first turn names the matter it is about: Ask in the dashboard and by Telegram, Siri and
   Android, and Talk. Never Slack, a connected AI or a question asked in Work. And the preparation of a Personal to-do about that very matter: one
-  small turn sees the to-do and up to 40 of these facts, and picks at most four. When food is chosen,
-  booked or ordered (a table, a lunch, groceries) it gets every allergy and diet among them, also when the to-do says nothing of it. It picks none for what goes to someone they know (family, a
+  small turn sees the to-do and up to 40 of these facts, and picks at most four. It picks none for what goes to someone they know (family, a
   friend, a colleague), only for a service (a restaurant, a doctor, a bank) or for the owner alone. No answer is no.
+- **What they can't eat goes further** (`machine/learning/meal_needs.py`), at work too: whoever arranges a meal has to know. Where food is chosen, ordered,
+  booked or cooked and the owner eats along, the preparation and a drafted reply get the need: "no gluten", "no peanuts (allergy)", "vegetarian". Code puts these
+  words together from foods and a few fixed diets, so an illness or a belief is never in them. A child's or partner's need goes along when that person eats too; at work only
+  when the to-do or its conversation names them. One small turn asks whether there is food in it, who eats, who makes it, who reads the message and what they know
+  already; with food in it, it is asked three times and two have to agree. Nothing in a message to a guest or anyone else who doesn't arrange the food, and it isn't said twice. An
+  ordinary diet fact ("The owner is vegetarian.") counts too. The title of such a to-do is on no shared timeline and its work makes no learned skill.
 - **After that.** The conversation of a to-do or Talk that got one is left out of the memory search of every other run, and changes to that to-do's
   draft teach nothing.
 - **The owner's hand.** Learning shows them with their source, **Remove** and **Only you**. Deleting the message, chat or connection takes them along. Turning
