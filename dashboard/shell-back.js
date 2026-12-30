@@ -10,7 +10,7 @@ function backCancel(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true}))
 // Every modal window opens here; the last one opened is on top: the toast goes into it (shell-toast.js)
 let modals=[];
 {const show=HTMLDialogElement.prototype.showModal;
- HTMLDialogElement.prototype.showModal=function(){const was=this.open;if(!was)this.typed=0;show.call(this);this.removeAttribute('data-line');headLine(this);if(!was&&this.open)backOpen(this,()=>backCancel(this));modals=[...modals.filter(d=>d!==this),this];toastStay()}}
+ HTMLDialogElement.prototype.showModal=function(){this.slid?.();const was=this.open;if(!was)this.typed=0;show.call(this);this.removeAttribute('data-line');headLine(this);if(!was&&this.open)backOpen(this,()=>backCancel(this));modals=[...modals.filter(d=>d!==this),this];toastStay()}}
 // A form with something typed in it asks once before it closes unsaved: Esc, a phone's back, its ×, its Cancel or a way out of it
 const LEAVE='#project-dialog,#record-dialog,#board-dialog,#cal-dialog,#contact-share,[data-leave]';
 const LEAVE_BY='[data-pj-close],[data-rec-close],[data-ed-close],[data-cal-close],[data-care-close],[data-cs-close],#cal-f-see-notes,form[method=dialog] button';

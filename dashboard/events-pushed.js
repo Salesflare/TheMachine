@@ -10,11 +10,16 @@
 // A tap anywhere on a reply window's head (a button by its role, replyHead), its empty space too, as in WhatsApp:
 // Conversation info (events-reply-info.js). Back, ⋮ and Send keep their own.
 for(const k of['click','keydown'])$('#send-dialog').addEventListener(k,e=>{if(e.target.closest('.snooze-heading')?.querySelector('#send-title>[role=button]')&&!e.target.closest('a,button')&&(k<'d'||/^( |Enter)$/.test(e.key))){e.preventDefault();convInfo(sendDraft)}});
+// A window slides out as it was read: what tidies up on its close event (the thread, the box, the title) waits until it's
+// off the screen, or until the next press or the window opens again (shell-back.js showModal). The history part has had
+// the event by then.
+document.addEventListener('close',e=>{const d=e.target,a=e.isTrusted&&!d.open&&d.matches('.push-screen')&&d.getAnimations().find(a=>a.transitionProperty==='translate');if(!a)return;
+ e.stopImmediatePropagation();const end=d.slid=()=>{if(d.slid===end){d.slid=null;d.dispatchEvent(new Event('close'))}};addEventListener('pointerdown',end,{once:true,capture:true});a.finished.then(end,end)},true);
 const PHONE=matchMedia('(max-width:560px)');
 function pushed(d,once){
  if(!d.classList.contains('push-screen')){const b=()=>d.querySelector('.snooze-heading>button:last-child')||{},
    label=()=>{const x=b();x.was??=x.ariaLabel;x.ariaLabel=PHONE.matches?t('Back'):x.was},m=new MutationObserver(label);
   d.classList.add('push-screen');label();m.observe(d,{childList:true});PHONE.addEventListener('change',label);
   d.unpush=()=>{d.classList.remove('push-screen');m.disconnect();PHONE.removeEventListener('change',label);const x=b();x.ariaLabel=x.was;d.unpush=null}}
- if(once)d.addEventListener('close',()=>setTimeout(()=>d.open||d.unpush?.(),300),{once:true})}  // after it slid out
+ if(once)d.addEventListener('close',()=>d.open||d.unpush?.(),{once:true})}
 for(const id of ['email-dialog','cal-view','result-dialog','skill-look','peek-dialog','skill-update'])pushed($('#'+id));
