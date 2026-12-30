@@ -1,7 +1,8 @@
 // The Apple Watch trial's group of outside testers in TestFlight: made when it isn't there, empty, without a public link.
 // Fills the beta description, the review notes and What to Test (BUILD) from mobile/ios/watch-beta, and the review's contact
 // from the App Store version's own App Review information. With SUBMIT=true it adds BUILD to that group and sends it to
-// Apple's beta review. Adds no tester. Prints what is there or missing, never a name, number or address.
+// Apple's beta review. With INVITE=true and an approved build it adds TESTER (an address, from a secret) to the group, and Apple mails the
+// invitation. Prints what is there or missing, never a name, number or address.
 // Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_FILE (the .p8 path), BUILD (optional: an uploaded build's number).
 import { createSign, createPrivateKey } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -84,4 +85,22 @@ if (process.env.BUILD) {
   const sent = (await asc(`builds/${id}/betaAppReviewSubmission`).catch(() => ({}))).data;
   const state = (await asc(`builds/${id}/buildBetaDetail`)).data.attributes.externalBuildState;
   console.log(`beta review of ${process.env.BUILD}: ${sent ? `${sent.attributes.betaReviewState}, sent ${sent.attributes.submittedDate}` : 'not sent'}, outside testing ${state}`);
+  if (process.env.INVITE === 'true') {
+    const quiet = async (what, call) => { try { return await call(); } catch (e) { throw new Error(`${what}: ${/: (\d{3}) /.exec(e.message)?.[1] || 'no answer'}`); } };  // Apple's words may hold the address
+    const group = groups.find(g => g.attributes.name === NAME), email = (process.env.TESTER || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('no tester address');
+    if (!['BETA_APPROVED', 'IN_BETA_TESTING'].includes(state)) throw new Error(`nobody invited: outside testing is ${state}`);
+    const find = async () => (await quiet('find the tester', () => asc(`betaTesters?filter[email]=${encodeURIComponent(email)}&filter[apps]=${app.id}`))).data[0];
+    let tester = await find();
+    if (!tester) tester = (await quiet('add the tester', () => asc('betaTesters', { data: { type: 'betaTesters', attributes: { email }, relationships: { betaGroups: { data: [{ type: 'betaGroups', id: group.id }] } } } }))).data;
+    else await quiet('add the tester to the group', () => asc(`betaGroups/${group.id}/relationships/betaTesters`, { data: [{ type: 'betaTesters', id: tester.id }] }));
+    await new Promise(r => setTimeout(r, 15000));
+    let now = (await find())?.attributes.state;
+    if (now === 'NOT_INVITED') {
+      await quiet('invite', () => asc('betaTesterInvitations', { data: { type: 'betaTesterInvitations', relationships: { app: { data: { type: 'apps', id: app.id } }, betaTester: { data: { type: 'betaTesters', id: tester.id } } } } }));
+      now = (await find())?.attributes.state;
+    }
+    const count = (await asc(`betaGroups/${group.id}/relationships/betaTesters?limit=200`)).data.length;
+    console.log(`tester: ${now}, ${count} in "${NAME}", ${new Date().toISOString()}`);
+  }
 }

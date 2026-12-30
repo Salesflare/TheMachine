@@ -44,6 +44,10 @@ on:
         description: Add that build to the group and send it to Apple's beta review
         type: boolean
         default: false
+      beta_invite:
+        description: Invite the trial's tester (secret WATCH_TESTER) once that build is approved
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -63,6 +67,8 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           BUILD: ${{ inputs.review_build }}
           SUBMIT: ${{ inputs.beta_submit }}
+          INVITE: ${{ inputs.beta_invite }}
+          TESTER: ${{ inputs.beta_invite && secrets.WATCH_TESTER || '' }}
         run: |
           key="$RUNNER_TEMP/asc-key-beta.p8"
           umask 077
