@@ -43,8 +43,8 @@ print([d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if "Watch" i
   xcrun simctl privacy "$device" reset microphone computer.themachine.app.watchkitapp || true
   walk testQuestion
   kill $echo || true
-  grep -hE '^WALK (saw|missing|way)|error:|Executed' "$out"/test*.log | head -n 60 || true
-  cat "$out/echo.log"
+  for t in "$out"/test*.log; do echo "$size mm ${t##*/}: $(grep -hE 'Executed' "$t" | tail -n 1)"; grep -hE '^WALK (missing|way|no)|error:' "$t" | sed "s/^/$size mm /" | cut -c1-300 | head -n 45 || true; done
+  grep frames "$out/echo.log" | sed "s/^/$size mm /" || true
   xcrun simctl shutdown "$device"
 done
 exit $status

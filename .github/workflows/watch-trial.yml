@@ -37,11 +37,30 @@ jobs:
           name: watch-walk
           path: ${{ runner.temp }}/walk/out
           retention-days: 7
-      - name: The iPhone app with the watch app in it
-        if: always()
+  phone:  # the iPhone app with the watch app in it, signed in to a made-up Machine, and a watch paired with it
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.22.1'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install and sync
+        run: cd mobile && npm ci --ignore-scripts && npm run cap -- sync ios
+      - name: Walk the iPhone app, then the watch beside it
+        env:
+          WATCH: 1
         run: |
-          set -o pipefail
-          cd mobile/ios/App
-          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/app" CODE_SIGNING_ALLOWED=NO build | grep -E 'error:|BUILD' 
-          ls "$RUNNER_TEMP/app/Build/Products/Debug-iphonesimulator/App.app/Watch"
+          python -m pip install --quiet cryptography==46.0.3
+          bash mobile/ios/walk/walk.sh "$RUNNER_TEMP/walk"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: phone-walk
+          path: ${{ runner.temp }}/walk/out
+          retention-days: 7
