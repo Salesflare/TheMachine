@@ -5,7 +5,7 @@ summary: Wat je hebt besteld, wat je nog kunt retourneren, je abonnementen en co
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 21e4bfe6d124eb7f
+translated: 194ac5a08ab492d6
 ---
 **Administratie** is een experiment. Als die is ingeschakeld voor je Machine, staat het in de zijbalk. Alles blijft privé: er wordt niets gedeeld met een team of een Fleet.
 
@@ -59,7 +59,7 @@ De lijst bevat alles wat je Machine in je e-mail heeft gelezen en wat de routine
 
 Wat je niet kunt opzeggen, staat ook onder **Facturen**: belastingen, sociale premies en de wettelijke bijdrage aan een zorgfonds. Ook wat een betaaldienst inhoudt op betalingen van je klanten staat erbij. Een uitbetaling aan jou is geen kostenpost en staat niet op de pagina.
 
-Een product dat onder twee namen voorkomt, die van het merk en die van het bedrijf erachter, staat op één regel. Dat geldt ook voor een product waarvan de betaaldienst naast eigen ontvangstbewijzen ook ontvangstbewijzen van het product verstuurt. **Houden** of **Opzeggen** geldt voor allebei. Iets waarvoor je via een appwinkel betaalt, krijgt een eigen naam, zonder de naam van de winkel.
+Als een product in e-mails onder twee namen voorkomt, de merknaam en het bedrijf erachter, staat het op één regel. Dat geldt ook voor een product waarvan de betaaldienst ontvangstbewijzen verstuurt naast die van het product zelf. Wat je ermee doet of eraan wijzigt, geldt voor beide namen. Iets waarvoor je via een appwinkel betaalt, krijgt een eigen naam, niet die van de appwinkel.
 
 Na een update die alles opnieuw sorteert, staat er **Je abonnementen worden opnieuw gesorteerd** op de pagina. De totalen kunnen veranderen totdat die melding verdwijnt.
 

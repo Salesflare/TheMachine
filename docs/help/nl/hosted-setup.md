@@ -5,7 +5,7 @@ summary: Log in, start je gratis proefperiode, koppel je mail en kies je AI. Het
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: ce3168b4706dc056
+translated: edc33e08571b5d12
 ---
 Een gehoste Machine draait speciaal voor jou in de cloud, in de EU. Wij zorgen dat hij blijft draaien en up-to-date blijft.
 
@@ -28,7 +28,7 @@ De installatie bestaat uit één stap per scherm. Bovenaan zie je bij welke stap
    Je vindt een sleutel van je AI-aanbieder onder **Andere opties**. De aanbieder brengt kosten in rekening per gebruik. Met **Sleutel opslaan** wordt de sleutel eerst gecontroleerd. Weigert de aanbieder de sleutel, dan staat er direct onder de sleutel waarom. De sleutel wordt dan niet opgeslagen.
 Met **Terug** en de terugknop van je browser ga je naar de vorige stap. Zodra je mail en AI werken, kom je op je dashboard terecht.
 
-Je Machine begint met een eerste overzicht zodra je AI een korte test heeft doorstaan en de eerste mail is binnengekomen. Eerst controleert hij de nieuwste mail, daarna je mail van de afgelopen 7 dagen. Bij To-do's zie je het eerste overzicht totdat de samenvatting klaar is. Als een controle mislukt en opnieuw moet worden uitgevoerd, staat dat bij To-do's.
+Je Machine begint met een eerste scan zodra je AI een korte test heeft doorstaan en de eerste mail is binnengekomen. Hij controleert eerst je nieuwste mail, daarna de afgelopen 7 dagen en vervolgens de afgelopen maand als die week weinig to-do’s opleverde. To-do’s toont de eerste scan totdat de samenvatting klaar is. Als een controle mislukt en opnieuw moet worden uitgevoerd, laat To-do’s dat weten.
 
 Tijdens de installatie wordt alleen gevraagd wat nodig is. Daarna vind je onder **Altijd meer toevoegen** op je installatiepagina **Meer bronnen**, zoals Slack, WhatsApp, GitHub, [Telegram](telegram.md) en [Codex](hand-to-agent.md). Op je dashboard wordt ook een bron voorgesteld als dat handig is, bijvoorbeeld GitHub als je daar steeds mail over krijgt.
 

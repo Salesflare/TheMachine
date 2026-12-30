@@ -5,7 +5,7 @@ summary: ログインして無料期間を開始し、メールを接続してAI
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: ce3168b4706dc056
+translated: edc33e08571b5d12
 ---
 ホスティング版Machineは、EUのクラウドで自分専用に動作します。稼働と更新はThe Machineが行います。
 
@@ -28,7 +28,7 @@ ChatGPTまたはClaudeのThe Machineからアクセスしていますか？パ�
    AIプロバイダーのキーを使う場合は、**その他の方法**から入力できます。料金はプロバイダーから使用量に応じて請求されます。**キーを保存**を押すと、キーが確認されます。プロバイダーがキーを拒否した場合は、その理由がキーのすぐ下に表示され、キーは保存されません。
 **戻る**またはブラウザーの戻るボタンを押すと、前の手順に戻ります。メールとAIの接続が完了すると、ダッシュボードが表示されます。
 
-AIの短いテストに合格し、最初のメールが届くと、Machineは初回確認を始めます。まず最新のメールを確認し、その後、過去7日間のメールを確認します。要約ができるまでは、ToDoに初回確認の状況が表示されます。確認に失敗して再試行が必要な場合も、ToDoに表示されます。
+AIの簡単なテストが完了し、最初のメールが届くと、Machineは最初の確認を始めます。まず最新のメールを確認し、次に過去7日間を確認します。その期間にToDoがほとんどない場合は、過去1か月分も確認します。要約ができるまでは、ToDoに最初の確認結果が表示されます。確認に失敗して再試行が必要な場合も、ToDoに表示されます。
 
 設定中に、任意の項目を尋ねることはありません。設定後は、設定ページの**いつでも追加**から、Slack、WhatsApp、GitHub、[Telegram](telegram.md)、[Codex](hand-to-agent.md)などの**その他のソース**を追加できます。役立つ場合は、ダッシュボードにもソースが提案されます。たとえば、GitHubからのメールが届き続けると、GitHubが提案されます。
 

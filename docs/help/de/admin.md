@@ -5,7 +5,7 @@ summary: Was du bestellt hast, was du noch zurückgeben kannst, deine Abos und V
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 21e4bfe6d124eb7f
+translated: 194ac5a08ab492d6
 ---
 **Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
 
@@ -59,7 +59,7 @@ Die Liste enthält, was deine Machine in deinen E-Mails gefunden hat und was die
 
 Auch was sich nicht kündigen lässt, steht unter **Rechnungen**: Steuern, Sozialabgaben und gesetzlich vorgeschriebene Beiträge zur Krankenkasse. Dazu zählt auch, was ein Zahlungsdienst von den Zahlungen deiner Kunden einbehält. Eine Auszahlung an dich ist keine Ausgabe und erscheint nicht auf der Seite.
 
-Ein Produkt, das unter zwei Namen geführt wird, dem der Marke und dem des dahinterstehenden Unternehmens, erscheint in einer Zeile. Das gilt auch, wenn der Zahlungsdienst zusätzlich zu seinen eigenen Belegen Belege für das Produkt schickt. **Behalten** oder **Kündigen** gilt für beide. Was du über einen App Store bezahlst, bekommt einen eigenen Namen, ohne den des Stores.
+Ein Produkt, das unter zwei Namen auftritt, der Marke und dem dahinterstehenden Unternehmen, erscheint in einer Zeile. Dasselbe gilt, wenn der Zahlungsdienst zusätzlich zu seinen eigenen Belegen dafür Belege schickt: Was du für einen der beiden auswählst oder änderst, gilt für beide. Was du über einen App Store bezahlst, erscheint unter seinem eigenen Namen, nicht unter dem des Stores.
 
 Nach einem Update, bei dem alles neu sortiert wird, erscheint auf der Seite **Deine Abos werden erneut sortiert**. Die Summen können sich ändern, bis dieser Hinweis verschwindet.
 

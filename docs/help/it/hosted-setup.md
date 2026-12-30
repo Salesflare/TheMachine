@@ -5,7 +5,7 @@ summary: Accedi, attiva il periodo di prova gratuito, collega la posta e scegli 
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: ce3168b4706dc056
+translated: edc33e08571b5d12
 ---
 Una Machine ospitata gira nel cloud, nell’UE, solo per te. La teniamo in funzione e aggiornata.
 
@@ -28,7 +28,7 @@ La configurazione mostra un passaggio per schermata e in alto puoi vedere a che 
    Per usare una chiave del tuo provider di IA, apri **Altri metodi**. Il provider ti addebita i costi in base all’utilizzo. **Salva chiave** la verifica prima di salvarla. Se il provider non la accetta, il motivo appare subito sotto la chiave e non viene salvato nulla.
 **Indietro** e il pulsante Indietro del browser riportano al passaggio precedente. Quando la posta e l’IA funzionano, arrivi alla tua dashboard.
 
-La tua Machine inizia la prima occhiata non appena l’IA supera un breve test e arriva la prima email. Controlla prima le email più recenti, poi quelle degli ultimi 7 giorni. In Attività vedrai la prima occhiata finché il riepilogo non sarà pronto. Se un controllo non va a buon fine e deve essere ripetuto, Attività te lo segnala.
+La tua Machine avvia la prima analisi non appena la tua IA supera un breve test e arriva la prima email. Controlla prima l’email più recente, poi gli ultimi 7 giorni e, se in quella settimana trova poche attività, il mese precedente. La sezione Attività mostra la prima analisi finché il riepilogo non è pronto. Se un controllo non riesce e deve essere ripetuto, la sezione Attività te lo segnala.
 
 La configurazione non ti chiede di fare nulla di facoltativo. In seguito, nella pagina di configurazione, **Aggiungi altro in qualsiasi momento** ti permette di accedere a **Altre fonti**, come Slack, WhatsApp, GitHub, [Telegram](telegram.md) e [Codex](hand-to-agent.md). Anche la tua dashboard ti suggerisce una fonte quando può essere utile, per esempio GitHub se continuano ad arrivare email da GitHub.
 

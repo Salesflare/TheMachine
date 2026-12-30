@@ -5,7 +5,7 @@ summary: O que você comprou, o que ainda pode devolver, suas assinaturas e cont
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 21e4bfe6d124eb7f
+translated: 194ac5a08ab492d6
 ---
 **Papelada** é um experimento. Quando está ativada na sua Machine, aparece na barra lateral. Ela é privada: nada nela é compartilhado com uma equipe ou com um Fleet.
 
@@ -59,7 +59,7 @@ A lista reúne o que sua Machine encontrou no e-mail e o que a rotina **Assinatu
 
 O que não dá para cancelar também aparece em **Faturas**: impostos, contribuições para a previdência social e para um plano de saúde exigidas por lei. Também aparecem os valores que um serviço de pagamento retém dos pagamentos dos seus clientes. Um repasse para você não é um custo e não aparece na página.
 
-Um produto que aparece com dois nomes, o da marca e o da empresa por trás dela, fica em uma única linha. O mesmo vale quando o serviço de pagamento envia recibos junto com os próprios recibos do produto. **Manter** ou **Encerrar** vale para os dois. Algo pago por uma loja de aplicativos aparece com o próprio nome, sem o nome da loja.
+Um produto que aparece com dois nomes, o da marca e o da empresa por trás dela, fica em uma única linha. O mesmo acontece quando o serviço de pagamento envia os recibos do produto junto com os próprios: o que você escolher ou alterar na linha vale para os dois. Algo pago por uma loja de aplicativos aparece com o próprio nome, sem o nome da loja.
 
 Depois de uma atualização que organiza tudo novamente, a página mostra **Organizando suas assinaturas novamente**. Os totais podem mudar até essa mensagem desaparecer.
 

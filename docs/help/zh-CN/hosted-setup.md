@@ -5,7 +5,7 @@ summary: 登录，开启免费试用期，连接邮箱并选择AI。几分钟就
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: ce3168b4706dc056
+translated: edc33e08571b5d12
 ---
 托管版Machine在欧盟的云端运行，仅供你使用。我们会负责运行和更新。
 
@@ -28,7 +28,7 @@ translated: ce3168b4706dc056
    在**其他方式**下可以填写AI服务商提供的密钥，服务商会按使用量向你收费。点击**保存密钥**后，系统会先验证密钥。如果服务商不接受该密钥，当前步骤会在密钥下方说明原因，且不会保存密钥。
 点击**返回**或使用浏览器的后退按钮，可返回上一步。邮箱和AI连接成功后，系统会打开控制面板。
 
-AI通过简短测试并收到第一封邮件后，Machine就会开始首次分析。系统会先检查最新邮件，再检查过去7天的邮件。摘要准备好之前，**待办**会显示首次分析结果。如果检查失败并需要重试，**待办**会显示相应提示。
+你的Machine会在AI通过简短测试并收到第一封邮件后，立即开始首次查看。它会先检查最新邮件，然后检查最近7天的邮件；如果这周找到的待办较少，还会检查上个月的邮件。摘要准备好之前，“待办”会显示首次查看结果。如果检查失败并需要重试，“待办”会说明情况。
 
 设置过程中不会询问任何可选内容。之后，你可以随时在设置页面点击**随时添加更多**，然后选择**更多来源**，例如Slack、WhatsApp、GitHub、[Telegram](telegram.md)和[Codex](hand-to-agent.md)。在有帮助时，控制面板也会推荐连接来源，例如当GitHub邮件持续到达时推荐连接GitHub。
 

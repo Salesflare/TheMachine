@@ -5,7 +5,7 @@ summary: Las revisiones están desactivadas, en espera o se han detenido al alca
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 87489cb67197e181
+translated: 738650342d89de5b
 ---
 Las tareas aparecen gracias a las revisiones: tu Machine revisa lo que llega en unos 15 minutos como mucho.
 
@@ -17,7 +17,7 @@ Mientras lee, Tareas muestra cuánto ha avanzado («Ha leído 20 de 132 mensajes
 
 Si la primera revisión no encuentra nada para ti, te indica qué ha leído y te sugiere los siguientes pasos, como conectar un servicio del que recibes correos a menudo o preguntar qué ha cambiado esta semana. Esta información permanece visible hasta una semana, o hasta que llegue tu primera tarea, e indica cuántos mensajes ha leído hasta entonces.
 
-Si la última semana no encuentra nada para ti, tu Machine lee una sola vez hasta 40 mensajes más antiguos del último mes: preguntas que nunca respondiste, y facturas y reservas con una fecha aún por llegar. Una tarea basada en uno de esos mensajes indica cuánto tiempo hace que se envió.
+Si de la semana pasada salen menos de tres tareas, la primera revisión continúa con los correos del último mes, una sola vez. Lee hasta 40 de esos correos: preguntas que nunca respondiste, y facturas y reservas con fecha futura. Tareas te lo indica mientras revisa. Una tarea de esos correos indica cuánto tiempo hace que se escribió. Si [Historial](history.md) está desactivado para un buzón, se omite.
 
 ## Las revisiones están desactivadas
 
