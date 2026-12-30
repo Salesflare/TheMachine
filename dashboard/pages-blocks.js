@@ -7,7 +7,7 @@ function pgSources(n){const off=n.services.find(s=>s.state==='off'),again=n.gone
  if(n.lost)return html`<p class="page-sub pg-off">${t('The board this page was about is gone.')}</p>`;
  if(off)return html`<p class="page-sub pg-off">${t('{} can’t be read since {}. These are its last numbers.',off.name,closeDay(off.since.slice(0,10)))} <a href="#connections">${t('Reconnect')}</a></p>`;
  if(again)return html`<p class="page-sub pg-off">${t('{} isn’t connected, so its numbers aren’t shown.',again.name)} <a href="#connect=${again.id}">${t('Connect')}</a></p>`;
- const picked=pgPicks(n),from=[...picked?[picked.first?t('Moves since {}',closeDay(picked.first)):t('No moves are kept yet')]:n.services.map(s=>s.name),...n.messages.length?[t('Your messages')]:[]];if(!from.length)return '';
+ const picked=pgPicks(n),from=[...picked?[picked.first?t('Moves since {}',closeDay(picked.first)):t('No moves are kept yet')]:n.services.map(s=>s.name),...n.messages.length||n.rested?[t('Your messages')]:[]];if(!from.length)return '';
  const old=[n.read_at,...n.services.map(s=>s.updated)].filter(Boolean).sort()[0];
  return html`<details class="page-sub pg-src"><summary>${from.join(', ')}${old?html` · ${sinceTime(old)}`:''}</summary>
  <dl>${n.services.map(s=>html`<dt>${s.name}</dt><dd>${s.service==='made'?sinceTime(s.updated):s.service==='board'?html`${s.first?t('Moves since {}',closeDay(s.first)):t('No moves are kept yet')} · <a href="#graph=projects">${t('Open Projects')}</a>`:s.service==='own'?t('Read just now, on this Machine'):html`${t('Numbers from {} to {}',closeDay(s.first),closeDay(s.last))} · <a href="#connect=${s.service}">${t('Open connection')}</a>`}</dd>`)}
@@ -19,6 +19,7 @@ const pgPeriod=now=>html`<select class="pg-days" data-pg-days aria-label="${t('P
 // A block of a page that was made in one go (machine/knowledge/page_making.py): its answers, its rows, a sentence, and what to know about them
 const pgMade=b=>html`${b.text?html`<p class="pg-lead">${pgCell(b.text)}</p>`:''}${b.type==='chart'?pgChart(b):b.rows.length?PG_BODY.table(b):''}${(b.small||[]).map(x=>html`<p class="pg-wait">${pgCell(x)}</p>`)}`;
 function pgCard(b,i){
+ if(b.soon)return html`<section class="pg-b pg-card" data-key="${b.key}"><div class="pg-h"><h3>${b.title}</h3></div><div class="pg-soon" role="img" aria-label="${t('Being filled')}"><i></i><i></i><i></i></div></section>`;
  if(b.type==='text')return html`<section class="pg-b pg-text" data-key="${b.key}"><textarea rows="1" data-pg-text aria-label="${t('Your text')}">${b.text}</textarea>${pgMenu(b,i)}</section>`;
  return html`<section class="pg-b pg-card" data-key="${b.key}"><div class="pg-h"><h3>${pgName(b)}</h3>${b.days?pgPeriod(b.days):''}${pgMenu(b,i)}</div>${pgAnswers(b)}${b.made?pgMade(b):b.type==='chart'?pgChart(b):PG_BODY[b.type](b)}</section>`}
 const pgName=b=>b.title||b.name||(b.made?'':b.type==='list'?t('List'):t('Text'));

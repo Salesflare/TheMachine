@@ -60,6 +60,9 @@ class NotesApp:
     def page_own(self, db, wanted=None):
         return page_own.connected(self, db, wanted)
 
+    def page_latest(self, db):
+        return page_own.latest(db)
+
     def page_titles(self, blocks, ask):
         """The job titles not read before, when one of these blocks counts or picks people by position (machine/graph/positions.py)."""
         if any(page_kept.by_position(b) for b in blocks):

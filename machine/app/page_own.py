@@ -23,11 +23,19 @@ MOST = 12  # the model picks from the boards changed last, and the ones on the p
 KEPT_DAYS = 730
 
 
+LATEST = ("SELECT b.*,(SELECT max(coalesce(p.stage_at,p.created_at)) FROM projects p WHERE p.board_id=b.id) lately FROM boards b "
+          'ORDER BY coalesce(lately,b.created_at) DESC')
+
+
+def latest(db):
+    """The source of the board that changed last, if there is one."""
+    return {f'{BOARD}/{r["id"]}' for r in db.execute(LATEST + ' LIMIT 1')}
+
+
 def connected(app, db, wanted=None):
     """{id: source}. wanted: only the ones a page uses (their ids); None is all there is, to pick from."""
     out = {}
-    for row in db.execute("SELECT b.*,(SELECT max(coalesce(p.stage_at,p.created_at)) FROM projects p WHERE p.board_id=b.id) lately FROM boards b "
-                          'ORDER BY coalesce(lately,b.created_at) DESC').fetchall():
+    for row in db.execute(LATEST).fetchall():
         sid = f'{BOARD}/{row["id"]}'
         if wanted is None or sid in wanted:
             out[sid] = dict(board(db, row), quiet=len(out) >= MOST)
@@ -158,6 +166,15 @@ def later(app, read):
     return rows
 
 
+def last_messages(db):
+    """{project: when its last message was}. With many messages on projects the index of all messages is read through, a tenth of their size: each of those messages looked
+    up on its own is a read from the disk at another place."""
+    links, newest = db.execute('SELECT (SELECT count(*) FROM event_projects),(SELECT max(id) FROM events)').fetchone()
+    events = 'events e INDEXED BY events_account_time CROSS JOIN event_projects x' if links * 50 > (newest or 0) else 'event_projects x CROSS JOIN events e'
+    return {r[0]: r[1] for r in db.execute(f'SELECT x.project_id,max(e.occurred_at) FROM {events} ON x.event_id=e.id WHERE e.occurred_at<=? '
+                                           'AND e.id NOT IN (SELECT id FROM events WHERE deleted=1) GROUP BY x.project_id', (timeutil.now(),))}
+
+
 def projects(app, db, prefix):
     if not db.execute('SELECT 1 FROM projects WHERE closed_at IS NULL AND merged_into IS NULL LIMIT 1').fetchone():
         return None
@@ -174,9 +191,10 @@ def projects(app, db, prefix):
         return out
 
     def rows(db, days):
-        return [[link(f'project:{r["id"]}', r['name']), f'{r["board"]}: {r["stage"]}' if r['board'] else '', day_of(r['last_at']) if r['last_at'] else ''] for r in db.execute(
-            'SELECT p.id,p.name,b.name board,p.stage,(SELECT max(e.occurred_at) FROM event_projects x JOIN events e ON e.id=x.event_id WHERE x.project_id=p.id AND e.deleted=0 AND e.occurred_at<=?) last_at '
-            'FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.closed_at IS NULL AND p.merged_into IS NULL ORDER BY last_at DESC', (timeutil.now(),))]
+        lasts = last_messages(db)
+        listed = db.execute('SELECT p.id,p.name,b.name board,p.stage FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.closed_at IS NULL AND p.merged_into IS NULL ORDER BY p.id').fetchall()
+        return [[link(f'project:{r["id"]}', r['name']), f'{r["board"]}: {r["stage"]}' if r['board'] else '', day_of(lasts[r['id']]) if r['id'] in lasts else '']
+                for r in sorted(listed, key=lambda r: lasts.get(r['id'], ''), reverse=True)]
     return dict(name=t('Projects'), own='', metrics={}, tables={prefix + 'open': dict(
         name=t('Open projects'), columns=[t('Project'), t('Stage'), t('Last message')], rows=later(app, rows), fixed=True),
         prefix + 'still': dict(name=t('Projects that didn’t move, on all boards'), columns=[t('Project'), t('Stage'), t('Days there')], rows=later(app, still))})

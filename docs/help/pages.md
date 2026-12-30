@@ -86,7 +86,7 @@ What your Machine keeps itself is counted from your own data each time you open 
 
 Moves on a board are known from the first one that was kept: the line under the page's name says since when. A period that goes back further has nothing to compare with, so it says no more than what was kept.
 
-Numbers come from the services you connected, like Rankshift, Trakkr, Stripe or Salesforce, and are read each time you open the page. When a service only repeated its last numbers since, a chart stops at the last day that differs and says so. Tables are made from your messages, notes and meetings, found by their words and by meaning.
+Numbers come from the services you connected, like Rankshift, Trakkr, Stripe or Salesforce, and are read each time you open the page. When a service only repeated its last numbers since, a chart stops at the last day that differs and says so. A page opens at once with the numbers it had last, and they change in place once the latest are read. If that takes long or doesn't work out, the page stays and says from when its numbers are. Tables are made from your messages, notes and meetings, found by their words and by meaning.
 
 Each row comes from messages your Machine can find again, and a number that isn't in them is left out. When you open a page, a table older than a day is read again if its messages changed. Making a page only reads: it never sends, changes or opens anything else.
 

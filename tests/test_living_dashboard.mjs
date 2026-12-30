@@ -18,7 +18,7 @@ const whole=()=>({id:'note:1',title:'AI visibility',days:30,timed:true,undo:fals
  blocks:[{key:'b1',type:'numbers',title:'',name:'Latest numbers',tiles:[{name:'AI visibility',unit:'%',value:26.1,good:'up',change:[20,26.1,30],rank:[3,5]},{name:'Average rank',unit:'',value:2.4,good:'down',change:null,rank:null}]},chart({with:[]}),
   {key:'b3',type:'table',find:true,title:'',name:'Quotes',columns:['Firm','Fee'],rows:[['Oak Studio','$3,200'],['Fern Works','Due 2026-11-14'],['2026-12-31 10:00','$1']],keys:['Oak Studio','Fern Works','2026-12-31 10:00'],at},
   {key:'b4',type:'list',title:'Before choosing',name:'',items:[{text:'Confirm the budget'},{text:'Ask for references',done:true}]},{key:'b5',type:'text',text:'Decide before January.'}]});
-let enabled=false,page1=whole(),made=null,past=[],posts=[],next=null,down=0;
+let enabled=false,page1=whole(),made=null,past=[],posts=[],next=null,down=0,opens=null,hold=null,broken=false;
 const blank=()=>({...whole(),id:'note:2',title:'',timed:false,services:[],messages:[],blocks:[]});
 // What the Machine does with an operation, as far as this test presses it (page_shape.apply is tested in Python)
 const DO={period:(p,o)=>{p.days=o.days;return ['period',o.days]},rename:(p,o)=>{p.title=o.title;return ['renamed','']},
@@ -33,6 +33,8 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   const now=a.id==='note:2'?made:page1,copy=()=>past.push(structuredClone(now));
   if(a.op==='list')return send({items:(page1?[page1]:[]).concat(made?[made]:[]).map(x=>({id:x.id,name:x.title,changed:at,...x.work?{making:true}:{}}))});
   if(a.op==='new'){made=blank();return send({id:made.id})}
+  if(a.op==='read'&&a.first&&opens)return send({page:opens});
+  if(a.op==='read'&&!a.first){await hold;if(broken){res.statusCode=502;return send({error:'no'})}}
   if(a.op==='read'&&down){down=0;res.statusCode=502;return send({error:'no'})}
   if(a.op==='read')return send({page:now,done:[],cannot:null,starts:now.blocks.length?[]:['AI visibility against Harbor Desk, last 30 days']});
   if(a.op==='who'){const all=Array.from({length:a.group==null?40:75},(_,i)=>[{to:'email:p'+i+'@example.com',text:'Person '+i},i?'Founder':'','2026-11-14']);return send({rows:all,total:all.length})}
@@ -154,6 +156,15 @@ try{
   assert.ok(await page.evaluate(()=>document.querySelector('.pg-answer').getBoundingClientRect().bottom<document.querySelector('.pg-card table').getBoundingClientRect().top));
   await card('b2').locator('.pg-answer').getByRole('link',{name:'Bathroom'}).waitFor();await card('b3').getByText('What you asked can’t be worked out from this.').waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('answers');
+  // opened: its numbers as they were last drawn, at once; then they change in place, not under an open menu; late or not at all, the page stays and one line says so
+  let go;hold=new Promise(r=>go=r);page1=whole();const hour=new Date(Date.now()-3600000).toISOString(),was=whole();was.blocks[0].tiles[0].value=24.5;was.blocks[2]={key:'b3',type:'table',title:'Quotes',soon:true};
+  opens={...was,first:hour,messages:[],rested:true};await page.goto(base+'#pages');await page.locator('.pg-list a').first().click();await card('b1').getByText('24.5%').waitFor();await card('b3').locator('.pg-soon').waitFor();
+  await page.locator('.pg-src>summary').filter({hasText:'Your messages'}).waitFor();assert.equal(await page.locator('.pg-old').count(),0);await shot('opened');
+  await card('b1').locator('.pg-grip>summary').click();const place=await card('b2').boundingBox();go();await page.waitForTimeout(1200);await card('b1').getByText('24.5%').waitFor();assert.equal(await card('b1').locator('.pg-grip[open]').count(),1);
+  await card('b1').locator('.pg-grip>summary').click();await card('b1').getByText('26.1%').first().waitFor();assert.deepEqual(await card('b2').boundingBox(),place);await card('b3').getByText('Oak Studio').waitFor();
+  if(phone&&scheme==='light'){hold=new Promise(r=>go=r);await page.reload();await page.locator('.pg-old').filter({hasText:'Still reading. These numbers are from'}).waitFor();await shot('opened-slow');go();await page.locator('.pg-old').waitFor({state:'detached'})}
+  broken=true;await page.reload();await page.locator('.pg-old').filter({hasText:'Couldn’t read the latest numbers. These are from'}).waitFor();await card('b1').getByText('24.5%').waitFor();assert.equal(await page.locator('.graph-load-failed').count(),0);await shot('opened-failed');
+  broken=false;await card('b1').getByText('26.1%').first().waitFor();await page.locator('.pg-old').waitFor({state:'detached'});opens=hold=null;
   await context.close()}
  assert.deepEqual(errors,[]);
 }catch(e){for(const c of browser?.contexts()||[])for(const p of c.pages())console.error('Error on the page:',errors,(await p.locator('main').innerText()).slice(0,600).replace(/\n+/g,' | '));throw e}

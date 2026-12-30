@@ -292,15 +292,21 @@ def promises(app, db):
     return dict(name=t('Promises'), tables={'mine': dict(name=t('What you promised'), only=('with', 'late'), read=open_ones('mine'), fixed=True), 'theirs': dict(name=t('What others promised you'), only=('with', 'late'), read=open_ones('theirs'), fixed=True)})
 
 
+def shared(app, db):
+    """The documents others shared with them, the latest first. Only the accounts that have such rows are looked in: over all of them, a Machine without
+    a shared document had every message read from the disk to find that out."""
+    accounts = [a['id'] for a in app.config['accounts'] if names.account_service(a) == 'docs']
+    return db.execute("SELECT id,title,occurred_at,metadata,side FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind='docs.shared' AND deleted=0 "
+                      'ORDER BY occurred_at DESC,id DESC', (json.dumps(accounts),)).fetchall() if accounts else []
+
+
 def documents(app, db):
-    accounts = json.dumps([a['id'] for a in app.config['accounts']])
-    if not db.execute("SELECT 1 FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind='docs.shared' AND deleted=0 LIMIT 1", (accounts,)).fetchone():
+    if not shared(app, db):
         return None
 
     def rows(days, by, only):
         with app.store.connect() as db:
-            found = db.execute("SELECT id,title,occurred_at,metadata FROM events "
-                               "WHERE account_id IN (SELECT value FROM json_each(?)) AND kind='docs.shared' AND deleted=0 ORDER BY occurred_at DESC,id DESC", (accounts,)).fetchall()
+            found = shared(app, db)
         sender = lambda meta: tally.clean_name(meta.get('from_name') or email.utils.parseaddr(str(meta.get('from') or ''))[0])  # noqa: E731
         return dict(columns=[t('Document'), t('From'), t('Shared')], total=len(found),
                     rows=[[dict(event=r['id'], kind='docs.shared', text=r['title']), sender(tally.loaded(r['metadata'])), timeutil.local_day(r['occurred_at']).isoformat()] for r in found])
