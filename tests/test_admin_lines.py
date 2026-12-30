@@ -367,10 +367,11 @@ class Lines(unittest.TestCase):
     # --- two bills a month
 
     def two_a_month(self, numbers=(None, None)):
-        """The 12th to 17th and the 15th; the last month is over."""
+        """The 22nd to 27th and the 25th; the last month is over. Late in
+        the month: at the end of the next one the last bill is still less than a period and a half ago (rows.stopped)."""
         last = self.day().year * 12 + self.day().month - 1
         for n, m in enumerate(f'{(last - back) // 12}-{(last - back) % 12 + 1:02d}' for back in (4, 3, 2, 1)):
-            for day, total, number, who in (((12, 17, 13, 14)[n], f'{300 + 10 * n}.00', f'A-{m}1', numbers[0]), (15, f'{40 + n}.50', f'B-{m}2', numbers[1])):
+            for day, total, number, who in (((22, 27, 23, 24)[n], f'{300 + 10 * n}.00', f'A-{m}1', numbers[0]), (25, f'{40 + n}.50', f'B-{m}2', numbers[1])):
                 self.paid((self.day() - self.date(f'{m}-{day}')).days, 'Wolkenhuis', total, role='invoice', invoice=number, period='month', **({'customer': who} if who else {}))
 
     def date(self, text):
