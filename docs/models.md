@@ -217,6 +217,10 @@ and counts toward your ChatGPT plan, as it does through OpenClaw. Do it runs and
 - **At its limit:** when OpenAI says your plan, or the limit you set for The Machine, is used up, the turn ends and says
   so. These turns don't go around it through OpenClaw: a **Do it** answered this way waits, its to-do says so, and a
   review of new messages stays pending. OpenAI is asked again after 15 minutes.
+- **When OpenAI has no room for GPT-6.2 Sol:** a turn is asked once more, then goes to GPT-6.1 Sol on the same plan. After two such answers
+  within two minutes, with none that worked in between, turns start with GPT-6.1 Sol for five minutes. Then one turn tries GPT-6.2 Sol again.
+  The log says when that starts and ends (`chatgpt plan has no room`, `chatgpt plan has room again`), not for each turn. Runs in The
+  Machine's own engine still start with the model you chose.
 - **A model your plan doesn't have:** OpenAI may list a model that then isn't there. On a Machine that works without
   OpenClaw the turn, or a run in The Machine's own engine, then goes on with GPT-6.1 Sol, else GPT-6 Luna, never with one above the model
   you chose. Only OpenAI's answer that the model isn't there does that, never a limit, a timeout or an outage. The check of your main model
