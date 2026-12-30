@@ -292,6 +292,10 @@ class WhenItRuns(Base):
         self.assertFalse(FREE_MEMORY(path))
         path.write_text('MemTotal: 3900000 kB\nMemAvailable: 900000 kB\n')
         self.assertTrue(FREE_MEMORY(path))
+        for total, free, history_goes, program_goes in ((3_900_000, 900_000, True, True), (3_900_000, 700_000, True, False), (3_900_000, 400_000, False, False),
+                                                        (2_000_000, 600_000, True, True), (2_000_000, 400_000, False, False)):
+            path.write_text(f'MemTotal: {total} kB\nMemAvailable: {free} kB\n')
+            self.assertEqual((FREE_MEMORY(path), FREE_MEMORY(path, program=True)), (history_goes, program_goes), (total, free))
 
 
 class NotionSignedInAgain(Base):
