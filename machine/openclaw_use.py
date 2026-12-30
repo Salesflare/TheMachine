@@ -57,7 +57,7 @@ CALLERS = {
     'machine/model_usage.py:usage_status': (STAYS, 'how much of a plan is used: no sign-in of ours says it; the command only when its Gateway doesn’t answer us'),
     'machine/engine/gateway_ask.py:usage': (STAYS, 'the same, over a connection'),
     'machine/engine/tools/browser_owner.py:_ask': (STAYS, 'whether the owner has taken over the browser: only OpenClaw knows'),
-    'machine/engine/tools/browser_start.py:ready': (STAYS, 'starts it while OpenClaw is in use, as its own jobs share it'),
+    'machine/engine/tools/browser_start.py:ready': (STAYS, 'starts it while OpenClaw is in use: OpenClaw works in a browser we started, but can’t stop it, and after that no longer starts its own (2026.11.33)'),
     'machine/browser.py:browser': (STAYS, 'the same browser, when it hangs'),
     'integrations/linkedin_inbox.py:oc': (FIRST, 'the same browser, for LinkedIn, while it doesn’t run (machine/reader_browser.py)'),
     'integrations/x_inbox.py:oc': (FIRST, 'and for X'),

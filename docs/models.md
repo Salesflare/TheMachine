@@ -285,7 +285,8 @@ Find my skills. A limit, an ended sign-in, no internet and a Stop don't count. S
 - A ChatGPT sign-in OpenClaw keeps, unless its calls go [through OpenClaw](#through-openclaw)
 
 **What still asks OpenClaw** while it is on: when our engine or your sign-in does the work, the model checks, the model list,
-the memory search in Talk and the look for a search provider go that way first. OpenClaw's own list of skills and of what
+the memory search in Talk, web searches and the browser LinkedIn and X are read in go that way first. OpenClaw starts that
+browser, and is asked about the models in its settings that ours can't run a few times a day. OpenClaw's own list of skills and of what
 writes down voice is asked again only when its settings, sign-ins, skills or program changed. `machine/openclaw_use.py` has every
 place that is left, with its reason, and a test keeps it complete. Once a day the service log says how often each was
 used the day before: `openclaw use day=2026-12-25 total=0`.
