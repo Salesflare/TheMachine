@@ -1,0 +1,6 @@
+1. Open The Machine on your watch. Are your to-dos there? Add one by voice with +, then press Undo.
+2. Sound test: press All three, put your wrist down and go on with your day for 15 minutes. You hear a soft beep. It sends a made-up tone, never your voice.
+3. The same Sound test once more, with your iPhone's Bluetooth off or the iPhone at home, if your watch has its own connection.
+4. Action button: in the watch's Settings, Action Button, choose Shortcut and look for Add a to-do from The Machine. Is it there, and does a press open the voice input?
+5. Recording test: press Start and put your wrist down for 30 minutes. The sound stays on your watch and is deleted when the test ends.
+6. Open Results and send us a photo or screenshot of each one.

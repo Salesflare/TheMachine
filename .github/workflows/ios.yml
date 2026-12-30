@@ -37,7 +37,7 @@ on:
         default: false
 
       beta_group:
-        description: Build nothing; make the Apple Watch trial's empty TestFlight group
+        description: Build nothing; the Apple Watch trial's TestFlight group, texts and (review_build) What to Test
         type: boolean
         default: false
 
@@ -57,6 +57,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD: ${{ inputs.review_build }}
         run: |
           key="$RUNNER_TEMP/asc-key-beta.p8"
           umask 077

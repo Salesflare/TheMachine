@@ -1,6 +1,8 @@
 // The Apple Watch trial's group of outside testers in TestFlight: made when it isn't there, empty, without a public link.
-// Adds no build and no tester, and sends nothing to Apple's review. Prints what TestFlight still lacks, never contacts.
-// Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_FILE (the .p8 path).
+// Fills the beta description, the review notes and What to Test (BUILD) from mobile/ios/watch-beta, and the review's contact
+// from the App Store version's own App Review information. Adds no build and no tester, and sends nothing to Apple's
+// review. Prints what is there or missing, never a name, number or address.
+// Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_FILE (the .p8 path), BUILD (optional: an uploaded build's number).
 import { createSign, createPrivateKey } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
@@ -10,9 +12,9 @@ const now = Math.floor(Date.now() / 1000);
 const head = b64({ alg: 'ES256', kid: process.env.ASC_KEY_ID, typ: 'JWT' });
 const body = b64({ iss: process.env.ASC_ISSUER_ID, iat: now, exp: now + 600, aud: 'appstoreconnect-v1' });
 const sig = createSign('SHA256').update(`${head}.${body}`).sign({ key: createPrivateKey(readFileSync(process.env.ASC_KEY_FILE)), dsaEncoding: 'ieee-p1363' }).toString('base64url');
-async function asc(path, data) {
+async function asc(path, data, method = data ? 'POST' : 'GET') {
   const r = await fetch('https://api.appstoreconnect.apple.com/v1/' + path, {
-    method: data ? 'POST' : 'GET', body: data && JSON.stringify(data),
+    method, body: data && JSON.stringify(data),
     headers: { Authorization: `Bearer ${head}.${body}.${sig}`, 'Content-Type': 'application/json' } });
   const o = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`${path.split('?')[0]}: ${r.status} ${(o.errors || []).map(e => e.detail).join('; ')}`);
@@ -31,7 +33,41 @@ for (const g of groups) {
   const builds = await asc(`betaGroups/${g.id}/relationships/builds?limit=200`);
   console.log(`group "${a.name}": ${a.isInternalGroup ? 'internal' : 'external'}, ${testers.data.length} testers, ${builds.data.length} builds, public link ${a.publicLinkEnabled ? 'on' : 'off'}`);
 }
-for (const l of (await asc(`apps/${app.id}/betaAppLocalizations`)).data)
-  console.log(`beta information ${l.attributes.locale}: description ${l.attributes.description ? 'there' : 'missing'}, feedback email ${l.attributes.feedbackEmail ? 'there' : 'missing'}, privacy policy ${l.attributes.privacyPolicyUrl ? 'there' : 'missing'}`);
+const text = name => readFileSync(new URL(`../../mobile/ios/watch-beta/${name}.txt`, import.meta.url), 'utf8').trim();
+const there = v => v ? 'there' : 'MISSING';
+const CONTACT = ['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail'];
+
+// The iPhone app's own App Review information and support page, newest version first
+const own = {};
+let support = '';
+for (const v of (await asc(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`)).data) {
+  const d = (await asc(`appStoreVersions/${v.id}/appStoreReviewDetail`).catch(() => ({}))).data?.attributes || {};
+  if (!own.contactEmail && CONTACT.every(k => d[k])) for (const k of CONTACT) own[k] = d[k];
+  support ||= (await asc(`appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data.map(l => l.attributes.supportUrl).find(Boolean) || '';
+  console.log(`App Store ${v.attributes.versionString}, App Review information: ${CONTACT.map(k => `${k} ${there(d[k])}`).join(', ')}`);
+}
+console.log(`support page: ${support || 'MISSING'}`);
+
+const review = (await asc(`apps/${app.id}/betaAppReviewDetail`)).data;
+const set = { notes: text('review-notes'), demoAccountRequired: false };
+if (!review.attributes.contactEmail && own.contactEmail) Object.assign(set, own);
+await asc(`betaAppReviewDetails/${review.id}`, { data: { type: 'betaAppReviewDetails', id: review.id, attributes: set } }, 'PATCH');
+
+let info = (await asc(`apps/${app.id}/betaAppLocalizations`)).data;
+if (!info.length) await asc('betaAppLocalizations', { data: { type: 'betaAppLocalizations', attributes: { locale: 'en-US', description: text('description') }, relationships: { app: { data: { type: 'apps', id: app.id } } } } });
+for (const l of info.filter(l => l.attributes.locale === 'en-US')) await asc(`betaAppLocalizations/${l.id}`, { data: { type: 'betaAppLocalizations', id: l.id, attributes: { description: text('description') } } }, 'PATCH');
+info = (await asc(`apps/${app.id}/betaAppLocalizations`)).data;
+for (const l of info) console.log(`beta information ${l.attributes.locale}: description ${there(l.attributes.description)}, feedback email ${there(l.attributes.feedbackEmail)}`);
 const d = (await asc(`apps/${app.id}/betaAppReviewDetail`)).data.attributes;
-console.log(`review details: contact ${d.contactEmail && d.contactPhone && d.contactFirstName ? 'there' : 'missing'}, demo account ${d.demoAccountRequired ? 'required' : 'not required'}, notes ${d.notes ? d.notes.length + ' characters' : 'none'}`);
+console.log(`beta review: ${CONTACT.map(k => `${k} ${there(d[k])}`).join(', ')}, notes ${d.notes ? d.notes.length + ' characters' : 'MISSING'}`);
+
+if (process.env.BUILD) {
+  const b = (await asc(`builds?filter[app]=${app.id}&filter[version]=${process.env.BUILD}&filter[preReleaseVersion.platform]=IOS&include=preReleaseVersion,buildBetaDetail`));
+  if (!b.data.length) throw new Error(`build ${process.env.BUILD} is not at Apple yet`);
+  const id = b.data[0].id, of = type => b.included?.find(i => i.type === type)?.attributes || {};
+  const notes = (await asc(`builds/${id}/betaBuildLocalizations`)).data, en = notes.find(l => l.attributes.locale === 'en-US');
+  if (en) await asc(`betaBuildLocalizations/${en.id}`, { data: { type: 'betaBuildLocalizations', id: en.id, attributes: { whatsNew: text('what-to-test') } } }, 'PATCH');
+  else await asc('betaBuildLocalizations', { data: { type: 'betaBuildLocalizations', attributes: { locale: 'en-US', whatsNew: text('what-to-test') }, relationships: { build: { data: { type: 'builds', id } } } } });
+  const t = of('buildBetaDetails');
+  console.log(`build ${of('preReleaseVersions').version} (${process.env.BUILD}): ${b.data[0].attributes.processingState}, internal testing ${t.internalBuildState}, outside testing ${t.externalBuildState}, What to Test filled in`);
+}

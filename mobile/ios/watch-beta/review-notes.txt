@@ -1,0 +1,9 @@
+The Machine is an assistant that turns a person's messages, mail and meetings into to-dos on their own server ("their Machine"). This beta adds a small Apple Watch app to the iPhone app that is already in the App Store.
+
+You don't need an account or a Machine to review the watch app. Install the app on an iPhone and its paired Apple Watch, and open The Machine on the watch. Without a sign-in on the iPhone it says so and shows four made-up to-dos. Tap + to add one with the watch's own text input.
+
+Under "For this trial" there are two test screens. They only measure how the watch behaves, for a few testers:
+- Sound test: plays a soft beep and sends the same made-up tone to our test server, which sends it back. It runs for 5 minutes per way and shows how long the connection lasts. The microphone is on because a live conversation needs it, but its sound is only measured on the watch. It is never sent, kept or played.
+- Recording test: records for up to 30 minutes, also with the wrist down. The recording stays on the watch and is deleted when the test ends. Only times and gaps are shown.
+
+The app uses the audio background mode for these two tests: sound plays or records the whole time, the person starts it, and it stops by itself or with Stop. Our test server for the Sound test runs until January 15, 2027. After that the Sound test can't connect, and the rest still works.
