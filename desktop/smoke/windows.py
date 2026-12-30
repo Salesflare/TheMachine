@@ -734,6 +734,18 @@ def _():
     need(not says('#files'), 'it is gone')
 
 
+@step('a screenshot from the icon menu')
+def _():
+    icon_menu()
+    png('tray-menu-screenshot')
+    for _ in range(3):  # Hide, Open dashboard, this
+        key(0x28)
+    key(ENTER)
+    need(until(app.box, 30), 'the box opens: there is no window here')
+    need(until(lambda: 'Screenshot.png' in says('#files')), says('#files') + ' | ' + says('#said'))
+    press(app, '#files button')
+
+
 @step('a screenshot that does not come')
 def _():
     open_it()

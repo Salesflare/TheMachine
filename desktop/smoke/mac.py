@@ -765,6 +765,24 @@ def _():
     return f'{size} {told} {"" if STORE else picker_alert()}'
 
 
+@step('a screenshot from the menu bar')
+def _():
+    if STORE:
+        return "NOT TESTED: the picker is, from the box"
+    if app.box():
+        press(app, '#close')
+    told = tray_menu(app, 'Screenshot to The Machine')
+    need(until(lambda: not app.windows(), 8), 'the robot is away')
+    time.sleep(2)
+    if picker_alert():
+        time.sleep(1)
+    drag((300, 300), (520, 420))
+    need(until(app.box, 30), 'the box opens: there is no window here')
+    need(until(lambda: 'Screenshot.png' in says('#files')), says('#files') + ' | ' + says('#said'))
+    press(app, '#files button')
+    return told
+
+
 @step('add a file')
 def _():
     was = other()

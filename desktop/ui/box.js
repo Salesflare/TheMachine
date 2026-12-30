@@ -292,8 +292,8 @@
     $('menu').hidden = !open;
     $('more').setAttribute('aria-expanded', String(open));
     if (!open) return $('panel').classList.remove('crowded');
-    const items = [...(machine ? ['dashboard'] : []), ...(connected && rec.can && !rec.on ? ['record'] : []), hidden ? 'show' : 'hide', ...(settings ? ['settings'] : []), ...(machine ? ['signout'] : []), 'quit'];
-    const names = {dashboard: t.dashboard, record: t.recordStart, hide: t.hide, show: t.show, settings: update ? t.updateReady : t.settings + '…', signout: t.signOut, quit: t.quit};
+    const items = [...(machine ? ['dashboard'] : []), ...(connected && snip ? ['screenshot'] : []), ...(connected && rec.can && !rec.on ? ['record'] : []), hidden ? 'show' : 'hide', ...(settings ? ['settings'] : []), ...(machine ? ['signout'] : []), 'quit'];
+    const names = {dashboard: t.dashboard, screenshot: t.shotTo, record: t.recordStart, hide: t.hide, show: t.show, settings: update ? t.updateReady : t.settings + '…', signout: t.signOut, quit: t.quit};
     const where = machine && connected ? [el('li', {className: 'where', textContent: fill(t.signedIn, here ? t.onThisComputer : new URL(machine).host)})] : [];
     $('menu').replaceChildren(...where, ...items.map(id => el('li', {}, el('button', {type: 'button', className: 'name', id: 'menu-' + id, textContent: names[id], onclick: () => (id === 'dashboard' ? native.openDashboard().catch(fail) : id === 'record' ? recordStart() : native.menuItem(id))}))));
     if (machine) $('menu-dashboard').parentElement.after(el('li', {id: 'menu-speak', role: 'radiogroup', ariaLabel: t.speak, title: t.speakHint}, el('span', {className: 'where', textContent: t.speak}),
