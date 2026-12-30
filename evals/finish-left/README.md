@@ -66,4 +66,4 @@ languages. The cases were written before the first run and the wording did not c
 | gpt-6.1-terra, 1 | 6 of 6 | 0 of 6 | 2 of 2 | 0 of 2 |
 
 The one miss of a confirmed step was an answer without a save. luna mostly leaves the mark off a change (closing a ticket: 0 of 4), and
-the to-do then waits as before. About 11,900 tokens in per question; $0.31 at list price for all of it.
+the to-do then waits as before. About 11,900 tokens in per question; $0.29 at list price for all of it.
