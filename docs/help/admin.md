@@ -62,7 +62,9 @@ One product that writes under two names, the brand and the company behind it, is
 
 After an update that sorts everything again, the page says **Sorting your subscriptions again**. The totals may change until that is gone.
 
-A payment counts only for the company the email names, not for the portal or accountant that sent it. One that is far more than a line usually costs isn't added to it: it is under **All** as **Not sure**. When the amount stands only in an attached PDF, it follows once the PDF is read. **Amount not found** means that nothing readable says it: open the email to see it. An invoice of 0.00 is known, and stays off the lists until one costs something.
+A payment counts only for the company the email names, not for the portal or accountant that sent it. One that is far more than a line usually costs isn't added to it: it is under **All** as **Not sure**.
+
+When the amount stands only in an attached PDF, it follows once the PDF is read. **Amount not found** means that nothing readable says it: open the email to see it. An invoice of 0.00 is known, and stays off the lists until one costs something.
 
 A line without a payment in the past 13 months stays only while it has a day ahead, like the end of a trial or a renewal, while a contract runs, or while the company goes on sending invoices. Without any of those it is under **All**, and comes back by itself with its next payment. One you pressed **Keep** on, or changed, stays.
 

@@ -1007,6 +1007,7 @@ class Channels(unittest.TestCase):
         app.owner_emails = lambda: {ME}
         paused, calls = [], []
         app.background_pause = lambda job=None, **k: {'window': '5h'} if paused else None
+        app.private_reader = lambda today: None  # App's own (machine/app/private_matters.py)
 
         def ask(prompt, thinking=None):
             calls.append(prompt)
