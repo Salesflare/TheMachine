@@ -16,6 +16,8 @@ function mcDraw(sec){setHTML(sec,html`<div class="chat-layout"><div class="chat-
  <div class="chat-log" id="mc-log" aria-live="polite"></div>
  <div class="chat-compose"><div class="chat-picks" id="mc-picks" hidden></div><p class="chat-drop-hint">${t('Drop to add to your message')}</p><div class="chat-tray" id="mc-tray" hidden></div><div class="chat-box"><button type="button" class="chat-attach" data-mc-attach aria-label="${t('Add files')}" title="${t('Add files')}">${CLIP}</button><input type="file" id="mc-file" multiple hidden accept="${CHAT_ACCEPT}"><textarea id="mc-input" spellcheck="true" autocapitalize="sentences" rows="1" aria-label="${t('Message')}" placeholder="${t('Type or talk')}" enterkeyhint="send"></textarea><div class="chat-tools"><span class="grow"></span>${micBtn()}<button type="button" class="chat-send chat-stop" data-mc-stop aria-label="${t('Stop')}" title="${t('Stop')}" hidden>${STOP}</button><button type="button" class="chat-send" data-mc-send aria-label="${t('Send')}" title="${t('Send')}" disabled>${SEND}</button></div></div></div></div></div>`)}
 // ---- the thread
+// What changed, with only the to-do's name in it as a link
+const mcEvent=l=>{const n=!l.undone&&mc.d.todos?.[l.todo]?.title,i=n?l.text.indexOf(n):-1;return i<0?l.text:html`${l.text.slice(0,i)}<a class="learn-link" href="#chat=${l.todo}" translate="no">${n}</a>${l.text.slice(i+n.length)}`};
 const mcTodo=id=>state.suggestions?.find(s=>s.id===id);
 const mcSteps=(look,words)=>html`<div class="prep chat-prep"><div class="prep-main"><img src="brand/avatar.png" alt=""><ul class="steps" role="status"><li data-look="${look||'think'}">${words}</li></ul></div></div>`;
 function mcCard(id,last){const s=mcTodo(id),was=mc.d.todos?.[id];if(!s&&!was)return '';
@@ -34,7 +36,7 @@ function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loadin
  let day='';
  rows.forEach((l,i)=>{const dd=chatDayOf(Date.parse(l.at));if(dd!==day){day=dd;out.push(html`<div class="chat-day">${t(dd)}</div>`)}
   const line=l.id?html`<div class="mc-line"><time datetime="${l.at}">${fmtHM(l.at)}</time><button type="button" data-mc-remove="${l.id}">${t('Delete')}</button></div>`:'';
-  if(l.who==='event')out.push(html`<div class="chat-event">${l.todo&&!l.undone?html`<a class="learn-link" href="#chat=${l.todo}">${l.text}</a>`:l.text}${l.undone?html` <span class="learned-sep" aria-hidden="true">·</span> ${t('Undone')}`:l.undo?html` <span class="learned-sep" aria-hidden="true">·</span> <button type="button" class="link" data-mc-undo="${l.id}">${t('Undo')}</button>`:''}</div>`);
+  if(l.who==='event')out.push(html`<div class="chat-event">${mcEvent(l)}${l.undone?html` <span class="learned-sep" aria-hidden="true">·</span> ${t('Undone')}`:l.undo?html` <span class="learned-sep" aria-hidden="true">·</span> <button type="button" class="link" data-mc-undo="${l.id}">${t('Undo')}</button>`:''}</div>`);
   else if(l.who==='owner')out.push(html`<div class="chat-msg you" data-line><div class="bubble">${l.text?html`<div class="say" translate="no">${chatMarkdown(l.text)}</div>`:''}${(l.files||[]).map(f=>html`<div class="mc-files" translate="no">${f}</div>`)}</div>${line}</div>`);
   else{if(l.text)out.push(html`<div class="chat-msg machine" data-line><div class="bubble" translate="no">${chatMarkdown(l.text)}</div>${line}</div>`);for(const id of l.cards||[])out.push(mcCard(id,at[id]===i))}});
  const waits=d.thinking||mc.mine.some(m=>!known.has(m.ident));

@@ -46,6 +46,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'main-chat', 'date': '2026-12-31', 'weight': 3, 'flag': 'main_chat', 'title': 'Chat for everything',
+     'text': 'Ask me anything or tell me what to do, in one chat that goes on where you left off. A draft shows there with its button. Nothing goes out without your OK.',
+     'art': 'chats'},
     {'id': 'telegram-one-press', 'date': '2026-12-31', 'weight': 3, 'flag': 'telegram_shared', 'title': 'The Machine in Telegram, in one press',
      'text': 'Press Connect in Settings, Notifications, then Start in Telegram. Your to-dos come there, and you can ask anything. No bot to make.',
      'action': {'label': 'Open Notifications', 'run': 'go-settings-notify'}, 'art': 'slackreply'},

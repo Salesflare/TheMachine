@@ -38,7 +38,7 @@ function moodTalk(){const sec=$('#talk-view');if(!sec?.firstElementChild)return;
 // On the to-dos: brand/mood-s.webp has the calm pose first, then each way in; "needs" and "sorry" end in the pose that stays
 const MOOD_S={think:1,read:4,type:7,needs:10,sorry:14},moodIn=(l,n=MOOD_S[l]||1)=>[n,n+1,n+2];
 const moodWas=new Map,moodWays=new Map;let moodTimer=0;
-const moodAll=()=>{const all=new Map;for(const el of document.querySelectorAll('#suggestions .card .prep-main,#suggestions .card [data-mood]')){const c=el.closest('.card');if(!all.has(c.id)||el.closest('.redo-box'))all.set(c.id,el)}const chat=document.querySelector('.chat-prep .prep-main');if(chat)all.set('chat-prep',chat);return all};
+const moodAll=()=>{const all=new Map;for(const el of document.querySelectorAll('#suggestions .card .prep-main,#suggestions .card [data-mood]')){const c=el.closest('.card');if(!all.has(c.id)||el.closest('.redo-box'))all.set(c.id,el)}const chat=document.querySelector('#suggestions .chat-prep .prep-main,#main-chat:not([hidden]) .chat-prep .prep-main');if(chat)all.set('chat-prep',chat);return all};
 const moodPut=(el,m)=>{el.classList.toggle('mood-way',m!=null);if(m!=null)return el.style.setProperty('--m',m);el.style.removeProperty('--m');if(!el.getAttribute('style'))el.removeAttribute('style')};
 function moodCards(){if(!state?.robot_moods||!moodPic('mood-s'))return;const all=moodAll();
  for(const [id,el] of all){const look=el.dataset.mood||el.querySelector('[data-look]')?.dataset.look||'think',was=moodWas.get(id),r=el.getBoundingClientRect();moodWas.set(id,look);

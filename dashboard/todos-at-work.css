@@ -18,5 +18,8 @@
 .aw-talk:has([data-look=type]) .aw-robot{--aw-n:8;--aw-t:.8s;background-image:url(brand/work-type.webp)}
 .aw-talk .steps{margin:0;min-height:1.45em;line-height:1.45;font-size:.95rem;max-width:100%}.aw-talk .steps li::before{content:none}
 @media(max-height:640px){.aw-robot{--aw-w:80px;width:80px;height:76px}}
+/* In a chat he is larger, and his row as high as he is */
+.aw-on .chat-prep{min-height:26px}.aw-on .chat-prep .prep-main{min-height:26px;align-items:center;padding-left:34px}
+.aw-on .chat-prep .prep-main::before{--aw-w:26px;left:0;top:calc(50% - 12.5px);width:26px;height:25px}
 @media(prefers-reduced-motion:reduce){.aw-on .prep-main::before,.aw-robot{animation:none}}
 /*@eager*/
