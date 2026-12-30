@@ -11,9 +11,10 @@
 // Conversation info (events-reply-info.js). Back, ⋮ and Send keep their own.
 for(const k of['click','keydown'])$('#send-dialog').addEventListener(k,e=>{if(e.target.closest('.snooze-heading')?.querySelector('#send-title>[role=button]')&&!e.target.closest('a,button')&&(k<'d'||/^( |Enter)$/.test(e.key))){e.preventDefault();convInfo(sendDraft)}});
 // A window slides out as it was read: what tidies up on its close event (the thread, the box, the title) waits until it's
-// off the screen, or until it opens again (shell-back.js showModal). The history part has had the event by then.
+// off the screen, or until the next press or the window opens again (shell-back.js showModal). The history part has had
+// the event by then.
 document.addEventListener('close',e=>{const d=e.target,a=e.isTrusted&&!d.open&&d.matches('.push-screen')&&d.getAnimations().find(a=>a.transitionProperty==='translate');if(!a)return;
- e.stopImmediatePropagation();const end=d.slid=()=>{if(d.slid===end){d.slid=null;d.dispatchEvent(new Event('close'))}};a.finished.then(end,end)},true);
+ e.stopImmediatePropagation();const end=d.slid=()=>{if(d.slid===end){d.slid=null;d.dispatchEvent(new Event('close'))}};addEventListener('pointerdown',end,{once:true,capture:true});a.finished.then(end,end)},true);
 const PHONE=matchMedia('(max-width:560px)');
 function pushed(d,once){
  if(!d.classList.contains('push-screen')){const b=()=>d.querySelector('.snooze-heading>button:last-child')||{},
