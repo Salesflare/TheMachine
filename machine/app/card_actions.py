@@ -122,6 +122,18 @@ def asked_by_voice(db, turn, job_id):
     return any(str(x).startswith(talk_live.BY_TALK) for x in (turn['id'], *run_record.asked(db, job_id)))
 
 
+def draft_again(ready, args, outcome):
+    """The next actions of a save without any, by a run nobody asked for in words (prepared again because a message came in), on a to-do whose
+    draft still waits for the owner. The save takes the place of all that was there, so the run says first whether that draft still holds: "check
+    the draft" once stood on a to-do that had lost it."""
+    if not ready or (outcome or {}).get('state') in ('done', 'already_done') or args.get('drop_draft') is True:
+        return None
+    if args.get('drop_draft') is not False:
+        raise ValueError(f"This to-do still has: {'; '.join(map(reply_target.named, ready))}. This save leaves that out, and the owner would lose it. Save again with drop_draft:false when it "
+                         'still holds, with it in next_actions as it should be now when it has to change, or with drop_draft:true when it is no longer needed. body and needs say what is true after that.')
+    return {'kind': 'menu', 'actions': ready} if len(ready) > 1 else ready[0]
+
+
 def draft_stays(ready, args, outcome, action):
     """The next actions of a chat turn's save on a to-do with steps that wait for the owner (ready_steps): those it leaves out
     stay, so an answer, a snooze or a routine never loses one. Gone when the to-do is finished or the run says they no longer
@@ -449,6 +461,9 @@ class CardActionsApp:
             ready=ready_steps(db,args['suggestion_id']) if turn and not early and not finishing and not args.get('send_now') and not args.get('do_now') else []
         wait_fields(args, outcome, turn)
         action = draft_stays(ready, args, outcome, action)
+        if not turn and not finishing and not action:
+            with self.store.connect() as db:
+                action = draft_again(ready_steps(db, args['suggestion_id']), args, outcome)
         if not held:  # it says something was made, and nothing is there (machine/app/words_only.py): back to the run, once
             why=self.words_only(args,outcome,next_actions.actions(action),turn)
             if why:raise ValueError(why)

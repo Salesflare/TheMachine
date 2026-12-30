@@ -118,7 +118,7 @@ class NewAccount(unittest.TestCase):
         self.assertEqual((row['status'], row['body'].count(SAID)), ('prepared', 1))
         action = json.loads(row['next_action'])
         with mock.patch.object(new_account, 'line', side_effect=ValueError('no such day')):  # the check fails, the save doesn't
-            self.app.action('prepare', {'suggestion_id': sid, 'body': 'Still ready.', 'checked': True})
+            self.app.action('prepare', {'suggestion_id': sid, 'body': 'Still ready.', 'checked': True, 'drop_draft': False})
         step = action['actions'][0] if action.get('kind') == 'menu' else action
         self.assertEqual((step['preview'].count(SAID), step['label']), (1, 'Pay Harbor Tents'))
 

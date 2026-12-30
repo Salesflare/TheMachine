@@ -7,6 +7,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import machine.main as machine_main
 import timeutil
@@ -177,6 +178,36 @@ class SentEcho(unittest.TestCase):
                 found, why = reply_target.answer('slack.message', 'sl', shown['metadata'], shown['title'], True, self.config['accounts'])
                 self.assertEqual(why, '')
                 self.assertEqual((found['user_id'], found['name']), ('U0SAM0001', 'Sam Reed'))
+
+    def test_an_email_gmail_gave_another_message_id_is_one_message(self):
+        """Gmail may put its own Message-ID on a sent email: the mailbox's id from the send's result ties the two."""
+        ev, action, result, job, synced = CASES['email']
+        other = {**synced, 'metadata': {**synced['metadata'], 'message-id': '<CAMade-up@mail.example>'}}
+        for order in ('kept first', 'synced first', 'both there from before'):
+            with self.subTest(order):
+                self.setUp()
+                _, sid = self.answered(ev)
+                with self.store.connect() as db:
+                    db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,source,approval_id,created_at,updated_at,rfc_message_id,message_id) VALUES('job-g',?,'r','{}','sent','dashboard','ok',?,?,?,'g2')",
+                               (sid, synced['occurred_at'], synced['occurred_at'], job['rfc_message_id']))
+                keep = lambda: sent_echo.keep(self.store, self.config, {**action, 'body': 'Monday works.'}, {'id': 'job-g', 'suggestion_id': sid, **job}, result)
+                timeutil.pin(dt.datetime.fromisoformat(synced['occurred_at'].replace('Z', '+00:00')).astimezone(dt.timezone.utc))
+                try:
+                    if order == 'synced first':
+                        self.store.commit_page('mail', {}, [other])
+                        self.assertIsNone(keep())
+                    else:
+                        kept = keep()
+                        if order == 'both there from before':
+                            with patch.object(sent_echo, 'kept_copy', return_value=None):
+                                self.store.commit_page('mail', {}, [other])
+                        else:
+                            self.store.commit_page('mail', {}, [other])
+                finally:
+                    timeutil.pin(None)
+                rows = [r['id'] for r in self.rows('mail') if 'Monday works.' in r['body']]
+                self.assertEqual(len(rows), 2 if order == 'both there from before' else 1)
+                self.assertEqual(len(self.store.event_views(rows)), 1)
 
     def test_a_copy_synced_before_the_send_was_kept_is_never_doubled(self):
         for name, (ev, action, result, job, synced) in CASES.items():

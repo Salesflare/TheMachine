@@ -45,6 +45,7 @@ def _mid(value):
 
 
 FIELD = re.compile(r'\{([^{}]+)\}')
+MAIL = {k for k, v in KINDS.items() if v['send'] == 'email'}
 TURN = {'intercom'}  # one event per conversation: the send is added to it as its newest part
 
 
@@ -195,6 +196,8 @@ def _matches(local, synced, owner_slack_ids, start):
     job = local['metadata']['sent_echo']
     if m.get('sent_job'):
         return m['sent_job'] == job['job']
+    if job.get('id') and job['id'] == synced['source_id']:
+        return True
     if job['key']:
         return job['key'] in synced_keys(kind, m, synced['source_id'])
     thread, said = _thread(kind, local['metadata']), _body(local['body'])
@@ -209,6 +212,12 @@ def _local_rows(db, account, kind, prefix):
                       'ORDER BY occurred_at DESC,id DESC LIMIT ?', (account, kind, prefix, prefix[:-1] + ';', SCAN))
 
 
+def mailbox_id(db, job):
+    """The mailbox's own id of an email that went out. Gmail may give a sent email another Message-ID than the one it went with; this id stays."""
+    row = db.execute("SELECT message_id FROM action_jobs WHERE id=? AND status='sent'", (job,)).fetchone()
+    return str(row['message_id'] or '') if row else ''
+
+
 def kept_copy(db, account, event, owner_slack_ids):
     """Claim each new synced source once; re-reading it must not consume the next identical send."""
     kind, m, source = event['kind'], event['metadata'], event['source_id']
@@ -221,6 +230,11 @@ def kept_copy(db, account, event, owner_slack_ids):
         if row := db.execute('SELECT id,metadata FROM events WHERE account_id=? AND kind=? AND source_id=? AND deleted=0',
                              (account, kind, ECHO + _digest(key))).fetchone():
             return row
+    if kind in MAIL:
+        for job in db.execute("SELECT rfc_message_id FROM action_jobs WHERE status='sent' AND message_id=?", (source,)):
+            if row := db.execute('SELECT id,metadata FROM events WHERE account_id=? AND kind=? AND source_id=? AND deleted=0',
+                                 (account, kind, ECHO + _digest('mid:' + _mid(job['rfc_message_id'])))).fetchone():
+                return row
     if thread := _thread(kind, m):
         prefix = ECHO + '~' + _digest(thread, 24) + ':'
         for row in _local_rows(db, account, kind, prefix):
@@ -234,6 +248,8 @@ def kept_copy(db, account, event, owner_slack_ids):
 def synced_copy(db, local, owner_slack_ids, taken=(), linked_only=False):
     """The source's copy of a kept send, including one already present before the send was kept."""
     job = local['metadata']['sent_echo']
+    if local['kind'] in MAIL and 'id' not in job:
+        job['id'] = mailbox_id(db, job['job'])
     at = _time(local['occurred_at'])
     start = _dispatch(db, job['job'], local['occurred_at'])
     # An exact id can also recover a delayed confirmation of a send.
