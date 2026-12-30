@@ -1,11 +1,13 @@
 package computer.themachine.app
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.job.JobScheduler
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.view.accessibility.AccessibilityNodeInfo
@@ -40,6 +42,10 @@ class PressTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
     private val screen = instrumentation.uiAutomation
+    /** One to-do per press: Android takes "Snoozed it" away after 4 seconds by the to-do's id, also a newer one with that id. */
+    private var todo = ""
+    private fun another() { todo = java.util.UUID.randomUUID().toString().replace("-", "").take(16) }
+
     private val notifications = context.getSystemService(NotificationManager::class.java)
 
     @Before
@@ -47,6 +53,8 @@ class PressTest {
         val machine = MachinePushService.machine(context)
         check(machine == null || machine == MACHINE) { "Run on a fresh, signed-out test device" }
         StandIn.install()
+        screen.serviceInfo = screen.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS }
+        another()
         StandIn.reset()
         if (Build.VERSION.SDK_INT >= 33) screen.grantRuntimePermission(context.packageName, "android.permission.POST_NOTIFICATIONS")
         context.getSharedPreferences("machine_shell", Context.MODE_PRIVATE).edit().putString("machine", MACHINE).commit()
@@ -76,7 +84,7 @@ class PressTest {
 
         StandIn.mode = StandIn.Mode.ANSWERS
         shell("cmd jobscheduler run -f ${context.packageName} $job")
-        waitFor("it isn't kept any more", 30) { NoticePress.waiting(context, TODO) == null }
+        waitFor("it isn't kept any more", 30) { NoticePress.waiting(context, todo) == null }
         waitFor("what happened", 10) { line() == "Marked it done" }
         picture("done")
         assertEquals("one press, one key", 1, StandIn.keys.toSet().size)
@@ -90,6 +98,7 @@ class PressTest {
         for ((button, choice, event) in listOf(Triple("Do it", "accept", "Preparing it"), Triple("Snooze", "snooze", "Snoozed it"), Triple("Mark done", "complete", "Marked it done"))) {
             StandIn.reset()
             notifications.cancelAll()
+            another()
             StandIn.mode = StandIn.Mode.DOES_NOT_ANSWER
             show()
             tap(button)
@@ -97,7 +106,7 @@ class PressTest {
             assertEquals(0, StandIn.decided.size)
             StandIn.mode = StandIn.Mode.ANSWERS
             NoticePress.flush(context)  // what opening the app and a push do
-            waitFor("$button went through", 30) { NoticePress.waiting(context, TODO) == null && line() == event }
+            waitFor("$button went through", 30) { NoticePress.waiting(context, todo) == null && line() == event }
             assertEquals(choice, StandIn.decided.values.single().getString("choice"))
             assertEquals(1, StandIn.keys.toSet().size)
         }
@@ -106,17 +115,17 @@ class PressTest {
     @Test
     fun onlyAPressThatMeansNothingAnyMoreIsGivenUp() {
         keep("snooze2h", System.currentTimeMillis() - 2 * HOUR - 1000)
-        assertTrue(NoticePress.send(context, TODO, 0))
+        assertTrue(NoticePress.send(context, todo, 0))
         waitFor("it says so", 5) { line() == FAILED }
         assertTrue("and nothing was sent", StandIn.keys.isEmpty())
-        assertNull(NoticePress.waiting(context, TODO))
+        assertNull(NoticePress.waiting(context, todo))
     }
 
     @Test
     fun aSnoozeSentLateEndsTwoHoursAfterThePress() {
         val at = System.currentTimeMillis() - HOUR
         keep("snooze2h", at)
-        assertTrue(NoticePress.send(context, TODO, 0))
+        assertTrue(NoticePress.send(context, todo, 0))
         val sent = StandIn.decided.values.single()
         assertEquals(PushText.pressUntil("snooze2h", at, at + HOUR), sent.getString("snoozed_until"))
         assertFalse(sent.has("snooze_option"))
@@ -126,26 +135,26 @@ class PressTest {
     fun theMachinesNoIsSaidInItsOwnWords() {
         StandIn.mode = StandIn.Mode.SAYS_NO
         keep("prepare", System.currentTimeMillis())
-        assertTrue(NoticePress.send(context, TODO, 0))
+        assertTrue(NoticePress.send(context, todo, 0))
         waitFor("its words", 5) { line() == "Open the to-do to do this." }
-        assertNull(NoticePress.waiting(context, TODO))
+        assertNull(NoticePress.waiting(context, todo))
     }
 
     @Test
     fun aNewerPressTakesTheOlderOnesPlaceAndAnotherMachineGetsNone() {
         keep("snooze", System.currentTimeMillis())
         val done = keep("done", System.currentTimeMillis())
-        assertTrue(NoticePress.send(context, TODO, 0))
+        assertTrue(NoticePress.send(context, todo, 0))
         assertEquals(listOf(done.key), StandIn.keys.toList())
         StandIn.reset()
         keep("done", System.currentTimeMillis(), "https://other.app.themachine.computer/")
-        assertTrue(NoticePress.send(context, TODO, 0))
+        assertTrue(NoticePress.send(context, todo, 0))
         assertTrue(StandIn.keys.isEmpty())
-        assertNull(NoticePress.waiting(context, TODO))
+        assertNull(NoticePress.waiting(context, todo))
     }
 
     private fun keep(action: String, at: Long, machine: String = MACHINE) = NoticePress.Press().also {
-        it.tag = TODO
+        it.tag = todo
         it.action = action
         it.key = "notify-" + java.util.UUID.randomUUID()
         it.at = at
@@ -157,31 +166,41 @@ class PressTest {
     }
 
     private fun show() {
-        MachinePushService.show(context, mapOf("kind" to "todo", "state" to "", "tag" to TODO, "title" to "New to-do", "body" to "A to-do is waiting", "fetch" to "1"))
-        waitFor("the notification", 10) { notifications.activeNotifications.any { it.tag == TODO } }
+        MachinePushService.show(context, mapOf("kind" to "todo", "state" to "", "tag" to todo, "title" to "New to-do", "body" to "A to-do is waiting", "fetch" to "1"))
+        waitFor("the notification", 10) { notifications.activeNotifications.any { it.tag == todo } }
     }
 
-    private fun line(): String? = notifications.activeNotifications.firstOrNull { it.tag == TODO }?.notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+    private fun line(): String? = notifications.activeNotifications.firstOrNull { it.tag == todo }?.notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         ?.also { if (StandIn.lines.lastOrNull() != it) StandIn.lines.add(it) }
 
     private fun job(): Int? = context.getSystemService(JobScheduler::class.java).allPendingJobs.firstOrNull { it.service.className.endsWith("NoticePress") }?.id
 
     /** A real tap in the notification shade. */
     private fun tap(label: String) {
-        screen.serviceInfo = screen.serviceInfo.apply { flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
-        screen.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
-        var found: AccessibilityNodeInfo? = null
+        var at: Rect? = null
+        var opened = 0L
         try {
-            waitFor("the $label button in the shade", 20) {
-                found = screen.windows.mapNotNull { it.root }.firstNotNullOfOrNull { root ->
-                    root.findAccessibilityNodeInfosByText(label).firstOrNull { it.text?.toString().equals(label, ignoreCase = true) && it.isClickable && it.isVisibleToUser }
+            waitFor("the $label button in the shade", 40) {
+                if (System.currentTimeMillis() - opened > 8000) {
+                    shell("cmd statusbar expand-notifications")
+                    opened = System.currentTimeMillis()
+                    Thread.sleep(1500)  // it slides in
                 }
-                found != null
+                at = (screen.windows.mapNotNull { it.root } + listOfNotNull(screen.rootInActiveWindow)).firstNotNullOfOrNull { find(it, label) }
+                at != null
             }
         } finally {
             picture("shade-" + label.lowercase().replace(' ', '-'))
         }
-        assertTrue(found!!.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        shell("input tap ${at!!.centerX()} ${at!!.centerY()}")
+    }
+
+    private fun find(node: AccessibilityNodeInfo, label: String): Rect? {
+        if (node.isVisibleToUser && label.equals(node.text?.toString() ?: node.contentDescription?.toString(), ignoreCase = true)) {
+            return Rect().also { node.getBoundsInScreen(it) }.takeIf { !it.isEmpty }
+        }
+        for (i in 0 until node.childCount) node.getChild(i)?.let { child -> find(child, label)?.let { return it } }
+        return null
     }
 
     private fun picture(name: String) {
@@ -263,7 +282,6 @@ class PressTest {
 
     private companion object {
         const val MACHINE = "https://walk.app.themachine.computer/"
-        const val TODO = "0123456789abcdef"
         const val TITLE = "Pick a time with Sam"
         const val FAILED = "Couldn’t reach your Machine. Open the app to try again."
         const val HOUR = 3_600_000L
