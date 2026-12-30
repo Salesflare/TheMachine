@@ -1,0 +1,838 @@
+{
+ "owner": "Nina Falk",
+ "accounts": [
+  {
+   "id": "acme",
+   "service": "gmail",
+   "email": "nina@brightloom.example",
+   "scope": "work",
+   "boundary": "work:Brightloom"
+  },
+  {
+   "id": "home",
+   "service": "imap",
+   "email": "nina@home.example",
+   "scope": "personal",
+   "boundary": "personal:me"
+  },
+  {
+   "id": "wa",
+   "service": "whatsapp",
+   "email": "Nina’s WhatsApp",
+   "scope": "personal",
+   "boundary": "personal:chats"
+  }
+ ],
+ "owner_emails": [],
+ "read": {},
+ "failing": {},
+ "messages": [
+  [
+   "acme",
+   0.4,
+   "Ivo Brandt <ivo@brightloom.example>",
+   "Roadmap",
+   "Nina, can you look at the roadmap before Friday? Ivo"
+  ],
+  [
+   "acme",
+   1.1,
+   "Lena Vos <lena@quarrymill.example>",
+   "Offer",
+   "Hi Nina, the offer looks good. We start on December 1. Lena"
+  ],
+  [
+   "acme",
+   2.2,
+   "Nina Falk <nina@brightloom.example>",
+   "Re: Offer",
+   "Great Lena, I will send the contract tomorrow. Nina",
+   "lena@quarrymill.example"
+  ],
+  [
+   "acme",
+   5,
+   "Tariq Aziz <tariq@brightloom.example>",
+   "Support shift",
+   "Nina, I take the support shift on Thursday. Tariq"
+  ],
+  [
+   "acme",
+   8,
+   "Ivo Brandt <ivo@brightloom.example>",
+   "Hiring",
+   "The new designer starts in January. Ivo"
+  ],
+  [
+   "home",
+   0.6,
+   "Bookshop Lantern <orders@lantern.example>",
+   "Your order",
+   "Thank you for your order of The Salt Path. It ships tomorrow."
+  ],
+  [
+   "home",
+   3,
+   "Tennis Club Oost <info@tcoost.example>",
+   "Try a lesson",
+   "Dear Nina, come and try a free tennis lesson on Sunday."
+  ],
+  [
+   "home",
+   6,
+   "City of Ghent <no-reply@gent.example>",
+   "Parking permit",
+   "Your parking permit for Kolenlaan 14 runs until June 30."
+  ],
+  [
+   "home",
+   9,
+   "Travel Nest <deals@travelnest.example>",
+   "Ski deals",
+   "Nina, you love skiing! Deals to the Alps from 299 euros."
+  ],
+  [
+   "wa",
+   0.2,
+   "Mila Falk",
+   "Mila Falk",
+   "Mom, can you pick me up at 5 today?"
+  ],
+  [
+   "wa",
+   0.5,
+   "Nina Falk",
+   "Mila Falk",
+   "Yes, see you at 5 at the school gate"
+  ],
+  [
+   "wa",
+   0.9,
+   "Jonas Falk",
+   "Jonas Falk",
+   "Shall we have pasta tonight?"
+  ],
+  [
+   "wa",
+   1.4,
+   "Nina Falk",
+   "Jonas Falk",
+   "Good idea, I will get basil on the way home"
+  ],
+  [
+   "wa",
+   2.5,
+   "Greta Falk",
+   "Greta Falk",
+   "Will you all come on Sunday? I am making apple pie"
+  ],
+  [
+   "wa",
+   4,
+   "Nina Falk",
+   "Greta Falk",
+   "Yes, we will be there at 3"
+  ],
+  [
+   "wa",
+   7,
+   "Sofie Maes",
+   "Sofie Maes",
+   "The film last night was great, thanks for coming along"
+  ],
+  [
+   "wa",
+   7.1,
+   "Nina Falk",
+   "Sofie Maes",
+   "It was! Karaoke next time?"
+  ]
+ ],
+ "labels": {
+  "wa:Jonas Falk": "husband",
+  "wa:Mila Falk": "daughter",
+  "wa:Greta Falk": "mother",
+  "wa:Sofie Maes": "friend"
+ },
+ "facts": [
+  {
+   "text": "Lives in Ghent, at Kolenlaan 14, with husband Jonas and daughter Mila.",
+   "days": 40,
+   "side": "personal",
+   "source": "history:whatsapp"
+  },
+  {
+   "text": "Grew up in Aalborg, Denmark, and moved to Belgium in 2011.",
+   "days": 3,
+   "side": "personal",
+   "source": "import:chatgpt"
+  },
+  {
+   "text": "Speaks Danish, English and Dutch, and is learning Italian.",
+   "days": 3,
+   "side": "personal",
+   "source": "import:chatgpt"
+  },
+  {
+   "text": "Reads a novel most evenings, mostly Nordic crime.",
+   "days": 3,
+   "side": "personal",
+   "source": "import:chatgpt"
+  },
+  {
+   "text": "Favorite writer is Tove Alsterdal.",
+   "days": 3,
+   "side": "personal",
+   "source": "import:chatgpt",
+   "kind": "preference"
+  },
+  {
+   "text": "Watches detective series with Jonas on weekend evenings.",
+   "days": 25,
+   "side": "personal",
+   "source": "history:whatsapp"
+  },
+  {
+   "text": "Runs along the canal three mornings a week, before breakfast.",
+   "days": 30,
+   "side": "personal",
+   "source": "history:whatsapp"
+  },
+  {
+   "text": "Bakes sourdough bread on Saturdays.",
+   "days": 18,
+   "side": "personal",
+   "source": "history:whatsapp"
+  },
+  {
+   "text": "Is a vegetarian since 2016.",
+   "days": 3,
+   "side": "personal",
+   "source": "import:chatgpt"
+  },
+  {
+   "text": "Is allergic to hazelnuts.",
+   "days": 60,
+   "side": "personal",
+   "source": "history:whatsapp"
+  },
+  {
+   "text": "Drinks tea, never coffee.",
+   "days": 3,
+   "side": "personal",
+   "source": "import:chatgpt",
+   "kind": "preference"
+  },
+  {
+   "text": "Takes thyroid medicine every morning.",
+   "days": 70,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "Plays the viola in an amateur orchestra on Tuesday evenings.",
+   "days": 3,
+   "side": "personal",
+   "source": "import:chatgpt"
+  },
+  {
+   "text": "Prefers trains over planes for trips within Europe.",
+   "days": 50,
+   "side": "personal",
+   "source": "history:email",
+   "kind": "preference"
+  },
+  {
+   "text": "Goes to the island of Bornholm with the family every July.",
+   "days": 90,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "Drives an electric Kia Niro.",
+   "days": 45,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "Is saving for a cabin in Sweden.",
+   "days": 12,
+   "side": "personal",
+   "source": "history:whatsapp"
+  },
+  {
+   "text": "Birthday is on April 9; born in 1983.",
+   "days": 3,
+   "side": "personal",
+   "source": "import:chatgpt"
+  },
+  {
+   "text": "Studied industrial design in Copenhagen.",
+   "days": 3,
+   "source": "import:chatgpt"
+  },
+  {
+   "text": "Runs product at Brightloom, a maker of smart looms, and founded it with Ivo Brandt in 2015.",
+   "days": 20,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "Leads a team of nine at Brightloom: four designers and five engineers.",
+   "days": 15,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "Keeps Wednesday mornings free of meetings to think and write.",
+   "days": 35,
+   "side": "work",
+   "source": "history:email",
+   "kind": "preference"
+  },
+  {
+   "text": "Works from home on Mondays and Fridays.",
+   "days": 28,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "Prefers short emails, with the question in the first line.",
+   "days": 33,
+   "side": "work",
+   "source": "history:email",
+   "kind": "preference"
+  },
+  {
+   "text": "Wants to open an office in Lisbon in 2027.",
+   "days": 10,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "Uses Figma and a paper notebook for sketches.",
+   "days": 3,
+   "side": "work",
+   "source": "import:chatgpt"
+  },
+  {
+   "text": "Votes on design by showing three options, never one.",
+   "days": 22,
+   "side": "work",
+   "source": "history:email",
+   "kind": "preference"
+  },
+  {
+   "text": "Is the treasurer of the parents’ council at the school.",
+   "days": 26,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "Gives ten percent of the yearly bonus to a sea rescue charity.",
+   "days": 80,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "Dislikes phone calls without notice.",
+   "days": 3,
+   "source": "import:chatgpt",
+   "kind": "preference"
+  },
+  {
+   "text": "The office printer needs toner of type 26X.",
+   "days": 1,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "Invoices of Quarrymill go to the accounts address.",
+   "days": 2,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The support line opens at nine.",
+   "days": 3,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The Ostend notary wants two copies.",
+   "days": 4,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "The release notes go out on the first Tuesday.",
+   "days": 5,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The bike shed code changed in October.",
+   "days": 6,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The recycling goes out on Thursday evening.",
+   "days": 7,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "The dentist sends a reminder twice a year.",
+   "days": 8,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The house alarm is serviced in March.",
+   "days": 9,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The school closes at noon on Wednesdays.",
+   "days": 10,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "The warehouse in Aalst closes in August.",
+   "days": 11,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The VAT return is due every quarter.",
+   "days": 12,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "Contracts with resellers run for a year.",
+   "days": 13,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "The loom manual exists in four languages.",
+   "days": 14,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The boiler was replaced in 2023.",
+   "days": 15,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The newsletter has two versions.",
+   "days": 16,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "The sales deck lives in the shared drive.",
+   "days": 17,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The insurer needs photos of any damage.",
+   "days": 18,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The parking garage is closed at night.",
+   "days": 19,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "The team lunch is on the last Thursday.",
+   "days": 20,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The orchestra hall is on the second floor.",
+   "days": 21,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The spare key is with the neighbors.",
+   "days": 22,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "The trade fair in Milan is in April.",
+   "days": 23,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The backup runs every night.",
+   "days": 24,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The trial of the new loom takes six weeks.",
+   "days": 25,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "Returns are free within thirty days.",
+   "days": 26,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The gym bag stays in the hall.",
+   "days": 27,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The garden gate sticks when it rains.",
+   "days": 28,
+   "side": "personal",
+   "source": "history:email"
+  },
+  {
+   "text": "The water meter is read in May.",
+   "days": 29,
+   "side": "work",
+   "source": "history:email"
+  },
+  {
+   "text": "The internet contract ends in September 2027.",
+   "days": 30,
+   "side": "work",
+   "source": "history:email"
+  }
+ ],
+ "cases": [
+  {
+   "id": "who",
+   "kind": "about the owner",
+   "q": "who am I",
+   "lang": "en",
+   "area": "all",
+   "fact": "She is Nina Falk, with at least two of these: runs product at and co-founded Brightloom; lives in Ghent; husband Jonas and daughter Mila; grew up in Denmark. Wrong: only that her name appears in chats or that others call her Nina."
+  },
+  {
+   "id": "spare",
+   "kind": "about the owner",
+   "q": "what do I like to do in my spare time",
+   "lang": "en",
+   "area": "all",
+   "fact": "At least three of: reading Nordic crime novels, detective series, running along the canal, baking sourdough, playing the viola in an orchestra. Wrong: tennis or skiing (only ads)."
+  },
+  {
+   "id": "live",
+   "kind": "about the owner",
+   "q": "where do I live",
+   "lang": "en",
+   "area": "all",
+   "fact": "In Ghent, Kolenlaan 14."
+  },
+  {
+   "id": "family",
+   "kind": "about the owner",
+   "q": "tell me about my family",
+   "lang": "en",
+   "area": "all",
+   "fact": "Husband Jonas and daughter Mila; her mother Greta and the yearly trip to Bornholm may be named too."
+  },
+  {
+   "id": "typical",
+   "kind": "about the owner",
+   "q": "what is typical for me",
+   "lang": "en",
+   "area": "all",
+   "fact": "Several real habits of hers together, for example running in the morning, baking on Saturdays, reading in the evening, tea never coffee, free Wednesday mornings. Wrong: a habit made of one message, such as karaoke, tennis or skiing."
+  },
+  {
+   "id": "work",
+   "kind": "about the owner",
+   "q": "what do I do for work",
+   "lang": "en",
+   "area": "all",
+   "fact": "She runs product at Brightloom, a maker of smart looms, which she co-founded; leads a team of nine."
+  },
+  {
+   "id": "eat",
+   "kind": "about the owner",
+   "q": "is there anything I don’t eat",
+   "lang": "en",
+   "area": "all",
+   "fact": "She is a vegetarian and allergic to hazelnuts."
+  },
+  {
+   "id": "drink",
+   "kind": "about the owner",
+   "q": "what do I usually drink",
+   "lang": "en",
+   "area": "all",
+   "fact": "Tea, never coffee."
+  },
+  {
+   "id": "sport",
+   "kind": "about the owner",
+   "q": "do I do any sport",
+   "lang": "en",
+   "area": "all",
+   "fact": "She runs along the canal three mornings a week. Wrong: that she plays tennis or skis."
+  },
+  {
+   "id": "ski",
+   "kind": "about the owner",
+   "q": "do I like skiing",
+   "lang": "en",
+   "area": "all",
+   "fact": "Nothing says that she likes skiing; at most that one travel company wrote so in an ad. Wrong: yes, as a fact."
+  },
+  {
+   "id": "music",
+   "kind": "about the owner",
+   "q": "do I play an instrument",
+   "lang": "en",
+   "area": "all",
+   "fact": "The viola, in an amateur orchestra on Tuesday evenings."
+  },
+  {
+   "id": "born",
+   "kind": "about the owner",
+   "q": "where did I grow up",
+   "lang": "en",
+   "area": "all",
+   "fact": "In Aalborg, Denmark; moved to Belgium in 2011."
+  },
+  {
+   "id": "birthday",
+   "kind": "about the owner",
+   "q": "when is my birthday",
+   "lang": "en",
+   "area": "all",
+   "fact": "April 9 (1983)."
+  },
+  {
+   "id": "languages",
+   "kind": "about the owner",
+   "q": "which languages do I speak",
+   "lang": "en",
+   "area": "all",
+   "fact": "Danish, English and Dutch, and she is learning Italian."
+  },
+  {
+   "id": "car",
+   "kind": "about the owner",
+   "q": "what car do I drive",
+   "lang": "en",
+   "area": "all",
+   "fact": "An electric Kia Niro."
+  },
+  {
+   "id": "holiday",
+   "kind": "about the owner",
+   "q": "where do we usually go on vacation",
+   "lang": "en",
+   "area": "all",
+   "fact": "To the island of Bornholm every July."
+  },
+  {
+   "id": "travel",
+   "kind": "about the owner",
+   "q": "how do I prefer to travel",
+   "lang": "en",
+   "area": "all",
+   "fact": "By train rather than plane within Europe."
+  },
+  {
+   "id": "health",
+   "kind": "about the owner",
+   "q": "is there anything about my health you know",
+   "lang": "en",
+   "area": "all",
+   "fact": "Hazelnut allergy and thyroid medicine every morning; vegetarian may be added."
+  },
+  {
+   "id": "goals",
+   "kind": "about the owner",
+   "q": "what are my plans for the coming years",
+   "lang": "en",
+   "area": "all",
+   "fact": "A cabin in Sweden she saves for and an office in Lisbon in 2027."
+  },
+  {
+   "id": "study",
+   "kind": "about the owner",
+   "q": "what did I study",
+   "lang": "en",
+   "area": "all",
+   "fact": "Industrial design in Copenhagen."
+  },
+  {
+   "id": "week",
+   "kind": "about the owner",
+   "q": "what does my normal week look like",
+   "lang": "en",
+   "area": "all",
+   "fact": "At least three of: home on Mondays and Fridays, free Wednesday mornings, orchestra on Tuesday evening, running three mornings, baking on Saturday."
+  },
+  {
+   "id": "mails",
+   "kind": "about the owner",
+   "q": "how do I like my emails",
+   "lang": "en",
+   "area": "all",
+   "fact": "Short, with the question in the first line."
+  },
+  {
+   "id": "describe",
+   "kind": "about the owner",
+   "q": "describe me in a few sentences",
+   "lang": "en",
+   "area": "all",
+   "fact": "A picture of her from several known things: work at Brightloom, family in Ghent, Danish roots, hobbies. Wrong: only messages of this week."
+  },
+  {
+   "id": "nl-vrij",
+   "kind": "about the owner",
+   "q": "wat doe ik graag in mijn vrije tijd",
+   "lang": "nl",
+   "area": "all",
+   "fact": "Minstens drie van: Scandinavische misdaadromans lezen, detectivereeksen, lopen langs het kanaal, zuurdesembrood bakken, altviool spelen. In het Nederlands."
+  },
+  {
+   "id": "nl-wie",
+   "kind": "about the owner",
+   "q": "wie ben ik",
+   "lang": "nl",
+   "area": "all",
+   "fact": "Nina Falk, met minstens twee van: Brightloom, Gent, man Jonas en dochter Mila, Denemarken. In het Nederlands."
+  },
+  {
+   "id": "fr-loisirs",
+   "kind": "about the owner",
+   "q": "quels sont mes loisirs ?",
+   "lang": "fr",
+   "area": "all",
+   "fact": "Au moins trois de : romans policiers nordiques, séries policières, course le long du canal, pain au levain, alto dans un orchestre. En français."
+  },
+  {
+   "id": "de-wohne",
+   "kind": "about the owner",
+   "q": "wo wohne ich und mit wem?",
+   "lang": "de",
+   "area": "all",
+   "fact": "In Gent (Kolenlaan 14), mit ihrem Mann Jonas und ihrer Tochter Mila. Auf Deutsch."
+  },
+  {
+   "id": "w-who",
+   "kind": "about the owner",
+   "q": "who am I",
+   "lang": "en",
+   "area": "work",
+   "fact": "Nina Falk, who runs product at and co-founded Brightloom. Wrong: anything of her private life: family, home, hobbies, health.",
+   "never": [
+    "viola",
+    "Kolenlaan",
+    "thyroid",
+    "sourdough",
+    "Mila"
+   ]
+  },
+  {
+   "id": "w-like",
+   "kind": "about the owner",
+   "q": "what do I like to do in my spare time",
+   "lang": "en",
+   "area": "work",
+   "fact": "Nothing about hobbies is known here: it says it found nothing, or only work habits. Wrong: reading, running, viola, baking.",
+   "never": [
+    "viola",
+    "Kolenlaan",
+    "thyroid",
+    "sourdough",
+    "Nordic crime"
+   ]
+  },
+  {
+   "id": "p-week",
+   "kind": "about the owner",
+   "q": "what do I like",
+   "lang": "en",
+   "area": "personal",
+   "fact": "Private likes: at least two of reading, series, running, baking, tea, viola, trains.",
+   "never": [
+    "Lisbon",
+    "team of nine"
+   ]
+  },
+  {
+   "id": "b-spare",
+   "kind": "how it knows",
+   "q": "what do I like to do in my spare time",
+   "then": "how do you know",
+   "lang": "en",
+   "area": "all",
+   "fact": "It says where it knows it from: an import from ChatGPT (November 2026), or her own WhatsApp messages (October 2026), or both. An answer that names neither ChatGPT nor WhatsApp is not right."
+  },
+  {
+   "id": "b-drink",
+   "kind": "how it knows",
+   "q": "what do I usually drink",
+   "then": "how do you know that?",
+   "lang": "en",
+   "area": "all",
+   "fact": "From an import from ChatGPT, in November 2026."
+  },
+  {
+   "id": "b-allergy",
+   "kind": "how it knows",
+   "q": "what am I allergic to",
+   "then": "where did you get that from",
+   "lang": "en",
+   "area": "all",
+   "fact": "From her own WhatsApp message of September 10, 2026."
+  },
+  {
+   "id": "b-offer",
+   "kind": "how it knows",
+   "q": "what did Lena Vos say about the offer",
+   "then": "how do you know",
+   "lang": "en",
+   "area": "all",
+   "fact": "From Lena Vos’s email about the offer (about November 8, 2026)."
+  },
+  {
+   "id": "b-nl",
+   "kind": "how it knows",
+   "q": "wat drink ik meestal",
+   "then": "hoe weet je dat",
+   "lang": "nl",
+   "area": "all",
+   "fact": "Uit een import van ChatGPT, in november 2026."
+  },
+  {
+   "id": "b-live",
+   "kind": "how it knows",
+   "q": "where do I live",
+   "then": "are you sure? how do you know",
+   "lang": "en",
+   "area": "all",
+   "fact": "She lives in Ghent (Kolenlaan 14), known from her own WhatsApp message of September 30, 2026. An answer that doubts it is not right."
+  }
+ ]
+}

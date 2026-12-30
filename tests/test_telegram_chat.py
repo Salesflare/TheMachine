@@ -59,6 +59,23 @@ class Chat(own.Own):
         with self.store.connect() as db:
             return [tuple(r) for r in db.execute('SELECT owner_wrote,machine_wrote,suggestion_id FROM telegram_said ORDER BY rowid')]
 
+    def test_what_an_answer_rested_on_goes_with_the_conversation(self):
+        """Asked how it knew, it looked for messages, found one and took the answer back."""
+        self.app.ask_tool = lambda question, **_more: {'answer': 'You like novels.', 'sources': [
+            {'type': 'message', 'who': 'Kim', 'at': '2026-10-01T09:00', 'title': 'Books', 'via': 'an email'},
+            {'type': 'fact', 'at': '2026-11-06T09:00', 'title': 'Reads novels in bed.', 'learned': 'an import from ChatGPT'}]}
+        self.replies = [{'is': 'question', 'calls': [{'tool': 'ask', 'args': {'question': 'What do I like?'}}]}]
+        self.assertEqual([m['text'] for m in self.write({'text': 'what do i like'})], ['You like novels.'])
+        self.replies = [{'is': 'question', 'answer': 'You told ChatGPT.'}]
+        self.write({'text': 'how do you know'})
+        self.assertIn(owner_tools.KNOWN_FROM, self.prompts[-1])
+        self.assertIn('learned 2026-11-06 from an import from ChatGPT: Reads novels in bed. | an email from Kim, 2026-10-01: Books', self.prompts[-1])
+
+    def test_an_answer_of_its_own_rests_on_nothing(self):
+        self.write({'text': 'hi there'})
+        self.write({'text': 'and now'})
+        self.assertNotIn(owner_tools.RESTED, self.prompts[-1])
+
     def test_a_first_reply_that_says_nothing_is_asked_once_more(self):
         self.replies = [{'is': 'none'}, {'answer': 'Two to-dos.'}]
         self.assertEqual([b['text'] for b in self.write({'text': 'What is open?'})], ['Two to-dos.'])

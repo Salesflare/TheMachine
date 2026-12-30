@@ -119,9 +119,18 @@ def machine(world, folder, lang, flags=()):
             for who, label in (world.get('labels') or {}).items():  # "wa:Name" is a chat's person
                 node = who if not who.startswith('wa:') else db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND name=?", (who[3:],)).fetchone()[0]
                 graph.set_role(db, node, label, 'owner', NOW.isoformat())
+            if world.get('facts'):  # the next build puts who is family with their own life
+                db.commit()
+                graph.build(db, app.config, NOW.isoformat())
             for who, (month, day) in (world.get('birthdays') or {}).items():
                 node = db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND name=?", (who[3:],)).fetchone()[0]
                 person_birthday.set_birthday(db, node, {'month': month, 'day': day}, NOW.isoformat())
+        with store.connect() as db:  # what was learned of the owner before
+            for n, f in enumerate(world.get('facts', ())):
+                at = (NOW - dt.timedelta(days=f['days'])).isoformat()
+                source = f.get('source')
+                decision = f"history:{at[:10]}:{n}" if str(source).startswith('history:') else source or 'owner'
+                db.execute("INSERT INTO facts(text,decision_id,created_at,kind,fact_kind,source,side) VALUES(?,?,?,'fact',?,?,?)", (f['text'], decision, at, f.get('kind', 'fact'), source, f.get('side')))
         for n, (account, minutes, *rest) in enumerate(world.get('after', ()), len(world['messages'])):  # came in after the Graph was built
             clock.pin(NOW - dt.timedelta(minutes=world.get('read_after', 3)))
             store.commit_page(account, world.get('state', {}).get(account, {}), [message(world, n, [account, minutes / 1440, *rest])])
@@ -129,6 +138,16 @@ def machine(world, folder, lang, flags=()):
         newest.late(store.connect)  # the indexes a running service has made
         (Path(folder) / f'{lang}.ready').touch()
     return app
+
+
+def bot(app, case, turn):
+    """Asked in Telegram (machine/owner_tools.py), and then what they ask about the answer (`then`): that answer."""
+    from machine import ai_access, owner_tools
+    app.config['openclaw_off'] = 'never'
+    first = owner_tools.ask(app, 'telegram', case['q'], turn)
+    stood = owner_tools.rested(first.get('rests')) if hasattr(owner_tools, 'rested') else ''
+    said = f"{case['q']} (you answered: {ai_access.untrusted(str(first.get('answer')), 'telegram')}){stood}"
+    return {**owner_tools.ask(app, 'telegram', case['then'], turn, before=[said]), 'first': first.get('answer')}
 
 
 def one(case, world, folder, args):
@@ -151,15 +170,17 @@ def one(case, world, folder, args):
     app.ask_model = model
     search_ask.limited = lambda now=None: False  # the eval asks more than an owner may in an hour
     started = time.monotonic()
-    found = app.action('search_ask', {'query': case['q'], 'area': case.get('area', 'all'), 'before': case.get('before')}, owner_dashboard=True)
+    found = bot(app, case, lambda text: model(app.config, text)) if case.get('then') else \
+        app.action('search_ask', {'query': case['q'], 'area': case.get('area', 'all'), 'before': case.get('before')}, owner_dashboard=True)
     took = time.monotonic() - started
     answer = found.get('answer') or ('FAILED' if found.get('error') else 'NO ANSWER')
     read = prompts[1].split('\nQuestion: <<<')[0] if len(prompts) > 1 else ''
     outside = sorted({m[0] for m in [*world['messages'], *world.get('after', ())] if f'<<<{m[4]}>>>' in read and m[0] not in case['only']}) if 'only' in case and not case.get('beyond') else []
+    outside += [x for x in case.get('never', ()) if any(re.search(rf'\b{x}\b', p) for p in prompts)]  # of another area
     missing = [x for x in case.get('needs', ()) if f"<<<{x.split(':', 1)[-1]}" not in read]
     narrowed = bool(case.get('whole') and any(s.get('connections') for s in scopes))
     try:
-        graded = json.loads(re.search(r'\{.*\}', ask((WHO if 'who' in case else SAID if 'kind' in case else JUDGE).replace('{q}', case['q']).replace('{fact}', case['fact']).replace('{answer}', answer),
+        graded = json.loads(re.search(r'\{.*\}', ask((WHO if 'who' in case else SAID if 'kind' in case else JUDGE).replace('{q}', case['q'] + (f" (answered: {found.get('first')}) Then: {case['then']}" if case.get('then') else '')).replace('{fact}', case['fact']).replace('{answer}', answer),
                                                      args, args.judge, 'low', judging), re.S)[0])
     except (TypeError, ValueError):
         graded = {'right': False, 'plain': False, 'why': 'not graded'}

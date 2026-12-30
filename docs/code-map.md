@@ -388,6 +388,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     from: told once each, the same way (`source_stopped.tell_once`).
   - `machine/app/ask_memory.py`: what Ask reads besides messages, as four blocks on the `ask` recall: promises, facts,
     the asked-about record's summary and meeting notes that match the question, cited as what they are.
+  - `machine/app/ask_owner.py`: a question about its own owner ("who am I"; the first turn says so): who they are, their own facts
+    by fit and weight, and where each one was learned. What an answer in the bot rested on is kept with it (`owner_tools.rests`).
   - `machine/app/recall.py` (`recall(app, purpose, about, budget)`): the one way a prompt reads memory. The review,
     preparation and Ask builders ask it for each block's text; the pickers behind it are unchanged and say what they
     put in (`memory_use.note`), and the builder logs that once its run is admitted (`memory_use.record`). A new reader

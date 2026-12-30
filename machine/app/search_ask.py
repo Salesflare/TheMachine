@@ -1191,7 +1191,8 @@ class SearchAskApp:
             if not (scope and (scope.get('connections') or scope.get('web'))):  # one about their own mailbox or browsing is answered from it alone
                 with timing.phase('ask_memory'):
                     about = ask_memory.context(self, question, area, scope, hits.get('ids') or [r['id'] for r in rows or ()], hits.get('starts'), days,
-                                               [r['id'] for r in rows or ()], vector)
+                                               [r['id'] for r in rows or ()], vector,
+                                               ' '.join(dict.fromkeys([read['about'], *read['words']])).strip() if (read or {}).get('self') else None)
                     if (read or {}).get('bought'):  # only with `admin` on (machine/app/admin.py)
                         about.update(bought=read['bought'], bought_days=(read.get('start'), read.get('end')) if read.get('start') else None)
                 with timing.phase('ask_recall'):

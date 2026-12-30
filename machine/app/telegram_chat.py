@@ -223,6 +223,9 @@ def turn(app, key, text, given, files, reply):
             return carry_out(app, key, text, given, files, {'id': found['work_on']}, go=True)
         if not found.get('answer'):
             return help_text()
+    if found.get('rests'):
+        with app.store.connect() as db:
+            telegram_said.rests(db, key, found['rests'])
     finish(app, key, found['answer'])
 
 
@@ -230,7 +233,7 @@ def told(asked, answered, _card):
     """An earlier turn as the model reads it. What others wrote stays marked, also in an answer."""
     was = json.loads(asked)
     along = ''.join(' [sent along: ' + ai_access.untrusted(str(g)[:BEFORE_CHARS], 'telegram') + ']' for g in [*was['given'], *was.get('read', ())])
-    return f"{was['text']}{along} (you answered: {ai_access.untrusted(str(answered)[:BEFORE_CHARS], 'telegram')})"
+    return f"{was['text']}{along} (you answered: {ai_access.untrusted(str(answered)[:BEFORE_CHARS], 'telegram')}){owner_tools.rested(was.get('rests'))}"
 
 
 def card_of(db, before, reply):

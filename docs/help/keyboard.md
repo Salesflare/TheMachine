@@ -48,6 +48,8 @@ Each one the answer used shows under it, named as what it is (like Promise, Lear
 
 Ask how something was, like “what did we pay Initech in June?” or “before the renewal”, and it also reads what it learned that no longer holds, with the day it learned it and the day that changed. Changed several times? The versions it knew in that time come first. Those are the days the Machine noticed, not surely when it became or stopped being true. What you removed never comes back.
 
+Ask about yourself, like “who am I?”, “what do I like to do in my spare time?” or “where do I live?”, and it answers from what it learned about you. In Work it leaves out your private life.
+
 While it reads what is here, it also searches your own mailboxes of the area you're viewing once, older mail too. Not for how the app works, a count, or your open to-dos and calendar. When what is here answers it all, it doesn't wait for them and keeps nothing from them.
 
 When only part of it is here, that part shows first, and a fuller answer takes its place if the mailboxes add something. When nothing is here, it says **Looking in your mailboxes…** and then answers from what it finds, with a link to each. Gmail and Outlook only, never a Fleet's. Old mail it finds is context, never a new to-do or promise. A mailbox it couldn't search, it says so.

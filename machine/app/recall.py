@@ -111,5 +111,5 @@ def recall(app, purpose, about=None, budget=0):
     elif purpose == 'chat':
         memory.add('learned', lambda question: ask_memory.for_chat(app, question, budget or ask_memory.CHAT_CHARS))
     elif purpose == 'talk':
-        memory.add('facts', lambda words: ask_memory.learned(store, words, embeddings.settings(app.config)))
+        memory.add('facts', lambda words, own=False: ask_memory.learned(store, words, embeddings.settings(app.config), own))
     return memory

@@ -13,7 +13,7 @@ Write as you would to an assistant who knows your messages, meetings, notes and 
 - "Make a to-do of this", "snooze it until Friday" or "mark the second one as done" is done at once.
 - "Write Sam that Friday is fine" becomes a to-do, and The Machine starts on it. The draft comes back in the chat.
 
-It remembers the last few messages, so you can just go on: "and when is that?"
+It remembers the last few messages, so you can just go on: "and when is that?" Ask "how do you know?" and it says what its answer rested on, such as an email in December or what you once told ChatGPT.
 
 ## Where to write
 

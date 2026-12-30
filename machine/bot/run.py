@@ -76,15 +76,15 @@ def quoted_lines(body, intro):
     return '\n\n' + intro + '\n' + '\n'.join(lines) if lines else ''
 
 
-def told(asked, answered, file='', read=''):
+def told(asked, answered, file='', read='', rests=()):
     """An earlier question as the model reads it, with the answer they got: "the second one" is in there. file: what to
-    know about the file that came with it and wasn't read. read: what the files with it say."""
-    return asked + (f' [with a file you can not read{file}]' if file else '') + (f" [sent along: {ai_access.untrusted(read[:FILE_CHARS], 'slack')}]" if read else '') + (f" (you answered: {ai_access.untrusted(answered[:BEFORE_CHARS], 'slack')})" if answered else '')
+    know about the file that came with it and wasn't read. read: what the files with it say. rests: what the answer stood on."""
+    return asked + (f' [with a file you can not read{file}]' if file else '') + (f" [sent along: {ai_access.untrusted(read[:FILE_CHARS], 'slack')}]" if read else '') + (f" (you answered: {ai_access.untrusted(answered[:BEFORE_CHARS], 'slack')}){owner_tools.rested(rests)}" if answered else '')
 
 
 def before_it(app, entry):
     with app.store.connect() as db:
-        return [told(body['text'], said, file_there(app, body) if body.get('files') and not body.get('read') else '', '\n'.join(body.get('read') or ())) for body, said in jobs.before(db, entry)]
+        return [told(body['text'], said, file_there(app, body) if body.get('files') and not body.get('read') else '', '\n'.join(body.get('read') or ()), body.get('rests')) for body, said in jobs.before(db, entry)]
 
 
 def files(app, entry):
@@ -332,6 +332,8 @@ def asked_plainly(app, entry):
     if said.get('is') not in VERDICTS:
         said = {**said, 'is': 'question'}
     verdict = read_first(app, entry, said)
+    if found.get('answer') and found.get('rests'):
+        body['rests'] = found['rests']
     with app.store.connect() as db:
         jobs.decided(db, entry['id'], verdict, body)
     if verdict == 'question' and found.get('work_on') and not body['refers']:
@@ -353,6 +355,9 @@ def question(app, entry):
     if found.get('work_on'):
         return carry_out(app, entry, {'id': found['work_on']}, go=True)
     if found.get('answer'):
+        if found.get('rests'):
+            with app.store.connect() as db:
+                jobs.decided(db, entry['id'], 'question', {**entry['body'], 'rests': found['rests']})
         return say(app, entry, found['answer'])
     say(app, entry, found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.'), kind='error')
 
