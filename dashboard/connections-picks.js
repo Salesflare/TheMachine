@@ -30,8 +30,7 @@ const picksRow=c=>state.manage_url||c.connect_name?html`<p class="conn-scope con
 // Signed in, and none followed yet (search_console_site_required)
 const picksNote=c=>html`<p class="alert">${chatStop(c)} <button type="button" class="browser-link" data-pk-change="${c.id}" data-name="${c.connect_name||c.service}">${t('Choose sites')}</button></p>`;
 // Read well, but Google had no day of numbers for any of its sites (`through`, connectors/search_console.py): a new site
-const picksEmpty=c=>{let s={};try{s=JSON.parse(c.state||'{}')||{}}catch{}
- return c.picks?.n&&c.last_success&&!c.error&&s.through&&!Object.keys(s.through).length?html`<p class="note">${t('Google has no numbers yet. For a new site they can take a few days.')}</p>`:''};
+const picksEmpty=c=>!c.error&&/"through": ?{}/.test(c.state)?html`<p class="note">${t('Google has no numbers yet. For a new site they can take a few days.')}</p>`:'';
 // Right after the sign-in the list opens by itself, once. Where it's open already (another tab, their phone), that one shows
 let pkFirst='';
 async function picksFirst(c){if(document.hidden||pkFirst===c.id||connectRun?.state==='running')return;pkFirst=c.id;
