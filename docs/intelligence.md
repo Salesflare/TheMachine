@@ -2483,6 +2483,16 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   read, at 350 tokens a message (20,000 at least), when the model refuses, or after three failed passes. State and counts are one value,
   `learning_state` `learn_older`, with the ids of the notes it kept: `--undo` removes those as the owner's Remove does and
   brings back what they ended. What it only confirmed (a fact known already) stays.
+- **What you told ChatGPT and Claude, once.** `assistant learn older --source ai-chats` (`machine/learning/learn_ai_chats.py`)
+  does the same for the chats the browser extension brought in, never Claude Code or Codex. Only what the owner typed is read,
+  never the answers: of each message the first 600 characters, nothing quoted or pasted, and nothing of what goes on past the first
+  piece of a long one. The prompt and the check have an added part (`AI_CHATS`, `OWN_CHECK`): only what the owner plainly states as
+  true about themselves, their people or their work; never a question, a text to write or translate, an example, a role or someone
+  else's matter. A note the check gave no answer for is not kept, and none becomes a rule. `--estimate` counts what is new and its price
+  without sending anything; it stops at the list price given with `--most`, $1 at most. Each chat keeps how far it was read, so
+  asking again reads only what is new. These notes are the owner's only (`facts.only_you`): not in a team's learnings, on a page or line
+  for teammates, in GBrain or for a connected AI, and neither is one they are later joined into. One that says what is known
+  already is dropped, so the known one keeps its own ground. Its own state, counts and `--undo`.
 
 Measured on eight held-out Machines built by a separate builder that never saw this code, hashed before the first run
 (English, Dutch, Spanish, German, Japanese, French, one in three languages, two with 500 and more of the owner's

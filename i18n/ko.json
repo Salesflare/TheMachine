@@ -10769,6 +10769,7 @@
  "You signed in with an account on {}.": "{} 계정으로 로그인했어요.",
  "You signed in with an account on {}. Its owner is {}.": "{0} 계정으로 로그인했어요. 소유자: {1}.",
  "You signed in with another Google account": "다른 Google 계정으로 로그인했어요",
+ "You told {}, {}": "{0}에게 말함, {1}",
  "You track several brands: {}. Name one of them in the goal.": "여러 브랜드를 추적하고 있어요: {}. 목표에 브랜드 하나를 명시하세요.",
  "You were away, and nothing is waiting for you.": "자리를 비우셨지만 기다리는 일은 없어요.",
  "You were away: {} to-dos can wait until {}, 1 can’t.": {

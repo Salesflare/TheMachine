@@ -162,7 +162,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     owner wrote on each connection, mail and chats, first all of it and then what came in since (`machine/learning/history_notes.py`);
     they step aside while a review or a preparation runs.
   - `machine/app/learn_older.py` (`LearnOlderApp`): `assistant learn older`: more of the owner's own older messages, read once and
-    only when asked (`machine/learning/learn_older.py`: which ones, its counts and its undo).
+    only when asked (`machine/learning/learn_older.py`: which ones, its counts and its undo; `machine/learning/learn_ai_chats.py`: what they typed to ChatGPT and Claude).
   - `machine/app/memory_import.py` (`MemoryImportApp`): Import from another AI: the prompt, the review of a pasted answer and
     the owner's picks (`memory_import_prompt`, `memory_import_review`, `memory_import_save`).
   - `machine/app/meet.py` (`MeetApp`): scheduling between Machines: the review's meeting request, the other side's to-do, Book it

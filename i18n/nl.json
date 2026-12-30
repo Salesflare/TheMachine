@@ -10935,6 +10935,7 @@
  "You signed in with an account on {}.": "Je bent ingelogd met een account op {}.",
  "You signed in with an account on {}. Its owner is {}.": "Je bent ingelogd met een account op {0}. De eigenaar is {1}.",
  "You signed in with another Google account": "Je logde in met een ander Google-account",
+ "You told {}, {}": "Je vertelde het {0}, {1}",
  "You track several brands: {}. Name one of them in the goal.": "Je volgt meerdere merken: {}. Noem er één in het doel.",
  "You were away, and nothing is waiting for you.": "Je was weg en er staat niets op je te wachten.",
  "You were away: {} to-dos can wait until {}, 1 can’t.": {

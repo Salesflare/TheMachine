@@ -10946,6 +10946,7 @@
  "You signed in with an account on {}.": "You signed in with an account on {}.",
  "You signed in with an account on {}. Its owner is {}.": "You signed in with an account on {}. Its owner is {}.",
  "You signed in with another Google account": "You signed in with another Google account",
+ "You told {}, {}": "You told {}, {}",
  "You track several brands: {}. Name one of them in the goal.": "You track several brands: {}. Name one of them in the goal.",
  "You were away, and nothing is waiting for you.": "You were away, and nothing is waiting for you.",
  "You were away: {} to-dos can wait until {}, 1 can’t.": {

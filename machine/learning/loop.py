@@ -723,6 +723,7 @@ def apply(db, run_id, voice_check, link=None):
                 if node:  # it holds for one person or organization: on their page, and only for their to-dos
                     facts.link_fact(db, fact_id, [node], 'learning')
                 if old:
+                    facts.keep_only_you(db, fact_id, [old['id']])
                     db.execute('UPDATE facts SET removed_at=? WHERE id=?', (now(), old['id']))
                 if kind == 'draft':
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Draft rule: ' + text, str(fact_id)))

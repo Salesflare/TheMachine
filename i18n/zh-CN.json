@@ -10769,6 +10769,7 @@
  "You signed in with an account on {}.": "你用{}的账号登录。",
  "You signed in with an account on {}. Its owner is {}.": "你用{0}的账号登录。其所有者是{1}。",
  "You signed in with another Google account": "你登录了另一个Google账号",
+ "You told {}, {}": "你告诉{0}的，{1}",
  "You track several brands: {}. Name one of them in the goal.": "你跟踪了多个品牌：{}。请在目标中指定其中一个。",
  "You were away, and nothing is waiting for you.": "你不在时，没有待办需要处理。",
  "You were away: {} to-dos can wait until {}, 1 can’t.": {

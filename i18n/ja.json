@@ -10769,6 +10769,7 @@
  "You signed in with an account on {}.": "{}のアカウントでログインしています。",
  "You signed in with an account on {}. Its owner is {}.": "{0}のアカウントでログインしています。オーナーは{1}です。",
  "You signed in with another Google account": "別のGoogleアカウントでログインしました",
+ "You told {}, {}": "{0}に話したこと、{1}",
  "You track several brands: {}. Name one of them in the goal.": "複数のブランドを追跡しています：{}。目標には、そのうち1つを指定してください。",
  "You were away, and nothing is waiting for you.": "不在中に、対応待ちのToDoはありません。",
  "You were away: {} to-dos can wait until {}, 1 can’t.": {

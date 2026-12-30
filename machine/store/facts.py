@@ -411,6 +411,9 @@ def move_link(db, fact_id, node, to, private=False):
     db.execute('DELETE FROM fact_about WHERE fact_id=? AND node_id=?', (fact_id, node))
 
 
+TOLD_AN_AI = ('history:chatgpt', 'history:claude_ai')  # sources of a note from a private chat with an AI (machine/learning/learn_ai_chats.py)
+
+
 def history_fact(db, text, rule, preference, event_id, day, quote, side, node=None, source=HISTORY_SOURCE):
     """One note from the owner's own messages (machine/learning/history_notes.py; source 'history:<channel>': email, slack, whatsapp...): a
     fact (preference: one of how they like things done) or a rule, in their words (quote: the stretch of that message it says), from that message (decision_id
@@ -430,6 +433,8 @@ def history_fact(db, text, rule, preference, event_id, day, quote, side, node=No
                          (text, f'history:{day}:{event_id}', now(), 'draft' if rule else 'fact', None if rule else ('preference' if preference else 'fact'),
                           source if str(source).startswith('history:') else HISTORY_SOURCE, side, clamp_quote(quote), 'with:' + node if node else 'area', *run_stamp.stamp(db))).lastrowid
     row_sides.fact(db, fact_id)
+    if source in TOLD_AN_AI:
+        db.execute('UPDATE facts SET only_you=1 WHERE id=?', (fact_id,))
     if node:
         link_fact(db, fact_id, [node], 'history')
     return fact_id
@@ -792,7 +797,14 @@ def bring_back_aside(db):
     return back
 
 
+def keep_only_you(db, fact_id, ids):
+    """What takes the place of a fact that is only the owner's (only_you) is too, whoever said the rest."""
+    db.execute('UPDATE facts SET only_you=1 WHERE id=? AND EXISTS (SELECT 1 FROM facts WHERE only_you=1 AND id IN (SELECT value FROM json_each(?)))', (int(fact_id), json.dumps(list(ids))))
+
+
 def merge_originals(db, originals, into, text):
+    if into.startswith('fact:'):
+        keep_only_you(db, into[5:], [o['id'] for o in originals])
     db.executemany('UPDATE facts SET removed_at=?,merged_into=? WHERE id=?', [(now(), into, o['id']) for o in originals])
     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'condense',?,?)",
                (now(), f'Condensed {len(originals)} note' + ('' if len(originals) == 1 else 's') + ' into: ' + text[:200], into))

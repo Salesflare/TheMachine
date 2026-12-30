@@ -194,17 +194,29 @@ TOPICS = ('tastes', 'habits', 'health', 'family', 'work', 'other')  # what a not
 TOPIC = ('Give each item one key more, "topic", what it is about by its meaning: exactly one of "' + '", "'.join(TOPICS)
          + '". "kind" stays one of the five above, whatever the topic. And "lasts", whether it still holds years later: "lasting" for what stays '
          'true by itself (an allergy, a name, who is family, where they grew up, a lasting taste); "can change" for what may be different by now '
-         '(where they live, their work, a relationship, a diet, a habit, plans, projects, prices, who does what); "passing" for a state that was '
+         '(where they live, an age, their work, a relationship, a diet, a habit, plans, projects, prices, who does what); "passing" for a state that was '
          'only for then (expecting a baby, looking for a house, a trip, training for a race). In doubt "can change"; then also "then": the text '
          'as how it was when they wrote it, wholly in the past tense and nothing added ("You lived in Ghent with Ann.", "Your boss was Tom.").')
+AI_CHATS = ('All of these are what the owner typed to an AI assistant (ChatGPT or Claude), without its answers. Most of that is not about the owner: '
+            'a question, a task, a text or code they pasted or want written, translated or checked, an example, a story, a role to play, something asked '
+            'for someone else. Give an item only for what the owner plainly states, in their own voice and as true, about themselves, their people or their '
+            'work: "I have two daughters, 6 and 9, what can we do in Oslo?" says they have two daughters of 6 and 9. Never from a question, however '
+            'personal: asking about an illness, a medicine, money, a law, a place or a diet says nothing about them. Nor from the I, my or we inside a text '
+            'they want written, checked, translated or summarized (a letter, a mail, a post, a speech): that is whoever the text is from. Nor from '
+            '"imagine", "suppose", "say I", "you are", "act as", a character, a sample person or an exercise, nor what a friend, client or anyone else has or asked. What they '
+            'tell the AI to do or how to answer is about that answer, no way of working of theirs. When it could be any of these, skip it. '
+            '"holds_for" is "everyone" and "is_about" is "owner" for all.')
+OWN_CHECK = ('\nThese messages were typed to an AI assistant. "right" is true only when the owner plainly states the note as true about themselves, their people '
+             'or their work, in their own voice. It is false when the message only asks about it; when the words are part of a text to write, check, translate or '
+             'summarize, pasted from someone else, an example, a story, a role or something supposed; or when it is about anyone who is not theirs.')
 OLD_DAYS = 180  # an older pass: what can change and was said longer ago is kept as said then (as_said_then)
 
 
-def extract_prompt(today, messages, topics=False):
+def extract_prompt(today, messages, topics=False, chats=False):
     """EXTRACT for these messages. It says where the messages begin (cut.Cut): all before them is the same in every call of a day.
-    topics: each note says what it is about too (TOPIC)."""
+    topics: each note says what it is about too (TOPIC). chats: they were typed to an AI (AI_CHATS)."""
     start = EXTRACT.removesuffix('{messages}').format(today=today, per=PER_BATCH, private=PRIVATE)
-    return Cut(start.rstrip() + '\n' + TOPIC + '\n\n' if topics else start, messages)
+    return Cut(start.rstrip() + '\n' + (AI_CHATS + '\n' if chats else '') + TOPIC + '\n\n' if topics else start, messages)
 
 
 def topic_area(item, home):
@@ -1324,10 +1336,12 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     only with what it read (mark_read). {'items': [...kept], 'dropped': {why: n}, 'turns': n, 'read': n, 'seconds': n,
     'cursor': (ingested_at, id), 'more': bool, 'later': bool}; a later pass with too few new messages that haven't waited
     WAIT_DAYS: 'waiting': n, no turn and no cursor. older: the rows to read, chosen by the caller, instead of any of these
-    (machine/learning/learn_older.py): no cursor is used, each note says its topic, and 'read_ids' says which were read."""
+    (machine/learning/learn_older.py): no cursor is used, each note says its topic, and 'read_ids' says which were read.
+    Rows with 'ai_chat' were typed to an AI (machine/learning/learn_ai_chats.py): 'read_ids' are their keys."""
     started = time.monotonic()
     area = {a['id']: _area(a) for a in accounts or ()}
     dropped, items, turns, most = {}, [], 0, MAX_TURNS
+    chats = bool(older) and all(r.get('ai_chat') for r in older)
 
     aside = []
 
@@ -1411,8 +1425,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     for n, batch in enumerate(sent):
         if capped:
             break  # a turn gave all the notes it may: what is after it waits, so only a whole prefix is ever read
-        text = '\n'.join(f"H{r['key']} | {r['occurred_at'][:10]} | {area.get(r['account_id'])} | {r['channel']} | to {r['to'][:160]}{' | ' + r['title'][:160] if r['title'] else ''}\n<<<{r['text']}>>>" for r in batch)
-        answer = turn(extract_prompt(today, text, topics=older is not None))
+        text = '\n'.join(f"H{r['key']} | {r['occurred_at'][:10]} | {'personal' if chats else area.get(r['account_id'])} | {r['channel']} | to {r['to'][:160]}{' | ' + r['title'][:160] if r['title'] else ''}\n<<<{r['text']}>>>" for r in batch)
+        answer = turn(extract_prompt(today, text, topics=older is not None, chats=chats))
         found = _json(answer).get('items')
         for item in found if older is not None and isinstance(found, list) else ():
             if isinstance(item, dict) and item.get('kind') not in KINDS:  # a small model gives the topic as the kind too ("habit")
@@ -1426,7 +1440,10 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         for item in found[:PER_BATCH]:
             source = by_key.get(message_key(item))
             if older is not None and source:
-                topic_area(item, area.get(source['account_id']))
+                topic_area(item, 'personal' if chats else area.get(source['account_id']))
+                if chats:
+                    item['area'] = 'work' if item['topic'] == 'work' and item.get('area') == 'work' else 'personal'
+                    item['kind'] = 'preference' if item.get('kind') == 'rule' else item.get('kind')  # a rule steers drafts: never from here
                 if item.get('lasts') == 'passing':
                     drop('passing', 1, item, source['id'])
                     continue
@@ -1501,9 +1518,11 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             else:
                 about = _one_to(source['heard'] or source['to'])  # no evidence it is for everyone: it stays with who it was said to
                 mine = owners(item)  # unless it is only about the owner's own world: theirs, in its area (most private), never on that page
+            if chats:  # an AI heard it, and nobody else
+                about, mine = '', True
             if mine and source['group'] and area.get(source['account_id']) != 'work':
                 item['area'] = 'personal'  # a private group's words never reach Work
-            items.append({'kind': item['kind'], 'text': ' '.join(str(item['text']).split()), 'quote': quote, 'event_id': source['id'],
+            items.append({'kind': item['kind'], 'text': ' '.join(str(item['text']).split()), 'quote': quote, 'event_id': source['id'], 'key': source['key'],
                           'at': source['occurred_at'], 'sent_at': source.get('sent_at'), 'area': side_of(item, source),
                           'unsure': unsure, 'about': about, 'to': source['to'], 'who': source.get('who', ''), 'said': source['title'] + '\n' + source['said'], 'channel': source['channel'],
                           'duty': bool(duty and about and _names(about) & _names(item['text']) and item['kind'] == 'responsibility' and widely),
@@ -1520,9 +1539,9 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         read.add(r['key'])
     if failed != 0:  # one with nothing new is read with the one it repeats (None: by an earlier pass)
         read |= {k for k, first in copies.items() if k in by_key and (first is None or first in read)}
-    for it in [it for it in items if str(it['event_id']) not in read]:
+    for it in [it for it in items if it['key'] not in read]:
         drop('read_next_time', 1, it)  # from a message after one no answer covered: the next pass reads it again
-    items = [it for it in items if str(it['event_id']) in read]
+    items = [it for it in items if it['key'] in read]
     items, gone = one_stretch(items)
     drop('one_stretch', gone) if gone else None
     with store.connect() as db:  # who each note holds for, before any is set against another: one client is one node on every connection
@@ -1544,12 +1563,13 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     items = [it for it in items if not it['about'] or it['node'] or it.get('duty')]
     asked = items
     if asked:  # one small turn: who does what for whom, what is private, and what the words of the quote don't show
-        said = _json(turn(CHECK.format(private=PRIVATE, notes='\n'.join(
+        check = CHECK.replace('\nAnswer with JSON only', OWN_CHECK + '\nAnswer with JSON only') if chats else CHECK
+        said = _json(turn(check.format(private=PRIVATE, notes='\n'.join(
             f"To {it['to'][:160]}\n<<<{' '.join(it['said'].split())[:CHARS].replace('>>>', '›››')}>>>\nN{n}. {_owner_named(it['text'])}\n" for n, it in enumerate(asked, 1))), CHECK_THINKING))
         for n, it in enumerate(asked, 1):
             found = said.get(f'N{n}')
             found = found if isinstance(found, dict) and isinstance(found.get('right'), bool) else None
-            if found and (found['right'] is False or found.get('private') is True) or not found and it.get('unsure'):  # no answer: what the words don't show isn't kept
+            if found and (found['right'] is False or found.get('private') is True) or not found and (chats or it.get('unsure')):  # no answer: what the words don't show isn't kept
                 drop('not_what_was_said' if found else 'more_than_quote', 1, it)
                 it['gone'] = True
         items = [it for it in items if not it.get('gone')]
@@ -1581,6 +1601,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             nodes = {}
 
             def same_people(it, r):  # a later message ends a note only when told to the same people (scope_of)
+                if r.get('ai_chat'):
+                    return scope_of(it) == 'area'
                 if scope_of(it) == 'area':
                     return not r['group'] and told_widely(r['heard'], own_domains)
                 if r.get('who') and r['who'] not in nodes:
@@ -1647,7 +1669,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     with store.connect() as db:
         learning_loop.ensure(db)
         db.execute('BEGIN IMMEDIATE')
-        for f, message in again:
+        for f, message in () if chats else again:  # what they told an AI never becomes the ground of a fact others may see
             if str(message['id']) in read:
                 say_again(db, f, message['id'], message['occurred_at'])
         existing = [r[0] for r in db.execute('SELECT text FROM facts WHERE removed_at IS NULL')]
@@ -1685,7 +1707,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                 drop('not_saved', 1, it)
         found = {'items': saved, 'dropped': dropped, 'turns': turns, 'read': len(read), 'seconds': round(time.monotonic() - started), 'set_aside': aside,
                  'cursor': cursor, 'more': more, 'later': after is not None, 'incomplete': incomplete, 'pending': held,
-                 **({'read_ids': sorted(int(k) for k in read)} if older is not None else {})}
+                 **({'read_ids': sorted(read) if chats else sorted(int(k) for k in read)} if older is not None else {})}
         if done:
             done(db, found)
     return found

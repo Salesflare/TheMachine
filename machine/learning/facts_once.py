@@ -30,7 +30,7 @@ def run(db):
 def join(db):
     """Joins what is there more than once now: [{'into', 'ids', 'confirmed_at': before, 'said': now}], each a kept fact."""
     rows = [dict(r) for r in db.execute("SELECT id,text,kind,side,scope,quote,decision_id,created_at,confirmed_at,kept_at FROM facts WHERE removed_at IS NULL "
-                                        "AND source LIKE 'history:%' AND coalesce(quote,'')!='' ORDER BY kept_at IS NULL,created_at,id")]
+                                        "AND source LIKE 'history:%' AND only_you IS NULL AND coalesce(quote,'')!='' ORDER BY kept_at IS NULL,created_at,id")]
     about = {}
     for fact_id, node in db.execute('SELECT fact_id,node_id FROM fact_about WHERE removed_at IS NULL'):
         about.setdefault(fact_id, set()).add(node)

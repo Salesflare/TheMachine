@@ -43,27 +43,32 @@ PER_CHAT = 40
 KNOWN = ('said_again', 'duplicate', 'covered')  # history_notes' reasons that mean Learning has it already
 
 
-def state(db):
+def state(db, key=STATE):
     try:
-        row = db.execute('SELECT value FROM learning_state WHERE key=?', (STATE,)).fetchone()
+        row = db.execute('SELECT value FROM learning_state WHERE key=?', (key,)).fetchone()
     except sqlite3.OperationalError:  # a store no learning ran on yet
         return {}
     return json.loads(row[0]) if row else {}
 
 
-def save(db, found):
-    learning_loop.state_set(db, STATE, json.dumps(found))
+def save(db, found, key=STATE):
+    learning_loop.state_set(db, key, json.dumps(found))
 
 
-def _write(store, change):
+def _write(store, change, key=STATE):
     """change(state) in one transaction, so a turn's tokens, a Stop and a pass's end never overwrite each other."""
     with store.connect() as db:
         learning_loop.ensure(db)
         db.execute('BEGIN IMMEDIATE')
-        found = state(db)
+        found = state(db, key)
         change(found)
-        save(db, found)
+        save(db, found, key)
     return found
+
+
+def idle(found):
+    if found.get('state') == 'running':
+        raise OwnerError('It is running already. See: assistant learn older --status')
 
 
 def start(store, messages):
@@ -71,19 +76,18 @@ def start(store, messages):
         raise OwnerError(f'Choose from 1 to {MOST} messages')
 
     def change(s):
-        if s.get('state') == 'running':
-            raise OwnerError('It is running already. See: assistant learn older --status')
+        idle(s)
         s.update(state='running', why='', asked=messages, plan=None, started=timeutil.now(), ended=None, next='', tries=0,
                  limit=sum(s.get('tokens') or (0, 0)) + max(messages * TOKENS, LEAST_TOKENS))
     return _write(store, change)
 
 
-def end(store, why, only=True):
+def end(store, why, only=True, key=STATE):
     """Stop it: `why` in one word. only: just when it runs."""
     def change(s):
         if s.get('state') == 'running' or not only:
             s.update(state='done' if why == 'all_read' else 'stopped', why=why, ended=timeutil.now())
-    return _write(store, change)
+    return _write(store, change, key)
 
 
 def due(found, now=None):
@@ -94,22 +98,22 @@ def later(seconds):
     return (dt.datetime.fromisoformat(timeutil.now()) + dt.timedelta(seconds=seconds)).isoformat()
 
 
-def spent(store, tokens, counted):
+def spent(store, tokens, counted, key=STATE):
     """One answered turn: what it used, also when its pass comes to nothing. counted: its way said it, else it is a guess."""
     def change(s):
         s['tokens'] = [a + b for a, b in zip(s.get('tokens') or (0, 0), tokens)]
         s['turns'] = s.get('turns', 0) + 1
         s['guessed'] = s.get('guessed', 0) + (not counted)
-    return _write(store, change)
+    return _write(store, change, key)
 
 
-def failed(store, why):
+def failed(store, why, key=STATE):
     def change(s):
         s['tries'] = s.get('tries', 0) + 1
         s['next'] = later(RETRY_SECONDS)
         if s['tries'] >= TRIES and s.get('state') == 'running':
             s.update(state='stopped', why=why, ended=timeutil.now())
-    return _write(store, change)
+    return _write(store, change, key)
 
 
 def drop(store, ids):
@@ -119,20 +123,23 @@ def drop(store, ids):
     return _write(store, change)
 
 
-def passed(db, found):
-    """A pass's end, in the transaction that saves its notes."""
-    s = state(db)
+def passed(db, found, key=STATE, move=None, seconds=SECONDS):
+    """A pass's end, in the transaction that saves its notes. move(state, read): how what was read is kept, else by its id."""
+    s = state(db, key)
     read = set(found['read_ids'])
-    s['plan'] = [i for i in s.get('plan') or () if i not in read]
-    s['read'] = sorted({*(s.get('read') or ()), *read})
+    if move:
+        move(s, read)
+    else:
+        s['plan'] = [i for i in s.get('plan') or () if i not in read]
+        s['read'] = sorted({*(s.get('read') or ()), *read})
     s['messages'] = s.get('messages', 0) + len(read)
     s.setdefault('facts', {}).update({str(it['fact_id']): 'work' if it['area'] == 'work' else it.get('topic') or 'other' for it in found['items']})
     dropped = s.setdefault('dropped', {})
     for why, n in found['dropped'].items():
         dropped[why] = dropped.get(why, 0) + n
     if read:  # none: its answers could not be read, which counts as a failure (failed)
-        s.update(passes=s.get('passes', 0) + 1, tries=0, next=later(len(read) * SECONDS))
-    save(db, s)
+        s.update(passes=s.get('passes', 0) + 1, tries=0, next=later(len(read) * seconds))
+    save(db, s, key)
 
 
 # Which messages
@@ -273,10 +280,10 @@ def choose(store, accounts, owner_emails, most, read=(), pause=time.sleep):
 
 # What it did, and undoing it
 
-def report(store):
+def report(store, key=STATE):
     """Counts only, never a word of a message or a note."""
     with store.connect() as db:
-        s = state(db)
+        s = state(db, key)
         facts = s.get('facts') or {}
         still = len(_ids(db, 'SELECT id FROM facts WHERE removed_at IS NULL AND id IN (SELECT value FROM json_each(?))', (json.dumps([int(i) for i in facts]),)))
     kinds = {topic: sum(t == topic for t in facts.values()) for topic in history_notes.TOPICS}
@@ -289,12 +296,12 @@ def report(store):
             'started': s.get('started'), 'next': s.get('next') if s.get('state') == 'running' else None, 'ended': s.get('ended')}
 
 
-def undo(store):
+def undo(store, key=STATE):
     """Remove everything it learned, as the owner's own Remove does, and bring back what it had ended. A note joined since with
     others goes with the joined one only when all of it came from here; else that one stays, and is counted."""
-    end(store, 'undone')  # a pass that runs now saves nothing
+    end(store, 'undone', key=key)  # a pass that runs now saves nothing
     with store.connect() as db:
-        ours = {int(i) for i in state(db).get('facts') or ()}
+        ours = {int(i) for i in state(db, key).get('facts') or ()}
         changes = _ids(db, 'SELECT change_id FROM learning_outdated WHERE undone_at IS NULL AND by_fact_id IN (SELECT value FROM json_each(?)) '
                        'AND fact_id NOT IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ours)),) * 2)
         more = True
@@ -319,5 +326,5 @@ def undo(store):
     def change(s):
         s['facts'] = {}
         s['removed'] = s.get('removed', 0) + len(now_there)
-    _write(store, change)
+    _write(store, change, key)
     return {'removed': len(now_there), 'back': back, 'joined': joined}

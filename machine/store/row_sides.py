@@ -49,7 +49,9 @@ def ensure(db):
                            ('facts', {'written_side': 'ALTER TABLE facts ADD COLUMN written_side TEXT',
                                       'side_by': 'ALTER TABLE facts ADD COLUMN side_by TEXT',
                                       'not_private': 'ALTER TABLE facts ADD COLUMN not_private INTEGER',  # 1: read by its meaning, and not about private life
-                                      'scope_inferred': 'ALTER TABLE facts ADD COLUMN scope_inferred TEXT'})):
+                                      'scope_inferred': 'ALTER TABLE facts ADD COLUMN scope_inferred TEXT',
+                                      # 1: rests on what they told an AI (facts.TOLD_AN_AI): never for a team or a connected AI
+                                      'only_you': 'ALTER TABLE facts ADD COLUMN only_you INTEGER'})):
         have = {r[1] for r in db.execute(f'PRAGMA table_info({table})')}
         for column, statement in columns.items():
             if have and column not in have:
