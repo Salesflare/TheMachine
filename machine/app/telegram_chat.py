@@ -213,7 +213,7 @@ def turn(app, key, text, given, files, reply):
         card = card_of(db, before, reply)
         waits = run.asked(db, card['id']) if card else []
     keys, lines = run.verdict_lines(card, waits, thread=False)
-    lines = [*lines, 'With is "work" or "more", reply with that key only: no calls and no answer. With "none", add a few words back as "answer".']
+    lines = [*lines, 'With is "work" or "more", reply with that key only: no calls and no answer. With "none", add what you say back as "answer", in a sentence.']
     told_files = [words for asked, _, _ in before for words in json.loads(asked).get('read') or ()] + given
     found = owner_tools.ask(app, 'telegram', text or NO_WORDS, app.bot_turn, before=[told(*t) for t in before], given=given, files=told_files, first=(keys, lines), hand=True)
     if found.get('error'):

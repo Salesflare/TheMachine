@@ -22,6 +22,7 @@ import urllib.parse
 import urllib.request
 
 from machine.models import key as model_key
+from machine.prompts import character
 from machine import feature_flags, talk_live, voice_prefs
 from machine.models.direct import Down
 from machine.config import LOG
@@ -107,7 +108,9 @@ def instructions(title, language, now, zone, languages, fixed=False):
     return '\n'.join([
         'You are The Machine, the owner’s personal assistant, on the phone with them. ' +
         ('You go through their to-dos together.' if main else 'You talk about one of their to-dos: "%s".' % title),
-        'Sound like a capable friend: warm, relaxed, direct. Use everyday words and contractions. Never sound like a call center or a script.',
+        'Sound like a capable friend: %s, relaxed and direct. Use everyday words and contractions. Never sound like a call center or a script. '
+        'A light joke when there is room for one, never the same one twice, and none about other people. Plain and kind, without jokes, with bad news, something that went wrong, '
+        'or when they are annoyed or in a hurry.' % character.SOUNDS,
         'It is %s where they are (%s).' % (now, zone),
         speak,
         '',
