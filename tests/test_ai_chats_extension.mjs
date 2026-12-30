@@ -43,7 +43,8 @@ window.remove = id => location.host === 'claude.ai' ? fetch(api(id), {method: 'D
 if (location.pathname === '/' || location.pathname === '/recents') {
   const box = document.body.appendChild(Object.assign(document.createElement('nav'), {style: 'height:300px;overflow:auto'}));
   let shown = 0;
-  const more = () => { for (const end = Math.min(shown + 28, OLDER); shown < end; shown++) box.append(Object.assign(document.createElement('a'), {textContent: 'Made-up chat ' + shown, style: 'display:block;height:30px',
+  const below = box.appendChild(Object.assign(document.createElement('div'), {style: 'height:137px'}));  // like ChatGPT: room below the last chat, and more only at the very end
+  const more = () => { for (const end = Math.min(shown + 28, OLDER); shown < end; shown++) below.before(Object.assign(document.createElement('a'), {textContent: 'Made-up chat ' + shown, style: 'display:block;height:30px',
     href: (location.host === 'claude.ai' ? '/chat/' : '/c/') + '${ID.slice(0, -4)}' + String(shown).padStart(4, '0')})); };
   more();
   box.addEventListener('scroll', () => { if (box.scrollTop + box.clientHeight > box.scrollHeight - 60) more(); });
