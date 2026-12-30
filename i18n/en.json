@@ -5731,6 +5731,7 @@
  "On until": "On until",
  "On until {}": "On until {}",
  "On work days at your morning time: quiet companies, shared ones, unanswered inbound and shared meetings.": "On work days at your morning time: quiet companies, shared ones, unanswered inbound and shared meetings.",
+ "On your Android watch, open a to-do, press Do it, then read the draft and send it from your wrist. In Talk, the words stay on the screen.": "On your Android watch, open a to-do, press Do it, then read the draft and send it from your wrist. In Talk, the words stay on the screen.",
  "On your phone, open WhatsApp, then Settings, Linked devices, Link a device, and scan this code:": "On your phone, open WhatsApp, then Settings, Linked devices, Link a device, and scan this code:",
  "On your phone? Link with a code instead": "On your phone? Link with a code instead",
  "On {0}. Your Machine pauses on {1}.": "On {0}. Your Machine pauses on {1}.",
@@ -11243,6 +11244,7 @@
   "one": "Your to-dos on your phone? {} new one this week.",
   "other": "Your to-dos on your phone? {} new ones this week."
  },
+ "Your to-dos on your watch": "Your to-dos on your watch",
  "Your turn": "Your turn",
  "Your turn: sign in": "Your turn: sign in",
  "Your update": "Your update",

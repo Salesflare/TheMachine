@@ -46,6 +46,8 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'watch-todos-first', 'date': '2026-12-30', 'weight': 1, 'title': 'Your to-dos on your watch',
+     'text': 'On your Android watch, open a to-do, press Do it, then read the draft and send it from your wrist. In Talk, the words stay on the screen.', 'art': 'face'},
     {'id': 'morning-story', 'date': '2026-12-30', 'weight': 2, 'flag': 'morning_story', 'title': 'Your morning digest as a story',
      'text': 'Open your morning digest in To-dos and read your day as a short story, or tap Listen. The list is still under it.',
      'art': 'opened'},
