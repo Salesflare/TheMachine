@@ -17,7 +17,7 @@ concurrency:
 jobs:
   watch:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -28,6 +28,8 @@ jobs:
       - name: Install and sync  # the project's packages: Xcode wants them for any target
         run: cd mobile && npm ci --ignore-scripts && npm run cap -- sync ios
       - name: Walk the watch app
+        env:
+          LIVE: ${{ secrets.WATCH_ECHO_URL }}
         run: bash mobile/ios/watch-walk/walk.sh "$RUNNER_TEMP/walk"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

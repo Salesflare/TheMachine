@@ -66,10 +66,11 @@ final class Todos: NSObject, ObservableObject, WCSessionDelegate {
         }
         WCSession.default.delegate = self
         WCSession.default.activate()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { if self.items.isEmpty && self.asked == 0 { self.pretend() } }
     }
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
-        DispatchQueue.main.async { self.refresh() }
+        DispatchQueue.main.async { state == .activated ? self.refresh() : self.pretend() }  // no iPhone paired: never activated
     }
 
     func sessionReachabilityDidChange(_ session: WCSession) {

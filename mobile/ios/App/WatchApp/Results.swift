@@ -64,6 +64,25 @@ struct Lines: View {
     }
 }
 
+struct Note: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).font(.footnote).foregroundStyle(Look.dim).fixedSize(horizontal: false, vertical: true) }
+}
+
+/// A test's main button: what it starts, and how long that takes.
+struct StartLabel: View {
+    let title: String, under: String
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(title).font(.headline)
+            Text(under).font(.footnote)
+        }
+        .foregroundStyle(Look.onAccent)
+        .frame(maxWidth: .infinity)
+    }
+}
+
 struct ResultsScreen: View {
     @EnvironmentObject private var results: Results
     var body: some View {

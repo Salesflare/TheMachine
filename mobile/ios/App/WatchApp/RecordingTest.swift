@@ -120,19 +120,21 @@ struct RecordingScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 10) {
                 if test.running {
                     Label("Recording", systemImage: "record.circle").foregroundStyle(Look.red)
                     Lines(lines: test.lines)
-                    Button("Stop", role: .destructive) { test.stop() }
+                    Button("Stop") { test.stop() }.tint(Look.red)
                 } else {
-                    Text("Records for \(Int(RecordingTest.minutes)) minutes. Start it, then put your wrist down and go on with your day.")
-                    Button("Start") { test.start() }.buttonStyle(.borderedProminent).foregroundStyle(Look.onAccent)
+                    Button { test.start() } label: { StartLabel(title: "Start", under: "\(Int(RecordingTest.minutes)) minutes") }
+                        .buttonStyle(.borderedProminent)
                     if let problem = test.problem { Text(problem).font(.footnote).foregroundStyle(Look.amber) }
                     Lines(lines: test.lines)
-                    Text("The sound stays on your watch and is deleted when the test ends. Only times and gaps are shown.").font(.footnote).foregroundStyle(Look.dim)
+                    Note("Start it, put your wrist down and go on with your day.")
+                    Note("The sound stays on your watch and is deleted when the test ends. Only times and gaps are shown.")
                 }
             }
+            .scenePadding(.horizontal)
         }
         .navigationTitle("Recording test")
     }

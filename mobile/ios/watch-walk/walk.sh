@@ -4,11 +4,22 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd) root=$(cd "$(dirname "$0")/../../.." && pwd) work=$1
 mkdir -p "$work/out"
-xcodebuild -project "$root/mobile/ios/App/App.xcodeproj" -scheme WatchApp -configuration Debug \
-  -destination 'generic/platform=watchOS Simulator' -derivedDataPath "$work/app" WATCH_ECHO_URL=http://127.0.0.1:8899/t \
-  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual build > "$work/out/build.log" 2>&1 \
-  || { grep -E 'error:|warning: .*WatchApp' "$work/out/build.log" | sort -u | head -60; tail -5 "$work/out/build.log"; exit 1; }
-app="$work/app/Build/Products/Debug-watchsimulator/WatchApp.app"
+build() {  # build <folder> <address> <log>
+  xcodebuild -project "$root/mobile/ios/App/App.xcodeproj" -scheme WatchApp -configuration Debug \
+    -destination 'generic/platform=watchOS Simulator' -derivedDataPath "$work/$1" WATCH_ECHO_URL="$2" \
+    CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual build > "$3" 2>&1 \
+    || { grep -E 'error:' "$3" | sort -u | head -60; exit 1; }
+}
+build app http://127.0.0.1:8899/t "$work/out/build.log"
+# With LIVE, the address of our real test server, also a build and a pass against that. Its build log has the address,
+# so it stays on this Mac, and nothing with the address in it is kept.
+live=${LIVE:-}
+clean() {  # also when the walk stops halfway
+  [ -n "$live" ] || return 0
+  grep -rlF -e "${live##*/}" "$work/out" | while read -r f; do echo "left out, it has the address: ${f##*/}"; rm -f "$f"; done || true
+}
+trap clean EXIT
+[ -z "$live" ] || build live "$live" "$work/live-build.log"
 runtime=$(xcrun simctl list runtimes available -j | python3 -c '
 import json, sys
 print(max((tuple(map(int, r["version"].split("."))), r["identifier"]) for r in json.load(sys.stdin)["runtimes"] if "watchOS" in r["identifier"])[1])')
@@ -20,12 +31,19 @@ print([d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if "Watch" i
   device=$(xcrun simctl create "walk $size" "$type" "$runtime"); out="$work/out/$size"; mkdir -p "$out"
   echo "$size mm: $type, $runtime"
   xcrun simctl boot "$device"; xcrun simctl bootstatus "$device" -b | tail -n 1
-  xcrun simctl install "$device" "$app"
+  xcrun simctl install "$device" "$work/app/Build/Products/Debug-watchsimulator/WatchApp.app"
   xcrun simctl privacy "$device" grant microphone computer.themachine.app.watchkitapp || true
   WALK_DEVICE="$device" WALK_OUT="$out" python3 "$here/echo.py" 8899 > "$out/echo.log" 2>&1 & echo=$!
-  xcodebuild -project "$here/Walk.xcodeproj" -scheme Walk -destination "id=$device" -derivedDataPath "$work/walk" test > "$out/test.log" 2>&1 || status=$?
+  walk() { xcodebuild -project "$here/Walk.xcodeproj" -scheme Walk -destination "id=$device" -derivedDataPath "$work/walk" -only-testing:"Walk/WatchWalkTest/$1" test > "$out/$1.log" 2>&1 || status=$?; }
+  walk testWalk
+  if [ -n "$live" ]; then
+    xcrun simctl install "$device" "$work/live/Build/Products/Debug-watchsimulator/WatchApp.app"
+    walk testLive
+  fi
+  xcrun simctl privacy "$device" reset microphone computer.themachine.app.watchkitapp || true
+  walk testQuestion
   kill $echo || true
-  grep -E '^WALK (saw|missing)|error:|Executed' "$out/test.log" | head -n 60 || true
+  grep -hE '^WALK (saw|missing|way)|error:|Executed' "$out"/test*.log | head -n 60 || true
   cat "$out/echo.log"
   xcrun simctl shutdown "$device"
 done

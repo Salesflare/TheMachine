@@ -32,7 +32,6 @@ enum Look {
 
 struct HomeScreen: View {
     @EnvironmentObject private var todos: Todos
-    @State private var path = false
 
     var body: some View {
         List {
@@ -61,7 +60,7 @@ struct HomeScreen: View {
             ToolbarItem(placement: .topBarLeading) { Image("Robot").resizable().scaledToFit().frame(width: 32, height: 32).accessibilityHidden(true) }
             // The watch's own input: dictation, scribble or the keyboard
             ToolbarItem(placement: .topBarTrailing) {
-                TextFieldLink(prompt: Text("What needs doing?")) { Image(systemName: "plus") } onSubmit: { todos.add($0) }
+                TextFieldLink(prompt: Text("What needs doing?")) { Image(systemName: "plus").foregroundStyle(Look.onAccent) } onSubmit: { todos.add($0) }
                     .accessibilityLabel("Add a to-do")
             }
         }
@@ -92,6 +91,7 @@ struct TodoScreen: View {
                 Text("In this trial you can only read it here.").font(.footnote).foregroundStyle(Look.dim)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .scenePadding(.horizontal)
         }
     }
 }

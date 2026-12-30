@@ -87,7 +87,7 @@ final class SoundTest: ObservableObject {
         let s = line.now()
         lines = ["Time passed: \(clock(Date().timeIntervalSince(began)))", "Connected: \(clock(s.live))",
                  "Cuts: \(s.cuts.count)" + (s.cuts.isEmpty ? "" : " (after " + s.cuts.suffix(8).map { "\(Int($0.rounded()))" }.joined(separator: ", ") + " s)"),
-                 "Longest silence: \(gap(s.gap))",
+                 "Longest silence: \(gap(s.gap))", "App stood still: \(gap(s.paused))",
                  s.trips.isEmpty ? "There and back: no answer yet" : "There and back: \(ms(middle(s.trips))), at worst \(ms(s.trips.max() ?? 0))",
                  "Sound back: \(s.sent == 0 ? 0 : min(100, s.back * 100 / s.sent))%",
                  "Microphone on: \(clock(mic.heard)), longest gap \(gap(mic.longest))", "Echo removed: \(mic.echoCancel ? "yes" : "no")",
@@ -126,6 +126,7 @@ final class SoundTest: ObservableObject {
 final class Tone: NSObject, URLSessionDataDelegate, URLSessionWebSocketDelegate, @unchecked Sendable {
     struct Now {
         var connected = false, live = 0.0, gap = 0.0
+        var paused = 0.0  // the longest the app itself stood still: a silence then says nothing about the network
         var cuts: [Double] = [], trips: [Double] = []
         var sent = 0, back = 0
         var why: String?
@@ -153,6 +154,7 @@ final class Tone: NSObject, URLSessionDataDelegate, URLSessionWebSocketDelegate,
     private var waiting = Data(), held = Data()
     private var number: UInt32 = 0
     private var openedAt: TimeInterval?, heardAt: TimeInterval?, sendFrom: TimeInterval = 0, sentHere = 0
+    private var firedAt: TimeInterval?
     private var over = false
 
     init(server: URL, way: Way) {
@@ -272,6 +274,9 @@ final class Tone: NSObject, URLSessionDataDelegate, URLSessionWebSocketDelegate,
 
     /// What is due by the clock: after a pause of the app it catches up with at most a second, the rest was silence.
     private func send() {
+        let now = uptime
+        if let firedAt { state.paused = max(state.paused, now - firedAt) }
+        firedAt = now
         guard sendFrom > 0 else { return }
         let due = Int((uptime - sendFrom) * 50)
         if due - sentHere > 50 { sentHere = due - 50 }
@@ -385,20 +390,21 @@ struct SoundScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 10) {
                 if let way = test.way {
                     Label(way.rawValue, systemImage: test.connected ? "waveform" : "wifi.exclamationmark")
                         .foregroundStyle(test.connected ? Look.accent : Look.amber)
                     Lines(lines: test.lines)
-                    Button("Stop", role: .destructive) { test.stop() }
+                    Button("Stop") { test.stop() }.tint(Look.red)
                 } else if SoundTest.server == nil {
                     Text("The test server isn't there yet.").foregroundStyle(Look.dim)
                 } else {
-                    Text("Sends a made-up tone, never your voice, and waits for it to come back. You hear a soft beep. The microphone is on, but its sound is only measured.")
-                    Button("All three, \(Int(SoundTest.minutes) * 3) minutes") { test.start(Way.allCases) }
-                        .buttonStyle(.borderedProminent).foregroundStyle(Look.onAccent)
+                    Button { test.start(Way.allCases) } label: { StartLabel(title: "All three", under: "\(Int(SoundTest.minutes) * 3) minutes") }
+                        .buttonStyle(.borderedProminent)
                     if let problem = test.problem { Text(problem).font(.footnote).foregroundStyle(Look.amber) }
                     Lines(lines: test.lines)
+                    Note("Sends a made-up tone, never your voice, and waits for it to come back. You hear a soft beep.")
+                    Note("The microphone is on, but its sound is only measured on your watch. It is not kept or sent.")
                     ForEach(Way.allCases) { way in
                         Button { test.start([way]) } label: {
                             VStack(alignment: .leading) {
@@ -410,6 +416,7 @@ struct SoundScreen: View {
                     }
                 }
             }
+            .scenePadding(.horizontal)
         }
         .navigationTitle("Sound test")
     }

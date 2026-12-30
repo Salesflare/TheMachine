@@ -4,7 +4,6 @@ import asyncio
 import base64
 import hashlib
 import os
-import subprocess
 import sys
 
 FRAME, CUT = 972, float(os.environ.get('CUT', '12'))
@@ -28,7 +27,7 @@ async def client(reader, writer):
     head = (await reader.readuntil(b'\r\n\r\n')).decode()
     path = head.split()[1]
     if path.startswith('/shot?n='):
-        subprocess.run(['xcrun', 'simctl', 'io', os.environ['WALK_DEVICE'], 'screenshot', f"{os.environ['WALK_OUT']}/{path[8:]}.png"], check=False)
+        await (await asyncio.create_subprocess_exec('xcrun', 'simctl', 'io', os.environ['WALK_DEVICE'], 'screenshot', f"{os.environ['WALK_OUT']}/{path[8:]}.png")).wait()
         writer.write(b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok')
     elif path.endswith('/ws'):
         key = next(line.split(': ')[1] for line in head.split('\r\n') if line.lower().startswith('sec-websocket-key'))
