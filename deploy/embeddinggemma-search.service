@@ -1,0 +1,32 @@
+# Optional, beside embeddinggemma.service: a second server with the same model, for searches alone. A server makes one vector at
+# a time, so a search waits for the message that is being read in; with this one it doesn't. It takes the same settings from
+# ~/.config/embeddinggemma.env, and some 0.3 GB of memory more. Then, in config.json:
+#   "embeddings": {"url": "http://127.0.0.1:8792", "search_url": "http://127.0.0.1:8793", "model": "embeddinggemma-300m", "dims": 256}
+[Unit]
+Description=The Machine: the same embeddings for searches alone (llama.cpp llama-server, loopback only)
+After=default.target
+
+[Service]
+Type=simple
+# Any llama.cpp llama-server build with --embedding support. OpenClaw ships one for its local
+# memory search under ~/.openclaw/tools/llama.cpp/<build>/<platform>/llama-server.
+Environment=EMBED_SERVER=%h/.local/bin/llama-server
+# An EmbeddingGemma GGUF, e.g. embeddinggemma-300M-Q8_0.gguf from ggml-org/embeddinggemma-300M-GGUF.
+# If OpenClaw's memory search already uses one (memory.search.local.modelPath in openclaw.json,
+# often ~/.cache/qmd/models/), point at that file instead of downloading another copy.
+Environment=EMBED_MODEL_PATH=%h/.cache/qmd/models/hf_ggml-org_embeddinggemma-300M-Q8_0.gguf
+# The name the server reports in /v1/models; must equal "model" in config.json.
+Environment=EMBED_MODEL_NAME=embeddinggemma-300m
+Environment=EMBED_SEARCH_PORT=8793
+Environment=EMBED_THREADS=4
+EnvironmentFile=-%h/.config/embeddinggemma.env
+ExecStart=/bin/sh -c 'exec "$EMBED_SERVER" -m "$EMBED_MODEL_PATH" --alias "$EMBED_MODEL_NAME" --embedding --no-webui --host 127.0.0.1 --port "$EMBED_SEARCH_PORT" -c 2048 -b 2048 -ub 2048 -np 1 -t "$EMBED_THREADS" -lv 2'
+Restart=on-failure
+RestartSec=30
+# Someone waits for each of these: short questions, at the usual priority.
+MemoryMax=2G
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

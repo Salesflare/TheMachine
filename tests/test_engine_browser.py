@@ -220,6 +220,22 @@ class Pages(unittest.TestCase):
         self.assertIn('from the server;', self.act('click', ref=self.ref('"Ask the server"')))  # 1.5 seconds later
         self.assertIn('Row 15', self.act('click', ref=self.ref('"Fill the list"')))
 
+    def test_a_page_that_never_finishes_loading_is_waited_for_once(self):
+        """A picture or an ad that never comes cost 2.5 seconds after every step (`browser_half_loaded`)."""
+        for on in (False, True):
+            with self.subTest(on=on):
+                self.b.config['browser_half_loaded'] = on
+                self.b.chrome = None
+                self.open('/half')
+                self.assertEqual(self.said.slow, 'loading')
+                begun = time.monotonic()
+                self.assertIn('+ ok;', self.act('click', ref=self.ref('"Go on"')))
+                (self.assertLess if on else self.assertGreater)(time.monotonic() - begun, browser_chrome.SETTLE - (0.7 if on else 0))
+                self.assertIn('from the server;', self.act('click', ref=self.ref('"Ask the server"')))  # 1.5 seconds later: still waited for
+                self.open('/half')
+                self.assertEqual(self.said.slow, 'loading')  # a new page is waited for again
+                self.do('close')
+
     def test_a_request_the_page_keeps_open_for_news_costs_no_wait(self):
         """A chat asks for news again after every step: the next request to that address cost 2.5 seconds each time."""
         def took(what):

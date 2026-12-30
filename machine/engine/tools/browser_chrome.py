@@ -76,6 +76,7 @@ class Tab:
         self.resting, self.stood = set(), 0  # what the page still waited for when that step began, and which page (loads) it was
         self.older = set()  # what it had asked for and not got when it was last at rest
         self.since_asked = {}  # {request: (when, its address)} of `asked`
+        self.half = -1  # the page (loads) that was still loading something when it was last read, though it could be used
         self.unrested = ''  # why the page was read before it was at rest the last time, one word (settle)
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
@@ -112,6 +113,7 @@ class Chrome:
         self.stopped, self.wide, self.refused, self.free = stopped, wide, refused, free
         self.ids, self.names, self.sending, self.heard = itertools.count(1), itertools.count(1), threading.Lock(), threading.Condition()
         self.waits = {}  # {command: session}: a frame that waits until its requests are held
+        self.halves = False  # `browser_half_loaded` (tools/browser.py)
         self.lasting, self.plain = set(), set()  # addresses a page keeps open for news, and those that answered at once (address)
         self.answers, self.asked, self.tabs, self.sessions, self.over, self.next = {}, set(), {}, {}, False, 1
         self.reader = threading.Thread(target=self._read, name='engine-browser', daemon=True)
@@ -513,11 +515,13 @@ class Chrome:
             waited = time.monotonic() - started
             if state['restless']:
                 least = max(least, RESTLESS)
-            if state['ready'] != 'loading' and state['still'] >= STILL * 1000 and waited > least and (not tab.asked - older or waited > SETTLE) and (state['ready'] == 'complete' or waited > SETTLE):
+            if state['ready'] != 'loading' and state['still'] >= STILL * 1000 and waited > least and (not tab.asked - older or waited > SETTLE) and (state['ready'] == 'complete' or waited > SETTLE or self.halves and tab.half == tab.loads):
                 if sign and waited < sign[2] and ((tab.loads, state['changes']) == sign[:2] or state['emptied']) and not tab.dialog and not tab.downloads or sign and state['working'] and waited < SETTLE:
                     self.pause(0.05)
                     continue
                 if not state['busy'] or waited > SETTLE:
+                    if state['ready'] != 'complete':  # a picture or an ad that never comes: waited for once, not after every step
+                        tab.half = tab.loads
                     if waited > SETTLE:
                         tab.unrested = 'loading' if state['ready'] != 'complete' else 'asked' if tab.asked - older else 'busy' if state['busy'] else ''
                     return
