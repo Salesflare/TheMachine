@@ -36,10 +36,34 @@ on:
         type: boolean
         default: false
 
+      beta_group:
+        description: Build nothing; make the Apple Watch trial's empty TestFlight group
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
 jobs:
+  beta-group:  # App Store Connect only: no build, no tester, no review
+    if: ${{ inputs.beta_group && github.repository == 'Salesflare/TheMachine' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          key="$RUNNER_TEMP/asc-key-beta.p8"
+          umask 077
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          trap 'rm -f "$key"' EXIT
+          ASC_KEY_FILE="$key" node .github/scripts/asc-beta-group.mjs
+
   review:  # App Store Connect only, so a Linux runner does
     if: ${{ inputs.review_version != '' && github.repository == 'Salesflare/TheMachine' }}
     runs-on: ubuntu-latest
@@ -65,7 +89,7 @@ jobs:
           ASC_KEY_FILE="$key" node .github/scripts/asc-submit-review.mjs
 
   ios:
-    if: ${{ inputs.review_version == '' }}
+    if: ${{ inputs.review_version == '' && !inputs.beta_group }}
     runs-on: macos-26  # Xcode 26: App Store Connect takes only builds made with the iOS 26 SDK or later
     timeout-minutes: 30
     steps:
@@ -125,6 +149,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           BUILD_NUMBER: ${{ github.run_number }}
+          WATCH_ECHO_URL: ${{ secrets.WATCH_ECHO_URL }}
         run: |
           set -o pipefail
           key="$RUNNER_TEMP/asc-key.p8"
@@ -134,7 +159,7 @@ jobs:
           auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID"
                 -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" WATCH_ECHO_URL="$WATCH_ECHO_URL" \
             "${auth[@]}" archive | tail -n 60
           # The app and both extensions are in the archive, each signed with the shared app group, before anything uploads
           app="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
@@ -144,6 +169,15 @@ jobs:
               || { echo "::error::${b##*/} is signed without group.computer.themachine.app"; exit 1; }
             echo "${b##*/}: in the archive, with group.computer.themachine.app"
           done
+          # The watch app is in it, for the same version, with the sound test's server
+          watch="$app/Watch/WatchApp.app"
+          [ -d "$watch" ] || { echo "::error::not in the archive: WatchApp.app"; exit 1; }
+          for k in CFBundleVersion CFBundleShortVersionString; do
+            [ "$(plutil -extract $k raw "$watch/Info.plist")" = "$(plutil -extract $k raw "$app/Info.plist")" ] \
+              || { echo "::error::WatchApp.app has another $k than the iPhone app"; exit 1; }
+          done
+          plutil -extract EchoURL raw "$watch/Info.plist" | grep -q '^https://' || { echo "::error::no WATCH_ECHO_URL in the watch app"; exit 1; }
+          echo "WatchApp.app: in the archive"
           # The app opens hosted Machines' links (universal links): the profile has to carry the associated domain
           codesign -d --entitlements - --xml "$app" 2>/dev/null | grep -q '<string>applinks:\*\.app\.themachine\.computer</string>' \
             || { echo "::error::App.app is signed without applinks:*.app.themachine.computer"; exit 1; }

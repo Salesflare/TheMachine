@@ -389,7 +389,7 @@ struct SoundScreen: View {
                 } else if SoundTest.server == nil {
                     Text("The test server isn't there yet.").foregroundStyle(Look.dim)
                 } else {
-                    Text("Sends a made-up tone, never your voice, and listens for it coming back. You hear a soft beep.")
+                    Text("Sends a made-up tone, never your voice, and waits for it to come back. You hear a soft beep. The microphone is on, but its sound is only measured.")
                     Button("All three, \(Int(SoundTest.minutes) * 3) minutes") { test.start(Way.allCases) }
                         .buttonStyle(.borderedProminent).foregroundStyle(Look.onAccent)
                     if let problem = test.problem { Text(problem).font(.footnote).foregroundStyle(Look.amber) }

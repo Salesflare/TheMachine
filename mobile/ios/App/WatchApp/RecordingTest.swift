@@ -65,6 +65,7 @@ final class RecordingTest: ObservableObject {
 
     /// The last test never got to its end: watchOS ended the app, and its last numbers say when.
     func sayIfEnded() {
+        if !running { Pieces.clear() }
         guard !running, let left = UserDefaults.standard.dictionary(forKey: Self.key) else { return }
         UserDefaults.standard.removeObject(forKey: Self.key)
         lines = (left["lines"] as? [String] ?? []) + ["The watch ended the app about then"]
@@ -81,7 +82,10 @@ final class Pieces: @unchecked Sendable {
     private var frames = 0.0, done = 0
     var seconds: Double { queue.sync { frames / 16_000 } }
     var saved: Int { queue.sync { done } }
-    private let url = FileManager.default.temporaryDirectory.appendingPathComponent("piece.wav")
+    private static let url = FileManager.default.temporaryDirectory.appendingPathComponent("piece.wav")
+    private var url: URL { Self.url }
+    /// What a test that was cut off left behind.
+    static func clear() { try? FileManager.default.removeItem(at: url) }
 
     func write(_ sound: AVAudioPCMBuffer) {
         queue.sync {
@@ -126,7 +130,7 @@ struct RecordingScreen: View {
                     Button("Start") { test.start() }.buttonStyle(.borderedProminent).foregroundStyle(Look.onAccent)
                     if let problem = test.problem { Text(problem).font(.footnote).foregroundStyle(Look.amber) }
                     Lines(lines: test.lines)
-                    Text("The sound is deleted right away. It never leaves your watch.").font(.footnote).foregroundStyle(Look.dim)
+                    Text("The sound stays on your watch and is deleted when the test ends. Only times and gaps are shown.").font(.footnote).foregroundStyle(Look.dim)
                 }
             }
         }

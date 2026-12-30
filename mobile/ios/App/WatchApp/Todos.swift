@@ -60,7 +60,10 @@ final class Todos: NSObject, ObservableObject, WCSessionDelegate {
 
     override init() {
         super.init()
-        guard WCSession.isSupported() else { return pretend() }
+        guard WCSession.isSupported() else {
+            pretend()
+            return
+        }
         WCSession.default.delegate = self
         WCSession.default.activate()
     }
@@ -70,7 +73,7 @@ final class Todos: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     func sessionReachabilityDidChange(_ session: WCSession) {
-        DispatchQueue.main.async { if session.isReachable && self.madeUp { self.refresh() } }
+        DispatchQueue.main.async { if session.isReachable && self.madeUp && !self.updating { self.refresh() } }
     }
 
     /// One question to the iPhone app; nil: no answer. The answer comes on the main queue.
@@ -90,8 +93,8 @@ final class Todos: NSObject, ObservableObject, WCSessionDelegate {
             guard this == self.asked else { return }
             self.updating = false
             guard let o else { return self.pretend() }
+            if o["signed_in"] as? Bool != true { return self.pretend("Not signed in on your phone. These to-dos are made up.") }
             self.madeUp = false
-            if o["signed_in"] as? Bool != true { return self.show([], 0, "Sign in on your phone") }
             guard let list = o["todos"] as? [[String: Any]] else { return self.show([], 0, "Your Machine didn't answer") }
             self.show(list.compactMap { t in
                 guard let id = t["id"] as? String, let title = t["title"] as? String else { return nil }
@@ -106,11 +109,13 @@ final class Todos: NSObject, ObservableObject, WCSessionDelegate {
         self.note = note
     }
 
-    private func pretend() {
+    /// Without a Machine behind it: a list to look at. What was added to it stays until the app starts again.
+    private func pretend(_ why: String = "No iPhone. These to-dos are made up.") {
         updating = false
+        note = why
         guard !madeUp else { return }
         madeUp = true
-        show(Todo.madeUp, Todo.madeUp.count, "No iPhone. These to-dos are made up.")
+        show(Todo.madeUp, Todo.madeUp.count, why)
     }
 
     func add(_ text: String) {
