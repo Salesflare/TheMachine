@@ -33,4 +33,6 @@
 @media(hover:hover){.mc-said:hover>.mc-told{opacity:1;pointer-events:auto}}
 @media(hover:none){.mc-told button{padding:6px 8px;margin:-6px -8px}}
 .mc-older{align-self:center}
+/* The thread runs to the phone's edges, so a card's shadow isn't cut */
+@media(max-width:860px){.mc-page .chat-log{margin-inline:-20px;padding-inline:20px}}
 /*@eager*/
