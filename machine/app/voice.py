@@ -96,7 +96,7 @@ class VoiceApp:
         way = voice_input.direct(self.config) if engine == 'openai' and check else None
         return {**prefs, 'local': local, 'openai': openai, 'in_use': engine, 'use': use, 'own_model': bool(way and way.kind() != 'openai'),
                 'max_seconds': voice_input.MAX_SECONDS, 'languages': list(voice_input.LANGUAGES),
-                'models': list(voice_input.MODELS),
+                'models': [] if self.dictation.tiny else list(voice_input.MODELS),  # the small model (tiny.py) is one: nothing to pick
                 **({'your_voice': self.voice_labels.view()} if voice_labels.on(self.config) else {})}
 
     def voice_action(self, name, args):

@@ -90,7 +90,7 @@ class Prepared:
     def ready_file(self):
         return self.root / 'ready.json'
 
-    def prepare(self, model):
+    def prepare(self, model, whisper=False):
         self.prepared.append(model)
 
 

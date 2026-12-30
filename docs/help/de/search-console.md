@@ -5,7 +5,7 @@ summary: So schneiden deine Websites in der Google-Suche ab, mit Google Search C
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b17fb9462b2dd389
+translated: 74fa8cfe6952f7c2
 ---
 ## Was sie liest
 
@@ -43,6 +43,8 @@ Mit deiner eigenen Google-App erledigst du das in der App von The Machine, auf d
 Hast du die Google-Seite geschlossen oder bist du erst später zurückgekommen? Die Einrichtung ist noch offen: Klicke auf **Google noch einmal öffnen**.
 
 Wenn angezeigt wird, dass die Search Console API in deinem Google Cloud-Projekt deaktiviert ist, klicke dort auf **Google Cloud öffnen**. Melde dich mit dem Konto an, mit dem du deine Google-App erstellt hast. Klicke auf **Aktivieren**, warte eine Minute und klicke dann auf **Erneut versuchen**. Wenn Google die Anmeldung später beendet, fordert dich Search Console unter **Verbindungen** auf, dich erneut anzumelden.
+
+Ist deine Website neu in Search Console? Es kann ein paar Tage dauern, bis Google Zahlen anzeigt. Auf der Karte steht das, und die Zahlen werden automatisch geladen.
 
 ## Websites ändern
 

@@ -29,7 +29,8 @@ class Without(Settings):
         self.never = mock.Mock(side_effect=AssertionError('an openclaw command'))
         self.note = self.folder / 'note.ogg'
         self.note.write_bytes(b'OggS PRIVATE')
-        self.voice = mock.Mock()
+        self.voice = mock.Mock(tiny=None)
+        self.voice.status.return_value = {'state': 'failed'}
         self.voice.ready.side_effect = lambda model: model == 'small'
         self.voice.transcribe.side_effect = lambda frames, model, language, timeout: {'text': f'{len(frames) // 2 // RATE}s', 'language': 'nl'}
         self.engine('printf "\\001\\000\\002\\000"')
@@ -137,8 +138,9 @@ class Without(Settings):
             said = voice_notes.here(self.config, self.voice, self.note)
         self.assertEqual(len(said.split()), len(pieces))
         self.assertEqual([call.args[2] for call in self.voice.transcribe.call_args_list], [None] + ['nl'] * (len(pieces) - 1))
-        self.voice.transcribe.side_effect = voice_input.NotReady
-        self.assertIsNone(voice_notes.here(self.config, self.voice, self.note))
+        self.voice.transcribe.side_effect = voice_input.NotReady  # that language comes down first: later again, and not the note's fault
+        with self.assertRaises(voice_notes.NotNow):
+            voice_notes.here(self.config, self.voice, self.note)
 
     def test_who_picked_openai_goes_on_here(self):
         prefs = {'engine': 'openai', 'model': 'small', 'language': ''}

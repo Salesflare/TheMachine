@@ -5,7 +5,7 @@ summary: Consulta el rendimiento de tus sitios en Google Search con Google Searc
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: b17fb9462b2dd389
+translated: 74fa8cfe6952f7c2
 ---
 ## Qué datos lee
 
@@ -43,6 +43,8 @@ En otro navegador, pulsa **Abrir en la app de The Machine**: la configuración c
 ¿Has cerrado la página de Google o has vuelto tarde? La configuración sigue abierta: pulsa **Abrir Google de nuevo**.
 
 Si aparece un mensaje que indica que la API de Search Console está desactivada en tu proyecto de Google Cloud, pulsa **Abrir Google Cloud** allí. Inicia sesión con la cuenta con la que creaste tu aplicación de Google, pulsa **Habilitar**, espera un minuto y pulsa **Reintentar**. Si Google finaliza el inicio de sesión más adelante, Search Console te pedirá que vuelvas a iniciar sesión en **Conexiones**.
+
+¿Tu sitio es nuevo en Search Console? Google puede tardar unos días en mostrar datos. La tarjeta lo indica y aparecerán automáticamente.
 
 ## Cambiar tus sitios
 
