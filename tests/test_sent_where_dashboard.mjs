@@ -48,7 +48,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
-const send=async(page,cid,rev)=>{await page.locator(`#task-${cid} [data-smart="${rev}"]`).click();await page.locator('#send-dialog').waitFor({state:'visible'});await page.locator('#send-confirm').click()};
+const send=async(page,cid,rev)=>{await page.locator(`#task-${cid} [data-smart="${rev}"]:not(.cal-edit)`).click();await page.locator('#send-dialog').waitFor({state:'visible'});await page.locator('#send-confirm').click()};
 const toastText=page=>page.locator('#toast.show').textContent();
 const palFind=async(page,q,width)=>{if(width<1024)await page.locator('#find-open').click();else await page.keyboard.press('ControlOrMeta+k');await page.locator('#palette #pal-q').waitFor();
  await page.locator('#pal-q').fill(q);await page.waitForFunction(()=>!/Looking…/.test(document.querySelector('#pal-list')?.textContent||''));

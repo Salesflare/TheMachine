@@ -7,7 +7,7 @@ const cseBox=()=>$('#send-event'),cseEl=k=>cseBox().querySelector(`[data-ev="${k
 const cseLocal=v=>{if(/^\d{4}-\d\d-\d\d$/.test(v))return [v,''];const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:state?.hours?.timezone||undefined,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(v)).map(x=>[x.type,x.value]));
  return [`${p.year}-${p.month}-${p.day}`,`${p.hour}:${p.minute}`]};
 // Whether this one opens as a form: not a delete, one whose time was never kept, or the guest list of an event others are on
-const cseCan=a=>a.op!=='delete'&&!!(a.start||a.was?.start)&&!a.was?.guests?.length;
+const cseCan=a=>a.op!=='delete'&&!!(a.start?a.end:a.was?.end)&&!a.was?.guests?.length;
 const cseMinutes=(day,at)=>Date.parse(day+'T'+at+'Z')/6e4,cseAt=m=>new Date(m*6e4).toISOString().slice(0,16).split('T');
 function cseOpen(a,back){const at=a.start?a:a.was,[date,start]=cseLocal(at.start),[until,end]=cseLocal(at.end);
  cse={a,back,guests:[...(a.guests||[])],long:at.all_day?60:cseMinutes(until,end)-cseMinutes(date,start)};
