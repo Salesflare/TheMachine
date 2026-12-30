@@ -3,7 +3,7 @@ title: Admin
 area: graph
 summary: What you ordered, what can still be returned, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
 ---
 **Admin** is an experiment. When it's on for your Machine, it shows in the sidebar. It stays private: nothing in it is shared with a team or a Fleet.
@@ -56,7 +56,7 @@ Open something you bought and press **Find the manual**. Your Machine searches t
 
 The list has what your Machine read in your email and what the **Subscriptions and trials** routine found, each one once, under the name people use for it. A line needs proof that it repeats: the email says so, or the payments come at a regular pace. A loose invoice is under **Bills**, a top-up or a data pack for a trip under **All**.
 
-What nobody can cancel is under **Bills** too: a tax, social security, the contribution to a health fund that the law asks. So is what a payment service keeps of your customers' payments. A payout to you is no cost and isn't on the page.
+What nobody can cancel is under **Bills** too: a tax, social security, the contribution to a health fund that the law asks. So is what a payment service keeps of your customers' payments, and a message now and then from a company that names no amount and nothing you could end, or a yearly invoice that names only the company. A payout to you is no cost and isn't on the page.
 
 One product that writes under two names, the brand and the company behind it, is one line. So is one whose payment service sends receipts next to its own; what you press or change on it counts for both. Something you pay through an app store has its own name, without the store's.
 
@@ -78,7 +78,7 @@ Bills that change each time count by their average. A company that sends several
 
 Other currencies are converted with the European Central Bank's daily rates. A line whose period, price or currency isn't known is left out of the total. Invoices you send to customers aren't on the list. One from a company of yours to another is a cost of that other one.
 
-**Paid each month** shows what was paid in each of the last twelve months, an invoice and its receipt once. Press a bar for its amount. The month that isn't over has a dashed bar. A group with payments in fewer than six months has none.
+**Paid each month** shows what each of the last twelve months cost, an invoice and its receipt once. A bill paid weeks later counts in the month of the bill, not in the month of the payment. Press a bar for its amount. The month that isn't over has a dashed bar. A group with payments in fewer than six months has none.
 
 One that ended leaves the list by itself, and so does one that hasn't charged for one and a half periods.
 

@@ -4,16 +4,26 @@ one line per company, split by who pays as the subscriptions are (payers.py). Se
 import datetime as dt
 import json
 
-from machine.admin import alike, papers, payers, rates, subs
+from machine.admin import alike, papers, payers, payments, rates, subs
+from machine.admin.checks import sums_meet
 
 READ = 1000     # the newest that are looked at
 SHOWN = 12      # of one company
 NEAR = 15       # days: a bill of the same amount as a payment so close to it is that payment's
 
 
-def _paid(line, bill):
-    day = dt.date.fromisoformat(bill['at'])
-    return any((c['total'], c['currency']) == (bill.get('total'), bill.get('currency')) and abs((dt.date.fromisoformat(c['on']) - day).days) <= NEAR for c in line['every'])
+def _paid(line, bill, used):
+    """Whether a bill is a payment of this line: close to it, or weeks before one that has no invoice yet, each once (used)."""
+    if not bill.get('total'):
+        return False
+    same = [(payments.paid_on(c), c) for c in line['every'] if c['total'] == bill['total'] and sums_meet({(c['currency'], 0)}, {(bill['currency'], 0)})]
+    away = lambda on: (dt.date.fromisoformat(on) - dt.date.fromisoformat(bill['at'])).days  # noqa: E731
+    if any(abs(away(on)) <= NEAR or abs(away(c['on'])) <= NEAR for on, c in same):
+        return True
+    late = next((c for on, c in same if not c.get('billed') and 0 < away(on) <= payments.LATE and c['event'] not in used), None)
+    if late:
+        used.add(late['event'])
+    return bool(late)
 
 
 def _count(group, bill, have):
@@ -31,7 +41,7 @@ def section(db, listed, accounts=(), owner=''):
     for line in listed['rows']:
         for key in {papers.supplier_key(line.get('supplier') or ''), papers.supplier_key(line['name'])} - {''}:
             lines.setdefault((line['payer'], key), []).append(line)
-    groups, have = {g['id']: g for g in listed['groups']}, rates.held(db)
+    used, groups, have = set(), {g['id']: g for g in listed['groups']}, rates.held(db)
     for r in held:
         row = r['row']
         row.update(payers.side(db, row.get('supplier')))
@@ -42,7 +52,7 @@ def section(db, listed, accounts=(), owner=''):
         line = lines.get((area, key), ())
         if len(line) == 1 and not (bill.get('total') and alike.odd(rates.Decimal(bill['total']), [rates.Decimal(c['total']) for c in line[0]['every'] if c['currency'] == bill['currency']])):
             into = line[0]
-            if _paid(into, bill):
+            if _paid(into, bill, used):
                 into['papers'] = [*into['papers'], {**row['papers'][-1]}]
                 continue
             _count(groups.get(area), bill, have)

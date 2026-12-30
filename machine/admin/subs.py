@@ -166,7 +166,7 @@ def _around(held):
 
 def _before(row):
     """{'price', 'until', 'rose'}: what it cost before the last price, the day of the first payment at the new one."""
-    charges = row.get('sums') or row.get('charges', ())
+    charges = payers.costs(row)
     last = charges[-1] if charges else None
     for n in range(len(charges) - 2, -1, -1):
         if charges[n]['currency'] != last['currency']:
@@ -186,7 +186,7 @@ def _view(r, choice):
     row = r['row']
     keep = ('plan', 'through', 'utility', 'price', 'currency', 'period', 'next', 'ends', 'trial', 'notice_by', 'canceled', 'change', 'yearly', 'numbers', 'address', 'usage',
             'papers', 'side', 'side_by', 'worked', 'renews', 'power')
-    return {'id': r['id'], 'kind': r['kind'], 'name': _title(row), 'supplier': papers.shown_name(row.get('supplier')), **{k: row[k] for k in keep if row.get(k)}, 'charges': row.get('charges', [])[-CHARGES:],
+    return {'id': r['id'], 'kind': r['kind'], 'name': _title(row), 'supplier': papers.shown_name(row.get('supplier')), **{k: row[k] for k in keep if row.get(k)}, 'charges': [{**c, 'on': c['paid_on']} if c.get('moved') else c for c in row.get('charges', [])[-CHARGES:]],
             **({'before': before} if (before := _before(row)) else {}), **({'choice': choice['choice']} if choice else {})}
 
 

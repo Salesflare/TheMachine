@@ -11,7 +11,7 @@ from collections import Counter
 from decimal import Decimal
 
 from machine import todo_areas
-from machine.admin import alike, papers, rates
+from machine.admin import alike, papers, payments, rates
 from machine.admin.checks import SHARED, plain, sums_meet
 
 PERSONAL, WORK = todo_areas.PERSONAL, todo_areas.WORK
@@ -111,7 +111,7 @@ def varies(row):
     """Whether what it costs changes from bill to bill (an ad account, a cloud bill): no price, so nothing a year adds up to."""
     if (row.get('yearly') or {}).get('how') == 'settlement':
         return False
-    last = [c for c in _paid(row) if c['currency'] == row.get('currency')][-4:]
+    last = [c for c in costs(row) if c['currency'] == row.get('currency')][-4:]
     amounts = [Decimal(c['total']) for c in last]
     if len(set(amounts)) < 2 or len(amounts) > 2 and amounts[-1] == amounts[-2]:  # the same again: a first month for less is over
         return False
@@ -123,7 +123,8 @@ def by_month(charges):
     with fewer than the one before isn't over yet: left out."""
     months = {}
     for c in charges:
-        months.setdefault(c['on'][:7], []).append(c)
+        if not c.get('loose'):  # the payment of another month's bill
+            months.setdefault(c['on'][:7], []).append(c)
     of = [months[m] for m in sorted(months)]
     begun = of.pop() if len(of) > 1 and len(of[-1]) < len(of[-2]) else []
     last = of[-4:]
@@ -134,9 +135,9 @@ def by_month(charges):
     return [{'on': m[0]['on'], 'total': format(sum(Decimal(c['total']) for c in m), 'f'), 'currency': m[-1]['currency'], 'event': m[-1]['event']} for m in of[-13:]], of[-1][len(begun)]['on']
 
 
-def _paid(row):
+def costs(row):
     """What a line's price comes from: its payments, or each month's together when several come in one."""
-    return row.get('sums') or row.get('charges', ())
+    return row.get('sums') or [c for c in row.get('charges', ()) if not c.get('loose')]
 
 
 def _off_beat(row, length):
@@ -155,7 +156,7 @@ def counted(row, a_year):
 
 def beat(row):
     """(the days a line was paid, the same with the ones so close to them)."""
-    days = frozenset(_number(on) for on in {c['on'] for c in row.get('charges', ())})
+    days = frozenset(_number(on) for on in {payments.paid_on(c) for c in row.get('charges', ())})
     return days, frozenset(d + n for d in days for n in range(-SAME_DAYS, SAME_DAYS + 1))
 
 
@@ -167,7 +168,7 @@ def together(a, b, *beats):
 
 def _in_step(a, b):
     """Whether an amount that changed did so in both, on the same day."""
-    first, then = ([(_number(c['on']), c['currency'], c['total']) for c in x.get('charges', ())] for x in (a, b))
+    first, then = ([(_number(payments.paid_on(c)), c['currency'], c['total']) for c in x.get('charges', ())] for x in (a, b))
     few, many = sorted((first, then), key=len)
     return len({x[2] for x in few}) > 1 and all(any(abs(d - o) <= SAME_DAYS and sums_meet({(c, t)}, {(k, s)}) for o, k, s in many) for d, c, t in few)
 
@@ -211,7 +212,7 @@ def join(row, other):
 
 def _as_paid(row):
     """A line with the price of its last payment, whatever the owner put there: that is what its other half has."""
-    last = (_paid(row) or [None])[-1]
+    last = (costs(row) or [None])[-1]
     return {**row, 'price': last['total'], 'currency': last['currency']} if last and {'price', 'currency'} & set(row.get('set', ())) else row
 
 
@@ -242,7 +243,7 @@ def doubles(rows):
             return False
         if not sums_meet({(a['currency'], a['price'])}, {(b['currency'], b['price'])}) or alike.domains(a) != alike.domains(b):
             return False
-        first, then = ([_number(c['on']) for c in x.get('charges', ())] for x in (a, b))
+        first, then = ([_number(payments.paid_on(c)) for c in x.get('charges', ())] for x in (a, b))
         next_ = [_number(x['next']['day']) for x in (a, b) if x.get('next')]
         close = len(next_) == 2 and abs(next_[0] - next_[1]) <= SAME_DAYS
         if first and then and all(any(abs(d - o) <= SAME_DAYS for o in first) for d in then) or close and not (first and then):
@@ -275,7 +276,7 @@ def home(db):
 def _a_year(row, a_year):
     """(what it costs a year, its currency): a bill that changes each time by what the last ones came to on average."""
     if varies(row) and row.get('period') and not _off_beat(row, 365 / a_year[row['period']]):
-        last = [Decimal(c['total']) for c in _paid(row) if c['currency'] == row['currency']][-a_year[row['period']]:]
+        last = [Decimal(c['total']) for c in costs(row) if c['currency'] == row['currency']][-a_year[row['period']]:]
         return sum(last) / len(last) * a_year[row['period']], row['currency']
     return (Decimal(row['yearly']['total']), row['yearly']['currency']) if counted(row, a_year) else (None, '')
 

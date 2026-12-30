@@ -80,7 +80,7 @@ def of(row):
 
 def bill(row):
     """Whether only invoices or receipts came, with no thing named, no order and no parcel. One from someone new stays among the purchases, to be settled there."""
-    return not any(row.get(k) for k in ('items', 'parcels', 'unconfirmed')) and all(p['role'] in ('invoice', 'receipt') for p in row['papers'])
+    return not any(row.get(k) for k in ('items', 'parcels', 'unconfirmed')) and (row.get('due') or all(p['role'] in ('invoice', 'receipt') for p in row['papers']))
 
 
 def _here(row):
