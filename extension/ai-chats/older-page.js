@@ -55,7 +55,10 @@
   while (still < STILL) {
     await wait(2);
     if (location.pathname !== path) return send({op: 'found', ids: [], end: true});  // the person went on in this tab
-    if (document.hidden) continue;  // a page the person doesn't see loads no more of its list
+    if (document.hidden) {  // another tab is in front: it waits, and says that it is still here, or the list counts as missing after a while
+      await send({op: 'here'});
+      continue;
+    }
     const why = sign();
     if (why) return halt(why);
     const links = [...document.querySelectorAll('a[href]')].filter(a => a.origin === location.origin && AiChatSites.chatOf(service, a.pathname));

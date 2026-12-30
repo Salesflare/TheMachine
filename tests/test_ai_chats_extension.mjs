@@ -153,6 +153,11 @@ try {
   await until('the list opens', () => pages() === before + 1);
   await says(0, /Finding your chats: [1-9]/);
   await shoot('older-finding');
+  // Behind another tab for long: it still waits, its list doesn't count as missing
+  await settings.bringToFront();
+  const since = () => worker.evaluate(async () => (await chrome.storage.session.get('tabs')).tabs.chatgpt?.since);
+  await worker.evaluate(async () => { const {tabs} = await chrome.storage.session.get('tabs'); tabs.chatgpt.since -= 170000; await chrome.storage.session.set({tabs}); });
+  await until('it says that it is still here', async () => await since() > Date.now() - 60000);
   await context.pages().at(-1).bringToFront();
   // the one the person opened above counts as read
   await says(0, /^1 of 61 read\./);
