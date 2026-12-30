@@ -93,7 +93,7 @@ function ncDialog(){let d=$('#new-card');if(d)return d;d=document.createElement(
   const b=e.target.closest('[data-nc]');if(!b)return;const k=b.dataset.nc;
   if(k==='work'||k==='personal'){nc.scope=nc.scope===k?null:k;ncChips();return}ncPick(nc.pick===k?null:k)});
  $('#nc-pick').addEventListener('click',e=>{const h=e.target.closest('[data-hit]');if(h)ncChoose(+h.dataset.hit)});
- d.addEventListener('close',()=>{ncPick(null);ncForget(nc.files);nc.files=[];ncTray();ncLook();if(nc.byPointer)setTimeout(()=>document.activeElement?.closest?.('[data-new-card]')&&document.activeElement.blur())});
+ d.addEventListener('close',()=>{if(d.open)return;ncPick(null);ncForget(nc.files);nc.files=[];ncTray();ncLook();if(nc.byPointer)setTimeout(()=>document.activeElement?.closest?.('[data-new-card]')&&document.activeElement.blur())});
  return d}
 function ncChips(){ncRepeatFollow();const due=nc.due?html`<button type="button" class="set" data-nc="due">Due ${ncRead(nc.due)}<span class="x" data-nc-drop="due:0" aria-label="Remove the due date">×</span></button>`:html`<button type="button" data-nc="due" aria-expanded="${nc.pick==='due'}">Due</button>`;
  const set=(k,list,label)=>html`${list.map((x,i)=>html`<button type="button" class="set" data-nc="${k}">${label(x)}<span class="x" data-nc-drop="${k}:${i}" aria-label="Remove">×</span></button>`)}`;
