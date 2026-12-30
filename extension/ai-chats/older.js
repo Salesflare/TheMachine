@@ -9,7 +9,7 @@
 //  - a chat that was opened, by this or by the person, is never opened again
 /* global AiChatSites, load, save, send, drop, end, place, tell, signedOut */
 /* exported turnOlder, pauseOlder, olderMessage, olderStep, olderStatus, offer, halt, wasRead, resetOlder, isOlderTab */
-const PACE = 3 * 60000;
+const PACE = 3 * 60000, YEAR = 365 * 86400000, OLD_ROW = 5;
 const HELD = 3;  // this many chats waiting for the Machine: no other is opened
 const FOUND_MAX = 10000;
 const CHAT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -92,7 +92,7 @@ async function turnOlder(service, on) {
   if (!await offer(state)) return {error: 'offline'};
   if (!older.offered || older.cleared) return {error: 'off'};
   state.sites[service] = {on: true, last: site.last, account: site.account};
-  Object.assign(older, {on: true, paused: false, listed: false, full: false, done: false, why: '', at: 0, queue: []});
+  Object.assign(older, {on: true, paused: false, listed: false, full: false, done: false, why: '', at: 0, queue: [], old: 0});
   await save(state);
   await place(state);
   await closeTab(service);
@@ -139,6 +139,18 @@ async function olderStep(service) {
   await openTab(service, {chat: older.queue[0]});
 }
 
+// Older chats go back a year. The list is newest first, except the pinned ones, so it ends at a few old ones in a row. True: this one stays out
+function tooOld(older, last) {
+  if (!(last < Date.now() - YEAR)) {
+    older.old = 0;
+    return false;
+  }
+  older.old = (older.old || 0) + 1;
+  older.out = (older.out || 0) + 1;
+  if (older.old >= OLD_ROW) Object.assign(older, {on: false, done: true, queue: []});
+  return true;
+}
+
 function wasRead(state, service, id) {
   const older = olderOf(state, service);
   older.read[id] = 1;
@@ -179,5 +191,5 @@ function olderStatus(state, service) {
   const older = olderOf(state, service);
   const read = Object.keys(older.read).length;
   return {offered: !!older.offered, cleared: !!older.cleared, on: older.on, paused: !!older.paused, listed: !!older.listed, full: !!older.full,
-    done: !!older.done, why: older.why || '', at: older.at || 0, read, total: read + older.queue.length, left: older.queue.length * PACE};
+    done: !!older.done, why: older.why || '', at: older.at || 0, read, total: read + older.queue.length, left: older.queue.length * PACE, out: older.out || 0};
 }

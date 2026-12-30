@@ -44,11 +44,11 @@ function olderState(name, older) {
   if (older.cleared) return 'You deleted what was read, so older chats stay out.';
   if (older.why) return `Stopped on ${day(older.at)}. ${WHY[older.why](name)} It opens nothing until you turn it on again.`;
   const missing = older.full ? '' : ' It didn’t reach the end of your list, so older ones may be missing.';
-  if (older.done) return `Done: ${chats(older.read)} read.${missing}`;
-  if (!older.on) return `It scrolls your list once, in a small window of its own, then opens one chat every 3 minutes in a background tab. Keep this browser open.`;
+  if (older.done) return `Done: ${chats(older.read - older.out)} of the past year read.${missing}`;
+  if (!older.on) return `It scrolls your list once, in a small window of its own, then opens the chats of the past year, one every 3 minutes in a background tab. Keep this browser open.`;
   if (!older.listed) return `Finding your chats: ${count(older.total)} so far. The small ${name} window closes by itself.`;
   const far = `${count(older.read)} of ${count(older.total)} read.`;
-  return far + (older.paused ? ' Paused.' : ` About ${hours(older.left)} to go.`) + missing;
+  return far + (older.paused ? ' Paused.' : ` At most ${hours(older.left)} to go.`) + missing;
 }
 
 function olderPart(service, name, older) {

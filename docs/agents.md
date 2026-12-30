@@ -231,6 +231,8 @@ words that the terms forbid it and that the account may be suspended. Nothing on
 - **The list, once, in its own window.** The press opens the site's own list of chats in a small window and scrolls it until
   nothing more appears, then the window closes. A tab behind another one loads no more of its list; hidden, it waits. It takes the addresses of the chats, not
   their titles, up to 10,000, in the list's order: newest first, except that pinned ones come where the site puts them.
+- **A year back, no further.** A chat whose last message is older than a year stays out. The list is newest first, except
+  for pinned ones, so five of those in a row end it.
 - **Then one chat every 3 minutes per site**, in a tab in the background, closed about 5 seconds after its text was there. 1,000 chats
   take about 50 hours of an open browser. The site's page asks its own server as always, and `page.js` copies the answer.
   The extension presses nothing, types nothing and sends the sites nothing.
