@@ -7,14 +7,14 @@
 const MOOD_MS=70,moodStill=matchMedia('(prefers-reduced-motion:reduce)');
 // Talk's moods: where the three pictures of the way in are, where its own pictures start, how many, and how long each stays
 const MOODS={listen:['mood-listen',0,'mood-listen',3,12,200],speak:['mood-speak',0,'mood-speak',3,12,100],
- think:['mood-ways',3,'work-think',0,12,200],read:['mood-ways',6,'work-read',0,12,200],type:['mood-ways',9,'work-type',0,8,100]};
+ think:['mood-ways',3,'work-think',0,12,200],read:['mood-ways',6,'work-read',0,12,200],type:['mood-ways',9,'work-type',0,8,100],needs:['mood-ways',0,'mood-needs',0,1,1000],sorry:['mood-ways',0,'mood-sorry',0,1,1000]};
 const moodPics={},moodPic=n=>{const p=moodPics[n];if(p)return p.in&&p;const i=moodPics[n]=new Image;i.src='brand/'+n+'.webp';i.decode().then(()=>{i.in=true;moodLook()},()=>{delete moodPics[n]})};
 // deep: 0 calm, 1 to 3 on the way in, 4 in his mood
 const mood={at:'calm',deep:0,frame:0,calm:0,seen:false,timer:0,box:null};
 const moodRun=()=>{const v=talk,runs=x=>['starting','running'].includes(x?.preparation_status),all=state?.suggestions||[],made=talkLog.map(x=>x.made).filter(Boolean);
  return all.find(x=>x.id===v.sid&&runs(x))||all.find(x=>made.includes(x.id)&&runs(x))};
 const moodStep=s=>(steps.get(s.id)||[]).slice(-1)[0]?.look;
-function moodWant(){const v=talk,s=v.playing||v.speaking&&!v.muted?0:moodRun(),want=v.playing?'speak':s===0?'listen':s?MOODS[moodStep(s)]?moodStep(s):'think':'calm';
+function moodWant(){const v=talk,s=v.playing||v.speaking&&!v.muted?0:moodRun(),want=v.state==='error'?'sorry':v.playing?'speak':s===0?'listen':talkAsking(v)?'needs':v.work?'think':s?MOODS[moodStep(s)]?moodStep(s):'think':'calm';
  return want==='calm'||moodPic(MOODS[want][2])?want:'calm'}
 function moodDraw(){const m=MOODS[mood.at],[n,i]=!mood.deep?['mood-ways',{1:1,2:2,3:1}[mood.calm-40]||0]:mood.deep<4?[m[0],m[1]+mood.deep-1]:[m[2],m[3]+mood.frame],c=mood.box.querySelector('canvas'),p=moodPic(n);
  if(!p||c.dataset.now===n+i)return;c.dataset.now=n+i;c.dataset.mood=mood.deep?mood.at:'calm';const x=c.getContext('2d');x.clearRect(0,0,240,228);x.drawImage(p,i*240,0,240,228,0,0,240,228)}
@@ -28,10 +28,10 @@ function moodTick(){mood.timer=0;if(!mood.box?.isConnected||!mood.seen||document
  moodDraw();mood.timer=setTimeout(moodTick,ms)}
 const moodIO=new IntersectionObserver(l=>{mood.seen=l.at(-1).isIntersecting;moodGo()});
 const moodGo=()=>{if(!mood.timer)moodTick()};
-function moodTalk(){const sec=$('#talk-view');if(!sec?.firstElementChild)return;const v=talk,box=sec.querySelector('.mood-talk');
- if(sec.hidden||!v?.main||v.state!=='live'){box?.remove();mood.box=null;return}
+function moodTalk(){const chat=state.main_chat,sec=$(chat?'#main-chat':'#talk-view');if(!sec?.firstElementChild)return;const v=talk,box=sec.querySelector('.mood-talk');
+ if(sec.hidden||!v?.main||!chat&&v.state!=='live'){box?.remove();mood.box=null;return}
  if(!moodPic('mood-ways')|!moodPic('mood-listen')|!moodPic('mood-speak'))return;
- if(!box||box!==mood.box){const log=sec.querySelector('.talk-log'),end=talkAtEnd(log);box?.remove();const b=mood.box=document.createElement('div');b.className='mood-talk';
+ if(!box||box!==mood.box){const log=sec.querySelector('.chat-log'),end=talkAtEnd(log);box?.remove();const b=mood.box=document.createElement('div');b.className='mood-talk';
   setHTML(b,html`<canvas class="mood-robot" width="240" height="228" aria-hidden="true"></canvas><ul class="steps" aria-live="polite"></ul>`);log.after(b);if(end)log.scrollTop=log.scrollHeight;
   Object.assign(mood,{at:'calm',deep:0,calm:0,seen:false});moodDraw();moodIO.disconnect();moodIO.observe(b.firstElementChild)}
  const s=moodRun(),ul=mood.box.querySelector('.steps');if(s)ul.dataset.steps=s.id;else delete ul.dataset.steps;putIfChanged(ul,htmlNodes(s?stepItems(steps.get(s.id)):html``));moodGo()}

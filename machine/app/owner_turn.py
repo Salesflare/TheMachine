@@ -1,5 +1,5 @@
-"""One message of the owner's to The Machine, where nobody else reads along: Chat (machine/app/main_chat.py) and its Telegram bot
-(machine/app/telegram_chat.py). What it is and its answer come from one tool loop (machine/owner_tools.py); work is New to-do and Do it,
+"""One message of the owner's to The Machine, where nobody else reads along: Chat (machine/app/main_chat.py), its Telegram bot
+(machine/app/telegram_chat.py) and its private chat in Slack while that is part of Chat (machine/app/bot.py, bot_in_chat). What it is and its answer come from one tool loop (machine/owner_tools.py); work is New to-do and Do it,
 with the to-do's own rules for everything that goes out. Each place keeps its own lines and says what came of it."""
 import hashlib
 
@@ -9,7 +9,17 @@ from machine.bot import run
 import timeutil
 
 NO_WORDS = '(They sent this without a word of their own.)'
-DECISIONS = {'chat': 'main-chat-', 'telegram': 'telegram-chat-'}  # decision_rows.PREFIXES says whose they are
+DECISIONS = {'chat': 'main-chat-', 'telegram': 'telegram-chat-', 'slack': 'slack-chat-'}  # decision_rows.PREFIXES says whose they are
+
+
+def said_in_chat(decision_id):
+    """Words that are a line of Chat, wherever they were said: the to-do's own chat only says what came of them."""
+    return decision_id.startswith((DECISIONS['chat'], DECISIONS['telegram'] + 'telegram-', DECISIONS['slack']))
+
+
+def surface_of(via):
+    """The place of a line in Chat (main_chat.via) as the ones here are called."""
+    return via if via in DECISIONS else 'chat'
 
 
 def decision_of(surface, key):
@@ -22,7 +32,7 @@ def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), file
     asked, told = run.verdict_lines(card, waits, thread=False)
     told = [*told, *lines, 'With is "work" or "more", reply with ' + ('these keys' if keys else 'that key') + ' only: no calls and no answer. '
             'With "none", add what you say back as "answer", in a sentence.']
-    common = {'before': before, 'given': given, 'files': files, 'hand': True, **more}
+    common = {'before': before, 'given': given, 'files': files, 'hand': True, 'alone': True, **more}
     found = owner_tools.ask(app, surface, text or NO_WORDS, app.bot_turn, first=(asked + keys, told), **common)
     if found.get('error'):
         return {'problem': found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.')}

@@ -29,40 +29,18 @@ function talkMain(){const was=talk?.main,first=chatOpen()?.id||null;if(talk)talk
 // The phone drawer closes with a step back in history: Talk's view goes on after that, or that step would undo it
 function talkAfterDrawer(go){if(typeof drawerPopping!=='undefined'&&drawerPopping)addEventListener('popstate',()=>setTimeout(go),{once:true});else go()}
 // Until the Machine has said whether it can talk, the row stays as it was last time (shell-main.html, skeleton-talk)
-function talkSide(){const b=$('#side-talk');if(talkInfo.ready!==null)try{localStorage.setItem('skeleton-talk',talkOk()?'1':'')}catch{}
- if(b){if(talkInfo.ready!==null||talk)b.hidden=!talkOk()&&!talk?.main;b.setAttribute('aria-pressed',String(!!talk?.main));b.setAttribute('aria-current',talkViewOn()?'page':'false')}}
+function talkSide(){const b=$('#side-talk');const chat=state?.main_chat;if(talkInfo.ready!==null||chat)try{localStorage.setItem('skeleton-talk',chat?'2':talkOk()?'1':'')}catch{}
+ if(b){b.style.visibility='';if(talkInfo.ready!==null||talk||chat)b.hidden=!!chat||!talkOk()&&!talk?.main;b.setAttribute('aria-pressed',String(!!talk?.main));b.setAttribute('aria-current',talkViewOn()?'page':'false')}}
 // Talk's own view (#talk): one transcript for the whole conversation, the to-do it is about now (with its draft: the one
 // a spoken yes can send) and the bar. The voice opening a to-do changes that card, never the page the owner is on.
 // Each to-do's chat still gets what was said about it, what was decided and what was sent.
 // this page's transcript of the main conversation: {role,text}, on GPT-Live with when it began (from)
 let talkLog=[];
-const talkViewOn=()=>!!$('#talk-view')&&!$('#talk-view').hidden;
-let talkBack='inbox';
-function talkGoView(){if(location.hash==='#talk')talkViewShow();else location.hash='#talk'}
-function talkViewShow(){const sec=$('#talk-view');if(sec.hidden)talkBack=!$('#settings').hidden?'settings':document.querySelector('nav button.active')?.dataset.tab||'inbox';
- for(const x of document.querySelectorAll('main>section'))x.hidden=x!==sec;
- for(const b of document.querySelectorAll('nav button')){b.classList.remove('active');b.setAttribute('aria-current','false')}
- $('#open-settings')?.setAttribute('aria-current','false');lazyRun('talk',()=>{talkViewPaint();talkPaint()});moodAt(1);talkSide();scrollTo(0,0);talkFit();requestAnimationFrame(talkFit)}
-// Talk's view is as tall as the window below the header: the page doesn't scroll, the transcript and the to-do do
-function talkFit(){const sec=$('#talk-view');if(!sec||sec.hidden)return;const log=sec.querySelector('.talk-log'),end=!log||talkAtEnd(log);
- const vh=visualViewport?.height||innerHeight,m=getComputedStyle(sec.parentElement),below=(parseFloat(m.paddingBottom)||0)+(parseFloat(m.marginBottom)||0);
- sec.style.setProperty('--talk-h',Math.max(300,Math.floor(vh-(sec.getBoundingClientRect().top+scrollY)))+'px');sec.style.marginBottom=-below+'px';  // the bar at the window's foot, nothing empty under it
- if(log&&end)log.scrollTop=log.scrollHeight;talkMore(sec.querySelector('.talk-about .chat-clamp'))}
-const talkAtEnd=el=>el.scrollTop+el.clientHeight>=el.scrollHeight-40;
-// The card's draft scrolls inside it: a fade at its bottom while there is more below. Read to its end, it stays there
-// when the card gains a row (Send, once the draft was seen). Its text can still lay out later, so the seen tick rechecks it.
-const talkMore=c=>{if(!c)return;if(c._end)c.scrollTop=c.scrollHeight;c.classList.toggle('fade-more',c.scrollHeight-c.scrollTop-c.clientHeight>2)};
-addEventListener('resize',()=>requestAnimationFrame(talkFit));visualViewport?.addEventListener('resize',()=>requestAnimationFrame(talkFit));
-function talkLeave(){if(!talkViewOn())return;if(talkBack==='settings')showSettings();else document.querySelector(`nav [data-tab="${talkBack}"]`)?.click()}
-addEventListener('hashchange',e=>{if(location.hash==='#talk'){if(talk?.main||talkLog.length)talkViewShow();else history.replaceState(null,'',location.pathname+location.search)}
- else if(/#talk$/.test(e.oldURL)&&!/^#chat=/.test(location.hash))talkLeave()});
-// "Open the chat" stays in the page, also when the page's base is another path
-$('#talk-view')?.addEventListener('click',e=>{const b=e.target.closest('[data-talk-event]');if(b){const title=b.textContent;if('meeting' in b.dataset)openMeeting(b.dataset.talkEvent,title);else openEvent(b.dataset.talkEvent,title);return}
- const a=e.target.closest('a[href^="#chat="]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();chatGo(a.getAttribute('href').slice(6))});
+// Where the main conversation is on screen: Chat (main_chat), else Talk's own view
+const talkViewOn=()=>$(state?.main_chat?'#main-chat':'#talk-view')?.hidden===false;
 if(location.hash==='#talk')history.replaceState(null,'',location.pathname+location.search);  // a reload: the conversation ended with the page
-{const sec=document.getElementById('talk-view');if(sec)new MutationObserver(()=>{talkSide();if(!sec.hidden)return;if(location.hash==='#talk')history.replaceState(null,'',location.pathname+location.search);if(talk)talkPaint()}).observe(sec,{attributes:true,attributeFilter:['hidden']})}
 function talkClose(v,err){clearInterval(v.tick);v.closed=true;if(!err)v.wear?.close?.(v);talkWake(v);talkMedia(v);v.bye?.();try{v.dc?.close()}catch{}try{v.pc?.close()}catch{}try{v.stream?.getTracks().forEach(x=>x.stop())}catch{}
- if(v.audio){v.audio.srcObject=null;v.audio.remove()}if(v.id&&!v.ended){v.ended=true;micPost('talk_end',{id:v.id}).catch(()=>{})}}
+ if(v.audio){v.audio.srcObject=null;v.audio.remove()}if(v.id&&!v.ended){v.ended=true;const end=()=>micPost('talk_end',{id:v.id}).catch(()=>{});if(v.gpt)v.posting.then(end);else end()}}
 // the limit's toast is about that session only: cleared when another starts or ends
 let talkLimitToast='';
 function talkToastClear(){const t=$('#toast');if(talkLimitToast&&t?.textContent===talkLimitToast)t.classList.remove('show');talkLimitToast=''}
@@ -90,7 +68,7 @@ function draftSeenBoxes(){const out=[],c=chatOpen();
  for(const box of document.querySelectorAll('[data-about] .chat-draft.current')){const id=box.closest('[data-about]')?.dataset.about,r=box.querySelector('[data-smart]')?.dataset.smart;if(id&&r)out.push([box,id,r,box.querySelector('.chat-clamp')])}
  return out}
 // The hidden Wear WebView has its native bridge from page load through teardown, even when no Talk is open.
-function draftSeenTick(){talkMore(document.querySelector('#talk-view .talk-about .chat-clamp'));if(document.hidden||!state.suggestions||window.MachineWearTalk)return;const now=Date.now(),H=innerHeight;
+function draftSeenTick(){if(document.hidden||!state.suggestions||window.MachineWearTalk)return;const now=Date.now(),H=innerHeight;
  for(const [box,id,rev,text] of draftSeenBoxes()){const s=state.suggestions.find(x=>x.id===id),a=s?.status==='prepared'&&(s.next_actions||[]).find(x=>x.revision===rev);
   if(!a||a.kind==='doc_write'||!Array.isArray(a.to))continue;const body=String(a.body??a.message??''),key=id+'|'+rev+'|'+body;if(draftSeen.done.has(key))continue;
   // Every copy and file has to be on it: a yes sends those too

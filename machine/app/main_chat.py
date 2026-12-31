@@ -9,13 +9,13 @@ import re
 import threading
 
 import i18n
-from machine import ai_access, chat_files, feature_flags, owner_tools, todo_states
+from machine import ai_access, chat_files, feature_flags, owner_tools, talk_live, todo_states
 from machine.app import owner_turn, sent_files
-from machine.bot import run
+from machine.bot import jobs, run
 from machine.cards import said_day
 from machine.config import LOG
 from machine.owner_error import OwnerError
-from machine.store import main_chat as lines
+from machine.store import main_chat as lines, telegram_said
 from machine.text import clamp
 import timeutil
 
@@ -58,11 +58,12 @@ class MainChatApp:
     def main_chat_view(self, args):
         """The last lines, or those before one. mark: what the page has already; the same again is only said."""
         with LOCK:
+            main_chat_voice.earlier(self)
             settle(self)
         self.main_chat_wake()
-        before = args.get('before') if isinstance(args.get('before'), int) else None
+        before, until = (args[k] if type(args.get(k)) is int else None for k in ('before', 'until'))
         with self.store.connect() as db:
-            rows, older = lines.page(db, before)
+            rows, older = lines.page(db, before, until)
             busy = bool(lines.waiting(db))
             works = lines.working(db)
             about = sorted({sid for r in rows for sid in (r['suggestion_id'], *r['data'].get('cards', ())) if sid})
@@ -72,7 +73,8 @@ class MainChatApp:
         out = {'lines': [{'id': r['id'], 'ident': r['ident'], 'at': r['at'], 'who': r['who'], 'via': r['via'], 'text': r['text'],
                           **({'todo': r['suggestion_id']} if r['suggestion_id'] else {}), **({'cards': r['data']['cards']} if r['data'].get('cards') else {}),
                           **({'files': r['data']['files']} if r['data'].get('files') else {}),
-                          **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') else {})} for r in rows],
+                          **({'record': r['data']['record']} if r['data'].get('record') else {}),
+                          **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') or r['data'].get('back') else {})} for r in rows],
                'older': older, 'todos': todos, 'thinking': busy, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
         mark = hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest()[:16]
         return {'same': True, 'mark': mark} if args.get('mark') == mark else {**out, 'mark': mark}
@@ -106,9 +108,13 @@ class MainChatApp:
         """Undo on a line: what it changed goes back, with Undo's own checks (App.ai_undo)."""
         with self.store.connect() as db:
             line = lines.line(db, args.get('id'))
-        if not line or not line['data'].get('write'):
+        if not line or not line['data'].get('write') and not line['data'].get('back'):
             raise OwnerError(i18n.t('This change is gone'))
-        if not line['data'].get('undone'):
+        if line['data'].get('undone'):
+            return {'ok': True}
+        if line['data'].get('back'):
+            main_chat_voice.undo(self, line)
+        else:
             self.ai_undo({'id': line['data']['write']})
             with self.store.connect() as db:
                 lines.change(db, line['id'], data={'undone': True})
@@ -117,14 +123,19 @@ class MainChatApp:
     def main_chat_remove(self, args):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if lines.line(db, args.get('id')):
-                lines.remove(db, args['id'])
+            if line := lines.line(db, args.get('id')):
+                talk_live.forget(db, lines.remove(db, args['id']))
+                jobs.in_chat_gone(db, line['ident'].removeprefix('answer-'))
+        main_chat_voice.unsaid(self)
         return {'ok': True}
 
     def main_chat_clear(self, args):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            lines.clear(db)
+            talk_live.forget(db, lines.clear(db))
+            jobs.in_chat_gone(db)
+            telegram_said.clear(db)  # what was said there before it was one conversation
+        main_chat_voice.unsaid(self)
         return {'ok': True}
 
     def main_chat_stop(self, args):
@@ -189,7 +200,6 @@ def finish(app, rows, words, *, sid=None, state=None, data=None):
 
 def turn(app, rows):
     """Answers these messages, or does what they ask. Returns why it couldn't, in words, or None."""
-    last = rows[-1]
     text = '\n'.join(r['text'] for r in rows if r['text'])
     if not any(r['data'].get('ids') for r in rows) and (quick := run.quick(text, help_text())):
         return finish(app, rows, quick)
@@ -202,11 +212,21 @@ def turn(app, rows):
         if said:
             with app.store.connect() as db:
                 lines.change(db, r['id'], data={'read': said})
+    found = respond(app, rows, text, files, read)
+    if found.get('problem'):
+        return found['problem']
+    finish(app, rows, **found)
+
+
+def respond(app, rows, text, files, read, *, surface='chat', about=None):
+    """What these messages come to: finish's words and more, or {'problem': why not, in words}. read: what others wrote that came along.
+    about: the to-do whose message they reply to, where a place knows that (Telegram)."""
+    last = rows[-1]
     with LOCK:
         settle(app)  # what a to-do came back with goes before this
     with app.store.connect() as db:
         before = lines.recent(db, rows[0]['id'])
-        sid, old = lines.focus(db, rows[0]['id'])
+        sid, old = (about, False) if about else lines.focus(db, rows[0]['id'])
         card = db.execute('SELECT id,title,status FROM suggestions WHERE id=?', (sid,)).fetchone() if sid else None
         card = dict(card) if card and card['status'] not in todo_states.CLOSED else None
         waits = run.asked(db, card['id']) if card else []
@@ -226,7 +246,7 @@ def turn(app, rows):
         except OwnerError as error:
             return {'error': str(error)}
     try:
-        found = owner_turn.answer(app, 'chat', text, card=card, waits=waits, before=[told(t) for t in before], given=read, files=earlier + read, keys=NOTE_KEY, lines=[NOTE_LINE],
+        found = owner_turn.answer(app, surface, text, card=card, waits=waits, before=[told(t) for t in before], given=read, files=earlier + read, keys=NOTE_KEY, lines=[NOTE_LINE],
                                   about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo)}, did=did)
     finally:
         changed = events(app, last, did)
@@ -237,19 +257,33 @@ def turn(app, rows):
                 if tool == 'ask_for_changes':
                     lines.change(db, number, data={'note': note})
     if found.get('problem'):
-        return found['problem']
+        return {'problem': found['problem']}
     if 'work' in found or found.get('go'):
         go = {'id': found['go']} if found.get('go') else None
-        sid, held = owner_turn.start(app, 'chat', last['ident'], text, files, go or found['work'], bool(go))
+        sid, held = owner_turn.start(app, surface, last['ident'], text, files, go or found['work'], bool(go))
         if not sid:
-            return i18n.t('This to-do is gone.')
+            return {'problem': i18n.t('This to-do is gone.')}
         if note:
             with app.store.connect() as db:
                 lines.change(db, last['id'], data={'change': note})
-        return finish(app, rows, owner_turn.under_way(held) if held else '', sid=sid, state='working')
+        return {'words': owner_turn.under_way(held) if held else '', 'sid': sid, 'state': 'working'}
     cards = shown(app, [*(sid for _, tool, sid in changed if tool in ('ask_for_changes', 'create_todo', 'create_draft')), *(found.get('about') or ())])
     data = {**({'rests': found['rests']} if found.get('rests') else {}), **({'cards': cards} if cards else {})}
-    return finish(app, rows, found.get('answer') or help_text(), sid=cards[0] if len(cards) == 1 else None, data=data or None)
+    return {'words': found.get('answer') or help_text(), 'sid': cards[0] if len(cards) == 1 else None, 'data': data or None}
+
+
+def elsewhere(app, via, ident, text, *, files=(), read=(), fleet=None):
+    """What the owner wrote in another place that has this chat (their Telegram bot, the private chat in Slack), as its line here. fleet: the one it came through. After a restart the one that is there."""
+    with app.store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        lines.add(db, ident, 'owner', text, via=via, data={k: v for k, v in (('files', list(files)), ('read', list(read)), ('fleet', fleet)) if v} or None)
+        return lines.by_ident(db, ident)
+
+
+def came_to(app, line, words):
+    """An exchange in another place that needed no model, or didn't work out."""
+    if line:
+        finish(app, [line], words)
 
 
 def help_text():
@@ -287,7 +321,7 @@ def told(t):
     asked, said = t['asked'], []
     for r in t['answers']:
         ids = [i for i in r['data'].get('cards') or () if i] or ([r['suggestion_id']] if r['suggestion_id'] else [])
-        said.append(('changed: ' if r['who'] == 'event' else '') + r['text'][:lines.ANSWER_CHARS] + (' (undone since)' if r['data'].get('undone') else f" [change {r['id']}]" if r['data'].get('write') else '')
+        said.append(('changed: ' if r['who'] == 'event' else '') + (r['text'] or (r['data'].get('record') or {}).get('title', ''))[:lines.ANSWER_CHARS] + (' (undone since)' if r['data'].get('undone') else f" [change {r['id']}]" if r['data'].get('write') or r['data'].get('back') else '')
                     + (f" [to-do {', '.join(ids)}]" if ids else ''))
     along = ''.join(' [sent along: ' + ai_access.untrusted(str(w)[:lines.ANSWER_CHARS], 'chat') + ']' for w in asked['data'].get('read') or ())
     rests = [x for r in t['answers'] for x in r['data'].get('rests') or ()]
@@ -357,7 +391,7 @@ def settle(app):
             if not now or now['state'] != 'working':
                 continue
             lines.change(db, line['id'], state=None)
-            if words:
+            if words or cards:
                 lines.add(db, 'came-' + line['ident'], 'machine', words, via=line['via'], suggestion_id=line['suggestion_id'], data={'cards': cards} if cards else None, at=at)
             if note:  # only for the to-do's own chat
                 lines.add(db, 'note-' + line['ident'], 'event', '', via=line['via'], suggestion_id=line['suggestion_id'], state='gone', data={'note': note}, at=at)
@@ -369,7 +403,7 @@ def outcome(app, line):
     with app.store.connect() as db:
         card = db.execute('SELECT title,body,status FROM suggestions WHERE id=?', (sid,)).fetchone()
         ran = db.execute('SELECT job_id,decision_id,status,reason,questions,error FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()
-        own = ran and run.its_run(app, db, ran, {'id': line['ident'], 'decision': owner_turn.decision_of('chat', line['ident']), 'suggestion_id': sid})
+        own = ran and run.its_run(app, db, ran, {'id': line['ident'], 'decision': line['data'].get('decision') or owner_turn.decision_of(owner_turn.surface_of(line['via']), line['ident']), 'suggestion_id': sid})
         ended = ran and db.execute('SELECT finished_at FROM preparation_runs WHERE job_id=?', (ran['job_id'],)).fetchone()
     at = (ended and ended['finished_at']) or timeutil.now()
     if not card:
@@ -379,7 +413,8 @@ def outcome(app, line):
     if ran['status'] == 'done':
         if app.routine_claim_waiting(ran['job_id']):
             return None
-        return run.said_text(app, sid, ran['job_id'], card)[0], shown(app, [sid]), line['data'].get('change'), at
+        aloud = line['data'].get('talk') and line['data']['talk'] in app.talk.open  # the voice says it
+        return '' if aloud else run.said_text(app, sid, ran['job_id'], card)[0], shown(app, [sid]), line['data'].get('change'), at
     if ran['status'] == 'blocked':
         return i18n.t('Stopped.') if ran['error'] == 'stopped' else run.blocked_words(ran), shown(app, [sid]), None, at
     if card['status'] in todo_states.CLOSED_OR_SNOOZED or ran['status'] == 'cancelled':
@@ -390,3 +425,6 @@ def outcome(app, line):
 def in_todo(db, sid):
     """What the chat changed on a to-do, for the to-do's own chat: [(when, the words)]."""
     return [(at, i18n.t('{}, as you asked in Chat', note)) for at, note in lines.changed(db, sid)]
+
+
+from machine.app import main_chat_voice  # noqa: E402 - it builds on what is above

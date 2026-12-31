@@ -31,8 +31,8 @@ class RobotAtWork(unittest.TestCase):
 
     def test_the_moods_are_served_and_off_until_switched_on(self):
         code = (ROOT / 'dashboard/todos-moods.js').read_text(encoding='utf-8') + (ROOT / 'dashboard/todos-moods.css').read_text(encoding='utf-8')
-        names = {f'mood-{n}' for n in re.findall(r"mood-(listen|speak|ways|s)(?='|[.]webp)", code)}
-        self.assertEqual(names, {'mood-listen', 'mood-speak', 'mood-ways', 'mood-s'})
+        names = {f'mood-{n}' for n in re.findall(r"mood-(listen|speak|ways|needs|sorry|s)(?='|[.]webp)", code)}
+        self.assertEqual(names, {'mood-listen', 'mood-speak', 'mood-ways', 'mood-s', 'mood-needs', 'mood-sorry'})
         for name in names:
             self.assertTrue(BRAND_ASSETS[f'/brand/{name}.webp'].is_file(), name)
         self.assertFalse(feature_flags.on({}, 'robot_moods'))

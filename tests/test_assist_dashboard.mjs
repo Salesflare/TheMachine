@@ -11,7 +11,7 @@ import {catalogText,readCatalog} from './i18n-catalog.mjs';
 const dashboard=(await dashboardPage()).replace('__BASE__','/'),en=await readCatalog('en'),SHOTS=process.env.SHOT_DIR;
 const card={id:'a'.repeat(16),title:'Book the meeting room',body:'Reserve a room for the planning meeting.',status:'pending',
  scope:'work',origin:'owner',created_at:new Date().toISOString(),event_ids:[]};
-let ready=true,flag=true,actions=[];
+let ready=true,flag=true,chat=false,actions=[];
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const path=new URL(req.url,'http://fixture.invalid').pathname;
  if(path==='/'){res.setHeader('Content-Type','text/html');return res.end(dashboard)}
  if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(path)){try{return res.end(await readFile(brandFile(path==='/brand/avatar.png'?'/brand/app-icon-192.png':path)))}catch{res.statusCode=404;return res.end()}}
@@ -20,8 +20,9 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(path==='/api/action'){const r=JSON.parse(body);actions.push(r);
   if(r.action==='talk_status')return res.end(JSON.stringify({ready}));
   if(r.action==='talk_start')return;  // still connecting for as long as the test looks
+  if(r.action==='main_chat_view')return res.end(JSON.stringify({lines:[],todos:{},older:false,thinking:false,working:null,mark:'m'}));
   if(r.action==='voice_status')return res.end(JSON.stringify({engine:'local',use:'local',local:{state:'ready'}}))}
- res.end(JSON.stringify(path==='/api/status'?{suggestions:[card],promises:[],connectors:[],decisions:[],analyses:[],deliveries:[],suggestion_counts:{},talk_ready:ready,...(flag?{android_assistant:true}:{})}
+ res.end(JSON.stringify(path==='/api/status'?{suggestions:[card],promises:[],connectors:[],decisions:[],analyses:[],deliveries:[],suggestion_counts:{},talk_ready:ready,...(flag?{android_assistant:true}:{}),...(chat?{main_chat:true}:{})}
   :path==='/api/session'?{csrf:'x'}:{}))});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/',errors=[];let browser;
@@ -46,6 +47,13 @@ try{
   assert.equal(await back(page),true);await page.locator('#talk-view').waitFor({state:'hidden'});await page.locator('#task-'+card.id).waitFor();
   assert.equal(await page.evaluate(()=>talk),null);assert.equal(await back(page),false);  // the next Back is the app's own
   await context.close()}
+ // With Chat (main_chat): the voice starts in it, and Back ends it and leaves, as before
+ chat=true;{const {context,page}=await open();await page.evaluate(()=>{machineAssist(false)});
+  await page.locator('#main-chat .chat-compose .talk-bar').waitFor();const started=await began(page);assert.equal(started.length,1);assert.equal(started[0].args.main,true);
+  assert.equal(await page.evaluate(()=>location.hash),'#chat');assert.equal(await page.locator('#talk-view').isVisible(),false);
+  assert.equal(await back(page),true);await page.locator('#main-chat').waitFor({state:'hidden'});await page.locator('#task-'+card.id).waitFor();
+  assert.equal(await page.evaluate(()=>talk),null);assert.equal(await back(page),false);await context.close()}
+ chat=false;
  // Inside the app: Back stays there. Someone who went on in the app keeps its own Back too
  {const {context,page}=await open();await page.locator('#task-'+card.id).waitFor();await page.evaluate(()=>{newTodo()});await page.locator('#new-card[open]').waitFor();
   await page.evaluate(()=>machineAssist(true));await page.locator('#talk-view').waitFor();assert.equal(await page.locator('#new-card[open]').count(),0);

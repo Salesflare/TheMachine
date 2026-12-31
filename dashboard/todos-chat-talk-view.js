@@ -19,7 +19,7 @@ function talkWhatHtml(s){const steps=s.status==='prepared'?taskActions(s).filter
 // The to-do's own button for its next step, as on the to-do: what the voice can't do is one tap away
 function talkStepHtml(s){const a=s.status==='prepared'?taskActions(s).find(a=>talkCanDo(a)&&a.kind!=='open'&&(a.kind!=='handoff'||canHandoff(s))&&(a.kind!=='calendar'||!calGoing(s))):0;if(!a)return '';
  return html`<div class="talk-about-step">${a.kind==='handoff'?html`<button type="button" class="primary" data-fleet-handoff="${s.id}">${a.label||t('Hand off')}</button>`:html`<button type="button" class="primary" data-id="${s.id}" data-smart="${a.revision}">${sendLabel(a,s)||t(a.kind==='prepare'?'Prepare next step':'Review and send')}</button>`}</div>`}
-function talkViewPaint(){const sec=$('#talk-view');if(!sec||sec.hidden)return;const v=talk,live=!!v?.main;
+function talkViewPaint(){if(state?.main_chat){self.mcVoice?.();return}const sec=$('#talk-view');if(!sec||sec.hidden)return;const v=talk,live=!!v?.main;
  if(!sec.firstElementChild)setHTML(sec,html`<div class="talk-head"><h2></h2></div><div class="talk-about-slot"></div><div class="chat-log talk-log" aria-live="polite"></div><div class="talk-foot"><div class="talk-again"></div></div>`);
  sec.querySelector('h2').textContent=t('Talk');
  // Ended: where the bar was, "Talk ended." and Start again
@@ -55,7 +55,7 @@ async function talkSentWatch(v,x){if(x.watching)return;x.watching=true;
    talkPaint();talkViewPaint();refresh().catch(()=>{});if(chatOpen())chatPoll();return}
   await new Promise(ok=>setTimeout(ok,n<10?1000:3000))}
  x.watching=false}
-function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$('#talk-view .talk-foot'):document.querySelector('#suggestions .chat-compose');
+function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$(state?.main_chat?'#main-chat .chat-compose':'#talk-view .talk-foot'):document.querySelector('#suggestions .chat-compose');
  if(!box&&!v.main&&!v.wear){talkEnd();return}
  let host=box,bar=box?.querySelector(':scope>.talk');
  if(!box){host=$('#talk-dock');if(!host){host=document.createElement('div');host.id='talk-dock';document.body.append(host)}bar=host.querySelector('.talk')}
@@ -64,7 +64,7 @@ function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$(
  if(!box&&!host.dataset.ro){host.dataset.ro=1;new ResizeObserver(()=>document.body.style.setProperty('--talk-dock-h',host.offsetHeight+'px')).observe(host)}
  const key=v.state+'|'+v.muted+'|'+(v.error||'');
  if(bar.dataset.k!==key){bar.dataset.k=key;
-  setHTML(bar,v.state==='error'?html`<div class="talk-bar talk-err${v.ask?html` talk-ask`:''}" role="alert"><span class="grow">${v.error}</span>${v.ask?html`<button type="button" class="primary talk-here" data-talk-ok>${t('Start talking')}</button>`:''}${v.settings?SETTINGS_BTN('talk-end'):''}${v.other?html`<button type="button" class="primary talk-here" data-talk-here>${t('End it and start here')}</button>`:''}<button type="button" class="talk-end" data-talk-close>${t('Close')}</button></div>`
+  setHTML(bar,v.state==='error'?html`<div class="talk-bar talk-err${v.ask?html` talk-ask`:''}" role="alert"><span class="grow">${v.error}</span>${v.ask?html`<button type="button" class="primary talk-here" data-talk-ok>${t('Start talking')}</button>`:''}${v.settings?SETTINGS_BTN('talk-end'):''}${v.other?html`<button type="button" class="primary talk-here" data-talk-here>${t('End it and start here')}</button>`:''}${v.again?html`<button type="button" class="primary talk-here" data-talk-again>${t('Try again')}</button>`:''}<button type="button" class="talk-end" data-talk-close>${t('Close')}</button></div>`
    :html`<div class="talk-bar" role="status"><span class="talk-live"><i class="talk-dot${v.state==='live'?'':html` wait`}" aria-hidden="true"></i><strong>${t(v.state==='live'?'Live':'Connecting…')}</strong><span class="talk-time"></span></span><span class="talk-hint"></span><button type="button" class="talk-mute" data-talk-mute aria-pressed="${v.muted}"${v.state==='live'?'':html` disabled`}>${t(v.muted?'Unmute':'Mute')}</button><button type="button" class="talk-end" data-talk-end>${t('End (a button)')}</button></div>${v.per_use?html`<small class="talk-cost">${t('OpenAI charges your API key per minute of talk.')}</small>`:''}`)}
  if(v.state==='error'){v.wear?.sync?.(v);return}
  const left=v.limit-v.secs,near=v.state==='live'&&left<=v.limit-v.warn;
@@ -89,3 +89,30 @@ function talkRecordHtml(c){const title=(c.title||''),go=c.node?html`<a href="${g
   :c.event?html`<button type="button" class="talk-record-open" data-talk-event="${String(c.event)}"${c.kind==='meeting'?html` data-meeting`:''}>${title}</button>`:title;
  return html`<div class="talk-record"><span class="talk-record-kind">${t(TALK_KIND[c.kind]||'Message')}</span><strong translate="no">${go}</strong>${c.line?html`<small translate="no">${c.line}</small>`:''}</div>`}
 function talkMute(v,on){if(talk!==v||v.state!=='live')return;v.muted=on;v.stream?.getAudioTracks().forEach(x=>{x.enabled=!on});talkMedia(v);talkPaint()}
+// ---- Talk's own view: opening it, its size and leaving it
+let talkBack='inbox';
+function talkGoView(){if(state?.main_chat){location.hash='#chat';return}if(location.hash==='#talk')talkViewShow();else location.hash='#talk'}
+function talkViewShow(){const sec=$('#talk-view');if(sec.hidden)talkBack=!$('#settings').hidden?'settings':document.querySelector('nav button.active')?.dataset.tab||'inbox';
+ for(const x of document.querySelectorAll('main>section'))x.hidden=x!==sec;
+ for(const b of document.querySelectorAll('nav button')){b.classList.remove('active');b.setAttribute('aria-current','false')}
+ $('#open-settings')?.setAttribute('aria-current','false');lazyRun('talk',()=>{talkViewPaint();talkPaint()});moodAt(1);talkSide();scrollTo(0,0);talkFit();requestAnimationFrame(talkFit)}
+// Talk's view is as tall as the window below the header: the page doesn't scroll, the transcript and the to-do do
+function talkFit(){const sec=$('#talk-view');if(!sec||sec.hidden)return;const log=sec.querySelector('.talk-log'),end=!log||talkAtEnd(log);
+ const vh=visualViewport?.height||innerHeight,m=getComputedStyle(sec.parentElement),below=(parseFloat(m.paddingBottom)||0)+(parseFloat(m.marginBottom)||0);
+ sec.style.setProperty('--talk-h',Math.max(300,Math.floor(vh-(sec.getBoundingClientRect().top+scrollY)))+'px');sec.style.marginBottom=-below+'px';  // the bar at the window's foot, nothing empty under it
+ if(log&&end)log.scrollTop=log.scrollHeight;talkMore(sec.querySelector('.talk-about .chat-clamp'))}
+const talkAtEnd=el=>el.scrollTop+el.clientHeight>=el.scrollHeight-40;
+// The card's draft scrolls inside it: a fade at its bottom while there is more below. Read to its end, it stays there
+// when the card gains a row (Send, once the draft was seen). Its text can still lay out later, so the seen tick rechecks it.
+const talkMore=c=>{if(!c)return;if(c._end)c.scrollTop=c.scrollHeight;c.classList.toggle('fade-more',c.scrollHeight-c.scrollTop-c.clientHeight>2)};
+addEventListener('resize',()=>requestAnimationFrame(talkFit));visualViewport?.addEventListener('resize',()=>requestAnimationFrame(talkFit));
+function talkLeave(){if(!talkViewOn())return;if(talkBack==='settings')showSettings();else document.querySelector(`nav [data-tab="${talkBack}"]`)?.click()}
+addEventListener('hashchange',e=>{if(location.hash==='#talk'&&state?.main_chat)location.replace('#chat');else if(location.hash==='#talk'){if(talk?.main||talkLog.length)talkViewShow();else history.replaceState(null,'',location.pathname+location.search)}
+ else if(/#talk$/.test(e.oldURL)&&!/^#chat=/.test(location.hash))talkLeave()});
+// "Open the chat" stays in the page, also when the page's base is another path
+document.addEventListener('click',e=>{if(e.target.closest('[data-talk-again]')){talkEnd();talkMain()}});
+function talkRecordOpen(e){const b=e.target.closest('[data-talk-event]');if(!b)return false;const title=b.textContent;if('meeting' in b.dataset)openMeeting(b.dataset.talkEvent,title);else openEvent(b.dataset.talkEvent,title);return true}
+$('#talk-view')?.addEventListener('click',e=>{if(talkRecordOpen(e))return;
+ const a=e.target.closest('a[href^="#chat="]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();chatGo(a.getAttribute('href').slice(6))});
+{const sec=document.getElementById('talk-view');if(sec)new MutationObserver(()=>{talkSide();if(!sec.hidden)return;if(location.hash==='#talk')history.replaceState(null,'',location.pathname+location.search);if(talk)talkPaint()}).observe(sec,{attributes:true,attributeFilter:['hidden']})}
+setInterval(()=>talkMore($('#talk-view .talk-about .chat-clamp')),500);

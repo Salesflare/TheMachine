@@ -67,7 +67,7 @@ def card_of(entry):
 
 
 def decision_of(entry):
-    return entry.get('decision') or 'slack-' + entry['id']
+    return entry.get('decision') or ('slack-chat-' if entry.get('verdict') == 'chat' else 'slack-') + entry['id']
 
 
 def quoted_lines(body, intro):
@@ -156,9 +156,14 @@ def work(app, entry):
     elif body.get('files'):  # whatever else it says is most likely about the file: no guess at an answer without it
         with app.store.connect() as db:
             jobs.decided(db, entry['id'], 'question', body)  # so that their "yes" goes on from this (before_it)
-        return say(app, entry, i18n.t('I can’t read files yet. Shall I make a to-do for it?'))
+        words = i18n.t('I can’t read files yet. Shall I make a to-do for it?')
+        app.bot_said(entry, words, [f'A file they sent{file_there(app, body)}'])
+        return say(app, entry, words)
     if entry['kind'] != 'followup' and not body.get('read') and (said := quick(text)) is not None:
+        app.bot_said(entry, said)
         return say(app, entry, said)
+    if line := app.bot_line(entry, body.get('read') or ()):
+        return app.bot_in_chat(entry, line)
     with app.store.connect() as db:
         card = open_card(db, entry)
         waits = asked(db, card['id']) if card else []

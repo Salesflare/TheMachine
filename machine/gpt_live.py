@@ -158,8 +158,8 @@ def instructions(title, language, now, zone, languages, fixed=False):
     ])
 
 
-def backend(title, language, now, zone, fixed=False):
-    """What the backend model is told: the rules for Talk's tools. It writes what the voice then says in its own words."""
+def backend(title, language, now, zone, fixed=False, before=''):
+    """What the backend model is told: the rules for Talk's tools. It writes what the voice then says in its own words. before: the end of the chat it goes on from."""
     main = title is None
     return '\n'.join([
         'You do the work behind a phone call between the owner and their assistant, The Machine. You read what was said, use the tools, and '
@@ -209,16 +209,17 @@ def backend(title, language, now, zone, fixed=False):
         '',
         '- Report a bug: ask once whether to add a support report and what was just said, then report_bug.',
         '- The owner is done or says goodbye: end_talk, and nothing else. One unclear word is never a goodbye.',
+        *(['', before] if before else []),
     ])
 
 
-def session(config, language, voice, title, now, zone, languages, tools):
+def session(config, language, voice, title, now, zone, languages, tools, before=''):
     """The session as it is created. Nothing of it is kept at the provider (`store` off)."""
     found, fixed = settings(config), bool(offered(config))
     return {'model': found.get('model') or MODEL, 'instructions': instructions(title, language, now, zone, languages, fixed), 'store': False,
             'audio': {'output': {'voice': voice}},
             'delegation': {'type': 'responses', 'responses': {
-                'model': found.get('backend') or BACKEND, 'instructions': backend(title, language, now, zone, fixed), 'tools': tools, 'tool_choice': 'auto',
+                'model': found.get('backend') or BACKEND, 'instructions': backend(title, language, now, zone, fixed, before), 'tools': tools, 'tool_choice': 'auto',
                 'parallel_tool_calls': False, 'reasoning': {'effort': 'none'}, 'text': {'verbosity': 'low'}}}}
 
 

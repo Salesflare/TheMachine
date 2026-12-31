@@ -3,7 +3,8 @@
 The same path as The Machine in Slack (machine/bot/run.py): a question is the connector's tools in a loop (machine/owner_tools.py), work is
 New to-do and Do it, with the to-do's own rules for everything that goes out; what comes of it arrives as that to-do's message. Only the
 owner's private chat comes here. A photo, a file and a forwarded message are things to read: never the owner's own words, and never an
-instruction. The last turns are kept a week (machine/store/telegram_said.py); /new forgets them."""
+instruction. The last turns are kept a week (machine/store/telegram_said.py); /new forgets them. With Chat on (`main_chat`,
+machine/app/main_chat.py) it is the same conversation as in the app, kept there, and here only until its answer went."""
 import contextlib
 import json
 import queue
@@ -12,13 +13,13 @@ import threading
 from machine import ai_access
 import i18n
 from machine import chat_files, owner_tools, todo_states
-from machine.app import owner_turn, sent_files
+from machine.app import main_chat, owner_turn, sent_files
 from machine.bot import run
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
 from machine.delivery import telegram_bot as bot
 from machine.owner_error import OwnerError
-from machine.store import telegram_said
+from machine.store import main_chat as chat_lines, telegram_said
 
 GATHER = .7       # seconds a message waits for what is sent with it: more photos, or what is forwarded after a word about it
 TYPING = 4        # Telegram shows "typing" for five
@@ -139,6 +140,8 @@ def together(app, messages):
                 for before in keys:
                     telegram_said.drop(db, before)
                 telegram_said.clear(db)
+                if main_chat.on(app.config):
+                    chat_lines.fresh(db, line_of(key))
             own, keys = [], []
             only_say(app, key, i18n.t('We start over. What can I do for you?'))
         elif words == '/help':
@@ -152,12 +155,15 @@ def together(app, messages):
     files = [m for m, _ in own if m.get('photo') or m.get('document')]
     given = [words for m, words in own if words and m.get('forward_origin')]
     if not files and not given and (quick := run.quick(text, help_text())):
+        main_chat.came_to(app, in_chat(app, keys[-1], text), quick)
         return only_say(app, keys[-1], quick, keys[:-1])
     asked = {'text': text, 'given': given, 'files': files, 'reply': own[-1][0].get('reply_to_message')}
     with app.store.connect() as db:
         telegram_said.asks(db, keys[-1], json.dumps(asked), keys[:-1])
     if given and not files and not text:  # forwarded without a word: something to go on from
-        finish(app, keys[-1], i18n.t('Got it. What should I do with it?'))
+        got = i18n.t('Got it. What should I do with it?')
+        main_chat.came_to(app, in_chat(app, keys[-1], '', read=given), got)
+        finish(app, keys[-1], got)
         return tell(app, keys[-1])
     attempt(app, keys[-1], text, given, files, asked['reply'])
 
@@ -180,7 +186,7 @@ def only_say(app, key, words, others=()):
 
 def attempt(app, key, text, given, files, reply):
     """One turn, start to end. Whatever goes wrong is said in one line."""
-    problem = None
+    problem, line = None, in_chat(app, key, text, files=[named(m) for m in files], read=given)
     with typing(app):
         try:
             found = [read(app, m, text) for m in files]
@@ -190,7 +196,7 @@ def attempt(app, key, text, given, files, reply):
                 if not telegram_said.waits(db, key):
                     return
                 telegram_said.asks(db, key, json.dumps(asked))
-            problem = turn(app, key, text, given, [(name, data) for name, data, _ in found], reply)
+            problem = (joined if line else turn)(app, key, text, given, [(name, data) for name, data, _ in found], reply)
         except OwnerError as error:
             problem = str(error)
         except (Exception, SystemExit) as error:  # noqa: BLE001 - the owner is waiting: never silence
@@ -199,15 +205,39 @@ def attempt(app, key, text, given, files, reply):
     if problem and app.stop.is_set():
         return  # it was the stop that cut it off: answered at the next start
     if problem:
+        main_chat.came_to(app, line, problem)
         return only_say(app, key, problem)
     tell(app, key)
+
+
+def line_of(key):
+    return 'telegram-' + key
+
+
+def in_chat(app, key, text, **along):
+    """Their message as a line of Chat, when that is on."""
+    return main_chat.elsewhere(app, 'telegram', line_of(key), text, **along) if main_chat.on(app.config) else None
+
+
+def joined(app, key, text, given, files, reply):
+    """turn(), in the one conversation the app shows too. Its words go to both; what it changed is a line of its own there."""
+    line = in_chat(app, key, text)
+    with app.store.connect() as db:
+        chat_lines.change(db, line['id'], data={'read': given})
+        card = card_of(db, (), reply)
+    found = main_chat.respond(app, [line], text, attached(files, given), given, surface='telegram', about=card and card['id'])
+    if found.get('problem'):
+        return found['problem']
+    words = found['words'] or owner_turn.under_way(False)
+    main_chat.finish(app, [line], **{**found, 'words': words})
+    finish(app, key, words, found.get('sid'))
 
 
 def turn(app, key, text, given, files, reply):
     """Answers or does it. Returns why it couldn't, in words, or None."""
     with app.store.connect() as db:
         before = telegram_said.before(db, key)
-        card = card_of(db, before, reply)
+        card = card_of(db, before or [('', '', telegram_said.last_todo(db, key))], reply)
         waits = run.asked(db, card['id']) if card else []
     told_files = [words for asked, _, _ in before for words in json.loads(asked).get('read') or ()] + given
     found = owner_turn.answer(app, 'telegram', text, card=card, waits=waits, before=[told(*t) for t in before], given=given, files=told_files)
@@ -246,11 +276,15 @@ def card_of(db, before, reply):
 
 def carry_out(app, key, text, given, files, card, go=False):
     """New to-do and Do it, or the owner's next words in the chat of the to-do under way. go: Do it on a to-do that is there already."""
-    files = [*files, *((f"{i18n.t('Forwarded message')} {n}.txt", words.encode()) for n, words in enumerate(given[:len(given) - len(files)], 1))]
-    sid, held = owner_turn.start(app, 'telegram', key, text, files, card, go)
+    sid, held = owner_turn.start(app, 'telegram', key, text, attached(files, given), card, go)
     if not sid:
         return i18n.t('This to-do is gone.')
     finish(app, key, owner_turn.under_way(held), sid)
+
+
+def attached(files, given):
+    """What goes with a to-do: the files, and each forwarded message as one."""
+    return [*files, *((f"{i18n.t('Forwarded message')} {n}.txt", words.encode()) for n, words in enumerate(given[:len(given) - len(files)], 1))]
 
 
 def finish(app, key, words, suggestion_id=None):
@@ -275,10 +309,13 @@ def tell(app, key):
     went = say(app, words, [[{'text': i18n.t('Open the to-do'), 'url': link}]] if link else None, mark)
     if went is None and not cut:
         mark('cut')
-    if not went or cut:
+    if not went:
         return
     with app.store.connect() as db:
-        telegram_said.mark(db, key, None) if asked else telegram_said.drop(db, key)
+        if not cut:
+            telegram_said.mark(db, key, None) if asked else telegram_said.drop(db, key)
+        if main_chat.on(app.config):
+            telegram_said.told(db, key)
 
 
 def may_be_lost(asked, sid):
@@ -308,10 +345,14 @@ def say(app, words, rows=None, mark=lambda state: None):
 
 
 # ---------------------------------------------------------------- what they send along
+def named(message):
+    return chat_files.plain_name((message.get('document') or {}).get('file_name')) or 'photo.jpg'
+
+
 def read(app, message, text):
     """(name, bytes, what it says) of a photo or a file."""
     sent = message['photo'][-1] if message.get('photo') else message['document']
-    name = chat_files.plain_name(sent.get('file_name')) or 'photo.jpg'
+    name = named(message)
     sent_files.fits(sent.get('file_size'))
     try:
         data = bot.fetched(app.config, sent['file_id'])
