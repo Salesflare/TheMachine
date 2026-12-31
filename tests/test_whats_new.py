@@ -257,6 +257,19 @@ class WhatsNew(unittest.TestCase):
             app.whats_new_seen_action('whats_new_seen', {})
         self.assertEqual(app.whats_new_seen_action('whats_new_seen', {}, owner_dashboard=True), {'whats_new': None})
 
+    def test_the_phones_assistant_waits_for_an_app_that_can_be_it(self):
+        """It comes with the pick without taking a place, and a device that can't do it leaves it for the phone."""
+        many = [{'id': f'n{i}', 'date': '2026-03-08', 'weight': 1, 'title': 'N', 'text': 'More.'} for i in range(6)]
+        many.append({'id': 'corner', 'date': '2026-03-08', 'weight': 3, 'title': 'C', 'text': 'Talk.', 'app': 'assistant'})
+        picked = self.morning(8, entries=many)
+        self.assertEqual((len(picked), picked[-1]), (whats_new.PICKED + 1, 'corner'))
+        self.assertEqual(self.store.whats_new(at(8, 10), many)['entries'][-1]['app'], 'assistant')
+        self.store.whats_new_seen(at(8, 11), many, unshown=['corner', picked[0]])  # only an entry for an app can stay
+        self.assertEqual(self.morning(9, entries=many), [({f'n{i}' for i in range(6)} - set(picked)).pop(), 'corner'])
+        self.close(9, entries=many)
+        self.assertIsNone(self.morning(10, entries=many))
+        self.assertEqual([e['app'] for e in whats_new.ENTRIES if e['id'] == 'android-assistant'], ['assistant'])
+
     def test_a_bad_candidate_is_named(self):
         self.assertEqual(whats_new.problems(ENTRIES[2]), [])
         bad = {'id': 'Big One', 'date': '2026-3-1', 'weight': 5, 'title': 'Wow!', 'text': 'x', 'who': 'all', 'shade': 1}

@@ -1,6 +1,6 @@
 // What's new (state.whats_new, machine/store/whats_new.py): a small dialog with this morning's pick of features shipped
-// since this person got started, at most five, one per view: picture, title, text and the entry's button. Back and Next
-// stay in one place, Done on the last; dots, arrow keys and a swipe step too. Closing it any way marks them seen
+// since this person got started, at most five (and the phone assistant's), one per view: picture, title, text and the
+// entry's button. Back and Next stay in one place, Done on the last; dots, arrow keys and a swipe step too. Closing it any way marks them seen
 // (whats_new_seen).
 // Lazy (dashboard_parts.LAZY), loaded by shell-tabs.js whatsNewMaybe.
 // Pictures ('art'), 440 by 180, no words: c card, f accent tint with accent edge, b text line, s title, m/t accent and
@@ -195,10 +195,14 @@ function whatsNewGo(i){const d=$('#whats-new'),{n,i:was}=wn;if(i<0||i>=n)return;
  setHTML(acts,html`${i?html`<button type="button" class="ghost" data-wn-go="${i-1}">Back</button>`:''}<a href="https://themachine.computer/changelog" target="_blank" rel="noopener">All changes</a><button type="button" class="primary" ${last?'data-wn-close':html`data-wn-go="${i+1}"`}>${last?t('Done'):t('Next')}</button>`);
  // Enter keeps going
  if(held)(acts.querySelector(held)||acts.querySelector('.primary')).focus()}
-function whatsNewOpen(n){const list=(n?.entries||[]).slice(0,5);if(!list.length||document.querySelector('dialog[open]'))return;
+// An entry for the phone's assistant (`app`) only where the app can be it and isn't yet: the phone says so itself, and what
+// it leaves out isn't marked seen (unshown)
+async function whatsNewOpen(n){const all=n?.entries||[];let held='';
+ if(all.some(e=>e.app)){try{held=(await window.machinePhone?.assistant?.())?.state}catch{}if(!quietNow())return}
+ const apps=all.filter(e=>e.app),can=held==='off',list=[...all.filter(e=>!e.app).slice(0,5),...can?apps:[]],unshown=can?[]:apps.map(e=>e.id);if(!list.length||document.querySelector('dialog[open]'))return;
  let d=$('#whats-new');
  if(!d){d=document.body.appendChild(make('dialog',{id:'whats-new',tabindex:-1,'aria-labelledby':'wn-title'}));
-  d.onclose=()=>{if(state?.whats_new){state.whats_new=null;sharePost('whats_new_seen',{}).catch(()=>{})}};
+  d.onclose=()=>{if(state?.whats_new){state.whats_new=null;sharePost('whats_new_seen',wn.unshown.length?{unshown:wn.unshown}:{}).catch(()=>{})}};
   d.onkeydown=e=>{const by={ArrowRight:1,ArrowLeft:-1}[e.key];if(by&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();whatsNewGo(wn.i+by)}};
   let sw=null;
   d.addEventListener('touchstart',e=>{sw=e.touches.length===1?e.touches[0]:null},{passive:true});
@@ -209,7 +213,7 @@ function whatsNewOpen(n){const list=(n?.entries||[]).slice(0,5);if(!list.length|
    else if(a.wnGo)whatsNewGo(+a.wnGo);else if('wnClose'in a)d.close();
    // The dialog is the click target on the backdrop and on its own padding. Close only on the backdrop.
    else if(e.target===d){const r=d.getBoundingClientRect(),{clientX:x,clientY:y}=e;if(x<r.left||x>r.right||y<r.top||y>r.bottom)d.close()}}}
- const drawn=list.some(e=>WN_ART[e.art]||e.shot),theme=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');wn={n:list.length,i:0};
+ const drawn=list.some(e=>WN_ART[e.art]||e.shot),theme=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');wn={n:list.length,i:0,unshown};
  setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" translate="no">${list.map(e=>e.shot?html`<div class="wn-art"><img src="/brand/news/${e.id}-${theme}.webp" width="440" height="180" alt="${e.shot}"></div>`:html`<div class="wn-art" aria-hidden="true"><svg viewBox="0 0 440 180">${raw((WN_ART[e.art]||WN_ART.new)())}</svg></div>`)}</div>`:''}${list.length>1?html`<div class="wn-dots" translate="no">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}"></button>`)}</div>`:''}<div class="wn-views" translate="no">${list.map(e=>html`<div class="wn-view"><h2>${e.title}</h2><p>${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
  // no button lit up: Tab reaches them, Esc closes
  whatsNewGo(0);d.showModal();d.focus()}

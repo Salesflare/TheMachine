@@ -160,7 +160,8 @@ class SettingsActionsApp:
     def whats_new_seen_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
             raise OwnerError('Only the owner closes What’s new, on the dashboard')
-        return self.store.whats_new_seen(config=self.config)
+        left = args.get('unshown')
+        return self.store.whats_new_seen(config=self.config, unshown=left if isinstance(left, list) else ())
 
     def load_speed_action(self, name, args, owner_dashboard=False):
         """How fast the owner's dashboard opened, a few loads at a time (machine/load_speed.py). Only the owner's own dashboard

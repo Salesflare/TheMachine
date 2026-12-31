@@ -1,7 +1,7 @@
 """Defaults for features that can be switched on or off in config."""
 LAYER = 0
 
-ON_BY_DEFAULT = frozenset({'ai_apps', 'ai_calendar', 'ai_setup', 'ai_skills_mcp', 'ai_spoken_brief', 'careful_names', 'chat_stretches',
+ON_BY_DEFAULT = frozenset({'ai_apps', 'ai_calendar', 'ai_setup', 'ai_skills_mcp', 'ai_spoken_brief', 'android_assistant', 'careful_names', 'chat_stretches',
                            'detail_sources', 'do_it_quicker', 'goals', 'linkedin_reactions', 'linkedin_sequences', 'linkedin_welcome',
                            'people_doubles', 'people_known', 'related_area', 'review_handled_next', 'review_who_next', 'robot_at_work',
                            'routines_by_default', 'search_time', 'signatures', 'steering', 'whatsapp_voice_included'})

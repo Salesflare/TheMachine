@@ -2,6 +2,16 @@
  "turned_on": [
   {
    "date": "2026-12-31",
+   "flag": "android_assistant",
+   "who": "everyone",
+   "line": "Pick The Machine as your Android phone’s digital assistant app, then swipe in from a corner or hold the power button to talk",
+   "refs": [
+    "o4009"
+   ],
+   "help": "mobile-app"
+  },
+  {
+   "date": "2026-12-31",
    "flag": "detail_sources",
    "who": "everyone",
    "line": "Press a detail on someone’s page, like their title or birthday, to see where it comes from, and press Not right to keep it away",
