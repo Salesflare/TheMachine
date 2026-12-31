@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: fa6e650f133e1c9e
+translated: a0bfbfc12bd48814
 ---
 ## 创建例行程序
 
@@ -58,7 +58,7 @@ translated: fa6e650f133e1c9e
 
 在“例行程序”页面底部的**模板**中，点击**添加**即可启用现成的例行程序。它会立即运行一次，之后每天早上7:30运行一次（清理垃圾邮件每小时运行一次，二手好物每3小时运行一次，串联线索、有什么变化？和发现每周运行一次，订阅和试用期每月运行一次）。它的卡片会像其他例行程序一样显示描述，点击**编辑**可以修改描述或名称。
 
-目前仍在测试中，你可能还看不到：新Machine上可能已经开启了**生日**、**订阅和试用期**和**发现**。一旦有相关内容，每项功能就会自动开启，例如它知道的生日、较早邮件中的扣费记录，或需要查询的内容以及能够搜索网页的AI。
+新Machine上可能已开启**生日**、**订阅和试用期**以及**发现**。当有相关内容时，它们会自动开启：例如找到已知的生日、在旧邮件中发现扣费，或有内容可供查找且AI能够搜索网页。
 
 自动开启的例行程序卡片会显示**The Machine已为你开启**，第一个待办上会有**关闭**。你曾经使用过、暂停或停止的例行程序，都不会自动重新出现。
 

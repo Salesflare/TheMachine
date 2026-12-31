@@ -5,7 +5,7 @@ summary: The Machine no Windows, Mac e Linux: seu painel em uma janela própria 
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: c501e97d87459507
+translated: 8aa4c47e8c5fc8dc
 ---
 O app para computador abre seu painel em uma janela própria. Um robô pequeno fica no canto da tela: clique nele para adicionar uma tarefa, perguntar sobre suas mensagens ou ver o que é para você. É um protótipo.
 
@@ -66,6 +66,12 @@ Para usar o painel como um app do Chrome ou Edge, veja [Instale o app](phone-app
 O robô desaparece enquanto a janela do app está em primeiro plano e volta quando outra janela fica na frente, ou quando você minimiza ou fecha a janela. Se você tiver mais de um monitor, ele fica no monitor onde está a janela do app, até você arrastá-lo para outro lugar. No Hyprland, Sway e KDE, ele fica no monitor principal. Para ativá-lo ou desativá-lo, abra Configurações (Ctrl+vírgula ou Command-vírgula no Mac) e selecione Mostrar o robô.
 
 A caixa do robô avisa quando sua Machine está reiniciando ou não responde após três tentativas seguidas. A mensagem desaparece assim que ela responde.
+
+## Faça uma captura de tela para criar uma tarefa
+
+No menu do app, escolha **Captura de tela para The Machine**. No Windows, o menu fica no ícone perto do relógio; no Mac, na barra de menus. A opção também fica no menu do robô em todos os sistemas (clique com o botão direito no robô). Selecione uma área ou janela. **Nova tarefa** abre com a imagem. Pressione Esc para cancelar a captura. A tarefa só é adicionada quando você a adiciona.
+
+No Mac, o macOS pergunta uma vez se The Machine pode gravar a tela. Se você não permitiu, ative a permissão em Ajustes do Sistema, Privacidade e Segurança, Gravação de Tela e Áudio do Sistema. No app da Mac App Store, você escolhe uma janela ou tela, e o macOS não pergunta nada. No Windows, não aparece nenhuma pergunta. No Linux, seu ambiente de desktop pode perguntar antes, e alguns ambientes não permitem fazer capturas de tela. Nesse caso, a opção não aparece no menu.
 
 ## Grave uma reunião
 

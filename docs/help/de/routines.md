@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: fa6e650f133e1c9e
+translated: a0bfbfc12bd48814
 ---
 ## Eine Routine erstellen
 
@@ -58,7 +58,7 @@ Mit **Zeitpunkt ändern** wechselst du zwischen einem Rhythmus und einer Formuli
 
 Unter **Vorlagen** am Ende von Routinen kannst du mit **Hinzufügen** eine fertige Routine einschalten. Sie läuft sofort einmal und danach jeden Morgen um 7:30 Uhr (Spam aufräumen jede Stunde, Gebrauchte Fundstücke alle 3 Stunden, Punkte verbinden, Was hat sich geändert? und Entdeckungen einmal pro Woche, Abos und Testphasen einmal pro Monat). Auf der Karte stehen ihre Formulierungen wie bei jeder Routine. Mit **Bearbeiten** kannst du sie oder ihren Namen ändern.
 
-Wird noch erprobt, deshalb ist die Funktion vielleicht noch nicht verfügbar: Auf einer neuen Machine können Geburtstage, Abos und Testphasen sowie Entdeckungen bereits eingeschaltet sein. Jede davon wird automatisch eingeschaltet, sobald es etwas dafür gibt: einen Geburtstag, den sie kennt, Abbuchungen in älteren Mails oder etwas zum Nachschlagen und eine KI, die im Web suchen kann.
+Auf einer neuen Machine können **Geburtstage**, **Abos und Testphasen** sowie **Entdeckungen** bereits eingeschaltet sein. Jede Routine wird automatisch eingeschaltet, sobald die Voraussetzungen erfüllt sind: ein Geburtstag, den sie kennt, Abbuchungen in älteren Mails oder etwas zum Nachschlagen und eine KI, die im Web suchen kann.
 
 Auf der Karte einer automatisch eingeschalteten Routine steht **The Machine hat das für dich eingeschaltet**. Bei der ersten Aufgabe gibt es die Option **Ausschalten**. Eine Routine, die du schon einmal hattest, pausiert oder beendet hast, wird nie von selbst wieder eingeschaltet.
 

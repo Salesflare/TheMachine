@@ -5,13 +5,15 @@ summary: O que você comprou, o que ainda pode devolver, suas assinaturas e cont
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: dde421d3af456dae
+translated: 9b1b38337df4d929
 ---
 **Papelada** é um experimento. Quando está ativada na sua Machine, aparece na barra lateral. Ela é privada: nada nela é compartilhado com uma equipe ou com um Fleet.
 
 Sua Machine encontra pedidos, faturas, recibos, encomendas e garantias no seu e-mail e reúne o que está relacionado em uma única linha. Você não precisa preencher nada.
 
 Um pedido corresponde a uma linha, não importa quem escreveu: o marketplace, a loja que vende por lá, o serviço de pagamento ou a transportadora. A linha mostra primeiro o marketplace e depois a loja.
+
+A transportadora muitas vezes informa apenas o nome da loja. A encomenda fica vinculada ao pedido cujo número aparece ao lado do número de rastreamento em um dos seus e-mails, ou ao único pedido daquela loja ao qual ela pode pertencer. Se puder ser de dois pedidos, fica separada. Depois que chega, ou quando ninguém escreve sobre ela por um tempo, você só a encontra pelo número ou pela transportadora.
 
 ## O que aparece na página
 
@@ -55,15 +57,17 @@ Abra uma compra e toque em **Encontrar o manual**. Sua Machine faz uma busca na 
 
 ## Assinaturas
 
-A lista reúne o que sua Machine encontrou no e-mail e o que a rotina **Assinaturas e testes** encontrou, sem repetir itens, com o nome mais conhecido de cada um. Uma linha só aparece quando há indícios de que a cobrança se repete: o e-mail diz isso ou os pagamentos seguem uma frequência regular. Uma fatura avulsa fica em **Faturas**. Uma recarga ou pacote de dados para uma viagem fica em **Todos**.
+A lista reúne o que sua Machine encontrou nos seus e-mails e o que a rotina **Assinaturas e testes** identificou, uma vez cada, com o nome pelo qual as pessoas conhecem cada serviço. Para aparecer em uma linha, é preciso haver indícios de que a cobrança é recorrente: o e-mail diz isso ou os pagamentos acontecem em intervalos regulares. Uma fatura avulsa aparece em **Outras contas**; uma recarga ou um pacote de dados para uma viagem aparece em **Todos**.
 
-Em **Faturas** também aparecem cobranças que ninguém pode cancelar: impostos, contribuições à previdência social e ao plano de saúde exigidas por lei. Também aparecem valores retidos dos pagamentos dos seus clientes por um serviço de pagamento, mensagens ocasionais de uma empresa que não informam nenhum valor nem mencionam algo que você possa cancelar, e faturas anuais que só identificam a empresa. Um pagamento feito a você não é um custo e não aparece na página.
+O que não pode ser cancelado também aparece em **Outras contas**: impostos, contribuição para a previdência social ou contribuição obrigatória por lei para um plano de saúde. O mesmo vale para os valores que um serviço de pagamento retém dos pagamentos dos seus clientes e para uma fatura anual que informa apenas o nome da empresa. Um pagamento feito a você não é um custo e não aparece na página.
 
 Um produto que aparece com dois nomes, o da marca e o da empresa por trás dela, fica em uma única linha. O mesmo acontece quando o serviço de pagamento envia os recibos do produto junto com os próprios: o que você escolher ou alterar na linha vale para os dois. Algo pago por uma loja de aplicativos aparece com o próprio nome, sem o nome da loja.
 
 Depois de uma atualização que organiza tudo novamente, a página mostra **Organizando suas assinaturas novamente**. Os totais podem mudar até essa mensagem desaparecer.
 
-Um pagamento só é associado à empresa mencionada no e-mail, não ao portal ou contador que o enviou. Um valor muito acima do que aquela linha costuma custar não é somado a ela: aparece em **Todos**, como **Não tenho certeza**. Quando o valor aparece apenas em um PDF anexado, ele é associado à linha depois que o PDF é lido. **Valor não consta nos e-mails** significa que o valor não aparece nem no e-mail nem no PDF.
+Um pagamento só é associado à empresa mencionada no e-mail, não ao portal ou ao contador que o enviou. Um pagamento muito acima do valor habitual daquela linha não é incluído nela: aparece em **Todos** como **Não tenho certeza**.
+
+Quando o valor aparece apenas em um PDF anexado, ele é incluído assim que o PDF é lido. **Valor não encontrado** significa que não há nada legível informando o valor: abra o e-mail para conferir. Uma fatura de 0.00 é identificada e não aparece nas listas até que haja uma cobrança.
 
 Uma linha sem pagamentos nos últimos 13 meses só continua aparecendo enquanto tiver uma data futura, como o fim de um período de teste ou uma renovação, enquanto houver um contrato em vigor ou enquanto a empresa continuar enviando faturas. Se nada disso se aplicar, ela aparece em **Todos** e volta sozinha quando houver um novo pagamento. Uma linha que você marcou com **Manter** ou editou continua aparecendo.
 
@@ -91,9 +95,11 @@ Outras moedas são convertidas pelas taxas diárias do Banco Central Europeu. Um
 
 Uma assinatura encerrada sai da lista automaticamente. O mesmo acontece com uma que não gera cobrança há um período e meio.
 
-## Faturas
+## Outras contas
 
-Uma fatura ou recibo sem produto identificado, pedido ou encomenda não corresponde a algo que você comprou para ficar. Se a empresa estiver em **Assinaturas e testes**, as faturas e os recibos aparecem na linha dela, quando aberta. As demais ficam em **Faturas**: uma linha por empresa, agrupada por quem paga, com o valor mais recente. Toque em uma linha para ver todas. A busca também encontra essas faturas e recibos.
+Cobranças de empresas que não são assinaturas: um contador, impostos, previdência social, um profissional autônomo ou uma escola. Há uma linha por empresa, separada por quem paga, com o total das faturas do último ano, a quantidade de faturas e a data da mais recente. Toque em uma linha para ver as faturas. As faturas de uma empresa que aparece em Assinaturas ficam na linha dela, ao abri-la nessa seção.
+
+O total de cada grupo inclui apenas os valores que sua Machine conhece, na sua moeda, e informa quantas faturas ficaram de fora. Uma compra pontual, como uma diária de hotel, uma corrida de táxi ou algo comprado em uma loja, aparece em **Todos**. Um pagamento feito a você, uma cobrança recusada ou um extrato não são faturas. Não há nada para atualizar aqui: sua Machine não acessa sua conta bancária, então não informa o que ainda falta pagar.
 
 ## Quando algo não está certo
 
@@ -107,7 +113,7 @@ Toque em ✕ na linha ou abra a linha e toque em **…** e depois em **Remover**
 - Só há uma fatura, de um remetente que nunca enviou mais nada: toque em **Isso é meu** ou em **…** e depois em **Remover**.
 - Um pagamento muito acima do normal para essa empresa: faça o mesmo.
 
-Um valor sem indicação clara de moeda mantém o símbolo que aparece no e-mail, como $24.00, a menos que outros pedidos da loja ou o país dela indiquem de qual dólar se trata.
+Um valor sem uma moeda clara mantém o símbolo usado no e-mail, como $24.00, a menos que os outros pedidos da loja ou o país dela indiquem de qual dólar se trata. Um valor sem moeda é mostrado como número e fica de fora dos totais, a menos que o endereço da loja, a conta bancária para pagamento ou outros e-mails dela indiquem a moeda.
 
 ## Encomendas atrasadas
 

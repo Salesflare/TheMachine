@@ -5,7 +5,7 @@ summary: A semana à frente em um só lugar: reuniões, tarefas com prazo, taref
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 869c3eddd0b3fe4f
+translated: 64a52cf0bea957f6
 ---
 ## O que aparece
 
@@ -131,13 +131,13 @@ Ainda não tem reuniões? Se não houver um calendário conectado, **Conecte seu
 
 ## Dias sem aula
 
-Quando um e-mail de uma escola, creche, clube ou acampamento informa que não haverá aula, que as atividades vão terminar mais cedo ou que seu filho tem um passeio, jogo ou apresentação, sua Machine pode registrar o dia. Ela também lê esses e-mails quando sua parceira ou seu parceiro os encaminha. A partir de uma semana antes, uma linha acima das suas tarefas informa o dia, como “Escola fechada sex., 15 de jan.”. Seu resumo da manhã mostra os dias de hoje e de amanhã.
+Quando um e-mail da escola, da creche, do clube ou do acampamento informa que não haverá aula, que o local vai fechar mais cedo ou que seu filho tem um passeio, jogo ou apresentação, sua Machine pode anotar o dia. Ela também lê esse tipo de e-mail quando seu parceiro encaminha para você. O dia aparece no seu Calendário aqui, com um nome como “Escola fechada” ou “Passeio à Fazenda Willow”. Seu resumo da manhã inclui os dias de hoje e de amanhã.
 
-Uma tarefa aparece quando um dia sem aula cai em um dos seus dias de trabalho ou quando é preciso fazer algo nesse dia: buscar seu filho mais cedo, levar alguma coisa, assinar ou pagar. Ela aparece duas semanas antes, uma única vez, e não aparece se outro e-mail já tiver gerado uma tarefa. Para um dia sem aula, **Adicionar ao calendário** adiciona o evento ao seu calendário pessoal. Nada é adicionado até você tocar no botão.
+Uma tarefa aparece quando um dia sem aula cai em um dos seus dias de trabalho ou quando é preciso fazer algo nesse dia, como buscar seu filho mais cedo, levar alguma coisa, assinar ou pagar. Ela aparece duas semanas antes, uma única vez, e não aparece se esse e-mail já tiver gerado outra tarefa.
 
-Se vários e-mails mencionarem o mesmo dia, ele aparece em uma única linha. Se um e-mail posterior mudar a data ou cancelar o evento, a linha é atualizada, e uma tarefa que você não fez é encerrada automaticamente. Se sua Machine souber a turma do seu filho, com base no que você contou, ela ignora as outras turmas. Caso contrário, a linha informa a turma mencionada no e-mail. Ela nunca tenta adivinhar de qual filho se trata.
+O mesmo dia mencionado em vários e-mails aparece uma única vez. Se um e-mail posterior mudar a data ou cancelar o dia, seu Calendário é atualizado, e uma tarefa em que você não mexeu é encerrada automaticamente. Se sua Machine souber em qual turma seu filho está, com base no que você contou, ela deixa de fora as outras turmas. Caso contrário, o dia informa a turma mencionada no e-mail. Ela nunca tenta adivinhar de qual filho se trata.
 
-Toque na linha para ler o e-mail. **×** oculta o dia. Ele é sempre Pessoal: nunca aparece em uma página de Trabalho nem é compartilhado com sua equipe.
+Clique em um dia para ler o e-mail correspondente. Ele fica sempre em Pessoal e nunca é compartilhado com sua equipe. Esses dias nunca são adicionados automaticamente ao Google Agenda ou ao Outlook.
 
 Esse recurso ainda está em teste e está desativado. Em uma Machine hospedada por você, `school_days` em `config.json` ativa o recurso. São lidos no máximo cinco e-mails por dia, usando o [modelo](model.md) que você usa no trabalho ou, com IA incluída, um modelo maior, até atingir 80% do limite mensal. O recurso não funciona com um modelo pequeno.
 

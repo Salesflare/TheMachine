@@ -5,7 +5,7 @@ summary: Páginas privadas que puedes crear a tu gusto con gente que conoces, tu
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: db9c5473a5be494a
+translated: ebe4e5387f5293db
 ---
 **Páginas** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Las páginas son privadas.
 
@@ -87,7 +87,9 @@ Tu Machine calcula lo que guarda por su cuenta a partir de tus datos cada vez qu
 
 Los cambios en un tablero se conocen desde el primer movimiento que se guardó. La línea debajo del nombre de la página indica desde cuándo. Si el periodo empieza antes, no hay nada con qué comparar y solo se muestra lo que se guardó.
 
-Los datos numéricos proceden de los servicios que has conectado, como Rankshift, Trakkr, Stripe o Salesforce, y se consultan cada vez que abres la página. Si un servicio solo repite los últimos datos, el gráfico termina en el último día en que hubo un cambio y lo indica. Las tablas se crean a partir de tus mensajes, notas y reuniones, y se encuentran por sus palabras y su significado.
+Los números proceden de los servicios que has conectado, como Rankshift, Trakkr, Stripe o Salesforce, y se consultan cada vez que abres la página. Si un servicio solo repite los últimos datos disponibles, el gráfico llega hasta el último día en que los datos cambiaron y lo indica.
+
+La página se abre de inmediato con los últimos datos disponibles, que se actualizan en cuanto se consultan los más recientes. Si tarda mucho o no llega a funcionar, la página se mantiene y te indica de cuándo son los datos. Las tablas se crean a partir de tus mensajes, notas y reuniones, que se buscan por sus palabras y por su significado.
 
 Cada fila procede de mensajes que tu Machine puede volver a encontrar. Si un dato no aparece en ellos, no se incluye. Al abrir una página, se vuelve a consultar cualquier tabla de más de un día si sus mensajes han cambiado. Crear una página solo consulta datos: nunca envía, modifica ni abre nada más.
 

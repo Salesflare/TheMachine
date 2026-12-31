@@ -5,7 +5,7 @@ summary: Hazlo prepara el trabajo. No se envía, paga ni cambia nada hasta que a
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: fa2786de63a48b92
+translated: 5f2025094684ae8a
 ---
 ## Qué hace Hazlo
 
@@ -16,6 +16,8 @@ En una tarea de compra, **Hazlo** puede [buscar productos con Shop](shop.md). El
 El botón indica qué redacta: **Redactar respuesta** para responder a un correo o mensaje de chat, **Redactar correo** o **Redactar mensaje** para uno nuevo y **Escríbelo** para un documento. Para cualquier otra cosa, como una reserva, un pago o un formulario, pone **Hazlo**. En todos los casos solo prepara el trabajo: lo revisas antes de que se envíe nada.
 
 El trabajo en el navegador va rápido: un modelo rápido busca, hace clic, lee páginas y rellena formularios, y tu Machine comprueba lo que recibe. Ese modelo nunca escribe una contraseña ni un código y se detiene antes de hacer clic en algo que envíe, pague o elimine.
+
+Para añadir algo mientras trabaja, escríbelo en el chat de la tarea: tu Machine lo tendrá en cuenta (consulta [Chat de tareas](card-chat.md#add-something-while-it-works)).
 
 Mientras trabaja en su navegador, la tarea y su chat muestran esa página en directo, también entre un paso y otro, hasta que termina allí. Haz clic en la imagen para abrir el navegador. En la tarea se abre más grande y aparece **Detener**: con una pulsación, la ejecución se detiene al momento.
 

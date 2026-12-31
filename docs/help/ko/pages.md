@@ -5,7 +5,7 @@ summary: 직접 만들고 아는 사람, 보드와 할 일, 연결된 서비스�
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: db9c5473a5be494a
+translated: ebe4e5387f5293db
 ---
 **페이지**는 실험 기능이에요. 내 Machine에서 이 기능을 켜면 사이드바에 표시돼요. 페이지는 비공개로 유지돼요.
 
@@ -87,7 +87,9 @@ ChatGPT 요금제와 GPT-6.2 Sol에서 사용할 수 있어요. 다른 AI를 사
 
 보드에서의 이동은 처음 기록된 항목부터 확인할 수 있어요. 페이지 이름 아래 줄에 기록이 시작된 시점이 표시돼요. 그보다 이전으로 거슬러 올라가는 기간은 비교할 기록이 없으므로, 보관된 정보만 표시돼요.
 
-수치는 Rankshift, Trakkr, Stripe, Salesforce처럼 연결한 서비스에서 가져오며, 페이지를 열 때마다 확인해요. 서비스에서 마지막 수치만 계속 반복해서 제공하면, 차트는 수치가 달라진 마지막 날까지만 표시하고 그 이유를 알려줘요. 표는 메시지, 메모, 회의에서 단어와 의미를 기준으로 찾아 만들어요.
+수치는 Rankshift, Trakkr, Stripe, Salesforce처럼 연결한 서비스에서 가져오며, 페이지를 열 때마다 다시 확인해요. 서비스에서 이전 수치만 반복해서 제공하면 차트는 수치가 달라진 마지막 날짜까지만 표시하고, 그 점도 알려줘요.
+
+페이지가 바로 열리고 마지막으로 확인한 수치가 표시돼요. 최신 수치를 확인하면 페이지에서 바로 업데이트돼요. 오래 걸리거나 실패해도 페이지는 그대로 유지되고, 수치가 언제 기준인지 표시돼요. 표는 메시지, 메모, 회의에서 단어와 의미를 기준으로 찾아 만들어요.
 
 각 행은 내 Machine이 다시 찾을 수 있는 메시지에서 가져와요. 메시지에 없는 수치는 제외돼요. 페이지를 열 때 메시지 내용이 바뀌었다면 하루가 지난 표를 다시 확인해요. 페이지를 만드는 동안에는 읽기만 해요. 다른 곳으로 메시지를 보내거나, 내용을 바꾸거나, 다른 항목을 열지 않아요.
 

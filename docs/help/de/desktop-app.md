@@ -5,7 +5,7 @@ summary: The Machine für Windows, Mac und Linux: dein Dashboard in einem eigene
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: c501e97d87459507
+translated: 8aa4c47e8c5fc8dc
 ---
 Die Desktop-App öffnet dein Dashboard in einem eigenen Fenster. In einer Bildschirmecke sitzt ein kleiner Roboter: Klick darauf, um eine Aufgabe hinzuzufügen, Fragen zu deinen Nachrichten zu stellen oder zu sehen, was für dich ansteht. Die App ist ein Prototyp.
 
@@ -66,6 +66,12 @@ Wenn du das Dashboard stattdessen als Chrome- oder Edge-App nutzen möchtest, li
 Der Roboter verschwindet, solange das Fenster der App im Vordergrund ist. Er kommt zurück, wenn ein anderes Fenster im Vordergrund ist oder du das Fenster minimierst oder schließt. Bei mehreren Monitoren steht er auf dem Monitor, auf dem sich das App-Fenster befindet, bis du ihn woandershin ziehst. Unter Hyprland, Sway und KDE steht er auf dem Hauptmonitor. Über „Einstellungen“ (Strg+Komma oder auf dem Mac Befehl+Komma) kannst du ihn mit **Roboter anzeigen** ein- oder ausschalten.
 
 In seinem Fenster wird angezeigt, wenn deine Machine neu startet oder dreimal hintereinander nicht antwortet. Die Meldung verschwindet, sobald sie antwortet.
+
+## Screenshot für eine Aufgabe
+
+Wähle im Menü der App **Screenshot an The Machine**: unter Windows über das Symbol neben der Uhr, auf dem Mac in der Menüleiste. Die Option gibt es auch im Menü des Roboters auf allen Systemen. Klicke dazu mit der rechten Maustaste auf den Roboter. Wähle einen Bereich oder ein Fenster aus. Dann öffnet sich **Neue Aufgabe** mit dem Bild. Drückst du Escape, wird kein Screenshot aufgenommen. Hinzugefügt wird erst etwas, wenn du es hinzufügst.
+
+Auf dem Mac fragt macOS einmal, ob The Machine den Bildschirm aufnehmen darf. Wenn du das abgelehnt hast, erlaube es unter **Systemeinstellungen** > **Datenschutz & Sicherheit** > **Bildschirm- und Systemaudioaufnahme**. Mit der App aus dem Mac App Store wählst du ein Fenster oder einen Bildschirm aus. macOS fragt dann nicht nach. Unter Windows kommt keine Nachfrage. Unter Linux fragt dein Desktop möglicherweise zuerst nach. Manche Desktops können keinen Screenshot aufnehmen. Dann gibt es die Option nicht im Menü.
 
 ## Besprechung aufzeichnen
 

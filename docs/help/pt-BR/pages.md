@@ -5,7 +5,7 @@ summary: Páginas privadas que você cria do seu jeito, com pessoas que conhece,
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: db9c5473a5be494a
+translated: ebe4e5387f5293db
 ---
 **Páginas** é um experimento. Quando está ativado na sua Machine, aparece na barra lateral. As páginas são privadas.
 
@@ -87,7 +87,9 @@ O que sua Machine mantém é contado a partir dos seus próprios dados sempre qu
 
 As mudanças no quadro são registradas desde a primeira que foi mantida. A linha abaixo do nome da página informa desde quando. Se o período começar antes disso, não há dados para comparar, então a página mostra apenas o que foi mantido.
 
-Os números vêm dos serviços conectados, como Rankshift, Trakkr, Stripe ou Salesforce, e são lidos sempre que você abre a página. Quando um serviço só repete os últimos números, o gráfico termina no último dia em que eles mudaram e avisa. As tabelas são feitas com suas mensagens, notas e reuniões, encontradas pelas palavras e pelo significado.
+Os números vêm dos serviços que você conectou, como Rankshift, Trakkr, Stripe ou Salesforce, e são consultados sempre que você abre a página. Quando um serviço só repetiu os mesmos números desde então, o gráfico vai até o último dia em que eles foram diferentes e avisa.
+
+A página abre na hora com os últimos números que tinha. Eles são atualizados no próprio lugar assim que os dados mais recentes são consultados. Se isso demorar ou não der certo, a página continua disponível e informa de quando são os números. As tabelas são criadas com base nas suas mensagens, notas e reuniões, encontradas pelas palavras usadas e pelo significado.
 
 Cada linha vem de mensagens que sua Machine consegue encontrar de novo, e números que não aparecem nelas ficam de fora. Quando você abre uma página, uma tabela com mais de um dia é lida novamente se as mensagens tiverem mudado. Criar uma página só faz leituras: nunca envia, altera ou abre qualquer outra coisa.
 

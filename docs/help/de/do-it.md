@@ -5,7 +5,7 @@ summary: Ausführen bereitet die Arbeit vor. Nichts wird gesendet, bezahlt oder 
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: fa2786de63a48b92
+translated: 5f2025094684ae8a
 ---
 ## Was Ausführen macht
 
@@ -16,6 +16,8 @@ Bei einer Kaufaufgabe kann **Ausführen** [mit Shop Produkte finden](shop.md). D
 Die Schaltfläche sagt, was geschrieben wird: **Antwort schreiben** für eine Antwort auf eine E-Mail oder Chatnachricht, **E-Mail schreiben** oder **Nachricht schreiben** für eine neue Nachricht und **Schreib es** für ein Dokument. Bei allem anderen, etwa einer Buchung, einer Zahlung oder einem Formular, steht **Ausführen**. In jedem Fall wird nur etwas vorbereitet: Du prüfst es, bevor etwas gesendet wird.
 
 Die Arbeit im Browser geht schnell: Ein schnelles Modell sucht, klickt, liest Seiten und füllt Formulare aus. Deine Machine prüft, was dabei herauskommt. Das Modell gibt niemals ein Passwort oder einen Code ein und hält an, bevor es etwas sendet, bezahlt oder löscht.
+
+Während deine Machine arbeitet, kannst du im Chat der Aufgabe etwas ergänzen. Sie berücksichtigt es dann (siehe [Aufgaben-Chat](card-chat.md#add-something-while-it-works)).
 
 Während deine Machine im Browser arbeitet, zeigen die Aufgabe und ihr Chat die aktuelle Seite live an, auch zwischen einzelnen Schritten, bis die Arbeit dort erledigt ist. Klicke auf das Bild, um den Browser zu öffnen. In der Aufgabe wird er größer angezeigt, mit **Stoppen**: Einmal drücken beendet diesen Durchlauf sofort.
 

@@ -5,13 +5,15 @@ summary: Vos commandes, ce que vous pouvez encore retourner, vos abonnements et 
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: dde421d3af456dae
+translated: 9b1b38337df4d929
 ---
 **Administratif** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Elle reste privée : rien n’est partagé avec une équipe ou une Fleet.
 
 Votre Machine repère les commandes, factures, reçus, colis et garanties dans vos e-mails, puis rassemble les informations correspondantes sur une seule ligne. Vous n’avez rien à remplir.
 
 Une commande correspond à une ligne, quel que soit l’expéditeur : la marketplace, le vendeur qui y propose ses produits, le service de paiement ou le transporteur. La ligne affiche d’abord la marketplace, puis le vendeur.
+
+Un transporteur n’indique souvent que le nom du magasin. Le colis est associé à la commande dont le numéro apparaît à côté du sien dans l’un de vos e-mails, ou à la seule commande possible de ce magasin. S’il peut correspondre à deux commandes, il reste à part. Une fois livré, ou si personne n’en parle pendant un certain temps, vous ne le retrouvez qu’avec son numéro ou le nom du transporteur.
 
 ## Contenu de la page
 
@@ -55,15 +57,17 @@ Ouvrez un achat et appuyez sur **Trouver la notice**. Votre Machine effectue une
 
 ## Abonnements
 
-La liste regroupe ce que votre Machine a trouvé dans vos e-mails et ce que la routine **Abonnements et essais** a trouvé, sans doublons et sous le nom usuel de chaque abonnement. Une ligne n’apparaît que si des éléments prouvent que le paiement est récurrent : l’e-mail le précise ou les paiements sont réguliers. Une facture isolée apparaît sous **Factures**. Une recharge ou un forfait de données pour un voyage apparaît sous **Tout**.
+La liste rassemble ce que votre Machine a trouvé dans vos e-mails et ce que la routine **Abonnements et essais** a repéré, sans doublons et sous le nom habituellement utilisé. Une ligne n’est créée que si un élément prouve que le paiement est récurrent : l’e-mail le précise ou les paiements sont réguliers. Une facture isolée apparaît sous **Autres factures**, une recharge ou un forfait de données pour un voyage sous **Tout**.
 
-Les prélèvements impossibles à résilier apparaissent aussi sous **Factures** : impôts, cotisations sociales et cotisation à une mutuelle obligatoire. C’est aussi le cas des frais retenus sur les paiements de vos clients par un service de paiement, des messages occasionnels d’une entreprise qui ne mentionnent ni montant ni service résiliable, et des factures annuelles qui ne mentionnent que le nom de l’entreprise. Un versement qui vous est destiné n’est pas une dépense et n’apparaît pas sur la page.
+Les paiements impossibles à résilier apparaissent aussi sous **Autres factures** : impôts, cotisations sociales ou cotisation obligatoire à une mutuelle. C’est aussi le cas des sommes que le prestataire de paiement retient sur les paiements de vos clients, et d’une facture annuelle qui ne mentionne que le nom de l’entreprise. Un versement reçu n’est pas une dépense et n’apparaît pas sur la page.
 
 Un produit dont les documents mentionnent deux noms, celui de la marque et celui de l’entreprise qui la détient, apparaît sur une seule ligne. C’est aussi le cas si son service de paiement envoie des reçus sous son propre nom : toute action effectuée sur la ligne s’applique aux deux. Un achat payé via une boutique d’applications apparaît sous son propre nom, sans celui de la boutique.
 
 Après une mise à jour qui reclasse tout, la page affiche **Tri de vos abonnements en cours**. Les totaux peuvent changer jusqu’à ce que ce message disparaisse.
 
-Un paiement n’est pris en compte que pour l’entreprise mentionnée dans l’e-mail, pas pour le portail ou le comptable qui l’a envoyé. Un paiement très supérieur au montant habituel d’une ligne n’y est pas ajouté : il apparaît sous **Tout**, avec la mention **Je ne sais pas**. Si le montant figure uniquement dans un PDF joint, il est ajouté une fois le PDF lu. **Montant absent des e-mails** signifie qu’il ne figure ni dans l’un ni dans l’autre.
+Un paiement est attribué uniquement à l’entreprise mentionnée dans l’e-mail, pas au portail ou au comptable qui l’a envoyé. Un paiement bien supérieur au montant habituel de la ligne n’y est pas ajouté : il apparaît sous **Tout**, avec la mention **Je ne sais pas**.
+
+Si le montant figure uniquement dans un PDF joint, il est pris en compte une fois le PDF lu. **Montant introuvable** signifie qu’aucun élément lisible ne l’indique : ouvrez l’e-mail pour le voir. Une facture de 0.00 est bien reconnue, mais reste exclue des listes tant qu’aucun paiement n’est dû.
 
 Une ligne sans paiement depuis 13 mois reste uniquement si une échéance approche, comme la fin d’un essai ou un renouvellement, si le contrat est toujours en cours ou si l’entreprise continue d’envoyer des factures. Sinon, elle apparaît sous **Tout** et revient automatiquement au prochain paiement. Une ligne que vous avez marquée **Garder** ou modifiée reste dans la liste.
 
@@ -91,9 +95,11 @@ Les autres devises sont converties selon les taux quotidiens de la Banque centra
 
 Un abonnement terminé disparaît automatiquement de la liste. C’est aussi le cas d’un abonnement sans paiement depuis une période et demie.
 
-## Factures
+## Autres factures
 
-Une facture ou un reçu qui ne mentionne aucun article, aucune commande ni aucun colis ne correspond pas à un achat que vous avez conservé. Si l’entreprise figure dans Abonnements, ces documents apparaissent dans la ligne correspondante, une fois ouverte. Les autres apparaissent sous **Factures** : une ligne par entreprise, classée selon la personne qui paie, avec le dernier montant. Sélectionnez une ligne pour voir tous les documents. La recherche les trouve aussi.
+Les sommes qu’une entreprise vous facture sans qu’il s’agisse d’un abonnement : comptable, impôts, cotisations sociales, indépendant ou école. Une ligne par entreprise, classée selon la personne qui paie, indique le total des factures de l’année écoulée, leur nombre et la date de la dernière. Sélectionnez une ligne pour voir les factures. Les factures d’une entreprise classée sous Abonnements figurent dans la ligne correspondante, une fois ouverte.
+
+Le total de chaque groupe comprend uniquement les montants connus de votre Machine, dans votre devise, et indique le nombre de factures non comptabilisées. Un achat ponctuel, comme une nuit d’hôtel, une course en taxi ou un achat en magasin, apparaît sous **Tout**. Un versement reçu, un paiement refusé ou un relevé n’est pas une facture. Rien n’est à suivre ici : votre Machine n’a pas accès à votre compte bancaire et ne peut donc pas indiquer ce qu’il vous reste à payer.
 
 ## Quand quelque chose ne va pas
 
@@ -107,7 +113,7 @@ Appuyez sur ✕ dans une ligne, ou ouvrez-la et appuyez sur **…**, puis sur **
 - S’il s’agit uniquement d’une facture, envoyée par un expéditeur qui ne vous a jamais rien envoyé d’autre : appuyez sur **C’est à moi**, ou sur **…**, puis sur **Retirer**.
 - Un paiement dont le montant est très supérieur à la normale pour cette entreprise : procédez de la même façon.
 
-Si la devise d’un montant n’est pas clairement indiquée, le symbole figurant dans l’e-mail est conservé, comme $24.00, sauf si les autres commandes passées dans ce magasin ou le pays permettent de déterminer de quel dollar il s’agit.
+Si la devise n’est pas clairement indiquée, le montant conserve le symbole de l’e-mail, par exemple $24.00, sauf si les autres commandes de la boutique ou son pays permettent de savoir de quel dollar il s’agit. Si aucune devise n’est indiquée, le montant apparaît sous forme de nombre et n’entre pas dans les totaux, sauf si l’adresse de la boutique, le compte bancaire à utiliser pour le paiement ou ses autres e-mails permettent de déterminer la devise.
 
 ## Colis en retard
 

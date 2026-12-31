@@ -5,7 +5,7 @@ summary: The Machine op Windows, Mac en Linux: je dashboard in een eigen venster
 code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: c501e97d87459507
+translated: 8aa4c47e8c5fc8dc
 ---
 De desktopapp opent je dashboard in een eigen venster. In een hoek van je scherm staat een kleine robot. Klik erop om een to-do toe te voegen, iets te vragen over je berichten of te zien wat er voor je is. Het is een prototype.
 
@@ -66,6 +66,12 @@ Wil je het dashboard in Chrome of Edge als app gebruiken? Zie [De app installere
 De robot verdwijnt zolang het venster van de app op de voorgrond staat en verschijnt weer als een ander venster op de voorgrond staat, of als je het venster minimaliseert of sluit. Met meerdere beeldschermen staat de robot op het scherm waarop het venster van de app staat, totdat je hem ergens anders naartoe sleept. Op Hyprland, Sway en KDE staat hij op het hoofdscherm. Zet de robot aan of uit via Instellingen (Ctrl+komma, of Command-komma op een Mac) en Robot weergeven.
 
 In het vak van de robot staat wanneer je Machine opnieuw opstart of drie pogingen achter elkaar niet reageert. De melding verdwijnt zodra hij weer reageert.
+
+## Een screenshot maken voor een to-do
+
+Kies **Screenshot naar The Machine** in het menu van de app: via het pictogram bij de klok in Windows of in de menubalk op een Mac. Op elk systeem staat deze optie ook in het menu van de robot. Klik daarvoor met de rechtermuisknop op de robot. Kies een gebied of venster. **Nieuwe to-do** opent met de afbeelding erin. Druk op Escape en er wordt geen screenshot gemaakt. Er wordt niets toegevoegd totdat je dat zelf doet.
+
+Op een Mac vraagt macOS één keer of The Machine het scherm mag opnemen. Als je dat hebt geweigerd, geef je toestemming via Systeeminstellingen, Privacy en beveiliging, Scherm- en systeemgeluidsopname. Met de app uit de Mac App Store kies je een venster of scherm en vraagt macOS niets. Windows vraagt niets. Op Linux vraagt je desktopomgeving mogelijk eerst toestemming. Sommige desktopomgevingen kunnen geen screenshot maken. In dat geval staat de optie niet in het menu.
 
 ## Een meeting opnemen
 

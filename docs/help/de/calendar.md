@@ -5,7 +5,7 @@ summary: Die kommende Woche an einem Ort: Termine, fällige Aufgaben, zurückges
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 869c3eddd0b3fe4f
+translated: 64a52cf0bea957f6
 ---
 ## Was angezeigt wird
 
@@ -131,13 +131,13 @@ Noch keine Termine? Wenn du keinen Kalender verbunden hast, öffnet **Kalender v
 
 ## Schultage
 
-Wenn eine E-Mail von einer Schule, Kita, einem Verein oder einem Ferienlager mitteilt, dass die Schule ausfällt, früher schließt oder dein Kind einen Ausflug, ein Spiel oder einen Auftritt hat, kann deine Machine den Tag vormerken. Sie liest solche E-Mails auch, wenn dein Partner oder deine Partnerin sie dir weiterleitet. Ab einer Woche vorher steht eine Zeile über deinen Aufgaben, zum Beispiel „Schule geschlossen Fr, 15. Jan.“ In deiner morgendlichen Zusammenfassung stehen die Termine für heute und morgen.
+Wenn in einer E-Mail von einer Schule, Kita, einem Verein oder einem Ferienlager steht, dass schulfrei ist, früher Schluss ist oder dein Kind einen Ausflug, ein Spiel oder einen Auftritt hat, kann deine Machine den Tag eintragen. Sie liest auch solche E-Mails, die dir dein Partner oder deine Partnerin weiterleitet. Der Tag steht hier in deinem Kalender, zum Beispiel als „Schule geschlossen“ oder „Ausflug zur Willow Farm“. In deiner Morgenübersicht stehen die Termine für heute und morgen.
 
-Eine Aufgabe wird erstellt, wenn ein schulfreier Tag auf einen deiner Arbeitstage fällt oder an dem Tag etwas zu tun ist: dein Kind früher abholen, etwas mitbringen, unterschreiben oder bezahlen. Die Aufgabe erscheint zwei Wochen vorher, höchstens einmal und nicht, wenn aus dieser E-Mail bereits eine andere Aufgabe entstanden ist. Bei einem schulfreien Tag fügt **Zum Kalender hinzufügen** den Termin deinem persönlichen Kalender hinzu. Es wird erst etwas hinzugefügt, wenn du darauf tippst.
+Eine Aufgabe wird erstellt, wenn ein schulfreier Tag auf einen deiner Arbeitstage fällt oder an dem Tag etwas ansteht: dein Kind früher abholen, etwas mitbringen, unterschreiben oder bezahlen. Sie wird zwei Wochen vorher erstellt, nie zweimal und nicht, wenn aus dieser E-Mail bereits eine andere Aufgabe entstanden ist.
 
-Derselbe Tag in mehreren E-Mails ergibt eine Zeile. Ändert oder streicht eine spätere E-Mail den Termin, wird die Zeile entsprechend aktualisiert. Eine Aufgabe, mit der du nichts gemacht hast, wird automatisch geschlossen. Wenn deine Machine die Klasse deines Kindes kennt, weil du sie ihr genannt hast, lässt sie andere Klassen außen vor. Andernfalls steht in der Zeile die in der E-Mail genannte Klasse. Sie rät nie, um welches Kind es geht.
+Derselbe Tag in mehreren E-Mails wird nur einmal angezeigt. Wenn eine spätere E-Mail den Tag verschiebt oder absagt, wird dein Kalender entsprechend aktualisiert. Eine Aufgabe, um die du dich nicht gekümmert hast, wird automatisch geschlossen. Wenn deine Machine weiß, in welche Klasse dein Kind geht, weil du es ihr gesagt hast, lässt sie die anderen Klassen weg. Wenn nicht, nennt der Tag die Klasse aus der E-Mail. Sie rät nie, um welches Kind es geht.
 
-Tippe auf die Zeile, um die E-Mail zu lesen. **×** blendet sie aus. Sie ist immer privat: Sie erscheint nie auf einer Arbeitsseite und wird nie mit deinem Team geteilt.
+Klicke auf einen Tag, um die dazugehörige E-Mail zu lesen. Der Eintrag ist immer **Privat** und wird nie mit deinem Team geteilt. Diese Tage werden nie automatisch zu deinem Google- oder Outlook-Kalender hinzugefügt.
 
 Das wird noch getestet und ist ausgeschaltet. Auf einer Machine, die du selbst betreibst, schaltet `school_days` in `config.json` die Funktion ein. Pro Tag werden höchstens fünf E-Mails von dem [Modell](model.md) gelesen, das du für deine Arbeit verwendest, oder bei Enthaltene KI von dessen größerem Modell. Das geht so lange, bis 80 % des Monatskontingents verbraucht sind. Auf einem kleinen Modell läuft die Funktion nicht.
 

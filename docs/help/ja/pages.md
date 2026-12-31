@@ -5,7 +5,7 @@ summary: 自分で作る非公開のページです。知り合い、ボード�
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: db9c5473a5be494a
+translated: ebe4e5387f5293db
 ---
 **ページ**は実験的な機能です。自分のMachineで有効にすると、サイドバーに表示されます。ページは非公開です。
 
@@ -87,7 +87,9 @@ Machineが自分で管理している情報は、ページを開くたびに自�
 
 ボード上の移動は、最初に記録されたものから把握されます。ページ名の下に、いつからの情報かが表示されます。それより前にさかのぼる期間は比較対象がないため、記録されている情報だけが表示されます。
 
-数値は、Rankshift、Trakkr、Stripe、Salesforceなどの連携サービスから取得され、ページを開くたびに読み取られます。サービスが最新の数値を繰り返し提供しているだけの場合、グラフは数値が最後に変わった日で止まり、その旨が表示されます。表はメッセージ、メモ、会議から作られ、言葉と意味をもとに情報を見つけます。
+数値はRankshift、Trakkr、Stripe、Salesforceなど、連携したサービスから取得し、ページを開くたびに読み込みます。サービスの数値が前回から変わっていない場合、グラフは数値が変わった最後の日までを表示し、その旨を示します。
+
+ページを開くと、前回の数値がすぐに表示され、最新の数値を読み込むとその場で更新されます。読み込みに時間がかかったり、失敗したりしてもページはそのまま表示され、数値がいつ時点のものかが示されます。表はメッセージ、メモ、会議から作られ、言葉と意味をもとに見つけられます。
 
 各行は、Machineが再度見つけられるメッセージをもとに作られます。メッセージにない数値は含まれません。ページを開いたとき、1日以上前に作られた表は、元のメッセージに変更があれば再読み込みされます。ページの作成で行われるのは読み取りだけです。ほかのものを送信、変更、開くことはありません。
 

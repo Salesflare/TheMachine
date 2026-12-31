@@ -5,7 +5,7 @@ summary: Open alles op het dashboard met je toetsenbord: het opdrachtenmenu, sne
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 436b632c41b2d82f
+translated: 5231b9c2131c00c7
 ---
 ## Het opdrachtenmenu
 
@@ -42,6 +42,10 @@ Als er niets over je onderwerp staat, zoekt het ook in de rest van het gedeelte 
 Als Browser history is gekoppeld, kun je vragen naar je eigen browsergeschiedenis, zoals ‘wat heb ik deze week opgezocht op Google?’. Het leest dan alleen je zoekopdrachten van die dagen en de pagina's die je erna hebt geopend, en antwoordt met de onderwerpen waar je naar hebt gezocht. Vraag je welke pagina's je hebt gelezen, dan leest het die. Een pagina die je meerdere keren hebt geopend, telt één keer mee, zowel hier als in de zoekresultaten.
 
 Als je een adres niet hebt gekoppeld, zegt het dat je het kunt toevoegen via Koppelingen. Een persoonlijke mailbox is niet zichtbaar als Werk is geselecteerd, en andersom.
+
+Vraag naar een periode zoals je dat zelf zou doen. ‘Wat wilde Sam voor Kerstmis?’ zoekt ook in de weken voor Kerstmis. En ‘hoe laat vertrekken we zaterdag?’ vindt ook een eerder bericht waarin die dag wordt genoemd. Als het antwoord uit een andere periode komt dan waar je naar vroeg, vermeldt het de datum.
+
+In een chat staat het antwoord vaak een regel onder de vraag. Daarom leest hij ook de paar berichten vlak rond een bericht dat hij vindt.
 
 Het leest ook wat Machine al over de vraag heeft bewaard: beloftes (open, of gesloten in de afgelopen 30 dagen), inzichten, de samenvatting van de persoon, het project of de organisatie waar je naar vraagt, meetingnotities, documenten en eerdere AI-resultaten.
 

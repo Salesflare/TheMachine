@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: fa6e650f133e1c9e
+translated: a0bfbfc12bd48814
 ---
 ## Crear una rutina
 
@@ -58,7 +58,7 @@ Aunque elijas Sin límite, siguen aplicándose el límite diario de mensajes que
 
 En **Plantillas**, al final de Rutinas, **Añadir** activa una rutina lista para usar. Se ejecuta una vez enseguida y, después, cada mañana a las 7:30 (Limpieza de spam cada hora, Hallazgos de segunda mano cada 3 horas, Atar cabos, ¿Qué cambió? y Descubrimientos una vez por semana, y Suscripciones y pruebas una vez al mes). Su tarjeta muestra las indicaciones, como en cualquier rutina, y **Editar** permite cambiarlas o cambiar el nombre.
 
-Está en fase de prueba, así que puede que aún no la tengas: en una Machine nueva, Cumpleaños, Suscripciones y pruebas y Descubrimientos pueden estar activadas desde el principio. Cada una se activa por su cuenta cuando hay algo que hacer: un cumpleaños que conoce, cargos en tus correos antiguos o algo que buscar y una IA que pueda buscar en la web.
+En una Machine nueva, Cumpleaños, Suscripciones y pruebas y Descubrimientos pueden estar activadas desde el principio. Cada una se activa por su cuenta cuando hay algo que hacer: un cumpleaños que conoce, cargos en tus correos antiguos o algo que buscar y una IA que pueda buscar en la web.
 
 La tarjeta de una rutina que se haya activado por su cuenta indica **The Machine ha activado esto por ti**, y su primera tarea incluye **Desactivar**. Una rutina que hayas tenido alguna vez, pausada o detenida, nunca vuelve a activarse por su cuenta.
 

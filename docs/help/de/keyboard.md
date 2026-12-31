@@ -5,7 +5,7 @@ summary: Greif über die Tastatur auf alles im Dashboard zu: die Palette, Tasten
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 436b632c41b2d82f
+translated: 5231b9c2131c00c7
 ---
 ## Die Palette
 
@@ -42,6 +42,10 @@ Wenn es im betreffenden Postfach nichts zu deinem Thema gibt, sucht die KI auch 
 Wenn der Browserverlauf verbunden ist, kannst du auch nach deinem eigenen Surfverhalten fragen, zum Beispiel „Was habe ich diese Woche auf Google recherchiert?“. Die KI liest dann nur deine Suchanfragen von diesen Tagen. Zu jeder zeigt sie die Seiten, die du direkt danach geöffnet hast, und nennt die Themen, mit denen du dich beschäftigt hast. Fragst du, welche Seiten du gelesen hast, liest sie diese Seiten. Eine Seite, die du mehrmals geöffnet hast, zählt hier und in der Suche nur einmal.
 
 Wenn du nach einer nicht verbundenen Adresse fragst, sagt die KI das und verweist dich auf Verbindungen. Ein privates Postfach ist nicht sichtbar, wenn der Bereich Arbeit ausgewählt ist, und umgekehrt.
+
+Frag nach einem Zeitraum, wie du es auch sonst tun würdest. „Was wollte Sam zu Weihnachten?“ sucht auch in den Wochen vor Weihnachten. Und „Um wie viel Uhr fahren wir am Samstag los?“ findet auch eine frühere Nachricht, in der dieser Tag erwähnt wird. Wenn die Antwort aus einem anderen Zeitraum stammt als dem, nach dem du gefragt hast, nennt die KI das Datum.
+
+In einem Chat steht die Antwort oft eine Zeile unter der Frage. Deshalb liest die KI auch die wenigen Nachrichten direkt vor und nach einer passenden Nachricht.
 
 Die KI liest auch, was die Machine zu deiner Frage bereits gespeichert hat: Versprechen (offene oder in den letzten 30 Tagen abgeschlossene), Erkenntnisse, die Zusammenfassung der Person, des Projekts oder der Organisation, nach der du fragst, Besprechungsnotizen, Dokumente und frühere KI-Ergebnisse.
 
