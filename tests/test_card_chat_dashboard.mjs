@@ -415,7 +415,7 @@ try{
    const g=await page.evaluate(()=>{const q=s=>document.querySelector(s),R=n=>n.getBoundingClientRect(),h=q('.chat-title'),cs=getComputedStyle(h),cv=document.createElement('canvas').getContext('2d');cv.font=cs.font;
     const f=cv.measureText('H'),probe=document.createElement('span');probe.style.cssText='display:inline-block;width:0;height:0';h.append(probe);  // its bottom is the baseline
     const base=R(probe).bottom,cap=base-f.actualBoundingBoxAscent/2;probe.remove();
-    const box=R(q('.chat-back')),menu=R(q('.chat-menu>summary')),path=R(q('.chat-back path')),k=R(q('.chat-back svg')).width/24,pad=parseFloat(getComputedStyle(q('.chat-menu>summary')).paddingRight),dots=[{right:menu.right-pad,top:menu.top+menu.height/2-2,bottom:menu.top+menu.height/2+2}];  // ⋮'s middle dot: CSS, centered, its edge at the padding
+    const box=R(q('.chat-back')),menu=R(q('.chat-menu>summary')),path=R(q('.chat-back path')),k=R(q('.chat-back svg')).width/24,dots=[{right:menu.left+menu.width/2+2,top:menu.top+menu.height/2-2,bottom:menu.top+menu.height/2+2}];  // ⋮'s middle dot: CSS, 4px, in the middle of its box
     const range=document.createRange();range.selectNodeContents(h);
     return {box:[box.width,box.height,menu.width,menu.height],chev:path.left-k,text:R(q('.chat-log .chat-msg:not(.you)')).left,dots:Math.max(...dots.map(r=>r.right)),bubble:R(q('.chat-log .chat-msg.you')).right,
      cap:[path.top+path.height/2-cap,(dots[0].top+dots[0].bottom)/2-cap],ellipsis:cs.textOverflow,end:Math.min(range.getBoundingClientRect().right,R(h).right),menuLeft:menu.left}});

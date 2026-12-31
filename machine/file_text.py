@@ -1,7 +1,7 @@
 """The text of a file the owner added to a new to-do (machine/chat_files.py), so the review can fill the to-do in from it.
 
-A PDF's text is read here with the standard library only: its content streams (plain or FlateDecode, also inside
-object streams), the text it shows (Tj, TJ, ' and "), with each font's ToUnicode map when it has one. Scanned pages
+A PDF's text is read here with the standard library only: its content streams (plain or FlateDecode, also spelled in
+letters, ASCII85 or hex, and inside object streams), the text it shows (Tj, TJ, ' and "), with each font's ToUnicode map when it has one. Scanned pages
 (images only), encrypted files and other filters give no text; the file itself still reaches the to-do's runs, which
 can read it with their own tools. Plain text files are read as UTF-8. Nothing leaves the Machine: this only reads
 the bytes it already keeps.
@@ -11,6 +11,8 @@ stream), MAX_OBJECTS objects, and at most `limit` characters out. A file it can'
 read `apart`: in a process of its own, with a time and memory limit, so a file made to keep it busy blocks nothing."""
 from __future__ import annotations
 
+import base64
+import binascii
 import re
 import subprocess
 import sys
@@ -114,12 +116,32 @@ def _inflate(raw, budget):
     return out
 
 
+ASCII = (b'ASCII85Decode', b'A85', b'ASCIIHexDecode', b'AHx')
+
+
+def _ascii(name, raw):
+    """The bytes a stream spells in letters, as ReportLab writes every page (invoices, tickets, labels); None when it is broken."""
+    raw = raw.strip(_WS)
+    try:
+        if name in (b'ASCII85Decode', b'A85'):
+            return base64.a85decode(raw.removeprefix(b'<~').removesuffix(b'~>'), ignorechars=_WS)
+        digits = bytes(c for c in raw.split(b'>')[0] if c not in _WS)
+        return binascii.unhexlify(digits + b'0' * (len(digits) % 2))
+    except ValueError:
+        return None
+
+
 def _stream(dictionary, raw, budget):
     """A stream's decoded bytes, or None for a filter this doesn't read (images, LZW, encryption...)."""
     found = re.search(rb'/Filter\s*(\[[^\]]*\]|/[A-Za-z0-9]+)', dictionary)
     filters = re.findall(rb'/([A-Za-z0-9]+)', found[1]) if found else []
     if not filters:
         return raw
+    if len(filters) < 3 and filters[-1] in (b'FlateDecode', b'Fl', *ASCII):  # an image's own filter comes last: its bytes stay as they are
+        while filters and filters[0] in ASCII:
+            raw = _ascii(filters.pop(0), raw[:STREAM_BYTES])
+            if raw is None or not filters:
+                return raw
     if filters in ([b'FlateDecode'], [b'Fl']) and not re.search(rb'/Predictor\s+(?:[2-9]|1\d)', dictionary):
         return _inflate(raw, budget)
     return None

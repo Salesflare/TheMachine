@@ -1,6 +1,7 @@
 """The text of a file added to a new to-do (machine/file_text.py): a PDF's text in page order (plain and compressed content,
 fonts with a ToUnicode map, objects packed in object streams), plain text files, and nothing (no error) for a scanned
 page, an encrypted or broken file. Bounded for files from anywhere. All files here are made up."""
+import base64
 import importlib.util
 import random
 import time
@@ -87,6 +88,21 @@ class PdfText(unittest.TestCase):
         for compress in (False, True):
             self.assertEqual(file_text.excerpt(two_pages(compress), 'application/pdf'),
                              'Invoice 4471\nZanzibarquill Supplies (made up)\nTotal due: EUR 255.00\n\nPlease pay by 20 November 2026.')
+
+    def test_a_page_spelled_in_letters_reads_as_any_other(self):
+        """ReportLab writes every page so (ASCII85 around Flate): its invoices and tickets had no text."""
+        text, plain = b'BT /F1 12 Tf 1 0 0 1 72 700 Tm (Total due: EUR 255.00) Tj ET', 'Total due: EUR 255.00'
+        flat = zlib.compress(text)
+        for filters, raw in ((b'[ /ASCII85Decode /FlateDecode ]', base64.a85encode(flat, wrapcol=76) + b'~>'), (b'[/A85/Fl]', b'<~' + base64.a85encode(flat) + b'~>\n'),
+                             (b'/ASCII85Decode', base64.a85encode(text) + b'~>'), (b'[/ASCIIHexDecode/FlateDecode]', flat.hex().encode() + b'>')):
+            with self.subTest(filters=filters):
+                page = b'<</Length %d/Filter %s>>\nstream\n%s\nendstream' % (len(raw), filters, raw)
+                doc = pdf([b'<</Type/Catalog/Pages 2 0 R>>', b'<</Type/Pages/Kids[3 0 R]/Count 1>>',
+                           b'<</Type/Page/Parent 2 0 R/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>', b'<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>', page])
+                self.assertEqual(file_text.excerpt(doc, 'application/pdf'), plain)
+        for raw in (b'~~~~', b'\xff' * 40, b''):  # broken: no text, never an error
+            self.assertEqual(file_text._stream(b'<</Filter[/ASCII85Decode/FlateDecode]>>', raw, file_text._Budget()) or b'', b'')
+        self.assertIsNone(file_text._stream(b'<</Filter[/ASCII85Decode/DCTDecode]>>', b'abc~>', file_text._Budget()))
 
     def test_a_page_of_several_content_streams_stays_one_page(self):
         doc = pdf([

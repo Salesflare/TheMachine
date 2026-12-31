@@ -58,6 +58,10 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  // Said in Telegram: a small mark on what the owner wrote there, and on nothing else
  add({who:'owner',via:'telegram',text:'and Lee?'});add({who:'machine',via:'telegram',text:'Not yet.'});await page.evaluate(()=>mcPoll());await page.waitForSelector('.mc-via');
  assert.deepEqual(await page.$$eval('.mc-via',x=>x.map(e=>[e.textContent,e.closest('.chat-msg').querySelector('.say').textContent.trim()])),[['Telegram','and Lee?']]);lines.splice(-2);await page.evaluate(()=>mcPoll());await page.waitForFunction(()=>!document.querySelector('.mc-via'));
+ // ⋮: its dots are in the middle of the highlight, inside the screen; a tap beside it closes it
+ await press('#mc-menu summary');assert.equal(await page.evaluate(()=>{const b=document.querySelector('#mc-menu summary'),r=b.getBoundingClientRect(),c=getComputedStyle(b);return document.querySelector('#mc-menu').open&&c.justifyItems==='center'&&c.paddingLeft===c.paddingRight&&r.right<=innerWidth}),true);
+ if(process.env.SHOT)await page.screenshot({path:process.env.SHOT+width+'.png'});
+ await press('#main-chat .chat-title');await page.waitForFunction(()=>!document.querySelector('#mc-menu').open);
  // Its button opens the to-do's own send window, and nothing went out by itself
  await press('#mc-log .chat-card-send .primary');await page.waitForSelector('#send-dialog[open]');await page.keyboard.press('Escape');
  // One line, then everything
