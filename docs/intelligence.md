@@ -1555,11 +1555,13 @@ organization (`machine/people/departures.py`).
   a delivery report or your own.
 - **Reading it:** the background model reads each different reply once, in any language: left, away, or something else. A holiday, a leave, another role or a new
   address is not leaving. "Left" counts only with the sentence that says so, which code finds back in the reply, and when that sentence is
-  about the organization: "I no longer work on the Oak rollout" is not. Who to write to instead, and a last day, count only where they stand in it.
+  about the job there: "I no longer work on the Oak rollout" is not. Who to write to instead, and a last day, count only where they stand in it.
 - **What is kept:** that they left, with that message as its source. It goes again when they write from that address after it, when a newer automatic
   reply says they are only away, and when the message is deleted. It never makes a to-do.
 - **Where it shows:** on their page under their name, on a draft to that address, in the send sheet, and in a reply to a message from before it ("Left Oak Ltd, last day 12 Dec · Write to Kim Doe
   instead"). It never stops a send, and never changes who a draft goes to: you pick. Nothing shows for a mailbox at a mail provider.
+- **A forged reply:** anyone can write someone's address as the sender. When your mail service didn't confirm the sender, only an address at that same
+  organization is named to write to instead.
 - **Not right** takes it away for that address, also when another reply says it.
 - **Cost:** about 200 tokens a reply, up to 8 in a turn and 48 in a run. An answer that isn't as asked is tried three times.
 - **How many there are:** `assistant raw departure_counts`, numbers only, also before you turn it on.

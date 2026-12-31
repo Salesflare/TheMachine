@@ -24,8 +24,8 @@ from machine.turns import turn
 from machine import bounce_reports, feature_flags, forgotten_people, mail_senders, owner_identity
 from machine.ai_text import untrusted
 from machine.graph import core as graph
-from machine.people import signature_shared
-from machine.sources import detail_sources, enrichment
+from machine.people import lookalike, signature_shared
+from machine.sources import detail_sources, enrichment, verified_sender
 from machine.text import said_in, unquoted
 
 FLAG = 'departures'
@@ -55,8 +55,8 @@ For each item:
   "other" when it doesn't say: a receipt, a notice, somebody else who left, or when you are not sure.
 - "quote": for "left" only, the one sentence that says so, copied exactly as written.
 - "leaves": for "left" only, what the sender leaves by that one sentence, read by itself: "organization" when it says they no longer work at
-  or for it, "part" when it only says so of a project, client, team, role, place or task ("I no longer work on the Oak rollout"), "unclear"
-  when the sentence leaves it open.
+  or for it, or that they retired, resigned, or their job, contract or assignment there ended, also without its name; "part" when it only says so
+  of a project, client, team, role, place or task ("I no longer work on the Oak rollout"); "unclear" when the sentence leaves it open.
 - "last_day": for "left" only, their last day there as YYYY-MM-DD when a day is given, else "".
 - "instead": for "left" only, who takes over or is to be written to about work, in the order given: [{{"name": "", "email": ""}}], each exactly as
   written, "" for what isn't given. Never the sender or their own new or private address.
@@ -304,7 +304,8 @@ def clear(db):
 
 def left(db, addresses):
     """{address: {'address', 'organization', 'organization_id', 'last_day', 'said_on', 'event_id', 'write_to_instead': [{'name', 'email', 'id'}]}} of
-    the ones whose automatic reply says that they left. Not after the owner's "Not right", nor for a mailbox at a mail provider."""
+    the ones whose automatic reply says that they left. Not after the owner's "Not right", nor for a mailbox at a mail provider. Anyone can
+    write a From: a reply whose sender no mail service checked (verified_sender) names only addresses at that same organization."""
     ids = ['email:' + a for a in {str(a).lower() for a in addresses if a}]
     out, told = {}, detail_sources.by_person(db, json.dumps(ids), SOURCE) if ids and detail_sources.kept(db) else {}
     for identifier, fields in told.items():
@@ -317,7 +318,11 @@ def left(db, addresses):
         if address in (enrichment.not_right(db, sorted(theirs)).get(FIELD) or ()):
             continue
         org, said, instead = graph.resolve(db, 'org:' + domain), json.loads(row['value']), []
+        reply = db.execute('SELECT metadata FROM events WHERE id=?', (row['event_id'],)).fetchone()
+        checked = bool(reply) and json.loads(reply[0] or '{}').get(verified_sender.KEY) is True
         for who in said.get('instead') or ():
+            if not checked and who.get('email') and lookalike.registrable(who['email'].rpartition('@')[2]) != lookalike.registrable(domain):
+                continue
             found = graph.resolve(db, 'email:' + who['email']) if who.get('email') else None
             if 'email:' + who.get('email', '') not in theirs and not (found and person and found['id'] == person['id']):
                 instead.append({'name': who.get('name') or (found['name'] if found else ''), 'email': who.get('email') or '', 'id': found['id'] if found and found['kind'] == 'person' else None})
