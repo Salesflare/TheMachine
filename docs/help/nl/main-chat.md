@@ -5,11 +5,11 @@ summary: Eén doorlopende chat met The Machine. Stel er al je vragen of geef wer
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: d3ae1f8fea4fbd19
+translated: 50055776d148da98
 ---
 ## Openen
 
-Kies **Chat** in het menu. De chat opent waar je gebleven was, op je telefoon en computer. De functie staat uit zolang die wordt getest. Gebruik in de tussentijd de [chat bij een to-do](card-chat.md) of **Zoeken of vragen**.
+Kies **Chat** in het menu. De chat opent waar je gebleven was, op je telefoon en computer. Wil je het alleen over één to-do hebben, gebruik dan [de chat bij die to-do](card-chat.md).
 
 ## Wat je kunt vragen
 
@@ -33,7 +33,7 @@ Tik op de golf in het berichtveld en geef toegang tot de microfoon als daarom wo
 - Wat je eerder in **Praten** hebt gezegd, staat bovenaan.
 - Je kunt ondertussen andere pagina's bekijken: de balk blijft onderaan staan en met **Chat** ga je terug. **Beëindigen** stopt de spraakchat, niet de chat.
 
-Zie je geen golf? Dan kan je Machine nog niet praten. Typen en de microfoon werken hetzelfde.
+Geen golf? Je Machine heeft nog geen spraakfunctie. Typen en de microfoon werken gewoon hetzelfde, ook als je maandelijkse minuten voor **Praten** op zijn.
 
 ## Ook in Telegram en Slack
 

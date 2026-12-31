@@ -5,7 +5,7 @@ summary: Ontvang je to-do's op Telegram, met dezelfde knoppen als op het dashboa
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: e6b5df690aa470d9
+translated: a9cfd011b3c5c79d
 ---
 ## Wat het doet
 
@@ -66,7 +66,7 @@ Typ of spreek in de bot van The Machine of je eigen bot wat je wilt weten, bijvo
 - Werk wordt meteen een to-do: "Schrijf Sam dat vrijdag goed is." Het resultaat krijg je terug in Telegram. Er wordt niets verstuurd zonder jouw akkoord.
 - Foto's en bestanden: stuur er een mee met je vraag, of stuur een bericht door en zeg wat je ermee wilt doen.
 - Als je Machine opnieuw opstart of Telegram offline is, krijg je het antwoord zodra alles weer werkt. Is een antwoord onderweg afgebroken, dan laat je Machine weten dat het je mogelijk niet heeft bereikt.
-- Om verder te gaan, typ je gewoon verder. Hij onthoudt de laatste berichten een week lang, of zolang je de chat in de app laat staan als [Chat](main-chat.md) is ingeschakeld. Stuur /new om opnieuw te beginnen.
+- Typ gewoon iets om verder te gaan. Het is hetzelfde gesprek als in [Chat](main-chat.md) in de app en blijft daar staan totdat je het verwijdert. Stuur /new om opnieuw te beginnen.
 
 Voorbeelden van wat je kunt vragen: [Stel The Machine vragen in Slack en Telegram](ask-in-chat.md).
 

@@ -5,7 +5,7 @@ summary: Accedi a tutto ciò che c’è nella dashboard con la tastiera: la tavo
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 69c8083e71e8778f
+translated: e90bebac0d038a2b
 ---
 ## La tavolozza
 
@@ -70,7 +70,7 @@ Se non arriva una risposta, ti verrà spiegato il motivo: il modello è lento a 
 Premi `?` per aprire **Scorciatoie da tastiera**, l’elenco completo per il tuo computer.
 
 - Vai a una pagina: `G`, poi `T` per Attività, `C` per Calendario, `R` per Routine, `P` per Persone, `O` per Organizzazioni, `J` per Progetti, `F` per Fleet, `L` per Apprendimento, `N` per Connessioni e `,` per Impostazioni. `G` e poi `E` aprono i risultati della ricerca nei messaggi.
-- `N` aggiunge una nuova attività. `O` avvia [Esamina](cards.md). `T` avvia Parla o la chiude se è già in corso. `J` e `K` (oppure `↓` e `↑`) permettono di spostarsi in un elenco. Premi Invio per aprire un elemento.
+- `N` aggiunge una nuova attività. `O` avvia [Esamina](cards.md). `T` apre [Chat](main-chat.md). `J` e `K` (oppure `↓` e `↑`) scorrono l’elenco, Invio apre.
 - Su un’attività: `E` la rinomina, `S` la posticipa, `D` la segna come fatta e `R` apre la chat.
 - Nel Calendario: `T` va a oggi, `J` e `K` (oppure `→` e `←`) passano alla settimana o al mese successivi o precedenti. `A`, `W` e `M` passano rispettivamente alle viste Agenda, Settimana e Mese.
 - Su computer, `⌘B` su Mac o `Ctrl B` su Windows e Linux riduce la barra laterale alle sole icone e la ripristina.

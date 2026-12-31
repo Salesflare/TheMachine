@@ -5,11 +5,11 @@ summary: すべてのToDoについてThe Machineとチャットを続け、何�
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: d3ae1f8fea4fbd19
+translated: 50055776d148da98
 ---
 ## 開く
 
-メニューから**チャット**を選びます。スマートフォンでもコンピューターでも、前回の続きから開けます。試用中はオフになっています。利用できない場合は、[ToDo専用のチャット](card-chat.md)か**検索または質問**を使います。
+メニューで**チャット**を選びます。スマートフォンでもコンピューターでも、前回の続きから開きます。1つのToDoだけについて話すには、[そのToDo専用のチャット](card-chat.md)を使います。
 
 ## 質問できること
 
@@ -33,7 +33,7 @@ translated: d3ae1f8fea4fbd19
 - 以前に**会話**で話した内容は、チャットの上部に表示されます。
 - その間、ほかのページを開いても問題ありません。バーは画面下部に表示されたままで、**チャット**を押すと戻れます。**終了**を押すと音声会話だけが終了し、チャットは残ります。
 
-波形が表示されない場合、Machineではまだ音声会話を利用できません。入力とマイクは同じように使えます。
+波形が表示されない場合、Machineではまだ音声を使えません。入力とマイクは、会話の今月分の利用時間を使い切った後も同じように使えます。
 
 ## TelegramやSlackでも
 

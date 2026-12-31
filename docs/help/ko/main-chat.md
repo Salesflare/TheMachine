@@ -5,11 +5,11 @@ summary: 모든 할 일에서 The Machine과 계속 채팅하며 무엇이든 �
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: d3ae1f8fea4fbd19
+translated: 50055776d148da98
 ---
 ## 열기
 
-메뉴에서 **채팅**을 선택하세요. 휴대폰과 컴퓨터에서 마지막으로 하던 대화가 열려요. 시험 운영 중에는 사용할 수 없어요. 채팅을 사용할 수 없으면 [할 일 채팅](card-chat.md)이나 **검색 또는 질문**을 이용하세요.
+메뉴에서 **채팅**을 선택하세요. 휴대폰과 컴퓨터에서 마지막으로 보던 위치부터 열려요. 할 일 하나에 대해서만 이야기하려면 [해당 할 일의 채팅](card-chat.md)을 사용하세요.
 
 ## 물어볼 내용
 
@@ -33,7 +33,7 @@ translated: d3ae1f8fea4fbd19
 - 이전에 **대화**로 나눈 내용은 채팅 맨 위에 표시돼요.
 - 다른 페이지를 보고 있어도 괜찮아요. 막대는 화면 아래에 계속 표시되고, **채팅**을 누르면 돌아올 수 있어요. **종료**를 누르면 음성 대화만 끝나고 채팅은 계속돼요.
 
-파형이 보이지 않나요? 내 Machine에서 아직 음성을 사용할 수 없어요. 입력과 마이크는 그대로 사용할 수 있어요.
+파형이 보이지 않나요? 내 Machine에는 아직 음성 기능이 없어요. 입력과 마이크는 똑같이 사용할 수 있어요. 이번 달 **대화** 사용 시간을 다 쓴 뒤에도 마찬가지예요.
 
 ## Telegram과 Slack에서도
 

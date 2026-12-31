@@ -5,7 +5,7 @@ summary: Accede a todo lo del panel desde el teclado: la paleta, las teclas de a
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 69c8083e71e8778f
+translated: e90bebac0d038a2b
 ---
 ## La paleta
 
@@ -70,7 +70,7 @@ Si no puede responder, te dirá por qué: el modelo está tardando en responder 
 Pulsa `?` para abrir **Atajos de teclado**, la lista completa para tu ordenador.
 
 - Ir a una página: `G` y luego `T` para Tareas, `C` para Calendario, `R` para Rutinas, `P` para Personas, `O` para Organizaciones, `J` para Proyectos, `F` para Fleet, `L` para Aprendizaje, `N` para Conexiones y `,` para Ajustes. `G` y luego `E` abre los resultados de búsqueda de mensajes.
-- `N` añade una tarea nueva. `O` inicia [Repasar](cards.md). `T` inicia Hablar o lo termina si está en curso. `J` y `K` (o `↓` y `↑`) te permiten recorrer una lista. Pulsa Enter para abrir un elemento.
+- `N` añade una tarea nueva. `O` inicia [Repasar](cards.md). `T` abre [Chat](main-chat.md). `J` y `K` (o `↓` y `↑`) recorren la lista; Enter abre el elemento.
 - En una tarea: `E` le cambia el nombre, `S` la pospone, `D` la marca como hecha y `R` abre su chat para escribir.
 - En el Calendario: `T` va al día de hoy; `J` y `K` (o `→` y `←`) van a la semana o al mes siguiente o anterior. `A`, `W` y `M` cambian a las vistas Agenda, Semana y Mes.
 - En un ordenador, `⌘B` en un Mac o `Ctrl B` en Windows y Linux contrae la barra lateral para mostrar solo los iconos y vuelve a desplegarla.

@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: f80f203309265b6e
+translated: 092e0efa9e3678bc
 ---
 ## Een gesprek beginnen
 
@@ -20,13 +20,11 @@ De balk bevat **Dempen** en **Beëindigen**. Zeg gedag en het gesprek wordt vanz
 
 ## Praten over al je to-do's
 
-Als er in je menu **Chat** staat in plaats van **Praten**, tik je op de golf. Dit werkt hetzelfde. Alles wat jullie zeggen, blijft in [Chat](main-chat.md#talk-with-it).
+Open [Chat](main-chat.md#talk-with-it) in het menu en tik op de golf in het berichtvak. The Machine vertelt hoeveel to-do's er zijn en neemt de to-do's onder **Voor jou** één voor één door, in de volgorde waarin ze in je lijst staan. Hij vertelt wanneer een to-do met de status **Aan het voorbereiden…** klaar is.
 
-Tik in de zijbalk op **Praten** (op je telefoon vind je dit in het menu). The Machine vertelt hoeveel to-do's er wachten en neemt de to-do's onder **Voor jou** één voor één door, in de volgorde van je lijst. Hij vertelt het wanneer een to-do met de status **Aan het voorbereiden…** klaar is.
+Wat jullie allebei zeggen, verschijnt in Chat en blijft daar staan. De to-do waarover jullie praten, verschijnt als kaart met het concept erbij.
 
-Praten heeft een eigen pagina: de to-do waar hij mee bezig is staat bovenaan, met het concept en **Chat openen**. Terwijl je Machine aan die to-do werkt, zie je hem onderaan als robot, met daaronder wat hij doet, bijvoorbeeld "Het concept schrijven".
-
-Vraag hem een concept voor te lezen, te wijzigen, te snoozen, als gedaan te markeren of naar de volgende to-do te gaan. Wat je over een to-do zegt, komt in de chat daarvan terecht. Tijdens een pauze vertelt hij over nieuwe to-do's. Zeg "voeg een to-do toe over..." om er een toe te voegen zonder je plek kwijt te raken.
+Vraag hem een concept voor te lezen, te wijzigen, te snoozen, als gedaan te markeren of naar de volgende to-do te gaan. In de chat van de to-do zelf staat alleen dat jullie erover hebben gepraat. Hij noemt nieuwe to-do's tijdens een pauze. Zeg "voeg een to-do toe voor..." om er een toe te voegen zonder je plek te verliezen.
 
 Bij het opruimen van spam of nieuwsbrieven noemt hij elke e-mail in een paar woorden en vraagt hij wat hij ermee moet doen. Antwoord zoals je tegen iemand zou praten: "allemaal spam", "bewaar de tweede" of "overslaan" om die te laten staan. Hij herhaalt je keuzes en slaat ze pas op nadat je duidelijk ja zegt, bijvoorbeeld met **Keuzes bewaren**. Tot die tijd verandert er niets aan de to-do.
 
@@ -34,15 +32,15 @@ Een stap die hij niet met je stem kan uitvoeren, zoals Behouden of Annuleren bij
 
 Vraag naar een persoon, organisatie, project, meeting of belofte en hij zoekt die op en laat zien wat hij vindt. Hij kan lezen wat er vlak voor of na een bericht kwam, of berichten opnoemen met de afzender en het tijdstip. Hij kan ook to-do's afwijzen, hernoemen of opnieuw openen, ook to-do's onder **Gedaan / afgewezen**. Voor al het andere stuurt hij je vraag naar de chat van een nieuwe to-do en vertelt hij je het antwoord.
 
-Hij onthoudt eerdere gesprekken met je. Vraag "wat had ik ook alweer besloten over de offsite?" en hij vertelt het je, en wanneer je dat zei. Alleen Praten in de zijbalk kan dit.
+Hij onthoudt eerdere gesprekken met je. Vraag bijvoorbeeld "wat had ik ook alweer besloten over de offsite?" en hij vertelt het je, inclusief wanneer je dat zei. Alleen Praten in Chat kan dit.
 
-Ondertussen kun je andere pagina's gebruiken: de balk blijft onderaan staan en **Praten** brengt je terug. Dit gesprek duurt maximaal 30 minuten. Op computers en Android gaat het op de achtergrond door. Op iPhone stopt het zodra de app niet meer op het scherm staat.
+Je kunt ondertussen gewoon andere pagina's bekijken: de balk blijft onderaan staan en **Chat** brengt je terug. Dit gesprek duurt maximaal 30 minuten. Op computers en Android gaat het op de achtergrond door. Op iPhone stopt het zodra de app niet meer op het scherm staat.
 
 Als je de pagina opnieuw laadt of sluit, wordt Praten beëindigd. Staat het nog open op een ander apparaat, kies dan **Daar stoppen en hier starten**.
 
 ## Op je horloge
 
-Op een gekoppeld Wear OS-horloge start je de volledige versie van Praten uit de zijbalk via **Praten** op het hoofdscherm, de tegel **Praten** of de knop voor de assistent die je op het horloge ingedrukt houdt (na de [directe antwoorden](wear-os.md#instant-answers)). Hij neemt de to-do's onder **Voor jou** één voor één door en kan concepten, zoekopdrachten, eerdere gesprekken, "doe het" en "een bug melden" afhandelen. Als je een to-do op het horloge opent, kun je ook **Praten** kiezen om alleen die to-do te bespreken.
+Op een gekoppeld Wear OS-horloge start je hetzelfde gesprek met **Praten** op het hoofdscherm, de tegel **Praten** of de knop voor de assistent op het horloge die je lang ingedrukt houdt (na de [directe antwoorden](wear-os.md#instant-answers)). Hij neemt de to-do's onder **Voor jou** één voor één door, behandelt concepten en opzoekvragen, onthoudt eerdere gesprekken en voert opdrachten als "doe het" en "een bug melden" uit. Als je een to-do op het horloge opent, kun je ook **Praten** over alleen die to-do.
 
 De audio gebruikt de microfoon en luidspreker van het horloge, of verbonden Bluetooth-oordopjes als die beschikbaar zijn. De livesessie loopt via de app op de gekoppelde telefoon. Is de telefoon niet verbonden, dan zegt het horloge **Telefoon niet verbonden** en start de sessie niet.
 
