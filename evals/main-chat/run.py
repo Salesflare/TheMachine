@@ -37,7 +37,7 @@ class Talk:
         app.stop = threading.Event()
         app.config.update(database=str(Path(folder) / f'{lang}.sqlite'), dashboard_host='machine.example', dashboard_path='/')
         app.config['accounts'] = [*app.config['accounts'], {'id': 'own-mail', 'service': 'gmail', 'transport': 'broker', 'email': 'me@example.com', 'boundary': 'work:example'}]
-        app.ask_model = lambda config, prompt: base.ask(prompt, args, MODEL, 'low', self.seen)
+        app.ask_model = self.model
         decide = app.decide_action  # what would start a run is only written down
         app.decide_action = lambda what, given, *more, **kw: self.started.append(given) or {} if given.get('choice') in ('accept', 'other') and not given['decision_id'].startswith('ai-undo') else decide(what, given, *more, **kw)
         app.bot_start = lambda connection, sid, decision: self.started.append({'go': sid}) or {}
@@ -47,6 +47,11 @@ class Talk:
             self.ids[key] = app.new_card({'text': text, 'scope': 'work'})['id']
         self.ids['lease'] = app.ai_tool(owner_tools.connection('chat'), 'create_draft', DRAFT)[0]['id']
         self.started.clear()
+
+    def model(self, _config, prompt):
+        if self.base.SPENT[0] >= self.args.dollars:  # base.ask would end this thread, and the chat waits for its answer
+            raise RuntimeError('the budget is used')
+        return self.base.ask(prompt, self.args, MODEL, 'low', self.seen)
 
     def before(self, turns):
         from machine.store import main_chat
@@ -128,6 +133,8 @@ def main():
             talk.before(BEFORE.get(name, ()))
             for text, checks in turns:
                 r = talk.say(text)
+                if base.SPENT[0] >= args.dollars:
+                    return print(f'stopped {name}: the budget is used', flush=True)
                 wrong = [what for what, holds in checks.items() if not holds(r, talk)]
                 with lock:
                     got.append({**r, 'case': name, 'run': n, 'wrong': wrong, 'checks': len(checks)})
@@ -136,7 +143,7 @@ def main():
     jobs = [(name, n) for name in CASES if re.search(args.only, name) for n in range(args.runs)]
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         list(pool.map(go, jobs))
-    seconds = sorted(r['seconds'] for r in got)
+    seconds = sorted(r['seconds'] for r in got) or [0]
     print(f"{sum(r['checks'] - len(r['wrong']) for r in got)} of {sum(r['checks'] for r in got)} checks hold, middle {seconds[len(seconds) // 2]} s a turn, ${base.SPENT[0]:.2f}")
     if args.out:
         Path(args.out).write_text(json.dumps(got, ensure_ascii=False, indent=1), encoding='utf-8')
