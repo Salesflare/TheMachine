@@ -73,11 +73,11 @@ class MainChatApp:
                           **({'todo': r['suggestion_id']} if r['suggestion_id'] else {}), **({'cards': r['data']['cards']} if r['data'].get('cards') else {}),
                           **({'files': r['data']['files']} if r['data'].get('files') else {}),
                           **({'undone': True} if r['id'] in undone else {'undo': True} if r['data'].get('write') else {})} for r in rows],
-               'older': older, 'todos': todos, 'thinking': busy, 'working': self.main_chat_step(works[-1]['suggestion_id']) if works else None}
+               'older': older, 'todos': todos, 'thinking': busy, 'working': self.main_chat_doing(works[-1]['suggestion_id']) if works else None}
         mark = hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest()[:16]
         return {'same': True, 'mark': mark} if args.get('mark') == mark else {**out, 'mark': mark}
 
-    def main_chat_step(self, sid):
+    def main_chat_doing(self, sid):
         """What the to-do does now: {'todo', 'title', 'look'}, as its own chat says it."""
         try:
             steps = self.preparation_progress(sid).get('steps') or []

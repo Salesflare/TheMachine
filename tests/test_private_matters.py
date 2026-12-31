@@ -578,7 +578,7 @@ class Given(Case):
             app = App()
             app.surface = surface
             owner_tools.call(app, surface, 'ask', {'question': 'What am I allergic to?'}, {'ask'})
-        self.assertEqual(seen, {'slack': None, 'telegram': True, 'siri': True, 'android': True})
+        self.assertEqual(seen, {'chat': True, 'slack': None, 'telegram': True, 'siri': True, 'android': True})
 
 
 class Meals(Case):
