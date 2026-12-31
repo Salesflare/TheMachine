@@ -1825,6 +1825,7 @@ class Messages(Base):
         self.assertEqual([(m['channel'], m['text']) for m in found], [('intercom', f'<untrusted source="intercom">{decision}</untrusted>')])
 
     def test_messages_are_off_by_default_everywhere(self):
+        self.app.config['admin'] = True
         _, client = self.register()
         page = self.app.ai_consent_page(urllib.parse.urlencode({
             'response_type': 'code', 'client_id': client['client_id'], 'redirect_uri': CLAUDE, 'state': 's',
@@ -1837,7 +1838,7 @@ class Messages(Base):
             self.assertEqual([c['messages'] for c in ai_access.connections(db)], [False, False])
         for bearer in (token, key['key']):
             for name, args in (('search_messages', {'query': 'renewal'}), ('read_thread', {'id': self.ids['t1a']}),
-                               ('why_not', {'id': self.ids['t1a']})):
+                               ('why_not', {'id': self.ids['t1a']}), ('list_purchases', {}), ('get_purchase', {'id': 'x'})):
                 error, text = self.tool(bearer, name, **args)
                 self.assertTrue(error)
                 self.assertIn('Messages is off', text)
@@ -1974,7 +1975,7 @@ class Messages(Base):
         self.assertEqual([m['id'] for m in self.tool(token, 'read_thread', id=self.ids['t1a'])[1]['messages']],
                          [self.ids['t1a'], self.ids['t1b']])  # events.message_check, as the chat's own reads
         self.assertIn('No such message', self.tool(token, 'read_thread', id=t1c)[1])
-        listed = {t['name']: t for t in ai_access.tool_list()}
+        listed = {t['name']: t for t in ai_access.tool_list(flags=frozenset(ai_access.FLAGGED))}
         for name in ai_access.MESSAGE_TOOLS:
             self.assertTrue(listed[name]['annotations']['readOnlyHint'])
             self.assertIn('Needs Messages turned on', listed[name]['description'])

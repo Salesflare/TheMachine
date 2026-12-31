@@ -2429,7 +2429,7 @@
  "Email to {}": "发给{}的邮件",
  "Email to {} ·": "发给{}的邮件 ·",
  "Email to {}: {}": "发给{0}的邮件：{1}",
- "Email, chats, meeting notes and documents, read and search": "可读取和搜索邮件、聊天、会议记录和文档",
+ "Email, chats, meeting notes and documents, and what you bought and pay for, read and search": "可读取和搜索邮件、聊天、会议记录和文档，以及你购买和付费的内容",
  "Email: {}": "电子邮件：{}",
  "Emailed.": "已发送邮件。",
  "Emails": "电子邮件",
@@ -4295,6 +4295,7 @@
  "Looking through the files": "正在浏览文件",
  "Looking through your history…": "正在查看你的历史记录…",
  "Looking through your past month": "正在查看过去一个月",
+ "Looking through your purchases": "正在搜索你的购买记录",
  "Looking up people and projects": "正在查找联系人和项目",
  "Looking up what the page needs…": "正在查询页面所需内容…",
  "Looking up {}": "正在查找{}",
@@ -12579,6 +12580,9 @@
  },
  "{} proposed skills already wait for the owner": "已有{}项待所有者确认的技能提案",
  "{} proposes a plan": "{}提议了一个安排",
+ "{} purchases and bills": {
+  "other": "{} 笔购买和账单"
+ },
  "{} ran out of memory": "{}内存不足",
  "{} ready": "{}项已备好",
  "{} ready for you": {

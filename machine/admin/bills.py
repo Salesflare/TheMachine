@@ -84,12 +84,44 @@ def _files(db, events):
     return {r[0] for r in db.execute('SELECT DISTINCT event_id FROM attachment_files WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(list(events)),))}
 
 
-def section(db, listed, accounts=(), owner='', today='9999-12-31'):
+def _all(db, limit):
+    return subs._keys(db, [{'id': r['id'], 'kind': 'purchase', 'row': json.loads(r['said'])} for r in db.execute(
+        "SELECT b.id,b.said FROM admin_lines l JOIN admin_buys b ON b.id=l.row_id WHERE l.section='bill' ORDER BY l.until DESC LIMIT ?", (limit,))])
+
+
+def _unit(db, found, area, key, r):
+    """The bills of one name, with this one's name, site and firm in it."""
+    row, name = r['row'], papers.shown_name(r['row'].get('supplier') or '')
+    unit = found.setdefault(area, {}).setdefault(key, {'ids': [r['id']], 'pin': payers.pin(db, row.get('supplier')), 'names': set(), 'sites': set(), 'firms': set(), 'bills': [], 'said': Counter()})
+    unit['names'].add(name)
+    unit['said'][name] += 1
+    unit['sites'] |= set(row.get('sites', ()))
+    unit['firms'] |= {papers.supplier_key(row['firm'])} - {''} if row.get('firm') else set()
+    return unit
+
+
+def who_pays(db, accounts=(), owner=''):
+    """({the id of a subscription, contract or bill: who pays}, {the name of a company the owner moved: who pays}), as the page has it, worked out from all of
+    them. Whoever may see only some of their messages asks here first: what moves a company can be on one they don't see."""
+    who, found = payers.Payers(db, accounts, owner), {}
+    out, every = subs.who_pays(db, who), _all(db, -1)
+    for r in every:
+        r['row'].update(payers.side(db, r['row'].get('supplier')))
+        r['name'] = papers.supplier_key(r['row'].get('supplier') or '')
+        r['unit'] = _unit(db, found, who.group(r), r['name'], r)
+    before = {id(u): area for area, units in found.items() for u in units.values()}
+    _follow(found)
+    after = {id(u): area for area, units in found.items() for u in units.values()}
+    out.update({r['id']: after[id(r['unit'])] for r in every})
+    return out, {r['name']: out[r['id']] for r in every if r['name'] and (r['unit']['pin'] or before[id(r['unit'])] != out[r['id']])}
+
+
+def section(db, listed, accounts=(), owner='', today='9999-12-31', seen=None, of=None):
     """{rows: [{id, of, name, payer, n, total, currency, missing, bills: [{event, at, total, currency}]}], n, groups: [{id, name, n, past, currency, missing}]} as subs.section, one row
     per company with a bill in the past year: what those come to and how many they are, and its newest ones, older ones too. Those of a company in `listed` (subs.section) go into its line there and count in its group's month;
-    the bill of a payment that is listed already is one more email of it. A message with no amount, number or file is no bill, only word of one."""
-    held = subs._keys(db, [{'id': r['id'], 'kind': 'purchase', 'row': json.loads(r['said'])} for r in db.execute(
-        "SELECT b.id,b.said FROM admin_lines l JOIN admin_buys b ON b.id=l.row_id WHERE l.section='bill' ORDER BY l.until DESC LIMIT ?", (READ,))])
+    the bill of a payment that is listed already is one more email of it. A message with no amount, number or file is no bill, only word of one. seen, of: as in subs.section;
+    with them no company is left out, and a line has all its bills in `all_bills`, each with the day it was paid when a proof is there."""
+    held = _all(db, READ if of is None else -1)
     who, lines, found = payers.Payers(db, accounts, owner), {}, {}
     for line in listed['rows']:
         for key in {papers.supplier_key(line.get('supplier') or ''), papers.supplier_key(line['name'])} - {''}:
@@ -99,13 +131,14 @@ def section(db, listed, accounts=(), owner='', today='9999-12-31'):
     for r in held:
         row = r['row']
         row.update(payers.side(db, row.get('supplier')))
-        if who.own(r):  # an invoice the owner sent
+        if who.own(r) or seen is not None and not seen(r):  # an invoice the owner sent
             continue
         events = {p['event'] for p in row['papers']}
         if not row.get('total') and not row.get('number') and not events & filed and not row.get('set'):
             continue
-        area, key = who.group(r), papers.supplier_key(row.get('supplier') or '')
-        bill = {'event': row['papers'][-1]['event'], 'at': row['bought_on'], **{k: row[k] for k in ('total', 'currency') if row.get(k)}, **({'waits': True} if not row.get('total') and events & late else {})}
+        area, key = (of or {}).get(r['id']) or who.group(r), papers.supplier_key(row.get('supplier') or '')
+        bill = {'event': row['papers'][-1]['event'], 'at': row['bought_on'], **{k: row[k] for k in ('total', 'currency') if row.get(k)}, **({'waits': True} if not row.get('total') and events & late else {}),
+                **({'paid': row['paid']['on']} if of is not None and row.get('paid') else {})}
         line = lines.get((area, key), ())
         if len(line) == 1 and not (bill.get('total') and alike.odd(rates.Decimal(bill['total']), [rates.Decimal(c['total']) for c in line[0]['every'] if c['currency'] == bill.get('currency')])):
             into = line[0]
@@ -113,16 +146,12 @@ def section(db, listed, accounts=(), owner='', today='9999-12-31'):
                 into['papers'] = [*into['papers'], {**row['papers'][-1]}]
                 continue
             _count(groups.get(area), bill, have)
+            if of is not None:
+                into.setdefault('all_bills', []).append(bill)
             if len(into.setdefault('bills', [])) < SHOWN:
                 into['bills'].append(bill)
         else:
-            unit = found.setdefault(area, {}).setdefault(key, {'ids': [r['id']], 'pin': payers.pin(db, row.get('supplier')), 'names': set(), 'sites': set(), 'firms': set(), 'bills': [], 'said': Counter()})
-            name = papers.shown_name(row.get('supplier') or '')
-            unit['names'].add(name)
-            unit['said'][name] += 1
-            unit['sites'] |= set(row.get('sites', ()))
-            unit['firms'] |= {papers.supplier_key(row['firm'])} - {''} if row.get('firm') else set()
-            unit['bills'].append(bill)
+            _unit(db, found, area, key, r)['bills'].append(bill)
     for g in listed['groups']:  # with its bills in, so the line over the graph is what the bars come to
         g.update(payers.spent(g['months']))
     for line in listed['rows']:
@@ -134,11 +163,12 @@ def section(db, listed, accounts=(), owner='', today='9999-12-31'):
         for c in several:
             c['bills'].sort(key=lambda b: b['at'], reverse=True)
             c['year'] = [b for b in c['bills'] if b['at'] >= since]
-        several = sorted((c for c in several if c['year']), key=lambda c: c['bills'][0]['at'], reverse=True)
+        several = sorted((c for c in several if c['year'] or of is not None), key=lambda c: c['bills'][0]['at'], reverse=True)
         for c in several:
             total, code, missing = _comes_to(c['year'], own, have)
             rows.append({'id': c['ids'][0], 'payer': area, 'name': max(c['said'], key=lambda n: (c['said'][n], -len(n))), 'n': len(c['year']), 'bills': c['bills'][:SHOWN],
-                         **({'total': total, 'currency': code} if total else {}), **({'missing': missing} if missing else {}), **({'of': c['ids'][1:]} if c['ids'][1:] else {})})
+                         **({'total': total, 'currency': code} if total else {}), **({'missing': missing} if missing else {}), **({'of': c['ids'][1:]} if c['ids'][1:] else {}),
+                         **({'all_bills': c['bills']} if of is not None else {})})
         past, _, missing = _comes_to([*(b for c in several for b in c['year']), {'total': '0', 'currency': own}] if own else [], own, have)
         if several:
             heads.append({'id': area, 'name': groups.get(area, {}).get('name', ''), 'n': len(several), **({'past': past, 'currency': own} if past and float(past) else {}), **({'missing': missing} if missing else {})})

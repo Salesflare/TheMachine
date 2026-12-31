@@ -449,9 +449,10 @@ class AdminApp:
         return kept or 0
 
 
-def block(app, about, room):
+def block(app, about, room, seen=None):
     """Ask's block of purchases and contracts: (lines, entries), only when its first turn said the question is about them
-    (about['bought']). Under Ask's own rules for each message a row rests on (area, exclusions, private threads)."""
+    (about['bought']). Under Ask's own rules for each message a row rests on (area, exclusions, private threads).
+    seen: for a connected AI, db -> which items it may have (ai_purchases.Seen), in place of those rules; a source is then the item, not its email."""
     bought = about.get('bought')
     if not bought or not about['accounts'] or not app.admin_on():
         return [], []
@@ -465,7 +466,10 @@ def block(app, about, room):
         metas.update({r['id']: r for r in held})
         return set(metas) | mine
     with app.store.connect() as db:
-        found, total = find.search(db, bought, allowed, about.get('bought_days'))
+        only = seen(db) if seen else None
+        found, total = find.search(db, bought, allowed, about.get('bought_days'), only and only.among)
+        if only:
+            found = [{**r, 'row': only.plain(r['row'])} for r in found]
     if not found:
         return [], []
     room = min(room, ROOM)
@@ -483,6 +487,11 @@ def block(app, about, room):
         if used + len(text) + 1 > room and entries:
             break
         used += len(text) + 1
+        if only:
+            lines.append(text)
+            entries.append({'tag': f'B{n}', 'type': 'purchase', 'id': r['id'], 'title': str(r['row'].get('plan') or next((i['name'] for i in r['row'].get('items', ())), '') or r['row'].get('supplier') or '')[:160],
+                            'from': r['row'].get('supplier') or '', 'at': r['day'] or '', 'line': text.partition('<<<')[2].removesuffix('>>>')[:160]})
+            continue
         if event < 0:  # nothing to open
             lines.append(text)
             continue

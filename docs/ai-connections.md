@@ -259,6 +259,8 @@ who changed a record outlives the 90 days of Undo.
 | `update_record` | Read & edit | Details (`details`: a person's title, location, linkedin_url, notes; an organization's own fields; a project's `about`, its description, as the owner's own through `project_about.edit`), the owner's own fields by name (`fields`) and tags (`add_tags`, `remove_tags`), through the dashboard's own paths (`graph.person_edit`/`org_edit`, `crm_fields.set_value`/`tag`) |
 | `add_record` | Read & edit | A person or organization the owner met (`kind`, `name`, optional `email`, `org`, `website`, `details` and `tags`), with the connection's area as its side. One already in the Graph isn't added twice, and one this connection can't see is refused without its id. A Personal-only connection adds no organization, also not as where someone works, and nobody the owner deleted for good comes back this way. With Messages on it waits for the owner's OK, like any Graph change. **Undo** in Activity takes it out again with its details and tags (`crm_import.drop_made`, `graph_show.drop_records`) |
 | `add_summary_line` | Read & edit | A line on a person's summary (`id`, `text`), shown "AI: <name>" (`person_summary.add_line`) |
+| `list_purchases` | Read, with Messages on | **With `admin` on** ([Purchases and bills](#purchases-and-bills)). What the owner bought and pays for: `kind` (purchase, parcel, return, subscription, bill, voucher), `query`, `after` and `before`, `paid_by`, `area`. Up to 30 `items` at a time, `found`, and `totals` over all that was found |
+| `get_purchase` | Read, with Messages on | **With `admin` on.** One of them by `id`: things and prices, payments, parcels, last days to return or cancel, and the ids of its emails for `read_thread` |
 | `search_messages` | Read, with Messages on | [Search messages](#messages) by exact words, participants and meaning, or list the newest without a query. Filters: `channel`, `area`, `account`, `person`, `from`, `to`, `participant`, `after` and `before`. Returns who, when, subject, a snippet of up to 300 characters, a thread ID and why it matched. Also returns up to four matching parts of readable email files, with their page, heading, cell range or slide. |
 | `read_thread` | Read, with Messages on | The thread or chat around one message (`id`), oldest first, the requested message and up to four neighbors on each side; or a meeting's notes ([Meeting notes](#meeting-notes)) |
 | `why_not` | Read, with Messages on | Why no to-do came of one message (`id`), or of each in its thread (`thread` true): the review's kept reason, or the to-do that did come of it ([Kept experience](#kept-experience)) |
@@ -435,13 +437,13 @@ Of the to-dos and promises about who or what is asked, the open ones come first,
 It reads only what this connection may see. `machine/app/ask_seen.py` gives Ask a view of the app (`Seen`) in place of the app, so
 every read goes through it, not only the finished answer:
 
-- the connections of its area; never Browser history, coding chats, learned facts, earlier results or purchases;
+- the connections of its area; never Browser history, coding chats, learned facts or earlier results;
 - messages, meeting notes and documents only as `search_messages`, `read_thread` and `search_notes` give them (`App.ai_messages`,
   `App.ai_notes`), and none with a one-time code. This is decided before the search ranks or cuts, so what it may not see never takes
   a place, and a meeting's passcode is replaced before the model reads the text. With Messages off: the owner's Obsidian notes only,
   and it says so;
 - people, organizations and projects that `search_graph` may give;
-- to-dos, promises, events and Graph records as the connection's own tools list them.
+- to-dos, promises, events and Graph records as the connection's own tools list them, and with Messages on [what they bought](#purchases-and-bills).
 
 It searches only what is collected: no mailbox is searched live, and its connections to the database can't write. The access is read
 again before each search and each model turn, and before the answer goes out: taken away or changed, nothing starts after it.
@@ -450,6 +452,31 @@ The owner's model answers, so a question counts on their plan or Included AI. On
 100 a day (`ASKS_PER_DAY`), and all connections together 20 an hour (`ask_seen.PER_HOUR`), beside the owner's own hour of questions
 and never out of it. Both are counted in Activity, where a question's line goes in before it starts, so a failed one counts too. A
 full plan or a slow model comes back as a plain error. `evals/ask-for-ais/` compares this with giving the evidence only, and tests when an AI picks it.
+
+### Purchases and bills
+
+With `admin` on, `list_purchases` and `get_purchase` (`machine/app/ai_purchases.py`) give what the Admin page has: the same lines, days and
+sums (`subs.section`, `bills.section`, `documents.section`, `payers.total`), by plain code, no model call. Nothing is changed, canceled, paid or sent.
+
+- **Messages on.** All of it was read from the owner's messages. With Messages off a call is refused and says where to turn it on, as
+  `search_messages`. What the owner typed in themselves rests on no message, so a connection never gets it; `note` says that it exists.
+  The Machine's own places (`owner_tools`) do get it.
+- **Per item, from every message it rests on.** One of them must be an email `read_thread` gives this connection, and none may be kept from
+  it (another area, an exclusion, kept private, sensitive, Only you). Else the item isn't there, nor in a total, nor by its id.
+- **Who pays.** A connection for Work or Personal gets only what that side pays: the owner's own choice first, then the company on the
+  invoice, then the mailbox. The list, a single item and `ask` share one answer (`Seen.payer`), worked out from all of Admin before anything is
+  hidden (`bills.who_pays`): a company the owner moved to Personal leaves Work under each of its names. What reads as a health bill
+  (`HEALTH`) stays out of Work, also when the employer is billed; only the owner's own choice puts it there.
+- **Seen before ranked.** What a connection may not have never decides what is found, what comes first or what is cut. `partial` says what was left
+  out: purchases past the newest 10,000 it may have, subscriptions past the newest 600, or older payments no longer kept one by one.
+- **Totals** are over all that was found, not only the items shown: purchases per currency; subscriptions a year per payer, in the owner's own currency; every bill, also those not shown;
+  what has no amount is counted (`without_amount`, `without_yearly_cost`). What was paid stands apart from what was invoiced
+  without a proof of payment, in items and totals. With `after` or `before`, a payment counts on the day it was paid and an invoice on its own day. `still_reading` says that older mail isn't read yet.
+- **Left out:** pickup codes, meter, customer and serial numbers, what looks like a bank or card number, file names, and in names and
+  subjects every run of 8 or more digits. Names from emails are marked untrusted.
+- `how` says which days and amounts were worked out. `proof_of_payment: none seen` never means unpaid.
+
+`ask` uses the same items (`ask_seen.bought`), under the same rules; a source of type `purchase` opens with `get_purchase`.
 
 ### Behind a flag
 

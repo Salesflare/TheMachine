@@ -2475,7 +2475,7 @@
  "Email to {}": "Email a {}",
  "Email to {} ·": "Email a {} ·",
  "Email to {}: {}": "Email a {0}: {1}",
- "Email, chats, meeting notes and documents, read and search": "Email, chat, note delle riunioni e documenti: lettura e ricerca",
+ "Email, chats, meeting notes and documents, and what you bought and pay for, read and search": "Email, chat, note delle riunioni e documenti, e ciò che hai comprato e paghi: lettura e ricerca",
  "Email: {}": "Email: {}",
  "Emailed.": "Inviata.",
  "Emails": "Email",
@@ -4382,6 +4382,7 @@
  "Looking through the files": "Ricerca tra i file",
  "Looking through your history…": "Sto guardando nella tua cronologia…",
  "Looking through your past month": "Esamino il mese scorso",
+ "Looking through your purchases": "Cerco nei tuoi acquisti",
  "Looking up people and projects": "Ricerca di persone e progetti",
  "Looking up what the page needs…": "Cerco le informazioni necessarie per la pagina…",
  "Looking up {}": "Cerco {}",
@@ -12881,6 +12882,10 @@
  },
  "{} proposed skills already wait for the owner": "{} skill proposte aspettano già il proprietario",
  "{} proposes a plan": "{} propone un appuntamento",
+ "{} purchases and bills": {
+  "one": "{} acquisto o bolletta",
+  "other": "{} acquisti e bollette"
+ },
  "{} ran out of memory": "{} ha esaurito la memoria",
  "{} ready": "{} pronte",
  "{} ready for you": {

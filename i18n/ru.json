@@ -2567,7 +2567,7 @@
  "Email to {}": "Письмо для {}",
  "Email to {} ·": "Письмо для {} ·",
  "Email to {}: {}": "Письмо для {0}: {1}",
- "Email, chats, meeting notes and documents, read and search": "Почта, чаты, заметки о встречах и документы: чтение и поиск",
+ "Email, chats, meeting notes and documents, and what you bought and pay for, read and search": "Почта, чаты, заметки о встречах и документы, а также что вы купили и за что платите: чтение и поиск",
  "Email: {}": "Электронная почта: {}",
  "Emailed.": "Отправлено по электронной почте.",
  "Emails": "Электронные письма",
@@ -4556,6 +4556,7 @@
  "Looking through the files": "Просматривает файлы",
  "Looking through your history…": "Просматриваю вашу историю…",
  "Looking through your past month": "Просматриваю данные за прошлый месяц",
+ "Looking through your purchases": "Поиск покупок",
  "Looking up people and projects": "Ищет людей и проекты",
  "Looking up what the page needs…": "Ищу данные для страницы…",
  "Looking up {}": "Ищу {}",
@@ -13485,6 +13486,12 @@
  },
  "{} proposed skills already wait for the owner": "Уже ждут владельца предложенные навыки: {}",
  "{} proposes a plan": "{} предлагает план",
+ "{} purchases and bills": {
+  "few": "{} покупки и счета",
+  "many": "{} покупок и счетов",
+  "one": "{} покупка или счёт",
+  "other": "{} покупки и счета"
+ },
  "{} ran out of memory": "{} не хватило памяти",
  "{} ready": "Готово: {}",
  "{} ready for you": {
