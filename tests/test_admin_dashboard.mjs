@@ -256,6 +256,7 @@ try{
   // charged after it: on top, with the payment, and both ways on
   data=household();const film2=data.subs.rows.find(r=>r.name==='Streamly Standard');Object.assign(film2,{choice:'canceled',canceled_on:'2026-11-20',look:true,after:{on:'2026-12-05',total:'9.99',currency:'EUR',event:1},change:undefined});data.subs.rows=[film2,...data.subs.rows.filter(r=>r!==film2)];await open();await tab('subs');
   assert.equal(await says('subs','Streamly'),'Streamly Standard Charged after you canceled Dec 5 €9.99 a month');await press(line('subs','Streamly').locator('.pu-t'));assert.deepEqual(await buttons(film),['Cancel it','Already canceled','More actions']);assert.match((await film.innerText()).replace(/\s+/g,' '),/Payments Dec 5 €9\.99/);await shot('charged-after');
+  data={...household(),reading:{starts:true}};await open();assert.match(await page.locator('#pu-top').innerText(),/^Reading your mail\s+Your Machine starts on it within a day\.$/);
   data={...household(),reading:{sorts:true}};await open();assert.match(await page.locator('#pu-top').innerText(),/^Sorting your subscriptions again\s+Totals may change\.$/);await shot('sorting');
   data={...household(),reading:reads(5)};await open();await shot('reading',true);
   // what it finds shows up by itself while it reads, not under someone who fills something in

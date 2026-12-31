@@ -52,7 +52,7 @@ class AdminSecondApp:
         if not mails and not lines:
             return None
         what, owner = 'read' if mails else 'ask', self.config.get('owner_name') or portable.owner_name()
-        text = papers.prompt(mails, owner, i18n.language_name(locale_prefs.language_of(self.config))) if mails else second.question(lines)
+        text = papers.prompt(mails, owner, i18n.language_name(locale_prefs.language_of(self.config)), self.admin_firms()) if mails else second.question(lines)
         tokens, used, reply = papers.tokens_of(text) + ANSWERS[what], [], None
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')

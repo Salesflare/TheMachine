@@ -1,5 +1,5 @@
-"""Admin's first reading of the held mail on the owner's own plan (machine/admin/pace.py): round after round in a thread of its own, two
-calls side by side. A mixin of App (APP_MIXINS), beside machine/app/admin.py, which starts it (admin_step) and has the calls themselves.
+"""Admin's first reading of the held mail on the owner's own plan or Included AI (machine/admin/pace.py): round after round in a thread of its own, two
+calls side by side (Included AI: one). A mixin of App (APP_MIXINS), beside machine/app/admin.py, which starts it (admin_step) and has the calls themselves.
 
 - The last two months first, then the rest: older mail isn't even looked at before those are read.
 - It gives way to what a person asked for and to a review of new mail: no new call starts while one runs, for GIVE_WAY at most.
@@ -12,6 +12,7 @@ import time
 
 from machine.admin import pace, papers, rows, sieve
 from machine.config import LOG
+from models import included
 from timeutil import local_day_text, now
 
 LANES = 2
@@ -21,20 +22,34 @@ WAIT = 5           # seconds at most until it looks again how things are
 GIVE_WAY = 120
 RESUME = 60        # seconds between two pieces of sorting
 NOTE = 15          # seconds between two updates of what the page says
+WHOSE = 300        # seconds between two looks at whose the papers are, while it reads
 HOUR = 3600
 BUSY = ("SELECT EXISTS(SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') AND julianday(updated_at)>julianday('now','-10 minutes')) "
         "OR EXISTS(SELECT 1 FROM action_jobs WHERE status='running')")
+
+
+def told(waits):
+    """Whether the page says that it waits for room in the plan: not for a night's rest."""
+    return bool(waits) and waits['window'] != 'night'
 
 
 class AdminReadingApp:
     ACTIONS = {}
 
     def admin_fast(self):
-        return pace.own_plan(self.config, getattr(self, 'model_usage', None))
+        return self.admin_lanes() == 1 or pace.own_plan(self.config, getattr(self, 'model_usage', None))
+
+    def admin_lanes(self):
+        """Calls side by side: one on Included AI, which every Machine shares."""
+        return 1 if included(self.config) else LANES
 
     def admin_waits(self):
-        """Why no call may go now by the plan: a limit, its short window, or its week above pace.WEEK_USED. None: it may."""
-        return self.background_pause(signals=True, job='admin-read') or pace.week_full(self.config, getattr(self, 'model_usage', None))
+        """Why no call may go now: a limit, the plan's short window, its week above pace.WEEK_USED, Included AI's month above
+        pace.MONTH_USED, or the servers' night. None: it may."""
+        if pace.night(self.config, now()):
+            return {'window': 'night', 'until': None, 'limited': False}
+        return (self.background_pause(signals=True, job='admin-read') or pace.week_full(self.config, getattr(self, 'model_usage', None))
+                or pace.month_full(self.config, getattr(self, 'included_budget_seen', (None, None))[1]))
 
     def admin_gives_way(self, since):
         """The moment a person's work or a review began to run beside this, or None when none does or it waited long enough."""
@@ -97,7 +112,7 @@ class AdminReadingApp:
                 with self.store.connect() as db:
                     left = pace.look(db, self.admin_since(stamp))  # before the write lock
                     db.execute('BEGIN IMMEDIATE')
-                    pace.note(db, stamp, left, True, seen['all'] / ran if ran > .05 and seen['all'] > 5 else None, bool(waits))
+                    pace.note(db, stamp, left, True, seen['all'] / ran if ran > .05 and seen['all'] > 5 else None, told(waits))
             if time.monotonic() - hour > HOUR:
                 hour, over = self._admin_hour(seen), True  # admin_step has its own work, and starts this again
             if not flying and (over or waits or not more and not picked and not gives_way):
@@ -109,7 +124,7 @@ class AdminReadingApp:
                     if not done:
                         turn.wait(WAIT)
         self.admin_settle(local_day_text(now()))
-        waits = bool(self.admin_waits())
+        waits = told(self.admin_waits())
         with self.store.connect() as db:
             left = pace.look(db, self.admin_since(now()))  # before the write lock
             db.execute('BEGIN IMMEDIATE')
@@ -132,7 +147,7 @@ class AdminReadingApp:
     def _admin_pick(self, stamp, flying, asking, go, stopped):
         """Starts what can go now, up to LANES calls: whether one did; None when the budget or a rest holds it."""
         picked = False
-        while len(flying) < LANES and not stopped.is_set():
+        while len(flying) < self.admin_lanes() and not stopped.is_set():
             with self.store.connect() as db:
                 if not papers.room(db, stamp, papers.ANSWER, fast=True):
                     return None
@@ -169,6 +184,8 @@ class AdminReadingApp:
 
     def admin_settle(self, today, seconds=5):
         """The rows a new paper or a change touched, worked out for `seconds` at most. One at a time: only this thread or admin_step does it."""
+        if self.__dict__.get('admin_whose_at') is None or time.monotonic() - self.admin_whose_at > WHOSE:
+            self.admin_whose()
         began, done = time.monotonic(), 0
         while (n := rows.settle(self.store, self.config.get('accounts') or [], today)) or self.admin_same():
             done += n
