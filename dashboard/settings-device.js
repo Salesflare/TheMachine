@@ -117,7 +117,7 @@ const DEVICE_HELP=html` <a class="learn" href="https://themachine.computer/help/
 // setHTML, only when the markup changed (a redraw would close an open details or move the focus)
 const putHTML=(el,h)=>{const s=String(h);if(el.dataset.html!==s){setHTML(el,h);el.dataset.html=s}};
 function deviceSettings(){const {app}=deviceRows,small=app.querySelector('small'),act=app.querySelector('.device-act'),set=putHTML;
- app.hidden=!nudgeable;deviceRows.push.hidden=desktopApp;
+ app.hidden=!nudgeable||DEV.phoneApp;deviceRows.push.hidden=desktopApp||DEV.phoneApp;  // a browser's; the phone app has its own under Notifications
  if(installEvt){set(small,html`${DEV.mobile?'Opens like an app, from your home screen.':'Pin it to your taskbar or dock.'}${DEVICE_HELP}`);set(act,html`<button type="button" data-device="install-app">Install app</button>`)}
  else if(appInstalled()){set(small,html`${'Installed on this device.'}${DEVICE_HELP}`);set(act,html`<span class="device-done">Installed</span>`)}
  else{set(small,html`${installSteps()}${DEVICE_HELP}`);set(act,html``)}

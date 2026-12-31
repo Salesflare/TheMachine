@@ -79,6 +79,7 @@ try{
  // Settings' row: off, then picked in Android's list; not there without the flag or on a phone without the setting
  for(const colorScheme of ['light','dark']){const {context,page}=await open(colorScheme);await page.locator('#task-'+card.id).waitFor();
   await page.evaluate(()=>showSettings('general'));const row=page.locator('#device-assist');await row.scrollIntoViewIfNeeded();
+  for(const hidden of ['#push-toggle','text=Find Install in the browser'])assert.equal(await page.locator(hidden).isVisible(),false,hidden);  // a browser's rows, not the phone app's
   await page.waitForFunction(()=>talkOk());await page.evaluate(()=>deviceRender());
   assert.equal(await row.locator('strong').textContent(),catalogText(en,'Talk from any app'));
   const box=await row.locator('button').boundingBox(),edge=await row.boundingBox();assert.ok(box.x+box.width<=edge.x+edge.width-12,'the button fits');
@@ -87,6 +88,6 @@ try{
   await page.evaluate(()=>{window.__held='on';document.dispatchEvent(new Event('visibilitychange'))});await row.getByRole('button',{name:catalogText(en,'Change')}).waitFor();
   if(SHOTS)await screenshot(page,`${SHOTS}/assist-row-on-${colorScheme}.png`);await context.close()}
  for(const [on,held] of [[false,'off'],[true,'none']]){flag=on;const {context,page}=await open('light',held);await page.locator('#task-'+card.id).waitFor();
-  await page.evaluate(()=>showSettings('general'));await page.locator('#device-push').waitFor();await page.evaluate(()=>deviceRender());await frames(page);assert.equal(await page.locator('#device-assist').count(),0);await context.close()}
+  await page.evaluate(()=>showSettings('general'));await page.locator('#theme-toggle').waitFor();await page.evaluate(()=>deviceRender());await frames(page);assert.equal(await page.locator('#device-assist').count(),0);await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r))}
