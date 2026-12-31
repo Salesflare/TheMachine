@@ -13,6 +13,7 @@ import uuid
 from types import SimpleNamespace
 
 from machine import ai_access
+from machine.search import languages
 from machine.sending import doc_writes
 from machine.sources import enrichment
 from machine.graph import core as graph, labels
@@ -191,6 +192,7 @@ class TalkApp(TalkSteps):
     def talk_ready(self):
         """Whether Talk (the sidebar's) can show: Talk live's readiness as known (kept 10 minutes, refreshed in the
         background), None until known."""
+        self.talk_writes()  # known by the time they press
         try:
             if gpt_live.ready(self.config):
                 return True
@@ -225,9 +227,9 @@ class TalkApp(TalkSteps):
             voice = voice_prefs['talk_voice']
             # The owner's own clock and time zone (setup and Settings), never the server's: a hosted Machine runs in UTC
             (now, zone), language = talk_live.owner_clock(), locale_prefs.language() or 'en'
-            # What the owner speaks: the UI language, Voice input's language, the locale's and the browser's languages
+            # What the owner speaks: the UI language, Voice input's language, the locale's, the browser's first, those they write in, the browser's others
             browser = [str(x)[:20] for x in args.get('languages') or [] if isinstance(x, str)][:8] if isinstance(args.get('languages'), list) else []
-            spoken = talk_live.spoken(language, voice_prefs['language'], locale_prefs.view().get('locale'), browser)
+            spoken = talk_live.spoken(language, voice_prefs['language'], locale_prefs.view().get('locale'), browser[:1], self.talk_writes(), browser)
             surface = str(args.get('surface') or '')
             if args.get('old') is not True and (surface != 'wear' or self.talk_watch_live()) and gpt_live.ready(self.config) and self.talk_agreed(args):
                 return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True, surface, args.get('after'))
@@ -306,6 +308,23 @@ class TalkApp(TalkSteps):
         if out.get('card'):
             main_chat_voice.record(self, args.get('id'), out['card'])
         return {'output': out}
+
+    def talk_writes(self):
+        """The languages the owner's newest own messages are in ('nl'), most used first: someone whose phone and app are in English may
+        speak Dutch. Told on the Machine once a day, in the background, and only the languages are kept, in memory; [] until then."""
+        day, found = self.__dict__.get('_talk_writes') or ('', [])
+        if day != now()[:10]:
+            self._talk_writes = (now()[:10], found)  # one look at a time
+
+            def look():
+                try:
+                    codes = {name: code for code, name in locale_prefs.SPOKEN_NAMES.items()}
+                    names = languages.spoken(m['text'] for m in self.store.own_messages())
+                    self._talk_writes = (now()[:10], [codes[name] for name in names if name in codes])
+                except Exception as error:  # noqa: BLE001 - Talk goes on with the languages it knows, and it looks again tomorrow
+                    LOG.info('talk languages not told error=%s', type(error).__name__)
+            threading.Thread(target=look, name='talk-languages', daemon=True).start()
+        return found
 
     def talk_watch_live(self):
         """Whether the watch takes GPT-Live: where OpenClaw isn't used there is no other way. Before that only with `talk_live_watch`."""
