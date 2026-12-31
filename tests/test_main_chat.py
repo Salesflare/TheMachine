@@ -261,6 +261,8 @@ class MainChat(unittest.TestCase):
         shown = []
 
         def looking(_config, prompt):
+            if 'look_in_chat' not in prompt:  # the search that runs ahead, on a thread of its own: not a turn
+                return '{}'
             shown.append(self.view()['thinking'])
             return json.dumps({'is': 'question', 'calls': [{'tool': 'look_in_chat', 'args': {'words': ['caterer']}}]} if len(shown) == 1 else {'answer': 'Larkspur.'})
         self.app.ask_model = looking
