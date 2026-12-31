@@ -20,6 +20,7 @@ async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([c
  if(n==='chatgpt')return state.chatgpt_own?lazyRun('aisheet',()=>aiSheet('own',{steps:true})):toast(t('This isn’t available on this Machine.'),true);
  // From their account's setup: a step of it (shell-ai-setup.js), or straight back where that can't be
  if(n==='chatgpt_setup')return lazyRun('aisheet',()=>state.chatgpt_own?aiSheet('own',{steps:true,setup:1}):asAway());
+ if(n==='slack_bot')return lazyRun('slackbot',()=>botBack(m[2]));
  if(n==='codex')return lazyRun('aisheet',()=>aiSheet('codex'));
  await connectLinkTo(m,n);if(!m[2])connectLinkOn(n)}
 // Its setup already waits on Google's page, opened in a browser that can't finish it (handOpen): then that step takes the new

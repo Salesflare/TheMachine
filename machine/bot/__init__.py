@@ -27,22 +27,26 @@ FLEET = re.compile(r'fl_[0-9a-f]{16}')
 NAME_MAX, WORKSPACES_MAX = 100, 10
 
 
+def _names(listed):
+    names = [' '.join(name.split())[:NAME_MAX] for name in listed if isinstance(name, str)] if isinstance(listed, list) else []
+    return [name for name in dict.fromkeys(names) if name][:WORKSPACES_MAX]
+
+
 def connection(config, fleets, account):
     """The Machine in Slack's row in Connections, or None: only while the switch is on here and the cloud says it is on
     for this person in a Work Fleet (its directory's slack_bot: add, whether they may add it; in, the workspaces where it
-    answers). add: the cloud's page with Add to Slack, on the Account page's host, while it is in none yet."""
+    answers; files, those where it can't read files yet, for who may allow it). add: the Fleet to add it for, while it is
+    in no workspace yet; files: {fleet, in}, the first Fleet's that lacks it."""
     if not on(config):
         return None
-    found, add = [], None
+    found, add, files = [], None, None
     for ref, group in (fleets or {}).items():
         entry = group.get('slack_bot') if isinstance(group, dict) and group.get('kind') == 'work' else None
         if not isinstance(entry, dict):
             continue
-        for name in entry.get('in') or () if isinstance(entry.get('in'), list) else ():
-            name = ' '.join(str(name).split())[:NAME_MAX] if isinstance(name, str) else ''
-            if name and name not in found:
-                found.append(name)
-        if add is None and entry.get('add') is True and FLEET.fullmatch(str(ref)):
-            add = ref
-    page = urllib.parse.urljoin(account, ADD_PAGE) + '?' + urllib.parse.urlencode({'fleet': add}) if add and account and not found else None
-    return {'in': found[:WORKSPACES_MAX], 'add': page} if found or page else None
+        found += [name for name in _names(entry.get('in')) if name not in found]
+        if account and entry.get('add') is True and FLEET.fullmatch(str(ref)):
+            add = add or ref
+            if not files and _names(entry.get('files')):
+                files = {'fleet': ref, 'in': _names(entry.get('files'))}
+    return {'in': found[:WORKSPACES_MAX], 'add': None if found else add, 'files': files} if found or add else None

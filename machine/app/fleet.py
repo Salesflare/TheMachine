@@ -25,7 +25,7 @@ from machine import locale_prefs
 from machine.fleet import mail_wake
 import next_actions
 from machine.actions import CONTACT_ACTIONS
-from machine.bot import jobs as bot_jobs
+from machine.bot import adding, jobs as bot_jobs
 from machine.cards import card_task, plain
 from machine.config import LOG
 from machine.delivery.deliver import fleet_notice_push, fleet_push
@@ -378,6 +378,10 @@ class FleetApp:
             return self.fleet.ask_free(str(args.get('text') or ''), args.get('fleet') or 'work')
         if name == 'fleet_brief':
             return self.fleet.set_brief(args.get('every'), args.get('tell'))
+        if name == 'fleet_slack_add':  # Add to Slack or Allow files, The Machine in Slack's row in Connections
+            return adding.start(self.fleet, self.config, args.get('fleet'), files=args.get('files'), desktop=args.get('desktop'))
+        if name == 'fleet_slack_state':
+            return adding.state(self.fleet, self.config)
         if name == 'fleet_share':  # share a connected Intercom with a Work Fleet: the members ticked, and every confirmed admin
             members = args.get('members') if isinstance(args.get('members'), list) else []
             return self.fleet.share(str(args.get('account') or ''), str(args.get('fleet') or ''), [str(m) for m in members][:200])
