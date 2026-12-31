@@ -410,6 +410,21 @@ class LearnOlder(unittest.TestCase):
         self.passes()
         self.assertEqual(self.do('status')['older']['read'], 1)
 
+    def test_it_waits_for_room_between_the_day_s_reviews_but_not_forever(self):
+        self.wa(10, self.line(1))
+        self.ran('wa')
+        self.do('start', messages=5)
+        self.clock[0] += dt.timedelta(hours=1)
+        self.app.background_spaced = lambda: False  # a review every ten minutes takes each gap
+        with patch('machine.app.learn_older.time.monotonic', return_value=1000.0):
+            self.assertFalse(self.app.learn_older_step({}))
+        with patch('machine.app.learn_older.time.monotonic', return_value=1000.0 + 1799):
+            self.assertFalse(self.app.learn_older_step({}))
+        with patch('machine.app.learn_older.time.monotonic', return_value=1000.0 + 1800):
+            self.assertTrue(self.app.learn_older_step({}))
+        self.app.history_notes_thread.join(20)
+        self.assertEqual(self.do('status')['older']['read'], 1)
+
     def test_the_command_says_counts_only(self):
         self.wa(10, self.line(1))
         self.ran('wa')
