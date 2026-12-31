@@ -135,11 +135,15 @@ def machine(world, folder, lang, flags=(), without=()):
             clock.pin(NOW - dt.timedelta(minutes=world.get('read_after', 3)))
             store.commit_page(account, world.get('state', {}).get(account, {}), [message(world, n, [account, minutes / 1440, *rest])])
         clock.pin(NOW)
-        with store.connect() as db:  # the to-dos on their list
-            for n, t in enumerate(world.get('todos', ())):
-                made = [r[0] for r in db.execute('SELECT id FROM events WHERE title=?', (t['message'],))] if t.get('message') else []
-                db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,due,created_at) VALUES(?,?,?,?,?,?,'pending',?,?)",
-                           (f'todo{n}', f'todo{n}', t['title'], t['body'], json.dumps(made), json.dumps([t['account']]), t.get('due'), (NOW - dt.timedelta(days=1)).isoformat()))
+        if world.get('todos'):  # on their list since yesterday: from its message, or one they added themselves, which no search finds
+            clock.pin(NOW - dt.timedelta(days=1))
+            for n, t in enumerate(world['todos']):
+                if not t.get('message'):
+                    store.commit_page(t['account'], {}, [{'account_id': t['account'], 'source_id': f'todo{n}', 'kind': 'owner.card', 'occurred_at': NOW.isoformat(), 'title': t['title'],
+                                                          'body': t['body'], 'deleted': False, 'metadata': {}}])
+                made = next(r['id'] for r in store.events([t['account']], limit=1000) if r['title'] == (t.get('message') or t['title']))
+                store.suggest(f'todo{n}', t['title'], t['body'], [made], due=t.get('due'))
+            clock.pin(NOW)
         newest.late(store.connect)  # the indexes a running service has made
         (Path(folder) / f'{lang}.ready').touch()
     return app

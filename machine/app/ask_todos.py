@@ -53,15 +53,19 @@ def _in_view(app, db, rows, about):
 def matching(app, about, distinct):
     """The open to-dos the question is about, best first, each with 'standing'. distinct: a text's words that say what it is about
     (ask_memory._distinct). One counts when it has at least half of the words of the question or of its subject, when its title has
-    a long word of it or another word for the subject, or when it was made from one of the best messages."""
+    a long word of it or another word for the subject, or when it was made from one of the best messages. Asked about by what
+    someone is ("my hairdresser"), it also has a word for that: another appointment is not theirs."""
     subject, *words = about.get('looked') or ('',)
     asked, other = [w for w in (distinct(about['question']), distinct(subject)) if w], distinct(' '.join(words))
     other |= {w for w in set().union(*asked) if len(w) >= LONG}
+    whose = distinct(' '.join(about.get('whose') or ()))
     best = set(about['best'][:MESSAGES])
 
     def score(row):
         title = distinct(row['title'] or '')
         said = title | distinct(row['body'] or '')
+        if whose and not whose & said:
+            return 0
         share = max((len(w & said) / len(w) for w in asked), default=0)
         share = share if share >= .5 else 0
         named = len(title & set().union(other, *asked))

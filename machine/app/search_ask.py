@@ -1227,6 +1227,7 @@ class SearchAskApp:
                                                [r['id'] for r in rows or ()], vector,
                                                ' '.join(dict.fromkeys([read['about'], *read['words']])).strip() if (read or {}).get('self') else None)
                     about['looked'] = ((read or {}).get('about') or '', *((read or {}).get('words') or ()))
+                    about['whose'] = (read['person'], *read['signs']) if (read or {}).get('relation') and read.get('signs') else ()
                     about['private'] = (read or {}).get('private') if own else ()
                     if (read or {}).get('bought'):  # only with `admin` on (machine/app/admin.py)
                         about.update(bought=read['bought'], bought_days=(read.get('start'), read.get('end')) if read.get('start') else None)

@@ -46,6 +46,9 @@ class AskWho(unittest.TestCase):
         self.assertEqual((found['answer'], [m['id'] for m in found['memory']]), ('The plumber comes on Thursday at 8.', ['t']))
         self.assertIn('need not be known when a to-do of theirs (T)', self.prompts[-1])
         self.assertNotIn('who', found)
+        self.plan = {**self.plan, 'person': 'my hairdresser', 'about': 'Thursday sink', 'signs': ['hairdresser', 'haircut']}
+        self.ask('when do I see my hairdresser on Thursday?')
+        self.assertNotIn('Clear the sink', self.prompts[-1])  # the same day, someone else
 
     def test_picked_once_it_is_known(self):
         self.reply = 'I do not know yet who that is. [0]\nWHO A, B, C | Who is your plumber? | plumber'
