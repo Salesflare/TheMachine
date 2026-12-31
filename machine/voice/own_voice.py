@@ -8,15 +8,20 @@ import urllib.parse
 from pathlib import Path
 
 from machine import feature_flags
+from machine.voice import left_out
 
-FLAG = 'voice_own'
 MODEL = 'gpt-4o-transcribe'
 NAME = 'voice_own_model'  # config.json: what its deployment is called on that Azure resource, when not MODEL
 OPENAI = 'https://api.openai.com/v1'
+VERSION = '2025-04-01-preview'  # of Azure's address for it (docs/voice.md)
+
+
+class Stopped(Exception):
+    """The owner chose to keep it on this Machine while a clip was on its way."""
 
 
 def on(config):
-    return feature_flags.on(config, FLAG)
+    return feature_flags.voice_own(config)
 
 
 def _way(config):
@@ -70,6 +75,27 @@ def agree(config, way, yes):
     file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     file.write_text(json.dumps({'to': way.base_url}), encoding='utf-8')
     return None
+
+
+def forget(config):
+    """Takes the yes back, also while nothing here could use it: it must not count again later."""
+    if (config or {}).get('database'):
+        _file(config).unlink(missing_ok=True)
+
+
+def written(frames, ask, hear, allowed):
+    """left_out.written, with `allowed` asked right before each piece goes. After a no nothing of the clip counts: this Machine does it whole."""
+    stopped = []
+
+    def piece(sound):
+        if not allowed():
+            stopped.append(True)
+            raise Stopped()
+        return ask(sound)
+    text = left_out.written(frames, piece, hear)
+    if stopped:  # a stretch asked again: left_out goes on without its answer
+        raise Stopped()
+    return text
 
 
 def ready(config):

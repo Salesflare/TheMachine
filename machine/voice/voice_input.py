@@ -53,7 +53,7 @@ from machine import locale_prefs
 from machine.owner_error import OwnerError
 from machine import feature_flags, openclaw_cli, openclaw_off, openclaw_use
 from machine.credentials import openclaw_side
-from machine.voice import left_out, own_voice
+from machine.voice import own_voice
 from machine.voice_prefs import calls_on, initialize, keep, LIVE_ALL, LIVE_MORE, LIVE_VOICES, TALK_VOICES, tally  # noqa: F401 (handed out as voice_input.<name> too)
 
 LOG = logging.getLogger('personal-assistant')
@@ -646,16 +646,16 @@ def wav_bytes(frames):
     return out.getvalue()
 
 
-def openai_transcribe(config, root, frames, language, run=openclaw_cli.run, hear=None):
+def openai_transcribe(config, root, frames, language, run=openclaw_cli.run, hear=None, allowed=lambda: True):
     """Text for the PCM through the owner's OpenAI access in OpenClaw. The clip is in a private file only for the call,
-    and in none when it goes straight there (direct): then it is sent once, never through OpenClaw as well."""
+    and in none when it goes straight there (direct): then it is sent once, never through OpenClaw as well. allowed: as in own_voice.written."""
     way = direct(config)
     if way:
         from machine.engine import hearing
         if way.kind() == 'openai':
             way = dataclasses.replace(way, model=OPENAI_MODEL.split('/', 1)[1])
         try:
-            return {'text': left_out.written(frames, lambda piece: hearing.written(way, wav_bytes(piece), 'wav', language or None), hear),
+            return {'text': own_voice.written(frames, lambda piece: hearing.written(way, wav_bytes(piece), 'wav', language or None), hear, allowed),
                     'language': language or None}
         except hearing.Failed as error:
             if way.kind() == 'azure':
@@ -663,6 +663,8 @@ def openai_transcribe(config, root, frames, language, run=openclaw_cli.run, hear
             if way.kind() != 'openai':
                 raise OwnerError('Your speech-to-text model didn’t answer. Try again, or use this Machine for voice in Settings.') from error
             raise OwnerError('OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.') from error
+    if own_voice.on(config):  # its key went a moment ago: never OpenClaw instead
+        raise OwnerError('OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.')
     Path(root).mkdir(parents=True, exist_ok=True, mode=0o700)
     folder = Path(tempfile.mkdtemp(prefix='clip-', dir=root))
     clip = folder / (secrets.token_hex(8) + '.wav')

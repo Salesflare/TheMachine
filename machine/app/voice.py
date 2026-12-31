@@ -3,6 +3,7 @@ view Settings shows and the voice actions. Moved out of assistant.App as is. A m
 import base64
 import logging
 from pathlib import Path
+import sqlite3
 import threading
 import time
 
@@ -11,7 +12,7 @@ from machine import apart, gpt_live, openclaw_cli
 from machine.actions import VOICE_ACTIONS
 from machine.config import ROOT
 from machine.model_usage import node_bin
-from machine.voice import cloud_voice
+from machine.voice import cloud_voice, own_voice
 from machine.voice import voice_input
 from machine.voice import voice_labels
 from machine.owner_error import OwnerError
@@ -114,12 +115,14 @@ class VoiceApp:
         if name == 'voice_agree':   # the owner's answer to cloud_voice.CONSENT: a no is On this Machine, which Settings shows and changes
             prefs = self.voice_agree(args.get('yes') is True, prefs)
             return self.voice_view(prefs)
+        if name == 'voice_prefs' and args.get('engine') == 'local':
+            own_voice.forget(self.config)
         if name == 'voice_prefs' and args.get('engine') == 'local' and (cloud_voice.state(self.config) or {}).get('agreed'):
             self.voice_agree(False, prefs)
         if name in ('voice_status', 'voice_prefs'):
             view = self.voice_view(prefs, check=bool(args.get('settings')) or name == 'voice_prefs')
             if args.get('warm'):   # the mic was tapped: the engine in use loads while the owner talks
-                if view['use'] == 'openai' and not voice_input.direct(self.config):
+                if view['use'] == 'openai' and not voice_input.direct(self.config) and not own_voice.on(self.config):
                     self.dictation_openai.warm()
                 elif view['use'] == 'local' or view['use'] == 'azure' and self.dictation.tiny:  # it checks what Azure writes (left_out.py)
                     self.dictation.warm(prefs['model'])
@@ -162,6 +165,14 @@ class VoiceApp:
         with self.store.connect() as db:
             return voice_input.set_prefs(db, {'engine': 'local'}, False)
 
+    def voice_away(self):
+        """Whether what is said may leave this Machine now: not once On this Machine is picked. When that can't be read, it may not."""
+        try:
+            with self.store.connect() as db:
+                return voice_input.prefs(db)['engine'] != 'local'
+        except sqlite3.Error:
+            return False
+
     def voice_transcribe(self, frames, seconds, prefs, away=True):
         """(heard, engine) for one clip with the engine Voice input picks (OpenAI, else this Machine's own), or (None,
         None) while this Machine's own isn't ready yet (it starts getting ready). Also the watch's meeting clips (wear.py),
@@ -172,12 +183,14 @@ class VoiceApp:
         local_ready = self.dictation.ready(prefs['model'])
         if engine == 'openai':
             try:
-                if voice_input.direct(self.config):  # nothing to load first, and no second way: it may have been heard
-                    return voice_input.openai_transcribe(self.config, self.dictation.root / 'clips', frames, prefs['language'], hear=self.dictation.check()), 'openai'
+                if own_voice.on(self.config) or voice_input.direct(self.config):  # nothing to load first, and no second way: it may have been heard
+                    return voice_input.openai_transcribe(self.config, self.dictation.root / 'clips', frames, prefs['language'], hear=self.dictation.check(), allowed=self.voice_away), 'openai'
                 try:
                     return self.dictation_openai.transcribe(frames, prefs['language'], timeout=30 + seconds), 'openai'
                 except ValueError:   # it couldn't start or answer: the CLI, which also says why
                     return voice_input.openai_transcribe(self.config, self.dictation.root / 'clips', frames, prefs['language']), 'openai'
+            except own_voice.Stopped:
+                pass  # this Machine does it whole
             except ValueError:
                 if prefs['engine'] == 'auto':   # OpenAI refused (a sign-in without audio access): Automatic leaves it for an hour
                     self._voice_openai = (time.monotonic() + 3600, False)
@@ -187,7 +200,7 @@ class VoiceApp:
                     raise
         if engine == 'azure':
             try:
-                return {'text': cloud_voice.written(self.config, frames, prefs['language'], self.dictation.check()), 'language': prefs['language'] or None}, 'azure'
+                return {'text': cloud_voice.written(self.config, frames, prefs['language'], self.dictation.check(), self.voice_away), 'language': prefs['language'] or None}, 'azure'
             except cloud_voice.Failed:
                 pass  # this Machine does it
         try:

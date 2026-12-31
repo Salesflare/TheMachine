@@ -25,6 +25,11 @@ def ours_by_default(config):
     return first(config) and 'own_loop' not in config
 
 
+def voice_own(config):
+    """Whether voice works here without OpenClaw (machine/voice/own_voice.py): only on a self-hosted Machine, a hosted one has its own way."""
+    return on(config, 'voice_own') and not (config or {}).get('manage_url')
+
+
 def on(config, flag):
     """An explicit boolean overrides the default."""
     return (config or {}).get(flag, flag in ON_BY_DEFAULT or flag in OURS and ours_by_default(config)) is True
