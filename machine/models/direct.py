@@ -72,6 +72,8 @@ def level(config, model_ref, thinking=None, default=DEFAULT_LEVEL):
 def api_key_route(config, ref):
     """Whether OpenClaw runs this model on an OpenAI API key (api.openai.com), not the ChatGPT sign-in: an api-key
     route asked for, or a provider set to the platform API (model-auth-policy, base-url)."""
+    if ref[0] == PROVIDER and (by := models.openai_by(config)):
+        return by == 'key'  # the owner's own choice
     settings = _openclaw_json(config)
     defaults = (settings.get('agents') or {}).get('defaults') or {}
     entry = (defaults.get('models') or {}).get(f'{ref[0]}/{ref[1]}') or {}

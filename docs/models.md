@@ -421,7 +421,10 @@ sign-in before as it was.
 Included AI, a ChatGPT or Claude plan, or an API key. Needs you, the setup card, Settings, Model and `#signin-ai=pick` open
 it. The account does the work (`GET`/`POST /_machine/ai-pick`, the cloud's `ai_pick.py`): a sign-in, a key or Included AI
 only joins the Machine, the agent asks it one short question, and the main model moves once it answered. Else nothing changes
-and the window says why. A sign-in started there carries `use`. An API key goes out in that one request and is never kept in
+and the window says why. A sign-in started there carries `use`. A ChatGPT plan and an OpenAI key have the same models, so
+`openai_by` in config.json (`plan` or `key`) says which one answers (`models.openai_by`): the other one never stands in for it,
+not in the short question either (`model_check.ask_by`). Without it nothing was chosen, and the sign-in goes before the key. One
+try at a time: a second one is answered `busy`, and the window follows the one that runs. An API key goes out in that one request and is never kept in
 the browser. An account without that route (404): its own AI step, as before.
 
 **No working AI on a hosted Machine.** While Needs you links to the account's AI step (no model yet, or one that can't

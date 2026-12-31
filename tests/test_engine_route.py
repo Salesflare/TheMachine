@@ -3,6 +3,7 @@ it, and how a run goes on when its model gives no answer."""
 import dataclasses
 import datetime
 import http.server
+import io
 import json
 import sqlite3
 import sys
@@ -157,6 +158,48 @@ class ThroughOpenClaw(Settings):
         with mock.patch.dict(routes.CHECKED, chatgpt='a test'):
             found = route(self.config)
         self.assertEqual((found.kind(), self.asked), ('chatgpt', []))
+
+    def both(self):
+        """An OpenAI key beside that sign-in: what the owner chose answers, never the other one (config.json `openai_by`)."""
+        self.openclaw('openai/gpt-6.1-sol', profiles={'openai:me@example.com': ('openai', 'oauth'), 'openai:key': ('openai', 'api_key')})
+        self.enterContext(mock.patch.object(routes.openclaw_side, 'profile_routes', return_value=[['openai', 'api_key', 1], ['openai', 'oauth', 1]]))
+        self.enterContext(mock.patch.object(routes.openclaw_side.Side, 'read_api_keys', return_value=[{'profile': 'openai:key', 'provider': 'openai', 'key': 'made-up'}]))
+
+    def test_the_chosen_one_is_the_way_there(self):
+        self.both()
+        way = lambda by, model='openai/gpt-6.1-sol': routes.way_to({**self.config, **({'openai_by': by} if by else {})}, *model.split('/'))
+        self.assertEqual([way(by).kind() for by in ('key', 'plan', None)], ['openai', 'openclaw', 'openclaw'])
+        self.assertEqual((way('key').key, way('key').base_url), ('made-up', 'https://api.openai.com/v1'))
+        self.plan(background=True, fresh=True)
+        self.assertEqual([way(by).kind() for by in ('key', 'plan', None)], ['openai', 'chatgpt', 'chatgpt'])
+
+    def test_the_other_one_never_stands_in(self):
+        self.both()
+        self.can = False  # OpenClaw can't pass the plan's question on now
+        self.assertIsNone(routes.way_to({**self.config, 'openai_by': 'plan'}))
+        with mock.patch.object(routes.openclaw_side.Side, 'read_api_keys', return_value=[]):
+            self.assertIsNone(routes.way_to({**self.config, 'openai_by': 'key'}))
+
+    def test_the_short_question_names_the_sign_in(self):
+        self.both()
+        from machine.engine import account
+        asked = []
+
+        def opener(said):
+            def call(request, timeout):
+                asked.append((request.full_url, json.loads(request.data)['model']))
+                return io.BytesIO(said.encode())
+            return call
+        with mock.patch.object(account.own_chatgpt, 'status', return_value={}):
+            chosen = {**self.config, 'openai_by': 'plan'}
+            self.assertEqual(account.ask_plan(chosen, 'openai/gpt-6.1-sol', opener('event: response.output_text.delta\ndata: {}\n\n')), (True, None))
+            self.assertEqual(account.ask_plan(chosen, 'openai/gpt-6.1-sol', opener('event: response.failed\ndata: usage limit reached'))[0], False)
+            self.assertEqual(asked, [(self.address + '/responses', 'gpt-6.1-sol@openai:me@example.com')] * 2)
+            self.can = False
+            routes._there.clear()
+            self.assertFalse(account.ask_by(self.config, 'openai/gpt-6.1-sol', 'plan')[0])  # not said by the key instead
+        with mock.patch.object(account, 'ask_plan', side_effect=AssertionError), mock.patch.object(account.model_key, '_open', side_effect=OSError):
+            self.assertFalse(account.ask_by(self.config, 'openai/gpt-6.1-sol', 'key')[0])
 
 
 class Checked(Settings):

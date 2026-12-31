@@ -163,6 +163,13 @@ def ask_key(config, model):
     return said and (said[0], short_error(said[1]))
 
 
+def ask_by(config, model, by):
+    """As ask_key, of an OpenAI model with what the owner chose for it ('plan' or 'key'), never the other one: always an answer."""
+    from machine.engine import account  # as above
+    ok, error = account.ask_by(config, model, by)
+    return ok, short_error(error)
+
+
 def model_name(ref):
     """gpt-6.1-sol: GPT-6.1 Sol, as the dashboard's modelName."""
     words = re.sub(r'-(?:\d{8}|latest)$', '', str(ref or '').split('@', 1)[0].split('/')[-1]).split('-')

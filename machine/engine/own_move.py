@@ -252,8 +252,20 @@ def choose(path, config, provider, key=None, model=None, **more):
     """own_ai.choose(), also on a hosted Machine that is off: the AI it has comes along first, so it can be chosen again. OpenClaw is never
     started for this, and its settings stay as they are."""
     if not openclaw_off.takes_over(config) or not path:
-        return own_ai.choose(config, provider, *([key, model] if model or more else [key] if key else []), **more)
-    return along(path, config, lambda config: own_ai.choose(config, provider, key, model, **more))
+        took = own_ai.choose(config, provider, *([key, model] if model or more else [key] if key else []), **more)
+    else:
+        took = along(path, config, lambda config: own_ai.choose(config, provider, key, model, **more))
+    _chosen_by(path, config, None if more.get('beside') else own_ai.BY.get(provider))
+    return took
+
+
+def _chosen_by(path, config, by):
+    """Kept once it answered: the ChatGPT plan or the OpenAI key, where the other one is here too or was the choice before (models.openai_by)."""
+    if not by or models.openai_by(config) == by or not models.openai_by(config) and not (by == 'key' and own_chatgpt.status(config).get('signed_in')):
+        return
+    if path:
+        onboarding.save(path, {**onboarding.load(path), 'openai_by': by})
+    config['openai_by'] = by
 
 
 def forget(path):

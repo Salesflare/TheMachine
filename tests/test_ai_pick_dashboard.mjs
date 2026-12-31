@@ -13,9 +13,9 @@ const words=ui==='en'?{}:JSON.parse(await readFile(new URL(`../i18n/${ui}.json`,
 const T=(k,...a)=>{let s=words[k]||k;for(const x of a)s=s.replace('{}',x);return s};
 const CLAUDE='https://claude.ai/oauth/authorize?code=true&client_id=stand-in',MANAGE='https://account.example/setup',KEY='made-up-example-value-only',ago=m=>new Date(Date.now()-m*6e4).toISOString();
 const NAMES={included:'Included AI',chatgpt:'ChatGPT',claude:'Claude',openai:'OpenAI',anthropic:'Anthropic',mistral:'Mistral'};
-let using,have,ended,going,refused,posts,signins,login,status,hops,why,own,full,hold;
-const reset=()=>{using=null;have=new Set;ended=null;going=null;refused=null;posts=[];signins=[];login={state:'none'};status=200;hops=[];why=null;own=null;full=false;hold=null};reset();
-const row=ai=>({ai,...ai==='chatgpt'&&own?{own:true}:{},state:ended===ai?'ended':using===ai?'in_use':ai==='included'?full?'used_up':'use':have.has(ai)?'use':'sign_in',...ai==='included'&&full?{resets_at:Math.floor(Date.now()/1000)+9*86400}:{}});
+let using,have,ended,going,refused,posts,signins,login,status,hops,why,own,full,hold,busy;
+const reset=()=>{using=null;have=new Set;ended=null;going=null;refused=null;posts=[];signins=[];login={state:'none'};status=200;hops=[];why=null;own=null;full=false;hold=null;busy=false};reset();
+const row=ai=>({ai,...ai==='chatgpt'&&own?{own:true}:{},state:ended===ai?'ended':using===ai?'in_use':ai==='included'?full?'used_up':'use':have.has(ai)?'use':'sign_in',...ai==='included'&&full?{resets_at:Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth()+1,1)/1e3}:{}});
 const view=()=>({using,name:NAMES[using]||'',rows:['included','chatgpt','claude'].map(row),keys:['openai','anthropic','mistral'].map(id=>({id,name:NAMES[id]})),going});
 const start=ai=>{going={ai,name:NAMES[ai],step:'trying'}},end=()=>{going=why?{...going,step:'failed',why}:{...going,step:'done'};if(!why){using=going.ai;have.add(going.ai);if(ended===going.ai)ended=null}};
 const answer=()=>({suggestions:[{id:'a1'.repeat(8),title:'Answer Dana about the workshop on Thursday',body:'Dana asks whether fourteen chairs are enough.',status:'pending',scope:'work',created_at:ago(40),event_ids:[1],source_line:'Gmail'}],
@@ -33,7 +33,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/_machine/account-hop'){hops.push(body);res.setHeader('Content-Type','text/html');res.end('<title>account</title>');return}
  if(url.pathname==='/_machine/account'){res.end(JSON.stringify({email:'robin@larkspur.example',hop:true,plan:null,server:null,connections:[],fleets:[],actions:['account'],links:{},ai:{offered:true,source:using==='included'?'included':'own',want:using==='included'?'included':'own',used:1,cap:20,unit:'usd',used_up:false,own:using&&using!=='included',error:null}}));return}
  if(url.pathname==='/_machine/ai-pick'){res.statusCode=status;if(status!==200){res.end('');return}
-  if(req.method==='POST'){const b=JSON.parse(body);posts.push(b);if(hold)await hold;if(b.key){if(refused){res.end(JSON.stringify({...view(),refused}));return}start(b.provider)}else start(b.ai)}
+  if(req.method==='POST'){const b=JSON.parse(body);posts.push(b);if(hold)await hold;if(busy){res.end(JSON.stringify({...view(),busy:true}));return}if(b.key){if(refused){res.end(JSON.stringify({...view(),refused}));return}start(b.provider)}else start(b.ai)}
   res.end(JSON.stringify(view()));return}
  if(url.pathname==='/_machine/ai-signin'){if(req.method==='POST'){const b=JSON.parse(body);signins.push(b);login=b.do==='stop'?{state:'none'}:b.do==='code'?{state:'done',at:new Date().toISOString()}:{state:'link',url:CLAUDE};if(b.do==='code')start(b.provider)}
   res.end(JSON.stringify({provider:'claude',...login,...login.state==='none'?{}:{mark:'first'}}));return}
@@ -77,13 +77,17 @@ try{
   why=null;await change.click();await says('Trying {} with a short question. This can take a minute.','Claude');end();await title('Signed in to {}','Claude');await says('It works. Your {} is doing the work.','Claude');await shot('works');await press('Done').click();
   // A key: Back, one the provider refuses stays in its field, then one that works
   await change.click();await on('chatgpt','Use it').waitFor();await press('Use an API key').click();await title('Use an API key');await shot('key');await press('Back').click();await title('Change your AI');await press('Use an API key').click();
-  const field=sheet.locator('input[name=key]'),count=posts.length;await press('Connect').click();assert.equal(posts.length,count,'nothing typed, nothing sent');
-  await sheet.locator('select').selectOption('anthropic');await field.fill(KEY);refused={text:'That key didn’t work. Check it and paste it again.',names:[]};let free;hold=new Promise(r=>{free=r});await press('Connect').click();await says('Trying your key with a short question…');await shot('key-trying');hold=null;free();
+  const field=sheet.locator('input[name=key]'),count=posts.length;await press('Connect').click();await field.fill(KEY);await press('Connect').click();assert.equal(await sheet.locator('select').inputValue(),'');assert.equal(posts.length,count,'no key typed or no service chosen: nothing sent');
+  await sheet.locator('select').selectOption('anthropic');refused={text:'That key didn’t work. Check it and paste it again.',names:[]};let free;hold=new Promise(r=>{free=r});await press('Connect').click();await says('Trying your key with a short question…');await shot('key-trying');hold=null;free();
   await says('{} didn’t accept this key. Copy it again, or make a new one.','Anthropic');assert.equal(await field.inputValue(),KEY);assert.equal(await sheet.locator('select').inputValue(),'anthropic');await shot('key-refused');
   refused={text:'Your {} account has no credits, or it reached its spending limit. Add credits or raise the limit, then save the key again.',names:['Anthropic']};await press('Connect').click();await says(refused.text,'Anthropic');
   refused=null;await press('Connect').click();await says('Trying {} with a short question. This can take a minute.',T('{} key','Anthropic'));assert.deepEqual(posts.at(-1),{provider:'anthropic',key:KEY});why='no_answer';end();
   await says('{} didn’t answer, so nothing changed.',T('{} key','Anthropic'));assert.equal((await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage})+document.documentElement.outerHTML)).includes(KEY),false,'the key stays nowhere');
-  await press('Use another AI').click();await title('Change your AI');going=null;why=null;
+  // Try again keeps the service of that try, also in a window that only followed it
+  await press('Try again').click();await title('Use an API key');assert.equal(await sheet.locator('select').inputValue(),'anthropic');assert.equal(await field.inputValue(),'');
+  await close();start('anthropic');await change.click();await says('Trying {} with a short question. This can take a minute.',T('{} key','Anthropic'));end();await press('Try again').click();assert.equal(await sheet.locator('select').inputValue(),'anthropic');await press('Back').click();await title('Change your AI');going=null;why=null;
+  // Another try goes on already, from another tab: said, and that one is followed
+  using='chatgpt';busy=true;going=null;await close();await change.click();await on('included','Use it').waitFor();start('claude');await on('included','Use it').click();await says('Already trying another AI');await goesOn('ChatGPT');await shot('already');busy=false;why='no_answer';end();await press('Use another AI').click();await title('Change your AI');assert.equal(await sheet.getByText(T('Already trying another AI'),{exact:true}).count(),0);going=null;why=null;
   // One key does the work: said above the choice. A sign-in that ended, and Included AI used up
   await close();using='openai';await change.click();await says('Your {} key is doing the work.','OpenAI');
   await close();using='claude';ended='claude';full=true;await change.click();await says('Your sign-in ended.');assert.deepEqual((await rows()).map(r=>r[1]),['',T('Use it'),T('Sign in again')]);await shot('ended');

@@ -39,6 +39,13 @@ def signin_provider(model):
     return provider if provider not in (INCLUDED, 'claude-cli') and re.fullmatch(r'[a-z0-9][a-z0-9._-]*', provider) else None
 
 
+def openai_by(config):
+    """What the owner chose to answer OpenAI's models with where both are here: 'plan' (ChatGPT) or 'key' (an API key). None: never chosen.
+    The other one is then never used in its place: a key is billed by the call (config.json `openai_by`, machine/engine/route.py way_to)."""
+    by = (config or {}).get('openai_by')
+    return by if by in ('plan', 'key') else None
+
+
 def oauth_configured(config, model):
     """Whether OpenClaw names OAuth, and no key or token, for this model's provider."""
     provider, _, profile = str(model or '').partition('@')
@@ -50,6 +57,8 @@ def oauth_configured(config, model):
     modes = {str(entry.get('mode')) for name, entry in profiles.items()
              if isinstance(entry, dict) and signin_provider(entry.get('provider')) == provider
              and (not profile or name == profile)}
+    if provider == 'openai' and not profile and (by := openai_by(config)):
+        return by == 'plan' and 'oauth' in modes
     return modes == {'oauth'}
 
 
@@ -389,6 +398,8 @@ def key_configured(config, model):
     provider = str(model or '').partition('/')[0]
     if not provider or provider in (INCLUDED, 'claude-cli'):
         return False
+    if provider == 'openai' and (by := openai_by(config)):
+        return by == 'key'
     data = _openclaw_json(config)
     auth = data.get('auth')
     profiles = auth.get('profiles') if isinstance(auth, dict) else None

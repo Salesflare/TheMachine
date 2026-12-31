@@ -79,6 +79,7 @@ async function asCall(s,body){
 async function asAsk(s,body,first){try{const v=await asCall(s,body);if(aiSi!==s)return v;s.off=false;if(!s.again||v.state!=='none')s.fails=s.down=0;  // a start that keeps failing counts on
 
   if(v.mark&&s.v.mark&&v.mark!==s.v.mark)s.opened=s.no=false;  // a newer attempt, from another tab: its own page and code first
+  if(v.state==='busy'){asKept(null);s.gone=1;lazyPart('aipick').then(()=>aiSi===s&&aiPick({from:s.from,watch:1,already:1}),errCaught);return v}
   if(v.state==='away'){asKept(null);
    // a Machine with a ChatGPT sign-in of its own: that one, here. Else their account's page, never opened without a word
    if(s.p==='chatgpt'&&state.chatgpt_own&&!state.chatgpt_own.signed_in){s.gone=1;setTimeout(()=>{if(aiSi===s)aiSheet('own',{from:s.from,steps:true})});return v}
