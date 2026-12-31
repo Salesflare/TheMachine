@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 35bfef04b098df92
+translated: 2643a776bdb3c086
 ---
 ## Sprich statt zu tippen
 
@@ -21,7 +21,7 @@ Der Text erscheint im Feld an der Stelle, an der dein Cursor war. Gesendet wird 
 Wähle die Einstellung unter **Einstellungen**, **Allgemein**, bei **Spracheingabe**. Dort steht kurz, welche Option gerade verwendet wird.
 
 - **Automatisch** (Standardeinstellung): OpenAI wandelt die Aufnahme in Text um, wenn deine Machine OpenAI nutzt (einen OpenAI-Schlüssel oder einen ChatGPT-Tarif, der Audio unterstützt). Andernfalls übernimmt deine Machine die Umwandlung selbst, und die Aufnahme verlässt sie nie.
-- **Mit Microsoft Azure**: Auf einer gehosteten Machine ohne OpenAI fragt dich **Automatisch** möglicherweise einmal, ob deine Aufnahmen zur Umwandlung in Text an Microsoft Azure gesendet werden dürfen. Wir speichern die Aufnahme nicht. Sprachnachrichten an deinen eigenen Telegram-Bot und WhatsApp-Sprachnachrichten laufen dann ebenfalls darüber, bis zu 300 Minuten pro Monat. Danach übernimmt deine Machine die Umwandlung bis zum 1. des Monats. Wähle **Auf dieser Machine lassen**, dann wird nichts dorthin gesendet. Bei [Den ganzen Tag zuhören](wear-os.md#listen-all-day) passiert das nie.
+- **Mit Microsoft Azure**: Auf einer gehosteten Machine ohne OpenAI oder mit deinem eigenen Azure-Schlüssel für Live sprechen fragt **Automatisch** möglicherweise einmal, ob das, was du sagst, zur Umwandlung in Text an Microsoft Azure gesendet werden darf. Wir speichern die Aufnahme nicht. Sprachnachrichten an deinen eigenen Telegram-Bot und WhatsApp-Sprachnachrichten werden dann genauso verarbeitet, bis zu 300 Minuten im Monat. Danach übernimmt deine Machine die Umwandlung bis zum 1. Mit deinem eigenen Schlüssel gibt es keine solche Begrenzung. Wähle **Auf dieser Machine lassen**, und nichts wird dorthin gesendet. Bei [Den ganzen Tag zuhören](wear-os.md#listen-all-day) geschieht das nie.
 - **Auf dieser Machine**: Die Umwandlung erfolgt immer auf deiner Machine, auch wenn OpenAI eingerichtet ist. Das gilt auch für Sprachnachrichten an [deinen eigenen Telegram-Bot](telegram.md).
 - **Mit OpenAI**: Die Umwandlung erfolgt immer durch OpenAI.
 

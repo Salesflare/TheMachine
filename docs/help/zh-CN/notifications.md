@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 4f2b592d9dac13f6
+translated: d6c3a77bb45ebede
 ---
 想减少通知，或者换一种通知方式？点击“设置”>“通知”，选择每类通知的接收方式：
 
@@ -96,7 +96,7 @@ translated: 4f2b592d9dac13f6
 
 点击**打开**会在待办列表中突出显示该待办，即使它已完成或已推迟也一样。承诺会打开对应待办；如果还没有待办，则会打开承诺自己的页面。
 
-推送内容相同，但没有链接。点击推送，或点击邮件末尾的链接，即可在**待办**中再次查看摘要。
+推送内容相同，但不含链接。点击推送或邮件末尾的链接，即可在**待办**中再次查看摘要。Telegram消息会附上问候语和结束语，点击下方的**打开**也能再次查看。
 
 ### 写成故事
 

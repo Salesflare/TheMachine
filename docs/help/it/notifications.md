@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 4f2b592d9dac13f6
+translated: d6c3a77bb45ebede
 ---
 Vuoi ricevere meno notifiche o notifiche diverse? In **Impostazioni**, **Notifiche**, scegli dove ricevere ogni tipo:
 
@@ -96,7 +96,7 @@ Per impostazione predefinita, ricevi una notifica push e un’email, brevi da le
 
 **Apri** mostra l’attività evidenziata nel tuo elenco, anche se è completata o posticipata. Una promessa apre la relativa attività oppure, se non ce n’è ancora una, la sua pagina.
 
-La notifica push riporta le stesse informazioni senza link. Tocca la notifica o il link in fondo all’email per rileggere il riepilogo in **Attività**.
+La notifica push riporta lo stesso riepilogo, senza link. Toccala, oppure tocca il link in fondo all’email, per rileggerlo in **Attività**. Su Telegram arriva con un saluto e una frase di chiusura. Tocca **Apri** sotto il messaggio per fare lo stesso.
 
 ### Un racconto
 
