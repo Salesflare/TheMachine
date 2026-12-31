@@ -44,7 +44,7 @@ class Preparation(unittest.TestCase):
         self.assertEqual(embed.call_count, 1)
         self.assertLessEqual(embed.call_args.args[2], 3.0)
         message = next(request['message'] for request in requests if request.get('message'))
-        self.assertIn('Possibly related (found by words', message)
+        self.assertIn('Possibly related, found by words', message)
         self.assertIn('Evidence for the useful draft', message)
 
     def accept(self):self.store.decide(self.sid,'accept','','click','telegram')

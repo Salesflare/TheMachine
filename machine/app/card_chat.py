@@ -161,7 +161,7 @@ class CardChatApp:
                 waits = job['job_id'] in preparation_state.waiting_for_slack(db)
                 step = slack_step() if waits else (preparation_steps(db, job['job_id'], 1) or [None])[-1]
             if not waits and job['job_id'] in self.one_turn_shown:  # a plain reply in one turn (one_turn.py) has no steps of its own
-                step = {'title': PREPARING_DRAFT if self.one_turn_draft(job['job_id']) or job['job_id'] in self.change_turns else PREPARING_NEEDS, 'at': None}
+                step = {'title': PREPARING_DRAFT if self.one_turn_draft(job['job_id']) else PREPARING_NEEDS, 'at': None}
             elif writes and not waits:
                 step = {'title': PREPARING_DRAFT, 'at': None}
         elif active:

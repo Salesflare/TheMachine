@@ -1,4 +1,4 @@
-"""Two turns a Do it's run no longer takes (`do_it_quicker`, off by default).
+"""Two turns a Do it's run no longer takes (`do_it_quicker`, on unless the config says false).
 
 **Who somebody is, with the save** (roles_with_save): a run that saw what a person without a role is to the owner stored that in a turn of
 its own. Now it goes in the save's own arguments, and the app stores it once the result is saved, by the same graph action.

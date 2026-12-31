@@ -41,6 +41,7 @@ import zipfile
 from pathlib import Path
 from xml.parsers import expat
 
+from machine import feature_flags
 from machine.search import passages
 import timeutil
 from machine import ai_text, kinds, write_turns
@@ -622,13 +623,13 @@ def prep_lines(app, suggestion_id):
             return ''  # several companies or none known: no guess
         side = 'personal' if area == todo_areas.PERSONAL else 'work'
         areas = {a['id']: todo_areas.area_of_account(a) for a in configured if a.get('id')}
-        accounts = sorted({str(a) for a in json.loads(row['account_ids'] or '[]')})
+        accounts = mine = sorted({str(a) for a in json.loads(row['account_ids'] or '[]')})
         own = [int(i) for i in json.loads(row['event_ids'] or '[]')]
         newest = db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
                             'ORDER BY occurred_at DESC LIMIT 5', (json.dumps(own),)).fetchall() if own else []
         titles = [r['title'] for r in newest]
-        if app.config.get('related_area'):  # every mailbox of the area, and the words of the newest message (related_lines)
-            accounts = sorted(i for i, a in areas.items() if a == area)
+        if feature_flags.on(app.config, 'related_area'):  # every mailbox of the area, and the words of the newest message (related_lines)
+            accounts = sorted({*mine, *(i for i, a in areas.items() if a == area)})
             query = related_query(row['title'], [*titles, *(r['body'] for r in newest[:1])], RELATED_ASKED)
         else:
             query = related_query(row['title'], titles)
@@ -639,8 +640,8 @@ def prep_lines(app, suggestion_id):
     with app.store.connect() as db:
         verdict = knowledge.held_check(db, side).verdict
         # an email's area is its mailbox's, unless its thread was judged the owner's own life (then Personal)
-        wide = app.config.get('related_area')  # then only this area's own mailboxes, and through the gate of related_lines
-        rows = {i: r for i, r in rows.items() if areas.get(r['account_id']) == area or (not wide and side == 'personal' and verdict(r) == 'personal')}
+        wide = feature_flags.on(app.config, 'related_area')  # then through the gate of related_lines; another area's mailbox only when the to-do is from there
+        rows = {i: r for i, r in rows.items() if areas.get(r['account_id']) == area or (r['account_id'] in mine and side == 'personal' and verdict(r) == 'personal')}
         if wide:
             check = event_store.start_check(db, app.config, side, suggestion_id)
             rows = {i: r for i, r in rows.items() if not check(r)}

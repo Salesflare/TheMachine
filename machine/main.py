@@ -90,7 +90,6 @@ from machine.app.message_reads import MessageReadsApp
 from machine.app.done_checks import DoneChecksApp
 from machine.app.result_checks import ResultChecksApp
 from machine.app.one_turn import OneTurnApp
-from machine.app.one_turn_change import OneTurnChangeApp
 from machine.app.one_turn_lookup import OneTurnLookupApp
 from machine.app.one_turn_start import OneTurnStartApp
 from machine.app.prep_context import PrepContextApp
@@ -206,7 +205,7 @@ APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, 
 APP_MIXINS += (RunTimingApp,)
 APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
-APP_MIXINS += (PrepContextApp, StartLookupsApp, StartRelatedApp, OneTurnApp, OneTurnChangeApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, OwnAiApp, ToolSignInsApp, TelegramOwnApp, TelegramSharedApp)
+APP_MIXINS += (PrepContextApp, StartLookupsApp, StartRelatedApp, OneTurnApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, OwnAiApp, ToolSignInsApp, TelegramOwnApp, TelegramSharedApp)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (MainChatApp,)
 APP_MIXINS += (NewCardsApp, PictureReadsApp)

@@ -125,6 +125,10 @@ line on time zones. gpt-6.2-sol at low effort.
 
 ## Changes (`one_turn_changes`)
 
+**Taken out on December 31, 2026**, with the turn on a press and the arms `change` and `words`: in real use nearly every such
+try was handed over, and the owner waited for it. The turn is now for a draft made ahead or as a to-do opens only. The sets
+stay, for the full run.
+
 `cases-changes.json`: 16 made-up Changes of a drafted message in six languages (`make_changes.py`), each with what a right
 result does, whether one turn may do it and what the note teaches for later, frozen (`FROZEN-changes`) before any model
 ran on them. `--changes` picks this set; the arm is **change**, against **old**. The same bar, and what a note teaches has

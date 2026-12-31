@@ -5,6 +5,7 @@ import datetime as dt
 import json
 import re
 import unittest
+from unittest import mock
 
 import deletion_reach
 import test_graph as tg
@@ -169,6 +170,50 @@ class Keeping(unittest.TestCase):
         with self.store.connect() as db:
             at = lambda h, m=0: dt.datetime(2026, 6, 5, h, m, tzinfo=dt.timezone.utc)  # noqa: E731
             self.assertEqual([signature_details.due(db, at(*t)) for t in ((0, 20), (0, 40), (3, 10), (3, 40))], [True, False, False, True])
+
+    def test_a_month_has_room_for_so_many(self):
+        for n in range(5):
+            self.mail(5 - n, f'Kim{n} Peeters', f'kim{n}@globex{n}.example', 'Buyer', '+32 9 223 45 6' + str(n))
+        clock = lambda month: mock.patch.object(timeutil, 'clock', return_value=dt.datetime(2026, month, 2, 12, tzinfo=dt.timezone.utc))  # noqa: E731
+        with mock.patch.object(signature_details, 'MONTH', 3):
+            with clock(6):
+                first = ''.join(self.read())
+                self.assertEqual([f'Kim{n}' in first for n in range(5)], [False, False, True, True, True])
+                with self.store.connect() as db:
+                    self.assertFalse(signature_details.due(db))
+                self.assertEqual(self.read(), [])
+            with clock(7), self.store.connect() as db:
+                self.assertTrue(signature_details.due(db))
+            with clock(7):
+                self.assertIn('Kim1', ''.join(self.read()))
+
+    def test_who_the_owner_writes_to_goes_before_who_wrote_last(self):
+        for n in range(4):
+            self.mail(9 - n, f'Kim{n} Peeters', f'kim{n}@globex{n}.example', 'Buyer', '+32 9 223 45 6' + str(n))
+        for days, n in ((8, 1), (7, 1), (8, 0)):  # one they write to often, and one they wrote to once
+            self.add(tg.mail(days, 'sam@acme.com', f'kim{n}@globex{n}.example', labels=['SENT']))
+        order = []
+        with mock.patch.object(signature_details, 'MOST', 1):
+            for _ in range(4):
+                sent = ''.join(self.read())
+                order += [n for n in range(4) if f'Kim{n}' in sent]
+        self.assertEqual(order, [1, 0, 3, 2])
+
+    def test_a_sender_the_graph_has_as_no_person_is_never_read(self):
+        self.mail(1, 'Kim Peeters', 'kim@globex.example', 'Buyer')
+        self.build()
+        with self.store.connect() as db:
+            db.execute("DELETE FROM graph_identifiers WHERE identifier=?", (KIM,))
+            signature_details.queue(db)
+            signature_details._wait(db, [(KIM[6:], '2026-06-01T08:00:00+00:00', None)])
+            self.assertFalse(signature_details.due(db))
+            self.assertEqual(signature_details.prepare(db, ON)['asked'], 0)
+
+    def test_a_turn_that_never_came_costs_no_room(self):
+        self.mail(1, 'Kim Peeters', 'kim@globex.example', 'Buyer')
+        self.read(asked=[None])
+        with self.store.connect() as db:
+            self.assertEqual(signature_details._spent(db)[1], 0)
 
     def test_switched_off_what_it_gave_goes_and_the_rest_stays(self):
         self.mail(5, 'Kim Peeters', 'kim@globex.example', 'Head of Sales', 'M 0475 12 34 56', OFFICE)

@@ -16,7 +16,6 @@ from machine.config import LOG
 from machine.store import open_drafts
 
 KEPT = 100  # runs with times in memory: far more than run at once
-TURNS = {'owner': 'reply', 'ahead': 'ahead', 'opened': 'opened'}  # the one-turn reply, by who asked (fast_paths.PATHS)
 
 
 def _at(text):
@@ -45,7 +44,7 @@ class RunTimingApp:
             return kept.setdefault(job_id, {'turns': 0, 'model': 0.0, 'failed': 0})
 
     def model_asked(self, job_id):
-        """The app itself asks the model now, for this to-do's run (one_turn.py, one_turn_change.py)."""
+        """The app itself asks the model now, for this to-do's run (one_turn.py)."""
         self._timed(job_id).setdefault('asked', time.time())
 
     def run_admitted(self, job_id, build, runner, spans=None):
@@ -112,12 +111,12 @@ class RunTimingApp:
 
     def path_noted(self, times, asked, saved=None):
         """This draft in the day's counts of the quick ways (fast_paths.py). times: the run's, as kept while it went."""
-        why, tried, path = times.get('why'), times.get('tried'), TURNS.get(asked, 'other')
+        why, tried = times.get('why'), times.get('tried')
         if times.get('path') == 'one_turn':
-            fast_paths.note('change' if tried == 'change' else path, fast_paths.WORKED, times.get('one_turn') or 0.0)
+            fast_paths.note(asked, fast_paths.WORKED, times.get('one_turn') or 0.0)
         elif tried:
-            fast_paths.note('change' if tried == 'change' else path, why or 'failed', times.get('tried_for') or 0.0)
+            fast_paths.note(asked, why or 'failed', times.get('tried_for') or 0.0)
         elif why and why != 'off':
-            fast_paths.note(path, fast_paths.NOT_ASKED + why)
+            fast_paths.note(asked, fast_paths.NOT_ASKED + why)
         if times.get('path') != 'one_turn' and saved is not None:
             fast_paths.note('full', fast_paths.WORKED, saved)

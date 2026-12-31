@@ -61,6 +61,7 @@ class Lookups(unittest.TestCase):
         self.store.accounts, self.store.config = ACCOUNTS, self.app.config
         self.asked, self.replies = [], []
         self.app.one_turn_model = self.model
+        self.app.one_turn_ahead = lambda job: str(job['decision_id']).startswith('click')  # these are about the turn itself; who gets one: test_one_turn.py
         self.store.commit_page('work-mail', {}, [mail('m1', 'th-41', 'Which order number do you have?')])
         self.sid = self.app.action('suggest', {'dedupe_key': 'order', 'title': 'Send Tobias the order number', 'body': 'He asks for it.', 'event_ids': [1]})['id']
 
@@ -372,7 +373,7 @@ class Lookups(unittest.TestCase):
 
     def test_a_change_goes_to_the_full_run_which_keeps_what_it_teaches(self):
         self.do(draft())
-        self.assertEqual(len(self.again('click-2', draft(), feedback='Always write shorter to him')), 1)
+        self.assertEqual(len(self.again('chat-2', draft(), feedback='Always write shorter to him')), 1)
         self.assertEqual(len(self.asked), 1)
 
     def test_an_earlier_session_stays_and_its_next_turn_is_told_what_one_turn_saved(self):
@@ -514,12 +515,10 @@ class Lookups(unittest.TestCase):
         self.assertNotIn('Something came with event', self.asked[0])
 
     def test_the_timing_line_says_what_kept_a_draft_made_ahead_from_one_turn(self):
-        self.app.config['one_turn_changes'] = True  # its own check comes first and says nothing about a run that is no Change
         cases = (('no_messages', "UPDATE suggestions SET event_ids='[]'"), ('own_message', None), ('owner_step', 'UPDATE suggestions SET owner_step=1'))
         for why, sql in cases:
             with self.subTest(why):
                 self.setUp()
-                self.app.config['one_turn_changes'] = True
                 if sql is None:
                     self.waiting()
                     sql = 'UPDATE suggestions SET outcome=NULL'
@@ -548,24 +547,11 @@ class Lookups(unittest.TestCase):
         self.app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})
         return [r for r in sent if r.get('message')]
 
-    def test_a_held_one_turn_reply_that_came_back_is_written_again_with_what_they_wrote(self):
+    def test_a_held_one_turn_reply_that_came_back_is_a_full_run_that_reads_them_first(self):
         self.handed_back()
-        self.assertEqual(self.step(draft('Hi Tobias,\n\nIt is DL-88213, on Friday.\n\nRobin')), [])
-        self.assertIn('And please add the delivery day.', self.asked[1])
-        self.assertIn('on Friday', self.saved())
-
-    def test_after_a_restart_or_a_full_run_a_step_that_goes_on_stays_a_full_run(self):
-        for name in ('restart', 'full run'):
-            with self.subTest(name):
-                self.setUp()
-                self.handed_back()
-                if name == 'restart':
-                    self.app._handled_shown.clear()
-                else:
-                    with self.store.connect() as db:
-                        db.execute("UPDATE preparation_calls SET call_id='x1'")
-                self.assertEqual(len(self.step(draft())), 1)
-                self.assertEqual((len(self.asked), self.why()), (1, 'handed_back'))
+        sent = self.step(draft())
+        self.assertEqual((len(sent), len(self.asked), self.why()), (1, 1, 'pressed'))
+        self.assertIn('Read event 2 first.', sent[0]['message'])
 
 
 class Asked(unittest.TestCase):

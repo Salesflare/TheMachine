@@ -31,7 +31,7 @@ class ReadLess(unittest.TestCase):
         self.store = machine_main.Store(Path(self.temp.name) / 'e.sqlite')
         self.store.accounts = ACCOUNTS
         self.app = object.__new__(machine_main.App); self.app.store = self.store
-        self.app.config = {'accounts': ACCOUNTS, 'prepare_ahead': False, 'database': str(Path(self.temp.name) / 'e.sqlite')}
+        self.app.config = {'accounts': ACCOUNTS, 'prepare_ahead': False, 'do_it_quicker': False, 'related_area': False, 'database': str(Path(self.temp.name) / 'e.sqlite')}
         self.store.config = self.app.config
         self.store.commit_page('work-mail', {}, [mail('m1', 'Signed quote for the rebrand', 'Tobias Brandt <tobias@fjordline.example>', 'th-41'),
                                                  mail('m2', 'Board slides', 'Mia Okafor <mia@fjordline.example>', 'th-42', 'The slides are attached.')])

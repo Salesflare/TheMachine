@@ -96,7 +96,7 @@ class OneTurnLookupApp:
         if side is not None and self.lookup_area(db, suggestion_id) != side:
             raise SideMoved('The to-do moved to another area while this was prepared')
 
-    def one_turn_lookups(self, job, wanted, side, seconds=None):
+    def one_turn_lookups(self, job, wanted, side):
         """What they found, as [(what, value, result)], or None when one failed, took too long or no day is known: the
         full run then looks for itself, and none of it counts as read. Each is journaled as the run's own call, so the
         to-do's page says what is being read."""
@@ -119,7 +119,7 @@ class OneTurnLookupApp:
                     done.set()
         for n, (what, value) in enumerate(wanted):
             threading.Thread(target=read, args=(n, what, value), name='one-turn-lookup', daemon=True).start()
-        done.wait(LOOKUP_SECONDS if seconds is None else min(LOOKUP_SECONDS, seconds))
+        done.wait(LOOKUP_SECONDS)
         with lock:
             if not failed and len(found) < len(wanted):
                 LOG.info('one turn lookup too slow job=%s', job['job_id'])

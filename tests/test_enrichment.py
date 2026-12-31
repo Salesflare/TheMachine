@@ -925,7 +925,7 @@ class Enrichment(unittest.TestCase):
             if method == 'people.connections.list':
                 return contacts if not params.get('pageToken') else {'connections': []}
             raise sources.SourceError('people', 403)  # a list this sign-in can't read is skipped
-        offers = machine_app_workers.google_photo_offers({}, {'email': 'sam@acme.com'}, read=read)
+        offers = machine_app_workers.google_photo_offers({'detail_sources': False}, {'email': 'sam@acme.com'}, read=read)
         self.assertEqual(pages[:2], [('people.connections.list', None, 'https://www.googleapis.com/auth/contacts'), ('people.connections.list', 'p2', 'https://www.googleapis.com/auth/contacts')])
         self.assertTrue(all('write' not in s and 'gmail' not in s for _, _, s in pages))  # only the contact scopes the sign-in has
         self.assertIn((['email:kim@family.example', 'wa:32470000001'], 'https://lh3.googleusercontent.com/a/kim-own=s160-c', True), offers)

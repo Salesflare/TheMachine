@@ -1,15 +1,12 @@
 """How often each quick way to a to-do's draft is tried, works, or passes on to the full run, per UTC day, so one that
 never works is noticed within days. Counts, seconds and fixed words only, in the day's speed numbers (speed_days.py).
 
-- reply, ahead, opened, other: a plain reply in one model turn (app/one_turn.py), by who asked: the owner's press, a draft
-  ahead, a to-do they opened, anything else. change: their Change of a draft in one turn (app/one_turn_change.py).
+- ahead, opened: a plain reply in one model turn (app/one_turn.py), made ahead or as the owner opened its to-do. A press never
+  waits for one; days from before that also have `reply`, `change` and `other`.
 - full: runs that went the full way, to hold the others against.
 
 Each path is `worked`, or passed on by a turn that was asked (its reason), or `skip_` and why the turn wasn't asked at all.
-Once a day the service log has one line a path (told), and the health report has the same numbers (report).
-
-worth_a_press() reads the same counts: a press waits for a turn that then passes on, a draft ahead keeps nobody waiting.
-So once there are enough tries, a press only gets one where they work out often enough."""
+Once a day the service log has one line a path (told), and the health report has the same numbers (report)."""
 from __future__ import annotations
 
 import collections
@@ -22,11 +19,9 @@ from machine.config import LOG
 from timeutil import clock
 
 LAYER = 1
-PATHS = ('reply', 'change', 'ahead', 'opened', 'other', 'full')
-REPLIES = ('reply', 'ahead', 'opened')  # the same turn, whoever asked
+PATHS = ('ahead', 'opened', 'full')
 WORKED, NOT_ASKED = 'worked', 'skip_'
 OUTCOME = re.compile(r'[a-z][a-z_]{0,39}')
-TRIES, WORKS = 8, 5  # so many tries before their share counts, and one in so many has to work for a press to wait for one
 TOLD = 'path_told'   # the row that says a day's lines are in the log
 
 
@@ -61,16 +56,6 @@ def days(db, since):
             entry['handed_over'][outcome] = n
     return [{**entry, 'middle': round(min(load_speed.percentile(bins[key], 0.5) / 1000, longest[key]), 1) if entry['tries'] else None}
             for key, entry in found.items()]
-
-
-def worth_a_press(db):
-    """Whether a press may wait for the one turn: while there are few tries yet, or enough of them worked."""
-    tries = worked = 0
-    for _, what, n, *_ in _rows(db, ''):
-        _, path, outcome = what.split(':', 2)
-        if path in REPLIES and not outcome.startswith(NOT_ASKED):
-            tries, worked = tries + n, worked + (n if outcome == WORKED else 0)
-    return tries < TRIES or worked * WORKS >= tries
 
 
 def told(connect):
