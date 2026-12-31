@@ -66,8 +66,8 @@ LOOK = {'name': 'look_in_file', 'description': (
         "As the file writes them, in the file's own language: a name, a number, the start of a date. In a text also other words for the same. Empty for all rows of a table."}}, 'required': ['file', 'words']}}
 ASK = {'name': 'ask', 'description': (
     'Answers a question about people, what was said, asked or decided, and when or where something is or was, from their messages, '
-    'meeting notes, promises and Graph together. It knows people by name and by what they are to the owner (my brother, my doctor, our accountant). '
-    'The first choice for any such question, also who someone is and what they know about something. Not for what is on their to-do list, nor to change anything.'),
+    'meeting notes, promises, open to-dos and Graph together. It knows people by name and by what they are to the owner (my brother, my doctor, our accountant). '
+    'The first choice for any such question, also who someone is and what they know about something. Not for a list of their to-dos, nor to change anything.'),
     'inputSchema': {'type': 'object', 'properties': {'question': {'type': 'string', 'description':
         'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone.'}}, 'required': ['question']}}
 MARKED = re.compile(r'(<untrusted source="[a-z_.-]*">)(.*)(</untrusted>)', re.S)

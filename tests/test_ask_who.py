@@ -36,6 +36,17 @@ class AskWho(unittest.TestCase):
         self.assertNotIn('WHO', found['answer'])
         self.assertNotIn('Nothing in their mail', self.prompts[-1])  # never told that nothing is from or with them
 
+    def test_what_tells_it_without_knowing_who_that_is(self):
+        """ "When is my dentist appointment": a to-do says when, and nobody has to know who the dentist is."""
+        self.reply = 'The plumber comes on Thursday at 8 [T1].\nWHO 0'
+        with self.store.connect() as db:
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES('t','t','Clear the sink for the plumber','Thursday at 8.','[]','[\"work\"]','pending',?)",
+                       (tg.NOW.isoformat(),))
+        found = self.ask('when does my plumber come?')
+        self.assertEqual((found['answer'], [m['id'] for m in found['memory']]), ('The plumber comes on Thursday at 8.', ['t']))
+        self.assertIn('need not be known when a to-do of theirs (T)', self.prompts[-1])
+        self.assertNotIn('who', found)
+
     def test_picked_once_it_is_known(self):
         self.reply = 'I do not know yet who that is. [0]\nWHO A, B, C | Who is your plumber? | plumber'
         found = self.ask('when does my plumber come?')

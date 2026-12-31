@@ -1226,6 +1226,7 @@ class SearchAskApp:
                     about = ask_memory.context(self, question, area, scope, hits.get('ids') or [r['id'] for r in rows or ()], hits.get('starts'), days,
                                                [r['id'] for r in rows or ()], vector,
                                                ' '.join(dict.fromkeys([read['about'], *read['words']])).strip() if (read or {}).get('self') else None)
+                    about['looked'] = ((read or {}).get('about') or '', *((read or {}).get('words') or ()))
                     about['private'] = (read or {}).get('private') if own else ()
                     if (read or {}).get('bought'):  # only with `admin` on (machine/app/admin.py)
                         about.update(bought=read['bought'], bought_days=(read.get('start'), read.get('end')) if read.get('start') else None)

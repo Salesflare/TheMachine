@@ -92,7 +92,7 @@ function palRows(){const q=pal.q.trim(),ctx=pal.ctx,recent=palRecent(),groups=[]
 // document's part (with where it is) the document, an earlier result of The Machine's work (an AI's conclusion,
 // named so) its to-do
 const PAL_MEMORY={promise:['Promise',m=>{location.hash=promiseHref(m)}],fact:['Learned',()=>{location.hash='#learning=learned'}],person:['Summary',m=>{location.hash=graphHash(m.id)}],
- project:['Project',m=>{location.hash=graphHash(m.id)}],org:['Organization',m=>{location.hash=graphHash(m.id)}],meeting:['Meeting notes',m=>msgOpen(m)],document:['Document',m=>msgOpen(m)],result:['AI result',m=>{location.hash='#card='+encodeURIComponent(m.id)}]};
+ project:['Project',m=>{location.hash=graphHash(m.id)}],org:['Organization',m=>{location.hash=graphHash(m.id)}],meeting:['Meeting notes',m=>msgOpen(m)],document:['Document',m=>msgOpen(m)],todo:['To-do',m=>{location.hash='#card='+encodeURIComponent(m.id)}],result:['AI result',m=>{location.hash='#card='+encodeURIComponent(m.id)}]};
 const palMemoryRow=m=>{const [name,go]=PAL_MEMORY[m.type]||PAL_MEMORY.meeting;
  return {a:{id:'ask:'+m.type+':'+m.id,run:()=>go(m),entity:true},label:m.title||t(name),sub:[t(name),m.from,m.at?humanTime(m.at):''].filter(Boolean).join(' · ')}};
 // While it works: three gentle dots (still with reduced motion), and Looking… for a screen reader
