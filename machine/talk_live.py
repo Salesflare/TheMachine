@@ -535,6 +535,15 @@ NO_BEGINS = ('いいえ', 'いや', 'まって', '待って', 'ちょっと待',
 NO_BEGINS = tuple(unicodedata.normalize('NFKD', word) for word in NO_BEGINS)   # as answer_words() reads them: Hangul in its letters
 
 
+UNDO_WORDS = NO_START - {'no', 'nope', 'nah', 'nee', 'neen', 'niet', 'nein', 'non', 'nao', 'not', 'never', 'dont', 'hold', 'нет', 'не'}
+
+
+def stops(text):
+    """Whether these words stop a send that still waits. In doubt it stops: it can be asked again."""
+    words = answer_words(text)
+    return bool(words) and (words[0] in NO_START or words[0].startswith(NO_BEGINS) or any(w in UNDO_WORDS for w in words[:5]))
+
+
 def answer_words(text):
     """An answer as plain lowercase words: accents and apostrophes gone ("Oké" is "oke", "it's" is "its")."""
     plain = unicodedata.normalize('NFKD', str(text or '').lower().replace('’', "'"))
@@ -1517,6 +1526,8 @@ class Talk:
                     found['sound'] = sound
         if found and hasattr(found['held'], 'seen'):
             found['held'].seen()   # gpt_live.Kept
+        if found and getattr(found['held'], 'ended', ''):   # codex_voice.Call: the page asks why (end, closed)
+            return {'moved': False, 'closed': True}
         with self.lock:
             return {'moved': not found and talk_id in self.moved, **({} if found or talk_id in self.moved else {'gone': True})}   # gone: the app restarted since
 

@@ -17,7 +17,7 @@ let talk=null,talkInfo={at:0,ready:null,busy:false},talkTodos=[];
 const talkOk=()=>talkInfo.ready===true&&!!(window.RTCPeerConnection&&navigator.mediaDevices?.getUserMedia);
 const talkBtn=()=>html`<button type="button" class="chat-mic chat-talk" data-talk aria-label="Talk live" title="Talk live"${talkOk()?'':html` hidden`}>${WAVE}</button>`;
 async function talkLoad(){if(talkInfo.busy||Date.now()-talkInfo.at<600000)return;talkInfo.busy=true;
- let later=false;try{const r=await micPost('talk_status');talkInfo.ready=r.demo?false:r.ready===true;later=!r.demo&&r.ready==null}catch{}finally{talkInfo.busy=false;talkInfo.at=later?0:Date.now()}
+ let later=false;try{const r=await micPost('talk_status');talkInfo.ready=r.demo?false:r.ready===true;talkInfo.chat=r.in_chat;later=!r.demo&&r.ready==null}catch{}finally{talkInfo.busy=false;talkInfo.at=later?0:Date.now()}
  if(later&&!talkInfo.retry)talkInfo.retry=setTimeout(()=>{talkInfo.retry=null;if(chatOpen())talkLoad()},3000);  // the Machine is still asking OpenClaw
  chatSendState();talkSide()}
 // Talk in the sidebar (and the phone drawer): the main conversation, about whatever needs the owner
@@ -87,7 +87,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-voic
 document.addEventListener('click',e=>{if(e.target.closest('[data-talk-undo]')&&talk){e.preventDefault();talkUndoSend(talk).then(r=>{if(r.shown)toast(r.shown,true)});return}
  const b=e.target.closest('[data-talk],[data-talk-main],[data-talk-end],[data-talk-close],[data-talk-mute]');if(!b)return;e.preventDefault();
  if(b.hasAttribute('data-talk-main')){if(typeof drawerClose==='function')drawerClose();if(talk?.main&&!talkViewOn()&&b.id==='side-talk'){talkAfterDrawer(talkGoView);return}talkMain();return}  // live, from another page: back to Talk
- if(b.hasAttribute('data-talk')){if(talk)talkEnd();else lazyRun('talk',()=>talkStart());return}
+ if(b.hasAttribute('data-talk')){if(talk)talkEnd();else if(talkInfo.chat)talkMain();else lazyRun('talk',()=>talkStart());return}
  if(b.hasAttribute('data-talk-end')||b.hasAttribute('data-talk-close')){talkEnd();return}
  const v=talk;if(!v)return;
  if(b.hasAttribute('data-talk-mute'))talkMute(v,!v.muted)});

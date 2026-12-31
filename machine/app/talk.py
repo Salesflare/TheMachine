@@ -23,6 +23,7 @@ from machine.learning import memory_use, private_matters
 from machine.actions import TALK_ACTIONS
 from machine.app import ask_owner, main_chat_voice
 from machine.app.recall import recall
+from machine.app import talk_codex
 from machine.app.talk_steps import TalkSteps
 from machine.cards import source_kind_shown, todo_state
 from machine.chat import chat_name, chat_person
@@ -43,7 +44,7 @@ from machine import readback
 from machine import security_levels
 from machine import talk_live, voice_prefs
 from timeutil import local_tz, now
-from machine.voice import voice_input
+from machine.voice import codex_voice, voice_input
 from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil
@@ -112,7 +113,7 @@ def talk_audio_summary(raw):
     return out
 
 
-class TalkApp(TalkSteps):
+class TalkApp(TalkSteps, talk_codex.TalkCodex):
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {**dict.fromkeys(TALK_ACTIONS, 'talk_actions_action')}
 
@@ -159,6 +160,10 @@ class TalkApp(TalkSteps):
         """Whether Talk live can start here. Whether OpenAI charges per use (an API key, which the Gateway uses first) or
         not (a ChatGPT sign-in) shows once a conversation starts (talk_start's `per_use`)."""
         live = {}
+        if self.talk_codex_first():
+            with self.store.connect() as db:
+                live = {**talk_codex.view(self.config), 'voice': talk_codex.voice(db, locale_prefs.language())}
+            return {'ready': True, 'limit': talk_live.LIMIT_SECONDS, 'warn': talk_live.WARN_SECONDS, **live, **({} if gpt_live.ready(self.config) else {'in_chat': True})}
         if gpt_live.settings(self.config):   # GPT-Live's own voices, for Settings
             language = locale_prefs.language()
             with self.store.connect() as db:
@@ -194,7 +199,7 @@ class TalkApp(TalkSteps):
         background), None until known."""
         self.talk_writes()  # known by the time they press
         try:
-            if gpt_live.ready(self.config):
+            if self.talk_codex_first() or gpt_live.ready(self.config):
                 return True
             found = self.talk.status(self.talk_env(), check=True)
         except Exception:  # never in the way of the page's status
@@ -231,6 +236,10 @@ class TalkApp(TalkSteps):
             browser = [str(x)[:20] for x in args.get('languages') or [] if isinstance(x, str)][:8] if isinstance(args.get('languages'), list) else []
             spoken = talk_live.spoken(language, voice_prefs['language'], locale_prefs.view().get('locale'), browser[:1], self.talk_writes(), browser)
             surface = str(args.get('surface') or '')
+            if self.talk_codex_first() and main and feature_flags.on(self.config, 'main_chat'):   # Chat's own voice: never another way by itself, a to-do's own Talk stays as it was
+                return self.talk_start_codex(env, language, spoken, now, zone, args, surface)
+            if codex_voice.on(self.config) and not gpt_live.ready(self.config):
+                raise OwnerError(codex_voice.BROKEN)
             if args.get('old') is not True and (surface != 'wear' or self.talk_watch_live()) and gpt_live.ready(self.config) and self.talk_agreed(args):
                 return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True, surface, args.get('after'))
             started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'))
@@ -285,9 +294,14 @@ class TalkApp(TalkSteps):
             return self.talk_said(args.get('id'), asked)
         if name == 'talk_send':
             out = self.talk_send(args)
+            if out['status'] not in ('no', 'unclear', 'no_answer', 'not_asked', 'ask_again', 'some', 'picks_no', 'picks_unclear', 'picks_ask_again'):
+                with self.store.connect() as db:
+                    main_chat_voice.settled(db, self.talk.get(args.get('id')), args.get('id'))
             return gpt_live.answered(out) if 'spans' in self.talk.get(args.get('id')) else out
         if name == 'talk_heard':
             return self.talk_heard(args)
+        if name in ('talk_codex', 'talk_say', 'talk_turn'):
+            return {'talk_codex': self.talk_codex, 'talk_say': self.talk_say, 'talk_turn': self.talk_turn}[name](args)
         if name == 'talk_undo':
             return self.store.undo_voice_send(args.get('suggestion_id'), args.get('approval_id') or args.get('id'))
         if name == 'draft_seen':
@@ -371,6 +385,22 @@ class TalkApp(TalkSteps):
                 **self.talk_after(),
                 'limit': limit, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
                 'time_zone': zone, 'main': main, 'ready': True}
+
+    def talk_start_codex(self, env, language, spoken, now, zone, args, surface):
+        """Chat's voice on the person's own ChatGPT plan (machine/voice/codex_voice.py), for the page like one on GPT-Live."""
+        with self.store.connect() as db:
+            voice = talk_codex.voice(db, language)
+        told = gpt_live.instructions(None, language, now, zone, spoken, goes_on=bool(main_chat_voice.before(self)))
+        held = self.talk_codex_held({'instructions': told, 'audio': {'output': {'voice': voice}}})
+        try:
+            started = self.talk.start(None, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'), held=held)
+        except OwnerError:
+            held.close()
+            raise
+        main_chat_voice.begins(self, started['id'])
+        LOG.info('talk live start via=codex surface=%s', surface or 'page')
+        return {**started, 'gpt': True, 'codex': True, 'voice': voice, 'per_use': False, 'languages': spoken, 'notes': {**gpt_live.NOTES, 'say': talk_codex.SAY}, 'limit': talk_live.MAIN_LIMIT_SECONDS,
+                'warn': talk_live.MAIN_WARN_SECONDS, 'time_zone': zone, 'main': True, 'ready': True}
 
     def talk_said(self, talk_id, out):
         """A tool's answer with a draft or a question to say aloud, in the way this conversation's voice takes it."""

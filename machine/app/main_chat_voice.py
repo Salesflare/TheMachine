@@ -50,6 +50,22 @@ def heard(db, found, talk_id, role, text, turn=None, key=None):
         lines.add(db, name, who, text, via=via, suggestion_id=talk_live.subject(found) or None, data={'said': [kept]})
 
 
+def said_since(db, found, talk_id):
+    """(the owner's line in Chat, their words) since Chat last answered in this call; (None, '') when there is nothing new, or its line was deleted."""
+    new = db.execute("SELECT id,text FROM talk_lines WHERE talk_id=? AND role<>'assistant' AND id>? ORDER BY id", (talk_id, found.get('turned', 0))).fetchall()
+    line = new and next((r for r in reversed(lines.page(db)[0]) if r['who'] == 'owner' and r['ident'].startswith(ident(talk_id, ''))), None)
+    if not line:
+        return None, ''
+    found['turned'] = new[-1]['id']
+    text = ' '.join(r['text'] for r in new)
+    return {**line, 'ident': ident(talk_id, f"said-{new[-1]['id']}"), 'text': text}, text  # its own id: a line can grow after its answer, and what is asked then is something new
+
+
+def settled(db, found, talk_id):
+    """What they said was an answer the Machine has judged, so it is no message to Chat."""
+    found['turned'] = db.execute("SELECT coalesce(max(id),0) FROM talk_lines WHERE talk_id=?", (talk_id,)).fetchone()[0]
+
+
 def card(db, found, talk_id, sid, again=False):
     """The to-do the voice opened, as its card. again: it is asked about now, so the card comes once more when it is far up."""
     if not found.get('chat') or not sid:

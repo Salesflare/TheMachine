@@ -48,8 +48,8 @@ EXCLUDED = {
     **dict.fromkeys(ai_access.WRITES, "A Graph change from words that read messages waits for the owner's OK in a connection's Activity, "
                                       'which these surfaces have none of yet.'),
 }
-SURFACES = {'chat': 'Chat', 'slack': 'Slack', 'telegram': 'Telegram', 'siri': 'Siri', 'android': 'the Android assistant'}
-ONLY_THEIRS = ('chat', 'telegram', 'siri', 'android')  # nobody else reads an answer there; Slack's come in channels too (its private chat says so itself: alone)
+SURFACES = {'chat': 'Chat', 'voice': 'a call', 'slack': 'Slack', 'telegram': 'Telegram', 'siri': 'Siri', 'android': 'the Android assistant'}
+ONLY_THEIRS = ('chat', 'voice', 'telegram', 'siri', 'android')  # nobody else reads an answer there; Slack's come in channels too (its private chat says so itself: alone)
 ROUNDS = 4          # model turns per question, at most
 CALLS = 4           # tool calls one round may ask for, run at once
 CALL_CHARS = 14000  # of one call's result, as the next round reads it
@@ -72,6 +72,14 @@ ASK = {'name': 'ask', 'description': (
         'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone.'}}, 'required': ['question']}}
 MARKED = re.compile(r'(<untrusted source="[a-z_.-]*">)(.*)(</untrusted>)', re.S)
 TOOL_NAME = re.compile(r'\b[a-z]+(?:_[a-z]+)+\b')
+
+
+class HandedOver(Exception):
+    """A surface's own tool ends the turn: what is left to do or say is not for the model (a draft the voice reads out). out: for the surface."""
+
+    def __init__(self, out):
+        super().__init__()
+        self.out = out
 
 
 def connection(surface):
@@ -460,6 +468,9 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             turn_steps.going_through([json.loads(r) for r in fits])
         outcome = 'no_answer'
         return {'error': True, 'message': None}
+    except HandedOver:
+        outcome = 'handed'
+        raise
     finally:
         if ahead:
             ahead.stop.set()

@@ -11,7 +11,7 @@ from machine.bot import run
 import timeutil
 
 NO_WORDS = '(They sent this without a word of their own.)'
-DECISIONS = {'chat': 'main-chat-', 'telegram': 'telegram-chat-', 'slack': 'slack-chat-'}  # decision_rows.PREFIXES says whose they are
+DECISIONS = {'chat': 'main-chat-', 'voice': 'main-chat-', 'telegram': 'telegram-chat-', 'slack': 'slack-chat-'}  # decision_rows.PREFIXES says whose they are
 
 
 def said_in_chat(decision_id):

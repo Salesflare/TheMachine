@@ -230,9 +230,9 @@ def turn(app, rows):
     finish(app, rows, **found)
 
 
-def respond(app, rows, text, files, read, *, surface='chat', about=None):
+def respond(app, rows, text, files, read, *, surface='chat', about=None, own=None, here=(), did=None):
     """What these messages come to: finish's words and more, or {'problem': why not, in words}. read: what others wrote that came along.
-    about: the to-do whose message they reply to, where a place knows that (Telegram)."""
+    about: the to-do whose message they reply to, where a place knows that (Telegram). own, here, did: that place's own tools, lines for the model, and what the tools did."""
     last = rows[-1]
     with LOCK:
         settle(app)  # what a to-do came back with goes before this
@@ -242,9 +242,9 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None):
         card = db.execute('SELECT id,title,status FROM suggestions WHERE id=?', (sid,)).fetchone() if sid else None
         card = dict(card) if card and card['status'] not in todo_states.CLOSED else None
         waits = run.asked(db, card['id']) if card else []
-    here = where(app, card, old)
+    here = [*where(app, card, old, surface == 'voice'), *here]
     earlier = [words for t in before if t['asked'] for words in t['asked']['data'].get('read') or ()]
-    did = []
+    did = [] if did is None else did
 
     def look(args):
         words = args.get('words') if isinstance(args.get('words'), list) else str(args.get('words') or '').split()
@@ -259,7 +259,7 @@ def respond(app, rows, text, files, read, *, surface='chat', about=None):
             return {'error': str(error)}
     try:
         found = owner_turn.answer(app, surface, text, card=card, waits=waits, before=[told(t) for t in before], given=read, files=earlier + read, keys=NOTE_KEY, lines=[NOTE_LINE],
-                                  about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo)}, did=did)
+                                  about=True, here=here, own={LOOK_BACK['name']: (LOOK_BACK, look), UNDO['name']: (UNDO, undo), **(own or {})}, did=did)
     finally:
         changed = events(app, last, did)
     note = short(found.get('note'))
@@ -316,7 +316,7 @@ def shown(app, ids):
     return [i for i in ids if i in there][:CARDS]
 
 
-def where(app, card, old):
+def where(app, card, old, aloud=False):
     """What "it" in the message most likely is."""
     if not card:
         return []
@@ -324,8 +324,9 @@ def where(app, card, old):
     return [f"The chat was last about this to-do, id {card['id']}: {ai_access.untrusted(clamp(card['title'], 200), 'messages')}. {READY[not ready]}",
             '"It", "that" or a change without a name means this one' + (', though that was a while ago: ask when in doubt.' if old else '.')
             + ' When their words fit another to-do too, ask which one they mean, never guess.',
-            *(['Only its email draft\'s words changed ("make it shorter"): that is a "question", never "more", with the ask_for_changes call on it in this first reply. A yes to sending it, '
-               'or other work on it, is "more": you can\'t send, and never say that it went.'] if ready else [])]
+            *([] if not ready else ['Only its email draft\'s words changed ("make it shorter"): that is a "question", never "more", with the ask_for_changes call on it in this first reply. So is '
+               'hearing its draft (read_draft) or sending it (ask_to_send).'] if aloud else ['Only its email draft\'s words changed ("make it shorter"): that is a "question", never "more", with the ask_for_changes call on it in this first reply. A yes to sending it, '
+               'or other work on it, is "more": you can\'t send, and never say that it went.'])]
 
 
 def told(t):

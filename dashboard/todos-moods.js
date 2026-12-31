@@ -14,7 +14,7 @@ const mood={at:'calm',deep:0,frame:0,calm:0,seen:false,timer:0,box:null};
 const moodRun=()=>{const v=talk,runs=x=>['starting','running'].includes(x?.preparation_status),all=state?.suggestions||[],made=talkLog.map(x=>x.made).filter(Boolean);
  return all.find(x=>x.id===v.sid&&runs(x))||all.find(x=>made.includes(x.id)&&runs(x))};
 const moodStep=s=>(steps.get(s.id)||[]).slice(-1)[0]?.look;
-function moodWant(){const v=talk,s=v.playing||v.speaking&&!v.muted?0:moodRun(),want=v.state==='error'?'sorry':v.playing?'speak':s===0?'listen':talkAsking(v)?'needs':v.work?'think':s?MOODS[moodStep(s)]?moodStep(s):'think':'calm';
+function moodWant(){const v=talk,s=v.playing||v.speaking&&!v.muted?0:moodRun(),want=v.state==='error'?v.setup&&v.setup.step!=='failed'?'calm':'sorry':v.playing?'speak':s===0?'listen':talkAsking(v)?'needs':v.work?'think':s?MOODS[moodStep(s)]?moodStep(s):'think':'calm';
  return want==='calm'||moodPic(MOODS[want][2])?want:'calm'}
 function moodDraw(){const m=MOODS[mood.at],[n,i]=!mood.deep?['mood-ways',{1:1,2:2,3:1}[mood.calm-40]||0]:mood.deep<4?[m[0],m[1]+mood.deep-1]:[m[2],m[3]+mood.frame],c=mood.box.querySelector('canvas'),p=moodPic(n);
  if(!p||c.dataset.now===n+i)return;c.dataset.now=n+i;c.dataset.mood=mood.deep?mood.at:'calm';const x=c.getContext('2d');x.clearRect(0,0,240,228);x.drawImage(p,i*240,0,240,228,0,0,240,228)}
