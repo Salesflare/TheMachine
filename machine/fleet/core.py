@@ -1613,6 +1613,15 @@ def answer_text(kind, answer):
     return '; '.join(lines) if lines else 'doesn’t know them'
 
 
+def keep_company_mail(db, new, keys):
+    """machine/fleet/company_mail.py's rows of fleet_meta: the new ones in, and any but these keys gone."""
+    keys = json.dumps(keys)
+    if db.execute("SELECT 1 FROM fleet_meta WHERE key>='company_mail:' AND key<'company_mail;' AND key NOT IN (SELECT value FROM json_each(?))", (keys,)).fetchone():
+        db.execute("DELETE FROM fleet_meta WHERE key>='company_mail:' AND key<'company_mail;' AND key NOT IN (SELECT value FROM json_each(?))", (keys,))
+    for key, value in new.items():
+        db.execute('INSERT OR REPLACE INTO fleet_meta(key,value) VALUES(?,?)', (key, value))
+
+
 # ---------------------------------------------------------------- the Fleet on this Machine
 
 class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews, family_questions.Questions, friends.Friends, contact_share.ContactShare, discovery.Discovery, family.Family, shared_connectors.SharedConnectors,
