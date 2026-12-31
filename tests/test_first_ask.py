@@ -35,7 +35,7 @@ class FirstAsk(unittest.TestCase):
             return first_ask.view(self.app, DONE)
 
     def who(self, found, view='all'):
-        person = found[view].get('person')
+        person = ((found or {}).get(view) or {}).get('person')
         return person and (person['name'], person['week'])
 
     def test_last_week_first_else_this_week_and_no_model(self):
@@ -73,7 +73,7 @@ class FirstAsk(unittest.TestCase):
         self.add(meeting('Declined', 1, attendees=[{'self': True, 'responseStatus': 'declined'}]), meeting('Canceled', 1, status='cancelled'),
                  meeting('Holiday', 2, all_day=True), meeting('Far off', 24 * 9))
         self.graph()
-        self.assertNotIn('meeting', self.look(Lunch='people')['all'])
+        self.assertNotIn('meeting', self.look(Lunch='people')['all'])  # Lee, and nothing to go to
         self.add(meeting('Planning', 30))
         self.assertEqual(self.look(Lunch='people')['all']['meeting'], {'title': 'Planning', 'at': (tg.NOW + dt.timedelta(hours=30)).isoformat()})
 

@@ -19,6 +19,7 @@ from machine.delivery.telegram import DeliveryNotSent, telegram
 from machine.owner_error import OwnerError
 from machine.text import code_text, encoded
 from machine.store import ahead_hold, telegram_said
+from machine.store.first_look import note_first_todo_told
 from machine.telegram_cache import read_cache
 from machine import feature_flags, notify
 from machine.todos import still_needed
@@ -423,7 +424,7 @@ def deliver_one(store, config, edit_cards=True):
             row['_silent']=True
         elif row['_why']=='first':
             row['_silent']=row['_push_silent']=True  # shown, without a sound
-            first_todo.told(db)
+            note_first_todo_told(db)
         db.execute("UPDATE deliveries SET status='sending',error=?,send_kind=?,pushed_at=?,updated_at=? WHERE suggestion_id=?",  # error: how it goes out, if it is cut off here and the way changes
                    (UNKNOWN_DIRECT if telegram_bot.direct(config) else None, 'notice' if row['_result_notice'] else 'card',row['_pushed'],now(), row['id']))
     status, message_id, error, silenced = 'uncertain', None, None, False
