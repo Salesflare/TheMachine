@@ -160,6 +160,17 @@ class MainChat(unittest.TestCase):
             self.say('mark the Kim one as done', *replies)
         self.assertEqual(done(), {'lunch', 'discount'})
 
+    def test_a_small_model_gives_no_work_to_one_of_several_that_just_changed(self):
+        boat, note = (self.app.new_card({'text': text, 'scope': 'work'})['id'] for text in ('Book the boat for November 28', 'Call the plumber'))
+        change = {'is': 'question', 'calls': [{'tool': 'snooze_todo', 'args': {'id': boat, 'option': 'tomorrow'}}, {'tool': 'rename_todo', 'args': {'id': note, 'title': 'Call the plumber today'}}]}
+        for small in (True, False):
+            with mock.patch.object(self.app, 'chat_model_small', return_value=small), mock.patch.object(self.app, 'decide_action', wraps=self.app.decide_action) as decided:
+                self.say('snooze the boat, and call the plumber one Call the plumber today', change, {'answer': 'Both done.'})
+                decided.reset_mock()
+                last = self.say('undo that snooze', {'is': 'more'}, {'answer': 'Which one?'})['lines'][-1]
+                given = [c.args[1] for c in decided.call_args_list if c.args[1].get('feedback') == 'undo that snooze']
+                self.assertEqual((bool(given), last['text'] == 'Which one?'), (not small, small))
+
     def test_only_the_owner_and_only_while_it_is_on(self):
         with self.assertRaises(OwnerError):
             self.app.action('main_chat_view', {}, False)

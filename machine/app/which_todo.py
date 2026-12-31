@@ -15,6 +15,7 @@ voor want weer wordt zijn aber auch dann dass diese dieser eine einen erledigt f
 notre pour sans sont sous tout vers votre algo antes como cuando desde esta este esto hacer hasta hecho marca para pero sobre tiene todo alla anche come della delle dopo fatto
 nella perché quando questa questo segna sono sulla tutto agora depois essa esse feito fazer isso mais marcar minha quando você было если меня можно надо него отметь после потом
 сделай сделано того тоже чтобы этот этого'''.split())
+CHANGED = re.compile(r'changed: [^|]*?\[to-do ([a-f0-9, ]+)\]')  # main_chat.told's
 WORD = re.compile(r'[^\W_]+')
 HAN = re.compile(r'[㐀-鿿]+|[ァ-ヶー]+')  # Chinese and Japanese write no spaces: each pair of these characters, never of the hiragana between them
 HANGUL = re.compile(r'[가-힣]+')          # Korean glues its particles on: a word's first two
@@ -57,6 +58,12 @@ class Sure:
             return None
         self.called |= {str(c['args'].get('id')) for c in calls if c.get('tool') in CHANGES and isinstance(c.get('args'), dict)}
         return self.why(str(args.get('id')), self.called)
+
+    def goes_on(self):
+        """Whether "more" can be about the to-do the chat was last about: not when the last answer had changed several and they name none. "Undo that
+        snooze" was given to the draft that had changed along with it."""
+        changed = {i for ids in CHANGED.findall(self.last) for i in ids.split(', ')}
+        return len(changed) < 2 or bool(self.card) and bool(named(self.said, words(self.open().get(self.card), title=True)))
 
     def why(self, sid, called=()):
         titles = self.open()
