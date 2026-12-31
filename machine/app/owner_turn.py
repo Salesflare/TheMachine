@@ -6,6 +6,7 @@ import hashlib
 
 import i18n
 from machine import chat_files, owner_tools
+from machine.app import which_todo
 from machine.bot import run
 import timeutil
 
@@ -34,7 +35,7 @@ def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), file
     told = [*told, *lines, 'With is "work" or "more", reply with ' + ('these keys' if keys else 'that key') + ' only: no calls and no answer. '
             'With "none", add what you say back as "answer", in a sentence.']
     turn = functools.partial(app.bot_turn, chat=True)
-    common = {'before': before, 'given': given, 'files': files, 'hand': True, 'alone': True, **more}
+    common = {'before': before, 'given': given, 'files': files, 'hand': True, 'alone': True, 'sure': which_todo.Sure(app, text, card, before) if app.chat_model_small() else None, **more}
     found = owner_tools.ask(app, surface, text or NO_WORDS, turn, first=(asked + keys, told), **common)
     if found.get('error'):
         return {'problem': found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.')}

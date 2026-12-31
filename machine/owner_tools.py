@@ -184,7 +184,7 @@ def adds(question, text):
     return bool({w for w in question.split()[1:] if not w[0].islower()} - set(text.split()))
 
 
-def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=None, did=None, alone=False, said=''):
+def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=None, did=None, alone=False, said='', sure=None):
     """One tool call as a connected AI's runs (App.ai_tool): its result, or {'error': why}."""
     alone = alone or surface in ONLY_THEIRS
     if name not in names:
@@ -222,6 +222,7 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
             LOG.warning('owner ask failed error=%s', type(error).__name__)
             return {'error': 'This tool failed just now'}
     args, wrong = ai_access.check_args(name, args)
+    wrong = wrong or sure and sure(name, args)
     if wrong:
         return {'error': wrong}
     try:
@@ -379,13 +380,14 @@ def beginning(text, room):
     return head + f'\n(Only its first {head.count(chr(10)) + 1} of {text.count(chr(10)) + 1} lines. {LOOK["name"]} looks in all of it.)'
 
 
-def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, readers='', about=False, here=(), own=None, did=None, alone=False):
+def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, readers='', about=False, here=(), own=None, did=None, alone=False, sure=None):
     """{'answer': text} (with the first reply's own keys), {'first': the first reply} when it says only what the message
     is (first's keys: work for a to-do, a "this" to read first), or {'message': why there is none, 'error': True}.
     files: the texts of files they sent, now or before, to look in. hand: Do it on a to-do comes back as {'work_on': its id}, for a surface that starts it itself and tells what comes of it.
     readers: who reads the answer besides them (character.text).
     about: the answer also names the to-dos whose card goes with it. here: lines on where the chat stands, for every round. own: the surface's own tools,
     {name: (as tools/list gives it, what runs it)}. did: gets what each tool did, {'tool', 'result', 'write'}. alone: nobody else reads this one, on a surface where others may.
+    sure(name, args, the round's calls): why this change waits for the owner to say which to-do they mean (machine/app/which_todo.py), or None.
     turn(prompt) is one model turn: its text, or {'message'} when it couldn't run."""
     started, model_ms, tool_ms, called, rounds, took = time.monotonic(), 0, 0, [], [], []
     tone = character.text(readers)
@@ -424,7 +426,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             if n == ROUNDS - 1:  # the last round answers: what it asks for still is never run
                 break
             starts = next((c['args'].get('id') for c in wanted if c.get('tool') == 'do_todo' and isinstance(c.get('args'), dict)), None) if hand else None
-            if starts and app.bot_can_start(connection(surface), starts):  # else do_todo says why not
+            if starts and not (sure and sure('do_todo', {'id': starts}, wanted)) and app.bot_can_start(connection(surface), starts):  # else do_todo says why not
                 outcome = 'work'
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'work_on': str(starts)}
             if not wanted:
@@ -436,7 +438,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             def run(n, c):
                 since = time.monotonic()
                 with beside.one(n):
-                    result = call(app, surface, c.get('tool'), c.get('args'), names, refers, ahead, files, own, did, alone, text)
+                    result = call(app, surface, c.get('tool'), c.get('args'), names, refers, ahead, files, own, did, alone, text, sure and (lambda name, args: sure(name, args, wanted)))
                 return result, time.monotonic() - since
             with concurrent.futures.ThreadPoolExecutor(len(wanted)) as pool:
                 ran = list(pool.map(run, range(len(wanted)), wanted))

@@ -234,9 +234,10 @@ class BotApp:
         if main:
             model, thinking = None, chat_model.nearest('low', self.turn_levels(chat_model.resolve(self.config, self.chat_models(read=False))['model']))
         else:
-            model, thinking = chat and self.included_better() or self.search_ask_model()
+            better = self.included_better() if chat else None
+            model, thinking = better or self.search_ask_model()
         try:
-            return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, purpose='bot')
+            return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, purpose='chat' if not main and better else 'bot')
         except help_chat.Unavailable as error:
             from machine.app.search_ask import ask_error
             found = ask_error('read', error)

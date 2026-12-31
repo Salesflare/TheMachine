@@ -1,7 +1,8 @@
 # Chat
 
 [Documentation index](../README.md). One ongoing conversation with The Machine, over all to-dos. On, unless `main_chat` is `false`
-([Configuration](configuration.md)). For the person using it: [Help](help/main-chat.md).
+([Configuration](configuration.md)). A hosted Machine with Included AI but without our own engine (`own_loop`) keeps Talk in the menu, and gets Chat by itself once the engine
+is on (`feature_flags.waits`). For the person using it: [Help](help/main-chat.md).
 
 ## How a message is answered
 
@@ -11,7 +12,9 @@ same as for a message to the Telegram bot: one tool loop (`machine/owner_tools.p
 second set of tools.
 
 It runs on the lighter model background work uses. On Included AI that model (GPT-6 Luna) often misses which to-do is meant, so there a turn goes on the model Do it uses
-(`own_loop_terra`, `App.included_better`), until 80% of the month is used. When no answer comes, Chat says why where that is known (`App.why_no_answer`): Included AI is used up,
+(GPT-6.1 Terra, `App.included_better`), until 80% of the month is used. That needs `own_loop` only, whatever `own_loop_kinds` and `own_loop_terra` say.
+On a small model (`App.chat_model_small`) plain code checks which to-do is meant before a tool changes one (`machine/app/which_todo.py`): when their words fit more than one,
+or none, nothing changes and it asks. When no answer comes, Chat says why where that is known (`App.why_no_answer`): Included AI is used up,
 the AI is signed out, or its usage limit is reached.
 
 - A question or a small change is answered in that turn. What a tool changed becomes a line of its own, with Undo (`App.ai_undo`, with its own checks).

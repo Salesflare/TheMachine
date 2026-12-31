@@ -10,7 +10,7 @@ from unittest import mock
 import test_ux as ux
 import timeutil
 from machine import chat, main as machine_main, message_seal
-from machine.app import main_chat
+from machine.app import main_chat, which_todo
 from machine.owner_error import OwnerError
 from machine.store import main_chat as lines
 
@@ -104,17 +104,61 @@ class MainChat(unittest.TestCase):
             self.assertEqual(last(), 'Nothing today.')
 
     def test_on_included_ai_it_uses_the_model_do_it_uses_while_the_month_has_room(self):
-        self.app.config['own_loop_terra'] = True
+        self.app.config.update(own_loop=True, own_loop_kinds=['preparation'])  # no kind for it, and no own_loop_terra
         with mock.patch('machine.app.model_pacing.models_included', return_value=True) as included, mock.patch('machine.app.model_pacing.job_model', return_value=('included', 'gpt-6.1-terra')), \
-                mock.patch('machine.engine.kinds.once.takes', return_value=True) as ours:
+                mock.patch('machine.app.model_pacing.openclaw_model', return_value='included/gpt-6-luna'), mock.patch.object(self.app, 'search_ask_model', return_value=(None, None)):
             self.assertEqual(self.app.included_better(), ('included/gpt-6.1-terra', None))
+            self.assertFalse(self.app.chat_model_small())
             self.app.included_budget_seen = (0, {'used': 4.5, 'cap': 5.0, 'resets_at': time.time() + 9e5})
             self.assertIsNone(self.app.included_better(), 'the rest of the month lasts on the main one')
+            self.assertTrue(self.app.chat_model_small())
             self.app.included_budget_seen = (None, None)
-            ours.return_value = False
+            self.app.config['own_loop'] = False
             self.assertIsNone(self.app.included_better(), 'only in our own engine')
-            ours.return_value, included.return_value = True, False
+            self.app.config['own_loop'], included.return_value = True, False
             self.assertIsNone(self.app.included_better(), 'never beside an AI of their own')
+
+    def test_included_ai_gets_chat_once_our_engine_is_there(self):
+        hosted = {'manage_url': 'https://themachine.example/m'}
+        with mock.patch('models.included', return_value=True) as included:
+            for config, there in (({}, True), (hosted, False), ({**hosted, 'own_loop': True}, True), ({**hosted, 'main_chat': True}, True), ({**hosted, 'own_loop': True, 'main_chat': False}, False)):
+                self.assertIs(main_chat.on(config), there, config)
+            included.return_value = False
+            self.assertTrue(main_chat.on(hosted), 'with an AI of their own')
+
+    def test_a_small_model_changes_a_to_do_only_when_it_is_clear_which(self):
+        titles = {'lunch': 'Pick a restaurant for lunch with Kim Vale on Thursday', 'discount': 'Answer Kim Vale about the discount', 'boat': 'Book the boat for November 28',
+                  'pump': 'Betaal de factuur van de loodgieter', 'lease': 'リース契約の返事をPiaに送る', 'yacht': '预订周六的餐厅'}
+        ids = {key: self.app.new_card({'text': text, 'scope': 'work'})['id'] for key, text in titles.items()}
+        asked = 'which one is done? (you answered: Which one: Pick a restaurant for lunch with Kim, or Answer Kim about the discount?)'
+        for said, card, before, called, changes in (
+                ('mark the Kim one as done', None, (), ['lunch', 'discount'], []),            # both, by itself: neither
+                ('mark the Kim one as done', 'lunch', (), ['lunch'], []),
+                ('the lunch', None, (asked,), ['lunch'], ['lunch']),
+                ('the lunch', None, (asked,), ['discount'], []),                               # the other one is named
+                ('both', None, (asked,), ['lunch', 'discount'], ['lunch', 'discount']),
+                ('snooze the boats until monday', None, (), ['boat'], ['boat']),
+                ('make it shorter, and snooze the boat until monday', 'discount', (), ['discount', 'boat'], ['discount', 'boat']),
+                ('make it shorter', 'discount', (), ['discount'], ['discount']),
+                ('mark it as done', None, (), ['boat'], []),                                   # no word for it, and nothing it was about
+                ('yes', None, ('done? (you answered: Do you mean Book the boat for November 28?)',), ['boat'], ['boat']),
+                ('de loodgieter is betaald, vink maar af', None, (), ['pump'], ['pump']),
+                ('リース契約は終わった', None, (), ['lease'], ['lease']), ('餐厅已经订好了', None, (), ['yacht'], ['yacht']), ('餐厅已经订好了', None, (), ['boat'], [])):
+            with self.subTest(said=said, called=called):
+                sure = which_todo.Sure(self.app, said, {'id': ids[card]} if card else None, before)
+                calls = [{'tool': 'mark_done', 'args': {'id': ids[key]}} for key in called]
+                self.assertEqual([key for key, c in zip(called, calls) if not sure('mark_done', c['args'], calls)], changes)
+        self.assertIsNone(which_todo.Sure(self.app, 'mark it as done')('get_todo', {'id': ids['boat']}))  # looking is always fine
+        # In a turn: neither changes, and the model is told to ask, only on a small one
+        replies = [json.dumps({'is': 'question', 'calls': [{'tool': 'mark_done', 'args': {'id': ids[k]}} for k in ('lunch', 'discount')]}), '{"answer": "Which one: the lunch or the discount?"}']
+        with mock.patch.object(self.app, 'chat_model_small', return_value=True):
+            self.assertEqual(self.say('mark the Kim one as done', *replies)['lines'][-1]['text'], 'Which one: the lunch or the discount?')
+        self.assertIn('ask them which one', self.prompts[-1])
+        done = lambda: {k for k, i in ids.items() if self.rows('SELECT status FROM suggestions WHERE id=?', i) == [('completed',)]}  # noqa: E731
+        self.assertEqual(done(), set())
+        with mock.patch.object(self.app, 'chat_model_small', return_value=False):
+            self.say('mark the Kim one as done', *replies)
+        self.assertEqual(done(), {'lunch', 'discount'})
 
     def test_only_the_owner_and_only_while_it_is_on(self):
         with self.assertRaises(OwnerError):

@@ -38,6 +38,7 @@ class Talk:
         app.config.update(database=str(Path(folder) / f'{lang}.sqlite'), dashboard_host='machine.example', dashboard_path='/')
         app.config['accounts'] = [*app.config['accounts'], {'id': 'own-mail', 'service': 'gmail', 'transport': 'broker', 'email': 'me@example.com', 'boundary': 'work:example'}]
         app.ask_model = self.model
+        app.chat_model_small = lambda: 'luna' in args.model  # as with Included AI past 80% of its month
         decide = app.decide_action  # what would start a run is only written down
         app.decide_action = lambda what, given, *more, **kw: self.started.append(given) or {} if given.get('choice') in ('accept', 'other') and not given['decision_id'].startswith('ai-undo') else decide(what, given, *more, **kw)
         app.bot_start = lambda connection, sid, decision: self.started.append({'go': sid}) or {}
