@@ -116,6 +116,7 @@ class Needs(Here):
         self.sql('CREATE TABLE suggestions(id TEXT,status TEXT)')
         self.sql('CREATE TABLE preparation_runs(suggestion_id TEXT,job_id TEXT)')
         self.sql('CREATE TABLE runtime_runs(id TEXT,error TEXT)')
+        self.sql('CREATE TABLE runtime_calls(run_id TEXT,tool TEXT)')
         for to_do, status, error in (('a', 'prepared', 'handed_over'), ('b', 'completed', 'handed_over'), ('c', 'prepared', None)):
             self.sql('INSERT INTO suggestions VALUES(?,?)', to_do, status)
             self.sql('INSERT INTO preparation_runs VALUES(?,?)', to_do, 'job-' + to_do)
@@ -124,6 +125,10 @@ class Needs(Here):
         for now in (None, True, 'lean'):  # a lean Gateway runs no to-dos either, from whichever state it is asked
             self.assertIn('1 open to-do needs', ' '.join(openclaw_switch.needs({**self.config, 'openclaw_off': now}, lean=True)))
         self.assertIn('In the last 30 days: 1.', ' '.join(openclaw_switch.less(self.config)))
+        self.sql("INSERT INTO runtime_calls VALUES('job-a','browser')")  # it only went there for a browser, which our engine has now
+        self.assertEqual(openclaw_switch.needs(self.config), [])
+        self.sql("INSERT INTO runtime_calls VALUES('job-a','hand_over')")  # and later for something else
+        self.one('1 open to-do needs something only OpenClaw has')
         self.sql("UPDATE suggestions SET status='completed'")
         self.assertEqual(openclaw_switch.needs(self.config), [])
 

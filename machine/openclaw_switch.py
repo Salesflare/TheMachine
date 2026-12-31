@@ -455,9 +455,12 @@ def running_here(db):
 
 
 def handed(config, closed):
-    """How many open (or closed) to-dos our engine gave to OpenClaw in the last 30 days, as they needed something only it has."""
+    """How many open (or closed) to-dos our engine gave to OpenClaw in the last 30 days, as they needed something only it has. Not one that
+    went there for a browser, from before our engine had its own (the call written down is then the browser's: tools/hand_over.py STAND_IN)."""
     found = rows(config, "SELECT count(DISTINCT p.suggestion_id) FROM runtime_runs r JOIN preparation_runs p ON p.job_id=r.id JOIN suggestions s ON s.id=p.suggestion_id "
-                         f"WHERE r.error='handed_over' AND s.status {'' if closed else 'NOT '}IN {todo_states.sql(todo_states.CLOSED)}")
+                         "WHERE r.error='handed_over' AND (NOT EXISTS(SELECT 1 FROM runtime_calls c WHERE c.run_id=r.id AND c.tool='browser') "
+                         "OR EXISTS(SELECT 1 FROM runtime_calls c WHERE c.run_id=r.id AND c.tool='hand_over')) "
+                         f"AND s.status {'' if closed else 'NOT '}IN {todo_states.sql(todo_states.CLOSED)}")
     return found[0][0] if found else 0
 
 
