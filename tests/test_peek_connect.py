@@ -514,11 +514,12 @@ class ReconnectDisconnectTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'not connected'):
                 self.app.action('connect_scope', {'account': 'gone', 'boundary': 'personal'}, owner_dashboard=True)
 
-    def test_hosted_google_and_microsoft_sign_in_and_out_on_the_account_page_and_no_terminal_shows(self):
+    def test_hosted_google_and_microsoft_sign_in_and_out_from_the_card_and_no_terminal_shows(self):
         manage = 'https://cp.example.org/setup'
-        # Reconnect: the sign-in form on the dashboard, which comes back there; Disconnect: the account page, which holds the grant
+        # Reconnect: the sign-in form on the dashboard, which comes back there; Disconnect: the control plane's, for all that use it
         self.assertEqual(assistant.reconnect_help(self.app.config['accounts'][2], manage),
-                         {'account_page': 'https://cp.example.org/setup#microsoft', 'hosted_signin': 'microsoft'})
+                         {'account_page': 'https://cp.example.org/setup#microsoft', 'hosted_signin': 'microsoft',
+                          'disconnect_here': True, 'disconnect_with': 'signin'})
         # a sign-in only this connection uses: Disconnect ends it from the card (a review account has no account page)
         for service in ('stripe', 'zoom', 'slack', 'salesforce', 'google_meet', 'google_tasks', 'search_console'):
             found = assistant.reconnect_help({'id': 'x', 'service': service, 'transport': 'broker'}, manage)

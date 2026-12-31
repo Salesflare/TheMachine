@@ -92,19 +92,18 @@ try{
  assert.equal(await page.locator('#connectors [data-copy-command]').count(),0);
  assert.equal(await page.locator('#connectors .state-dot.t-mint').count(),1);
  assert.match(await page.locator('#connectors').textContent(),/Last failure: Google sign-in/);
- // Hosted: no terminal, ever; Google and Microsoft sign in again (and out) on the account page.
+ // Hosted: no terminal, ever; Google and Microsoft sign in again, and out, from the card.
  manage='https://cp.example.org/setup';
- Object.assign(connection,{error:'gmail:google_broker',failures:3,account_page:manage+'#google'});delete connection.connect_name;
+ Object.assign(connection,{error:'gmail:google_broker',failures:3,account_page:manage+'#google',hosted_signin:'google',disconnect_here:true,disconnect_with:'signin'});delete connection.connect_name;
  await page.evaluate(()=>refresh());
- await page.waitForFunction(()=>document.querySelector('#connectors a[href$="#google"]'));
+ await page.waitForFunction(()=>document.querySelector('#connectors [data-disconnect][data-hosted]'));
  assert.equal(await page.locator('#connectors .signin-command').count(),0);
- assert.equal(await page.locator('#connectors [data-disconnect]').count(),0);
- assert.match(await page.locator('#connectors').textContent(),/Reconnect or disconnect ↗/);
+ assert.equal(await page.locator('#connectors a[href^="https://cp.example.org"]').count(),0,'nothing sends them to the account page');
  assert.doesNotMatch(await page.locator('main').innerText(),/terminal/i);
  // A paired Machine that has no Gmail grant takes the owner into the cloud's Google sign-in directly.
  manage=null;paired=true;
  Object.assign(connection,{error:'gmail:not_set_up',failures:0,connect_name:'gmail',signin:'google'});
- delete connection.account_page;
+ for(const k of ['account_page','hosted_signin','disconnect_here','disconnect_with'])delete connection[k];
  await page.evaluate(()=>refresh());
  const connectGmail=catalogText(en,'Connect {}',en.Gmail),connect=page.locator('#connectors .alert').getByRole('button',{name:connectGmail});
  await connect.waitFor();

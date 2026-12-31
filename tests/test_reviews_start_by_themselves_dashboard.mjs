@@ -45,7 +45,7 @@ try{
  await page.close();
  // Really missing: the exact step, with a link straight to it, and nothing about reviews
  conns=[];look={state:'waiting',why:'sources',days:7};page=await open();
- assert.equal(await page.locator('#needs-you a',{hasText:'Connect mail'}).getAttribute('href'),manage+'#google');
+ assert.equal(await page.locator('#needs-you a',{hasText:'Connect mail'}).getAttribute('href'),'#connections=mail');
  assert.ok((await page.locator('#suggestions').textContent()).includes('Your first to-dos show up here'));
  assert.ok(!/Checks are off|Turn on checks/.test(await everything(page)));
  await page.close();conns=outlook;

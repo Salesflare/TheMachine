@@ -102,6 +102,7 @@ class SetupHints(unittest.TestCase):
         self.mail('mail.intercom.io', 3, when='2020-01-01T00:00:00+00:00')  # long ago: not now
         self.assertEqual(self.ids(), ['source-github'])
         connected = dict(self.config, accounts=[*self.config['accounts'], {'id': 'acme-github', 'service': 'github'}])
+        self.assertEqual(a.setup_hints(self.store, connected)[0]['href'], '#connect=codex')  # its sign-in, on the dashboard
         self.assertEqual(self.ids(connected), ['codex'])  # GitHub in: now handing coding cards to Codex means something
         (Path(os.environ['CODEX_HOME'])).mkdir()
         (Path(os.environ['CODEX_HOME']) / 'auth.json').write_text('{}')

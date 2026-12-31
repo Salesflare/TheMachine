@@ -64,7 +64,7 @@ The Machine reads your mail from its own computer or server, not from your work 
 
 ## Remove it
 
-- On a hosted Machine: press **Disconnect** next to the account on your setup page. **Disconnect ↗** on Connections takes you there.
+- On a hosted Machine: open it in **Connections**, then **Details** and **Disconnect**. That removes Outlook mail and calendar for that account.
 - On your own computer: **Connections**, open the account, **Details**, then **Disconnect**.
 
 ## Uninstall it on Microsoft

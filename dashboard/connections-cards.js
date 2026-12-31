@@ -73,7 +73,6 @@ function renderSetAside(rh){const sa=rh.set_aside_list||[],day=s=>localeDate(new
  $('#set-aside').hidden=!sa.length;
  const why=x=>x.state==='closed'?t('Closed after one more look'):x.state==='left'?t('Left as is: no sign it needs you'):new Date(x.look_at)>new Date()?t('One more look on {}',day(x.look_at)):t('One more look with the next check');
  $('#set-aside-list').replaceChildren(...sa.map(x=>make('div',{class:'sa-row'},make('button',{type:'button',class:'sa-open','data-sa-open':x.id,translate:'no'},x.title||t('(no subject)')),make('small',{},why(x)))))}
-const BROKER_LINK={gmail:'#google',calendar:'#google',outlook:'#microsoft',outlook_calendar:'#microsoft',zoom:'#source-zoom',stripe:'#source-stripe',slack:'#source-slack',salesforce:'#source-salesforce'};
 // Only the latest load draws: opening + Add starts one and connectOpen another, and the earlier answering last would
 // draw the grid again over the source connectOpen just picked
 let connectAddSeq=0,connectAddLast=Promise.resolve();
@@ -163,9 +162,8 @@ function connectTile(x,why,tag){const inner=ext=>connectInner(x,why,ext,undefine
  if(x.phone_app||x.browser_ext)return signin();
  if(x.via)return html`<button type="button" class="connect-source" data-connect-card="${x.via[0]}">${inner()}</button>`;
  if(x.hosted_signin&&connectList.manage_url)return signin();
- if(x.account_page&&connectList.manage_url)return html`<a class="connect-source" href="${safeHref(connectList.manage_url+'#'+x.account_page)}" target="_blank" rel="noopener">${inner(true)}</a>`;
  if(x.signin&&!connectList.manage_url)return signin();
- return x.broker?(connectList.manage_url?html`<a class="connect-source" href="${safeHref(connectList.manage_url+(BROKER_LINK[x.service]||'#sources'))}" target="_blank" rel="noopener">${inner(true)}</a>`:''):html`<button type="button" class="connect-source" data-connect="${x.name}">${inner()}</button>`}
+ return x.broker?'':html`<button type="button" class="connect-source" data-connect="${x.name}">${inner()}</button>`}
 // a setup ended before the list came: leave it
 function renderConnectAdd(){const box=$('#connect-add'),all=connectList?.sources;if(all&&!((connectRun||connectSignin||connectForm||connectGbrain)&&connTiles.size))connKinds();
  if(connectRun)return renderConnectRun();if(connectSignin)return renderConnectSignin();if(connectForm)return renderConnectForm();if(connectGbrain)return renderGbrain();if(!all)return connectDraw(box,'grid',html``);
@@ -311,8 +309,7 @@ const msAdmin=s=>{const path={microsoft:'',microsoft_teams:'/teams',microsoft_to
 const signinOf=(x,state,command)=>{if(x.browser_ext&&!command)return {source:x.name,provider:'browser',label:x.label,browserExt:1,state};if(x.phone_app&&state==='intro')return {source:x.name,provider:'android',label:x.label,phoneApp:true,state};const hosted=!!(connectList?.manage_url&&x.hosted_signin),p=hosted?x.hosted_signin:x.signin===true?x.service:x.signin;
  return {source:x.name,provider:p,label:SIGNIN_COPY[p]?.label||x.label,own:!x.broker,hosted,another:!!x.connected,state,...(x.both?{both:1}:{}),...(command?{command}:{}),...(!hosted&&x.signin_off?{off:true}:{})}};
 // A hosted Machine: Work or Personal here, then Sign in goes to the provider in this tab and comes back to this form.
-// Pasting a key or token stays on the account page's tile: #source-<provider>, or one of these.
-const HOSTED_TILE={google:'#google',microsoft:'#microsoft'};
+// Pasting a key or token instead is that source's own form.
 // GitHub, WhatsApp and the phone have no provider page to come back from: the Machine gets a code, shown right here
 // (GitHub's to type at GitHub, WhatsApp's QR code or pairing code, the OpenClaw app's setup code)
 const GITHUB_DEVICE=/^https:\/\/github\.com\/login\/device[\w/.-]*$/;
@@ -341,7 +338,7 @@ function hostedSigninBody(s,copy,back){const form=connectList?.sources?.find(x=>
  if(s.state==='failed'||s.state==='stopped')return html`<p class="alert">${s.state==='stopped'?'That sign-in didn’t finish.':s.error||'Not connected.'}</p><div class="actions"><button type="button" class="primary" data-signin-go>Try again</button>${back}</div>${msAdmin(s)}`;
  if(s.provider==='whatsapp')return html`<p class="muted">${copy.about||''}</p>${scope}<div class="actions"><button type="button" class="primary" data-signin-go>Show the QR code</button>${back}</div><details class="connect-alt"><summary>On your phone? Link with a code instead</summary><label>Your WhatsApp number<br><input type="tel" name="signin-phone" maxlength="24" placeholder="+32 470 12 34 56" autocomplete="off"></label><div class="actions"><button type="button" data-signin-go data-way="code">Get a code</button></div></details>`;
  if(s.provider==='android')return lazyIn('phone')?phoneIntro(copy,back):phoneWait();
- const other=s.provider==='ticktick'?html`<p class="fine"><button type="button" class="browser-link" data-connect="${s.source}" data-connect-account="${s.account||''}">${copy.go}</button></p>`:copy.other&&s.own&&connectList?.manage_url?html`<p class="fine"><a href="${safeHref(connectList.manage_url+(HOSTED_TILE[s.provider]||'#source-'+s.provider))}" target="_blank" rel="noopener"><span>${copy.other}</span> ↗</a></p>`:'';
+ const other=s.provider==='ticktick'?html`<p class="fine"><button type="button" class="browser-link" data-connect="${s.source}" data-connect-account="${s.account||''}">${copy.go}</button></p>`:copy.other&&s.own&&s.hosted&&!/^(google|microsoft)$/.test(s.provider)?html`<p class="fine"><button type="button" class="browser-link" data-connect="${s.source}">${copy.other}</button></p>`:'';
  return html`<p class="muted">${copy.about||''}</p>${signinLater(copy)}${scope}<div class="actions"><button type="button" class="primary" data-signin-go>Sign in with ${s.label}</button>${back}</div>${msAdmin(s)}${other}`}
 const signinLater=copy=>copy.later?html`<p class="muted">${copy.later}</p>`:'';
 // An ask link is only checked and noted first, not used up: canceled at the provider, it works again until it expires
@@ -455,10 +452,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-disconnect
 // A sign-in the control plane brokers: it ends it and has this Machine remove the account, a minute or two later (the
 // card says Disconnecting… meanwhile, then goes; after 5 minutes it offers Disconnect again)
 const disconnecting=new Map();
-async function hostedDisconnect(b){const id=b.dataset.disconnect;
- try{await request('/_machine/disconnect',{method:'POST',body:new URLSearchParams({account:id})});disconnecting.set(id,Date.now()+5*60000);
+async function hostedDisconnect(b,also){const id=b.dataset.disconnect;
+ try{await request('/_machine/disconnect',{method:'POST',body:new URLSearchParams({account:id,...also&&{also:also.join()}})});for(const x of [id,...also||[]])disconnecting.set(x,Date.now()+5*60000);
   toast('Disconnecting. This takes a minute or two.');connectList=null;b.textContent=t('Disconnecting…');for(const wait of [20000,60000,120000])setTimeout(refresh,wait);return true}
- catch(err){errCaught(err);toast(err.message==='unknown'?'Your account doesn’t know this connection yet. Try again in a few minutes.':err.message,true);b.disabled=false}}
+ catch(err){errCaught(err);if(also&&(err.status===404||err.field==='account_page')){b.disabled=false;return connAccount(id,err)}toast(err.message==='unknown'?'Your account doesn’t know this connection yet. Try again in a few minutes.':err.message,true);b.disabled=false}}
 const connectPartIn=()=>{$('#connect-add').dataset.sig='';renderConnectRun()};
 function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.question;if(!r||q?.kind==='many'&&lazyIn('picks')&&picksFill(q))return;
  const head=html`<div class="connect-run"><h3>${r.state==='done'?'✓ ':''}${r.label||''}</h3><ul class="connect-lines">${(r.lines||[]).map(l=>html`<li>${linkify(l)}</li>`)}</ul>`;
@@ -577,7 +574,7 @@ const docsWritesLine=c=>{if(c.actions===false)return '';const w=c.docs_writes||[
  const line=w.includes('edit')?'Creates private docs. Edits docs only after you OK each change.':w.includes('create')?'Creates private docs only you can see until you share them.':go?'Can’t create or edit docs yet.':'';
  return line||read||ask?html`${line&&t(line)} ${go} ${read&&t(read)} ${ask}`:''};
 const reconnectLabel=c=>connectLabel(c)||(/:not_set_up$/.test(c.error)?'Connect':!/docs_not_connected/.test(c.error)?'Reconnect':c.docs_provider==='microsoft'?'Connect Microsoft documents':'Connect Google Docs');
-function reconnectButton(c,label=reconnectLabel(c),cls='browser-link'){return c.code_note?'':c.hosted_signin&&state.manage_url?hostedReconnect(c,label,cls):c.account_page?html`<a class="head-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${label} ↗</a>`:c.connect_name?html`<button type="button" class="${cls}" data-reconnect="${c.connect_name}" data-account="${c.reconnect_account||c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
+function reconnectButton(c,label=reconnectLabel(c),cls='browser-link'){return c.code_note?'':c.hosted_signin&&state.manage_url?hostedReconnect(c,label,cls):c.connect_name?html`<button type="button" class="${cls}" data-reconnect="${c.connect_name}" data-account="${c.reconnect_account||c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
 // Work (with its company) or Personal: the owner marks each sign-in. Leaving a Work Fleet removes that company's work
 // accounts from this Machine (machine/work_removal.py); personal ones stay.
 // A company by how the Machine names it (work_or_personal.work_labels): plain Work when its name was only made from a domain; any personal boundary is Personal
@@ -592,11 +589,9 @@ document.addEventListener('change',async e=>{const s=e.target.closest('select[da
 function connActions(c){
  // machine/fleet/shared_connectors.py: no token, no Disconnect here
  if(c.shared_by)return html`<p class="note">${t('Shared by {}. Its admins manage it.',c.shared_by)}</p>`;
- // Disconnect: the control plane's when it holds the grant (disconnect_here), or the account page for a shared
- // sign-in, by the word its button there has (remove_there)
+ // Disconnect: the control plane's when it holds the grant (disconnect_here); what else stops with a shared one is said first
  const leaving=disconnecting.get(c.id)>Date.now(),disconnect=html`<button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${connTitle(c)}"${c.disconnect_here?html` data-hosted`:''}${leaving?html` disabled`:''}>${leaving?'Disconnecting…':'Disconnect'}</button>`;
- if(c.hosted_signin&&state.manage_url)return html`<div class="actions conn-actions">${c.switch_signin?'':hostedReconnect(c,reconnectLabel(c),'ghost')}${c.account_page&&!c.disconnect_here?html`<a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${c.remove_there?t('Remove ↗'):t('Disconnect ↗')}</a>`:disconnect}</div>`;
- if(c.account_page)return html`<div class="actions conn-actions"><a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Reconnect or disconnect ↗</a></div>`;
+ if(c.hosted_signin&&state.manage_url)return html`<div class="actions conn-actions">${c.switch_signin?'':hostedReconnect(c,reconnectLabel(c),'ghost')}${disconnect}</div>`;
  return html`${c.shared_with?html`<p class="note">Shared with ${c.shared_with}.</p>`:''}${c.connect_name?html`<div class="actions conn-actions">${c.switch_signin?'':reconnectButton(c,'Reconnect','ghost')}${disconnect}${c.transport==='extension'&&lazyIn('browser')?browserForget():''}</div>`:''}`}
 // Salesflare (assistant.py salesflare_progress): what it reads, the round of accounts it is on, Stop or Start, Restart
 // for a round that is stuck, and where its API keys are.
