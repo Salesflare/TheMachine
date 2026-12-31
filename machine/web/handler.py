@@ -42,7 +42,7 @@ from machine.delivery import desk
 from machine.delivery.push import app_notice, push_key, shown
 from machine.faults import fault_frames, fault_message, fault_where, source_url
 from machine import omarchy
-from machine.sources.calendar import calendar_account_owner, company_domains, invite_people, team_people
+from machine.sources.calendar import company_domains, invite_people, team_people
 from machine.sources.connectors import writable_calendars
 from machine.sources import ai_chats, browser_history, gmail, phone_app
 from machine.store import message_delivery
@@ -820,16 +820,13 @@ def make_handler(app):
 
         def get_api_calendar(self, path):
             # the Calendar tab: meetings in a window, and the calendars it can add to
-            args = urllib.parse.parse_qs(path.query)
+            args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query).items()}
             try:
-                owner = app.owner_emails()
                 writable = writable_calendars(app.config, wait=False)  # never gog or Graph inside the ask
-                self.output(200, {'meetings': app.store.calendar([a['id'] for a in app.config['accounts']],
-                                                                 args.get('from', [''])[0], args.get('to', [''])[0], owner,
-                                                                 {c['id'] for c in writable},
-                                                                 {a['id']: n for a in app.config['accounts'] if (n := calendar_account_owner(a))}),
-                                  'notes': [*app.calendar_notes(args.get('from', [''])[0], args.get('to', [''])[0]),  # trips as bands, and school days
-                                            *app.school_calendar(args.get('from', [''])[0], args.get('to', [''])[0])],
+                meetings, ahead = app.calendar_window(args, writable, app.owner_emails())
+                self.output(200, {'meetings': meetings, 'ahead': ahead,
+                                  'notes': [*app.calendar_notes(args.get('from', ''), args.get('to', '')),  # trips as bands, and school days
+                                            *app.school_calendar(args.get('from', ''), args.get('to', ''))],
                                   'calendars': writable, 'starts': app.calendar_starts(),  # where its meetings begin: the line at the edge
                                   'ends': app.calendar_ends(),  # and up to where it is read: no "Nothing planned" past it
                                   **({'checking': True} if calendar_writes.checking() else {})})  # ask again for the Edit buttons
@@ -845,9 +842,7 @@ def make_handler(app):
             args = urllib.parse.parse_qs(path.query)
             try:
                 writable = writable_calendars(app.config, wait=False)
-                self.output(200, {'meeting': app.store.meeting([a['id'] for a in app.config['accounts']], int(args.get('event', [''])[0]),
-                                                               app.owner_emails(), {c['id'] for c in writable},
-                                                               {a['id']: n for a in app.config['accounts'] if (n := calendar_account_owner(a))})})
+                self.output(200, {'meeting': app.calendar_meeting(int(args.get('event', [''])[0]), writable, app.owner_emails())})
             except (ValueError, sqlite3.OperationalError):
                 self.output(400, {'error': 'That meeting is not there anymore'})
 

@@ -55,26 +55,34 @@ def clean(title):
     return text.strip(_SEPARATORS)
 
 
-def shown(db, titles, area=None):
+def shown(db, titles, area=None, ahead=(), judged=False):
     """{event id: its title as clean has it, or None where a connected AI may not read the event (knowledge.held, with
-    the connection's area: 'work', 'personal' or None)} for titles {event id: title}."""
+    the connection's area: 'work', 'personal' or None)} for titles {event id: title}. ahead: events that
+    were read live and aren't stored (calendar_ahead). judged: of those, one no review ever judged is held on a Machine whose reviews do,
+    since a stored one gets its call within minutes and these never will."""
     if not titles:
         return {}
     rows = [dict(r) for r in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
                                         (json.dumps(sorted(titles)),))]
+    stored = {r['id'] for r in rows}
+    live = [r for r in ahead if r['id'] in titles and r['id'] not in stored]
+    rows += live
     try:
         held = knowledge.held(db, rows, area)
+        if judged and live and db.execute('SELECT 1 FROM share_threads LIMIT 1').fetchone():
+            verdict = knowledge.held_check(db, area).verdict
+            held |= {r['id'] for r in live if not verdict(r)}
     except sqlite3.OperationalError:
         held = {r['id'] for r in rows}  # without the privacy tables, nothing is known safe: times only
     held |= set(titles) - {r['id'] for r in rows}  # gone from the events: nothing to check it by
     return {i: None if i in held else clean(t) for i, t in titles.items()}
 
 
-def on_side(db, meetings, side):
+def on_side(db, meetings, side, ahead=()):
     """{event id: its title for a to-do, or PRIVATE} for meetings {event id: (account, title)}. The one rule for all a to-do's run is told about
     the owner's calendars: only its own side's accounts, and there only what shown gives. side: App.lookup_side, None for a to-do without one."""
     _, ids, area = side or (None, (), None)  # its first is the area's own name ("work:Acme"), which shown doesn't know
-    titles = shown(db, {i: title for i, (account, title) in meetings.items() if account in ids}, area)
+    titles = shown(db, {i: title for i, (account, title) in meetings.items() if account in ids}, area, ahead)
     return {i: titles.get(i) or PRIVATE for i in meetings}
 
 

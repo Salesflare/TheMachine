@@ -2030,6 +2030,7 @@
  "Couldn’t read the source": "Não foi possível ler a fonte",
  "Couldn’t read your Google Docs. Try again in a minute": "Não foi possível ler seus Google Docs. Tente novamente em um minuto",
  "Couldn’t read {}": "Não foi possível ler {}",
+ "Couldn’t read {} for these days.": "Não foi possível ler {} nesses dias.",
  "Couldn’t read {} from the email. Try again.": "Não foi possível ler {} do e-mail. Tente novamente.",
  "Couldn’t refresh. Try again in a moment.": "Não foi possível atualizar. Tente de novo em instantes.",
  "Couldn’t remove the notes. Try again.": "Não foi possível remover as notas. Tente de novo.",

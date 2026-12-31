@@ -278,7 +278,7 @@ class ActionRunsApp:
                     db.execute("UPDATE action_jobs SET status='uncertain',error=CASE WHEN message_id IS NULL OR ?1 IS NOT NULL THEN ?2 ELSE error END,message_id=COALESCE(?1,message_id),retry_at=?3 WHERE id=?4 AND status IN ('sending','uncertain')",(result.get('found'),result.get('unclear') or ('I couldn’t confirm whether the fix was merged. I’m checking the code; I won’t merge it again.' if action['kind']=='merge' else linear_writes.UNCLEAR if action['kind']=='linear' else drive_writes.UNCLEAR if action['kind']=='drive' else doc_writes.unclear(action) if action['kind']=='doc_write' else 'I couldn’t confirm the calendar change. I’m checking the calendar; I won’t make it twice.' if action['kind']=='calendar' else 'I couldn’t confirm whether this X '+('reply' if action.get('reply_to') else 'message')+' was sent. I’m checking X; I won’t send it again.' if action['kind']=='x' else 'I couldn’t confirm whether this WhatsApp message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='whatsapp' else 'I couldn’t confirm whether this Telegram message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='telegram' else 'I couldn’t confirm whether this Signal message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='signal' else 'I couldn’t confirm whether this iMessage was sent. I won’t send it again.' if action['kind']=='imessage' else 'I couldn’t confirm whether this Teams message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='teams' else 'I couldn’t confirm whether this Intercom reply was sent. I’m checking the conversation; I won’t send it again.' if action['kind']=='intercom' else 'I couldn’t confirm whether this doc reply was posted. I’m checking the comment; I won’t post it again.' if action['kind']=='doc_reply' else 'I couldn’t confirm whether this '+('LinkedIn' if action['kind']=='linkedin' else 'Slack')+' message was sent. I’m checking the conversation; I won’t send it again.' if action['kind'] in ('linkedin','slack') else 'I couldn’t confirm whether this email was sent. I’m checking Sent mail; I won’t send it again.'),(dt.datetime.fromisoformat(now())+wait).isoformat(),job['id']))
             if result.get('message_id') and action['kind']=='merge':
                 self.merge_effect(job,action,result,'merge',transport.pick(action) if hasattr(transport,'pick') else transport)
-            if result.get('message_id'):self.sent_echo(action,job,result)
+            if result.get('message_id'):self.sent_echo(action,job,result,transport)
             return
         timing = dict(preflight_ms=0, lock_wait_ms=0, send_ms=0, mirror_wait_ms=0)
         status = 'error'
@@ -528,13 +528,16 @@ class ActionRunsApp:
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
         if status=='sent' and action['kind']=='merge':
             self.merge_effect(job,action,result,'merge',transport.pick(action) if hasattr(transport,'pick') else transport)
-        if status=='sent':self.sent_echo(action,job,result)
+        if status=='sent':self.sent_echo(action,job,result,transport)
         return status
 
-    def sent_echo(self,action,job,result):
+    def sent_echo(self,action,job,result,transport=None):
         """A message that went out kept as its conversation's own at once (machine/store/sent_echo.py); never in the way of the send."""
         try:sent_echo.keep(self.store,self.config,action,job,result)
         except Exception as error:loop_failed(LOG,'sent message',error)
+        if action['kind']=='calendar' and not action.get('google_calendar'):  # one that isn't connected here is nowhere here
+            change=transport.pick(action) if hasattr(transport,'pick') else transport
+            self.calendar_keep(action['account_id'],str(result['message_id']).removeprefix('calendar:'),action['op']=='delete',change if hasattr(change,'event') else None)
         if action.get('owed_unsure'):self._owed_due=True
         if action.get('reply_todo'):
             self._handled_due=True

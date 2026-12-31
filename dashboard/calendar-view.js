@@ -14,9 +14,10 @@ for(const f of['notes','tr'])for(const[k,,n,o=n]of f==='tr'?CAL_APPS:[...CAL_APP
 const CAL_BACK=56,CAL_AHEAD=52;
 // calStarts: the first day there are meetings for ({day, joined, history}, api/calendar): a calendar's first read went a week back,
 // its history (history: true) about a year
-// calEnds: the day the calendars stop being read (30 days ahead): an empty day from there on isn't said to be free
+// calEnds: the day the calendars stop being read (30 days ahead): an empty day from there on isn't said to be free, unless its
+// week was read from the calendars themselves just now (known: calAhead)
 let calEnds='';
-const calUnread=k=>!!calEnds&&k>=calEnds;
+const calUnread=k=>!!calEnds&&k>=calEnds&&!calWeeks.get(localDay(calMonday(calOf(k))))?.known;
 let calStarts=null,calCals=[],calWeeks=new Map(),calMeetings=null,calNotes=[],calReturn=false,calRouting=false,calBusy=null,calMoreFailed={},calUp=false,calLastY=0;
 let calMode=['week','month'].includes(sideStore.get('cal-mode'))?sideStore.get('cal-mode'):'agenda';
 const calMid=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
@@ -38,6 +39,12 @@ const calMondays=(from,to)=>{const out=[];for(let d=calMonday(from);d<to;d=calAd
 // ago, or on its way, is not asked again. After a change (calAgain) one on its way from before it is forgotten: the week
 // is asked again, and the older answer, whenever it lands, is dropped (it would show a deleted meeting again).
 const calFresh=(w,force)=>w&&!w.failed&&!force&&Date.now()-w.at<60000;
+// A week as it was answered. ahead (api/calendar): how it stands with days past calEnds, null when there are none. Until those are
+// all read, what this week had of the calendars not read yet stays (had: before, or on this device)
+async function calKeep(k,r,meetings,notes,had){const a=r.ahead;if(a&&!a.done&&!had?.meetings)had=(await localCache.read('cal:'+k).catch(()=>null))?.value;
+ const known='ahead' in r&&(!a||a.done||!!had?.known&&!a.missed.length);
+ if(a&&!a.done&&Array.isArray(had?.meetings)){const ids=new Set(meetings.map(m=>m.id));meetings=[...meetings,...had.meetings.filter(m=>!ids.has(m.id)&&!(a.read||[]).includes(m.account_id)&&localDay(new Date(m.start))>=calEnds)]}
+ return {meetings,notes,known,need:!!a&&!a.done,missed:!a||a.done?[]:a.missed.length?a.missed:had?.missed||[],failed:false,at:Date.now()}}
 const calIn=(m,a,b)=>{const [s,e0]=calTimes(m);if(isNaN(s))return true;const e=isNaN(e0)||e0<=s?new Date(s.getTime()+1):e0;return s<b&&e>a};
 function calFetchSpan(mons,force){const busy=[],want=[];
  for(const mon of mons){const w=calWeeks.get(localDay(mon));if(w?.loading)busy.push(w.loading);else if(!calFresh(w,force))want.push(mon)}
@@ -45,20 +52,32 @@ function calFetchSpan(mons,force){const busy=[],want=[];
  const first=want[0],end=calAdd(want[want.length-1],7);
  const q='from='+encodeURIComponent(first.toISOString())+'&to='+encodeURIComponent(end.toISOString());
  // Each week read is kept on the device too (encrypted, like the cards), so the Calendar opens offline with what it had
- const loading=request('api/calendar?'+q).then(r=>{if(Array.isArray(r?.calendars))calCals=r.calendars;if(r&&'starts' in r)calStarts=r.starts?.day?r.starts:null;if(r&&'ends' in r)calEnds=r.ends||'';
+ const loading=request('api/calendar?'+q).then(async r=>{if(Array.isArray(r?.calendars))calCals=r.calendars;if(r&&'starts' in r)calStarts=r.starts?.day?r.starts:null;if(r&&'ends' in r)calEnds=r.ends||'';
    if(r?.checking)calCheckAgain();const all=Array.isArray(r?.meetings)?r.meetings:[],dated=Array.isArray(r?.notes)?r.notes:[];
    for(const mon of want){const k=localDay(mon);if(calWeeks.get(k)?.loading!==loading)continue;const meetings=want.length>1?all.filter(m=>calIn(m,mon,calAdd(mon,7))):all,notes=dated.filter(n=>n.starts<=localDay(calAdd(mon,6))&&n.ends>=k);
-    calWeeks.set(k,{meetings,notes,failed:false,at:Date.now()});localCache.put('cal:'+k,{...r,meetings,notes})}})
+    const w=await calKeep(k,r,meetings,notes,calWeeks.get(k));if(calWeeks.get(k)?.loading!==loading)continue;calWeeks.set(k,w);localCache.put('cal:'+k,{...r,meetings:w.meetings,notes,known:w.known})}})
   .catch(async e=>{for(const mon of want){const k=localDay(mon),w=calWeeks.get(k);if(w?.loading!==loading)continue;
    if(e?.offline){const mine=w.meetings&&!w.failed,hit=mine?null:await localCache.read('cal:'+k);
     if(mine||hit){if(hit){if(Array.isArray(hit.value?.calendars)&&!calCals?.length)calCals=hit.value.calendars;if(hit.value?.starts?.day&&!calStarts)calStarts=hit.value.starts;calEnds=calEnds||hit.value?.ends||'';staleMark(hit.at)}
-     calWeeks.set(k,{meetings:mine?w.meetings:Array.isArray(hit.value?.meetings)?hit.value.meetings:[],notes:mine?w.notes:Array.isArray(hit.value?.notes)?hit.value.notes:[],failed:false,at:0});continue}}
-   calWeeks.set(k,{meetings:w.meetings||[],notes:w.notes,failed:true,at:Date.now()})}}).finally(calUnion);
- for(const mon of want){const k=localDay(mon),w=calWeeks.get(k);calWeeks.set(k,{meetings:w?.meetings||null,notes:w?.notes||[],failed:!!w?.failed,at:w?.at||0,loading})}
+     calWeeks.set(k,{meetings:mine?w.meetings:Array.isArray(hit.value?.meetings)?hit.value.meetings:[],notes:mine?w.notes:Array.isArray(hit.value?.notes)?hit.value.notes:[],known:mine?w.known:!!hit.value?.known,failed:false,at:0});continue}}
+   calWeeks.set(k,{meetings:w.meetings||[],notes:w.notes,known:w.known,failed:true,at:Date.now()})}}).finally(calUnion);
+ for(const mon of want){const k=localDay(mon),w=calWeeks.get(k);calWeeks.set(k,{meetings:w?.meetings||null,notes:w?.notes||[],known:w?.known,missed:w?.missed,need:w?.need,failed:!!w?.failed,at:w?.at||0,loading})}
  return Promise.all([...busy,loading])}
 // Mondays (sorted) in runs of next weeks, at most six to an ask
 function calRuns(mons){const out=[];for(const d of [...mons].sort((x,y)=>x-y)){const run=out[out.length-1];
  if(run&&run.length<6&&+calAdd(run[run.length-1],7)===+d)run.push(d);else out.push([d])}return out}
+// Days past calEnds are read from the calendars themselves when they are on show, a moment after the last step, so paging through the
+// weeks asks only for where it stops. The answer says what is there after a few seconds; what is still being read is asked for again.
+let calAheadRun=0,calAheadTimer=0,calReading=false,calTryAgain=false;  // calTryAgain: tapped, and not asked yet
+function calAhead(){clearTimeout(calAheadTimer);const run=++calAheadRun;calReading=false;if($('#calendar').hidden)return;
+ const [a,b]=calList()?[calAt,calAdd(calAt,42)]:calRange(),weeks=calMondays(a,b).filter(d=>calWeeks.get(localDay(d))?.need);if(!weeks.length)return;
+ calReading=calTryAgain||weeks.some(d=>!calWeeks.get(localDay(d)).missed.length);calAheadTimer=setTimeout(()=>calAheadRead(run,weeks).catch(errCaught).finally(()=>{if(run===calAheadRun){calReading=false;calRender();calLitShow()}}),300)}
+async function calAheadRead(run,weeks){const again=calTryAgain;calTryAgain=false;for(const mons of calRuns(weeks))for(let n=0;n<12;n++){const end=calAdd(mons[mons.length-1],7);let r;
+  try{r=await request('api/calendar?from='+encodeURIComponent(mons[0].toISOString())+'&to='+encodeURIComponent(end.toISOString())+'&live='+(again&&!n?'again':'1'))}catch(e){if(!e?.offline)errCaught(e);return}
+  if(run!==calAheadRun)return;
+  for(const mon of mons){const k=localDay(mon),was=calWeeks.get(k);if(!was||was.loading)continue;const w=await calKeep(k,r,(r.meetings||[]).filter(m=>calIn(m,mon,calAdd(mon,7))),was.notes,was);
+   calWeeks.set(k,w);localCache.put('cal:'+k,{...r,meetings:w.meetings,notes:was.notes,known:w.known})}
+  calUnion();if(!r.ahead?.reading)break;calRender();calLitShow()}}
 // The weeks next to the ones on show, and loaded weeks gone stale, come one at a time behind them, never as a burst
 // (2026-11-10: a Calendar open asked for 43 weeks within 3 s). The page draws once when they are all in.
 let calLater=[],calLaterRun=null;
@@ -83,7 +102,7 @@ function calFetch(force){const [a,b]=calRange(),weeks=calMondays(a,b),has=(l,d)=
  for(const d of [calMonday(new Date()),...seen])if(!has(weeks,d))weeks.push(d);
  const first=weeks.filter(d=>has(seen,d)||!calWeeks.get(localDay(d))?.meetings);
  const shown=Promise.all(calRuns(first).map(r=>calFetchSpan(r,force)));
- if(!$('#calendar').hidden){const last=seen[seen.length-1],rest=[...weeks.filter(d=>!has(first,d)),calAdd(seen[0],-7),calAdd(last,7)];shown.finally(()=>calQueue(rest))}
+ if(!$('#calendar').hidden){const last=seen[seen.length-1],rest=[...weeks.filter(d=>!has(first,d)),calAdd(seen[0],-7),calAdd(last,7)];shown.finally(()=>{calAhead();calQueue(rest)})}
  return shown}
 async function calendarView(force){calRender();await calFetch(force);calRender()}
 function calAgain(){for(const w of calWeeks.values())w.loading=0;return calendarView(true)}
@@ -160,8 +179,13 @@ function calCardWho(s){let w={};try{w=JSON.parse(s.awaiting||'{}')||{}}catch{}co
 // The element of an item and how it opens: a link, the event's form or its details
 const calMail=n=>` role="button" data-cal-mail="${n.event_id}" data-title="${esc(n.title)}"`;
 const calTag=x=>x.href?['a',` href="${esc(x.href)}"`]:x.mail?['a',calMail(x.mail)+' tabindex="0"']:x.edit||x.view?['a',` role="button" tabindex="0" data-cal-${x.edit?'edit':'view'}="${esc(x.edit||x.view)}"`]:['div',''];
+// The event a link is about (&at=, its start): marked, and brought into view, until the next step
+let calLit='',calLitTimer=0;
+const calLitOn=it=>calLit&&it.kind==='meeting'&&(it.m.all_day?it.m.day===calLit:Date.parse(it.m.start)===Date.parse(calLit))?' cal-lit':'';
+function calLitShow(){const el=calLit&&$('#calendar-view .cal-lit');if(!el||calLitTimer)return;const pane=el.closest('.cal-tg-scroll');if(pane&&el.offsetTop)pane.scrollTop=Math.max(0,el.offsetTop-pane.clientHeight/3);
+ else el.scrollIntoView({block:'center'});calLitTimer=setTimeout(()=>{calLit='';calLitTimer=0;calRender()},6000)}
 function calRow(it){const x=calParts(it),[tag,attrs]=calTag(x);
- return `<${tag} class="cal-item k-${x.tone}${it.past?' past':''}"${attrs}><span class="cal-time">${esc(x.time)}</span><span class="cal-dot" aria-hidden="true"></span><span class="cal-main"><span class="cal-title">${x.owner?`<span class="cal-owner">${esc(x.owner)}</span> `:''}<span translate="no">${esc(x.title)}</span></span>${x.sub||x.prep?`<span class="cal-sub">${x.prep?`<span class="cal-prep">${esc(x.prep)}${x.sub?' · ':''}</span>`:''}${esc(x.sub)}</span>`:''}${(x.said||[]).map(t=>`<span class="cal-sub cal-said">${esc(t)}</span>`).join('')}</span><span class="cal-end">${x.badge||''}${x.href||x.mail||x.edit||x.view?'<span class="cal-go" aria-hidden="true">›</span>':''}</span></${tag}>`}
+ return `<${tag} class="cal-item k-${x.tone}${it.past?' past':''}${calLitOn(it)}"${attrs}><span class="cal-time">${esc(x.time)}</span><span class="cal-dot" aria-hidden="true"></span><span class="cal-main"><span class="cal-title">${x.owner?`<span class="cal-owner">${esc(x.owner)}</span> `:''}<span translate="no">${esc(x.title)}</span></span>${x.sub||x.prep?`<span class="cal-sub">${x.prep?`<span class="cal-prep">${esc(x.prep)}${x.sub?' · ':''}</span>`:''}${esc(x.sub)}</span>`:''}${(x.said||[]).map(t=>`<span class="cal-sub cal-said">${esc(t)}</span>`).join('')}</span><span class="cal-end">${x.badge||''}${x.href||x.mail||x.edit||x.view?'<span class="cal-go" aria-hidden="true">›</span>':''}</span></${tag}>`}
 // A dated note in the Week and Month grids: one band across its days, a piece per day joined edge to edge, its name at
 // its start and again where a week's row begins (rowStart; left: the days from this one to its row's end). With nights
 // without a stay to say, the name runs on over the pieces after it
@@ -169,7 +193,7 @@ function calBand(it,rowStart,left){const x=calParts(it),n=it.n,ends=n.ends||n.st
   days=head&&x.nights?Math.min(left,1+Math.round((new Date(ends+'T12:00')-new Date(it.day+'T12:00'))/864e5)):0;
  return `<a class="cal-chip cal-band k-${x.tone}${head?' b-head':''}${tail?' b-tail':''}${days>1?` b-long" style="--days:${days}`:''}"${x.mail?calMail(x.mail):` href="${esc(x.href)}"`} title="${esc(x.title+(x.sub?' · '+x.sub:''))}"${head?x.mail?' tabindex="0"':'':' aria-hidden="true" tabindex="-1"'}><span class="n" translate="no">${head?esc(x.title)+(x.nights?' · '+esc(x.nights):''):''}</span></a>`}
 function calChip(it,rowStart=false,left=1){if(it.kind==='note')return calBand(it,rowStart===true,left);const x=calParts(it),[tag,attrs]=calTag(x);
- return `<${tag} class="cal-chip k-${x.tone}${it.past?' past':''}"${attrs} title="${esc([x.owner,x.title].filter(Boolean).join(' ')+(x.sub?' · '+x.sub:'')+(x.said||[]).map(t=>' · '+t).join(''))}"><span class="t">${esc(x.owner||x.time)}</span><span class="n" translate="no">${esc(x.title)}</span></${tag}>`}
+ return `<${tag} class="cal-chip k-${x.tone}${it.past?' past':''}${calLitOn(it)}"${attrs} title="${esc([x.owner,x.title].filter(Boolean).join(' ')+(x.sub?' · '+x.sub:'')+(x.said||[]).map(t=>' · '+t).join(''))}"><span class="t">${esc(x.owner||x.time)}</span><span class="n" translate="no">${esc(x.title)}</span></${tag}>`}
 const calDate=(k,o={weekday:'short',day:'numeric',month:'short'})=>localeDate(calOf(k),DL,o);  // Sat, Oct 24 (in the owner's date format, DL)
 // A run of days in the owner's date format (DL), as the day headings: "Oct 26 – Nov 1, 2026" in the US, "26 Oct – 1 Nov
 // 2026" day first. The year once, or on both sides when it changes. Plain spaces, as some engines put thin ones round the dash.
@@ -194,7 +218,11 @@ const calMoreRow=(dir,manual)=>{const end=dir==='up'?calFrom<=calAdd(calMonday(n
 // The edge of what came in: before calStarts.day no calendar was read, so its empty days say nothing. One muted line
 // says where it starts, at the top of the agenda once it gets there, and over a week or month that holds days before it.
 const calBefore=d=>!!calStarts&&localDay(d)<=calStarts.day;
-const calEndLine=days=>days.some(calUnread)?`<p class="cal-note cal-start">${esc(t('Your calendar is read up to {}.',calDate(calEnds)))}</p>`:'';
+// Past calEnds: being read, which calendar couldn't be, or up to when it is when nothing could be asked (offline)
+const calWait=days=>calReading||days.some(k=>{const w=calWeeks.get(localDay(calMonday(calOf(k))));return calUnread(k)&&(!w||w.loading&&!w.meetings)});
+const calMissed=days=>[...new Set(days.filter(calUnread).flatMap(k=>calWeeks.get(localDay(calMonday(calOf(k))))?.missed||[]))];
+const calMissedLine=days=>{const names=calMissed(days);return names.length?`<p class="cal-note cal-start"><span>${esc(t('Couldn’t read {} for these days.',names.join(', ')))}</span> <button type="button" class="cal-v-retry" data-cal-ahead>${esc(t('Try again'))}</button></p>`:''};
+const calEndLine=days=>!days.some(calUnread)?'':calWait(days)?`<p class="cal-note cal-start" role="status">${esc(t('Loading…'))}</p>`:calMissedLine(days)||`<p class="cal-note cal-start">${esc(t('Your calendar is read up to {}.',calDate(calEnds)))}</p>`;
 const calStartLine=()=>{const d=calDate(calStarts.day),y=calDate(calStarts.day,{day:'numeric',month:'long',year:'numeric'});  // November 6, 2025; 6 November 2025 day first
  return `<p class="cal-note cal-start">${esc(calStarts.history?t('Your calendar history starts {}.',y):calStarts.joined?t('Your calendar starts {}, a week before you joined.',d):t('Your calendar starts {}.',d))}</p>`};
 // The sticky header's bottom edge: rows under it are out of sight
@@ -202,7 +230,7 @@ const calEdge=()=>{const h=$('#page-head');return h&&!h.hidden?Math.max(0,h.getB
 function calAnchor(box){const edge=calEdge();for(const el of box.querySelectorAll('.cal-block[data-day]')){const r=el.getBoundingClientRect();if(r.bottom>edge)return {day:el.dataset.day,top:r.top}}return null}
 const calWeekday=k=>localeDate(calOf(k),DL,{weekday:'short'}).replace(/[,.]/g,'');
 function calDayBlock(k,list,late,today){const name=calName(k),date=calDate(k);
- return (k===today?late:'')+`<section class="cal-block${list.length?'':' cal-empty'}" data-day="${k}" aria-label="${esc(name+' '+date)}"><h3 class="cal-day"><span>${esc(name)}</span><small>${esc(/^(Today|Tomorrow|Yesterday)$/.test(name)?date:date.replace(/^\S+\s/,''))}</small>${list.length?`<span class="count">${list.length}</span>`:`<span class="cal-none">${calUnread(k)?'Not read yet':'Nothing planned'}</span>`}</h3>${list.map(calRow).join('')}</section>`}
+ return (k===today?late:'')+`<section class="cal-block${list.length?'':' cal-empty'}" data-day="${k}" aria-label="${esc(name+' '+date)}"><h3 class="cal-day"><span>${esc(name)}</span><small>${esc(/^(Today|Tomorrow|Yesterday)$/.test(name)?date:date.replace(/^\S+\s/,''))}</small>${list.length?`<span class="count">${list.length}</span>`:`<span class="cal-none">${!calUnread(k)?'Nothing planned':calWait([k])?'Loading…':'Not read yet'}</span>`}</h3>${list.map(calRow).join('')}</section>`}
 // Week as a time grid: hours down the side, a column per day, each meeting a block as long as it lasts; ones that
 // overlap share the width. All day, and dates without a time (due cards, promises), sit in a strip on top. A line
 // marks now on today. A computer shows the calendar week; a phone three days, swiped through.
@@ -223,7 +251,7 @@ function calLay(list,k,abreast=1){const ev=list.map(it=>{let s,e;if(it.kind==='m
  return {shown,more}}
 // A block: its start time, then its title, on as many lines as it has room for (two at least)
 function calBlock(b){const x=calParts(b.it),[tag,attrs]=calTag(x),h=(b.ve-b.s)*CAL_HOUR/60-2,off=b.ind*12,rail=b.rail?(DESK.matches?26:20):0;
- return `<${tag} class="cal-blk k-${x.tone}${b.it.past?' past':''}${b.n>1?' side':''}"${attrs} style="top:${b.s*CAL_HOUR/60}px;height:${h}px;left:calc(${b.col} * (100% - ${rail}px) / ${b.n} + ${off}px);width:calc((100% - ${rail}px) / ${b.n} - ${3+off}px);z-index:${1+b.ind};--lines:${Math.max(2,Math.floor((h-4)/14))}" title="${esc([x.time,x.owner,x.title].filter(Boolean).join(' ')+(x.sub?' · '+x.sub:'')+(x.said||[]).map(t=>' · '+t).join(''))}"><span class="c"><span class="t">${esc(x.time)}</span> <span class="n">${x.owner?esc(x.owner)+' ':''}<span translate="no">${esc(x.title)}</span></span></span></${tag}>`}
+ return `<${tag} class="cal-blk k-${x.tone}${calLitOn(b.it)}${b.it.past?' past':''}${b.n>1?' side':''}"${attrs} style="top:${b.s*CAL_HOUR/60}px;height:${h}px;left:calc(${b.col} * (100% - ${rail}px) / ${b.n} + ${off}px);width:calc((100% - ${rail}px) / ${b.n} - ${3+off}px);z-index:${1+b.ind};--lines:${Math.max(2,Math.floor((h-4)/14))}" title="${esc([x.time,x.owner,x.title].filter(Boolean).join(' ')+(x.sub?' · '+x.sub:'')+(x.said||[]).map(t=>' · '+t).join(''))}"><span class="c"><span class="t">${esc(x.time)}</span> <span class="n">${x.owner?esc(x.owner)+' ':''}<span translate="no">${esc(x.title)}</span></span></span></${tag}>`}
 const calMoreBlock=(m,k)=>`<button type="button" class="cal-tg-more" data-cal-open="${k}" style="top:${m.s*CAL_HOUR/60}px" aria-label="${esc(t('{} more, open the day',m.n))}">+${m.n}</button>`;
 // How many overlapping items sit side by side in a day's column: each keeps a third of the column and at least 56px
 function calAbreast(n){if(!DESK.matches)return 1;const box=$('#calendar-view');let w=box?.clientWidth||0;if(!w)w=innerWidth-($('#app-side')?.offsetWidth||0)-112;
@@ -257,7 +285,8 @@ function calRender(){const box=$('#calendar-view');if(!box||!state)return;const 
  else if(!items.length&&!cals&&!failed)html=`<div class="all-clear cal-clear"><img src="brand/avatar.png" alt="" width="64" height="64"><div><strong>No calendar yet</strong><span>Connect one to see your meetings here, with due to-dos and promises.</span></div>${connect('primary')}</div>`;
  else if(!items.length&&calMeetings&&!failed&&!edge&&!days.some(calUnread))html=`<div class="all-clear cal-clear"><img src="brand/avatar.png" alt="" width="64" height="64"><div><strong>A clear week</strong><span>Meetings, due to-dos and promises show here.</span></div></div>`+calMoreRow('down',true);
  else{const shown=edge?days.filter(k=>k>=calStarts.day||byDay(k).length):days;  // the days before it only for a to-do or promise dated then
-  html=(edge?calStartLine():calMoreRow('up'))+(shown.includes(today)?'':missed)+shown.map((k,i)=>(i&&calOf(k).getDay()===1?`<p class="cal-wk">${esc(calSpan(calOf(k)))}</p>`:'')+calDayBlock(k,byDay(k),lateBlock,today)).join('')+calMoreRow('down')}
+  const far=calReading?'':calMissedLine(shown),first=far&&shown.find(calUnread);
+  html=(edge?calStartLine():calMoreRow('up'))+(shown.includes(today)?'':missed)+shown.map((k,i)=>(k===first?far:'')+(i&&calOf(k).getDay()===1?`<p class="cal-wk">${esc(calSpan(calOf(k)))}</p>`:'')+calDayBlock(k,byDay(k),lateBlock,today)).join('')+calMoreRow('down')}
  if(!(list&&!items.length&&!cals))html+=note;if(!calMeetings&&!items.length&&cals&&!failed)html='<p class="cal-note">Loading…</p>';
  // Earlier days coming in above, or a week's meetings arriving, never move what is on screen; the time grid keeps its hour
  const keep=list&&!$('#calendar').hidden?calAnchor(box):null,pane=box.querySelector('.cal-tg-scroll'),hash=calHash(),y=pane&&calGridShown===hash?pane.scrollTop:null;
@@ -290,7 +319,7 @@ setInterval(()=>{if(!$('#calendar').hidden&&!calList())calRender()},60000);  // 
 // is the way back when a week couldn't load
 async function calMore(dir){if(calBusy)return calBusy;const up=dir==='up',a=up?calMonday(calAdd(calFrom,-1)):calTo,b=up?calFrom:calAdd(calMonday(calTo),7);  // up to a Monday, on to the next
  if(!calMoreRow(dir))return;const btn=$(`#calendar-view [data-cal-more="${dir}"] button`);if(btn){btn.disabled=true;btn.textContent='Loading…'}
- calBusy=(async()=>{await Promise.all(calRuns(calMondays(a,b)).map(r=>calFetchSpan(r)));calMoreFailed[dir]=calFailedIn(a,b);if(!calMoreFailed[dir]){if(up)calFrom=a;else calTo=b}calRender()})().finally(()=>{calBusy=null});return calBusy}
+ calBusy=(async()=>{await Promise.all(calRuns(calMondays(a,b)).map(r=>calFetchSpan(r)));calMoreFailed[dir]=calFailedIn(a,b);if(!calMoreFailed[dir]){if(up)calFrom=a;else calTo=b}calRender();calAhead()})().finally(()=>{calBusy=null});return calBusy}
 const calIO=window.IntersectionObserver?new IntersectionObserver(es=>{for(const e of es){const dir=e.target.dataset.calMore;if(!e.isIntersecting||calMoreFailed[dir]||dir==='up'&&!calUp)continue;calMore(dir)}},{rootMargin:'300px 0px'}):null;
 function calObserve(box){if(!calIO)return;calIO.disconnect();box.querySelectorAll('[data-cal-more]:not([data-cal-manual])').forEach(el=>calIO.observe(el))}
 const calUpSeen=()=>{const el=$('#calendar-view [data-cal-more="up"]');return el&&el.getBoundingClientRect().bottom>-300};
@@ -298,7 +327,7 @@ const calUpSeen=()=>{const el=$('#calendar-view [data-cal-more="up"]');return el
 // view switch) draws, the scrolling it causes never moves the week back to where the agenda was.
 let calScrollTick=0,calUrlTimer=0,calJump=0;
 addEventListener('scroll',()=>{if($('#calendar').hidden||calScrollTick)return;calScrollTick=requestAnimationFrame(()=>{calScrollTick=0;const y=scrollY;calUp=y<calLastY;calLastY=y;if(!calList()||calJump)return;
- const top=calAnchor($('#calendar-view'));if(!top)return;const mon=calMonday(calOf(top.day));if(+mon===+calAt)return;calAt=mon;calQueue([mon,calAdd(mon,7)]);pageHead();clearTimeout(calUrlTimer);calUrlTimer=setTimeout(()=>{if(!$('#calendar').hidden)calPush(true)},300)})},{passive:true});
+ const top=calAnchor($('#calendar-view'));if(!top)return;const mon=calMonday(calOf(top.day));if(+mon===+calAt)return;calAt=mon;calQueue([mon,calAdd(mon,7)]).then(()=>calAhead());pageHead();clearTimeout(calUrlTimer);calUrlTimer=setTimeout(()=>{if(!$('#calendar').hidden)calPush(true)},300)})},{passive:true});
 // At the very top a page can't scroll up, so a wheel or a pull down there asks for earlier days; on a phone's three
 // days a sideways swipe moves three days on or back
 let calTouch=null;
@@ -322,18 +351,18 @@ const calSetAll=day=>{calAt=calMonday(day);calMonth=calFirst(day);calStart=calMi
 // brings the day to the top.
 async function calShowNow(day){if(calList()){const mon=calAt,thisWeek=+mon===+calMonday(new Date());day=day||(thisWeek?calDay(0):mon);const end=calAdd(calMonday(day),7);
   if(day<calAdd(calFrom,-7)||day>calTo){calFrom=day;calTo=calAdd(day,7)}else{if(day<calFrom)calFrom=day;if(end>calTo)calTo=end}calMoreFailed={}}
- if(!calList()&&scrollY)scrollTo({top:0});calJump++;try{calRender();await calFetch();calRender();if(calList())await calScrollTo(day)}finally{calJump--}}
-function calGo(n){if(calMode==='month')calMonth=n?new Date(calMonth.getFullYear(),calMonth.getMonth()+n,1):calFirst(new Date());
+ if(!calList()&&scrollY)scrollTo({top:0});calJump++;try{calRender();await calFetch();calRender();if(calList())await calScrollTo(day);calLitShow()}finally{calJump--}}
+function calGo(n){calLit='';if(calMode==='month')calMonth=n?new Date(calMonth.getFullYear(),calMonth.getMonth()+n,1):calFirst(new Date());
  else if(calThree())calStart=n?calAdd(calStart,3*n):calDay(0);
  else calAt=n?calAdd(calAt,7*n):calMonday(new Date());
  calGridShown='';calPush();return calShowNow()}  // Today on today's range opens at its first meeting again
 // Switching views keeps the period: Month after a week shows that week's month, Week after a month its first week
 function calSetMode(v,day){if(calMode===v&&!day)return;const at=day||calFocus();calMode=v;sideStore.set('cal-mode',v);calSetAll(at);calPush();return calShowNow(day)}
-// Back and forward, and a shared link: #calendar?view=week&date=2026-10-26
+// Back and forward, and a shared link: #calendar?view=week&date=2026-10-26, with &at= the start of the event it is about
 function calRoute(){const m=/^#calendar\?(.*)$/.exec(location.hash);if(!m)return;const q=new URLSearchParams(m[1]),v=q.get('view'),k=q.get('date')||'';
  const d=/^\d{4}-\d{2}-\d{2}$/.test(k)&&!isNaN(calOf(k))?calOf(k):calDay(0);if(CAL_VIEWS.some(([x])=>x===v))calMode=v;
  if($('#calendar').hidden){calRouting=true;try{showTab('calendar')}finally{calRouting=false}}
- calSetAll(d);calShowNow()}
+ calLit=q.get('at')||'';clearTimeout(calLitTimer);calLitTimer=0;calSetAll(d);calShowNow()}
 addEventListener('popstate',calRoute);addEventListener('hashchange',calRoute);setTimeout(calRoute);
 // ← → move the period on a computer, as k j do (t, k j, a, w and m are with the shared shortcuts in shell-keys.js), with
 // the same guards: not while typing in a field or editor, not with a modifier held (Shift too), not over a dialog
@@ -348,6 +377,7 @@ const CAL_OPEN='[data-cal-todo],[data-cal-edit],[data-cal-view],[data-cal-mail]'
 $('#calendar').addEventListener('click',e=>{const ed=e.target.closest(CAL_OPEN);if(ed){e.preventDefault();calOpen(ed);return}
  const more=e.target.closest('[data-cal-more] button');if(more){const dir=more.parentElement.dataset.calMore;calMoreFailed[dir]=false;calUp=dir==='up';calMore(dir);return}
  const again=e.target.closest('[data-cal-again]');if(again){again.disabled=true;calFetch(true).then(calRender);return}
+ const ahead=e.target.closest('[data-cal-ahead]');if(ahead){calTryAgain=true;calAhead();calRender();return}
  const pick=e.target.closest('[data-cal-pick]');if(pick){calPick=pick.dataset.calPick;calRender();return}
  const day=e.target.closest('[data-cal-open]');if(day){calSetMode('agenda',calOf(day.dataset.calOpen));return}
  const a=e.target.closest('a[href^="#"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;const href=a.getAttribute('href');e.preventDefault();
@@ -393,7 +423,7 @@ function calView(m){const [a,b0]=calTimes(m),b=isNaN(b0)||b0<=a?new Date(a.getTi
   todo?html`<div><dt>${t('To-do')}</dt><dd><a class="cal-v-link cal-v-todo" href="#chat=${todo.id}" data-cal-todo="${todo.id}" translate="no">${todo.title}</a></dd></div>`:''}`);
  const open=$('#cal-v-open');open.hidden=!m.url;if(m.url){const k=calOpenLabel(m.url,m.account_id);open.href=m.url;open.textContent=t(k);  // its app's mark beside it, in the ⋮ (events-viewer.js)
   open.className='cal-f-open';open.classList.add(/Google/.test(k)?'via-gcal':/Outlook/.test(k)?'via-outlook_calendar':'via-cal')}
- $('#cal-v-orig').onclick=()=>openOriginal(m.id,m.title,true);
+ const orig=$('#cal-v-orig');orig.hidden=m.id>=2**52;orig.onclick=()=>openOriginal(m.id,m.title,true);  // one read ahead has no original kept here
  calNotesOpen(m);const d=$('#cal-view'),show=()=>{if(!d.open)d.showModal();calNotesFit()},parts=['pushed','viewer','replychat'];
  // a phone's Back and ⋮ are in before it shows (events-pushed.js, events-viewer.js), or it shows without them on a slow line
  if(parts.every(lazyIn))show();else Promise.race([Promise.all(parts.map(lazyPart)),new Promise(r=>setTimeout(r,2e3))]).catch(errCaught).then(show)}
@@ -579,7 +609,7 @@ async function calSave(op){const v=calFormValues(),e=calEdit,err=$('#cal-f-error
   if(r.status!=='done'){err.textContent=r.error||'That didn’t go through.';return}
   if(op==='create')sideStore.set('cal-new-cal',args.calendar);
   $('#cal-dialog').close();{const cal=r.calendar||t('the calendar'),o=CAL_DID[op]?op:'update';toast(r.invited?t(CAL_DID_INV[o],cal,r.invited):t(CAL_DID_DOT[o],cal))}
-  for(const ms of [2500,8000])setTimeout(()=>{if(!$('#calendar').hidden)calAgain();else for(const w of calWeeks.values())w.at=0},ms)}  // not in view: asked again when it opens
+  for(const ms of [0,2500,8000])setTimeout(()=>{if(!$('#calendar').hidden)calAgain();else for(const w of calWeeks.values())w.at=0},ms)}  // not in view: asked again when it opens
  catch(x){errCaught(x);err.textContent=x.message}finally{btn.disabled=false}}
 $('#cal-form').addEventListener('input',()=>{$('#cal-f-error').textContent=''});
 $('#cal-form').addEventListener('submit',e=>{e.preventDefault();calSave(calEdit?.id?'update':'create')});

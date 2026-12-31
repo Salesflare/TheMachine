@@ -658,7 +658,7 @@ class CardActionsApp:
         options=thread_recipients(emails,[a.get('email','') for a in self.config['accounts']])
         replied=replied_to(emails)
         for key in ('next_actions','next_action'):  # a reply always answers its email, in its thread (next_actions.fill_reply)
-            if args.get(key):args={**args,key:reply_to_newest(emails,next_actions.fill_reply(args[key],replied))}
+            if args.get(key):args={**args,key:self.calendar_steps_stored(reply_to_newest(emails,next_actions.fill_reply(args[key],replied)))}
         with self.store.connect() as db:  # never a bounced address as To when the person has a working one (machine/people/bounces.py)
             route=bounces.follow_up_route(db,args.get('suggestion_id')) if args.get('suggestion_id') else None
             for key in ('next_actions','next_action'):

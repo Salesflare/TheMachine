@@ -9,7 +9,7 @@ order: 11
 ---
 ## What it reads
 
-Your events from 7 days back to 30 days ahead, with repeating events filled in. They show in the [Calendar](calendar.md) tab and help to-dos about a meeting. Files attached to an invite are kept as their title and link only.
+Your events from 7 days back to 30 days ahead, with repeating events filled in. Later days are read when you open them or ask about them, and an event The Machine adds is there right away. They show in the [Calendar](calendar.md) tab and help to-dos about a meeting. Files attached to an invite are kept as their title and link only.
 
 ## What it can do
 

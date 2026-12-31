@@ -169,7 +169,7 @@ try{
   const plan=page.locator('#suggestions #task-'+id(8));await plan.waitFor();const order=()=>page.locator('#suggestions article').evaluateAll(l=>l.map(x=>x.id)),before=await order();
   await send(page,id(8),'0ca1e0da0001');const line=plan.locator('[role=status]');
   await line.getByText('Added to your calendar, Thu, Jan 10, 2030, 7:30 PM to 9 PM').waitFor({timeout:15000});
-  assert.equal(cards.find(c=>c.id===id(8)).status,'completed');assert.equal(await line.locator('a').getAttribute('href'),'#calendar?view=week&date=2030-01-10');assert.deepEqual(await order(),before);
+  assert.equal(cards.find(c=>c.id===id(8)).status,'completed');assert.equal(await line.locator('a').getAttribute('href'),'#calendar?view=week&date=2030-01-10&at='+encodeURIComponent('2030-01-10T19:30:00+01:00'));assert.deepEqual(await order(),before);
   if(process.env.SHOT_DIR)for(const theme of ['light','dark']){await page.evaluate(x=>{document.documentElement.dataset.theme=x},theme);await plan.scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.SHOT_DIR}/went-${width}-${theme}.png`})}
   await page.locator('#finished-list #task-'+id(8)).waitFor({timeout:20000});assert.equal(await page.locator('#task-'+id(8)).count(),1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

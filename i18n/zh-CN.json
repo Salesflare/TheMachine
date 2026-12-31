@@ -1990,6 +1990,7 @@
  "Couldn’t read the source": "无法读取来源",
  "Couldn’t read your Google Docs. Try again in a minute": "无法读取你的Google文档。请一分钟后再试。",
  "Couldn’t read {}": "无法读取{}",
+ "Couldn’t read {} for these days.": "无法读取这些日期的{}。",
  "Couldn’t read {} from the email. Try again.": "无法从邮件中读取{}。请重试。",
  "Couldn’t refresh. Try again in a moment.": "无法刷新。请稍后重试。",
  "Couldn’t remove the notes. Try again.": "无法移除笔记。请重试。",

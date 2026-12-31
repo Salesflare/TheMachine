@@ -875,11 +875,13 @@ class TalkApp(TalkSteps):
                 return {'error': 'day is YYYY-MM-DD'}
             days = max(1, min(int(args.get('days') or 1), 14))
             start = dt.datetime.combine(day, dt.time(), local_tz())
-            rows = self.store.calendar(accounts, start.isoformat(), (start + dt.timedelta(days=days)).isoformat(), self.owner_emails()) if accounts else []
+            end = dt.datetime.combine(day + dt.timedelta(days=days), dt.time(), local_tz())
+            ahead = self.calendar_ahead(start, end)
+            rows = self.store.calendar(accounts, start.isoformat(), end.isoformat(), self.owner_emails(), ahead=ahead) if accounts else []
             return {'meetings': [{'id': 'event:%d' % m['id'], 'title': clamp(m['title'], 160), 'when': 'all day' if m['all_day'] else self.talk_when(m['start']),
                                   **({'until': self.talk_when(m['end'])[-5:]} if not m['all_day'] else {}),
                                   **({'where': clamp(m['location'], 100)} if m['location'] else {}), 'with': m['people'][:6]} for m in rows[:25]],
-                    'from': day.isoformat(), 'days': days, 'count': len(rows), **self.calendar_past_end(day, days)}
+                    'from': day.isoformat(), 'days': days, 'count': len(rows), **self.calendar_past_end(day, days, found=ahead, named=True)}
         if name == 'search':
             words, kind = ' '.join(str(args.get('words') or '').split())[:200], str(args.get('kind') or 'anything')
             person = ' '.join(str(args.get('person') or '').split())[:200]

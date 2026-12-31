@@ -140,6 +140,8 @@ a.cal-item:hover{background:var(--c-hover)}a.cal-item:hover+.cal-item::before,a.
 .cal-band .n:empty::before{content:"\00a0"}
 @media(hover:hover){a.cal-band:hover{background:color-mix(in srgb,var(--tone) 55%,var(--c-sunken))}}
 .cal-chip .t{flex:none}.cal-chip .n{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* The event a link is about */
+.cal-lit{outline:2px solid var(--c-accent);outline-offset:-2px}
 /* Week: the time grid */
 .cal-tg{--gut:48px;border:1px solid var(--c-line);border-radius:var(--r-lg);background:var(--c-surface);overflow:hidden}
 .cal-tg-head,.cal-tg-strip,.cal-tg-body{display:grid;grid-template-columns:var(--gut) repeat(var(--n),minmax(0,1fr))}

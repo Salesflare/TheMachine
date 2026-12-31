@@ -1990,6 +1990,7 @@
  "Couldn’t read the source": "ソースを読み取れませんでした",
  "Couldn’t read your Google Docs. Try again in a minute": "Google Docsを読み込めませんでした。しばらくしてからもう一度お試しください。",
  "Couldn’t read {}": "{}を読み取れませんでした",
+ "Couldn’t read {} for these days.": "この期間の{}を読み込めませんでした。",
  "Couldn’t read {} from the email. Try again.": "メールから{}を読み取れませんでした。もう一度お試しください。",
  "Couldn’t refresh. Try again in a moment.": "更新できませんでした。少ししてからもう一度お試しください。",
  "Couldn’t remove the notes. Try again.": "メモを削除できませんでした。もう一度お試しください。",
