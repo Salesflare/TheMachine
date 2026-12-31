@@ -15,6 +15,8 @@ const NOTICES = 3;  // chats in a row with a message over the page
 const HELD = 3;  // this many chats waiting for the Machine: no other is opened
 const FOUND_MAX = 10000;
 const CHAT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const QUIETS = 2;
+const QUIET_REST = 3600e3;
 const WHY = ['refused', 'check', 'notice', 'elsewhere', 'silent', 'changed', 'nolist', 'signin', 'account'];
 
 const olderOf = (state, service) => (state.older[service] ||= {on: false, queue: [], read: {}});
@@ -94,7 +96,7 @@ async function turnOlder(service, on) {
   if (!await offer(state)) return {error: 'offline'};
   if (!older.offered || older.cleared) return {error: 'off'};
   state.sites[service] = {on: true, last: site.last, account: site.account};
-  Object.assign(older, {on: true, paused: false, listed: false, full: false, done: false, why: '', at: 0, queue: [], old: 0, notices: 0});
+  Object.assign(older, {on: true, paused: false, listed: false, full: false, done: false, why: '', at: 0, queue: [], old: 0, notices: 0, quiet: 0, rest: 0});
   await save(state);
   await place(state);
   await closeTab(service);
@@ -121,11 +123,11 @@ async function olderStep(service) {
   if (mine) {
     const tab = await chrome.tabs.get(mine.tab).catch(() => null);
     if (tab && AiChatSites.serviceOf(tab.url) !== service) return end(service, 'elsewhere');  // such as a sign-in page
-    if (tab && mine.chat && past < PACE * 2) return halt(service, 'silent');  // also a refusal without a page of its own
+    if (tab && mine.chat && past < PACE * 2) return silent(service, mine.chat);  // also a refusal without a page of its own
     // The computer slept, or the person closed the tab or left the list: go on from here
     await closeTab(service);
   }
-  if (older.paused || !navigator.onLine) return;
+  if (older.paused || !navigator.onLine || older.rest > Date.now()) return;
   if (!older.listed) {
     if (!older.queue.length) return halt(service, 'nolist');
     older.listed = true;
@@ -173,6 +175,7 @@ async function olderMessage(service, message, tabId) {
   if (!mine || mine.tab !== tabId) return {};
   if (message.op === 'halt') {
     if (message.why === 'notice' && mine.chat) return noticed(service, mine.chat);
+    if (message.why === 'silent' && mine.chat) return silent(service, mine.chat);
     await (['refused', 'elsewhere', 'signin'].includes(message.why) ? end : halt)(service, message.why);
     return {};
   }
@@ -182,6 +185,7 @@ async function olderMessage(service, message, tabId) {
   const older = olderOf(state, service);
   if (message.op === 'read' && mine.chat) {
     wasRead(state, service, mine.chat);
+    older.quiet = 0;
     older.notices = message.notice === true ? (older.notices || 0) + 1 : 0;
   }
   if (message.op === 'found' && mine.list && Array.isArray(message.ids)) {
@@ -203,6 +207,20 @@ async function noticed(service, id) {
   older.queue = [...older.queue.filter(other => other !== id), id];
   await save(state);
   await (older.notices >= NOTICES ? halt(service, 'notice') : closeTab(service));
+  return {};
+}
+
+// A chat that didn't load, such as on a busy computer (a refusal says so itself, and ends it): an hour's rest, and that one goes
+// to the end of the list. Twice in a row stops it
+async function silent(service, id) {
+  const state = await load();
+  const older = olderOf(state, service);
+  if (!older.on) return {};
+  older.quiet = (older.quiet || 0) + 1;
+  older.queue = [...older.queue.filter(other => other !== id), id];
+  older.rest = Date.now() + QUIET_REST;
+  await save(state);
+  await (older.quiet >= QUIETS ? halt(service, 'silent') : closeTab(service));
   return {};
 }
 
