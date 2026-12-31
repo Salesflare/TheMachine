@@ -10,12 +10,14 @@ import time
 
 from connectors import shop as shop_connector
 import i18n
-from machine import chat_files, feature_flags, kinds, locale_prefs, openclaw_cli
-from machine.admin import by_hand, currencies, find, late, late_files, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs, why
+from machine import chat_files, feature_flags, kinds, locale_prefs, openclaw_cli, todo_areas
+from machine.admin import by_hand, currencies, find, late, late_files, lines, manuals, names, own, pace, page, papers, rates, rows, same, second, shop, sieve, subs, whose, why
 from machine.app import sent_files
+from machine.app.admin_reading import told
 from machine.config import LOG
 from machine.learning import memory_use
 from machine.owner_error import OwnerError
+from machine.sources.reading import MAIL_SERVICES
 from machine.store import outcomes
 from models import background_model, small_model
 import portable
@@ -35,6 +37,18 @@ class AdminApp:
 
     def admin_on(self):
         return feature_flags.on(self.config, FLAG)
+
+    def admin_shows(self):
+        """Whether the menu has Admin: there is mail to read, or something was found or added by hand."""
+        if not self.admin_on():
+            return False
+        if any(a.get('service') in MAIL_SERVICES for a in self.config.get('accounts') or ()):
+            return True
+        with self.store.connect() as db:
+            return bool(db.execute('SELECT EXISTS(SELECT 1 FROM admin_papers)').fetchone()[0])
+
+    def admin_firms(self):
+        return todo_areas.owner_companies(self.config.get('accounts') or [])
 
     def admin_action(self, name, args, owner_dashboard=False):
         """The Admin page's own: reading it, and the owner's corrections."""
@@ -133,7 +147,7 @@ class AdminApp:
         try:
             words = getattr(self, 'admin_words', None) or (lambda name, data: sent_files.words(self, name, data, ''))  # tests
             mail, owner = by_hand.mail(words(name, data), stamp), self.config.get('owner_name') or portable.owner_name()
-            reply = self.admin_ask(papers.prompt([mail], owner, i18n.language_name(locale_prefs.language_of(self.config))))
+            reply = self.admin_ask(papers.prompt([mail], owner, i18n.language_name(locale_prefs.language_of(self.config)), self.admin_firms()))
             found = by_hand.best((papers.parse(reply, [mail], owner) or {}).get(mail['id'], ()))
         except (help_chat.Unavailable, OwnerError, OSError, ValueError, TypeError, KeyError) as error:
             LOG.info('admin receipt not read error=%s', type(error).__name__)
@@ -185,14 +199,16 @@ class AdminApp:
         if not self.admin_on() or time.monotonic() - self.__dict__.get('admin_at', -every) < (min(every, RESUME) if self.__dict__.get('admin_reads_on') else every):
             return self.admin_sort_on()
         self.admin_at = time.monotonic()
-        thread = getattr(self, '_admin_thread', None)
-        if thread and thread.is_alive():
+        thread, stamp = getattr(self, '_admin_thread', None), now()
+        if thread and thread.is_alive() or pace.night(self.config, stamp):
             return False
-        stamp = now()
         today = local_day_text(stamp)  # the owner's own day; the budget counts by the day of the stamps
         try:
+            with self.store.connect() as db:
+                if (at := pace.begins(db, self.config, stamp, self.first_look_over(db))) and at > stamp:
+                    return False
             fast = self.admin_fast()
-            waits = fast and bool(self.admin_waits())
+            waits = fast and self.admin_waits()
             with self.store.connect() as db:
                 second.begin(db, stamp)
                 same.begin(db)
@@ -221,15 +237,19 @@ class AdminApp:
                 while lines.fill(db):  # once, after the update that brought the page
                     pass
                 held = papers._held_left(db)
-                pace.note(db, stamp, held and left, fast, paused=waits)
+                pace.note(db, stamp, held and left, fast, paused=told(waits))
+            self.admin_whose_at = None
             self.admin_settle(today, SETTLE_SECONDS)
             self.admin_late(today)
             self.admin_rates(today)
             if self.admin_shop_due(today):
                 return False
             self.admin_reads_on = fast and held
-            if waits and held:
-                return False
+            if waits and held:  # by the plan's word nothing goes; by our own, new mail still does, within its calls a day
+                with self.store.connect() as db:
+                    if 'limited' in waits or papers._calls(db, stamp[:10]) >= papers.CALLS_DAY:
+                        return False
+                self.admin_reads_on = False
             if self.admin_reads_on:
                 self._admin_thread = threading.Thread(target=self.admin_rounds, name='admin-reading', daemon=True)
                 self._admin_thread.start()
@@ -367,12 +387,12 @@ class AdminApp:
         same.sweep(db)
 
     def admin_ask(self, text, usage=None, small=False):
-        """The background model's answer; small: the small model's of the same sign-in (models.small_model), when it has one."""
+        """The answer of the small model of the owner's sign-in (models.small_model), or of the background one where it has none. small: the first question's, for tests."""
         stand_in = getattr(self, 'admin_small' if small else 'admin_model', None)  # tests and the sandbox: (prompt) -> reply
         if stand_in:
             return stand_in(text)
         import model_service
-        model, thinking = small and small_model(self.config) or ('/'.join(background_model(self.config) or ()) or None, None)
+        model, thinking = small_model(self.config) or ('/'.join(background_model(self.config) or ()) or None, None)
         return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='admin_papers')
 
     def admin_call(self, stamp, text, answer, mails, copies=(), small=False, fast=False):
@@ -408,7 +428,7 @@ class AdminApp:
 
     def admin_ask_lines(self, lines, fast=False):
         """The first question about these lines (sieve.py). True when it was answered."""
-        found = self.admin_call(now(), sieve.question(lines), str, lines, small=True, fast=fast)
+        found = self.admin_call(now(), sieve.question(lines, self.admin_firms()), str, lines, small=True, fast=fast)
         if found:
             LOG.info('admin question lines=%d yes=%s', len(lines), found[0])
         return True if found else None
@@ -427,12 +447,22 @@ class AdminApp:
         if not self.admin_on():
             return None
         owner = self.config.get('owner_name') or portable.owner_name()
-        found = self.admin_call(now(), papers.prompt(mails, owner, i18n.language_name(locale_prefs.language_of(self.config))),
+        found = self.admin_call(now(), papers.prompt(mails, owner, i18n.language_name(locale_prefs.language_of(self.config)), self.admin_firms()),
                                 lambda reply: papers.parse(reply, mails, owner), mails, copies, fast=fast)
         if not found:
             return None if mails else 0  # copies alone take no call
         LOG.info('admin read mails=%d papers=%d answered=%s', len(mails), *found)
         return found[0]
+
+    def admin_whose(self):
+        """The papers that aren't the owner's are set aside, before their lines are worked out (whose.py)."""
+        self.admin_whose_at = time.monotonic()
+        with self.store.connect() as db:
+            found = whose.look(db, self.config.get('accounts') or [], self.config.get('owner_name') or portable.owner_name())
+            if found:
+                db.execute('BEGIN IMMEDIATE')
+                if whose.keep(db, *found):
+                    LOG.info('admin others aside=%d back=%d', len(found[1]), len(found[2]))
 
     def admin_read(self):
         """The slow pace: the first question when mail waits for it, then one call over the newest mails to read, and their rows

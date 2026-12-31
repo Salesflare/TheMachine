@@ -87,7 +87,8 @@ class Admin(unittest.TestCase):
         self.app.config = {'accounts': [HOME, WORK], 'database': str(self.store.path), 'owner_name': 'Alex Owner', 'admin': True}
         self.app.background_pause = lambda **_: None
         self.app.background_spaced = lambda: True
-        self.app.admin_fast = lambda: False  # the pace of Included AI or a key; test_admin_reading.py has the other
+        self.app.admin_fast = lambda: False  # the pace of a key paid per use; test_admin_reading.py has the other
+        self.app.first_look_over = lambda db: True
         self.app.background_started = lambda: None
         self.asked, self.says, self.n = [], {}, 0
         self.questions, self.lines, self.no, self.running = [], [], set(), set()
