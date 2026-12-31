@@ -14,8 +14,9 @@ import time
 
 import i18n
 from machine import bot, chat_files
-from machine.app import sent_files
+from machine.app import main_chat, owner_turn, sent_files
 from machine.bot import jobs, run
+from machine.owner_error import OwnerError
 from machine.sources import slack_bot
 from machine.store import proposals
 from models import has_model
@@ -239,6 +240,43 @@ class BotApp:
         except help_chat.Unavailable as error:
             from machine.app.search_ask import ask_error
             return ask_error('read', error)
+
+    # ---------------------------------------------------------------- the private chat with it, as part of Chat (machine/app/main_chat.py)
+    def bot_line(self, entry, read=()):
+        """A message in the private chat with the bot as a line of the one conversation, when that is on. Never one from a channel or a thread
+        with others."""
+        body = entry['body']
+        if entry['kind'] != 'dm' or (body.get('place') or {}).get('type') not in (None, 'dm') or not main_chat.on(self.config):
+            return None
+        return main_chat.elsewhere(self, 'slack', entry['id'], str(body.get('text') or '').strip(), files=[name for name, _ in entry.get('sent') or ()], read=read, fleet=entry['fleet'])
+
+    def bot_said(self, entry, words, read=()):
+        """An answer that needed no model."""
+        main_chat.came_to(self, self.bot_line(entry, read), words)
+
+    def bot_in_chat(self, entry, line):
+        """The same turn as in the app. Its words go to both; its to-do is followed here as any other (run.follow)."""
+        body = entry['body']
+        entry['verdict'] = 'chat'
+        with self.store.connect() as db:
+            jobs.decided(db, entry['id'], 'chat', body)
+            card = run.open_card(db, entry) if body.get('quoted') else None  # a reply in a thread is about that thread's to-do
+        try:
+            with run.looking(self, entry):
+                found = main_chat.respond(self, [line], line['text'], entry.get('sent') or [], list(body.get('read') or ()), surface='slack', about=card and card['id'])
+        except OwnerError as error:
+            found = {'problem': str(error)}
+        if found.get('problem'):
+            main_chat.came_to(self, line, found['problem'])
+            return run.say(self, entry, found['problem'], kind='error')
+        words = found['words'] or owner_turn.under_way(False)
+        main_chat.finish(self, [line], **{**found, 'words': words})
+        if found.get('state') != 'working':
+            return run.say(self, entry, words)
+        with self.store.connect() as db:
+            jobs.tied(db, entry, found['sid'])
+            jobs.reply(db, entry, 'status', words, stop=True)
+            jobs.watch(db, entry['id'])
 
     def bot_files(self, entry):
         """[(name, bytes, what it says)] of the files that came with a message, each asked of the cloud while its job is open. OwnerError: why not."""

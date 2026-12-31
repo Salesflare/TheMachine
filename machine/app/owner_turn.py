@@ -1,5 +1,5 @@
 """One message of the owner's to The Machine, where nobody else reads along: Chat (machine/app/main_chat.py), its Telegram bot
-(machine/app/telegram_chat.py) and its private chat in Slack while that is part of Chat (machine/bot/run.py, in_chat). What it is and its answer come from one tool loop (machine/owner_tools.py); work is New to-do and Do it,
+(machine/app/telegram_chat.py) and its private chat in Slack while that is part of Chat (machine/app/bot.py, bot_in_chat). What it is and its answer come from one tool loop (machine/owner_tools.py); work is New to-do and Do it,
 with the to-do's own rules for everything that goes out. Each place keeps its own lines and says what came of it."""
 import hashlib
 

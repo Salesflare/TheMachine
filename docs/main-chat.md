@@ -26,7 +26,7 @@ it makes no sound.
 `telegram_said` then only keeps a message until its answer went; after that, which to-do it was about, for a week. /new starts over in both places
 and deletes nothing.
 
-The private chat with [The Machine in Slack](slack-bot.md) joins the same way (`via`: `slack`; `machine/bot/run.py`, `in_chat`), also for personal things.
+The private chat with [The Machine in Slack](slack-bot.md) joins the same way (`via`: `slack`; `machine/app/bot.py`, `bot_in_chat`), also for personal things.
 Channels, and threads with others, never do. Its replies, progress, Stop and the draft it has to show before a yes there counts are the bot's own, as before.
 `bot_jobs` keeps the message for its work for a week at most, and deleting it in Chat takes it out there too. When a company's data leaves this Machine, what was
 said in its Slack goes with it (`main_chat.left`).

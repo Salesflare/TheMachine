@@ -157,13 +157,13 @@ def work(app, entry):
         with app.store.connect() as db:
             jobs.decided(db, entry['id'], 'question', body)  # so that their "yes" goes on from this (before_it)
         words = i18n.t('I can’t read files yet. Shall I make a to-do for it?')
-        came_to(app, chat_line(app, entry, [f'A file they sent{file_there(app, body)}']), words)
+        app.bot_said(entry, words, [f'A file they sent{file_there(app, body)}'])
         return say(app, entry, words)
     if entry['kind'] != 'followup' and not body.get('read') and (said := quick(text)) is not None:
-        came_to(app, chat_line(app, entry), said)
+        app.bot_said(entry, said)
         return say(app, entry, said)
-    if line := chat_line(app, entry, body.get('read') or ()):
-        return in_chat(app, entry, line)
+    if line := app.bot_line(entry, body.get('read') or ()):
+        return app.bot_in_chat(entry, line)
     with app.store.connect() as db:
         card = open_card(db, entry)
         waits = asked(db, card['id']) if card else []
@@ -185,48 +185,6 @@ def work(app, entry):
     if verdict == 'none':
         return silent(app, entry) if entry['kind'] == 'followup' else say(app, entry, help_text())
     return carry_out(app, entry, card if verdict == 'more' else None)
-
-
-def chat_line(app, entry, read=()):
-    """A message in the private chat with the bot as a line of Chat, the one conversation (machine/app/main_chat.py), when that is on.
-    Never one from a channel or a thread with others."""
-    from machine.app import main_chat
-    if entry['kind'] != 'dm' or (entry['body'].get('place') or {}).get('type') not in (None, 'dm') or not main_chat.on(app.config):
-        return None
-    files = [name for name, _ in entry.get('sent') or ()]
-    return main_chat.elsewhere(app, 'slack', entry['id'], str(entry['body'].get('text') or '').strip(), files=files, read=read, fleet=entry['fleet'])
-
-
-def came_to(app, line, words):
-    from machine.app import main_chat
-    main_chat.came_to(app, line, words)
-
-
-def in_chat(app, entry, line):
-    """The same turn as in the app. Its words go to both; its to-do is followed here as any other (follow)."""
-    from machine.app import main_chat
-    body = entry['body']
-    entry['verdict'] = 'chat'
-    with app.store.connect() as db:
-        jobs.decided(db, entry['id'], 'chat', body)
-        card = open_card(db, entry) if body.get('quoted') else None  # a reply in a thread is about that thread's to-do
-    try:
-        with looking(app, entry):
-            found = main_chat.respond(app, [line], line['text'], entry.get('sent') or [], list(body.get('read') or ()), surface='slack', about=card and card['id'])
-    except OwnerError as error:
-        found = {'problem': str(error)}
-    if found.get('problem'):
-        came_to(app, line, found['problem'])
-        return say(app, entry, found['problem'], kind='error')
-    works = found.get('state') == 'working'
-    words = found['words'] or i18n.t('On it')
-    main_chat.finish(app, [line], **{**found, 'words': words})
-    if not works:
-        return say(app, entry, words)
-    with app.store.connect() as db:
-        jobs.tied(db, entry, found['sid'])
-        jobs.reply(db, entry, 'status', words, stop=True)
-        jobs.watch(db, entry['id'])
 
 
 @contextlib.contextmanager
