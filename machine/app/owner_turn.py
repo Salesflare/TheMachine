@@ -32,7 +32,7 @@ def answer(app, surface, text, *, card=None, waits=(), before=(), given=(), file
     asked, told = run.verdict_lines(card, waits, thread=False)
     told = [*told, *lines, 'With is "work" or "more", reply with ' + ('these keys' if keys else 'that key') + ' only: no calls and no answer. '
             'With "none", add what you say back as "answer", in a sentence.']
-    common = {'before': before, 'given': given, 'files': files, 'hand': True, **more}
+    common = {'before': before, 'given': given, 'files': files, 'hand': True, 'alone': True, **more}
     found = owner_tools.ask(app, surface, text or NO_WORDS, app.bot_turn, first=(asked + keys, told), **common)
     if found.get('error'):
         return {'problem': found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.')}

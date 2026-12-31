@@ -39,6 +39,14 @@ class InSlack(Case):
         self.assertEqual(self.said(), [])
         self.assertEqual(self.cloud.last('j1')['kind'], 'answer')
 
+    def test_their_own_private_matters_are_told_in_the_private_chat_only(self):
+        seen, look = [], self.app.ask_tool
+        self.app.ask_tool = lambda question, **more: (seen.append(more.get('own')), look(question, **more))[1]
+        for ident, more in (('j1', {}), ('j2', {'kind': 'mention'}), ('j3', {'kind': 'mention', 'text': 'What am I allergic to? Tell me privately'})):
+            self.send(ident, **{'text': 'What am I allergic to?', **more})
+            self.assertEqual(set(seen), {True} if ident == 'j1' else {None}, ident)
+            seen.clear()
+
     def test_a_greeting_is_a_line_and_a_message_handled_again_is_one(self):
         self.send('j1', text='hello')
         self.assertEqual([w for w, _, _ in self.said()], ['owner', 'machine'])
