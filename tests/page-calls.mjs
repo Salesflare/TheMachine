@@ -60,3 +60,17 @@ export async function leaveAsks(page,form,close){const said=[],no=d=>{said.push(
 export async function settled(get,want,message,{timeout=30000}={}){const end=Date.now()+timeout;let got;
  for(;;){got=await get();if(isDeepStrictEqual(got,want)||Date.now()>end)break;await new Promise(r=>setTimeout(r,50))}
  assert.deepEqual(got,want,message)}
+
+// Playwright's clicks and waits end after 30 s with what they waited for, but evaluate, count and close have no limit: one
+// that never comes back holds the test, without a word, until the whole file is killed. After limitSteps(page) each call on
+// a page of this file fails within `seconds`, with what was asked and the test's line.
+const STEPS=['goto','goBack','reload','evaluate','evaluateAll','count','all','allInnerTexts','isVisible','isHidden','screenshot','setViewportSize',
+ 'scrollIntoViewIfNeeded','click','tap','hover','fill','waitFor','innerText','textContent','getAttribute','boundingBox','newContext','newPage','close'];
+const LIMITED=new WeakSet();
+export function limitSteps(page,seconds=45){
+ for(const [kind,one] of Object.entries({page,locator:page.locator('html'),context:page.context(),browser:page.context().browser()})){const proto=Object.getPrototypeOf(one);
+  if(LIMITED.has(proto))continue;LIMITED.add(proto);
+  for(const name of STEPS){const call=proto[name];if(!call)continue;
+   proto[name]=function(...args){const late=new Error(`stuck for ${seconds} s: ${kind==='locator'?this:kind}.${name}(${['string','function'].includes(typeof args[0])?String(args[0]).slice(0,120):''})`);let timer;
+    return Promise.race([call.apply(this,args),new Promise((_,fail)=>{timer=setTimeout(fail,seconds*1000,late)})]).finally(()=>clearTimeout(timer))}}}
+ return page}
