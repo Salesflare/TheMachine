@@ -226,7 +226,7 @@ def todos(app, result):
                                     **({'about': ai_access.untrusted(line, 'messages')} if line else {})})
         else:
             groups['waiting_on_others' if t.get('status') == 'waiting on others' else 'older'].append({'id': t['id'], 'title': t['title']})
-    page = dashboard_link(app.config)
+    page = dashboard_link(app.config, '#todos')
     return {'for_you': len(mine) + asks, **({'of_those_from_the_fleet': asks} if asks else {}), **groups, **({'next': result['next']} if result.get('next') else {}),
             **({'all_of_them': page} if page else {})}
 
@@ -304,7 +304,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         'labeled, recorded, in a profile or in the Graph, and no row of fields. Never mention tools, results, limits or how you looked.',
         *([tone] if tone else []),
         'Asked what is on their list: list_todos alone, once, and nothing about promises or the calendar. Say how many are For you (for_you, the number they see in the app; of_those_from_the_fleet are asks from their Fleet, named apart). ' + (
-            'Then the five that matter most by urgency, date and what they are about, one short line each, and last a link to all_of_them. ' if marks else
+            'Then the five that matter most by urgency, date and what they are about, one short line each that starts with its name as a [text](link) to its link, and last a link to all_of_them. ' if marks else
             'Then the two or three that matter most. ') + 'Asked for some of their to-dos, go through all of them and give only those that fit, with how many those are, not for_you. '
             'Who waits for their answer: the to-dos that are to reply to, answer or confirm something to someone, and no others. ' + 'What waits on others or is older only when they ask for it. Any other long list: how many there are, and the first five.',
         'Their message is their go-ahead: when it is clear what they mean, also from what was said before, change it with the tools at once and say that it is done. '

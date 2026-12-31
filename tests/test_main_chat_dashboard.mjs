@@ -63,6 +63,10 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  // One line, then everything
  const first=await page.locator('#mc-log .chat-msg.you').first();if(phone){await first.tap();await page.evaluate(()=>mcPoll());assert.equal(await page.locator('#mc-log .you.picked').count(),1,'still there when the chat is read again')}else await first.hover();
  await press('#mc-log .chat-msg.you [data-mc-remove]');await page.waitForFunction(()=>document.querySelectorAll('#mc-log .chat-msg.you').length===1);
+ // A link to this dashboard opens here, not in the browser beside the phone app; any other opens in a tab of its own
+ const at=page.url().replace(/[#?].*/,'');add({who:'machine',text:`[Offsite](${at}#card=${ID}) and [all](${at}), [out](https://example.com/x)`});await page.evaluate(()=>mcPoll());await page.waitForSelector('#mc-log a[href="#todos"]');
+ assert.equal(await page.locator('#mc-log a[href="#card='+ID+'"]:not([target])').count(),1);assert.equal(await page.locator('#mc-log a[href="https://example.com/x"][target=_blank]').count(),1);
+ await press('#mc-log a[href="#todos"]');await page.waitForSelector('#main-chat',{state:'hidden'});await open('#chat');await page.waitForSelector('#mc-log .chat-msg');lines.pop();await page.evaluate(()=>mcPoll());
  // At work on a to-do: its step, and Stop in place of Send until something is typed
  working={todo:ID,title:'Reading Dana’s email',look:'read'};await page.evaluate(()=>mcPoll());await page.waitForFunction(()=>document.querySelector('.mc-robot').textContent.includes('Reading'));
  assert.equal(await page.isVisible('[data-mc-stop]'),true);await page.fill('#mc-input','x');assert.equal(await page.isVisible('[data-mc-send]'),true);await page.fill('#mc-input','');
