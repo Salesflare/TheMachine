@@ -398,7 +398,7 @@ async function talkTool(v,e){let args={},output,day=talkDay();talkDoing(v,e.name
 // The draft the voice may ask to send: the current one in this chat, on screen (scrolled into view). On a phone or with
 // the screen off, the owner may not see it, so the voice reads it out in full before the question.
 const talkShown=v=>$('#send-dialog')?.open?null:chatOpen()?.id===v.sid?document.querySelector('#chat-log .chat-draft.current [data-smart]')
- :v.main&&v.sid&&talkViewOn()?document.querySelector(`:is(#talk-view .talk-about,#main-chat .chat-result.current)[data-about="${CSS.escape(v.sid)}"] .chat-draft.current [data-smart]`):null;
+ :v.main&&v.sid&&talkViewOn()?document.querySelector(['#talk-view .talk-about','#main-chat .chat-result.current'].map(x=>`${x}[data-about="${CSS.escape(v.sid)}"] .chat-draft.current [data-smart]`).join()):null;
 // A send question is open: asked, not yet answered, and not too old
 const talkAsking=v=>!!v.asked&&Date.now()-(v.askedAt||0)<180000;  // the Machine's question is open (talk_live.ASK_SECONDS)
 // The voice reads the whole draft out, so the screen isn't needed (a phone in a pocket, another page). When this
