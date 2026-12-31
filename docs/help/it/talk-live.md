@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: f80f203309265b6e
+translated: 092e0efa9e3678bc
 ---
 ## Avvia una conversazione
 
@@ -20,13 +20,11 @@ La barra include **Silenzia** e **Termina**. Se saluti, la conversazione termina
 
 ## Parla di tutte le tue attività
 
-Se nel menu trovi **Chat** invece di **Parla**, tocca l’onda. Funziona allo stesso modo e ciò che dite resta nella [Chat](main-chat.md#talk-with-it).
+Apri [Chat](main-chat.md#talk-with-it) dal menu e tocca l’onda nella casella del messaggio. The Machine ti dice quante attività hai in attesa e affronta una alla volta quelle in **Per te**, nell’ordine in cui compaiono nell’elenco. Ti avvisa quando un’attività contrassegnata **In preparazione…** è pronta.
 
-Tocca **Parla** nella barra laterale, oppure nel menu sul telefono. The Machine ti dice quante attività sono in attesa e passa in rassegna, una alla volta, quelle in **Per te**, nell’ordine in cui compaiono nell’elenco. Ti avvisa quando un’attività segnata **In preparazione…** è pronta.
+Quello che dite appare in **Chat** e resta lì. L’attività di cui state parlando appare come una scheda, con la sua bozza.
 
-Parla ha una pagina dedicata: l’attività su cui stai lavorando è in alto, con la bozza e **Apri la chat**. Mentre la tua Machine lavora sull’attività, il robot lo mostra in basso, con sotto l’azione in corso, per esempio «Scrittura della bozza».
-
-Chiedile di leggere una bozza o modificarla, di posticipare l’attività, segnarla come completata o passare alla successiva. Quello che dici su un’attività viene aggiunto alla sua chat. The Machine ti segnala le nuove attività quando c’è una pausa. Di’ «aggiungi un’attività per…» per aggiungerne una senza perdere il segno.
+Chiedile di leggere una bozza, modificarla, posticipare un’attività, segnarla come completata o passare alla successiva. La chat dell’attività indica solo che ne avete parlato. Quando c’è una pausa, ti segnala le nuove attività. Di’ «aggiungi un’attività a…» per aggiungerne una senza perdere il filo.
 
 Quando riordina spam o newsletter, nomina ogni email in poche parole e ti chiede cosa fare. Rispondi come faresti con una persona: «tutto spam», «tieni la seconda» o «salta» per lasciarla com’è. Riepiloga le tue scelte e le salva solo dopo un sì esplicito, come fa **Salva le scelte**. L’attività non cambia prima di quel momento.
 
@@ -34,15 +32,15 @@ Se un passaggio non può essere completato a voce, per esempio scegliere Tieni o
 
 Chiedile di una persona, un’organizzazione, un progetto, una riunione o una promessa: cercherà le informazioni e te le mostrerà. Può leggere i messaggi ricevuti subito prima e dopo un messaggio, oppure elencare i messaggi in base a chi li ha inviati e quando. Può anche scartare, rinominare o riaprire attività, comprese quelle in **Fatte / scartate**. Per tutto il resto, inoltra la domanda alla chat di una nuova attività e ti dice la risposta.
 
-Ricorda le conversazioni precedenti. Chiedile «che cosa avevo deciso per il ritiro aziendale?» e ti risponderà, dicendoti anche quando l’avevi detto. Solo la funzione Parla nella barra laterale può farlo.
+Ricorda le conversazioni precedenti. Chiedi «che cosa avevo deciso per la trasferta?» e ti dirà cosa hai deciso e quando. Solo **Parla** in **Chat** lo fa.
 
-Nel frattempo puoi usare le altre pagine: la barra resta in basso e **Parla** ti riporta alla conversazione. Questa conversazione può durare fino a 30 minuti. Sui computer e su Android continua in background. Su iPhone si interrompe quando l’app non è più sullo schermo.
+Nel frattempo puoi aprire altre pagine: la barra resta in fondo e **Chat** ti riporta alla conversazione. Può durare fino a 30 minuti. Sui computer e su Android continua in background. Su iPhone si interrompe quando l’app non è più in primo piano.
 
 Se ricarichi o chiudi la pagina, Parla termina. Se la conversazione è ancora aperta su un altro dispositivo, scegli **Chiudilo e inizia qui**.
 
 ## Sul tuo orologio
 
-Su un orologio Wear OS associato, **Parla** nella schermata principale, il riquadro **Parla** o il pulsante dell’assistente, da tenere premuto, sull’orologio (dopo le sue [risposte immediate](wear-os.md#instant-answers)) avviano la funzione Parla completa della barra laterale. La funzione passa in rassegna le attività in **Per te**, una alla volta, e gestisce bozze, ricerche, conversazioni precedenti, «fallo» e «segnala un bug». Aprendo un’attività sull’orologio, puoi anche scegliere **Parla** per parlare solo di quell’attività.
+Su un orologio Wear OS abbinato, **Parla** nella schermata principale, il riquadro **Parla** o il pulsante assistente dell’orologio, tenuto premuto, avviano la stessa conversazione: affronta le attività in **Per te** una alla volta, gestisce le bozze, cerca informazioni, ricorda le conversazioni precedenti e risponde a «fallo» e «segnala un bug». Aprendo un’attività sull’orologio, puoi anche scegliere **Parla** per parlare solo di quella. [Scopri di più sulle risposte immediate](wear-os.md#instant-answers).
 
 L’audio usa il microfono e l’altoparlante dell’orologio, oppure gli auricolari Bluetooth connessi, se presenti. La sessione dal vivo viene eseguita nell’app del telefono associato. Se il telefono non è connesso, sull’orologio appare **Telefono non connesso** e la conversazione non si avvia.
 

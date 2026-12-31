@@ -5,11 +5,11 @@ summary: Un’unica chat sempre aperta con The Machine, per chiedere qualsiasi c
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: d3ae1f8fea4fbd19
+translated: 50055776d148da98
 ---
 ## Aprila
 
-Seleziona **Chat** nel menu. Si apre dal punto in cui eri rimasto, sia sul telefono che sul computer. Durante la prova è disattivata: senza questa funzione, usa la [chat dell’attività](card-chat.md) o **Cerca o chiedi**.
+Seleziona **Chat** dal menu. Si apre da dove avevi interrotto, sul telefono e sul computer. Per parlare di una sola attività, usa la [chat dedicata](card-chat.md).
 
 ## Cosa chiedere
 
@@ -33,7 +33,7 @@ Tocca l’onda nella casella del messaggio e, se richiesto, consenti l’accesso
 - In cima trovi quello che hai detto prima con **Parla**.
 - Nel frattempo puoi aprire altre pagine: la barra resta in basso e **Chat** ti riporta alla conversazione. **Termina** interrompe la conversazione vocale, non la chat.
 
-Non vedi l’onda? La tua Machine non ha ancora la voce. Puoi scrivere o usare il microfono come al solito.
+Non vedi l’onda? La tua Machine non ha ancora la voce. Puoi scrivere o usare il microfono allo stesso modo, anche dopo aver esaurito i minuti mensili di **Parla**.
 
 ## Anche su Telegram e Slack
 

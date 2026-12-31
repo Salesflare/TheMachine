@@ -5,11 +5,11 @@ summary: Un chat continu avec The Machine pour tout demander ou lui confier du t
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: d3ae1f8fea4fbd19
+translated: 50055776d148da98
 ---
 ## Ouvrir le chat
 
-Choisissez **Chat** dans le menu. Il s’ouvre là où vous en étiez, sur votre téléphone et votre ordinateur. Il est désactivé pendant la période d’essai : sans lui, utilisez le [chat d’une tâche](card-chat.md) ou **Rechercher ou demander**.
+Choisissez **Chat** dans le menu. Le chat s’ouvre là où vous en étiez, sur votre téléphone comme sur votre ordinateur. Pour parler d’une seule tâche, utilisez [le chat de la tâche](card-chat.md).
 
 ## Que demander
 
@@ -33,7 +33,7 @@ Touchez l’onde dans la zone de message et autorisez l’accès au micro si dem
 - Les échanges précédents avec **Parler** s’affichent en haut.
 - Vous pouvez consulter d’autres pages en même temps : la barre reste en bas et **Chat** vous ramène au chat. **Terminer** arrête la conversation vocale, pas le chat.
 
-Pas d’onde ? Votre Machine ne peut pas encore parler. La saisie et le micro fonctionnent comme d’habitude.
+Pas d’onde ? Votre Machine n’a pas encore de voix. La saisie et le micro fonctionnent de la même façon, même une fois les minutes mensuelles de **Parler** épuisées.
 
 ## Aussi dans Telegram et Slack
 

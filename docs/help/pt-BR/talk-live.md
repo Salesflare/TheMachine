@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: f80f203309265b6e
+translated: 092e0efa9e3678bc
 ---
 ## Começar uma conversa
 
@@ -20,13 +20,11 @@ A barra tem **Silenciar** e **Encerrar**. Diga “tchau” e a conversa termina 
 
 ## Conversar sobre todas as suas tarefas
 
-Se o menu mostrar **Chat** em vez de **Falar**, toque na onda ali. Funciona da mesma forma, e tudo o que vocês disserem fica em [Chat](main-chat.md#talk-with-it).
+Abra [Chat](main-chat.md#talk-with-it) no menu e toque na onda na caixa de mensagem. A The Machine diz quantas tarefas estão pendentes e percorre as de **Para você** uma por uma, na ordem em que aparecem na lista. Ela avisa quando uma tarefa marcada como **Preparando…** está pronta.
 
-Toque em **Falar** na barra lateral (no menu, no celular). A The Machine diz quantas tarefas estão esperando e percorre uma por uma as tarefas em **Para você**, na ordem em que aparecem na lista. Ela avisa quando uma tarefa marcada como **Preparando…** está pronta.
+Tudo o que vocês dizem aparece no **Chat** e fica lá. A tarefa atual aparece em um cartão com o rascunho dela.
 
-A conversa tem uma página própria: a tarefa em que ela está aparece no topo, com o rascunho e **Abrir o chat**. Enquanto sua Machine trabalha na tarefa, o robô aparece na parte de baixo, com uma descrição do que está fazendo logo abaixo, como “Escrevendo o rascunho”.
-
-Peça para ela ler ou alterar um rascunho, adiar a tarefa, marcá-la como feita ou passar para a próxima. O que você disser sobre uma tarefa vai para o chat dela. Ela menciona novas tarefas quando há uma pausa. Diga “adicione uma tarefa para...” para incluir uma sem perder seu lugar.
+Peça para ela ler um rascunho, alterá-lo, adiá-lo, marcá-lo como feito ou passar para a próxima tarefa. O chat da própria tarefa só registra que vocês conversaram sobre ela. Ela menciona novas tarefas quando há uma pausa. Diga “adicione uma tarefa...” para incluir uma sem perder onde estava.
 
 Ao limpar spam ou newsletters, ela resume cada e-mail em poucas palavras e pergunta o que deve fazer. Responda como faria com uma pessoa: “marque tudo como spam”, “mantenha o segundo” ou “pule” para deixar como está. Ela repete suas escolhas e só as salva depois de receber um sim claro, por exemplo, ao tocar em **Salvar escolhas**. Nada na tarefa muda antes disso.
 
@@ -34,15 +32,15 @@ Se uma etapa não puder ser feita por voz, como **Manter** ou **Cancelar** em as
 
 Pergunte sobre uma pessoa, organização, projeto, reunião ou promessa, e ela pesquisa e mostra o resultado. Ela pode ler o que veio imediatamente antes ou depois de uma mensagem, ou listar mensagens por remetente e horário. Também pode descartar, renomear ou reabrir tarefas, inclusive as que estão em **Feito / descartado**. Para qualquer outra coisa, ela encaminha a pergunta para o chat de uma nova tarefa e informa a resposta.
 
-Ela se lembra das conversas anteriores com você. Pergunte “o que decidi sobre o encontro da equipe?” e ela conta, inclusive quando você disse isso. Só a Conversa na barra lateral faz isso.
+Ela se lembra das conversas anteriores. Pergunte “o que decidi sobre o encontro fora do escritório?” e ela conta o que você decidiu e quando disse isso. Só a conversa por voz no **Chat** faz isso.
 
-Você pode usar outras páginas enquanto isso: a barra fica na parte de baixo, e **Falar** leva você de volta. Esta conversa dura até 30 minutos. Ela continua em segundo plano em computadores e no Android. No iPhone, para quando o app sai da tela.
+Enquanto isso, você pode abrir outras páginas: a barra continua na parte inferior, e **Chat** leva você de volta. Esta conversa dura até 30 minutos. Ela continua em segundo plano em computadores e no Android. No iPhone, para quando o app sai da tela.
 
 Recarregar ou fechar a página encerra a Conversa. Se ela ainda estiver aberta em outro dispositivo, escolha **Encerrar e começar aqui**.
 
 ## No relógio
 
-Em um relógio Wear OS pareado, **Falar** na tela principal, o bloco **Falar** ou o botão do assistente do relógio, pressionado por alguns instantes (depois das [respostas instantâneas](wear-os.md#instant-answers)), inicia a Conversa completa da barra lateral. Ela percorre as tarefas em **Para você** uma por uma e lida com rascunhos, consultas, conversas anteriores, pedidos para “fazer” e para “relatar um bug”. Ao abrir qualquer tarefa no relógio, você também pode escolher **Falar** para falar apenas sobre ela.
+Em um relógio Wear OS pareado, **Falar** na tela principal, o bloco **Falar** ou o botão do assistente do relógio, mantido pressionado (depois das [respostas instantâneas](wear-os.md#instant-answers)), inicia a mesma conversa: ela percorre as tarefas de **Para você** uma por uma e cuida de rascunhos, pesquisas, conversas anteriores, pedidos para “fazer” algo e para “relatar um bug”. Ao abrir qualquer tarefa no relógio, também aparece a opção **Falar** para conversar apenas sobre ela.
 
 O áudio usa o microfone e o alto-falante do relógio ou, quando conectados, fones Bluetooth. A sessão ao vivo funciona pelo app do celular pareado. Se o celular não estiver conectado, o relógio mostra **Celular não conectado** e não inicia a conversa.
 

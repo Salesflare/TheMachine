@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: f80f203309265b6e
+translated: 092e0efa9e3678bc
 ---
 ## Gespräch starten
 
@@ -20,13 +20,11 @@ Die Leiste enthält **Stummschalten** und **Beenden**. Verabschiede dich, und da
 
 ## Alle deine Aufgaben durchgehen
 
-Wenn in deinem Menü statt **Sprechen** **Chat** steht, tippe dort auf die Welle. Es funktioniert genauso, und alles, was ihr beide sagt, bleibt im [Chat](main-chat.md#talk-with-it).
+Öffne im Menü [Chat](main-chat.md#talk-with-it) und tippe im Eingabefeld auf die Welle. The Machine sagt dir, wie viele Aufgaben anstehen, und geht die Aufgaben unter **Für dich** eine nach der anderen durch, in der Reihenfolge deiner Liste. Sie sagt dir, sobald eine mit **Wird vorbereitet…** markierte Aufgabe bereit ist.
 
-Tippe in der Seitenleiste auf **Sprechen** (auf dem Handy im Menü). The Machine sagt dir, wie viele Aufgaben warten, und geht die Aufgaben unter **Für dich** einzeln durch, in der Reihenfolge deiner Liste. Sie sagt dir Bescheid, wenn eine mit **Wird vorbereitet…** markierte Aufgabe bereit ist.
+Alles, was du und The Machine sagen, erscheint im Chat und bleibt dort. Die Aufgabe, um die es geht, wird als Karte mit ihrem Entwurf angezeigt.
 
-Sprechen hat eine eigene Seite: Die aktuelle Aufgabe steht oben, zusammen mit ihrem Entwurf und **Chat öffnen**. Während deine Machine an der Aufgabe arbeitet, zeigt der Roboter sie unten an. Darunter steht, woran sie gerade arbeitet, zum Beispiel „Entwurf wird geschrieben“.
-
-Bitte The Machine, einen Entwurf vorzulesen oder zu ändern, eine Aufgabe zurückzustellen, als erledigt zu markieren oder zur nächsten Aufgabe zu gehen. Was du über eine Aufgabe sagst, kommt in ihren Chat. In einer Pause weist The Machine dich auf neue Aufgaben hin. Sag „füge eine Aufgabe hinzu …“, um eine hinzuzufügen, ohne den Überblick zu verlieren.
+Bitte sie, einen Entwurf vorzulesen, zu ändern, zurückzustellen, als erledigt zu markieren oder zur nächsten Aufgabe zu gehen. Im Chat der Aufgabe steht nur, dass ihr darüber gesprochen habt. In einer Gesprächspause erwähnt sie neue Aufgaben. Sag „Füge eine Aufgabe zu … hinzu“, um eine hinzuzufügen, ohne den Faden zu verlieren.
 
 Beim Aufräumen von Spam oder Newslettern nennt The Machine jede E-Mail in wenigen Worten und fragt, was damit geschehen soll. Antworte wie einer Person: „alles Spam“, „behalte die zweite“ oder „überspringen“, um sie zu lassen. The Machine liest deine Auswahl vor und speichert sie erst nach einem eindeutigen Ja, zum Beispiel über **Auswahl speichern**. Bis dahin ändert sich an der Aufgabe nichts.
 
@@ -34,15 +32,15 @@ Einen Schritt, den sie nicht per Sprache ausführen kann, etwa „Behalten“ od
 
 Frag nach einer Person, Organisation, einem Projekt, Meeting oder Versprechen. The Machine schlägt es nach und zeigt es dir. Sie kann vorlesen, was direkt vor oder nach einer Nachricht kam, oder Nachrichten danach auflisten, wer sie wann gesendet hat. Sie kann Aufgaben auch verwerfen, umbenennen oder wieder öffnen, einschließlich solcher unter **Erledigt / verworfen**. Bei allem anderen gibt sie die Frage an den Chat einer neuen Aufgabe weiter und sagt dir die Antwort.
 
-The Machine erinnert sich an frühere Gespräche mit dir. Frag „Was hatte ich zum Offsite beschlossen?“, und sie sagt es dir und auch, wann du es gesagt hast. Das geht nur über **Sprechen** in der Seitenleiste.
+Sie erinnert sich an frühere Gespräche mit dir. Frag „Was hatte ich zum Offsite entschieden?“, und sie sagt es dir und wann du es gesagt hast. Das geht nur über **Sprechen** im Chat.
 
-Du kannst währenddessen andere Seiten öffnen: Die Leiste bleibt unten, und **Sprechen** bringt dich zurück. Dieses Gespräch dauert höchstens 30 Minuten. Auf Computern und Android läuft es im Hintergrund weiter. Auf dem iPhone wird es beendet, sobald die App nicht mehr auf dem Bildschirm ist.
+Du kannst nebenbei andere Seiten öffnen: Die Leiste bleibt unten, und **Chat** bringt dich zurück. Diese Unterhaltung dauert höchstens 30 Minuten. Auf Computern und Android läuft sie im Hintergrund weiter. Auf dem iPhone endet sie, sobald die App nicht mehr angezeigt wird.
 
 Wenn du die Seite neu lädst oder schließt, wird Sprechen beendet. Ist es auf einem anderen Gerät noch geöffnet, wähle **Dort beenden und hier starten**.
 
 ## Auf deiner Uhr
 
-Auf einer gekoppelten Wear OS-Uhr startet **Sprechen** auf dem Hauptbildschirm, die **Sprechen**-Kachel oder die Assistant-Taste der Uhr mit langem Druck (nach den [Sofortantworten](wear-os.md#instant-answers)) das vollständige Sprechen aus der Seitenleiste. Dabei geht The Machine die Aufgaben unter **Für dich** einzeln durch und kümmert sich um Entwürfe, Nachschlagen, frühere Gespräche, „ausführen“ und „Fehler melden“. Wenn du eine Aufgabe auf der Uhr öffnest, kannst du außerdem **Sprechen** auswählen, um nur diese Aufgabe durchzugehen.
+Auf einer gekoppelten Wear OS-Uhr startest du dieselbe Unterhaltung über **Sprechen** auf dem Hauptbildschirm, die **Sprechen**-Kachel oder die Assistententaste der Uhr per langem Druck (nach den [Sofortantworten](wear-os.md#instant-answers)). Sie geht die Aufgaben unter **Für dich** eine nach der anderen durch und kümmert sich um Entwürfe, Nachschlagen, frühere Gespräche, „Ausführen“ und „Fehler melden“. Wenn du eine Aufgabe auf der Uhr öffnest, kannst du außerdem **Sprechen** auswählen, um nur über diese Aufgabe zu sprechen.
 
 Der Ton wird über das Mikrofon und den Lautsprecher der Uhr wiedergegeben oder, falls verbunden, über Bluetooth-Kopfhörer. Die Live-Sitzung läuft in der gekoppelten Handy-App. Ist das Handy nicht verbunden, zeigt die Uhr **Handy nicht verbunden** an und startet nicht.
 

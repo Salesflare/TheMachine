@@ -5,11 +5,11 @@ summary: Un chat continuo con The Machine para preguntarle lo que quieras o dele
 covers: main-chat
 code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: d3ae1f8fea4fbd19
+translated: 50055776d148da98
 ---
 ## Ábrelo
 
-Selecciona **Chat** en el menú. Se abre donde lo dejaste, tanto en el móvil como en el ordenador. Está desactivado mientras se prueba: si no lo tienes, usa el [chat de una tarea](card-chat.md) o **Buscar o preguntar**.
+Elige **Chat** en el menú. Se abre donde lo dejaste, tanto en el móvil como en el ordenador. Para hablar de una sola tarea, usa [su propio chat](card-chat.md).
 
 ## Qué puedes preguntar
 
@@ -33,7 +33,7 @@ Toca las ondas del cuadro de mensaje y permite el acceso al micrófono si te lo 
 - Lo que dijiste antes con **Hablar** aparece en la parte superior.
 - Mientras tanto, puedes ir a otras páginas: la barra se queda abajo y **Chat** te lleva de vuelta. **Terminar** detiene la conversación por voz, no el chat.
 
-¿No ves las ondas? Tu Machine aún no tiene voz. Escribir y usar el micrófono funciona igual.
+¿No aparecen las ondas? Tu Machine aún no tiene voz. Escribir y usar el micrófono funciona igual, incluso cuando ya has agotado los minutos mensuales de **Hablar**.
 
 ## También en Telegram y Slack
 

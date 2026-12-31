@@ -5,7 +5,7 @@ summary: Open alles op het dashboard met je toetsenbord: het opdrachtenmenu, sne
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 69c8083e71e8778f
+translated: e90bebac0d038a2b
 ---
 ## Het opdrachtenmenu
 
@@ -70,7 +70,7 @@ Als er geen antwoord komt, vertelt het waarom: je model reageert momenteel langz
 Druk op `?` voor **Sneltoetsen**, de volledige lijst voor je computer.
 
 - Naar een pagina gaan: `G`, gevolgd door `T` voor To-do's, `C` voor Agenda, `R` voor Routines, `P` voor Personen, `O` voor Organisaties, `J` voor Projecten, `F` voor Fleet, `L` voor Inzichten, `N` voor Koppelingen en `,` voor Instellingen. Met `G` en daarna `E` open je de zoekresultaten voor berichten.
-- Met `N` voeg je een nieuwe to-do toe. Met `O` start je [Doornemen](cards.md). Met `T` start je Talk of beëindig je het terwijl het actief is. Met `J` en `K` (of `↓` en `↑`) blader je door een lijst. Met Enter open je een item.
+- `N` maakt een nieuwe to-do aan. Met `O` start je [Doorlopen](cards.md). Met `T` open je [Chat](main-chat.md). Met `J` en `K` (of `↓` en `↑`) blader je door een lijst. Met Enter open je een item.
 - Bij een to-do: met `E` wijzig je de naam, met `S` snooze je die, met `D` markeer je die als gedaan en met `R` schrijf je in de chat ervan.
 - In de agenda: met `T` ga je naar vandaag. Met `J` en `K` (of `→` en `←`) ga je naar de volgende of vorige week of maand. Met `A`, `W` en `M` schakel je tussen Agenda, Week en Maand.
 - Op een computer klap je met `⌘B` op een Mac of `Ctrl B` op Windows en Linux de zijbalk in tot pictogrammen, en weer uit.

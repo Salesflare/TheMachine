@@ -5,7 +5,7 @@ summary: Accédez à toutes les fonctions du tableau de bord au clavier : palett
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 69c8083e71e8778f
+translated: e90bebac0d038a2b
 ---
 ## La palette
 
@@ -70,7 +70,7 @@ Si aucune réponse n’est disponible, The Machine vous en indique la raison : v
 Appuyez sur `?` pour afficher **Raccourcis clavier**, la liste complète des raccourcis disponibles sur votre ordinateur.
 
 - Accéder à une page : `G`, puis `T` pour les tâches, `C` pour l’agenda, `R` pour les routines, `P` pour les personnes, `O` pour les organisations, `J` pour les projets, `F` pour Fleet, `L` pour l’apprentissage, `N` pour les connexions, `,` pour les paramètres. Appuyez sur `G`, puis sur `E` pour ouvrir les résultats de recherche de messages.
-- `N` crée une tâche. `O` lance [Parcourir](cards.md). `T` lance Parler ou y met fin si la conversation est en cours. `J` et `K` (ou `↓` et `↑`) permettent de parcourir une liste. Appuyez sur Entrée pour ouvrir un élément.
+- `N` ajoute une nouvelle tâche. `O` lance [Passer en revue](cards.md). `T` ouvre [Chat](main-chat.md). `J` et `K` (ou `↓` et `↑`) permettent de parcourir une liste. Appuyez sur Entrée pour ouvrir un élément.
 - Sur une tâche : `E` la renomme, `S` la met en attente, `D` la marque comme faite et `R` ouvre son chat.
 - Dans l’agenda : `T` affiche la date du jour, `J` et `K` (ou `→` et `←`) passent à la semaine ou au mois suivant ou précédent. `A`, `W` et `M` permettent de passer à la vue Agenda, Semaine ou Mois.
 - Sur ordinateur, `⌘B` sur Mac ou `Ctrl B` sur Windows et Linux réduit la barre latérale aux icônes ou la rétablit.

@@ -5,7 +5,7 @@ summary: Acesse tudo no painel pelo teclado: a paleta, os atalhos de navegação
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 69c8083e71e8778f
+translated: e90bebac0d038a2b
 ---
 ## A paleta
 
@@ -70,7 +70,7 @@ Se a assistente não responder, ela explica o motivo: o modelo está demorando p
 Pressione `?` para ver **Atalhos de teclado**, a lista completa para o seu computador.
 
 - Ir para uma página: `G` e depois `T` para Tarefas, `C` para Calendário, `R` para Rotinas, `P` para Pessoas, `O` para Organizações, `J` para Projetos, `F` para Fleet, `L` para Aprendizado, `N` para Conexões, `,` para Configurações. `G` e depois `E` abrem os resultados da busca por mensagens.
-- `N` adiciona uma nova tarefa. `O` inicia [Percorrer](cards.md). `T` inicia Falar ou encerra uma sessão em andamento. `J` e `K` (ou `↓` e `↑`) percorrem uma lista. Enter abre o item selecionado.
+- `N` adiciona uma nova tarefa. `O` inicia [Percorrer](cards.md). `T` abre [Chat](main-chat.md). `J` e `K` (ou `↓` e `↑`) percorrem uma lista; Enter abre o item.
 - Em uma tarefa: `E` renomeia, `S` adia, `D` marca como feita e `R` abre o chat da tarefa.
 - No Calendário: `T` vai para hoje, `J` e `K` (ou `→` e `←`) vão para a semana ou o mês seguinte ou anterior. `A`, `W` e `M` mudam para Agenda, Semana e Mês.
 - No computador, `⌘B` no Mac ou `Ctrl B` no Windows e no Linux recolhe a barra lateral, deixando só os ícones, ou a abre novamente.

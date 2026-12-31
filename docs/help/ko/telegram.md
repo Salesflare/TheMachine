@@ -5,7 +5,7 @@ summary: Telegram에서 할 일을 받고, 대시보드와 같은 버튼으로 �
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: e6b5df690aa470d9
+translated: a9cfd011b3c5c79d
 ---
 ## 어떤 기능인가요?
 
@@ -66,7 +66,7 @@ The Machine의 봇이나 직접 만든 봇에 알고 싶은 내용을 쓰거나 
 - 업무 요청은 할 일이 되고 바로 시작돼요. 예: "Sam에게 금요일 괜찮다고 써 줘." 결과는 Telegram으로 돌아와요. 승인 없이는 아무것도 보내지 않아요.
 - 사진과 파일은 질문과 함께 보내거나, 메시지를 전달하고 어떻게 처리할지 알려 주세요.
 - 내 Machine이 재시작 중이거나 Telegram에 문제가 있으면, 다시 작동할 때 답변을 받을 수 있어요. 답변이 전송 중에 잘린 경우에는 내 Machine이 답변이 도착하지 않았을 수도 있다고 알려 줘요.
-- 계속하려면 메시지를 보내기만 하면 돼요. 최근 메시지는 일주일 동안 기억해요. [채팅](main-chat.md)을 켜면 앱에 채팅이 남아 있는 동안 기억해요. 처음부터 다시 시작하려면 /new를 보내세요.
+계속하려면 메시지를 보내기만 하면 돼요. 앱의 [채팅](main-chat.md)과 같은 대화이며, 삭제할 때까지 여기에 보관돼요. 처음부터 다시 시작하려면 /new를 보내세요.
 
 질문할 수 있는 내용과 예시는 [Slack과 Telegram에서 The Machine에 질문하기](ask-in-chat.md)를 확인하세요.
 
