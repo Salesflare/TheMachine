@@ -268,3 +268,18 @@ amount in each of two runs. So the total's wording is as it was, and what is lef
 | two amounts | not run on this model | not run on this model | 28/28, 43/43 |
 
 One yearly renewal in the third set has its price as the total before, and since as a new price that the checks then leave out. The four sets were looked at for this, so they are no longer untouched.
+
+## Someone who isn't one person with one mailbox (2026-12-31)
+
+`others.py` has three made-up mailboxes in Dutch and English, with GPT-6 Luna's answers, one run each. They were made by who made the change, so they show faults, not how often those happen.
+
+| Mailbox | Messages (of others) | Lines of others, before and after | The owner's own found, before and after |
+| --- | --- | --- | --- |
+| A web shop: its customers' orders, payments, parcels and returns | 66 (55) | 0, 0 | 6, 6 of 6 |
+| An accountant: six clients' invoices, forwarded and straight from suppliers | 45 (36) | 0, 0 | 4, 4 of 5 |
+| A company billed under a legal name nothing knows, a partner, a colleague | 10 (0) | 0, 0 | 4, 8 of 8 |
+
+- The one the accountant misses: his own energy bill, from the same sender and with the same subject as his clients' bills. The first question asks once per sender and subject.
+- Nothing of a client came as far as `machine/admin/whose.py` here, because the first question says no to it. `tests/test_admin_whose.py` has that part.
+- The new words of both questions on the five frozen sets (Luna, one run): 165 of 165 papers found, no wrong amount, currency or day; fields as wanted 206 of 210, 97 of 97, 125 of 125, 399 of 418 and 41 of 43. In the first set two were called paid without proof (one with the words before) and one line mixes two purchases (also before).
+- The reads alone on Claude Haiku 5.5, without thinking, on four of the sets: 143 of 143 found, one wrong among 332 amounts, currencies and days (the fourth set), one called paid without proof.

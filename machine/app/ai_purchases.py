@@ -18,6 +18,7 @@ from machine.admin import bills, documents, find, lines, papers, page, payers, p
 from machine.app import ai_message_search
 from machine.app.ai_message_search import READABLE
 from machine.graph import core as graph
+from machine.sources.reading import MAIL_SERVICES
 import timeutil
 
 LIMIT, MOST, ALL, READ = 10, 30, 10_000, 2000
@@ -410,7 +411,7 @@ def listed(app, connection, args):
         found, held, days, groups = _matches(seen, args, today)
         own, have = payers.home(db), rates.held(db)
         out = [_shown(x, seen, days, groups, own, have) for x in found[offset:offset + limit]]
-        reading = page.reading(db, stamp)
+        reading = page.reading(db, stamp, any(a.get('service') in MAIL_SERVICES for a in seen.accounts))
         result = {'items': out, 'found': len(found), 'totals': _sums(found, today, own, have, days, groups), 'today': today}
         by_hand = seen.by_hand
     if offset + len(out) < len(found):
@@ -420,7 +421,7 @@ def listed(app, connection, args):
     if held['partial']:
         result['partial'] = 'Not all of it: ' + '; '.join(held['partial']) + '.'
     if reading is not None:
-        result['still_reading'] = 'The Machine still reads older mail' + (f", and is back to {reading['to']}" if reading.get('to') else '') + ': what is older can be missing, also in the totals.'
+        result['still_reading'] = 'The Machine has not begun to read older mail for this yet: what was bought can be missing, also in the totals.' if reading.get('starts') else 'The Machine still reads older mail' + (f", and is back to {reading['to']}" if reading.get('to') else '') + ': what is older can be missing, also in the totals.'
     if not found:
         result['nothing'] = 'Nothing in Admin fits this' + (': try other words or the shop’s name, or ask, which reads their messages too.' if args.get('query') else '.')
     result['note'] = NOTE + (' ' + BY_HAND if by_hand else '')

@@ -73,7 +73,7 @@ class Base(unittest.TestCase):
         self.app.config = {'accounts': [dict(x) for x in ACCOUNTS], 'tailscale_owner': 'owner@example.com',
                            'dashboard_host': HOST, 'port': 0, 'http_timeout': 2,
                            'ai_apps': False, 'ai_setup': False, 'ai_skills_mcp': False,
-                           'ai_calendar': False, 'ai_spoken_brief': False}
+                           'ai_calendar': False, 'ai_spoken_brief': False, 'admin': False}
 
     def db(self):
         return self.store.connect()

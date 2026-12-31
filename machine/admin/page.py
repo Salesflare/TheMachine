@@ -12,6 +12,7 @@ from machine.admin import bills, by_hand, documents, find, late_files, lines, ma
 from machine.routines import subscriptions
 from machine.admin.checks import bare, plain
 from machine.graph import core as graph
+from machine.sources.reading import MAIL_SERVICES
 from machine.store import first_pass
 
 SHOWN = 30        # purchases one answer of the list has
@@ -123,11 +124,11 @@ def search(db, text, idle=(), today=None):
     return {'rows': best[:FOUND], 'more': len(best) > FOUND}
 
 
-def reading(db, stamp):
+def reading(db, stamp, mail=True):
     """How far the first reading came, or None when there is nothing left of it: {'to': the day everything after is
-    read, 'by': when the rest will be, 'waits': whether the plan has no room now}."""
+    read, 'by': when the rest will be, 'waits': whether the plan has no room now, 'starts': it hasn't begun}. mail: whether a mailbox is connected."""
     if not papers.state(db, 'top'):
-        return {}
+        return {'starts': True} if mail else None
     if not papers._held_left(db) or papers.spent_all(db):
         return None
     if held := papers.state(db, 'reading'):
@@ -141,7 +142,7 @@ def shown(db, stamp, accounts=(), owner=''):
     """The page as it opens. Today is the owner's own day, not UTC's: the last day to return something lasts until their midnight."""
     today = timeutil.local_day_text(stamp)
     listed_subs = subs.section(db, today, SECTION, accounts, owner)
-    return {'today': today, 'bills': bills.section(db, listed_subs, accounts, owner, today), **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': listed_subs, 'docs': documents.section(db, today, FIRST), 'all': listed(db, idle=subs.idles(db, today, accounts, owner)), 'reading': {'sorts': True} if papers.state(db, papers.SORTING) and rows.left(db) else reading(db, stamp)}
+    return {'today': today, 'bills': bills.section(db, listed_subs, accounts, owner, today), **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': listed_subs, 'docs': documents.section(db, today, FIRST), 'all': listed(db, idle=subs.idles(db, today, accounts, owner)), 'reading': {'sorts': True} if papers.state(db, papers.SORTING) and rows.left(db) else reading(db, stamp, any(a.get('service') in MAIL_SERVICES for a in accounts))}
 
 
 def files(db, row_id):

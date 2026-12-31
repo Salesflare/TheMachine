@@ -3,10 +3,10 @@ title: Admin
 area: graph
 summary: What you ordered, what can still be returned, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
 ---
-**Admin** is an experiment. When it's on for your Machine, it shows in the sidebar. It stays private: nothing in it is shared with a team or a Fleet.
+**Admin** is in the sidebar once a mailbox is connected. It stays private: nothing in it is shared with a team or a Fleet.
 
 Your Machine finds the orders, invoices, receipts, parcels and warranties in your email and puts what belongs together on one line. There is nothing to fill in.
 
@@ -29,7 +29,11 @@ Press a line to see what is known about it and which email says it. Its files op
 
 When an update teaches it something new, like vouchers and inspections, it looks once more at the mail it already read, for that only, while you aren't using it.
 
-At first your Machine reads the past year a little at a time, the last two months first. On your own ChatGPT plan that takes a day or two, on Included AI a few weeks. The page says how far it came and when the rest is there.
+At first your Machine reads the past year a little at a time, the last two months first. It starts after your first to-dos. On Included AI or your own ChatGPT plan it takes a day or two, on a Claude plan or an API key up to two weeks. The page says how far it came and when the rest is there.
+
+It reads only while no more than half of your month of Included AI is used. Past that, only new email is read, and the rest follows when the next month starts.
+
+What your own customers order from you isn't there. Neither are the invoices of clients whose books you keep: an invoice to a company you don't know counts as yours only while there are few of such companies.
 
 ## When a parcel arrived
 

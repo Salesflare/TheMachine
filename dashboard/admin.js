@@ -215,11 +215,11 @@ function puPane(){const id=puNow(),none=html`<div class="pu-box"><p>${t('Nothing
  return puData[id].rows.length?puSection(id):none}
 const puCount=id=>{const {n,more}=puData[id];return id==='all'||id==='bills'||!n?'':html` <span class="badge">${n}${more?'+':''}</span>`};
 // When the rest is in, by the pace so far (machine/admin/pace.py)
-function puRest({by,waits}){if(waits)return t('It goes on when your AI plan has room again.');const n=by?puDays(by.slice(0,10)):99;
- return by&&new Date(by)-Date.now()<36e5?t('The rest of the past year follows within the hour.'):n<1?t('The rest of the past year follows today.'):n===1?t('The rest of the past year follows tomorrow.'):n<15?t(['The rest of the past year follows in about {} day.','The rest of the past year follows in about {} days.'],n):t('The rest of the past year follows over the next weeks.')}
+function puRest({by,waits}){if(waits)return t('It goes on when your AI plan has room again.');if(!by)return '';const n=puDays(by.slice(0,10));
+ return new Date(by)-Date.now()<36e5?t('The rest of the past year follows within the hour.'):n<1?t('The rest of the past year follows today.'):n===1?t('The rest of the past year follows tomorrow.'):n<15?t(['The rest of the past year follows in about {} day.','The rest of the past year follows in about {} days.'],n):t('The rest of the past year follows over the next weeks.')}
 // While it reads, what it found shows up by itself; not under someone who fills something in. Lists opened further stay open
 setInterval(()=>{if(puData?.reading&&!document.hidden&&!$('#admin').hidden&&!puForm&&!puNew&&!document.activeElement?.closest('.pu-in input,.pu-in select'))puLoad(true)},15e3);
-const puReading=()=>{const r=puData.reading;return r?html`<div class="pu-box" role="status"><strong>${r.sorts?t('Sorting your subscriptions again'):t('Reading your mail')}</strong><p>${r.sorts?t('Totals may change.'):html`${r.to?t('Back to {} so far.',puDay(r.to)):''} ${puRest(r)}`}</p></div>`:''};
+const puReading=()=>{const r=puData.reading;return r?html`<div class="pu-box" role="status"><strong>${r.sorts?t('Sorting your subscriptions again'):t('Reading your mail')}</strong><p>${r.sorts?t('Totals may change.'):r.starts?t('Your Machine starts on it within a day.'):html`${r.to?t('Back to {} so far.',puDay(r.to)):''} ${puRest(r)}`}</p></div>`:''};
 function puLists(){const rows=(puFound||puData.all).rows;if(puFound)return !rows.length?html`<div class="pu-box"><p>${t('Nothing found')}</p></div>`:html`<ul class="pu-list">${rows.map(r=>puRow(r,'all'))}</ul>`;
  const months=[];for(const r of rows){const m=r.bought_on.slice(0,7);if(months.at(-1)?.[0]!==m)months.push([m,[]]);months.at(-1)[1].push(r)}
  return months.map(([m,list],i)=>html`<h4 class="pu-month">${puMonthName(m)}</h4><ul class="pu-list">${list.map(r=>puRow(r,'all'))}${i===months.length-1&&puData.all.next?puMoreRow(t('Show more'),'next'):''}</ul>`)}

@@ -286,6 +286,12 @@ class Purchases(Base):
                 self.assertEqual(find.search(db, {'words': ['Streamo']}, None, (ago(first), ago(last)), seen.among)[1]['spent'], there)
         self.assertEqual([p['day'] for p in one['invoices_no_proof_of_payment']], [ago(5), ago(65)])
 
+    def test_a_reading_that_has_not_begun_is_told(self):
+        load(self.app, [order('p', 3, 'Nordlight', 'NL-3', 'Floor lamp', 'lamp', '79.00')])
+        for starts, words in (({'starts': True}, 'not begun'), ({'to': ago(60)}, ago(60)), ({}, 'older mail')):
+            with mock.patch.object(ai_purchases.page, 'reading', return_value=starts):
+                self.assertIn(words, self.listed()['still_reading'])
+
     def test_every_bill_counts_not_only_those_on_show(self):
         load(self.app, [invoice('p', 10 + 20 * n, 'Townhall', '10.00') for n in range(15)])
         oldest = self.listed(kind='bill', after=ago(295), before=ago(285))
