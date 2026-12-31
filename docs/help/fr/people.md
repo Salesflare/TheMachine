@@ -4,7 +4,7 @@ area: graph
 summary: Toutes les personnes avec qui vous êtes en contact : leur page, leur résumé et leur chronologie, ainsi que les façons d’ajouter, de modifier, de fusionner ou de supprimer une personne.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: d0ae2411e7c6c03c
+translated: 20670566004d8c30
 ---
 Toutes les personnes avec qui vous êtes en contact, en commençant par les plus proches, à partir de vos messages et réunions. Les newsletters, reçus et autres envois ne créent aucune fiche tant que vous n’avez pas répondu. Ils se trouvent sous Expéditeurs masqués, sous la liste : **Afficher comme une personne** ajoute l’expéditeur. Les champs, tags et options d’import sont identiques dans les trois listes, mais chacune a ses propres filtres : voir [Le Graph](graph.md).
 
@@ -203,13 +203,13 @@ Vos connexions ajoutent les informations qu’elles ont déjà lues : poste, num
 
 ## Comment le savez-vous ?
 
-Cette fonctionnalité est en cours de test. Vous ne la verrez peut-être pas encore. Appuyez sur une information de la page d’une personne : son nom, son poste, son lieu, son anniversaire ou son adresse. Pour un numéro de téléphone, une adresse e-mail ou un lien, appuyez sur le mot qui le précède. Sur ordinateur, un soulignement indique qu’une ligne est cliquable. Une ligne vous indique sa source, les autres personnes qui la mentionnent et sa valeur précédente.
+Touchez une information sur la page d’une personne : son nom, son poste, son lieu, son anniversaire ou son adresse. Pour un numéro de téléphone, une adresse e-mail ou un lien, touchez le mot qui le précède. Sur ordinateur, un trait sous l’information indique qu’elle est cliquable. Une ligne indique sa source, qui d’autre la mentionne et quelle était sa valeur précédente.
 
 **Toutes les sources** répertorie chaque valeur une fois, avec les personnes qui la mentionnent. **Lire** ouvre le message où elle a été relevée. Si deux sources se contredisent et qu’aucun élément ne permet de trancher, les deux s’affichent avec leur source : choisissez la bonne.
 
 **Incorrect** supprime définitivement une valeur, même si une autre source la mentionne de nouveau. Une nouvelle valeur peut toujours être trouvée, mais pas un ancien poste, une ancienne organisation ou un ancien lieu. Appuyez sur **Modifier**, puis sur **Toutes les sources** pour les consulter. **Annuler** ou la saisie manuelle dans **Modifier** permet de rétablir une valeur. Cette fonction existe aussi sur la page d’une organisation.
 
-La signature des e-mails qu’une personne envoie elle-même renseigne son poste, ses numéros de téléphone, son site Web, son profil LinkedIn et son adresse. Cette fonctionnalité est aussi en phase de test. Seule la signature la plus récente est prise en compte, et vos saisies manuelles restent toujours prioritaires. Les informations communes à vos collègues, comme l’adresse du bureau et le numéro principal, s’affichent sur la page de leur organisation.
+La signature des e-mails envoyés par une personne renseigne son poste, ses numéros de téléphone, son site Web, son profil LinkedIn et son adresse. The Machine lit jusqu’à 250 signatures par mois, en commençant par les personnes que vous connaissez le mieux. La plus récente est prise en compte, et les informations que vous avez saisies vous-même restent prioritaires. Les informations communes à vos collègues, comme l’adresse et le numéro de téléphone principaux du bureau, s’affichent sur la page de leur organisation.
 
 Outlook ajoute les photos des collègues de votre organisation et de vos contacts Outlook, ainsi que les postes et les entreprises de vos contacts ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 

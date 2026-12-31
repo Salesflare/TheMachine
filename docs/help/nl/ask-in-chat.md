@@ -3,7 +3,7 @@ title: Stel The Machine vragen in Slack en Telegram
 area: connections
 summary: Stel vanuit Slack of Telegram vragen over je berichten, meetings en mensen, of draag werk over aan The Machine.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: ffa607aee4fb55a5
+translated: 0478c5f8f9055e20
 ---
 ## Wat je kunt vragen
 
@@ -26,7 +26,7 @@ Stuur in Telegram een bericht naar [de bot van The Machine of je eigen bot](tele
 
 In een Slack-kanaal verschijnt het antwoord op de plek waar je je vraag stelde. Het is gebaseerd op alles waar je toegang toe hebt en iedereen in het kanaal kan het lezen. Voeg “zeg het privé” toe om het antwoord in een direct bericht te krijgen.
 
-Iedereen krijgt alleen antwoorden van zijn eigen Machine.
+Iedereen krijgt alleen antwoorden van zijn eigen Machine. De Slack-beheerders van je bedrijf kunnen privéberichten mogelijk exporteren.
 
 ## Wat hij doet zonder het eerst te vragen
 

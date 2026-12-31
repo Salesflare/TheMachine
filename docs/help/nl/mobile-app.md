@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: acfb4f8c81aacf61
+translated: f7c8309c19f10b44
 ---
 De mobiele app opent je eigen dashboard, met dezelfde login als op het web. Download de app in de [App Store](https://apps.apple.com/app/id6829875215) voor iPhone en iPad, of op [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) voor Android.
 
@@ -65,6 +65,24 @@ Siri werkt alleen als je telefoon ontgrendeld is. Hiervoor heb je een Machine me
 ## Meldingen op je telefoon (Android)
 
 De Android-app kan ook meldingen van je telefoon naar je Machine sturen, zodat berichten uit elke app bij je to-do's terechtkomen. De app legt dit eerst uit en opent daarna de Android-instellingen om toegang tot meldingen toe te staan. Zie [Android-meldingen](android.md).
+
+## Praten vanuit elke app (Android)
+
+Vanaf Android 10 kan The Machine de digitale assistent-app van je telefoon zijn. Met het assistentgebaar open je dan vanuit elke app [Praten](talk-live.md).
+
+1. Open in de app **Instellingen**, **Algemeen**, **Dit apparaat** en tik naast **Praten vanuit elke app** op **Kiezen**. De Android-instellingen worden geopend.
+2. Tik op ‘Digitale assistent-app’ of ‘Standaardapp voor digitale assistentie’ en kies The Machine. Android waarschuwt dat een assistent kan lezen wat er op je scherm staat. Die waarschuwing geldt voor elke assistent-app, maar niet voor The Machine.
+
+Veeg daarna vanaf een onderste hoek van het scherm naar binnen of houd de aan-uitknop ingedrukt. Welke optie werkt, hangt af van je telefoon. Voor de aan-uitknop moet je mogelijk in de instellingen van je telefoon ‘Digitale assistent’ voor die knop kiezen. Heeft je telefoon drie knoppen onderaan, houd dan de middelste knop ingedrukt.
+
+- Ontgrendel eerst je telefoon als die vergrendeld is. Daarna wordt Praten gestart.
+- Met Terug beëindig je Praten en ga je terug naar de app die je gebruikte.
+- Is Praten nog niet klaar op je Machine, dan wordt **Nieuwe to-do** geopend en luistert de app.
+- Als je bent uitgelogd, opent de app op het inlogscherm.
+
+Voor dit gebaar vervangt The Machine de assistent die je eerder gebruikte, zoals Gemini. Kies die assistent weer in dezelfde lijst om terug te gaan.
+
+Houd het pictogram van The Machine ingedrukt en tik op **Praten**.
 
 ## Meetingnotities opnemen (Android)
 

@@ -5,7 +5,7 @@ summary: Open alles op het dashboard met je toetsenbord: het opdrachtenmenu, sne
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 5231b9c2131c00c7
+translated: 69c8083e71e8778f
 ---
 ## Het opdrachtenmenu
 
@@ -47,15 +47,15 @@ Vraag naar een periode zoals je dat zelf zou doen. ‘Wat wilde Sam voor Kerstmi
 
 In een chat staat het antwoord vaak een regel onder de vraag. Daarom leest hij ook de paar berichten vlak rond een bericht dat hij vindt.
 
-Het leest ook wat Machine al over de vraag heeft bewaard: beloftes (open, of gesloten in de afgelopen 30 dagen), inzichten, de samenvatting van de persoon, het project of de organisatie waar je naar vraagt, meetingnotities, documenten en eerdere AI-resultaten.
+Het leest ook wat The Machine al over je vraag bijhoudt: beloftes (open of in de afgelopen 30 dagen gesloten), wat het heeft geleerd, de samenvatting van de persoon, het project of de organisatie waar je naar vraagt, meetingnotities, documenten, eerdere AI-resultaten en open to-do’s daarover.
 
-Elk item dat voor het antwoord is gebruikt, staat eronder, met een aanduiding van het soort item, zoals Belofte, Inzicht, Samenvatting of AI-resultaat. Je kunt het openen op de plek waar het staat. Het leest alleen wat overeenkomt met je vraag, uit het gedeelte dat je bekijkt.
+Alles wat in het antwoord is gebruikt, staat eronder met de naam van het type, zoals Belofte, To-do, Geleerd, Samenvatting of AI-resultaat, en opent op de plek waar het staat. Het leest alleen wat bij je vraag past, uit het gebied dat je bekijkt: in Werk zie je nooit een persoonlijke to-do.
 
 Vraag hoe iets eerder was, zoals ‘hoeveel hebben we Initech in juni betaald?’ of ‘vóór de verlenging’. Dan leest het ook inzichten die niet meer kloppen, met de datum waarop het die informatie heeft geleerd en de datum waarop die veranderde. Is de informatie meerdere keren veranderd? Dan staan de versies die het in die periode kende bovenaan. Dit zijn de dagen waarop Machine het opmerkte, niet per se de dagen waarop het waar werd of niet meer waar was. Wat je hebt verwijderd, komt niet terug.
 
 Vraag naar jezelf, bijvoorbeeld: ‘wie ben ik?’, ‘wat doe ik graag in mijn vrije tijd?’ of ‘waar woon ik?’. Dan antwoordt hij op basis van wat hij over je heeft geleerd. In Werk laat hij je privéleven buiten beschouwing.
 
-Terwijl het de informatie hier leest, doorzoekt het ook één keer je eigen mailboxen in het gedeelte dat je bekijkt, ook oudere e-mail. Dat doet het niet voor vragen over hoe de app werkt, een aantal, of je open to-do's en agenda. Als de informatie hier de vraag volledig beantwoordt, wacht het niet op de mailboxen en bewaart het daar niets van.
+Terwijl het leest wat hier staat, doorzoekt het ook één keer je eigen mailboxen van het gebied dat je bekijkt, ook oudere e-mail. Dit gebeurt niet bij vragen over hoe de app werkt, een aantal of een lijst van je to-do’s en afspraken in je agenda. Als de informatie hier je vraag volledig beantwoordt, wacht het niet op de mailboxen en bewaart het niets ervan.
 
 Als de informatie hier maar een deel van het antwoord geeft, verschijnt dat deel eerst. Als de mailboxen iets toevoegen, wordt het vervangen door een vollediger antwoord. Als er hier niets staat, zegt het **Je mailboxen doorzoeken…**. Daarna antwoordt het met wat het vindt, met een link naar elk bericht. Dit werkt alleen met Gmail en Outlook, nooit met een Fleet. Oude e-mail wordt alleen als context gebruikt, nooit als een nieuwe to-do of belofte. Als een mailbox niet kon worden doorzocht, zegt het dat.
 

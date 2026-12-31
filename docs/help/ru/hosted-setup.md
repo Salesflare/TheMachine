@@ -3,9 +3,9 @@ title: Настройте Machine в облаке
 area: getting-started
 summary: Войдите, начните бесплатный пробный период, подключите почту и выберите ИИ. Это займёт несколько минут.
 code: onboarding.py, dashboard.html
-site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: edc33e08571b5d12
+translated: 276e2d93f4d3301e
 ---
 Размещённая в облаке Machine работает в ЕС только для вас. Мы следим за её работой и обновляем её.
 
@@ -13,7 +13,7 @@ translated: edc33e08571b5d12
 
 1. На app.themachine.computer нажмите **Продолжить с Google** или **Продолжить с Microsoft**. Так вы создадите аккаунт. При входе через Google на том же экране появится запрос на доступ к Gmail и календарю. Разрешите доступ, и почта подключится без второго экрана Google. Не отметили Gmail? На следующем экране система спросит ещё раз. Нажмите **Пропустить пока**, чтобы сделать это позже.
 2. Выберите адрес своей Machine и её размер, если при настройке появится такой запрос. Первые {trial_days} дней бесплатно, плата не взимается до конца пробного периода. Если при настройке не попросят данные банковской карты, добавьте её на странице аккаунта до его окончания.
-3. Нажмите **Добавить ключ доступа** и используйте отпечаток пальца, распознавание лица или PIN-код устройства. На компьютере нет ни одного из этих способов? Нажмите **Использовать телефон** и отсканируйте код в браузере. Хотите использовать приложение-аутентификатор? Откройте **Использовать приложение-аутентификатор**, отсканируйте код, введите шесть цифр и нажмите **Включить**. Отменили настройку ключа доступа? На этом шаге появятся другие способы.
+3. Нажмите **Добавить ключ доступа** и используйте отпечаток пальца, распознавание лица или PIN-код устройства. На компьютере нет такой возможности? Нажмите **Использовать телефон** и отсканируйте код, который покажет браузер. Предпочитаете приложение для аутентификации? Откройте **Использовать приложение для аутентификации**, отсканируйте код, введите шестизначный код и нажмите **Включить**. Закрыли окно с ключом доступа? Нажмите **Повторить** или **Использовать приложение для аутентификации**. Регистрируетесь в приложении, например LinkedIn? Этот шаг начнётся с приложения для аутентификации.
 
 Открыли ссылку во встроенном браузере LinkedIn, Instagram или другого приложения? Google не разрешает вход через такие браузеры. Нажмите **Копировать ссылку** и откройте её в браузере.
 

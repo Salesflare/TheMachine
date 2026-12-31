@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: acfb4f8c81aacf61
+translated: f7c8309c19f10b44
 ---
 手机应用会打开你自己的仪表板，登录状态与网页版相同。在iPhone和iPad上，从[App Store](https://apps.apple.com/app/id6829875215)下载，在Android上从[Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app)下载。
 
@@ -65,6 +65,24 @@ TickTick待办正文中的**Open in The Machine**链接也会在应用中打开�
 ## 手机通知（Android）
 
 Android应用还可以将手机通知传到你的Machine，让任何应用中的消息都能进入你的待办。应用会先说明相关情况，然后打开Android设置，让你允许访问通知。详情请见[Android通知](android.md)。
+
+## 在任何应用中对话（Android）
+
+在Android 10及更高版本中，可以将The Machine设为手机的数字助手应用。使用调用助手的手势，即可从任何应用打开[语音对话](talk-live.md)。
+
+1. 在应用中打开**设置**>**常规**>**此设备**，点击**在任何应用中对话**旁边的**选择**。随后会打开Android设置。
+2. 点击“数字助手应用”或“默认数字助手应用”，然后选择The Machine。Android会提醒你，助手应用可以读取屏幕上的内容。所有助手应用都会显示这条提醒，但The Machine不会读取屏幕内容。
+
+然后，从屏幕底部的任一角向内滑动，或长按电源键。具体方式取决于手机：要使用电源键，可能需要先在手机设置中将该按键设为“数字助手”。如果屏幕底部有三个按钮，请长按中间的按钮。
+
+- 如果手机处于锁定状态，请先解锁，然后即可开始对话。
+- 返回即可结束对话，并回到之前使用的应用。
+- 如果你的Machine还没准备好对话，就会打开“新建待办”并开始聆听。
+- 如果已退出登录，应用会打开登录页面。
+
+对于这个手势，它会取代你之前使用的助手，例如Gemini。要恢复原来的助手，请在同一列表中重新选择它。
+
+不使用这个手势时，长按The Machine图标，然后点击**对话**。
 
 ## 录制会议笔记（Android）
 

@@ -5,7 +5,7 @@ summary: As verificações estão desativadas, aguardando ou pausadas por causa 
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 738650342d89de5b
+translated: 78af21901ab565d0
 ---
 As tarefas vêm das verificações: sua Machine analisa o que chegou a cada 15 minutos, aproximadamente.
 
@@ -13,11 +13,11 @@ As tarefas vêm das verificações: sua Machine analisa o que chegou a cada 15 m
 
 Em uma Machine hospedada nova, as verificações começam automaticamente quando sua IA e seu e-mail estão conectados. A seção Tarefas mostra uma barra de progresso durante a primeira análise, sem contagem até a leitura começar. Quando já sabe quanto tempo vai levar, ela mostra uma estimativa, como: "Primeiras tarefas em cerca de 2 min." Se faltar alguma etapa, **Precisa de você** informa qual é, como **Conectar e-mail**, e inclui um link para ela.
 
-Durante a leitura, Tarefas mostra o progresso ("20 de 132 mensagens lidas. Lendo as próximas 40…"), algumas pessoas e organizações encontradas e sua primeira tarefa assim que ela estiver pronta. A contagem mostra quantas mensagens já foram lidas; a barra continua avançando enquanto as próximas são lidas. Os nomes vêm dos seus e-mails e só você pode vê-los.
+Enquanto lê, Tarefas mostra até onde a análise chegou ("Lendo 20 de 132 mensagens…"), e cada tarefa aparece assim que fica pronta. A contagem mostra quantas mensagens já foram lidas; a barra continua avançando enquanto as próximas são analisadas.
 
 Quando a primeira análise não encontra nada para você, ela informa o que leu e sugere próximos passos, como conectar um serviço que envia e-mails com frequência ou perguntar o que mudou nesta semana. Até sua primeira tarefa aparecer, você vê quantas mensagens já foram lidas. A tarefa fica disponível por até uma semana.
 
-Se houver menos de três tarefas na semana passada, a primeira análise continua direto com os e-mails do último mês, uma única vez. Ela lê até 40 desses e-mails: perguntas que você nunca respondeu e contas e reservas com uma data que ainda não chegou. Tarefas informa isso enquanto analisa. Uma tarefa criada a partir de um desses e-mails informa há quanto tempo ele foi escrito. Se o [Histórico](history.md) estiver desativado para uma caixa de e-mail, ela fica de fora.
+Quando a análise da semana passada encontra menos de três tarefas, ela continua com os e-mails do último mês, uma única vez. Ela lê até 40 desses e-mails: perguntas que você nunca respondeu e contas e reservas com uma data futura. Uma tarefa criada a partir de um desses e-mails informa há quanto tempo ele foi escrito. Se [Histórico](history.md) estiver desativado para uma caixa de e-mail, ela fica de fora.
 
 ## As verificações estão desativadas
 

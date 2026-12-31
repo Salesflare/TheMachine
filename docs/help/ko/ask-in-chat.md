@@ -3,7 +3,7 @@ title: Slack과 Telegram에서 The Machine에 질문하기
 area: connections
 summary: Slack이나 Telegram 채팅에서 메시지, 회의, 사람에 대해 물어보거나 할 일을 맡길 수 있어요.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: ffa607aee4fb55a5
+translated: 0478c5f8f9055e20
 ---
 ## 무엇을 물어볼 수 있나요?
 
@@ -26,7 +26,7 @@ Telegram에서 [The Machine 봇이나 내 봇](telegram.md#ask-it-anything)에�
 
 Slack 채널에서는 질문한 곳에 답변이 올라와요. 접근할 수 있는 모든 정보를 바탕으로 답하며, 채널에 있는 사람은 누구나 읽을 수 있어요. 답변을 DM으로 받으려면 "나에게만 알려 줘"라고 덧붙이세요.
 
-답변은 각자의 Machine에 있는 정보만을 바탕으로 제공돼요.
+답변은 각자의 Machine에서만 받을 수 있어요. 회사 Slack 관리자는 DM을 내보낼 수도 있어요.
 
 ## 먼저 묻지 않고 하는 일
 

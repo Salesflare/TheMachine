@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2a3942c05450ab05
+translated: 4f2b592d9dac13f6
 ---
 Vous voulez moins de notifications, ou en recevoir d’autres ? Dans **Paramètres**, puis **Notifications**, choisissez où recevoir chaque type de notification :
 
@@ -30,6 +30,8 @@ Une notification push, une alerte Telegram ou un e-mail est envoyé uniquement p
 - une réponse attendue par quelqu’un, rédigée et prête à envoyer ;
 - une tâche qui nécessite que vous vous connectiez ;
 - une tâche mise en attente qui revient à l’heure choisie.
+
+La toute première tâche fait également l’objet d’une notification, une seule fois et sans son, lorsque votre Machine n’a rien trouvé lors de son premier passage.
 
 Tout le reste apparaît discrètement sur le tableau de bord, et sans alerte sur Telegram, en attendant le récap du matin. Lors d’un jour de repos, seules les tâches urgentes ou à échéance aujourd’hui vous alertent. Vous recevez au maximum 8 notifications push par jour. Si vous n’ouvrez pas le tableau de bord pendant 3 jours, seul le récap du matin vous parvient jusqu’à votre retour.
 

@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 84f54672fe2676f6
+translated: f80f203309265b6e
 ---
 ## Começar uma conversa
 
@@ -14,11 +14,13 @@ No chat de uma tarefa, toque na onda ao lado do microfone e permita o acesso ao 
 
 Ela conhece esta tarefa: as mensagens, o rascunho e o chat. Também pode consultar suas outras tarefas. Diga “marque como feito”, “adie até amanhã às 9” ou “não precisa” e ela faz isso. Diga “não, não era isso” logo depois para desfazer. “Amanhã” significa o dia seguinte, mesmo que seja fim de semana, e ela informa em que dia a tarefa volta. Os horários seguem o fuso horário do seu [Horário de trabalho](work-hours.md).
 
-Ela escuta no idioma do app e nos idiomas listados pelo seu navegador. Em uma Machine hospedada com a voz mais recente, ela fala um único idioma: o definido em Entrada por voz ou, se não houver um, o idioma do app. Peça outro idioma e ela muda. Tosse, ruído e outros idiomas não recebem resposta nem entram na transcrição.
+A The Machine entende o idioma do app, os idiomas listados no navegador e os idiomas em que você escreve suas mensagens, até três no máximo. Em uma Machine hospedada com a voz mais recente, ela fala um único idioma: o definido em Entrada por voz ou, se não houver, o do app. Peça outro idioma e ela muda. Tosse, ruído e outros idiomas não recebem resposta nem aparecem na transcrição.
 
 A barra tem **Silenciar** e **Encerrar**. Diga “tchau” e a conversa termina sozinha. Cada conversa dura até 10 minutos, com uma contagem regressiva no último minuto. Comece outra para continuar.
 
 ## Conversar sobre todas as suas tarefas
+
+Se o menu mostrar **Chat** em vez de **Falar**, toque na onda ali. Funciona da mesma forma, e tudo o que vocês disserem fica em [Chat](main-chat.md#talk-with-it).
 
 Toque em **Falar** na barra lateral (no menu, no celular). A The Machine diz quantas tarefas estão esperando e percorre uma por uma as tarefas em **Para você**, na ordem em que aparecem na lista. Ela avisa quando uma tarefa marcada como **Preparando…** está pronta.
 

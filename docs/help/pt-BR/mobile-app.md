@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: acfb4f8c81aacf61
+translated: f7c8309c19f10b44
 ---
 O app para celular abre seu próprio painel, com a mesma conta que você usa na web. Baixe na [App Store](https://apps.apple.com/app/id6829875215) para iPhone e iPad ou no [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) para Android.
 
@@ -65,6 +65,24 @@ A Siri só funciona com o celular desbloqueado. É preciso ter uma Machine atual
 ## Notificações do celular (Android)
 
 O app para Android também pode encaminhar as notificações do celular para sua Machine, para que mensagens de qualquer app cheguem às suas tarefas. Primeiro, o app explica como isso funciona e depois abre as configurações do Android para permitir o acesso às notificações. Saiba mais em [Notificações do Android](android.md).
+
+## Falar de qualquer app (Android)
+
+No Android 10 ou posterior, sua Machine pode ser o app de assistente digital do celular. Com o gesto de assistente, você abre a [conversa por voz](talk-live.md) de qualquer app.
+
+1. No app, acesse **Configurações**, **Geral**, **Este dispositivo** e toque em **Escolher**, ao lado de **Falar de qualquer app**. As configurações do Android serão abertas.
+2. Toque em “App de assistente digital” ou “App de assistente digital padrão” e escolha The Machine. O Android avisa que uma assistente pode ler o que aparece na tela. Esse aviso aparece para todos os apps de assistente. A The Machine não faz isso.
+
+Depois, deslize para dentro a partir de um dos cantos inferiores da tela ou mantenha pressionado o botão liga/desliga. O que funciona depende do celular. Talvez seja necessário escolher “Assistente digital” nas configurações do botão liga/desliga. Se o celular tiver três botões na parte de baixo, mantenha pressionado o botão do meio.
+
+- Se o celular estiver bloqueado, desbloqueie-o primeiro. A conversa por voz começa em seguida.
+- Volte para encerrar a conversa por voz e retornar ao app que estava usando.
+- Se a conversa por voz ainda não estiver pronta na sua Machine, **Nova tarefa** será aberta e começará a ouvir.
+- Se você tiver saído da conta, o app abrirá na tela de login.
+
+Para esse gesto, ela substitui a assistente que você usava, como Gemini. Para voltar, escolha a assistente anterior na mesma lista.
+
+Sem usar o gesto, toque e segure o ícone da The Machine e toque em **Falar**.
 
 ## Gravar notas de reunião (Android)
 

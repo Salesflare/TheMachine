@@ -3,9 +3,9 @@ title: Een gehoste Machine instellen
 area: getting-started
 summary: Log in, start je gratis proefperiode, koppel je mail en kies je AI. Het duurt maar een paar minuten.
 code: onboarding.py, dashboard.html
-site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: edc33e08571b5d12
+translated: 276e2d93f4d3301e
 ---
 Een gehoste Machine draait speciaal voor jou in de cloud, in de EU. Wij zorgen dat hij blijft draaien en up-to-date blijft.
 
@@ -13,7 +13,7 @@ Een gehoste Machine draait speciaal voor jou in de cloud, in de EU. Wij zorgen d
 
 1. Klik op app.themachine.computer op **Doorgaan met Google** of **Doorgaan met Microsoft**. Zo maak je je account aan. Bij Google vraagt hetzelfde scherm om toegang tot je Gmail en Agenda. Geef toestemming en je mail wordt meteen gekoppeld, zonder een tweede Google-scherm. Heb je het vinkje bij Gmail weggehaald? Dan wordt het op het volgende scherm nog een keer gevraagd. Met **Voor nu overslaan** kun je dit later doen.
 2. Kies het adres voor je Machine en, als daarom wordt gevraagd, de grootte. De eerste {trial_days} dagen zijn gratis. Er worden pas kosten in rekening gebracht als die periode voorbij is. Vraagt de installatie niet om een betaalkaart? Voeg die dan vóór die tijd toe op je accountpagina.
-3. Klik op **Toegangssleutel toevoegen** en gebruik je vingerafdruk, gezicht of pincode van je apparaat. Heeft je computer dat niet? Klik op **Je telefoon gebruiken** en scan de code die je browser laat zien. Gebruik je liever een authenticator-app? Open dan **In plaats daarvan een authenticator-app gebruiken**, scan de code, voer de zes cijfers in en klik op **Aanzetten**. Heb je het toevoegen van de toegangssleutel geannuleerd? Dan zie je andere opties.
+3. Druk op **Toegangssleutel toevoegen** en gebruik je vingerafdruk, gezicht of pincode van je apparaat. Heeft je computer geen van die opties? Druk op **Je telefoon gebruiken** en scan de code die je browser toont. Gebruik je liever een authenticator-app? Open **In plaats daarvan een authenticator-app gebruiken**, scan de code, voer de zes cijfers in en druk op **Aanzetten**. Heb je het venster voor de toegangssleutel gesloten? Druk op **Opnieuw proberen** of **Een authenticator-app gebruiken**. Maak je een account aan via een app zoals LinkedIn? Dan begint deze stap met de authenticator-app.
 
 Heb je de link geopend in LinkedIn, Instagram of een andere app? Google staat inloggen daar niet toe. Klik op **Link kopiëren** en open de link in je browser.
 

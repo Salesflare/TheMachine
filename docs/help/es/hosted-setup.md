@@ -3,9 +3,9 @@ title: Configura una Machine alojada
 area: getting-started
 summary: Inicia sesión, empieza tus días gratis, conecta tu correo y elige tu IA. Tardarás unos minutos.
 code: onboarding.py, dashboard.html
-site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: edc33e08571b5d12
+translated: 276e2d93f4d3301e
 ---
 Una Machine alojada funciona en la nube, en la UE y solo para ti. Nos encargamos de que siga funcionando y esté actualizada.
 
@@ -13,7 +13,7 @@ Una Machine alojada funciona en la nube, en la UE y solo para ti. Nos encargamos
 
 1. En app.themachine.computer, pulsa **Continuar con Google** o **Continuar con Microsoft**. Así crearás tu cuenta. Si eliges Google, en esa misma pantalla se te pedirán Gmail y Calendar. Dales permiso y tu correo quedará conectado, sin que tengas que volver a la pantalla de Google. ¿Has dejado Gmail sin marcar? En la siguiente pantalla se te volverá a preguntar. **Omitir por ahora** te permite dejarlo para más tarde.
 2. Elige la dirección de tu Machine y su tamaño, si te lo pide la configuración. Los primeros {trial_days} días son gratis y no se te cobrará nada antes de que terminen. Si la configuración no te pide una tarjeta, añade una en la página de tu cuenta antes de que acabe el periodo.
-3. Pulsa **Añade una clave de acceso** y usa tu huella, tu cara o el PIN de tu dispositivo. ¿Tu ordenador no tiene ninguna de esas opciones? Pulsa **Usar el móvil** y escanea el código que muestra el navegador. ¿Prefieres una app de autenticación? Abre **Usar una app de autenticación**, escanea el código, escribe los seis dígitos y pulsa **Activar**. Si cancelas la llave de acceso, en este paso verás las otras opciones.
+3. Pulsa **Añade una clave de acceso** y usa tu huella dactilar, tu cara o el PIN de tu dispositivo. ¿Tu ordenador no tiene ninguna de estas opciones? Pulsa **Usar tu móvil** y escanea el código que aparece en el navegador. ¿Prefieres una app de autenticación? Abre **Usar una app de autenticación en su lugar**, escanea el código, introduce los seis dígitos y pulsa **Activar**. ¿Has cerrado la ventana de la clave de acceso? Pulsa **Reintentar** o **Usar una app de autenticación**. ¿Te estás registrando desde una app como LinkedIn? El paso empieza con la app de autenticación.
 
 ¿Has abierto el enlace desde LinkedIn, Instagram u otra app? Google no permite iniciar sesión desde ahí. Pulsa **Copiar enlace** y ábrelo en el navegador.
 

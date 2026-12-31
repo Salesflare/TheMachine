@@ -3,9 +3,9 @@ title: Gehostete Machine einrichten
 area: getting-started
 summary: Melde dich an, starte deine kostenlose Testphase, verbinde deine Mail und wähle deine KI. Das dauert nur ein paar Minuten.
 code: onboarding.py, dashboard.html
-site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: edc33e08571b5d12
+translated: 276e2d93f4d3301e
 ---
 Eine gehostete Machine läuft nur für dich in der Cloud in der EU. Wir sorgen dafür, dass sie läuft und auf dem neuesten Stand bleibt.
 
@@ -13,7 +13,7 @@ Eine gehostete Machine läuft nur für dich in der Cloud in der EU. Wir sorgen d
 
 1. Gehe zu app.themachine.computer und klicke auf **Mit Google fortfahren** oder **Mit Microsoft fortfahren**. Dadurch wird dein Konto erstellt. Bei Google wirst du auf derselben Seite auch nach Gmail und Kalender gefragt. Erlaube den Zugriff, damit deine Mail verbunden wird. Eine zweite Google-Seite ist nicht nötig. Gmail nicht ausgewählt? Auf der nächsten Seite wirst du noch einmal gefragt. Mit **Vorerst überspringen** kannst du das später erledigen.
 2. Wähle die Adresse deiner Machine und, falls du danach gefragt wirst, ihre Größe aus. Die ersten {trial_days} Tage sind kostenlos. Vor ihrem Ende wird dir nichts berechnet. Falls du während der Einrichtung nicht nach einer Zahlungskarte gefragt wirst, füge sie vorher auf deiner Kontoseite hinzu.
-3. Klicke auf **Passkey hinzufügen** und verwende deinen Fingerabdruck, dein Gesicht oder die PIN deines Geräts. Hat dein Computer keinen Passkey? Klicke auf **Handy verwenden** und scanne den Code, den dein Browser anzeigt. Möchtest du lieber eine Authenticator-App verwenden? Öffne **Stattdessen eine Authenticator-App verwenden**, scanne den Code, gib die sechs Ziffern ein und klicke auf **Einschalten**. Hast du die Passkey-Einrichtung abgebrochen? Dann werden dir die anderen Möglichkeiten angezeigt.
+3. Klicke auf **Passkey hinzufügen** und verwende deinen Fingerabdruck, dein Gesicht oder die PIN deines Geräts. Hat dein Computer keine dieser Möglichkeiten? Klicke auf **Handy verwenden** und scanne den Code, den dein Browser anzeigt. Möchtest du lieber eine Authenticator-App verwenden? Öffne **Stattdessen eine Authenticator-App verwenden**, scanne den Code, gib die sechs Ziffern ein und klicke auf **Einschalten**. Hast du das Passkey-Fenster geschlossen? Klicke auf **Erneut versuchen** oder **Authenticator-App verwenden**. Meldest du dich in einer App wie LinkedIn an? Der Schritt beginnt mit der Authenticator-App.
 
 Hast du den Link in LinkedIn, Instagram oder einer anderen App geöffnet? Google erlaubt keine Anmeldung dort. Klicke auf **Link kopieren** und öffne den Link in deinem Browser.
 

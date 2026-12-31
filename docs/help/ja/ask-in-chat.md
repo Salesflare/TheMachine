@@ -3,7 +3,7 @@ title: SlackやTelegramでThe Machineに質問する
 area: connections
 summary: SlackやTelegramのチャットで、メッセージや会議、人物について質問したり、仕事を任せたりできます。
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: ffa607aee4fb55a5
+translated: 0478c5f8f9055e20
 ---
 ## 質問できること
 
@@ -26,7 +26,7 @@ Telegramでは、[The Machineのbot、または自分のbot](telegram.md#ask-it-
 
 Slackのチャンネルでは、質問した場所に回答が投稿されます。アクセスできる情報をもとに回答し、そのチャンネルにいる全員が読めます。ダイレクトメッセージで回答してほしい場合は、「個別に教えて」と入力してください。
 
-回答に使われるのは、それぞれの人のMachineだけです。
+回答は各自のMachineからのみ届きます。会社のSlack管理者は、ダイレクトメッセージをエクスポートできる場合があります。
 
 ## 確認なしで行うこと
 

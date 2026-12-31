@@ -4,7 +4,7 @@ area: graph
 summary: Todas as pessoas com quem você tem contato: páginas, resumos e linha do tempo, além de como adicionar, editar, mesclar ou excluir alguém.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: d0ae2411e7c6c03c
+translated: 20670566004d8c30
 ---
 Todas as pessoas com quem você tem contato, começando pelas mais próximas, com base nas suas mensagens e reuniões. Newsletters, recibos e outros e-mails enviados em massa não adicionam ninguém até você responder. Eles ficam em Remetentes ocultos, abaixo da lista: **Mostrar como pessoa** adiciona alguém à lista. Os campos, as tags e a importação funcionam da mesma forma nas três listas, e cada lista tem seus próprios filtros: veja [O Graph](graph.md).
 
@@ -203,13 +203,13 @@ Suas conexões podem trazer mais informações que já foram lidas: cargo, telef
 
 ## Como você sabe disso?
 
-Esse recurso está em fase de testes, então talvez você ainda não o veja. Pressione um dado na página de alguém: nome, cargo, localização, aniversário ou endereço. Para um telefone, e-mail ou link, pressione a palavra antes dele. No computador, uma linha abaixo indica que o dado pode ser pressionado. Uma linha informa de onde veio, quem mais confirma e qual era o valor anterior.
+Toque em um detalhe na página da pessoa: nome, cargo, local, aniversário ou endereço. Para telefone, e-mail ou link, toque na palavra que aparece antes. No computador, uma linha abaixo indica que o item pode ser pressionado. Uma linha mostra de onde veio, quem mais informa esse dado e qual era o valor anterior.
 
 **Todas as fontes** lista cada valor uma vez e mostra quem o informa. **Ler** abre a mensagem em que o valor foi encontrado. Quando duas fontes discordam e não há como resolver a diferença, ambas aparecem com suas fontes. Pressione o valor correto.
 
 **Não está certo** remove um valor permanentemente, mesmo que outra fonte o repita. Ainda pode aparecer um valor novo, mas não um cargo, uma organização ou uma localização anterior. Pressione **Editar** e depois **Todas as fontes** para ver esses dados. **Desfazer** ou digitar o valor em **Editar** faz com que ele volte. Isso também funciona na página de uma organização.
 
-A assinatura dos e-mails da própria pessoa preenche o cargo, os telefones, o site, o LinkedIn e o endereço. Esse recurso também está em fase de testes. Vale a assinatura mais recente, e o que você digitou por conta própria sempre prevalece. O que os colegas têm em comum, como o endereço do escritório e o telefone principal, aparece na página da organização.
+A assinatura nos e-mails da própria pessoa preenche o cargo, os telefones, o site, o LinkedIn e o endereço. The Machine lê até 250 assinaturas por mês, começando pelas pessoas mais próximas. A assinatura mais recente é usada, e o que você digitou prevalece. Informações que os colegas têm em comum, como o endereço e o telefone principal do escritório, aparecem na página da organização.
 
 O Outlook adiciona fotos de colegas da sua organização e dos seus contatos do Outlook, além dos cargos e das empresas dos seus contatos ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 

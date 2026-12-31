@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 84f54672fe2676f6
+translated: f80f203309265b6e
 ---
 ## Een gesprek beginnen
 
@@ -14,11 +14,13 @@ Tik in de chat van een to-do op de golf naast de microfoon en geef zo nodig toes
 
 Hij kent deze to-do: de berichten, het concept en de chat. Ook kan hij je andere to-do's opzoeken. Zeg "markeer dit als gedaan", "snooze dit tot morgen om 9 uur" of "niet nodig" en hij doet het. Zeg direct erna "nee, niet dat" om het ongedaan te maken. Met "morgen" bedoelt hij de dag van morgen, ook als dat een weekenddag is. Hij vertelt op welke dag de to-do terugkomt. Tijden volgen de tijdzone van je [Werkuren](work-hours.md).
 
-Hij luistert in de taal van de app en in de talen die je browser vermeldt. Op een gehoste Machine met de nieuwere stem spreekt hij één taal: de taal die is ingesteld voor Spraakinvoer, of anders die van de app. Vraag om een andere taal en hij schakelt over. Op hoesten, geluiden en andere talen reageert hij niet. Die komen ook niet in het transcript.
+Hij luistert naar maximaal drie talen: de taal van de app, de talen die je browser vermeldt en de talen waarin je je berichten schrijft. Op een gehoste Machine met de nieuwere stem spreekt hij één taal: de taal die is ingesteld bij Spraakinvoer, of anders de taal van de app. Vraag om een andere taal en hij schakelt over. Hoesten, lawaai en andere talen krijgen geen antwoord en komen niet in het transcript.
 
 De balk bevat **Dempen** en **Beëindigen**. Zeg gedag en het gesprek wordt vanzelf beëindigd. Een gesprek duurt maximaal 10 minuten. Tijdens de laatste minuut zie je een aftelling. Begin opnieuw om verder te gaan.
 
 ## Praten over al je to-do's
+
+Als er in je menu **Chat** staat in plaats van **Praten**, tik je op de golf. Dit werkt hetzelfde. Alles wat jullie zeggen, blijft in [Chat](main-chat.md#talk-with-it).
 
 Tik in de zijbalk op **Praten** (op je telefoon vind je dit in het menu). The Machine vertelt hoeveel to-do's er wachten en neemt de to-do's onder **Voor jou** één voor één door, in de volgorde van je lijst. Hij vertelt het wanneer een to-do met de status **Aan het voorbereiden…** klaar is.
 

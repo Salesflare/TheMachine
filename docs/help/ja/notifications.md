@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2a3942c05450ab05
+translated: 4f2b592d9dac13f6
 ---
 通知を減らしたいですか？それとも別の通知方法を使いますか？ **設定**の**通知**で、種類ごとに通知先を選べます。
 
@@ -30,6 +30,8 @@ translated: 2a3942c05450ab05
 - 下書きができていて、送信できる状態の返事
 - ログインが必要なタスク
 - 設定した時刻に再通知されるスヌーズ
+
+Machineが最初に確認したときに何も見つからなかった場合も、最初のToDoは音なしで一度だけ通知されます。
 
 それ以外はダッシュボードに静かに表示され（Telegramでは通知音なしで届き）、朝のダイジェストにまとめられます。休みの日は、緊急のものか今日が期限のものだけが通知されます。プッシュ通知は1日最大8件です。ダッシュボードを3日間開かないと、戻ってくるまで朝のダイジェストだけが届きます。
 

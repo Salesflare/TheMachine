@@ -5,7 +5,7 @@ summary: Eén to-do per ding waarvoor je nodig bent, klaar om door jou goedgekeu
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 5257f62d739ef4e6
+translated: f8e5c956d1ab2e26
 ---
 Je Machine leest alles wat nieuw is en maakt alleen een to-do als er iets van je nodig is. Eén to-do per kwestie, hoeveel berichten er ook bij horen.
 
@@ -71,7 +71,7 @@ Een to-do waar een week niemand iets mee heeft gedaan, vraagt één keer: **Nog 
 
 Eén keer per week kan een project dat stil is gevallen en geen openstaande to-do's heeft, een to-do krijgen met één concrete volgende stap. Dat gebeurt maximaal drie keer per week. Bekijk [Projecten](projects.md).
 
-Als er niets van je nodig is, dut je Machine in op een lege lijst. Tijdens een controle wordt hij wakker en laat hij dat weten. Als een controle is mislukt of te laat is, staat dat erbij, met **Nu checken** eronder.
+Heeft de eerste controle van je Machine niets voor je opgeleverd? In de lijst staat wat hij heeft gelezen, met één vraag die je kunt stellen, zoals **Vraag wat Lena vorige week zei**. Als er later niets is dat je aandacht nodig heeft, blijft je Machine rustig op de lege lijst. Tijdens een controle wordt hij wakker en laat hij dat weten. Is een controle mislukt of te laat, dan staat dat erbij, met **Nu checken** eronder.
 
 Met **Alle**, **Werk** en **Privé** bovenaan de zijbalk toon je alle to-do's of alleen één soort. Op je telefoon en computer geldt dezelfde keuze. Als Werk of Privé is geselecteerd, ga je met **Alles tonen** terug. Een melding over je Machine zelf, zoals een onderdeel dat steeds opnieuw opstart, is niet Werk of Privé en staat alleen onder Alle.
 

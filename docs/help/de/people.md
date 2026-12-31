@@ -4,7 +4,7 @@ area: graph
 summary: Alle, mit denen du Kontakt hast: ihre Seite, Zusammenfassung und ihr Verlauf sowie das Hinzufügen, Bearbeiten, Zusammenführen und Löschen von Personen.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: d0ae2411e7c6c03c
+translated: 20670566004d8c30
 ---
 Alle, mit denen du Kontakt hast, nach Nähe sortiert, aus deinen Nachrichten und Besprechungen. Newsletter, Belege und andere Mailings fügen niemanden hinzu, bis du antwortest. Sie stehen unter „Ausgeblendete Absender“ unter der Liste: Über **Als Person anzeigen** kannst du jemanden hinzufügen. Felder, Tags und Import funktionieren in allen drei Listen gleich. Jede Liste hat eigene Filter: siehe [Der Graph](graph.md).
 
@@ -204,13 +204,13 @@ Deine Verbindungen werden mit Informationen ergänzt, die sie bereits gelesen ha
 
 ## Woher weißt du das?
 
-Diese Funktion wird gerade getestet. Vielleicht ist sie bei dir noch nicht verfügbar. Tippe auf der Seite einer Person auf ein Detail: Name, Titel, Ort, Geburtstag oder Adresse. Bei Telefonnummern, E-Mail-Adressen und Links tippst du auf das Wort davor. Auf einem Computer zeigt eine Linie darunter an, dass du darauf klicken kannst. Eine Zeile zeigt, woher die Angabe stammt, wer sie sonst noch bestätigt und wie sie vorher lautete.
+Tippe auf ein Detail auf der Seite einer Person: den Namen, Titel, Ort, Geburtstag oder die Adresse. Bei einer Telefonnummer, E-Mail-Adresse oder einem Link tippst du auf die Bezeichnung davor. Auf dem Computer zeigt eine Linie darunter, dass du darauf klicken kannst. Eine Zeile zeigt, woher die Angabe stammt, wer sie sonst noch nennt und wie sie vorher lautete.
 
 Unter **Alle Quellen** wird jeder Wert einmal mit der jeweiligen Quelle aufgeführt. Über **Lesen** öffnest du die Nachricht, aus der der Wert stammt. Widersprechen sich zwei Quellen und lässt sich der Widerspruch nicht auflösen, werden beide mit ihrer Quelle angezeigt. Tippe auf den richtigen Wert.
 
 Über **Nicht richtig** wird ein Wert dauerhaft entfernt, auch wenn eine andere Quelle ihn erneut nennt. Ein neuer Wert kann weiterhin dazukommen, ein älterer Titel, eine Organisation oder ein Ort jedoch nicht. Tippe auf **Bearbeiten** und dann auf **Alle Quellen**, um solche Angaben zu sehen. Über **Rückgängig** oder indem du den Wert unter **Bearbeiten** selbst eingibst, kannst du ihn wiederherstellen. Das funktioniert auch auf der Seite einer Organisation.
 
-Die Signatur in den eigenen E-Mails einer Person ergänzt Titel, Telefonnummern, Website, LinkedIn-Profil und Adresse. Auch diese Funktion wird gerade getestet. Es gilt jeweils die neueste Angabe. Was du selbst eingetragen hast, hat immer Vorrang. Gemeinsame Angaben von Kolleginnen und Kollegen, etwa die Büroadresse und die zentrale Telefonnummer, erscheinen auf der Seite ihrer Organisation.
+Die Signatur unter den eigenen E-Mails einer Person ergänzt Titel, Telefonnummern, Website, LinkedIn-Profil und Adresse. The Machine liest bis zu 250 Signaturen pro Monat aus, beginnend mit den Personen, die du am besten kennst. Es zählt jeweils die neueste Signatur. Was du selbst eingetragen hast, hat immer Vorrang. Gemeinsame Angaben von Kolleginnen und Kollegen, etwa die Büroanschrift und die Hauptnummer, stehen auf der Seite ihrer Organisation.
 
 Outlook ergänzt Fotos von Kolleginnen und Kollegen in deiner Organisation sowie von deinen Outlook-Kontakten. Außerdem werden Jobtitel und Unternehmen deiner Kontakte ergänzt ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 

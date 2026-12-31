@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 84f54672fe2676f6
+translated: f80f203309265b6e
 ---
 ## Avvia una conversazione
 
@@ -14,11 +14,13 @@ Nella chat di un’attività, tocca l’onda accanto al microfono e consenti l�
 
 Conosce questa attività: i suoi messaggi, la bozza e la chat. Può anche cercare informazioni sulle altre tue attività. Di’ «segna come completata», «posticipala a domani alle 9» o «non serve» e lo farà. Per annullare, di’ «no, non quello» subito dopo. «Domani» significa domani, anche se è un fine settimana, e The Machine ti dice in quale giorno riapparirà l’attività. Gli orari seguono il fuso orario del tuo [Orario di lavoro](work-hours.md).
 
-Ascolta nella lingua dell’app e nelle lingue indicate dal browser. Su una Machine ospitata da noi con la voce più recente, parla una sola lingua: quella impostata per **Input vocale** oppure, se non è impostata, quella dell’app. Chiedile un’altra lingua e passerà a quella. Tosse, rumori e altre lingue non ricevono risposta e non vengono trascritti.
+Riconosce la lingua dell’app, quelle indicate dal browser e quelle in cui scrivi i messaggi, fino a un massimo di tre. Su una Machine ospitata con la voce più recente, parla in una sola lingua: quella impostata in **Input vocale** oppure quella dell’app. Chiedile di usare un’altra lingua e passerà a quella. Tosse, rumori e altre lingue non ricevono risposta e non compaiono nella trascrizione.
 
 La barra include **Silenzia** e **Termina**. Se saluti, la conversazione termina da sola. Può durare fino a 10 minuti, con un conto alla rovescia nell’ultimo minuto. Riavviala per continuare.
 
 ## Parla di tutte le tue attività
+
+Se nel menu trovi **Chat** invece di **Parla**, tocca l’onda. Funziona allo stesso modo e ciò che dite resta nella [Chat](main-chat.md#talk-with-it).
 
 Tocca **Parla** nella barra laterale, oppure nel menu sul telefono. The Machine ti dice quante attività sono in attesa e passa in rassegna, una alla volta, quelle in **Per te**, nell’ordine in cui compaiono nell’elenco. Ti avvisa quando un’attività segnata **In preparazione…** è pronta.
 

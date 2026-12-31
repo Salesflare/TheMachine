@@ -3,7 +3,7 @@ title: 在Slack和Telegram中向The Machine提问
 area: connections
 summary: 在Slack或Telegram聊天中，询问你的消息、会议和人员相关信息，也可以把工作交给它处理。
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: ffa607aee4fb55a5
+translated: 0478c5f8f9055e20
 ---
 ## 可以问什么
 
@@ -26,7 +26,7 @@ translated: ffa607aee4fb55a5
 
 在Slack频道中，回答会发送到你提问的地方，内容会参考你能访问的所有信息，频道里的所有人都能看到。加上“私下告诉我”，回答就会通过私信发送给你。
 
-每个人只能从自己的Machine获得回答。
+每个人只能收到来自自己Machine的回答。你所在公司的Slack管理员可能可以导出私信。
 
 ## 不用询问就会执行的操作
 

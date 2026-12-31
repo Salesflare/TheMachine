@@ -5,7 +5,7 @@ summary: Eine Aufgabe für jedes Thema, bei dem du gefragt bist, bereit für dei
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 5257f62d739ef4e6
+translated: f8e5c956d1ab2e26
 ---
 Deine Machine liest alles Neue und erstellt nur dann eine Aufgabe, wenn etwas dich braucht. Eine Aufgabe pro Thema, egal über wie viele Nachrichten es sich erstreckt.
 
@@ -71,7 +71,7 @@ Wenn eine Woche lang niemand eine Aufgabe angefasst hat, wird einmal gefragt: **
 
 Einmal pro Woche kann es für ein Projekt, bei dem nichts mehr offen ist und das stillsteht, eine Aufgabe mit einem konkreten nächsten Schritt geben. Höchstens drei pro Woche. Siehe [Projekte](projects.md).
 
-Wenn nichts deine Aufmerksamkeit braucht, ruht deine Machine und die Liste bleibt leer. Während sie etwas prüft, wird sie aktiv und sagt Bescheid. Wenn eine Prüfung fehlgeschlagen oder verspätet ist, steht das in der Zeile. Darunter findest du **Jetzt prüfen**.
+Hat der erste Durchlauf deiner Machine nichts für dich ergeben? In der Liste steht, was sie gelesen hat, und eine Frage, die du stellen kannst, etwa **Frag, was Lena letzte Woche gesagt hat**. Wenn später nichts deine Aufmerksamkeit braucht, bleibt deine Machine bei leerer Liste im Ruhezustand. Während einer Prüfung wacht sie auf und zeigt das an. Ist eine Prüfung fehlgeschlagen oder verspätet, steht das in ihrer Zeile. Darunter findest du **Jetzt prüfen**.
 
 Mit **Alle**, **Arbeit** und **Privat** oben in der Seitenleiste kannst du alle Aufgaben oder nur eine Art anzeigen. Auf deinem Handy und Computer gilt dieselbe Auswahl. Wenn Arbeit oder Privat ausgewählt ist, kommst du mit **Alle anzeigen** zurück zur Gesamtansicht. Eine Benachrichtigung zu deiner Machine selbst, etwa dass ein Teil immer wieder neu startet, gehört weder zu Arbeit noch zu Privat und wird nur unter Alle angezeigt.
 

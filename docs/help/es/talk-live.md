@@ -6,7 +6,7 @@ covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 84f54672fe2676f6
+translated: f80f203309265b6e
 ---
 ## Inicia una conversación
 
@@ -14,11 +14,13 @@ En el chat de una tarea, toca la onda junto al micrófono y permite el acceso al
 
 Conoce esta tarea: sus mensajes, el borrador y el chat, y puede consultar tus otras tareas. Di «márcala como hecha», «posponla hasta mañana a las 9» o «no hace falta» y lo hará. Di «no, eso no» justo después para deshacerlo. «Mañana» se refiere al día siguiente, también en fin de semana, y te dice el día en que vuelve la tarea. Las horas siguen la zona horaria de tu [Horario laboral](work-hours.md).
 
-Escucha en el idioma de la aplicación y en los idiomas que muestra tu navegador. En una Machine alojada, con la voz más reciente, habla un solo idioma: el que hayas elegido en Entrada de voz o, si no, el de la aplicación. Pídele otro y cambiará. Las toses, el ruido y otros idiomas no reciben respuesta ni aparecen en la transcripción.
+Reconoce el idioma de la app, los idiomas que indica tu navegador y aquellos en los que escribes tus mensajes, hasta tres. En una Machine alojada con la voz más reciente, habla en un solo idioma: el configurado en **Entrada de voz** o, si no hay ninguno, el de la app. Pídele que use otro y cambiará. La tos, el ruido y otros idiomas no reciben respuesta ni aparecen en la transcripción.
 
 La barra tiene **Silenciar** y **Terminar**. Di adiós y la conversación terminará automáticamente. La conversación puede durar hasta 10 minutos, con una cuenta atrás durante el último minuto. Vuelve a empezar para continuar.
 
 ## Habla sobre todas tus tareas
+
+Si en el menú aparece **Chat** en lugar de **Hablar**, toca allí la onda. Lo hace igual y guarda en [Chat](main-chat.md#talk-with-it) todo lo que digáis.
 
 Toca **Hablar** en la barra lateral (en el menú, si estás en un móvil). The Machine te dice cuántas tareas hay pendientes y va repasando una por una las que están en **Para ti**, en el orden en que aparecen en tu lista. Te avisa cuando una tarea que está **Preparando…** está lista.
 

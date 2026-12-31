@@ -5,7 +5,7 @@ summary: I controlli sono disattivati, in attesa o bloccati dal limite di utiliz
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 738650342d89de5b
+translated: 78af21901ab565d0
 ---
 Le attività arrivano dai controlli: la tua Machine esamina ciò che arriva entro circa 15 minuti.
 
@@ -13,11 +13,11 @@ Le attività arrivano dai controlli: la tua Machine esamina ciò che arriva entr
 
 Su una nuova Machine ospitata, i controlli si avviano da soli una volta collegati l’IA e la posta. In Attività, una barra di avanzamento mostra la prima occhiata, senza un conteggio finché non inizia la lettura. Quando è chiaro quanto tempo ci vorrà, compare una stima, ad esempio: «Prime attività tra circa 2 min.» Se manca un passaggio, **Serve il tuo intervento** lo indica, ad esempio con **Collega la posta**, insieme a un link per completarlo.
 
-Durante la lettura, Attività mostra a che punto è arrivata («Letti 20 messaggi su 132. Lettura dei prossimi 40…»), alcune delle persone e organizzazioni che ha trovato e la prima attività non appena è pronta. Il numero indica quanti messaggi ha finito di leggere; la barra continua ad avanzare mentre legge i successivi. I nomi provengono dalla tua posta e li vedi solo tu.
+Durante la lettura, in Attività vedi a che punto è arrivata («Lettura di 20 messaggi su 132…») e ogni attività compare appena è pronta. Il numero indica quanti messaggi ha finito di leggere; la barra continua ad avanzare mentre legge i successivi.
 
 Quando la prima occhiata non trova nulla per te, indica cosa ha letto e suggerisce i prossimi passi, ad esempio collegare un servizio da cui ricevi spesso email o chiedere cosa è cambiato questa settimana. Questo messaggio resta visibile fino alla prima attività, per un massimo di una settimana, e indica quanti messaggi ha letto finora.
 
-Se nell’ultima settimana trovi meno di tre attività, la prima occhiata prosegue una sola volta con le email dell’ultimo mese. Ne legge fino a 40: domande a cui non hai mai risposto e bollette e prenotazioni con una data futura. Attività ti avvisa mentre le controlla. Per ogni attività trovata indica da quanto tempo è stata scritta. Se [Storico](history.md) è disattivata per una casella di posta, quella casella viene esclusa.
+Se nell’ultima settimana hai ricevuto meno di tre attività, la prima occhiata prosegue una volta sola con le email dell’ultimo mese. Vengono lette fino a 40 email: domande a cui non hai mai risposto e bollette e prenotazioni con una data futura. Le attività create da queste email indicano quanto tempo fa è stato scritto il messaggio. Se [Storico](history.md) è disattivata per una casella di posta, le relative email vengono escluse.
 
 ## I controlli sono disattivati
 

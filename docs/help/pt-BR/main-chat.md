@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Um chat contínuo com The Machine para perguntar qualquer coisa ou delegar trabalho em todas as suas tarefas.
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: b14c89b062e5e551
+translated: d3ae1f8fea4fbd19
 ---
 ## Abrir
 
@@ -19,17 +19,37 @@ Digite ou toque no microfone e fale. Você pode adicionar fotos e arquivos.
 - “Adie até sexta-feira” ou “marque a segunda como feita”: a ação acontece na hora, com **Desfazer** logo abaixo.
 - “Escreva para Sam que sexta-feira está ótimo”: isso vira uma tarefa, e The Machine começa a trabalhar nela. O resultado aparece no chat.
 
+Enquanto prepara uma resposta, você vê o que ela está fazendo, como “Conferindo suas tarefas” ou “Lendo 14 mensagens”, e há quanto tempo está trabalhando nisso.
+
 Ela se lembra do que você disse antes, então é só continuar. Quando duas tarefas podem ser o que você quer dizer, ela pergunta qual delas.
+
+## Conversar por voz
+
+Toque na onda na caixa de mensagem e permita o acesso ao microfone, se solicitado. Quando a barra mostrar **Ao vivo**, fale como se estivesse em uma ligação. Para interromper, comece a falar. O que vocês disserem aparece no chat. Veja [Falar ao vivo](talk-live.md) para saber o que dá para fazer.
+
+- A conversa continua a partir do que você já digitou, e você pode continuar digitando: ela responde em voz alta.
+- A tarefa em que ela está trabalhando aparece no chat, com o rascunho. Para enviar por voz, ouça o rascunho e diga “sim” em voz alta.
+- No relógio ou com [Falar em qualquer app](mobile-app.md#talk-from-any-app-android) no Android, você usa o mesmo chat.
+- O que você já falou em **Falar** aparece no início do chat.
+- Você pode usar outras páginas enquanto isso: a barra continua na parte de baixo, e **Chat** leva você de volta. **Encerrar** interrompe a conversa por voz, mas não fecha o chat.
+
+Não vê a onda? Sua Machine ainda não tem voz. Digitar e usar o microfone funciona do mesmo jeito.
+
+## Também no Telegram e no Slack
+
+Se você usa The Machine no [Telegram](telegram.md) ou escreve diretamente para ela no [Slack](slack.md#the-machine-in-slack), é o mesmo chat. Pergunte em um lugar e continue no outro. O app mostra tudo, com uma pequena marcação nas mensagens que você escreveu em outro lugar. O Telegram e o Slack mostram apenas o que você escreveu neles, e as respostas aparecem onde você perguntou. O que você perguntar em um canal do Slack não entra nesse chat.
+
+Os administradores do Slack da sua empresa podem conseguir exportar as mensagens diretas.
 
 ## Rascunhos
 
 Quando uma tarefa aparece, ela é mostrada como um cartão com o rascunho e um botão próprio. Leia o rascunho e toque no botão ou responda “envie”. Um “sim” só vale para um rascunho que já estava na tela antes de você escrever. Se o rascunho mudou nesse meio-tempo, The Machine mostra primeiro a versão nova.
 
-O chat da própria tarefa recebe uma frase curta, como “Encurtei, como você pediu no Chat”. O que vocês conversaram fica aqui.
+O chat da tarefa mostra uma linha curta, como “Resumido, como você pediu no chat”. O que você conversou fica aqui: toque em **Falou sobre isso no chat** na tarefa para ver a conversa.
 
 ## O que fica salvo
 
 Seu chat fica salvo até você excluí-lo. Ele é armazenado com criptografia na sua Machine e faz parte de uma [exportação](knowledge-export.md).
 
-- Para excluir uma mensagem, passe o cursor sobre ela ou toque nela e depois toque em **Excluir**.
-- Para excluir tudo, abra o menu na parte de cima e toque em **Excluir este chat**. O que mudou nas suas tarefas continua lá.
+- Para excluir uma mensagem, passe o cursor sobre ela ou toque nela e depois toque em **Excluir**. Isso também vale para o que você disse em voz alta.
+- Para excluir tudo, toque em **Excluir este chat** ao lado do chat. As alterações nas tarefas continuam, assim como as mensagens no próprio Telegram e Slack.

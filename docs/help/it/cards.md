@@ -5,7 +5,7 @@ summary: Un’attività per ogni cosa che richiede il tuo intervento, pronta per
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 5257f62d739ef4e6
+translated: f8e5c956d1ab2e26
 ---
 La tua Machine legge tutto ciò che arriva e crea un’attività solo quando qualcosa richiede il tuo intervento. Una sola attività per ogni questione, anche se coinvolge molti messaggi.
 
@@ -71,7 +71,7 @@ Se nessuno interviene su un’attività per una settimana, compare una sola volt
 
 Una volta a settimana, un progetto rimasto inattivo e senza attività aperte può generare un’attività con un singolo prossimo passaggio specifico, fino a un massimo di tre a settimana. Vedi [Progetti](projects.md).
 
-Quando niente richiede il tuo intervento, la tua Machine resta in pausa e l’elenco è vuoto. Durante un controllo, si riattiva e te lo segnala. Se un controllo non è riuscito o è in ritardo, la riga lo indica e mostra **Controlla ora**.
+Il primo controllo della tua Machine non ha trovato nulla per te? L’elenco indica cosa ha letto e propone una domanda da fare, per esempio **Chiedi cosa ha detto Lena la settimana scorsa**. Quando più avanti non c’è nulla che richiede il tuo intervento, la tua Machine si riposa e l’elenco resta vuoto. Durante un controllo, si riattiva e te lo segnala. Se un controllo non è riuscito o è in ritardo, la relativa riga lo indica e mostra **Controlla ora**.
 
 **Tutti**, **Lavoro** e **Personale** in cima alla barra laterale mostrano tutte le attività oppure solo quelle di un tipo. Sul telefono e sul computer trovi la stessa selezione. Quando è attivo Lavoro o Personale, **Mostra tutto** torna alla visualizzazione completa. Un avviso sulla tua Machine, per esempio un componente che continua a riavviarsi, non è né Lavoro né Personale e compare solo in Tutti.
 

@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2a3942c05450ab05
+translated: 4f2b592d9dac13f6
 ---
 Weniger Benachrichtigungen oder andere? Wähle unter **Einstellungen** und **Benachrichtigungen** aus, wo dich die einzelnen Arten erreichen:
 
@@ -30,6 +30,8 @@ Eine Push-Benachrichtigung, ein Signalton von Telegram oder eine E-Mail gibt es 
 - einer Antwort, auf die jemand wartet und die als Entwurf bereit zum Senden ist;
 - einer Aufgabe, für die du dich anmelden musst;
 - einer zurückgestellten Aufgabe, die zum ausgewählten Zeitpunkt wieder ansteht.
+
+Auch die allererste Aufgabe erhält einmal eine Benachrichtigung, lautlos, wenn der erste Blick deiner Machine nichts für dich ergeben hat.
 
 Alles andere erscheint unauffällig im Dashboard (und lautlos in Telegram) und wartet auf die morgendliche Zusammenfassung. An einem freien Tag macht sich nur bemerkbar, was dringend oder heute fällig ist. Pro Tag gibt es höchstens 8 Push-Benachrichtigungen. Wenn du das Dashboard 3 Tage lang nicht öffnest, erhältst du nur die morgendliche Zusammenfassung, bis du wieder da bist.
 

@@ -3,9 +3,9 @@ title: Configurar uma Machine hospedada
 area: getting-started
 summary: Faça login, inicie seu período grátis, conecte seu e-mail e escolha sua IA. Leva alguns minutos.
 code: onboarding.py, dashboard.html
-site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: edc33e08571b5d12
+translated: 276e2d93f4d3301e
 ---
 Uma Machine hospedada funciona na nuvem, na UE, só para você. Nós a mantemos funcionando e atualizada.
 
@@ -13,7 +13,7 @@ Uma Machine hospedada funciona na nuvem, na UE, só para você. Nós a mantemos 
 
 1. Acesse app.themachine.computer e selecione **Continuar com Google** ou **Continuar com Microsoft**. Isso cria sua conta. Com o Google, a mesma tela também pede acesso ao Gmail e ao Calendário. Autorize os dois para conectar seu e-mail, sem precisar passar por outra tela do Google. Deixou o Gmail desmarcado? A próxima tela vai perguntar mais uma vez. **Pular por enquanto** deixa isso para depois.
 2. Escolha o endereço da sua Machine e o tamanho, se a configuração perguntar. Os primeiros {trial_days} dias são grátis, e nada será cobrado antes de acabarem. Se a configuração não pedir um cartão de crédito, adicione um à sua conta antes disso.
-3. Selecione **Adicionar uma chave de acesso** e use sua impressão digital, seu rosto ou o PIN do dispositivo. Está em um computador sem isso? Selecione **Usar seu celular** e leia o código exibido no navegador. Prefere um app autenticador? Abra **Usar um app autenticador**, leia o código, digite os seis números e selecione **Ativar**. Cancelou a chave de acesso? Nesta etapa, você verá outras opções.
+3. Selecione **Adicionar uma chave de acesso** e use sua impressão digital, seu rosto ou o PIN do dispositivo. Está em um computador sem essas opções? Selecione **Usar seu celular** e escaneie o código exibido pelo navegador. Prefere um app autenticador? Abra **Usar um app autenticador em vez disso**, escaneie o código, digite os seis dígitos e selecione **Ativar**. Fechou a janela da chave de acesso? Selecione **Tentar de novo** ou **Usar um app autenticador**. Está se cadastrando dentro de um app como o LinkedIn? Nesta etapa, você começa pelo app autenticador.
 
 Abriu o link dentro do LinkedIn, Instagram ou de outro app? O Google não permite fazer login por ali. Selecione **Copiar link** e abra o link no navegador.
 

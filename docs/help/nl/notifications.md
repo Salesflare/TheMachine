@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2a3942c05450ab05
+translated: 4f2b592d9dac13f6
 ---
 Wil je minder meldingen of andere meldingen ontvangen? Kies in **Instellingen** bij **Meldingen** waar je elke soort wilt ontvangen:
 
@@ -30,6 +30,8 @@ Een pushmelding, een melding via Telegram of een e-mail wordt alleen verstuurd v
 - een antwoord waarop iemand wacht, dat klaarstaat als concept om te versturen;
 - een taak waarvoor je moet inloggen;
 - een snooze die terugkomt op het tijdstip dat je hebt gekozen.
+
+Ook voor de allereerste to-do krijg je één keer een melding zonder geluid als je Machine bij zijn eerste controle niets voor je heeft gevonden.
 
 Al het andere komt stil op het dashboard te staan (en zonder melding op Telegram) en wacht op het ochtendoverzicht. Op een vrije dag krijg je alleen een melding voor iets urgents of met een deadline vandaag. Je krijgt maximaal 8 pushmeldingen per dag. Als je het dashboard 3 dagen niet opent, ontvang je alleen het ochtendoverzicht totdat je terug bent.
 

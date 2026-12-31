@@ -3,9 +3,9 @@ title: Chat
 area: cards
 summary: Un chat continuo con The Machine para preguntarle lo que quieras o delegarle trabajo en cualquiera de tus tareas.
 covers: main-chat
-code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/owner_turn.py, machine/store/main_chat.py
+code: dashboard/main-chat.js, machine/app/main_chat.py, machine/app/main_chat_voice.py, machine/app/owner_turn.py, machine/store/main_chat.py
 order: 4
-translated: b14c89b062e5e551
+translated: d3ae1f8fea4fbd19
 ---
 ## Ábrelo
 
@@ -19,17 +19,37 @@ Escríbelo o pulsa el micrófono y dilo. Puedes añadir fotos y archivos.
 - «Pospónla hasta el viernes» o «marca la segunda como hecha» se hace al momento, con **Deshacer** debajo.
 - «Escríbele a Sam que el viernes me va bien» se convierte en una tarea, y The Machine empieza a trabajar en ella. El resultado aparece en el chat.
 
+Mientras prepara una respuesta, ves qué está haciendo, por ejemplo, «Comprobando tus tareas» o «Leyendo 14 mensajes», y cuánto tiempo lleva haciéndolo.
+
 Recuerda lo que has dicho antes, así que puedes seguir sin más. Si hay dos tareas posibles, pregunta a cuál te refieres.
+
+## Habla con ella
+
+Toca las ondas del cuadro de mensaje y permite el acceso al micrófono si te lo pide. Cuando la barra indique **En marcha**, habla como si estuvieras en una llamada. Puedes interrumpirla hablando. Lo que digáis aparece en el chat. Consulta [Hablar en directo](talk-live.md) para saber qué puedes hacer.
+
+- Continúa a partir de lo que escribiste antes. También puedes seguir escribiendo y ella responderá en voz alta.
+- La tarea en la que está trabajando aparece en el chat, junto con su borrador. Para enviarla por voz, escúchalo y di «sí» en voz alta.
+- En tu reloj o con [Habla desde cualquier app](mobile-app.md#talk-from-any-app-android) en Android, se usa el mismo chat.
+- Lo que dijiste antes con **Hablar** aparece en la parte superior.
+- Mientras tanto, puedes ir a otras páginas: la barra se queda abajo y **Chat** te lleva de vuelta. **Terminar** detiene la conversación por voz, no el chat.
+
+¿No ves las ondas? Tu Machine aún no tiene voz. Escribir y usar el micrófono funciona igual.
+
+## También en Telegram y Slack
+
+Si usas The Machine en [Telegram](telegram.md) o le escribes directamente en [Slack](slack.md#the-machine-in-slack), se usa el mismo chat. Pregunta en un sitio y continúa en el otro. La app lo muestra todo y marca discretamente lo que escribiste en otro sitio. Telegram y Slack solo muestran lo que dijiste allí, y recibes las respuestas donde preguntaste. Lo que preguntes en un canal de Slack no aparece en este chat.
+
+Es posible que los administradores de Slack de tu empresa puedan exportar los mensajes directos.
 
 ## Borradores
 
 Cuando surge una tarea, aparece como una tarjeta con su borrador y un botón propio. Lee el borrador y pulsa el botón o responde «envíalo». Un sí solo cuenta para un borrador que ya estuviera en pantalla antes de que escribieras. Si el borrador ha cambiado desde entonces, The Machine te muestra primero el nuevo.
 
-En el chat de la tarea aparece una línea breve, como «Lo he acortado, como pediste en Chat». Lo que hablaste queda aquí.
+En el chat de la tarea aparece una nota breve, como «Lo he acortado, como pediste en Chat». Lo que hablaste se queda aquí: pulsa **Hablaste de ello en el chat** en la tarea para consultar la conversación.
 
 ## Qué se guarda
 
 Tu chat se guarda hasta que lo elimines. Se almacena cifrado en tu Machine y forma parte de una [exportación](knowledge-export.md).
 
-- Para eliminar un mensaje, pasa el cursor por encima o tócalo y pulsa **Eliminar**.
-- Para eliminarlo todo, abre el menú de arriba y pulsa **Eliminar este chat**. Los cambios en tus tareas se conservan.
+- Para eliminar un mensaje, pasa el cursor por encima o tócalo y pulsa **Eliminar**. También puedes hacerlo con lo que dijiste en voz alta.
+- Para eliminar todo, pulsa **Eliminar este chat** junto al chat. Los cambios en tus tareas se mantienen, igual que los mensajes en Telegram y Slack.

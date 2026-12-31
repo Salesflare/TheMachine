@@ -5,7 +5,7 @@ summary: TelegramでToDoを受け取り、ダッシュボードと同じボタ�
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_shared.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 7a509e735f50deda
+translated: e6b5df690aa470d9
 ---
 ## できること
 
@@ -66,7 +66,7 @@ The Machineのボットでも自分のボットでも、知りたいことを入
 - 作業はToDoになり、すぐに開始されます。「Samに金曜日で大丈夫だと伝えて」などと頼めます。結果はTelegramに届きます。確認なしに送信されることはありません。
 - 写真やファイルを質問と一緒に送るか、メッセージを転送して、どうしてほしいかを伝えられます。
 - Machineの再起動中、またはTelegramが停止中の場合、復旧後に回答が届きます。回答が途中で途切れた場合は、Machineから届いていない可能性があることを知らせます。
-- 続けて質問するときは、そのままメッセージを送ります。直近のメッセージを1週間記憶します。最初からやり直すには/newを送信します。
+- 続けるには、そのまま入力してください。直近のメッセージは1週間記憶されます。[チャット](main-chat.md)がオンの場合は、アプリ内にチャットを残している間記憶されます。最初からやり直すには、/newを送信してください。
 
 質問できる内容と例については、[SlackやTelegramでThe Machineに質問する](ask-in-chat.md)をご覧ください。
 

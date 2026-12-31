@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: acfb4f8c81aacf61
+translated: f7c8309c19f10b44
 ---
 모바일 앱을 열면 웹에서처럼 로그인된 상태로 내 대시보드가 열려요. iPhone과 iPad에서는 [App Store](https://apps.apple.com/app/id6829875215)에서, Android에서는 [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app)에서 다운로드할 수 있어요.
 
@@ -65,6 +65,24 @@ Siri는 휴대폰 잠금이 해제된 경우에만 사용할 수 있어요. 최�
 ## 휴대폰 알림 가져오기(Android)
 
 Android 앱에서는 휴대폰 알림을 내 Machine으로 가져올 수도 있어요. 그러면 어떤 앱에서 온 메시지든 할 일로 받을 수 있어요. 먼저 기능을 설명한 다음 Android 설정을 열어 알림 접근을 허용해요. [Android 알림](android.md)을 참고하세요.
+
+## 어떤 앱에서든 대화하기(Android)
+
+Android 10 이상에서는 The Machine을 휴대폰의 디지털 어시스턴트 앱으로 설정할 수 있어요. 어시스턴트 동작을 하면 어떤 앱에서든 [실시간 대화](talk-live.md)가 열려요.
+
+1. 앱에서 **설정**을 열고 **일반**에서 **이 기기**를 선택한 다음, **어떤 앱에서든 대화하기** 옆의 **선택**을 누르세요. Android 설정이 열려요.
+2. “디지털 어시스턴트 앱” 또는 “기본 디지털 어시스턴트 앱”을 누르고 The Machine을 선택하세요. Android에서 어시스턴트 앱이 화면의 내용을 읽을 수 있다고 경고해요. 모든 어시스턴트 앱에 표시되는 경고지만, The Machine은 화면 내용을 읽지 않아요.
+
+그런 다음 화면 아래쪽 모서리에서 안쪽으로 쓸어넘기거나 전원 버튼을 길게 누르세요. 어떤 방법이 작동하는지는 휴대폰에 따라 달라요. 전원 버튼을 쓰려면 휴대폰 설정에서 해당 버튼의 기능으로 “디지털 어시스턴트”를 선택해야 할 수도 있어요. 화면 아래에 버튼이 세 개 있는 경우 가운데 버튼을 길게 누르세요.
+
+- 휴대폰이 잠겨 있으면 먼저 잠금을 해제하세요. 그러면 대화가 시작돼요.
+- 뒤로 가기를 누르면 대화가 끝나고 사용하던 앱으로 돌아가요.
+- 내 Machine에서 대화를 사용할 준비가 되지 않았으면 새 할 일이 열리고 음성 입력을 시작해요.
+- 로그아웃된 상태라면 앱의 로그인 화면이 열려요.
+
+이 동작에서는 Gemini 같은 기존 어시스턴트 대신 The Machine이 열려요. 다시 사용하려면 같은 목록에서 기존 어시스턴트를 선택하세요.
+
+이 동작을 사용하지 않고 열려면 The Machine 아이콘을 길게 누르고 **대화**를 누르세요.
 
 ## 회의 메모 녹음하기(Android)
 

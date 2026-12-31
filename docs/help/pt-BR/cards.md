@@ -5,7 +5,7 @@ summary: Uma tarefa para cada coisa que precisa de você, pronta para receber su
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 5257f62d739ef4e6
+translated: f8e5c956d1ab2e26
 ---
 Sua Machine lê tudo que chega e cria uma tarefa só quando algo precisa de você. Uma tarefa por assunto, mesmo que envolva várias mensagens.
 
@@ -71,7 +71,7 @@ Uma tarefa que ninguém toca por uma semana pergunta uma vez: **Ainda precisa?**
 
 Uma vez por semana, um projeto que ficou parado e não tem tarefas em aberto pode receber uma tarefa com um próximo passo específico. Isso acontece no máximo três vezes por semana. Veja [Projetos](projects.md).
 
-Quando nada precisa de você, sua Machine descansa e deixa a lista vazia. Durante uma verificação, ela desperta e avisa. Se uma verificação falhar ou atrasar, a linha informa isso e mostra **Verificar agora**.
+Na primeira verificação, sua Machine não encontrou nada para você? A lista mostra o que ela leu e uma pergunta para fazer, como **Perguntar o que Lena disse na semana passada**. Quando nada precisar de você, sua Machine fica em repouso e a lista fica vazia. Enquanto verifica, ela fica ativa e avisa. Se uma verificação falhar ou atrasar, a linha informa isso e mostra **Verificar agora** logo abaixo.
 
 As opções **Todos**, **Trabalho** e **Pessoal** no topo da barra lateral mostram todas as tarefas ou apenas um tipo. Seu celular e computador mostram a mesma opção selecionada. Quando Trabalho ou Pessoal está selecionado, **Mostrar todas** volta para a lista completa. Um alerta sobre a própria Machine, como um componente que reinicia sem parar, não é de Trabalho nem Pessoal e aparece somente em Todos.
 

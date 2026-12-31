@@ -5,7 +5,7 @@ summary: Prüfungen sind ausgeschaltet, warten oder wurden wegen des Nutzungslim
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 738650342d89de5b
+translated: 78af21901ab565d0
 ---
 Aufgaben entstehen durch Prüfungen: Deine Machine prüft ungefähr alle 15 Minuten, was eingegangen ist.
 
@@ -13,11 +13,11 @@ Aufgaben entstehen durch Prüfungen: Deine Machine prüft ungefähr alle 15 Minu
 
 Bei einer neuen gehosteten Machine starten die Prüfungen automatisch, sobald deine KI und deine Mail verbunden sind. Unter Aufgaben erscheint beim ersten Durchlauf ein Fortschrittsbalken, zunächst ohne Zähler, bis das Lesen beginnt. Sobald die Dauer absehbar ist, wird ungefähr angezeigt, wie lange es dauert: „Die ersten Aufgaben in ca. 2 Min.“ Fehlt ein Schritt, zeigt **Braucht dich** an, welcher Schritt noch fehlt, zum Beispiel **Mail verbinden**, mit einem Link dorthin.
 
-Während die Machine liest, zeigt Aufgaben, wie weit sie gekommen ist („20 von 132 Nachrichten gelesen. Die nächsten 40 werden gelesen …“), einige der Personen und Organisationen, auf die sie gestoßen ist, und deine erste Aufgabe, sobald sie bereit ist. Die Zahl zählt die Nachrichten, die sie fertig gelesen hat. Der Balken bewegt sich weiter, während sie die nächsten Nachrichten liest. Die Namen stammen aus deinen Mails und sind nur für dich sichtbar.
+Während deine Machine liest, zeigt **Aufgaben**, wie weit sie ist („Lese 20 von 132 Nachrichten …“). Jede Aufgabe erscheint sofort, sobald sie erkannt wurde. Die Zahl zählt die fertig gelesenen Nachrichten. Der Balken bewegt sich weiter, während sie die nächsten liest.
 
 Wenn der erste Durchlauf nichts für dich findet, zeigt er, was gelesen wurde, und schlägt nächste Schritte vor. Du kannst zum Beispiel einen Dienst verbinden, von dem du oft Mails bekommst, oder fragen, was sich diese Woche geändert hat. Dieser Hinweis bleibt stehen, bis deine erste Aufgabe erscheint, höchstens eine Woche lang. Er zeigt auch, wie viele Nachrichten bisher gelesen wurden.
 
-Wenn sich aus den Mails der letzten Woche weniger als drei Aufgaben ergeben, wird die erste Prüfung einmalig mit deinen Mails aus dem letzten Monat fortgesetzt. Dabei liest deine Machine bis zu 40 dieser Mails: unbeantwortete Fragen sowie Rechnungen und Buchungen, deren Termin noch bevorsteht. Unter Aufgaben steht währenddessen, wonach sie sucht. Bei einer Aufgabe daraus steht, wie lange die Mail schon zurückliegt. Wenn [Verlauf](history.md) für ein Postfach ausgeschaltet ist, werden die Mails daraus ausgelassen.
+Wenn deine letzte Woche weniger als drei Aufgaben ergibt, prüft der erste Durchlauf einmalig auch deine Mails aus dem letzten Monat. Dabei liest sie bis zu 40 dieser Mails: Fragen, auf die du nie geantwortet hast, sowie Rechnungen und Buchungen mit einem Termin, der noch bevorsteht. Bei einer Aufgabe daraus steht, wie lange die Nachricht schon zurückliegt. Ist [Verlauf](history.md) für ein Postfach ausgeschaltet, werden dessen Mails nicht berücksichtigt.
 
 ## Prüfungen sind ausgeschaltet
 

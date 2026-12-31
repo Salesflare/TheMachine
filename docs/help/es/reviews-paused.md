@@ -5,7 +5,7 @@ summary: Las revisiones están desactivadas, en espera o se han detenido al alca
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 738650342d89de5b
+translated: 78af21901ab565d0
 ---
 Las tareas aparecen gracias a las revisiones: tu Machine revisa lo que llega en unos 15 minutos como mucho.
 
@@ -13,11 +13,11 @@ Las tareas aparecen gracias a las revisiones: tu Machine revisa lo que llega en 
 
 En una Machine alojada nueva, las revisiones se activan automáticamente cuando conectas tu IA y el correo. Tareas muestra una barra de progreso durante la primera revisión, sin indicar una cantidad hasta que empieza a leer. Cuando ya se conoce el tiempo, indica aproximadamente cuánto falta: «Las primeras tareas llegarán en unos 2 min». Si falta algún paso, **Te necesita** te lo indica, por ejemplo, con **Conectar correo**, y enlaza a ese paso.
 
-Mientras lee, Tareas muestra cuánto ha avanzado («Ha leído 20 de 132 mensajes. Leyendo los siguientes 40…»), algunas de las personas y organizaciones que ha encontrado y tu primera tarea en cuanto aparece. El número cuenta los mensajes que ha terminado de leer. La barra sigue avanzando mientras lee los siguientes. Los nombres proceden de tu correo y solo tú puedes verlos.
+Mientras lee, Tareas muestra cuánto ha avanzado («Leyendo 20 de 132 mensajes…») y cada tarea aparece en cuanto está lista. El número cuenta los mensajes que ha terminado de leer; la barra sigue avanzando mientras lee los siguientes.
 
 Si la primera revisión no encuentra nada para ti, te indica qué ha leído y te sugiere los siguientes pasos, como conectar un servicio del que recibes correos a menudo o preguntar qué ha cambiado esta semana. Esta información permanece visible hasta una semana, o hasta que llegue tu primera tarea, e indica cuántos mensajes ha leído hasta entonces.
 
-Si de la semana pasada salen menos de tres tareas, la primera revisión continúa con los correos del último mes, una sola vez. Lee hasta 40 de esos correos: preguntas que nunca respondiste, y facturas y reservas con fecha futura. Tareas te lo indica mientras revisa. Una tarea de esos correos indica cuánto tiempo hace que se escribió. Si [Historial](history.md) está desactivado para un buzón, se omite.
+Si encuentra menos de tres tareas de la última semana, la primera revisión continúa una sola vez con los correos del último mes. Lee hasta 40: preguntas que no has respondido, y facturas y reservas con una fecha futura. Las tareas creadas a partir de esos correos indican hace cuánto se escribieron. Si desactivas [Historial](history.md) para un buzón, no se incluyen sus correos.
 
 ## Las revisiones están desactivadas
 

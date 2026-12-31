@@ -5,7 +5,7 @@ summary: Une tâche par élément qui nécessite votre attention, prête à êtr
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 5257f62d739ef4e6
+translated: f8e5c956d1ab2e26
 ---
 Votre Machine lit tous les nouveaux messages et crée une tâche uniquement quand quelque chose nécessite votre attention. Une tâche par sujet, quel que soit le nombre de messages concernés.
 
@@ -71,7 +71,7 @@ Une tâche à laquelle personne n’a touché depuis une semaine pose une seule 
 
 Une fois par semaine, un projet qui n’a plus avancé et ne comporte aucune tâche ouverte peut recevoir une tâche avec une prochaine étape précise. Cette limite est de trois par semaine. Voir [Projets](projects.md).
 
-Quand rien ne nécessite votre attention, votre Machine se repose et votre liste reste vide. Pendant une vérification, elle se réveille et vous le signale. Si une vérification a échoué ou est en retard, la ligne l’indique et propose **Vérifier maintenant**.
+Si la première vérification de votre Machine ne trouve rien pour vous, la liste indique ce qu’elle a lu et suggère une question à poser, comme **Demander ce que Lena a dit la semaine dernière**. Quand rien ne nécessite votre attention, votre Machine se repose et laisse la liste vide. Pendant une vérification, elle se réveille et vous le signale. Si une vérification échoue ou prend du retard, la ligne l’indique et affiche **Vérifier maintenant**.
 
 Les filtres **Tout**, **Travail** et **Perso**, en haut de la barre latérale, affichent toutes les tâches ou seulement celles d’un type. Votre téléphone et votre ordinateur utilisent le même filtre. Quand Travail ou Perso est sélectionné, **Tout afficher** permet de revenir à la liste complète. Une alerte concernant votre Machine elle-même, comme un élément qui redémarre sans cesse, n’est ni Travail ni Perso : elle apparaît uniquement sous Tout.
 

@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 2a3942c05450ab05
+translated: 4f2b592d9dac13f6
 ---
 알림을 줄이거나 다른 종류의 알림을 받고 싶나요? **설정**의 **알림**에서 알림 종류마다 받을 곳을 정할 수 있어요.
 
@@ -30,6 +30,8 @@ translated: 2a3942c05450ab05
 - 누군가 기다리는 답변이 초안으로 작성되어 보낼 준비가 된 경우
 - 로그인해야 하는 작업
 - 정한 시간에 미뤄 둔 항목이 돌아오는 경우
+
+가장 먼저 생긴 할 일에도 알림이 한 번 조용히 와요. 내 Machine이 처음 살펴봤을 때 확인할 내용이 없었던 경우에도요.
 
 그 외의 내용은 대시보드에 조용히 표시되고, Telegram에서는 소리 없이 도착해요. 아침 요약이 올 때까지 기다려요. 쉬는 날에는 긴급하거나 오늘 마감인 내용만 알림이 와요. 푸시는 하루 최대 8번까지 와요. 대시보드를 3일 동안 열지 않으면 다시 돌아올 때까지 아침 요약만 와요.
 
