@@ -18,6 +18,8 @@ Type it, or press the microphone and say it. You can add photos and files.
 - "Snooze it until Friday" or "mark the second one as done" happens at once, with **Undo** under it.
 - "Write Sam that Friday is fine" becomes a to-do, and The Machine starts on it. The result comes back in the chat.
 
+While it works on an answer, you see what it's doing, like "Checking your to-dos" or "Reading 14 messages", and how long it has been at it.
+
 It remembers what you said before, so you can just go on. When two to-dos fit, it asks which one you mean.
 
 ## Talk with it

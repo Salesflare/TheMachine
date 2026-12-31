@@ -11,7 +11,7 @@ let on,lines,thinking,working,refuse,calls,n;
 const reset=()=>{on=true;lines=[];thinking=false;working=null;refuse=false;calls=[];n=0};reset();
 const add=x=>lines.push({id:++n,ident:'line-'+n,at:new Date().toISOString(),via:'app',text:'',...x});
 const card=()=>({id:ID,title:'Reply to Dana about the offsite',body:'She asks for a day.',status:'prepared',preparation_status:'ok',scope:'work',created_at:new Date(Date.now()-6e4).toISOString(),event_ids:[1],next_action:action,next_actions:[action]});
-const view=args=>{const out={lines,older:false,todos:{[ID]:{title:card().title,status:'prepared'}},thinking,working},mark=JSON.stringify(out).length+'-'+n+thinking+!!working+lines.filter(l=>l.undone).length;return args.mark===mark?{same:true,mark}:{...out,mark}};
+const view=args=>{const out={lines,older:false,todos:{[ID]:{title:card().title,status:'prepared'}},thinking,working},mark=JSON.stringify(out).length+'-'+n+JSON.stringify(thinking)+!!working+lines.filter(l=>l.undone).length;return args.mark===mark?{same:true,mark}:{...out,mark}};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(raw.replace('__CSRF__','').replaceAll('__UI_VERSION__','v1').replace('__BASE__','/').replace('__CACHE_SCOPE__',SCOPE));return}
  if(url.pathname==='/api/session'){res.end(JSON.stringify({csrf:'c'.repeat(64),cache_scope:SCOPE}));return}
@@ -43,10 +43,18 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  // A message shows at once; its answer replaces the working row, which keeps its height
  await page.fill('#mc-input','what is <i>next</i>?');await press('[data-mc-send]');
  assert.equal((await page.textContent('#mc-log .chat-msg.you .say')).trim(),'what is <i>next</i>?');assert.equal(await page.inputValue('#mc-input'),'');
- await page.waitForSelector('.mc-robot .steps');const high=()=>page.evaluate(()=>document.querySelector('.mc-robot').getBoundingClientRect().height),busy=await high();
+ await page.waitForSelector('.mc-robot .prep-main');const high=()=>page.evaluate(()=>document.querySelector('.mc-robot').getBoundingClientRect().height),busy=await high();
  add({who:'machine',text:'Dana. She waits for a day.',cards:[ID]});thinking=false;
  await page.waitForSelector('#mc-log .chat-result.current .chat-draft');assert.equal(did('main_chat_say').length,1);assert.equal(await page.locator('#mc-log .chat-msg.you').count(),1,'the message is there once');
  assert.equal(await high(),busy,'the robot’s row has one height');assert.equal(await page.locator('.mc-robot').count(),1);
+ // What it does while it answers: its step with his pose, as text, and the seconds once it takes longer. One robot all along, also when a line comes above him
+ await page.evaluate(()=>{window.robot=document.querySelector('.mc-robot');robot.dataset.same=1});const step=()=>page.evaluate(()=>{const p=document.querySelector('.mc-robot .prep-main');return p&&[p.querySelector('li').textContent,p.querySelector('li').dataset.look,p.querySelector('.note').textContent]});
+ const told=(title,look,ago)=>{thinking={title,look,at:new Date(Date.now()-ago).toISOString()};return page.evaluate(()=>mcPoll())};
+ await told('Checking your to-dos','read',1e3);assert.deepEqual(await step(),['Checking your to-dos','read','']);const listed=await page.evaluate(()=>shownAt);
+ await told('Looking up <b>Mila</b>','read',65e3);assert.match((await step()).join('|'),/^Looking up <b>Mila<\/b>\|read\|1:0\d$/);assert.equal(await page.evaluate(()=>shownAt),listed,'a step doesn’t read the whole list again');
+ assert.equal(await high(),busy,'as high with its seconds');add({who:'machine',text:'One more.'});await told('Going through the results','think',2e3);assert.deepEqual(await step(),['Going through the results','think','']);
+ assert.equal(await page.evaluate(()=>document.querySelector('.mc-robot')===robot&&robot===document.querySelector('#mc-log').lastElementChild),true);
+ lines.pop();n--;thinking=false;await page.evaluate(()=>mcPoll());assert.equal(await step(),null);assert.equal(await page.isVisible('.mc-robot img'),true);
  // Everything that goes out is on the card, as text; it is the draft Talk's rule counts as seen
  const draft=await page.textContent('#mc-log .chat-draft');for(const part of ['Dana Reed','lee@example.com','Offsite','<b>works</b>'])assert.ok(draft.includes(part),part);
  assert.equal(await page.evaluate(()=>draftSeenBoxes().some(b=>b[0].closest('#main-chat')&&b[1]===document.querySelector('#main-chat [data-about]').dataset.about&&b[2]==='abcdef012345')),true,'a draft here can count as seen');
@@ -74,7 +82,7 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  // At work on a to-do: its step, and Stop in place of Send until something is typed
  working={todo:ID,title:'Reading Dana’s email',look:'read'};await page.evaluate(()=>mcPoll());await page.waitForFunction(()=>document.querySelector('.mc-robot').textContent.includes('Reading'));
  assert.equal(await page.isVisible('[data-mc-stop]'),true);await page.fill('#mc-input','x');assert.equal(await page.isVisible('[data-mc-send]'),true);await page.fill('#mc-input','');
- await press('[data-mc-stop]');await page.waitForFunction(()=>!document.querySelector('.mc-robot .steps'));
+ await press('[data-mc-stop]');await page.waitForFunction(()=>!document.querySelector('.mc-robot .prep-main'));
  // Refused: the words are back in the box
  refuse=true;await page.fill('#mc-input','one more');await press('[data-mc-send]');await page.waitForFunction(()=>document.querySelector('#mc-input').value==='one more');refuse=false;
  assert.equal(await page.locator('#mc-log .chat-msg.you').count(),1);await page.fill('#mc-input','');
