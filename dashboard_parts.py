@@ -335,7 +335,7 @@ LAZY_WITH = {
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
     'chatgptown': ('settings', 'chatgptask'),  # asked for only once Settings is in (renderModelUsage)
-    'aipick': ('aisheet', 'aisource'),  # aiPick waits for the sheet; Settings' part only when it is in
+    'aipick': ('aisheet',),
     'aiswitch': ('aisheet',),  # asked for only by the sheet's asTest
     'aisheet': ('chatgptask', 'chatgptown', 'aiown', 'aisetup'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for all three before it draws
     'aisetup': ('aisheet',),  # asked for only by aiSheet('own'), once those are in

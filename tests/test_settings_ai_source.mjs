@@ -5,7 +5,7 @@ const {chromium}=await import('./browser.mjs');
 
 // Settings, Model, AI (dashboard/settings-ai-source.js): a hosted account that offers Included AI shows the choice,
 // Included or Your own (who does the work now, and the own plan's limit or a sign-in that ended), with the month's use in the weekly-limit bar's style; a switch is one POST to /_machine/ai; Your
-// own's sign-ins are the account's AI step (a hop, to=ai); a used-up month asks to connect one's own. Without the
+// own is picked in the app's window (data-ai-sheet); a used-up month asks to connect one's own. Without the
 // account's `ai` view (a control plane that doesn't offer it, a self-hosted Machine) nothing new shows. At 1280x900 light
 // and 430x932 dark. Made-up data only. SHOTS=<dir> for screenshots.
 const dashboard=await dashboardPage();
@@ -77,9 +77,8 @@ try{
   assert.equal(await box.locator('.grow small').innerText(),nothing);
   assert.ok(!(await box.innerText()).includes('Switching to'));
   assert.ok((await box.locator('.usage span').innerText()).startsWith('This month: 42% used'));  // Included AI stays on
-  assert.equal(await box.locator('form button.primary').count(),1);assert.ok(await fits(page),tag);await shot(page,`model-own-none-${tag}`);
-  assert.equal(await box.locator('form[action="/_machine/account-hop"] input[name="to"]').getAttribute('value'),'ai');
-  assert.equal(await box.locator('form button').innerText(),'Connect your own model');
+  assert.equal(await box.locator('button[data-ai-sheet].primary').count(),1);assert.ok(await fits(page),tag);await shot(page,`model-own-none-${tag}`);
+  assert.equal(await box.locator('button[data-ai-sheet]').innerText(),'Connect your own model');
   // Back to Included, and a pick the account didn't take: the choice goes back to what it was
   await box.locator('label',{hasText:'Included'}).click();await box.getByText('Included AI is doing the work, with smaller models.').waitFor();await page.waitForFunction(()=>!aiSrc.busy);
   refuse=true;await box.locator('label',{hasText:'Your own'}).click();await page.waitForFunction(()=>!aiSrc.busy);refuse=false;
@@ -89,9 +88,9 @@ try{
   ai=view({source:'own',want:'own',own:true});await open('hosted');await box.locator('input[value="own"]:checked').waitFor();
   assert.equal(await box.locator('small').innerText(),'Your ChatGPT is doing the work. Included uses smaller models and needs no sign-in.');
   assert.equal(await box.locator('.usage').count(),0);assert.equal(await box.locator('button').count(),0);
-  const again=page.locator('#model-panel form[action="/_machine/account-hop"] button');
+  const again=page.locator('#model-panel button[data-ai-sheet="pick"]');
   assert.equal(await again.innerText(),'Change your AI');
-  assert.deepEqual(await again.evaluate(b=>{const s=getComputedStyle(b);return[s.borderTopWidth,s.textDecorationLine,b.form.elements.to.value]}),['0px','underline','ai']);
+  assert.deepEqual(await again.evaluate(b=>{const s=getComputedStyle(b);return[s.borderTopWidth,s.textDecorationLine]}),['0px','underline']);
   // One model does it all: one row
   assert.deepEqual(await rows(page),[['GPT-6.2 Sol','Reading, to-dos and drafts · Signed in with ChatGPT · Plus plan',true]]);
   assert.ok(await fits(page),tag);await shot(page,`model-own-${tag}`);
@@ -150,14 +149,14 @@ try{
   ai=view({used:9.96,used_up:true});await open('hosted');await box.locator('.usage.full').waitFor();
   assert.ok((await box.innerText()).includes('This month: 100% used'));
   assert.ok((await box.innerText()).includes('Included AI is used up for this month. Connect your own model to keep going.'));
-  assert.equal(await box.locator('form button.primary').innerText(),'Connect your own model');
+  assert.equal(await box.locator('button[data-ai-sheet].primary').innerText(),'Connect your own model');
   assert.ok(await fits(page),tag);await shot(page,`model-included-used-up-${tag}`);
   // Used up with an AI of their own: that one does the work until the reset, one press stops it or starts it
   const over=(state,more={})=>view({used:9.96,own:true,used_up:state!=='on'&&state!=='back',over:{state,name:'ChatGPT',...more}});
   const note=box.locator('.limit-note'),noted=async()=>(await note.innerText()).replace(/\s+/g,' '),day=await page.evaluate(m=>pauseWhen(m),month);
   ai=over('on');await open('hosted');await box.locator('.usage.full').waitFor();
   assert.equal(await noted(),`Included AI is used up until ${day}. Your ChatGPT is doing the work until then. Stop using ChatGPT`);
-  assert.equal(await box.locator('form').count(),0);assert.ok(await fits(page),tag);await shot(page,`model-over-on-${tag}`);
+  assert.equal(await box.locator('button[data-ai-sheet]').count(),0);assert.ok(await fits(page),tag);await shot(page,`model-over-on-${tag}`);
   calls.length=0;await note.locator('button').click();await box.getByText('Switching to Included AI…').waitFor();assert.deepEqual(calls,[{source:'over',on:false}]);
   ai=over('off');await open('hosted');await note.waitFor();
   assert.equal(await noted(),`Included AI is used up until ${day}. Use your ChatGPT`);await shot(page,`model-over-off-${tag}`);
@@ -180,7 +179,7 @@ try{
   // with why it didn't finish (the account's `why`) and Try again, which asks for their own once more
   ai=view({want:'own',own:true,used:10.003,used_up:true,error:'did not answer',why:'rate_limit'});await open('hosted');await box.locator('.usage.full').waitFor();
   assert.equal(await box.locator('.limit-note').innerText(),'Included AI is used up for this month.');  // Try again is the one way on
-  assert.equal(await box.locator('form button.primary').count(),0);
+  assert.equal(await box.locator('button[data-ai-sheet].primary').count(),0);
   assert.equal(await box.locator('.upkeep-error').innerText(),'The switch didn’t finish. Your AI is at its usage limit. Try again');
   // on a phone the choice sits under the text, full width
   if(width<600)assert.ok(await box.evaluate(b=>b.querySelector('.seg').getBoundingClientRect().top>=b.querySelector('.grow').getBoundingClientRect().bottom-1),tag);
@@ -189,7 +188,7 @@ try{
    ai=view({want:'own',own:true,used:10.003,used_up:true,error:'x',why});await open('hosted');await box.locator('[data-ai-retry]').waitFor();
    assert.equal(await box.locator('.upkeep-error').innerText(),['The switch didn’t finish.',said,'Try again'].filter(Boolean).join(' '),String(why));
    // only a sign-in that really didn't work asks to sign in again
-   assert.deepEqual(await box.locator('form button').allInnerTexts(),why==='auth'?['Sign in again']:[],String(why));
+   assert.deepEqual(await box.locator('button[data-ai-sheet]').allInnerTexts(),why==='auth'?['Sign in again']:[],String(why));
    assert.ok(await fits(page),tag)}
   // with some of the month left, the line above says who does the work, not that their own does
   ai=view({want:'own',own:true,error:'x'});await open('hosted');await box.locator('[data-ai-retry]').waitFor();
