@@ -209,6 +209,7 @@ The **Calendar** tab is an agenda that starts today and runs on as you scroll. L
 - Promises with a date, each once. A plan made together reads "With …". One about a meeting that day with the same person sits on that meeting's row.
 - An event on someone else's calendar shared with you is marked with their name and muted. One on both calendars shows once, as yours.
 - All-day and multi-day events show as All day with their dates.
+- Days more than 30 days ahead are read from your calendars when you open them. They aren't kept, and make no to-dos.
 - Overdue to-dos and promises come first.
 
 A row opens its to-do's chat, the promise's page, or the meeting in its own calendar. Looking changes nothing.

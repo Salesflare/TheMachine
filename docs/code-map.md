@@ -441,6 +441,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     keeps the whole reply under the review page size and says in `left_out` what it dropped.
   - `machine/meetings/calendar_busy.py`: what takes the owner's time (one rule for free/busy and clashes), and which times aren't known;
     no table.
+  - `machine/sources/calendar_ahead.py`: the days past what the calendars are read in, read live and kept in memory; no table.
   - `machine/meetings/video_links.py`: which video call service a link belongs to, and the link in a text that joins a call.
   - `machine/meetings/calendar_clashes.py` with `machine/app/calendar_clashes.py` (`CalendarClashesApp`): a work meeting overlapping a
     personal event, found by plain code (`pairs`), one to-do per event (`grouped`) that names only its own side, raised

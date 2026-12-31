@@ -1990,6 +1990,7 @@
  "Couldn’t read the source": "소스를 읽지 못했어요",
  "Couldn’t read your Google Docs. Try again in a minute": "Google Docs를 읽지 못했어요. 잠시 후 다시 시도해 보세요.",
  "Couldn’t read {}": "{}을(를) 읽지 못했어요",
+ "Couldn’t read {} for these days.": "이 날짜의 {}을(를) 읽지 못했어요.",
  "Couldn’t read {} from the email. Try again.": "이메일에서 {}을(를) 읽지 못했어요. 다시 시도해 보세요.",
  "Couldn’t refresh. Try again in a moment.": "새로고침하지 못했어요. 잠시 후 다시 시도해 주세요.",
  "Couldn’t remove the notes. Try again.": "메모를 삭제하지 못했어요. 다시 시도해 주세요.",

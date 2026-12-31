@@ -35,7 +35,7 @@ function wentIn(list){for(const[id,w]of wentOn){if(w.text)continue;
   if(!a||!closed(s)||st?.status!=='sent'||chatOpen()||!$('#suggestions').getClientRects().length){wentOn.delete(id);continue}
   const cal=a.kind==='calendar',one=cal&&!calMany(s);
   w.text=one&&a.op==='create'?t('Added to your calendar, {}',a.when):one?t(CAL_DID_DOT[a.op],a.calendar_name):cal?t(['Made {} calendar change.','Made {} calendar changes.'],calSteps(s).length):actionNote(st,a.kind,a);
-  w.href=cal&&a.op!=='delete'&&a.start?'#calendar?view=week&date='+a.start.slice(0,10):'#card='+id;
+  w.href=cal&&a.op!=='delete'&&a.start?'#calendar?view=week&date='+a.start.slice(0,10)+'&at='+encodeURIComponent(a.start):'#card='+id;
   setTimeout(()=>{wentOn.delete(id);leaveFlip(()=>focusKept(render),true,['task-'+id])},WENT_MS)}
  return wentOn.size?list.map(s=>{const w=wentOn.get(s.id);return w?.text?{...w.card,went:w}:s}):list}
 function wentHas(id){return !!wentOn.get(id)?.text}  // not in Done yet as well (doneRows)

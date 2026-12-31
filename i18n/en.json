@@ -2040,6 +2040,7 @@
  "Couldn’t read the source": "Couldn’t read the source",
  "Couldn’t read your Google Docs. Try again in a minute": "Couldn’t read your Google Docs. Try again in a minute",
  "Couldn’t read {}": "Couldn’t read {}",
+ "Couldn’t read {} for these days.": "Couldn’t read {} for these days.",
  "Couldn’t read {} from the email. Try again.": "Couldn’t read {} from the email. Try again.",
  "Couldn’t refresh. Try again in a moment.": "Couldn’t refresh. Try again in a moment.",
  "Couldn’t remove the notes. Try again.": "Couldn’t remove the notes. Try again.",

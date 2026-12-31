@@ -923,15 +923,15 @@ class AiApp:
         except ValueError:
             raise ValueError('day is YYYY-MM-DD') from None
         days = clamp_int(args.get('days'), 1, EVENT_DAYS)
-        start = dt.datetime.combine(day, dt.time(), tz)
-        end = dt.datetime.combine(day + dt.timedelta(days=days), dt.time(), tz)
-        rows = [r for r in self.store.calendar(sorted(ids), start.isoformat(), end.isoformat(), self.owner_emails()) if not r['shared']] if ids else []
+        start, end = (dt.datetime.combine(day + dt.timedelta(days=n), dt.time(), tz) for n in (0, days))
+        ahead = self.calendar_ahead(start, end, only=ids)
+        rows = [r for r in self.store.calendar(sorted(ids), start.isoformat(), end.isoformat(), self.owner_emails(), ahead=ahead) if not r['shared']] if ids else []
         local = lambda value: dt.datetime.fromisoformat(str(value).replace('Z', '+00:00')).astimezone(tz).isoformat(timespec='minutes')
         page = rows[:EVENTS_LISTED]
         with self.store.connect() as db:
             meta = {r['id']: json.loads(r['metadata'] or '{}') for r in db.execute(
-                'SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([r['id'] for r in page]),))}
-            titles = meeting_titles.shown(db, {r['id']: r['title'] for r in page}, want)
+                'SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([r['id'] for r in page]),))} | {r['id']: r['metadata'] for r in ahead.rows}
+            titles = meeting_titles.shown(db, {r['id']: r['title'] for r in page}, want, ahead.rows, judged=True)
             notes = ai_meetings.of(db, [i for i, title in titles.items() if title is not None]) if connection.get('messages') else {}
             nodes = sorted({w['node_id'] for r in page for w in r['with'] if w.get('node_id')})
             try:  # Store.calendar linked each guest the Graph knows; one outside this connection's area goes by the invite's name
@@ -977,7 +977,7 @@ class AiApp:
             out.append(item)
         result = {'from': day.isoformat(), 'days': days, 'events': out,
                   'due_todos': [self.ai_todo(r, state=states[r['id']], status_note=status_notes.get(r['id'])) for r in due[:TODOS_DUE]]}
-        result.update(self.calendar_past_end(day, days, ids))
+        result.update(self.calendar_past_end(day, days, ids, ahead))
         if len(rows) > len(page):
             result['more'] = f'The first {len(page)} of {len(rows)}. Ask for fewer days to see the rest.'
         if len(due) > TODOS_DUE:

@@ -316,12 +316,13 @@ def _when(text):
 def page_of(params, read_slice, marker_now, days=SLICE_DAYS):
     """One page of a window read, as Google's events.list gives it: a slice of SLICE_DAYS from the page token on, the
     next slice's start (and the marker taken on the first page) as the next page token, the marker as the sync token
-    after the last. read_slice(start, end, first) -> (items, skipped)."""
+    after the last. read_slice(start, end, first) -> (items, skipped). ahead: a look at some days (machine/sources/calendar_ahead.py) that
+    starts no sync, so no marker is asked for."""
     time_min, time_max = _when(params['timeMin']), _when(params['timeMax'])
     token = str(params.get('pageToken') or '')
     at, _, mark = token.partition('|')
     start = max(time_min, _when(at)) if at else time_min
-    mark = mark or marker_now()
+    mark = mark or ('ahead' if params.get('ahead') else marker_now())
     end = min(time_max, start + dt.timedelta(days=days))
     items, skipped = read_slice(start, end, start == time_min)
     items = [i for i in items if start == time_min or _starts(i) >= start]  # one spanning two slices: given once

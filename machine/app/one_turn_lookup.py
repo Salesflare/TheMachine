@@ -19,7 +19,6 @@ import json
 import threading
 
 from machine import ai_access
-from machine.meetings import calendar_busy
 from machine.briefings import titles as meeting_titles
 from machine.runs import preparation_state
 from machine import todo_areas
@@ -187,12 +186,14 @@ class OneTurnLookupApp:
         day = dt.datetime.combine(dt.date.fromisoformat(result['day']), dt.time(), local_tz())
         until = dt.datetime.combine(day.date() + dt.timedelta(days=1), dt.time(), local_tz())
         meetings = result.get('meetings') or []
+        ahead = self.calendar_ahead(day, until)  # what the day's list was made of, from memory
+        if not self.calendar_day_known(day, until, ahead):
+            return {'day': result['day'], 'not_known': NOT_KNOWN}
         with self.store.connect() as db:
-            if calendar_busy.read(db, self.config, day, until, dt.datetime.fromisoformat(now()))[1]:
-                return {'day': result['day'], 'not_known': NOT_KNOWN}
             rows = {r['id']: r for r in db.execute('SELECT id,account_id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
                                                    (json.dumps([m['event_id'] for m in meetings]),))}
-            titles = meeting_titles.on_side(db, {m['event_id']: (rows[m['event_id']]['account_id'], m['title']) for m in meetings if m['event_id'] in rows}, side)
+            rows.update((r['id'], {**r, 'metadata': json.dumps(r['metadata'])}) for r in ahead.unstored())
+            titles = meeting_titles.on_side(db, {m['event_id']: (rows[m['event_id']]['account_id'], m['title']) for m in meetings if m['event_id'] in rows}, side, ahead.rows)
         out = []
         for m in meetings:
             row = rows.get(m['event_id'])
