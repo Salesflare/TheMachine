@@ -46,15 +46,15 @@ Ask about a time the way you'd say it. “What did Sam want for Christmas?” al
 
 In a chat, the answer often stands a line below the question. So it reads the few messages right around one it finds too.
 
-It also reads what the Machine already keeps on the question: promises (open, or closed in the last 30 days), what it learned, the summary of the person, project or organization you ask about, meeting notes, docs and earlier AI results.
+It also reads what the Machine already keeps on the question: promises (open, or closed in the last 30 days), what it learned, the summary of the person, project or organization you ask about, meeting notes, docs, earlier AI results and open to-dos about it.
 
-Each one the answer used shows under it, named as what it is (like Promise, Learned, Summary or AI result), and opens where it lives. Only what matches is read, from the area you're viewing.
+Each one the answer used shows under it, named as what it is (like Promise, To-do, Learned, Summary or AI result), and opens where it lives. Only what matches is read, from the area you're viewing: Work never shows a personal to-do.
 
 Ask how something was, like “what did we pay Initech in June?” or “before the renewal”, and it also reads what it learned that no longer holds, with the day it learned it and the day that changed. Changed several times? The versions it knew in that time come first. Those are the days the Machine noticed, not surely when it became or stopped being true. What you removed never comes back.
 
 Ask about yourself, like “who am I?”, “what do I like to do in my spare time?” or “where do I live?”, and it answers from what it learned about you. In Work it leaves out your private life.
 
-While it reads what is here, it also searches your own mailboxes of the area you're viewing once, older mail too. Not for how the app works, a count, or your open to-dos and calendar. When what is here answers it all, it doesn't wait for them and keeps nothing from them.
+While it reads what is here, it also searches your own mailboxes of the area you're viewing once, older mail too. Not for how the app works, a count, or a list of your to-dos and calendar. When what is here answers it all, it doesn't wait for them and keeps nothing from them.
 
 When only part of it is here, that part shows first, and a fuller answer takes its place if the mailboxes add something. When nothing is here, it says **Looking in your mailboxes…** and then answers from what it finds, with a link to each. Gmail and Outlook only, never a Fleet's. Old mail it finds is context, never a new to-do or promise. A mailbox it couldn't search, it says so.
 

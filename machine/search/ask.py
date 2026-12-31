@@ -564,6 +564,17 @@ def _scope_lines(scope, bare=False, kept='', found=()):
     return lines
 
 
+def _theirs_lines(scope):
+    """What tells the answer without knowing who someone is: "when is my dentist appointment" was told that nobody knows who the dentist is, with
+    the practice's own message and the to-do about it right there."""
+    if not scope.get('relation') or scope.get('named'):
+        return []
+    asked = _data(scope['unknown'])
+    return [f'First of all, before what is said here about who “{asked}” is: that need not be known when a to-do of theirs (T), or a message such a person, practice or company sent to them, plainly is about that '
+            'very one and tells what they ask, like when, where or how much, also when it has another first or last name in its greeting or gives other times to pick from. Then answer from that, say nothing about not knowing who it is, and WHO is 0. '
+            'A friend or relative who writes of their own (“my lawyer called, I have to be there on Thursday”) tells about the writer: never answer from that.']
+
+
 def _maybe_lines(scope, found):
     """Who someone nobody has as their "What they are to you" may be (scope['maybe'], machine/app/search_ask.py), for the answer's turn to
     weigh: each one with the numbers of the messages that may show it. It says "probably" at most, and asks who it is."""
@@ -600,7 +611,7 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
             "are messages from their own mail and chats" + (", found for it." if scope else " that the search found for it, best match first.")
             if found or memory else "is what you know.")]
     if scope:
-        head += _scope_lines(scope, bool(memory) and not found, memory, found) + _maybe_lines(scope, found) + passed_on.lines(scope, found, _data)
+        head += _scope_lines(scope, bool(memory) and not found, memory, found) + _maybe_lines(scope, found) + passed_on.lines(scope, found, _data) + _theirs_lines(scope)
     else:
         head.append(
             "First judge from what the words mean, not from how they are written, whether it asks something to be found "
@@ -682,7 +693,7 @@ def sure(text, found, memory, kept):
     given = {str(n): {'text': f"{s['from']} {s['title']} {s['text']} {s['at'][:10]}", 'dates': {dt.date.fromisoformat(s['at'][:10])} if re.match(r'\d{4}-\d\d-\d\d', s['at']) else set()}
              for n, s in enumerate(found, 1)}
     for line in str(kept or '').splitlines():  # a promise's or a note's own line, with the lines under it
-        tag = re.search(r'\[([PFSMDRB]\d{1,2})\]', line)
+        tag = re.search(r'\[([PFSMDRBT]\d{1,2})\]', line)
         at = tag[1] if tag else next(reversed(given), None)
         if at and (tag or not at.isdigit()):
             given.setdefault(at, {'text': '', 'dates': set()})['text'] += ' ' + line
