@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
+import {waitForAction} from './page-calls.mjs';
 import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
@@ -56,7 +57,7 @@ try{for(const [width,live] of [[1440,true],[390,true],[390,false]]){reset();gpt=
   await page.waitForFunction(()=>[...document.querySelectorAll('#mc-log .chat-msg.you')].at(-1).textContent.includes('What does Dana want from me?'));
   await words('assistant','A day for the offsite. ',3400,5000);await words('assistant','Thursday is in your draft.',5000,6400);await shot('voice-speaking');
   await page.waitForFunction(()=>[...document.querySelectorAll('#mc-log .chat-msg.machine')].at(-1).textContent.includes('Thursday is in your draft.'));
-  await page.waitForTimeout(2600);await page.evaluate(()=>mcPoll())}
+  for(const role of ['user','assistant'])await waitForAction(calls,c=>c[0]==='talk_line'&&c[1].role===role);await page.evaluate(()=>mcPoll())}
  else{await page.evaluate(()=>{__say({type:'conversation.item.input_audio_transcription.completed',item_id:'i1',transcript:'What does Dana want from me?'});__say({type:'response.created',response:{id:'r1'}});
    __say({type:'response.output_audio_transcript.done',response_id:'r1',item_id:'i2',transcript:'A day for the offsite. Thursday is in your draft.'});__say({type:'response.done',response:{id:'r1',status:'completed'}})});
   await page.waitForFunction(()=>document.querySelectorAll('#mc-log .chat-msg').length===4)}
@@ -82,7 +83,7 @@ try{for(const [width,live] of [[1440,true],[390,true],[390,false]]){reset();gpt=
  // End: the thread stays, with the small robot and the way to start again
  await press('#main-chat [data-talk-end]');await page.waitForFunction(()=>!document.querySelector('.talk-bar')&&!document.querySelector('.mood-talk'));assert.equal(await page.isVisible('.mc-robot'),true);
  await page.waitForSelector('#main-chat [data-talk-main]:not([hidden])');assert.ok((await said()).length>=4);
- for(let i=0;i<40&&!of('talk_end').length;i++)await page.waitForTimeout(50);assert.equal(of('talk_end').length,1);
+ await waitForAction(calls,c=>c[0]==='talk_end');assert.equal(of('talk_end').length,1);
  // Couldn't go on: he is sorry, and the bar says why
  await press('#main-chat [data-talk-main]');await page.waitForFunction(()=>talk?.state==='live');await page.evaluate(()=>talkLost(talk));
  await page.waitForFunction(()=>document.querySelector('#main-chat .mood-robot')?.dataset.now==='mood-sorry0');await shot('voice-sorry');assert.match(await page.textContent('#main-chat .talk-err'),/The voice lost its connection\. What was said is here\./);
@@ -90,8 +91,8 @@ try{for(const [width,live] of [[1440,true],[390,true],[390,false]]){reset();gpt=
  // From the to-do to where it was talked about, further back than the page had
  await page.evaluate(id=>{location.hash='chat='+id},ID);await page.waitForSelector('.chat-event [data-mc-line]');await shot('voice-todo-line');await press('.chat-event [data-mc-line]');
  await page.waitForFunction(()=>{const e=[...document.querySelectorAll('#mc-log [data-line]')].find(x=>x.textContent.includes('Dana, that one')),r=e?.getBoundingClientRect();return r&&r.top>60&&r.bottom<innerHeight-80});
- assert.equal(of('main_chat_view').filter(a=>a.until===-3).length,1);await page.waitForTimeout(2300);assert.equal(await page.evaluate(()=>{const l=document.querySelector('#mc-log');return l.scrollTop+l.clientHeight<l.scrollHeight-40}),true,'it stays there');await page.evaluate(()=>mcPaint());assert.equal(await page.locator('#mc-log .picked').textContent().then(x=>x.includes('Dana, that one')),true,'and is marked');await shot('voice-from-todo');
+ assert.equal(of('main_chat_view').filter(a=>a.until===-3).length,1);for(let i=0;i<2;i++)await page.evaluate(()=>mcPoll());assert.equal(await page.evaluate(()=>{const l=document.querySelector('#mc-log');return l.scrollTop+l.clientHeight<l.scrollHeight-40}),true,'it stays there');await page.evaluate(()=>mcPaint());assert.equal(await page.locator('#mc-log .picked').textContent().then(x=>x.includes('Dana, that one')),true,'and is marked');await shot('voice-from-todo');
  // A Machine that can't talk: the same chat without the button
- ready=false;await page.goto('about:blank');await page.goto(base+'#chat');await page.waitForSelector('#mc-log .chat-msg');await page.waitForTimeout(300);
+ ready=false;await page.goto('about:blank');await page.goto(base+'#chat');await page.waitForSelector('#mc-log .chat-msg');await page.waitForSelector('[data-mc-send]');
  assert.equal(await page.isVisible('#main-chat [data-talk-main]'),false);assert.equal(await page.isVisible('[data-mc-send]'),true);await context.close()}
  assert.deepEqual(errors,[]);console.log('ok main chat voice')}finally{await browser.close();server.close()}
