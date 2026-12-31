@@ -2,6 +2,7 @@
 fonts with a ToUnicode map, objects packed in object streams), plain text files, and nothing (no error) for a scanned
 page, an encrypted or broken file. Bounded for files from anywhere. All files here are made up."""
 import base64
+import hashlib
 import importlib.util
 import random
 import time
@@ -169,6 +170,100 @@ class PdfText(unittest.TestCase):
         started = time.monotonic()
         self.assertEqual(file_text.excerpt(SLOW, 'application/pdf', seconds=1), '')
         self.assertLess(time.monotonic() - started, 5)
+
+
+def one_page(font, content, *more, resources=b''):
+    """A page with font 4 as /F1 and content 5; more: objects 6, 7, ..."""
+    return [b'<</Type/Catalog/Pages 2 0 R>>', b'<</Type/Pages/Kids[3 0 R]/Count 1>>',
+            b'<</Type/Page/Parent 2 0 R/Resources<</Font<</F1 4 0 R>>' + resources + b'>>/Contents 5 0 R>>', font, content, *more]
+
+
+WINDOWS = b'<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>'
+
+
+def locked(objects, revision, user=b''):
+    """The same file encrypted by RC4 or, from revision 4, AES-128: it opens with `user` (made here by the format's own rules)."""
+    first, owner, allowed, size = b'made-up-id-12345', b'o' * 32, 2 ** 32 - 44, 5 if revision == 2 else 16
+    key = hashlib.md5((user + file_text._PAD)[:32] + owner + allowed.to_bytes(4, 'little') + first).digest()
+    for _ in range(50 if revision > 2 else 0):
+        key = hashlib.md5(key[:size]).digest()
+    key = key[:size]
+    said = file_text._PAD if revision == 2 else hashlib.md5(file_text._PAD + first).digest()
+    for i in range(1 if revision == 2 else 20):
+        said = file_text._rc4(bytes(b ^ i for b in key), said)
+    out = []
+    for n, body in enumerate(objects, 1):
+        if b'stream\n' in body:
+            head, raw = body.split(b'stream\n', 1)
+            raw = raw[:raw.rindex(b'\nendstream')]
+            one = hashlib.md5(key + n.to_bytes(4, 'little')[:3] + b'\0\0' + (b'sAlT' if revision == 4 else b'')).digest()[:size + 5]
+            if revision == 4:
+                pad = 16 - len(raw) % 16
+                raw = b'v' * 16 + file_text._aes(one, b'v' * 16, raw + bytes([pad]) * pad, locks=True)
+            else:
+                raw = file_text._rc4(one, raw)
+            body = file_text.re.sub(rb'/Length \d+', b'/Length %d' % len(raw), head) + b'stream\n' + raw + b'\nendstream'
+        out.append(body)
+    out.append(b'<</Filter/Standard/V %d/R %d/Length %d/O<%s>/U<%s>/P %d%s>>' % (
+        {2: 1, 3: 2, 4: 4}[revision], revision, size * 8, owner.hex().encode(), said.ljust(32, b'\0').hex().encode(), allowed - 2 ** 32,
+        b'/CF<</StdCF<</CFM/AESV2/Length 16>>>>/StmF/StdCF' if revision == 4 else b''))
+    return pdf(out, trailer=b'/Encrypt %d 0 R/ID[<%s><%s>]' % (len(out), first.hex().encode(), first.hex().encode()))
+
+
+class CommonTools(unittest.TestCase):
+    """What the tools that make most invoices and tickets do (checked 2026-12-31 with files of 25 of them)."""
+
+    def text(self, objects):
+        return file_text.excerpt(pdf(objects), 'application/pdf')
+
+    def test_the_euro_and_accents_of_a_standard_font(self):
+        content = stream(b'BT /F1 12 Tf 72 700 Td (Total: \\200 1.234,56 Zo\\353 \\226 ok) Tj ET')
+        self.assertEqual(self.text(one_page(WINDOWS, content)), 'Total: € 1.234,56 Zoë – ok')
+        self.assertEqual(self.text(one_page(WINDOWS.replace(b'WinAnsi', b'MacRoman'), stream(b'BT /F1 12 Tf 72 700 Td (\\333 12,00 caf\\216) Tj ET'))), '€ 12,00 café')
+
+    def test_glyphs_by_name(self):
+        font = b'<</Type/Font/Subtype/Type1/BaseFont/Made/Encoding<</Differences[1/f_i/ffl/Euro/eacute/uni20AC/.notdef/seven]>>>>'
+        self.assertEqual(self.text(one_page(font, stream(b'BT /F1 12 Tf 72 700 Td (\\001nal o\\002ine \\003\\007 \\004\\005\\006.) Tj ET'))), 'final offline €7 é€.')
+
+    def test_a_moved_letter_is_no_new_word(self):
+        """wkhtmltopdf places each letter, Chrome moves on after a kerned pair, Word starts a text anew."""
+        font = b'<</Type/Font/Subtype/TrueType/BaseFont/Made/FirstChar 32/Widths[300 ' + b'600 ' * 94 + b']/Encoding/WinAnsiEncoding>>'
+        letters = b' '.join(b'%s Td (%c) Tj' % (b'72 700' if i == 0 else b'7.1 0', c) for i, c in enumerate(b'Garden'))
+        self.assertEqual(self.text(one_page(font, stream(b'BT /F1 12 Tf ' + letters + b' 11 0 Td (hose) Tj ET'))), 'Garden hose')
+        self.assertEqual(self.text(one_page(font, stream(b'BT /F1 12 Tf 1 0 0 1 72 700 Tm (Gar) Tj ET BT 1 0 0 1 93.5 700 Tm (den) Tj ET BT 1 0 0 1 120 700 Tm (hose) Tj ET'))), 'Garden hose')
+
+    def test_glyph_numbers_without_a_map_give_nothing_rather_than_noise(self):
+        font = b'<</Type/Font/Subtype/Type0/BaseFont/Made/Encoding/Identity-H>>'
+        self.assertEqual(self.text(one_page(font, stream(b'BT /F1 12 Tf 72 700 Td <002C005100590052> Tj ET'))), '')
+
+    def test_a_form_the_page_draws(self):
+        """A letterhead or a filled-in template: its text is the page's, with its own fonts, also a form in a form, never one that draws itself."""
+        form = lambda content, more=b'': stream(content, b'/Type/XObject/Subtype/Form/Resources<</Font<</F1 4 0 R>>' + more + b'>>')  # noqa: E731
+        doc = one_page(WINDOWS, stream(b'BT /F1 12 Tf 72 700 Td (Top) Tj ET /Fm1 Do BT 72 500 Td (Bottom) Tj ET'),
+                       form(b'BT /F1 12 Tf 72 600 Td (Invoice 4471) Tj ET /Fm2 Do', b'/XObject<</Fm2 7 0 R>>'),
+                       form(b'BT /F1 12 Tf 72 580 Td (Paid) Tj ET /Fm2 Do', b'/XObject<</Fm2 7 0 R>>'), resources=b'/XObject<</Fm1 6 0 R>>')
+        self.assertEqual(self.text(doc).split()[:4], ['Top', 'Invoice', '4471', 'Paid'])
+        self.assertTrue(self.text(doc).endswith('Bottom'))
+
+    def test_two_pages_with_another_font_of_the_same_name(self):
+        other = b'<</Type/Font/Subtype/Type1/BaseFont/Made/Encoding<</Differences[65/x/y/z]>>>>'
+        doc = [b'<</Type/Catalog/Pages 2 0 R>>', b'<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>', b'<</Type/Page/Parent 2 0 R/Resources<</Font<</F1 5 0 R>>>>/Contents 7 0 R>>',
+               b'<</Type/Page/Parent 2 0 R/Resources<</Font<</F1 6 0 R>>>>/Contents 7 0 R>>', WINDOWS, other, stream(b'BT /F1 12 Tf 72 700 Td (ABC) Tj ET')]
+        self.assertEqual(self.text(doc).split(), ['ABC', 'xyz'])
+
+    def test_a_file_that_opens_without_a_password(self):
+        doc = one_page(WINDOWS, stream(b'BT /F1 12 Tf 72 700 Td (Statement 4471) Tj ET', compress=True))
+        for revision in (2, 3):
+            self.assertEqual(file_text.excerpt(locked(doc, revision), 'application/pdf'), 'Statement 4471', revision)
+            self.assertEqual(file_text.excerpt(locked(doc, revision, b'secret'), 'application/pdf'), '', 'it asks for one')
+
+    def test_and_one_with_aes(self):
+        try:
+            import cryptography  # noqa: F401
+        except ImportError:
+            self.skipTest('no cryptography here')
+        doc = one_page(WINDOWS, stream(b'BT /F1 12 Tf 72 700 Td (Statement 4471) Tj ET', compress=True))
+        self.assertEqual(file_text.excerpt(locked(doc, 4), 'application/pdf'), 'Statement 4471')
 
 
 class PlainText(unittest.TestCase):

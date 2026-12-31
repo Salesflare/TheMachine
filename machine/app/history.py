@@ -193,7 +193,7 @@ def free_memory(path='/proc/meminfo', program=False):
 
 class HistoryApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
-    ACTIONS = {'history_depth': 'history_depth_action'}
+    ACTIONS = {'history_depth': 'history_depth_action', 'pdf_again_counts': 'pdf_again_counts'}
 
     def history_depth_action(self, name, args, owner_dashboard=False):
         """How far back one connection's history goes, from its card: one of history.CHOICES. Deeper walks on from
@@ -606,6 +606,25 @@ class HistoryApp:
             if not more:
                 return
             time.sleep(0.02)  # others write in between
+
+    def pdf_again_counts(self, name, args, owner_dashboard=False):
+        """What the setting `pdf_again` would read once more: numbers only (attachment_passages.again_counts). It counts in a thread of its own; asked again
+        it says what it found, {"again": true} counts anew."""
+        held = self.__dict__.setdefault('pdf_again_found', {})
+        if held.get('counting') or held and not args.get('again'):
+            return dict(held)
+        held.clear()
+        held['counting'] = True
+
+        def count():
+            try:
+                found = attachment_passages.again_counts(self)
+            except Exception as error:  # noqa: BLE001 - said to who asked, by its kind only
+                LOG.warning('pdf again counts error=%s', type(error).__name__)
+                found = {'failed': type(error).__name__}
+            self.pdf_again_found = found
+        threading.Thread(target=count, name='pdf-again-counts', daemon=True).start()
+        return dict(held)
 
     def history_attachments(self):
         """One step of reading email files (machine/search/attachment_passages.py). True when it did one. A 429 rests all history work."""
