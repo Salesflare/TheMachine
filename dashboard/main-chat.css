@@ -5,7 +5,7 @@
 .mc-page{--chat-col:min(100%,720px);--chat-body:1rem;--chat-meta:.8rem;--chat-quiet:var(--muted)}
 .mc-on>.page-head{display:none}
 /* On a phone the app's own top bar stays, over the thread's column, which a keyboard makes shorter */
-@media(max-width:860px){body.m-chat:has(.mc-on) .topbar{display:flex;position:fixed;top:calc(var(--vv-top,0px) + var(--chat-banner-h,0px));left:0;right:0}body.m-chat .mc-page .chat-main{padding-top:calc(52px + env(safe-area-inset-top))}}
+@media(max-width:860px){body.m-mchat.m-chat .topbar{display:flex;position:fixed;top:calc(var(--vv-top,0px) + var(--chat-banner-h,0px));left:0;right:0}body.m-chat .mc-page .chat-main{padding-top:calc(52px + env(safe-area-inset-top))}}
 .mc-hello{align-self:center;margin:auto!important;padding:0 12px 6vh;text-align:center}
 .mc-hello img{display:block;width:84px;height:84px;margin:0 auto;object-fit:contain}
 .mc-hello h3{margin:14px 0 6px;font:430 1.55rem/1.25 var(--serif);color:var(--text)}.mc-hello p{margin:0;color:var(--muted)}

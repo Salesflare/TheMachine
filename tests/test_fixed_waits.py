@@ -90,7 +90,6 @@ WAITS = {
     'tests/test_family_invites_dashboard.mjs': 5,
     'tests/test_finish_merge_dashboard.mjs': 1,
     'tests/test_first_card_stream_dashboard.mjs': 2,
-    'tests/test_first_look_live_dashboard.mjs': 1,
     'tests/test_first_look_no_flip_dashboard.mjs': 3,
     'tests/test_first_look_reading_dashboard.mjs': 2,
     'tests/test_first_look_steady_dashboard.mjs': 2,
