@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 4f2b592d9dac13f6
+translated: d6c3a77bb45ebede
 ---
 Weniger Benachrichtigungen oder andere? Wähle unter **Einstellungen** und **Benachrichtigungen** aus, wo dich die einzelnen Arten erreichen:
 
@@ -96,7 +96,7 @@ Standardmäßig kommt sie als Push-Benachrichtigung und per E-Mail. Sie ist so k
 
 **Öffnen** zeigt die Aufgabe hervorgehoben in deiner Liste, auch wenn sie erledigt oder zurückgestellt ist. Bei einem Versprechen wird die zugehörige Aufgabe geöffnet oder, wenn es noch keine gibt, die eigene Seite des Versprechens.
 
-Die Push-Benachrichtigung enthält denselben Text, aber keine Links. Tippe darauf oder auf den Link am Ende der E-Mail, um die Zusammenfassung unter **Aufgaben** erneut zu lesen.
+Die Push-Benachrichtigung enthält dasselbe, aber ohne Links. Tippe darauf oder auf den Link am Ende der E-Mail, um die Zusammenfassung unter **Aufgaben** erneut zu lesen. In Telegram enthält sie eine Begrüßung und eine Schlusszeile. **Öffnen** darunter bewirkt dasselbe.
 
 ### Als Geschichte
 

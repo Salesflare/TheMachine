@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 4f2b592d9dac13f6
+translated: d6c3a77bb45ebede
 ---
 알림을 줄이거나 다른 종류의 알림을 받고 싶나요? **설정**의 **알림**에서 알림 종류마다 받을 곳을 정할 수 있어요.
 
@@ -96,7 +96,7 @@ translated: 4f2b592d9dac13f6
 
 **열기**를 누르면 할 일 목록에서 해당 항목이 강조 표시돼요. 완료했거나 미뤄 둔 항목도 열 수 있어요. 약속을 누르면 해당 할 일로 이동하고, 아직 할 일이 없으면 약속 페이지가 열려요.
 
-푸시에는 링크 없이 같은 내용이 표시돼요. 푸시를 탭하거나 이메일 끝에 있는 링크를 누르면 **할 일**에서 요약을 다시 볼 수 있어요.
+푸시 알림에는 링크 없이 같은 내용이 표시돼요. 푸시 알림을 탭하거나 이메일 끝의 링크를 누르면 **할 일**에서 이 요약을 다시 볼 수 있어요. Telegram에서는 인사말과 맺음말이 함께 표시되고, 아래의 **열기**를 누르면 같은 요약이 열려요.
 
 ### 이야기 형식으로
 

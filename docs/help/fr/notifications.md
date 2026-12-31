@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 4f2b592d9dac13f6
+translated: d6c3a77bb45ebede
 ---
 Vous voulez moins de notifications, ou en recevoir d’autres ? Dans **Paramètres**, puis **Notifications**, choisissez où recevoir chaque type de notification :
 
@@ -96,7 +96,7 @@ Par défaut, le récap est envoyé par notification push et par e-mail. Il est a
 
 Ouvrir affiche la tâche dans votre liste, mise en évidence, même si elle est terminée ou mise en attente. Une promesse ouvre la tâche associée, ou sa propre page si elle n’en a pas encore.
 
-La notification push reprend le même contenu, sans liens. Appuyez dessus, ou sur le lien à la fin de l’e-mail, pour relire le récap dans **Tâches**.
+La notification push reprend le même contenu, sans les liens. Appuyez dessus, ou sur le lien à la fin de l’e-mail, pour relire ce récap dans **Tâches**. Sur Telegram, il est précédé d’un salut et suivi d’une formule de clôture. Le bouton **Ouvrir** en dessous permet de faire de même.
 
 ### Sous forme de récit
 

@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: 4f2b592d9dac13f6
+translated: d6c3a77bb45ebede
 ---
 通知を減らしたいですか？それとも別の通知方法を使いますか？ **設定**の**通知**で、種類ごとに通知先を選べます。
 
@@ -96,7 +96,7 @@ Machineが最初に確認したときに何も見つからなかった場合も�
 
 「開く」を選ぶと、完了済みやスヌーズ中の場合も含めて、リスト内でそのToDoが強調表示されます。約束を開くと、対応するToDoがあればそのToDoが、なければ約束専用のページが開きます。
 
-プッシュ通知にも同じ内容が表示されますが、リンクはありません。通知をタップするか、メール末尾のリンクを選ぶと、**ToDo**でダイジェストをもう一度確認できます。
+プッシュ通知にはリンクなしで同じ内容が表示されます。タップするか、メール末尾のリンクを選ぶと、このダイジェストを**ToDo**でもう一度確認できます。Telegramでは挨拶と締めの文が付き、その下の**開く**を選ぶと同じ画面が表示されます。
 
 ### 物語形式
 

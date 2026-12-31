@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 35bfef04b098df92
+translated: 2643a776bdb3c086
 ---
 ## Parlez au lieu de taper
 
@@ -21,7 +21,7 @@ Le texte s’affiche dans la zone, à l’endroit où se trouvait votre curseur.
 Choisissez l’option dans **Paramètres**, **Général**, sous **Saisie vocale**. Une courte indication précise celle qui est utilisée.
 
 - **Automatique** (par défaut) : OpenAI transcrit l’enregistrement lorsque votre Machine utilise OpenAI (avec une clé OpenAI ou un forfait ChatGPT compatible avec l’audio). Sinon, votre Machine le transcrit elle-même et l’enregistrement ne la quitte jamais.
-- **Avec Microsoft Azure** : sur une Machine hébergée sans OpenAI, **Automatique** peut vous demander une fois si ce que vous dites peut être envoyé à Microsoft Azure pour être transcrit. L’audio n’est pas conservé. Les messages vocaux envoyés à votre propre bot Telegram et les notes vocales WhatsApp sont alors transcrits de la même façon, dans la limite de 300 minutes par mois. Au-delà, votre Machine s’en charge jusqu’au 1er. Choisissez **Garder sur cette Machine** pour que rien ne soit envoyé à Microsoft Azure. [Écouter toute la journée](wear-os.md#listen-all-day) ne l’utilise jamais.
+- **Avec Microsoft Azure** : sur une Machine hébergée sans OpenAI, ou avec votre propre clé Azure pour **Parler en direct**, **Automatique** peut vous demander une fois si ce que vous dites peut être envoyé à Microsoft Azure pour être transcrit. L’audio n’est pas conservé. Les messages vocaux envoyés à votre propre bot Telegram et les notes vocales WhatsApp passent alors par le même service, jusqu’à 300 minutes par mois. Au-delà, votre Machine prend le relais jusqu’au 1er. Avec votre propre clé, il n’y a pas de limite. Choisissez **Garder sur cette Machine** pour que rien ne soit envoyé à Microsoft Azure. [Écouter toute la journée](wear-os.md#listen-all-day) n’envoie jamais l’audio à Microsoft Azure.
 - **Sur cette Machine** : toujours sur votre Machine, même si vous avez configuré OpenAI. Cela vaut aussi pour les messages vocaux envoyés à [votre propre bot Telegram](telegram.md).
 - **Avec OpenAI** : la transcription se fait toujours avec OpenAI.
 
