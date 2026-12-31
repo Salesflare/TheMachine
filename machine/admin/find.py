@@ -35,7 +35,7 @@ def _words(row):
             'what': set(passages.stems(' '.join(f"{i['name']} {i.get('is', '')}" for i in row.get('items', ()))))}
 
 
-def by_words(db, words, among=None, most=READ):
+def by_words(db, words, among=None, most=None):
     """The rows whose supplier, plan or items have these words, each with how many it has, by the papers' hashed words.
     among: rows -> those that may be seen here, before anything is ranked or cut at `most`."""
     stems = list(dict.fromkeys(w for w in passages.stems(' '.join(words)) if len(w) > 1))[:16]
@@ -43,7 +43,7 @@ def by_words(db, words, among=None, most=READ):
         return [], False
     refs = [admin_papers.hashed(db, 'w', w) for w in stems]
     ids = [r[0] for r in db.execute('SELECT DISTINCT u.row_id FROM admin_refs r JOIN admin_papers p ON p.id=r.paper_id JOIN admin_uses u ON u.event_id=p.event_id '
-                                    'WHERE r.ref_key IN (SELECT value FROM json_each(?)) LIMIT ?', (json.dumps(refs), -1 if among else most + 1))]
+                                    'WHERE r.ref_key IN (SELECT value FROM json_each(?)) LIMIT ?', (json.dumps(refs), -1 if among else (most or READ) + 1))]
     held, capped = _cut(_rows(db, ids), among, most)
     out = []
     for r in held:
@@ -54,8 +54,9 @@ def by_words(db, words, among=None, most=READ):
     return out, capped
 
 
-def _cut(held, among, most=READ):
+def _cut(held, among, most=None):
     """(these rows, whether there are more than read): with among only those that may be seen here, the newest `most`."""
+    most = most or READ
     if not among:
         return held, len(held) > most
     held = sorted(among(held), key=lambda r: _back(r['day']))
