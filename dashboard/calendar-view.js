@@ -113,8 +113,9 @@ function calItems(from=calDay(0),to=calDay(1)){const days=[];for(let d=calMid(fr
   if(!was){said.set(k,{...p});continue}if(was.direction!==p.direction)was.together=true;if(p.direction==='mine')Object.assign(was,{...p,together:was.together||p.together})}
  for(const p of said.values()){const on=p.due>=today&&out.find(it=>it.kind==='meeting'&&!it.m.shared&&it.day===p.due&&calWith(p,it.m));
   if(on)on.promises.push(p);else out.push({day:p.due<today?'overdue':p.due,kind:'promise',at:-1,p})}
- // A dated note (a trip) is a band across its days, first in the day's All day strip; it opens the note
- for(const n of calNotes){if(!n.starts)continue;const ends=n.ends||n.starts,span=ends!==n.starts?[n.starts,ends]:null;
+ // A dated note (a trip) is a band across its days, first in the day's All day strip; it opens the note. So is a day without school
+ // (machine/app/school_days.py), which opens its mail; an activity with a time stands at that time
+ for(const n of calNotes){if(!n.starts)continue;if(n.time){const at=+new Date(n.starts+'T'+n.time);if(week.has(n.starts))out.push({day:n.starts,kind:'school',at,n,past:at+36e5<now});continue}const ends=n.ends||n.starts,span=ends!==n.starts?[n.starts,ends]:null;
   for(const k of days)if(k>=n.starts&&k<=ends)out.unshift({day:k,kind:'note',allDay:true,at:0,n,span})}
  out.sort((x,y)=>(x.allDay?-2:x.at)-(y.allDay?-2:y.at));return {days,items:out}}
 const calNorm=v=>String(v||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
@@ -140,6 +141,7 @@ function calPlace(loc){const s=String(loc||'').trim(),url=(s.match(/https?:\/\/[
  return {text:[rest,name].filter(Boolean).join(' · '),rest,name,url}}
 function calParts(it){const hm=v=>humanHM(new Date(v)),late=it.day==='overdue';
  // "Lisbon trip"; one named "Lisbon trip" already stays as it is
+ if(it.n?.kind==='school'){const n=it.n;return {time:it.kind==='school'?hm(it.at):'All day',title:n.name,sub:[it.span?rangeText(calShort(it.span[0]),calShort(it.span[1])):'',n.who].filter(Boolean).join(' · '),mail:n,tone:'note'}}
  if(it.kind==='note'){const n=it.n,trip=n.kind==='trip'&&!/\btrip$/i.test(n.name);
   const nights=n.nights?t(['{} night without a stay','{} nights without a stay'],n.nights):'';
   return {time:'All day',title:trip?t('{} trip',n.name):n.name,nights,sub:[it.span?rangeText(calShort(it.span[0]),calShort(it.span[1])):'',nights].filter(Boolean).join(' · '),href:'#graph/'+encodeURIComponent(n.id),tone:'note'}}
@@ -156,15 +158,16 @@ function calParts(it){const hm=v=>humanHM(new Date(v)),late=it.day==='overdue';
 function calCardWho(s){let w={};try{w=JSON.parse(s.awaiting||'{}')||{}}catch{}const name=s.handoff_wait?.name||w.name;if(name)return t('Waiting on {}',name);
  const p=(state.promises||[]).find(p=>p.suggestion_id===s.id);return p?calSaid(p):''}
 // The element of an item and how it opens: a link, the event's form or its details
-const calTag=x=>x.href?['a',` href="${esc(x.href)}"`]:x.edit||x.view?['a',` role="button" tabindex="0" data-cal-${x.edit?'edit':'view'}="${esc(x.edit||x.view)}"`]:['div',''];
+const calMail=n=>` role="button" data-cal-mail="${n.event_id}" data-title="${esc(n.title)}"`;
+const calTag=x=>x.href?['a',` href="${esc(x.href)}"`]:x.mail?['a',calMail(x.mail)+' tabindex="0"']:x.edit||x.view?['a',` role="button" tabindex="0" data-cal-${x.edit?'edit':'view'}="${esc(x.edit||x.view)}"`]:['div',''];
 function calRow(it){const x=calParts(it),[tag,attrs]=calTag(x);
- return `<${tag} class="cal-item k-${x.tone}${it.past?' past':''}"${attrs}><span class="cal-time">${esc(x.time)}</span><span class="cal-dot" aria-hidden="true"></span><span class="cal-main"><span class="cal-title">${x.owner?`<span class="cal-owner">${esc(x.owner)}</span> `:''}<span translate="no">${esc(x.title)}</span></span>${x.sub||x.prep?`<span class="cal-sub">${x.prep?`<span class="cal-prep">${esc(x.prep)}${x.sub?' · ':''}</span>`:''}${esc(x.sub)}</span>`:''}${(x.said||[]).map(t=>`<span class="cal-sub cal-said">${esc(t)}</span>`).join('')}</span><span class="cal-end">${x.badge||''}${x.href||x.edit||x.view?'<span class="cal-go" aria-hidden="true">›</span>':''}</span></${tag}>`}
+ return `<${tag} class="cal-item k-${x.tone}${it.past?' past':''}"${attrs}><span class="cal-time">${esc(x.time)}</span><span class="cal-dot" aria-hidden="true"></span><span class="cal-main"><span class="cal-title">${x.owner?`<span class="cal-owner">${esc(x.owner)}</span> `:''}<span translate="no">${esc(x.title)}</span></span>${x.sub||x.prep?`<span class="cal-sub">${x.prep?`<span class="cal-prep">${esc(x.prep)}${x.sub?' · ':''}</span>`:''}${esc(x.sub)}</span>`:''}${(x.said||[]).map(t=>`<span class="cal-sub cal-said">${esc(t)}</span>`).join('')}</span><span class="cal-end">${x.badge||''}${x.href||x.mail||x.edit||x.view?'<span class="cal-go" aria-hidden="true">›</span>':''}</span></${tag}>`}
 // A dated note in the Week and Month grids: one band across its days, a piece per day joined edge to edge, its name at
 // its start and again where a week's row begins (rowStart; left: the days from this one to its row's end). With nights
 // without a stay to say, the name runs on over the pieces after it
 function calBand(it,rowStart,left){const x=calParts(it),n=it.n,ends=n.ends||n.starts,head=it.day===n.starts||rowStart,tail=it.day===ends||left===1,
   days=head&&x.nights?Math.min(left,1+Math.round((new Date(ends+'T12:00')-new Date(it.day+'T12:00'))/864e5)):0;
- return `<a class="cal-chip cal-band k-${x.tone}${head?' b-head':''}${tail?' b-tail':''}${days>1?` b-long" style="--days:${days}`:''}" href="${esc(x.href)}" title="${esc(x.title+(x.sub?' · '+x.sub:''))}"${head?'':' aria-hidden="true" tabindex="-1"'}><span class="n" translate="no">${head?esc(x.title)+(x.nights?' · '+esc(x.nights):''):''}</span></a>`}
+ return `<a class="cal-chip cal-band k-${x.tone}${head?' b-head':''}${tail?' b-tail':''}${days>1?` b-long" style="--days:${days}`:''}"${x.mail?calMail(x.mail):` href="${esc(x.href)}"`} title="${esc(x.title+(x.sub?' · '+x.sub:''))}"${head?x.mail?' tabindex="0"':'':' aria-hidden="true" tabindex="-1"'}><span class="n" translate="no">${head?esc(x.title)+(x.nights?' · '+esc(x.nights):''):''}</span></a>`}
 function calChip(it,rowStart=false,left=1){if(it.kind==='note')return calBand(it,rowStart===true,left);const x=calParts(it),[tag,attrs]=calTag(x);
  return `<${tag} class="cal-chip k-${x.tone}${it.past?' past':''}"${attrs} title="${esc([x.owner,x.title].filter(Boolean).join(' ')+(x.sub?' · '+x.sub:'')+(x.said||[]).map(t=>' · '+t).join(''))}"><span class="t">${esc(x.owner||x.time)}</span><span class="n" translate="no">${esc(x.title)}</span></${tag}>`}
 const calDate=(k,o={weekday:'short',day:'numeric',month:'short'})=>localeDate(calOf(k),DL,o);  // Sat, Oct 24 (in the owner's date format, DL)
@@ -341,7 +344,7 @@ addEventListener('keydown',e=>{if($('#calendar').hidden||e.ctrlKey||e.metaKey||e
 // opens that to-do's chat. In Month a day opens in the agenda (a computer) or lists below (a phone). The view is
 // remembered on this device, and the Calendar always opens on the current period.
 // the nearest: a pill inside a row opens the to-do
-const CAL_OPEN='[data-cal-todo],[data-cal-edit],[data-cal-view]';
+const CAL_OPEN='[data-cal-todo],[data-cal-edit],[data-cal-view],[data-cal-mail]';
 $('#calendar').addEventListener('click',e=>{const ed=e.target.closest(CAL_OPEN);if(ed){e.preventDefault();calOpen(ed);return}
  const more=e.target.closest('[data-cal-more] button');if(more){const dir=more.parentElement.dataset.calMore;calMoreFailed[dir]=false;calUp=dir==='up';calMore(dir);return}
  const again=e.target.closest('[data-cal-again]');if(again){again.disabled=true;calFetch(true).then(calRender);return}
@@ -500,7 +503,7 @@ for(const b of document.querySelectorAll('#cal-view [data-cal-close]'))b.onclick
 $('#cal-v-rows').addEventListener('click',e=>{if(e.target.closest('a[href^="#graph"]'))$('#cal-view').close()});
 // An event the owner can change opens its form; its notes are one tap away from there
 $('#cal-f-see-notes').onclick=()=>{const m=calEdit?.m;if(!m)return;$('#cal-dialog').close();calView(m)};
-function calOpen(el){if(el.dataset.calTodo){calReturn=true;chatGo(el.dataset.calTodo);return}if(el.dataset.calEdit){calEditor(Number(el.dataset.calEdit));return}const m=(calMeetings||[]).find(x=>x.id===Number(el.dataset.calView));if(m)calView(m)}
+function calOpen(el){if(el.dataset.calTodo){calReturn=true;chatGo(el.dataset.calTodo);return}if(el.dataset.calEdit){calEditor(Number(el.dataset.calEdit));return}if(el.dataset.calMail){msgOpen({id:Number(el.dataset.calMail),kind:'gmail.message',title:el.dataset.title});return}const m=(calMeetings||[]).find(x=>x.id===Number(el.dataset.calView));if(m)calView(m)}
 function calEditor(id){const m=id?(calMeetings||[]).find(x=>x.id===id):null;if(id&&!m?.edit)return;
  const sel=$('#cal-f-cal'),mine=m?calCals.filter(c=>c.id===m.account_id):calCals;if(!mine.length){toast('That calendar can’t be changed here.',true);return}
  sel.innerHTML=mine.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');sel.disabled=!!m||mine.length<2;

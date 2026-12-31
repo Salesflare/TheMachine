@@ -669,7 +669,6 @@
  "Always share client threads with {}?": "고객 스레드를 항상 {}와(과) 공유할까요?",
  "Always: ordinary answers go by themselves, after a notification with Stop. Private ones ask you first, but it can miss one.": "항상: 일반 답변은 중지 버튼이 있는 알림을 표시한 뒤 자동으로 전송돼요. 비공개 답변은 먼저 확인을 요청하지만, 하나를 놓칠 수도 있어요.",
  "Amount": "금액",
- "Amount not in the emails": "이메일에 금액이 없어요",
  "An AI that calls itself “{}” wants to connect to your Machine": "“{}”(이)라고 자칭하는 AI가 내 Machine에 연결하려고 해요",
  "An AI you gave Messages now also reads and searches your meeting notes. Ask it what was decided, or who does what. It never gets transcripts.": "메시지 권한을 준 AI가 이제 회의 메모도 읽고 검색해요. 무엇을 결정했는지, 누가 무엇을 맡았는지 물어보세요. 녹취록은 절대 가져오지 않아요.",
  "An API key needs Trakkr’s Scale plan. On other plans, sign in from Connections on your Machine.": "API 키를 사용하려면 Trakkr의 Scale 요금제가 필요해요. 다른 요금제에서는 내 Machine의 연결에서 로그인해 주세요.",
@@ -2564,6 +2563,7 @@
  "Failed payments, disputes, cancellations and new subscriptions. Reads only, never changes anything in Stripe.": "결제 실패, 분쟁, 구독 취소, 신규 구독을 확인해요. Stripe의 정보는 읽기만 하며 변경하지 않아요.",
  "Failed payments, disputes, churn and big new subscriptions.": "결제 실패, 분쟁, 고객 이탈, 대규모 신규 구독",
  "Faint (a closeness)": "드묾",
+ "Faith": "신앙",
  "Fake invoice": "가짜 청구서",
  "Family": "가족",
  "Family Fleet": "가족 Fleet",
@@ -4281,6 +4281,7 @@
  "Lost": "실주",
  "Lost it, or someone saw it? Make a new one.": "잃어버렸거나 다른 사람이 봤나요? 새 키를 만드세요.",
  "Love it": "정말 좋아요",
+ "Love life": "연애",
  "Low battery. High spirits.": "배터리는 부족해도 기운은 넘쳐요.",
  "Low quality": "품질이 낮음",
  "Low thinking": "사고 수준 낮음",
@@ -4558,6 +4559,7 @@
  "Mon": "월",
  "Monday": "월요일",
  "Mondays after {}": "매주 월요일 {} 이후",
+ "Money": "돈",
  "Month": "월",
  "Month (m)": "월 (m)",
  "Monthly": "월간",
@@ -10222,7 +10224,6 @@
  "Waiting for the first sync. It starts within a few minutes.": "첫 동기화를 기다리는 중이에요. 몇 분 안에 시작돼요.",
  "Waiting for the owner to confirm.": "소유자의 확인을 기다리는 중이에요.",
  "Waiting for the phone": "휴대폰 연결 대기 중",
- "Waiting for the result": "결과를 기다리는 중",
  "Waiting for the result: {}": "결과를 기다리는 중: {}",
  "Waiting for the skill. Turn it on in Learning, Skills.": "스킬을 기다리는 중이에요. 배운 점, 스킬에서 켜세요.",
  "Waiting for the tool’s page…": "도구 페이지를 기다리는 중…",
@@ -10431,7 +10432,6 @@
  "When an energy, internet or phone contract of mine ends soon, gets a new price or hasn’t been looked at for a year, make a to-do to compare it: find out how it works where I live, use official sites, my own usage and what I pay now, and show me at most three offers. Never sign up, switch or cancel.": "내 에너지, 인터넷 또는 휴대폰 계약이 곧 끝나거나 요금이 새로 책정되거나 1년 동안 검토하지 않았다면, 비교할 할 일을 만들어 주세요. 내가 사는 곳에서 어떻게 하는지 알아보고, 공식 사이트와 내 사용량, 현재 내는 요금을 확인해 주세요. 최대 3개 상품만 보여 주세요. 절대 가입하거나 변경하거나 해지하지 마세요.",
  "When are we all free?": "우리 모두 언제 시간이 돼요?",
  "When is it due?": "마감이 언제예요?",
- "When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.": "학교나 동아리에서 온 메일에 휴일이나 여행이 언급되면, 할 일 위에 일주일 전에 알려 주세요. 업무일에는 할 일을 만들어 주세요.",
  "When nothing kept answers a question, Search looks in your mailboxes too, so older emails count.": "저장된 내용으로 질문에 답할 수 없으면 검색이 메일함도 살펴봐요. 오래된 이메일도 검색 결과에 포함돼요.",
  "When someone is tagged in a WhatsApp or Signal group, the message now shows their name instead of a number.": "WhatsApp 또는 Signal 그룹에서 누군가를 태그하면 이제 메시지에 전화번호 대신 이름이 표시돼요.",
  "When someone with a Machine asks to meet, your Machines find a time. Only free or busy is shared, and nothing is booked until you both tap Book it.": "Machine이 있는 사람이 만나자고 하면, 서로의 Machine이 시간을 찾아요. 가능한지 바쁜지만 공유하고, 둘 다 ‘예약하기’를 누르기 전까지는 예약되지 않아요.",
@@ -12304,7 +12304,6 @@
  "{} more can wait.": {
   "other": "{}개는 나중에 해도 돼요."
  },
- "{} more coming up": "일정이 {}개 더 있어요",
  "{} more due today.": {
   "other": "오늘 마감인 항목이 {}개 더 있어요."
  },

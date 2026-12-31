@@ -25,6 +25,8 @@ COUNTRIES = {
     'NOK': r'\bnorway\b|\bnorge\b|\bnoreg\b|\bno ?\d{9} ?mva\b', 'DKK': r'\bdenmark\b|\bdanmark\b|\bdk ?\d{8}\b', 'ISK': r'\biceland\b|\bísland\b',
 }
 CODES = frozenset(c for v in SIGNS.values() for c in v.split()) | {'CHF', 'ZAR', 'KWD', 'BHD', 'QAR', 'EGP', 'MAD'}
+ZERO = '0.00'  # an amount that is known and nothing: never the same as one nobody could read
+_IBAN = re.compile(r'(?<![A-Z0-9])[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?(?![A-Z0-9])')
 _NUMBER = re.compile(r"\d{1,3}(?:[ '’]\d{3})+(?:[.,]\d{1,2})?(?!\d)")  # groups of three with a space or an apostrophe
 _PLAIN = re.compile(r'\d+(?:[.,]\d+)*')
 # A reference: capitals and digits with at least three digits, or five digits and more. Never part of an amount, a day or an address
@@ -36,6 +38,17 @@ _WORD = re.compile(r'[^\W_]+')
 _BESIDE = '|'.join(re.escape(x) for x in sorted((*SIGNS, *CODES), key=len, reverse=True))
 _BEFORE = re.compile(rf'(?<![^\W\d_])(?:{_BESIDE})\.?\W{{0,4}}$', re.I)
 _AFTER = re.compile(rf'^\W{{0,4}}(?:{_BESIDE})s?(?![^\W\d_])|^\s?[円元원]', re.I)
+
+
+@functools.lru_cache(maxsize=1)
+def _paid_in():
+    return json.loads((Path(__file__).parent / 'country_currencies.json').read_text(encoding='utf-8'))
+
+
+def paid_in(country):
+    """The currency a country pays with (CLDR, scripts/currency_names.py), or None. A VAT number has its own letters for two."""
+    country = str(country or '').upper()
+    return _paid_in().get({'EL': 'GR', 'XI': 'GB'}.get(country, country))
 
 
 @functools.lru_cache(maxsize=1)
@@ -76,7 +89,11 @@ def plain(text):
 
 
 def sums_meet(a, b):
-    """Whether two sets of (currency, amount) share one: "$24.00" is also what another mail writes as USD 24.00 or CAD 24.00."""
+    """Whether two sets of (currency, amount) share one: "$24.00" is also what another mail writes as USD 24.00 or CAD 24.00, and an amount
+    without any currency ('') that of a mail that says it."""
+    if any(not c and t in {y for _, y in other} for one, other in ((a, b), (b, a)) for c, t in one):
+        return True
+
     def wide(sums):
         return {(code, total) for currency, total in sums for code in (currency, *SHARED.get(currency, ()))}
     return bool(wide(a) & wide(b))
@@ -158,20 +175,50 @@ class Text:
             if _BEFORE.search(self.text[max(0, m.start() - 12):m.start()]) or _AFTER.search(self.text[m.end():m.end() + 12]):
                 yield m.group()
 
-    def amount(self, value):
-        """'1234.50' when the mail has that amount in any way of writing it, else None."""
+    def amount(self, value, zero=False):
+        """'1234.50' when the mail has that amount in any way of writing it, else None. zero: nothing at all counts too."""
         try:
             value = self._said(value, True)
-        except InvalidOperation:
-            return None
-        if not value.is_finite() or not 0 < abs(value) < 10 ** 9 or abs(value) not in self.numbers:
+        except InvalidOperation:  # copied as the mail writes it: 1.120,00
+            found = _values(str(value).strip()) if re.fullmatch(r"\d[\d.,'’ ]*", str(value).strip()) else ()
+            if len(found) != 1:
+                return None
+            value = found.pop()
+        if not value.is_finite() or not (0 < abs(value) < 10 ** 9 or zero and not value) or abs(value) not in self.numbers:
             return None
         return format(abs(value).quantize(Decimal('0.01')), 'f')
 
-    def money(self, value, refs=()):
+    def comes_to_nothing(self):
+        """Whether every amount with cents beside a currency is zero: "nothing left to pay" under a bill of 49.00 isn't a bill of nothing."""
+        return not any(re.search(r'[.,]\d{2}$', token) and max(_values(token)) for token in self._money_like())
+
+    def lone(self, value, refs=()):
+        """money(), in a mail that names no currency anywhere."""
+        return None if self.has_money() else self.money(value, refs, True)
+
+    def ibans(self):
+        """The countries of the bank accounts it names, by numbers that check out."""
+        out = set()
+        for m in _IBAN.finditer(self.text):
+            groups = m.group().split(' ')
+            for n in range(len(groups), 0, -1):  # a word in capitals may stand right behind it
+                one = ''.join(groups[:n])
+                if 15 <= len(one) <= 34 and int(''.join(str(int(c, 36)) for c in one[4:] + one[:4])) % 97 == 1:
+                    out.add(one[:2])
+                    break
+        return out
+
+    def sellers(self, seller, buyers=()):
+        """Whether an address or VAT number stands in the mail, and not right behind the name of who it is billed to."""
+        words = ' ' + ' '.join(_WORD.findall(plain(seller).casefold())) + ' '
+        at = self.words.find(words) if len(words) > 6 else -1
+        near = self.words[max(0, at - 120):at + len(words)] if at >= 0 else ''
+        return bool(near) and not any(b and ' ' + ' '.join(_WORD.findall(plain(b).casefold())) + ' ' in near for b in buyers)
+
+    def money(self, value, refs=(), zero=False):
         """amount(), only where the mail writes it as money: beside a currency, or as the one amount with cents on its line.
         Never a number that is one of the mail's own references (refs)."""
-        value = self.amount(value)
+        value = self.amount(value, zero and self.comes_to_nothing())
         if value is None:
             return None
         refs = {bare(r) for r in refs if r}
@@ -193,11 +240,11 @@ class Text:
             return None
         return format(value.normalize(), 'f') if value.is_finite() and least < value < 10 ** 9 and value in self.numbers else None
 
-    def currency(self, code, seller='', buyers=()):
+    def currency(self, code, seller='', buyers=(), land=None):
         """The code of the mail's amounts, going by the mail alone: the code itself in it, a sign only one currency has,
         or for a sign several share ("$", "kr") a code beside another amount or the country in the seller's own address or
         VAT number (`seller`, as the mail writes it). Nothing of those: the sign as written, never a guess. None without
-        either. buyers: names an address must not belong to."""
+        either. buyers: names an address must not belong to. land: the currency of the country that address is in, as papers._land found it."""
         code = str(code or '').strip()
         if code.upper() in CODES and re.search(rf'(?<![A-Z]){code.upper()}(?![A-Z])', self.text):
             return code.upper()
@@ -215,14 +262,11 @@ class Text:
         if len(beside) == 1:
             return beside.pop()
         seller = plain(seller).casefold()
-        words = ' ' + ' '.join(_WORD.findall(seller)) + ' '
-        at = self.words.find(words) if len(words) > 6 else -1
-        near = self.words[max(0, at - 120):at + len(words)] if at >= 0 else ''
-        if near and not any(b and ' ' + ' '.join(_WORD.findall(plain(b).casefold())) + ' ' in near for b in buyers):
+        if self.sellers(seller, buyers):
             there = {c for c in SHARED[sign] if re.search(COUNTRIES[c], seller)}
             if len(there) == 1:
                 return there.pop()
-        return sign
+        return land if land in SHARED[sign] else sign
 
     def named(self, value, code, refs=()):
         """(the amount, its currency) when the mail has it with the currency's name or own sign right beside it ("1.590

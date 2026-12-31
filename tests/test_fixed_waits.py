@@ -27,6 +27,7 @@ CODE = re.compile(r'assert\w*[.(]|await |;\s*$|\bconst |=>|\)\);')
 WAITS = {
     'tests/click-speed.mjs': 4,
     'tests/test_account_dashboard.mjs': 1,
+    'tests/test_admin_dashboard.mjs': 1,  # a bill's amount doesn't move under the pointer
     'tests/test_agent_jobs_dashboard.mjs': 1,
     'tests/test_alias_send_dashboard.mjs': 1,
     'tests/test_app_link_launch_dashboard.mjs': 5,
@@ -122,6 +123,7 @@ WAITS = {
     'tests/test_handoff_silent_dashboard.mjs': 1,
     'tests/test_help_dashboard.mjs': 1,
     'tests/test_i18n_dashboard.mjs': 1,
+    'tests/test_inbox_phone_back_dashboard.mjs': 7,  # that Back brings nothing else a moment later: the Inbox, the email, a jump
     'tests/test_inline_edit_dashboard.mjs': 1,
     'tests/test_instant_decide_dashboard.mjs': 2,
     'tests/test_instant_graph_dashboard.mjs': 6,
@@ -129,6 +131,7 @@ WAITS = {
     'tests/test_keyboard_walk_dashboard.mjs': 1,
     'tests/test_learned_chat_dashboard.mjs': 1,
     'tests/test_learned_dashboard.mjs': 1,
+    'tests/test_living_dashboard.mjs': 1,  # an open menu keeps the old numbers
     'tests/test_long_lists_dashboard.mjs': 4,
     'tests/test_machine_clipboard.mjs': 2,
     'tests/test_machine_view.mjs': 4,
@@ -147,6 +150,7 @@ WAITS = {
     'tests/test_offline_resume_dashboard.mjs': 2,
     'tests/test_omarchy_dashboard.mjs': 6,
     'tests/test_open_between_link_dashboard.mjs': 3,
+    'tests/test_open_that_mail_dashboard.mjs': 1,  # the mail stays at the top once its page loaded
     'tests/test_org_page_dashboard.mjs': 3,
     'tests/test_outcomes_dashboard.mjs': 1,
     'tests/test_peek_connect_dashboard.mjs': 2,

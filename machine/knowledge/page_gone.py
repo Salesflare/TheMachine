@@ -4,7 +4,7 @@ after it), so does what a page took from it, in all of those and in pages that w
 nothing here. Who is deleted permanently (graph.delete_person) also goes by name."""
 import json
 
-from machine.knowledge import note_pages
+from machine.knowledge import note_pages, page_drawn
 from machine.knowledge.page_shape import keys
 
 LONG_AGO = '2000-01-01T00:00:00+00:00'  # read again as soon as the page is opened (page_work.opened)
@@ -123,6 +123,7 @@ def gone(db, ids):
 
 def person_gone(db, about, scrub):
     """Someone is deleted permanently: rows that name them go, and their name out of all else on a page."""
+    page_drawn.everyone(db)
     for row, page in list(every(db)):
         after = scrubbed(cleaned(page, set(), about) or page, scrub)
         if after != json.loads(row['data'] or '{}') | {'title': row['title']}:

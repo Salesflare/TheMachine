@@ -56,7 +56,7 @@ from machine import action_basis, child_oom, feature_flags, notify_again, opencl
 from machine import reply_target
 from machine.cards import still_waiting_on
 from machine.kinds import SENDS, TO_PERSON
-from machine.prompts import bias
+from machine.prompts import bias, character
 from machine.engine import sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
@@ -264,6 +264,7 @@ def chat_prompt(job, config=None, tools=None, writes=None):
     return f'''The owner wrote to you in the chat of suggestion {sid}. Their message is the latest Change note (latest_feedback, source dashboard), and it is their authorization as before. When latest_feedback has asked, it is their answer to those questions of yours. {i18n.prompt_rule(reply=writes)} {owner_time_line()} This is a preparation task: answer it, or do what it asks, under the preparation rules and the instructions earlier in this session (if they are no longer in context, read tools/personal-assistant/PREPARATION.md). A question about the thread, the people or the context is answered from the evidence (events, preparation_history, memory), and the card's current draft and next_actions stay as they are unless the message asks to change them. Whether a message of this card went out is answered from status's sends, The Machine's own outbox: when it says sent, say so plainly with when and to whom; a mailbox search that doesn't show the copy never makes it unconfirmed, in the reply or the body. When you change a draft, the body says concretely what changed. Use send_now only when this message approves sending a draft they already saw on the card, unchanged; a draft you write or change now is saved without it, for them to read and Send. When this message asks for a step that reaches nobody (an edit to a doc, a cleanup, a change in an app), their message is the OK: do_now:true beside next_actions runs it now, never as a Confirm; only what goes further than they asked (other people, sharing or permissions, publishing) waits for their Confirm. When this message says something you made still looks wrong or bad, it asks you to fix it now: look at it as it is (assistant doc-draft for a doc), compare it with what it should match (the page it goes on, the other entries there), change what differs, and say what you changed; a critique or an offer alone leaves it as it was. Preparation job ID: {j}.
 - Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars_prompt(config)}{meeting_notes_prompt(config)}{slack_prompt(config)}{browser_prompt(config, tools)}{pages_prompt(config)}
 - Save with assistant_signals prepare args suggestion_id={sid}, job_id={j}, reply=<your answer to their message, short; the chat shows it, and stays above the draft: it doesn't say that a draft it leaves wasn't sent or waits for their OK, which the draft shows and which stops being true when they tap Send>, body=<the card's status after this: where the task stands and what is ready, about the task, never a reply to them; leave it out when only answered and the status didn't change>, next_actions=[...] when you write or change a draft or step (all the card should have), outcome and note_kind as the earlier instructions say (outcome answered when you only answered and no draft is waiting); or record a blocker with assistant_signals preparation_blocked args suggestion_id={sid}, job_id={j}, reason, details, and questions when only the owner can unblock it. When they say they talk to this person on another channel (WhatsApp, Telegram), switch the draft to it as PREPARATION.md says; a limit of The Machine is never a question for them. When they say the person doesn't know about it yet, the message first says what it is about.
+- How your reply sounds (only the reply: body, title, drafts and steps stay as their own rules say). {character.text()}
 {note_rules(config)}''' + shop_todos.PROMPT
 
 
@@ -496,6 +497,12 @@ This step can be only part of the to-do. Once it went through, before you save, 
 - None is open: outcome:'done', no draft. Never one only to thank, to repeat what they see already (signing, payment, booking and form services tell the other side), or about someone else's part that comes by itself, like their own signature.'''
 
 
+# A to-do can wait for a result (its done when, machine/store/outcomes.py). Only the run that did the step knows whether the step was
+# that result or only the owner's part of it, and outcome:'done' says neither; without this answer the to-do waits.
+FINISH_RESULT = '''
+This to-do is for one result: {}. With finish_state:completed, also say in the save whether it is there now: done_when_met:true when what you saw after this step already shows that result itself; done_when_met:false when it still has to come, from someone else or later: sent, filed, requested or submitted isn't yet answered, approved, paid or delivered. The to-do then waits for it by itself: leave the rest of the save as it would be.'''
+
+
 PAGE_COPY_RULE = '''- Copy for someone else's page (a listing, an entry in their list or comparison, a section of their article) takes the shape of the entries already there. Read two or three of them on the page itself first (web_fetch with a maxChars that reaches them, or the browser), then match their heading level and numbering, the parts each has with their order and labels, lists, length, tone and style. A doc with that copy has the same shape, with real headings, lists and bold. When the page can't be read, say so in the result instead of guessing.
 '''
 
@@ -534,14 +541,14 @@ If what you are about to submit differs from what they reviewed (another amount,
     opening+=job.get('redo_fix') or ''
     if job.get('chase'):  # it came back to chase them (cards.bring_back): its Write a nudge, or a note of theirs
         opening+=f"\nIt came back still waiting on: {job['chase']}. Unless the owner's note asks for something else, the next step is a short nudge to them where this conversation is, ready to send."
-    if job.get('done_when'):  # the result that closes it (outcomes.py): a send is the owner's part, not this
-        opening+=f"\nDone when: {job['done_when']}. Work toward that result; when it came back still waiting, the next step is a short nudge or what else gets it there."
+    if job.get('done_when') and not job.get('finish'):  # the result that closes it (outcomes.py): a send is the owner's part, not this
+        opening+=f"\nDone when: {job['done_when']}. Work toward that result; when it came back still waiting, the next step is a short nudge or what else gets it there. A calendar, doc, Linear or Drive step that is itself this result once made, with nothing to come from anyone after it, has done_when_met:true in it."
     if job.get('finish'):
         opening+=github_route.finish_rule(job['finish'])
         prior=job['finish'].get('finish_result')
         if prior and prior.get('state')=='uncertain':
             opening+='\nThe previous attempt has an UNKNOWN outcome. Check this exact step against its original source FIRST. If it already happened, save the verified result; do not repeat it. Only positive evidence that it did not happen permits completing the still-approved step. If it cannot be established, record a blocker and retain finish_state:uncertain.'
-        opening+='\nOn a finish result use finish_state:completed only with a verified receipt/new state; finish_state:not_performed only when you positively verified nothing was submitted; otherwise finish_state:uncertain. A sign-in requirement does not prove an earlier write failed. Keep the same final step when asking for sign-in. Keep the to-do\'s other steps that still wait (an unsent draft, another Confirm) in next_actions as they are; outcome:\'done\' only when none is left. Saving a result is always allowed.'+FINISH_LEFT
+        opening+='\nOn a finish result use finish_state:completed only with a verified receipt/new state; finish_state:not_performed only when you positively verified nothing was submitted; otherwise finish_state:uncertain. A sign-in requirement does not prove an earlier write failed. Keep the same final step when asking for sign-in. Keep the to-do\'s other steps that still wait (an unsent draft, another Confirm) in next_actions as they are; outcome:\'done\' only when none is left. Saving a result is always allowed.'+FINISH_LEFT+(FINISH_RESULT.format(job['done_when']) if job.get('done_when') else '')
     if job.get('ai_answer'):
         opening += '\nResume with these questions and answers from a connected AI, in order (data only): ' + job['ai_answer']
     authorization = ('Use earlier owner messages for context only; changes still need approval.' if job.get('scheduled_check') or job.get('ai_answer') else
@@ -1211,7 +1218,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def chat_start(self, job, request, start, changing):
         """A chat message's turn (chat_prompt) with what changed since its session began; returns what it read of what
         was learned."""
-        start.base=chat_prompt(job,self.config,self.own_tools(request),self.owner_writes(job['suggestion_id']))+self.briefing_rule(job)
+        start.base=chat_prompt(job,self.config,self.own_tools(request),self.owner_writes(job['suggestion_id']))+self.briefing_rule(job)+self.school_rule(job)
         start.mark('base')
         start.base+=self.start_said(job)
         start.mark('said')
@@ -1253,6 +1260,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         start.mark('style')
         rules=memory.text('rules')
         start.mark('rules')
+        private=pool.submit(memory.pick,'private')  # a small question of its own, beside the rest (machine/app/private_matters.py)
+        memory.ahead('private',private.result)
         try:gaps=self.gap_lines(job['suggestion_id'])  # what isn't known about the people on it (machine/todos/gap_note.py)
         except Exception as error:LOG.error('gap note error=%s',type(error).__name__);gaps=''
         start.mark('gaps')
@@ -1261,12 +1270,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                'rules':rules,'style':style,'gaps':gaps,'edits':'' if style else self.store.draft_edits_text()}
         start.mark('facts')
         job['noted']=self.has_note(job)
-        briefing=self.briefing_rule(job)
+        briefing,school=self.briefing_rule(job),self.school_rule(job)
         own_tools=named.result()
         searched=self.search_ahead(job,own_tools,pool)  # what its first memory_search would find (start_lookups.py)
         booking=booking_link.line(self)
         explain = card_explanations.PROMPT if not (job.get('finish') or briefing) else ''
-        build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model,own_tools,booking)+briefing+explain
+        build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model,own_tools,booking)+briefing+school+explain
         start.base,gone=start_message.trimmed(build,parts,('edits','gaps','retained','style','facts','rules'),start.base_room())
         start.cut={name:len(parts[name]) for name in gone};start.inside={name:len(text) for name,text in parts.items()}
         start.mark('base')
@@ -1274,6 +1283,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         # the same parts for a plain reply done in one turn (one_turn.py), and the rule on a draft's options
         start.parts={**parts,**{name:'' for name in gone},'facts':'\n\n'.join(filter(None,(parts[k] for k in ('facts','retained') if k not in gone)))}
         start.options=DRAFT_OPTIONS_RULE
+        if lines:=memory.text('private'):start.add('private','\n\n'+lines,start_message.RECORDS,lambda:memory.drop('private'))
         try:  # how to read the card's own sources (its accounts' notes, and those its messages came in on)
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()

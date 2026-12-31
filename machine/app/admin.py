@@ -198,6 +198,7 @@ class AdminApp:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 late_files.begin(db)
+                late_files.once(db, stamp)
                 late_files.put_back(db, files, stamp)
                 sieve.stop(db, stamp)
                 same.left(db)

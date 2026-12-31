@@ -34,6 +34,10 @@ Windows: its own snip (Windows itself may also keep the image, as its settings s
 has one that lets you pick. Mac: the picker of Command-Shift-4; the first time macOS asks whether The Machine may record
 the screen, and only then. After a no, the box says where to allow it.
 
+**Screenshot to The Machine**, in the menu of the icon by the clock (Windows) or in the menu bar (Mac) and of the robot, takes one
+the same way and opens New to-do in the app's window with it. Nothing is added before you say so. On Linux it is in the
+robot's menu only, as the app has no icon in a tray there, and only where the desktop's portal lets you pick.
+
 **Drop anything on it.** Files, an image, a link or selected text, dropped on the robot or its box: the box opens with it.
 Text and links stand in the field, for To-do or Ask; files are attached as with **+**, up to 5 of 10 MB, to a to-do. Nothing
 becomes a to-do or a question before you say so. A folder isn't taken. On GNOME with Wayland the robot is an X11 window,

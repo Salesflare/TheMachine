@@ -39,7 +39,9 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
   meta=o=>html`<dl class="mg-meta" hidden>${[['From',o.from],['To',o.to],['Cc',o.cc]].filter(x=>x[1]).map(([k,v])=>{const p=mailPeople(v);return html`<div><dt>${t(k)}</dt><dd translate="no">${p.length?convMailList(o,p,mailFull,s.nodes):v}</dd></div>`})}<div><dt>${t('Date')}</dt><dd>${fmtDHM(o.occurred_at,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</dd></div></dl>`,
   url=(o,a)=>`api/attachment?id=&event=${encodeURIComponent(o.event_id)}&part=${encodeURIComponent(a.part)}`,
   files=o=>o.attachments?.length?html`<div class="mg-files">${o.attachments.map(a=>html`<div class="mg-file"><a href="${url(o,a)}" target="_blank" rel="noreferrer">${/^image\//.test(a.mime||'')?html`<img src="${url(o,a)}" alt="" loading="lazy">`:html`<span class="mg-doc">${CLIP}</span>`}<span class="mg-fname"><span translate="no">${a.name}</span><small>${fileSize(a.size)}</small></span></a><a class="mg-ico" href="${url(o,a)}" download="${a.name}" aria-label="${t('Download')}" title="${t('Download')}">${mgIco('d')}</a></div>`)}</div>`:'',
-  said=o=>html`${meta(o)}<div class="email-body" data-ev="${o.event_id}"></div>${self.rxRender?.(o)||''}${files(o)}`,
+  // the files of an email the thread wasn't opened on come with its HTML (App.email_view)
+  got=(o,v)=>{if(!o.attachments?.length&&v.attachments?.length){o.attachments=v.attachments;const x=make('div');setHTML(x,files(o));list.querySelector(`[data-ev="${o.event_id}"]`).parentElement.append(x.firstChild)}},
+  said=o=>(o.got=v=>got(o,v),html`${meta(o)}<div class="email-body" data-ev="${o.event_id}"></div>${self.rxRender?.(o)||''}${files(o)}`),
   near=o=>html`<details class="reply-near mg-msg" data-rx-wrap${o.event_id===s.event||o.unread?html` open`:''}><summary class="mg-top">${head(o)}</summary>${said(o)}</details>`;
  let all=0,fit,kept;
  // keep: 1 when it opens the folded ones or comes back from the compose, where they are (not scrolled to the newest)
@@ -52,9 +54,9 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
   // the newest message's top under the head, as Gmail opens a thread: again once scrolled (a phone's head is smaller
   // then: the size watch below runs after that frame's scroll), and, as long as nobody scrolled, whenever a part of the
   // window changes size after (a late font, the head): else the newest drifted a few pixels off the head
-  // (+1: its rule under the head's)
-  const top=()=>{const msg=d.ibJump&&list.querySelector(`[data-ev="${s.event}"]`)?.parentElement||list.querySelector('.reply-last');
-   d.scrollTop+=msg.getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom+1};
+  // (+1: its rule under the head's). Opened from a link to one mail (Admin's bill, a search): that mail's, not the newest's
+  const top=()=>{const msg=(d.ibJump||!d.todo&&!d.ibHome)&&list.querySelector(`[data-ev="${s.event}"]`)?.parentElement||list.querySelector('.reply-last');
+   for(const _ of'12')d.scrollTop+=msg.getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom+1};  // twice: the head itself moves up with the first
   fit=keep!==1&&d.classList.contains('mail-read')&&top;fit&&fit()};
  d.classList.add('mail-read');$('#send-dialog .send-top').before(list);d.classList.add('gm-on');undo.push(()=>{list.remove();d.classList.remove('gm-on')});draw();
  const ro=new ResizeObserver(()=>fit&&d.classList.contains('mail-read')&&fit());for(const c of d.children)ro.observe(c);undo.push(()=>ro.disconnect());

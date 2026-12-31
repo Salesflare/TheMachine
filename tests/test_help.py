@@ -61,8 +61,7 @@ class HelpArticles(unittest.TestCase):
         self.assertEqual([kinds.SENDS[k]['name'] for k in kinds.SEND_LATER if kinds.SENDS[k]['name'].lower() not in text.lower()], [])
 
     def test_what_a_flag_still_hides_is_said_to_be_tried_out(self):
-        for flag, slug, words in (('people_facts_sorted', 'people', '**Keep the first**'), ('own_loop_first', 'model', 'fails twice in a row'),
-                                  ('routines_by_default', 'routines', 'can already be on')):
+        for flag, slug, words in (('people_facts_sorted', 'people', '**Keep the first**'), ('own_loop_first', 'model', 'fails twice in a row')):
             with self.subTest(flag):
                 self.assertFalse(feature_flags.on({}, flag), 'on for everyone now: take the words out of the article, and this row')
                 block = next(b for b in (HERE / 'docs' / 'help' / f'{slug}.md').read_text(encoding='utf-8').split('\n\n') if words in b)

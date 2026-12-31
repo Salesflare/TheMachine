@@ -121,20 +121,21 @@ def sums(rows, days=(None, None), capped=False):
             else:
                 out['without'] += 1
             for back in row.get('refunds', ()):
-                add('back', back['total'], back['currency'])
+                if back['currency']:
+                    add('back', back['total'], back['currency'])
             continue
         if r['kind'] == 'document':
             continue
         charges = row.get('charges', ())
         if first or last:
             for c in charges:
-                if (first or '') <= c['on'] <= (last or '9999'):
+                if c['currency'] and (first or '') <= c['on'] <= (last or '9999'):
                     add('spent' if c.get('paid') else 'billed', c['total'], c['currency'])
             out['partial'] |= bool(row.get('more') and (first or '') < charges[0]['on'])
         if row.get('canceled') or row.get('quiet'):
             continue
         out['contracts'] += 1
-        if row.get('yearly'):
+        if row.get('yearly') and row['yearly']['currency']:
             add('yearly', row['yearly']['total'], row['yearly']['currency'])
         else:
             out['without'] += 1
@@ -149,6 +150,8 @@ def _money(amounts):
 
 
 def _amount(currency, total):
+    if not currency:
+        return f'{total} (no currency said)'
     return f'"{currency}" {total} (which currency is not said)' if currency in SHARED else f'{currency} {total}'
 
 

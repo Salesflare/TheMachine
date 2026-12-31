@@ -5,9 +5,11 @@ import importlib
 import json
 import os
 import pathlib
+import struct
 import subprocess
 import sys
 import time
+import zlib
 
 from standin import Machine
 
@@ -20,6 +22,17 @@ HERE = f'http://127.0.0.1:{PORT}'
 fresh()
 (out / 'note.txt').write_text('made up')
 (out / 'second.txt').write_text('made up too')
+
+
+def picture(wide, high):
+    rows = b''.join(b'\0' + b'\x3a\x80\x80' * wide for _ in range(high))
+    part = lambda name, data: struct.pack('>I', len(data)) + name + data + struct.pack('>I', zlib.crc32(name + data))
+    return b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', wide, high, 8, 2, 0, 0, 0)) + part(b'IDAT', zlib.compress(rows)) + part(b'IEND', b'')
+
+
+SHOT = out / 'made-up-shot.png'  # what a sandbox build takes for what the person picked
+SHOT.write_bytes(picture(320, 200))
+os.environ['MACHINE_SANDBOX_SHOT'] = str(SHOT)
 machine = Machine(PORT)
 machine.window = machine.compact = True
 elsewhere = Machine(PORT + 1)  # the account, at an address of its own
@@ -665,6 +678,31 @@ def _():
     return on.in_front()
 
 
+def menu():
+    app.again('--toggle')
+    need(until(app.box, 8), 'the box')
+    press(app, '#more')
+
+
+@step('a screenshot to a new to-do')
+def _():
+    page('app', 'says("")')
+    menu()
+    need('Screenshot to The Machine' in says('#menu'), says('#menu'))
+    png('screenshot-in-the-menu')
+    press(app, '#menu-screenshot')
+    need(until(lambda: told() == 'New to-do Screenshot.png image/png 320 200', 20), told())
+    need(until(ours, 5) and not app.box(), f'the window is in front, the box away: {on.in_front()}')
+    png('screenshot-in-the-window')
+    # With its window closed: the page is there again first, or loads
+    hit('close')
+    need(until(lambda: not app.window(), 8), 'closed')
+    page('app', 'says("")')
+    menu()
+    press(app, '#menu-screenshot')
+    need(until(app.window, 8) and until(lambda: told().startswith('New to-do Screenshot.png'), 30), told())
+
+
 @step('a page that ends')
 def _():
     back_to_it()
@@ -843,6 +881,11 @@ def _():
         key(ESCAPE)
         back_to_it()
         on.second(app, lambda: png('dashboard-on-two-screens'))
+        menu()
+        press(app, '#menu-screenshot')
+        need(until(lambda: page('app', '!!document.querySelector("#new-card[open] #nc-tray img")'), 30), 'New to-do has the picture')
+        time.sleep(1)
+        png('dashboard-screenshot-in-new-to-do')
         return f"{page('app', 'document.title')} {page('app', 'innerWidth')}"
     finally:
         runs.terminate()

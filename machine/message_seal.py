@@ -89,7 +89,8 @@ PLAIN_METADATA = frozenset({'thread_id', 'from', 'to', 'labels', 'notification_k
 # keys in the clear. Not here, on purpose: columns the app matches in SQL, and what the Machine learned (facts, rules,
 # feedback, skills, profile, voices, roles), which support may read (docs/configuration.md). The words around a
 # learning are here: a Fleet's team learnings, what a learned change replaced and why, and the Fleet's log lines.
-DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the Telegram bot (machine/app/telegram_chat.py)
+DERIVED = {'main_chat': ('text', 'data'),  # Chat (machine/app/main_chat.py)
+           'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the Telegram bot (machine/app/telegram_chat.py)
            'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the owner asked the bot and what it said (machine/bot/jobs.py)
            'graph_who': ('who',),  # who is on the messages, by number (machine/graph/lists.py)
            'graph_person': ('what',),  # names, addresses, companies and strengths, for a build of only some others (machine/graph/part.py)
@@ -125,7 +126,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'runs': ('steps',),  # a to-do run's step lines: the sites it was on, its own titles for steps (run_record.ran)
            'note_versions': ('text',),  # earlier versions of the owner's USER.md and MEMORY.md (machine/runs/note_history.py)
            'result_files': ('path', 'text'),  # a Do it result file a to-do linked, and its name (machine/runs/result_files.py)
-           'note_pages': ('title', 'owner_title', 'data'), 'note_page_lines': ('text', 'owner_text', 'links', 'data'),  # trips and events (machine/knowledge/note_pages.py), and the kept notes of the Notes feature that is gone
+           'note_pages': ('title', 'owner_title', 'data', 'drawn'), 'note_page_lines': ('text', 'owner_text', 'links', 'data'),  # trips and events (machine/knowledge/note_pages.py), and the kept notes of the Notes feature that is gone
            # what a mail says was bought or is paid for, the purchases and contracts worked out from it, and the owner's corrections (machine/admin)
            'admin_papers': ('said',), 'admin_buys': ('said',), 'admin_contracts': ('said',), 'admin_said': ('said',),
            'school_mail': ('rows',),  # the days a school's mail names (machine/knowledge/school_days.py)

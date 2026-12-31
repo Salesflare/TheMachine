@@ -7,9 +7,9 @@ from a person (a teacher, the other parent) isn't in those batches; it rides alo
 (riders): no call is made for it alone. Then one call reads the named ones, MAILS_DAY a day at most, on a model as good as the one
 evals/school-days measured (reader): the owner's own main model, on Included AI Terra; never a small one.
 
-What shows: a line above the to-dos (dashboard/todos-trips.js) and in the morning summary and the spoken brief, a week ahead. A
-to-do (school_todos) only when a closing falls on a work day of theirs or a day needs something done; one per day, none when
-another to-do already rests on that mail. Always Personal. Adding to a calendar is its step, the owner's press, on a personal calendar only."""
+What shows: the day in The Machine's own Calendar (school_calendar), opening its mail, and today's and tomorrow's in the morning summary
+and the spoken brief. A to-do (school_todos) only when a closing falls on a work day of theirs or a day needs something done; one per day,
+none when another to-do already rests on that mail. Always Personal, and never written to a calendar of theirs."""
 import datetime as dt
 import json
 import threading
@@ -18,7 +18,6 @@ import time
 import chat_model
 import i18n
 import models
-import next_actions
 from machine import feature_flags, locale_prefs, model_reply, todo_states
 from machine.app import plan_todos
 from machine.config import LOG
@@ -28,9 +27,8 @@ from machine.mail_senders import header_address
 from machine.meetings import calendar_busy
 from machine.meetings.chat_plans import short
 from machine.prompts.school_days import school_days_prompt
-from machine.sending import calendar_writes
 from machine.sources.connectors import writable_calendars
-from machine.store import ahead_budget, trip_line
+from machine.store import ahead_budget
 from machine.store.facts import suggestion_scope
 from machine.store.review import own_message
 from machine.text import unquoted
@@ -47,6 +45,7 @@ WORK_ENDS = '18:00'  # the work hours setting often runs into the evening: a clo
 TODO_DAYS = 14  # a to-do comes this long before the day, or before the last day to do what it needs
 FAMILY_LINES, FAMILY_MAX = 30, 200
 KEY = 'school-day:'
+STAYS = 7  # the morning summary names a holiday of weeks this long
 TERRA = f'{models.INCLUDED}/gpt-6.1-terra'  # what evals/school-days measured
 
 
@@ -178,21 +177,6 @@ def days_off(db, config, first, last):
     return out
 
 
-def step_of(app, day):
-    """Adding it to a calendar of the owner's own life; None without one: it never goes in a Work calendar."""
-    personal = {a['id'] for a in app.config.get('accounts', []) if graph.account_side(a) != 'work'}
-    calendar = next((c for c in writable_calendars(app.config, told=True) if c['own'] and c['id'] in personal), None)
-    if not calendar:
-        return None
-    change = {'kind': 'calendar', 'op': 'create', 'calendar': calendar['id'], 'title': label(day) + (f" ({day['who']})" if day['who'] else '')}
-    if day['time']:
-        start = dt.datetime.combine(dt.date.fromisoformat(day['start']), dt.time.fromisoformat(day['time']), local_tz())
-        change.update(start=start.isoformat(), end=(start + calendar_writes.USUAL).isoformat())
-    else:
-        change.update(all_day=True, start=day['start'], end=day['end'])
-    return next_actions.validate(change, app.config, [calendar['id']])
-
-
 class SchoolDaysApp:
     ACTIONS = {}
 
@@ -294,7 +278,7 @@ class SchoolDaysApp:
         return [sid for sid in made if sid]
 
     def school_todo(self, day, needs, work_day):
-        """One day's to-do: what to do and when. Its step, for a closing that needs nothing else, adds it to a personal calendar."""
+        """One day's to-do: what to do and when."""
         line = said(day)
         if len(needs) == 1:
             title, parts = f"{needs[0]['what']}: {line}", []
@@ -307,33 +291,39 @@ class SchoolDaysApp:
         ends = f"{day['start']}T{day['time']}" if day['time'] else day['start']
         saved = self.store.suggest(f"{KEY}{day['id']}:{day['start']}", short(title, 89), (' '.join(body) + ('\n\n' + '\n'.join(parts) if parts else ''))[:700],
                                    list(dict.fromkeys([day['event_id'], int(str(day['id']).partition('-')[0])])), personal=True, due=due, expires_at=ends, expires_what=short(label(day), 80))
-        if saved.get('duplicate'):
-            return None
-        action = None if needs else step_of(self, day)
-        if action:
-            self.store.code_draft(saved['id'], action)
-        return saved['id']
+        return None if saved.get('duplicate') else saved['id']
 
-    def school_standing(self):
-        """The days for the line, the morning summary and the spoken brief, as they stand now."""
-        if not on(self.config):
-            return []
-        today = clock().astimezone(local_tz()).date()
+    def school_rule(self, job):
+        """What a run on such a to-do is told on top: when the owner asks for the day in a calendar, a personal one. Else ''."""
         with self.store.connect() as db:
-            days = school_days.standing(db, today.isoformat())
-            return school_days.ahead(days, today, trip_line.hidden(db)) if days else []
+            row = db.execute('SELECT dedupe_key FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
+        if not row or not str(row['dedupe_key'] or '').startswith(KEY):
+            return ''
+        work = {a['id'] for a in self.config.get('accounts', []) if graph.account_side(a) == 'work'}
+        own = [f"{c['id']} ({c['name']})" for c in writable_calendars(self.config, told=True) if c['id'] not in work]
+        return ('\n\nThis day is Personal. Add it to a calendar only when the owner asks, as a calendar next action they approve, on '
+                + ('a personal calendar: ' + ', '.join(own) + '.' if own else 'a personal calendar; they have none here you can change, so say that.')
+                + ' Never on a Work calendar, unless they name that calendar themselves.')
 
     def school_soon(self, local):
-        """Those of today and tomorrow, for the morning summary and the spoken brief."""
-        today, tomorrow = local.date().isoformat(), (local.date() + dt.timedelta(days=1)).isoformat()
-        return [{'id': school_days.node(d), 'title': said(d), 'account': d['account_id']} for d in self.school_standing() if d['start'] <= tomorrow and d['end'] >= today]
+        """Those of today and tomorrow, for the morning summary and the spoken brief; a holiday of weeks only in its first."""
+        if not on(self.config):
+            return []
+        today = local.date()
+        with self.store.connect() as db:
+            return [{'id': school_days.node(d), 'title': said(d), 'account': d['account_id']} for d in school_days.standing(db, today.isoformat())
+                    if (today - dt.timedelta(days=STAYS)).isoformat() <= d['start'] <= (today + dt.timedelta(days=1)).isoformat()]
 
-    def school_line_view(self):
-        """The status's `school`: always Personal, so never on a Work page."""
-        days = self.school_standing()
-        if not days:
+    def school_calendar(self, start, end):
+        """The days that touch the Calendar's window, like calendar_notes (note_pages.py): a day either side. Only for the owner's dashboard."""
+        try:
+            first, last = ((dt.date.fromisoformat(at[:10]) + dt.timedelta(days=n)).isoformat() for at, n in ((start, -1), (end, 1)))
+        except ValueError:
+            return []
+        if not on(self.config):
             return []
         with self.store.connect() as db:
+            days = [d for d in school_days.standing(db, first) if d['start'] <= last]
             titles = {r['id']: r['title'] for r in db.execute('SELECT id,title FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([d['event_id'] for d in days]),))}
-        return [{'id': school_days.node(d), 'area': 'personal', 'event_id': d['event_id'], 'title': titles.get(d['event_id'], ''), 'says': label(d), 'when': when(d),
-                 **{k: d[k] for k in ('who', 'start', 'end')}} for d in days]
+        return [{'id': school_days.node(d), 'kind': 'school', 'name': label(d), 'who': d['who'], 'starts': d['start'], 'ends': d['end'], 'event_id': d['event_id'], 'title': titles.get(d['event_id'], ''),
+                 **({'time': d['time']} if d['time'] and d['kind'] == 'activity' and d['start'] == d['end'] else {})} for d in days]

@@ -27,7 +27,6 @@ class Base(test_discoveries.Discoveries):
     def setUp(self):
         super().setUp()
         self.move(NOW)
-        self.app.config['routines_by_default'] = True
         self.start('2027-01-10T10:00:00+00:00')
         self.is_ready = {'birthdays': True, 'subscriptions': True}
         for cls, key in ((birthdays_app.Birthdays, 'birthdays'), (subscriptions_app.SubscriptionsTemplate, 'subscriptions')):
@@ -79,8 +78,8 @@ class TurnedOn(Base):
         self.start('2026-12-28T00:00:01+00:00')
         self.assertEqual(self.look(), ['birthdays'])
 
-    def test_off_by_default(self):
-        del self.app.config['routines_by_default']
+    def test_off_where_config_says_so(self):
+        self.app.config['routines_by_default'] = False
         self.assertEqual(self.look(), [])
         self.assertIn(defaults.FLAG, workers.LIVE_ENGINE)
 

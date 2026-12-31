@@ -69,6 +69,8 @@ pub struct Dash {
     at: At,
     /// The place in the dashboard that is asked for, until it is there.
     path: String,
+    /// A screenshot for New to-do, until the page is there (new_todo): the script that gives it.
+    picture: Option<String>,
     loads: u64,
     died: Option<std::time::Instant>,
 }
@@ -78,6 +80,7 @@ impl Default for Dash {
         Dash {
             at: At::Own(View::Blank),
             path: String::new(),
+            picture: None,
             loads: 0,
             died: None,
         }
@@ -252,6 +255,7 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             // Elsewhere a page has only started to load by then
             if page.event() == PageLoadEvent::Finished || cfg!(target_os = "macos") {
                 loaded(&loads, page.url());
+                give(&loads);
             }
         });
     #[cfg(feature = "store")]
@@ -348,6 +352,43 @@ fn loaded(app: &AppHandle, url: &Url) {
 pub fn show(app: &AppHandle, path: &str) {
     shown(app, path, windows::front);
 }
+
+/// Opens it at New to-do with this picture in it, as a phone's share does (dashboard/new-todo.js, machineShare): nothing is
+/// added before the person says so. A dashboard that isn't there yet, or first asks to sign in, gets it once it is.
+pub fn new_todo(app: &AppHandle, image: &[u8]) {
+    app.state::<Shared>().dash.lock().unwrap().picture = Some(sharing(image));
+    show(app, "");
+    #[cfg(target_os = "macos")]
+    crate::mac::front_after_shot(app);
+    give(app);
+}
+
+fn give(app: &AppHandle) {
+    let script = {
+        let shared = app.state::<Shared>();
+        let mut dash = shared.dash.lock().unwrap();
+        if !matches!(dash.at, At::Machine(_, true)) {
+            return;
+        }
+        dash.picture.take()
+    };
+    if let (Some(window), Some(script)) = (window(app), script) {
+        let _ = window.eval(script);
+    }
+}
+
+/// A Machine takes images up to 5 MB: a larger one, of a large screen, goes as a JPEG. A page that has only started waits
+/// until it knows what a share is.
+fn sharing(image: &[u8]) -> String {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let (kind, name) = crate::snip::named(image);
+    SHARING.replace("KIND", kind).replace("NAME", name).replace("DATA", &STANDARD.encode(image))
+}
+
+const SHARING: &str = "(async()=>{let f=new File([Uint8Array.from(atob('DATA'),c=>c.charCodeAt(0))],'NAME',{type:'KIND'});\
+     if(f.size>5*2**20)try{const b=await createImageBitmap(f),c=document.createElement('canvas');c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(b,0,0);\
+     const j=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(j)f=new File([j],'Screenshot.jpg',{type:'image/jpeg'})}catch{}\
+     for(let n=0;n<600&&typeof machineShare!=='function';n++)await new Promise(r=>setTimeout(r,100));self.machineShare?.({files:[f]})})()";
 
 /// Opens it as the program starts. A program the person went to while it started stays in front (windows::offer_front).
 pub fn show_at_start(app: &AppHandle) {
@@ -541,7 +582,12 @@ pub fn forget(app: &AppHandle) {
     for label in app.webview_windows().into_keys().filter(|l| l.starts_with("file-")) {
         close_file(app, &label);
     }
-    app.state::<Shared>().dash.lock().unwrap().path.clear();
+    {
+        let shared = app.state::<Shared>();
+        let mut dash = shared.dash.lock().unwrap();
+        dash.path.clear();
+        dash.picture = None;
+    }
     view(app, View::SignIn);
     if here() {
         if let Some(any) = app.get_webview_window("robot") {

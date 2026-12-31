@@ -60,7 +60,7 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
  if(url.pathname==='/api/inbox'){res.end(JSON.stringify(['','0'].includes(url.searchParams.get('cursor')||'')?data.inbox:{items:[],next:null}));return}
  if(url.pathname==='/api/originals'){const a=data.originals[`event=${url.searchParams.get('event')}`];
   if(!a||url.searchParams.has('before')){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(a));return}
- if(url.pathname==='/api/email'){res.end('{"html":""}');return}
+ if(url.pathname==='/api/email'){res.end(url.searchParams.get('event')==='1007'?'{"html":"","attachments":[{"part":"2","name":"Deck.pdf","mime":"application/pdf","size":1400000}]}':'{"html":""}');return}
  if(req.method==='POST'&&url.pathname==='/api/action'){let s='';req.on('data',c=>s+=c);req.on('end',()=>{let b={};try{b=JSON.parse(s)}catch{}
   if(b.action==='message_reply_send'){sent.push(b.args);res.statusCode=400;res.end('{"error":"Held in this test"}');return}  // nothing is sent here
   // a forward's quote and files (message_reply with forward)
@@ -100,6 +100,9 @@ try{
 
   // The thread: "5 more messages"; a computer's heads with the date at the right, folded rows on one line
   assert.equal(await win.locator('#send-thread .reply-fold').innerText(),'5 more messages',`${why}: the fold's label`);
+  // an email the thread wasn't opened on shows its files once it's open, one time (they come with its HTML)
+  {const m=win.locator('#send-thread details.mg-msg:has([data-ev="1007"])');assert.equal(await m.locator('.mg-file').count(),0);await m.locator('summary').click();await m.locator('.mg-file').waitFor();
+   assert.match(await m.locator('.mg-file').innerText(),/Deck\.pdf/);await m.locator('summary').click();await m.locator('summary').click();assert.equal(await m.locator('.mg-file').count(),1,`${why}: its file once`);await m.locator('summary').click()}
   const th=await win.evaluate(d=>{const r=e=>e.getBoundingClientRect(),v=e=>!!e?.checkVisibility(),last=d.querySelector('#send-thread .reply-last'),folded=[...d.querySelectorAll('#send-thread details.mg-msg:not([open])')];
    const when=last.querySelector('.mg-when'),ico=last.querySelector('.mg-top>.mg-ico'),name=last.querySelector('.mg-line b');
    return {when:[v(when),when.textContent,v(last.querySelector('.mg-ago')),v(last.querySelector('.mg-mail')),last.querySelector('.mg-mail').textContent],

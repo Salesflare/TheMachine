@@ -765,6 +765,33 @@ def _():
     return f'{size} {told} {"" if STORE else picker_alert()}'
 
 
+@step('a screenshot from the menu bar')
+def _():
+    global app
+    if STORE:
+        return "NOT TESTED: the picker is, from the box"
+    machine.window = True  # the page that knows what a share is
+    if app.box():
+        press(app, '#close')
+    told = tray_menu(app, 'Screenshot to The Machine')
+    need(until(lambda: not app.windows(), 8), 'the robot is away')
+    time.sleep(2)
+    if picker_alert():
+        time.sleep(1)
+    drag((300, 300), (520, 420))
+    try:
+        need(until(app.window, 30) and not app.box(), 'the dashboard opens, not the box')
+        need(until(lambda: says('#told', 'app').startswith('New to-do Screenshot.png'), 30), says('#told', 'app'))
+        need(until(lambda: ID in in_front(), 5), 'it is in front: ' + in_front())
+        png('new-to-do-in-front')
+    finally:
+        machine.window = False
+        if app.window():
+            app = restarted()  # the other steps have the other page
+            other()
+    return told
+
+
 @step('add a file')
 def _():
     was = other()

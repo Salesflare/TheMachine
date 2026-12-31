@@ -41,6 +41,7 @@ from machine.graph import core as graph
 from i18n import t
 from machine import stamps
 from machine.kinds import of
+from machine.learning import private_apart
 from machine.shared_graph import private as shared_graph_private
 from machine.shared_graph.private import (ADDRESS, AUTOMATED_LABELS, ITEM_KINDS, MAIL_KINDS, addresses, automated_message, conversation_of,  # noqa: F401
                                   item_people, thread_of, unit_of, _kept_conversations)
@@ -963,11 +964,11 @@ def collect(db, scope, key, secret, today=None, held=None, kept=()):
                 found.append({'at': m['at'], 'line': _line(f"Moved to {m['stage']}" + (f": {m['reason']}" if m['reason'] else ''))})
         events = sorted(graph.project_event_ids(db, {row['pid']}))
         if events:
-            for c in db.execute("SELECT DISTINCT s.title,s.status,s.created_at,s.event_ids FROM suggestions s, json_each(s.event_ids) j "
+            for c in db.execute("SELECT DISTINCT s.id,s.title,s.status,s.created_at,s.event_ids FROM suggestions s, json_each(s.event_ids) j "
                                 "WHERE j.value IN (SELECT value FROM json_each(?)) AND s.status IN (SELECT value FROM json_each(?)) "
                                 "AND coalesce(s.area,'')<>'personal'", (json.dumps(events), json.dumps(graph.TIMELINE_CARDS))):
                 ids = [int(i) for i in json.loads(c['event_ids'] or '[]') if str(i).isdigit()]
-                if ids and ok(ids):
+                if ids and ok(ids) and c['id'] not in private_apart.apart(db):  # one that got a private matter stays here
                     found.append({'at': c['created_at'], 'line': _line(('To-do done: ' if c['status'] == 'completed' else 'To-do: ') + str(c['title'] or ''))})
         found.sort(key=lambda x: str(x['at'] or ''), reverse=True)
         return unique_lines(found)[:limit]

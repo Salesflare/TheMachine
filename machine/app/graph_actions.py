@@ -1515,6 +1515,10 @@ class GraphActionsApp:
             about, skipped = self.chat_subjects(args.get('about'))
             # a model in Code Mode, without the tool's description, writes the sentence as fact: it is the text
             text = args.get('text') if args.get('text') not in (None, '') else args.get('fact')
+            settled, args = self.private_told({**args, 'text': text}, note, self.owner_said_words(note) or '')
+            if settled:
+                return settled
+            text = args['text']
             done = self.store.remember_fact(text, note, args.get('kind') or None, None, about,
                                             args.get('until') or args.get('valid_until'), said=True, quote=args.get('quote'),
                                             said_text=self.owner_said_words(note), private=args['private'] if isinstance(args.get('private'), bool) else None)
@@ -1525,6 +1529,9 @@ class GraphActionsApp:
                 done['note'] = ('Saved. Not tied to ' + ', '.join(skipped) + ': not a person, organization or project in the graph '
                                 '(the owner themselves never is). Facts about the owner leave about out.')
         else:
+            settled, args = self.private_told(args, args.get('decision_id'))
+            if settled:
+                return settled
             done = self.store.remember_fact(args.get('text'), args.get('decision_id'), args.get('kind') or None, args.get('replaces'), args.get('about'),
                                             args.get('until') or args.get('valid_until'), quote=args.get('quote'), private=args['private'] if isinstance(args.get('private'), bool) else None)
             if args.get('alerts') and done.get('id') and not done.get('suppressed'):  # which of the computer's alerts it is about
@@ -1532,7 +1539,7 @@ class GraphActionsApp:
                     done['alerts'] = alert_rules.save(db, done['id'], args.get('decision_id'), args['alerts'])
         if done.get('record'):  # a contact detail went on someone's record (machine/people/contact_facts.py): their page follows
             self.graph_later()
-        return done
+        return {**done, 'also': args['_private']} if args.get('_private') else done
 
     def chat_subjects(self, about):
         """(the about values a graph record matches, the ones none does) for a fact the owner states in their own

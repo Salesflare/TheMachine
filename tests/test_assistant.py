@@ -508,6 +508,7 @@ class Invariants(unittest.TestCase):
             self.assertEqual(app.attachment(sid,item['event_id'],'3')[0],b'\x00\x01\x02')
             self.assertEqual(app.attachment(sid,item['event_id'],'2')[1],'image/png')  # embedded image, for the HTML view
             self.assertEqual(app.email_view(sid,item['event_id'])['images'],{'cid1':'2','cid2':'3'})
+            self.assertEqual([a['name'] for a in app.email_view('',item['event_id'])['attachments']],['deck.pdf','photo.jpg'])  # any email of a conversation shows its files
             for bad in [(sid,item['event_id'],'0'),(sid,999,'1')]:
                 with self.assertRaises(ValueError):app.attachment(*bad)
         self.assertTrue(all(scope.endswith('gmail.readonly') for _,scope in reads))

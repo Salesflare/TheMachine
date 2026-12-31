@@ -60,6 +60,9 @@ class NotesApp:
     def page_own(self, db, wanted=None):
         return page_own.connected(self, db, wanted)
 
+    def page_latest(self, db):
+        return page_own.latest(db)
+
     def page_titles(self, blocks, ask):
         """The job titles not read before, when one of these blocks counts or picks people by position (machine/graph/positions.py)."""
         if any(page_kept.by_position(b) for b in blocks):
@@ -178,12 +181,10 @@ class NotesApp:
     def trip_line_hide_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
             raise OwnerError('Only the owner hides a trip’s line, on the dashboard')
-        node = str((args or {}).get('id'))
-        if not any(node == d['id'] for d in self.school_line_view()):  # a school day's line, closed alike (machine/app/school_days.py)
-            node = note_pages.node_id(note_pages.parse_id(node))
+        node = note_pages.node_id(note_pages.parse_id((args or {}).get('id')))
         with self.store.connect() as db:
             trip_line.hide(db, node)
-        return {'trips': self.trip_line_view(), 'school': self.school_line_view()}
+        return {'trips': self.trip_line_view()}
 
     def note_page(self, node):
         """A trip's or an event's page, opened from its band in Calendar: each line with the message it came from (what

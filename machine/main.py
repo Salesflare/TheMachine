@@ -52,6 +52,7 @@ from machine.app.feedback import FeedbackApp
 from machine.app.chatgpt_own import ChatGPTOwnApp
 from machine.app.own_ai import OwnAiApp
 from machine.app.telegram_own import TelegramOwnApp
+from machine.app.main_chat import MainChatApp
 from machine.app.telegram_shared import TelegramSharedApp
 from machine.app.tool_sign_ins import ToolSignInsApp
 from machine.app.draft_first import DraftFirstApp
@@ -166,6 +167,7 @@ from machine.app.bring_in import BringInApp
 from machine.app.goals import GoalsApp
 from machine.app.history_notes import HistoryNotesApp
 from machine.app.learn_older import LearnOlderApp
+from machine.app.private_matters import PrivateMattersApp
 from machine.app.memory_import import MemoryImportApp
 from machine.app.missed_work import MissedWorkApp
 import next_actions
@@ -199,13 +201,14 @@ APP_MIXINS = (SupportApp, CalendarApp, SkillsApp, AgentsApp, GBrainApp, SharedGr
               MemoryImportApp, WhatsAppImagesApp, CheckNowApp, SetupCardApp, HistoryApp, RoutinesApp, RoutineChatApp, GoalsApp, AiAsksApp)
 # App's mixins in machine/app/: methods moved out of App as is (docs/code-map.md)
 APP_MIXINS += (AiTestApp, FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesApp, ModelPacingApp, PromiseChecksApp, SignaturesApp, SummariesApp,
-               VoiceApp, LearnOlderApp)
+               VoiceApp, LearnOlderApp, PrivateMattersApp)
 APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, PreparationApp, RecapApp, ReviewApp, TalkApp)
 APP_MIXINS += (RunTimingApp,)
 APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
 APP_MIXINS += (PrepContextApp, StartLookupsApp, StartRelatedApp, OneTurnApp, OneTurnChangeApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, OwnAiApp, ToolSignInsApp, TelegramOwnApp, TelegramSharedApp)
 APP_MIXINS += (ServeApp,)
+APP_MIXINS += (MainChatApp,)
 APP_MIXINS += (NewCardsApp, PictureReadsApp)
 APP_MIXINS += (MailApp,)
 APP_MIXINS += (SyncApp,)

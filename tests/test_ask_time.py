@@ -48,7 +48,7 @@ class Cases(unittest.TestCase):
     ask, case = tp.Cases.ask, tp.Cases.case
 
     def setUp(self):
-        self.app.config['search_time'] = True
+        self.app.config['chat_stretches'] = False  # the time alone; both are on by themselves
         self.addCleanup(self.app.config.pop, 'search_time', None)
         self.addCleanup(self.app.config.pop, 'chat_stretches', None)
 
@@ -65,7 +65,7 @@ class Cases(unittest.TestCase):
         case = self.case('guitar-fr')
         _, prompts = self.ask(case)
         self.assertNotIn('Allora chiedo', prompts[0] if prompts else '')
-        self.app.config['chat_stretches'] = True
+        del self.app.config['chat_stretches']
         missed = []
         for case in self.world['cases']:
             if case['kind'] == 'stretch':
@@ -101,7 +101,7 @@ class Cases(unittest.TestCase):
 
     def test_nothing_of_the_other_side_is_read(self):
         """A question with Work in view reads no chat of a Personal account: not theirs, not what names the day, not what stands around a hit."""
-        self.app.config['chat_stretches'] = True
+        del self.app.config['chat_stretches']
         prompts, seen = [], []
         real = self.app.store.events
         self.addCleanup(setattr, self.app.store, 'events', real)

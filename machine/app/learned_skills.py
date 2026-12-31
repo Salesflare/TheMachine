@@ -11,6 +11,7 @@ import json
 
 from machine.help import chat as help_chat
 import model_service
+from machine.learning import private_apart
 from machine.skills import learned as learned_skills
 from machine.runs import preparation_state
 from machine.skills import reads as skill_reads
@@ -75,6 +76,8 @@ class LearnedSkillsApp:
         if not item or (outcome or {}).get('state') not in learned_skills.SUCCESS:
             return None
         with self.store.connect() as db:
+            if str(suggestion_id) in private_apart.apart(db):  # it may say something private: no procedure is made of it
+                return None
             row = db.execute('SELECT * FROM suggestions WHERE id=?', (str(suggestion_id),)).fetchone()
             if row and cards.result_ask({**dict(row), 'outcome': outcome}, db):
                 return 'not kept: the task still waits for the owner\'s answer; give it again when it is done'

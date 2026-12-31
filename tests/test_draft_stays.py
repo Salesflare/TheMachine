@@ -23,6 +23,13 @@ class DraftStays(ChatSaves):
             value = json.loads(db.execute('SELECT next_action FROM suggestions WHERE id=?', (self.sid,)).fetchone()[0] or 'null')
         return [a['body'] for a in preparation.next_actions.actions(value) if a['kind'] == 'email']
 
+    def itself(self, key):
+        """A run nobody asked for in words, as after a new message."""
+        job = self.turn('A new message came in', key)
+        with self.store.connect() as db:
+            db.execute("UPDATE decisions SET choice='prepare_ahead',source='assistant',feedback='' WHERE id=(SELECT decision_id FROM preparations WHERE job_id=?)", (job,))
+        return job
+
     def later(self):
         return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=7)).isoformat()
 
@@ -33,6 +40,17 @@ class DraftStays(ChatSaves):
             with self.subTest(more):
                 self.save(self.turn('A message', f'chat-{n + 1}'), body='', reply='Done.', **more)
                 self.assertEqual(self.drafts(), [DRAFT['body']])
+
+    def test_prepared_again_by_itself_it_says_whether_the_draft_still_holds(self):
+        """A message came in after the draft was made: the run finds it still right and saves only its words."""
+        for n, (more, left) in enumerate((({'drop_draft': False}, [DRAFT['body']]), ({'next_actions': [{**DRAFT, 'body': 'Hi Sam, shorter.\n\nAlex'}]}, ['Hi Sam, shorter.\n\nAlex']),
+                                          ({'drop_draft': True, 'body': 'Sam has it already.', 'needs': 'say whether Kim needs one'}, []))):
+            with self.subTest(more):
+                job = self.itself(f'ahead-{n}')
+                with self.assertRaisesRegex(ValueError, 'still has: email to sam@example.com.*drop_draft:false'):
+                    self.save(job, body='The reply is ready.', needs='check the draft and send it')
+                self.save(job, **{'body': 'The reply is ready.', 'needs': 'check the draft and send it', **more})
+                self.assertEqual(self.drafts(), left)
 
     def test_a_blocker_keeps_it_through_the_next_answer(self):
         job = self.turn('Add Kim in Cc', 'chat-1')

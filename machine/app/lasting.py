@@ -11,6 +11,7 @@ import threading
 
 import model_service
 from machine.config import LOG
+from machine.learning import private_apart
 from machine.prompts.lasting import lasting_answer, lasting_prompt
 from machine.store.voices import voice_channel
 from models import INCLUDED, included, job_model, small_model
@@ -38,8 +39,8 @@ def note(db, decision_id):
     if not row:
         return None
     return row['feedback'], [r[0] for r in db.execute(
-        "SELECT d.feedback FROM decisions d JOIN note_kinds k ON k.decision_id=d.id WHERE k.kind='style' AND d.feedback!='' AND d.suggestion_id!=? "
-        'ORDER BY d.created_at DESC LIMIT 5', (row['suggestion_id'],))]
+        "SELECT d.feedback,d.suggestion_id FROM decisions d JOIN note_kinds k ON k.decision_id=d.id WHERE k.kind='style' AND d.feedback!='' AND d.suggestion_id!=? "
+        'ORDER BY d.created_at DESC LIMIT 5', (row['suggestion_id'],)) if r[1] not in private_apart.apart(db)]
 
 
 class LastingApp:

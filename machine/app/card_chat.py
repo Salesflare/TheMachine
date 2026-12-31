@@ -27,7 +27,7 @@ from machine.briefings import prep as meeting_prep
 from machine.runs import preparation_state
 from machine.runs.preparation_state import provider_wait_note
 from machine import action_basis, names as display_names, openclaw_off, openclaw_use
-from machine.app import draft_first
+from machine.app import draft_first, main_chat, owner_turn
 from machine.browser import PREPARING_DOC, PREPARING_DRAFT, PREPARING_NEEDS, preparation_steps, run_tab, same_browser, slack_step
 from machine.cards import CHAT_HANDLE, blocker_questions
 from machine.delivery.push import NOTICE_DECISION
@@ -474,6 +474,7 @@ class CardChatApp:
                           'files': files.get(note['id'], []),
                           'private_context': (i18n.t('Private note via {}', name) if name else
                                               i18n.t('Private note via a connected AI') if note['connection_id'] else i18n.t('Private file'))})
+        owner += [{'kind': 'event', 'text': words, 'at': chat_ms(at)} for at, words in main_chat.in_todo(db, suggestion_id)]
         steer = steering.states(db, self.config, suggestion_id)
         loose = []  # notes saved before that: one a quick pick glued to its question comes apart below (chat_unglued)
         for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','ticktick','ms_todo','google_tasks','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'slack-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%' OR id LIKE 'skill-created:%') "
@@ -516,6 +517,10 @@ class CardChatApp:
             if r['id'].startswith('outcome-wait:'):  # its part went out, the result it is for hasn't come yet (outcomes.wait_for_result)
                 if waits_line:
                     owner.append({'kind': 'event', 'text': waits_line, 'at': at})
+                continue
+            if r['id'].startswith(owner_turn.DECISIONS['chat']) and r['choice'] == 'other':  # asked in Chat: what changed says main_chat.in_todo, never the conversation
+                if answered.get(r['id']):
+                    owner += [asked_item(answered[r['id']], at), {'kind': 'event', 'text': i18n.t('Answered in Chat'), 'mine': True, 'at': at}]
                 continue
             if result_checks.chat_line(r):  # what came was checked against what was agreed; the verdict is its text (result_checks.py)
                 owner.append({'kind': 'event', 'text': clamp(r['feedback'], 200), 'at': at})

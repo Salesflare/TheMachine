@@ -18,6 +18,7 @@ from machine import talk_live  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import memory  # noqa: E402
 from machine.search import embeddings, recall_index  # noqa: E402
+from machine.store import main_chat  # noqa: E402
 
 OPEN = {'memory': {'search': {'sources': ['memory', 'sessions'], 'rememberAcrossConversations': True}}}
 MODEL = {'url': 'http://127.0.0.1:1', 'model': 'made-up', 'dims': 3}
@@ -46,6 +47,7 @@ class Memory(unittest.TestCase):
             db.execute('PRAGMA journal_mode=WAL')
             run_record.ensure(db)
             talk_live.initialize(db)
+            main_chat.ensure(db)
             recall_index.ensure(db)
         self.config = {'openclaw_workspace': str(self.workspace), 'database': self.database, 'openclaw_config': str(self.home / 'openclaw.json')}
         self.run_ = SimpleNamespace(connect=self.connect, config=self.config)

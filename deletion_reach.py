@@ -71,6 +71,9 @@ def gone(db, kind, values, words=False, origins=None):
     if kind == 'message' and 'note_pages' in tables:  # a page keeps rows of its own, in one JSON with its undo: a rule of its own, for every path
         from machine.knowledge import page_gone
         page_gone.gone(db, values)
+    if 'note_pages' in tables:  # and one as it was last drawn, whatever goes
+        from machine.knowledge import page_drawn
+        page_drawn.gone(db, kind, values)
     order = _children_first(db, sorted({link.table for link in found}))
     for link in sorted(found, key=lambda link: order.index(link.table)):
         keys = plain if link.form == '@' else _forms(values)

@@ -207,6 +207,7 @@ LAZY = {
     'recap': ('todos-recap.css', 'todos-recap.js'),
     'areadigest': ('todos-area-digest.css', 'todos-area-digest.js'),
     'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js', 'todos-chat-talk-gpt.js'),
+    'mainchat': ('main-chat.css', 'main-chat.js'),  # Chat, the one ongoing conversation (main_chat)
     'during': ('todos-chat-during.css', 'todos-chat-during.js'),  # a message sent while The Machine works on the to-do (steering)
     'atwork': ('todos-at-work.css', 'todos-at-work.js'),  # the robot next to a running to-do's step and in Talk (robot_at_work)
     'moods': ('todos-moods.css', 'todos-moods.js'),  # he listens and speaks in Talk, asks and is sorry on a to-do (robot_moods)
@@ -251,9 +252,10 @@ LAZY_WITH = {
     '': ('talk', 'voice', 'followups', 'settings', 'help', 'sentwhere'),  # sentwhere: only a to-do it marked itself (went)
     'settings': ('support',), 'help': ('support',),  # both come with it (lazyPeer)
     # drawn or opened only by that part
+    'mainchat': ('sendcancel',),  # chatSendLine once chatSendOn says so
     'admin': ('adminadd',), 'adminadd': ('admin',),  # puAdd only once Add a purchase is open
     'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'inboxclean': ('routinetodos', 'routines', 'emailframe', 'mailtext', 'mailhtml'), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
-    'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks'),
+    'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks', 'graph'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
     'calsteps': ('compose', 'caledit'),  # calAsk: only sendOpen runs it, once both are in

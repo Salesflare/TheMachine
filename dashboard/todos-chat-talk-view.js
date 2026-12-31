@@ -55,7 +55,7 @@ async function talkSentWatch(v,x){if(x.watching)return;x.watching=true;
    talkPaint();talkViewPaint();refresh().catch(()=>{});if(chatOpen())chatPoll();return}
   await new Promise(ok=>setTimeout(ok,n<10?1000:3000))}
  x.watching=false}
-function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$('#talk-view .talk-foot'):document.querySelector('.chat-compose');
+function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$('#talk-view .talk-foot'):document.querySelector('#suggestions .chat-compose');
  if(!box&&!v.main&&!v.wear){talkEnd();return}
  let host=box,bar=box?.querySelector(':scope>.talk');
  if(!box){host=$('#talk-dock');if(!host){host=document.createElement('div');host.id='talk-dock';document.body.append(host)}bar=host.querySelector('.talk')}

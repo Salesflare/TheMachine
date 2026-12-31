@@ -668,8 +668,8 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             value = {**value, field: paragraphs(value[field])}
     if value.get('kind') in PLAIN_LINKS and isinstance(value.get('body'), str):
         value = {**value, 'body': body_text(value['body'])}  # they arrive as plain text: a Markdown link would show raw
-    owed = still_owed(value)
-    value = {k: v for k, v in value.items() if k != 'still_owed'}
+    owed, met = still_owed(value), value.get('done_when_met')  # the to-do's result this change is (outcomes.reaches bound it)
+    value = {k: v for k, v in value.items() if k not in ('still_owed', 'done_when_met')}
     if value.get('kind') == 'calendar':
         # An event added, changed or deleted on a calendar the owner can write: shown on the card, done on their tap.
         result = calendar_writes.validate(value, config, calendar_events)
@@ -1067,6 +1067,8 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         raise ValueError(off)
     if owed:
         result['still_owed'] = owed
+    if met:
+        result['done_when_met'] = met
     if result.get('group'):  # the Send sheet's To: a group says so, as the Inbox's reply head names one (ciKind)
         result['to_line'] = ' · '.join([i18n.t('{} group', SENDS[result['kind']]['name']), *([result['to_name']] if mail_senders.chat_named({'chat_name': result['to_name']}) else []),
                                         *([i18n.t('{} people', result['group_size'])] if result.get('group_size') else [])])
@@ -1176,7 +1178,7 @@ def revise(action, subject=None, body=None, *, exact_body=False, event=None, con
     A final step (kind:finish) keeps its instructions and page; its message (or preview) becomes the edited
     text, marked edited so its Confirm run types exactly that."""
     if event is not None:
-        result = calendar_writes.revise(action, event, config)
+        result = {**calendar_writes.revise(action, event, config), **{k: action[k] for k in ('done_when_met',) if action.get(k)}}
         return {**result, 'revision': hashlib.sha256(canonical(result).encode()).hexdigest()[:12]}
     if action['kind'] == 'finish':
         field = finish_text_field(action)

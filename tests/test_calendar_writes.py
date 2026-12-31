@@ -20,6 +20,7 @@ import machine.sources.calendar as machine_sources_calendar
 import machine.sources.connectors as machine_sources_connectors
 import next_actions
 from machine.people import places
+from machine.store import outcomes
 from machine.sources import google_api, other_calendars
 from machine.sources.calendar import calendar_write_ids
 from machine.sources import reading as sources
@@ -605,6 +606,28 @@ class CardChange(unittest.TestCase):
         with self.store.connect() as db:
             status, note = db.execute("SELECT s.status,d.feedback FROM suggestions s JOIN decisions d ON d.suggestion_id=s.id AND d.choice='complete'").fetchone()
         self.assertEqual((status, note), ('completed', 'Added to Kid’s calendar: Daycare pick-up'))
+
+    def test_an_event_that_is_the_to_dos_result_closes_it_and_a_step_toward_it_waits(self):
+        for step, edit, status in (({'done_when_met': True}, None, 'completed'), ({'done_when_met': True}, {'title': 'Pick-up'}, 'completed'), ({}, None, 'prepared')):
+            with self.subTest(step=step, edit=edit):
+                self.setUp()
+                with self.store.connect() as db:
+                    outcomes.set_done_when(db, self.sid, 'The pick-up is in the calendar', 'review')
+                self.app.config = self.store.config = CONFIG
+                self.accept();self.app.preparation_step(lambda r: {'status': 'admitted'})
+                self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': 'Ready to add it.',
+                                            'next_actions': [{**NEW, 'label': 'Add to calendar', **step}], 'outcome': 'needs_you', 'needs': 'Add it'})
+                ready = lambda: self.store.snapshot([])['suggestions'][0]['next_actions'][0]['revision']  # noqa: E731
+                with self.store.connect() as db:
+                    db.execute("UPDATE preparation_runs SET status='ok',finished_at=?", (timeutil.now(),))
+                if edit:
+                    self.app.action('revise_draft', {'suggestion_id': self.sid, 'revision': ready(), 'event': edit}, owner_dashboard=True)
+                google = FakeGoogle()
+                with granted(google):
+                    self.app.action('confirm_action', {'suggestion_id': self.sid, 'revision': ready(), 'approval_id': 'tap'}, owner_dashboard=True)
+                    self.assertEqual(self.app.action_step(next_actions.ActionTransport(None, None, calendar=google.transport())), 'sent')
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute('SELECT status FROM suggestions').fetchone()[0], status)
 
     def edited(self, step, event, seen=None, between=None):
         """The step saved and edited on its to-do: (its first revision, what the edit saved)."""

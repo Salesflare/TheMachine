@@ -669,7 +669,6 @@
  "Always share client threads with {}?": "顧客とのスレッドを常に{}と共有しますか？",
  "Always: ordinary answers go by themselves, after a notification with Stop. Private ones ask you first, but it can miss one.": "常に：通常の返信は「停止」ボタン付きの通知のあとに自動送信されます。個人的な内容の返信は事前に確認しますが、見落とすこともあります。",
  "Amount": "金額",
- "Amount not in the emails": "メールに金額の記載なし",
  "An AI that calls itself “{}” wants to connect to your Machine": "「{}」と名乗るAIがMachineへの接続を求めています",
  "An AI you gave Messages now also reads and searches your meeting notes. Ask it what was decided, or who does what. It never gets transcripts.": "「メッセージ」へのアクセスを許可したAIは、会議メモも読み取り、検索できるようになりました。決まったことや担当者を尋ねられます。文字起こしは取得しません。",
  "An API key needs Trakkr’s Scale plan. On other plans, sign in from Connections on your Machine.": "APIキーを使うにはTrakkrのScaleプランが必要です。それ以外のプランでは、Machineの「接続」からログインしてください。",
@@ -2564,6 +2563,7 @@
  "Failed payments, disputes, cancellations and new subscriptions. Reads only, never changes anything in Stripe.": "失敗した支払い、異議申し立て、解約、新規登録を確認できます。Stripeの内容を変更することはありません。",
  "Failed payments, disputes, churn and big new subscriptions.": "失敗した支払い、異議申し立て、解約、大口の新規登録。",
  "Faint (a closeness)": "疎遠",
+ "Faith": "信仰",
  "Fake invoice": "偽の請求書",
  "Family": "家族",
  "Family Fleet": "家族Fleet",
@@ -4281,6 +4281,7 @@
  "Lost": "失注",
  "Lost it, or someone saw it? Make a new one.": "紛失した場合や、誰かに見られた場合は、新しいキーを作成してください。",
  "Love it": "大好き",
+ "Love life": "恋愛",
  "Low battery. High spirits.": "バッテリー残量は少なめ。気分は上々。",
  "Low quality": "品質が低い",
  "Low thinking": "思考：低",
@@ -4558,6 +4559,7 @@
  "Mon": "月",
  "Monday": "月曜日",
  "Mondays after {}": "{}以降の月曜日",
+ "Money": "お金",
  "Month": "月",
  "Month (m)": "月（m）",
  "Monthly": "月次",
@@ -10222,7 +10224,6 @@
  "Waiting for the first sync. It starts within a few minutes.": "初回同期を待っています。数分以内に開始します。",
  "Waiting for the owner to confirm.": "オーナーの確認を待っています。",
  "Waiting for the phone": "スマートフォンの接続を待っています",
- "Waiting for the result": "結果を待っています",
  "Waiting for the result: {}": "結果を待っています：{}",
  "Waiting for the skill. Turn it on in Learning, Skills.": "スキルを待っています。「学び」>「スキル」でオンにしてください。",
  "Waiting for the tool’s page…": "ツールのページを読み込んでいます…",
@@ -10431,7 +10432,6 @@
  "When an energy, internet or phone contract of mine ends soon, gets a new price or hasn’t been looked at for a year, make a to-do to compare it: find out how it works where I live, use official sites, my own usage and what I pay now, and show me at most three offers. Never sign up, switch or cancel.": "エネルギー、インターネット、またはスマートフォンの契約がまもなく終了する場合、料金が改定される場合、または1年間見直していない場合は、比較するToDoを作成してください。住んでいる地域での手続き方法を調べ、公式サイト、自分の利用状況、現在の料金を使って、最大3件のプランを提示してください。申し込み、乗り換え、解約は絶対にしないでください。",
  "When are we all free?": "みんなの都合が合うのはいつですか？",
  "When is it due?": "期限はいつですか？",
- "When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.": "学校やクラブからのメールに休校日や旅行について書かれていたら、1週間前にToDoの上にお知らせを表示します。仕事の日にはToDoを作成します。",
  "When nothing kept answers a question, Search looks in your mailboxes too, so older emails count.": "保存された情報で質問に答えられない場合は、検索でメールボックスも調べるため、古いメールも対象になります。",
  "When someone is tagged in a WhatsApp or Signal group, the message now shows their name instead of a number.": "WhatsAppやSignalのグループで誰かがメンションされると、メッセージに番号ではなく名前が表示されるようになりました。",
  "When someone with a Machine asks to meet, your Machines find a time. Only free or busy is shared, and nothing is booked until you both tap Book it.": "Machineを持つ人から会いたいと誘われると、お互いのMachineが空いている時間を探します。共有されるのは空きか予定ありかだけです。両方が「予約する」をタップするまで、予約は確定しません。",
@@ -12304,7 +12304,6 @@
  "{} more can wait.": {
   "other": "あと{}件は後回しにできます。"
  },
- "{} more coming up": "このあと{}件あります",
  "{} more due today.": {
   "other": "今日が期限のものがあと{}件あります。"
  },

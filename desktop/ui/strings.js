@@ -108,6 +108,7 @@ window.MachineText = {
   add: 'Add files or a screenshot',
   addFile: 'Add files',
   takeShot: 'Take a screenshot',
+  shotTo: 'Screenshot to The Machine',
   shotName: 'Screenshot',
   removeFile: 'Remove {}',
   addTodo: 'Add to-do',

@@ -8,6 +8,7 @@
  "calendar-link": "icalendar, calendar subscription, subscription url, subscribe, public calendar, calendar import, sync delay, broken link, missing details",
  "calendar": "schedule, appointments, planner, itinerary, reservations, double booked, reschedule, meeting minutes, meeting recap, call link, travel plans, past appointments, missing reservations, meeting briefing, prepare for a meeting, client meeting",
  "cancel-and-delete": "unsubscribe, stop billing, stop payments, end membership, close profile, permanent erasure, undo cancellation, cooling-off period",
+ "main-chat": "assistant, conversation, one chat, ask anything, chat history, delete conversation, clear chat, type or talk, undo a change, what is next",
  "card-chat": "task discussion, suggested prompts, rewrite wording, incorrect details, revert correction, activity log, progress indicator, quoted history, attachments, upload documents, cancel response, regenerate response, reasoning effort",
  "cards": "tasks, action items, task status, pending approval, completed tasks, hidden tasks, stale tasks, task priority, batch review, auto completion",
  "chatgpt": "oauth, authentication, account linking, device pairing, code rejected, admin approval, subscription, weekly quota, usage cap, session expired",

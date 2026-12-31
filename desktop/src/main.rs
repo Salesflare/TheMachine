@@ -609,6 +609,9 @@ fn chosen(app: &AppHandle, id: &str) {
         "hide" => hide(app),
         "show" => show(app),
         "settings" => settings::open(app),
+        "screenshot" if !app.state::<Shared>().picking.load(Ordering::Relaxed) => {
+            tauri::async_runtime::spawn(screenshot_todo(app.clone()));
+        }
         "signout" => {
             let shared = app.state::<Shared>();
             shared.saved.lock().unwrap().set_machine(None);
@@ -1007,16 +1010,40 @@ async fn remove_file(app: AppHandle, draft: String, id: String) -> Result<Value,
 /// meanwhile, and the box is back with it, still to be added.
 #[tauri::command]
 async fn take_screenshot(app: AppHandle) -> Result<Option<String>, String> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    Ok(shoot(&app, open).await?.map(|png| STANDARD.encode(png)))
+}
+
+/// Screenshot to The Machine, in the menus: what the person picks stands in New to-do in the dashboard, still to be added.
+/// Nothing picked: all is as it was.
+async fn screenshot_todo(app: AppHandle) {
+    match shoot(&app, windows::show_or_not).await {
+        Ok(None) => {}
+        Ok(Some(image)) if dash::here() => later(&app, move |app| dash::new_todo(app, &image)),
+        Ok(Some(image)) => {
+            use base64::{engine::general_purpose::STANDARD, Engine};
+            let (kind, name) = snip::named(&image);
+            let file = given::GivenFile { name: name.into(), kind: kind.into(), data: STANDARD.encode(&image) };
+            take_given(&app, "robot", Given { files: vec![file], ..Given::default() });
+        }
+        Err(error) => later(&app, move |app| {
+            open(app);
+            let _ = app.emit_to("box", "failed", error);
+        }),
+    }
+}
+
+/// `after`: what comes back once it is picked.
+async fn shoot(app: &AppHandle, after: fn(&AppHandle)) -> Result<Option<Vec<u8>>, String> {
     if app.state::<Shared>().picking.swap(true, Ordering::Relaxed) {
         return Err("shot".into());
     }
-    let here = app.clone();
     #[cfg(target_os = "macos")]
     if !away(|| Ok(snip::allowed())).await? {
         app.state::<Shared>().picking.store(false, Ordering::Relaxed);
         return Err("screen".into());
     }
-    later(&here, |app| {
+    later(app, |app| {
         windows::close_box(app);
         windows::show_or_not(app);
     });
@@ -1024,12 +1051,11 @@ async fn take_screenshot(app: AppHandle) -> Result<Option<String>, String> {
         std::thread::sleep(Duration::from_millis(400)); // off the screen
         snip::take()
     }).await;
-    later(&here, |app| {
+    later(app, move |app| {
         app.state::<Shared>().picking.store(false, Ordering::Relaxed);
-        open(app);
+        after(app);
     });
-    use base64::{engine::general_purpose::STANDARD, Engine};
-    Ok(taken?.map(|png| STANDARD.encode(png)))
+    taken
 }
 
 fn todo_id(id: &str) -> Result<(), String> {
@@ -1144,13 +1170,14 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
     let item = |id, text| MenuItem::with_id(app, id, text, true, None::<&str>);
     let (hide, dashboard) = (item("hide", "Hide")?, item("dashboard", "Open dashboard")?);
+    let screenshot = item("screenshot", "Screenshot to The Machine")?;
     let (settings, quit) = (item("settings", "Settings…")?, item("quit", "Quit")?);
     #[cfg(windows)]
-    let menu = Menu::with_items(app, &[&hide, &dashboard])?;
+    let menu = Menu::with_items(app, &[&hide, &dashboard, &screenshot])?;
     let record = item("record", "Record a meeting")?;
     let stop_recording = item("stop-recording", "Stop recording")?;
     #[cfg(target_os = "macos")]
-    let menu = Menu::with_items(app, &[&item("open", "Open")?, &dashboard, &hide])?;
+    let menu = Menu::with_items(app, &[&item("open", "Open")?, &dashboard, &screenshot, &hide])?;
     if dash::here() {
         menu.append(&settings)?;
     }
@@ -1188,6 +1215,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     app.manage(TrayItems {
         hide,
         dashboard,
+        screenshot,
         settings,
         record,
         stop_recording,
@@ -1201,6 +1229,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
 struct TrayItems {
     hide: tauri::menu::MenuItem<tauri::Wry>,
     dashboard: tauri::menu::MenuItem<tauri::Wry>,
+    screenshot: tauri::menu::MenuItem<tauri::Wry>,
     settings: tauri::menu::MenuItem<tauri::Wry>,
     record: tauri::menu::MenuItem<tauri::Wry>,
     stop_recording: tauri::menu::MenuItem<tauri::Wry>,
@@ -1215,10 +1244,11 @@ fn follow_tray(app: &AppHandle) {
         let _ = items.hide.set_text(if shared.hidden.load(Ordering::Relaxed) { "Show robot" } else { "Hide" });
         let _ = items.settings.set_text(updates::settings_item());
         let _ = items.dashboard.set_enabled(shared.machine().is_some());
+        let _ = items.screenshot.set_enabled(shared.machine().is_some() && shared.snip.load(Ordering::Relaxed));
         let (want, _paused) = record::tray_action(&shared.saved.lock().unwrap());
         for (id, item) in [("record", &items.record), ("stop-recording", &items.stop_recording)] {
             match (want == Some(id), items.menu.get(id).is_some()) {
-                (true, false) => { let _ = items.menu.insert(item, usize::from(items.menu.get("hide").is_some()) + 1); }
+                (true, false) => { let _ = items.menu.insert(item, usize::from(items.menu.get("hide").is_some()) + 2); }
                 (false, true) => { let _ = items.menu.remove(item); }
                 _ => {}
             }
@@ -1600,7 +1630,10 @@ fn main() {
             vault::start(app.handle());
             imessage::start(app.handle());
             let here = app.handle().clone();
-            std::thread::spawn(move || here.state::<Shared>().snip.store(snip::there(), Ordering::Relaxed));
+            std::thread::spawn(move || {
+                here.state::<Shared>().snip.store(snip::there(), Ordering::Relaxed);
+                later(&here, follow_tray);
+            });
             front::watch(app.handle());
             updates::watch(app.handle());
             Ok(())

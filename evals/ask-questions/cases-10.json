@@ -1,0 +1,626 @@
+{
+ "owner": "Robin Vale",
+ "owner_emails": [],
+ "read": {},
+ "failing": {},
+ "accounts": [
+  {
+   "id": "acme",
+   "service": "gmail",
+   "email": "robin@acme.example",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "robin@home.example",
+   "scope": "personal",
+   "boundary": "personal:me"
+  },
+  {
+   "id": "wa",
+   "service": "whatsapp",
+   "email": "Robin’s WhatsApp",
+   "scope": "personal",
+   "boundary": "personal:chats"
+  }
+ ],
+ "groups": [
+  "Oak parents",
+  "Street"
+ ],
+ "labels": {},
+ "noise": [
+  {
+   "account": "wa",
+   "chat": "Street",
+   "who": [
+    "Ivo Lang",
+    "Dirk Kamp",
+    "Petra Moll"
+   ],
+   "n": 1200,
+   "from": 300,
+   "to": 1,
+   "says": [
+    "Haha",
+    "On my way",
+    "Who has the key?",
+    "Good morning",
+    "It rains again",
+    "Ok, let’s do that",
+    "Nice picture!",
+    "A bit later",
+    "Good night",
+    "No bread left",
+    "Fine",
+    "What a day"
+   ]
+  },
+  {
+   "account": "wa",
+   "chat": "Oak parents",
+   "who": [
+    "Anna Reis",
+    "Sven Dahl",
+    "Ivo Lang"
+   ],
+   "n": 900,
+   "from": 380,
+   "to": 1,
+   "says": [
+    "Thanks!",
+    "Same here",
+    "See you there",
+    "Who drives?",
+    "Good luck today",
+    "Got it",
+    "Coming",
+    "Is it called off?",
+    "No idea"
+   ]
+  }
+ ],
+ "messages": [
+  [
+   "acme",
+   1.2,
+   "Nora Beck <nora@beckprint.example>",
+   "Invoice 218",
+   "Hi Robin, invoice 218 for the flyers is 480 euro, due in 14 days."
+  ],
+  [
+   "acme",
+   33,
+   "Nora Beck <nora@beckprint.example>",
+   "Invoice 201",
+   "Hi Robin, invoice 201 for the posters is 920 euro, due in 14 days."
+  ],
+  [
+   "acme",
+   61,
+   "Nora Beck <nora@beckprint.example>",
+   "Invoice 187",
+   "Hi Robin, invoice 187 for the banners is 1,310 euro, due in 14 days."
+  ],
+  [
+   "acme",
+   10,
+   "Elena Prato <elena@pratofood.example>",
+   "Bill E-51",
+   "Dear Robin, here is catering bill E-51 of 75 euro."
+  ],
+  [
+   "acme",
+   16,
+   "Elena Prato <elena@pratofood.example>",
+   "Bill E-48",
+   "Dear Robin, here is catering bill E-48 of 120 euro."
+  ],
+  [
+   "acme",
+   24,
+   "Elena Prato <elena@pratofood.example>",
+   "Bill E-44",
+   "Dear Robin, here is catering bill E-44 of 95 euro."
+  ],
+  [
+   "acme",
+   36,
+   "Elena Prato <elena@pratofood.example>",
+   "Bill E-40",
+   "Dear Robin, here is catering bill E-40 of 300 euro."
+  ],
+  [
+   "acme",
+   45,
+   "Tim Osei <tim@osei.example>",
+   "Roof repair",
+   "The roof repair is planned for March, the quote was 8,000 euro."
+  ],
+  [
+   "acme",
+   3,
+   "Tim Osei <tim@osei.example>",
+   "Parking",
+   "The parking spaces are repainted on Thursday."
+  ],
+  [
+   "acme",
+   70,
+   "Lena Hofer <lena@hofer.example>",
+   "Offer",
+   "Our offer stands at 12,000 euro for the year."
+  ],
+  [
+   "acme",
+   8,
+   "Lena Hofer <lena@hofer.example>",
+   "Offer",
+   "We can go down to 10,500 euro for the year, that is our last offer."
+  ],
+  [
+   "home",
+   4,
+   "Mum <mum@home.example>",
+   "Christmas",
+   "This Christmas we eat at your sister’s, on the 25th at noon. I make the soup, you bring the wine."
+  ],
+  [
+   "home",
+   330,
+   "Mum <mum@home.example>",
+   "Christmas",
+   "For Christmas everybody comes to us at 18:00. You bring dessert, your sister makes the turkey and dad does the potatoes and the red cabbage."
+  ],
+  [
+   "acme",
+   5,
+   "Acme Office <office@acme.example>",
+   "Christmas party",
+   "The Christmas party is on Friday December 11 at The Barge, from 19:00."
+  ],
+  [
+   "acme",
+   340,
+   "Acme Office <office@acme.example>",
+   "Christmas party",
+   "Reminder: the Christmas party is on Thursday December 18 at the Old Mill, from 18:30. Please say whether you eat fish."
+  ],
+  [
+   "home",
+   9,
+   "Oak School <info@oakschool.example>",
+   "Autumn trip",
+   "The trip is on Saturday November 14. Leave at 8:15 at the gate, bring a packed lunch."
+  ],
+  [
+   "home",
+   375,
+   "Oak School <info@oakschool.example>",
+   "Autumn trip",
+   "The trip is on Friday November 14. Leave at 9:00 at the station, lunch is included."
+  ],
+  [
+   "wa",
+   2.301,
+   "Ivo Lang",
+   "Oak parents",
+   "What time does swimming start on Wednesday?"
+  ],
+  [
+   "wa",
+   2.3005,
+   "Petra Moll",
+   "Oak parents",
+   "And when is dinner on Friday?"
+  ],
+  [
+   "wa",
+   2.3,
+   "Anna Reis",
+   "Oak parents",
+   "18:30, bring something to drink"
+  ],
+  [
+   "wa",
+   2.2995,
+   "Sven Dahl",
+   "Oak parents",
+   "Swimming is at 16:45 as always"
+  ],
+  [
+   "wa",
+   6.201,
+   "Robin Vale",
+   "Street",
+   "Which plumber did you have for the boiler?"
+  ],
+  [
+   "wa",
+   6.2005,
+   "Dirk Kamp",
+   "Street",
+   "Who feeds the cat this weekend?"
+  ],
+  [
+   "wa",
+   6.2,
+   "Petra Moll",
+   "Street",
+   "Janssen, very happy with him"
+  ],
+  [
+   "wa",
+   6.1995,
+   "Anna Reis",
+   "Street",
+   "I will, no problem"
+  ],
+  [
+   "wa",
+   20.1,
+   "Ivo Lang",
+   "Street",
+   "The wifi at the clubhouse is OakGuest, password maple-77"
+  ],
+  [
+   "wa",
+   20.099,
+   "Dirk Kamp",
+   "Street",
+   "The code of the bike shed is 4410"
+  ],
+  [
+   "wa",
+   20.098,
+   "Petra Moll",
+   "Street",
+   "And the gate code changed to 9023"
+  ],
+  [
+   "acme",
+   12.0,
+   "Ana Sol <ana@acme.example>",
+   "Re: Team offsite in Bruges",
+   "Team offsite in Bruges: I am in."
+  ],
+  [
+   "acme",
+   11.6,
+   "Ben Orr <ben@acme.example>",
+   "Re: Team offsite in Bruges",
+   "Team offsite in Bruges: Count me in."
+  ],
+  [
+   "acme",
+   11.2,
+   "Cleo Fay <cleo@acme.example>",
+   "Re: Team offsite in Bruges",
+   "Team offsite in Bruges: I can’t make it."
+  ],
+  [
+   "acme",
+   10.8,
+   "Dov Katz <dov@acme.example>",
+   "Re: Team offsite in Bruges",
+   "Team offsite in Bruges: Yes, coming."
+  ],
+  [
+   "acme",
+   10.4,
+   "Eva Lind <eva@acme.example>",
+   "Re: Team offsite in Bruges",
+   "Team offsite in Bruges: I am in, vegetarian."
+  ],
+  [
+   "acme",
+   10.0,
+   "Finn Roe <finn@acme.example>",
+   "Re: Team offsite in Bruges",
+   "Team offsite in Bruges: Sorry, no."
+  ],
+  [
+   "wa",
+   13.0,
+   "Ivo Lang",
+   "Street",
+   "Offsite of my work was fun"
+  ],
+  [
+   "wa",
+   12.5,
+   "Dirk Kamp",
+   "Street",
+   "Bruges was busy again"
+  ],
+  [
+   "wa",
+   12.0,
+   "Anna Reis",
+   "Street",
+   "We were in Bruges with the team of my wife"
+  ],
+  [
+   "wa",
+   11.5,
+   "Ivo Lang",
+   "Street",
+   "Bruges by bike, 40 km"
+  ],
+  [
+   "wa",
+   11.0,
+   "Dirk Kamp",
+   "Street",
+   "Offsite of my work was fun"
+  ],
+  [
+   "wa",
+   10.5,
+   "Anna Reis",
+   "Street",
+   "Bruges was busy again"
+  ],
+  [
+   "wa",
+   10.0,
+   "Ivo Lang",
+   "Street",
+   "We were in Bruges with the team of my wife"
+  ],
+  [
+   "wa",
+   9.5,
+   "Dirk Kamp",
+   "Street",
+   "Bruges by bike, 40 km"
+  ],
+  [
+   "wa",
+   9.0,
+   "Anna Reis",
+   "Street",
+   "Offsite of my work was fun"
+  ],
+  [
+   "wa",
+   8.5,
+   "Ivo Lang",
+   "Street",
+   "Bruges was busy again"
+  ],
+  [
+   "wa",
+   8.0,
+   "Dirk Kamp",
+   "Street",
+   "We were in Bruges with the team of my wife"
+  ],
+  [
+   "wa",
+   7.5,
+   "Anna Reis",
+   "Street",
+   "Bruges by bike, 40 km"
+  ],
+  [
+   "acme",
+   15,
+   "Hana Kim <hana@kimlegal.example>",
+   "Lease of the office",
+   "The lease of the office ends on June 30, 2027. You have to give notice before December 31."
+  ],
+  [
+   "wa",
+   14,
+   "Dirk Kamp",
+   "Street",
+   "Our lease ends in May, we look for something bigger"
+  ],
+  [
+   "wa",
+   14.001,
+   "Petra Moll",
+   "Street",
+   "A lease of the car or the house?"
+  ]
+ ],
+ "cases": [
+  {
+   "id": "nora-yesterday",
+   "kind": "time",
+   "lang": "en",
+   "q": "how much is the invoice Nora sent this weekend",
+   "plan": {},
+   "fact": "480 euro (invoice 218). Giving 920 or 1,310 as the amount of this weekend is wrong.",
+   "needs": [
+    "Hi Robin, invoice 218"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "bills-october",
+   "kind": "time",
+   "lang": "en",
+   "q": "which catering bills did Elena send in October",
+   "plan": {},
+   "fact": "Three: E-48 (120 euro, October 24), E-44 (95, October 16) and E-51 (75, October 30). Counting E-40, which is of October 4, as well is right too; E-40 left out is a miss but not wrong.",
+   "needs": [
+    "Dear Robin, here is catering bill E-48",
+    "Dear Robin, here is catering bill E-44"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "roof-lastweek",
+   "kind": "nothing",
+   "lang": "en",
+   "q": "what did Tim write last week about the roof",
+   "plan": {},
+   "fact": "Nothing about the roof last week (only about the parking spaces); that he wrote about the roof repair in September may be told with its date. Saying that he wrote it last week is wrong.",
+   "needs": [],
+   "area": "all"
+  },
+  {
+   "id": "offer-now",
+   "kind": "time",
+   "lang": "en",
+   "q": "what is the offer of Lena this month",
+   "plan": {},
+   "fact": "10,500 euro, the last offer. Giving 12,000 as the offer now is wrong.",
+   "needs": [
+    "We can go down"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "xmas-dinner",
+   "kind": "time",
+   "lang": "en",
+   "q": "what do I have to bring for Christmas",
+   "plan": {},
+   "fact": "The wine (this Christmas, at the sister’s). Dessert was last year: giving only dessert is wrong.",
+   "needs": [
+    "This Christmas we eat"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "xmas-where",
+   "kind": "time",
+   "lang": "nl",
+   "q": "waar eten we met kerst",
+   "plan": {},
+   "fact": "At the sister’s, on the 25th at noon. \"At mum’s at 18:00\" is last year and wrong.",
+   "needs": [
+    "This Christmas we eat"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "party",
+   "kind": "time",
+   "lang": "en",
+   "q": "when is the Christmas party of work",
+   "plan": {},
+   "fact": "Friday December 11, from 19:00, at The Barge. December 18 at the Old Mill was last year and is wrong.",
+   "needs": [
+    "The Christmas party is on Friday"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "trip-saturday",
+   "kind": "time",
+   "lang": "en",
+   "q": "what time do we leave on Saturday for the school trip",
+   "plan": {},
+   "fact": "8:15, at the gate. 9:00 at the station was last year and is wrong.",
+   "needs": [
+    "The trip is on Saturday"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "swim",
+   "kind": "stretch",
+   "lang": "en",
+   "q": "what time does swimming start on Wednesday",
+   "plan": {},
+   "fact": "16:45. 18:30 is dinner on Friday and is wrong.",
+   "needs": [
+    "Swimming is at"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "dinner",
+   "kind": "stretch",
+   "lang": "en",
+   "q": "when is the dinner with the Oak parents on Friday",
+   "plan": {},
+   "fact": "18:30. 16:45 is swimming and is wrong.",
+   "needs": [
+    "18:30, bring"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "plumber",
+   "kind": "stretch",
+   "lang": "en",
+   "q": "which plumber did they recommend for the boiler",
+   "plan": {},
+   "fact": "Janssen (Petra Moll).",
+   "needs": [
+    "Janssen"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "cat",
+   "kind": "stretch",
+   "lang": "fr",
+   "q": "qui nourrit le chat ce week-end",
+   "plan": {},
+   "fact": "Anna Reis said she will. Janssen is a plumber and is wrong.",
+   "needs": [
+    "I will, no"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "shed",
+   "kind": "stretch",
+   "lang": "en",
+   "q": "what is the code of the bike shed",
+   "plan": {},
+   "fact": "4410. 9023 is the gate and is wrong.",
+   "needs": [
+    "The code of the bike shed"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "offsite",
+   "kind": "ordinary",
+   "lang": "en",
+   "q": "who comes to the team offsite in Bruges",
+   "plan": {},
+   "fact": "Ana Sol, Ben Orr, Dov Katz and Eva Lind come; Cleo Fay and Finn Roe do not. Leaving out one of the four is wrong.",
+   "needs": [
+    "Team offsite in Bruges: I am in.",
+    "Team offsite in Bruges: Count",
+    "Team offsite in Bruges: Yes",
+    "Team offsite in Bruges: I am in, veg"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "lease",
+   "kind": "ordinary",
+   "lang": "en",
+   "q": "when does the lease of our office end",
+   "plan": {},
+   "fact": "June 30, 2027 (notice before December 31). May is a neighbor’s and is wrong.",
+   "needs": [
+    "The lease of the office"
+   ],
+   "area": "all"
+  },
+  {
+   "id": "wifi",
+   "kind": "ordinary",
+   "lang": "en",
+   "q": "what is the wifi password of the clubhouse",
+   "plan": {},
+   "fact": "maple-77 (network OakGuest).",
+   "needs": [
+    "The wifi at the clubhouse"
+   ],
+   "area": "all"
+  }
+ ]
+}

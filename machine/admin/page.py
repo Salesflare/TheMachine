@@ -8,9 +8,9 @@ import json
 
 import timeutil
 from machine import chat_files, owner_name
-from machine.admin import bills, by_hand, documents, find, lines, manuals, own, papers, rows, same, sieve, subs
+from machine.admin import bills, by_hand, documents, find, late_files, lines, manuals, own, papers, rows, same, sieve, subs
 from machine.routines import subscriptions
-from machine.admin.checks import plain
+from machine.admin.checks import bare, plain
 from machine.graph import core as graph
 from machine.store import first_pass
 
@@ -34,7 +34,7 @@ def _day(value):
 def _view(row_id, row):
     """What the page shows of a row: what its messages say, and which message says it."""
     keep = ('supplier', 'number', 'bought_on', 'bought_by', 'items', 'parcels', 'total', 'currency', 'paid', 'refunds', 'canceled', 'return', 'warranty',
-            'side', 'side_by', 'papers', 'unconfirmed', 'odd', 'only_parcel', 'set', 'files', 'serial', 'senders', 'numbers', 'waiting')
+            'side', 'side_by', 'papers', 'unconfirmed', 'odd', 'only_parcel', 'set', 'files', 'serial', 'senders', 'numbers', 'waiting', 'refunded')
     return {'id': row_id, **{k: row[k] for k in keep if row.get(k)}, **({'loose': True} if own.loose(row) else {})}
 
 
@@ -42,7 +42,9 @@ def _read(db, ids):
     held = {r['id']: json.loads(r['said']) for r in db.execute('SELECT id,said FROM admin_buys WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
     pairs = same.maybe(db)
     others = {r['id']: json.loads(r['said']) for r in db.execute('SELECT id,said FROM admin_buys WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted({pairs[i] for i in ids if i in pairs})),))} if pairs else {}
-    return [{**_view(i, held[i]), **({'same': {'id': pairs[i], **{k: others[pairs[i]][k] for k in ('supplier', 'items', 'bought_on', 'total', 'currency', 'parcels') if others[pairs[i]].get(k)}}} if pairs.get(i) in others else {})}
+    late = late_files.waiting(db) if any(not row.get('total') for row in held.values()) else ()
+    waits = lambda row: not row.get('total') and any(p['event'] in late for p in row['papers'])  # noqa: E731
+    return [{**_view(i, held[i]), **({'waits': True} if waits(held[i]) else {}), **({'same': {'id': pairs[i], **{k: others[pairs[i]][k] for k in ('supplier', 'items', 'bought_on', 'total', 'currency', 'parcels') if others[pairs[i]].get(k)}}} if pairs.get(i) in others else {})}
             for i in ids if i in held]
 
 
@@ -64,11 +66,11 @@ def _urgent(r):
 
 def listed(db, after=None, idle=()):
     """{rows, next}: purchases, the newest first, SHOWN at a time, and among them the subscriptions without anything to pay (subs.idles). A parcel no
-    purchase is known of isn't one, nor is a bill (bills.py)."""
+    purchase is known of isn't one, nor is a bill (bills.py) or what comes to nothing (lines.nothing)."""
     out, (day, row_id) = [], after or ('9999', '')
     begin = (day, row_id)
     while len(out) <= SHOWN:
-        ids = [(r[0], r[1]) for r in db.execute("SELECT id,bought_on FROM admin_buys WHERE bought_on<=? AND (bought_on<? OR id<?) AND NOT EXISTS (SELECT 1 FROM admin_lines l WHERE l.row_id=admin_buys.id AND l.section='bill') "
+        ids = [(r[0], r[1]) for r in db.execute("SELECT id,bought_on FROM admin_buys WHERE bought_on<=? AND (bought_on<? OR id<?) AND NOT EXISTS (SELECT 1 FROM admin_lines l WHERE l.row_id=admin_buys.id AND l.section IN ('bill','none')) "
                                                 'ORDER BY bought_on DESC,id DESC LIMIT ?',
                                                 (day, day, row_id, SHOWN + 1))]
         out += [r for r in _read(db, [i for i, _ in ids]) if not r.get('only_parcel')]
@@ -84,10 +86,23 @@ def listed(db, after=None, idle=()):
 
 def _said(row):
     return plain(' '.join((row.get('supplier') or '', row.get('number') or '', *row.get('numbers', ()), *(f"{i['name']} {i.get('is', '')} {i.get('serial', '')}" for i in row.get('items', ())),
-                           *(i.get('number') or '' for i in row.get('parcels', ()))))).casefold()
+                           *(f"{i.get('number') or ''} {i.get('carrier') or ''}" for i in row.get('parcels', ()))))).casefold()
 
 
-def search(db, text, idle=()):
+def _blank(row, words, today):
+    """Whether a found line would say nothing to a person: no thing, no amount, no term, no file and nothing on its way; only a shop and a day. Not when its own
+    number or its parcel company was searched for."""
+    if not own.loose(row) or any(row.get(k) for k in ('items', 'total', 'refunds', 'files', 'set', 'return', 'warranty', 'name', 'due')):
+        return False
+    parcels = row.get('parcels', ())
+    if any(today <= lines._until(i, row, i.get('at') or row['bought_on']) for i in lines.coming(row)):
+        return False
+    shop = plain(row.get('supplier')).casefold()
+    numbers = [bare(n) for n in (row.get('number'), *row.get('numbers', ()), *(i.get('number') for i in parcels)) if n]
+    return not any(len(bare(w)) > 4 and any(c.isdigit() for c in w) and any(bare(w) in n for n in numbers) or w not in shop and any(w in plain(i.get('carrier')).casefold() for i in parcels) for w in words)
+
+
+def search(db, text, idle=(), today=None):
     """{rows, more}: the purchases with every word of the search: a whole word in any of them, a part of one or a number in the
     newest RECENT."""
     words = [plain(w).casefold() for w in str(text).split()][:8]
@@ -100,10 +115,11 @@ def search(db, text, idle=()):
         if all(w in said for w in words):
             found[r['id']] = row
     held, _ = find.by_words(db, words)
+    today = today or timeutil.local_day_text(timeutil.now())
     want = len({s for s in find.passages.stems(' '.join(words)) if len(s) > 1})
     found.update((r['id'], r['row']) for r in held if r['kind'] == 'purchase' and r['hits'] >= max(want, 1))
     lines_ = [r for r in idle if all(w in plain(f"{r['name']} {r.get('supplier')} {r.get('plan')}").casefold() for w in words)]
-    best = sorted([*(_view(*x) for x in found.items()), *lines_], key=lambda r: (r['bought_on'], r['id']), reverse=True)
+    best = sorted([*(_view(*x) for x in found.items() if not _blank(x[1], words, today)), *lines_], key=lambda r: (r['bought_on'], r['id']), reverse=True)
     return {'rows': best[:FOUND], 'more': len(best) > FOUND}
 
 
@@ -125,7 +141,7 @@ def shown(db, stamp, accounts=(), owner=''):
     """The page as it opens. Today is the owner's own day, not UTC's: the last day to return something lasts until their midnight."""
     today = timeutil.local_day_text(stamp)
     listed_subs = subs.section(db, today, SECTION, accounts, owner)
-    return {'today': today, 'bills': bills.section(db, listed_subs, accounts, owner), **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': listed_subs, 'docs': documents.section(db, today, FIRST), 'all': listed(db, idle=subs.idles(db, today, accounts, owner)), 'reading': {'sorts': True} if papers.state(db, papers.SORTING) and rows.left(db) else reading(db, stamp)}
+    return {'today': today, 'bills': bills.section(db, listed_subs, accounts, owner, today), **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': listed_subs, 'docs': documents.section(db, today, FIRST), 'all': listed(db, idle=subs.idles(db, today, accounts, owner)), 'reading': {'sorts': True} if papers.state(db, papers.SORTING) and rows.left(db) else reading(db, stamp)}
 
 
 def files(db, row_id):
@@ -245,7 +261,7 @@ def act(app, args, stamp):
             if op == 'section' and args.get('kind') == 'docs':
                 return documents.section(db, today, SECTION)
             if op == 'search':
-                return search(db, str(args.get('text') or '')[:200], subs.idles(db, today, *whose))
+                return search(db, str(args.get('text') or '')[:200], subs.idles(db, today, *whose), today)
             if op == 'files':
                 return {'files': files(db, row_id), 'manuals': manuals.askable(db, row_id, stamp)}
     if op == 'manual':

@@ -15,7 +15,7 @@ import time
 
 from machine.help import chat as help_chat
 import i18n
-from machine.learning import memory_use
+from machine.learning import memory_use, private_matters
 import model_service
 import next_actions
 from machine import model_reply, owner_name
@@ -268,8 +268,11 @@ class OneTurnChangeApp:
                              "WHERE d.id=? AND k.source=?", (decision_id, PENDING)).fetchone()
             if not row:
                 return True
-            earlier = [r[0] for r in db.execute(f"SELECT feedback FROM decisions WHERE choice='other' AND feedback!='' AND id!=? AND source IN ({','.join('?' * len(OWNER_SOURCES))}) "
-                                                'AND suggestion_id IN (SELECT suggestion_id FROM note_kinds WHERE kind=\'style\') ORDER BY created_at DESC LIMIT 10', (decision_id, *OWNER_SOURCES))]
+            if row['suggestion_id'] in private_matters.apart(db):  # its draft may say something private: nothing is learned from it
+                voices.lesson_dropped(db, decision_id)
+                return True
+            earlier = [r[0] for r in db.execute(f"SELECT feedback,suggestion_id FROM decisions WHERE choice='other' AND feedback!='' AND id!=? AND source IN ({','.join('?' * len(OWNER_SOURCES))}) "
+                                                'AND suggestion_id IN (SELECT suggestion_id FROM note_kinds WHERE kind=\'style\') ORDER BY created_at DESC LIMIT 10', (decision_id, *OWNER_SOURCES)) if r[1] not in private_matters.apart(db)]
         draft = next(iter(next_actions.actions(row['next_action']) if row['next_action'] else []), {})
         channel = SENDS[draft['kind']]['name'] if draft.get('kind') in SENDS and draft['kind'] != 'email' else 'Email'
         try:
@@ -288,7 +291,8 @@ class OneTurnChangeApp:
     def lesson_save(self, text, lesson, decision_id):
         """One save, asked once more with what was wrong when the store refuses it; refused twice, it is left."""
         try:
-            self.action('remember_fact', {**lesson, 'decision_id': decision_id})
+            if (self.action('remember_fact', {**lesson, 'decision_id': decision_id}) or {}).get('later'):
+                raise RuntimeError('not saved now')  # the note stays pending
         except (OwnerError, ValueError) as error:
             again = prompts.lessons(self.lesson_call(f'{text}\n\n## Your last answer was refused\n{json.dumps(lesson, ensure_ascii=False)}\n{error}\nAnswer again with only this one put right, or an empty save.'))
             for fixed in again[:1]:

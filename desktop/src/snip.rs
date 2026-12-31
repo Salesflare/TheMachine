@@ -4,7 +4,10 @@ const MOST: usize = 25 << 20;
 
 /// A PNG or a JPEG. None: the person picked nothing.
 pub fn take() -> Result<Option<Vec<u8>>, String> {
-    let taken = system::take().map_err(|_| "shot")?;
+    let taken = match made_up() {
+        None => system::take().map_err(|_| "shot")?,
+        image => image,
+    };
     match taken {
         Some(i) if i.len() > MOST || !(i.starts_with(b"\x89PNG\r\n\x1a\n") || i.starts_with(&[0xff, 0xd8, 0xff])) => Err("shot".into()),
         taken => Ok(taken),
@@ -12,12 +15,23 @@ pub fn take() -> Result<Option<Vec<u8>>, String> {
 }
 
 pub fn there() -> bool {
-    system::there()
+    made_up().is_some() || system::there()
+}
+
+/// A sandbox build's, for smoke/: the image in this file, as if the person picked it.
+fn made_up() -> Option<Vec<u8>> {
+    let file = std::env::var_os("MACHINE_SANDBOX_SHOT").filter(|_| cfg!(feature = "sandbox"))?;
+    std::fs::read(file).ok()
+}
+
+/// Its type, and its name in the to-do.
+pub fn named(image: &[u8]) -> (&'static str, &'static str) {
+    if image.starts_with(&[0xff, 0xd8, 0xff]) { ("image/jpeg", "Screenshot.jpg") } else { ("image/png", "Screenshot.png") }
 }
 
 #[cfg(target_os = "macos")]
 pub fn allowed() -> bool {
-    system::allowed()
+    made_up().is_some() || system::allowed()
 }
 
 /// The desktop's portal: its own dialog, or the compositor's own picking.
@@ -522,6 +536,12 @@ fn png(dib: &[u8]) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_name_for_either() {
+        assert_eq!(super::named(&[0xff, 0xd8, 0xff, 0xe0]), ("image/jpeg", "Screenshot.jpg"));
+        assert_eq!(super::named(b"\x89PNG\r\n\x1a\n"), ("image/png", "Screenshot.png"));
+    }
+
     #[test]
     fn a_bitmap_as_a_png() {
         let dib = |high: i32, bits: u16, packed: u32, rows: &[u8]| {

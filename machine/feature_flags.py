@@ -1,9 +1,9 @@
 """Defaults for features that can be switched on or off in config."""
 LAYER = 0
 
-ON_BY_DEFAULT = frozenset({'ai_apps', 'ai_calendar', 'ai_setup', 'ai_skills_mcp', 'ai_spoken_brief', 'goals',
+ON_BY_DEFAULT = frozenset({'ai_apps', 'ai_calendar', 'ai_setup', 'ai_skills_mcp', 'ai_spoken_brief', 'chat_stretches', 'goals',
                            'linkedin_reactions', 'linkedin_sequences', 'linkedin_welcome', 'review_handled_next', 'review_who_next',
-                           'robot_at_work', 'whatsapp_voice_included'})
+                           'robot_at_work', 'routines_by_default', 'search_time', 'steering', 'whatsapp_voice_included'})
 
 
 # Our own engine (machine/engine) on a self-hosted Machine that says nothing about it, for every kind of work; OpenClaw stays for what it can't

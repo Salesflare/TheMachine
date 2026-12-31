@@ -669,7 +669,6 @@
  "Always share client threads with {}?": "始终与{}分享客户对话？",
  "Always: ordinary answers go by themselves, after a notification with Stop. Private ones ask you first, but it can miss one.": "始终：普通回复会在发送带有“停止”按钮的通知后自动发送。私密回复会先询问你，但可能会漏掉一条。",
  "Amount": "金额",
- "Amount not in the emails": "邮件中未提及的金额",
  "An AI that calls itself “{}” wants to connect to your Machine": "一个自称“{}”的AI想连接到你的Machine",
  "An AI you gave Messages now also reads and searches your meeting notes. Ask it what was decided, or who does what. It never gets transcripts.": "你授予了“消息”权限的AI现在也能读取和搜索会议记录。可以问它会议决定了什么，或谁负责什么。它永远不会获取会议转录文本。",
  "An API key needs Trakkr’s Scale plan. On other plans, sign in from Connections on your Machine.": "API密钥需要Trakkr的Scale套餐。使用其他套餐时，请在你的Machine的“连接”中登录。",
@@ -2564,6 +2563,7 @@
  "Failed payments, disputes, cancellations and new subscriptions. Reads only, never changes anything in Stripe.": "查看失败付款、争议、取消和新订阅。只读，不会更改Stripe中的任何内容。",
  "Failed payments, disputes, churn and big new subscriptions.": "失败付款、争议、客户流失和大额新订阅。",
  "Faint (a closeness)": "疏远",
+ "Faith": "信仰",
  "Fake invoice": "假发票",
  "Family": "家庭",
  "Family Fleet": "家庭Fleet",
@@ -4281,6 +4281,7 @@
  "Lost": "丢单",
  "Lost it, or someone saw it? Make a new one.": "丢失了，或被别人看到？请生成一个新的。",
  "Love it": "太喜欢了",
+ "Love life": "感情生活",
  "Low battery. High spirits.": "电量低，精神头足。",
  "Low quality": "质量低劣",
  "Low thinking": "低思考强度",
@@ -4558,6 +4559,7 @@
  "Mon": "周一",
  "Monday": "星期一",
  "Mondays after {}": "每周一{}之后",
+ "Money": "金钱",
  "Month": "月",
  "Month (m)": "月（m）",
  "Monthly": "每月",
@@ -10222,7 +10224,6 @@
  "Waiting for the first sync. It starts within a few minutes.": "等待首次同步，几分钟内就会开始。",
  "Waiting for the owner to confirm.": "等待所有者确认。",
  "Waiting for the phone": "正在等待手机",
- "Waiting for the result": "正在等待结果",
  "Waiting for the result: {}": "等待结果：{}",
  "Waiting for the skill. Turn it on in Learning, Skills.": "等待技能。请在“心得”>“技能”中将其开启。",
  "Waiting for the tool’s page…": "等待工具页面加载…",
@@ -10431,7 +10432,6 @@
  "When an energy, internet or phone contract of mine ends soon, gets a new price or hasn’t been looked at for a year, make a to-do to compare it: find out how it works where I live, use official sites, my own usage and what I pay now, and show me at most three offers. Never sign up, switch or cancel.": "如果我的能源、网络或手机套餐即将到期、要涨价，或已经一年没比较过了，就创建一个待办让我比较：了解我所在地区的情况，参考官方网站、我的实际用量和当前费用，最多给我展示三个方案。绝不要替我注册、切换或取消。",
  "When are we all free?": "我们什么时候都有空？",
  "When is it due?": "什么时候截止？",
- "When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.": "学校或社团的邮件提到放假或行程时，会提前一周在待办上方显示提醒。遇到工作日时，会创建一个待办。",
  "When nothing kept answers a question, Search looks in your mailboxes too, so older emails count.": "如果已保存的内容无法回答问题，“搜索”也会查找你的邮箱，因此较早的邮件也能派上用场。",
  "When someone is tagged in a WhatsApp or Signal group, the message now shows their name instead of a number.": "在WhatsApp或Signal群组中有人被@时，消息现在会显示对方的姓名，而不是号码。",
  "When someone with a Machine asks to meet, your Machines find a time. Only free or busy is shared, and nothing is booked until you both tap Book it.": "当拥有Machine的人提出会面时，你们的Machine会一起找时间。只会分享空闲或忙碌状态，你们双方都点击“预约”后才会真正预约。",
@@ -12304,7 +12304,6 @@
  "{} more can wait.": {
   "other": "还有{}条可以稍后处理。"
  },
- "{} more coming up": "还有{}个行程",
  "{} more due today.": {
   "other": "另有{}条今天截止。"
  },

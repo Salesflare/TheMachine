@@ -52,3 +52,18 @@ the extra input is cached.
 What to keep in mind: one run per case. The wording changed once after a first round of the held cases was read, and the save began
 to require the list after f1 to f4 were seen on luna, so only f5 to f10 were new to the final version. sol ran on the old code for
 f1 to f4 only, to stay within the budget.
+
+## Was the step the result itself? (2026-12-30)
+
+A to-do can have a done when ("The refund is in"). After a confirmed step it closes only when the run says the step was that result
+(`done_when_met`), else it waits. `result.py` asks for that one answer with the app's own rules and start message: no whole run, no
+tools. `result_cases.json` has 12 confirmed steps (6 the result, 6 not) and 4 changes written for the owner's OK (2 and 2), in five
+languages. The cases were written before the first run and the wording did not change after it.
+
+| Model, runs | Confirmed step: closed where it was the result | Closed wrongly | Change for the OK: marked where it is the result | Marked wrongly |
+| --- | --- | --- | --- | --- |
+| gpt-6-luna, 4 | 23 of 24 | 0 of 24 | 3 of 8 | 0 of 8 |
+| gpt-6.1-terra, 1 | 6 of 6 | 0 of 6 | 2 of 2 | 0 of 2 |
+
+The one miss of a confirmed step was an answer without a save. luna mostly leaves the mark off a change (closing a ticket: 0 of 4), and
+the to-do then waits as before. About 11,900 tokens in per question; $0.29 at list price for all of it.

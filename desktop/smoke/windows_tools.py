@@ -301,11 +301,19 @@ def says(selector, name='box.html'):
 
 def press(app, selector, name='box.html'):
     """A real click on something in the box, or in the to-do open in it, where its page says it is."""
-    at = page(name, f'(() => {{ const e = document.querySelector({json.dumps(selector)}).getBoundingClientRect(); '
-                          'return [e.x + e.width / 2, e.y + e.height / 2].map(v => v * devicePixelRatio) })()')
-    point = w.POINT(0, 0)
-    user.ClientToScreen(need_window(app.box() if name == 'box.html' else app.bubble() if name == BUBBLE else app.card())[0], ctypes.byref(point))
-    click(round(point.x + at[0]), round(point.y + at[1]))
+    def there():
+        at = page(name, f'(() => {{ const e = document.querySelector({json.dumps(selector)}).getBoundingClientRect(); '
+                              'return [e.x + e.width / 2, e.y + e.height / 2].map(v => v * devicePixelRatio) })()')
+        point = w.POINT(0, 0)
+        user.ClientToScreen(need_window(app.box() if name == 'box.html' else app.bubble() if name == BUBBLE else app.card())[0], ctypes.byref(point))
+        return round(point.x + at[0]), round(point.y + at[1])
+    was, at = None, there()
+    for _ in range(20):  # it may still be getting as tall as what is in it
+        if at == was:
+            break
+        time.sleep(0.2)
+        was, at = at, there()
+    click(*at)
 
 
 def work_area():

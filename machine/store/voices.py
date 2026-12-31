@@ -31,6 +31,7 @@ from machine.mail_senders import addresses, automatic_answer
 from machine.learning import memory_use
 import next_actions
 from machine.learning import team_learnings
+from machine.learning import private_apart
 from machine import journal_scrub
 from timeutil import now
 from machine import todo_states
@@ -332,11 +333,12 @@ class VoicesStore:
         """The owner's style notes (how a draft should have been written) that no fact, rule or voice came from yet, each offered once."""
         since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=days)).isoformat()
         with self.connect() as db:
-            rows = db.execute("SELECT d.id,d.feedback,s.title FROM note_kinds k JOIN decisions d ON d.id=k.decision_id JOIN suggestions s ON s.id=d.suggestion_id "
+            rows = db.execute("SELECT d.id,d.feedback,d.suggestion_id,s.title FROM note_kinds k JOIN decisions d ON d.id=k.decision_id JOIN suggestions s ON s.id=d.suggestion_id "
                               "WHERE k.kind='style' AND d.feedback!='' AND d.created_at>=? AND d.id NOT IN (SELECT decision_id FROM facts) "
                               "AND d.id NOT IN (SELECT decision_id FROM decision_annotations) "
                               "AND 'decision:'||d.id NOT IN (SELECT ref FROM rule_changes WHERE kind='voice' AND ref IS NOT NULL) "
                               "AND 'note:'||d.id NOT IN (SELECT edit_id FROM edits_offered) ORDER BY d.created_at DESC LIMIT ?", (since, limit)).fetchall()
+            rows = [r for r in rows if r['suggestion_id'] not in private_apart.apart(db)]
             if run_id:
                 db.executemany('INSERT OR IGNORE INTO edits_offered(edit_id,run_id,offered_at) VALUES(?,?,?)', [('note:' + str(r['id']), run_id, now()) for r in rows])
             return '\n'.join(f"- \"{r['title']}\". They wrote: \"{slack_ids_named(db, r['feedback'])[:chars]}\" (decision_id {r['id']})" for r in rows)
@@ -471,11 +473,12 @@ class VoicesStore:
                     picked = [picked[i * len(picked) // limit] for i in range(limit)]
                 if len(picked) >= VOICE_STUDY_MIN:
                     items += picked
+            private = private_apart.apart(db)
             notes = [{'decision_id': r['id'], 'date': r['created_at'][:10], 'note': clamp(slack_ids_named(db, r['feedback']), 300), 'card': clamp(r['title'], 100)}
-                     for r in db.execute("SELECT d.id,d.feedback,d.created_at,s.title FROM note_kinds k JOIN decisions d ON d.id=k.decision_id "
+                     for r in db.execute("SELECT d.id,d.feedback,d.created_at,d.suggestion_id,s.title FROM note_kinds k JOIN decisions d ON d.id=k.decision_id "
                                          "JOIN suggestions s ON s.id=d.suggestion_id WHERE k.kind='style' AND d.feedback!='' "
                                          "AND d.source IN ('telegram','dashboard') AND d.id NOT IN (SELECT decision_id FROM decision_annotations) "
-                                         "ORDER BY d.created_at DESC LIMIT 40")]
+                                         "ORDER BY d.created_at DESC LIMIT 40") if r['suggestion_id'] not in private]
             voices = [{'channel': v['channel'], 'text': v['text'], 'written_by_owner': v['source'] == 'owner'} for v in self.voices(db)]
         return {'messages': items, 'notes': notes, 'voices': voices}
 

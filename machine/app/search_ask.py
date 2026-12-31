@@ -23,7 +23,7 @@ import sqlite3
 import threading
 import time
 
-from machine import feature_flags, kinds as event_kinds, timing
+from machine import feature_flags, kinds as event_kinds, services, timing
 from machine.search import changed_accounts, compare_orders, embeddings, languages, newest
 from machine.graph import core as graph, labels as graph_labels, name_starts
 from machine.help import search as help_search
@@ -33,7 +33,7 @@ import timeutil
 from machine.app import ai_ask, ask_connections, ask_further, ask_joined, ask_memory, ask_people, ask_time
 from machine.app.recall import recall
 from machine.text import shown_body
-from machine.learning import memory_use
+from machine.learning import memory_use, private_matters
 from machine.people import crm_fixes, person_birthday
 from timeutil import now
 from models import background_model, has_model
@@ -195,7 +195,7 @@ class SearchAskApp:
             if args.get('more'):
                 return self.search_ask_more(args['more'])
             area, staged = self.search_ask_area(args), args.get('staged') is True
-            work = lambda over: self.search_ask(args.get('query'), area, args.get('plan'), args.get('before'), staged=staged, over=over)
+            work = lambda over: self.search_ask(args.get('query'), area, args.get('plan'), args.get('before'), staged=staged, over=over, own=True)
             found, joined = ASKED.run(ASKED.key(args.get('query'), id(self), area, args.get('plan'), args.get('before')), args.get('turn'), work, self.search_ask_waited)
             if joined:
                 LOG.info('search ask joined the same question under way')
@@ -647,10 +647,10 @@ class SearchAskApp:
                           (json.dumps([row['id'], *(json.loads(row['info'] or '{}').get('ids') or ())]),)).fetchone()
         return role[0] if role else ''
 
-    def search_ask_scoped(self, question, area, plan, mine, hits=None, listed=(), lang='en', before=(), vector=None):
+    def search_ask_scoped(self, question, area, plan, mine, hits=None, listed=(), lang='en', before=(), vector=None, early=None):
         """(rows, scope) for a question the first turn read: about a person, a time, their own mailbox or chat account,
         or several of these. (None, None) when it is about none: the search answers it as before. hits: as for
-        search_ask_rows. listed: the connections the first turn could pick from."""
+        search_ask_rows. listed: the connections the first turn could pick from. early: as for search_ask_found."""
         tz = timeutil.local_tz()
         today = self.search_ask_today()
         days = search_ask.bounds(plan['start'], plan['end'], tz) if plan.get('start') else None
@@ -680,9 +680,11 @@ class SearchAskApp:
         if not someone:
             around = ask_time.around(plan, tz, today) if timed and about and not got else []
             if around and not days:  # "for Christmas": what the search finds, and next to it what it finds in the weeks before
-                with self.store.connect() as db:
-                    telling = ask_time.telling(db, self.search_ask_within(area), *around[0])
-                rows = self.search_ask_fused(self.search_ask_rows(about, area, hits=hits), self.search_ask_rows(about, area, around[0]), self.search_ask_event_rows(telling, area))
+                weeks = self.search_ask_beside(self.search_ask_rows, about, area, around[0], pages=False)
+                telling = self.search_ask_beside(self.search_ask_telling, area, around[0])
+                rows = self.search_ask_fused(self.search_ask_rows(about, area, hits=hits), weeks.result(), telling.result())
+                if ahead := early and early.result():  # and what they typed, as it stood: the subject may be taken too narrowly
+                    rows = self.search_ask_typed(question, plan, area, rows[:search_ask.SCOPED_SOURCES - TYPED], more=(ahead[0], ()))
                 return rows[:search_ask.SCOPED_SOURCES], {**scope, **({'around': plan['day']} if ask_time.when(plan['day'], today) == plan['day'] else {}), 'none': not rows}
             if not days and not got:
                 return None, None
@@ -692,6 +694,8 @@ class SearchAskApp:
                 rows = rows or self.search_ask_newest(area, only, mine, plan['said_by'])[:LATEST]
                 scope['none'] = not rows
                 return rows, scope
+            nearby = timed and days and not got
+            best = self.search_ask_beside(self.search_ask_rows, about, area, pages=False) if nearby and about else None
             rows = self.search_ask_rows(about, area, days, hits, only) if about else []
             browsing = [r for r in rows if r['kind'] in browser_history.KINDS]
             if len(browsing) == len(rows):  # no message matches (pages may): those days' messages, or the newest
@@ -704,10 +708,10 @@ class SearchAskApp:
                     scope['nomatch'] = about
                     rows = self.search_ask_beyond(scope, rows, about and readable, area, only, lambda others: self.search_ask_rows(about, area, days, None, others))
                 rows = rows + browsing
-            if timed and days and not got:
+            if nearby:
                 with self.store.connect() as db:
                     named = ask_time.naming(db, self.search_ask_within(area), plan['start'], plan['end'])
-                rows, scope['outside'] = self.search_ask_outside(rows, self.search_ask_event_rows(named, area), self.search_ask_rows(about, area) if about else [])
+                rows, scope['outside'] = self.search_ask_outside(rows, self.search_ask_event_rows(named, area), best.result() if best else [])
                 scope['none'] = not rows
             return rows, scope
         accounts = self.search_ask_within(area, only)
@@ -791,6 +795,13 @@ class SearchAskApp:
         rows = [r for r in rows if not ask_people.says_nothing(r)] or rows
         first = 0 if days else limit // 2
         return rows[:first] + spread(rows[first:], limit - first)
+
+    def search_ask_telling(self, area, weeks):
+        """What was said at most length in the chats of those weeks (ask_time.telling)."""
+        chats = {a['id'] for a in self.config.get('accounts') or () if a.get('service') in services.of(group=services.CHAT)}
+        with self.store.connect() as db:
+            ids = ask_time.telling(db, [i for i in self.search_ask_within(area) if i in chats], *weeks)
+        return self.search_ask_event_rows(ids, area)
 
     @staticmethod
     def search_ask_fused(*lists):
@@ -1086,14 +1097,15 @@ class SearchAskApp:
         """The `ask` tool's answer (machine/app/ai_ask.py)."""
         return ai_ask.answer(self, question, **more)
 
-    def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False, over=lambda: None):
+    def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False, over=lambda: None, tone='', own=False):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
         one time's; 'memory': the promises, facts, summaries and meeting notes it cited, ask_memory.py); {'none': True} when the words aren't a question; when nothing was found the answer says so; {'off': True} without a
         model; {'error': True} when the turn failed. plan: the person and days of a suggested question it offered
         (search_ask.given_plan), which skips the first turn. before: the questions asked just before it, oldest first, which
         it may go on from (search_ask.earlier). staged: the page takes it in two parts: when what is kept here doesn't answer it all, what
-        there is comes at once ('looking' when that is nothing) with 'more', to ask on with (search_ask_more). refers: what "this" in it stands for (search_ask.prompt). over: raises when nobody waits for it any more (ask_joined.py). Never sends, drafts
-        or makes a to-do."""
+        there is comes at once ('looking' when that is nothing) with 'more', to ask on with (search_ask_more). refers: what "this" in it stands for (search_ask.prompt). over: raises when nobody waits for it any more (ask_joined.py). tone: how the answer talks, in a chat (character.SORRY). Never sends, drafts
+        or makes a to-do. own: asked on a surface only the owner reads, so what they said of their private matters may answer
+        a question about them (machine/learning/private_matters.py)."""
         from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
@@ -1120,7 +1132,7 @@ class SearchAskApp:
         def run(text):
             self.search_ask_may()
             with timing.phase('ask_answer_turn'):
-                said.append(answer(text))
+                said.append(answer(text + ('\n\n' + tone if tone else '')))
                 return said[-1]
         lang = locale_prefs.language_of(self.config)
         today = self.search_ask_today()
@@ -1138,8 +1150,10 @@ class SearchAskApp:
                 with timing.phase('ask_labels'):
                     groups, spoken = self.search_ask_labels(question), self.search_ask_spoken(area)
                 with timing.phase('ask_plan_turn'):
+                    with self.store.connect() as db:
+                        private = own and area != 'work' and private_matters.has(db)
                     read = search_ask.plan(question, first_turn, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken, self.admin_on(),
-                                           counted=self.search_ask_counted, owner=asker)
+                                           counted=self.search_ask_counted, owner=asker, private=private)
                 counted = True
                 if ask_further.on(self) and read:
                     read = ask_further.all_of_them(read, listed)
@@ -1162,7 +1176,7 @@ class SearchAskApp:
                 mine = self.search_ask_owner(db)
             hits = {}
             with timing.phase('ask_messages'), compare_orders.question(embeddings.settings(self.config)) as orders:
-                rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector) if read else (None, None)
+                rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector, early) if read else (None, None)
                 if scope and asker:
                     scope['asker'] = asker
                 more = None
@@ -1197,6 +1211,7 @@ class SearchAskApp:
                     about = ask_memory.context(self, question, area, scope, hits.get('ids') or [r['id'] for r in rows or ()], hits.get('starts'), days,
                                                [r['id'] for r in rows or ()], vector,
                                                ' '.join(dict.fromkeys([read['about'], *read['words']])).strip() if (read or {}).get('self') else None)
+                    about['private'] = (read or {}).get('private') if own else ()
                     if (read or {}).get('bought'):  # only with `admin` on (machine/app/admin.py)
                         about.update(bought=read['bought'], bought_days=(read.get('start'), read.get('end')) if read.get('start') else None)
                 with timing.phase('ask_recall'):

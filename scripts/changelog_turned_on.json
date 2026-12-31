@@ -1,6 +1,47 @@
 {
  "turned_on": [
   {
+   "date": "2026-12-31",
+   "flag": "steering",
+   "who": "some",
+   "line": "Add something in a to-do’s chat while The Machine works on it: with GPT-6.1 Terra and GPT-6.2 Sol it reads it before its next step and carries on, instead of starting over",
+   "refs": [
+    "o3932",
+    "o3931"
+   ],
+   "help": "card-chat"
+  },
+  {
+   "date": "2026-12-31",
+   "flag": "search_time",
+   "who": "everyone",
+   "line": "Questions in Search understand a time as you say it: “for Christmas” looks in the weeks before, “on Saturday” also finds what was sent earlier about that day",
+   "refs": [
+    "o3939"
+   ],
+   "help": "keyboard"
+  },
+  {
+   "date": "2026-12-31",
+   "flag": "chat_stretches",
+   "who": "everyone",
+   "line": "Questions in Search also read the messages right around one they find in a chat",
+   "refs": [
+    "o3939"
+   ],
+   "help": "keyboard"
+  },
+  {
+   "date": "2026-12-31",
+   "flag": "routines_by_default",
+   "who": "everyone",
+   "line": "New here? Birthdays, Subscriptions and trials, and Discoveries turn on by themselves once there is something for them",
+   "refs": [
+    "o3949"
+   ],
+   "help": "routines"
+  },
+  {
    "date": "2026-12-26",
    "flag": "talk_live_hosted",
    "who": "hosted",
@@ -271,6 +312,15 @@
    "title": "I have moods on your wrist",
    "help": "wear-os",
    "text": "Raise your wrist and I might be waving, reading, stretching or having coffee. Late in the evening I yawn, and at the weekend a butterfly comes by."
+  },
+  {
+   "week": "2026-12-28",
+   "flag": "routines_by_default",
+   "who": "everyone",
+   "after": "Version 47 is out.",
+   "title": "Useful from the first weeks",
+   "help": "routines",
+   "text": "New here? Birthdays, Subscriptions and trials, and Discoveries turn on by themselves once there is something for them. Turn any of them off on its first to-do."
   }
  ],
  "nothing_to_tell": [

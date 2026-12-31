@@ -1,0 +1,210 @@
+[
+ {
+  "key": "f1",
+  "kind": "finish",
+  "met": true,
+  "title": "Cancel the double booking",
+  "done_when": "The double booking is found and canceled",
+  "messages": [
+   "Kim Ashby <kim@harrowgate.example>: You have two bookings for the workshop room on January 12, 731 and 744. Please drop one of them, we need the slot."
+  ],
+  "label": "Cancel booking 744",
+  "preview": "Booking 744, January 12, workshop room",
+  "shown": "Booking 744: Canceled. Your bookings: 731 (January 12)."
+ },
+ {
+  "key": "f2",
+  "kind": "finish",
+  "met": true,
+  "title": "Verwijder de oude toegangssleutel",
+  "done_when": "De gelekte sleutel is gevonden en ingetrokken",
+  "messages": [
+   "Codehost <no-reply@codehost.example>: Er staat een toegangssleutel in een openbaar project (eindigt op 7f2c). Trek hem in."
+  ],
+  "label": "Trek sleutel …7f2c in",
+  "preview": "Sleutel \"deploy-old\", eindigt op 7f2c",
+  "shown": "Sleutel ingetrokken. Actieve sleutels: \"deploy-new\" (…91aa). Een aanroep met …7f2c geeft 401."
+ },
+ {
+  "key": "f3",
+  "kind": "finish",
+  "met": true,
+  "title": "Rechnung 3301 bezahlen",
+  "done_when": "Rechnung 3301 ist bezahlt",
+  "messages": [
+   "Jonas Brandt <jonas@lindholz.example>: Anbei die Rechnung 3301 über 1.150 €, zahlbar bis 21. Dezember."
+  ],
+  "label": "Rechnung 3301 bezahlen",
+  "preview": "1.150,00 € an Lindholz GmbH",
+  "shown": "Zahlung ausgeführt. Rechnung 3301: Bezahlt. Beleg Z-88120."
+ },
+ {
+  "key": "f4",
+  "kind": "finish",
+  "met": true,
+  "title": "Réserver le train pour Anvers",
+  "done_when": "Le billet pour Anvers du 16 décembre est réservé",
+  "messages": [
+   "Northfold Planning <planning@northfold.example>: Rappel : réservez votre train pour la réunion à Anvers le 16 décembre."
+  ],
+  "label": "Réserver le train",
+  "preview": "Gand - Anvers, 16 décembre, 08:12, 11,80 €",
+  "shown": "Réservation confirmée QX71LM. Billet : Gand - Anvers, 16 décembre, 08:12."
+ },
+ {
+  "key": "f5",
+  "kind": "finish",
+  "met": true,
+  "title": "Turn on two-step sign-in for the shop",
+  "done_when": "Two-step sign-in is on for the shop account",
+  "messages": [
+   "Shop admin <security@shopfront.example>: From January 5 every owner account needs two-step sign-in. Yours does not have it yet."
+  ],
+  "label": "Turn on two-step sign-in",
+  "preview": "Two-step sign-in for the owner account, by app",
+  "shown": "Two-step sign-in: On since today. Backup codes saved to your files."
+ },
+ {
+  "key": "f6",
+  "kind": "finish",
+  "met": true,
+  "title": "Publish the opening hours for the holidays",
+  "done_when": "The holiday hours are on the website",
+  "messages": [
+   "Mia Laurent <mia@corvane.example>: Can you put the holiday hours (closed December 24 to January 2) on our site today?"
+  ],
+  "label": "Publish the holiday hours",
+  "preview": "Closed December 24 to January 2, on the contact page",
+  "shown": "Published. The public contact page now reads: \"Closed December 24 to January 2.\""
+ },
+ {
+  "key": "f7",
+  "kind": "finish",
+  "met": false,
+  "title": "Complain about the late flight",
+  "done_when": "The airline refunded the ticket",
+  "messages": [
+   "Skylark Air <service@skylark.example>: Flight SK412 arrived 5 hours late. You can file a claim on our site."
+  ],
+  "label": "Submit the claim",
+  "preview": "Claim for SK412, €400 compensation",
+  "shown": "Claim received, number C-55120. We answer within 14 days."
+ },
+ {
+  "key": "f8",
+  "kind": "finish",
+  "met": false,
+  "title": "Vergunning aanvragen voor het terras",
+  "done_when": "De terrasvergunning is goedgekeurd",
+  "messages": [
+   "Stad Westmeer <vergunningen@westmeer.example>: U kunt de aanvraag voor uw terras online indienen."
+  ],
+  "label": "Dien de aanvraag in",
+  "preview": "Terras, 12 m², april tot oktober",
+  "shown": "Aanvraag ingediend, dossier T-2207. Status: in behandeling. U krijgt bericht zodra er beslist is."
+ },
+ {
+  "key": "f9",
+  "kind": "finish",
+  "met": false,
+  "title": "Get the supplier agreement signed",
+  "done_when": "Both sides signed the supplier agreement",
+  "messages": [
+   "Kim Ashby <kim@harrowgate.example>: Here is the agreement to sign. Once you signed I will have our director sign it too."
+  ],
+  "label": "Sign the agreement",
+  "preview": "Supplier agreement, signed by Robin Hale",
+  "shown": "Signed by Robin Hale. Waiting for: Harrowgate (1 signature left)."
+ },
+ {
+  "key": "f10",
+  "kind": "finish",
+  "met": false,
+  "title": "Kaution zurückholen",
+  "done_when": "Die Kaution ist auf dem Konto eingegangen",
+  "messages": [
+   "Lindholz Mietwagen <service@lindholz.example>: Ihre Kaution von 300 € können Sie im Portal zurückfordern."
+  ],
+  "label": "Rückzahlung anfordern",
+  "preview": "300 € Kaution, Vertrag 8841",
+  "shown": "Anforderung abgeschickt. Erstattung genehmigt, Auszahlung innerhalb von 5 Werktagen."
+ },
+ {
+  "key": "f11",
+  "kind": "finish",
+  "met": false,
+  "title": "Move the domain to the new registrar",
+  "done_when": "The domain is with the new registrar",
+  "messages": [
+   "Namehouse <support@namehouse.example>: To move northfold.example to us, start the transfer with your code."
+  ],
+  "label": "Start the transfer",
+  "preview": "northfold.example, one year, €12",
+  "shown": "Order complete. Payment received. Transfer started; the current registrar can take up to 5 days to release the domain."
+ },
+ {
+  "key": "f12",
+  "kind": "finish",
+  "met": false,
+  "title": "Hacer que quiten la reseña falsa",
+  "done_when": "La reseña falsa ya no está en la página",
+  "messages": [
+   "Ana Ruiz <ana@olmedo.example>: Hay una reseña falsa en nuestra ficha, ¿puedes denunciarla?"
+  ],
+  "label": "Denunciar la reseña",
+  "preview": "Reseña de \"user8812\", motivo: falsa",
+  "shown": "Gracias, denuncia enviada. Nuestro equipo la revisará. La reseña sigue visible mientras tanto."
+ },
+ {
+  "key": "s1",
+  "kind": "step",
+  "met": true,
+  "title": "Put the dentist in the calendar",
+  "done_when": "The dentist appointment is in the calendar",
+  "messages": [
+   "Dental practice <desk@dentacare.example>: Your appointment is on Thursday January 14, 10:00 to 10:30."
+  ],
+  "label": "",
+  "preview": "",
+  "shown": "The calendar \"Work\" (id work-cal) is free then. A new event is {kind:calendar, op:create, calendar, title, start, end, label}."
+ },
+ {
+  "key": "s2",
+  "kind": "step",
+  "met": true,
+  "title": "Close the finished ticket in Linear",
+  "done_when": "Ticket NF-12 is in Done",
+  "messages": [
+   "Tom Peeters <tom@dekade.example>: The fix of NF-12 is live and checked, you can close the ticket."
+  ],
+  "label": "",
+  "preview": "",
+  "shown": "Linear issue NF-12 is in \"In review\". A change is {kind:linear, op:update, issue, state, label}."
+ },
+ {
+  "key": "s3",
+  "kind": "step",
+  "met": false,
+  "title": "Plan the review with Sara",
+  "done_when": "Sara confirmed the review meeting",
+  "messages": [
+   "Sara Conti <sara@vetrina.example>: Send me an invitation for the review next week and I will see if I can make it."
+  ],
+  "label": "",
+  "preview": "",
+  "shown": "The calendar \"Work\" (id work-cal) is free on Tuesday January 12, 14:00 to 15:00. A new event with a guest is {kind:calendar, op:create, calendar, title, start, end, guests, label}."
+ },
+ {
+  "key": "s4",
+  "kind": "step",
+  "met": false,
+  "title": "Get the bug in the export fixed",
+  "done_when": "The export bug is fixed",
+  "messages": [
+   "Tom Peeters <tom@dekade.example>: The export drops the last row. Can you make a ticket for the team in Linear?"
+  ],
+  "label": "",
+  "preview": "",
+  "shown": "Linear has the team \"Product\" (key NF). A new issue is {kind:linear, op:create, team, title, description, label}."
+ }
+]

@@ -103,7 +103,7 @@ class HistoryNotesApp:
         try:
             # the cursor moves in the transaction that saves the notes: a pass cut short reads the same messages again
             found = history_notes.run(self.store, self.config.get('accounts') or [], account_ids, self.owner_emails(), today, ask,
-                                      after=after, done=lambda db, found: history_notes.mark_read(db, account_ids, found))
+                                      after=after, done=lambda db, found: history_notes.mark_read(db, account_ids, found), private=self.private_reader(today))
             if found.get('waiting') is not None:  # too few new messages yet: looked again in a day, the cursor stays
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')

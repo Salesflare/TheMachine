@@ -73,6 +73,8 @@ def ensure(db):
     for statement in (SCHEMA + KEPT_SCHEMA).split(';'):  # one at a time: executescript would commit an open transaction
         if statement.strip():
             db.execute(statement)
+    if 'drawn' not in {r[1] for r in db.execute('PRAGMA table_info(note_pages)')}:
+        db.execute('ALTER TABLE note_pages ADD COLUMN drawn TEXT')  # a page of the owner's as it was last drawn (machine/knowledge/page_drawn.py)
 
 
 def messages_gone(db, event_ids):
@@ -378,17 +380,20 @@ def sync(db, kind, drafts, at, keep=None):
 
 # The owner's pages (machine/knowledge/living_pages.py), kind 'living': the whole page in `data`. The lines are of pages made before.
 
+LIVING = "SELECT id,title,data,created_at,updated_at,removed_at FROM note_pages WHERE kind='living'"  # without `drawn`: only what shows it reads it
+
+
 def living_lines(db, number):
     return list(db.execute('SELECT * FROM note_page_lines WHERE note_id=? AND removed_at IS NULL ORDER BY pos', (number,)))
 
 
 def living_all(db):
-    return list(db.execute("SELECT * FROM note_pages WHERE kind='living' AND removed_at IS NULL ORDER BY updated_at DESC,id DESC"))
+    return list(db.execute(LIVING + ' AND removed_at IS NULL ORDER BY updated_at DESC,id DESC'))
 
 
 def living_every(db):
     """Also the removed ones (machine/knowledge/page_gone.py)."""
-    return list(db.execute("SELECT * FROM note_pages WHERE kind='living'"))
+    return list(db.execute(LIVING))
 
 
 def living_lines_gone(db, lost):
@@ -404,7 +409,20 @@ def living_lines_gone(db, lost):
 
 
 def living(db, number):
-    return db.execute("SELECT * FROM note_pages WHERE kind='living' AND id=? AND removed_at IS NULL", (number,)).fetchone()
+    return db.execute(LIVING + ' AND id=? AND removed_at IS NULL', (number,)).fetchone()
+
+
+def drawn(db, number):
+    """The page as it was last drawn (machine/knowledge/page_drawn.py)."""
+    return db.execute("SELECT id,drawn FROM note_pages WHERE kind='living' AND id=? AND removed_at IS NULL", (number,)).fetchone()
+
+
+def all_drawn(db):
+    return list(db.execute("SELECT id,drawn FROM note_pages WHERE kind='living' AND drawn IS NOT NULL"))
+
+
+def save_drawn(db, number, text):
+    db.execute("UPDATE note_pages SET drawn=? WHERE kind='living' AND id=?", (text, number))
 
 
 def save_living(db, number, title, page, stamp):
@@ -418,4 +436,4 @@ def save_living(db, number, title, page, stamp):
 
 def remove_living(db, number, stamp):
     """Deleted, or with no stamp back again (Undo)."""
-    db.execute("UPDATE note_pages SET removed_at=? WHERE kind='living' AND id=?", (stamp, number))
+    db.execute("UPDATE note_pages SET removed_at=?,drawn=NULL WHERE kind='living' AND id=?", (stamp, number))

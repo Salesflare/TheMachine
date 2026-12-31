@@ -446,8 +446,10 @@ class Lines(unittest.TestCase):
         self.assertEqual([g['yearly'] for g in self.subs()['groups'] if g['n']], ['348.00'])
 
     def test_the_same_plan_under_the_brand_and_the_company_for_a_year(self):
-        for n in range(13):
-            days = 5 + 30 * n
+        today = self.day()
+        start = today.year * 12 + today.month - 1 - (today.day < 13)
+        for n in range(13):  # once in each calendar month: every 30 days can be twice in one, and which of the two lines stays decides the day
+            days = (today - today.replace(year=(start - n) // 12, month=(start - n) % 12 + 1, day=12)).days
             if n != 4:
                 self.paid(days, 'Statwise', '49.00', plan='Statwise Pro 100 M events per month', customer='ST-88120', period='month')
             if n != 9:
@@ -659,12 +661,13 @@ class Lines(unittest.TestCase):
         self.assertEqual([v for v in self.months() if v != '0.00'], ['12.00'] * 7)
 
     def test_two_invoices_a_month_paid_later_are_still_a_sum(self):
+        late = self.day().day > 25  # last month's are a period and a half old by the 31st, and the line is rightly gone: then this month has its own
         for m in range(4, 0, -1):
-            self.invoice((m, 12), f'30{m}.00', f'A-700{m}')
-            self.invoice((m, 15), f'4{m}.50', f'B-700{m}')
+            self.invoice((m - late, 12), f'30{m}.00', f'A-700{m}')
+            self.invoice((m - late, 15), f'4{m}.50', f'B-700{m}')
             if m > 1:
-                self.receipt((m - 1, 3), f'30{m}.00')
-                self.receipt((m - 1, 4), f'4{m}.50')
+                self.receipt((m - 1 - late, 3), f'30{m}.00')
+                self.receipt((m - 1 - late, 4), f'4{m}.50')
         self.read()
         (row,) = self.subs()['rows']
         self.assertEqual((row['price'], row['before']['price'], len(row['charges'])), ('342.50', '344.50', 6))
@@ -693,14 +696,15 @@ class Lines(unittest.TestCase):
     def dues(self, days, supplier, text, **said):
         self.mail('Bericht', f'{supplier}: {text}', {'role': 'notice', 'about': 'subscription', 'supplier': supplier, **said}, sender=f"{supplier} <info@{supplier.lower().replace(' ', '')}.example>", on=on(-days), account='north')
 
-    def test_what_says_no_amount_and_nothing_to_end_is_a_bill(self):
+    def test_what_says_no_amount_and_nothing_to_end_is_no_line(self):
         self.dues(95, 'Sociaal Fonds Oost', 'uw kwartaalbijdrage klant SF-7781234', period='quarter', customer='SF-7781234')
         self.dues(5, 'Sociaal Fonds Oost', 'uw kwartaalbijdrage klant SF-7781234', period='quarter', customer='SF-7781234')
         self.dues(20, 'Krankenkasse Vael', 'Ihr Jahresbeitrag KV-5512345', period='year', customer='KV-5512345')
         self.dues(20, 'Deskly', 'Team renews each year KL-7781999', period='year', plan='Team', renews=True, customer='KL-7781999')
         self.read()
         self.assertEqual([r['supplier'] for r in self.subs()['rows']], ['Deskly'])
-        self.assertEqual(sorted(b['name'] for b in self.ask()['bills']['rows']), ['Krankenkasse Vael', 'Sociaal Fonds Oost'])
+        self.assertEqual((self.ask()['bills']['rows'], self.all_()), ([], []), 'word of a bill is no bill')
+        self.assertEqual([r['supplier'] for r in self.ask('search', text='Krankenkasse')['rows']], ['Krankenkasse Vael'])
 
     def test_a_part_of_the_companys_own_name_is_no_product(self):
         for days, total in ((370, '88.20'), (5, '91.00')):

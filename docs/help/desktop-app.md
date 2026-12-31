@@ -66,6 +66,12 @@ The robot goes away while the app's window is in front, and comes back when anot
 
 Its box says when your Machine is restarting, or doesn't answer three tries in a row. The line goes as soon as it answers.
 
+## Screenshot to a to-do
+
+Choose Screenshot to The Machine in the app's menu: its icon by the clock on Windows, or in the menu bar on a Mac. On every system it's in the robot's menu too (right-click the robot). Pick an area or a window, and New to-do opens with the picture in it. Press Escape and nothing is taken. Nothing is added until you add it.
+
+On a Mac, macOS asks once whether The Machine may record the screen. If you said no, allow it in System Settings, Privacy & Security, Screen & System Audio Recording. With the Mac App Store's app you pick a window or a screen, and macOS asks nothing. Windows asks nothing. On Linux your desktop may ask first, and some desktops can't take one: then the menu doesn't have it.
+
 ## Record a meeting
 
 The app can record a call with no bot joining it: your microphone and what your computer plays, in one track. It does on Linux, and on Windows (64-bit) and Mac where your Machine has it turned on.

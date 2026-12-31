@@ -421,7 +421,7 @@ def calendar_rows(desk, db):
 
 def document_rows(desk, db):
     source = page_kept.documents(desk.app, db)
-    sides = {r['id']: r['side'] for r in db.execute("SELECT id,side FROM events WHERE kind='docs.shared' AND deleted=0")}
+    sides = {r['id']: r['side'] for r in page_kept.shared(desk.app, db)}
     return {'document': [(r[0]['text'], none(r[1]), r[2], sides.get(r[0]['event']), f'event:{r[0]["event"]}') for r in source['tables']['shared']['read'](0, None, {})['rows']] if source else []}
 
 

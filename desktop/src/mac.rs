@@ -538,6 +538,27 @@ pub fn give_back_soon(app: &AppHandle) {
     });
 }
 
+/// After a screenshot macOS brings the program from before to the front again as its own tool ends, also over a window that
+/// was just opened: that window comes once more. Where macOS keeps the front from the program, it is still over the others.
+pub fn front_after_shot(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        for _ in 0..3 {
+            std::thread::sleep(Duration::from_millis(300));
+            later(&app, |app| {
+                let Some(mtm) = MainThreadMarker::new() else { return };
+                let Some(window) = dash::window(app).filter(|_| dash::visible(app)) else { return };
+                if !NSApplication::sharedApplication(mtm).isActive() {
+                    windows::front(&window);
+                    if let Some(ns) = native(&window) {
+                        ns.orderFrontRegardless();
+                    }
+                }
+            });
+        }
+    });
+}
+
 /// A drop brings the program to the front too: what it came from is again, and the box keeps the keys.
 pub fn dropped(app: &AppHandle) {
     let app = app.clone();
