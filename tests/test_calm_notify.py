@@ -7,7 +7,7 @@ from unittest.mock import patch
 import i18n
 from machine import locale_prefs
 from machine import notify
-from machine.delivery import deliver
+from machine.delivery import deliver, first_todo
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
 import machine.config as machine_config
@@ -121,6 +121,45 @@ class Calm(unittest.TestCase):
         push, mail = self.deliver(Sunday)
         self.assertEqual((push.call_count, mail.call_count), (0, 0))
         self.assertEqual(self.told[0]['_calm'], 'later')
+
+    def look_ended(self, at='2026-10-12T00:00:00+00:00', **marks):
+        with self.store.connect() as db:
+            for name, when in {'first_dig_done': at, **marks}.items():
+                db.execute('INSERT OR REPLACE INTO milestones(name,at) VALUES(?,?)', (name, when))
+
+    def test_the_very_first_to_do_after_an_empty_first_look_is_told_once_without_a_sound(self):
+        self.told = []
+        self.look_ended()
+        self.card()
+        push, mail = self.deliver()
+        self.assertEqual((push.call_count, mail.call_count), (1, 1))
+        self.assertTrue(push.call_args.args[2]['_silent'])
+        self.assertEqual((self.told[0]['_why'], self.told[0]['_silent']), ('first', True))
+        self.told = []
+        self.card(key='two', title='Pay the invoice')  # the next one waits for the summary, as ever
+        push, mail = self.deliver()
+        self.assertEqual((push.call_count, mail.call_count), (0, 0))
+
+    def test_no_notice_for_one_the_first_look_found_or_that_is_not_the_first(self):
+        row = lambda **more: {'_first': True, 'created_at': '2026-10-12T09:00:00+00:00', **more}
+        with self.store.connect() as db:
+            self.assertEqual(first_todo.why(db, row()), '')  # still looking
+        self.look_ended('2026-10-12T10:00:00+00:00')
+        with self.store.connect() as db:
+            self.assertEqual(first_todo.why(db, row()), '')  # the first look's own
+            self.assertEqual(first_todo.why(db, row(created_at='2026-10-12T11:00:00+00:00')), 'first')
+            self.assertEqual(first_todo.why(db, row(created_at='2026-10-12T11:00:00+00:00', _first=False)), '')  # delivered before
+        self.look_ended('2026-10-12T10:00:00+00:00', first_card_shown='2026-10-12T10:30:00+00:00')
+        with self.store.connect() as db:
+            self.assertEqual(first_todo.why(db, row(created_at='2026-10-12T11:00:00+00:00')), '')  # they had one before
+
+    def test_the_first_to_do_on_a_day_off_waits_for_the_summary(self):
+        self.told = []
+        self.look_ended('2026-10-10T00:00:00+00:00')
+        self.card()
+        push, mail = self.deliver(Sunday)
+        self.assertEqual((push.call_count, mail.call_count), (0, 0))
+        self.assertEqual(self.told[0]['_calm'], 'day_off')
 
     def prepared_before_its_first_delivery(self, **extra):
         sid = self.card(**extra)

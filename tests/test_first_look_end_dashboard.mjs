@@ -16,13 +16,13 @@ const live=()=>({runs:run?[run]:[],queue:null,first_look:null});
 const state=()=>({suggestions:cards,promises:[],connectors:[{id:'work',display_name:'Work mail',service:'outlook'},{id:'work-cal',display_name:'Work calendar',service:'outlook_calendar'}],
  suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:run?{}:{last_completed:now},review_runs:[],reviews_on:true,greeting:{name:'Robin'},
  review_live:live(),first_look_done:done,...learned,...(model?{model_status:model}:{})});
-const errors=[],plain=s=>s.replace(/\u00a0/g,' ');  // a count keeps its word on the same line (a non-breaking space)
+const errors=[],asked=[],plain=s=>s.replace(/\u00a0/g,' ');  // a count keeps its word on the same line (a non-breaking space)
 const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/reviews/live'){res.end(JSON.stringify(live()));return}
- if(url.pathname==='/api/action'){res.end(JSON.stringify({sources:[]}));return}
+ if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c).on('end',()=>{try{const r=JSON.parse(body);if(r.action==='search_ask')asked.push(r.args)}catch{}res.end(JSON.stringify({sources:[]}))});return}
  if(url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')){res.statusCode=404;res.end();return}
  res.end('{}');
 });
@@ -90,6 +90,29 @@ try{
  await page.waitForFunction(()=>document.querySelector('#palette')?.open);
  assert.equal(await page.locator('#pal-q').inputValue(),'what changed this week?');
  await page.keyboard.press('Escape');model=null;
+ // Someone the mail just read is from: what they said leads, one offer beside it, the next meeting under them; per view
+ const at=new Date();at.setDate(at.getDate()+1);at.setHours(10,0,0,0);
+ const lena={id:'email:lena@example.org',name:'Lena',from:'2026-12-21',to:'2026-12-27',week:'last'};
+ done={...done,connect:[],next:['inbox'],ask:{all:{person:lena,meeting:{title:'Garden plan',at:at.toISOString()}},work:{},personal:{person:{...lena,name:'Mo',week:'this'}}}};model={ok:true};
+ await page.evaluate(async()=>{await refresh()});
+ await page.waitForFunction(()=>/Lena/.test(document.querySelector('#suggestions .fl-next')?.textContent||''));
+ assert.deepEqual(await end.locator('.fl-next button').allInnerTexts(),['Ask what Lena said last week','Add another inbox']);
+ assert.match(await end.locator('.fl-meeting').innerText(),/^Next meeting: Garden plan · Tomorrow 10:00/);
+ if(process.env.SHOTS)for(const theme of ['light','dark'])for(const width of [390,1440]){await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme});
+  await quiet(page);await page.screenshot({path:`${process.env.SHOTS}/ask-${width}-${theme}.png`})}
+ await page.setViewportSize({width:390,height:844});
+ asked.length=0;await end.locator('[data-fl-next="person"]').click();
+ await page.waitForFunction(()=>document.querySelector('#palette')?.open);
+ assert.equal(await page.locator('#pal-q').inputValue(),'what did Lena say last week?');
+ for(let i=0;i<60&&!asked.length;i++)await page.waitForTimeout(50);
+ assert.deepEqual(asked[0]?.plan,{person:lena.id,from:lena.from,to:lena.to,said_by:'person'},'asked at once, with its person and days');
+ await page.keyboard.press('Escape');
+ // The Work view has no one to ask about: today's offers; the Personal view has its own person
+ const views=await page.evaluate(()=>['work','personal'].map(v=>{const was=scopeFilter;scopeFilter=v;const r=[flNext(state.first_look_done).map(x=>x.label),String(flMeeting(state.first_look_done))];scopeFilter=was;return r}));
+ assert.deepEqual(views,[[['Add another inbox','Ask what changed this week'],''],[['Ask what Mo said this week','Add another inbox'],'']]);
+ // The setup to-do keeps to its line until the first to-do
+ assert.deepEqual(await page.evaluate(()=>{const s={since:new Date().toISOString()},was=state.first_look_done,r=[setupQuiet(s)];state.first_look_done={...was,todos:1};r.push(setupQuiet(s));state.first_look_done=was;return r}),[true,false]);
+ model=null;done={...done,ask:undefined};
  // Done with to-dos: one line above them, gone once the owner acted on one
  cards=[card];done={...done,todos:1,next:[]};
  await page.evaluate(async()=>{await refresh()});

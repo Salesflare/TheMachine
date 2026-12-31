@@ -131,10 +131,14 @@ function flPut(box,nodes){const fresh=box.cloneNode(false);fresh.append(...nodes
 const FL_KINDS=[['email',['{} email','{} emails']],['meeting',['{} meeting','{} meetings']],['message',['{} message','{} messages']],['other',['{} other signal','{} other signals']]];
 const FL_READ=[['people',['{} from a person','{} from people']],['newsletters',['{} newsletter','{} newsletters']],['notifications',['{} notification','{} notifications']],['other',['{} other','{} other']]];
 const flList=(counts,words)=>andList(words.filter(([k])=>(+counts?.[k]|0)>0).map(([k,w])=>t(w,+counts[k]|0).replace(/^(\d+) /,'$1\u00a0')));
-// Concrete offers first, never an empty ask while there is one: a source that mails the owner often (d.connect, "Connect
-// Slack"), the setup steps that fit; then one question to ask (Search's ask), else Talk or a to-do of their own.
+// First what someone from the mail just read wrote (d.ask, machine/app/first_ask.py): something to get, not one more thing to
+// connect. Then a concrete offer: a source that mails the owner often (d.connect, "Connect Slack"), the setup steps that
+// fit. Without such a person the offers lead, then one general question (Search's ask), else Talk or a to-do of their own.
 const FL_NEXT={calendar:'Connect your calendar',inbox:'Add another inbox',ask:'Ask what changed this week',talk:'Talk to me',todo:'Give me a to-do'};
-function flNext(d){const steps=[...(d.connect||[]).map(c=>({key:'connect',service:c.service,label:t('Connect {}',c.label)})),
+const flAsk=d=>d.ask?.[scopeFilter]||{};
+const flAskOf=d=>{const p=flAsk(d).person;return p&&typeof palAskable==='function'&&palAskable()?p:null};
+function flNext(d){const p=flAskOf(d),who=p?[{key:'person',label:p.week==='this'?t('Ask what {} said this week',p.name):t('Ask what {} said last week',p.name)}]:[];
+ const steps=[...who,...(d.connect||[]).map(c=>({key:'connect',service:c.service,label:t('Connect {}',c.label)})),
   ...(d.next||[]).filter(k=>k==='calendar'||k==='inbox').map(k=>({key:k,label:t(FL_NEXT[k])}))];
  const last=typeof palAskable==='function'&&palAskable()?'ask':typeof talkOk==='function'&&talkOk()?'talk':'todo';
  return [...steps,{key:last,label:t(FL_NEXT[last])}].slice(0,2)}
@@ -143,17 +147,24 @@ const learnedAny=()=>['profile','voices','facts','rules_waiting','facts_ended','
 // Goals (machine/routines/goals.py): null while off, so nothing at all; else learning-goals.js draws them, loaded the first time they show
 const goalsBox=()=>state.goals?lazyIn('goals')?goalsSection():(lazyRun('goals',()=>lazyRun('learning',()=>learnEdit==null&&setHTML($('#facts'),learnedList()))),''):'';
 const flLearned=()=>learnedAny()?html`<a class="link fl-learned" href="#learning=learned">${t('See what I’ve learned')}</a>`:'';
+// Their next meeting under the buttons: "Next meeting: Design review · Tomorrow 10:00"
+function flMeeting(d){const m=flAsk(d).meeting,at=new Date(m?.at||NaN);if(!(at>Date.now()))return '';const day=localDay(at),next=new Date();next.setDate(next.getDate()+1);
+ const when=(day===localDay(new Date())?t('Today'):day===localDay(next)?t('Tomorrow'):localeDate(at,DL,{weekday:'long'}))+' '+fmtHM(at);
+ return html`<small class="fl-meeting">${t('Next meeting: {} · {}',m.title,when)}</small>`}
 // Since the week before the first look began, as it read that too: "December 18"
 const flSince=v=>localeDate(new Date(new Date(v)-7*864e5),DL,{month:'long',day:'numeric'}).replace(/ /g,'\u00a0');
 function firstLookEnd(){const d=state.first_look_done;if(!d||d.todos>1)return '';
  if(d.failed)return html`<div class="empty all-clear first-look-end"><img class="sticker" src="brand/sad.webp" alt=""><div><span class="fl-read">${t('The first look did not finish.')}</span></div>${state.reviews_on?checkButton():''}</div>`;
  const kinds=flList(d.kinds,FL_KINDS),read=flList(d.read,FL_READ);
  const line=!kinds?t('Nothing came in from the past week yet.'):d.since?t('Read {} since {}. Nothing needs you so far.',kinds,flSince(d.since)):read?t('Read {} from the past week: {}.',kinds,read):t('Read {} from the past week.',kinds);
- return html`<div class="empty all-clear first-look-end"><img class="sticker" src="brand/wave.webp" alt=""><div><span class="fl-read">${line}</span>${d.month?html`<small>${t('I also looked through the past month for open questions, bills and bookings.')}</small>`:''}${state.reviews_on?html`<small>${t('New mail gets a look as it comes in.')}</small>`:''}${flLearned()}</div><div class="fl-next">${flNext(d).map((x,i)=>x.service?html`<button type="button" class="${i?'quiet':''}" data-connect-open="${x.service}">${x.label}</button>`:html`<button type="button" class="${i?'quiet':''}" data-fl-next="${x.key}">${x.label}</button>`)}</div></div>`}
+ return html`<div class="empty all-clear first-look-end"><img class="sticker" src="brand/wave.webp" alt=""><div><span class="fl-read">${line}</span>${d.month?html`<small>${t('I also looked through the past month for open questions, bills and bookings.')}</small>`:''}${state.reviews_on?html`<small>${t('New mail gets a look as it comes in.')}</small>`:''}${flLearned()}</div><div class="fl-next">${flNext(d).map((x,i)=>x.service?html`<button type="button" class="${i?'quiet':''}" data-connect-open="${x.service}">${x.label}</button>`:html`<button type="button" class="${i?'quiet':''}" data-fl-next="${x.key}">${x.label}</button>`)}</div>${flMeeting(d)}</div>`}
 function firstLookNote(shown){const d=state.first_look_done;if(!d||!d.todos||d.acted||!shown||scopeFilter!=='all')return '';const kinds=flList(d.kinds,FL_KINDS);if(!kinds)return '';
  return html`<p class="first-look-note">${t(['Read {} from the past week and found {} to-do.','Read {} from the past week and found {} to-dos.'],kinds,d.todos)} ${d.month?t('I also looked through the past month for open questions, bills and bookings.')+' ':''}${flLearned()}</p>`}
 $('#suggestions').addEventListener('click',e=>{const b=e.target.closest('[data-fl-next]');if(!b)return;const k=b.dataset.flNext;
- if(k==='talk'){talkMain();return}if(k==='todo'){newTodo();return}if(k==='ask'){lazyRun('palette',()=>{palShow();pal.hint={q:t('what changed this week?')};palTry()});return}showTab('health','add');connectAdd(true)});
+ if(k==='talk'){talkMain();return}if(k==='todo'){newTodo();return}
+ if(k==='person'){const p=flAskOf(state.first_look_done||{});if(!p)return;const q=p.week==='this'?t('what did {} say this week?',p.name):t('what did {} say last week?',p.name);
+  lazyRun('palette',()=>{palShow();pal.hint={q,plan:{person:p.id,from:p.from,to:p.to,said_by:'person'}};palTry()});return}
+ if(k==='ask'){lazyRun('palette',()=>{palShow();pal.hint={q:t('what changed this week?')};palTry()});return}showTab('health','add');connectAdd(true)});
 function renderFirstLook(live){const i=firstLookInfo(live),el=$('#first-look'),empty=$('#suggestions .all-clear');
 if(empty){el.hidden=true;if(i){empty.classList.add('first-look-empty');flPut(empty,firstLookInner(i))}else if(empty.classList.contains('first-look-empty'))refresh();return}
 if(i){flPut(el,[make('strong',{},i.title),...firstLookBar(i),flNamesNode(i),i.wait?make('small',i.first?{class:'fl-first'}:{},i.wait):'',flDetail(i)]);el.hidden=false}else el.hidden=true}

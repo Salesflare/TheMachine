@@ -14,7 +14,7 @@ from machine.cards import card, card_draft, controls, delivery_time
 from machine.dashboard_link import dashboard_link
 from machine.config import LOG
 from machine.delivery.push import first_result, hold_mail, push_notify, push_reach, push_send, reply_waits, result_lead, shown_as_reminder
-from machine.delivery import telegram_bot
+from machine.delivery import first_todo, telegram_bot
 from machine.delivery.telegram import DeliveryNotSent, telegram
 from machine.owner_error import OwnerError
 from machine.text import code_text, encoded
@@ -417,10 +417,13 @@ def deliver_one(store, config, edit_cards=True):
         # Telegram card) and waits for the morning summary: no push, no waiting email. A quiet one is no ping: it
         # doesn't stamp last_notified_at, so it never silences a real one nor counts as an unseen ping.
         local=timeutil.clock(local_tz())
-        row['_why']=why_now(row,local.date().isoformat())
+        row['_why']=why_now(row,local.date().isoformat()) or ('' if row['_quiet'] else first_todo.why(db,row))
         row['_calm']=notify.calm_reason(db,row['_why'],is_work_day(local),local.date().isoformat())
         if row['_calm']:
             row['_silent']=True
+        elif row['_why']=='first':
+            row['_silent']=row['_push_silent']=True  # shown, without a sound
+            first_todo.told(db)
         db.execute("UPDATE deliveries SET status='sending',error=?,send_kind=?,pushed_at=?,updated_at=? WHERE suggestion_id=?",  # error: how it goes out, if it is cut off here and the way changes
                    (UNKNOWN_DIRECT if telegram_bot.direct(config) else None, 'notice' if row['_result_notice'] else 'card',row['_pushed'],now(), row['id']))
     status, message_id, error, silenced = 'uncertain', None, None, False

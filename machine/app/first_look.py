@@ -13,7 +13,7 @@ from machine.setup import open_setup
 import chat_model
 from machine.graph import core as graph
 from machine import claude_signin, locale_prefs, night_pause, openclaw_cli, openclaw_off
-from machine.app import offers
+from machine.app import first_ask, offers
 from machine.config import LOG, ROOT
 from machine.credentials import own_chatgpt
 from machine.delivery.push import mailing_sources
@@ -709,6 +709,13 @@ class FirstLookApp:
         return {'at': ended, 'days': PREVIEW_DAYS, 'kinds': dict(kinds), 'read': dict(read), 'todos': todos, 'acted': acted, 'next': nxt,
                 'connect': connect, **({'since': since} if since else {}),
                 **({'month': True} if month else {}), **({'failed': True} if failed else {})}
+
+    def first_look_shown(self):
+        """first_look_done for the owner's own dashboard: with what to ask and the next meeting (first_ask.py), names and a
+        title, which the counts alone (a connected AI's get_started) never carry."""
+        done = self.first_look_done()
+        ask = first_ask.view(self, done)
+        return {**done, 'ask': ask} if ask else done
 
     def first_look_connect(self, services):
         """For an ending with few to-dos: the services that mail the owner often and aren't connected (mailing_sources), at

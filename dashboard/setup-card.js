@@ -18,8 +18,9 @@ const SETUP_MAX=5;
 const SETUP_DAY=864e5;
 // the folded line opened with a tap, until the next load
 let setupOpen=false;
-// Past the first day with to-dos: one line (the Machine always says since when; without it, the full card)
-const setupQuiet=s=>{const at=Date.parse(s?.since||'');return at>0&&at<=Date.now()-SETUP_DAY};
+// Past the first day with to-dos: one line (the Machine always says since when; without it, the full card). Also after a
+// first look that found none, until the first to-do: the list's own next step leads then
+const setupQuiet=s=>{if(state?.first_look_done?.todos===0)return true;const at=Date.parse(s?.since||'');return at>0&&at<=Date.now()-SETUP_DAY};
 // Each row's icon starts its strokes on the title's left edge (x=1, the stroke's half in), so it stands left in its box
 const SETUP_ICON={
  calendar:'<rect x="1" y="5" width="17" height="15" rx="2"/><path d="M1 10h17M5.5 3v4M13.5 3v4"/>',

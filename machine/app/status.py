@@ -833,7 +833,7 @@ class StatusApp:
         result['phone_app_store'] = phone_app_nudge(self.store)
         busy_threads.part('first_look')
         try:  # what the first look read and what came of it, for its ending on the list (first_look_done)
-            result['first_look_done'] = self.first_look_done()
+            result['first_look_done'] = self.first_look_shown()
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('first look done error=%s', type(error).__name__); result['first_look_done'] = None
         try:  # the setup to-do at the top of To-dos (setup_card)
