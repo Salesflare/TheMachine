@@ -1,4 +1,275 @@
 {
+ "2026-12-30": {
+  "improved": [
+   {
+    "text": "When your mailbox is very quiet, The Machine asks whether it is your main one and lets you add another",
+    "refs": [
+     "o3990"
+    ],
+    "help": "dashboard"
+   },
+   {
+    "text": "Voice input on the Machine itself: faster, and better in Dutch and most other languages",
+    "refs": [
+     "o3998"
+    ],
+    "off": "voice_tiny",
+    "app": "settings/general",
+    "help": "voice-input"
+   },
+   {
+    "text": "A plan offered for your calendar follows the chat: when someone gives or suggests a time later, it is filled in and says who suggested it",
+    "refs": [
+     "o4001"
+    ],
+    "app": "todos",
+    "help": "calendar",
+    "off": "chat_plans"
+   },
+   {
+    "text": "Ask knows more about you, tells you how it knows something, and looks at your to-dos, promises and messages before it says it found nothing about someone",
+    "refs": [
+     "o4001"
+    ],
+    "help": "ask-in-chat"
+   },
+   {
+    "text": "A screenshot shared to New to-do puts a proper title in the field, with the next step and Do it under it, and is read in seconds",
+    "refs": [
+     "o3996"
+    ],
+    "off": "screenshot_todos"
+   },
+   {
+    "text": "Photos in WhatsApp and chats are read by The Machine's own engine",
+    "refs": [
+     "o3996"
+    ]
+   },
+   {
+    "text": "When OpenAI stays too busy, answers start with the model that has room, for five minutes at a time",
+    "refs": [
+     "o3996"
+    ]
+   },
+   {
+    "text": "LinkedIn, X, the model list and web searches no longer go through OpenClaw where The Machine has its own way",
+    "refs": [
+     "o3996"
+    ]
+   },
+   {
+    "text": "The extension for ChatGPT and Claude chats reads your list in a small window of its own, and goes back a year",
+    "refs": [
+     "o3996"
+    ],
+    "off": "ai_chats"
+   },
+   {
+    "text": "When OpenAI is too busy, your ChatGPT plan is asked again and then uses another model for that one answer, so Ask, reviews and Do it don't stop",
+    "refs": [
+     "o3994"
+    ]
+   },
+   {
+    "text": "Search by meaning leaves more memory free on small servers",
+    "refs": [
+     "o3994"
+    ]
+   },
+   {
+    "text": "New here and little to do yet? The Machine goes through your past month right away instead of later",
+    "refs": [
+     "o3984"
+    ],
+    "app": "todos",
+    "help": "reviews-paused"
+   },
+   {
+    "text": "Do it waits at most a few seconds for its quick first try",
+    "refs": [
+     "o3984"
+    ],
+    "app": "todos",
+    "off": "quick_try_wait"
+   },
+   {
+    "text": "Take care of this says what it does before you press it, and is suggested where it fits",
+    "refs": [
+     "o3980"
+    ],
+    "app": "todos",
+    "off": "care_hints"
+   },
+   {
+    "text": "What's new shows real pictures of the app, with Try it where there is something to try",
+    "refs": [
+     "o3980"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "A picture added to a new to-do right after another one stays",
+    "refs": [
+     "o3983"
+    ]
+   },
+   {
+    "text": "A button pressed twice on a notification counts once, also when your Machine was slow to answer",
+    "refs": [
+     "o4003"
+    ]
+   },
+   {
+    "text": "An invoice and its later payment count once in your subscriptions",
+    "refs": [
+     "o3987"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "An answer in Telegram that may not have arrived says so, instead of getting lost",
+    "refs": [
+     "o4001"
+    ]
+   },
+   {
+    "text": "A LinkedIn or X message is never sent twice when the page changes halfway",
+    "refs": [
+     "o3996"
+    ]
+   },
+   {
+    "text": "On a computer with OpenClaw, its scheduled jobs stay on at night unless its memory is really being rebuilt",
+    "refs": [
+     "o3996"
+    ]
+   },
+   {
+    "text": "A new site in Search Console says that its first numbers can take a few days",
+    "refs": [
+     "o3996"
+    ]
+   },
+   {
+    "text": "Ask answers from a to-do or promise that names someone, also when they aren't in your Graph yet",
+    "refs": [
+     "o3994"
+    ]
+   },
+   {
+    "text": "On your first day, Ask also searches in the languages your mail is in",
+    "refs": [
+     "o3994"
+    ]
+   },
+   {
+    "text": "A late yes on ChatGPT's page still connects it, for half an hour, and it says so when it took too long",
+    "refs": [
+     "o3994"
+    ]
+   },
+   {
+    "text": "The extension for ChatGPT and Claude chats finds your whole list, and shows the older chats switch right after connecting",
+    "refs": [
+     "o3994"
+    ],
+    "off": "ai_chats"
+   },
+   {
+    "text": "In Admin, a yearly contribution to a health fund stands under Bills",
+    "refs": [
+     "o3994"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "The Telegram bot answers questions about your calendar, to-dos and people more reliably",
+    "refs": [
+     "o3992"
+    ]
+   },
+   {
+    "text": "Remove, Edit and Paid by count for both halves of a subscription that was joined",
+    "refs": [
+     "o3984"
+    ],
+    "off": "admin"
+   },
+   {
+    "text": "Admin adds up several bills a month from one company, joins two receipts for one payment, and colors only a price that rose",
+    "refs": [
+     "o3980"
+    ],
+    "off": "admin"
+   }
+  ],
+  "added": [
+   {
+    "text": "Edit an event on a to-do before you add it to your calendar: its title, day, time, place, guests or which calendar it goes on",
+    "refs": [
+     "o4001"
+    ],
+    "app": "todos",
+    "help": "calendar"
+   },
+   {
+    "text": "Connect Telegram in one press, with The Machine's own bot",
+    "refs": [
+     "o4001"
+    ],
+    "help": "telegram",
+    "off": "telegram_shared"
+   },
+   {
+    "text": "Connect Google Search Console by signing in with Google, also on Machines we host. Pick your sites and ask how they do in Google Search",
+    "refs": [
+     "o3992"
+    ],
+    "app": "connections",
+    "help": "search-console"
+   },
+   {
+    "text": "Archive the email when you mark its to-do done: it asks first, and after two times yes it offers to do it by itself",
+    "refs": [
+     "o3980"
+    ],
+    "app": "todos",
+    "help": "cards",
+    "off": "archive_on_done"
+   },
+   {
+    "text": "The morning digest as a short story about your day, with Listen",
+    "refs": [
+     "o3980"
+    ],
+    "app": "settings/notify",
+    "help": "notifications",
+    "off": "morning_story"
+   },
+   {
+    "text": "Inbox Cleanup: spam, newsletters and mail that needs nothing from you in one to-do, done with one press",
+    "refs": [
+     "o3980"
+    ],
+    "app": "routines",
+    "help": "routines",
+    "off": "inbox_cleanup"
+   },
+   {
+    "text": "Add a screenshot to a new to-do and it fills in what it is about",
+    "refs": [
+     "o3980"
+    ],
+    "app": "todos",
+    "off": "screenshot_todos"
+   }
+  ],
+  "cloud": true,
+  "last": "09def9f237c57653d0e7d68a01885310b1525490",
+  "release": "release-20261230-2202"
+ },
  "2026-12-29": {
   "improved": [
    {
