@@ -94,7 +94,7 @@ link to the to-do, any other with a line that there is more to ask for.
 
 ## What is kept
 
-With `main_chat` on, what someone writes to the bot directly is part of [Chat](main-chat.md), kept there until they delete it.
+What someone writes to the bot directly is part of [Chat](main-chat.md), kept there until they delete it (unless `main_chat` is off).
 
 Each answer logs `owner ask surface=slack outcome=… rounds=… calls=… model_ms=… tool_ms=… total_ms=… steps=… ask=…`: fixed words and numbers,
 never what was asked. `steps` is each model turn and tool in order with its seconds; `ask` is what the search itself spent on its parts (its plan, the messages, its answer).

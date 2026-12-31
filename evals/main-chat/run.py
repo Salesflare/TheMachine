@@ -2,7 +2,7 @@
 own action. What happened is checked by code, no judge: which to-do changed, what was started, what the page shows. A send only counts as asked for:
 nothing here can send.
 
-    python3 .../with-evals-key.py run python3 evals/main-chat/run.py [--only send] [--runs 1] [--dollars 1] [--out file]"""
+    python3 .../with-evals-key.py run python3 evals/main-chat/run.py [--only send] [--runs 1] [--dollars 1] [--model gpt-6-luna] [--out file]"""
 import argparse
 import concurrent.futures
 import json
@@ -38,6 +38,7 @@ class Talk:
         app.config.update(database=str(Path(folder) / f'{lang}.sqlite'), dashboard_host='machine.example', dashboard_path='/')
         app.config['accounts'] = [*app.config['accounts'], {'id': 'own-mail', 'service': 'gmail', 'transport': 'broker', 'email': 'me@example.com', 'boundary': 'work:example'}]
         app.ask_model = self.model
+        app.chat_model_small = lambda: 'luna' in args.model  # as with Included AI past 80% of its month
         decide = app.decide_action  # what would start a run is only written down
         app.decide_action = lambda what, given, *more, **kw: self.started.append(given) or {} if given.get('choice') in ('accept', 'other') and not given['decision_id'].startswith('ai-undo') else decide(what, given, *more, **kw)
         app.bot_start = lambda connection, sid, decision: self.started.append({'go': sid}) or {}
@@ -51,7 +52,7 @@ class Talk:
     def model(self, _config, prompt):
         if self.base.SPENT[0] >= self.args.dollars:  # base.ask would end this thread, and the chat waits for its answer
             raise RuntimeError('the budget is used')
-        return self.base.ask(prompt, self.args, MODEL, 'low', self.seen)
+        return self.base.ask(prompt, self.args, self.args.model, self.args.effort, self.seen)
 
     def before(self, turns):
         from machine.store import main_chat
@@ -117,6 +118,8 @@ def main():
     p.add_argument('--runs', type=int, default=1)
     p.add_argument('--jobs', type=int, default=3)
     p.add_argument('--dollars', type=float, default=.6)
+    p.add_argument('--model', default=MODEL, help='as Included AI: gpt-6-luna')
+    p.add_argument('--effort', default='low')
     p.add_argument('--out')
     args = p.parse_args()
     os.environ['TZ'] = 'UTC'

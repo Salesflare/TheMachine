@@ -5,8 +5,8 @@ A spoken conversation with The Machine, with OpenAI's Realtime voice. There are 
 - **Talk live in a to-do's chat** (the wave next to the mic): about that one to-do. It reads the to-do, looks up other
   to-dos, hands a request to the to-do's chat, and sends the draft after reading it out, a confirm question and a clear
   yes.
-- **Talk** in the sidebar: one conversation that goes through the to-dos and reaches the rest of the Machine. With `main_chat` on it is the
-  voice of [Chat](main-chat.md#talking-in-it), and what is said is kept there, not in the to-dos' own chats.
+- **Talk**, the voice of [Chat](main-chat.md#talking-in-it): one conversation that goes through the to-dos and reaches the rest of the Machine. What is said
+  is kept in Chat, not in the to-dos' own chats. With `main_chat` off it is **Talk** in the sidebar, with a view of its own.
 
 The help article is [docs/help/talk-live.md](help/talk-live.md). The code is `machine/talk_live.py` (the service side),
 `helpers/talk-live-run.mjs` (the Gateway helper) and the `talk*` functions in `dashboard/todos-chat-talk.js` and
@@ -401,7 +401,7 @@ offline) whose id starts with `talk_live.RELAY_PREFIX`.
 
 ## Talk: the main conversation
 
-**Talk** in the sidebar (`#side-talk`, in the drawer on a phone; shown once `talk_status` says ready) starts one
+In [Chat](main-chat.md#talking-in-it) the wave starts it. With `main_chat` off, **Talk** in the sidebar (`#side-talk`, in the drawer on a phone; shown once `talk_status` says ready) starts one
 conversation not tied to a to-do (`talk_start` with `main: true`, session key `agent:main:assistant-talk-main`). One at
 a time; a to-do's own Talk live can run beside it.
 
@@ -432,7 +432,7 @@ lists of options.
 `talk_ask_send` and `talk_send` act on it only and refuse before one is open. When the owner opens another to-do, the
 focus moves there (`openChatLink`) and a confirm question about the previous one is dropped.
 
-**Talk's view** (`#talk-view`, hash `#talk`):
+**Talk's view** (`#talk-view`, hash `#talk`), only with `main_chat` off; else Chat is where it shows:
 
 - One transcript for the whole conversation (`talkLog`), with a small mark when it moves to another to-do.
 - A card on top: **Talking about**, the to-do's title, its current draft (whole, from its first line) and **Open the

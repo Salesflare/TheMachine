@@ -184,6 +184,18 @@ class Loop(unittest.TestCase):
         self.assertRegex(logged.output[-1], r'owner ask surface=slack outcome=no_answer rounds=\d calls=\d tools=[a-z_,]+ model_ms=\d+ tool_ms=\d+ total_ms=\d+ steps=[a-z_:.,\d]+ ask=-')
         self.assertNotIn('loop forever', ' '.join(logged.output))  # ids and numbers only, never words
 
+    def test_a_small_models_answer_still_says_which_to_do_it_is_about(self):
+        a, b = 'a' * 16, 'b' * 16
+        look = json.dumps({'calls': [{'tool': 'get_todo', 'args': {'id': a}}]})
+        for reply, answer, about in ((f'It is ready.","about":["{a}"]}}', 'It is ready.', [a]), (f'It is ready.  \nabout: {a}', 'It is ready.', [a]), ('It is ready."}', 'It is ready.', [a]),
+                                     ('It is about time.', 'It is about time.', [a]), (json.dumps({'answer': f'See [it](https://machine.example/#card={b}).'}), f'See [it](https://machine.example/#card={b}).', [b]),
+                                     (json.dumps({'answer': 'Nothing.', 'about': []}), 'Nothing.', None)):
+            with self.subTest(reply=reply):
+                app = App([look, reply])
+                found = owner_tools.ask(app, 'chat', 'is it ready?', app.turn, about=True)
+                self.assertEqual((found['answer'], found.get('about') or None), (answer, about))
+                self.assertTrue(app.prompts[-1].endswith(owner_tools.NOW))
+
     def test_a_plain_reply_is_the_answer_and_a_failed_turn_says_why(self):
         app = App(['Paris.'])
         self.assertEqual(owner_tools.ask(app, 'slack', 'capital of France?', app.turn), {'answer': 'Paris.'})

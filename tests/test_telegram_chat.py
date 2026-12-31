@@ -13,6 +13,9 @@ from machine import owner_tools
 from machine.app import sent_files, telegram_chat as chat, telegram_taps as taps
 from machine.delivery import deliver, telegram_bot as bot
 from machine.store import telegram_said
+from seams import flag_off
+
+setUpModule, tearDownModule = flag_off('main_chat')  # with Chat on: tests/test_main_chat_telegram.py
 
 OWNER = own.OWNER
 JPEG = b'\xff\xd8\xff' + b'made up'

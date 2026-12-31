@@ -10,7 +10,7 @@ from unittest import mock
 import test_ux as ux
 import timeutil
 from machine import chat, main as machine_main, message_seal
-from machine.app import main_chat
+from machine.app import main_chat, which_todo
 from machine.owner_error import OwnerError
 from machine.store import main_chat as lines
 
@@ -24,7 +24,7 @@ class MainChat(unittest.TestCase):
         self.app = object.__new__(machine_main.App)
         self.app.store, self.app.stop = self.store, threading.Event()
         self.addCleanup(self.app.stop.set)
-        self.app.config = {'main_chat': True, 'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'pat@acme.example', 'boundary': 'work:acme'}],
+        self.app.config = {'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'pat@acme.example', 'boundary': 'work:acme'}],
                            'database': str(self.root / 'events.sqlite'), 'dashboard_host': 'machine.example'}
         self.prompts, self.replies, self.number = [], [], 0
         self.app.ask_model = self.model
@@ -78,6 +78,98 @@ class MainChat(unittest.TestCase):
         self.say('And the second?')
         self.assertIn('What is open with Sam? (you answered: ', self.prompts[-1])
         self.assertIn('the offer and a call', self.prompts[-1])
+
+    def test_a_machine_whose_ai_cant_answer_says_why_and_the_next_message_goes(self):
+        # no stand-in for the model here: the way there is what is asked about
+        from machine.help.chat import Unavailable
+        self.app.ask_model = None
+        with mock.patch('machine.app.bot.has_model', return_value=False):
+            self.assertEqual(self.say('What is new?')['lines'][-1]['text'], 'No AI is connected to your Machine. Connect one in Settings.')
+        month = {'used': 5.0, 'cap': 5.0, 'resets_at': time.time() + 9e5, 'used_up': True}
+        plan = Unavailable('Your ChatGPT plan is at its limit. See Usage in ChatGPT’s settings.', reason='plan_limit')
+        with mock.patch('machine.app.bot.has_model', return_value=True), mock.patch('model_service.run', side_effect=Unavailable('Help can’t reach your model right now.')) as asked, \
+                mock.patch.object(self.app, 'search_ask_model', return_value=(None, None)), mock.patch.object(self.app, 'limit_reached', return_value=False, create=True) as limit, \
+                mock.patch.object(self.app, 'plan_waits', return_value=None, create=True) as waits:
+            last = lambda: self.say('And now?')['lines'][-1]['text']  # noqa: E731
+            self.assertEqual(last(), 'Can’t reach your model right now. Check it in Settings, Model.')
+            waits.return_value = 'signin'
+            self.assertEqual(last(), 'Your AI is signed out. Sign in again in Settings, Model.')
+            waits.return_value, limit.return_value = None, True
+            self.assertEqual(last(), 'Your AI’s usage limit is reached. Try again once it resets.')
+            with mock.patch('machine.app.model_pacing.models_included', return_value=True), mock.patch.object(self.app, 'included_budget', return_value=month, create=True):
+                self.assertEqual(last(), 'Included AI is used up for this month. Connect your own model to keep going.')
+            asked.side_effect = plan
+            self.assertEqual(last(), str(plan))
+            asked.side_effect, asked.return_value = None, '{"is": "question", "answer": "Nothing today."}'
+            self.assertEqual(last(), 'Nothing today.')
+
+    def test_on_included_ai_it_uses_the_model_do_it_uses_while_the_month_has_room(self):
+        self.app.config.update(own_loop=True, own_loop_kinds=['preparation'])  # no kind for it, and no own_loop_terra
+        with mock.patch('machine.app.model_pacing.models_included', return_value=True) as included, mock.patch('machine.app.model_pacing.job_model', return_value=('included', 'gpt-6.1-terra')), \
+                mock.patch('machine.app.model_pacing.openclaw_model', return_value='included/gpt-6-luna'), mock.patch.object(self.app, 'search_ask_model', return_value=(None, None)):
+            self.assertEqual(self.app.included_better(), ('included/gpt-6.1-terra', None))
+            self.assertFalse(self.app.chat_model_small())
+            self.app.included_budget_seen = (0, {'used': 4.5, 'cap': 5.0, 'resets_at': time.time() + 9e5})
+            self.assertIsNone(self.app.included_better(), 'the rest of the month lasts on the main one')
+            self.assertTrue(self.app.chat_model_small())
+            self.app.included_budget_seen = (None, None)
+            self.app.config['own_loop'] = False
+            self.assertIsNone(self.app.included_better(), 'only in our own engine')
+            self.app.config['own_loop'], included.return_value = True, False
+            self.assertIsNone(self.app.included_better(), 'never beside an AI of their own')
+
+    def test_included_ai_gets_chat_once_our_engine_is_there(self):
+        hosted = {'manage_url': 'https://themachine.example/m'}
+        with mock.patch('models.included', return_value=True) as included:
+            for config, there in (({}, True), (hosted, False), ({**hosted, 'own_loop': True}, True), ({**hosted, 'main_chat': True}, True), ({**hosted, 'own_loop': True, 'main_chat': False}, False)):
+                self.assertIs(main_chat.on(config), there, config)
+            included.return_value = False
+            self.assertTrue(main_chat.on(hosted), 'with an AI of their own')
+
+    def test_a_small_model_changes_a_to_do_only_when_it_is_clear_which(self):
+        titles = {'lunch': 'Pick a restaurant for lunch with Kim Vale on Thursday', 'discount': 'Answer Kim Vale about the discount', 'boat': 'Book the boat for November 28',
+                  'pump': 'Betaal de factuur van de loodgieter', 'lease': 'リース契約の返事をPiaに送る', 'yacht': '预订周六的餐厅'}
+        ids = {key: self.app.new_card({'text': text, 'scope': 'work'})['id'] for key, text in titles.items()}
+        asked = 'which one is done? (you answered: Which one: Pick a restaurant for lunch with Kim, or Answer Kim about the discount?)'
+        for said, card, before, called, changes in (
+                ('mark the Kim one as done', None, (), ['lunch', 'discount'], []),            # both, by itself: neither
+                ('mark the Kim one as done', 'lunch', (), ['lunch'], []),
+                ('the lunch', None, (asked,), ['lunch'], ['lunch']),
+                ('the lunch', None, (asked,), ['discount'], []),                               # the other one is named
+                ('both', None, (asked,), ['lunch', 'discount'], ['lunch', 'discount']),
+                ('snooze the boats until monday', None, (), ['boat'], ['boat']),
+                ('make it shorter, and snooze the boat until monday', 'discount', (), ['discount', 'boat'], ['discount', 'boat']),
+                ('make it shorter', 'discount', (), ['discount'], ['discount']),
+                ('mark it as done', None, (), ['boat'], []),                                   # no word for it, and nothing it was about
+                ('yes', None, ('done? (you answered: Do you mean Book the boat for November 28?)',), ['boat'], ['boat']),
+                ('de loodgieter is betaald, vink maar af', None, (), ['pump'], ['pump']),
+                ('リース契約は終わった', None, (), ['lease'], ['lease']), ('餐厅已经订好了', None, (), ['yacht'], ['yacht']), ('餐厅已经订好了', None, (), ['boat'], [])):
+            with self.subTest(said=said, called=called):
+                sure = which_todo.Sure(self.app, said, {'id': ids[card]} if card else None, before)
+                calls = [{'tool': 'mark_done', 'args': {'id': ids[key]}} for key in called]
+                self.assertEqual([key for key, c in zip(called, calls) if not sure('mark_done', c['args'], calls)], changes)
+        self.assertIsNone(which_todo.Sure(self.app, 'mark it as done')('get_todo', {'id': ids['boat']}))  # looking is always fine
+        # In a turn: neither changes, and the model is told to ask, only on a small one
+        replies = [json.dumps({'is': 'question', 'calls': [{'tool': 'mark_done', 'args': {'id': ids[k]}} for k in ('lunch', 'discount')]}), '{"answer": "Which one: the lunch or the discount?"}']
+        with mock.patch.object(self.app, 'chat_model_small', return_value=True):
+            self.assertEqual(self.say('mark the Kim one as done', *replies)['lines'][-1]['text'], 'Which one: the lunch or the discount?')
+        self.assertIn('ask them which one', self.prompts[-1])
+        done = lambda: {k for k, i in ids.items() if self.rows('SELECT status FROM suggestions WHERE id=?', i) == [('completed',)]}  # noqa: E731
+        self.assertEqual(done(), set())
+        with mock.patch.object(self.app, 'chat_model_small', return_value=False):
+            self.say('mark the Kim one as done', *replies)
+        self.assertEqual(done(), {'lunch', 'discount'})
+
+    def test_a_small_model_gives_no_work_to_one_of_several_that_just_changed(self):
+        boat, note = (self.app.new_card({'text': text, 'scope': 'work'})['id'] for text in ('Book the boat for November 28', 'Call the plumber'))
+        change = {'is': 'question', 'calls': [{'tool': 'snooze_todo', 'args': {'id': boat, 'option': 'tomorrow'}}, {'tool': 'rename_todo', 'args': {'id': note, 'title': 'Call the plumber today'}}]}
+        for small in (True, False):
+            with mock.patch.object(self.app, 'chat_model_small', return_value=small), mock.patch.object(self.app, 'decide_action', wraps=self.app.decide_action) as decided:
+                self.say('snooze the boat, and call the plumber one Call the plumber today', change, {'answer': 'Both done.'})
+                decided.reset_mock()
+                last = self.say('undo that snooze', {'is': 'more'}, {'answer': 'Which one?'})['lines'][-1]
+                given = [c.args[1] for c in decided.call_args_list if c.args[1].get('feedback') == 'undo that snooze']
+                self.assertEqual((bool(given), last['text'] == 'Which one?'), (not small, small))
 
     def test_only_the_owner_and_only_while_it_is_on(self):
         with self.assertRaises(OwnerError):

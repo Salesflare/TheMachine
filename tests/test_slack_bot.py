@@ -28,8 +28,11 @@ from machine.fleet import network
 import model_service
 from machine.fleet import network_crypto as nc
 from machine.sources import reading as sources
+from seams import flag_off
 import timeutil
 from machine import work_removal
+
+setUpModule, tearDownModule = flag_off('main_chat')  # with Chat on: tests/test_main_chat_slack.py
 
 FLEET, OTHER_FLEET = 'fl_' + 'a' * 16, 'fl_' + 'b' * 16
 TEAM, ME, MATE, BOT = 'T0ACME0001', 'U0OWNER001', 'U0MATE0001', 'U0BOT00001'

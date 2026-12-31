@@ -30,7 +30,8 @@ const base='http://127.0.0.1:'+server.address().port+'/',errors=[];let browser;
 const began=async()=>{await waitForAction(actions,'talk_start');return actions.filter(a=>a.action==='talk_start')};
 // Two frames later: whatever that led to has run
 const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-const back=page=>page.evaluate(()=>window.machineAssistBack());
+// Once what the gesture opened stands there (assist.at): within the 50 ms before it, Back is still the app's own
+const back=async page=>{await page.waitForFunction(()=>!assist||assist.at);return page.evaluate(()=>window.machineAssistBack())};
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
  const open=async(colorScheme='light',held='off')=>{actions=[];

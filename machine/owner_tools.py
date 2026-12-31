@@ -105,6 +105,9 @@ def guidance(names):
 ABOUT = ('With an answer about one to-do, or two, that they can act on now, also add "about": [its id]: its card with the draft and the buttons then shows under your answer, '
          'so never repeat the draft or name a button. Not with a longer list, nor for one that is done.')
 RESTED = 'it rested on: '
+NOW = 'Reply with one JSON object now: {"answer": string, "about": [the id of the to-do it is about]}, or {"calls": [...]} only for what is still missing.'
+STRAY = re.compile(r'"?\s*,?\s*(?:"?about"?\s*:\s*\[?([\s,"a-f0-9]*)\]?\s*\}?|"\s*\})\s*\Z')  # the end of the JSON after an answer that lost its beginning
+TODO, LINKED = re.compile(r'[a-f0-9]{16}'), re.compile(r'#(?:card|chat)=([a-f0-9]{16})\b')
 LABEL = re.compile(r'\A\s*(?:is\s*:\s*\w+\s+)?answer\s*:\s*', re.I)  # of a small model that writes the JSON's keys as plain lines
 RESTS, REST_CHARS = 6, 180  # of one answer
 KNOWN_FROM = ('Asked how you know something you answered, or where it comes from: say where it came from (another AI, an email, a chat) and about when, never just "my notes", the way a person '
@@ -181,7 +184,7 @@ def adds(question, text):
     return bool({w for w in question.split()[1:] if not w[0].islower()} - set(text.split()))
 
 
-def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=None, did=None, alone=False, said=''):
+def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=None, did=None, alone=False, said='', sure=None):
     """One tool call as a connected AI's runs (App.ai_tool): its result, or {'error': why}."""
     alone = alone or surface in ONLY_THEIRS
     if name not in names:
@@ -219,6 +222,7 @@ def call(app, surface, name, args, names, refers='', ahead=None, files=(), own=N
             LOG.warning('owner ask failed error=%s', type(error).__name__)
             return {'error': 'This tool failed just now'}
     args, wrong = ai_access.check_args(name, args)
+    wrong = wrong or sure and sure(name, args)
     if wrong:
         return {'error': wrong}
     try:
@@ -299,6 +303,23 @@ def read(reply):
         return None
 
 
+def plain(reply):
+    """An answer whose JSON is missing or cut, as a model sometimes writes it: its words, and the to-dos it names after them."""
+    end = STRAY.search(reply)
+    ids = re.findall(r'\b[a-f0-9]{16}\b', end[1] or '') if end else []
+    return {'answer': LABEL.sub('', reply[:end.start()] if end else reply).strip(), **({'about': ids} if ids else {})}
+
+
+def stands_for(data, rounds):
+    """The to-dos an answer is about: as it says, else the ones it links to, else the only one it looked up or changed (small models leave it out)."""
+    if isinstance(data.get('about'), list):
+        return data['about']
+    if linked := list(dict.fromkeys(LINKED.findall(str(data.get('answer') or '')))):
+        return linked if len(linked) <= 2 else []
+    ids = {str(c['args']['id']) for calls, _ in rounds for c in calls if isinstance(c.get('args'), dict) and TODO.fullmatch(str(c['args'].get('id') or ''))}
+    return list(ids) if len(ids) == 1 else []
+
+
 def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(), first=None, rounds=(), last=False, tone='', about=False, here=()):
     """One round's prompt. given: what they sent along that others wrote (a photo's words, a forwarded message). first: (keys, lines) the first reply also says, for the surface's own reading of the message."""
     tz = timeutil.local_tz()
@@ -344,6 +365,8 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
     ]
     for n, (calls, results) in enumerate(rounds, 1):
         lines += ['', f'Round {n}, you called: ' + json.dumps(calls, ensure_ascii=False, separators=(',', ':')), 'Results:', *results]
+    if rounds and about and not last:
+        lines += ['', NOW]
     if last:
         lines += ['', 'No more tool calls: reply with your answer now, from what you have.']
     return '\n'.join(lines)
@@ -357,13 +380,14 @@ def beginning(text, room):
     return head + f'\n(Only its first {head.count(chr(10)) + 1} of {text.count(chr(10)) + 1} lines. {LOOK["name"]} looks in all of it.)'
 
 
-def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, readers='', about=False, here=(), own=None, did=None, alone=False):
+def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, readers='', about=False, here=(), own=None, did=None, alone=False, sure=None):
     """{'answer': text} (with the first reply's own keys), {'first': the first reply} when it says only what the message
     is (first's keys: work for a to-do, a "this" to read first), or {'message': why there is none, 'error': True}.
     files: the texts of files they sent, now or before, to look in. hand: Do it on a to-do comes back as {'work_on': its id}, for a surface that starts it itself and tells what comes of it.
     readers: who reads the answer besides them (character.text).
     about: the answer also names the to-dos whose card goes with it. here: lines on where the chat stands, for every round. own: the surface's own tools,
     {name: (as tools/list gives it, what runs it)}. did: gets what each tool did, {'tool', 'result', 'write'}. alone: nobody else reads this one, on a surface where others may.
+    sure(name, args, the round's calls): why this change waits for the owner to say which to-do they mean (machine/app/which_todo.py), or None.
     turn(prompt) is one model turn: its text, or {'message'} when it couldn't run."""
     started, model_ms, tool_ms, called, rounds, took = time.monotonic(), 0, 0, [], [], []
     tone = character.text(readers)
@@ -387,7 +411,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
                 return {'error': True, 'message': (reply or {}).get('message')}
             data = read(reply)
             if data is None and reply.strip() and '{' not in reply:
-                data = {'answer': LABEL.sub('', reply).strip()}  # a plain answer, the JSON left out
+                data = plain(reply)
             if n == 0:
                 said = dict(data or {})
                 if first and not set(said) & {'answer', 'calls'} and (said.get('is') != 'question' or said.get('points')):  # what it is, and nothing more: the surface goes on from there
@@ -397,12 +421,12 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             answer = (data or {}).get('answer')
             if isinstance(answer, str) and answer.strip() and not (isinstance(wanted, list) and wanted and n < ROUNDS - 1):
                 outcome = 'answer'
-                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(answer), **({'rests': stands} if stands else {}), **({'about': data['about']} if about and isinstance(data.get('about'), list) else {})}
+                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(answer), **({'rests': stands} if stands else {}), **({'about': ids} if about and (ids := stands_for(data, rounds)) else {})}
             wanted = [c for c in wanted if isinstance(c, dict)][:CALLS] if isinstance(wanted, list) else []
             if n == ROUNDS - 1:  # the last round answers: what it asks for still is never run
                 break
             starts = next((c['args'].get('id') for c in wanted if c.get('tool') == 'do_todo' and isinstance(c.get('args'), dict)), None) if hand else None
-            if starts and app.bot_can_start(connection(surface), starts):  # else do_todo says why not
+            if starts and not (sure and sure('do_todo', {'id': starts}, wanted)) and app.bot_can_start(connection(surface), starts):  # else do_todo says why not
                 outcome = 'work'
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'work_on': str(starts)}
             if not wanted:
@@ -414,7 +438,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             def run(n, c):
                 since = time.monotonic()
                 with beside.one(n):
-                    result = call(app, surface, c.get('tool'), c.get('args'), names, refers, ahead, files, own, did, alone, text)
+                    result = call(app, surface, c.get('tool'), c.get('args'), names, refers, ahead, files, own, did, alone, text, sure and (lambda name, args: sure(name, args, wanted)))
                 return result, time.monotonic() - since
             with concurrent.futures.ThreadPoolExecutor(len(wanted)) as pool:
                 ran = list(pool.map(run, range(len(wanted)), wanted))

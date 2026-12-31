@@ -12,6 +12,17 @@
   },
   {
    "date": "2026-12-31",
+   "flag": "main_chat",
+   "who": "everyone",
+   "line": "Chat: one ongoing conversation with The Machine about everything, typed or, where your Machine has a voice, out loud. It takes Talk’s place in the menu",
+   "refs": [
+    "o4006",
+    "o4009"
+   ],
+   "help": "main-chat"
+  },
+  {
+   "date": "2026-12-31",
    "flag": "detail_sources",
    "who": "everyone",
    "line": "Press a detail on someone’s page, like their title or birthday, to see where it comes from, and press Not right to keep it away",

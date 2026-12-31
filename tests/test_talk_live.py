@@ -1354,6 +1354,7 @@ class Api(unittest.TestCase):
         self.assertEqual(self.act('talk_tool', {'id': talk_id, 'name': 'todo_details', 'args': {}})['output']['state'], 'done')
 
     def test_talk_keeps_what_was_said_in_each_todos_chat(self):
+        self.app.config['main_chat'] = False  # with Chat on it keeps the words itself (tests/test_main_chat_voice.py)
         talk_id = self.act('talk_start', {'main': True})['id']
         self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': 'You have two that need you.'})
         self.act('talk_focus', {'id': talk_id, 'suggestion_id': SID})
