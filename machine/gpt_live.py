@@ -97,9 +97,10 @@ def names(languages):
     return said[0] if len(said) == 1 else ', '.join(said[:-1]) + ' or ' + said[-1]
 
 
-def instructions(title, language, now, zone, languages, fixed=False):
+def instructions(title, language, now, zone, languages, fixed=False, goes_on=False):
     """What the voice is told: how it talks and when it asks the backend. title None: the main conversation. fixed: it speaks
-    `language` and no other unless asked (a hosted Machine): left to choose, it once went on in another one by itself."""
+    `language` and no other unless asked (a hosted Machine): left to choose, it once went on in another one by itself.
+    goes_on: the backend has what was said before this call, so "undo that" as their first words is no question to them."""
     main = title is None
     speak = ('Speak %s, always: also after a name, a title or a message in another language, and also when some of the owner’s words are in another one. Only when they '
              'ask you to speak another language, do. A cough, music, a television or people talking nearby is not for you: stay silent.' % names([language]) if fixed else
@@ -144,6 +145,7 @@ def instructions(title, language, now, zone, languages, fixed=False):
         'back. Not even "okay", "got it" or "I’ll do it now": it isn’t decided yet.',
         '- They say goodbye: say a short goodbye and hand it over, so the conversation ends.',
         *(['- They say hello or ask what there is: ask for their to-dos.'] if main else []),
+        *(['- They mean something from before this call ("undo that", "and the other one?"): the backend knows what was said and done. Don’t ask them what they mean.'] if goes_on else []),
         'Do not delegate when:',
         '- You were already told the answer and it still holds.',
         '- You didn’t catch what they said, or a name, day or number is unclear: ask about that part, briefly.',
@@ -216,7 +218,7 @@ def backend(title, language, now, zone, fixed=False, before=''):
 def session(config, language, voice, title, now, zone, languages, tools, before=''):
     """The session as it is created. Nothing of it is kept at the provider (`store` off)."""
     found, fixed = settings(config), bool(offered(config))
-    return {'model': found.get('model') or MODEL, 'instructions': instructions(title, language, now, zone, languages, fixed), 'store': False,
+    return {'model': found.get('model') or MODEL, 'instructions': instructions(title, language, now, zone, languages, fixed, bool(before)), 'store': False,
             'audio': {'output': {'voice': voice}},
             'delegation': {'type': 'responses', 'responses': {
                 'model': found.get('backend') or BACKEND, 'instructions': backend(title, language, now, zone, fixed, before), 'tools': tools, 'tool_choice': 'auto',

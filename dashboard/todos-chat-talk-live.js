@@ -185,8 +185,7 @@ async function talkDoIt(v,args={}){const id=String(args.id||v.sid||''),s=state.s
  catch(err){refresh().catch(()=>{});return {error:err.message||'That didn’t work.'}}}
 // A correction right after an action (undo_last_action): taken back on the to-do that action touched, which opens again
 const TALK_UNDO={mark_done:['reopen','Marked done'],dismiss:['reopen','Marked not needed'],snooze:['unsnooze','Snoozed'],rename:['rename','Renamed']};
-async function talkUndoLast(v){const l=v.last;if(!l||Date.now()-l.at>600000)return {error:'Nothing you did is left to undo.'};
- const how=TALK_UNDO[l.act];if(!how)return {error:l.act==='do_it'?'The Machine’s job has started; it can be stopped on the to-do itself.':'That can’t be undone from here.'};
+async function talkUndoLast(v){const l=v.last,how=TALK_UNDO[l.act];if(!how)return {error:l.act==='do_it'?'The Machine’s job has started; it can be stopped on the to-do itself.':'That can’t be undone from here.'};
  const r=await talkDo(v,{id:l.id,action:how[0],...(l.act==='rename'?{title:l.title}:{})});v.last=null;if(r.error)return r;
  if(v.main)await talkOpen(v,l.id);
  return {ok:true,undid:how[1],id:l.id,title:l.title,note:`Undid "${how[1]}" on "${l.title}" and opened it again. Say what you undid in a few words, then do what the owner meant on this to-do.`}}
@@ -376,7 +375,7 @@ async function talkTool(v,e){let args={},output,day=talkDay();talkDoing(v,e.name
  else if(e.name==='todo_action'){const id=v.sid;output=await talkDo(v,v.main?args:{...args,id});  // a to-do's own Talk: that to-do only
   if(output.ok&&['mark_done','dismiss','snooze'].includes(args.action)&&(args.id||id)===id)await talkNext(v,output,[id],v.gpt)}
  else if(e.name==='do_it')output=await talkDoIt(v,v.main?args:{});
- else if(e.name==='undo_last_action')output=await talkUndoLast(v);
+ else if(e.name==='undo_last_action'&&Date.now()-v.last?.at<6e5)output=await talkUndoLast(v);
  else if(e.name==='undo_send')output=await talkUndoSend(v);
  else if(e.name==='report_bug')output=await talkBug(v,args);
  else if(e.name==='ask_machine'&&v.main){const req=String(args.request||'').trim().slice(0,2000);output=req?await talkMachine(v,req):{error:'Say what to ask.'}}
@@ -387,7 +386,7 @@ async function talkTool(v,e){let args={},output,day=talkDay();talkDoing(v,e.name
  else if(e.name==='ask_to_send')output=await talkAskSend(v,args);
  else if(e.name==='send_answer'){const id=v.sid;output=await(v.gpt?gptAnswer:talkAnswer)(v);
   if(output.status==='queued')await talkNext(v,output,[id,...(v.sent?.items||[]).map(x=>x.suggestion_id)])}  // only named: Undo is still about what was sent
- else try{output=talkAsked(v,(await micPost('talk_tool',{id:v.id,name:e.name,args})).output)}catch(err){output={error:err.message}}
+ else try{output=talkAsked(v,(await micPost('talk_tool',{id:v.id,name:e.name,args})).output);if(output.undid)v.known.add(output.id)}catch(err){output={error:err.message}}
  if(day&&output&&!output.error)output.today=day;
  if(output?.card){const card=output.card;delete output.card;if(talk===v&&v.main){talkLog.push({record:card});talkViewPaint()}}  // open_record: shown in the transcript
  for(const o of [output,output?.opened])if(o?.steps||o?.screen||o?.on_screen)o.on_screen=!document.hidden&&(v.main?talkViewOn():chatOpen()?.id===v.sid);  // said only when it is true
