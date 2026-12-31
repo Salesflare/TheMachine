@@ -10871,11 +10871,8 @@
  "You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps: one command, with skills that tell it when to ask me.": "내 OpenClaw에 할 일, 사람, 루틴에 관해 물어볼 수 있어요. 설정의 앱에서 명령어 하나로 연결하고, 언제 저에게 물어볼지 알려 주는 스킬을 추가하세요.",
  "You can change it again from {}.": "{}부터 다시 바꿀 수 있어요.",
  "You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.": "설정 > 앱 > 연결된 AI에서 변경하거나, 실행 내역을 모두 확인하거나, 기능을 끌 수 있어요.",
-<<<<<<< HEAD
  "You can close this window.": "이 창을 닫아도 돼요.",
-=======
  "You can disconnect it on your account page.": "계정 페이지에서 연결을 해제할 수 있어요.",
->>>>>>> origin/main
  "You can edit it before it goes. It only goes out when you press Send.": "보내기 전에 수정할 수 있어요. 보내기를 누를 때만 전송돼요.",
  "You can go back to your chat with {}.": "{}님과의 채팅으로 돌아갈 수 있어요.",
  "You can undo it, except an unsubscribe.": "구독 취소는 실행 취소할 수 없어요.",

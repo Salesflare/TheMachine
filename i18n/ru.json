@@ -11372,11 +11372,8 @@
  "You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps: one command, with skills that tell it when to ask me.": "Вы можете спрашивать своего OpenClaw о задачах, людях и сценариях. Подключите его в разделе «Настройки» → «Приложения»: всего одна команда и навыки, которые подскажут ему, когда обращаться ко мне.",
  "You can change it again from {}.": "Снова изменить можно с {}.",
  "You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.": "Это можно изменить, посмотреть все действия или отключить в разделе «Настройки» → «Приложения» → «Подключённые ИИ».",
-<<<<<<< HEAD
  "You can close this window.": "Это окно можно закрыть.",
-=======
  "You can disconnect it on your account page.": "Отключить его можно на странице аккаунта.",
->>>>>>> origin/main
  "You can edit it before it goes. It only goes out when you press Send.": "Вы можете отредактировать это перед отправкой. Сообщение отправится, только когда вы нажмёте «Отправить».",
  "You can go back to your chat with {}.": "Вы можете вернуться к чату с {}.",
  "You can undo it, except an unsubscribe.": "Это можно отменить, кроме отписки от рассылки.",

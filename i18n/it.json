@@ -11038,11 +11038,8 @@
  "You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps: one command, with skills that tell it when to ask me.": "Puoi chiedere al tuo OpenClaw informazioni sulle tue attività, sulle persone e sulle routine. Collegalo in Impostazioni, App: basta un comando e delle skill che gli indicano quando chiedermi aiuto.",
  "You can change it again from {}.": "Puoi cambiarlo di nuovo dal {}.",
  "You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.": "Puoi modificarla, vedere tutto ciò che fa o disattivarla in Impostazioni, App, IA collegate.",
-<<<<<<< HEAD
  "You can close this window.": "Puoi chiudere questa finestra.",
-=======
  "You can disconnect it on your account page.": "Puoi scollegare il servizio dalla pagina del tuo account.",
->>>>>>> origin/main
  "You can edit it before it goes. It only goes out when you press Send.": "Puoi modificarlo prima. Parte solo quando premi Invia.",
  "You can go back to your chat with {}.": "Puoi tornare alla chat con {}.",
  "You can undo it, except an unsubscribe.": "Puoi annullare l’operazione, tranne l’annullamento dell’iscrizione.",

@@ -10871,11 +10871,8 @@
  "You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps: one command, with skills that tell it when to ask me.": "你可以向自己的OpenClaw询问待办、联系人和例行程序。在“设置”>“应用”中连接它：只需一条命令，再配合告诉它何时该问我的技能。",
  "You can change it again from {}.": "{}起可以再次更改。",
  "You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.": "你可以在“设置”>“应用”>“已连接的AI”中更改此设置、查看它执行的所有操作，或将其关闭。",
-<<<<<<< HEAD
  "You can close this window.": "你可以关闭此窗口。",
-=======
  "You can disconnect it on your account page.": "你可以在账号页面断开连接。",
->>>>>>> origin/main
  "You can edit it before it goes. It only goes out when you press Send.": "发送前，你可以先编辑。只有点击“发送”后，内容才会发出。",
  "You can go back to your chat with {}.": "你可以回到与{}的聊天。",
  "You can undo it, except an unsubscribe.": "可以撤销，但取消订阅除外。",
