@@ -31,7 +31,7 @@ const AS_GOING=['starting','code','link','checking','connecting'];
 const asAway=()=>{const f=make('form',{method:'post',action:'/_machine/account-hop'},make('input',{type:'hidden',name:'to',value:'ai'}));f.hidden=true;document.body.append(f);f.submit()};
 // Which sheet was open, for a page that loads again (an app the phone had put away): 20 minutes, never what it showed
 const asKept=v=>{try{if(v===undefined){const k=JSON.parse(localStorage.getItem(AS_KEY)||'null');return k&&Date.now()-k.at<12e5&&AS_NAME[k.p]?k:null}v?localStorage.setItem(AS_KEY,JSON.stringify(v)):localStorage.removeItem(AS_KEY)}catch{return null}};
-const asKeep=()=>asKept({p:aiSi.p,at:aiSi.since,opened:aiSi.opened,setup:aiSi.setup});
+const asKeep=()=>asKept({p:aiSi.p,at:aiSi.since,opened:aiSi.opened,setup:aiSi.setup,choice:aiSi.choice});
 // A request the network dropped may never end: after 15 seconds it counts as no answer, and the usual way back goes on
 const asSoon=(p,left=15e3)=>{let n;return Promise.race([p,new Promise((_,no)=>{n=setTimeout(()=>no(new TypeError('no answer')),left)})]).finally(()=>clearTimeout(n))};
 // #signin-ai=<which> (emails, Telegram, a tapped notification), or the sheet this page had before it loaded again. A tapped
@@ -39,7 +39,8 @@ const asSoon=(p,left=15e3)=>{let n;return Promise.race([p,new Promise((_,no)=>{n
 let aiLinking;
 async function aiSheetLink(){if(aiLinking)return;aiLinking=1;try{await asLinked()}finally{aiLinking=0}}
 async function asLinked(){while(aiSi&&!$('#ai-sheet')?.open)await new Promise(r=>setTimeout(r,60));if(aiSi)return;  // one just closing: right after it
- const m=/^#signin-ai=(chatgpt|claude|codex)$/.exec(location.hash),k=asKept(),p=m?m[1]:k?.p;if(!p)return;const back=k?.p===p;
+ const m=/^#signin-ai=(chatgpt|claude|codex|pick)$/.exec(location.hash),k=asKept(),p=m?m[1]:k?.p;if(!p)return;const back=k?.p===p;
+ if(p==='pick'){history.replaceState(history.state,'',location.pathname+location.search);return state.manage_url?lazyRun('aipick',()=>aiPick()):showSettings('model')}
  // the ChatGPT this Machine works with may be its own sign-in: that one's sheet
  const own=()=>{const c=state.chatgpt_own;return (p==='own'||p==='chatgpt')&&(c?.dead||c?.start||c?.waiting)&&c},out=()=>back||p==='codex'||own()||(state.needs_you||[]).some(i=>i.sheet===p);
  if(k?.setup)return state.chatgpt_own&&aiSheet('own',{setup:1});
@@ -50,10 +51,12 @@ async function asLinked(){while(aiSi&&!$('#ai-sheet')?.open)await new Promise(r=
  // a link in an old message, with that sign-in working again: nothing to do
  if(!out()){toast(t('You’re signed in to {} already.',AS_NAME[p]));return}
  aiSheet(p)}
-async function aiSheet(p,{have,from,steps,setup}={}){if(p==='chatgpt'&&(state.chatgpt_own?.dead||state.chatgpt_own?.start))p='own';if(!state.manage_url&&/^(chatgpt|claude)$/.test(p))return showSettings('model');
- const kept=asKept(),back=kept?.p===p,s=aiSi={p,from,back,steps,setup,v:{state:have?'done':'starting'},off:!navigator.onLine,opened:back&&kept.opened,since:back?kept.at:Date.now()};
- let d=$('#ai-sheet');if(!d){d=make('dialog',{id:'ai-sheet','aria-labelledby':'as-title'});document.body.append(d);d.addEventListener('click',asClick);d.addEventListener('submit',asSubmit);d.addEventListener('close',asClosed);d.addEventListener('cancel',e=>{if(aiSi?.setup){e.preventDefault();asuLeave(aiSi)}});
-  for(const on of ['input','change'])d.addEventListener(on,e=>{const f=e.target.closest('[data-as-address]'),x=f?.value.trim();if(x&&(on==='change'||x.includes('state=')))asAnswer(f)})}
+function asDialog(){let d=$('#ai-sheet');if(!d){d=make('dialog',{id:'ai-sheet','aria-labelledby':'as-title'});document.body.append(d);d.addEventListener('click',asClick);d.addEventListener('submit',asSubmit);d.addEventListener('close',asClosed);d.addEventListener('cancel',e=>{if(aiSi?.setup){e.preventDefault();asuLeave(aiSi)}});
+  for(const on of ['input','change'])d.addEventListener(on,e=>{const f=e.target.closest('[data-as-address]'),x=f?.value.trim();if(x&&(on==='change'||x.includes('state=')))asAnswer(f)})}return d}
+// choice: from the window that chooses the AI (shell-ai-pick.js), which goes on once they are signed in
+async function aiSheet(p,{have,from,steps,setup,choice}={}){if(p==='chatgpt'&&(state.chatgpt_own?.dead||state.chatgpt_own?.start))p='own';if(!state.manage_url&&/^(chatgpt|claude)$/.test(p))return showSettings('model');
+ const kept=asKept(),back=kept?.p===p,s=aiSi={p,from,back,steps,setup,choice:choice||back&&kept.choice,v:{state:have?'done':'starting'},off:!navigator.onLine,opened:back&&kept.opened,since:back?kept.at:Date.now()};
+ const d=asDialog();
  if(p==='own')await lazyPart('settings').then(()=>lazyPart('chatgptask')).then(()=>lazyPart('chatgptown')).then(()=>lazyPart('aiown')).then(()=>setup&&lazyPart('aisetup'));
  if(aiSi!==s)return;if(!have)asKeep();
  delete d.dataset.shown;d.classList.toggle('as-setup',!!setup);if(setup)asuAsk(s);asDraw();if(!d.open)d.showModal();
@@ -91,7 +94,7 @@ async function asAsk(s,body,first){try{const v=await asCall(s,body);if(aiSi!==s)
   // third time on (at once for a pasted code) it says so, with the account's page (asDown)
   s.fails=(s.fails||0)+(e.message==='no answer'?2:1);s.off=!navigator.onLine;s.down=!s.off&&(s.fails>2||body?.do==='code');asDraw();return null}}
 async function asStart(s){s.v={state:'starting'};s.opened=s.back=false;s.first=false;s.test=s.say=s.no=null;s.since=Date.now();s.busy=1;asKeep();asDraw();
- const v=await asAsk(s,{do:'start',...s.p==='claude'?{renew:true}:{}});s.busy=0;if(s.quit)asStop(s,v);if(aiSi===s){s.again=!v;asPoll(s)}}
+ const v=await asAsk(s,{do:'start',...s.p==='claude'?{renew:true}:{},...s.choice?{use:true}:{}});s.busy=0;if(s.quit)asStop(s,v);if(aiSi===s){s.again=!v;asPoll(s)}}
 // Not now, for the attempt this sheet showed only; one still being started ends as soon as it says which it is
 const asStop=(s,v)=>{if(v?.mark&&AS_GOING.includes(v.state)&&state.manage_url)asCall(s,{do:'stop',mark:v.mark}).catch(()=>{})};
 function asPoll(s){clearTimeout(s.timer);if(aiSi!==s||s.gone||s.p==='own'||s.test||!s.off&&!s.first&&!AS_GOING.includes(s.v.state))return;s.timer=setTimeout(()=>asOn(s),2500)}
@@ -103,6 +106,7 @@ addEventListener('online',asBack);document.addEventListener('visibilitychange',a
 addEventListener('offline',()=>{const s=aiSi;if(s&&s.p!=='own'&&!s.say){s.off=true;asDraw()}});
 // Signed in: the one real question (machine/app/ai_test.py) says whether it works
 function asDone(s){if(s.p==='codex'){asKept(null);if(lazyIn('connections')){connectList=null;if($('#connect-add')?.offsetParent)connectAdd(true)}return}
+ if(s.choice){s.gone=1;return void lazyPart('aipick').then(()=>aiSi===s&&aiPick({from:s.from,watch:1}),errCaught)}
  if(s.test!==s.v.at){s.test=s.v.at;asTest(s)}}
 async function asTest(s,again){s.say=null;s.asked=Date.now();asDraw();
  try{state.ai_test=(await asSoon(sharePost('ai_test',{at:s.test,name:AS_NAME[s.p],...again?{again:true}:{}}))).ai_test;
@@ -146,8 +150,8 @@ function asBody(s){const v=s.v,n=AS_NAME[s.p],later=html`<div class="as-more">${
  if(['failed','stopped'].includes(v.state))return html`<p role="status">${v.state==='failed'&&v.error?t(v.error):t('The sign-in didn’t finish. Try again.')}</p>${asGo('start',t('Try again'))}${s.p==='claude'?'':asRefused()}<div class="as-more">${asAccount(asLink)}${asLink('stop',t('Not now'))}</div>`;
  return s.off?later:html`${asWait(s.p==='claude'?t('Getting your sign-in from Claude…'):t('Getting a sign-in code from OpenAI…'))}${later}`}
 function asDraw(){const s=aiSi,d=$('#ai-sheet');if(!s||!d)return;
- const n=AS_NAME[s.p],again=s.p==='chatgpt'||s.p==='claude',c=state.chatgpt_own,done=/works|limit|included/.test(s.say);
- const title=/works|limit/.test(s.say)||s.p==='own'&&c?.signed_in&&!c.waiting?t('Signed in to {}',n):again||s.p==='own'&&(c?.ended||c?.dead)?t('Sign in to {} again',n):s.setup?t('Sign in with {}',n):t('Sign in to {}',n),body=html`${s.off&&!done?html`<p class="as-off" role="status">${t('You’re offline. This goes on by itself once you’re back.')}</p>`:s.down&&/code|link/.test(s.v.state)?asDown(asLink):''}${asBody(s)}`;
+ const n=AS_NAME[s.p],again=!s.choice&&(s.p==='chatgpt'||s.p==='claude'),c=state.chatgpt_own,done=/works|limit|included/.test(s.say);
+ const title=s.title?s.title():/works|limit/.test(s.say)||s.p==='own'&&c?.signed_in&&!c.waiting?t('Signed in to {}',n):again||s.p==='own'&&(c?.ended||c?.dead)?t('Sign in to {} again',n):s.setup?t('Sign in with {}',n):t('Sign in to {}',n),body=html`${s.off&&!done?html`<p class="as-off" role="status">${t('You’re offline. This goes on by itself once you’re back.')}</p>`:s.down&&/code|link/.test(s.v.state)?asDown(asLink):''}${asBody(s)}`;
  const h=s.setup?asuPage(s,title,body):html`<form method="dialog"><div class="snooze-heading"><h2 id="as-title">${title}</h2><button aria-label="${t('Close')}">×</button></div></form><div class="as-body">${body}</div>`;
  if(d.dataset.shown===h.s)return;const typed=d.querySelector('input')?.value,held=d.contains(document.activeElement)&&document.activeElement.tagName==='INPUT',open=d.querySelector('details')?.open;
  d.dataset.shown=h.s;setHTML(d,h);const f=d.querySelector('input');if(f&&typed)f.value=typed;if(f&&held)f.focus();if(open&&d.querySelector('details'))d.querySelector('details').open=true}
@@ -156,6 +160,7 @@ async function asClick(e){const s=aiSi,b=e.target.closest('[data-as]');if(!s||!b
  if(s.setup&&/^(close|stop|account)$/.test(act))return asuLeave(s);  // every way out is back to setup
  if(act==='open'){if(s.v.code)asCopy(s.v.code);s.opened=true;asKeep();setTimeout(asDraw,400);return}  // the link itself opens the page
  if(act==='close'||act==='stop'){asKept(null);if(act==='stop'){if(s.busy)s.quit=1;else asStop(s,s.v)}return $('#ai-sheet').close()}
+ if(act==='choose')return lazyRun('aipick',()=>aiPick({from:s.from}));
  if(act==='account'){s.gone=1;$('#ai-sheet').close();return asAway()}
  if(act==='start')return asStart(s);
  if(act==='test')return asTest(s,true);

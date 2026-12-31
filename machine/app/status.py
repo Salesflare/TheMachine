@@ -238,7 +238,7 @@ def oauth_signin_item(provider, manage, config=None):
     here = not manage and openclaw_off.on(config)  # chosen and signed in to in Settings, Model
     return {'id': f'{provider}-signed-out', 'text': ai_signin.signout_text(provider)[1],
             'url': ai_signin.ai_step(manage) if manage else '#settings/model' if here else None, 'action': 'Sign in again' if manage or here else 'Run: openclaw models auth login',
-            **({'sheet': provider} if manage and provider in ai_signin.SHEETS else {}), 'stay': True}
+            **({'sheet': provider if provider in ai_signin.SHEETS else 'pick'} if manage else {}), 'stay': True}
 
 
 def needs_you(config, checked=None):
@@ -263,7 +263,7 @@ def needs_you(config, checked=None):
     provider = model_check.oauth_signed_out(config, checked, model)
     choose = openclaw_off.chooses_ai(config) or not manage and openclaw_off.on(config)  # in Settings (machine/app/own_ai.py), else on the host's setup page
     if openclaw_off.ours(config) and not model:
-        items.append({'id': 'no-ai', 'text': 'Choose your AI. Nothing gets checked until your Machine has one.', 'url': ai_signin.ai_step(manage) if manage else '#settings/model', 'action': 'Choose', 'stay': True})
+        items.append({'id': 'no-ai', 'text': 'Choose your AI. Nothing gets checked until your Machine has one.', 'url': ai_signin.ai_step(manage) if manage else '#settings/model', 'action': 'Choose', **({'sheet': 'pick'} if manage else {}), 'stay': True})
     if config.get(openclaw_off.AI):  # its AI was taken over from OpenClaw, whose folder still holds the notes and skills
         from machine.engine import own_move
         if own_move.lost(config):  # the command says what exactly
@@ -272,7 +272,7 @@ def needs_you(config, checked=None):
     if not signed_out and model and model_ready(config, wait=False) is False:  # never waits on `openclaw models status`
         items.append({'id': 'model-signed-out', 'text': f'Your main model, {model}, can\u2019t run: nothing is signed in for it. '
                       'Nothing gets checked until it can.', 'url': ai_signin.ai_step(manage) if manage else '#settings/model' if choose else None,
-                      'action': 'Fix it' if manage or choose else 'Run: openclaw models auth login', 'stay': True})
+                      'action': 'Fix it' if manage or choose else 'Run: openclaw models auth login', **({'sheet': 'pick'} if manage else {}), 'stay': True})
     for item in (claude_signin_item(config, manage), signed_out):
         if item:
             items.append(item)

@@ -417,6 +417,13 @@ switches to their own as Settings does (never by itself), then the short questio
 its month is used up, their own takes over by itself, and it says so. One that is cut off or turned down leaves the
 sign-in before as it was.
 
+**Pick your AI on a hosted Machine.** The same window chooses which AI does the work (`dashboard/shell-ai-pick.js`, `aiPick`):
+Included AI, a ChatGPT or Claude plan, or an API key. Needs you, the setup card, Settings, Model and `#signin-ai=pick` open
+it. The account does the work (`GET`/`POST /_machine/ai-pick`, the cloud's `ai_pick.py`): a sign-in, a key or Included AI
+only joins the Machine, the agent asks it one short question, and the main model moves once it answered. Else nothing changes
+and the window says why. A sign-in started there carries `use`. An API key goes out in that one request and is never kept in
+the browser. An account without that route (404): its own AI step, as before.
+
 **No working AI on a hosted Machine.** While Needs you links to the account's AI step (no model yet, or one that can't
 run), the dashboard reads `GET /_machine/ai` (at most once a minute, `dashboard/shell-ai-offer.js`) and, where the account
 offers Included AI and its month isn't used up, adds **Use Included AI** to that line: it posts `{"source": "included"}`.

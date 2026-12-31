@@ -10,15 +10,15 @@ const aiConnecting=()=>{const live=state.review_live;return state.manage_url&&st
 const setupLine=()=>{const ai=aiConnecting();return ai?t('Connecting {}…',ai):t(SETUP_LINE)};
 const setupStep=()=>{const why=state.manage_url&&state.reviews_on===false&&state.review_live?.first_look?.why,mail=(state.connectors||[]).some(c=>['gmail','outlook','imap'].includes(c.service));
  if(why==='model'&&(aiConnecting()||state.review_live.first_look.starting))return null;
- if(why&&aiFailed(state.review_live.first_look))return state.review_live.first_look.limit==='limit'&&!state.review_live.first_look.free_tier||state.review_live.first_look.unreached?null:{url:state.manage_url+'#model',action:'Pick your AI',text:aiFailedText(state.review_live.first_look)};
- return why==='model'?{url:state.manage_url+'#model',action:'Pick your AI',text:'Pick your AI to get your first to-dos.'}:(why==='sources'||startsByItself())&&!mail?{url:'#connections=mail',action:'Connect mail',text:'Connect your mail to get your first to-dos.'}:null};
+ if(why&&aiFailed(state.review_live.first_look))return state.review_live.first_look.limit==='limit'&&!state.review_live.first_look.free_tier||state.review_live.first_look.unreached?null:{url:state.manage_url+'#model',sheet:'pick',action:'Pick your AI',text:aiFailedText(state.review_live.first_look)};
+ return why==='model'?{url:state.manage_url+'#model',sheet:'pick',action:'Pick your AI',text:'Pick your AI to get your first to-dos.'}:(why==='sources'||startsByItself())&&!mail?{url:'#connections=mail',action:'Connect mail',text:'Connect your mail to get your first to-dos.'}:null};
 // A key whose limits are too low (model_check.free_tier: a free-tier key, its check and reviews stopped at the limit):
 // waiting never helps, so say what does. Hosted: the account's AI step, with Use Included AI beside it (shell-ai-offer.js);
 // self-hosted: Settings, Model. In the phone app without the billing part.
 const aiFreeText=()=>t(self.NO_BUY?'Your AI key keeps hitting its limits, as free-tier keys do.':'Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.');
-const aiFreeItem=()=>state.model_pause?.free_tier&&!setupStep()?{home:'health',stay:1,text:aiFreeText(),...state.manage_url?{url:state.manage_url+'#model',action:'Pick your AI'}:{tab:'model',action:'Show'}}:null;
+const aiFreeItem=()=>state.model_pause?.free_tier&&!setupStep()?{home:'health',stay:1,text:aiFreeText(),...state.manage_url?{url:state.manage_url+'#model',sheet:'pick',action:'Pick your AI'}:{tab:'model',action:'Show'}}:null;
 // Hosted: Turn on checks does it right here (shell-here.js); its link stays for an account from before that
-const turnOn=()=>{const step=setupStep();return step?{url:step.url,action:step.action}:state.manage_url?self.checksGoing?{said:t('Turning on…')}:{url:state.manage_url+'#turn-on',here:'checks',action:'Turn on checks'}:{action:'Run: ./install.sh --activate'}};
+const turnOn=()=>{const step=setupStep();return step?{url:step.url,sheet:step.sheet,action:step.action}:state.manage_url?self.checksGoing?{said:t('Turning on…')}:{url:state.manage_url+'#turn-on',here:'checks',action:'Turn on checks'}:{action:'Run: ./install.sh --activate'}};
 // Whose sign-in a source's sign-in problem is: Google (Gmail, Calendar) or Microsoft (Outlook and its calendar), else ''
 const accountOf=c=>/google_signin_expired/.test(c.error)||['gmail','calendar'].includes(c.service)?'Google'
  :/microsoft_signin_(expired|blocked)/.test(c.error)||['outlook','outlook_calendar'].includes(c.service)?'Microsoft':'';

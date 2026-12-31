@@ -12,6 +12,16 @@ Claude Opus 5.6 needs Anthropic to keep your data for [at least 30 days](https:/
 
 The AIs you chat with, like Claude or ChatGPT connected to your Machine, are separate: adding, switching or removing one changes nothing here. See [Switch or add an AI](ai-connections.md#switch-or-add-an-ai).
 
+## Pick your AI
+
+On a hosted Machine you choose your AI in one window. **Pick your AI**, **Change your AI** and **Connect your own model** all open it.
+
+- **Included AI**: smaller models, no sign-in needed. Press **Use it**.
+- **ChatGPT** or **Claude**: press **Sign in** and follow the steps. Signed in already? Press **Use it**.
+- **Use an API key**: pick the service, paste the key and press **Connect**.
+
+Your Machine asks the new AI a short question first. Your present AI keeps working until the new one answers. No answer? Then nothing changes, and the window says why. You can close it meanwhile: the change goes on by itself.
+
 ## Included AI or your own
 
 Where your hosted account offers it, **AI** lets you pick **Included** or **Your own**, and switch back any time. Included needs no sign-in and uses smaller models, fine for everyday use: drafts use GPT-6.1 Terra, everything else GPT-6 Luna. Your own uses your plan's stronger models. **AI** says which one is doing the work. While Included runs, a bar shows how much of this month's use is gone and when it resets.
@@ -20,7 +30,7 @@ The bar shows full once what's left of the month is too little for the next requ
 
 On Included, fewer to-dos come drafted ahead, paced so they never use up the month.
 
-**Your own** uses your ChatGPT, Claude or other AI sign-in. **Connect your own model** opens Your AI on your account, where you sign in. Until something of your own is connected, **AI** says so and Included keeps working. When the month's included use is gone and you have no AI of your own yet, **Connect your own model** shows there too.
+**Your own** uses your ChatGPT, Claude or other AI sign-in. **Connect your own model** lets you sign in right there, or paste an API key. Until something of your own is connected, **AI** says so and Included keeps working. When the month's included use is gone and you have no AI of your own yet, **Connect your own model** shows there too.
 
 Switching to Included after your own plan's limit is reached lets work go on right away: your plan's limits don't hold Included.
 
@@ -112,7 +122,7 @@ The top of the dashboard says which limit was reached and when it resets. Work w
 
 If the limit is reached before your first look, To-dos says so, and the first look starts by itself once the limit resets. If an API key's account is out of credits, add credits with your provider; the first look then starts by itself within minutes. An API key with no usage limits to read, such as a free Gemini key, counts as limited when the provider keeps refusing it: work then waits half an hour between tries.
 
-A free-tier key's limits are too low for your Machine, and waiting doesn't fix that. When a free-tier key, or a Gemini key that can't take one short test, hits its limit, **Needs you** says "Your AI key keeps hitting its limits, as free-tier keys do." Use a key with billing turned on. On a hosted Machine, **Pick your AI** opens Your AI, and **Use Included AI** switches over in one press.
+A free-tier key's limits are too low for your Machine, and waiting doesn't fix that. When a free-tier key, or a Gemini key that can't take one short test, hits its limit, **Needs you** says "Your AI key keeps hitting its limits, as free-tier keys do." Use a key with billing turned on. On a hosted Machine, **Pick your AI** lets you choose another one, and **Use Included AI** switches over in one press.
 
 If your AI doesn't answer its short test in time, or is still starting, To-dos says "Your AI didn’t answer yet. It tries again in a few minutes." There is nothing to do: the test runs again by itself.
 
@@ -120,7 +130,7 @@ If your AI provider refuses your API key or its billing before your first look, 
 
 If your key works but can't use the main model, The Machine first tries another model your key can use, and the first look starts with that one. If there is none, **Needs you** says which model to allow, like "Your OpenAI key can't use GPT-6.1 Sol. Allow it in your OpenAI project, or use another AI."
 
-On a hosted Machine, **Pick your AI** opens Your AI, where you paste a new key, and **Use Included AI** switches over in one press. Once the new key answers a short test, the first look starts by itself.
+On a hosted Machine, **Pick your AI** lets you paste a new key, and **Use Included AI** switches over in one press. Once the new key answers a short test, the first look starts by itself.
 
 For other limits, a hosted Machine that offers Included AI asks once the limit is reached: "Your ChatGPT limit is reached. Continue on Included AI until it resets?" **Use Included AI** lets your work go on right away. Under **AI** you also read "Your sign-in works. The limit resets at 16:30." You don't need to sign in again for a limit.
 
@@ -148,4 +158,4 @@ If a to-do's AI service is overloaded or briefly stops responding, the to-do car
 
 ## Change the main model
 
-The main model is what the rest of The Machine uses. On a hosted Machine, change it on your setup page, under Your AI, or with **Change your AI** under the model. On your own computer, see [ChatGPT](chatgpt.md), [Mistral](mistral.md) and the [models guide](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+The main model is what the rest of The Machine uses. On a hosted Machine, **Change your AI** under the model picks another AI; pick another model of the same AI on your setup page, under Your AI. On your own computer, see [ChatGPT](chatgpt.md), [Mistral](mistral.md) and the [models guide](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).

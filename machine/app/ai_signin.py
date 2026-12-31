@@ -113,21 +113,21 @@ def ai_step(manage):
 
 
 SHEET = '#signin-ai='  # opens the dashboard's own sign-in sheet (dashboard/shell-ai-signin.js)
-SHEETS = ('chatgpt', 'claude')
+SHEETS = ('chatgpt', 'claude')  # another AI: 'pick', the window that chooses one (dashboard/shell-ai-pick.js)
 
 
 def signin_url(config, provider=None):
     """Where the owner signs in again, for an email or Telegram: on a hosted Machine the dashboard with its sign-in sheet
-    open, through the account's /open as off_url does; an AI without a sheet has the set-up page. Else the dashboard."""
+    open, through the account's /open as off_url does; an AI without a sheet has the window that chooses one. Else the dashboard."""
     manage = str(config.get('manage_url') or '')
     if not manage.startswith('https://'):
         return dashboard_link(config)
-    return manage.rsplit('/setup', 1)[0] + '/open' + SHEET + provider if provider in SHEETS else ai_step(manage)
+    return manage.rsplit('/setup', 1)[0] + '/open' + SHEET + (provider if provider in SHEETS else 'pick')
 
 
 def push_url(config, provider):
     """The same for a push: straight to the dashboard it came from, so the phone's app opens its own page."""
-    return provider in SHEETS and str(config.get('manage_url') or '').startswith('https://') and dashboard_link(config, SHEET + provider) \
+    return str(config.get('manage_url') or '').startswith('https://') and dashboard_link(config, SHEET + (provider if provider in SHEETS else 'pick')) \
         or signin_url(config, provider)
 
 
