@@ -199,7 +199,7 @@ def attempt(app, key, text, given, files, reply):
             problem = (joined if line else turn)(app, key, text, given, [(name, data) for name, data, _ in found], reply)
         except OwnerError as error:
             problem = str(error)
-        except Exception as error:  # noqa: BLE001 - the owner is waiting: never silence
+        except (Exception, SystemExit) as error:  # noqa: BLE001 - the owner is waiting: never silence
             LOG.warning('telegram chat error=%s', type(error).__name__)
             problem = i18n.t('Something went wrong on your Machine. Try again.')
     if problem and app.stop.is_set():

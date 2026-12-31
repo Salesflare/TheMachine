@@ -10,6 +10,7 @@ from unittest import mock
 import test_ux as ux
 import timeutil
 from machine import chat, main as machine_main, message_seal
+from machine.app import main_chat
 from machine.owner_error import OwnerError
 from machine.store import main_chat as lines
 
@@ -44,10 +45,13 @@ class MainChat(unittest.TestCase):
     def say(self, text, *replies, **more):
         self.replies, self.number = list(replies), self.number + 1
         self.act('main_chat_say', id=f'message-{self.number}', text=text, **more)
+        self.until_quiet()
+        return self.view()
+
+    def until_quiet(self):
         end = time.monotonic() + 10
         while self.app.__dict__.get('_main_chat_on') and time.monotonic() < end:
             time.sleep(.01)
-        return self.view()
 
     def view(self):
         return self.act('main_chat_view')
@@ -215,6 +219,22 @@ class MainChat(unittest.TestCase):
     def test_what_went_wrong_is_said(self):
         for reply, words in ((RuntimeError('made up'), 'Something went wrong on your Machine. Try again.'), ({'message': 'Your AI is signed out.'}, 'Your AI is signed out.')):
             self.assertEqual(self.say('What is new?', reply)['lines'][-1]['text'], words)
+
+    def test_a_model_that_dies_in_any_way_is_said_and_the_next_message_is_answered(self):
+        for died in (SystemExit('gone'), TimeoutError(), ConnectionError(), RuntimeError()):
+            self.app.ask_model = mock.Mock(side_effect=died)
+            self.assertEqual(self.say('And now?')['lines'][-1]['text'], 'Something went wrong on your Machine. Try again.', died)
+            self.app.ask_model = self.model
+            self.assertEqual(self.say('And now again?')['lines'][-1]['text'], 'Nothing today.', died)
+
+    def test_an_answer_that_could_not_be_kept_comes_at_the_next_look(self):
+        with mock.patch.object(main_chat, 'finish', side_effect=[OSError('disk')]), mock.patch.object(threading, 'excepthook'):
+            self.act('main_chat_say', id='message-kept', text='And now?')
+            self.until_quiet()
+        self.assertFalse(self.app.__dict__.get('_main_chat_on'))
+        self.view()
+        self.until_quiet()
+        self.assertEqual(self.texts()[-1], ('machine', 'Nothing today.'))
 
     def test_a_greeting_needs_no_model(self):
         self.say('hi there')

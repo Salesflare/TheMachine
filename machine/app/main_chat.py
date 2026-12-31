@@ -148,6 +148,14 @@ class MainChatApp:
         threading.Thread(target=self.main_chat_answers, name='main-chat', daemon=True).start()
 
     def main_chat_answers(self):
+        try:
+            self.main_chat_each()
+        except BaseException:
+            with LOCK:
+                self._main_chat_on = False  # whatever ended this thread: the page's next look starts another for what still waits
+            raise
+
+    def main_chat_each(self):
         while True:
             with LOCK:
                 with self.store.connect() as db:
@@ -159,7 +167,7 @@ class MainChatApp:
                 problem = turn(self, rows)
             except OwnerError as error:
                 problem = str(error)
-            except Exception as error:  # noqa: BLE001 - the owner is waiting: never silence
+            except (Exception, SystemExit) as error:  # noqa: BLE001 - the owner is waiting: never silence
                 LOG.warning('main chat error=%s', type(error).__name__)
                 problem = i18n.t('Something went wrong on your Machine. Try again.')
             if problem and self.stop.is_set():
