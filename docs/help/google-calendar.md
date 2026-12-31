@@ -45,7 +45,7 @@ With your own app: run `assistant connect calendar`, or open **Use your own app*
 
 ## Remove it
 
-- On a hosted Machine: press **Disconnect** next to the address on your setup page. That removes Gmail and Calendar for that address.
+- On a hosted Machine: open it in **Connections**, then **Details** and **Disconnect**. That removes Gmail and Calendar for that address.
 - On your own computer: **Connections**, open the calendar, **Details**, then **Disconnect**.
 
 ## Uninstall it on Google

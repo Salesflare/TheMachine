@@ -94,7 +94,7 @@ Backups from before still have it: restoring one takes it out again, once the ne
 
 With a lot of messages it can take an hour: your Machine keeps working, and carries on after a restart.
 
-On a hosted Machine, disconnecting takes a minute or two for Google Meet, Google Tasks, Slack, Zoom, Stripe and Salesforce. A Google or Microsoft account, which several connections can share, shows **Disconnect ↗** there, which opens your setup page. Google Docs, Microsoft OneDrive, Teams and To Do show **Remove ↗**, which opens their own row there.
+On a hosted Machine, disconnecting something you signed in to takes a minute or two. Mail and calendar share one Google or Microsoft sign-in, so they stop together, and the window names the other one first. Google Docs, Microsoft OneDrive, Teams and To Do stop on their own.
 
 **Disconnected lately** lists the connections whose data is still here, and the Google, Microsoft, Zoom, Slack, Stripe and Salesforce accounts you removed in the last 30 days.
 

@@ -654,8 +654,8 @@ class Hosted(unittest.TestCase):
             '#teams': ({'service': 'teams', 'provider': 'microsoft'}, True), '#ms-todo': ({'service': 'ms_todo', 'provider': 'microsoft'}, True)}
         for anchor, (account, remove) in hosted_leaving.items():
             found = machine_sources_connectors.reconnect_help({'id': 'x', 'transport': 'broker', **account}, 'https://cp.example/setup', True)
-            self.assertEqual((found['account_page'], found.get('remove_there', False), found.get('disconnect_here', False)),
-                             ('https://cp.example/setup' + anchor, remove, False), anchor)
+            self.assertEqual((found['account_page'], found['disconnect_with'], found['disconnect_here']),
+                             ('https://cp.example/setup' + anchor, 'own' if remove else 'signin', True), anchor)
 
     def test_no_link_to_a_consent_the_account_page_does_not_offer(self):
         manage = self.hosted['manage_url']

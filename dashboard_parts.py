@@ -118,6 +118,7 @@ LAZY = {
     'connlink': ('connections-link.js',),  # a link to a source's form or a sign-in's way back; not in 'connections', which is at its budget
     'asklink': ('connections-ask.js',),  # the link a connected AI gives the owner (#ask=), seldom opened
     'phone': ('connections-phone.js',),  # the Android phone's steps and rows; not in 'connections', which is at its budget
+    'here': ('shell-here.css', 'shell-here.js'),  # Turn on checks and Ask for a source on a hosted Machine
     'slackbot': ('connections-slack-bot.js',),  # The Machine in Slack's row; not in 'connections', which is at its budget
     'phoneapp': ('connections-phone-app.js',),  # The Machine app's own pages: Android notifications, Android calls
     'browser': ('connections-browser.js',),  # Browser history: its browsers on the card, and Delete shared history

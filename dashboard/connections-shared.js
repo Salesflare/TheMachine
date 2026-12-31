@@ -56,6 +56,8 @@ let aiBack=1;
 function openConnectLink(){if(/^#signin-ai/.test(location.hash)||aiBack&&localStorage['ai-sheet'])lazyRun('aisheet',()=>aiSheetLink());aiBack=0;if(/^#connect=/.test(location.hash))lazyRun('connections',()=>lazyRun('connlink',()=>openConnectLinkNow()));
  else if(/^#(signed-in|reconnect)=/.test(location.hash))lazyRun('connections',()=>lazyRun('connlink',()=>openSignedInLink()));
  else if(/^#ask=/.test(location.hash))lazyRun('connections',()=>lazyRun('connlink',()=>lazyRun('asklink',()=>openAskLinkNow())))}
+// What the account page did and a hosted Machine's dashboard does itself (shell-here.js): Turn on checks, Ask for a source
+document.addEventListener('click',e=>{const a=e.target.closest('[data-here]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();lazyRun('here',()=>hereDo(a))});
 // Reconnect buttons elsewhere (cards, Needs you) work before the views are in: the click waits for them, then goes on.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-reconnect],[data-hosted-reconnect],[data-ai-sheet]'),p=b?.dataset.aiSheet;if(!b||!p&&lazyIn('connections'))return;
  e.preventDefault();if(p)return lazyOpen('aisheet',()=>aiSheet(p,{from:b}));e.stopImmediatePropagation();lazyRun('connections',()=>b.click())},true);

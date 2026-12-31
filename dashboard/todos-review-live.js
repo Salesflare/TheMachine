@@ -32,7 +32,7 @@ rows.push(make('div',{class:'review-live','data-run':r.run_id},chipNode(r.status
 if(!(live.runs||[]).length&&startsByItself()){if(!setupStep())rows.push(make('div',{class:'review-live queued'},chipNode(aiConnecting()?'Connecting':'Starting','lavender'),make('span',{class:'grow'},setupLine())));return rows}
 if(!(live.runs||[]).length&&state.reviews_on===false){const on=turnOn(),fl=live.first_look;
  rows.push(make('div',{class:'review-live queued'},chipNode('Off','orange'),make('span',{class:'grow'},t('Checks are off.'),fl?.state==='waiting'?` ${t('A first look at your last {} days comes first.',firstLookDays(fl))} ${flWait(fl)}`:''),
-  on.url?make('a',{class:'head-link',href:on.url},on.action):make('code',{},'./install.sh --activate')));return rows}
+  on.said?make('small',{},on.said):on.url?make('a',{class:'head-link',href:on.url,...on.here&&{'data-here':on.here}},on.action):make('code',{},'./install.sh --activate')));return rows}
 if(!(live.runs||[]).length&&live.queue){const q=live.queue,n=()=>q.waiting.toLocaleString(DL);
  rows.push(make('div',{class:'review-live queued'},chipNode(q.why==='night'?'Paused':q.first?'First':'Next','lavender'),
   make('span',{class:'grow'},q.why==='mail'?(q.first?t('First check starts when your mail is in'):t('Next check starts when your new mail is in')):q.first?t(['{} message waiting for its first check','{} messages waiting for their first check'],n()):t(['{} message waiting for the next check','{} messages waiting for the next check'],n())),
