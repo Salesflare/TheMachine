@@ -205,7 +205,13 @@ class Page(unittest.TestCase):
         self.order('Lamp', 'LX-1001', 'Lumen', total='12.00', currency='USD', sign='$', on='2026-06-13')
         self.read()
         self.assertEqual({r['items'][0]['name']: (r['currency'], r.get('currency_by')) for r in self.buys()},
-                         {'Pens': ('CAD', 'shop'), 'Ink': ('CAD', None), 'Boots': ('CAD', 'shop'), 'Lamp': ('$', None)})
+                         {'Pens': ('CAD', 'shop'), 'Ink': ('CAD', None), 'Boots': ('$', None), 'Lamp': ('$', None)})
+        with self.store.connect() as db:  # someone in Canada
+            papers.state(db, 'own-currency', 'CAD')
+            papers.sort_again(db)
+        self.app.config['timezone'] = 'America/Toronto'
+        self.read()
+        self.assertEqual({r['items'][0]['name']: r['currency'] for r in self.buys()}['Boots'], 'CAD')
 
     # --- a parcel that is late
 

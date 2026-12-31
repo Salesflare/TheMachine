@@ -16,6 +16,7 @@ SIGNS = {
     'د.إ': 'AED', 'ر.س': 'SAR', 'NT$': 'TWD', 'euro': 'EUR', 'US$': 'USD', 'CA$': 'CAD', 'C$': 'CAD', 'A$': 'AUD', 'AU$': 'AUD', 'NZ$': 'NZD',
     'HK$': 'HKD', 'S$': 'SGD', 'MX$': 'MXN',
 }
+WORDS = {'Fr.'}  # a sign that is an ordinary word or abbreviation too: it says nothing by itself
 SHARED = {sign: codes.split() for sign, codes in SIGNS.items() if ' ' in codes}  # what stands in a total's place when the mail doesn't say which
 # The currency a sign stands for, by the country in the seller's own address or VAT number
 COUNTRIES = {
@@ -37,6 +38,8 @@ _WORD = re.compile(r'[^\W_]+')
 
 
 _BESIDE = '|'.join(re.escape(x) for x in sorted((*SIGNS, *CODES), key=len, reverse=True))
+_SPELLED = {x.casefold(): x for x in (*CODES, *SIGNS)}
+WORDS_PLAIN = {x.casefold().rstrip('.') for x in WORDS}
 _CURRENCY, _SENTENCE = re.compile(_BESIDE, re.I), tuple('.!?…。！？।؟')
 _BEFORE = re.compile(rf'(?<![^\W\d_])(?:{_BESIDE})\.?\W{{0,4}}$', re.I)
 _AFTER = re.compile(rf'^\W{{0,4}}(?:{_BESIDE})s?(?![^\W\d_])|^\s?[円元원]', re.I)
@@ -45,6 +48,11 @@ _AFTER = re.compile(rf'^\W{{0,4}}(?:{_BESIDE})s?(?![^\W\d_])|^\s?[円元원]', r
 @functools.lru_cache(maxsize=1)
 def _paid_in():
     return json.loads((Path(__file__).parent / 'country_currencies.json').read_text(encoding='utf-8'))
+
+
+def meant(sign, own):
+    """The currencies a shared sign can be by the seller's country: for a dollar only the US one or the owner's own (`own`), a krona or yen is what that country pays with."""
+    return {own, 'USD'} & set(SHARED[sign]) if sign == '$' else set(SHARED[sign])
 
 
 def paid_in(country):
@@ -265,11 +273,12 @@ class Text:
             return None
         return format(value.normalize(), 'f') if value.is_finite() and least < value < 10 ** 9 and value in self.numbers else None
 
-    def currency(self, code, seller='', buyers=(), land=None):
+    def currency(self, code, seller='', buyers=(), land=None, own=''):
         """The code of the mail's amounts, going by the mail alone: the code itself in it, a sign only one currency has,
         or for a sign several share ("$", "kr") a code beside another amount or the country in the seller's own address or
         VAT number (`seller`, as the mail writes it). Nothing of those: the sign as written, never a guess. None without
-        either. buyers: names an address must not belong to. land: the currency of the country that address is in, as papers._land found it."""
+        either. own: the currency of the owner's own country: only there does the seller's country say which dollar it is, as a company
+        that writes "$" to a customer abroad nearly always means another. buyers: names an address must not belong to. land: the currency of the country that address is in, as papers._land found it."""
         code = str(code or '').strip()
         if code.upper() in CODES and re.search(rf'(?<![A-Z]){code.upper()}(?![A-Z])', self.text):
             return code.upper()
@@ -286,12 +295,42 @@ class Text:
         beside = {c for c in SHARED[sign] if re.search(rf'(?<![A-Z]){c}\s?\W?\s?\d|\d\s?{c}(?![A-Z])', self.text)}
         if len(beside) == 1:
             return beside.pop()
-        seller = plain(seller).casefold()
+        seller, of = plain(seller).casefold(), meant(sign, own)
         if self.sellers(seller, buyers):
             there = {c for c in SHARED[sign] if re.search(COUNTRIES[c], seller)}
             if len(there) == 1:
-                return there.pop()
-        return land if land in SHARED[sign] else sign
+                return next(iter(there & of), sign)
+        return land if land in of else sign
+
+    def beside(self, value):
+        """What stands right beside this amount: codes, and signs that several currencies share as they are. "Fr." is also Friday and a
+        title, so it is only itself."""
+        of, before, after = _names()
+        out, value = set(), Decimal(value)
+        for line in self.lines:
+            for m in (m for pattern in (_NUMBER, _PLAIN) for m in pattern.finditer(line)):
+                if value not in _values(m.group()):
+                    continue
+                for near in (_BEFORE.search(line[:m.start()]), _AFTER.search(line[m.end():])):
+                    if near and (sign := _CURRENCY.search(near.group())):
+                        sign = _SPELLED[sign.group().casefold()]
+                        out.add(sign if sign in SHARED or sign in WORDS else SIGNS.get(sign, sign))
+                out |= {of[x[1]] for x in (before.search(line[:m.start()].casefold()), after.search(line[m.end():].casefold())) if x and x[1].rstrip('.') not in WORDS_PLAIN}
+        return out
+
+    def vouched(self, value, code, own=''):
+        """The currency of an amount read as `code`: that one when it is the owner's own (`own`), or the mail has it beside this very amount or as the one
+        currency it names anywhere; else the sign beside it as written, or '' when nothing says it. A foreign one is never taken from less."""
+        if not code or code == own or code in SHARED:
+            return code
+        near = self.beside(value)
+        codes = {c for c in CODES if re.search(rf'(?<![A-Z]){c}(?![A-Z])', self.text)}
+        if code in near or any(code in meant(s, own) for s in near if s in SHARED) or code in codes and (near & {s for s in SHARED if code in SHARED[s]} or not near - WORDS and codes == {code}):
+            return code
+        if near - WORDS:
+            return next(iter(near)) if len(near) == 1 else ''
+        signs = {SIGNS[s] for s in SIGNS if not s[0].isalpha() and s not in SHARED and s in self.text}
+        return code if signs == {code} and not codes - {code} else ''
 
     def named(self, value, code, refs=()):
         """(the amount, its currency) when the mail has it with the currency's name or own sign right beside it ("1.590
