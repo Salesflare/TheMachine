@@ -42,6 +42,11 @@ class Parsed(unittest.TestCase):
         for title in ('Pay the €1250 invoice of Acme', 'Pay 1.250,00 EUR to the school', 'Plan the trip of June 2027', 'Go to the dentist at 14:30'):
             self.assertEqual(self.parse(title=title)['title'], title)
 
+    def test_without_a_to_do_it_still_says_what_it_is(self):
+        self.assertEqual(picture_todo.seen('{"what": "a list of devices.", "title": null}'), 'a list of devices')
+        for nothing in ('no idea', '{broken', '[1]', '{"title": null}', '{"what": "code 482913", "title": null}'):
+            self.assertEqual(picture_todo.seen(nothing), '', nothing)
+
     def test_a_wrong_day_or_side_is_left_out_and_no_to_do_is_none(self):
         for day in ('2026-12-28', '2031-01-01', 'soon', None):
             self.assertIsNone(self.parse(date=day)['date'])

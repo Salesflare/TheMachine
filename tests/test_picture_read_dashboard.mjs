@@ -106,8 +106,10 @@ try{
     assert.equal(await share(words),words);
    assert.equal(await share('Screenshot (Dec 30, 2026 15:59:51)\nReply to this'),'Reply to this');
    assert.equal(await share('IMG_20261230_155951',false),'IMG_20261230_155951');release();held=null}
-  // Nothing to suggest, or the flag off: the form is as it was
-  reset();answer={state:'none'};await open();await add();await look.waitFor({state:'hidden'});await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+  // No to-do in it: it says what it saw and asks, instead of going quiet, and nothing is filled in
+  reset();answer={state:'none',what:'a list of devices'};await open();await add();await look.getByText('Looks like a list of devices. What needs doing?').waitFor();assert.equal(await look.locator('button').count(),0);assert.equal(await page.inputValue('#nc-text'),'');await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+  // Not read: it says so. The flag off: the form is as it was
+  reset();answer={state:'none'};await open();await add();await look.getByText('Couldn’t read that file. What needs doing?').waitFor();await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
   reset();flag=false;await page.reload();await page.locator('#task-'+'c1'.repeat(8)).waitFor();await open();await add();
   assert.ok(await look.isHidden());assert.equal(of('picture_read').length,0);
   await context.close()}

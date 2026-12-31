@@ -48,7 +48,7 @@ class PictureReadsApp:
 
     def picture_read_action(self, name, args, owner_dashboard=False):
         """What the picture `id` of the form `draft` looks like: {'state': 'ready', what, title, next, date, area}, 'reading'
-        (ask again) or 'none' (nothing to suggest, or no model could read it now)."""
+        (ask again) or 'none' (nothing to suggest, with what it is when that is known; or no model could read it now)."""
         if not owner_dashboard:
             raise OwnerError('Only the owner does this, on the dashboard')
         if not feature_flags.on(self.config, FLAG):
@@ -62,7 +62,7 @@ class PictureReadsApp:
         if not read['done'].is_set():
             return {'state': 'reading'}
         said = read['said']
-        return {'state': 'ready', **{k: said[k] for k in ('what', 'title', 'next', 'date', 'area')}} if said else {'state': 'none'}
+        return {'state': 'ready', **{k: said[k] for k in ('what', 'title', 'next', 'date', 'area')}} if said else {'state': 'none', **({'what': read['what']} if read['what'] else {})}
 
     def picture_start(self, file_id, small=None):
         """The one reading of this picture: begun now, or the one there is. small: a smaller copy the form made of it, which a model
@@ -73,7 +73,7 @@ class PictureReadsApp:
                 del state['reads'][old]
             if file_id in state['reads']:
                 return state['reads'][file_id]
-            read = state['reads'][file_id] = {'at': time.monotonic(), 'done': threading.Event(), 'said': None, 'todo': None}
+            read = state['reads'][file_id] = {'at': time.monotonic(), 'done': threading.Event(), 'said': None, 'what': '', 'todo': None}
         threading.Thread(target=self.picture_work, args=(file_id, read, small), name='picture-read', daemon=True).start()
         return read
 
@@ -81,7 +81,7 @@ class PictureReadsApp:
         said = None
         try:
             with self.picture_state()['room']:
-                said = self.picture_ask(file_id, small)
+                said = self.picture_ask(file_id, small, read)
         except Exception as error:  # noqa: BLE001 - the to-do stays as it is without a reading
             LOG.warning('picture not read error=%s', type(error).__name__)
         with self.picture_state()['lock']:
@@ -91,7 +91,7 @@ class PictureReadsApp:
         if said and todo:
             self.picture_late(file_id, todo, said)
 
-    def picture_ask(self, file_id, small=None):
+    def picture_ask(self, file_id, small=None, read=None):
         """Ask the models that read photos (whatsapp_photo_models), the first that answers: what it said, or None. A
         press of the owner's, so it only waits for a used up plan."""
         if self.background_pause(owner=True):
@@ -122,6 +122,8 @@ class PictureReadsApp:
                     run_stamp.try_ended(db, run_id, attempt, 'ok' if answer else 'failed', now(), '' if answer else 'no_answer', seen)
                 if answer:
                     said = picture_todo.parse(answer, today)
+                    if read is not None and not said:
+                        read['what'] = picture_todo.seen(answer)
                     break
             else:
                 answer = None
