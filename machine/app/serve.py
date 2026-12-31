@@ -17,7 +17,7 @@ from machine import error_feed
 from machine import grant_history
 from machine.actions import DASHBOARD_ACTIONS
 from machine.app import telegram_taps
-from machine import browser_control, browser_exit, peak_work, speed_days
+from machine import browser_control, browser_exit, busy_threads, peak_work, speed_days
 from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.delivery import telegram_bot
@@ -268,17 +268,21 @@ class ServeApp:
         it, and beside some fifty threads that all begin at once it took 10 to 30 s on a Machine with a lot of data,
         where alone it takes a few. Waits for it FIRST_LIST seconds at most; the event it returns is set once it is made."""
         def make():
-            began, cpu = time.monotonic(), time.thread_time()
+            began = time.monotonic()
+            parts = busy_threads.Parts()
             try:
-                self.status_kept(DONE_FIRST)
-                self.status_quality()  # and the figures that go with the first answer
+                with parts:
+                    busy_threads.part('list')
+                    self.status_kept(DONE_FIRST)
+                    busy_threads.part('figures')
+                    self.status_quality()  # and the figures that go with the first answer
                 speed_days.note('first_list', time.monotonic() - began)  # each start's, for the hosted health report
             except Exception as error:  # noqa: BLE001 - the first page has it built then, as before
                 LOG.error('first to-do list error=%s', type(error).__name__)
             finally:
                 made.set()
                 if time.monotonic() - began > FIRST_LIST_SLOW:
-                    LOG.info('first to-do list slow seconds=%.1f cpu=%.1f', time.monotonic() - began, time.thread_time() - cpu)
+                    LOG.info('first to-do list slow %s', parts.line())  # its own parts are in the line of status_kept
         made, end = threading.Event(), time.monotonic() + FIRST_LIST
         threading.Thread(target=make, name='first-list', daemon=True).start()
         self.list_wait(made, end)

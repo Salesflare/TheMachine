@@ -94,6 +94,18 @@ class StatusKept(unittest.TestCase):
             waited.append(time.monotonic() - at)
         self.assertLess(waited[0], 5)
 
+    def test_a_slow_first_list_says_which_part_took_long(self):
+        self.app.stop = threading.Event()
+        with patch.object(serve_module, 'FIRST_LIST_SLOW', -1), self.assertLogs(level='INFO') as said:
+            self.app.first_list().wait(20)
+            for _ in range(200):  # said just after
+                if any('first to-do list slow' in line for line in said.output):
+                    break
+                time.sleep(.01)
+        line = next(line for line in said.output if 'first to-do list slow' in line)
+        self.assertRegex(line, r'seconds=.*cpu=.*parts=.*list:')
+        self.assertIn('figures:', line)
+
     def test_the_quality_figures_are_counted_after_the_answer_and_the_next_poll_has_them(self):
         """Nobody waits for How it's going's figures: an answer after a to-do changed has the ones before, and the next
         poll the new ones. A to-do that changes while they are counted is counted too."""

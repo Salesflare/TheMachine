@@ -28,6 +28,7 @@ import json
 import logging
 import sqlite3
 import statistics
+import threading
 
 from machine.fleet import company_mail
 from machine.fleet.brief import brief_items
@@ -472,7 +473,19 @@ class BriefTodos:
     def brief_shown_again(self):
         """The lines the status shows, worked out again off its path (StatusApp.brief_later): they read the Team Graph and
         the mail with each company, which on a big team took most of every status build. brief_shown_at moves when one
-        reads otherwise now, so the page's next poll has it."""
+        reads otherwise now, so the page's next poll has it. One look at a time: one asked for meanwhile is made after it, not beside it."""
+        self._brief_asked_again = True
+        going = self.__dict__.setdefault('_brief_going', threading.Lock())
+        if not going.acquire(blocking=False):
+            return
+        try:
+            while self._brief_asked_again:
+                self._brief_asked_again = False
+                self._brief_look()
+        finally:
+            going.release()
+
+    def _brief_look(self):
         shown = self.__dict__.get('_brief_shown', {})
         if not shown:
             return
