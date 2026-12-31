@@ -5,7 +5,7 @@ summary: Fai domande su un’attività o modifica la sua bozza nella chat dedica
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: affe3155af9829b0
+translated: b5fe7ce5b51b2bf4
 ---
 ## Apri la chat
 
@@ -19,7 +19,7 @@ Ogni email mostra solo le novità. I messaggi precedenti citati sono raccolti so
 
 ## Cosa ha fatto
 
-Mentre lavora, nella chat compaiono dei puntini e **Ferma** prende il posto di Invia. Se la risposta tarda, accanto ai puntini compare da quanto tempo sta lavorando e, quando l’IA è occupata, perché è in attesa. Quando usa il browser, compare anche una piccola immagine della pagina.
+Mentre la tua Machine lavora, nella chat compaiono i puntini e **Ferma** accanto al pulsante di invio, o al suo posto finché non inizi a scrivere. Se la risposta tarda, accanto ai puntini compare da quanto tempo aspetta e, quando l’IA è occupata, il motivo dell’attesa. Quando usa il browser, compare anche una piccola immagine della pagina.
 
 Le operazioni di ogni esecuzione sono riassunte in un’unica riga discreta con un conteggio, come «Controllati 12 elementi». Aprila per vedere ogni tipo di passaggio una sola volta, con il numero di occorrenze: «Usato il browser su example.com · 7». Viene indicato il sito, mai l’indirizzo, un comando o un file.
 
@@ -66,9 +66,19 @@ Sotto il campo del messaggio, la chat mostra il modello e il livello di ragionam
 
 ## Interrompi una risposta
 
-Mentre viene scritta una risposta, il pulsante di invio diventa **Ferma**. Interrompe subito la risposta e conserva quanto scritto fino a quel momento, con l’indicazione **Interrotta**. Scrivi un nuovo messaggio per continuare oppure tocca **Riprova**.
+Mentre viene scritta una risposta, **Ferma** compare accanto al pulsante di invio, o al suo posto finché non inizi a scrivere. Premi **Ferma** per interromperla subito e conservare il testo scritto finora, contrassegnato come **Interrotta**. Un messaggio che non era ancora stato letto resta lì e viene preso in considerazione insieme al successivo. Scrivi un nuovo messaggio per continuare oppure tocca **Riprova**.
 
 Se il servizio di IA è sovraccarico o smette di rispondere per un po’, la chat spiega il motivo e riprende da sola. Puoi comunque premere **Ferma** se non vuoi più che continui.
+
+## Aggiungi qualcosa mentre lavora
+
+Ti è venuto in mente qualcosa mentre la tua Machine lavora all’attività? Scrivilo nella chat e invialo, per esempio «Solo persone che possono iniziare prima di marzo». Con GPT-6.1 Terra e GPT-6.2 Sol non ricomincia da capo: legge il tuo messaggio prima del passaggio successivo e continua tenendo conto di quello che ha già trovato.
+
+Nel frattempo, il tuo messaggio resta in fondo alla chat con **Non ancora letto** sotto. Puoi inviarne più di uno: li legge in ordine. Se stava proprio finendo, continua da sola tenendo conto del tuo messaggio.
+
+Con qualsiasi altra IA, come Claude o GPT-6 Luna, o mentre OpenClaw svolge il lavoro, il tuo messaggio interrompe il lavoro, che riparte subito tenendo conto del messaggio e di quello che aveva già trovato.
+
+Un messaggio non equivale mai a un sì all’invio. Se una bozza cambia in seguito al messaggio, aspetta di nuovo il tuo OK. Se qualcosa è già stato inviato, la chat te lo dice.
 
 ## Aggiungi file
 

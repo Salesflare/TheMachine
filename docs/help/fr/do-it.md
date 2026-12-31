@@ -5,7 +5,7 @@ summary: Faire prépare le travail. Rien n’est envoyé, payé ni modifié avan
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: fa2786de63a48b92
+translated: 5f2025094684ae8a
 ---
 ## Ce que fait Faire
 
@@ -16,6 +16,8 @@ Pour une tâche d’achat, **Faire** peut [trouver des produits avec Shop](shop.
 Le bouton indique ce qui sera rédigé : **Rédiger une réponse** pour répondre à un e-mail ou à un message de chat, **Rédiger un e-mail** ou **Rédiger un message** pour en écrire un nouveau, et **Rédiger** pour un document. Pour tout le reste, comme une réservation, un paiement ou un formulaire, le bouton indique **Faire**. Dans tous les cas, seul un brouillon est préparé : vous le vérifiez avant tout envoi.
 
 Le travail dans le navigateur va vite : un modèle rapide effectue des recherches, clique, lit des pages et remplit des formulaires, puis votre Machine vérifie le résultat. Ce modèle ne saisit jamais de mot de passe ni de code, et s’arrête avant tout clic qui envoie, paie ou supprime quelque chose.
+
+Pour ajouter quelque chose pendant qu’elle travaille, écrivez-le dans le chat de la tâche : votre Machine en tiendra compte (voir [Chat d’une tâche](card-chat.md#add-something-while-it-works)).
 
 Pendant que votre Machine travaille dans le navigateur, la tâche et son chat affichent la page en direct, y compris entre les étapes, jusqu’à ce que le travail soit terminé. Cliquez sur l’image pour ouvrir le navigateur. Dans la tâche, elle s’affiche en plus grand, avec **Arrêter** : un seul appui arrête immédiatement cette exécution.
 

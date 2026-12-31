@@ -5,7 +5,7 @@ summary: La semana que tienes por delante, en un solo lugar: reuniones, tareas q
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 869c3eddd0b3fe4f
+translated: 64a52cf0bea957f6
 ---
 ## Qué muestra
 
@@ -131,13 +131,13 @@ Al pulsar **Editar**, puedes cambiar primero el título, el día, la hora, el lu
 
 ## Días de escuela
 
-Cuando recibes un correo de una escuela, guardería, club o campamento que avisa de que no hay clase, que cierra antes o que tu hijo tiene una excursión, un partido o una actuación, tu Machine puede apuntar el día. También lee esos correos si te los reenvía tu pareja. Desde una semana antes, aparece una línea encima de tus tareas, por ejemplo, «La escuela cierra el viernes 15 de enero». El resumen de la mañana incluye los días de hoy y mañana.
+Cuando un correo del colegio, la guardería, un club o un campamento dice que no hay clase, que cierran antes o que tu hijo tiene una excursión, un partido o una actuación, tu Machine puede anotar el día. También lee esos correos cuando te los reenvía tu pareja. El día aparece aquí en el calendario, como «Colegio cerrado» o «Excursión a Willow Farm». El resumen de la mañana incluye los días de hoy y mañana.
 
-Se crea una tarea si un día sin clase coincide con uno de tus días de trabajo o si ese día hace falta hacer algo: recoger a tu hijo antes, llevar algo, firmar o pagar. Llega dos semanas antes, nunca se repite y no aparece si ya se ha creado otra tarea a partir de ese correo. Para un día sin clase, **Añadir al calendario** lo añade a tu calendario personal. No se añade nada hasta que lo tocas.
+Se crea una tarea si un día sin clase coincide con uno de tus días de trabajo o si hay algo que hacer ese día: recoger a tu hijo antes, llevar algo, firmar o pagar. Llega dos semanas antes, nunca más de una vez y no se crea si ya se generó otra tarea a partir de ese correo.
 
-Si varios correos mencionan el mismo día, aparece una sola línea. Si un correo posterior cambia la fecha o cancela el día, la línea se actualiza y cualquier tarea que no hayas hecho se cierra automáticamente. Si tu Machine sabe en qué clase está tu hijo, porque se lo has dicho, omite las demás clases. Si no lo sabe, la línea indica la clase que aparece en el correo. Nunca adivina de qué hijo se trata.
+Si el mismo día aparece en varios correos, solo se muestra una vez. Si un correo posterior cambia la fecha o cancela el día, el calendario se actualiza y se cierra automáticamente cualquier tarea que no hayas hecho. Si tu Machine sabe en qué clase está tu hijo porque se lo has dicho, omite las demás clases. Si no lo sabe, el día indica la clase que menciona el correo. Nunca adivina de qué hijo se trata.
 
-Toca la línea para leer el correo. **×** la oculta. Siempre es Personal: nunca aparece en una página de Trabajo ni se comparte con tu equipo.
+Haz clic en un día para leer el correo. Siempre es Personal y nunca se comparte con tu equipo. Estos días nunca se añaden automáticamente a tu calendario de Google ni de Outlook.
 
 Esta función sigue en pruebas y está desactivada. En una Machine autoalojada, `school_days` en `config.json` la activa. Se leen como máximo cinco correos al día con el [modelo](model.md) que usas para Trabajo o, con IA incluida, con el modelo más potente, hasta que se consume el 80 % del uso mensual. No se ejecuta con un modelo pequeño.
 

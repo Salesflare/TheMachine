@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: fa6e650f133e1c9e
+translated: a0bfbfc12bd48814
 ---
 ## Создать сценарий
 
@@ -58,7 +58,7 @@ translated: fa6e650f133e1c9e
 
 В нижней части раздела «Сценарии», в блоке **Шаблоны**, кнопка **Добавить** включает готовый сценарий. Он сразу запускается один раз, а затем каждое утро в 7:30. «Очистка от спама» запускается каждый час, «Находки с рук» каждые 3 часа, а «Связать точки», «Что изменилось?» и «Находки» раз в неделю. «Подписки и пробные периоды» запускается раз в месяц. На карточке указаны формулировки сценария, как и у любого другого. Кнопка **Изменить** позволяет изменить формулировку или название.
 
-Тестируем эту функцию, поэтому вы можете пока её не видеть: на новой Machine уже могут быть включены сценарии «Дни рождения», «Подписки и пробные периоды» и «Находки». Каждый из них включается автоматически, когда для него появляются данные: день рождения, который ему известен, списания в старых письмах или то, что нужно найти, если ИИ может искать в интернете.
+На новой Machine уже могут быть включены сценарии «Дни рождения», «Подписки и пробные периоды» и «Находки». Каждый включается автоматически, когда для него появляются данные: известный день рождения, списания в старых письмах или что-то, что можно поискать в интернете, если доступен ИИ с поиском.
 
 На карточке сценария, который включился автоматически, указано **The Machine включила это для вас**, а в первой задаче есть кнопка **Отключить**. Ранее созданный сценарий, который вы приостанавливали или останавливали, не включится автоматически снова.
 

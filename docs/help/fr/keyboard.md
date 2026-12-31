@@ -5,7 +5,7 @@ summary: Accédez à toutes les fonctions du tableau de bord au clavier : palett
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 436b632c41b2d82f
+translated: 5231b9c2131c00c7
 ---
 ## La palette
 
@@ -42,6 +42,10 @@ Si aucun message de ce compte ne concerne votre sujet, The Machine cherche aussi
 Si l’historique du navigateur est connecté, posez une question sur vos propres recherches, par exemple « Qu’ai-je recherché sur Google cette semaine ? ». The Machine consulte uniquement vos recherches de ces jours-là, chacune accompagnée des pages que vous avez ouvertes juste après, puis répond en indiquant les sujets que vous avez explorés. Demandez quelles pages vous avez consultées pour qu’elle les retrouve. Une page ouverte plusieurs fois ne compte qu’une fois, ici comme dans les résultats de recherche.
 
 Si vous posez une question sur une adresse qui n’est pas connectée, The Machine vous le dit et vous invite à l’ajouter dans Connexions. Une boîte mail personnelle n’est pas visible lorsque l’espace Travail est sélectionné, et inversement.
+
+Posez une question sur une période, avec vos mots. « Qu’est-ce que Sam voulait pour Noël ? » consulte aussi les semaines qui précèdent Noël, et « À quelle heure part-on samedi ? » trouve aussi un message antérieur qui mentionne ce jour. Si la réponse vient d’une autre période que celle demandée, la date est indiquée.
+
+Dans un chat, la réponse se trouve souvent une ligne sous la question. The Machine consulte donc aussi les quelques messages autour de celui qu’elle trouve.
 
 The Machine consulte aussi ce qu’elle conserve déjà à propos du sujet : les promesses ouvertes ou clôturées au cours des 30 derniers jours, les informations apprises, le résumé de la personne, du projet ou de l’organisation concernés, les notes de réunion, les documents et les réponses précédentes de l’IA.
 

@@ -5,13 +5,15 @@ summary: Wat je hebt besteld, wat je nog kunt retourneren, je abonnementen en co
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: dde421d3af456dae
+translated: 9b1b38337df4d929
 ---
 **Administratie** is een experiment. Als die is ingeschakeld voor je Machine, staat het in de zijbalk. Alles blijft privé: er wordt niets gedeeld met een team of een Fleet.
 
 Je Machine zoekt bestellingen, facturen, ontvangstbewijzen, pakketten en garanties in je e-mail en zet bij elkaar wat bij elkaar hoort, op één regel. Je hoeft niets in te vullen.
 
 Eén bestelling is één regel, wie er ook over schrijft: de marktplaats, de winkel die er verkoopt, de betaaldienst en het pakketbedrijf. Eerst staat de naam van de marktplaats, daarna die van de winkel.
+
+Een pakketbedrijf vermeldt vaak alleen de winkel. Zo’n pakket hoort bij de bestelling waarvan het nummer in een van je e-mails naast het pakketnummer staat, of bij de enige bestelling van die winkel die ervoor in aanmerking komt. Als het bij twee bestellingen kan horen, blijft het apart staan. Zodra het is aangekomen of er een tijd niets over is geschreven, vind je het alleen nog op nummer of pakketbedrijf.
 
 ## Wat er op de pagina staat
 
@@ -55,15 +57,17 @@ Open een aankoop en tik op **Vind de handleiding**. Je Machine zoekt één keer 
 
 ## Abonnementen
 
-De lijst bevat alles wat je Machine in je e-mail heeft gelezen en wat de routine **Abonnementen en proefperiodes** heeft gevonden. Elk abonnement staat er één keer in, onder de naam die mensen ervoor gebruiken. Er moet bewijs zijn dat iets terugkomt: de e-mail zegt dat, of er zijn regelmatig betalingen. Een losse factuur staat onder **Facturen**, een opwaardering of databundel voor een reis onder **Alle**.
+De lijst bevat wat je Machine in je e-mail heeft gevonden en wat de routine **Abonnementen en proefperiodes** heeft gevonden, elk één keer en onder de naam die mensen ervoor gebruiken. Voor een regel moet er bewijs zijn dat het terugkomt: de e-mail zegt dat, of de betalingen komen regelmatig binnen. Een losse factuur staat onder **Andere rekeningen**. Een tegoedaanvulling of databundel voor een reis staat onder **Alle**.
 
-Wat je niet kunt opzeggen, staat ook onder **Facturen**: belastingen, sociale premies en de wettelijk verplichte bijdrage aan een zorgfonds. Ook bedragen die een betaaldienst inhoudt op betalingen van je klanten staan erbij, net als af en toe een bericht van een bedrijf waarin geen bedrag wordt genoemd en waar niets aan op te zeggen valt, of een jaarlijkse factuur waarop alleen de bedrijfsnaam staat. Een uitbetaling aan jou is geen kostenpost en staat niet op de pagina.
+Wat je niet kunt opzeggen, staat ook onder **Andere rekeningen**: belasting, sociale zekerheid en de wettelijk verplichte bijdrage aan de zorgverzekering. Daar staat ook wat een betaaldienst inhoudt op betalingen van je klanten, en een jaarfactuur waarop alleen de bedrijfsnaam staat. Een uitbetaling aan jou kost niets en staat niet op de pagina.
 
 Als een product in e-mails onder twee namen voorkomt, de merknaam en het bedrijf erachter, staat het op één regel. Dat geldt ook voor een product waarvan de betaaldienst ontvangstbewijzen verstuurt naast die van het product zelf. Wat je ermee doet of eraan wijzigt, geldt voor beide namen. Iets waarvoor je via een appwinkel betaalt, krijgt een eigen naam, niet die van de appwinkel.
 
 Na een update die alles opnieuw sorteert, staat er **Je abonnementen worden opnieuw gesorteerd** op de pagina. De totalen kunnen veranderen totdat die melding verdwijnt.
 
-Een betaling telt alleen mee voor het bedrijf dat in de e-mail wordt genoemd, niet voor het portaal of de accountant die de e-mail heeft verstuurd. Een betaling die veel hoger is dan wat een regel normaal kost, wordt er niet aan toegevoegd: die staat onder **Alle** als **Niet zeker**. Staat het bedrag alleen in een bijgevoegde pdf, dan telt het mee zodra de pdf is gelezen. **Bedrag staat niet in de e-mails** betekent dat het bedrag in geen van beide staat.
+Een betaling telt alleen mee voor het bedrijf dat in de e-mail wordt genoemd, niet voor het portaal of de accountant die de e-mail heeft verstuurd. Een betaling die veel hoger is dan wat een regel gewoonlijk kost, wordt er niet bij opgeteld. Die staat onder **Alle** als **Niet zeker**.
+
+Als het bedrag alleen in een bijgevoegde pdf staat, wordt het verwerkt zodra de pdf is uitgelezen. **Bedrag niet gevonden** betekent dat er niets leesbaars is gevonden. Open de e-mail om het bedrag te zien. Een factuur van 0.00 is bekend en blijft buiten de lijsten totdat er wel iets in rekening wordt gebracht.
 
 Een regel zonder betaling in de afgelopen 13 maanden blijft alleen staan zolang er nog een datum aankomt, zoals het einde van een proefperiode of een verlenging, zolang een contract loopt of zolang het bedrijf facturen blijft sturen. Zonder zo’n datum staat de regel onder **Alle** en komt die vanzelf terug zodra er weer een betaling is. Een regel waarop je op **Houden** hebt getikt of die je hebt gewijzigd, blijft staan.
 
@@ -91,9 +95,11 @@ Bedragen in andere valuta worden omgerekend met de dagkoersen van de Europese Ce
 
 Een abonnement dat is afgelopen, verdwijnt vanzelf uit de lijst. Dat geldt ook voor een abonnement waarvoor anderhalve periode lang niets is afgeschreven.
 
-## Facturen
+## Andere rekeningen
 
-Een factuur of ontvangstbewijs waarop geen artikel staat en die niet bij een bestelling of pakket hoort, is geen aankoop om te bewaren. Een bedrijf dat onder Abonnementen staat, heeft de facturen in de geopende regel. De rest staat onder **Facturen**: één regel per bedrijf en betaler, met het nieuwste bedrag. Tik op een regel om alle facturen te zien. Je kunt er ook naar zoeken.
+Wat een bedrijf je in rekening brengt zonder dat het om een abonnement gaat: een accountant, belastingen, sociale zekerheid, een freelancer of een school. Er is één regel per bedrijf, per betaler, met het totaal van de facturen van het afgelopen jaar, het aantal facturen en de datum van de laatste factuur. Open een regel om de facturen te zien. Facturen van een bedrijf dat onder **Abonnementen** staat, vind je daar in de regel die je opent.
+
+Het totaal van een groep bevat alleen bedragen die je Machine kent, omgerekend naar je eigen valuta. Je ziet ook hoeveel facturen niet zijn meegerekend. Wat je één keer hebt gekocht, zoals een hotelovernachting, taxirit of iets in een winkel, staat onder **Alle**. Een uitbetaling aan jou, een mislukte betaling of een rekeningoverzicht is geen factuur. Je hoeft hier niets bij te houden: je Machine heeft geen toegang tot je bank en laat dus niet zien wat nog betaald moet worden.
 
 ## Als er iets niet klopt
 
@@ -107,7 +113,7 @@ Tik op ✕ bij een regel, of open de regel en tik op **…** en daarna op **Verw
 - Alleen een factuur, van een afzender die je nooit iets anders heeft gestuurd: tik op **Dit is van mij** of op **…** en daarna op **Verwijderen**.
 - Een betaling die veel hoger is dan gebruikelijk voor dat bedrijf: hetzelfde.
 
-Als een bedrag geen duidelijke valuta heeft, blijft het valutateken uit de e-mail staan, zoals $24.00, tenzij andere bestellingen bij die winkel of het land van de winkel duidelijk maken om welke dollar het gaat.
+Bij een bedrag zonder duidelijke valuta blijft het valutateken uit de e-mail staan, zoals $24.00, tenzij uit andere bestellingen bij de winkel of uit het land blijkt om welke dollar het gaat. Een bedrag zonder valutateken wordt als getal weergegeven en niet meegerekend in totalen, tenzij het adres van de winkel, de bankrekening waarop je moet betalen of andere e-mails van de winkel uitsluitsel geven.
 
 ## Pakketten met vertraging
 

@@ -5,7 +5,7 @@ summary: Fallo prepara il lavoro. Non viene inviato, pagato o modificato nulla f
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: fa2786de63a48b92
+translated: 5f2025094684ae8a
 ---
 ## Cosa fa Fallo
 
@@ -16,6 +16,8 @@ Per un’attività che prevede un acquisto, **Fallo** può [cercare prodotti con
 Il pulsante indica cosa scriverà: **Scrivi una risposta** per rispondere a un’email o a un messaggio in chat, **Scrivi un’email** o **Scrivi un messaggio** per scriverne uno nuovo e **Scrivi** per un documento. Per tutto il resto, come una prenotazione, un pagamento o un modulo, il pulsante è **Fallo**. In ogni caso, prepara soltanto una bozza: la controlli tu prima che venga inviata.
 
 Nel browser il lavoro procede rapidamente: un modello veloce cerca, fa clic, legge le pagine e compila i moduli, poi la tua Machine controlla il risultato. Il modello non inserisce mai password o codici e si ferma prima di fare clic per inviare, pagare o eliminare.
+
+Per aggiungere qualcosa mentre lavora, scrivilo nella chat dell’attività: lo terrà presente (vedi [Chat dell’attività](card-chat.md#add-something-while-it-works)).
 
 Mentre lavora nel browser, l’attività e la relativa chat mostrano la pagina in tempo reale, anche tra un passaggio e l’altro, finché il lavoro non è terminato. Fai clic sull’immagine per aprire il browser. Nell’attività si apre più grande, con **Ferma**: basta premerlo una volta per interrompere subito l’esecuzione.
 

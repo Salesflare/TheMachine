@@ -5,7 +5,7 @@ summary: Posez une question sur une tâche ou modifiez son brouillon dans un cha
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: affe3155af9829b0
+translated: b5fe7ce5b51b2bf4
 ---
 ## Ouvrir
 
@@ -19,7 +19,7 @@ Chaque e-mail n’affiche que les nouvelles informations qu’il contient. Les m
 
 ## Ce qu’elle a fait
 
-Pendant qu’elle travaille, des points de saisie s’affichent dans le chat et **Arrêter** remplace le bouton Envoyer. Si la réponse prend du temps, la durée écoulée s’affiche à côté des points, ainsi que la raison de l’attente lorsque l’IA est occupée. Lorsqu’elle utilise le navigateur, une petite image de la page s’affiche aussi.
+Pendant qu’elle travaille, des points de saisie s’affichent dans le chat et **Arrêter** apparaît à côté du bouton **Envoyer**, ou à sa place jusqu’à ce que vous commenciez à écrire. Si la réponse tarde, le temps écoulé s’affiche à côté des points, ainsi que la raison de l’attente lorsque l’IA est occupée. Lorsqu’elle utilise le navigateur, une petite image de la page s’affiche aussi.
 
 Les actions de chaque exécution s’affichent sur une seule ligne discrète avec un compteur, par exemple « 12 éléments vérifiés ». Ouvrez-la pour voir chaque type d’étape une seule fois, avec le nombre d’occurrences : « Navigateur utilisé sur example.com · 7 ». Le nom du site s’affiche, jamais son adresse, ni une commande ou un fichier.
 
@@ -66,9 +66,19 @@ L’option **Rapide**, en bas du menu des modèles, accélère les réponses dan
 
 ## Arrêter une réponse
 
-Pendant la rédaction d’une réponse, le bouton d’envoi devient **Arrêter**. Cette action interrompt la réponse immédiatement et conserve ce qui a déjà été écrit, avec la mention **Arrêté**. Écrivez un nouveau message pour continuer ou appuyez sur **Réessayer**.
+Pendant qu’elle rédige une réponse, **Arrêter** apparaît à côté du bouton d’envoi, ou à sa place jusqu’à ce que vous commenciez à écrire. Appuyez sur **Arrêter** pour interrompre la réponse immédiatement et conserver ce qu’elle a écrit jusque-là, avec la mention **Arrêté**. Un message qu’elle n’a pas encore lu reste dans le chat et sera pris en compte avec le suivant. Envoyez un nouveau message pour continuer, ou appuyez sur **Réessayer**.
 
 Si le service d’IA est surchargé ou cesse brièvement de répondre, le chat en indique la raison et reprend tout seul. Vous pouvez toujours appuyer sur **Arrêter** si vous ne voulez plus qu’il continue.
+
+## Ajouter une précision pendant qu’elle travaille
+
+Une idée vous vient pendant que votre Machine traite une tâche ? Écrivez-la dans le chat et envoyez-la, par exemple : « Uniquement les personnes qui peuvent commencer avant mars ». Avec GPT-6.1 Terra et GPT-6.2 Sol, elle ne recommence pas depuis le début : elle lit votre message avant l’étape suivante et poursuit en tenant compte de ce qu’elle a déjà.
+
+En attendant, votre message reste en bas du chat, avec la mention **Pas encore lu**. Vous pouvez en envoyer plusieurs : elle les lit dans l’ordre. Si elle était sur le point de terminer, elle reprend toute seule en tenant compte de votre message.
+
+Avec une autre IA, comme Claude ou GPT-6 Luna, ou pendant qu’OpenClaw travaille, votre message interrompt le travail. Elle recommence aussitôt en tenant compte de votre message et de ce qu’elle avait déjà trouvé.
+
+Un message ne vaut jamais autorisation d’envoyer. Si un brouillon est modifié à la suite de votre message, il attend à nouveau votre accord. Si quelque chose a déjà été envoyé, le chat vous le signale.
 
 ## Ajouter des fichiers
 

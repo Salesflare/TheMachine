@@ -5,7 +5,7 @@ summary: Private Seiten, die du selbst gestaltest, mit Menschen, die du kennst, 
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: db9c5473a5be494a
+translated: ebe4e5387f5293db
 ---
 **Seiten** ist ein Experiment. Wenn die Funktion für deine Machine aktiviert ist, erscheint sie in der Seitenleiste. Seiten bleiben privat.
 
@@ -87,7 +87,9 @@ Was deine Machine selbst speichert, wird jedes Mal, wenn du die Seite öffnest, 
 
 Wechsel auf einem Board sind ab dem ersten gespeicherten Wechsel bekannt. Unter dem Seitennamen steht, seit wann. Für einen Zeitraum, der weiter zurückreicht, gibt es nichts zum Vergleichen. Deshalb zeigt die Seite nur, was gespeichert wurde.
 
-Zahlen stammen aus den verbundenen Diensten, zum Beispiel Rankshift, Trakkr, Stripe oder Salesforce, und werden jedes Mal gelesen, wenn du die Seite öffnest. Wenn ein Dienst seitdem immer wieder dieselben letzten Zahlen geliefert hat, endet ein Diagramm beim letzten Tag mit abweichenden Werten und weist darauf hin. Tabellen werden aus deinen Nachrichten, Notizen und Besprechungen erstellt. Sie werden anhand der verwendeten Wörter und ihrer Bedeutung gefunden.
+Die Zahlen stammen aus verbundenen Diensten wie Rankshift, Trakkr, Stripe oder Salesforce. Sie werden jedes Mal abgerufen, wenn du die Seite öffnest. Meldet ein Dienst seitdem nur noch dieselben Zahlen, endet das Diagramm am letzten Tag mit abweichenden Zahlen und weist darauf hin.
+
+Die Seite öffnet sich sofort mit den zuletzt verfügbaren Zahlen. Sobald die aktuellen Zahlen abgerufen wurden, werden sie direkt aktualisiert. Dauert das lange oder klappt es nicht, bleibt die Seite bestehen und zeigt an, von wann die Zahlen stammen. Tabellen werden aus deinen Nachrichten, Notizen und Besprechungen erstellt. Dabei wird nach Wörtern und ihrer Bedeutung gesucht.
 
 Jede Zeile stammt aus Nachrichten, die deine Machine wiederfinden kann. Zahlen, die darin nicht vorkommen, werden ausgelassen. Wenn du eine Seite öffnest, wird eine Tabelle, die älter als einen Tag ist, erneut gelesen, falls sich ihre Nachrichten geändert haben. Beim Erstellen einer Seite werden Daten nur gelesen. Dabei wird nichts gesendet, geändert oder anderweitig geöffnet.
 

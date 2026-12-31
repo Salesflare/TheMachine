@@ -5,13 +5,15 @@ summary: Was du bestellt hast, was du noch zurückgeben kannst, deine Abos und V
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: dde421d3af456dae
+translated: 9b1b38337df4d929
 ---
 **Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
 
 Deine Machine findet Bestellungen, Rechnungen, Belege, Pakete und Garantien in deinen E-Mails und fasst in einer Zeile zusammen, was zusammengehört. Du musst nichts eintragen.
 
 Eine Bestellung ist eine Zeile, egal wer schreibt: der Marktplatz, der Shop, der dort verkauft, der Zahlungsdienst und der Paketdienst. In der Zeile steht zuerst der Marktplatz, dann der Shop.
+
+Ein Paketdienst nennt oft nur den Shop. Ein Paket gehört zu der Bestellung, deren Nummer in einer deiner E-Mails neben der Paketnummer steht, oder zur einzigen Bestellung dieses Shops, zu der es passen kann. Wenn es zu zwei Bestellungen gehören könnte, bleibt es separat. Sobald es angekommen ist oder sich eine Weile niemand dazu gemeldet hat, findest du es nur noch über die Nummer oder den Paketdienst.
 
 ## Was auf der Seite zu sehen ist
 
@@ -55,15 +57,17 @@ Mit **Rückgängig** kannst du jede dieser Änderungen rückgängig machen.
 
 ## Abos
 
-Die Liste enthält, was deine Machine in deinen E-Mails gefunden hat und was die Routine **Abos und Testphasen** gefunden hat. Jeder Eintrag erscheint nur einmal, unter dem Namen, den die meisten dafür verwenden. Ein Eintrag braucht einen Beleg dafür, dass es sich wiederholt: Entweder steht es in der E-Mail oder die Zahlungen erfolgen regelmäßig. Eine einzelne Rechnung findest du unter **Rechnungen**, eine Aufladung oder ein Datenpaket für eine Reise unter **Alle**.
+Die Liste enthält sowohl Abos, die deine Machine in deinen E-Mails gefunden hat, als auch die der Routine **Abos und Testphasen**. Jedes Abo erscheint nur einmal, unter dem Namen, den die meisten dafür verwenden. Für einen Eintrag muss belegt sein, dass sich die Zahlung wiederholt: Die E-Mail sagt es ausdrücklich oder die Zahlungen erfolgen regelmäßig. Eine einzelne Rechnung steht unter **Weitere Rechnungen**, eine Aufladung oder ein Datenpaket für eine Reise unter **Alle**.
 
-Auch unter **Rechnungen** findest du Zahlungen, die sich nicht kündigen lassen: Steuern, Sozialabgaben und gesetzliche Beiträge zur Krankenkasse. Dazu gehören auch Gebühren, die ein Zahlungsdienst von den Zahlungen deiner Kunden einbehält, sowie gelegentliche Nachrichten von Unternehmen, in denen weder ein Betrag noch etwas Kündbares genannt wird. Auch eine Jahresrechnung, auf der nur der Name des Unternehmens steht, erscheint dort. Eine Auszahlung an dich ist keine Ausgabe und wird auf der Seite nicht angezeigt.
+Auch Zahlungen, die sich nicht kündigen lassen, stehen unter **Weitere Rechnungen**: Steuern, Sozialversicherung und der gesetzlich vorgeschriebene Beitrag zu einer Krankenkasse. Dort stehen auch Beträge, die ein Zahlungsdienst von den Zahlungen deiner Kunden einbehält, sowie Jahresrechnungen, auf denen nur der Name des Unternehmens steht. Eine Auszahlung an dich verursacht keine Kosten und erscheint nicht auf der Seite.
 
 Ein Produkt, das unter zwei Namen auftritt, der Marke und dem dahinterstehenden Unternehmen, erscheint in einer Zeile. Dasselbe gilt, wenn der Zahlungsdienst zusätzlich zu seinen eigenen Belegen dafür Belege schickt: Was du für einen der beiden auswählst oder änderst, gilt für beide. Was du über einen App Store bezahlst, erscheint unter seinem eigenen Namen, nicht unter dem des Stores.
 
 Nach einem Update, bei dem alles neu sortiert wird, erscheint auf der Seite **Deine Abos werden erneut sortiert**. Die Summen können sich ändern, bis dieser Hinweis verschwindet.
 
-Eine Zahlung wird nur dem Unternehmen zugeordnet, das in der E-Mail genannt wird, nicht dem Portal oder Steuerbüro, das sie geschickt hat. Ein Betrag, der deutlich über dem üblichen Betrag einer Position liegt, wird nicht dazugerechnet. Du findest ihn unter **Alle** als **Unsicher**. Wenn der Betrag nur in einem angehängten PDF steht, wird er erst berücksichtigt, wenn das PDF gelesen wurde. **Betrag nicht in den E-Mails** bedeutet, dass weder die E-Mail noch das PDF den Betrag enthält.
+Eine Zahlung wird nur dem Unternehmen zugeordnet, das in der E-Mail genannt wird, nicht dem Portal oder der Buchhaltung, die sie geschickt hat. Eine Zahlung, die deutlich höher ist als der übliche Betrag eines Eintrags, wird diesem nicht zugerechnet. Sie steht unter **Alle** als **Unsicher**.
+
+Steht der Betrag nur in einem angehängten PDF, wird er angezeigt, sobald das PDF ausgelesen wurde. **Betrag nicht gefunden** bedeutet, dass er in keinem lesbaren Inhalt steht. Öffne die E-Mail, um ihn nachzusehen. Eine Rechnung über 0.00 wird erkannt, bleibt aber aus den Listen heraus, bis ein Betrag fällig wird.
 
 Ein Eintrag ohne Zahlung in den letzten 13 Monaten bleibt nur dann bestehen, wenn noch ein Termin ansteht, etwa das Ende einer Testphase oder eine Verlängerung, solange ein Vertrag läuft oder das Unternehmen weiterhin Rechnungen schickt. Trifft nichts davon zu, findest du ihn unter **Alle**. Mit der nächsten Zahlung erscheint er automatisch wieder. Ein Eintrag, bei dem du **Behalten** gewählt oder den du geändert hast, bleibt bestehen.
 
@@ -91,9 +95,11 @@ Andere Währungen werden mit den Tageskursen der Europäischen Zentralbank umger
 
 Ein Abo, das beendet wurde, verschwindet automatisch aus der Liste. Das gilt auch für ein Abo, für das seit eineinhalb Abrechnungszeiträumen keine Zahlung eingegangen ist.
 
-## Rechnungen
+## Weitere Rechnungen
 
-Eine Rechnung oder ein Beleg ohne Angabe dazu, was gekauft wurde, und ohne Bestellung oder Paket gehört nicht zu etwas, das du gekauft hast, um es zu behalten. Bei einem Unternehmen, das unter **Abos und Testphasen** aufgeführt ist, findest du solche Belege in der geöffneten Zeile. Alle anderen findest du unter **Rechnungen**: eine Zeile pro Unternehmen und zahlender Person, mit dem neuesten Betrag. Tippe auf eine Zeile, um alle Belege zu sehen. Über die Suche findest du sie ebenfalls.
+Hier stehen Rechnungen von Unternehmen, die dir etwas in Rechnung stellen, ohne dass es ein Abo ist: zum Beispiel eine Buchhaltung, Steuern, Sozialversicherung, eine freiberufliche Person oder eine Schule. Pro Unternehmen gibt es einen Eintrag, sortiert danach, wer bezahlt. Angezeigt werden die Summe der Rechnungen des letzten Jahres, ihre Anzahl und das Datum der letzten Rechnung. Tippe auf einen Eintrag, um die Rechnungen zu sehen. Rechnungen eines Unternehmens, das unter **Abos und Testphasen** steht, findest du dort im geöffneten Eintrag.
+
+Die Summe einer Gruppe enthält nur Beträge, die deine Machine kennt, in deiner Währung. Außerdem wird angezeigt, wie viele Rechnungen nicht mitgerechnet werden. Einmalige Käufe, zum Beispiel eine Hotelübernachtung, eine Taxifahrt oder etwas aus einem Laden, stehen unter **Alle**. Eine Auszahlung an dich, eine fehlgeschlagene Zahlung oder ein Kontoauszug ist keine Rechnung. Hier musst du nichts aktuell halten: Deine Machine kann dein Bankkonto nicht einsehen und zeigt deshalb nicht an, was noch bezahlt werden muss.
 
 ## Wenn etwas nicht stimmt
 
@@ -107,7 +113,7 @@ Tippe in einer Zeile auf ✕ oder öffne sie und tippe auf **…** und dann auf 
 - Nur eine Rechnung von einem Absender, von dem du sonst nie etwas erhalten hast: Tippe auf **Das gehört mir** oder auf **…** und dann auf **Entfernen**.
 - Eine Zahlung, die für dieses Unternehmen deutlich höher ist als üblich: Geh genauso vor.
 
-Bei einem Betrag ohne eindeutige Währung wird das Währungssymbol aus der E-Mail übernommen, zum Beispiel $24.00, außer andere Bestellungen beim Shop oder das Land des Shops verraten, um welchen Dollar es sich handelt.
+Bei einem Betrag ohne eindeutige Währung bleibt das Währungszeichen aus der E-Mail stehen, zum Beispiel $24.00, sofern sich nicht anhand anderer Bestellungen im Shop oder des Landes erkennen lässt, um welchen Dollar es sich handelt. Fehlt das Währungszeichen ganz, wird der Betrag als Zahl angezeigt und nicht in Summen eingerechnet, sofern sich die Währung nicht anhand der Shop-Adresse, des Bankkontos für die Zahlung oder anderer E-Mails erkennen lässt.
 
 ## Verspätete Pakete
 

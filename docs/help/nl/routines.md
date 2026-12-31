@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: fa6e650f133e1c9e
+translated: a0bfbfc12bd48814
 ---
 ## Een routine maken
 
@@ -58,7 +58,7 @@ Met **Moment wijzigen** wissel je tussen een schema en de instructie "telkens wa
 
 Onderaan Routines kun je onder **Sjablonen** met **Toevoegen** een kant-en-klare routine inschakelen. Hij wordt meteen één keer uitgevoerd en daarna elke ochtend om 7:30 (Spam opruimen elk uur, Tweedehandsvondsten elke 3 uur, Verbanden leggen, Wat is er veranderd? en Ontdekkingen één keer per week, Abonnementen en proefperiodes één keer per maand). Op de kaart staat de instructie, net als bij elke routine. Met **Bewerken** kun je de instructie of naam aanpassen.
 
-Wordt getest, dus misschien zie je dit nog niet: op een nieuwe Machine kunnen Verjaardagen, Abonnementen en proefperiodes en Ontdekkingen al aanstaan. Elk sjabloon wordt vanzelf ingeschakeld zodra er iets voor is: een verjaardag die The Machine kent, afschrijvingen in oudere mail of iets om op te zoeken en een AI die op internet kan zoeken.
+Op een nieuwe Machine kunnen Verjaardagen, Abonnementen en proefperiodes en Ontdekkingen al aanstaan. Elke routine wordt vanzelf ingeschakeld zodra er iets voor is: een bekende verjaardag, afschrijvingen in oudere mail, of iets om op te zoeken en een AI die op internet kan zoeken.
 
 Op de kaart van een sjabloon dat vanzelf is ingeschakeld, staat **The Machine heeft dit voor je aangezet**. Op de eerste to-do staat **Uitzetten**. Een sjabloon dat je ooit hebt gehad, gepauzeerd of gestopt, wordt nooit vanzelf opnieuw ingeschakeld.
 

@@ -5,7 +5,7 @@ summary: De komende week op één plek: meetings, to-do’s met een deadline, ge
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 869c3eddd0b3fe4f
+translated: 64a52cf0bea957f6
 ---
 ## Wat je ziet
 
@@ -131,13 +131,13 @@ Nog geen meetings? Als je geen agenda hebt, opent **Koppel je agenda** de Koppel
 
 ## Schooldagen
 
-Als een e-mail van een school, kinderopvang, club of kamp meldt dat er geen les is, dat de school eerder sluit of dat je kind op uitstap, wedstrijd of optreden gaat, kan je Machine die dag noteren. Je Machine leest ook zulke e-mails die je partner doorstuurt. Vanaf een week van tevoren staat er één regel boven je to-do’s, bijvoorbeeld ‘School gesloten op vr. 15 jan.’. Je ochtendoverzicht bevat de dagen van vandaag en morgen.
+Als een e-mail van school, de kinderopvang, een club of een kamp meldt dat er geen school is, dat de school eerder sluit of dat je kind op uitstap, naar een wedstrijd of naar een optreden gaat, kan je Machine die dag noteren. Je Machine leest zulke e-mails ook als je partner ze doorstuurt. De dag staat hier in je Agenda, bijvoorbeeld als ‘School gesloten’ of ‘Uitstap naar Willow Farm’. Je ochtendoverzicht toont de dagen van vandaag en morgen.
 
-Er komt één to-do als een sluitingsdag op een van je werkdagen valt, of als er die dag iets moet gebeuren: je kind eerder ophalen, iets meenemen, ondertekenen of betalen. De to-do komt twee weken van tevoren en nooit dubbel. Er komt geen to-do als er al een andere to-do uit die e-mail is ontstaan. Voor een sluitingsdag voeg je die met **Toevoegen aan agenda** toe aan je persoonlijke agenda. Er wordt pas iets toegevoegd als je erop tikt.
+Er komt één to-do als een vrije dag op een van je werkdagen valt, of als er die dag iets geregeld moet worden: je kind eerder ophalen, iets meenemen, iets ondertekenen of betalen. De to-do komt twee weken van tevoren en nooit twee keer. Er komt geen to-do als er al een andere to-do uit die e-mail is ontstaan.
 
-Dezelfde dag in meerdere e-mails verschijnt als één regel. Als een latere e-mail de dag verplaatst of afzegt, wordt de regel bijgewerkt. Een to-do waar je niets mee hebt gedaan, wordt automatisch gesloten. Als je Machine weet in welke klas je kind zit, bijvoorbeeld omdat je dat hebt verteld, laat die de andere klassen buiten beschouwing. Anders vermeldt de regel de klas die in de e-mail staat. Je Machine raadt nooit om welk kind het gaat.
+Dezelfde dag die in meerdere e-mails staat, wordt maar één keer getoond. Als een latere e-mail de dag verplaatst of afzegt, wordt je Agenda bijgewerkt. Een to-do waar je niets mee hebt gedaan, wordt vanzelf gesloten. Als je Machine weet in welke klas je kind zit, op basis van wat je hebt verteld, laat hij informatie over andere klassen weg. Weet hij dat niet, dan vermeldt de dag de klas die in de e-mail staat. Je Machine raadt nooit om welk kind het gaat.
 
-Tik op de regel om de e-mail te lezen. Met **×** verberg je de regel. De dag valt altijd onder Privé: nooit op een Werk-pagina en nooit gedeeld met je team.
+Klik op een dag om de bijbehorende e-mail te lezen. Deze dagen vallen altijd onder Privé en worden nooit met je team gedeeld. Ze worden nooit automatisch toegevoegd aan je Google- of Outlook-agenda.
 
 Dit wordt nog getest en staat uit. Op een Machine die je zelf beheert, schakel je het in met `school_days` in `config.json`. Er worden maximaal vijf e-mails per dag gelezen, met het [model](model.md) dat je voor je werk gebruikt of, met Inbegrepen AI, het grotere model daarvan, totdat 80% van je maandelijkse gebruik is verbruikt. Dit werkt niet met een klein model.
 

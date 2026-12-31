@@ -5,13 +5,15 @@ summary: Lo que has pedido, lo que aún puedes devolver, tus suscripciones y con
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: dde421d3af456dae
+translated: 9b1b38337df4d929
 ---
 **Papeleo** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
 
 Tu Machine encuentra los pedidos, las facturas, los recibos, los paquetes y las garantías en tu correo, y agrupa en una misma línea lo que corresponde a cada compra. No tienes que rellenar nada.
 
 Un pedido aparece en una sola línea, sin importar quién escriba: la plataforma, la tienda que vende en ella, el servicio de pago o la empresa de paquetería. La línea muestra primero la plataforma y después la tienda.
+
+Una empresa de paquetería suele indicar solo la tienda. El paquete se agrupa con el pedido cuyo número aparece junto al suyo en uno de tus correos, o con el único pedido de esa tienda al que puede corresponder. Si podría corresponder a dos pedidos, queda aparte. Cuando ya ha llegado o hace tiempo que nadie ha escrito sobre él, solo puedes encontrarlo por su número o por la empresa de paquetería.
 
 ## Qué aparece en la página
 
@@ -55,15 +57,17 @@ Abre algo que hayas comprado y pulsa **Buscar el manual**. Tu Machine hace una b
 
 ## Suscripciones
 
-La lista incluye lo que tu Machine ha encontrado en el correo y lo que ha encontrado la rutina **Suscripciones y pruebas**, una sola vez cada uno y con el nombre por el que se conoce. Para incluir algo en la lista, debe haber pruebas de que es recurrente: el correo lo indica o los pagos se hacen con regularidad. Una factura suelta aparece en **Facturas**; una recarga o un paquete de datos para un viaje, en **Todo**.
+La lista incluye lo que tu Machine ha leído en el correo y lo que ha encontrado la rutina **Suscripciones y pruebas**, una sola vez cada cosa y con el nombre por el que se conoce. Para que aparezca una línea, debe haber pruebas de que el pago se repite: el correo lo indica o los pagos se hacen con regularidad. Una factura suelta aparece en **Otras facturas**; una recarga o un paquete de datos para un viaje, en **Todo**.
 
-Los pagos que no puedes cancelar también aparecen en **Facturas**: impuestos, cotizaciones a la Seguridad Social y la aportación obligatoria por ley a una mutualidad sanitaria. También aparecen las cantidades que una plataforma de pago retiene de los pagos de tus clientes, los mensajes esporádicos de una empresa que no indican ningún importe ni ningún servicio que puedas cancelar, y las facturas anuales que solo indican el nombre de la empresa. Un ingreso que recibes no es un gasto y no aparece en la página.
+Lo que no se puede cancelar también aparece en **Otras facturas**: impuestos, la Seguridad Social o la aportación obligatoria por ley a una mutua. También aparece lo que un servicio de pago retiene de los pagos de tus clientes y una factura anual que solo indica el nombre de la empresa. Un pago que recibes no es un gasto y no aparece en la página.
 
 Un producto que aparece con dos nombres, el de la marca y el de la empresa que está detrás, aparece en una sola línea. Lo mismo ocurre con un producto cuyo servicio de pago envía recibos junto a los suyos: lo que pulses o cambies en uno se aplica a ambos. Algo que pagas a través de una tienda de aplicaciones aparece con su propio nombre, no con el de la tienda.
 
 Después de una actualización que vuelve a ordenar todo, aparece **Ordenando tus suscripciones de nuevo** en la página. Los totales pueden cambiar hasta que desaparezca.
 
-Un pago solo se cuenta para la empresa que se menciona en el correo, no para el portal o la gestoría que lo haya enviado. Si el importe es muy superior al habitual de una suscripción, no se suma a ella: aparece en **Todo** como **No está claro**. Si el importe solo figura en un PDF adjunto, se cuenta cuando se lee el PDF. **Importe no incluido en los correos** significa que no aparece en ninguno de los dos.
+Los pagos solo se atribuyen a la empresa que indica el correo, no al portal o la gestoría que lo envió. Si un pago es muy superior al coste habitual de una línea, no se suma a esa línea: aparece en **Todo** como **No está claro**.
+
+Si el importe solo aparece en un PDF adjunto, se añade cuando se lee el PDF. **No se encontró el importe** significa que no hay ningún dato legible que lo indique: abre el correo para verlo. Si se conoce una factura de 0.00, no aparece en las listas hasta que haya un importe.
 
 Una línea sin pagos en los últimos 13 meses se queda solo si tiene algo próximo, como el fin de una prueba o una renovación, mientras siga vigente un contrato o mientras la empresa siga enviando facturas. Si no se da ninguno de esos casos, aparece en **Todo** y vuelve por sí sola cuando llega el siguiente pago. Una línea en la que hayas pulsado **Mantener** o que hayas cambiado se queda.
 
@@ -91,9 +95,11 @@ Las demás monedas se convierten con los tipos de cambio diarios del Banco Centr
 
 Una suscripción que ha terminado desaparece de la lista automáticamente, igual que una que no haya generado ningún cobro durante un periodo y medio.
 
-## Facturas
+## Otras facturas
 
-Una factura o un recibo que no identifica ningún artículo y no está vinculado a un pedido ni a un paquete no es algo que hayas comprado para quedártelo. Si la empresa aparece en **Suscripciones y pruebas**, sus facturas están en la línea que se abre al pulsarla. Las demás aparecen en **Facturas**: una línea por empresa, agrupada según quién paga y con el importe más reciente. Pulsa una línea para ver todas sus facturas. También puedes encontrarlas con el buscador.
+Facturas de empresas que no son suscripciones, como las de una gestoría, impuestos, la Seguridad Social, un profesional autónomo o un colegio. Aparece una línea por empresa, según quién pague, con el total de sus facturas del último año, cuántas hay y la fecha de la última. Pulsa una línea para ver las facturas. Las facturas de una empresa que aparece en Suscripciones están en la línea correspondiente, al abrirla.
+
+El total de un grupo solo incluye los importes que conoce tu Machine, en tu moneda, e indica cuántas facturas no se han contado. Lo que compras una sola vez, como una estancia en un hotel, un trayecto en taxi o algo en una tienda, aparece en **Todo**. Un pago que recibes, un pago rechazado o un extracto no son facturas. No tienes que mantener esta lista al día: tu Machine no puede consultar tu banco, así que no indica qué queda por pagar.
 
 ## Si algo no está bien
 
@@ -107,7 +113,7 @@ Pulsa ✕ en una línea o ábrela y pulsa **…** y luego **Quitar**. En las dem
 - Si solo hay una factura y el remitente nunca te ha enviado nada más, pulsa **Esto es mío** o **…** y luego **Quitar**.
 - Si un pago es muy superior a lo habitual de esa empresa: haz lo mismo.
 
-Si no se sabe con claridad cuál es la moneda, se conserva el símbolo del correo, como en $24.00, salvo que los otros pedidos de la tienda o el país indiquen a qué dólar se refiere.
+Si un importe no indica claramente la moneda, se conserva el símbolo del correo, como $24.00, salvo que otros pedidos de la tienda o su país permitan saber de qué dólar se trata. Si el importe no indica ninguna moneda, se muestra como una cifra y no se incluye en los totales, salvo que la dirección de la tienda, la cuenta bancaria a la que hay que pagar o sus otros correos permitan identificarla.
 
 ## Paquetes con retraso
 

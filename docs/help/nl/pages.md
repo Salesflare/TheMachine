@@ -5,7 +5,7 @@ summary: Privépagina’s die je zelf vormgeeft, met mensen die je kent, je bord
 covers: tab:pages
 code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: db9c5473a5be494a
+translated: ebe4e5387f5293db
 ---
 **Pagina’s** is een experiment. Als je dit voor je Machine inschakelt, zie je het in de zijbalk. Pagina’s zijn privé.
 
@@ -87,7 +87,9 @@ Wat je Machine zelf bijhoudt, wordt elke keer dat je de pagina opent op basis va
 
 Verplaatsingen op een bord zijn bekend vanaf de eerste die is bijgehouden. De regel onder de paginanaam geeft aan vanaf wanneer. Een periode die verder teruggaat, kan nergens mee worden vergeleken. Daarom toont de pagina alleen wat er is bijgehouden.
 
-Cijfers komen uit de services die je hebt gekoppeld, zoals Rankshift, Trakkr, Stripe of Salesforce. Ze worden elke keer dat je de pagina opent opgehaald. Als een service sindsdien alleen de laatste cijfers heeft herhaald, stopt een grafiek op de laatste dag waarop het cijfer verschilde. De pagina vermeldt dat ook. Tabellen worden gemaakt op basis van je berichten, notities en meetings, door te zoeken op woorden en betekenis.
+De cijfers komen van de services die je hebt gekoppeld, zoals Rankshift, Trakkr, Stripe of Salesforce, en worden elke keer opnieuw opgehaald als je de pagina opent. Geeft een service sindsdien alleen dezelfde laatste cijfers door, dan loopt de grafiek tot de laatste dag waarop de cijfers afwijken. Dat staat er ook bij.
+
+Een pagina wordt meteen geopend met de cijfers die er de vorige keer op stonden. Zodra de nieuwste cijfers zijn opgehaald, worden ze op de pagina bijgewerkt. Duurt dat lang of lukt het niet, dan blijft de pagina staan en wordt vermeld hoe oud de cijfers zijn. Tabellen zijn gebaseerd op berichten, notities en meetings die op woorden en betekenis zijn gevonden.
 
 Elke rij is gebaseerd op berichten die je Machine opnieuw kan vinden. Een getal dat niet in die berichten staat, wordt weggelaten. Als je een pagina opent, wordt een tabel van meer dan een dag oud opnieuw ingelezen als de berichten zijn veranderd. Een pagina maken betekent alleen gegevens lezen. Je Machine verstuurt niets, verandert niets en opent verder niets.
 

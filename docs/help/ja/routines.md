@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/inbox_cleanup.py, machine/app/inbox_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-inbox-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: fa6e650f133e1c9e
+translated: a0bfbfc12bd48814
 ---
 ## 作成する
 
@@ -58,7 +58,7 @@ ToDoについて頼んだルーティンは、そのToDoをもとに実行され
 
 「ルーティン」の下部にある**テンプレート**で、**追加**を選ぶと、用意されたルーティンを有効にできます。有効にするとすぐに1回実行され、その後は毎朝7:30に実行されます（「迷惑メールの整理」は1時間ごと、「中古品の掘り出し物」は3時間ごと、「点と点をつなぐ」「何が変わった？」「発見」は週1回、「サブスクリプションとトライアル」は月1回）。カードには他のルーティンと同じように設定内容が表示され、**編集**で内容や名前を変更できます。
 
-テスト中のため、まだ表示されない場合があります。新しいMachineでは、**誕生日**、サブスクリプションとトライアル、発見がすでにオンになっていることがあります。誕生日が登録されている、過去のメールに請求情報がある、または検索する情報があり、ウェブ検索ができるAIが設定されている場合など、対象の情報が見つかると自動でオンになります。
+新しいMachineでは、「誕生日」「サブスクリプションとトライアル」「発見」がすでにオンになっている場合があります。それぞれ、対象が見つかると自動でオンになります。たとえば、誕生日が登録されている場合、過去のメールに請求がある場合、または調べることがあり、ウェブ検索ができるAIを利用できる場合です。
 
 自動でオンになったカードには**The Machineによってオンになりました**と表示され、最初のToDoには**オフにする**が表示されます。一度でも使ったことがあるルーティンは、一時停止または停止していても自動で再開されません。
 

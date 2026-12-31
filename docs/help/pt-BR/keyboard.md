@@ -5,7 +5,7 @@ summary: Acesse tudo no painel pelo teclado: a paleta, os atalhos de navegação
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 436b632c41b2d82f
+translated: 5231b9c2131c00c7
 ---
 ## A paleta
 
@@ -42,6 +42,10 @@ Se não houver nada sobre o assunto nessa conta, a assistente também procura no
 Com o Histórico do navegador conectado, pergunte sobre o que você pesquisou, como “o que pesquisei no Google esta semana?”, e a assistente lê apenas suas buscas desses dias, cada uma com as páginas que você abriu logo depois, e responde com os assuntos que pesquisou. Pergunte quais páginas você leu e ela mostra essas páginas. Uma página aberta mais de uma vez conta uma vez só, aqui e nas buscas.
 
 Se você ainda não conectou um endereço, a assistente avisa: adicione-o em Conexões. Uma caixa de e-mail Pessoal não aparece quando Trabalho está selecionado, e vice-versa.
+
+Pergunte sobre uma época do jeito que você falaria. “O que Sam queria de Natal?” também busca nas semanas antes do Natal, e “a que horas saímos no sábado?” também encontra uma mensagem enviada antes que mencione esse dia. Quando a resposta vem de outra época, a assistente informa a data.
+
+Em um chat, a resposta costuma aparecer algumas linhas abaixo da pergunta. Por isso, a assistente também lê algumas mensagens próximas daquela que encontrou.
 
 A assistente também lê o que a The Machine já guarda sobre o assunto: promessas (em aberto ou encerradas nos últimos 30 dias), o que aprendeu, o resumo da pessoa, do projeto ou da organização sobre a qual você perguntou, notas de reunião, documentos e resultados anteriores da IA.
 

@@ -5,7 +5,7 @@ summary: La semaine à venir en un seul endroit : réunions, tâches à échéan
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 869c3eddd0b3fe4f
+translated: 64a52cf0bea957f6
 ---
 ## Ce qui s’affiche
 
@@ -131,13 +131,13 @@ Vous n’avez pas encore de réunions ? Sans agenda connecté, **Connecter votre
 
 ## Jours d’école
 
-Quand un e-mail d’une école, d’une crèche, d’un club ou d’un camp indique qu’il n’y a pas classe, que l’établissement ferme plus tôt ou que votre enfant a une sortie, un match ou un spectacle, votre Machine peut noter la date. Elle lit aussi ces e-mails quand votre partenaire vous les transfère. À partir d’une semaine avant, une ligne au-dessus de vos tâches l’indique, par exemple « École fermée le ven. 15 janv. ». Votre récapitulatif du matin indique les dates du jour et du lendemain.
+Quand un e-mail de l’école, de la garderie, du club ou du camp indique qu’il n’y a pas classe, que l’établissement ferme plus tôt ou que votre enfant a une sortie, un match ou un spectacle, votre Machine peut noter la date. Elle lit aussi ce type d’e-mail lorsque votre partenaire vous le transfère. La date apparaît ici dans votre Agenda, avec un libellé comme « École fermée » ou « Sortie à la ferme Willow ». Votre récapitulatif du matin indique les dates d’aujourd’hui et de demain.
 
-Une tâche est créée si un jour de fermeture tombe un de vos jours travaillés ou si la journée nécessite quelque chose : aller chercher votre enfant plus tôt, apporter quelque chose, signer un document ou payer. Elle apparaît deux semaines à l’avance, une seule fois, et pas si cet e-mail a déjà créé une autre tâche. Pour un jour de fermeture, **Ajouter à l’agenda** l’ajoute à votre agenda personnel. Rien n’est ajouté avant que vous touchiez le bouton.
+Une tâche est créée si un jour de fermeture tombe un jour où vous travaillez, ou si cette journée demande quelque chose : aller chercher votre enfant plus tôt, apporter, signer ou payer quelque chose. Elle arrive deux semaines à l’avance, une seule fois, et n’est pas créée si cet e-mail a déjà généré une autre tâche.
 
-Un même jour mentionné dans plusieurs e-mails n’apparaît que sur une seule ligne. Si un e-mail ultérieur modifie la date ou annule l’événement, la ligne est mise à jour et toute tâche sur laquelle vous n’avez rien fait est clôturée automatiquement. Si votre Machine connaît la classe de votre enfant grâce aux informations que vous lui avez données, elle ignore les autres classes. Sinon, la ligne indique la classe mentionnée dans l’e-mail. Elle ne devine jamais de quel enfant il s’agit.
+Une même date mentionnée dans plusieurs e-mails ne s’affiche qu’une fois. Si un e-mail ultérieur la modifie ou l’annule, votre Agenda est mis à jour et toute tâche sur laquelle vous n’avez rien fait est clôturée automatiquement. Si votre Machine connaît la classe de votre enfant, parce que vous le lui avez indiqué, elle ignore les autres classes. Sinon, le jour indique la classe mentionnée dans l’e-mail. Elle ne devine jamais de quel enfant il s’agit.
 
-Touchez la ligne pour lire l’e-mail. **×** la masque. Elle reste toujours dans Perso, jamais dans une page Travail ni partagée avec votre équipe.
+Sélectionnez un jour pour lire l’e-mail correspondant. Il est toujours classé dans Perso et n’est jamais partagé avec votre équipe. Ces jours ne sont jamais ajoutés automatiquement à votre agenda Google ou Outlook.
 
 Cette fonctionnalité est encore en test et désactivée. Sur une Machine que vous hébergez vous-même, `school_days` dans `config.json` permet de l’activer. Au maximum cinq e-mails sont lus par jour, avec le [modèle](model.md) utilisé pour votre travail ou, avec l’IA incluse, avec son modèle plus puissant, jusqu’à 80 % de l’utilisation mensuelle. Elle ne fonctionne pas avec un petit modèle.
 
