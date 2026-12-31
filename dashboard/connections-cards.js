@@ -451,11 +451,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-disconnect
  if(b||d)lazyOpen('conndata',()=>b?connDisconnect(b):connDeleteData(d.dataset.deleteData,d.dataset.name,null,d.dataset.mark))});
 // A sign-in the control plane brokers: it ends it and has this Machine remove the account, a minute or two later (the
 // card says Disconnecting… meanwhile, then goes; after 5 minutes it offers Disconnect again)
-const disconnecting=new Map();
-async function hostedDisconnect(b,also){const id=b.dataset.disconnect;
- try{await request('/_machine/disconnect',{method:'POST',body:new URLSearchParams({account:id,...also&&{also:also.join()}})});for(const x of [id,...also||[]])disconnecting.set(x,Date.now()+5*60000);
-  toast('Disconnecting. This takes a minute or two.');connectList=null;b.textContent=t('Disconnecting…');for(const wait of [20000,60000,120000])setTimeout(refresh,wait);return true}
- catch(err){errCaught(err);if(also&&(err.status===404||err.field==='account_page')){b.disabled=false;return connAccount(id,err)}toast(err.message==='unknown'?'Your account doesn’t know this connection yet. Try again in a few minutes.':err.message,true);b.disabled=false}}
+const disconnecting=new Map();  // filled by hostedDisconnect (connections-data.js)
 const connectPartIn=()=>{$('#connect-add').dataset.sig='';renderConnectRun()};
 function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.question;if(!r||q?.kind==='many'&&lazyIn('picks')&&picksFill(q))return;
  const head=html`<div class="connect-run"><h3>${r.state==='done'?'✓ ':''}${r.label||''}</h3><ul class="connect-lines">${(r.lines||[]).map(l=>html`<li>${linkify(l)}</li>`)}</ul>`;

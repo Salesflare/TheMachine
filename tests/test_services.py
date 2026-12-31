@@ -63,7 +63,7 @@ SERVICE_LISTS = {
     'machine/sources/reading.py': 1,
     'machine/name_cleaning.py': 1,
     'machine/work_or_personal.py': 1,
-    'dashboard/connections-cards.js': 2,
+    'dashboard/connections-cards.js': 1,
     'dashboard/events-message.js': 1,
     'dashboard/graph-record.js': 1,
     'dashboard/setup-card.js': 1,

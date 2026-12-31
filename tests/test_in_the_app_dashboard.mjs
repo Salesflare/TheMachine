@@ -29,7 +29,7 @@ try{
   await context.route('**/*',route=>{const u=new URL(route.request().url());if(u.hostname==='127.0.0.1')return route.continue();if(u.hostname==='control.example')left=u.href;return route.fulfill({contentType:'text/html',body:'account'})});
   const open=async()=>{const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);
    await page.waitForFunction(()=>typeof drawnWhole!=='undefined'&&drawnWhole);return page};
-  const shot=async(page,name)=>{if(shots){await page.evaluate(()=>document.querySelector('#toast')?.classList.remove('show'));await page.waitForTimeout(400);await page.screenshot({path:`${shots}/${name}-${tag}.png`})}};
+  const shot=async(page,name)=>{if(shots){await page.evaluate(()=>document.querySelector('#toast')?.classList.remove('show'));await page.waitForFunction(()=>{const t=document.querySelector('#toast');return !t||getComputedStyle(t).visibility==='hidden'||getComputedStyle(t).opacity==='0'});await page.screenshot({path:`${shots}/${name}-${tag}.png`})}};
   Object.assign(source,{requests:[]});on=old=false;checks='off';asks=[];turned=0;refuse='';
 
   // Turn on checks: right here, once, and the line says so until the Machine says they are on
