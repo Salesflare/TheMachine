@@ -115,7 +115,8 @@ Listen all day never does: other people are in it (`voice_transcribe`'s `away`).
 An Azure resource of the owner's own is used straight from here once they listed a sound model for it (`machine/engine/hearing.py`).
 `gpt-4o-transcribe` is asked under its deployment there: the address for the other models doesn't know it.
 
-Silence isn't sent: asked about the seconds before someone presses Done, that model made up a word (2 of 2 times, 2026-12-31). A piece in which
+Silence isn't sent: asked about 1 to 4 seconds without speech, as before someone presses Done, that model answered 7 of 8 times, with things
+like "Yes", "123" or a word in Chinese (made-up silence, 2026-12-31). A piece in which
 nothing stands out from the room (`pauses.still`) and the small model hears nothing either has no words. Neither says so alone: the small
 model missed 112 of 131 single words cut out of a sentence, and soft speech in a noisy room doesn't stand out.
 
