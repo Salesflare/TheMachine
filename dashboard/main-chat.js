@@ -10,28 +10,31 @@ const MC_MENU=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M
 const mcAsks=()=>[t('What should I do next?'),t('What did I promise this week?'),t('Who’s still waiting for me?')];
 function mcShow(){const sec=$('#main-chat');if(!sec.hidden)return;
  mc.back=!$('#settings').hidden?'settings':document.querySelector('nav button.active')?.dataset.tab||'inbox';
- if(!sec.firstElementChild){mcDraw(sec);mcKeepEnd(mcEl('#mc-log'));lazyPart('atwork').catch(()=>{});for(const n of ['think','read','type'])new Image().src='brand/work-'+n+'-s.webp';localCache.read('main-chat').then(k=>{if(k&&!mc.d){mc.d=k.value;mcPaint(true)}})}
+ if(!sec.firstElementChild){mcDraw(sec);mc.robot=mcEl('.mc-robot');mcKeepEnd(mcEl('#mc-log'));lazyPart('atwork').catch(()=>{});localCache.read('main-chat').then(k=>{if(k&&!mc.d){mc.d=k.value;mcPaint(true)}})}
  for(const x of document.querySelectorAll('main>section'))x.hidden=x!==sec;
  for(const b of document.querySelectorAll('nav button')){b.classList.remove('active');b.setAttribute('aria-current','false')}
  $('#open-settings')?.setAttribute('aria-current','false');$('#side-mchat').setAttribute('aria-current','page');mcMark(true);pageMarks();mcPaint(true);mcPoll();
  if(matchMedia('(pointer:fine)').matches)mcEl('#mc-input').focus({preventScroll:true})}
 // At its end the thread stays there when the bar, the robot or the keyboard take room
-function mcKeepEnd(l){let end=true,was=0;l.addEventListener('scroll',()=>{if(l.clientHeight===was)end=l.scrollTop+was>=l.scrollHeight-40},{passive:true});new ResizeObserver(()=>{was=l.clientHeight;if(end)l.scrollTop=l.scrollHeight}).observe(l)}
+function mcKeepEnd(l){let was=0;mc.end=true;l.addEventListener('scroll',()=>{if(l.clientHeight===was)mc.end=l.scrollTop+was>=l.scrollHeight-40},{passive:true});new ResizeObserver(()=>{was=l.clientHeight;if(mc.end)l.scrollTop=l.scrollHeight}).observe(l)}
 // From a to-do, to where it was talked about: read back to that line, once
 async function mcTo(id){mc.to=0;mc.pick=id;const row=()=>mcEl(`#mc-log [data-line="${id}"]`);
  if(!row()&&mc.d){const r=await sharePost('main_chat_view',{before:(mc.older[0]||mc.d.lines[0])?.id,until:id});mc.older=[...r.lines,...mc.older];mc.more=r.older;Object.assign(mc.d.todos,r.todos);mc.grew=1}
- mcPaint();row()?.scrollIntoView({block:'center'})}
+ mcPaint();mc.end=false;row()?.scrollIntoView({block:'center'})}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-mc-line]');if(a)mc.to=+a.dataset.mcLine});
 const mcMark=on=>{$('#main-chat').parentNode.classList.toggle('mc-on',on);$('#side-mchat').classList.toggle('mc-here',on)};
 function mcDraw(sec){setHTML(sec,html`<div class="chat-layout mc-page"><div class="chat-main"><header class="chat-head"><button type="button" class="chat-back" data-mc-menu aria-label="${t('Menu')}">${MC_MENU}</button><h2 class="chat-title">${t('Chat')}</h2>
  <details class="chat-menu" id="mc-menu"><summary aria-label="${t('More actions')}" title="${t('More actions')}"></summary><div class="chat-menu-list" role="group" aria-label="${t('More actions')}"><button type="button" class="ghost" data-mc-clear>${t('Delete this chat')}</button></div></details></header>
- <div class="chat-log" id="mc-log" aria-live="polite"></div>
+ <div class="chat-log" id="mc-log" aria-live="polite"><div class="mc-robot chat-prep"><div><img src="brand/avatar.png" data-look="brand/avatar.png" data-hand="brand/avatar.png" alt=""><ul class="steps"><li></li></ul><p class="note"></p></div></div></div>
  <div class="chat-compose"><div class="chat-picks" id="mc-picks" hidden></div><p class="chat-drop-hint">${t('Drop to add to your message')}</p><div class="chat-tray" id="mc-tray" hidden></div><div class="chat-box"><button type="button" class="chat-attach" data-mc-attach aria-label="${t('Add files')}" title="${t('Add files')}">${CLIP}</button><input type="file" id="mc-file" multiple hidden accept="${CHAT_ACCEPT}"><textarea id="mc-input" spellcheck="true" autocapitalize="sentences" rows="1" aria-label="${t('Message')}" placeholder="${t('Type or talk')}" enterkeyhint="send"></textarea><div class="chat-tools"><span class="grow"></span>${micBtn()}<button type="button" class="chat-mic chat-talk" data-talk-main aria-label="${t('Talk live')}" title="${t('Talk live')}" hidden>${WAVE}</button><button type="button" class="chat-send chat-stop" data-mc-stop aria-label="${t('Stop')}" title="${t('Stop')}" hidden>${STOP}</button><button type="button" class="chat-send" data-mc-send aria-label="${t('Send')}" title="${t('Send')}" disabled>${SEND}</button></div></div></div></div></div>`)}
 // ---- the thread
 // What changed, with only the to-do's name in it as a link
 const mcEvent=l=>{const n=!l.undone&&mc.d.todos?.[l.todo]?.title,i=n?l.text.indexOf(n):-1;return i<0?l.text:html`${l.text.slice(0,i)}<a class="learn-link" href="#chat=${l.todo}" translate="no">${n}</a>${l.text.slice(i+n.length)}`};
 const mcTodo=id=>state.suggestions?.find(s=>s.id===id);
-const mcSteps=(look,words)=>html`<div class="prep chat-prep"><div class="prep-main"><img src="brand/avatar.png" alt=""><ul class="steps" role="status"><li data-look="${look||'think'}">${words}</li></ul></div></div>`;
+// The robot at the end of the thread: one element all along, changed in place, so his moves go on while lines come above him. At rest he blinks and
+// now and then hops, tilts or rocks (shell-touch.js); at work he has his step, and its seconds once it takes longer
+function mcRobot(){const r=mc.robot.firstChild,[,ul,note]=r.children,li=ul.firstChild,w=mc.waits?mc.d.thinking||{}:mc.d?.working,said=w?w.title||t(mc.waits?'Thinking…':'Preparing…'):'';
+ if(mc.on!==!!w){mc.on=!!w;r.className=w?'prep-main':''}li.dataset.look=w?.look||'think';if(mc.said!==said)li.textContent=mc.said=said;note.textContent=w&&Date.now()-new Date(w.at)>5e3?elapsed(w.at):''}
 function mcCard(id,last){const s=mcTodo(id),was=mc.d.todos?.[id];if(!s&&!was)return '';
  const head=html`<div class="chat-result-head"><a class="chat-result-title mc-open" href="#chat=${id}" translate="no">${s?.title||was.title}</a>${!s||closed(s)?html`<span class="mc-done">${t('Done')}</span>`:''}</div>`;
  if(!last||!s||closed(s))return html`<div class="chat-result earlier">${head}</div>`;
@@ -47,7 +50,7 @@ function mcAloud(known){const out={};for(const x of talkLog){if(!x.ident||!x.tex
 const mcRecord=r=>lazyIn('talk')?talkRecordHtml(r):(lazyPart('talk').then(()=>mcPaint(),()=>{}),'');
 function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loading…')}</p>`;
  const known=new Set(d.lines.map(l=>l.ident)),aloud=mcAloud(known),rows=[...mc.older,...d.lines.map(l=>aloud[l.ident]?{...l,text:aloud[l.ident].text}:l),...[...mc.mine,...Object.values(aloud)].filter(m=>!known.has(m.ident)).sort((a,b)=>a.at<b.at?-1:1)],out=[],at={};
- if(!rows.length&&!talk?.main)return html`<div class="mc-hello"><img class="sticker" src="brand/wave.webp" alt=""><h3>${state.first_name?t('Hi {}, what are we tackling?',state.first_name):t('Hi, what are we tackling?')}</h3><p>${t('Ask me anything, or tell me what to do. Type it or say it.')}</p></div>`;
+ if(!rows.length&&!talk?.main)return html`<div class="mc-hello"><img class="sticker" src="brand/wave.webp" data-look="brand/wave-look.webp" data-hand="brand/wave-hand.webp" alt=""><h3>${state.first_name?t('Hi {}, what are we tackling?',state.first_name):t('Hi, what are we tackling?')}</h3><p>${t('Ask me anything, or tell me what to do. Type it or say it.')}</p></div>`;
  rows.forEach((l,i)=>{for(const id of l.cards||[])at[id]=i});
  if(mc.more??d.older)out.push(html`<button type="button" class="link mc-older" data-mc-older>${t('Earlier messages')}</button>`);
  let day='';
@@ -58,18 +61,17 @@ function mcLog(){const d=mc.d;if(!d)return html`<p class="chat-note">${t('Loadin
   else{if(l.text)out.push(html`<div class="chat-msg machine mc-said${on}" data-line="${l.id||''}"><div class="bubble" translate="no">${chatMarkdown(l.text)}</div>${line}</div>`);if(l.record)out.push(mcRecord(l.record));for(const id of l.cards||[])out.push(mcCard(id,at[id]===i))}});
  // A typed yes while it asks for a spoken one: it stays in the box, and here is why
  if(mc.aloud&&talk?.main&&(talkAsking(talk)||talk.reading||talk.judging))out.push(html`<div class="chat-event">${t('Say yes out loud, or press the button on the draft.')}</div>`);
- const waits=d.thinking||mc.mine.some(m=>!known.has(m.ident));
- out.push(html`<div class="mc-robot">${waits?mcSteps('think',t('Thinking…')):d.working?mcSteps(d.working.look,d.working.title||t('Preparing…')):html`<img src="brand/avatar.png" alt="">`}</div>`);
+ mc.waits=d.thinking||mc.mine.some(m=>!known.has(m.ident));
  return html`${out}`}
 function mcPaint(end){const log=mcEl('#mc-log');if(!log)return;const at=end||log.scrollTop+log.clientHeight>=log.scrollHeight-40,top=log.scrollTop,h=log.scrollHeight,grew=mc.grew;mc.grew=0;
- chatPatch(log,mcLog());if(lazyIn('atwork'))atWorkLook();if(at)log.scrollTop=log.scrollHeight;else log.scrollTop=grew?top+log.scrollHeight-h:top;
+ chatPatch({childNodes:[...log.childNodes].slice(0,-1),append:n=>mc.robot.before(n)},mcLog());mcRobot();if(lazyIn('atwork'))atWorkLook();if(at)log.scrollTop=log.scrollHeight;else log.scrollTop=grew?top+log.scrollHeight-h:top;
  const none=!!mc.d&&!mc.d.lines.length&&!mc.mine.length&&!talk?.main,picks=mcEl('#mc-picks');if(picks.hidden===none){setHTML(picks,none?html`${mcAsks().map(x=>html`<button type="button" class="chat-say" data-mc-say="${x}">${x}</button>`)}`:'');picks.hidden=!none}
  mcEl('#mc-menu').toggleAttribute('data-empty',none);mcSendState()}
 // ---- reading it: every second while something is on its way, else now and then
 async function mcPoll(){clearTimeout(mc.timer);if(!mcOn())return;
  if(!document.hidden)try{const was=mc.d,r=await sharePost('main_chat_view',mc.d?.mark?{mark:mc.d.mark}:{});mc.fails=0;
-  if(!r.same){mc.d=r;const known=new Set(r.lines.map(l=>l.ident));mc.mine=mc.mine.filter(m=>!known.has(m.ident));localCache.put('main-chat',r);
-   if(was&&(was.thinking||was.working)&&JSON.stringify([was.thinking,was.working?.todo])!==JSON.stringify([r.thinking,r.working?.todo]))await refresh().catch(()=>{})}
+  if(!r.same){mc.d=r;const known=new Set(r.lines.map(l=>l.ident));mc.mine=mc.mine.filter(m=>!known.has(m.ident));localCache.put('main-chat',{...r,thinking:0});
+   if(was&&(was.thinking||was.working)&&(!was.thinking!==!r.thinking||was.working?.todo!==r.working?.todo))await refresh().catch(()=>{})}
   mcPaint(!was);if(mc.to)await mcTo(mc.to)}catch(e){mc.fails++;if(e.status===400){errCaught(e);toast(e.message,true)}}
  clearTimeout(mc.timer);mc.timer=setTimeout(mcPoll,mc.fails?Math.min(6e4,4e3*2**(mc.fails-1)):mc.d?.thinking||mc.d?.working||mc.mine.length?1000:talk?.main?2000:1e4)}
 // ---- the voice in it (todos-chat-talk-*.js, talkViewPaint): the same thread and box, with its bar above the box and the robot, large, above that

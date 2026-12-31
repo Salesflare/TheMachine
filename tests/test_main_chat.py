@@ -257,6 +257,18 @@ class MainChat(unittest.TestCase):
             time.sleep(.01)
         self.assertEqual(self.texts()[-1], ('machine', 'Nothing today.'))
 
+    def test_the_view_says_what_it_does_while_it_answers(self):
+        shown = []
+
+        def looking(_config, prompt):
+            shown.append(self.view()['thinking'])
+            return json.dumps({'is': 'question', 'calls': [{'tool': 'look_in_chat', 'args': {'words': ['caterer']}}]} if len(shown) == 1 else {'answer': 'Larkspur.'})
+        self.app.ask_model = looking
+        view = self.say('Who was the caterer?')
+        self.assertEqual((shown[0]['title'], shown[1]['title'], shown[1]['look']), ('', 'Going through the results', 'think'))
+        self.assertEqual(shown[0]['at'], shown[1]['at'])  # the seconds are of the whole answer
+        self.assertFalse(view['thinking'])
+
     def test_after_a_day_only_the_last_turns_go_along_and_older_ones_are_looked_up(self):
         with self.store.connect() as db:
             for n, words in enumerate(('The caterer is Larkspur', 'Two', 'Three', 'Four')):

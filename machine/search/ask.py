@@ -46,7 +46,7 @@ never pauses for them and never holds them up (no fast mode, no queue slot, no b
 from __future__ import annotations
 
 import datetime as dt
-from machine import folding, kinds, locale_prefs, model_reply
+from machine import folding, kinds, locale_prefs, model_reply, turn_steps
 import re
 import threading
 import time
@@ -64,6 +64,7 @@ BROWSING = 4                # pages and searches from Browser history that go in
 WEB_SOURCES = 36            # of those, for a question about their web searches or pages themselves (WEB)
 BROWSING_CHARS = 200        # of a page's address
 TIMES = 4                   # times a repeated page or search says when it was, at most
+MESSAGES = frozenset(kinds.of(family=kinds.MAIL) + kinds.of(family=kinds.CHAT))
 WEB = ('searches', 'pages')  # what a question about their own browsing asks for (the first turn's "web")
 BROWSER_LABELS = {'visit': 'web page they opened', 'search': 'web search they made'}  # Browser history's, by kind after "browser."
 
@@ -806,4 +807,8 @@ def ask(question, rows, run, lang='en', body=lambda text: text, scope=None, coun
         found.sort(key=lambda s: s['at'], reverse=bool(scope.get('newest')))  # oldest first: what was said, in order; what is new, newest first
         found.sort(key=lambda s: s['id'] not in (scope.get('named') or {}))  # from someone with the name asked about, first
         found.sort(key=lambda s: s['id'] in (scope.get('beyond') or {}))  # what is not from the place they named, last
+    if found and all(s['kind'] in MESSAGES for s in found):
+        turn_steps.step(i18n.t('Reading {} messages', len(found)))
+    else:
+        turn_steps.step(i18n.t('Going through what I found') if found else i18n.t('Going through what I know'), 'think')
     return parse(run(prompt(question, found, lang, scope, memory, before, refers, first, further)), found, kept, scope, memory if further else None)

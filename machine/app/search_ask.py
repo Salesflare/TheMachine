@@ -23,7 +23,7 @@ import sqlite3
 import threading
 import time
 
-from machine import feature_flags, kinds as event_kinds, services, timing
+from machine import feature_flags, kinds as event_kinds, services, timing, turn_steps
 from machine.search import changed_accounts, compare_orders, embeddings, languages, newest
 from machine.graph import core as graph, labels as graph_labels, name_starts
 from machine.help import search as help_search
@@ -131,6 +131,19 @@ def sender_full(meta, other):
     """The same, with their address when it is the name of another too."""
     name, address = sender_name(meta), graph.addresses(meta.get('from'))[:1]
     return f'{name} ({address[0][1]})' if address and name_words(name) == name_words(other) else name
+
+
+def search_ask_looks(read, listed, question):
+    """Where it looks now, as its step: a person by the name the question has, or the one place it names."""
+    picks = read.get('connections') or ()
+    if read.get('web'):
+        turn_steps.step(i18n.t('Searching your browser history'))
+    elif len(picks) == 1 and isinstance(picks[0], int) and 0 < picks[0] <= len(listed):
+        turn_steps.step(i18n.t('Searching {}', listed[picks[0] - 1]['name']))
+    elif person := '' if read.get('relation') else turn_steps.named(read.get('person'), question):
+        turn_steps.step(i18n.t('Looking up {} in your messages', person))
+    else:
+        turn_steps.step(i18n.t('Searching your messages'))
 
 
 def ask_error(step, error):
@@ -1149,6 +1162,7 @@ class SearchAskApp:
             if read is None:
                 with timing.phase('ask_labels'):
                     groups, spoken = self.search_ask_labels(question), self.search_ask_spoken(area)
+                turn_steps.step(i18n.t('Reading your question'))
                 with timing.phase('ask_plan_turn'):
                     with self.store.connect() as db:
                         private = own and area != 'work' and private_matters.has(db)
@@ -1171,6 +1185,7 @@ class SearchAskApp:
         # the mailboxes are read beside the search and the first answer, not after them; when that needs nothing more they are let go and nothing of them is kept
         older = bool(read and read.get('older', True)) and not (read.get('ago') or read.get('web'))
         mailbox = self.search_ask_mailbox_start(question, read, area, None) if older and not read.get('connections') and not read.get('relation') else None  # "my sister" is a name only once she is found
+        search_ask_looks(read or {}, listed, question)
         try:
             with self.store.connect() as db:
                 mine = self.search_ask_owner(db)
@@ -1248,7 +1263,10 @@ class SearchAskApp:
                 """What the mailboxes had, once: when they are done, or waited for."""
                 if looked or not mailbox or not wait and not all(r.done() for r in mailbox['running'].values()):
                     return ()
-                got, wrong = self.search_ask_mailbox(mailbox, area, scope, rows or [])
+                if wait:
+                    turn_steps.step(i18n.t('Searching your mailboxes for older mail'))
+                with timing.phase('ask_mailbox'):
+                    got, wrong = self.search_ask_mailbox(mailbox, area, scope, rows or [])
                 looked.append(got)
                 failed.extend(wrong)
                 return got
@@ -1267,6 +1285,7 @@ class SearchAskApp:
                     if first and more and (looked or not mailbox):  # nothing to add: the rest of what it said, that something isn't there
                         return {'same': True} if not found or found['answer'] == first['answer'] else self.search_ask_listed(found, rows, scope, mine, (read or {}).get('about'))
                 if short and mailbox and not looked:  # nothing kept here answers it, or not all of it
+                    turn_steps.step(i18n.t('Searching your mailboxes for older mail'))
                     with timing.phase('ask_mailbox'):
                         more, failed = self.search_ask_mailbox(mailbox, area, scope, rows or [])
                     then = about and ask_memory.earlier(self, about)  # what held earlier, for one that names no days
