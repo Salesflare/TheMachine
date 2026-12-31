@@ -5,7 +5,7 @@ summary: 登录，开启免费试用期，连接邮箱并选择AI。几分钟就
 code: onboarding.py, dashboard.html
 site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Use an authenticator app, Try again, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 276e2d93f4d3301e
+translated: 7d0c54ccf1e5fa9d
 ---
 托管版Machine在欧盟的云端运行，仅供你使用。我们会负责运行和更新。
 
@@ -36,7 +36,7 @@ Machine准备好后，页面顶部会显示**打开你的控制面板**。要接
 
 ## 请求添加来源
 
-找不到需要的来源？在设置页面的**更多来源**底部，点击**申请添加新来源**。填写服务名称和要读取的内容，然后点击**开始构建**。你自己的AI会在你的Machine上构建并测试这个来源。
+在“连接”页面中，点击任意类别底部的**缺少来源？请求添加**。填写服务名称，以及要读取的内容，然后点击**开始构建**。你的AI会在你的Machine上构建并测试来源。同一窗口会显示你的请求：来源准备好后，点击**连接**；如果你的AI有问题，点击**回答**。设置页面也可以添加来源：点击**更多来源**，然后选择**请求添加新来源**。
 
 默认勾选**与所有人分享**：The Machine会将新来源提供给GitHub上的所有人，其中不包含你的任何内容。取消勾选即可仅供自己使用。无需GitHub账号；[连接GitHub](github.md)后即可获得署名。
 

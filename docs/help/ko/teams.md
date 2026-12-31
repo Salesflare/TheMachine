@@ -5,7 +5,7 @@ summary: 업무용 또는 학교 계정의 Teams 채팅, 회의 채팅, 회의 �
 covers: connector:teams
 code: connectors/teams.py, machine/sending/teams_send.py, machine/sources/ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
-translated: b60338585f792a6a
+translated: 39d7ef00595ca4c3
 ---
 ## 읽는 내용
 
@@ -53,7 +53,7 @@ Microsoft는 The Machine이 채팅과 프로필을 읽고, 내 이름으로 채�
 
 ## 연결 해제하기
 
-대시보드에서 **연결**을 열고 Microsoft Teams를 선택한 다음 **세부 정보**, **연결 해제**를 누르세요. 호스팅된 Machine에서는 **삭제 ↗**를 누르면 설정 페이지가 열려요. 해당 페이지에서 **삭제**를 누르세요. 이미 가져온 내용은 그대로 남아요.
+대시보드에서 **연결**을 열고 Microsoft Teams에서 **세부 정보**, **연결 해제**를 차례로 선택하세요. 호스팅된 Machine에서는 1~2분 정도 걸려요. 이미 가져온 내용은 그대로 남아요.
 
 ## Microsoft에서 권한 해제하기
 

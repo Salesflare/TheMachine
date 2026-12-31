@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: c7d1546a0af4a304
+translated: 473390dd6407e16a
 ---
 ## Ce qu’elle lit
 
@@ -71,7 +71,7 @@ Un administrateur Google Workspace devra peut-être d’abord autoriser l’app 
 
 ## Déconnecter Gmail
 
-- Sur une Machine hébergée : appuyez sur **Déconnecter** à côté de l’adresse sur votre page de configuration. Gmail et Agenda sont alors déconnectés pour cette adresse, et votre Machine oublie les identifiants de connexion. Vos autres Machines les conservent. Dans le tableau de bord, **Déconnecter ↗** dans Connexions vous mène à cette page. **Reconnecter** vous permet de vous connecter à nouveau sans quitter le tableau de bord.
+- Sur une Machine hébergée : ouvrez Gmail dans **Connexions**, puis **Détails** et **Déconnecter**. Gmail et Agenda sont supprimés pour cette adresse, et votre Machine oublie la connexion. Vos autres Machines la conservent. **Reconnecter** à cet endroit vous reconnecte. Votre page de configuration propose aussi ces deux options.
 - Sur votre propre ordinateur : ouvrez **Connexions**, sélectionnez Gmail, puis **Détails** et **Déconnecter**. La lecture des e-mails s’arrête. Les données déjà récupérées sont conservées. La connexion Google est oubliée lorsqu’aucun autre service ne l’utilise. Vos autres Machines la conservent.
 
 ## Désinstaller l’app de Google

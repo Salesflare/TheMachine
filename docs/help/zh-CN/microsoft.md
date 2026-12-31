@@ -6,7 +6,7 @@ covers: connector:outlook, connector:outlook_calendar
 code: machine/sources/ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
-translated: 05bc995e7eb32531
+translated: b300978d022b8565
 ---
 ## 读取的内容
 
@@ -65,7 +65,7 @@ The Machine会从自己的电脑或服务器读取邮件，而不是从你的工
 
 ## 移除连接
 
-- 使用托管的Machine：在设置页面的账号旁点击**断开连接**。在连接页面点击**断开连接 ↗**也会跳转到设置页面。
+- 使用托管的Machine：在**连接**中打开该连接，然后点击**详情**>**断开连接**。这会移除该账号的Outlook邮件和日历连接。
 - 使用自己的电脑：打开**连接**，选择账号，再点击**详情**>**断开连接**。
 
 ## 在Microsoft中移除授权

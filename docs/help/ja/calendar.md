@@ -5,7 +5,7 @@ summary: これからの1週間をひと目で確認できます。ミーティ�
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 64a52cf0bea957f6
+translated: 25ac7d66e8c11cd5
 ---
 ## 表示内容
 
@@ -25,7 +25,7 @@ translated: 64a52cf0bea957f6
 
 ## アジェンダ、週、月
 
-- **アジェンダ**には日ごとの予定が表示されます。下にスクロールすると後の日付、上にスクロールするか**前の日を表示**を選ぶと前の日付を確認できます。カレンダーを接続した日の1週間前までさかのぼって表示され、先頭に開始日が表示されます。[履歴](history.md)の読み込みが終わると、約1年前まで表示されます。カレンダーは30日先まで読み込まれるため、それ以降の日付には**まだ読まれていません**と表示されます。
+- **アジェンダ**には日ごとの予定が表示されます。後の日付は下にスクロールし、前の日付は上にスクロールするか、**前の日を表示**を選んでください。カレンダーを接続した日の1週間前までさかのぼって表示され、上部に開始日が表示されます。[履歴](history.md)が読み込まれると、約1年前まで表示されます。カレンダーは30日先まで読み込まれます。それより先の日付は、どの表示方法でも開いたときに読み込まれます。その時点で読み込めないカレンダーは、名前の横に**再試行**が表示されます。
 - **週**には月曜日から日曜日までの予定がグリッドで表示されます。スマートフォンでは3日分が表示されます。
 - **月**には月全体が表示されます。パソコンでは1日につき最大3件、スマートフォンでは点で表示され、タップするとその日の予定が一覧表示されます。
 

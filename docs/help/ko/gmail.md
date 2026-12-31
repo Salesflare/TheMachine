@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: c7d1546a0af4a304
+translated: 473390dd6407e16a
 ---
 ## 읽는 항목
 
@@ -71,7 +71,7 @@ Google Workspace 관리자가 Admin 콘솔에서 먼저 앱 사용을 허용해�
 
 ## 연결 해제하기
 
-- 호스팅된 Machine에서: 설정 페이지의 주소 옆에 있는 **연결 해제**를 눌러요. 해당 주소의 Gmail과 캘린더 연결이 해제되고 내 Machine에서 로그인 정보를 잊어버려요. 다른 Machine의 연결은 그대로 유지돼요. 대시보드에서 **연결** 옆의 **연결 해제 ↗**를 누르면 설정 페이지로 이동해요. 거기서 **다시 연결**을 누르면 대시보드를 벗어나지 않고 다시 로그인할 수 있어요.
+- 호스팅된 Machine에서는 **연결**에서 Gmail을 연 다음 **세부 정보**, **연결 해제**를 차례로 눌러요. 해당 주소의 Gmail과 캘린더 연결이 해제되고, 내 Machine에서 로그인 정보가 삭제돼요. 다른 Machine의 연결은 그대로 유지돼요. 거기서 **다시 연결**을 누르면 다시 로그인할 수 있어요. 설정 페이지에서도 두 항목을 모두 사용할 수 있어요.
 - 내 컴퓨터에서: **연결**을 열고 Gmail을 선택한 다음 **세부 정보**, **연결 해제**를 차례로 눌러요. 메일 읽기가 중지돼요. 이미 가져온 내용은 그대로 남아요. 해당 Google 로그인을 사용하는 다른 연결이 없으면 로그인 정보를 잊어버려요. 다른 Machine의 연결은 그대로 유지돼요.
 
 ## Google에서 앱 삭제하기

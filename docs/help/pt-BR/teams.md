@@ -5,7 +5,7 @@ summary: Chats do Teams, chats de reunião e anotações de reunião de uma cont
 covers: connector:teams
 code: connectors/teams.py, machine/sending/teams_send.py, machine/sources/ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
-translated: b60338585f792a6a
+translated: 39d7ef00595ca4c3
 ---
 ## O que ela lê
 
@@ -53,7 +53,7 @@ No seu próprio computador, depois de [pareá-lo com sua conta](friends.md#a-mac
 
 ## Remover
 
-No painel: abra **Conexões**, selecione Microsoft Teams, **Detalhes** e depois **Desconectar**. Em uma Machine hospedada, **Remover ↗** abre a página de configuração: pressione **Remover** nela. O conteúdo que ela já importou continua disponível.
+No painel, abra **Conexões**, selecione Microsoft Teams e depois **Detalhes** e **Desconectar**. Em uma Machine hospedada, isso leva um ou dois minutos. O que ela já trouxe continua disponível.
 
 ## Revogar o acesso na Microsoft
 

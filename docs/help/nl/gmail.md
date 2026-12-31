@@ -6,7 +6,7 @@ covers: connector:gmail
 code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: c7d1546a0af4a304
+translated: 473390dd6407e16a
 ---
 ## Wat er wordt gelezen
 
@@ -71,7 +71,7 @@ Een Google Workspace-beheerder moet de app mogelijk eerst toestaan in de Admin-c
 
 ## Gmail verwijderen
 
-- Op een gehoste Machine: druk op **Ontkoppelen** naast het adres op je installatiepagina. Gmail en Calendar worden voor dat adres verwijderd en je Machine vergeet de login. Je andere Machines behouden hun koppeling. Via **Ontkoppelen ↗** bij Koppelingen in het dashboard ga je naar die pagina. Met **Opnieuw koppelen** log je daar opnieuw in zonder het dashboard te verlaten.
+- Op een gehoste Machine: open Gmail in **Koppelingen**, kies **Details** en daarna **Ontkoppelen**. Gmail en Calendar voor dat adres worden verwijderd en je Machine vergeet de login. Je andere Machines behouden hun koppeling. Met **Opnieuw koppelen** log je daar weer in. Op je installatiepagina staan beide opties ook.
 - Op je eigen computer: ga naar **Koppelingen**, open Gmail, kies **Details** en daarna **Ontkoppelen**. Gmail wordt niet meer gelezen. Wat al is binnengehaald, blijft bewaard. Als geen andere dienst die Google-login nog gebruikt, wordt die vergeten. Je andere Machines behouden hun koppeling.
 
 ## De app verwijderen bij Google

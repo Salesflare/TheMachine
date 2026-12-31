@@ -5,7 +5,7 @@ summary: 一处查看未来一周的会议、截止待办、稍后处理的待�
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 64a52cf0bea957f6
+translated: 25ac7d66e8c11cd5
 ---
 ## 显示内容
 
@@ -25,7 +25,7 @@ translated: 64a52cf0bea957f6
 
 ## 日程、周或月视图
 
-- **日程**会按天列出内容。向下滚动可查看之后的日期，向上滚动或点击**显示更早的日期**可查看之前的日期。日程会追溯到你连接日历前一周，顶部会注明起始日期。导入[历史记录](history.md)后，可追溯约一年的内容。日历只会读取未来30天的内容，因此之后的日期会显示**尚未阅读**。
+- **日程**会按天列出内容。向下滚动可查看之后的日期，向上滚动（或点击**显示更早的日期**）可查看之前的日期。内容会追溯到你连接日历前一周，顶部会注明起始日期。导入[历史记录](history.md)后，可追溯到约一年前。日历会读取未来30天的内容。之后的日期会在你打开时读取，所有视图都一样。如果届时无法读取某个日历，会显示其名称和**重试**。
 - **周**以网格显示周一至周日。手机上显示三天。
 - **月**显示整个月。电脑上每天最多显示三项；手机上显示圆点，点击后会列出当天的内容。
 

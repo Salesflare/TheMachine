@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 543427df881685d3
+translated: 252931679112428e
 ---
 ## Was eine andere KI tun kann
 
@@ -185,6 +185,18 @@ Datensätze im Team Graph deiner Teammitglieder werden niemals an eine externe K
 Frag deine KI, was noch offen ist, zum Beispiel: „Wann landet mein Bruder?“ oder „Was haben wir mit Marta vereinbart?“ Sie kann deine Frage an The Machine weitergeben. The Machine durchsucht deine Nachrichten, Personen, Versprechen, Aufgaben und Termine gemeinsam und antwortet mit den jeweiligen Quellen.
 
 Dabei werden nur Inhalte verwendet, die diese Verbindung sehen darf. Sind **Nachrichten** deaktiviert, basiert die Antwort auf deinen Aufgaben, Versprechen, Terminen, Personen und Obsidian-Notizen. Die KI weist darauf hin. Die Antwort verfasst das Modell, das du in The Machine ausgewählt hast. Sie wird auf deinen Tarif oder dein Inklusiv-KI-Kontingent angerechnet. Pro Verbindung sind bis zu 100 Fragen am Tag möglich, insgesamt höchstens 20 pro Stunde über alle Verbindungen hinweg.
+
+## Was du gekauft hast und wofür du bezahlst
+
+Wenn **Nachrichten** aktiviert ist und [Papierkram](admin.md) in deinem Menü steht, frag deine KI nach deinen Käufen und Rechnungen:
+
+- „Was hat mein Handy gekostet und wo habe ich es gekauft?“
+- „Wann kommt mein Paket an?“
+- „Was kann ich noch zurückschicken?“
+- „Was kosten meine Abos im Jahr?“
+- „Such die Rechnung für meinen Bürostuhl.“
+
+Die KI erhält dieselben Beträge und Daten wie unter Papierkram, zeigt an, welche davon deine Machine berechnet hat, und kann die zugehörigen E-Mails öffnen. Eine Verbindung mit Zugriff nur auf Arbeit oder Privat sieht nur, wofür in diesem Bereich bezahlt wird. Abholcodes, Bank- oder Kartennummern und Angaben, die du selbst eingegeben hast, werden nie weitergegeben. Kündigen, bezahlen oder ändern kann die KI nichts. Das bleibt Papierkram vorbehalten.
 
 ## Nachrichten
 

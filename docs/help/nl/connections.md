@@ -5,7 +5,7 @@ summary: Al je bronnen op één plek: bekijk hoe het ermee gaat, voeg een bron t
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f100e11c54c5b6e7
+translated: 03f100d35e9b078b
 ---
 ## Hoe het ermee gaat
 
@@ -95,7 +95,7 @@ Oude back-ups bevatten de gegevens nog. Als je er een terugzet, komen de gegeven
 
 Bij veel berichten kan dit een uur duren. Je Machine blijft doorwerken en gaat na een herstart verder.
 
-Op een gehoste Machine duurt het ontkoppelen van Google Meet, Google Tasks, Slack, Zoom, Stripe en Salesforce een minuut of twee. Bij een Google- of Microsoft-account dat meerdere koppelingen delen, staat **Ontkoppelen ↗**. Daarmee open je je installatiepagina. Bij Google Docs, Microsoft OneDrive, Teams en To Do staat **Verwijderen ↗**. Daarmee open je de bijbehorende rij op je installatiepagina.
+Op een gehoste Machine duurt het een minuut of twee om iets te ontkoppelen waarvoor je bent ingelogd. Mail en agenda gebruiken dezelfde Google- of Microsoft-login, dus die worden samen stopgezet. In het venster wordt eerst de andere koppeling genoemd. Google Docs, Microsoft OneDrive, Teams en To Do worden afzonderlijk stopgezet.
 
 Onder **Onlangs ontkoppeld** staan de koppelingen waarvan de gegevens nog hier staan, en de Google-, Microsoft-, Zoom-, Slack-, Stripe- en Salesforce-accounts die je de afgelopen 30 dagen hebt verwijderd.
 

@@ -5,7 +5,7 @@ summary: Lisez les conversations Slack auxquelles vous participez et envoyez des
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 40ed036c004c3546
+translated: 88656af2260e69cb
 ---
 ## Ce que The Machine lit
 
@@ -37,7 +37,7 @@ Les réactions Slack s’affichent sur le message. Avec **Se connecter avec Slac
 
 ## The Machine dans Slack
 
-Si cette fonctionnalité est disponible pour votre équipe, mentionnez The Machine ou écrivez-lui dans Slack. Votre Machine vous répond. Dans **Connexions**, **Chat**, **The Machine dans Slack**, vous voyez les espaces de travail où elle est présente. Le propriétaire d’une Fleet Travail ou un administrateur peut appuyer sur **Ajouter à Slack**. La page de votre compte s’ouvre dans le navigateur, puis vous pouvez autoriser l’accès dans Slack. La fonctionnalité est en phase d’essai auprès de certaines équipes.
+Si The Machine est disponible pour votre équipe, mentionnez-la ou écrivez-lui dans Slack : votre Machine vous répond. Dans **Connexions** > **Chat**, **The Machine dans Slack** affiche les espaces de travail où elle est installée. Le propriétaire ou un administrateur d’une Fleet Travail peut appuyer sur **Ajouter à Slack**, puis sur **Autoriser** dans Slack. Si un message indique que l’accès aux fichiers n’est pas encore autorisé, appuyez sur **Autoriser l’accès aux fichiers**. La fonctionnalité est proposée à certaines équipes à titre d’essai.
 
 Posez-lui les mêmes questions que vous poseriez à Claude ou ChatGPT avec The Machine connectée : quelles tâches vous attendent, ce qui est prévu aujourd’hui, ce qu’une personne a écrit, ou demandez-lui de mettre une tâche en attente, de la renommer ou de la terminer. Elle utilise les mêmes outils que ces services, sur votre Machine. Toute action qui écrit ou envoie quelque chose devient une tâche, et rien n’est envoyé sans votre accord. Un bonjour, un merci ou **help** reçoit une réponse immédiate.
 

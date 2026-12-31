@@ -6,7 +6,7 @@ covers: connector:outlook, connector:outlook_calendar
 code: machine/sources/ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
-translated: 05bc995e7eb32531
+translated: b300978d022b8565
 ---
 ## Ce qu’elle lit
 
@@ -65,7 +65,7 @@ The Machine lit vos e-mails depuis son propre ordinateur ou serveur, pas depuis 
 
 ## Déconnecter le compte
 
-- Sur une Machine hébergée : appuyez sur **Déconnecter** à côté du compte sur votre page de configuration. Dans Connexions, **Déconnecter ↗** ouvre cette page.
+- Sur une Machine hébergée : ouvrez le compte dans **Connexions**, puis **Détails** et **Déconnecter**. Cela supprime les e-mails et l’agenda Outlook de ce compte.
 - Sur votre propre ordinateur : ouvrez **Connexions**, sélectionnez le compte, puis **Détails** et **Déconnecter**.
 
 ## Supprimer l’accès dans Microsoft

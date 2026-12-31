@@ -5,7 +5,7 @@ summary: Commentaires, mentions et modifications suivies dans vos fichiers Word 
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 05cce4ed8faa4c7f
+translated: 44c0c3681a22c649
 ---
 ## Ce que l’assistante lit
 
@@ -175,4 +175,4 @@ Le classement suit l’étiquette Travail ou Perso de la connexion, comme pour l
 
 ## Déconnecter le service
 
-Ouvrez **Connexions**, puis Microsoft OneDrive ou Google Docs, **Détails** et **Déconnecter**. L’assistante cesse de lire les documents. Les éléments déjà récupérés sont conservés. Sur une Machine hébergée, **Retirer ↗** ouvre sa ligne sur votre page de configuration. Appuyez sur **Retirer** à cet endroit.
+Ouvrez **Connexions**, puis Microsoft OneDrive ou Google Docs, **Détails** et **Déconnecter**. La lecture s’arrête. Les éléments déjà récupérés sont conservés. Sur une Machine hébergée, cela prend une à deux minutes.

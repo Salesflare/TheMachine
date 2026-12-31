@@ -5,7 +5,7 @@ summary: Tutte le tue fonti in un unico posto: controlla come vanno, aggiungine 
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f100e11c54c5b6e7
+translated: 03f100d35e9b078b
 ---
 ## Il loro stato
 
@@ -95,7 +95,7 @@ I backup precedenti contengono ancora quei dati: se ne ripristini uno, i dati ri
 
 Se ci sono molti messaggi, l’operazione può richiedere un’ora. La tua Machine continua a lavorare e riprende dopo un riavvio.
 
-Su una Machine ospitata, la disconnessione richiede uno o due minuti per Google Meet, Google Tasks, Slack, Zoom, Stripe e Salesforce. Per un account Google o Microsoft condiviso da più connessioni, viene mostrato **Disconnetti ↗**, che apre la pagina di configurazione. Per Google Docs, Microsoft OneDrive, Teams e To Do viene mostrato **Rimuovi ↗**, che apre la relativa riga nella pagina di configurazione.
+Su una Machine ospitata, disconnettere un servizio a cui hai effettuato l’accesso richiede uno o due minuti. Posta e calendario condividono lo stesso accesso Google o Microsoft, quindi si disconnettono insieme. La finestra indica prima l’altro servizio. Google Docs, Microsoft OneDrive, Teams e To Do si disconnettono separatamente.
 
 **Disconnesso di recente** elenca le connessioni i cui dati sono ancora qui e gli account Google, Microsoft, Zoom, Slack, Stripe e Salesforce rimossi negli ultimi 30 giorni.
 

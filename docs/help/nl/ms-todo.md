@@ -5,7 +5,7 @@ summary: Haal je openstaande Microsoft To Do-taken op in The Machine en bekijk j
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: d4f6315d9006ca5e
+translated: 461eb42b09c33236
 ---
 ## Je taken verplaatsen
 
@@ -52,4 +52,4 @@ Ga naar **Koppelingen**, open **Projecten en taken**, kies Microsoft To Do en se
 
 ## Verwijderen
 
-Ga naar **Koppelingen**, open Microsoft To Do en kies **Details** en **Ontkoppelen**. Op een gehoste Machine opent **Verwijderen ↗** de pagina op je installatiepagina. Druk daar op **Verwijderen**. De to-do's die al zijn opgehaald, blijven hier staan en je Microsoft To Do-lijsten blijven zoals ze zijn.
+Ga naar **Koppelingen**, open Microsoft To Do en kies **Details** en **Ontkoppelen**. Op een gehoste Machine duurt dit een minuut of twee. De to-do's die al zijn opgehaald, blijven hier staan en je lijsten in Microsoft To Do blijven ongewijzigd.

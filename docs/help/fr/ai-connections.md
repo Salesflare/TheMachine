@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 543427df881685d3
+translated: 252931679112428e
 ---
 ## Ce qu’une autre IA peut faire
 
@@ -185,6 +185,18 @@ Les informations des collègues dans le Graph de l’équipe ne sont jamais tran
 Posez à votre IA n’importe quelle question, comme « à quelle heure mon frère atterrit ? » ou « qu’est-ce qu’on a convenu avec Marta ? ». Elle peut transmettre votre question à The Machine, qui consulte vos messages, vos contacts, vos promesses, vos tâches et votre agenda, puis vous répond avec ses sources.
 
 Elle utilise uniquement les informations auxquelles cette connexion a accès. Si **Messages** est désactivé, la réponse s’appuie sur vos tâches, vos promesses, votre agenda, vos contacts et vos notes Obsidian, et elle vous le précise. La réponse est rédigée par le modèle que vous avez choisi dans The Machine. Elle est donc comptabilisée dans votre forfait ou votre quota d’IA incluse, dans la limite de 100 questions par jour et par connexion, et de 20 questions par heure pour l’ensemble des connexions.
+
+## Ce que vous avez acheté et payez
+
+Si **Messages** est activé et que [Administratif](admin.md) figure dans votre menu, demandez à votre IA ce que vous avez acheté et quelles factures vous devez payer :
+
+- « Combien m’a coûté mon téléphone et où l’ai-je acheté ? »
+- « Quand mon colis arrive-t-il ? »
+- « Qu’est-ce que je peux encore retourner ? »
+- « Combien me coûtent mes abonnements par an ? »
+- « Trouve la facture de ma chaise de bureau. »
+
+Elle retrouve les mêmes montants et dates que dans Administratif, indique ceux que votre Machine a calculés et peut ouvrir les e-mails correspondants. Une connexion limitée à Travail ou Perso ne voit que ce que cet espace paie. Elle ne reçoit jamais de codes de retrait, de numéros de compte ou de carte, ni les informations que vous avez saisies vous-même. Elle ne peut rien annuler, payer ou modifier : ces actions restent dans Administratif.
 
 ## Messages
 

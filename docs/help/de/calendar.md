@@ -5,7 +5,7 @@ summary: Die kommende Woche an einem Ort: Termine, fällige Aufgaben, zurückges
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 64a52cf0bea957f6
+translated: 25ac7d66e8c11cd5
 ---
 ## Was angezeigt wird
 
@@ -25,7 +25,7 @@ Ein gemeinsamer Plan ist ein Versprechen, gekennzeichnet mit „Mit“ und dem N
 
 ## Agenda, Woche oder Monat
 
-- **Agenda** zeigt jeden Tag einzeln. Scrolle nach unten zu späteren Tagen oder nach oben zu früheren Tagen. Mit **Frühere Tage anzeigen** gelangst du ebenfalls zu früheren Tagen. Die Agenda reicht bis eine Woche vor dem Tag zurück, an dem du deinen Kalender verbunden hast. Oben steht, ab welchem Tag sie angezeigt wird. Sobald der [Verlauf](history.md) geladen ist, reicht sie etwa ein Jahr zurück. Dein Kalender wird 30 Tage im Voraus gelesen. Für spätere Tage steht **Noch nicht gelesen**.
+- **Agenda** zeigt jeden Tag einzeln. Scrolle nach unten zu späteren Tagen und nach oben oder über **Frühere Tage anzeigen** zu früheren. Sie reicht bis eine Woche vor dem Verbinden deines Kalenders zurück. Oben steht, ab welchem Tag. Sobald dein [Verlauf](history.md) geladen ist, reicht sie etwa ein Jahr zurück. Dein Kalender wird 30 Tage im Voraus gelesen. Spätere Tage werden in jeder Ansicht erst geladen, wenn du sie öffnest. Kann ein Kalender dann nicht gelesen werden, wird sein Name mit **Erneut versuchen** angezeigt.
 - **Woche** zeigt ein Raster von Montag bis Sonntag. Auf dem Handy werden drei Tage angezeigt.
 - **Monat** zeigt den ganzen Monat. Auf einem Computer werden bis zu drei Einträge pro Tag angezeigt. Auf dem Handy sind es Punkte. Tippe auf einen Tag, um seine Einträge zu sehen.
 

@@ -6,11 +6,11 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 34b4569db1345623
+translated: 8573ffeab3a0353c
 ---
 ## 会读取哪些内容
 
-过去7天到未来30天的活动，包括展开后的重复活动。它们会显示在[日历](calendar.md)标签页中，也能帮助你处理与会议相关的待办。邀请附带的文件只会保留标题和链接。
+过去7天到未来30天的活动，重复活动会自动展开。之后日期的活动会在你打开或询问时读取，The Machine添加的活动则会立即显示。这些活动会显示在[日历](calendar.md)标签页中，也会帮助处理与会议有关的待办。邀请中附带的文件只会保留标题和链接。
 
 ## 可以做什么
 
@@ -46,7 +46,7 @@ translated: 34b4569db1345623
 
 ## 移除连接
 
-- 在托管版Machine上：在设置页面中，点击地址旁边的**断开连接**。这会移除该地址对应的Gmail和Calendar连接。
+- 在托管版Machine上：在**连接**中打开该连接，然后依次点击**详情**和**断开连接**。这样会移除该邮箱地址对应的Gmail和日历连接。
 - 在自己的电脑上：打开**连接**，选择日历，点击**详情**，然后点击**断开连接**。
 
 ## 在Google中卸载

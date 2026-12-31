@@ -5,7 +5,7 @@ summary: OneDrive中Word文件的评论、提及和修订。新文档和编辑�
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 05cce4ed8faa4c7f
+translated: 44c0c3681a22c649
 ---
 ## 会读取的内容
 
@@ -175,4 +175,4 @@ Google只允许它修改你为它选择的文件。首次修改时，待办会�
 
 ## 移除连接
 
-打开**连接**，然后选择Microsoft OneDrive或Google文档，打开**详情**并点击**断开连接**。之后它就会停止读取。已经导入的内容会保留。在托管的Machine上，点击**移除 ↗**会打开设置页面中的对应条目，然后在那里点击**移除**。
+打开**连接**，选择Microsoft OneDrive或Google文档，再依次点击**详情**和**断开连接**。断开后，系统会停止读取。已导入的内容会保留。在托管的Machine上，这需要一两分钟。

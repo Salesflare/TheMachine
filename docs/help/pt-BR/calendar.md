@@ -5,7 +5,7 @@ summary: A semana à frente em um só lugar: reuniões, tarefas com prazo, taref
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py, machine/app/plan_later.py, dashboard/todos-cal-edit.js
 order: 1
-translated: 64a52cf0bea957f6
+translated: 25ac7d66e8c11cd5
 ---
 ## O que aparece
 
@@ -25,7 +25,7 @@ Um plano combinado é uma só promessa, marcada com “Com” e o nome da outra 
 
 ## Agenda, semana ou mês
 
-- **Agenda** lista cada dia. Role para baixo para ver os próximos dias ou para cima (ou toque em **Mostrar dias anteriores**) para ver os anteriores. Ela volta até uma semana antes de você conectar seu calendário, e uma linha no topo informa a partir de que dia. Quando o [histórico](history.md) fica pronto, ela volta cerca de um ano. Sua agenda é lida com 30 dias de antecedência. Os dias além desse período aparecem como **Ainda não lida**.
+- **Agenda** mostra cada dia. Role para baixo para ver os dias seguintes ou para cima (ou toque em **Mostrar dias anteriores**) para ver os anteriores. Ela volta até uma semana antes de você conectar seu calendário, e uma linha no topo informa a partir de que dia. Quando o [histórico](history.md) fica pronto, ela volta cerca de um ano. Seu calendário é lido com 30 dias de antecedência. Os dias posteriores são lidos quando você os abre, em qualquer visualização. Se não for possível ler um calendário nesse momento, o nome dele aparece com **Tentar de novo**.
 - **Semana** mostra uma grade de segunda a domingo. No celular, mostra três dias.
 - **Mês** mostra o mês inteiro. No computador, aparecem até três itens por dia. No celular, aparecem pontos, e tocar em um dia mostra a lista daquele dia.
 

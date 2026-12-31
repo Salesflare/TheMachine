@@ -5,7 +5,7 @@ summary: 将未完成的Microsoft To Do任务导入The Machine，也可以在Mic
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: d4f6315d9006ca5e
+translated: 461eb42b09c33236
 ---
 ## 移动任务
 
@@ -52,4 +52,4 @@ Microsoft To Do无法接收其他应用发来的指令，因此需要你处理�
 
 ## 移除
 
-在**连接**中打开Microsoft To Do，然后依次点击**详情**和**断开连接**。如果使用托管版Machine，点击**移除 ↗**可在设置页面打开该选项，然后在那里点击**移除**。已经导入的待办会保留在这里，Microsoft To Do列表也会保持原样。
+在**连接**中打开Microsoft To Do，然后点击**详情**和**断开连接**。托管版Machine需要一两分钟才能完成。已导入的待办会保留在这里，你的Microsoft To Do列表也不会改变。

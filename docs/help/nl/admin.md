@@ -3,11 +3,11 @@ title: Administratie
 area: graph
 summary: Wat je hebt besteld, wat je nog kunt retourneren, je abonnementen en contracten en al je aankopen, uit je e-mail.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/cost.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9b1b38337df4d929
+translated: df2dc22d5b7c25f7
 ---
-**Administratie** is een experiment. Als die is ingeschakeld voor je Machine, staat het in de zijbalk. Alles blijft privé: er wordt niets gedeeld met een team of een Fleet.
+**Administratie** staat in de zijbalk zodra je een mailbox hebt gekoppeld. Deze pagina is privé: niets wordt gedeeld met een team of Fleet.
 
 Je Machine zoekt bestellingen, facturen, ontvangstbewijzen, pakketten en garanties in je e-mail en zet bij elkaar wat bij elkaar hoort, op één regel. Je hoeft niets in te vullen.
 
@@ -30,7 +30,13 @@ Tik op een regel om te zien wat erover bekend is en in welke e-mail dat staat. D
 
 Als een update The Machine iets nieuws leert, zoals over vouchers en keuringen, doorzoekt hij je eerder gelezen e-mails nog een keer, alleen daarvoor en wanneer je hem niet gebruikt.
 
-Je Machine leest eerst beetje bij beetje het afgelopen jaar, te beginnen met de laatste twee maanden. Met je eigen ChatGPT-abonnement duurt dat een dag of twee, met Included AI een paar weken. Op de pagina zie je hoe ver hij is en wanneer de rest klaar is.
+In het begin leest je Machine het afgelopen jaar beetje bij beetje, eerst de laatste twee maanden. Hij begint na je eerste to-do's. Met Inbegrepen AI of je eigen ChatGPT-abonnement duurt dit een dag of twee. Met een Claude-abonnement of API-sleutel kan het tot twee weken duren. Op de pagina zie je hoever hij is en wanneer de rest klaar is.
+
+Hij leest alleen zolang je nog niet meer dan de helft van je maandelijkse Inbegrepen AI hebt gebruikt. Daarna leest hij alleen nieuwe e-mail. De rest volgt zodra de nieuwe maand begint.
+
+Met je eigen API-sleutel leest hij met een klein, goedkoop model. In totaal kost dat ongeveer een dollar. Als je provider geen model heeft dat goed genoeg is, wordt er niets gelezen totdat je op **Start met lezen** tikt. Op de pagina zie je eerst wat het kost, voor het afgelopen jaar en voor nieuwe e-mail daarna. Met een ander hoofdmodel vraagt hij het opnieuw.
+
+Bestellingen die je eigen klanten bij jou plaatsen, staan er niet bij. Ook de facturen van klanten voor wie je de boekhouding doet, ontbreken. Een factuur aan een bedrijf dat je niet kent, telt alleen als die van jou zolang het om weinig van zulke bedrijven gaat.
 
 ## Als een pakket is aangekomen
 
@@ -99,6 +105,8 @@ Een abonnement dat is afgelopen, verdwijnt vanzelf uit de lijst. Dat geldt ook v
 
 Wat een bedrijf je in rekening brengt zonder dat het om een abonnement gaat: een accountant, belastingen, sociale zekerheid, een freelancer of een school. Er is één regel per bedrijf, per betaler, met het totaal van de facturen van het afgelopen jaar, het aantal facturen en de datum van de laatste factuur. Open een regel om de facturen te zien. Facturen van een bedrijf dat onder **Abonnementen** staat, vind je daar in de regel die je opent.
 
+Heb je een eigen bedrijf, kies dan in een geopende regel onder **Betaald door** een ander bedrijf om dat bedrijf met al zijn facturen te verplaatsen. Nieuwe facturen volgen daarna ook.
+
 Het totaal van een groep bevat alleen bedragen die je Machine kent, omgerekend naar je eigen valuta. Je ziet ook hoeveel facturen niet zijn meegerekend. Wat je één keer hebt gekocht, zoals een hotelovernachting, taxirit of iets in een winkel, staat onder **Alle**. Een uitbetaling aan jou, een mislukte betaling of een rekeningoverzicht is geen factuur. Je hoeft hier niets bij te houden: je Machine heeft geen toegang tot je bank en laat dus niet zien wat nog betaald moet worden.
 
 ## Als er iets niet klopt
@@ -113,7 +121,9 @@ Tik op ✕ bij een regel, of open de regel en tik op **…** en daarna op **Verw
 - Alleen een factuur, van een afzender die je nooit iets anders heeft gestuurd: tik op **Dit is van mij** of op **…** en daarna op **Verwijderen**.
 - Een betaling die veel hoger is dan gebruikelijk voor dat bedrijf: hetzelfde.
 
-Bij een bedrag zonder duidelijke valuta blijft het valutateken uit de e-mail staan, zoals $24.00, tenzij uit andere bestellingen bij de winkel of uit het land blijkt om welke dollar het gaat. Een bedrag zonder valutateken wordt als getal weergegeven en niet meegerekend in totalen, tenzij het adres van de winkel, de bankrekening waarop je moet betalen of andere e-mails van de winkel uitsluitsel geven.
+Bij een bedrag zonder duidelijke valuta blijft het valutateken uit de e-mail staan, zoals $24.00, en telt het als Amerikaanse dollars. Uitzonderingen: uit andere bestellingen bij dezelfde winkel blijkt om welke dollar het gaat, of de winkel zit in je eigen land.
+
+Geld in een andere valuta telt alleen mee als de e-mail dat bij het bedrag vermeldt. Een bedrag zonder valuta wordt als getal weergegeven en telt niet mee in de totalen, tenzij het adres van de winkel, de bankrekening waarop je moet betalen of andere e-mails van de winkel duidelijk maken om welke valuta het gaat.
 
 ## Pakketten met vertraging
 
@@ -121,4 +131,4 @@ Als een pakket drie dagen of langer later is dan de dag die de winkel heeft door
 
 Een factuur wordt nooit als betaald weergegeven zonder ontvangstbewijs of ander bewijs. Als je een e-mail verwijdert, wordt ook verwijderd wat daaruit afkomstig is.
 
-Ask kan ook vragen hierover beantwoorden, zoals ‘Waar heb ik mijn telefoon gekocht en wat heeft die gekost?’
+Ook Vragen kan hier antwoorden op geven, bijvoorbeeld: “Waar heb ik mijn telefoon gekocht en wat kostte die?” Dat geldt ook voor Claude, ChatGPT en andere AI's die je hebt gekoppeld met **Berichten** ingeschakeld. Zie [Andere AI’s koppelen](ai-connections.md).

@@ -5,7 +5,7 @@ summary: Перенесите открытые задачи из Microsoft To Do
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: d4f6315d9006ca5e
+translated: 461eb42b09c33236
 ---
 ## Перенесите задачи
 
@@ -52,4 +52,4 @@ Microsoft To Do не поддерживает сортировку, заданн
 
 ## Удалите подключение
 
-В разделе **Подключения** откройте Microsoft To Do, затем **Подробности** и нажмите **Отключить**. На размещённой в облаке Machine кнопка **Удалить ↗** откроет страницу настройки. Нажмите там **Удалить**. Уже перенесённые задачи останутся здесь, а списки Microsoft To Do не изменятся.
+В разделе **Подключения** откройте Microsoft To Do, затем **Подробности** и **Отключить**. На Machine в облаке это займёт минуту-две. Уже перенесённые задачи останутся здесь, а ваши списки Microsoft To Do не изменятся.

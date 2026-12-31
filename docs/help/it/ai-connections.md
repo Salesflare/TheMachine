@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: 543427df881685d3
+translated: 252931679112428e
 ---
 ## Cosa può fare un’altra IA
 
@@ -185,6 +185,18 @@ I record del Graph del team dei tuoi colleghi non vengono mai condivisi con un�
 Chiedi alla tua IA qualsiasi cosa, ad esempio «quando atterra mio fratello?» o «su cosa ci siamo accordati con Marta?». Può inoltrare la domanda a The Machine, che cerca tra messaggi, persone, promesse, attività e calendario e risponde indicando le fonti.
 
 Usa solo le informazioni che la connessione è autorizzata a vedere. Se **Messaggi** è disattivato, la risposta si basa sulle tue attività, promesse, calendario, persone e note di Obsidian, e lo specifica. La risposta viene generata dal modello che hai scelto in The Machine, quindi rientra nella quota del tuo piano o dell’IA inclusa, fino a 100 domande al giorno per connessione e 20 all’ora complessive.
+
+## I tuoi acquisti e pagamenti
+
+Con **Messaggi** attivo e [Scartoffie](admin.md) nel menu, chiedi alla tua IA informazioni sui tuoi acquisti e sulle tue fatture:
+
+- «Quanto è costato il mio telefono e dove l’ho comprato?»
+- «Quando arriva il mio pacco?»
+- «Che cosa posso ancora restituire?»
+- «Quanto spendo all’anno per gli abbonamenti?»
+- «Trova la fattura della mia sedia da scrivania.»
+
+Riceve gli stessi importi e le stesse date che trovi in Scartoffie, indica quali sono stati calcolati dalla tua Machine e può aprire le email corrispondenti. Una connessione limitata a Lavoro o Personale vede solo le spese di quell’area. Non riceve mai codici di ritiro, numeri di conto o di carta né ciò che hai inserito manualmente. Non può annullare, pagare o modificare nulla: per questo devi usare Scartoffie.
 
 ## Messaggi
 

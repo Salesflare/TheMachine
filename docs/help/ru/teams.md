@@ -5,7 +5,7 @@ summary: Чаты Teams, чаты встреч и заметки о встреч
 covers: connector:teams
 code: connectors/teams.py, machine/sending/teams_send.py, machine/sources/ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
-translated: b60338585f792a6a
+translated: 39d7ef00595ca4c3
 ---
 ## Что она читает
 
@@ -53,7 +53,7 @@ Microsoft просит разрешить The Machine читать ваши ча
 
 ## Отключение
 
-В панели управления откройте **Подключения**, выберите Microsoft Teams, затем **Подробности** и **Отключить**. На размещенной Machine кнопка **Удалить ↗** откроет страницу настройки. Нажмите там **Удалить**. Уже загруженные данные останутся.
+В панели управления откройте **Подключения**, затем Microsoft Teams, **Подробности** и **Отключить**. На Machine в облаке это займёт минуту или две. Ранее загруженные данные останутся.
 
 ## Отзыв доступа в Microsoft
 

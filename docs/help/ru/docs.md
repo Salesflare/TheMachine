@@ -5,7 +5,7 @@ summary: Комментарии, упоминания и отслеживаем�
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 05cce4ed8faa4c7f
+translated: 44c0c3681a22c649
 ---
 ## Что она читает
 
@@ -175,4 +175,4 @@ Google позволяет ей изменять только выбранные 
 
 ## Отключение
 
-Откройте **Подключения**, затем Microsoft OneDrive или Google Docs, **Подробности** и **Отключить**. Она перестанет читать документы. Уже загруженные данные сохранятся. На Machine в облаке кнопка **Удалить ↗** открывает соответствующую строку на странице настроек: нажмите там **Удалить**.
+Откройте **Подключения**, выберите Microsoft OneDrive или Google Docs, затем **Подробности** и **Отключить**. Она перестанет читать данные. Уже загруженные данные останутся. На Machine в облаке это займёт минуту или две.

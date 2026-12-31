@@ -5,7 +5,7 @@ summary: 열려 있는 Microsoft To Do 할 일을 The Machine으로 가져와 �
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: d4f6315d9006ca5e
+translated: 461eb42b09c33236
 ---
 ## 할 일 옮기기
 
@@ -52,4 +52,4 @@ Microsoft To Do는 다른 앱에서 받은 명령을 처리할 수 없어요. �
 
 ## 연결 해제하기
 
-**연결**에서 Microsoft To Do를 열고 **세부 정보**와 **연결 해제**를 차례로 누르세요. 호스팅된 Machine에서는 **삭제 ↗**를 누르면 설정 페이지에서 Microsoft To Do가 열려요. 거기서 **삭제**를 누르세요. 이미 가져온 할 일은 여기에 남고 Microsoft To Do 목록은 그대로 유지돼요.
+**연결**에서 Microsoft To Do를 열고 **세부 정보**에서 **연결 해제**를 누르세요. 호스팅된 Machine에서는 1~2분 정도 걸려요. 이미 가져온 할 일은 여기에 남고 Microsoft To Do 목록은 그대로 유지돼요.

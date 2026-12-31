@@ -3,11 +3,11 @@ title: 购买管理
 area: graph
 summary: 查看你在邮件中订购的商品、仍可退货的商品、订阅和合约，以及所有购买记录。
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/whose.py, machine/admin/pace.py, machine/admin/cost.py, machine/admin/currencies.py, machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/payments.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: 9b1b38337df4d929
+translated: df2dc22d5b7c25f7
 ---
-**购买管理**是一项实验功能。为你的Machine启用后，它会显示在侧边栏中。内容仅你可见，不会与团队或Fleet共享。
+连接邮箱后，侧边栏中会显示**购买管理**。其中的内容仅你可见，不会与团队或Fleet共享。
 
 你的Machine会在邮件中查找订单、发票、收据、包裹和保修信息，并把相关内容归到同一条记录里。无需填写任何信息。
 
@@ -30,7 +30,13 @@ translated: 9b1b38337df4d929
 
 更新带来新功能时，例如支持优惠凭证和检查，系统会在你没有使用时，再次检查已读取过的邮件，只查找与这项新功能相关的内容。
 
-你的Machine会先读取过去一年的邮件，分批处理，优先读取最近两个月的邮件。使用自己的ChatGPT套餐需要一两天，使用Included AI则需要几周。页面会显示处理进度，以及剩余邮件何时处理完毕。
+你的Machine会先读取过去一年的邮件，分批处理，先读最近两个月。最初的待办生成后，读取才会开始。使用内置AI或你自己的ChatGPT套餐，整个过程需要一两天；使用Claude套餐或API密钥，最多需要两周。页面会显示读取进度，以及剩余内容何时处理完毕。
+
+只有在内置AI月额度的使用量不超过一半时，系统才会读取邮件。超过一半后，只读取新邮件；剩余邮件会在下个月开始时继续处理。
+
+使用你自己的API密钥时，系统会用一个价格低廉的小型模型读取邮件，总费用约为1美元。如果你的服务提供商没有足够好的模型，系统就不会读取邮件，直到你点击**开始读取**。页面会先显示费用，包括读取过去一年的邮件，以及之后读取新邮件的费用。切换到其他主模型时，系统会再次询问。
+
+这里不会显示客户向你订购的商品，也不会显示你代为记账的客户的发票。只有当来自陌生公司的发票数量较少时，才会将其视为你的发票。
 
 ## 包裹送达后
 
@@ -99,6 +105,8 @@ translated: 9b1b38337df4d929
 
 这里列出公司向你收取的非订阅费用，例如会计师费用、税费、社会保险、自由职业者费用和学费。每家公司按付款方显示一条记录，包括过去一年的账单总额、账单数量和最近一张账单的日期。点击记录即可查看账单。已列在“订阅”中的公司的账单，会显示在该公司对应的订阅记录中。
 
+如果你有自己的公司，打开一条记录，在**付款方**下选择另一家公司，即可将该公司及其所有账单一并移过去。之后收到的账单也会归到这家公司名下。
+
 每组的合计只包括你的Machine已识别、以你的货币计价的金额，并会注明有多少张账单未计入。单次购买的内容，例如酒店住宿、出租车或在商店购买的商品，会列在**全部**中。付给你的款项、未成功的付款和对账单都不算账单。这里不需要你持续更新信息：你的Machine看不到你的银行账户，因此不会显示还有哪些款项待付。
 
 ## 信息不正确时
@@ -113,7 +121,9 @@ translated: 9b1b38337df4d929
 - 只有一封来自陌生发件人的发票邮件：点击**这是我的**，或点击**…**，再点击**移除**。
 - 某笔付款金额远高于该公司的常见金额：按同样方式处理。
 
-如果金额没有明确的货币单位，系统会保留邮件中的符号，例如$24.00；除非商店的其他订单或所在国家能够说明使用的是哪种美元。如果金额完全没有货币单位，系统会显示数字，但不会计入合计；除非商店地址、付款用的银行账户或商店发来的其他邮件能够说明货币单位。
+如果金额没有明确标注币种，系统会保留邮件中的货币符号，例如$24.00，并按美元计入。例外情况：商店的其他订单能表明具体是哪种美元，或商店位于你所在的国家或地区。
+
+只有邮件明确将其他国家或地区的货币与该金额对应时，系统才会按该货币计算。金额完全没有标注币种时，会以数字显示，但不计入合计；如果商店地址、收款银行账户或商店发送的其他邮件能说明币种，则会按相应币种计算。
 
 ## 延误的包裹
 
@@ -121,4 +131,4 @@ translated: 9b1b38337df4d929
 
 没有收据或其他凭证时，发票不会显示为已付款。删除邮件后，从该邮件中提取的信息也会一并删除。
 
-你也可以向助手询问相关信息，例如：“我在哪里买的手机？花了多少钱？”
+你也可以在其中使用询问功能，例如询问“我在哪里买了手机，花了多少钱？”。你通过**消息**连接的Claude、ChatGPT和其他AI也可以使用这些信息，详情请参阅[连接其他AI](ai-connections.md)。
