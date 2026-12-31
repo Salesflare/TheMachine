@@ -64,6 +64,11 @@ def monthly(account, days, maker, plan, total, about='subscription', **more):
             [{'role': 'invoice', 'about': about, 'supplier': maker, 'plan': plan, 'invoice': f'R-{days}{ord(maker[0])}', 'total': total, 'currency': 'EUR', 'period': 'month', **more}])
 
 
+def invoice(account, days, maker, total, site=''):
+    return (account, days, f'{maker} invoice', f'{maker} <billing@{site or maker.lower()}.example>', f'{maker} invoice V-{days}77\nTotal €{total}',
+            [{'role': 'invoice', 'about': 'purchase', 'supplier': maker, 'invoice': f'V-{days}77', 'total': total, 'currency': 'EUR'}])
+
+
 class Purchases(Base):
     def setUp(self):
         super().setUp()
@@ -182,6 +187,18 @@ class Purchases(Base):
             payers.pin(db, 'Deskly', payers.PERSONAL)
         self.assertEqual(self.listed('work')['found'], 0)
         self.assertEqual(self.names(self.listed('both')), ['Behandeling', 'Desk chair'])
+
+    def test_other_bills_go_by_who_pays_them(self):
+        load(self.app, [invoice('p', 9, 'Townhall', '210.00'), invoice('p', 70, 'Townhall', '90.00'), invoice('w', 8, 'Ledgerly', '350.00'), invoice('w', 40, 'Ledgerly', '150.00')])
+        work, home = self.listed('work', kind='bill'), self.listed('personal', kind='bill')
+        self.assertEqual((self.names(work), self.names(home)), (['Ledgerly'], ['Townhall']))
+        self.assertEqual((work['totals']['bills']['past_year'], home['totals']['bills']['past_year']), (['EUR 500.00'], ['EUR 300.00']))
+        self.assertEqual(self.listed('work', kind='bill', after=ago(20))['totals']['bills']['in_that_time'], ['EUR 350.00'])
+        bill = self.tool(self.bearer(), 'get_purchase', id=work['items'][0]['id'])[1]
+        self.assertEqual(len([b['email'] for b in bill['bills']]), 2)
+        with self.db() as db:
+            payers.pin(db, 'Ledgerly', payers.PERSONAL)
+        self.assertEqual(self.listed('work', kind='bill')['found'], 0)
 
     def test_an_item_with_a_message_kept_from_it_is_not_there(self):
         ids = self.household()

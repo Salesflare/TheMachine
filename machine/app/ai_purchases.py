@@ -106,16 +106,17 @@ class Seen:
         self.ahead([row_id])
         return [i for i in sorted(self.uses[row_id]) if self.said.get(i) == 'read']
 
-    def may(self, row_id, row):
+    def may(self, row_id, row, sided=None):
+        sided = sided or self.sided
         if row_id not in self.uses:
             self.ahead([row_id])
         uses = self.uses[row_id]
         if not uses or any(i > 0 and not self.said.get(i) for i in uses):
             return False
         if not self.own and not any(self.said.get(i) == 'read' for i in uses):
-            self.by_hand += all(i < 0 for i in uses) and self.sided(row)
+            self.by_hand += all(i < 0 for i in uses) and sided(row)
             return False
-        return self.sided(row)
+        return sided(row)
 
     def sided(self, row, group=None):
         """Whether the side this connection sees pays for it."""
@@ -123,17 +124,26 @@ class Seen:
             return True
         row = {**row, **payers.side(self.db, row.get('supplier'))}
         side = payers.PERSONAL if group == payers.PERSONAL else row.get('side') or payers.PERSONAL
-        if side != self.want:
-            return False
+        return side == self.want and not self.health(row)
+
+    def health(self, row):
         said = ' '.join(str(x or '') for x in (row.get('supplier'), row.get('firm'), row.get('plan'), *(f"{i.get('name')} {i.get('is')}" for i in row.get('items', ()))))
-        return not (self.want == payers.WORK and row.get('side_by') not in ('owner', 'billed') and HEALTH.search(said))
+        return bool(self.want == payers.WORK and row.get('side_by') not in ('owner', 'billed') and HEALTH.search(said))
 
     def contract(self, r):
-        """subs.section's and bills.section's own question for a row; the row itself is kept, with all its payments."""
+        """subs.section's own question for a row; the row itself is kept, with all its payments."""
         if not self.may(r['id'], r['row']) or not self.sided(r['row'], self.who.group(r)):
             return False
         self.raw[r['id']] = r
         return True
+
+    def bill(self, r):
+        """bills.section's question: its messages only. Who pays is known when a company's bills are together (one of them can move the others),
+        so its lines are looked at afterwards (pays)."""
+        return self.may(r['id'], r['row'], lambda row: not self.health(row))
+
+    def pays(self, payer):
+        return self.want is None or (payer == payers.PERSONAL) == (self.want == payers.PERSONAL)
 
 
 def _names(seen, groups):
@@ -205,7 +215,8 @@ def _held(seen, today, days=None):
     shown = {r['id'] for r in listed['rows']}
     again = payers.doubles(list(seen.raw.values()))
     ended = [r for i, r in seen.raw.items() if i not in shown and i not in again]
-    bills_ = bills.section(db, listed, seen.accounts, seen.owner, today, seen=seen.contract)
+    bills_ = bills.section(db, listed, seen.accounts, seen.owner, today, seen=seen.bill)
+    bills_['rows'] = [line for line in bills_['rows'] if seen.pays(line['payer'])]
     docs = documents.section(db, today, ALL)['rows']
     return {'purchase': [(i, row) for i, row in buys if i not in apart and not row.get('only_parcel') and seen.may(i, row)], 'loose': [(i, row) for i, row in buys if row.get('only_parcel') and seen.may(i, row)],
             'subs': listed, 'ended': ended, 'bills': bills_, 'docs': [d for d in docs if seen.may(d['id'], d)]}
