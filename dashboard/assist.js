@@ -5,7 +5,7 @@
 let assist=null;
 const assistReady=async(ok,ms)=>{for(const end=Date.now()+ms;!ok();await new Promise(r=>setTimeout(r,50)))if(Date.now()>end)return false;return true};
 const assistTop=()=>modals.filter(d=>d.open).at(-1);
-async function assistOpen(here){const mine=assist={here,at:''},part=lazyPart('talk').catch(()=>{});  // its view needs the part in
+async function assistOpen(here){const mine=assist={here,at:''},part=lazyPart('talk').catch(()=>{});lazyPart('voice').catch(()=>{});  // its view needs the part in
  if(!await assistReady(()=>Array.isArray(state?.suggestions)&&csrfLive,60000)||assist!==mine)return;
  if(talkInfo.ready===null){talkLoad();await assistReady(()=>talkInfo.ready!==null,3000)}
  await part;
