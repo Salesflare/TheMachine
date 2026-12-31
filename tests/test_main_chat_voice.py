@@ -98,6 +98,15 @@ class InChat(test_gpt_live.Live):
         self.assertEqual(self.rows('SELECT count(*) FROM talk_lines'), [(0,)])
         self.assertNotIn('All right', self.own_chat())
 
+    def test_a_to_do_it_only_passed_on_its_way_leaves_no_card(self):
+        self.begin()
+        self.focus('b' * 16)
+        self.focus()
+        self.assertEqual([r['cards'] for r in self.lines()], [[SID]])
+        self.line('assistant', 'She asks for a day.', 0, 900, 0)
+        self.focus('b' * 16)
+        self.assertEqual([r.get('cards') for r in self.lines()], [[SID], None, ['b' * 16]])
+
     def test_a_question_far_below_its_card_shows_the_card_again(self):
         self.ready_draft()
         self.begin()
@@ -136,6 +145,17 @@ class InChat(test_gpt_live.Live):
             self.act('main_chat_undo', {'id': line['id']})
         self.assertFalse(self.lines()[-1].get('undone'))
 
+    def test_undo_that_reaches_what_the_chat_did_before_this_call(self):
+        self.begin()
+        self.decide('snooze', snooze_option='3d')
+        self.act('talk_end', {'id': self.talk})
+        self.begin()
+        undo = lambda: self.act('talk_tool', {'id': self.talk, 'name': 'undo_last_action', 'args': {}})['output']
+        self.assertIn('snoozed', undo()['undid'])
+        self.assertTrue(self.lines()[-1]['undone'])
+        self.assertEqual(self.rows('SELECT status FROM suggestions WHERE id=?', SID), [('pending',)])
+        self.assertIn('Nothing', undo()['error'], 'once')
+
     def test_work_it_started_comes_back_in_the_chat(self):
         self.begin()
         self.decide('accept')
@@ -161,6 +181,7 @@ class InChat(test_gpt_live.Live):
         self.assertIn('Move the offsite to Friday', told)
         self.assertIn('<untrusted', told[told.index('Before this call'):told.index('Friday is free')])
         self.assertNotIn('Move the offsite', session['instructions'])
+        self.assertIn('from before this call', session['instructions'])     # it knows there is something, and asks the backend
         self.assertLess(len(main_chat_voice.before(self.app)), 1900)
 
     def test_what_it_opened_is_a_small_card(self):

@@ -820,6 +820,8 @@ class TalkApp(TalkSteps):
             # the main conversation opens one by its id (open_todo)
             return {'todos': [{**({'id': r['id']} if ids else {}), 'title': clamp(r['title'], 200), 'state': r['state']}
                               for r in found[:20]], 'count': len(found)}
+        if name == 'undo_last_action':  # nothing from this call: what Chat changed just before it
+            return main_chat_voice.undo_last(self) if ids else {'error': main_chat_voice.NOTHING_LEFT}
         if name == 'send_status':  # the main conversation may ask about any to-do by its id; a to-do's own Talk, that one
             sid = str(args.get('id') or '') if ids and re.fullmatch(r'[a-f0-9]{16}', str(args.get('id') or '')) else suggestion_id
             if not sid:

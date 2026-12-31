@@ -19,6 +19,8 @@ WHO = {'user': ('owner', 'voice'), 'typed': ('owner', 'app'), 'assistant': ('mac
 TOOLS = {'complete': 'mark_done', 'reject': 'dismiss_todo', 'snooze': 'snooze_todo'}
 BEFORE_TURNS = 3         # of the chat that the voice starts with
 BEFORE_CHARS = 1500
+NOTHING_LEFT = 'Nothing you did is left to undo.'
+UNDO_MINUTES = 10       # back from "undo that" to what Chat changed before this call
 CARD_LINES = 4           # said since the to-do's card: a question about it then brings the card again
 RECORD = ('kind', 'title', 'line', 'node', 'promise', 'event')
 
@@ -56,6 +58,8 @@ def card(db, found, talk_id, sid, again=False):
     at = next((n for n, r in enumerate(before) if r['data'].get('cards')), None)
     if at is not None and before[at]['suggestion_id'] == sid and not (again and at > CARD_LINES):
         return
+    if at == 0 and before[0]['via'] == 'voice' and not before[0]['text']:  # it only looked through the list on its way here
+        lines.remove(db, before[0]['id'])
     lines.add(db, ident(talk_id, uuid.uuid4().hex), 'machine', '', via='voice', suggestion_id=sid, data={'cards': [sid]})
 
 
@@ -155,6 +159,19 @@ def undo(app, line):
             raise OwnerError(i18n.t('This changed again since, so Undo would overwrite that. Change it on the page instead.'))
         lines.change(db, line['id'], data={'undone': True})
     app.decide_action('decide', {'suggestion_id': sid, 'choice': choice, 'feedback': '', 'decision_id': 'main-chat-undo-' + uuid.uuid4().hex}, owner_dashboard=True, check=check)
+
+
+def undo_last(app):
+    """"Undo that" when this call changed nothing yet: the chat's last change, typed or said before it."""
+    with app.store.connect() as db:
+        last = next((r for r in reversed(lines.page(db)[0]) if r['who'] == 'event' and not r['data'].get('undone')), None) if open_one(app)[1] else None
+        if not last or lines.hours(last['at']) * 60 > UNDO_MINUTES:
+            return {'error': NOTHING_LEFT}
+    try:
+        app.main_chat_undo({'id': last['id']})
+    except OwnerError as error:
+        return {'error': str(error)}
+    return {'ok': True, 'undid': last['text'], 'id': last['suggestion_id'], 'note': 'Say what you undid in a few words.'}
 
 
 def before(app):

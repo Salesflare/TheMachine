@@ -47,9 +47,10 @@ Machine has. Without a voice, Chat has no voice button. A to-do's own Talk stays
 
 - What both sides say is a line (`via`: `voice`), one for each turn, under an id the page has for it too, so it shows while it is said and stands there once. `talk_lines` keeps
   its own record of it: a spoken yes is judged by that alone, as before. `talk_live.lines` leaves it out of the to-do's own chat.
-- The to-do the voice opens shows as its card, and once more when it asks about a draft whose card is far up. A person, meeting or message it opens is a small card.
+- The to-do the voice opens shows as its card, and once more when it asks about a draft whose card is far up. One it only passed on its way to another leaves no card. A person, meeting or message it opens is a small card.
 - What it did to a to-do is a line with Undo, which works only while nothing happened to that to-do since. What it started comes back in the thread (`settle`).
-- The voice starts with the last few turns of the chat, quoted, never as instructions.
+- The voice starts with the last few turns of the chat, quoted, never as instructions. "Undo that" as the first words takes back what the chat changed last, if that was in the last
+  ten minutes (`main_chat_voice.undo_last`).
 - What is typed while the voice is on goes to the voice, so there is one answer. A file or a long text is answered in writing. While it waits for a spoken yes, a typed one doesn't count.
 - The watch and Android's assistant gesture start the same voice, so they talk in the same chat.
 - Earlier conversations of the menu's Talk are its history: added once, before everything else (`main_chat_voice.earlier`). No message goes on from them, but `look_in_chat` finds
