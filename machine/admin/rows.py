@@ -93,6 +93,11 @@ def _costs(p):
     return bool(p.get('total')) and p['total'] != ZERO
 
 
+def _apart(p):
+    """Whether its amount is no payment like the line's others: a yearly bill's, or only what the advances left to pay."""
+    return bool(p.get('settlement') or p.get('left'))
+
+
 def _free(papers):
     """Whether every bill of a line comes to nothing, and nothing says that this will change: known, not missing. One that costs something brings the line back."""
     billed = [p for p in papers if p['role'] in ('order', 'invoice', 'receipt')]
@@ -149,7 +154,7 @@ class _Group:
             return self.sum
         out = []
         for p in sorted(self.papers, key=lambda p: p.get('date') or p['at'][:10]):
-            if _costs(p) and p['role'] in ('receipt', 'invoice', 'order') and not p.get('settlement'):
+            if _costs(p) and p['role'] in ('receipt', 'invoice', 'order') and not _apart(p):
                 one = (_day(p.get('date') or p['at']), p['currency'], p['total'])
                 if not any(sums_meet({x[1:]}, {one[1:]}) and (one[0] - x[0]).days <= PAIR_DAYS for x in out):
                     out.append(one)
@@ -421,7 +426,7 @@ def _odd(groups):
     """(the groups, the papers taken from them): a payment far above what its line usually costs isn't counted there without a question."""
     out, apart = [], []
     for g in groups:
-        paid = [p for p in g.papers if p.get('total') and p['role'] in ('receipt', 'invoice', 'order') and not p.get('settlement')]
+        paid = [p for p in g.papers if p.get('total') and p['role'] in ('receipt', 'invoice', 'order') and not _apart(p)]
         far = set()
         for p in paid:
             others = [Decimal(x[2]) for x in g.paid() if x[1] == p['currency']]
@@ -736,7 +741,7 @@ def _after_end(day, days):
 
 def _yearly(papers, charges, period):
     """What a year costs: a yearly settlement when there is one, else what the last payment comes to over a year."""
-    bill = next((p for p in reversed(papers) if p.get('settlement') and p.get('total') and p.get('usage_from') and p.get('usage_to')
+    bill = next((p for p in reversed(papers) if p.get('settlement') and not p.get('left') and p.get('total') and p.get('usage_from') and p.get('usage_to')
                  and 350 <= (_day(p['usage_to']) - _day(p['usage_from'])).days <= 380), None)
     if bill:
         return {'total': bill['total'], 'currency': bill['currency'], 'how': 'settlement', 'event': bill['event']}
@@ -767,7 +772,7 @@ def _contract(db, g, area, shops, clear, today):
         """Whether a paper is about this payment, so many days from it: close by, or its reminder or copy, with the same number."""
         return days <= PAIR_DAYS and one(c, p) or days <= REMIND_DAYS and c['role'] == p['role'] and bool(c['number'] and p.get('invoice')) and bare(c['number']) == bare(p['invoice'])
     for p in papers:
-        if _costs(p) and p['role'] in ('receipt', 'invoice', 'order') and not p.get('settlement'):
+        if _costs(p) and p['role'] in ('receipt', 'invoice', 'order') and not _apart(p):
             on = p.get('date') or p['at'][:10]
             key = next((k for k, c in charges.items() if c['total'] == p['total'] and sums_meet({(c['currency'], 0)}, {(p['currency'], 0)}) and again(c, p, abs((_day(c['on']) - _day(on)).days))), p['id'])
             held = charges.get(key, {})
@@ -793,17 +798,22 @@ def _contract(db, g, area, shops, clear, today):
     over = bool(following and following['how'] == 'worked out' and stopped(charges[-1]['on'], period, today))  # a payment that never came
     ending = next((p for p in reversed(papers) if p.get('ends')), {})
     last = (sums or [c for c in charges if not c.get('loose')] or [{}])[-1]
+    once = {} if last else next((p for p in reversed(papers) if _costs(p) and not p.get('left')), None) or next((p for p in reversed(papers) if _costs(p)), {})
     measured = next((p for p in reversed(papers) if p.get('usage')), None)
     row = {'supplier': _last(papers, 'supplier') or '', 'product': _last(papers, 'product'), 'through': _last(papers, 'through'), 'named': any(p.get('named') for p in papers), 'of': [p['id'] for p in by_day],
            'plan': _last(papers, 'plan'), 'domain': _only(sorted(g.domains)), 'several': len(g.domains) > 1, 'utility': _last(papers, 'utility'), 'numbers':
-           {k: _last(papers, k) for k in ('contract', 'customer') if _last(papers, k)}, 'price': last.get('total') or next((p['total'] for p in reversed(papers) if _costs(p)), None) or _last(papers, 'total'),
-           'currency': last.get('currency') or next((p.get('currency') for p in reversed(papers) if p.get('total')), None), 'sums': sums, 'collected': collected, 'period': period, 'period_by': how, 'next': None if over else following, 'charges': charges[-CHARGES:], 'more': len(charges) > CHARGES,
+           {k: _last(papers, k) for k in ('contract', 'customer') if _last(papers, k)}, 'price': last.get('total') or once.get('total') or _last(papers, 'total'),
+           'currency': last.get('currency') or once.get('currency') or next((p.get('currency') for p in reversed(papers) if p.get('total')), None), 'sums': sums, 'collected': collected, 'period': period, 'period_by': how, 'next': None if over else following, 'charges': charges[-CHARGES:], 'more': len(charges) > CHARGES,
            **until, 'trial': bool(ending.get('trial')) and until['ends'] == ending['ends'], 'canceled': papers[-1]['role'] == 'canceled', 'quiet': over,
            'address': _last(papers, 'address'), 'meter': _last(papers, 'meter'), 'power': _last(papers, 'power'),
            'usage': measured and {k: measured[k] for k in ('usage', 'unit', 'usage_from', 'usage_to') if measured.get(k)},
            'yearly': _yearly(papers, sums or [c for c in charges if not c.get('loose')], period), **(payers.side(db, _last(papers, 'supplier')) or _side(papers, area)), 'papers': _evidence(by_day[-60:]), 'added': papers[-1].get('by') == 'second'}
     change = next((p for p in reversed(papers) if p.get('new_price')), None)
-    if change and (not change.get('new_from') or change['new_from'] >= today):
+    if _apart(once):  # not what it costs each month or quarter: that is the amount the bill sets for what comes, when it does
+        row['period'] = row['period_by'] = None
+        if change:
+            row.update(price=change['new_price'], currency=change['currency'], period=period if period in ('week', 'month', 'quarter', 'halfyear') else 'month', period_by='stated')
+    elif change and (not change.get('new_from') or change['new_from'] >= today):
         row['change'] = {'price': change['new_price'], 'currency': change['currency'], 'from': change.get('new_from'), 'event': change['event']}
     number = row['numbers'].get('contract') or row['numbers'].get('customer')
     tail = f"{bare(number)}|{bare(row.get('meter')) if not row['numbers'].get('contract') else ''}|{g.utility}|{'' if row['numbers'].get('contract') else plain(row['plan']).casefold()}" if number else None

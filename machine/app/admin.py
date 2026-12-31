@@ -31,7 +31,7 @@ ROOM = 1100              # characters of an Ask prompt at most
 
 
 class AdminApp:
-    ACTIONS = {'admin_page': 'admin_action', 'admin_why': 'admin_why'}
+    ACTIONS = {'admin_page': 'admin_action', 'admin_why': 'admin_why', 'admin_again_counts': 'admin_again_counts'}
 
     def admin_on(self):
         return feature_flags.on(self.config, FLAG)
@@ -51,6 +51,13 @@ class AdminApp:
             raise ValueError('line')
         with self.store.connect() as db:
             return why.why(db, line, papers.areas(self.config.get('accounts') or []), local_day_text(now()))
+
+    def admin_again_counts(self, name, args, owner_dashboard=False):
+        """How many emails without an amount are read once more, and their tokens: numbers only (late_files.again_counts)."""
+        if not self.admin_on():
+            raise OwnerError('Admin is off on this Machine.')
+        with self.store.connect() as db:
+            return late_files.again_counts(db)
 
     def admin_manual(self, row_id, n, stamp, wait=False):
         """The page's Find the manual for the nth thing of a purchase: {'looking'} while its search runs in a thread of its own

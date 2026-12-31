@@ -7,7 +7,7 @@ import unittest.mock
 import test_admin
 import test_admin_names
 import test_admin_payers
-from machine.admin import bills, checks, late_files, papers, rows
+from machine.admin import bills, checks, late_files, papers, rows, utilities, why
 
 on = test_admin_payers.on
 SHOP = 'Lampenhuis <winkel@lampenhuis.example>'
@@ -29,6 +29,27 @@ class Read(unittest.TestCase):
     def test_an_amount_copied_as_the_mail_writes_it(self):
         self.assertEqual(self.paper('Factuur 88121 Totaal 1.120,00 €', invoice='88121', total='1.120,00', currency='EUR').get('total'), '1120.00')
         self.assertIsNone(self.paper('Factuur 88121 Totaal 1.120,00 €', invoice='88121', total='1.129,00', currency='EUR').get('total'))
+
+    def test_two_amounts_in_one_row(self):
+        for body, currency, totals in (
+                ('Kosten van het jaar 1.284,60 Nieuw maandbedrag 118,00\nBedragen in EUR', 'EUR', {'1284.60': '1284.60', '€ 1.284,60': '1284.60', '118.00': '118.00', '1402.60': None}),
+                ('Total 312.40 Already paid 120.00\nCurrency: GBP', 'GBP', {'312.40': '312.40', '192.40': None}),
+                ('Verbruik 212,40 kWh, 31,15 m³, 21,00 % btw, te betalen 208,15\nBedragen in EUR', 'EUR', {'208.15': '208.15', '212.40': None, '31.15': None, '21.00': None}),
+                ('Total: 312.40 Paid: 120.00', '', {'312.40': '312.40'})):
+            for total, want in totals.items():
+                self.assertEqual(self.paper(body, invoice='88121', about='utility', total=total, currency=currency).get('total'), want, (body, total))
+
+    def test_two_amounts_and_nothing_that_says_which_is_which(self):
+        for body, want in (('Uw factuur staat klaar.\n\n€ 41,20\n€ 118,90\nBekijk uw factuur', None), ('Uw factuur staat klaar.\n€ 41,20 | € 118,90', None),
+                           ('Uw factuur staat klaar.\n€ 41,20\nBekijk uw factuur', '41.20'), ('Totaal\n€ 41,20\n€ 118,90', '41.20'),
+                           ('Uw factuur staat klaar.\n€ 41,20\n€ 118,90\nTotaal € 41,20', '41.20'), ('Uw factuur van € 41,20 staat klaar.\n€ 41,20\n€ 118,90', '41.20')):
+            self.assertEqual(self.paper(body, invoice='88121', about='utility', total='41.20', currency='EUR').get('total'), want, body)
+
+    def test_what_is_left_said_twice(self):
+        got = self.paper('Nog te betalen: € 61,35\nMaandbedrag: € 97,00', invoice='88121', about='utility', total='61.35 €', left='€ 61,35', settlement=True)
+        self.assertEqual((got['total'], got.get('left')), ('61.35', True))
+        got = self.paper('Kosten: € 1.284,60\nNog te betalen: € 61,35', invoice='88121', about='utility', total='1284.60 €', left='€ 61,35', settlement=True)
+        self.assertEqual((got['total'], got.get('left')), ('1284.60', None))
 
     def test_no_currency_is_the_sellers_country_or_none(self):
         for body, said, want in (
@@ -205,6 +226,74 @@ class Page(unittest.TestCase):
         self.bill(9, 'Tally', '89.00')
         of, groups = self.other()
         self.assertEqual((of['Dorpsschool'].get('total'), of['Dorpsschool']['missing'], groups['personal']['past'], groups['personal']['missing']), (None, 1, '89.00', 1))
+
+    # --- a utility's bill with several amounts
+
+    def energy(self, days, **said):
+        return self.mail('Uw afrekening', f"Helderstroom klant 4471902 {' '.join('€ ' + said[k] for k in ('total', 'left', 'new_price') if said.get(k))} {days}",
+                         {'role': 'invoice', 'about': 'utility', 'utility': 'energy', 'supplier': 'Helderstroom', 'customer': '4471902', 'currency': 'EUR', **said},
+                         sender='Helderstroom <facturen@helderstroom.example>', on=on(-days))
+
+    def costs(self):
+        self.read()
+        row, = self.subs()['rows']
+        return row.get('price'), row.get('period'), row.get('change')
+
+    def test_what_the_advances_left_is_not_what_it_costs_a_month(self):
+        self.energy(9, left='61.35', period='month')
+        self.assertEqual(self.costs(), ('61.35', None, None))
+
+    def test_what_the_year_cost_goes_before_what_is_left(self):
+        self.energy(9, total='1284.60', left='61.35', settlement=True)
+        self.assertEqual(self.costs(), ('1284.60', None, None))
+
+    def test_a_yearly_bill_that_sets_the_next_advance(self):
+        self.energy(9, left='61.35', period='year', new_price='97.00')
+        self.assertEqual(self.costs(), ('97.00', 'month', None), 'and it is no price that goes up')
+        with self.store.connect() as db:
+            self.assertEqual(utilities.due(db, on(0)), [])
+
+    def test_the_monthly_bills_stay_the_price(self):
+        for days in (70, 40, 10):
+            self.energy(days, total='90.00', period='month', advance=True)
+        self.energy(5, left='61.35', new_price='97.00')
+        price, period, change = self.costs()
+        self.assertEqual((price, period, change['price']), ('90.00', 'month', '97.00'))
+
+    def test_why_counts_the_amounts_of_one_without(self):
+        event = self.mail('Uw afrekening', 'Helderstroom klant 4471902 Kosten 1.284,60 Maandbedrag 118,00 in EUR', {'role': 'invoice', 'about': 'utility', 'supplier': 'Helderstroom', 'contract': '4471902'}, on=on(-9))
+        self.read()
+        with self.store.connect() as db:
+            line, = why.why(db, 'Helderstroom', papers.areas(self.app.config['accounts']), on(0))['lines']
+            self.assertEqual([(p['amount'], p['text'], p['file']['with_cents']) for p in line['papers']], [(False, {'with_currency': 0, 'with_cents': 2}, 0)])
+
+    def test_the_mail_without_an_amount_is_read_once_more_within_its_share(self):
+        def none(n, body, days):
+            return self.mail('Uw afrekening', f'Helderstroom contract 44719{n:02d} {body}', {'role': 'invoice', 'about': 'utility', 'supplier': 'Helderstroom', 'contract': f'44719{n:02d}'}, on=on(-days))
+        older = none(1, 'Kosten € 1.284,60 Maandbedrag € 118,00', 20)
+        newer = none(2, 'Nog te betalen € 61,35 Maandbedrag € 97,00', 9)
+        none(3, 'Uw factuur staat klaar', 5)
+        self.read()
+        later = papers.later(test_admin.NOW, late_files.SEVERAL_WAIT)
+        waits = lambda db: [r[0] for r in db.execute('SELECT event_id FROM admin_queue WHERE done_at IS NULL ORDER BY event_id')]  # noqa: E731
+        with self.store.connect() as db:
+            self.assertEqual(late_files.again_counts(db)['done'], True, 'a new Machine has nothing to read again')
+            papers.state(db, 'amounts-began', '1')
+            found, tokens = late_files.again(db)
+            self.assertEqual((found, tokens < 60_000), ([newer, older], True), 'the newest first, and not one whose text has no amount')
+            with unittest.mock.patch.object(late_files, 'SEVERAL_TOKENS', tokens - 1):
+                self.assertEqual(late_files.again(db)[0], [newer])
+            papers.state(db, 'all', f'10 {papers.TOKENS_ALL - 1000}')
+            self.assertEqual(late_files.again(db), ([], 0), 'new mail needs what is left')
+            papers.state(db, 'all', '10 1000')
+            late_files.once(db, test_admin.NOW)
+            self.assertEqual((waits(db), late_files.again_counts(db)), ([], {'done': False, 'emails': 2, 'tokens_at_most': tokens, 'left_of_the_total': papers.TOKENS_ALL - 1000, 'starts': later}))
+            late_files.once(db, later)
+            self.assertEqual((waits(db), late_files.again_counts(db)['emails']), ([older, newer], 2))
+            db.execute('UPDATE admin_queue SET done_at=?', (later,))
+            late_files.once(db, papers.later(later, 48))
+            self.assertEqual(waits(db), [], 'once')
+        self.assertEqual(self.app.action('admin_again_counts', {})['done'], True)
 
     # --- a marketplace purchase and its refund
 
