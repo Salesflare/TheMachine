@@ -72,6 +72,8 @@ try{for(const width of [1440,390]){reset();const phone=width<600;
  assert.equal(await page.locator('#mc-log .chat-msg.you').count(),1);await page.fill('#mc-input','');
  // Another view and back again; then the whole chat goes
  if(phone)await press('[data-mc-menu]');await press('nav [data-tab="calendar"]');assert.equal(await page.isVisible('#main-chat'),false);assert.equal(await page.evaluate(()=>document.body.classList.contains('m-chat')),false);
+ // A voice conversation goes on meanwhile: its bar is at the foot of this page, not in Chat's own box, which is out of sight
+ await page.evaluate(async()=>{await lazyPart('talk');talk=talkFresh({main:true,state:'live'});talkPaint()});assert.equal(await page.isVisible('#talk-dock [data-talk-end]'),true);await page.evaluate(()=>talkEnd());
  await open('#chat');await page.waitForSelector('#mc-log .chat-msg');page.once('dialog',d=>d.accept());await press('#mc-menu summary');await press('[data-mc-clear]');await page.waitForSelector('.mc-hello');
  await context.close()}
  assert.deepEqual(errors,[]);console.log('ok main chat')}finally{await browser.close();server.close()}
