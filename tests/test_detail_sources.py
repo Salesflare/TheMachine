@@ -23,6 +23,8 @@ PNG = b'\x89PNG\r\n\x1a\n' + b'0' * 40
 def at(hour):
     return (dt.datetime(2026, 10, 1, tzinfo=dt.timezone.utc) + dt.timedelta(hours=hour)).isoformat()
 
+OFF = {'detail_sources': False}
+
 
 class DetailSources(unittest.TestCase):
     def setUp(self):
@@ -32,7 +34,7 @@ class DetailSources(unittest.TestCase):
         self.store = machine_main.Store(self.path)
 
     def turn(self, on, now=at(0)):
-        return enrichment.detail_sources_step(self.store.connect, ON if on else {}, now)
+        return enrichment.detail_sources_step(self.store.connect, ON if on else OFF, now)
 
     def offer(self, source, fields, rank, now, who=LEE, **more):
         with self.store.connect() as db:
@@ -246,7 +248,7 @@ class DetailSources(unittest.TestCase):
             self.assertEqual(enrichment.people_facts(db, ids=[LEE])[LEE]['phone'][0], '+32470000009')
         # Off: nothing more is asked, and the pages give what they gave before
         plain = []
-        workers.google_photo_offers({}, {'id': 'home', 'email': 'sam@acme.example'}, read=read, facts=plain)
+        workers.google_photo_offers(OFF, {'id': 'home', 'email': 'sam@acme.example'}, read=read, facts=plain)
         self.assertEqual(plain, [([LEE], {'phone': '+32470000009'}, RECORD, 'people/c2')])
         self.assertNotIn('addresses', asked['people.connections.list'][0].split(','))
 

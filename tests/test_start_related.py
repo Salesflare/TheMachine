@@ -29,7 +29,7 @@ class StartRelated(unittest.TestCase):
         self.store = machine_main.Store(folder / 'e.sqlite')
         self.app = object.__new__(machine_main.App)
         self.app.store = self.store
-        self.app.config = {'accounts': ACCOUNTS, 'prepare_ahead': False, 'database': str(folder / 'e.sqlite'), 'openclaw_workspace': str(folder),
+        self.app.config = {'accounts': ACCOUNTS, 'prepare_ahead': False, 'related_area': False, 'database': str(folder / 'e.sqlite'), 'openclaw_workspace': str(folder),
                            'openclaw_config': str(folder / 'openclaw.json')}
         self.store.accounts, self.store.config = ACCOUNTS, self.app.config
         self.store.commit_page('work-mail', {}, [
@@ -53,8 +53,8 @@ class StartRelated(unittest.TestCase):
             self.app.preparation_step(self.app.preparation_gateway)
         return next(r for r in sent if r.get('message'))
 
-    def test_off_by_default(self):
-        request = self.start()
+    def test_switched_off_the_list_only_names_them(self):
+        request = self.start(do_it_quicker=False)
         self.assertIn('Possibly related', request['message'])
         self.assertNotIn('We settled on green shelves.', request['message'])
 
@@ -88,6 +88,7 @@ class StartRelated(unittest.TestCase):
         with self.store.connect() as db:
             graph.build(db, self.app.config, dt.datetime(2026, 11, 25, 10, tzinfo=dt.timezone.utc))
         who = 'email:kim@client.example'
+        self.app.config['do_it_quicker'] = False
         self.assertIn('set it with assistant_signals graph', self.app.graph_lines(self.sid))  # off: as before
         self.app.config['do_it_quicker'] = True
         self.assertIn(start_related.ROLES, self.app.graph_lines(self.sid))
